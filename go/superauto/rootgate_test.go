@@ -132,7 +132,7 @@ func TestRootClosesWhenReadyAndAccepted(t *testing.T) {
 
 // Ready and keep: the root stays open with acceptance pending.
 func TestRootStaysOpenOnKeep(t *testing.T) {
-	tr, w := runRootFinish(t, readyReview, nil, wftest.AnswerAt("finish/Menu", "keep"))
+	tr, w := runRootFinish(t, readyReview, nil, wftest.AnswerAt("finish/Menu", "coordinator"))
 	if tr.Terminal() != "finishHKept" {
 		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
 	}

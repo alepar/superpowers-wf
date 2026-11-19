@@ -48,10 +48,10 @@ type (
 	FeedbackFacts    struct{} // compute: the analyst prompt's run.md text and source-file values
 	UpstreamFeedback struct{} // agent: draft the upstream-feedback report
 	FeedbackGate     struct{} // gate (policy-answerable): file, park or skip the draft
-	Menu             struct{} // gate (reserved): merge, pr, keep or discard
+	Menu             struct{} // gate (reserved): coordinator, pr, merge or discard
 	Merge            struct{} // compute: merge chosen
 	OpenPR           struct{} // compute: pr chosen
-	Keep             struct{} // compute: keep chosen
+	Keep             struct{} // compute: the branch kept (menu option 1, no coordinator recorded)
 	ConfirmDiscard   struct{} // gate (reserved): typed discard confirmation
 	Discard          struct{} // compute: discard confirmed
 	CleanupStop      struct{} // command: stop-run-processes
@@ -200,16 +200,18 @@ type FeedbackDraft struct {
 // MenuAnswer is the finish menu's answer set.
 type MenuAnswer string
 
-// The finish menu answers.
+// The finish menu answers, in the user's order (finish-menu plan, 2026-11-18):
+// send to the project coordinator (the default), push and open a PR, merge
+// locally; discard stays last, never the default, behind its typed word.
 const (
-	MenuMerge   MenuAnswer = "merge"
-	MenuPR      MenuAnswer = "pr"
-	MenuKeep    MenuAnswer = "keep"
-	MenuDiscard MenuAnswer = "discard"
+	MenuCoordinator MenuAnswer = "coordinator"
+	MenuPR          MenuAnswer = "pr"
+	MenuMerge       MenuAnswer = "merge"
+	MenuDiscard     MenuAnswer = "discard"
 )
 
 // MenuAnswers lists every MenuAnswer.
-var MenuAnswers = []MenuAnswer{MenuMerge, MenuPR, MenuKeep, MenuDiscard}
+var MenuAnswers = []MenuAnswer{MenuCoordinator, MenuPR, MenuMerge, MenuDiscard}
 
 // ConfirmAnswer is the discard confirmation's answer set. Only the typed word
 // is accepting; every other input is ConfirmOther.
@@ -307,7 +309,9 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	feedback := wf.NewAgent[UpstreamFeedback, FeedbackDraft](d).Dispatch(wf.ModelTier(wf.TierStandard))
 	gate := wf.NewGate[FeedbackGate, FeedbackAnswer](d,
 		"File the upstream-feedback draft, park it, or skip it?", feedbackEnum, wf.PolicyAnswerable)
-	menu := wf.NewGate[Menu, MenuAnswer](d, "Merge, open a PR, keep, or discard?", menuEnum, wf.Reserved)
+	menu := wf.NewGate[Menu, MenuAnswer](d,
+		"Send to the project coordinator for merging (the default), push and open a PR, merge back to the base branch locally, or discard? "+
+			"run.md's handoff line says why the hand-off did not go automatically.", menuEnum, wf.Reserved)
 	// A landing records the branch tip it lands when the caller requires the
 	// landed tip (RequireLandedTip): Merge merges {branch} at its current tip,
 	// which must still be the reported {tip} for the root to close. The
@@ -332,6 +336,31 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	confirm := wf.NewGate[ConfirmDiscard, ConfirmAnswer](d,
 		"Type the word discard to abandon this branch and its worktree.", confirmEnum, wf.Reserved)
 	discard := wf.NewCompute[Discard, FinishOutcome](d, func(wf.Ctx) (FinishOutcome, error) { return FinishDiscardedOutcome, nil })
+
+	// The hand-off (finish-menu plan): with a recorded coordinator the run
+	// sends one message (branch, base, head, report path, status line) through
+	// the recorded handoff command and ends without a menu, merge or push; a
+	// failed delivery shows the menu. Menu option 1 checks again: a recorded
+	// coordinator gets the hand-off, none keeps the branch with run.md saying
+	// how to record one.
+	type (
+		HandOffCheck     struct{} // compute: is a coordinator recorded, and the hand-off message
+		HandOff          struct{} // command: deliver the hand-off through the handoff command
+		HandedOff        struct{} // compute: handed-off chosen
+		CoordinatorCheck struct{} // compute: menu option 1, a recorded coordinator or none
+	)
+	coordinatorP, handoffP := d.Param(CoordinatorParam), d.Param(HandoffParam)
+	planHandoff := func(c wf.Ctx) (handoffPlan, error) {
+		st, err := wf.Observed(c, readyStatus)
+		if err != nil {
+			return handoffPlan{}, err
+		}
+		return handoffPlanOf(wf.InputOf[FinishInput](c), c.Param(coordinatorP), c.Param(handoffP), firstLine(st.Stdout)), nil
+	}
+	handoffCheck := wf.NewCompute[HandOffCheck, handoffPlan](d, planHandoff).Observes(readyStatus)
+	coordinatorCheck := wf.NewCompute[CoordinatorCheck, handoffPlan](d, planHandoff).Observes(readyStatus)
+	handOff := shell.Command[HandOff](d, shell.Run("bash", "-c", handoffScript, "handoff", "{handoff}", "{coordinator}").WithStdin("{handoffMessage}").In("{workdir}"))
+	handedOff := wf.NewCompute[HandedOff, FinishOutcome](d, func(wf.Ctx) (FinishOutcome, error) { return FinishHandedOffOutcome, nil })
 	stop := InvokeBase[CleanupStop](d, StopRunProcesses, wf.PathTemplate("{worktree}"))
 	remove := InvokeBase[CleanupRemove](d, RemoveTaskWorktree, wf.PathTemplate("{worktree}"), "{branch}", "{base}")
 	discardRemove := InvokeBase[DiscardRemove](d, RemoveTaskWorktree, "--discard", wf.PathTemplate("{worktree}"), "{branch}")
@@ -366,7 +395,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	// have no computed value in the journal and read as "".
 	chosen := func(c wf.Ctx) FinishOutcome {
 		for _, o := range []FinishOutcome{
-			wf.ComputedOf(c, merge).Outcome, wf.ComputedOf(c, openPR).Outcome, wf.ComputedOf(c, keep), wf.ComputedOf(c, discard),
+			wf.ComputedOf(c, merge).Outcome, wf.ComputedOf(c, openPR).Outcome, wf.ComputedOf(c, keep), wf.ComputedOf(c, discard), wf.ComputedOf(c, handedOff),
 		} {
 			if o != "" {
 				return o
@@ -426,6 +455,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	tMerged := wf.NewTerminal[FinishMerged](d, wf.Success)
 	tPR := wf.NewTerminal[FinishPR](d, wf.Success)
 	tKept := wf.NewTerminal[FinishKept](d, wf.Success)
+	tHandedOff := wf.NewTerminal[FinishHandedOff](d, wf.Success)
 	tDiscarded := wf.NewTerminal[FinishDiscarded](d, wf.Success)
 	tStalled := wf.NewTerminal[FinishStalled](d, wf.Stalled)
 	result := func(o FinishOutcome) func(wf.Ctx) FinishResult {
@@ -442,6 +472,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	wf.Yield(tMerged, result(FinishMergedOutcome))
 	wf.Yield(tPR, result(FinishPROutcome))
 	wf.Yield(tKept, result(FinishKeptOutcome))
+	wf.Yield(tHandedOff, result(FinishHandedOffOutcome))
 	wf.Yield(tDiscarded, result(FinishDiscardedOutcome))
 	// A stalled finish never reports the root closed: whatever the gate
 	// journaled, the root is reported open with the stage that stalled.
@@ -545,14 +576,14 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	// gh write happens without the gate's approval (D5 U5).
 	scope.RouteCases(wf.Cases[FeedbackScope, bool](func(outermost bool) bool { return outermost }, scopeEnum,
 		wf.On(true, scope.To(feedbackFacts, "outermost")),
-		wf.On(false, scope.To(menu, "nested: skip feedback")),
+		wf.On(false, scope.To(handoffCheck, "nested: skip feedback")),
 	))
 	// The analyst's prompt is its whole window: run.md's text and the text of
 	// each source file in {records} are bound in, the absent value for a file
 	// that is missing.
 	factsNext := feedbackFacts.To(feedback, "run.md read")
 	feedbackFacts.Then(factsNext)
-	feedbackFacts.Retry(wf.Retry[FeedbackFacts](wf.Const(1), feedbackFacts.To(menu, "feedback-skipped")))
+	feedbackFacts.Retry(wf.Retry[FeedbackFacts](wf.Const(1), feedbackFacts.To(handoffCheck, "feedback-skipped")))
 	feedback.Spec(
 		tieredPromptFile(stateOf(d, "UpstreamFeedback"), SkillPrompt("upstream-feedback/analyst-prompt.md"), wf.ChildInput(),
 			wf.Bound("VERSION", "{skillVersion}"), wf.Bound("RUN_MD", "{runMdText}"),
@@ -560,17 +591,17 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 			wf.Bound("ROAST_LINES", "{roastLines}"), wf.Bound("GRAPH_SUMMARY", "{graph}"), wf.Bound("RUN_METRICS", "{metrics}"),
 			wf.Bound("MISSING_SOURCES", "{missingSources}")),
 		// feedback never blocks the finish: exhausted attempts skip it.
-		wf.Retry[UpstreamFeedback](wf.Const(2), feedback.To(menu, "feedback-skipped")).
-			OnClass(wf.Blocked, feedback.To(menu, "feedback blocked: skipped")),
+		wf.Retry[UpstreamFeedback](wf.Const(2), feedback.To(handoffCheck, "feedback-skipped")).
+			OnClass(wf.Blocked, feedback.To(handoffCheck, "feedback blocked: skipped")),
 	)
 	drafted := feedback.To(gate, "drafted")
 	feedback.Then(drafted)
 
 	gate.EquivalentAnswers("Parking and skipping both retain the draft without filing it and continue to the finish menu; the recorded answer preserves the choice.").Answers(
-		wf.On(FeedbackFile, gate.To(menu, "file").Optional().With(
+		wf.On(FeedbackFile, gate.To(handoffCheck, "file").Optional().With(
 			gh.IssueCreate(wf.KeyOf("upstream-feedback", "{runTag}"), "{upstream-repo}", "{draft-title}", "{draft-body}"))),
-		wf.On(FeedbackPark, gate.To(menu, "park")),
-		wf.On(FeedbackSkip, gate.To(menu, "skip")),
+		wf.On(FeedbackPark, gate.To(handoffCheck, "park")),
+		wf.On(FeedbackSkip, gate.To(handoffCheck, "skip")),
 	)
 	d.SetPolicy(wf.Policy(
 		wf.PolicyAnswer(gate, FeedbackPark, wf.Field(opts, func(o *Options) *bool { return &o.Autonomous }).Is(true)).Park("upstream-feedback draft parked"),
@@ -581,11 +612,45 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	// The base merge is human-owned (invariant 4): Menu is Reserved, so lint
 	// rejects any policy rule for it and autonomy parks the run here.
 	menu.Answers(
-		wf.On(MenuMerge, menu.To(merge, "merge")),
+		wf.On(MenuCoordinator, menu.To(coordinatorCheck, "coordinator")),
 		wf.On(MenuPR, menu.To(openPR, "pr")),
-		wf.On(MenuKeep, menu.To(keep, "keep")),
+		wf.On(MenuMerge, menu.To(merge, "merge")),
 		wf.On(MenuDiscard, menu.To(confirm, "discard")),
 	)
+
+	// ------------------------------------------------ the hand-off
+	checkSend := handoffCheck.To(handOff, "coordinator recorded: hand off")
+	checkMenu := handoffCheck.To(menu, "no coordinator recorded: the menu").Optional().With(handoffLine("{handoffWhy}"))
+	handoffCheck.Route(func(p handoffPlan, _ wf.Ctx) wf.Edge[HandOffCheck] {
+		if p.Send {
+			return checkSend
+		}
+		return checkMenu
+	}, checkSend, checkMenu)
+	handoffCheck.Retry(wf.Retry[HandOffCheck](wf.Const(1), handoffCheck.To(menu, "status unreadable: the menu")))
+	againSend := coordinatorCheck.To(handOff, "coordinator recorded: hand off")
+	againKeep := coordinatorCheck.To(keep, "no coordinator recorded: keep the branch").Optional().With(handoffLine(handoffResumeLine))
+	coordinatorCheck.Route(func(p handoffPlan, _ wf.Ctx) wf.Edge[CoordinatorCheck] {
+		if p.Send {
+			return againSend
+		}
+		return againKeep
+	}, againSend, againKeep)
+	coordinatorCheck.Retry(wf.Retry[CoordinatorCheck](wf.Const(1), coordinatorCheck.To(menu, "status unreadable: the menu")))
+	// Delivered means the handoff command exited 0; anything else shows the
+	// menu with the failure in run.md's handoff line. Never a merge or a push.
+	sent := handOff.To(handedOff, "handed off: the coordinator lands it").Optional().With(handoffLine("sent to {coordinator}"))
+	notSent := handOff.To(menu, "hand-off failed: the menu").Optional()
+	handOff.Route(func(r wf.RunResult, _ wf.Ctx) wf.Edge[HandOff] {
+		if r.Exit == 0 {
+			return sent
+		}
+		return notSent.With(handoffLine(handoffFailure(r)))
+	}, sent, notSent)
+	handOff.Retry(wf.Retry[HandOff](wf.Const(1), handOff.To(menu, "hand-off command could not run: the menu").Optional().With(handoffLine("failed: the handoff command could not run"))).
+		OnClass(wf.Blocked, handOff.To(menu, "hand-off blocked: the menu")))
+	handedOffEdge := handedOff.To(disp, "handed-off").Optional()
+	handedOff.Then(handedOffEdge)
 
 	// Merge into the base: history is merged, never rewritten. The effect is
 	// keyed and runs when the edge is taken, after the human's answer.
@@ -659,6 +724,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		wf.On(FinishMergedOutcome, disp.To(root, "acceptance")),
 		wf.On(FinishPROutcome, disp.To(root, "acceptance")),
 		wf.On(FinishKeptOutcome, disp.To(root, "acceptance")),
+		wf.On(FinishHandedOffOutcome, disp.To(root, "acceptance: the coordinator lands it")),
 		wf.On(FinishDiscardedOutcome, disp.To(root, "discarded: root stays open")),
 		wf.On(FinishStalledOutcome, disp.To(clear.Cmd, "stalled: no root close")),
 	))
@@ -685,6 +751,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		wf.On(FinishMergedOutcome, conclude.To(tMerged, "merged").Optional()),
 		wf.On(FinishPROutcome, conclude.To(tPR, "pr")),
 		wf.On(FinishKeptOutcome, conclude.To(tKept, "kept").Optional()),
+		wf.On(FinishHandedOffOutcome, conclude.To(tHandedOff, "handed off").Optional()),
 		wf.On(FinishDiscardedOutcome, conclude.To(tDiscarded, "discarded").Optional()),
 		wf.On(FinishStalledOutcome, conclude.To(tStalled, "stalled").Ends(endsStalled)),
 	))
@@ -761,4 +828,68 @@ func rootLine(value string) wf.Effect {
 // answers it, and any readiness failure is named with it.
 type rootPendingOut struct {
 	Line string `json:"rootPendingLine"`
+}
+
+// handoffPlan is HandOffCheck's and CoordinatorCheck's output: whether a
+// coordinator is recorded (seat and handoff command both set), the hand-off
+// message, and why the menu shows when not. The command and the seat reach
+// the HandOff argv as the run params themselves, never through this output
+// (the exec rule: argv holds only definition text and supplied params).
+type handoffPlan struct {
+	Send        bool   `json:"send"`
+	Coordinator string `json:"handoffCoordinator"`
+	Command     string `json:"handoffCommand"`
+	Message     string `json:"handoffMessage"`
+	Why         string `json:"handoffWhy"`
+	Failure     string `json:"handoffFailure"`
+}
+
+// handoffPlanOf builds the plan from the finish input, the recorded
+// coordinator params and the report's status line, which carries everything
+// outstanding (fix-loop-depth §8): a not-ready run is sent too.
+func handoffPlanOf(in FinishInput, coordinator, command, status string) handoffPlan {
+	coordinator, command = strings.TrimSpace(coordinator), strings.TrimSpace(command)
+	p := handoffPlan{Coordinator: coordinator, Command: command, Failure: "failed"}
+	switch {
+	case coordinator == "":
+		p.Why = "no coordinator recorded (run.md's coordinator line says why)"
+		return p
+	case command == "":
+		p.Why = "coordinator " + coordinator + " recorded, but no handoff command to reach them"
+		return p
+	}
+	p.Send = true
+	p.Message = strings.Join([]string{
+		"Ready for merging (this run did not merge or push):",
+		"branch: " + in.Branch,
+		"base: " + in.BaseBranch,
+		"head: " + in.Tip,
+		"report: " + in.Report.Path,
+		strings.TrimSpace(status),
+		"epic " + in.EpicID + " stays open: bd close " + in.EpicID + " accepts it once the branch has landed.",
+	}, "\n") + "\n"
+	return p
+}
+
+// handoffScript delivers stdin through the handoff command $1 with
+// {coordinator} replaced by the shell-quoted seat $2.
+const handoffScript = `cmd=$1; q=$(printf '%q' "$2"); run=${cmd//\{coordinator\}/$q}; exec bash -c "$run"`
+
+// handoffFailure is run.md's handoff line for a delivery that exited non-zero.
+func handoffFailure(r wf.RunResult) string {
+	why := firstLine(strings.TrimSpace(r.Stderr))
+	if why == "" {
+		why = firstLine(strings.TrimSpace(r.Stdout))
+	}
+	return fmt.Sprintf("failed (exit %d): %s", r.Exit, why)
+}
+
+// handoffResumeLine is run.md's handoff line when menu option 1 finds no
+// coordinator: the branch is kept, and the run says how to hand it off.
+const handoffResumeLine = "no coordinator recorded: the branch is kept; to hand it off, run this run's resume command " +
+	"(super next on its state dir prints it) adding --param coordinator=<seat> --param handoff='<command reading the message on stdin; the word coordinator in braces stands for the seat>'"
+
+// handoffLine writes run.md's handoff line: why the hand-off went or did not.
+func handoffLine(value string) wf.Effect {
+	return setRunFieldText(wf.KeyOf("run-field", "{slug}", "handoff", value), "handoff", value)
 }

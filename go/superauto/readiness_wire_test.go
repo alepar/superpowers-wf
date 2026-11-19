@@ -330,7 +330,7 @@ func TestFinishMenuOffersAcceptanceWhenReadyAndPending(t *testing.T) {
 	if !ready.Ready || ready.Acceptance.State != AcceptancePending {
 		t.Fatalf("setup: %+v", ready)
 	}
-	tr := wftest.New(finishHarnessWith(false, ready), wftest.WithAssets(assetsRoot), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(wftest.AnswerAt("finish/Menu", "keep"))
+	tr := wftest.New(finishHarnessWith(false, ready), wftest.WithAssets(assetsRoot), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(wftest.AnswerAt("finish/Menu", "coordinator"))
 	assertRouteOrder(t, tr.Route(), "finish/FinishReady", "finish/VerifyTests", "finish/Menu", "finish/Keep")
 }
 

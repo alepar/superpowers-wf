@@ -19,7 +19,6 @@
 package live
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -42,11 +41,21 @@ const ModelMap = "opus=sonnet,fable=sonnet,sonnet=haiku"
 // MenuGate is the qualified finish menu gate whose answer the person chooses.
 const MenuGate = "finish/Menu"
 
-// MenuAnswer keeps the branch: the throwaway repo has no remote worth pushing to.
-const MenuAnswer = "keep"
+// MenuAnswer is the menu's default, send to the coordinator: the run records the
+// supervisor as its coordinator, so it normally hands off with no menu, and a
+// menu shown after a failed delivery takes the same path again.
+const MenuAnswer = "coordinator"
 
-// CheckFinishKept names the failure of the finish menu check.
-const CheckFinishKept = "finish-menu-kept"
+// Supervisor is the coordinator an eval run records (finish-menu plan): the
+// run hands its branch off to it instead of merging. The handoff command
+// discards the message; the journal keeps it.
+const Supervisor = "eval-supervisor"
+
+// SupervisorHandoff is the eval run's handoff command.
+const SupervisorHandoff = "cat >/dev/null"
+
+// CheckFinishHandedOff names the failure of the finish hand-off check.
+const CheckFinishHandedOff = "finish-handed-off"
 
 // PrepareOptions says where and how to prepare.
 type PrepareOptions struct {
@@ -86,7 +95,8 @@ func Options() superauto.Options { return superauto.DefaultOptions() }
 func Params() map[string]string {
 	return map[string]string{
 		"slug": "tinycalc", "goal": tinycalc.Idea(),
-		superauto.SuiteParam: "go test ./...",
+		superauto.SuiteParam:       "go test ./...",
+		superauto.CoordinatorParam: Supervisor, superauto.HandoffParam: SupervisorHandoff,
 	}
 }
 
@@ -278,7 +288,8 @@ func ResumePrompt(bin, stateDir, assets string) string {
 }
 
 // Verify checks the finished run in dir: verify.Verify against the tinycalc
-// expectation, plus that the finish menu was answered keep.
+// expectation, plus that the finish handed the branch off to the supervisor
+// (the HandedOff state ran) without merging or pushing.
 func Verify(dir, stateDir string, run wf.RunID) (verify.Result, error) {
 	res, err := verify.Verify(stateDir, run, dir, tinycalc.Expectation, superauto.Surface())
 	if err != nil {
@@ -288,26 +299,31 @@ func Verify(dir, stateDir string, run wf.RunID) (verify.Result, error) {
 	if err != nil {
 		return res, err
 	}
-	if !menuKept(recs) {
-		res.Failed = append(res.Failed, verify.Failure{Check: CheckFinishKept,
-			Detail: fmt.Sprintf("no gate_answered record answers %s with %q", MenuGate, MenuAnswer)})
+	if why := handedOff(recs); why != "" {
+		res.Failed = append(res.Failed, verify.Failure{Check: CheckFinishHandedOff, Detail: why})
 	}
 	return res, nil
 }
 
-func menuKept(recs []wf.JournalRecord) bool {
+// handedOff is "" when the finish handed off to the supervisor: the HandedOff
+// state ran in the Finish child, and nothing merged into the base or pushed.
+func handedOff(recs []wf.JournalRecord) string {
+	ran := false
 	for _, r := range recs {
-		// The record names the child instance ("Finish#1") and the state ("Menu"),
-		// which MenuGate spells as the qualified "finish/Menu".
-		if r.Kind != wf.JournalGateAnswered || r.State != "Menu" || !strings.HasPrefix(r.Instance, "Finish#") {
+		if !strings.HasPrefix(r.Instance, "Finish#") {
 			continue
 		}
-		var d wf.GateAnsweredData
-		if json.Unmarshal(r.Data, &d) == nil && d.Answer == MenuAnswer {
-			return true
+		switch r.State {
+		case "HandedOff":
+			ran = true
+		case "Merge", "OpenPR":
+			return "the finish landed the branch itself (" + r.State + ") instead of handing it off"
 		}
 	}
-	return false
+	if !ran {
+		return "the finish never handed the branch off to " + Supervisor + " (no HandedOff state in the Finish child)"
+	}
+	return ""
 }
 
 // shellQuote preserves a literal argument in POSIX shell commands.

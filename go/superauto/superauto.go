@@ -1861,7 +1861,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		git.WorktreeAdd(wf.KeyOf("worktree", "{slug}"), topWorktreePath, topSkillBranchPrefix+"{slug}", "{base}"))))
 
 	writeRunMD.RouteCases(wf.Cases[WriteRunMD, wf.RunResult](func(r wf.RunResult) bool { return r.Exit == 0 }, wrote,
-		wf.On(true, writeRunMD.To(createRunMD.Cmd, "run.md written (phase: design)").Optional().With(setPredecessor())),
+		wf.On(true, writeRunMD.To(createRunMD.Cmd, "run.md written (phase: design)").Optional().With(setPredecessor(), coordinatorLine())),
 		wf.On(false, writeRunMD.To(stopHard, "run.md not written: make the run's records dir writable, then resume").Ends(endsEnvironment)),
 	))
 
@@ -2366,6 +2366,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		wf.OnExit[FinishMerged](finish.To(done, "merged").Optional().With(setPhase(string(PhaseDone)))),
 		wf.OnExit[FinishPR](finish.To(done, "pull request opened").Optional().With(setPhase(string(PhaseDone)))),
 		wf.OnExit[FinishKept](finish.To(done, "kept").Optional().With(setPhase(string(PhaseDone)))),
+		wf.OnExit[FinishHandedOff](finish.To(done, "handed off to the coordinator").Optional().With(setPhase(string(PhaseDone)))),
 		wf.OnExit[FinishDiscarded](finish.To(done, "discarded").Optional().With(setPhase(string(PhaseDone)))),
 		wf.OnExit[FinishStalled](finish.To(stopStalled, "suite failed at finish: --stalled finish")),
 	)

@@ -159,7 +159,7 @@ func newEntryPrelude(d *wf.Def, slug wf.Param, base wf.Param, skill string, phas
 	writeRunMD.RouteCases(wf.Cases[WriteRunMD, wf.RunResult](func(r wf.RunResult) bool { return r.Exit == 0 }, wrote,
 		// A successor finds its predecessor's run.md carried into its records
 		// (the script leaves it alone) and records the predecessor line.
-		wf.On(true, writeRunMD.To(createRunMD.Cmd, "run.md written").Optional().With(setPredecessor())),
+		wf.On(true, writeRunMD.To(createRunMD.Cmd, "run.md written").Optional().With(setPredecessor(), coordinatorLine())),
 		wf.On(false, writeRunMD.To(stopHard, "run.md not written: make the run's records dir writable, then resume").Ends(endsEnvironment)),
 	))
 	p.connect = func(next wf.State) {
@@ -690,6 +690,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 		wf.OnExit[FinishMerged](finish.To(drained, "merged").Optional().With(setPhase(string(PhaseDone)))),
 		wf.OnExit[FinishPR](finish.To(drained, "pull request opened").Optional().With(setPhase(string(PhaseDone)))),
 		wf.OnExit[FinishKept](finish.To(drained, "kept").Optional().With(setPhase(string(PhaseDone)))),
+		wf.OnExit[FinishHandedOff](finish.To(drained, "handed off to the coordinator").Optional().With(setPhase(string(PhaseDone)))),
 		wf.OnExit[FinishDiscarded](finish.To(drained, "discarded").Optional().With(setPhase(string(PhaseDone)))),
 		wf.OnExit[FinishStalled](finish.To(stalled, "suite failed at finish: --stalled finish")),
 	)

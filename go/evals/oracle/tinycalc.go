@@ -52,7 +52,7 @@ func TinyCalc(exp verify.Expectation) Table {
 	a.roast(ans, "super-design/super-roast", true)
 	a.roast(ans, "super-roast", false)
 	ans["super-roast/RoastAssembler"] = a.assembler // PR mode only: a design roast assembles nothing
-	return Table{Answers: ans, Gates: map[string]string{"finish/Menu": "keep"}}
+	return Table{Answers: ans, Gates: map[string]string{"finish/Menu": "coordinator"}}
 }
 
 // roast adds the answers of one super-roast run mounted at prefix. Triage

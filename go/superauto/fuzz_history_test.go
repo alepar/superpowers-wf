@@ -120,7 +120,7 @@ func TestFuzzPhase3EndedRoastUnitIsReoffered(t *testing.T) {
 	dir := t.TempDir()
 	factory := func() *wftest.Sim {
 		r := newRoastRunIn(t, dir, settledByFix(designInput(2), designRoundKey), []string{"premortem"}, readyOK, false)
-		return wftest.New(roastHarness(r.in), wftest.WithAssets(r.skills), wftest.WithParams(map[string]string{"slug": roastTestSlug, "runTag": "tag1", "records": "records", "workdir": ".", "integrationWorktree": ".", "base": "main"}), wftest.WithWorld(r.world))
+		return wftest.New(roastHarness(r.in), wftest.WithAssets(r.skills), wftest.WithParams(map[string]string{"slug": roastTestSlug, "runTag": "tag1", "coordinatorSource": "none: test run", "records": "records", "workdir": ".", "integrationWorktree": ".", "base": "main"}), wftest.WithWorld(r.world))
 	}
 	result := wftest.Fuzz(factory, wftest.FuzzConfig{Seed: 3003, MaxSteps: 16, Prefix: []wftest.FuzzAction{
 		{State: "RoastTriage", Kind: wftest.FuzzEndedWithoutDone},

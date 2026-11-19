@@ -461,7 +461,7 @@ func TestFuzzRoast(t *testing.T) {
 		factoryFor: func(seed int64) func() *wftest.Sim {
 			return func() *wftest.Sim {
 				r := run(seed)
-				return wftest.New(roastHarness(r.in), wftest.WithAssets(r.skills), wftest.WithParams(map[string]string{"slug": roastTestSlug, "runTag": "tag1", "records": "records", "workdir": ".", "integrationWorktree": ".", "base": "main"}), wftest.WithWorld(r.world))
+				return wftest.New(roastHarness(r.in), wftest.WithAssets(r.skills), wftest.WithParams(map[string]string{"slug": roastTestSlug, "runTag": "tag1", "coordinatorSource": "none: test run", "records": "records", "workdir": ".", "integrationWorktree": ".", "base": "main"}), wftest.WithWorld(r.world))
 			}
 		},
 		valid: map[string][]any{

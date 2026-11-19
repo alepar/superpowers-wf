@@ -543,15 +543,18 @@ type FinishOutcome string
 
 // The finish outcomes.
 const (
-	FinishMergedOutcome    FinishOutcome = "merged"
-	FinishPROutcome        FinishOutcome = "pr"
-	FinishKeptOutcome      FinishOutcome = "kept"
+	FinishMergedOutcome FinishOutcome = "merged"
+	FinishPROutcome     FinishOutcome = "pr"
+	FinishKeptOutcome   FinishOutcome = "kept" // the branch kept: menu option 1 with no coordinator recorded
+	// FinishHandedOffOutcome: the hand-off reached the recorded coordinator,
+	// who lands the branch; the run neither merged nor pushed.
+	FinishHandedOffOutcome FinishOutcome = "handed-off"
 	FinishDiscardedOutcome FinishOutcome = "discarded"
 	FinishStalledOutcome   FinishOutcome = "stalled"
 )
 
 // FinishOutcomes lists every FinishOutcome.
-var FinishOutcomes = []FinishOutcome{FinishMergedOutcome, FinishPROutcome, FinishKeptOutcome, FinishDiscardedOutcome, FinishStalledOutcome}
+var FinishOutcomes = []FinishOutcome{FinishMergedOutcome, FinishPROutcome, FinishKeptOutcome, FinishDiscardedOutcome, FinishStalledOutcome, FinishHandedOffOutcome}
 
 func finishOutcomes(d *wf.Def) wf.Enum[FinishOutcome] {
 	return wf.NewEnum(d, "finish-outcome", FinishOutcomes...)
@@ -604,6 +607,7 @@ type (
 	FinishKept      struct{}
 	FinishDiscarded struct{}
 	FinishStalled   struct{}
+	FinishHandedOff struct{}
 )
 
 // ---------------------------------------------------------------- stubs

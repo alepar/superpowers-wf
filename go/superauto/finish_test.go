@@ -146,6 +146,7 @@ type (
 	finishHMerged    struct{}
 	finishHPR        struct{}
 	finishHKept      struct{}
+	finishHHandedOff struct{}
 	finishHDiscarded struct{}
 	finishHStalled   struct{}
 )
@@ -176,6 +177,7 @@ func finishHarnessWith(outermost bool, review FinalReview) *wf.Def {
 		wf.OnExit[FinishMerged](sub.To(wf.NewTerminal[finishHMerged](h, wf.Success), "merged")),
 		wf.OnExit[FinishPR](sub.To(wf.NewTerminal[finishHPR](h, wf.Success), "pr")),
 		wf.OnExit[FinishKept](sub.To(wf.NewTerminal[finishHKept](h, wf.Success), "kept")),
+		wf.OnExit[FinishHandedOff](sub.To(wf.NewTerminal[finishHHandedOff](h, wf.Success), "handed-off")),
 		wf.OnExit[FinishDiscarded](sub.To(wf.NewTerminal[finishHDiscarded](h, wf.Success), "discarded")),
 		wf.OnExit[FinishStalled](sub.To(wf.NewTerminal[finishHStalled](h, wf.Stalled), "stalled")),
 	)
@@ -187,7 +189,7 @@ func finishHarnessWith(outermost bool, review FinalReview) *wf.Def {
 func finishParams(t *testing.T) map[string]string {
 	return map[string]string{
 		"records": "/records", SuiteParam: "go test ./...", "repo": "/main",
-		"runTag": "t1", "upstream-repo": "o/r", "slug": "demo",
+		"runTag": "t1", "coordinatorSource": "none: test run", "upstream-repo": "o/r", "slug": "demo",
 		NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "",
 	}
 }
@@ -270,7 +272,7 @@ func TestFinishKept(t *testing.T) {
 	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
 	w := finishWorld(assetsRoot)
-	tr := runFinish(t, w, params, assetsRoot, false, wftest.AnswerAt("finish/Menu", "keep"))
+	tr := runFinish(t, w, params, assetsRoot, false, wftest.AnswerAt("finish/Menu", "coordinator"))
 	if tr.Terminal() != "finishHKept" {
 		t.Fatalf("terminal %q, want finishHKept; route %v", tr.Terminal(), tr.Route())
 	}
@@ -347,7 +349,7 @@ func TestFinishStepsFollowTheWorktree(t *testing.T) {
 	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
 	w := finishWorld(assetsRoot)
-	if tr := runFinish(t, w, params, assetsRoot, false, wftest.AnswerAt("finish/Menu", "keep")); tr.Terminal() != "finishHKept" {
+	if tr := runFinish(t, w, params, assetsRoot, false, wftest.AnswerAt("finish/Menu", "coordinator")); tr.Terminal() != "finishHKept" {
 		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
 	}
 	got := shellDirs(w)

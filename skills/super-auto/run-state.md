@@ -60,6 +60,8 @@ The schema home for `run.md`: every field's name and line format. The numbered i
 | `productDone` | `productDone: <sha> — <each quoted element of the user's request: its landed change and passing check>` | 6 | super-auto (SKILL.md §Who required each check) |
 | `agentChecks` | `agentChecks:` then one `- <check> · <proposed by> · <result \| unmet>` line per `agent`-sourced check | 6 | super-auto (SKILL.md §Who required each check) |
 | `root` | `root: closed: ready, acceptance accepted`, or `root: open: <each failing condition, semicolon-separated>` | 7 | super-auto binary (finish: pending once the suite is green, then the root gate's decision) |
+| `coordinator` | `coordinator: given: <seat>`, `coordinator: derived from handoff <message id>: <seat>` or `coordinator: none: <reason>`; resolved once at launch (an explicit `coordinator` param wins; otherwise the herdr-threads handoff that gave the launching session its task, when exactly one did) | 1 | super-auto binary (launch: the coordinatorSource param) |
+| `handoff` | `handoff: sent to <seat>`, `handoff: failed (exit <N>): <first error line>`, `handoff: no coordinator recorded …` or `handoff: coordinator <seat> recorded, but no handoff command to reach them`; why the finish handed the branch to the coordinator or showed the menu | 7 | super-auto binary (finish: the hand-off, finish-menu plan) |
 | `finishSuite` | `finishSuite: red: the suite failed when re-run at finish` or `finishSuite: not verified: the suite failed to run twice`; absent when the finish suite verified the tip | 7 | super-auto binary (finish: the run's work is done, so it goes on to the menu, fix-loop-depth §8) |
 | `approvals` | `approvals:` then one `- <record>` line per decision below | 7 | super-design; super-auto (`design-review`) |
 | `approvals · top-split` | `- top-split · human \| auto · <child id> LEAF \| PROMOTE, …` | 7 | super-design |
@@ -268,9 +270,11 @@ open while caller acceptance is pending. Standalone super-code keeps its default
 
 The super-auto binary does not write or read `root-acceptance` snapshots. Its finish closes the root
 only when the run is ready (final review ready, suite green at the tip, `bd epic close-eligible`) and
-the human's finish menu answer accepts it (`merge` or `pr`; `keep` leaves acceptance pending, and
-`discard` leaves the root open). Autonomy never answers the menu. The `root:` field records the
-decision and every failing condition.
+the human's finish menu answer accepts it (`merge` or `pr`; `discard` leaves the root open). With a
+recorded coordinator (the `coordinator:` line) the run hands the branch off instead, with no menu,
+and acceptance stays pending until the coordinator lands it; menu option 1 (`coordinator`) with none
+recorded keeps the branch, acceptance pending. Autonomy never answers the menu. The `root:` field
+records the decision and every failing condition.
 
 The existing `approvals:` block carries `root-acceptance` JSON snapshots, version 1, owner
 `super-auto`. Each has `sourceTree` (the full Git tree of the reviewed/measured code), `requirements`,

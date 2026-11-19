@@ -700,7 +700,7 @@ func newTopRunWithRecords(t *testing.T, sk, root string) *topRun {
 	rec := func(p string) string { return filepath.Join(root, demoPath(p)) }
 	r := &topRun{skills: sk, params: map[string]string{
 		measurementExecutableParam: "/fixture/super", // wftest owns the shell command result
-		"slug":                     "demo", "goal": "demo goal", "runTag": "t1", "tools": "subagents", "skillVersion": "6.8",
+		"slug":                     "demo", "goal": "demo goal", "runTag": "t1", "coordinatorSource": "none: test run", "tools": "subagents", "skillVersion": "6.8",
 		"records": root, "repo": "/repo", "base": "main", "pluginRepo": "o/p", "pluginRef": "v6.8",
 		"upstream-repo": "o/r", SuiteParam: "go test ./...", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "",
 	}}
@@ -827,7 +827,7 @@ func codeDrained() wftest.Step {
 func reportSteps() []wftest.Step {
 	return []wftest.Step{
 		wftest.SubmitAt("UpstreamFeedback", FeedbackDraft{Title: "t", Body: "b"}),
-		wftest.AnswerAt("finish/Menu", "keep"),
+		wftest.AnswerAt("finish/Menu", "coordinator"),
 	}
 }
 
@@ -1183,7 +1183,7 @@ func TestRunMDWritesUseFieldTableNames(t *testing.T) {
 	// root is the finish root gate's decision (findings-contract plan VI).
 	// predecessor is a successor run's line (escalation-and-recovery C1).
 	// finishSuite is why Finish's suite did not verify the tip (fix-loop-depth §8).
-	table := []string{"phase", "epic", "roastCodeExit", "roastCodeCapped", "baseAbsorbed", "sweepFix", "root", "predecessor", "finishSuite"}
+	table := []string{"phase", "epic", "roastCodeExit", "roastCodeCapped", "baseAbsorbed", "sweepFix", "root", "predecessor", "finishSuite", "coordinator", "handoff"}
 	found := map[string]bool{}
 	walkDefs(topView(t), func(dv wf.DefView) {
 		for _, s := range dv.States {

@@ -160,7 +160,7 @@ func TestFinishSkipsAfterGreenSweepAtSameTip(t *testing.T) {
 	params := finishParams(t)
 	w := finishWorld(assetsRoot)
 	suiteExit(w, suiteExitSkipped)
-	tr := runFinish(t, w, params, assetsRoot, false, wftest.AnswerAt("finish/Menu", "keep"))
+	tr := runFinish(t, w, params, assetsRoot, false, wftest.AnswerAt("finish/Menu", "coordinator"))
 	if tr.Terminal() != "finishHKept" {
 		t.Fatalf("terminal %q, want finishHKept; route %v", tr.Terminal(), tr.Route())
 	}
@@ -175,7 +175,7 @@ func TestFinishRunsAfterCodeChange(t *testing.T) {
 	params := finishParams(t)
 	w := finishWorld(assetsRoot)
 	suiteExit(w, 0)
-	tr := runFinish(t, w, params, assetsRoot, false, wftest.AnswerAt("finish/Menu", "keep"))
+	tr := runFinish(t, w, params, assetsRoot, false, wftest.AnswerAt("finish/Menu", "coordinator"))
 	if tr.Terminal() != "finishHKept" {
 		t.Fatalf("terminal %q, want finishHKept; route %v", tr.Terminal(), tr.Route())
 	}
@@ -686,7 +686,7 @@ func TestSuiteParamOldNamesStillBind(t *testing.T) {
 	delete(r.params, SuiteParam)
 	r.params["sweepCommand"], r.params["test-command"] = "make check", "make check"
 	tr := sweepRun(t, r, nil,
-		wftest.SubmitAt("UpstreamFeedback", FeedbackDraft{Title: "t", Body: "b"}), wftest.AnswerAt("finish/Menu", "keep"))
+		wftest.SubmitAt("UpstreamFeedback", FeedbackDraft{Title: "t", Body: "b"}), wftest.AnswerAt("finish/Menu", "coordinator"))
 	if tr.Terminal() != "Done" {
 		t.Fatalf("terminal %q, want Done; route %v", tr.Terminal(), tr.Route())
 	}

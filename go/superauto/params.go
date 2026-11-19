@@ -122,6 +122,7 @@ func commonParams(slugFrom string, own []wf.ParamSpec, base func(wf.RunContext) 
 		wf.ParamSpec{Name: "base", Value: "<branch>", Source: "the current branch of --workspace", Derive: base},
 		wf.ParamSpec{Name: "tools", Value: DefaultTools, Source: "ordinary subagents (the Workflow tool needs the user's opt-in)"},
 	)
+	ps = append(ps, coordinatorParams()...)
 	return append(ps, envFactParams()...)
 }
 

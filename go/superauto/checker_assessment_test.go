@@ -225,6 +225,12 @@ func registeredCheckerFactory(t *testing.T, registration wf.Registration, codeBe
 			wftest.Set(world, shell.Observe(shell.Run("cat", "/records/suite-receipt.json").In(runParams["integrationWorktree"])), shell.Result{Stdout: string(receipt)})
 			wftest.Set(world, shell.Observe(shell.Run("bash", "-c", suiteIdentityScript+`dir=$1; capture; exit 0`, "suite-identity", "/records").In(runParams["integrationWorktree"])), shell.Result{Stdout: string(marshalCheckerExample(id))})
 			wftest.Set(world, shell.Observe(shell.Run("bash", "-c", parkedReadScript, "parked-read", "/records/"+ParkedPath)), shell.Result{}) // nothing parked
+			// A merge or PR at the finish menu reads the landed tip (RequireLandedTip).
+			wftest.Set(world, git.RevParse("/wt", "refs/heads/super-auto/s1"), headH1)
+			// Merge removes the worktree before the cleanup facts; no process is left.
+			wftest.Set(world, fsx.Exists("/wt"), false)
+			wftest.Set(world, git.Status("/wt"), git.StatusResult{Clean: true})
+			wftest.Set(world, shell.Observe(shell.Run("bash", assets+"/super-code/scripts/stop-run-processes", "--check", "/wt").In(".")), shell.Result{})
 		case EntrySuperDesign:
 			runParams = maps.Clone(params)
 			runParams["records"] = t.TempDir()

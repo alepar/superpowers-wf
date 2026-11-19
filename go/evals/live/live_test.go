@@ -374,7 +374,7 @@ func TestVerifyOnUnrunDirReportsFailuresByName(t *testing.T) {
 	if code == 0 {
 		t.Fatalf("verify passed on a run nobody drove:\n%s", out)
 	}
-	for _, check := range []string{verify.CheckTerminal, verify.CheckEpicExists, live.CheckFinishKept} {
+	for _, check := range []string{verify.CheckTerminal, verify.CheckEpicExists, live.CheckFinishHandedOff} {
 		if !strings.Contains(out, check+": ") {
 			t.Errorf("verify output lacks a %q failure:\n%s", check, out)
 		}

@@ -261,6 +261,10 @@ func offlineJournal(t *testing.T) []wf.JournalRecord {
 	for f, v := range superauto.StatedEnvFacts() {
 		params[f] = v
 	}
+	// The run records its supervisor as the coordinator (finish-menu plan).
+	for f, v := range superauto.StatedCoordinator("eval-supervisor", "cat >/dev/null") {
+		params[f] = v
+	}
 	run, err := x.Run(superauto.Definition(), params, superauto.Options{Autonomous: true})
 	if err != nil {
 		t.Fatalf("starting the run: %v", err)

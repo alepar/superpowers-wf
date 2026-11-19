@@ -28,7 +28,8 @@ go test ./evals/...
 
 - `evals/tinycalc`: the engine in process, real `git` and `bd` in a temp directory, the
   stub skills root, the oracle answering every instruction. The run is autonomous with
-  both roasts on, and ends in `Done` with the finish menu answered `keep`.
+  both roasts on, and ends in `Done` with the branch handed off to the supervisor, which the
+  run records as its coordinator (no menu, no merge).
 - `evals/live` (`TestCLITierOfflineRun`): the same oracle table drives the run through the
   built `cmd/super` binary instead. Each paged `wf` verb
   is a separate process that re-folds the `FileJournal`; the oracle submits through each
@@ -122,8 +123,8 @@ phase), never by `go test`.
    ```
 
    Prints each failure as `<check>: <detail>` and exits 1 when there is any; `verify: ok`
-   and exit 0 otherwise. Besides the checks of `evals/verify` it requires a
-   `gate_answered keep` record for `finish/Menu`.
+   and exit 0 otherwise. Besides the checks of `evals/verify` it requires that the finish
+   handed the branch off (its `HandedOff` state ran) and neither merged nor opened a PR.
 
 ### Cost knobs
 

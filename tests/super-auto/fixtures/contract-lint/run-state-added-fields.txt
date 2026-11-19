@@ -11,3 +11,5 @@ root
 predecessor
 models
 finishSuite
+coordinator
+handoff

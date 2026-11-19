@@ -79,7 +79,7 @@ func TestRoastContextCheckContracts(t *testing.T) {
 	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
 	d := roastHarness(r.in)
 	h := newHarness(t, d, r.skills, r.world)
-	run := h.run(d, map[string]string{"slug": roastTestSlug, "runTag": "tag1", "records": "records", "workdir": ".", "integrationWorktree": ".", "base": "main"})
+	run := h.run(d, map[string]string{"slug": roastTestSlug, "runTag": "tag1", "coordinatorSource": "none: test run", "records": "records", "workdir": ".", "integrationWorktree": ".", "base": "main"})
 	acceptAt(t, h, run, "RoastAssembler", r.assembled)
 	checkOpenContracts(t, h, run, d, "RoastTriage")
 	acceptAt(t, h, run, "RoastTriage", RoastTriageResult{Lanes: []string{}, Domains: []string{}})

@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:3fa9e79eee6f5a09",
+ "hash": "sha256:d496689c0f6d1e3a",
  "sources": {
   "journals": [
    "flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
@@ -73,35 +73,35 @@
   "checker": "wftest.Check MaxRuns=64 Seeds=4 MaxSteps=128 (TestRegisteredWorkflowCheck)"
  },
  "summary": {
-  "states": 147,
-  "edges": 427,
-  "denominator": 426,
+  "states": 152,
+  "edges": 441,
+  "denominator": 440,
   "triggers": {
-   "derived": 383,
+   "derived": 391,
    "recorded": 7,
-   "unknown": 36,
+   "unknown": 42,
    "unreachable": 1
   },
   "drivers": {
    "budget": 9,
-   "child-exit": 17,
-   "command-exit": 63,
-   "failure-class": 86,
-   "observation": 136,
+   "child-exit": 18,
+   "command-exit": 65,
+   "failure-class": 87,
+   "observation": 143,
    "person-gate": 21,
-   "retry-exhausted": 74,
+   "retry-exhausted": 77,
    "unit-result": 20
   },
   "covered": {
-   "any": 91,
-   "checker": 81,
-   "recorded": 64
+   "any": 100,
+   "checker": 85,
+   "recorded": 62
   },
   "tiers": {
    "engine": {
-    "edges": 352,
-    "known": 316,
-    "covered": 78
+    "edges": 366,
+    "known": 324,
+    "covered": 87
    },
    "model": {
     "edges": 74,
@@ -487,7 +487,8 @@
      "guard": "case run-md-written = true",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=run-field/{slug}/predecessor/{run} argv=[\"bash\", \"-c\", \"p=$1; run=$2\\nn=$(printf %s \\\"$run\\\" | sed -n 's/^.*\\\\.\\\\([0-9][0-9]*\\\\)$/\\\\1/p')\\n[ -n \\\"$n\\\" ] \u0026\u0026 [ \\\"$n\\\" -ge 2 ] || exit 0\\nb=$(printf %s \\\"$run\\\" | sed 's/\\\\.[0-9][0-9]*$//')\\nif [ \\\"$n\\\" -eq 2 ]; then pred=$b; else pred=$b.$((n - 1)); fi\\nruns=$(dirname \\\"$(dirname \\\"$(dirname \\\"$p\\\")\\\")\\\")\\n[ -d \\\"$runs/$pred\\\" ] || exit 0\\nset -- predecessor \\\"$pred\\\" \\\"$p\\\"\\nt=$(mktemp \\\"$3.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$2\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$3\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$3\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-predecessor\", \"\\x1ewf.path:{records}/run.md\", \"{run}\"] dir=\"\""
+      "shell.run key=run-field/{slug}/predecessor/{run} argv=[\"bash\", \"-c\", \"p=$1; run=$2\\nn=$(printf %s \\\"$run\\\" | sed -n 's/^.*\\\\.\\\\([0-9][0-9]*\\\\)$/\\\\1/p')\\n[ -n \\\"$n\\\" ] \u0026\u0026 [ \\\"$n\\\" -ge 2 ] || exit 0\\nb=$(printf %s \\\"$run\\\" | sed 's/\\\\.[0-9][0-9]*$//')\\nif [ \\\"$n\\\" -eq 2 ]; then pred=$b; else pred=$b.$((n - 1)); fi\\nruns=$(dirname \\\"$(dirname \\\"$(dirname \\\"$p\\\")\\\")\\\")\\n[ -d \\\"$runs/$pred\\\" ] || exit 0\\nset -- predecessor \\\"$pred\\\" \\\"$p\\\"\\nt=$(mktemp \\\"$3.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$2\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$3\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$3\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-predecessor\", \"\\x1ewf.path:{records}/run.md\", \"{run}\"] dir=\"\"",
+      "shell.run key=run-field/{slug}/coordinator/{coordinatorSource} argv=[\"bash\", \"-c\", \"v=$(cat) || exit 1\\nt=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$v\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$2\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"coordinator\", \"\\x1ewf.path:{records}/run.md\"] dir=\"\" stdin=\"{coordinatorSource}\""
      ],
      "trigger": {
       "status": "derived",
@@ -3988,7 +3989,7 @@
       }
      },
      "coverage": {
-      "checker": false
+      "checker": true
      }
     },
     {
@@ -4055,7 +4056,7 @@
       }
      ],
      "coverage": {
-      "checker": true,
+      "checker": false,
       "recorded": 1
      }
     },
@@ -4063,8 +4064,32 @@
      "id": "supercode/Finish/edge[3]",
      "from": "supercode/Finish",
      "to": "Drained",
-     "label": "discarded",
+     "label": "handed off to the coordinator",
      "index": 3,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "child ends at FinishHandedOff",
+     "effects": [
+      "shell.run key=run-phase/{slug}/done argv=[\"bash\", \"-c\", \"f=$1 p=$3\\nraw=$(cat)\\nmodels=\\nif [ -n \\\"$raw\\\" ]; then\\n models=$(printf '%s' \\\"$raw\\\" | jq -r '. as $m | [\\\"light\\\", \\\"standard\\\", \\\"strong\\\", \\\"top\\\"] | map(select($m[.] != null) | \\\"\\\\(.)=\\\\($m[.])\\\") | join(\\\" \\\")' 2\u003e/dev/null) || models=$(printf '%s' \\\"$raw\\\" | tr '\\\\n' ' ')\\n [ -n \\\"$models\\\" ] || models=\\\"harness defaults\\\"\\nfi\\nt=$(mktemp \\\"$p.XXXXXX\\\") || exit 1\\nF=\\\"$f\\\" P=\\\"$2\\\" M=\\\"$models\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"] \\\":\\\"; ph = f \\\" \\\" ENVIRON[\\\"P\\\"]; m = ENVIRON[\\\"M\\\"]; ml = \\\"models: \\\" m \\\" (as of phase \\\" ENVIRON[\\\"P\\\"] \\\"; wf status shows the current map)\\\" }\\nindex($0, f) == 1 \u0026\u0026 !pd { print ph; pd = 1; if (m != \\\"\\\" \u0026\u0026 !hasm) { print ml; md = 1 }; next }\\n/^models:/ \u0026\u0026 m != \\\"\\\" { if (!md) print ml; md = 1; next }\\n{ print }\\nEND { if (!pd) print ph; if (m != \\\"\\\" \u0026\u0026 !md) print ml }' hasm=$(grep -c '^models:' \\\"$p\\\") \\\"$p\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$p\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"phase\", \"done\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\" stdin=\"{resolvedModels}\""
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "child",
+       "state": "supercode/Finish",
+       "marker": "FinishHandedOff"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/Finish/edge[4]",
+     "from": "supercode/Finish",
+     "to": "Drained",
+     "label": "discarded",
+     "index": 4,
      "driver": "child-exit",
      "tier": "engine",
      "guard": "child ends at FinishDiscarded",
@@ -4084,11 +4109,11 @@
      }
     },
     {
-     "id": "supercode/Finish/edge[4]",
+     "id": "supercode/Finish/edge[5]",
      "from": "supercode/Finish",
      "to": "Stalled",
      "label": "suite failed at finish: --stalled finish",
-     "index": 4,
+     "index": 5,
      "driver": "child-exit",
      "tier": "engine",
      "guard": "child ends at FinishStalled",
@@ -12086,7 +12111,7 @@
     {
      "id": "supercode/finish/FeedbackScope/edge[1]",
      "from": "supercode/finish/FeedbackScope",
-     "to": "Menu",
+     "to": "HandOffCheck",
      "label": "nested: skip feedback",
      "index": 1,
      "driver": "observation",
@@ -12168,7 +12193,7 @@
     {
      "id": "supercode/finish/FeedbackFacts/edge[1]",
      "from": "supercode/finish/FeedbackFacts",
-     "to": "Menu",
+     "to": "HandOffCheck",
      "label": "feedback-skipped",
      "index": 1,
      "driver": "retry-exhausted",
@@ -12250,7 +12275,7 @@
     {
      "id": "supercode/finish/UpstreamFeedback/edge[0]",
      "from": "supercode/finish/UpstreamFeedback",
-     "to": "Menu",
+     "to": "HandOffCheck",
      "label": "feedback-skipped",
      "index": 0,
      "driver": "retry-exhausted",
@@ -12272,7 +12297,7 @@
     {
      "id": "supercode/finish/UpstreamFeedback/edge[1]",
      "from": "supercode/finish/UpstreamFeedback",
-     "to": "Menu",
+     "to": "HandOffCheck",
      "label": "feedback blocked: skipped",
      "index": 1,
      "driver": "failure-class",
@@ -12336,16 +12361,15 @@
    "default": {
     "op": "answer",
     "state": "supercode/finish/FeedbackGate",
-    "path": "Finish#1",
     "value": "park"
    },
    "defaultEdge": "supercode/finish/FeedbackGate/edge[1]",
-   "defaultSource": "recorded",
+   "defaultSource": "derived",
    "edges": [
     {
      "id": "supercode/finish/FeedbackGate/edge[0]",
      "from": "supercode/finish/FeedbackGate",
-     "to": "Menu",
+     "to": "HandOffCheck",
      "label": "file",
      "index": 0,
      "driver": "person-gate",
@@ -12369,7 +12393,7 @@
     {
      "id": "supercode/finish/FeedbackGate/edge[1]",
      "from": "supercode/finish/FeedbackGate",
-     "to": "Menu",
+     "to": "HandOffCheck",
      "label": "park",
      "index": 1,
      "driver": "person-gate",
@@ -12383,27 +12407,14 @@
        "value": "park"
       }
      },
-     "examples": [
-      {
-       "source": "p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl",
-       "seq": 851,
-       "step": {
-        "op": "answer",
-        "state": "supercode/finish/FeedbackGate",
-        "path": "Finish#1",
-        "value": "park"
-       }
-      }
-     ],
      "coverage": {
-      "checker": true,
-      "recorded": 1
+      "checker": true
      }
     },
     {
      "id": "supercode/finish/FeedbackGate/edge[2]",
      "from": "supercode/finish/FeedbackGate",
-     "to": "Menu",
+     "to": "HandOffCheck",
      "label": "skip",
      "index": 2,
      "driver": "person-gate",
@@ -12429,27 +12440,26 @@
    "default": {
     "op": "answer",
     "state": "supercode/finish/Menu",
-    "path": "Finish#1",
-    "value": "keep"
+    "value": "merge"
    },
    "defaultEdge": "supercode/finish/Menu/edge[2]",
-   "defaultSource": "recorded",
+   "defaultSource": "derived",
    "edges": [
     {
      "id": "supercode/finish/Menu/edge[0]",
      "from": "supercode/finish/Menu",
-     "to": "Merge",
-     "label": "merge",
+     "to": "CoordinatorCheck",
+     "label": "coordinator",
      "index": 0,
      "driver": "person-gate",
      "tier": "model",
-     "guard": "case menu-answer = merge",
+     "guard": "case menu-answer = coordinator",
      "trigger": {
       "status": "derived",
       "step": {
        "op": "answer",
        "state": "supercode/finish/Menu",
-       "value": "merge"
+       "value": "coordinator"
       }
      },
      "coverage": {
@@ -12480,35 +12490,22 @@
     {
      "id": "supercode/finish/Menu/edge[2]",
      "from": "supercode/finish/Menu",
-     "to": "Keep",
-     "label": "keep",
+     "to": "Merge",
+     "label": "merge",
      "index": 2,
      "driver": "person-gate",
      "tier": "model",
-     "guard": "case menu-answer = keep",
+     "guard": "case menu-answer = merge",
      "trigger": {
       "status": "derived",
       "step": {
        "op": "answer",
        "state": "supercode/finish/Menu",
-       "value": "keep"
+       "value": "merge"
       }
      },
-     "examples": [
-      {
-       "source": "p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl",
-       "seq": 853,
-       "step": {
-        "op": "answer",
-        "state": "supercode/finish/Menu",
-        "path": "Finish#1",
-        "value": "keep"
-       }
-      }
-     ],
      "coverage": {
-      "checker": true,
-      "recorded": 1
+      "checker": true
      }
     },
     {
@@ -12569,7 +12566,7 @@
       }
      },
      "coverage": {
-      "checker": false
+      "checker": true
      }
     },
     {
@@ -12797,7 +12794,7 @@
       }
      ],
      "coverage": {
-      "checker": true,
+      "checker": false,
       "recorded": 1
      }
     }
@@ -12895,6 +12892,286 @@
    ]
   },
   {
+   "path": "supercode/finish/HandOffCheck",
+   "kind": "compute",
+   "output": "handoffPlan",
+   "retry": "1",
+   "defaultEdge": "supercode/finish/HandOffCheck/edge[1]",
+   "edges": [
+    {
+     "id": "supercode/finish/HandOffCheck/edge[0]",
+     "from": "supercode/finish/HandOffCheck",
+     "to": "HandOff",
+     "label": "coordinator recorded: hand off",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/finish.go:622"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/finish/HandOffCheck/edge[1]",
+     "from": "supercode/finish/HandOffCheck",
+     "to": "Menu",
+     "label": "no coordinator recorded: the menu",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=run-field/{slug}/handoff/{handoffWhy} argv=[\"bash\", \"-c\", \"v=$(cat) || exit 1\\nt=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$v\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$2\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"handoff\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\" stdin=\"{handoffWhy}\""
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/finish.go:623"
+     },
+     "coverage": {
+      "checker": true
+     }
+    },
+    {
+     "id": "supercode/finish/HandOffCheck/edge[2]",
+     "from": "supercode/finish/HandOffCheck",
+     "to": "Menu",
+     "label": "status unreadable: the menu",
+     "index": 2,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/finish/HandOffCheck",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/finish/CoordinatorCheck",
+   "kind": "compute",
+   "output": "handoffPlan",
+   "retry": "1",
+   "defaultEdge": "supercode/finish/CoordinatorCheck/edge[0]",
+   "edges": [
+    {
+     "id": "supercode/finish/CoordinatorCheck/edge[0]",
+     "from": "supercode/finish/CoordinatorCheck",
+     "to": "HandOff",
+     "label": "coordinator recorded: hand off",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/finish.go:622"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/finish/CoordinatorCheck/edge[1]",
+     "from": "supercode/finish/CoordinatorCheck",
+     "to": "Keep",
+     "label": "no coordinator recorded: keep the branch",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=run-field/{slug}/handoff/no coordinator recorded: the branch is kept; to hand it off, run this run's resume command (super next on its state dir prints it) adding --param coordinator=\u003cseat\u003e --param handoff='\u003ccommand reading the message on stdin; the word coordinator in braces stands for the seat\u003e' argv=[\"bash\", \"-c\", \"v=$(cat) || exit 1\\nt=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$v\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$2\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"handoff\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\" stdin=\"no coordinator recorded: the branch is kept; to hand it off, run this run's resume command (super next on its state dir prints it) adding --param coordinator=\u003cseat\u003e --param handoff='\u003ccommand reading the message on stdin; the word coordinator in braces stands for the seat\u003e'\""
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/finish.go:632"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/finish/CoordinatorCheck/edge[2]",
+     "from": "supercode/finish/CoordinatorCheck",
+     "to": "Menu",
+     "label": "status unreadable: the menu",
+     "index": 2,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/finish/CoordinatorCheck",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/finish/HandOff",
+   "kind": "command",
+   "retry": "1",
+   "defaultEdge": "supercode/finish/HandOff/edge[0]",
+   "edges": [
+    {
+     "id": "supercode/finish/HandOff/edge[0]",
+     "from": "supercode/finish/HandOff",
+     "to": "HandedOff",
+     "label": "handed off: the coordinator lands it",
+     "index": 0,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=run-field/{slug}/handoff/sent to {coordinator} argv=[\"bash\", \"-c\", \"v=$(cat) || exit 1\\nt=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$v\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$2\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"handoff\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\" stdin=\"sent to {coordinator}\""
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/finish.go:642"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/finish/HandOff/edge[1]",
+     "from": "supercode/finish/HandOff",
+     "to": "Menu",
+     "label": "hand-off failed: the menu",
+     "index": 1,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/finish.go:643"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/finish/HandOff/edge[2]",
+     "from": "supercode/finish/HandOff",
+     "to": "Menu",
+     "label": "hand-off command could not run: the menu",
+     "index": 2,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "effects": [
+      "shell.run key=run-field/{slug}/handoff/failed: the handoff command could not run argv=[\"bash\", \"-c\", \"v=$(cat) || exit 1\\nt=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$v\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$2\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"handoff\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\" stdin=\"failed: the handoff command could not run\""
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/finish/HandOff",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/finish/HandOff/edge[3]",
+     "from": "supercode/finish/HandOff",
+     "to": "Menu",
+     "label": "hand-off blocked: the menu",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/finish/HandOff",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/finish/HandedOff",
+   "kind": "compute",
+   "output": "FinishOutcome",
+   "default": {
+    "op": "compute",
+    "state": "supercode/finish/HandedOff",
+    "partial": true
+   },
+   "defaultEdge": "supercode/finish/HandedOff/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/finish/HandedOff/edge[0]",
+     "from": "supercode/finish/HandedOff",
+     "to": "Disposition",
+     "label": "handed-off",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "supercode/finish/HandedOff",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "supercode/finish/CleanupStop",
    "kind": "command",
    "default": {
@@ -12919,7 +13196,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:635",
+      "source": "go/superauto/finish.go:700",
       "step": {
        "op": "settle",
        "state": "supercode/finish/CleanupStop",
@@ -12928,7 +13205,7 @@
       }
      },
      "coverage": {
-      "checker": false
+      "checker": true
      }
     },
     {
@@ -12944,7 +13221,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:636",
+      "source": "go/superauto/finish.go:701",
       "step": {
        "op": "settle",
        "state": "supercode/finish/CleanupStop",
@@ -13036,7 +13313,7 @@
       }
      },
      "coverage": {
-      "checker": false
+      "checker": true
      }
     },
     {
@@ -13052,7 +13329,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:725",
+      "source": "go/superauto/finish.go:792",
       "step": {
        "op": "settle",
        "state": "supercode/finish/CleanupRemove",
@@ -13077,7 +13354,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:726",
+      "source": "go/superauto/finish.go:793",
       "step": {
        "op": "settle",
        "state": "supercode/finish/CleanupRemove",
@@ -13162,7 +13439,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:725",
+      "source": "go/superauto/finish.go:792",
       "step": {
        "op": "settle",
        "state": "supercode/finish/DiscardRemove",
@@ -13187,7 +13464,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:726",
+      "source": "go/superauto/finish.go:793",
       "step": {
        "op": "settle",
        "state": "supercode/finish/DiscardRemove",
@@ -13302,7 +13579,7 @@
       }
      },
      "coverage": {
-      "checker": false
+      "checker": true
      }
     }
    ]
@@ -13340,7 +13617,7 @@
       }
      },
      "coverage": {
-      "checker": false
+      "checker": true
      }
     },
     {
@@ -13398,7 +13675,7 @@
       }
      ],
      "coverage": {
-      "checker": true,
+      "checker": false,
       "recorded": 1
      }
     },
@@ -13406,8 +13683,31 @@
      "id": "supercode/finish/Disposition/edge[3]",
      "from": "supercode/finish/Disposition",
      "to": "RootAcceptance",
-     "label": "discarded: root stays open",
+     "label": "acceptance: the coordinator lands it",
      "index": 3,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case finish-outcome = handed-off",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "supercode/finish/Disposition",
+       "value": "handed-off",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/finish/Disposition/edge[4]",
+     "from": "supercode/finish/Disposition",
+     "to": "RootAcceptance",
+     "label": "discarded: root stays open",
+     "index": 4,
      "driver": "observation",
      "tier": "engine",
      "guard": "case finish-outcome = discarded",
@@ -13426,11 +13726,11 @@
      }
     },
     {
-     "id": "supercode/finish/Disposition/edge[4]",
+     "id": "supercode/finish/Disposition/edge[5]",
      "from": "supercode/finish/Disposition",
      "to": "ClearMarker",
      "label": "stalled: no root close",
-     "index": 4,
+     "index": 5,
      "driver": "observation",
      "tier": "engine",
      "guard": "case finish-outcome = stalled",
@@ -13593,10 +13893,10 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:669"
+      "source": "go/superauto/finish.go:735"
      },
      "coverage": {
-      "checker": false
+      "checker": true
      }
     },
     {
@@ -13615,7 +13915,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl@860",
-      "source": "go/superauto/finish.go:671",
+      "source": "go/superauto/finish.go:737",
       "step": {
        "op": "compute",
        "state": "supercode/finish/RootAcceptance",
@@ -13652,7 +13952,7 @@
       }
      ],
      "coverage": {
-      "checker": true,
+      "checker": false,
       "recorded": 1
      }
     },
@@ -13792,7 +14092,7 @@
       }
      },
      "coverage": {
-      "checker": false
+      "checker": true
      }
     },
     {
@@ -13850,16 +14150,39 @@
       }
      ],
      "coverage": {
-      "checker": true,
+      "checker": false,
       "recorded": 1
      }
     },
     {
      "id": "supercode/finish/Conclude/edge[3]",
      "from": "supercode/finish/Conclude",
+     "to": "FinishHandedOff",
+     "label": "handed off",
+     "index": 3,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case finish-outcome = handed-off",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "supercode/finish/Conclude",
+       "value": "handed-off",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/finish/Conclude/edge[4]",
+     "from": "supercode/finish/Conclude",
      "to": "FinishDiscarded",
      "label": "discarded",
-     "index": 3,
+     "index": 4,
      "driver": "observation",
      "tier": "engine",
      "guard": "case finish-outcome = discarded",
@@ -13878,11 +14201,11 @@
      }
     },
     {
-     "id": "supercode/finish/Conclude/edge[4]",
+     "id": "supercode/finish/Conclude/edge[5]",
      "from": "supercode/finish/Conclude",
      "to": "FinishStalled",
      "label": "stalled",
-     "index": 4,
+     "index": 5,
      "driver": "observation",
      "tier": "engine",
      "guard": "case finish-outcome = stalled",
@@ -13912,6 +14235,10 @@
   },
   {
    "path": "supercode/finish/FinishKept",
+   "kind": "terminal"
+  },
+  {
+   "path": "supercode/finish/FinishHandedOff",
    "kind": "terminal"
   },
   {

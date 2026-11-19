@@ -140,6 +140,13 @@ func driveDefOn(t *testing.T, table oracle.Table, dir, stateDir string, d *wf.De
 			params[f] = v
 		}
 	}
+	// An eval run records its supervisor as the coordinator (finish-menu plan):
+	// the finish hands the branch off, discarding the message, and merges nothing.
+	for f, v := range superauto.StatedCoordinator("eval-supervisor", "cat >/dev/null") {
+		if _, ok := params[f]; !ok {
+			params[f] = v
+		}
+	}
 	reg := wf.NewAdapters()
 	for _, rt := range []wf.AdapterRuntime{
 		fsx.Runtime(fsx.Config{}), shell.Runtime(shell.Config{}), git.Runtime(git.Config{}),

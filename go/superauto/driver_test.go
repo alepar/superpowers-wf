@@ -22,7 +22,7 @@ import (
 
 // roundParams are the run parameters of the roast harness.
 func roundParams() map[string]string {
-	return map[string]string{"slug": roastTestSlug, "runTag": "tag1", "records": "records", "workdir": ".", "integrationWorktree": ".", "base": "main"}
+	return map[string]string{"slug": roastTestSlug, "runTag": "tag1", "coordinatorSource": "none: test run", "records": "records", "workdir": ".", "integrationWorktree": ".", "base": "main"}
 }
 
 // pagedRound plays one PR roast round (the round of TestRoastPRConverged) under

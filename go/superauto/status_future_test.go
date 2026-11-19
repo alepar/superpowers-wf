@@ -21,7 +21,7 @@ func TestSuperautoStatusListsFutureSteps(t *testing.T) {
 	})
 	h := newHarness(t, d, skillsRootDir(t), w)
 	run := h.run(d, map[string]string{
-		"slug": "s1", "goal": "g", "runTag": "t1", "tools": "workflow", "skillVersion": "v", "records": "/records",
+		"slug": "s1", "goal": "g", "runTag": "t1", "coordinatorSource": "none: test run", "tools": "workflow", "skillVersion": "v", "records": "/records",
 		NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "",
 		"repo": ".", "base": "main", "pluginRepo": "p", "pluginRef": "r", "upstream-repo": "u", "test-command": "go test ./..."})
 	if ins := h.next(run); len(ins) == 0 {

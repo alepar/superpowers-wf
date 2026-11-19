@@ -9,3 +9,5 @@ agentChecks:
 predecessor: <run id>
 models: <tier>=<model> …
 finishSuite: red: the suite failed when re-run at finish
+coordinator: given: <seat>
+handoff: sent to <seat>

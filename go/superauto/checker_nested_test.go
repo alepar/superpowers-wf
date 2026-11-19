@@ -192,7 +192,7 @@ func TestCheckerNestedRoastWritesArtifacts(t *testing.T) {
 			progress := checkerProgress(EntrySuperRoast)
 			progress["RoastAssembler"] = []json.RawMessage{marshalCheckerExample(r.assembled)}
 			factory := func() *wftest.Sim {
-				return wftest.New(roastHarness(in), wftest.WithAssets(r.skills), wftest.WithParams(map[string]string{"slug": "s1", "runTag": "tag1", "records": "records", "workdir": ".", "integrationWorktree": ".", "base": "main"}), wftest.WithWorld(r.world))
+				return wftest.New(roastHarness(in), wftest.WithAssets(r.skills), wftest.WithParams(map[string]string{"slug": "s1", "runTag": "tag1", "coordinatorSource": "none: test run", "records": "records", "workdir": ".", "integrationWorktree": ".", "base": "main"}), wftest.WithWorld(r.world))
 			}
 			got := wftest.Fuzz(factory, wftest.FuzzConfig{MaxSteps: 128, Liveness: true, Progress: progress})
 			if got.Finding != nil {

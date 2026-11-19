@@ -19,6 +19,10 @@ func TestMain(m *testing.M) {
 		os.Unsetenv(k)
 	}
 	os.Setenv("CLAUDECODE", "1")
+	// No herdr-threads seat: coordinator derivation stays out of live state.
+	for _, k := range []string{"HERDR_PANE_ID", "HERDR_THREADS_SEAT_NAME", "HC_TERMINAL_ID"} {
+		os.Unsetenv(k)
+	}
 	os.Exit(m.Run())
 }
 

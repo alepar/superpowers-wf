@@ -1,6 +1,6 @@
 {
  "definition": "superdesign",
- "hash": "sha256:2f2b6b1f4bc863d5",
+ "hash": "sha256:e86408071574162c",
  "sources": {
   "journals": [
    "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
@@ -499,7 +499,8 @@
      "guard": "case run-md-written = true",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=run-field/{slug}/predecessor/{run} argv=[\"bash\", \"-c\", \"p=$1; run=$2\\nn=$(printf %s \\\"$run\\\" | sed -n 's/^.*\\\\.\\\\([0-9][0-9]*\\\\)$/\\\\1/p')\\n[ -n \\\"$n\\\" ] \u0026\u0026 [ \\\"$n\\\" -ge 2 ] || exit 0\\nb=$(printf %s \\\"$run\\\" | sed 's/\\\\.[0-9][0-9]*$//')\\nif [ \\\"$n\\\" -eq 2 ]; then pred=$b; else pred=$b.$((n - 1)); fi\\nruns=$(dirname \\\"$(dirname \\\"$(dirname \\\"$p\\\")\\\")\\\")\\n[ -d \\\"$runs/$pred\\\" ] || exit 0\\nset -- predecessor \\\"$pred\\\" \\\"$p\\\"\\nt=$(mktemp \\\"$3.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$2\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$3\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$3\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-predecessor\", \"\\x1ewf.path:{records}/run.md\", \"{run}\"] dir=\"\""
+      "shell.run key=run-field/{slug}/predecessor/{run} argv=[\"bash\", \"-c\", \"p=$1; run=$2\\nn=$(printf %s \\\"$run\\\" | sed -n 's/^.*\\\\.\\\\([0-9][0-9]*\\\\)$/\\\\1/p')\\n[ -n \\\"$n\\\" ] \u0026\u0026 [ \\\"$n\\\" -ge 2 ] || exit 0\\nb=$(printf %s \\\"$run\\\" | sed 's/\\\\.[0-9][0-9]*$//')\\nif [ \\\"$n\\\" -eq 2 ]; then pred=$b; else pred=$b.$((n - 1)); fi\\nruns=$(dirname \\\"$(dirname \\\"$(dirname \\\"$p\\\")\\\")\\\")\\n[ -d \\\"$runs/$pred\\\" ] || exit 0\\nset -- predecessor \\\"$pred\\\" \\\"$p\\\"\\nt=$(mktemp \\\"$3.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$2\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$3\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$3\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-predecessor\", \"\\x1ewf.path:{records}/run.md\", \"{run}\"] dir=\"\"",
+      "shell.run key=run-field/{slug}/coordinator/{coordinatorSource} argv=[\"bash\", \"-c\", \"v=$(cat) || exit 1\\nt=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$v\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$2\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"coordinator\", \"\\x1ewf.path:{records}/run.md\"] dir=\"\" stdin=\"{coordinatorSource}\""
      ],
      "trigger": {
       "status": "derived",

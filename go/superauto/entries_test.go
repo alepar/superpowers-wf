@@ -919,11 +919,11 @@ func TestSuperCodeRootClosesOnlyOnAcceptedMenuAnswer(t *testing.T) {
 	}{
 		{"ready merge", "merge", scReportTip, scReportTip, "yes", "", "Drained", true, "closed: ready, acceptance accepted"},
 		{"ready pr", "pr", scReportTip, scReportTip, "yes", "", "Drained", true, "closed: ready, acceptance accepted"},
-		{"ready keep", "keep", scReportTip, scReportTip, "yes", "", "Drained", false, "open: acceptance pending: answer the finish menu"},
+		{"ready, no coordinator", "coordinator", scReportTip, scReportTip, "yes", "", "Drained", false, "open: acceptance pending: answer the finish menu"},
 		{"ready discard", "discard", scReportTip, scReportTip, "yes", "", "Drained", false, "open: discarded: the root stays open"},
 		{"not ready merge", "merge", "3f9c2e0", scReportTip, "yes", "", "Drained", false, "open: final review not ready: suite green at \"3f9c2e0\""},
 		{"not ready pr", "pr", "3f9c2e0", scReportTip, "yes", "", "Drained", false, "open: final review not ready: suite green at \"3f9c2e0\""},
-		{"not ready keep", "keep", "3f9c2e0", scReportTip, "yes", "", "Drained", false, "open: final review not ready: suite green at \"3f9c2e0\", not at the current tree \"3f9c2e1\"; acceptance pending"},
+		{"not ready, no coordinator", "coordinator", "3f9c2e0", scReportTip, "yes", "", "Drained", false, "open: final review not ready: suite green at \"3f9c2e0\", not at the current tree \"3f9c2e1\"; acceptance pending"},
 		{"ready merge, not close-eligible", "merge", scReportTip, scReportTip, "no", "", "Drained", false, "open: epic not close-eligible: open children"},
 		{"ready pr, not close-eligible", "pr", scReportTip, scReportTip, "no", "", "Drained", false, "open: epic not close-eligible: open children"},
 		{"ready merge, close-eligibility unreadable", "merge", scReportTip, scReportTip, "", "", "Drained", false, "open: close-eligible unreadable"},

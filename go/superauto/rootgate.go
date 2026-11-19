@@ -75,7 +75,7 @@ func RootGateOf(f RootFacts) RootGate {
 	}
 	g := RootGate{Ready: len(why) == 0, Acceptance: rootAcceptanceOf(f.Outcome)}
 	if g.Acceptance == RootPending {
-		why = append(why, rootPendingWhy(f.Epic))
+		why = append(why, rootPendingWhy(f.Epic, f.Outcome))
 	}
 	g.Close = g.Ready && g.Acceptance == RootAccepted
 	g.Why = why
@@ -126,7 +126,10 @@ func oneLineJoin(items []string) string {
 	return strings.Join(out, "; ")
 }
 
-func rootPendingWhy(epic string) string {
+func rootPendingWhy(epic string, o FinishOutcome) string {
+	if o == FinishHandedOffOutcome {
+		return "acceptance pending: the coordinator lands the branch, then bd close " + epic
+	}
 	return "acceptance pending: answer the finish menu (merge or pr accepts), or bd close " + epic
 }
 
