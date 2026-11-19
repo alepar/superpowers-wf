@@ -11,6 +11,8 @@ earlier reviewer flagged is not crowded out by the ledger.
 - Integration branch: [INTEGRATION_BRANCH]
 - Base commit of the range: [BASE]; the range under review is `git diff [BASE]..HEAD` in [WORKTREE]
 - Ledger: [LEDGER]
+- Findings ledger: [FINDINGS_LEDGER] (JSON; each of its `entries` has an `id`, `status`, `anchor`
+  (the path) and `text`)
 - The sweep result arrives as input data beside this prompt: a JSON object with `tip` and
   `line`, or no sweep input at all.
 
@@ -73,8 +75,15 @@ Return one JSON object matching this schema, with no prose around it:
 - `notes`: free text (use `""` for none), including a statement when no sweep input arrived (the engine sweeps after this review).
 
 Do not set `ready`, `readyReasons` or `acceptance` (with its `state` and `reason`): the engine computes them from the suite
-result, the collection, your findings and the scope dispositions, and overwrites anything you put there. A finding carries only
-`severity`, `path`, `title` and `detail`: the engine derives the key from `path` and `title`. Nothing
+result, the collection, your findings and the scope dispositions, and overwrites anything you put there. A finding carries
+`severity`, `path`, `title` and `detail`, plus `ledgerId` or `new` as follows. Identity is explicit:
+for each `Blocking` or `Should-fix` finding, look up the findings ledger's `open` and `escalated`
+entries whose `anchor` is the finding's `path`. If the finding is the same issue as one of them, set
+`ledgerId` to that entry's `id`, however you word the title. If it is a different issue on that
+path, set `"new": true`. With no such entry on its path, set neither. A `ledgerId` the ledger does
+not hold open or escalated, or one whose entry's anchor is another file, is refused, and so is a
+finding on a path with open entries that sets neither (unless its path and title are exactly an
+entry's). Set never both. Nothing
 records deferrals: report every `Blocking` or `Should-fix` finding you see, even one already filed, and
 each keeps `ready` false until a review no longer reports it. Both `checks` and `findings` must be present, even when empty: a reply that omits
 either (or misspells its key) is refused.

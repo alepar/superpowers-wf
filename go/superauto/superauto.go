@@ -427,6 +427,33 @@ func reportGates(records, suiteStatus string, inputs topReportInputs) []ReportGa
 	return append(gates, contexts)
 }
 
+// withFinalReviewGate adds the final review row: the verdict of the Code run
+// that ran last (rs latest first; the first with a verdict), with its failing
+// checks named. A drained Code whose review is not ready is never silent in
+// report.md (bl-sonnet: "not ready (Blocking finding unresolved ...)" and a
+// failing go test drained as success).
+func withFinalReviewGate(gates []ReportGate, rs ...CodeResult) []ReportGate {
+	for _, r := range rs {
+		if r.ReviewVerdict == "" {
+			continue
+		}
+		res := r.ReviewVerdict
+		if r.ReviewResult != nil {
+			var failing []string
+			for _, ch := range r.ReviewResult.Checks {
+				if ch.Result == "fail" {
+					failing = append(failing, ch.Name)
+				}
+			}
+			if len(failing) > 0 {
+				res += "; failing checks: " + strings.Join(failing, "; ")
+			}
+		}
+		return append(gates, ReportGate{Name: "final review", Result: res})
+	}
+	return gates
+}
+
 // withBuildGate adds the build row: the integration branch is built after every
 // merge only when build-command is set.
 func withBuildGate(gates []ReportGate, buildCommand string) []ReportGate {
@@ -737,6 +764,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		stepAgent                                               *wf.Agent[StepBackAgent, StepBackResult]
 		punchRead                                               *wf.Compute[PunchItems, topFixBeads]
 		latestCode                                              func(c wf.Ctx) CodeOutcome
+		codeResultsLatestFirst                                  func(c wf.Ctx) []CodeResult
 		_/* keeps the var block aligned when an artifact is added */ struct{}
 	)
 
@@ -1022,6 +1050,11 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	}
 	// An unreadable report is a bad report, never a clean one (invariant 14),
 	// and so is a degraded one: its empty findings are the reporter's failure.
+	// A roast that confirms nothing is not converged while the code ledger
+	// holds an open Blocking or Should-fix finding of the final review: the
+	// fix loop files it whether or not the roast re-found it (bl-sonnet: the
+	// final review's Blocking on crawlmath.go never reached a bead).
+	convLedger := ledgerObservation()
 	converged := wf.NewCompute[ConvergedTest, topVerdict](d, func(c wf.Ctx) (topVerdict, error) {
 		if wf.ChildResult(c, roastCode).ReviewInputsUnavailable != "" {
 			return verdictUnavailable, nil
@@ -1030,8 +1063,22 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		if err != nil || roastDegraded(rep) {
 			return verdictBad, nil
 		}
-		return roastVerdictOf(rep), nil
-	}).Observes(roastJSON)
+		v := roastVerdictOf(rep)
+		if v != verdictConverged && v != verdictRegression {
+			return v, nil
+		}
+		// Open final-review findings take the fix loop, whose items carry them
+		// and the regression findings alike; the regression route files only
+		// its tagged items.
+		l, err := observedLedger(c, convLedger)
+		if err != nil {
+			return verdictBad, nil
+		}
+		if len(openFinalReviewEntries(l)) > 0 {
+			return verdictOpen, nil
+		}
+		return v, nil
+	}).Observes(roastJSON, convLedger)
 	// RegressionItems reads the tagged findings of the round's report; the
 	// regression beads cannot be built before the report is read.
 	regItems := wf.NewCompute[RegressionItems, []regressionItem](d, func(c wf.Ctx) ([]regressionItem, error) {
@@ -1115,7 +1162,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			}
 			items = append(items, it)
 		}
-		return items, deferred, nil
+		return append(items, finalReviewPunchItems(l, items, deferred)...), deferred, nil
 	})
 	redesignCode = wf.NewSub[AmendDesign](d, redesignChild, func(c wf.Ctx) RedesignInput {
 		return RedesignInput{
@@ -1340,6 +1387,12 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	repairBeads.Retry(wf.Retry[SweepRepairBeads](wf.Const(1), repairBeads.To(stalled.Cmd, "filed repair bead IDs unavailable")).OnClass(wf.Unavailable, repairBeads.To(stalled.Cmd, "repair tracker unavailable")).
 		OnClass(wf.Blocked, repairBeads.To(stalled.Cmd, "sweep repair record not written: stalled")))
 	repairCode := wf.NewSub[SweepRepairCode](d, codeChild, codeInput(func(c wf.Ctx) string { return repairInvocation(sweepReadOf(c).Record) }))
+	// codeResultsLatestFirst is every super-code result of the run, the one that
+	// ran last first: the report's review link and its final review Gates row
+	// both read it, so a sweep repair that changes the verdict changes both.
+	codeResultsLatestFirst = func(c wf.Ctx) []CodeResult {
+		return []CodeResult{wf.ChildResult(c, repairCode), wf.ChildResult(c, regression), wf.ChildResult(c, reenter), wf.ChildResult(c, code)}
+	}
 	reviewOf = func(c wf.Ctx) *FinalReview {
 		return latestReview(wf.ChildResult(c, repairCode), wf.ChildResult(c, regression), wf.ChildResult(c, reenter), wf.ChildResult(c, code))
 	}
@@ -1412,7 +1465,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		changes := ChangeFacts{Commits: parseChangeCommits(commits), ClosedBeads: closedBeads(beads), Records: reportPointers(records, c.Count(ledgerRebuilt) > 0)}
 		changes.Files, changes.Areas = parseDiffStat(diff)
 		sweepNow := sweepReadOf(c)
-		gates := withBuildGate(reportGates(records, suiteGateResult(sweepNow.Measurement.Status, sweepNow.Receipt), inputs), c.Param(buildCommand))
+		gates := withFinalReviewGate(withBuildGate(reportGates(records, suiteGateResult(sweepNow.Measurement.Status, sweepNow.Receipt), inputs), c.Param(buildCommand)),
+			codeResultsLatestFirst(c)...)
 		in := ReportInput{StatusLine: strings.TrimSpace(firstLine(status)), Records: records, Review: inputs.Readiness,
 			Gates: gates, Changes: changes, RoastReportPath: roastPath, Friction: inputs.Friction}
 		if sweepReadOf(c).Measurement.Status != "" {
@@ -1420,7 +1474,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}
 		reportLedger(c, &in)
 		reportScope(c, &in)
-		results := []CodeResult{wf.ChildResult(c, repairCode), wf.ChildResult(c, regression), wf.ChildResult(c, reenter), wf.ChildResult(c, code)}
+		results := codeResultsLatestFirst(c)
 		for _, r := range results {
 			if r.Measurement != nil {
 				in.SweepEvidencePath = sweepEvidencePath(records, strings.ReplaceAll(ProgressLedgerPath, "{epic}", epicOf(c)))

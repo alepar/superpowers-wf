@@ -3,6 +3,7 @@ package superauto
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -292,6 +293,26 @@ const (
 	gateMenu    = "menu"
 )
 
+// finalReviewPunchItems are the fix loop's punch items for the code ledger's
+// open final-review findings (openFinalReviewEntries) that the round's items
+// do not already cover (by ledger entry) and the punch list did not defer:
+// each with its entry, so the fix bead records the attempt.
+func finalReviewPunchItems(l Ledger, have []topPunchItem, deferred []string) []topPunchItem {
+	var out []topPunchItem
+	for _, e := range openFinalReviewEntries(l) {
+		key := e.ID
+		if len(e.Keys) > 0 {
+			key = e.Keys[0]
+		}
+		if slices.ContainsFunc(have, func(it topPunchItem) bool { return it.Entry == e.ID }) || slices.Contains(deferred, key) {
+			continue
+		}
+		out = append(out, topPunchItem{Key: key, Title: fmt.Sprintf("%s (%s)", e.Text, e.Anchor),
+			Description: e.Text + " (a " + e.Severity + " finding of the final review, open in the findings ledger)", Location: e.Anchor, Entry: e.ID})
+	}
+	return out
+}
+
 // finalReviewItems is supercode's FixItemSource: the open Blocking and Should-fix
 // findings of the final review that ran last, as punch items. Nothing else is
 // filed; the other findings' keys are deferred, and their record is that
@@ -560,7 +581,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 			suiteStatus = result.Measurement.Status
 		}
 		in := ReportInput{StatusLine: strings.TrimSpace(firstLine(status)), Records: records, Review: inputs.Readiness,
-			Gates: withBuildGate(reportGates(records, suiteStatus, inputs), c.Param(buildCommand)), Changes: changes, FinalReviewPath: latestReviewPath(result),
+			Gates: withFinalReviewGate(withBuildGate(reportGates(records, suiteStatus, inputs), c.Param(buildCommand)), result), Changes: changes, FinalReviewPath: latestReviewPath(result),
 			Escalations: notReadyDecisions(inputs.Readiness), Friction: inputs.Friction}
 		if suiteStatus != "" {
 			in.SuiteReceiptPath = resolveRecords(records, SuiteReceiptPath)

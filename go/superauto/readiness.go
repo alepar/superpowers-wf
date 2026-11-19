@@ -65,6 +65,14 @@ type ReviewFinding struct {
 	Path     string `json:"path"`
 	Title    string `json:"title"`
 	Detail   string `json:"detail"`
+	// LedgerID is set when the final review re-reports a finding the findings
+	// ledger already holds open: the entry's id, cited from the ledger the
+	// reviewer is given, so a reworded title keeps its identity. Empty for a
+	// new finding.
+	LedgerID string `json:"ledgerId,omitempty" pattern:"^([0-9a-f]{12})?$"`
+	// New marks a Blocking or Should-fix finding as not any open ledger entry
+	// on its path: required when its path has one and it cites none.
+	New bool `json:"new,omitempty"`
 }
 
 // FindingKey is a finding's identity across review rounds, derived from path

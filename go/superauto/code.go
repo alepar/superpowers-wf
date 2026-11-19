@@ -873,10 +873,11 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		wf.Bound("WORKTREE", "{workspace}/{worktree}"),
 		wf.Bound("INTEGRATION_BRANCH", topSkillBranchPrefix+"{slug}"),
 		wf.Bound("BASE", "{base}"),
-		wf.Bound("LEDGER", inRecords("{codeProgressPath}"))),
+		wf.Bound("LEDGER", inRecords("{codeProgressPath}")),
+		wf.Bound("FINDINGS_LEDGER", inRecords(FindingsPath))),
 		wf.Retry[FinalRev](wf.Const(2), final.To(blocked, "review failed")).
 			OnClass(wf.Blocked, final.To(blocked, "review blocked: needs a human")),
-		FinalReviewCheck())
+		FinalReviewCheck(), citedLedgerIDs)
 	// The typed review is rendered to FinalReviewPath by a Go effect: the
 	// collection script archives that file, no agent writes it.
 	// Writer 2 (spec I1): the review's Blocking and Should-fix findings merge
@@ -890,11 +891,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		if err != nil {
 			return Ledger{}, err
 		}
-		var fs []Finding
-		for _, f := range keptFindings(wf.OutputOf(c, final).Findings) {
-			fs = append(fs, ReviewInput(f))
-		}
-		return l.Merge(SourceFinalReview, c.Count(finalReviews)+1, fs), nil
+		return l.Merge(SourceFinalReview, c.Count(finalReviews)+1, finalReviewFindings(wf.OutputOf(c, final).Findings)), nil
 	})
 	revMerge.Observes(revLedger)
 	revMerge.Retry(wf.Retry[FinalRevLedger](wf.Const(1), revMerge.To(blocked, "FinalRevLedger failed x1: ledger unreadable")).
@@ -2032,6 +2029,105 @@ func taskHeadCheck[O any](facts func(O) git.HeadFacts, accepted, refused O) wf.C
 // close a task whose change was lost rather than landed. Whether the named
 // commit carries exactly this change is the agent's judgment (rebase-prompt.md
 // step 5).
+// citedLedger is citedLedgerIDs's read of the findings ledger.
+var citedLedger = ledgerObservation()
+
+// citedLedgerIDs refuses a final review that cites a ledger id the findings
+// ledger does not hold open or escalated: the reviewer re-reports a finding
+// by the id it read there, so a reworded title keeps its identity, and an id
+// it could not have read is a fixable refusal.
+var citedLedgerIDs = wf.Checkf("final-review-ledger-ids", func(o FinalReviewSubmission, c wf.Ctx) error {
+	fs := keptFindings(o.Findings)
+	if len(fs) == 0 {
+		return nil
+	}
+	l, err := observedLedger(c, citedLedger)
+	if err != nil {
+		return err
+	}
+	return checkCitedIDs(l, fs)
+}).Observes(citedLedger).
+	Accepts(citedExampleSubmission(ReviewFinding{Path: "a.go", LedgerID: citedExampleOpen.ID}), citedExampleRead).
+	Accepts(citedExampleSubmission(ReviewFinding{Path: "a.go", New: true}), citedExampleRead).
+	Accepts(citedExampleSubmission(ReviewFinding{Path: "b.go"}), citedExampleRead).
+	Refuses(citedExampleSubmission(ReviewFinding{Path: "a.go", LedgerID: "0123456789ab"}),
+		`finding "reworded" cites ledgerId 0123456789ab, which the findings ledger does not hold: cite an open entry's id, or mark the finding new: true`, citedExampleRead).
+	Refuses(citedExampleSubmission(ReviewFinding{Path: "b.go", LedgerID: citedExampleOpen.ID}),
+		`finding "reworded" on b.go cites ledgerId `+citedExampleOpen.ID+`, an entry on a.go: cite an entry on b.go, or mark the finding new: true`, citedExampleRead).
+	Refuses(citedExampleSubmission(ReviewFinding{Path: "a.go"}),
+		`finding "reworded" on a.go cites no ledgerId, and the findings ledger holds open entries on a.go (`+citedExampleOpen.ID+`): cite one if this is the same finding, or mark it new: true`, citedExampleRead)
+
+// The check examples' ledger: one open final-review entry, on a.go.
+var (
+	citedExampleLedger = NewLedger().Merge(SourceFinalReview, 1, []Finding{ReviewInput(ReviewFinding{Severity: SeverityBlocking, Path: "a.go", Title: "first wording"})})
+	citedExampleOpen   = citedExampleLedger.Entries[0]
+	citedExampleRead   = wf.ExampleObserved(citedLedger, shell.Result{Stdout: citedExampleLedger.Render()})
+)
+
+// citedExampleSubmission is a final review reporting one Blocking finding,
+// "reworded", with f's path, ledgerId and new mark.
+func citedExampleSubmission(f ReviewFinding) FinalReviewSubmission {
+	f.Severity, f.Title, f.Detail = SeverityBlocking, "reworded", "d"
+	return FinalReviewSubmission{Checks: []ReviewCheck{}, Findings: []ReviewFinding{f}}
+}
+
+// checkCitedIDs is citedLedgerIDs's rule: finding identity is explicit both
+// ways. A cited id names an open or escalated entry of l anchored on the
+// finding's path. A Blocking or Should-fix finding that cites none, on a path
+// where l holds open or escalated entries, must be marked new, unless its path
+// and title are exactly an open entry's (the same key, so the same id): the
+// reviewer resolves every ambiguity, and nothing is silently folded or
+// duplicated.
+func checkCitedIDs(l Ledger, fs []ReviewFinding) error {
+	for _, f := range fs {
+		path := ledgerAnchor(f.Path) // the anchor Merge records for it
+		if f.LedgerID != "" {
+			e, ok := l.Entry(f.LedgerID)
+			switch {
+			case !ok:
+				return fmt.Errorf("finding %q cites ledgerId %s, which the findings ledger does not hold: cite an open entry's id, or mark the finding new: true", f.Title, f.LedgerID)
+			case e.Status != StatusOpen && e.Status != StatusEscalated:
+				return fmt.Errorf("finding %q cites ledgerId %s, which is %s, not open or escalated: mark the finding new: true", f.Title, f.LedgerID, e.Status)
+			case e.Anchor != path:
+				return fmt.Errorf("finding %q on %s cites ledgerId %s, an entry on %s: cite an entry on %s, or mark the finding new: true", f.Title, path, f.LedgerID, e.Anchor, path)
+			case f.New:
+				return fmt.Errorf("finding %q both cites ledgerId %s and is marked new: choose one", f.Title, f.LedgerID)
+			}
+			continue
+		}
+		if f.New || (f.Severity != SeverityBlocking && f.Severity != SeverityShouldFix) {
+			continue
+		}
+		var ids []string
+		for _, e := range l.Entries {
+			if e.Anchor == path && (e.Status == StatusOpen || e.Status == StatusEscalated) {
+				ids = append(ids, e.ID)
+			}
+		}
+		// The same path and title is the same key, so the same id: that entry,
+		// explicitly, not a fold.
+		if len(ids) > 0 && !slices.Contains(ids, ReviewInput(f).ID) {
+			return fmt.Errorf("finding %q on %s cites no ledgerId, and the findings ledger holds open entries on %s (%s): cite one if this is the same finding, or mark it new: true", f.Title, path, path, strings.Join(ids, ", "))
+		}
+	}
+	return nil
+}
+
+// finalReviewFindings are a final review's kept findings as ledger findings:
+// one that cites a ledger id merges into that entry (a reworded title keeps
+// its identity and its attempts); any other gets the id of its path and title.
+func finalReviewFindings(rs []ReviewFinding) []Finding {
+	var fs []Finding
+	for _, f := range keptFindings(rs) {
+		in := ReviewInput(f)
+		if f.LedgerID != "" {
+			in.ID = f.LedgerID
+		}
+		fs = append(fs, in)
+	}
+	return fs
+}
+
 var supersededEvidence = wf.Checkf("superseded-evidence", func(o codeRebaseOut, c wf.Ctx) error {
 	if o.Status != rebaseSuperseded {
 		return nil

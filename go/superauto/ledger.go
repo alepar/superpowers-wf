@@ -894,6 +894,7 @@ type Work struct {
 func (l Ledger) WorkSet(owner Owner, site string, budget int) (Ledger, Work) {
 	out := l.copied()
 	var w Work
+	spent := budget > 0 // a fix loop whose budget ran out, not Finish's escalate-only call
 	if out.RouteBacks[site] >= budget {
 		budget = 0
 	}
@@ -904,6 +905,14 @@ func (l Ledger) WorkSet(owner Owner, site string, budget int) (Ledger, Work) {
 		switch {
 		case e.Status == StatusOpen && Attempts(e, site) < budget:
 			w.RouteBack = append(w.RouteBack, clone(e))
+		case e.Status == StatusOpen && spent && lateFinalReview(e, site):
+			// A code finding the final review raised after the fix budget was
+			// spent needs no decision, only the pass the budget did not give it:
+			// parked with its cause, shown in report.md and at the finish menu,
+			// where the person can choose another pass (fix-loop-depth §5).
+			esc, _ := Escalate(e, fmt.Sprintf("found by the final review after the fix budget was spent (round %d)", firstRound(e)))
+			kept, _ := KeepEntry(esc, true)
+			out.put(i, kept)
 		case e.Status == StatusOpen:
 			esc, _ := Escalate(e, "cap reached")
 			out.put(i, esc)
@@ -1072,4 +1081,42 @@ func RenderDeferred(l Ledger) []string {
 		}
 	}
 	return out
+}
+
+// openFinalReviewEntries are the code ledger's open Blocking and Should-fix
+// findings of a final review, in ledger order: confirmed findings for the
+// code fix loop whether or not a roast re-found them.
+func openFinalReviewEntries(l Ledger) []LedgerEntry {
+	var out []LedgerEntry
+	for _, e := range l.Entries {
+		if finalReviewConfirmed(e) && e.Owner == OwnerCode && e.Status == StatusOpen &&
+			(e.Severity == SeverityBlocking || e.Severity == SeverityShouldFix) {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+// lateFinalReview is a code-owned final-review finding never attempted at
+// site: the final review raised it after the site's fix budget was spent.
+func lateFinalReview(e LedgerEntry, site string) bool {
+	return e.Owner == OwnerCode && finalReviewConfirmed(e) && Attempts(e, site) == 0
+}
+
+// finalReviewConfirmed is true when a final review confirmed the entry:
+// merged or re-reported it, whichever source first reported it (a roast's
+// finding the final review confirms again records that only in History).
+func finalReviewConfirmed(e LedgerEntry) bool {
+	if e.Source == SourceFinalReview {
+		return true
+	}
+	return slices.ContainsFunc(e.History, func(ev LedgerEvent) bool { return ev.Source == SourceFinalReview && confirmation(ev.Event) })
+}
+
+// firstRound is the round an entry was first merged in.
+func firstRound(e LedgerEntry) int {
+	if len(e.History) == 0 {
+		return 0
+	}
+	return e.History[0].Round
 }
