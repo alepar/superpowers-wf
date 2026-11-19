@@ -44,7 +44,9 @@ for pat in 'TypeName: "self"' 'verbatim' 'Never add `Model`' 'went idle' \
            'WaitMsBeforeAsync' 'task-<n>' '`status`' 'Never re-run' \
            'COORDINATOR.md' 'errBadModelMap' 'corrected `--model-map`' 'Never retry `next`' \
            'call order' 'still pending does not refuse a written one' \
-           '"agentMode": ""' 'permissions.allow' 'Auto mode sandboxes'; do
+           '"agentMode": ""' 'permissions.allow' 'Auto mode sandboxes' \
+           '**Limits.**' 'identity checks are cooperative' 'same OS user' \
+           'transcript paths follow links' 'not a forger'; do
   grep -qF -- "$pat" "$MAPPING" || fail "mapping lacks engine rule text: $pat"
 done
 

@@ -57,3 +57,8 @@ conversations' records, and an unlisted command under `-p` ends the run silently
 
 agy's own sandbox is off in Default mode: isolation comes from outside agy (an
 isolated `HOME`, a scratch workspace, and bwrap where the eval harness provides it).
+
+**Limits.** agy identity checks are cooperative. The records are written by the
+same OS user that runs the engine, fixed transcript paths follow links, and a
+same-user rewrite of the records is outside what the checks authenticate. They
+catch a wrong or accidental child, not a forger.

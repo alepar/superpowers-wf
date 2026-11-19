@@ -28,22 +28,77 @@ if [ "$TARGET" = "$REAL" ]; then
 fi
 mkdir -p -- "$TARGET"
 
-# Clear every ANTIGRAVITY_* variable (e.g. ANTIGRAVITY_APP_DATA_DIR, the records
-# root when set) so agy cannot be pointed at real data outside the eval home.
-UNSET=()
-while IFS= read -r v; do UNSET+=(-u "$v"); done < <(compgen -e | grep '^ANTIGRAVITY_' || true)
-env "${UNSET[@]}" HOME="$TARGET" agy plugin install "$REPO_ROOT"
+SETTINGS_REL=(.gemini .gemini/antigravity-cli .gemini/antigravity-cli/settings.json)
+
+# Refuse when any path inside the eval home is a symlink or resolves outside it.
+check_confined() {
+  local rel p r
+  for rel in "${SETTINGS_REL[@]}"; do
+    p="$TARGET/$rel"
+    if [ -L "$p" ]; then
+      echo "refusing: $p is a symlink" >&2; exit 1
+    fi
+    if [ -e "$p" ]; then
+      r="$(realpath -- "$p")"
+      case "$r" in
+        "$TARGET"/*) ;;
+        *) echo "refusing: $p resolves outside the eval home ($r)" >&2; exit 1 ;;
+      esac
+    fi
+  done
+}
+check_confined
+
+# Scrubbed environment: only HOME, PATH and locale/terminal basics reach agy, so
+# no ANTIGRAVITY_* variable (e.g. ANTIGRAVITY_APP_DATA_DIR, the records root) or
+# other caller state can point it at real data outside the eval home.
+AGY_ENV=(HOME="$TARGET" PATH="$PATH")
+for v in LANG TERM; do
+  if [ -n "${!v:-}" ]; then AGY_ENV+=("$v=${!v}"); fi
+done
+env -i "${AGY_ENV[@]}" agy plugin install "$REPO_ROOT"
+
+check_confined
 
 if [ "$ALLOW_ALL" = 1 ]; then RULE='command(*)'; else RULE="command($ENGINE)"; fi
 
-SETTINGS_DIR="$TARGET/.gemini/antigravity-cli"
-mkdir -p -- "$SETTINGS_DIR"
-python3 - "$SETTINGS_DIR/settings.json" "$RULE" <<'PY'
-import json, os, sys
-path, rule = sys.argv[1], sys.argv[2]
-data = {}
-if os.path.exists(path):
-    with open(path) as f:
+# The write walks the home by directory fds with O_NOFOLLOW (no link is ever
+# followed), reads the old settings, writes a fresh O_EXCL 0600 temp file in the
+# same directory and renames it over settings.json. The result is never wider
+# than 0600 and keeps a more restrictive original mode.
+python3 - "$TARGET" "$RULE" <<'PY'
+import json, os, secrets, stat, sys
+home, rule = sys.argv[1], sys.argv[2]
+DIRF = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+
+def opendir(parent, name):
+    try:
+        os.mkdir(name, 0o700, dir_fd=parent)
+    except FileExistsError:
+        pass
+    try:
+        return os.open(name, DIRF, dir_fd=parent)
+    except OSError as e:
+        sys.exit("refusing: %s is not a plain directory: %s" % (name, e))
+
+top = os.open(home, DIRF)
+gem = opendir(top, ".gemini")
+cfg = opendir(gem, "antigravity-cli")
+
+name = "settings.json"
+data, mode = {}, 0o600
+try:
+    fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=cfg)
+except FileNotFoundError:
+    fd = None
+except OSError as e:
+    sys.exit("refusing: settings.json is not a regular file: %s" % e)
+if fd is not None:
+    st = os.fstat(fd)
+    if not stat.S_ISREG(st.st_mode):
+        sys.exit("refusing: settings.json is not a regular file")
+    mode = stat.S_IMODE(st.st_mode) & 0o600
+    with os.fdopen(fd) as f:
         text = f.read().strip()
     if text:
         try:
@@ -55,10 +110,22 @@ perms = data.setdefault("permissions", {})
 allow = perms.setdefault("allow", [])
 if rule not in allow:
     allow.append(rule)
-tmp = path + ".tmp"
-with open(tmp, "w") as f:
-    json.dump(data, f, indent=2)
-    f.write("\n")
-os.replace(tmp, path)
+
+tmp = ".settings.json.%s" % secrets.token_hex(8)
+fd = os.open(tmp, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600, dir_fd=cfg)
+try:
+    os.fchmod(fd, mode)
+    with os.fdopen(fd, "w") as f:
+        json.dump(data, f, indent=2)
+        f.write("\n")
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, name, src_dir_fd=cfg, dst_dir_fd=cfg)
+except BaseException:
+    try:
+        os.unlink(tmp, dir_fd=cfg)
+    except OSError:
+        pass
+    raise
 PY
 echo "eval home ready: $TARGET (allow $RULE)"
