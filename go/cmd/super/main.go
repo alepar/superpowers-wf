@@ -58,6 +58,10 @@ func config() wf.MainConfig {
 		// running binary here when the restored world lacks it: git leaves the
 		// ignored .superpowers/bin/ out.
 		InstalledBinary: installBinPath,
+		// A world that ignores .superpowers/ keeps install's manifest out of
+		// git, so every snapshot carries it: a fork's install can then tell
+		// the skills it wrote from the project's.
+		SnapshotFiles: []string{installManifest},
 	}
 }
 
