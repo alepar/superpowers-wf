@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Validates one amend record before Amend Mode, or a resume, acts on it.
 #
-#   amend-check --loop code|design --amend AMEND_FILE --ledger LEDGER_FILE [--open OPEN_FILE] --specs SPEC... [--base REV]
+#   amend-check --loop code|design --amend AMEND_FILE --ledger LEDGER_FILE [--open OPEN_FILE] [--sweeps SWEEP_IDS] --specs SPEC... [--base REV]
 #
 # AMEND_FILE: the amend designer's record, `amend-<loop>-<K>.md`. LEDGER_FILE: the findings ledger
 # findings-ledger wrote. OPEN_FILE: the canonical open set, when the run wrote one: one open item per
@@ -10,6 +10,7 @@
 # alone decides what is open, even when it lists nothing, and LEDGER_FILE's rows are not read (B3,
 # 2026-11-18: the two had drifted apart and the check rejected the designer's exact keys). Only an
 # absent OPEN_FILE falls back to LEDGER_FILE (the code loop writes none). SPEC...: the spec paths the designer may edit; the first is the root spec.
+# SWEEP_IDS: the run's open Integration sweep beads, comma-separated (empty or absent: none).
 # REV: the git revision the spec diff is taken against (default HEAD); the specs are compared in
 # the working tree, so the check runs before anything is committed.
 #
@@ -41,7 +42,9 @@
 #             is `owner:` a section listed in amended: also passes (a `local` key still needs a work:
 #             line); under --loop code it does not, since only a bead changes code
 #   supersedes under --loop code any item rejects; under --loop design each item is `<id> -> <title>`
-#             (id a single `[A-Za-z0-9._-]+` token) and its title equals a work: line title
+#             (id a single `[A-Za-z0-9._-]+` token) and its title equals a work: line title; the items
+#             together do not supersede every SWEEP_IDS bead: the epic keeps an open Integration sweep,
+#             which consumes every leaf and is not amend work
 #   amended   every `<spec> §<section>` in amended: has a changed line inside that section in
 #             `git diff REV -- SPECS`
 #   goal      the `## Goal` body text (fence-aware) is identical between REV and the working tree,
@@ -69,14 +72,15 @@
 # Exit 0 ok, 3 rejected, 2 bad input; a git failure is exit 2, never a reject.
 set -euo pipefail
 
-usage() { echo "usage: amend-check --loop code|design --amend AMEND_FILE --ledger LEDGER_FILE [--open OPEN_FILE] --specs SPEC... [--base REV]" >&2; exit 2; }
-loop='' amend='' ledger='' openset='' base=HEAD specs=()
+usage() { echo "usage: amend-check --loop code|design --amend AMEND_FILE --ledger LEDGER_FILE [--open OPEN_FILE] [--sweeps SWEEP_IDS] --specs SPEC... [--base REV]" >&2; exit 2; }
+loop='' amend='' ledger='' openset='' sweeps='' base=HEAD specs=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --loop) [ $# -ge 2 ] || usage; loop=$2; shift 2 ;;
     --amend) [ $# -ge 2 ] || usage; amend=$2; shift 2 ;;
     --ledger) [ $# -ge 2 ] || usage; ledger=$2; shift 2 ;;
     --open) [ $# -ge 2 ] || usage; openset=$2; shift 2 ;;
+    --sweeps) [ $# -ge 2 ] || usage; sweeps=$2; shift 2 ;;
     --base) [ $# -ge 2 ] || usage; base=$2; shift 2 ;;
     --specs)
       shift
@@ -301,12 +305,24 @@ LC_ALL=C awk -F'\t' -v loop="$loop" -v dir="$tmp" -v canon="$canon" '
   }
 ' "$tmp/open.txt" "$tmp/owners.norm" "$tmp/amended.norm" "$tmp/work.txt"
 
-# --- check 3b: supersedes: lines (code loop supersedes nothing; design titles match a work: line) ---
-awk -F'\t' -v loop="$loop" -v dir="$tmp" '
+# --- check 3b: supersedes: lines (code loop supersedes nothing; design titles match a work: line;
+# the epic keeps an open Integration sweep) ---
+awk -F'\t' -v loop="$loop" -v sweeps="$sweeps" -v dir="$tmp" '
   FILENAME == ARGV[1] { wt[$1] = 1; next }
   {
-    if (loop == "code") print "reject: supersedes: code loop supersedes nothing: " $1 >> (dir "/rejects")
-    else if (!($2 in wt)) print "reject: supersedes: no work: line titled: " $2 >> (dir "/rejects")
+    if (loop == "code") { print "reject: supersedes: code loop supersedes nothing: " $1 >> (dir "/rejects"); next }
+    if (!($2 in wt)) print "reject: supersedes: no work: line titled: " $2 >> (dir "/rejects")
+    gone[$1] = 1
+  }
+  END {
+    n = split(sweeps, sw, ",")
+    if (n == 0) exit
+    named = ""
+    for (i = 1; i <= n; i++) {
+      if (!(sw[i] in gone)) exit
+      named = named (i > 1 ? ", " : "") sw[i]
+    }
+    print "reject: supersedes: leaves the epic with no open Integration sweep (" named "); the sweep consumes every leaf and is not amend work" >> (dir "/rejects")
   }
 ' "$tmp/work.txt" "$tmp/supersedes.txt"
 

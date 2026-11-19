@@ -1309,3 +1309,57 @@ func TestRedesignDanglingDependencyStopsAfterTheGateRepair(t *testing.T) {
 		t.Fatalf("graph-gate-stop effect %s, want the dangling line recorded in %s", record, GraphGateStopPath)
 	}
 }
+
+// r1-sol Amend#1: the record superseded the Integration sweep (r1x-8gp.14)
+// with an ordinary task, leaving the run with no bead consuming every leaf.
+// amend-check refuses it (--sweep, so Amend Mode redoes the record); the
+// tracker identity check refuses it again as a backstop.
+func TestRedesignRefusesSupersedingTheSweep(t *testing.T) {
+	sweep := bd.Issue{ID: "r1x-8gp.14", Title: sweepTitlePrefix + " demo", Parent: "r1x-8gp"}
+	tree := []bd.Issue{{ID: "r1x-8gp", Type: "epic"}, sweep, {ID: "r1x-8gp.2", Title: "Leaf", Parent: "r1x-8gp"}}
+	if got := openSweeps(tree); !slices.Equal(got, []string{sweep.ID}) {
+		t.Fatalf("openSweeps = %v, want [%s]", got, sweep.ID)
+	}
+	closed := sweep
+	closed.Status = bd.Closed
+	if got := openSweeps([]bd.Issue{closed}); len(got) != 0 {
+		t.Errorf("openSweeps over a closed sweep = %v, want none", got)
+	}
+	in := RedesignInput{Loop: LoopDesign, EpicID: "r1x-8gp"}
+	plan := BeadPlan{Items: []WorkItem{{Title: "Verify visible runtime and fresh playback under backpressure"}},
+		Supersedes: []beadReplacement{{Old: sweep.ID, Replacement: "Verify visible runtime and fresh playback under backpressure"}}}
+	err := validateAmendTrackerIdentities(plan, tree, in)
+	if err == nil || !strings.Contains(err.Error(), "no open Integration sweep") {
+		t.Fatalf("err = %v, want the sweep refused", err)
+	}
+	// Another open sweep remains: the epic keeps one.
+	other := bd.Issue{ID: "r1x-8gp.30", Title: sweepTitlePrefix + " demo", Parent: "r1x-8gp"}
+	if err := validateAmendTrackerIdentities(plan, append(slices.Clone(tree), other), in); err != nil {
+		t.Errorf("a second open sweep remains: %v", err)
+	}
+	plan.Supersedes[0].Old = "r1x-8gp.2"
+	if err := validateAmendTrackerIdentities(plan, tree, in); err != nil {
+		t.Errorf("superseding a leaf: %v", err)
+	}
+}
+
+// The design loop hands amend-check the run's open Integration sweep, read
+// from the tracker at AmendItems: --sweeps binds the id in the issued argv.
+func TestRedesignPassesTheSweepToAmendCheck(t *testing.T) {
+	w := redesignWorld()
+	wftest.Set(w, bd.ListByLabel("sp:e1"), []bd.Issue{{ID: "e1.2", Type: "epic", Parent: "e1"}, {ID: "e1.3", Type: "epic", Parent: "e1"},
+		{ID: "old", Parent: "e1.2"}, {ID: "e1.9", Title: sweepTitlePrefix + " demo", Parent: "e1"}})
+	tr := runRedesign(t, w, planOut(t, BeadPlan{}), amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "r.md"))
+	if tr.Terminal() != "RedesignApplied" {
+		t.Fatalf("route %v", tr.Route())
+	}
+	found := false
+	for _, r := range tr.Journal() {
+		if r.Kind == wf.JournalEffectIntent && strings.Contains(string(r.Data), `"--sweeps","e1.9"`) {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("no amend-check intent with --sweeps e1.9:\n%s", tr)
+	}
+}

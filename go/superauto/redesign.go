@@ -95,6 +95,22 @@ type amendItemsOut struct {
 	// place of the Markdown ledger's rows. Empty for the code loop, whose
 	// check still reads the Markdown ledger.
 	Open string `json:"open,omitempty"`
+	// Sweeps are the run's open Integration sweep beads, comma-separated.
+	// amend-check --sweeps refuses a record whose supersedes: lines would
+	// leave the epic with none (r1-sol): the sweep consumes every leaf and is
+	// not amend work, so Amend Mode redoes the record.
+	Sweeps string `json:"amendSweeps" pattern:"^([A-Za-z0-9][A-Za-z0-9._:-]*(,[A-Za-z0-9][A-Za-z0-9._:-]*)*)?$"`
+}
+
+// openSweeps are the open Integration sweeps in tree.
+func openSweeps(tree []bd.Issue) []string {
+	var ids []string
+	for _, b := range tree {
+		if isSweep(b) && b.Status != bd.Closed {
+			ids = append(ids, b.ID)
+		}
+	}
+	return ids
 }
 
 // amendOpenHeader opens every canonical open set, so a set with no items is
@@ -362,12 +378,17 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		out := amendItemsOut{Items: WorkItems(l.OpenSet(OwnerDesign)), StartSeq: start}
 		if wf.InputOf[RedesignInput](c).Loop == LoopDesign {
 			out.Open = amendOpenFile(l.OpenSet(OwnerDesign))
+			// An unreadable tree passes no sweep: the attempt goes on, and
+			// validateAmendTrackerIdentities refuses the plan at filing.
+			if tree, err := wf.Observed(c, bd.ListByLabel("sp:{epic}")); err == nil {
+				out.Sweeps = strings.Join(openSweeps(tree), ",")
+			}
 		}
 		return out, nil
 	})
 	started := wf.NewAgent[Started, AmendDraft](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	chk := Invoke[AmendChecked](d, amendCheckOverSpecs,
-		"--loop", "{loop}", "--amend", inRecords(AmendPath), "--ledger", inRecords(FindingsLedgerPath), "--open", inRecords(amendOpenPath))
+		"--loop", "{loop}", "--amend", inRecords(AmendPath), "--ledger", inRecords(FindingsLedgerPath), "--open", inRecords(amendOpenPath), "--sweeps", "{amendSweeps}")
 	committed := wf.NewCompute[SpecsCommitted, bool](d, func(c wf.Ctx) (bool, error) {
 		if r := wf.EdgeOutcome(c); r.Failed() {
 			return false, errors.New("the specs commit on the edge into this state failed")
@@ -664,7 +685,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		wf.On(true, giveUp.To(exit.Check, "route-back attempt: no amend, back to the exit"))))
 
 	// AmendItems: the work items, then the designer.
-	items.Observes(ledgerRead)
+	items.Observes(ledgerRead, bd.ListByLabel("sp:{epic}"))
 	items.Retry(wf.Retry[AmendItems](wf.Const(1), items.To(giveUp, "AmendItems failed x1: ledger unreadable")).
 		OnClass(wf.Unavailable, items.To(giveUp, "ledger unavailable: give up the attempt")).
 		OnClass(wf.Blocked, items.To(giveUp, "work items not written: give up")))
@@ -1196,6 +1217,13 @@ func validateAmendTrackerIdentities(plan BeadPlan, tree []bd.Issue, in RedesignI
 		if r.Old == in.EpicID || !inTree(r.Old) {
 			return fmt.Errorf("superseded issue %q is not a descendant of %s", r.Old, in.EpicID)
 		}
+	}
+	// The epic keeps an open Integration sweep: it consumes every leaf, and
+	// an amend cycle never files a new one.
+	if open := openSweeps(tree); len(open) > 0 && !slices.ContainsFunc(open, func(id string) bool {
+		return !slices.ContainsFunc(plan.Supersedes, func(r beadReplacement) bool { return r.Old == id })
+	}) {
+		return fmt.Errorf("the amendment leaves %s with no open Integration sweep (supersedes %s); the sweep is not amend work", in.EpicID, strings.Join(open, ", "))
 	}
 	return nil
 }

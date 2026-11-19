@@ -30,9 +30,9 @@ assert_has() {
   fi
 }
 
-# case_run NAME LOOP RECORD: sets $out (stdout+stderr) and $code.
+# case_run NAME LOOP RECORD [extra amend-check args...]: sets $out (stdout+stderr) and $code.
 case_run() {
-  local name=$1 loop=$2 record=$3
+  local name=$1 loop=$2 record=$3; shift 3
   local d="$TMPROOT/$name"
   mkdir -p "$d/docs"
   git -C "$d" init -q
@@ -43,7 +43,7 @@ case_run() {
   git -C "$d" commit -q -m base
   cp "$F/spec-edit-ok.md" "$d/docs/spec.md"
   set +e
-  out=$(cd "$d" && bash "$S/amend-check" --loop "$loop" --amend "$F/$record" --ledger "$F/ledger.md" --specs docs/spec.md 2>&1)
+  out=$(cd "$d" && bash "$S/amend-check" --loop "$loop" --amend "$F/$record" --ledger "$F/ledger.md" "$@" --specs docs/spec.md 2>&1)
   code=$?
   set -e
 }
@@ -69,6 +69,18 @@ assert_eq "$out" "ok" "design record with <, &, \" and -> in a work: title passe
 
 case_run sn design amend-design-no-work.md
 assert_eq "$out" "ok" "design record with no work: lines passes"
+
+# r1-sol Amend#1: the record superseded the run's Integration sweep with an ordinary task, which
+# left the run with no bead consuming every leaf. amend-check refuses it so Amend Mode redoes it.
+case_run sw design amend-design-sweep.md --sweeps r1x-8gp.14
+assert_eq "$code" 3 "supersedes: removing the only open Integration sweep: exit 3"
+assert_has "$out" "reject: supersedes: leaves the epic with no open Integration sweep (r1x-8gp.14); the sweep consumes every leaf and is not amend work" "sweep named"
+case_run sw2 design amend-design-sweep.md --sweeps r1x-8gp.14,r1x-8gp.30
+assert_eq "$out" "ok" "another open sweep remains: passes"
+case_run so design amend-design-sweep.md --sweeps r1x-8gp.2
+assert_eq "$out" "ok" "supersedes: of a bead that is not a sweep passes"
+case_run se0 design amend-design-sweep.md --sweeps ''
+assert_eq "$out" "ok" "an empty --sweeps (no sweep in the run) passes"
 
 echo
 if [ "$FAILURES" -eq 0 ]; then echo "All redesign-cycle-filing tests passed"; else echo "$FAILURES redesign-cycle-filing test(s) failed"; exit 1; fi
