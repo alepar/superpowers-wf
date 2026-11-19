@@ -114,6 +114,18 @@ HL="$TMP/hl4"; mkdir -p "$HL/real/antigravity-cli"; ln -s real "$HL/.gemini"
 refuse_case "in-home .gemini" "$HL"
 [ ! -e "$HL/real/antigravity-cli/settings.json" ] || fail "wrote through in-home link"
 
+# a FIFO at settings.json is refused promptly (no hang), agy not run, nothing written
+HF="$TMP/hfifo"; mkdir -p "$HF/.gemini/antigravity-cli"
+mkfifo "$HF/.gemini/antigravity-cli/settings.json"
+before="$(wc -l < "$AGY_STUB_LOG")"
+rc=0; timeout 10 bash "$INSTALL" "$HF" /opt/engine/bin/eng >/dev/null 2>"$TMP/err" || rc=$?
+[ "$rc" != 124 ] || fail "installer hung on a FIFO settings.json"
+[ "$rc" != 0 ] || fail "accepted a FIFO settings.json"
+grep -q 'refusing' "$TMP/err" || fail "no refusal message for FIFO settings.json"
+[ "$(wc -l < "$AGY_STUB_LOG")" = "$before" ] || fail "agy ran despite FIFO settings.json"
+[ -p "$HF/.gemini/antigravity-cli/settings.json" ] || fail "FIFO settings.json was replaced"
+[ "$(ls -A "$HF/.gemini/antigravity-cli")" = settings.json ] || fail "files written beside FIFO"
+
 [ "$(snapshot)" = "$ext_before" ] || fail "symlink target outside the eval home was modified"
 
-echo "PASS: installer layout, merge, idempotence, --allow-all, scrubbed env, 0600 mode, no-follow temp, symlink confinement, real-HOME refusal"
+echo "PASS: installer layout, merge, idempotence, --allow-all, scrubbed env, 0600 mode, no-follow temp, symlink confinement, FIFO refusal, real-HOME refusal"

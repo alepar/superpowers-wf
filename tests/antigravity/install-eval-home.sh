@@ -30,7 +30,8 @@ mkdir -p -- "$TARGET"
 
 SETTINGS_REL=(.gemini .gemini/antigravity-cli .gemini/antigravity-cli/settings.json)
 
-# Refuse when any path inside the eval home is a symlink or resolves outside it.
+# Refuse when any path inside the eval home is a symlink, is not a plain
+# directory / regular file (FIFO, socket, device), or resolves outside the home.
 check_confined() {
   local rel p r
   for rel in "${SETTINGS_REL[@]}"; do
@@ -39,6 +40,11 @@ check_confined() {
       echo "refusing: $p is a symlink" >&2; exit 1
     fi
     if [ -e "$p" ]; then
+      if [ "$rel" = "${SETTINGS_REL[-1]}" ]; then
+        [ -f "$p" ] || { echo "refusing: $p is not a regular file" >&2; exit 1; }
+      else
+        [ -d "$p" ] || { echo "refusing: $p is not a directory" >&2; exit 1; }
+      fi
       r="$(realpath -- "$p")"
       case "$r" in
         "$TARGET"/*) ;;
@@ -88,7 +94,7 @@ cfg = opendir(gem, "antigravity-cli")
 name = "settings.json"
 data, mode = {}, 0o600
 try:
-    fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=cfg)
+    fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=cfg)
 except FileNotFoundError:
     fd = None
 except OSError as e:
