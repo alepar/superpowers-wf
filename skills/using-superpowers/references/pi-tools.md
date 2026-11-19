@@ -20,3 +20,14 @@ Pi core does not ship a standard subagent tool. The `pi-subagents` package is a 
 ## Task lists
 
 Pi core does not ship a standard task-list tool. If a todo/task extension is installed, use its documented tool. Otherwise use Superpowers plan files, checklists in Markdown, or a repo-local `TODO.md` for task tracking. Older Superpowers docs may refer to `TodoWrite`; treat that as the task-tracking action above.
+
+## OpenRouter credentials in evals
+
+Tool shells must never see a real provider key. Launch through
+`super-workflow-e2e/scripts/run-openrouter-eval.py` to keep the key in
+a host-side proxy and hide the original dotenv and host processes from tools.
+Set `providers.openrouter.baseUrl` in
+the fresh `models.json`. Set `OPENROUTER_API_KEY` to the per-run proxy token.
+
+If a legacy launch exposes the original dotenv, stop the run and relaunch
+through the proxy. Check redacted proxy errors from the host.

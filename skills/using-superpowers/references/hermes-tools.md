@@ -58,3 +58,15 @@ If `delegate_task` is unavailable, do the work inline rather than inventing tool
 ## Task tracking
 
 Use the `todo` tool for task tracking within a session. For multi-agent task boards, use `hermes kanban` CLI if available. Treat older `TodoWrite` references as the task-tracking action.
+
+## OpenRouter credentials in evals
+
+Tool shells must never see a real provider key. Launch through
+`super-workflow-e2e/scripts/run-openrouter-eval.py` to keep the key in
+a host-side proxy and hide the original dotenv and host processes from tools.
+Use a fresh `HERMES_HOME/config.yaml` with `model.provider` set
+to `openrouter` and `model.base_url` set to the loopback URL. Set
+`OPENROUTER_API_KEY` to the per-run proxy token.
+
+If a legacy launch exposes the original dotenv, stop the run and relaunch
+through the proxy. Check redacted proxy errors from the host.
