@@ -322,7 +322,7 @@ awk -F'\t' -v loop="$loop" -v sweeps="$sweeps" -v dir="$tmp" '
       if (!(sw[i] in gone)) exit
       named = named (i > 1 ? ", " : "") sw[i]
     }
-    print "reject: supersedes: leaves the epic with no open Integration sweep (" named "); the sweep consumes every leaf and is not amend work" >> (dir "/rejects")
+    print "reject: supersedes: leaves the epic with no open Integration sweep (" named "): remove the supersedes line for at least one in-epic sweep; keep leaf replacement work separate" >> (dir "/rejects")
   }
 ' "$tmp/work.txt" "$tmp/supersedes.txt"
 

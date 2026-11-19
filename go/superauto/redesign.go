@@ -102,15 +102,44 @@ type amendItemsOut struct {
 	Sweeps string `json:"amendSweeps" pattern:"^([A-Za-z0-9][A-Za-z0-9._:-]*(,[A-Za-z0-9][A-Za-z0-9._:-]*)*)?$"`
 }
 
-// openSweeps are the open Integration sweeps in tree.
-func openSweeps(tree []bd.Issue) []string {
+// openSweeps are the open Integration sweeps of epic in tree. The tree is
+// a root-label list, and a copied label does not establish ownership: a sweep
+// counts only when its parent chain reaches epic.
+func openSweeps(tree []bd.Issue, epic string) []string {
+	under := descendsFrom(tree, epic)
 	var ids []string
 	for _, b := range tree {
-		if isSweep(b) && b.Status != bd.Closed {
+		if isSweep(b) && b.Status != bd.Closed && under(b.ID) {
 			ids = append(ids, b.ID)
 		}
 	}
 	return ids
+}
+
+// descendsFrom reports whether an id is epic or reaches it through the
+// parent fields of tree.
+func descendsFrom(tree []bd.Issue, epic string) func(string) bool {
+	byID := make(map[string]bd.Issue, len(tree))
+	for _, b := range tree {
+		if b.ID != "" {
+			byID[b.ID] = b
+		}
+	}
+	return func(id string) bool {
+		seen := map[string]bool{}
+		for id != epic {
+			if id == "" || seen[id] {
+				return false
+			}
+			seen[id] = true
+			b, ok := byID[id]
+			if !ok {
+				return false
+			}
+			id = b.Parent
+		}
+		return epic != ""
+	}
 }
 
 // amendOpenHeader opens every canonical open set, so a set with no items is
@@ -381,7 +410,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 			// An unreadable tree passes no sweep: the attempt goes on, and
 			// validateAmendTrackerIdentities refuses the plan at filing.
 			if tree, err := wf.Observed(c, bd.ListByLabel("sp:{epic}")); err == nil {
-				out.Sweeps = strings.Join(openSweeps(tree), ",")
+				out.Sweeps = strings.Join(openSweeps(tree, wf.InputOf[RedesignInput](c).EpicID), ",")
 			}
 		}
 		return out, nil
@@ -1192,21 +1221,7 @@ func validateAmendTrackerIdentities(plan BeadPlan, tree []bd.Issue, in RedesignI
 			byID[b.ID] = b
 		}
 	}
-	inTree := func(id string) bool {
-		seen := map[string]bool{}
-		for id != in.EpicID {
-			if id == "" || seen[id] {
-				return false
-			}
-			seen[id] = true
-			b, ok := byID[id]
-			if !ok {
-				return false
-			}
-			id = b.Parent
-		}
-		return in.EpicID != ""
-	}
+	inTree := descendsFrom(tree, in.EpicID)
 	for _, it := range plan.Items {
 		parent := workParent(it, in)
 		if !inTree(parent) || (parent != in.EpicID && byID[parent].Type != "epic") {
@@ -1220,10 +1235,10 @@ func validateAmendTrackerIdentities(plan BeadPlan, tree []bd.Issue, in RedesignI
 	}
 	// The epic keeps an open Integration sweep: it consumes every leaf, and
 	// an amend cycle never files a new one.
-	if open := openSweeps(tree); len(open) > 0 && !slices.ContainsFunc(open, func(id string) bool {
+	if open := openSweeps(tree, in.EpicID); len(open) > 0 && !slices.ContainsFunc(open, func(id string) bool {
 		return !slices.ContainsFunc(plan.Supersedes, func(r beadReplacement) bool { return r.Old == id })
 	}) {
-		return fmt.Errorf("the amendment leaves %s with no open Integration sweep (supersedes %s); the sweep is not amend work", in.EpicID, strings.Join(open, ", "))
+		return fmt.Errorf("the amendment leaves %s with no open Integration sweep (supersedes %s): remove the supersedes line for at least one in-epic sweep; keep leaf replacement work separate", in.EpicID, strings.Join(open, ", "))
 	}
 	return nil
 }

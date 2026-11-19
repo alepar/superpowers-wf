@@ -1317,20 +1317,28 @@ func TestRedesignDanglingDependencyStopsAfterTheGateRepair(t *testing.T) {
 func TestRedesignRefusesSupersedingTheSweep(t *testing.T) {
 	sweep := bd.Issue{ID: "r1x-8gp.14", Title: sweepTitlePrefix + " demo", Parent: "r1x-8gp"}
 	tree := []bd.Issue{{ID: "r1x-8gp", Type: "epic"}, sweep, {ID: "r1x-8gp.2", Title: "Leaf", Parent: "r1x-8gp"}}
-	if got := openSweeps(tree); !slices.Equal(got, []string{sweep.ID}) {
+	if got := openSweeps(tree, "r1x-8gp"); !slices.Equal(got, []string{sweep.ID}) {
 		t.Fatalf("openSweeps = %v, want [%s]", got, sweep.ID)
 	}
 	closed := sweep
 	closed.Status = bd.Closed
-	if got := openSweeps([]bd.Issue{closed}); len(got) != 0 {
+	if got := openSweeps([]bd.Issue{{ID: "r1x-8gp", Type: "epic"}, closed}, "r1x-8gp"); len(got) != 0 {
 		t.Errorf("openSweeps over a closed sweep = %v, want none", got)
+	}
+	// A sweep reparented to another epic still carries the sp:<epic> label,
+	// so the label list returns it; it is not this epic's sweep.
+	foreign := bd.Issue{ID: "x-9.3", Title: sweepTitlePrefix + " other", Parent: "x-9"}
+	tree = append(tree, bd.Issue{ID: "x-9", Type: "epic"}, foreign)
+	if got := openSweeps(tree, "r1x-8gp"); !slices.Equal(got, []string{sweep.ID}) {
+		t.Fatalf("openSweeps with a reparented, labelled sweep = %v, want [%s]", got, sweep.ID)
 	}
 	in := RedesignInput{Loop: LoopDesign, EpicID: "r1x-8gp"}
 	plan := BeadPlan{Items: []WorkItem{{Title: "Verify visible runtime and fresh playback under backpressure"}},
 		Supersedes: []beadReplacement{{Old: sweep.ID, Replacement: "Verify visible runtime and fresh playback under backpressure"}}}
 	err := validateAmendTrackerIdentities(plan, tree, in)
-	if err == nil || !strings.Contains(err.Error(), "no open Integration sweep") {
-		t.Fatalf("err = %v, want the sweep refused", err)
+	if err == nil || !strings.Contains(err.Error(), "no open Integration sweep") ||
+		!strings.Contains(err.Error(), "remove the supersedes line for at least one in-epic sweep") {
+		t.Fatalf("err = %v, want the sweep refused with the next step, despite the foreign sweep", err)
 	}
 	// Another open sweep remains: the epic keeps one.
 	other := bd.Issue{ID: "r1x-8gp.30", Title: sweepTitlePrefix + " demo", Parent: "r1x-8gp"}
@@ -1344,11 +1352,14 @@ func TestRedesignRefusesSupersedingTheSweep(t *testing.T) {
 }
 
 // The design loop hands amend-check the run's open Integration sweep, read
-// from the tracker at AmendItems: --sweeps binds the id in the issued argv.
+// from the tracker at AmendItems: --sweeps binds the id in the issued argv,
+// and a labelled sweep whose parent chain leaves the epic is not among them.
 func TestRedesignPassesTheSweepToAmendCheck(t *testing.T) {
 	w := redesignWorld()
 	wftest.Set(w, bd.ListByLabel("sp:e1"), []bd.Issue{{ID: "e1.2", Type: "epic", Parent: "e1"}, {ID: "e1.3", Type: "epic", Parent: "e1"},
-		{ID: "old", Parent: "e1.2"}, {ID: "e1.9", Title: sweepTitlePrefix + " demo", Parent: "e1"}})
+		{ID: "old", Parent: "e1.2"}, {ID: "e1.9", Title: sweepTitlePrefix + " demo", Parent: "e1"},
+		// Reparented to another epic but still labelled sp:e1: not passed.
+		{ID: "x9.3", Title: sweepTitlePrefix + " other", Parent: "x9"}})
 	tr := runRedesign(t, w, planOut(t, BeadPlan{}), amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "r.md"))
 	if tr.Terminal() != "RedesignApplied" {
 		t.Fatalf("route %v", tr.Route())

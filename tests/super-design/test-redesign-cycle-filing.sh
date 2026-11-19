@@ -74,7 +74,7 @@ assert_eq "$out" "ok" "design record with no work: lines passes"
 # left the run with no bead consuming every leaf. amend-check refuses it so Amend Mode redoes it.
 case_run sw design amend-design-sweep.md --sweeps r1x-8gp.14
 assert_eq "$code" 3 "supersedes: removing the only open Integration sweep: exit 3"
-assert_has "$out" "reject: supersedes: leaves the epic with no open Integration sweep (r1x-8gp.14); the sweep consumes every leaf and is not amend work" "sweep named"
+assert_has "$out" "reject: supersedes: leaves the epic with no open Integration sweep (r1x-8gp.14): remove the supersedes line for at least one in-epic sweep; keep leaf replacement work separate" "sweep named, with the next step"
 case_run sw2 design amend-design-sweep.md --sweeps r1x-8gp.14,r1x-8gp.30
 assert_eq "$out" "ok" "another open sweep remains: passes"
 case_run so design amend-design-sweep.md --sweeps r1x-8gp.2
