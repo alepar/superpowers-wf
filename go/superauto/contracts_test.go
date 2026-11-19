@@ -176,7 +176,7 @@ func TestParentMissingExitIsFlagged(t *testing.T) {
 // agent output type missing here fails TestEveryWireTypeRoundTripsWithTags.
 var wireTypes = []reflect.Type{
 	reflect.TypeFor[gateOut](), reflect.TypeFor[gateRepairOut](), reflect.TypeFor[roundSuiteRedOut](), reflect.TypeFor[promoStopOut](),
-	reflect.TypeFor[RootGate](), reflect.TypeFor[rootPendingOut](),
+	reflect.TypeFor[RootGate](), reflect.TypeFor[rootPendingOut](), reflect.TypeFor[keptBriefFailed](), reflect.TypeFor[keptBriefParkOut](), reflect.TypeFor[keptBriefCloseOut](),
 	reflect.TypeFor[LocalDesignInput](), reflect.TypeFor[LocalDesignResult](), reflect.TypeFor[localDesignSelection](),
 	reflect.TypeFor[cursorCorrection](), reflect.TypeFor[scopeCheckpoint](), reflect.TypeFor[scopeLimits](), reflect.TypeFor[scopeProposal](), reflect.TypeFor[scopeDecision](), reflect.TypeFor[coverageScopeRequest](), reflect.TypeFor[coverageScopeSelection](), reflect.TypeFor[coverageScopeDisposition](),
 	reflect.TypeFor[Options](), reflect.TypeFor[RunMD](), reflect.TypeFor[Spec](), reflect.TypeFor[EpicRecord](),

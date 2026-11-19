@@ -63,6 +63,7 @@ func TestEveryRegisteredReservedGateHasDeliveryScenario(t *testing.T) {
 	tested["BeadsFiledHold"] = redesignState(t, "BeadsFiledHold")
 	tested["AmendRoastSettledHold"] = redesignState(t, "AmendRoastSettledHold")
 	tested["ScopeSizeHold"] = designState(t, "ScopeSizeHold")
+	tested["ScopeBriefHold"] = designState(t, "ScopeBriefHold")
 	for _, entry := range Registrations() {
 		var walk func(wf.DefView)
 		walk = func(def wf.DefView) {
@@ -148,6 +149,22 @@ func TestReservedScopeSizeHoldDelivery(t *testing.T) {
 	}
 	steps := append(designThroughCoverage()[:4], exhaust(2, wftest.SubmitAt("ScopeSizeRepair", scopeSizeRepairOut{}))...)
 	report := wftest.CheckReservedGateDelivery(factory, "super-design/ScopeSizeHold", string(scopeSizeStop), steps...)
+	if report.PositiveControls != 8 || len(report.FixtureGaps) > 0 || len(report.Problems) > 0 {
+		t.Fatal(report)
+	}
+}
+
+// An attended run asks at ScopeBriefHold about a kept finding the repair
+// could not brief; the person's set-aside parks it.
+func TestReservedScopeBriefHoldDelivery(t *testing.T) {
+	factory := func() *wftest.Sim {
+		params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", "workdir": "/wt", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}
+		w, _ := keptBriefWorld(t)
+		return wftest.New(designHarness(""), wftest.WithAssets(skillsRootFor(t)), wftest.WithParams(params), wftest.WithOptions(Options{}), wftest.WithWorld(w))
+	}
+	steps := append(append([]wftest.Step{}, designThroughCoverage()[:4]...), wftest.AnswerAt("TopSplit", "apply"),
+		wftest.SubmitAt("ScopeSizeRepair", scopeSizeRepairOut{Unbriefed: []keptUnbriefed{{ID: "k1", Reason: "unclear"}}}))
+	report := wftest.CheckReservedGateDelivery(factory, "super-design/ScopeBriefHold", string(keptBriefSetAside), steps...)
 	if report.PositiveControls != 8 || len(report.FixtureGaps) > 0 || len(report.Problems) > 0 {
 		t.Fatal(report)
 	}

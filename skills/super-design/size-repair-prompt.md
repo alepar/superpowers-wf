@@ -1,10 +1,10 @@
 # Scope size repair prompt
 
-The run checks the design's scope budget before it descends or runs coverage, and that check counts every leaf's declared files. Some leaves have no `sp_size` declaration, so the budget cannot be read. You declare each missing size and return. You do not change any bead: the run writes your declarations, the graph gate reads the tree back, and the scope check runs again.
+The run checks the design's scope budget before it descends or runs coverage, and that check counts every leaf's declared files. Some leaves have no `sp_size` declaration, so the budget cannot be read, and some leaves are kept review findings filed without an implementation scope, so Code cannot work them. You declare each missing size, brief each kept finding, and return. You do not change any bead: the run writes your declarations, the graph gate reads the tree back, and the scope check runs again.
 
 ## Inputs
 
-- The scope facts, shown under **Scope facts** below. `missingSize` lists the ids of the leaves with no `sp_size`; declare exactly those.
+- The scope facts, shown under **Scope facts** below. `missingSize` lists the ids of the leaves with no `sp_size`; declare exactly those. `briefNeeded` lists the kept findings to brief; answer exactly those.
 - `[ROOT_EPIC_ID]`: the root epic; its descendants carry the label `sp:[ROOT_EPIC_ID]`.
 
 ## Procedure
@@ -16,11 +16,15 @@ The run checks the design's scope budget before it descends or runs coverage, an
    - `interfaces`: the unique interface names it owns or changes, `[]` when none.
    - `open_questions`: the design questions still unresolved for it, `[]` when none.
    Derive these from the bead's actual work; do not invent a small estimate to fit a limit. Missing scope is not zero scope.
-3. Run no `bd` write and change no other bead.
+3. For each id in `briefNeeded`, read the bead the same way. It is a review finding the run kept: its description says what is wrong and where it was observed, not what to change. Read the code or spec it points at and write its brief:
+   - `description`: what to change and why, the files to touch, the steps, and the acceptance checks, written so an implementer with no other context can do the work and a reviewer can tell when it is done. Keep the finding's id and where it was observed.
+   - `size`: the complete `sp_size` of that work, as in step 2. `files` is never empty for a brief, and `open_questions` holds only questions the implementer can settle.
+   If you cannot brief it (the finding is unclear, its fix is a design decision, or the code it names is gone), put it under `unbriefed` with the reason instead. Do not guess a fix to avoid that: the run sets the finding aside and reports your reason to a person.
+4. Run no `bd` write and change no other bead.
 
 ## Output
 
-`{"sizes": [{"id": "<bead id>", "size": {"files": ["path/to/file.go"], "criteria": 1, "interfaces": [], "open_questions": []}}]}` with one entry for each id in `missingSize` and no others. `size` is the object itself, never a string. If a bead cannot be read, report `blocked` with the error.
+`{"sizes": [{"id": "<bead id>", "size": {"files": ["path/to/file.go"], "criteria": 1, "interfaces": [], "open_questions": []}}], "briefs": [{"id": "<kept bead id>", "description": "<brief>", "size": {...}}], "unbriefed": [{"id": "<kept bead id>", "reason": "<why it cannot be briefed>"}]}` with one `sizes` entry for each id in `missingSize`, one `briefs` or `unbriefed` entry for each id in `briefNeeded`, and no others. Omit a list with no entries. `size` is the object itself, never a string. If a bead cannot be read, report `blocked` with the error.
 
 ## Scope facts
 

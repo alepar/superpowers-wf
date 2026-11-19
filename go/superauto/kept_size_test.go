@@ -405,10 +405,11 @@ func TestScopeSizeRepairGraphRefusal(t *testing.T) {
 // applies, as a test world records it; false for any other effect.
 func scopeSizeWritten(e wf.ExternalEffect) (string, string, bool) {
 	a := argvOf(e)
-	if e.Adapter != "shell" || len(a) != 7 || a[3] != "scope-size" {
+	if e.Adapter != "shell" || len(a) != 6 || a[3] != "scope-size" {
 		return "", "", false
 	}
-	return a[4], a[6], true
+	size, _ := e.Args["stdin"].(string)
+	return a[4], size, true
 }
 
 // Sizing fix b review: when the graph gate keeps refusing after a size
@@ -544,5 +545,32 @@ func TestKeptCreateLargeEntry(t *testing.T) {
 	var size TaskSize
 	if err := json.Unmarshal(r.Metadata[metaSize], &size); err != nil || !slices.Equal(size.Files, paths) {
 		t.Errorf("the bead's sp_size names %d files, want all %d the entry names (%v)", len(size.Files), len(paths), err)
+	}
+}
+
+// A failed write inside keptCreateScript fails the script: nothing masks it
+// behind the printed id (the old case ... || wrapper turned errexit off in
+// the matched branch).
+func TestKeptCreateScriptFailsLoudly(t *testing.T) {
+	dir := t.TempDir()
+	stub := `#!/bin/sh
+case "$1" in
+list) echo '[{"id":"e.1","title":"ledger-kept: t","parent":"e"}]' ;;
+show) echo '[{"id":"e.1","title":"ledger-kept: t","parent":"e"}]' ;;
+dep) echo '[]' ;;
+update) exit 1 ;;
+*) exit 2 ;;
+esac
+`
+	if err := os.WriteFile(filepath.Join(dir, "bd"), []byte(stub), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	size := `{"files":[],"criteria":1,"interfaces":[],"open_questions":["` + keptUnsizedMarker + ` x was observed at y"]}`
+	cmd := exec.Command("bash", "-c", keptCreateScript, "ledger-kept", "bd/sp:e/ledger-kept: t", "ledger-kept: t", "e")
+	cmd.Stdin = strings.NewReader(keptStdin(size, "d"))
+	cmd.Env = append(os.Environ(), "PATH="+dir+":"+os.Getenv("PATH"))
+	out, err := cmd.Output()
+	if err == nil || strings.Contains(string(out), "e.1") {
+		t.Fatalf("a failed update was masked: err %v, printed %q", err, out)
 	}
 }

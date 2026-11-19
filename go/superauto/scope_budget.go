@@ -131,6 +131,14 @@ type scopeFacts struct {
 	// it is data, not an error: only a person can say what was meant, so
 	// admission holds for one instead of retrying into a stop.
 	MalformedSize []scopeMalformedSize `json:"malformedSize,omitempty"`
+	// BriefNeeded lists open kept beads still carrying the needs-brief label
+	// that the size repair has not declined; the repair briefs them.
+	// Unbriefable lists those it declined, with the reason (keptBriefDeclinedPath).
+	BriefNeeded []string        `json:"briefNeeded,omitempty"`
+	Unbriefable []keptUnbriefed `json:"unbriefable,omitempty"`
+	// GateOpen lists kept beads without the needs-brief label whose brief
+	// gate is still open: admission has the gate closed.
+	GateOpen []string `json:"gateOpen,omitempty"`
 }
 
 type scopeMalformedSize struct {
@@ -209,6 +217,15 @@ func collectScopeFacts(root, raw string) (scopeFacts, error) {
 		if row.IssueType == "epic" && !slices.Contains(row.Labels, "sp:needs-design") {
 			continue
 		}
+		if slices.Contains(row.Labels, labelNeedsBrief) {
+			// A kept bead awaiting its brief: its size is the placeholder the
+			// brief replaces. A parked (deferred) or claimed one is not
+			// offered again.
+			if row.Status == "open" && row.Assignee == "" {
+				f.BriefNeeded = append(f.BriefNeeded, row.ID)
+			}
+			continue
+		}
 		files, declared, err := scopeSizeFiles(row.Metadata["sp_size"])
 		if err == nil && slices.ContainsFunc(files, func(file string) bool { return strings.TrimSpace(file) == "" }) {
 			err = fmt.Errorf("empty file scope")
@@ -240,6 +257,7 @@ func collectScopeFacts(root, raw string) (scopeFacts, error) {
 		f.LargestSubtrees = f.LargestSubtrees[:5]
 	}
 	slices.Sort(f.MissingSize)
+	slices.Sort(f.BriefNeeded)
 	return f, nil
 }
 

@@ -1,10 +1,10 @@
 {
  "definition": "superdesign",
- "hash": "sha256:1aefdcb5c858b86f",
+ "hash": "sha256:5cf8867c20f92170",
  "agents": {
   "total": 61,
-  "noStub": 37,
-  "withStubs": 24
+  "noStub": 36,
+  "withStubs": 25
  },
  "ranking": [
   {
@@ -161,6 +161,30 @@
    "unblocks": 1,
    "agents": [
     "superdesign/super-design/PromoGateRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/ScopeAdmission/edge[7]",
+   "from": "superdesign/super-design/ScopeAdmission",
+   "to": "ScopeSizeRepair",
+   "label": "leaves without sp_size or kept beads without a brief: declare them",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/ScopeSizeRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/ScopeAdmission/edge[8]",
+   "from": "superdesign/super-design/ScopeAdmission",
+   "to": "ScopeSizeHold",
+   "label": "leaf sizes present but unreadable: hold for a person",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/ScopeSizeGateRepair"
    ]
   },
   {

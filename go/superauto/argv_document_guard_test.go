@@ -10,7 +10,10 @@ package superauto
 // line by line for jq's --argjson and --arg: a value built in Go and passed
 // as a command argument, an exported variable, a document handed to an
 // external command (an external printf, bd's own flags) or a bash -c string
-// assembled at run time are outside it. Those need review; the call sites
+// assembled at run time are outside it, except bd's own document flags
+// (--description, --notes, --metadata, --set-metadata k=..., -d) on a bd
+// create or update line, whose value is a positional parameter or a variable
+// filled from one or from a command substitution. Those need review; the call sites
 // known today are keptCreate (its text is on stdin, its anchor bounded by
 // maxKeptAnchor) and the shell.Run arguments the definitions bind.
 
@@ -31,6 +34,15 @@ var (
 	// substAssignRE is a variable filled by a command substitution: the
 	// output of a command, often a document.
 	substAssignRE = regexp.MustCompile(`(?:^|[\s;(&|])([A-Za-z_][A-Za-z0-9_]*)=\$\(`)
+	// bdDocFlagRE is one of bd's document-taking flags (a description, notes,
+	// a metadata object or one metadata value) whose value starts with a
+	// shell variable or a positional parameter.
+	bdDocFlagRE = regexp.MustCompile(`(?:--description|--notes|--append-notes|--design|--acceptance|--metadata|--set-metadata\s+"?[A-Za-z_][A-Za-z0-9_]*=|\s-d)\s*"?\$\{?([A-Za-z_][A-Za-z0-9_]*|[0-9])`)
+	// bdWriteRE is a line that runs a bd create or update.
+	bdWriteRE = regexp.MustCompile(`\bbd\s+(?:create|update)\b`)
+	// positionalAssignRE is a variable filled from a positional parameter:
+	// whatever the Go side put in argv.
+	positionalAssignRE = regexp.MustCompile(`(?:^|[\s;(&|])([A-Za-z_][A-Za-z0-9_]*)=\$\{?[0-9]`)
 )
 
 // argvScalars are the call sites that pass a scalar as --argjson, or a
@@ -47,6 +59,7 @@ var argvScalars = map[string]string{
 	"skills/super-design/scripts/amend-file-beads:title":         "one work item's title, a single trimmed line",
 	"go/superauto/park.go:parked":                                "true or false",
 	"go/superauto/park.go:e":                                     "the epic's bd status, one word",
+	"go/superauto/ledger_exit.go:gate":                           "one bead id",
 }
 
 // guardArgvDocuments returns one line per jq argument that may carry a
@@ -60,10 +73,13 @@ func guardArgvDocuments(t *testing.T, root string) []string {
 		if !argvScanned(rel, lines) {
 			return
 		}
-		substituted := map[string]bool{}
+		substituted, positional := map[string]bool{}, map[string]bool{}
 		for _, l := range lines {
 			for _, m := range substAssignRE.FindAllStringSubmatch(l, -1) {
 				substituted[m[1]] = true
+			}
+			for _, m := range positionalAssignRE.FindAllStringSubmatch(l, -1) {
+				positional[m[1]] = true
 			}
 		}
 		for i, l := range lines {
@@ -77,6 +93,21 @@ func guardArgvDocuments(t *testing.T, root string) []string {
 					continue
 				}
 				bad = append(bad, at+"--"+flag+" $"+v)
+			}
+			// bd reads a document from a file (--body-file, --metadata @f)
+			// or stdin; one from argv (a positional the Go side passed, or a
+			// substitution) dies at the same limit.
+			for _, m := range bdDocFlagRE.FindAllStringSubmatch(l, -1) {
+				if !bdWriteRE.MatchString(l) {
+					break
+				}
+				v := m[1]
+				if argvScalars[rel+":"+v] != "" {
+					continue
+				}
+				if v[0] >= '0' && v[0] <= '9' || substituted[v] || positional[v] {
+					bad = append(bad, at+"bd document flag $"+v)
+				}
 			}
 		}
 	})
@@ -118,9 +149,15 @@ func TestArgvDocumentGuardPlanted(t *testing.T) {
 		"skills/super-design/scripts/descend-cursor": "#!/usr/bin/env bash\njq -n --argjson count_threshold \"$count_threshold\" '.'\n",
 		"skills/super-x/scripts/clean":               "#!/usr/bin/env bash\nroot=$1\njq -n --arg root \"$root\" --slurpfile t f '.'\nbd list | jq -c --arg r \"$root\" '.'\njq -c . <<< \"$doc\"\n",
 		"go/superauto/new_test.go":                   "package superauto\nconst s = `jq -n --argjson x \"$x\" '.'`\n",
+		// bd's document flags: from a positional or a substitution is a hit;
+		// a file, stdin, literal text first, or a non-bd line is not.
+		"go/superauto/bdflags.go": "package superauto\nconst s = `id=$1 size=$3\ndesc=$(cat)\nbd update \"$id\" --set-metadata \"sp_size=$size\"\nbd create t --description \"$desc\"\nbd update \"$id\" --notes \"$2\"\nbd update \"$id\" --body-file - --metadata \"@$f\"\nbd update \"$id\" --append-notes \"parked: $desc\"\n[ -d \"$desc\" ]`\n",
 	})
 	got := guardArgvDocuments(t, root)
 	want := []string{
+		"go/superauto/bdflags.go:4: bd document flag $size",
+		"go/superauto/bdflags.go:5: bd document flag $desc",
+		"go/superauto/bdflags.go:6: bd document flag $2",
 		"go/superauto/newscript.go:3: --argjson $extra",
 		"skills/super-x/scripts/dump:3: --arg $dump",
 		"skills/super-x/scripts/size:3: --argjson $count_threshold",

@@ -322,7 +322,7 @@ func designScriptReads(d wf.ObservationDesc) (json.RawMessage, bool) {
 		out, _ := json.Marshal(shell.Result{})
 		return out, true
 	}
-	if strings.Contains(string(argv), `"scope-history"`) || strings.Contains(string(argv), `"scope-usage"`) {
+	if strings.Contains(string(argv), `"scope-history"`) || strings.Contains(string(argv), `"scope-usage"`) || strings.Contains(string(argv), `"kept-brief-declined"`) || strings.Contains(string(argv), `"brief-gates"`) {
 		out, _ := json.Marshal(shell.Result{})
 		return out, true
 	}
@@ -404,7 +404,7 @@ func runDesignFrom(t *testing.T, handedIn string, o Options, w *wftest.World, st
 
 func runDesignWithParams(t *testing.T, handedIn string, o Options, w *wftest.World, overrides map[string]string, steps ...wftest.Step) *wftest.Trace {
 	t.Helper()
-	params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "workdir": "/wt"}
+	params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "workdir": "/wt", "runTag": "demo-tag"}
 	for k, v := range overrides {
 		params[k] = v
 	}

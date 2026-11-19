@@ -718,9 +718,11 @@ func stableRow(row map[string]json.RawMessage) string {
 type bdDumpIssue struct {
 	ID           string                     `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 	Title        string                     `json:"title"`
+	Description  string                     `json:"description,omitempty"`
 	Status       string                     `json:"status"`
 	IssueType    string                     `json:"issue_type"`
 	Parent       string                     `json:"parent"`
+	Assignee     string                     `json:"assignee,omitempty"`
 	Labels       []string                   `json:"labels"`
 	Dependencies []bdDumpDep                `json:"dependencies"`
 	Metadata     map[string]json.RawMessage `json:"metadata"`

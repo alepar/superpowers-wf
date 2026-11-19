@@ -304,6 +304,8 @@ func checkerCodeReportFacts(w *wftest.World, p map[string]string, assets string)
 	}
 	observe(`{"Run":"fuzz"}`, "cat", filepath.Join(records, statusFileName))
 	observe("", "bash", "-c", scopeHistoryReadScript, "scope-history", filepath.Join(records, "design-scope-fuzz-decisions.jsonl"))
+	observe("", "bash", "-c", scopeHistoryReadScript, "kept-brief-declined", filepath.Join(records, keptBriefDeclinedPath))
+	observe("", "bash", "-c", briefGatesScript, "brief-gates", "E1")
 	observe(records, "printf", "%s", records)
 	observe("status: clean\n", "bash", filepath.Join(assets, "super-auto/scripts/report-status"), filepath.Join(records, RunMDPath), "--tip", checkExampleHead)
 	observe("", "git", "log", "--format=%H %s", "main.."+checkExampleHead)

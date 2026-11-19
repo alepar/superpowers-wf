@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:b3251d0f2b812df5",
+ "hash": "sha256:ea0940a6d5c4497d",
  "agents": {
   "total": 15,
   "noStub": 6,
@@ -197,18 +197,6 @@
    "unblocks": 1,
    "agents": [
     "supercode/finish/LedgerOnwardGateRepair"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/RoundSuite/edge[2]",
-   "from": "supercode/super-code/RoundSuite",
-   "to": "RoundSuiteRed",
-   "label": "round suite red",
-   "driver": "command-exit",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/RoundSuiteTrackerRepair"
    ]
   },
   {
@@ -462,8 +450,8 @@
      "step": {
       "op": "compute",
       "state": "supercode/super-code/task/Close",
-      "value": "already-merged",
-      "partial": true
+      "path": "Code#1/Round[lf2-eoe.1]",
+      "output": "already-merged"
      }
     },
     {
@@ -494,8 +482,8 @@
      "step": {
       "op": "compute",
       "state": "supercode/super-code/RoundSnapshotWritten",
-      "path": "Code#1",
-      "output": "drained"
+      "value": "drained",
+      "partial": true
      }
     },
     {
@@ -858,8 +846,8 @@
      "step": {
       "op": "compute",
       "state": "supercode/super-code/task/Close",
-      "value": "already-merged",
-      "partial": true
+      "path": "Code#1/Round[lf2-eoe.1]",
+      "output": "already-merged"
      }
     },
     {
@@ -890,8 +878,8 @@
      "step": {
       "op": "compute",
       "state": "supercode/super-code/RoundSnapshotWritten",
-      "path": "Code#1",
-      "output": "drained"
+      "value": "drained",
+      "partial": true
      }
     },
     {
@@ -1228,8 +1216,8 @@
      "step": {
       "op": "compute",
       "state": "supercode/super-code/task/Close",
-      "value": "already-merged",
-      "partial": true
+      "path": "Code#1/Round[lf2-eoe.1]",
+      "output": "already-merged"
      }
     },
     {
@@ -1260,8 +1248,8 @@
      "step": {
       "op": "compute",
       "state": "supercode/super-code/RoundSnapshotWritten",
-      "path": "Code#1",
-      "output": "drained"
+      "value": "drained",
+      "partial": true
      }
     },
     {
@@ -1599,8 +1587,8 @@
      "step": {
       "op": "compute",
       "state": "supercode/super-code/task/Close",
-      "value": "already-merged",
-      "partial": true
+      "path": "Code#1/Round[lf2-eoe.1]",
+      "output": "already-merged"
      }
     },
     {
@@ -1631,8 +1619,8 @@
      "step": {
       "op": "compute",
       "state": "supercode/super-code/RoundSnapshotWritten",
-      "path": "Code#1",
-      "output": "drained"
+      "value": "drained",
+      "partial": true
      }
     },
     {
@@ -2003,8 +1991,8 @@
      "step": {
       "op": "compute",
       "state": "supercode/super-code/task/Close",
-      "value": "already-merged",
-      "partial": true
+      "path": "Code#1/Round[lf2-eoe.1]",
+      "output": "already-merged"
      }
     },
     {
@@ -2035,8 +2023,8 @@
      "step": {
       "op": "compute",
       "state": "supercode/super-code/RoundSnapshotWritten",
-      "path": "Code#1",
-      "output": "drained"
+      "value": "drained",
+      "partial": true
      }
     },
     {
@@ -2482,8 +2470,8 @@
      "step": {
       "op": "compute",
       "state": "supercode/super-code/task/Close",
-      "value": "already-merged",
-      "partial": true
+      "path": "Code#1/Round[lf2-eoe.1]",
+      "output": "already-merged"
      }
     },
     {
@@ -2514,8 +2502,8 @@
      "step": {
       "op": "compute",
       "state": "supercode/super-code/RoundSnapshotWritten",
-      "path": "Code#1",
-      "output": "drained"
+      "value": "drained",
+      "partial": true
      }
     },
     {
@@ -2960,8 +2948,8 @@
      "step": {
       "op": "compute",
       "state": "supercode/super-code/task/Close",
-      "value": "already-merged",
-      "partial": true
+      "path": "Code#1/Round[lf2-eoe.1]",
+      "output": "already-merged"
      }
     },
     {
@@ -2992,8 +2980,8 @@
      "step": {
       "op": "compute",
       "state": "supercode/super-code/RoundSnapshotWritten",
-      "path": "Code#1",
-      "output": "drained"
+      "value": "drained",
+      "partial": true
      }
     },
     {
@@ -3233,8 +3221,8 @@
      "step": {
       "op": "compute",
       "state": "supercode/super-code/task/Close",
-      "value": "already-merged",
-      "partial": true
+      "path": "Code#1/Round[lf2-eoe.1]",
+      "output": "already-merged"
      }
     },
     {
@@ -3265,8 +3253,8 @@
      "step": {
       "op": "compute",
       "state": "supercode/super-code/RoundSnapshotWritten",
-      "path": "Code#1",
-      "output": "drained"
+      "value": "drained",
+      "partial": true
      }
     },
     {

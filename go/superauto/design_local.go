@@ -159,7 +159,7 @@ updated=$(OLD="$old" SECTION="$section" ID="$3" awk 'BEGIN {
  }
  if(!hasBlock && !inserted) { print ""; print "## Global Constraints"; print start; print entry; print stop }
 }')
-bd update "$2" --description "$updated"`
+printf '%s' "$updated" | bd update "$2" --body-file -`
 
 func localDesign() wf.Child[LocalDesignInput, LocalDesignResult] {
 	return buildLocalDesign(graphGate)

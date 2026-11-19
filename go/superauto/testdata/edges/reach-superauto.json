@@ -1,10 +1,10 @@
 {
  "definition": "superauto",
- "hash": "sha256:3ab3770ce1e7c611",
+ "hash": "sha256:004771e261addd45",
  "agents": {
   "total": 106,
-  "noStub": 52,
-  "withStubs": 54
+  "noStub": 51,
+  "withStubs": 55
  },
  "ranking": [
   {
@@ -603,18 +603,6 @@
    ]
   },
   {
-   "edge": "superauto/super-code/RoundSuite/edge[2]",
-   "from": "superauto/super-code/RoundSuite",
-   "to": "RoundSuiteRed",
-   "label": "round suite red",
-   "driver": "command-exit",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-code/RoundSuiteTrackerRepair"
-   ]
-  },
-  {
    "edge": "superauto/super-code/RoundSuiteRed/edge[2]",
    "from": "superauto/super-code/RoundSuiteRed",
    "to": "RoundSuiteTrackerRefused",
@@ -816,6 +804,30 @@
    "unblocks": 1,
    "agents": [
     "superauto/super-design/PromoGateRepair"
+   ]
+  },
+  {
+   "edge": "superauto/super-design/ScopeAdmission/edge[11]",
+   "from": "superauto/super-design/ScopeAdmission",
+   "to": "ScopeBriefHold",
+   "label": "kept findings the repair could not brief: ask the person",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superauto/super-design/ScopeSizeGateRepair"
+   ]
+  },
+  {
+   "edge": "superauto/super-design/ScopeAdmission/edge[7]",
+   "from": "superauto/super-design/ScopeAdmission",
+   "to": "ScopeSizeRepair",
+   "label": "leaves without sp_size or kept beads without a brief: declare them",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superauto/super-design/ScopeSizeRepair"
    ]
   },
   {

@@ -55,7 +55,7 @@ func TestDesignLocalDigestSyncPreservesRootAndReplays(t *testing.T) {
 	for name, body := range map[string]string{
 		spec:                     "## Goal\nlocal\n## Key abstractions\n\n**Widget** — new.\n\nDigest:\n- Widget: owns selection; extend registration; callers never branch.\n## Post-Implementation Notes\nnone\n",
 		root:                     "Root prose\n## Global Constraints\nKeep this\n<!-- key-abstractions digest: begin -->\n- RootType: owns root.\n<!-- key-abstractions digest: end -->\nAfter block",
-		filepath.Join(dir, "bd"): "#!/usr/bin/env bash\nset -e\ncase $1 in\nshow) jq -Rs '[{description:.}]' \"$ROOT_TEXT\";;\nupdate) printf '%s' \"$4\" > \"$ROOT_TEXT\";;\nesac\n",
+		filepath.Join(dir, "bd"): "#!/usr/bin/env bash\nset -e\ncase $1 in\nshow) jq -Rs '[{description:.}]' \"$ROOT_TEXT\";;\nupdate) cat > \"$ROOT_TEXT\";;\nesac\n",
 	} {
 		if err := os.WriteFile(name, []byte(body), 0700); err != nil {
 			t.Fatal(err)

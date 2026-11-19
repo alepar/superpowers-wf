@@ -252,9 +252,11 @@ func TestScopeSizeWriteAgainstRealBd(t *testing.T) {
 	bdIn("update", stored, "--set-metadata", "sp_size=null")
 	write := func(id string) string {
 		t.Helper()
-		argv := argvOf(scopeSizeWrite(id, epic, size).(wf.ExternalEffect))
+		e := scopeSizeWrite(id, epic, size).(wf.ExternalEffect)
+		argv := argvOf(e)
 		cmd := exec.Command(argv[0], argv[1:]...)
 		cmd.Dir = dir
+		cmd.Stdin = strings.NewReader(e.Args["stdin"].(string))
 		out, err := cmd.CombinedOutput()
 		if err != nil {
 			t.Fatalf("write %s: %v: %s", id, err, out)

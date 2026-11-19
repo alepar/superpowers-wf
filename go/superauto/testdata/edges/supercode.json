@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:b3251d0f2b812df5",
+ "hash": "sha256:ea0940a6d5c4497d",
  "sources": {
   "journals": [
    "flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
@@ -20,25 +20,19 @@
    "fanout-sweep/c971415d/flash-code-3b/probes/0002/state/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/c971415d/flash-code-3b/probes/0003/state/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/code-3b/journal.jsonl",
-   "fanout-sweep/manufacture/r5/0537-supercode-super-code-task-ClosedUnmerged-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-   "fanout-sweep/manufacture/r5/0538-supercode-super-code-task-ClosedUnmerged-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-   "fanout-sweep/manufacture/r5/0539-supercode-super-code-task-Fix-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-   "fanout-sweep/manufacture/r5/0540-supercode-super-code-task-Fix-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-   "fanout-sweep/manufacture/r5/0541-supercode-super-code-task-Fix-edge-2-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-   "fanout-sweep/manufacture/r5/0542-supercode-super-code-task-Fix-edge-3-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-   "fanout-sweep/manufacture/r5/0543-supercode-super-code-task-Implement-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-   "fanout-sweep/manufacture/r5/0544-supercode-super-code-task-Implement-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-   "fanout-sweep/manufacture/r5/0545-supercode-super-code-task-Implement-edge-2-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-   "fanout-sweep/manufacture/r5/0546-supercode-super-code-task-Implement-edge-3-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-   "fanout-sweep/manufacture/r5/0552-supercode-super-code-task-Review-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-   "fanout-sweep/manufacture/r5/0553-supercode-super-code-task-Review-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-   "fanout-sweep/manufacture/r5/0554-supercode-super-code-task-Review-edge-2-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-   "fanout-sweep/manufacture/r5/0555-supercode-super-code-task-Review-edge-3-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-   "fanout-sweep/manufacture/smoke3/0544-supercode-super-code-task-Implement-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/manufacture/r6/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/manufacture/r6/0022-supercode-finish-ConfirmDiscard-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/manufacture/r6/0023-supercode-finish-FeedbackGate-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/manufacture/r6/0024-supercode-finish-FeedbackGate-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/manufacture/r6/0025-supercode-finish-FeedbackGate-edge-2-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/manufacture/r6/0026-supercode-finish-FindingDecision-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/manufacture/r6/0027-supercode-finish-FindingDecision-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/manufacture/r6/0028-supercode-finish-LedgerDecisionGateRepair-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/manufacture/r6/0029-supercode-finish-LedgerDecisionGateRepair-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/manufacture/r6/0030-supercode-finish-LedgerDecisionGateRepair-edge-2-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/m1/claude/supercode-super-code-task-Implement/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/m1/codex/supercode-super-code-task-Implement/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/m1/hermes/supercode-super-code-task-Implement/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
-   "fanout-sweep/models/m1/worlds/supercode-super-code-task-Implement/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/m3/claude/supercode-super-code-task-Fix/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/m3/claude/supercode-super-code-task-Implement/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/m3/claude/supercode-super-code-task-Review/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
@@ -48,9 +42,12 @@
    "fanout-sweep/models/m3/hermes/supercode-super-code-task-Fix/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/m3/hermes/supercode-super-code-task-Implement/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/m3/hermes/supercode-super-code-task-Review/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
-   "fanout-sweep/models/m3/worlds/supercode-super-code-task-Fix/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-   "fanout-sweep/models/m3/worlds/supercode-super-code-task-Implement/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-   "fanout-sweep/models/m3/worlds/supercode-super-code-task-Review/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/models/p-after/claude/supercode-super-code-task-Fix/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/models/p-after/claude/supercode-super-code-task-Implement/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/models/p-after/claude/supercode-super-code-task-Review/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/models/p-after/worlds/supercode-super-code-task-Fix/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/models/p-after/worlds/supercode-super-code-task-Implement/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/models/p-after/worlds/supercode-super-code-task-Review/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/p-before/claude/supercode-super-code-task-Fix/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/p-before/claude/supercode-super-code-task-Implement/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/p-before/claude/supercode-super-code-task-Review/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl"
@@ -67,8 +64,8 @@
   "denominator": 426,
   "triggers": {
    "derived": 383,
-   "recorded": 9,
-   "unknown": 34,
+   "recorded": 7,
+   "unknown": 36,
    "unreachable": 1
   },
   "drivers": {
@@ -82,20 +79,20 @@
    "unit-result": 20
   },
   "covered": {
-   "any": 101,
+   "any": 93,
    "checker": 81,
-   "recorded": 76
+   "recorded": 66
   },
   "tiers": {
    "engine": {
     "edges": 352,
-    "known": 318,
-    "covered": 81
+    "known": 316,
+    "covered": 80
    },
    "model": {
     "edges": 74,
     "known": 74,
-    "covered": 20
+    "covered": 13
    }
   }
  },
@@ -191,7 +188,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 51
+      "recorded": 48
      }
     },
     {
@@ -286,7 +283,7 @@
        }
       },
       {
-       "source": "fanout-sweep/manufacture/r5/0537-supercode-super-code-task-ClosedUnmerged-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "source": "fanout-sweep/manufacture/r6/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
        "seq": 9,
        "step": {
         "op": "compute",
@@ -302,7 +299,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 51
+      "recorded": 48
      }
     }
    ]
@@ -463,7 +460,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 43
+      "recorded": 40
      }
     }
    ]
@@ -514,7 +511,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 50
+      "recorded": 47
      }
     },
     {
@@ -607,7 +604,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 47
+      "recorded": 44
      }
     }
    ]
@@ -1661,8 +1658,8 @@
      "guard": "route is neither decide nor (fix at a site with a fixer)",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nkid=$1 title=$2 epic=$3\\nin='' desc='' meta=''\\ntrap 'rm -f \\\"$in\\\" \\\"$desc\\\" \\\"$meta\\\"' EXIT\\nin=$(mktemp) desc=$(mktemp) meta=$(mktemp)\\ncat \u003e \\\"$in\\\"\\nhead -n 1 \\\"$in\\\" | jq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\ntail -n +2 \\\"$in\\\" \u003e \\\"$desc\\\"\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nmatch=$(bd list --label \\\"$key\\\" --all --limit 0 --json | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p) | {id, sized: (((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\"))}]')\\ncase $(printf '%s' \\\"$match\\\" | jq length) in\\n0) bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" | jq -er .id ;;\\n1) id=$(printf '%s' \\\"$match\\\" | jq -r '.[0].id')\\n   [ \\\"$(printf '%s' \\\"$match\\\" | jq -r '.[0].sized')\\\" = true ] || bd update \\\"$id\\\" --metadata \\\"@$meta\\\" \u003e/dev/null\\n   printf '%s\\\\n' \\\"$id\\\" ;;\\n*) echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1 ;;\\nesac\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\\n{entry.text}\\nentry: {entry.id} seq: {entry.seq}\"",
-      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmeta=''\\ntrap 'rm -f \\\"$meta\\\"' EXIT\\nmeta=$(mktemp)\\njq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $2: not sized\\\" \u003e\u00262; exit 1; }\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\\" = true ] || bd update \\\"$1\\\" --metadata \\\"@$meta\\\" \u003e/dev/null\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\"",
+      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nshopt -s inherit_errexit\\nkid=$1 title=$2 epic=$3\\nin='' desc='' meta=''\\ntrap 'rm -f \\\"$in\\\" \\\"$desc\\\" \\\"$meta\\\"' EXIT\\nin=$(mktemp) desc=$(mktemp) meta=$(mktemp)\\ncat \u003e \\\"$in\\\"\\nhead -n 1 \\\"$in\\\" | jq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\ntail -n +2 \\\"$in\\\" \u003e \\\"$desc\\\"\\nkept_unsized() {\\n  jq -e '[(.sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end) | objects | .open_questions[]? | strings | startswith(\\\"implementation scope not sized: kept finding\\\")] | any' \\\"$1\\\" \u003e/dev/null\\n}\\ngate_blocker() {\\n  local rows n b st\\n  rows=$(bd list --label \\\"$1\\\" --all --limit 0 --json)\\n  n=$(printf '%s' \\\"$rows\\\" | jq length)\\n  if [ \\\"$n\\\" = 0 ]; then\\n    bd create \\\"needs brief: a kept review finding\\\" --json --description \\\"A kept review finding has no implementation scope yet. The run's scope admission briefs and sizes it, which closes this blocker; until then it stays out of bd ready.\\\" --labels \\\"blocker,sp:brief-gate:$2,$1\\\" | jq -er .id\\n    return\\n  fi\\n  [ \\\"$n\\\" = 1 ] || { echo \\\"ledger-kept: more than one brief gate carries $1\\\" \u003e\u00262; return 1; }\\n  b=$(printf '%s' \\\"$rows\\\" | jq -er '.[0].id')\\n  st=$(printf '%s' \\\"$rows\\\" | jq -r '.[0].status // \\\"\\\"')\\n  if [ \\\"$st\\\" = closed ]; then\\n    rc=0\\n    bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n    [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n  fi\\n  printf '%s\\\\n' \\\"$b\\\"\\n}\\nattached_gate() {\\n  local deps ids b row st rc\\n  deps=$(bd dep list \\\"$1\\\" --json)\\n  ids=$(printf '%s' \\\"$deps\\\" | jq -r '.[] | select(.dependency_type == \\\"blocks\\\") | .id')\\n  for b in $ids; do\\n    row=$(bd show \\\"$b\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq --arg l \\\"sp:brief-gate:$2\\\" '(.labels // []) | index($l) != null')\\\" = true ]; then\\n      st=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n      if [ \\\"$st\\\" = closed ]; then\\n        rc=0\\n        bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n        [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n      fi\\n      printf '%s\\\\n' \\\"$b\\\"\\n      return\\n    fi\\n  done\\n}\\nreconcile_kept() {\\n  local id=$1 row=$2 new=$3 bkey=$4 epic=$5 stored sized gate deps merged\\n  stored=$(mktemp) merged=$(mktemp)\\n  sized=$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\n  if [ \\\"$sized\\\" = true ]; then printf '%s' \\\"$row\\\" | jq -c '{sp_size: .metadata.sp_size}' \u003e \\\"$stored\\\"; else cp \\\"$new\\\" \\\"$stored\\\"; fi\\n  if kept_unsized \\\"$stored\\\"; then\\n    gate=$(attached_gate \\\"$id\\\" \\\"$epic\\\")\\n    if [ -z \\\"$gate\\\" ]; then\\n      gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n      bd dep add \\\"$id\\\" \\\"$gate\\\" \u003e/dev/null\\n    fi\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq '(.labels // []) | index(\\\"sp:needs-brief\\\") == null')\\\" = true ]; then bd update \\\"$id\\\" --add-label \\\"sp:needs-brief\\\" \u003e/dev/null; fi\\n  fi\\n  if [ \\\"$sized\\\" != true ]; then\\n    printf '%s' \\\"$row\\\" | jq -c --slurpfile n \\\"$new\\\" '(.metadata // {}) + {sp_size: $n[0].sp_size}' \u003e \\\"$merged\\\"\\n    bd update \\\"$id\\\" --metadata \\\"@$merged\\\" \u003e/dev/null\\n  fi\\n  rm -f \\\"$stored\\\" \\\"$merged\\\"\\n}\\n\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nbkey=\\\"key:needs-brief/sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -c1-40)\\\"\\nlisted=$(bd list --label \\\"$key\\\" --all --limit 0 --json)\\nmatch=$(printf '%s' \\\"$listed\\\" | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p)]')\\nn=$(printf '%s' \\\"$match\\\" | jq length)\\nif [ \\\"$n\\\" = 0 ]; then\\n  if kept_unsized \\\"$meta\\\"; then\\n    gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n    id=$(bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key,sp:needs-brief\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" --deps \\\"blocked-by:$gate\\\" | jq -er .id)\\n  else\\n    id=$(bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" | jq -er .id)\\n  fi\\nelif [ \\\"$n\\\" = 1 ]; then\\n  row=$(printf '%s' \\\"$match\\\" | jq -c '.[0]')\\n  id=$(printf '%s' \\\"$row\\\" | jq -er .id)\\n  reconcile_kept \\\"$id\\\" \\\"$row\\\" \\\"$meta\\\" \\\"$bkey\\\" \\\"$epic\\\"\\nelse\\n  echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1\\nfi\\nprintf '%s\\\\n' \\\"$id\\\"\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\\n{entry.text}\\nentry: {entry.id} seq: {entry.seq}\"",
+      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nshopt -s inherit_errexit\\nmeta=''\\ntrap 'rm -f \\\"$meta\\\"' EXIT\\nmeta=$(mktemp)\\njq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\nkept_unsized() {\\n  jq -e '[(.sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end) | objects | .open_questions[]? | strings | startswith(\\\"implementation scope not sized: kept finding\\\")] | any' \\\"$1\\\" \u003e/dev/null\\n}\\ngate_blocker() {\\n  local rows n b st\\n  rows=$(bd list --label \\\"$1\\\" --all --limit 0 --json)\\n  n=$(printf '%s' \\\"$rows\\\" | jq length)\\n  if [ \\\"$n\\\" = 0 ]; then\\n    bd create \\\"needs brief: a kept review finding\\\" --json --description \\\"A kept review finding has no implementation scope yet. The run's scope admission briefs and sizes it, which closes this blocker; until then it stays out of bd ready.\\\" --labels \\\"blocker,sp:brief-gate:$2,$1\\\" | jq -er .id\\n    return\\n  fi\\n  [ \\\"$n\\\" = 1 ] || { echo \\\"ledger-kept: more than one brief gate carries $1\\\" \u003e\u00262; return 1; }\\n  b=$(printf '%s' \\\"$rows\\\" | jq -er '.[0].id')\\n  st=$(printf '%s' \\\"$rows\\\" | jq -r '.[0].status // \\\"\\\"')\\n  if [ \\\"$st\\\" = closed ]; then\\n    rc=0\\n    bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n    [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n  fi\\n  printf '%s\\\\n' \\\"$b\\\"\\n}\\nattached_gate() {\\n  local deps ids b row st rc\\n  deps=$(bd dep list \\\"$1\\\" --json)\\n  ids=$(printf '%s' \\\"$deps\\\" | jq -r '.[] | select(.dependency_type == \\\"blocks\\\") | .id')\\n  for b in $ids; do\\n    row=$(bd show \\\"$b\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq --arg l \\\"sp:brief-gate:$2\\\" '(.labels // []) | index($l) != null')\\\" = true ]; then\\n      st=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n      if [ \\\"$st\\\" = closed ]; then\\n        rc=0\\n        bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n        [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n      fi\\n      printf '%s\\\\n' \\\"$b\\\"\\n      return\\n    fi\\n  done\\n}\\nreconcile_kept() {\\n  local id=$1 row=$2 new=$3 bkey=$4 epic=$5 stored sized gate deps merged\\n  stored=$(mktemp) merged=$(mktemp)\\n  sized=$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\n  if [ \\\"$sized\\\" = true ]; then printf '%s' \\\"$row\\\" | jq -c '{sp_size: .metadata.sp_size}' \u003e \\\"$stored\\\"; else cp \\\"$new\\\" \\\"$stored\\\"; fi\\n  if kept_unsized \\\"$stored\\\"; then\\n    gate=$(attached_gate \\\"$id\\\" \\\"$epic\\\")\\n    if [ -z \\\"$gate\\\" ]; then\\n      gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n      bd dep add \\\"$id\\\" \\\"$gate\\\" \u003e/dev/null\\n    fi\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq '(.labels // []) | index(\\\"sp:needs-brief\\\") == null')\\\" = true ]; then bd update \\\"$id\\\" --add-label \\\"sp:needs-brief\\\" \u003e/dev/null; fi\\n  fi\\n  if [ \\\"$sized\\\" != true ]; then\\n    printf '%s' \\\"$row\\\" | jq -c --slurpfile n \\\"$new\\\" '(.metadata // {}) + {sp_size: $n[0].sp_size}' \u003e \\\"$merged\\\"\\n    bd update \\\"$id\\\" --metadata \\\"@$merged\\\" \u003e/dev/null\\n  fi\\n  rm -f \\\"$stored\\\" \\\"$merged\\\"\\n}\\n\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $2: not sized\\\" \u003e\u00262; exit 1; }\\nreconcile_kept \\\"$1\\\" \\\"$row\\\" \\\"$meta\\\" \\\"key:needs-brief/$1\\\" \\\"$2\\\"\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\"",
       "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\""
      ],
      "trigger": {
@@ -1694,8 +1691,8 @@
      "guard": "route = fix: open route-back entries at a site with a fixer",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nkid=$1 title=$2 epic=$3\\nin='' desc='' meta=''\\ntrap 'rm -f \\\"$in\\\" \\\"$desc\\\" \\\"$meta\\\"' EXIT\\nin=$(mktemp) desc=$(mktemp) meta=$(mktemp)\\ncat \u003e \\\"$in\\\"\\nhead -n 1 \\\"$in\\\" | jq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\ntail -n +2 \\\"$in\\\" \u003e \\\"$desc\\\"\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nmatch=$(bd list --label \\\"$key\\\" --all --limit 0 --json | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p) | {id, sized: (((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\"))}]')\\ncase $(printf '%s' \\\"$match\\\" | jq length) in\\n0) bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" | jq -er .id ;;\\n1) id=$(printf '%s' \\\"$match\\\" | jq -r '.[0].id')\\n   [ \\\"$(printf '%s' \\\"$match\\\" | jq -r '.[0].sized')\\\" = true ] || bd update \\\"$id\\\" --metadata \\\"@$meta\\\" \u003e/dev/null\\n   printf '%s\\\\n' \\\"$id\\\" ;;\\n*) echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1 ;;\\nesac\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\\n{entry.text}\\nentry: {entry.id} seq: {entry.seq}\"",
-      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmeta=''\\ntrap 'rm -f \\\"$meta\\\"' EXIT\\nmeta=$(mktemp)\\njq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $2: not sized\\\" \u003e\u00262; exit 1; }\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\\" = true ] || bd update \\\"$1\\\" --metadata \\\"@$meta\\\" \u003e/dev/null\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\"",
+      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nshopt -s inherit_errexit\\nkid=$1 title=$2 epic=$3\\nin='' desc='' meta=''\\ntrap 'rm -f \\\"$in\\\" \\\"$desc\\\" \\\"$meta\\\"' EXIT\\nin=$(mktemp) desc=$(mktemp) meta=$(mktemp)\\ncat \u003e \\\"$in\\\"\\nhead -n 1 \\\"$in\\\" | jq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\ntail -n +2 \\\"$in\\\" \u003e \\\"$desc\\\"\\nkept_unsized() {\\n  jq -e '[(.sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end) | objects | .open_questions[]? | strings | startswith(\\\"implementation scope not sized: kept finding\\\")] | any' \\\"$1\\\" \u003e/dev/null\\n}\\ngate_blocker() {\\n  local rows n b st\\n  rows=$(bd list --label \\\"$1\\\" --all --limit 0 --json)\\n  n=$(printf '%s' \\\"$rows\\\" | jq length)\\n  if [ \\\"$n\\\" = 0 ]; then\\n    bd create \\\"needs brief: a kept review finding\\\" --json --description \\\"A kept review finding has no implementation scope yet. The run's scope admission briefs and sizes it, which closes this blocker; until then it stays out of bd ready.\\\" --labels \\\"blocker,sp:brief-gate:$2,$1\\\" | jq -er .id\\n    return\\n  fi\\n  [ \\\"$n\\\" = 1 ] || { echo \\\"ledger-kept: more than one brief gate carries $1\\\" \u003e\u00262; return 1; }\\n  b=$(printf '%s' \\\"$rows\\\" | jq -er '.[0].id')\\n  st=$(printf '%s' \\\"$rows\\\" | jq -r '.[0].status // \\\"\\\"')\\n  if [ \\\"$st\\\" = closed ]; then\\n    rc=0\\n    bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n    [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n  fi\\n  printf '%s\\\\n' \\\"$b\\\"\\n}\\nattached_gate() {\\n  local deps ids b row st rc\\n  deps=$(bd dep list \\\"$1\\\" --json)\\n  ids=$(printf '%s' \\\"$deps\\\" | jq -r '.[] | select(.dependency_type == \\\"blocks\\\") | .id')\\n  for b in $ids; do\\n    row=$(bd show \\\"$b\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq --arg l \\\"sp:brief-gate:$2\\\" '(.labels // []) | index($l) != null')\\\" = true ]; then\\n      st=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n      if [ \\\"$st\\\" = closed ]; then\\n        rc=0\\n        bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n        [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n      fi\\n      printf '%s\\\\n' \\\"$b\\\"\\n      return\\n    fi\\n  done\\n}\\nreconcile_kept() {\\n  local id=$1 row=$2 new=$3 bkey=$4 epic=$5 stored sized gate deps merged\\n  stored=$(mktemp) merged=$(mktemp)\\n  sized=$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\n  if [ \\\"$sized\\\" = true ]; then printf '%s' \\\"$row\\\" | jq -c '{sp_size: .metadata.sp_size}' \u003e \\\"$stored\\\"; else cp \\\"$new\\\" \\\"$stored\\\"; fi\\n  if kept_unsized \\\"$stored\\\"; then\\n    gate=$(attached_gate \\\"$id\\\" \\\"$epic\\\")\\n    if [ -z \\\"$gate\\\" ]; then\\n      gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n      bd dep add \\\"$id\\\" \\\"$gate\\\" \u003e/dev/null\\n    fi\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq '(.labels // []) | index(\\\"sp:needs-brief\\\") == null')\\\" = true ]; then bd update \\\"$id\\\" --add-label \\\"sp:needs-brief\\\" \u003e/dev/null; fi\\n  fi\\n  if [ \\\"$sized\\\" != true ]; then\\n    printf '%s' \\\"$row\\\" | jq -c --slurpfile n \\\"$new\\\" '(.metadata // {}) + {sp_size: $n[0].sp_size}' \u003e \\\"$merged\\\"\\n    bd update \\\"$id\\\" --metadata \\\"@$merged\\\" \u003e/dev/null\\n  fi\\n  rm -f \\\"$stored\\\" \\\"$merged\\\"\\n}\\n\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nbkey=\\\"key:needs-brief/sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -c1-40)\\\"\\nlisted=$(bd list --label \\\"$key\\\" --all --limit 0 --json)\\nmatch=$(printf '%s' \\\"$listed\\\" | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p)]')\\nn=$(printf '%s' \\\"$match\\\" | jq length)\\nif [ \\\"$n\\\" = 0 ]; then\\n  if kept_unsized \\\"$meta\\\"; then\\n    gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n    id=$(bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key,sp:needs-brief\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" --deps \\\"blocked-by:$gate\\\" | jq -er .id)\\n  else\\n    id=$(bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" | jq -er .id)\\n  fi\\nelif [ \\\"$n\\\" = 1 ]; then\\n  row=$(printf '%s' \\\"$match\\\" | jq -c '.[0]')\\n  id=$(printf '%s' \\\"$row\\\" | jq -er .id)\\n  reconcile_kept \\\"$id\\\" \\\"$row\\\" \\\"$meta\\\" \\\"$bkey\\\" \\\"$epic\\\"\\nelse\\n  echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1\\nfi\\nprintf '%s\\\\n' \\\"$id\\\"\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\\n{entry.text}\\nentry: {entry.id} seq: {entry.seq}\"",
+      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nshopt -s inherit_errexit\\nmeta=''\\ntrap 'rm -f \\\"$meta\\\"' EXIT\\nmeta=$(mktemp)\\njq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\nkept_unsized() {\\n  jq -e '[(.sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end) | objects | .open_questions[]? | strings | startswith(\\\"implementation scope not sized: kept finding\\\")] | any' \\\"$1\\\" \u003e/dev/null\\n}\\ngate_blocker() {\\n  local rows n b st\\n  rows=$(bd list --label \\\"$1\\\" --all --limit 0 --json)\\n  n=$(printf '%s' \\\"$rows\\\" | jq length)\\n  if [ \\\"$n\\\" = 0 ]; then\\n    bd create \\\"needs brief: a kept review finding\\\" --json --description \\\"A kept review finding has no implementation scope yet. The run's scope admission briefs and sizes it, which closes this blocker; until then it stays out of bd ready.\\\" --labels \\\"blocker,sp:brief-gate:$2,$1\\\" | jq -er .id\\n    return\\n  fi\\n  [ \\\"$n\\\" = 1 ] || { echo \\\"ledger-kept: more than one brief gate carries $1\\\" \u003e\u00262; return 1; }\\n  b=$(printf '%s' \\\"$rows\\\" | jq -er '.[0].id')\\n  st=$(printf '%s' \\\"$rows\\\" | jq -r '.[0].status // \\\"\\\"')\\n  if [ \\\"$st\\\" = closed ]; then\\n    rc=0\\n    bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n    [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n  fi\\n  printf '%s\\\\n' \\\"$b\\\"\\n}\\nattached_gate() {\\n  local deps ids b row st rc\\n  deps=$(bd dep list \\\"$1\\\" --json)\\n  ids=$(printf '%s' \\\"$deps\\\" | jq -r '.[] | select(.dependency_type == \\\"blocks\\\") | .id')\\n  for b in $ids; do\\n    row=$(bd show \\\"$b\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq --arg l \\\"sp:brief-gate:$2\\\" '(.labels // []) | index($l) != null')\\\" = true ]; then\\n      st=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n      if [ \\\"$st\\\" = closed ]; then\\n        rc=0\\n        bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n        [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n      fi\\n      printf '%s\\\\n' \\\"$b\\\"\\n      return\\n    fi\\n  done\\n}\\nreconcile_kept() {\\n  local id=$1 row=$2 new=$3 bkey=$4 epic=$5 stored sized gate deps merged\\n  stored=$(mktemp) merged=$(mktemp)\\n  sized=$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\n  if [ \\\"$sized\\\" = true ]; then printf '%s' \\\"$row\\\" | jq -c '{sp_size: .metadata.sp_size}' \u003e \\\"$stored\\\"; else cp \\\"$new\\\" \\\"$stored\\\"; fi\\n  if kept_unsized \\\"$stored\\\"; then\\n    gate=$(attached_gate \\\"$id\\\" \\\"$epic\\\")\\n    if [ -z \\\"$gate\\\" ]; then\\n      gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n      bd dep add \\\"$id\\\" \\\"$gate\\\" \u003e/dev/null\\n    fi\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq '(.labels // []) | index(\\\"sp:needs-brief\\\") == null')\\\" = true ]; then bd update \\\"$id\\\" --add-label \\\"sp:needs-brief\\\" \u003e/dev/null; fi\\n  fi\\n  if [ \\\"$sized\\\" != true ]; then\\n    printf '%s' \\\"$row\\\" | jq -c --slurpfile n \\\"$new\\\" '(.metadata // {}) + {sp_size: $n[0].sp_size}' \u003e \\\"$merged\\\"\\n    bd update \\\"$id\\\" --metadata \\\"@$merged\\\" \u003e/dev/null\\n  fi\\n  rm -f \\\"$stored\\\" \\\"$merged\\\"\\n}\\n\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $2: not sized\\\" \u003e\u00262; exit 1; }\\nreconcile_kept \\\"$1\\\" \\\"$row\\\" \\\"$meta\\\" \\\"key:needs-brief/$1\\\" \\\"$2\\\"\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\"",
       "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\"",
       "shell.run key=ledger-work/{site}/{seq} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/ledger-work-items.md\"] dir=\"{workdir}\" stdin=\"e2l0ZW1zfQ==\""
      ],
@@ -1820,8 +1817,8 @@
      "guard": "route is neither decide nor (fix at a site with a fixer)",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nkid=$1 title=$2 epic=$3\\nin='' desc='' meta=''\\ntrap 'rm -f \\\"$in\\\" \\\"$desc\\\" \\\"$meta\\\"' EXIT\\nin=$(mktemp) desc=$(mktemp) meta=$(mktemp)\\ncat \u003e \\\"$in\\\"\\nhead -n 1 \\\"$in\\\" | jq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\ntail -n +2 \\\"$in\\\" \u003e \\\"$desc\\\"\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nmatch=$(bd list --label \\\"$key\\\" --all --limit 0 --json | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p) | {id, sized: (((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\"))}]')\\ncase $(printf '%s' \\\"$match\\\" | jq length) in\\n0) bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" | jq -er .id ;;\\n1) id=$(printf '%s' \\\"$match\\\" | jq -r '.[0].id')\\n   [ \\\"$(printf '%s' \\\"$match\\\" | jq -r '.[0].sized')\\\" = true ] || bd update \\\"$id\\\" --metadata \\\"@$meta\\\" \u003e/dev/null\\n   printf '%s\\\\n' \\\"$id\\\" ;;\\n*) echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1 ;;\\nesac\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\\n{entry.text}\\nentry: {entry.id} seq: {entry.seq}\"",
-      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmeta=''\\ntrap 'rm -f \\\"$meta\\\"' EXIT\\nmeta=$(mktemp)\\njq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $2: not sized\\\" \u003e\u00262; exit 1; }\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\\" = true ] || bd update \\\"$1\\\" --metadata \\\"@$meta\\\" \u003e/dev/null\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\"",
+      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nshopt -s inherit_errexit\\nkid=$1 title=$2 epic=$3\\nin='' desc='' meta=''\\ntrap 'rm -f \\\"$in\\\" \\\"$desc\\\" \\\"$meta\\\"' EXIT\\nin=$(mktemp) desc=$(mktemp) meta=$(mktemp)\\ncat \u003e \\\"$in\\\"\\nhead -n 1 \\\"$in\\\" | jq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\ntail -n +2 \\\"$in\\\" \u003e \\\"$desc\\\"\\nkept_unsized() {\\n  jq -e '[(.sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end) | objects | .open_questions[]? | strings | startswith(\\\"implementation scope not sized: kept finding\\\")] | any' \\\"$1\\\" \u003e/dev/null\\n}\\ngate_blocker() {\\n  local rows n b st\\n  rows=$(bd list --label \\\"$1\\\" --all --limit 0 --json)\\n  n=$(printf '%s' \\\"$rows\\\" | jq length)\\n  if [ \\\"$n\\\" = 0 ]; then\\n    bd create \\\"needs brief: a kept review finding\\\" --json --description \\\"A kept review finding has no implementation scope yet. The run's scope admission briefs and sizes it, which closes this blocker; until then it stays out of bd ready.\\\" --labels \\\"blocker,sp:brief-gate:$2,$1\\\" | jq -er .id\\n    return\\n  fi\\n  [ \\\"$n\\\" = 1 ] || { echo \\\"ledger-kept: more than one brief gate carries $1\\\" \u003e\u00262; return 1; }\\n  b=$(printf '%s' \\\"$rows\\\" | jq -er '.[0].id')\\n  st=$(printf '%s' \\\"$rows\\\" | jq -r '.[0].status // \\\"\\\"')\\n  if [ \\\"$st\\\" = closed ]; then\\n    rc=0\\n    bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n    [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n  fi\\n  printf '%s\\\\n' \\\"$b\\\"\\n}\\nattached_gate() {\\n  local deps ids b row st rc\\n  deps=$(bd dep list \\\"$1\\\" --json)\\n  ids=$(printf '%s' \\\"$deps\\\" | jq -r '.[] | select(.dependency_type == \\\"blocks\\\") | .id')\\n  for b in $ids; do\\n    row=$(bd show \\\"$b\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq --arg l \\\"sp:brief-gate:$2\\\" '(.labels // []) | index($l) != null')\\\" = true ]; then\\n      st=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n      if [ \\\"$st\\\" = closed ]; then\\n        rc=0\\n        bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n        [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n      fi\\n      printf '%s\\\\n' \\\"$b\\\"\\n      return\\n    fi\\n  done\\n}\\nreconcile_kept() {\\n  local id=$1 row=$2 new=$3 bkey=$4 epic=$5 stored sized gate deps merged\\n  stored=$(mktemp) merged=$(mktemp)\\n  sized=$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\n  if [ \\\"$sized\\\" = true ]; then printf '%s' \\\"$row\\\" | jq -c '{sp_size: .metadata.sp_size}' \u003e \\\"$stored\\\"; else cp \\\"$new\\\" \\\"$stored\\\"; fi\\n  if kept_unsized \\\"$stored\\\"; then\\n    gate=$(attached_gate \\\"$id\\\" \\\"$epic\\\")\\n    if [ -z \\\"$gate\\\" ]; then\\n      gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n      bd dep add \\\"$id\\\" \\\"$gate\\\" \u003e/dev/null\\n    fi\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq '(.labels // []) | index(\\\"sp:needs-brief\\\") == null')\\\" = true ]; then bd update \\\"$id\\\" --add-label \\\"sp:needs-brief\\\" \u003e/dev/null; fi\\n  fi\\n  if [ \\\"$sized\\\" != true ]; then\\n    printf '%s' \\\"$row\\\" | jq -c --slurpfile n \\\"$new\\\" '(.metadata // {}) + {sp_size: $n[0].sp_size}' \u003e \\\"$merged\\\"\\n    bd update \\\"$id\\\" --metadata \\\"@$merged\\\" \u003e/dev/null\\n  fi\\n  rm -f \\\"$stored\\\" \\\"$merged\\\"\\n}\\n\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nbkey=\\\"key:needs-brief/sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -c1-40)\\\"\\nlisted=$(bd list --label \\\"$key\\\" --all --limit 0 --json)\\nmatch=$(printf '%s' \\\"$listed\\\" | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p)]')\\nn=$(printf '%s' \\\"$match\\\" | jq length)\\nif [ \\\"$n\\\" = 0 ]; then\\n  if kept_unsized \\\"$meta\\\"; then\\n    gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n    id=$(bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key,sp:needs-brief\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" --deps \\\"blocked-by:$gate\\\" | jq -er .id)\\n  else\\n    id=$(bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" | jq -er .id)\\n  fi\\nelif [ \\\"$n\\\" = 1 ]; then\\n  row=$(printf '%s' \\\"$match\\\" | jq -c '.[0]')\\n  id=$(printf '%s' \\\"$row\\\" | jq -er .id)\\n  reconcile_kept \\\"$id\\\" \\\"$row\\\" \\\"$meta\\\" \\\"$bkey\\\" \\\"$epic\\\"\\nelse\\n  echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1\\nfi\\nprintf '%s\\\\n' \\\"$id\\\"\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\\n{entry.text}\\nentry: {entry.id} seq: {entry.seq}\"",
+      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nshopt -s inherit_errexit\\nmeta=''\\ntrap 'rm -f \\\"$meta\\\"' EXIT\\nmeta=$(mktemp)\\njq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\nkept_unsized() {\\n  jq -e '[(.sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end) | objects | .open_questions[]? | strings | startswith(\\\"implementation scope not sized: kept finding\\\")] | any' \\\"$1\\\" \u003e/dev/null\\n}\\ngate_blocker() {\\n  local rows n b st\\n  rows=$(bd list --label \\\"$1\\\" --all --limit 0 --json)\\n  n=$(printf '%s' \\\"$rows\\\" | jq length)\\n  if [ \\\"$n\\\" = 0 ]; then\\n    bd create \\\"needs brief: a kept review finding\\\" --json --description \\\"A kept review finding has no implementation scope yet. The run's scope admission briefs and sizes it, which closes this blocker; until then it stays out of bd ready.\\\" --labels \\\"blocker,sp:brief-gate:$2,$1\\\" | jq -er .id\\n    return\\n  fi\\n  [ \\\"$n\\\" = 1 ] || { echo \\\"ledger-kept: more than one brief gate carries $1\\\" \u003e\u00262; return 1; }\\n  b=$(printf '%s' \\\"$rows\\\" | jq -er '.[0].id')\\n  st=$(printf '%s' \\\"$rows\\\" | jq -r '.[0].status // \\\"\\\"')\\n  if [ \\\"$st\\\" = closed ]; then\\n    rc=0\\n    bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n    [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n  fi\\n  printf '%s\\\\n' \\\"$b\\\"\\n}\\nattached_gate() {\\n  local deps ids b row st rc\\n  deps=$(bd dep list \\\"$1\\\" --json)\\n  ids=$(printf '%s' \\\"$deps\\\" | jq -r '.[] | select(.dependency_type == \\\"blocks\\\") | .id')\\n  for b in $ids; do\\n    row=$(bd show \\\"$b\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq --arg l \\\"sp:brief-gate:$2\\\" '(.labels // []) | index($l) != null')\\\" = true ]; then\\n      st=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n      if [ \\\"$st\\\" = closed ]; then\\n        rc=0\\n        bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n        [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n      fi\\n      printf '%s\\\\n' \\\"$b\\\"\\n      return\\n    fi\\n  done\\n}\\nreconcile_kept() {\\n  local id=$1 row=$2 new=$3 bkey=$4 epic=$5 stored sized gate deps merged\\n  stored=$(mktemp) merged=$(mktemp)\\n  sized=$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\n  if [ \\\"$sized\\\" = true ]; then printf '%s' \\\"$row\\\" | jq -c '{sp_size: .metadata.sp_size}' \u003e \\\"$stored\\\"; else cp \\\"$new\\\" \\\"$stored\\\"; fi\\n  if kept_unsized \\\"$stored\\\"; then\\n    gate=$(attached_gate \\\"$id\\\" \\\"$epic\\\")\\n    if [ -z \\\"$gate\\\" ]; then\\n      gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n      bd dep add \\\"$id\\\" \\\"$gate\\\" \u003e/dev/null\\n    fi\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq '(.labels // []) | index(\\\"sp:needs-brief\\\") == null')\\\" = true ]; then bd update \\\"$id\\\" --add-label \\\"sp:needs-brief\\\" \u003e/dev/null; fi\\n  fi\\n  if [ \\\"$sized\\\" != true ]; then\\n    printf '%s' \\\"$row\\\" | jq -c --slurpfile n \\\"$new\\\" '(.metadata // {}) + {sp_size: $n[0].sp_size}' \u003e \\\"$merged\\\"\\n    bd update \\\"$id\\\" --metadata \\\"@$merged\\\" \u003e/dev/null\\n  fi\\n  rm -f \\\"$stored\\\" \\\"$merged\\\"\\n}\\n\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $2: not sized\\\" \u003e\u00262; exit 1; }\\nreconcile_kept \\\"$1\\\" \\\"$row\\\" \\\"$meta\\\" \\\"key:needs-brief/$1\\\" \\\"$2\\\"\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\"",
       "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\""
      ],
      "trigger": {
@@ -1853,8 +1850,8 @@
      "guard": "route = fix: open route-back entries at a site with a fixer",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nkid=$1 title=$2 epic=$3\\nin='' desc='' meta=''\\ntrap 'rm -f \\\"$in\\\" \\\"$desc\\\" \\\"$meta\\\"' EXIT\\nin=$(mktemp) desc=$(mktemp) meta=$(mktemp)\\ncat \u003e \\\"$in\\\"\\nhead -n 1 \\\"$in\\\" | jq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\ntail -n +2 \\\"$in\\\" \u003e \\\"$desc\\\"\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nmatch=$(bd list --label \\\"$key\\\" --all --limit 0 --json | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p) | {id, sized: (((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\"))}]')\\ncase $(printf '%s' \\\"$match\\\" | jq length) in\\n0) bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" | jq -er .id ;;\\n1) id=$(printf '%s' \\\"$match\\\" | jq -r '.[0].id')\\n   [ \\\"$(printf '%s' \\\"$match\\\" | jq -r '.[0].sized')\\\" = true ] || bd update \\\"$id\\\" --metadata \\\"@$meta\\\" \u003e/dev/null\\n   printf '%s\\\\n' \\\"$id\\\" ;;\\n*) echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1 ;;\\nesac\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\\n{entry.text}\\nentry: {entry.id} seq: {entry.seq}\"",
-      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmeta=''\\ntrap 'rm -f \\\"$meta\\\"' EXIT\\nmeta=$(mktemp)\\njq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $2: not sized\\\" \u003e\u00262; exit 1; }\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\\" = true ] || bd update \\\"$1\\\" --metadata \\\"@$meta\\\" \u003e/dev/null\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\"",
+      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nshopt -s inherit_errexit\\nkid=$1 title=$2 epic=$3\\nin='' desc='' meta=''\\ntrap 'rm -f \\\"$in\\\" \\\"$desc\\\" \\\"$meta\\\"' EXIT\\nin=$(mktemp) desc=$(mktemp) meta=$(mktemp)\\ncat \u003e \\\"$in\\\"\\nhead -n 1 \\\"$in\\\" | jq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\ntail -n +2 \\\"$in\\\" \u003e \\\"$desc\\\"\\nkept_unsized() {\\n  jq -e '[(.sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end) | objects | .open_questions[]? | strings | startswith(\\\"implementation scope not sized: kept finding\\\")] | any' \\\"$1\\\" \u003e/dev/null\\n}\\ngate_blocker() {\\n  local rows n b st\\n  rows=$(bd list --label \\\"$1\\\" --all --limit 0 --json)\\n  n=$(printf '%s' \\\"$rows\\\" | jq length)\\n  if [ \\\"$n\\\" = 0 ]; then\\n    bd create \\\"needs brief: a kept review finding\\\" --json --description \\\"A kept review finding has no implementation scope yet. The run's scope admission briefs and sizes it, which closes this blocker; until then it stays out of bd ready.\\\" --labels \\\"blocker,sp:brief-gate:$2,$1\\\" | jq -er .id\\n    return\\n  fi\\n  [ \\\"$n\\\" = 1 ] || { echo \\\"ledger-kept: more than one brief gate carries $1\\\" \u003e\u00262; return 1; }\\n  b=$(printf '%s' \\\"$rows\\\" | jq -er '.[0].id')\\n  st=$(printf '%s' \\\"$rows\\\" | jq -r '.[0].status // \\\"\\\"')\\n  if [ \\\"$st\\\" = closed ]; then\\n    rc=0\\n    bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n    [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n  fi\\n  printf '%s\\\\n' \\\"$b\\\"\\n}\\nattached_gate() {\\n  local deps ids b row st rc\\n  deps=$(bd dep list \\\"$1\\\" --json)\\n  ids=$(printf '%s' \\\"$deps\\\" | jq -r '.[] | select(.dependency_type == \\\"blocks\\\") | .id')\\n  for b in $ids; do\\n    row=$(bd show \\\"$b\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq --arg l \\\"sp:brief-gate:$2\\\" '(.labels // []) | index($l) != null')\\\" = true ]; then\\n      st=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n      if [ \\\"$st\\\" = closed ]; then\\n        rc=0\\n        bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n        [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n      fi\\n      printf '%s\\\\n' \\\"$b\\\"\\n      return\\n    fi\\n  done\\n}\\nreconcile_kept() {\\n  local id=$1 row=$2 new=$3 bkey=$4 epic=$5 stored sized gate deps merged\\n  stored=$(mktemp) merged=$(mktemp)\\n  sized=$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\n  if [ \\\"$sized\\\" = true ]; then printf '%s' \\\"$row\\\" | jq -c '{sp_size: .metadata.sp_size}' \u003e \\\"$stored\\\"; else cp \\\"$new\\\" \\\"$stored\\\"; fi\\n  if kept_unsized \\\"$stored\\\"; then\\n    gate=$(attached_gate \\\"$id\\\" \\\"$epic\\\")\\n    if [ -z \\\"$gate\\\" ]; then\\n      gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n      bd dep add \\\"$id\\\" \\\"$gate\\\" \u003e/dev/null\\n    fi\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq '(.labels // []) | index(\\\"sp:needs-brief\\\") == null')\\\" = true ]; then bd update \\\"$id\\\" --add-label \\\"sp:needs-brief\\\" \u003e/dev/null; fi\\n  fi\\n  if [ \\\"$sized\\\" != true ]; then\\n    printf '%s' \\\"$row\\\" | jq -c --slurpfile n \\\"$new\\\" '(.metadata // {}) + {sp_size: $n[0].sp_size}' \u003e \\\"$merged\\\"\\n    bd update \\\"$id\\\" --metadata \\\"@$merged\\\" \u003e/dev/null\\n  fi\\n  rm -f \\\"$stored\\\" \\\"$merged\\\"\\n}\\n\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nbkey=\\\"key:needs-brief/sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -c1-40)\\\"\\nlisted=$(bd list --label \\\"$key\\\" --all --limit 0 --json)\\nmatch=$(printf '%s' \\\"$listed\\\" | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p)]')\\nn=$(printf '%s' \\\"$match\\\" | jq length)\\nif [ \\\"$n\\\" = 0 ]; then\\n  if kept_unsized \\\"$meta\\\"; then\\n    gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n    id=$(bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key,sp:needs-brief\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" --deps \\\"blocked-by:$gate\\\" | jq -er .id)\\n  else\\n    id=$(bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" | jq -er .id)\\n  fi\\nelif [ \\\"$n\\\" = 1 ]; then\\n  row=$(printf '%s' \\\"$match\\\" | jq -c '.[0]')\\n  id=$(printf '%s' \\\"$row\\\" | jq -er .id)\\n  reconcile_kept \\\"$id\\\" \\\"$row\\\" \\\"$meta\\\" \\\"$bkey\\\" \\\"$epic\\\"\\nelse\\n  echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1\\nfi\\nprintf '%s\\\\n' \\\"$id\\\"\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\\n{entry.text}\\nentry: {entry.id} seq: {entry.seq}\"",
+      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nshopt -s inherit_errexit\\nmeta=''\\ntrap 'rm -f \\\"$meta\\\"' EXIT\\nmeta=$(mktemp)\\njq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\nkept_unsized() {\\n  jq -e '[(.sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end) | objects | .open_questions[]? | strings | startswith(\\\"implementation scope not sized: kept finding\\\")] | any' \\\"$1\\\" \u003e/dev/null\\n}\\ngate_blocker() {\\n  local rows n b st\\n  rows=$(bd list --label \\\"$1\\\" --all --limit 0 --json)\\n  n=$(printf '%s' \\\"$rows\\\" | jq length)\\n  if [ \\\"$n\\\" = 0 ]; then\\n    bd create \\\"needs brief: a kept review finding\\\" --json --description \\\"A kept review finding has no implementation scope yet. The run's scope admission briefs and sizes it, which closes this blocker; until then it stays out of bd ready.\\\" --labels \\\"blocker,sp:brief-gate:$2,$1\\\" | jq -er .id\\n    return\\n  fi\\n  [ \\\"$n\\\" = 1 ] || { echo \\\"ledger-kept: more than one brief gate carries $1\\\" \u003e\u00262; return 1; }\\n  b=$(printf '%s' \\\"$rows\\\" | jq -er '.[0].id')\\n  st=$(printf '%s' \\\"$rows\\\" | jq -r '.[0].status // \\\"\\\"')\\n  if [ \\\"$st\\\" = closed ]; then\\n    rc=0\\n    bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n    [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n  fi\\n  printf '%s\\\\n' \\\"$b\\\"\\n}\\nattached_gate() {\\n  local deps ids b row st rc\\n  deps=$(bd dep list \\\"$1\\\" --json)\\n  ids=$(printf '%s' \\\"$deps\\\" | jq -r '.[] | select(.dependency_type == \\\"blocks\\\") | .id')\\n  for b in $ids; do\\n    row=$(bd show \\\"$b\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq --arg l \\\"sp:brief-gate:$2\\\" '(.labels // []) | index($l) != null')\\\" = true ]; then\\n      st=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n      if [ \\\"$st\\\" = closed ]; then\\n        rc=0\\n        bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n        [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n      fi\\n      printf '%s\\\\n' \\\"$b\\\"\\n      return\\n    fi\\n  done\\n}\\nreconcile_kept() {\\n  local id=$1 row=$2 new=$3 bkey=$4 epic=$5 stored sized gate deps merged\\n  stored=$(mktemp) merged=$(mktemp)\\n  sized=$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\n  if [ \\\"$sized\\\" = true ]; then printf '%s' \\\"$row\\\" | jq -c '{sp_size: .metadata.sp_size}' \u003e \\\"$stored\\\"; else cp \\\"$new\\\" \\\"$stored\\\"; fi\\n  if kept_unsized \\\"$stored\\\"; then\\n    gate=$(attached_gate \\\"$id\\\" \\\"$epic\\\")\\n    if [ -z \\\"$gate\\\" ]; then\\n      gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n      bd dep add \\\"$id\\\" \\\"$gate\\\" \u003e/dev/null\\n    fi\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq '(.labels // []) | index(\\\"sp:needs-brief\\\") == null')\\\" = true ]; then bd update \\\"$id\\\" --add-label \\\"sp:needs-brief\\\" \u003e/dev/null; fi\\n  fi\\n  if [ \\\"$sized\\\" != true ]; then\\n    printf '%s' \\\"$row\\\" | jq -c --slurpfile n \\\"$new\\\" '(.metadata // {}) + {sp_size: $n[0].sp_size}' \u003e \\\"$merged\\\"\\n    bd update \\\"$id\\\" --metadata \\\"@$merged\\\" \u003e/dev/null\\n  fi\\n  rm -f \\\"$stored\\\" \\\"$merged\\\"\\n}\\n\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $2: not sized\\\" \u003e\u00262; exit 1; }\\nreconcile_kept \\\"$1\\\" \\\"$row\\\" \\\"$meta\\\" \\\"key:needs-brief/$1\\\" \\\"$2\\\"\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\"",
       "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\"",
       "shell.run key=ledger-work/{site}/{seq} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/ledger-work-items.md\"] dir=\"{workdir}\" stdin=\"e2l0ZW1zfQ==\""
      ],
@@ -1890,8 +1887,8 @@
      "guard": "route = decide: entries the decision left undecided",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nkid=$1 title=$2 epic=$3\\nin='' desc='' meta=''\\ntrap 'rm -f \\\"$in\\\" \\\"$desc\\\" \\\"$meta\\\"' EXIT\\nin=$(mktemp) desc=$(mktemp) meta=$(mktemp)\\ncat \u003e \\\"$in\\\"\\nhead -n 1 \\\"$in\\\" | jq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\ntail -n +2 \\\"$in\\\" \u003e \\\"$desc\\\"\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nmatch=$(bd list --label \\\"$key\\\" --all --limit 0 --json | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p) | {id, sized: (((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\"))}]')\\ncase $(printf '%s' \\\"$match\\\" | jq length) in\\n0) bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" | jq -er .id ;;\\n1) id=$(printf '%s' \\\"$match\\\" | jq -r '.[0].id')\\n   [ \\\"$(printf '%s' \\\"$match\\\" | jq -r '.[0].sized')\\\" = true ] || bd update \\\"$id\\\" --metadata \\\"@$meta\\\" \u003e/dev/null\\n   printf '%s\\\\n' \\\"$id\\\" ;;\\n*) echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1 ;;\\nesac\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\\n{entry.text}\\nentry: {entry.id} seq: {entry.seq}\"",
-      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmeta=''\\ntrap 'rm -f \\\"$meta\\\"' EXIT\\nmeta=$(mktemp)\\njq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $2: not sized\\\" \u003e\u00262; exit 1; }\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\\" = true ] || bd update \\\"$1\\\" --metadata \\\"@$meta\\\" \u003e/dev/null\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\"",
+      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nshopt -s inherit_errexit\\nkid=$1 title=$2 epic=$3\\nin='' desc='' meta=''\\ntrap 'rm -f \\\"$in\\\" \\\"$desc\\\" \\\"$meta\\\"' EXIT\\nin=$(mktemp) desc=$(mktemp) meta=$(mktemp)\\ncat \u003e \\\"$in\\\"\\nhead -n 1 \\\"$in\\\" | jq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\ntail -n +2 \\\"$in\\\" \u003e \\\"$desc\\\"\\nkept_unsized() {\\n  jq -e '[(.sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end) | objects | .open_questions[]? | strings | startswith(\\\"implementation scope not sized: kept finding\\\")] | any' \\\"$1\\\" \u003e/dev/null\\n}\\ngate_blocker() {\\n  local rows n b st\\n  rows=$(bd list --label \\\"$1\\\" --all --limit 0 --json)\\n  n=$(printf '%s' \\\"$rows\\\" | jq length)\\n  if [ \\\"$n\\\" = 0 ]; then\\n    bd create \\\"needs brief: a kept review finding\\\" --json --description \\\"A kept review finding has no implementation scope yet. The run's scope admission briefs and sizes it, which closes this blocker; until then it stays out of bd ready.\\\" --labels \\\"blocker,sp:brief-gate:$2,$1\\\" | jq -er .id\\n    return\\n  fi\\n  [ \\\"$n\\\" = 1 ] || { echo \\\"ledger-kept: more than one brief gate carries $1\\\" \u003e\u00262; return 1; }\\n  b=$(printf '%s' \\\"$rows\\\" | jq -er '.[0].id')\\n  st=$(printf '%s' \\\"$rows\\\" | jq -r '.[0].status // \\\"\\\"')\\n  if [ \\\"$st\\\" = closed ]; then\\n    rc=0\\n    bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n    [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n  fi\\n  printf '%s\\\\n' \\\"$b\\\"\\n}\\nattached_gate() {\\n  local deps ids b row st rc\\n  deps=$(bd dep list \\\"$1\\\" --json)\\n  ids=$(printf '%s' \\\"$deps\\\" | jq -r '.[] | select(.dependency_type == \\\"blocks\\\") | .id')\\n  for b in $ids; do\\n    row=$(bd show \\\"$b\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq --arg l \\\"sp:brief-gate:$2\\\" '(.labels // []) | index($l) != null')\\\" = true ]; then\\n      st=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n      if [ \\\"$st\\\" = closed ]; then\\n        rc=0\\n        bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n        [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n      fi\\n      printf '%s\\\\n' \\\"$b\\\"\\n      return\\n    fi\\n  done\\n}\\nreconcile_kept() {\\n  local id=$1 row=$2 new=$3 bkey=$4 epic=$5 stored sized gate deps merged\\n  stored=$(mktemp) merged=$(mktemp)\\n  sized=$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\n  if [ \\\"$sized\\\" = true ]; then printf '%s' \\\"$row\\\" | jq -c '{sp_size: .metadata.sp_size}' \u003e \\\"$stored\\\"; else cp \\\"$new\\\" \\\"$stored\\\"; fi\\n  if kept_unsized \\\"$stored\\\"; then\\n    gate=$(attached_gate \\\"$id\\\" \\\"$epic\\\")\\n    if [ -z \\\"$gate\\\" ]; then\\n      gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n      bd dep add \\\"$id\\\" \\\"$gate\\\" \u003e/dev/null\\n    fi\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq '(.labels // []) | index(\\\"sp:needs-brief\\\") == null')\\\" = true ]; then bd update \\\"$id\\\" --add-label \\\"sp:needs-brief\\\" \u003e/dev/null; fi\\n  fi\\n  if [ \\\"$sized\\\" != true ]; then\\n    printf '%s' \\\"$row\\\" | jq -c --slurpfile n \\\"$new\\\" '(.metadata // {}) + {sp_size: $n[0].sp_size}' \u003e \\\"$merged\\\"\\n    bd update \\\"$id\\\" --metadata \\\"@$merged\\\" \u003e/dev/null\\n  fi\\n  rm -f \\\"$stored\\\" \\\"$merged\\\"\\n}\\n\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nbkey=\\\"key:needs-brief/sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -c1-40)\\\"\\nlisted=$(bd list --label \\\"$key\\\" --all --limit 0 --json)\\nmatch=$(printf '%s' \\\"$listed\\\" | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p)]')\\nn=$(printf '%s' \\\"$match\\\" | jq length)\\nif [ \\\"$n\\\" = 0 ]; then\\n  if kept_unsized \\\"$meta\\\"; then\\n    gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n    id=$(bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key,sp:needs-brief\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" --deps \\\"blocked-by:$gate\\\" | jq -er .id)\\n  else\\n    id=$(bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" | jq -er .id)\\n  fi\\nelif [ \\\"$n\\\" = 1 ]; then\\n  row=$(printf '%s' \\\"$match\\\" | jq -c '.[0]')\\n  id=$(printf '%s' \\\"$row\\\" | jq -er .id)\\n  reconcile_kept \\\"$id\\\" \\\"$row\\\" \\\"$meta\\\" \\\"$bkey\\\" \\\"$epic\\\"\\nelse\\n  echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1\\nfi\\nprintf '%s\\\\n' \\\"$id\\\"\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\\n{entry.text}\\nentry: {entry.id} seq: {entry.seq}\"",
+      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nshopt -s inherit_errexit\\nmeta=''\\ntrap 'rm -f \\\"$meta\\\"' EXIT\\nmeta=$(mktemp)\\njq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\nkept_unsized() {\\n  jq -e '[(.sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end) | objects | .open_questions[]? | strings | startswith(\\\"implementation scope not sized: kept finding\\\")] | any' \\\"$1\\\" \u003e/dev/null\\n}\\ngate_blocker() {\\n  local rows n b st\\n  rows=$(bd list --label \\\"$1\\\" --all --limit 0 --json)\\n  n=$(printf '%s' \\\"$rows\\\" | jq length)\\n  if [ \\\"$n\\\" = 0 ]; then\\n    bd create \\\"needs brief: a kept review finding\\\" --json --description \\\"A kept review finding has no implementation scope yet. The run's scope admission briefs and sizes it, which closes this blocker; until then it stays out of bd ready.\\\" --labels \\\"blocker,sp:brief-gate:$2,$1\\\" | jq -er .id\\n    return\\n  fi\\n  [ \\\"$n\\\" = 1 ] || { echo \\\"ledger-kept: more than one brief gate carries $1\\\" \u003e\u00262; return 1; }\\n  b=$(printf '%s' \\\"$rows\\\" | jq -er '.[0].id')\\n  st=$(printf '%s' \\\"$rows\\\" | jq -r '.[0].status // \\\"\\\"')\\n  if [ \\\"$st\\\" = closed ]; then\\n    rc=0\\n    bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n    [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n  fi\\n  printf '%s\\\\n' \\\"$b\\\"\\n}\\nattached_gate() {\\n  local deps ids b row st rc\\n  deps=$(bd dep list \\\"$1\\\" --json)\\n  ids=$(printf '%s' \\\"$deps\\\" | jq -r '.[] | select(.dependency_type == \\\"blocks\\\") | .id')\\n  for b in $ids; do\\n    row=$(bd show \\\"$b\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq --arg l \\\"sp:brief-gate:$2\\\" '(.labels // []) | index($l) != null')\\\" = true ]; then\\n      st=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n      if [ \\\"$st\\\" = closed ]; then\\n        rc=0\\n        bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n        [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n      fi\\n      printf '%s\\\\n' \\\"$b\\\"\\n      return\\n    fi\\n  done\\n}\\nreconcile_kept() {\\n  local id=$1 row=$2 new=$3 bkey=$4 epic=$5 stored sized gate deps merged\\n  stored=$(mktemp) merged=$(mktemp)\\n  sized=$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\n  if [ \\\"$sized\\\" = true ]; then printf '%s' \\\"$row\\\" | jq -c '{sp_size: .metadata.sp_size}' \u003e \\\"$stored\\\"; else cp \\\"$new\\\" \\\"$stored\\\"; fi\\n  if kept_unsized \\\"$stored\\\"; then\\n    gate=$(attached_gate \\\"$id\\\" \\\"$epic\\\")\\n    if [ -z \\\"$gate\\\" ]; then\\n      gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n      bd dep add \\\"$id\\\" \\\"$gate\\\" \u003e/dev/null\\n    fi\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq '(.labels // []) | index(\\\"sp:needs-brief\\\") == null')\\\" = true ]; then bd update \\\"$id\\\" --add-label \\\"sp:needs-brief\\\" \u003e/dev/null; fi\\n  fi\\n  if [ \\\"$sized\\\" != true ]; then\\n    printf '%s' \\\"$row\\\" | jq -c --slurpfile n \\\"$new\\\" '(.metadata // {}) + {sp_size: $n[0].sp_size}' \u003e \\\"$merged\\\"\\n    bd update \\\"$id\\\" --metadata \\\"@$merged\\\" \u003e/dev/null\\n  fi\\n  rm -f \\\"$stored\\\" \\\"$merged\\\"\\n}\\n\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $2: not sized\\\" \u003e\u00262; exit 1; }\\nreconcile_kept \\\"$1\\\" \\\"$row\\\" \\\"$meta\\\" \\\"key:needs-brief/$1\\\" \\\"$2\\\"\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\"",
       "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\"",
       "shell.run key=finding-decision/{site}/{seq} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/finding-decision.json\"] dir=\"{workdir}\" stdin=\"e2RlY2lzaW9ufQ==\""
      ],
@@ -4181,7 +4178,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 49
+      "recorded": 46
      }
     }
    ]
@@ -4255,7 +4252,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 50
+      "recorded": 47
      }
     }
    ]
@@ -4307,7 +4304,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 50
+      "recorded": 47
      }
     },
     {
@@ -4407,7 +4404,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 50
+      "recorded": 47
      }
     }
    ]
@@ -4459,7 +4456,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 50
+      "recorded": 47
      }
     },
     {
@@ -4580,7 +4577,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 50
+      "recorded": 47
      }
     },
     {
@@ -4747,7 +4744,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 50
+      "recorded": 47
      }
     },
     {
@@ -4913,7 +4910,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 7
+      "recorded": 17
      }
     },
     {
@@ -5102,7 +5099,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 5
+      "recorded": 15
      }
     },
     {
@@ -7784,9 +7781,9 @@
     "op": "compute",
     "state": "supercode/super-code/RoundSnapshotWritten",
     "path": "Code#1",
-    "output": "drained"
+    "output": "progress"
    },
-   "defaultEdge": "supercode/super-code/RoundSnapshotWritten/edge[3]",
+   "defaultEdge": "supercode/super-code/RoundSnapshotWritten/edge[2]",
    "defaultSource": "recorded",
    "edges": [
     {
@@ -7868,7 +7865,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 2
+      "recorded": 12
      }
     },
     {
@@ -8286,7 +8283,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 2
+      "recorded": 12
      }
     },
     {
@@ -8323,12 +8320,12 @@
    "default": {
     "op": "settle",
     "state": "supercode/super-code/RoundSuite",
-    "exit": 0,
-    "stdout": "suite-measurement: {\"status\":\"pass\",\"exit\":0}\n",
-    "partial": true
+    "path": "Code#1",
+    "exit": 1,
+    "stdout": "\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r6/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe\",\"revision\":\"e12c95f494d4b3b503d77eb18eb27dbb6341c0bc\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r6/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r6/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe\",\"revision\":\"e12c95f494d4b3b503d77eb18eb27dbb6341c0bc\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r6/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/records\"},\"command\":\"go test ./...\",\"exit\":1,\"status\":\"fail\",\"durationMs\":6,\"tip\":\"e12c95f494d4b3b503d77eb18eb27dbb6341c0bc\"}\n"
    },
-   "defaultEdge": "supercode/super-code/RoundSuite/edge[0]",
-   "defaultSource": "derived",
+   "defaultEdge": "supercode/super-code/RoundSuite/edge[2]",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "supercode/super-code/RoundSuite/edge[0]",
@@ -8408,8 +8405,44 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r6/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 599,
+       "step": {
+        "op": "settle",
+        "state": "supercode/super-code/RoundSuite",
+        "path": "Code#1",
+        "exit": 1,
+        "stdout": "\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r6/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe\",\"revision\":\"e12c95f494d4b3b503d77eb18eb27dbb6341c0bc\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r6/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r6/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe\",\"revision\":\"e12c95f494d4b3b503d77eb18eb27dbb6341c0bc\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r6/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/records\"},\"command\":\"go test ./...\",\"exit\":1,\"status\":\"fail\",\"durationMs\":6,\"tip\":\"e12c95f494d4b3b503d77eb18eb27dbb6341c0bc\"}\n"
+       }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r6/0022-supercode-finish-ConfirmDiscard-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 599,
+       "step": {
+        "op": "settle",
+        "state": "supercode/super-code/RoundSuite",
+        "path": "Code#1",
+        "exit": 1,
+        "stdout": "\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r6/0022-supercode-finish-ConfirmDiscard-edge-1-/world/workspace/.worktrees/super-auto/lf2-eoe\",\"revision\":\"e12c95f494d4b3b503d77eb18eb27dbb6341c0bc\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r6/0022-supercode-finish-ConfirmDiscard-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r6/0022-supercode-finish-ConfirmDiscard-edge-1-/world/workspace/.worktrees/super-auto/lf2-eoe\",\"revision\":\"e12c95f494d4b3b503d77eb18eb27dbb6341c0bc\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r6/0022-supercode-finish-ConfirmDiscard-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/records\"},\"command\":\"go test ./...\",\"exit\":1,\"status\":\"fail\",\"durationMs\":5,\"tip\":\"e12c95f494d4b3b503d77eb18eb27dbb6341c0bc\"}\n"
+       }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r6/0023-supercode-finish-FeedbackGate-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 599,
+       "step": {
+        "op": "settle",
+        "state": "supercode/super-code/RoundSuite",
+        "path": "Code#1",
+        "exit": 1,
+        "stdout": "\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r6/0023-supercode-finish-FeedbackGate-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe\",\"revision\":\"e12c95f494d4b3b503d77eb18eb27dbb6341c0bc\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r6/0023-supercode-finish-FeedbackGate-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r6/0023-supercode-finish-FeedbackGate-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe\",\"revision\":\"e12c95f494d4b3b503d77eb18eb27dbb6341c0bc\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r6/0023-supercode-finish-FeedbackGate-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/records\"},\"command\":\"go test ./...\",\"exit\":1,\"status\":\"fail\",\"durationMs\":7,\"tip\":\"e12c95f494d4b3b503d77eb18eb27dbb6341c0bc\"}\n"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 10
      }
     },
     {
@@ -8468,13 +8501,17 @@
    "default": {
     "op": "compute",
     "state": "supercode/super-code/RoundSuiteRed",
+    "path": "Code#1",
     "output": {
-     "action": "file"
-    },
-    "partial": true
+     "action": "file",
+     "beadId": "",
+     "measured": 1,
+     "summary": "fail: no packages to test",
+     "tip": "e12c95f"
+    }
    },
    "defaultEdge": "supercode/super-code/RoundSuiteRed/edge[3]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "supercode/super-code/RoundSuiteRed/edge[0]",
@@ -8572,8 +8609,27 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r6/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 606,
+       "step": {
+        "op": "compute",
+        "state": "supercode/super-code/RoundSuiteRed",
+        "path": "Code#1",
+        "output": {
+         "action": "file",
+         "beadId": "",
+         "measured": 1,
+         "summary": "fail: no packages to test",
+         "tip": "e12c95f"
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 2
      }
     },
     {
@@ -9095,7 +9151,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 50
+      "recorded": 47
      }
     }
    ]
@@ -9260,7 +9316,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 43
+      "recorded": 40
      }
     }
    ]
@@ -9352,21 +9408,8 @@
        "times": 2
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r5/0543-supercode-super-code-task-Implement-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-       "seq": 118,
-       "step": {
-        "op": "fail",
-        "state": "supercode/super-code/task/Implement",
-        "path": "Code#1/Round[lf2-eoe.1]",
-        "class": "unknown"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -9390,21 +9433,8 @@
        "times": 1
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r5/0544-supercode-super-code-task-Implement-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-       "seq": 105,
-       "step": {
-        "op": "fail",
-        "state": "supercode/super-code/task/Implement",
-        "path": "Code#1/Round[lf2-eoe.1]",
-        "class": "blocked"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 2
+      "checker": false
      }
     },
     {
@@ -9480,7 +9510,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 29
+      "recorded": 20
      }
     },
     {
@@ -9506,7 +9536,7 @@
      },
      "examples": [
       {
-       "source": "fanout-sweep/manufacture/r5/0546-supercode-super-code-task-Implement-edge-3-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "source": "fanout-sweep/manufacture/r6/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
        "seq": 109,
        "step": {
         "op": "submit",
@@ -9514,7 +9544,37 @@
         "path": "Code#1/Round[lf2-eoe.1]",
         "output": {
          "status": "already-merged",
-         "head": "2364cdb39af1286ec10a08c1af79ff8bab43d917",
+         "head": "d753c7596a098cd45304a63c18b394721bd495e8",
+         "completionKind": "synthetic",
+         "testPathspecs": "synthetic"
+        }
+       }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r6/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 161,
+       "step": {
+        "op": "submit",
+        "state": "supercode/super-code/task/Implement",
+        "path": "Code#1/Round[lf2-eoe.13]",
+        "output": {
+         "status": "already-merged",
+         "head": "2fb25ecf6d51b907c6280c5324044ac0a932a3dd",
+         "completionKind": "synthetic",
+         "testPathspecs": "synthetic"
+        }
+       }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r6/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 200,
+       "step": {
+        "op": "submit",
+        "state": "supercode/super-code/task/Implement",
+        "path": "Code#1/Round[lf2-eoe.2]",
+        "output": {
+         "status": "already-merged",
+         "head": "bf8ab09cf8a81497f48e7746ca45eabd1be2d2d8",
          "completionKind": "synthetic",
          "testPathspecs": "synthetic"
         }
@@ -9523,7 +9583,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 1
+      "recorded": 10
      }
     }
    ]
@@ -9612,21 +9672,8 @@
        "times": 2
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r5/0552-supercode-super-code-task-Review-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-       "seq": 147,
-       "step": {
-        "op": "fail",
-        "state": "supercode/super-code/task/Review",
-        "path": "Code#1/Round[lf2-eoe.1]",
-        "class": "unknown"
-       }
-      }
-     ],
      "coverage": {
-      "checker": true,
-      "recorded": 1
+      "checker": true
      }
     },
     {
@@ -9650,21 +9697,8 @@
        "times": 1
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r5/0553-supercode-super-code-task-Review-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-       "seq": 134,
-       "step": {
-        "op": "fail",
-        "state": "supercode/super-code/task/Review",
-        "path": "Code#1/Round[lf2-eoe.1]",
-        "class": "blocked"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -9733,7 +9767,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 11
+      "recorded": 8
      }
     },
     {
@@ -9803,7 +9837,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 18
+      "recorded": 14
      }
     },
     {
@@ -9918,21 +9952,8 @@
        "times": 2
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r5/0539-supercode-super-code-task-Fix-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-       "seq": 172,
-       "step": {
-        "op": "fail",
-        "state": "supercode/super-code/task/Fix",
-        "path": "Code#1/Round[lf2-eoe.1]",
-        "class": "unknown"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -9956,21 +9977,8 @@
        "times": 1
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r5/0540-supercode-super-code-task-Fix-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-       "seq": 159,
-       "step": {
-        "op": "fail",
-        "state": "supercode/super-code/task/Fix",
-        "path": "Code#1/Round[lf2-eoe.1]",
-        "class": "blocked"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -10046,7 +10054,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 8
+      "recorded": 7
      }
     },
     {
@@ -10089,30 +10097,11 @@
          ]
         }
        }
-      },
-      {
-       "source": "fanout-sweep/manufacture/r5/0542-supercode-super-code-task-Fix-edge-3-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-       "seq": 163,
-       "step": {
-        "op": "submit",
-        "state": "supercode/super-code/task/Fix",
-        "path": "Code#1/Round[lf2-eoe.1]",
-        "output": {
-         "status": "disputed",
-         "head": "7714fa9073bc2bcb1e6678b9ecf55ff741465c34",
-         "disputes": [
-          {
-           "finding": "Important: report.md evidence sourceTree is a placeholder (7714fa9073bc2bcb1e6678b9ecf55ff741465c34), not the actual committed tree hash (7714fa9073bc2bcb1e6678b9ecf55ff741465c34)",
-           "reason": "The finding is about the report's evidence (sourceTree hash), not the code. The code is correct and all tests pass. I resolved it by updating the report's sourceTree from the placeholder to the actual committed tree hash (7714fa9073bc2bcb1e6678b9ecf55ff741465c34) and adding a location field. The fix pass instructions (Implementer brief, 'Fix pass') say evidence-only findings should be resolved in the report alone and listed in evidenceOnly, with nothing to commit. However, the workflow validator rejects 'fixed' with an unchanged head, so I am returning 'disputed' to satisfy the validator, while noting the report has already been corrected."
-          }
-         ]
-        }
-       }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 5
+      "recorded": 4
      }
     }
    ]
@@ -10355,7 +10344,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 12
+      "recorded": 8
      }
     },
     {
@@ -10475,7 +10464,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 12
+      "recorded": 8
      }
     },
     {
@@ -10489,31 +10478,12 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "trigger": {
-      "status": "recorded",
-      "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fanout-sweep/manufacture/r5/0537-supercode-super-code-task-ClosedUnmerged-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@142",
-      "source": "go/superauto/code.go:1572",
-      "step": {
-       "op": "compute",
-       "state": "supercode/super-code/task/MergeGuard",
-       "path": "Code#1/Round[lf2-eoe.1]",
-       "output": true
-      }
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/code.go:1572"
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r5/0537-supercode-super-code-task-ClosedUnmerged-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-       "seq": 142,
-       "step": {
-        "op": "compute",
-        "state": "supercode/super-code/task/MergeGuard",
-        "path": "Code#1/Round[lf2-eoe.1]",
-        "output": true
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 2
+      "checker": false
      }
     },
     {
@@ -10604,11 +10574,11 @@
    "default": {
     "op": "settle",
     "state": "supercode/super-code/task/ClosedCheck",
-    "path": "Code#1/Round[lf2-eoe.1]",
-    "exit": 1
+    "exit": 0,
+    "partial": true
    },
-   "defaultEdge": "supercode/super-code/task/ClosedCheck/edge[1]",
-   "defaultSource": "recorded",
+   "defaultEdge": "supercode/super-code/task/ClosedCheck/edge[0]",
+   "defaultSource": "derived",
    "edges": [
     {
      "id": "supercode/super-code/task/ClosedCheck/edge[0]",
@@ -10660,21 +10630,8 @@
        "partial": true
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r5/0537-supercode-super-code-task-ClosedUnmerged-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-       "seq": 147,
-       "step": {
-        "op": "settle",
-        "state": "supercode/super-code/task/ClosedCheck",
-        "path": "Code#1/Round[lf2-eoe.1]",
-        "exit": 1
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 2
+      "checker": false
      }
     },
     {
@@ -10790,12 +10747,11 @@
    "default": {
     "op": "settle",
     "state": "supercode/super-code/task/ClosedReopen",
-    "path": "Code#1/Round[lf2-eoe.1]",
     "exit": 0,
-    "stdout": "✓ Updated issue: lf2-eoe.1 — Seam contract: canvas.Canvas in-memory cell grid\n"
+    "partial": true
    },
    "defaultEdge": "supercode/super-code/task/ClosedReopen/edge[0]",
-   "defaultSource": "recorded",
+   "defaultSource": "derived",
    "edges": [
     {
      "id": "supercode/super-code/task/ClosedReopen/edge[0]",
@@ -10819,22 +10775,8 @@
        "partial": true
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r5/0538-supercode-super-code-task-ClosedUnmerged-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-       "seq": 232,
-       "step": {
-        "op": "settle",
-        "state": "supercode/super-code/task/ClosedReopen",
-        "path": "Code#1/Round[lf2-eoe.1]",
-        "exit": 0,
-        "stdout": "✓ Updated issue: lf2-eoe.1 — Seam contract: canvas.Canvas in-memory cell grid\n"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -10901,11 +10843,10 @@
    "default": {
     "op": "answer",
     "state": "supercode/super-code/task/ClosedUnmerged",
-    "path": "Code#1/Round[lf2-eoe.1]",
     "value": "leave"
    },
    "defaultEdge": "supercode/super-code/task/ClosedUnmerged/edge[0]",
-   "defaultSource": "recorded",
+   "defaultSource": "derived",
    "edges": [
     {
      "id": "supercode/super-code/task/ClosedUnmerged/edge[0]",
@@ -10924,21 +10865,8 @@
        "value": "leave"
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r5/0537-supercode-super-code-task-ClosedUnmerged-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-       "seq": 227,
-       "step": {
-        "op": "answer",
-        "state": "supercode/super-code/task/ClosedUnmerged",
-        "path": "Code#1/Round[lf2-eoe.1]",
-        "value": "leave"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -10958,21 +10886,8 @@
        "value": "reopen"
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r5/0538-supercode-super-code-task-ClosedUnmerged-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-       "seq": 227,
-       "step": {
-        "op": "answer",
-        "state": "supercode/super-code/task/ClosedUnmerged",
-        "path": "Code#1/Round[lf2-eoe.1]",
-        "value": "reopen"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     }
    ]
@@ -11028,7 +10943,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 12
+      "recorded": 8
      }
     },
     {
@@ -11251,10 +11166,10 @@
    "default": {
     "op": "compute",
     "state": "supercode/super-code/task/Close",
-    "path": "Code#1/Round[lf2-eoe.13]",
-    "output": "merged"
+    "path": "Code#1/Round[lf2-eoe.1]",
+    "output": "already-merged"
    },
-   "defaultEdge": "supercode/super-code/task/Close/edge[0]",
+   "defaultEdge": "supercode/super-code/task/Close/edge[1]",
    "defaultSource": "recorded",
    "edges": [
     {
@@ -11294,7 +11209,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 12
+      "recorded": 8
      }
     },
     {
@@ -11322,7 +11237,7 @@
      },
      "examples": [
       {
-       "source": "fanout-sweep/manufacture/r5/0546-supercode-super-code-task-Implement-edge-3-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "source": "fanout-sweep/manufacture/r6/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
        "seq": 112,
        "step": {
         "op": "compute",
@@ -11334,7 +11249,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 1
+      "recorded": 10
      }
     },
     {
@@ -11420,14 +11335,14 @@
    "default": {
     "op": "compute",
     "state": "supercode/super-code/task/Blocker",
-    "path": "Code#1/Round[lf2-eoe.1]",
+    "path": "Code#1/Round[bls-zg4.24]",
     "output": {
      "known": "",
-     "reason": "task lf2-eoe.1: stage Fix failed (attempts spent or refused, or the merge did not land)"
+     "reason": "task bls-zg4.24: stage Merge failed (attempts spent or refused, or the merge did not land)"
     }
    },
    "defaultEdge": "supercode/super-code/task/Blocker/edge[0]",
-   "defaultSource": "recorded",
+   "defaultSource": "recorded via superauto/super-code/task/Blocker",
    "edges": [
     {
      "id": "supercode/super-code/task/Blocker/edge[0]",
@@ -11443,63 +11358,12 @@
       "bd.create key=bd/blocker/{id}/{run} issue=bd.Issue{ID: \"\", Title: \"blocker: {id}\", Description: \"Blocked task: {id}\\nCause: {reason}\\n\\nWhat to do: clear the cause above (grant the access, approve the action or decide the scope it names), or amend the task bead {id} with what its implementer needs. Then close this bead: it blocks {id}, so closing it makes {id} ready again.\\n\\nResume: close this bead; {id} is offered at the coordinator's next `next` while the run is going, or by the run's own `super run` command if the run has ended (it continues as a successor from its code phase).\", Type: \"task\", Status: \"\", Priority: 0, Labels: [\"blocker\"], Parent: \"\", NoInheritLabels: false, RootLabel: \"\"}"
      ],
      "trigger": {
-      "status": "recorded",
-      "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fanout-sweep/manufacture/r5/0539-supercode-super-code-task-Fix-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@176",
-      "source": "go/superauto/code.go:1763",
-      "step": {
-       "op": "compute",
-       "state": "supercode/super-code/task/Blocker",
-       "path": "Code#1/Round[lf2-eoe.1]",
-       "output": {
-        "known": "",
-        "reason": "task lf2-eoe.1: stage Fix failed (attempts spent or refused, or the merge did not land)"
-       }
-      }
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/code.go:1763"
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r5/0539-supercode-super-code-task-Fix-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-       "seq": 176,
-       "step": {
-        "op": "compute",
-        "state": "supercode/super-code/task/Blocker",
-        "path": "Code#1/Round[lf2-eoe.1]",
-        "output": {
-         "known": "",
-         "reason": "task lf2-eoe.1: stage Fix failed (attempts spent or refused, or the merge did not land)"
-        }
-       }
-      },
-      {
-       "source": "fanout-sweep/manufacture/r5/0540-supercode-super-code-task-Fix-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-       "seq": 163,
-       "step": {
-        "op": "compute",
-        "state": "supercode/super-code/task/Blocker",
-        "path": "Code#1/Round[lf2-eoe.1]",
-        "output": {
-         "known": "",
-         "reason": "task lf2-eoe.1: stage Fix blocked: manufactured blocked failure"
-        }
-       }
-      },
-      {
-       "source": "fanout-sweep/manufacture/r5/0543-supercode-super-code-task-Implement-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-       "seq": 122,
-       "step": {
-        "op": "compute",
-        "state": "supercode/super-code/task/Blocker",
-        "path": "Code#1/Round[lf2-eoe.1]",
-        "output": {
-         "known": "",
-         "reason": "task lf2-eoe.1: stage Implement failed (attempts spent or refused, or the merge did not land)"
-        }
-       }
-      }
-     ],
      "coverage": {
-      "checker": true,
-      "recorded": 7
+      "checker": true
      }
     },
     {
@@ -14534,8 +14398,8 @@
      "guard": "route closure's only candidate: any accepted result",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nkid=$1 title=$2 epic=$3\\nin='' desc='' meta=''\\ntrap 'rm -f \\\"$in\\\" \\\"$desc\\\" \\\"$meta\\\"' EXIT\\nin=$(mktemp) desc=$(mktemp) meta=$(mktemp)\\ncat \u003e \\\"$in\\\"\\nhead -n 1 \\\"$in\\\" | jq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\ntail -n +2 \\\"$in\\\" \u003e \\\"$desc\\\"\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nmatch=$(bd list --label \\\"$key\\\" --all --limit 0 --json | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p) | {id, sized: (((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\"))}]')\\ncase $(printf '%s' \\\"$match\\\" | jq length) in\\n0) bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" | jq -er .id ;;\\n1) id=$(printf '%s' \\\"$match\\\" | jq -r '.[0].id')\\n   [ \\\"$(printf '%s' \\\"$match\\\" | jq -r '.[0].sized')\\\" = true ] || bd update \\\"$id\\\" --metadata \\\"@$meta\\\" \u003e/dev/null\\n   printf '%s\\\\n' \\\"$id\\\" ;;\\n*) echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1 ;;\\nesac\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\\n{entry.text}\\nentry: {entry.id} seq: {entry.seq}\"",
-      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmeta=''\\ntrap 'rm -f \\\"$meta\\\"' EXIT\\nmeta=$(mktemp)\\njq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $2: not sized\\\" \u003e\u00262; exit 1; }\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\\" = true ] || bd update \\\"$1\\\" --metadata \\\"@$meta\\\" \u003e/dev/null\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\"",
+      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nshopt -s inherit_errexit\\nkid=$1 title=$2 epic=$3\\nin='' desc='' meta=''\\ntrap 'rm -f \\\"$in\\\" \\\"$desc\\\" \\\"$meta\\\"' EXIT\\nin=$(mktemp) desc=$(mktemp) meta=$(mktemp)\\ncat \u003e \\\"$in\\\"\\nhead -n 1 \\\"$in\\\" | jq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\ntail -n +2 \\\"$in\\\" \u003e \\\"$desc\\\"\\nkept_unsized() {\\n  jq -e '[(.sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end) | objects | .open_questions[]? | strings | startswith(\\\"implementation scope not sized: kept finding\\\")] | any' \\\"$1\\\" \u003e/dev/null\\n}\\ngate_blocker() {\\n  local rows n b st\\n  rows=$(bd list --label \\\"$1\\\" --all --limit 0 --json)\\n  n=$(printf '%s' \\\"$rows\\\" | jq length)\\n  if [ \\\"$n\\\" = 0 ]; then\\n    bd create \\\"needs brief: a kept review finding\\\" --json --description \\\"A kept review finding has no implementation scope yet. The run's scope admission briefs and sizes it, which closes this blocker; until then it stays out of bd ready.\\\" --labels \\\"blocker,sp:brief-gate:$2,$1\\\" | jq -er .id\\n    return\\n  fi\\n  [ \\\"$n\\\" = 1 ] || { echo \\\"ledger-kept: more than one brief gate carries $1\\\" \u003e\u00262; return 1; }\\n  b=$(printf '%s' \\\"$rows\\\" | jq -er '.[0].id')\\n  st=$(printf '%s' \\\"$rows\\\" | jq -r '.[0].status // \\\"\\\"')\\n  if [ \\\"$st\\\" = closed ]; then\\n    rc=0\\n    bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n    [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n  fi\\n  printf '%s\\\\n' \\\"$b\\\"\\n}\\nattached_gate() {\\n  local deps ids b row st rc\\n  deps=$(bd dep list \\\"$1\\\" --json)\\n  ids=$(printf '%s' \\\"$deps\\\" | jq -r '.[] | select(.dependency_type == \\\"blocks\\\") | .id')\\n  for b in $ids; do\\n    row=$(bd show \\\"$b\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq --arg l \\\"sp:brief-gate:$2\\\" '(.labels // []) | index($l) != null')\\\" = true ]; then\\n      st=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n      if [ \\\"$st\\\" = closed ]; then\\n        rc=0\\n        bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n        [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n      fi\\n      printf '%s\\\\n' \\\"$b\\\"\\n      return\\n    fi\\n  done\\n}\\nreconcile_kept() {\\n  local id=$1 row=$2 new=$3 bkey=$4 epic=$5 stored sized gate deps merged\\n  stored=$(mktemp) merged=$(mktemp)\\n  sized=$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\n  if [ \\\"$sized\\\" = true ]; then printf '%s' \\\"$row\\\" | jq -c '{sp_size: .metadata.sp_size}' \u003e \\\"$stored\\\"; else cp \\\"$new\\\" \\\"$stored\\\"; fi\\n  if kept_unsized \\\"$stored\\\"; then\\n    gate=$(attached_gate \\\"$id\\\" \\\"$epic\\\")\\n    if [ -z \\\"$gate\\\" ]; then\\n      gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n      bd dep add \\\"$id\\\" \\\"$gate\\\" \u003e/dev/null\\n    fi\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq '(.labels // []) | index(\\\"sp:needs-brief\\\") == null')\\\" = true ]; then bd update \\\"$id\\\" --add-label \\\"sp:needs-brief\\\" \u003e/dev/null; fi\\n  fi\\n  if [ \\\"$sized\\\" != true ]; then\\n    printf '%s' \\\"$row\\\" | jq -c --slurpfile n \\\"$new\\\" '(.metadata // {}) + {sp_size: $n[0].sp_size}' \u003e \\\"$merged\\\"\\n    bd update \\\"$id\\\" --metadata \\\"@$merged\\\" \u003e/dev/null\\n  fi\\n  rm -f \\\"$stored\\\" \\\"$merged\\\"\\n}\\n\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nbkey=\\\"key:needs-brief/sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -c1-40)\\\"\\nlisted=$(bd list --label \\\"$key\\\" --all --limit 0 --json)\\nmatch=$(printf '%s' \\\"$listed\\\" | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p)]')\\nn=$(printf '%s' \\\"$match\\\" | jq length)\\nif [ \\\"$n\\\" = 0 ]; then\\n  if kept_unsized \\\"$meta\\\"; then\\n    gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n    id=$(bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key,sp:needs-brief\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" --deps \\\"blocked-by:$gate\\\" | jq -er .id)\\n  else\\n    id=$(bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" | jq -er .id)\\n  fi\\nelif [ \\\"$n\\\" = 1 ]; then\\n  row=$(printf '%s' \\\"$match\\\" | jq -c '.[0]')\\n  id=$(printf '%s' \\\"$row\\\" | jq -er .id)\\n  reconcile_kept \\\"$id\\\" \\\"$row\\\" \\\"$meta\\\" \\\"$bkey\\\" \\\"$epic\\\"\\nelse\\n  echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1\\nfi\\nprintf '%s\\\\n' \\\"$id\\\"\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\\n{entry.text}\\nentry: {entry.id} seq: {entry.seq}\"",
+      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nshopt -s inherit_errexit\\nmeta=''\\ntrap 'rm -f \\\"$meta\\\"' EXIT\\nmeta=$(mktemp)\\njq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\nkept_unsized() {\\n  jq -e '[(.sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end) | objects | .open_questions[]? | strings | startswith(\\\"implementation scope not sized: kept finding\\\")] | any' \\\"$1\\\" \u003e/dev/null\\n}\\ngate_blocker() {\\n  local rows n b st\\n  rows=$(bd list --label \\\"$1\\\" --all --limit 0 --json)\\n  n=$(printf '%s' \\\"$rows\\\" | jq length)\\n  if [ \\\"$n\\\" = 0 ]; then\\n    bd create \\\"needs brief: a kept review finding\\\" --json --description \\\"A kept review finding has no implementation scope yet. The run's scope admission briefs and sizes it, which closes this blocker; until then it stays out of bd ready.\\\" --labels \\\"blocker,sp:brief-gate:$2,$1\\\" | jq -er .id\\n    return\\n  fi\\n  [ \\\"$n\\\" = 1 ] || { echo \\\"ledger-kept: more than one brief gate carries $1\\\" \u003e\u00262; return 1; }\\n  b=$(printf '%s' \\\"$rows\\\" | jq -er '.[0].id')\\n  st=$(printf '%s' \\\"$rows\\\" | jq -r '.[0].status // \\\"\\\"')\\n  if [ \\\"$st\\\" = closed ]; then\\n    rc=0\\n    bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n    [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n  fi\\n  printf '%s\\\\n' \\\"$b\\\"\\n}\\nattached_gate() {\\n  local deps ids b row st rc\\n  deps=$(bd dep list \\\"$1\\\" --json)\\n  ids=$(printf '%s' \\\"$deps\\\" | jq -r '.[] | select(.dependency_type == \\\"blocks\\\") | .id')\\n  for b in $ids; do\\n    row=$(bd show \\\"$b\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq --arg l \\\"sp:brief-gate:$2\\\" '(.labels // []) | index($l) != null')\\\" = true ]; then\\n      st=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n      if [ \\\"$st\\\" = closed ]; then\\n        rc=0\\n        bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n        [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n      fi\\n      printf '%s\\\\n' \\\"$b\\\"\\n      return\\n    fi\\n  done\\n}\\nreconcile_kept() {\\n  local id=$1 row=$2 new=$3 bkey=$4 epic=$5 stored sized gate deps merged\\n  stored=$(mktemp) merged=$(mktemp)\\n  sized=$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\n  if [ \\\"$sized\\\" = true ]; then printf '%s' \\\"$row\\\" | jq -c '{sp_size: .metadata.sp_size}' \u003e \\\"$stored\\\"; else cp \\\"$new\\\" \\\"$stored\\\"; fi\\n  if kept_unsized \\\"$stored\\\"; then\\n    gate=$(attached_gate \\\"$id\\\" \\\"$epic\\\")\\n    if [ -z \\\"$gate\\\" ]; then\\n      gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n      bd dep add \\\"$id\\\" \\\"$gate\\\" \u003e/dev/null\\n    fi\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq '(.labels // []) | index(\\\"sp:needs-brief\\\") == null')\\\" = true ]; then bd update \\\"$id\\\" --add-label \\\"sp:needs-brief\\\" \u003e/dev/null; fi\\n  fi\\n  if [ \\\"$sized\\\" != true ]; then\\n    printf '%s' \\\"$row\\\" | jq -c --slurpfile n \\\"$new\\\" '(.metadata // {}) + {sp_size: $n[0].sp_size}' \u003e \\\"$merged\\\"\\n    bd update \\\"$id\\\" --metadata \\\"@$merged\\\" \u003e/dev/null\\n  fi\\n  rm -f \\\"$stored\\\" \\\"$merged\\\"\\n}\\n\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $2: not sized\\\" \u003e\u00262; exit 1; }\\nreconcile_kept \\\"$1\\\" \\\"$row\\\" \\\"$meta\\\" \\\"key:needs-brief/$1\\\" \\\"$2\\\"\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\"",
       "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\""
      ],
      "trigger": {
@@ -14650,8 +14514,8 @@
      "guard": "route is neither decide nor (fix at a site with a fixer)",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nkid=$1 title=$2 epic=$3\\nin='' desc='' meta=''\\ntrap 'rm -f \\\"$in\\\" \\\"$desc\\\" \\\"$meta\\\"' EXIT\\nin=$(mktemp) desc=$(mktemp) meta=$(mktemp)\\ncat \u003e \\\"$in\\\"\\nhead -n 1 \\\"$in\\\" | jq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\ntail -n +2 \\\"$in\\\" \u003e \\\"$desc\\\"\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nmatch=$(bd list --label \\\"$key\\\" --all --limit 0 --json | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p) | {id, sized: (((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\"))}]')\\ncase $(printf '%s' \\\"$match\\\" | jq length) in\\n0) bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" | jq -er .id ;;\\n1) id=$(printf '%s' \\\"$match\\\" | jq -r '.[0].id')\\n   [ \\\"$(printf '%s' \\\"$match\\\" | jq -r '.[0].sized')\\\" = true ] || bd update \\\"$id\\\" --metadata \\\"@$meta\\\" \u003e/dev/null\\n   printf '%s\\\\n' \\\"$id\\\" ;;\\n*) echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1 ;;\\nesac\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\\n{entry.text}\\nentry: {entry.id} seq: {entry.seq}\"",
-      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmeta=''\\ntrap 'rm -f \\\"$meta\\\"' EXIT\\nmeta=$(mktemp)\\njq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $2: not sized\\\" \u003e\u00262; exit 1; }\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\\" = true ] || bd update \\\"$1\\\" --metadata \\\"@$meta\\\" \u003e/dev/null\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\"",
+      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nshopt -s inherit_errexit\\nkid=$1 title=$2 epic=$3\\nin='' desc='' meta=''\\ntrap 'rm -f \\\"$in\\\" \\\"$desc\\\" \\\"$meta\\\"' EXIT\\nin=$(mktemp) desc=$(mktemp) meta=$(mktemp)\\ncat \u003e \\\"$in\\\"\\nhead -n 1 \\\"$in\\\" | jq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\ntail -n +2 \\\"$in\\\" \u003e \\\"$desc\\\"\\nkept_unsized() {\\n  jq -e '[(.sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end) | objects | .open_questions[]? | strings | startswith(\\\"implementation scope not sized: kept finding\\\")] | any' \\\"$1\\\" \u003e/dev/null\\n}\\ngate_blocker() {\\n  local rows n b st\\n  rows=$(bd list --label \\\"$1\\\" --all --limit 0 --json)\\n  n=$(printf '%s' \\\"$rows\\\" | jq length)\\n  if [ \\\"$n\\\" = 0 ]; then\\n    bd create \\\"needs brief: a kept review finding\\\" --json --description \\\"A kept review finding has no implementation scope yet. The run's scope admission briefs and sizes it, which closes this blocker; until then it stays out of bd ready.\\\" --labels \\\"blocker,sp:brief-gate:$2,$1\\\" | jq -er .id\\n    return\\n  fi\\n  [ \\\"$n\\\" = 1 ] || { echo \\\"ledger-kept: more than one brief gate carries $1\\\" \u003e\u00262; return 1; }\\n  b=$(printf '%s' \\\"$rows\\\" | jq -er '.[0].id')\\n  st=$(printf '%s' \\\"$rows\\\" | jq -r '.[0].status // \\\"\\\"')\\n  if [ \\\"$st\\\" = closed ]; then\\n    rc=0\\n    bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n    [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n  fi\\n  printf '%s\\\\n' \\\"$b\\\"\\n}\\nattached_gate() {\\n  local deps ids b row st rc\\n  deps=$(bd dep list \\\"$1\\\" --json)\\n  ids=$(printf '%s' \\\"$deps\\\" | jq -r '.[] | select(.dependency_type == \\\"blocks\\\") | .id')\\n  for b in $ids; do\\n    row=$(bd show \\\"$b\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq --arg l \\\"sp:brief-gate:$2\\\" '(.labels // []) | index($l) != null')\\\" = true ]; then\\n      st=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n      if [ \\\"$st\\\" = closed ]; then\\n        rc=0\\n        bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n        [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n      fi\\n      printf '%s\\\\n' \\\"$b\\\"\\n      return\\n    fi\\n  done\\n}\\nreconcile_kept() {\\n  local id=$1 row=$2 new=$3 bkey=$4 epic=$5 stored sized gate deps merged\\n  stored=$(mktemp) merged=$(mktemp)\\n  sized=$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\n  if [ \\\"$sized\\\" = true ]; then printf '%s' \\\"$row\\\" | jq -c '{sp_size: .metadata.sp_size}' \u003e \\\"$stored\\\"; else cp \\\"$new\\\" \\\"$stored\\\"; fi\\n  if kept_unsized \\\"$stored\\\"; then\\n    gate=$(attached_gate \\\"$id\\\" \\\"$epic\\\")\\n    if [ -z \\\"$gate\\\" ]; then\\n      gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n      bd dep add \\\"$id\\\" \\\"$gate\\\" \u003e/dev/null\\n    fi\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq '(.labels // []) | index(\\\"sp:needs-brief\\\") == null')\\\" = true ]; then bd update \\\"$id\\\" --add-label \\\"sp:needs-brief\\\" \u003e/dev/null; fi\\n  fi\\n  if [ \\\"$sized\\\" != true ]; then\\n    printf '%s' \\\"$row\\\" | jq -c --slurpfile n \\\"$new\\\" '(.metadata // {}) + {sp_size: $n[0].sp_size}' \u003e \\\"$merged\\\"\\n    bd update \\\"$id\\\" --metadata \\\"@$merged\\\" \u003e/dev/null\\n  fi\\n  rm -f \\\"$stored\\\" \\\"$merged\\\"\\n}\\n\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nbkey=\\\"key:needs-brief/sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -c1-40)\\\"\\nlisted=$(bd list --label \\\"$key\\\" --all --limit 0 --json)\\nmatch=$(printf '%s' \\\"$listed\\\" | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p)]')\\nn=$(printf '%s' \\\"$match\\\" | jq length)\\nif [ \\\"$n\\\" = 0 ]; then\\n  if kept_unsized \\\"$meta\\\"; then\\n    gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n    id=$(bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key,sp:needs-brief\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" --deps \\\"blocked-by:$gate\\\" | jq -er .id)\\n  else\\n    id=$(bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" | jq -er .id)\\n  fi\\nelif [ \\\"$n\\\" = 1 ]; then\\n  row=$(printf '%s' \\\"$match\\\" | jq -c '.[0]')\\n  id=$(printf '%s' \\\"$row\\\" | jq -er .id)\\n  reconcile_kept \\\"$id\\\" \\\"$row\\\" \\\"$meta\\\" \\\"$bkey\\\" \\\"$epic\\\"\\nelse\\n  echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1\\nfi\\nprintf '%s\\\\n' \\\"$id\\\"\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\\n{entry.text}\\nentry: {entry.id} seq: {entry.seq}\"",
+      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nshopt -s inherit_errexit\\nmeta=''\\ntrap 'rm -f \\\"$meta\\\"' EXIT\\nmeta=$(mktemp)\\njq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\nkept_unsized() {\\n  jq -e '[(.sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end) | objects | .open_questions[]? | strings | startswith(\\\"implementation scope not sized: kept finding\\\")] | any' \\\"$1\\\" \u003e/dev/null\\n}\\ngate_blocker() {\\n  local rows n b st\\n  rows=$(bd list --label \\\"$1\\\" --all --limit 0 --json)\\n  n=$(printf '%s' \\\"$rows\\\" | jq length)\\n  if [ \\\"$n\\\" = 0 ]; then\\n    bd create \\\"needs brief: a kept review finding\\\" --json --description \\\"A kept review finding has no implementation scope yet. The run's scope admission briefs and sizes it, which closes this blocker; until then it stays out of bd ready.\\\" --labels \\\"blocker,sp:brief-gate:$2,$1\\\" | jq -er .id\\n    return\\n  fi\\n  [ \\\"$n\\\" = 1 ] || { echo \\\"ledger-kept: more than one brief gate carries $1\\\" \u003e\u00262; return 1; }\\n  b=$(printf '%s' \\\"$rows\\\" | jq -er '.[0].id')\\n  st=$(printf '%s' \\\"$rows\\\" | jq -r '.[0].status // \\\"\\\"')\\n  if [ \\\"$st\\\" = closed ]; then\\n    rc=0\\n    bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n    [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n  fi\\n  printf '%s\\\\n' \\\"$b\\\"\\n}\\nattached_gate() {\\n  local deps ids b row st rc\\n  deps=$(bd dep list \\\"$1\\\" --json)\\n  ids=$(printf '%s' \\\"$deps\\\" | jq -r '.[] | select(.dependency_type == \\\"blocks\\\") | .id')\\n  for b in $ids; do\\n    row=$(bd show \\\"$b\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq --arg l \\\"sp:brief-gate:$2\\\" '(.labels // []) | index($l) != null')\\\" = true ]; then\\n      st=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n      if [ \\\"$st\\\" = closed ]; then\\n        rc=0\\n        bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n        [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n      fi\\n      printf '%s\\\\n' \\\"$b\\\"\\n      return\\n    fi\\n  done\\n}\\nreconcile_kept() {\\n  local id=$1 row=$2 new=$3 bkey=$4 epic=$5 stored sized gate deps merged\\n  stored=$(mktemp) merged=$(mktemp)\\n  sized=$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\n  if [ \\\"$sized\\\" = true ]; then printf '%s' \\\"$row\\\" | jq -c '{sp_size: .metadata.sp_size}' \u003e \\\"$stored\\\"; else cp \\\"$new\\\" \\\"$stored\\\"; fi\\n  if kept_unsized \\\"$stored\\\"; then\\n    gate=$(attached_gate \\\"$id\\\" \\\"$epic\\\")\\n    if [ -z \\\"$gate\\\" ]; then\\n      gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n      bd dep add \\\"$id\\\" \\\"$gate\\\" \u003e/dev/null\\n    fi\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq '(.labels // []) | index(\\\"sp:needs-brief\\\") == null')\\\" = true ]; then bd update \\\"$id\\\" --add-label \\\"sp:needs-brief\\\" \u003e/dev/null; fi\\n  fi\\n  if [ \\\"$sized\\\" != true ]; then\\n    printf '%s' \\\"$row\\\" | jq -c --slurpfile n \\\"$new\\\" '(.metadata // {}) + {sp_size: $n[0].sp_size}' \u003e \\\"$merged\\\"\\n    bd update \\\"$id\\\" --metadata \\\"@$merged\\\" \u003e/dev/null\\n  fi\\n  rm -f \\\"$stored\\\" \\\"$merged\\\"\\n}\\n\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $2: not sized\\\" \u003e\u00262; exit 1; }\\nreconcile_kept \\\"$1\\\" \\\"$row\\\" \\\"$meta\\\" \\\"key:needs-brief/$1\\\" \\\"$2\\\"\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\"",
       "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\""
      ],
      "trigger": {
@@ -14683,8 +14547,8 @@
      "guard": "route = decide: entries the decision left undecided",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nkid=$1 title=$2 epic=$3\\nin='' desc='' meta=''\\ntrap 'rm -f \\\"$in\\\" \\\"$desc\\\" \\\"$meta\\\"' EXIT\\nin=$(mktemp) desc=$(mktemp) meta=$(mktemp)\\ncat \u003e \\\"$in\\\"\\nhead -n 1 \\\"$in\\\" | jq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\ntail -n +2 \\\"$in\\\" \u003e \\\"$desc\\\"\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nmatch=$(bd list --label \\\"$key\\\" --all --limit 0 --json | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p) | {id, sized: (((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\"))}]')\\ncase $(printf '%s' \\\"$match\\\" | jq length) in\\n0) bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" | jq -er .id ;;\\n1) id=$(printf '%s' \\\"$match\\\" | jq -r '.[0].id')\\n   [ \\\"$(printf '%s' \\\"$match\\\" | jq -r '.[0].sized')\\\" = true ] || bd update \\\"$id\\\" --metadata \\\"@$meta\\\" \u003e/dev/null\\n   printf '%s\\\\n' \\\"$id\\\" ;;\\n*) echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1 ;;\\nesac\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\\n{entry.text}\\nentry: {entry.id} seq: {entry.seq}\"",
-      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmeta=''\\ntrap 'rm -f \\\"$meta\\\"' EXIT\\nmeta=$(mktemp)\\njq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $2: not sized\\\" \u003e\u00262; exit 1; }\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\\" = true ] || bd update \\\"$1\\\" --metadata \\\"@$meta\\\" \u003e/dev/null\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\"",
+      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nshopt -s inherit_errexit\\nkid=$1 title=$2 epic=$3\\nin='' desc='' meta=''\\ntrap 'rm -f \\\"$in\\\" \\\"$desc\\\" \\\"$meta\\\"' EXIT\\nin=$(mktemp) desc=$(mktemp) meta=$(mktemp)\\ncat \u003e \\\"$in\\\"\\nhead -n 1 \\\"$in\\\" | jq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\ntail -n +2 \\\"$in\\\" \u003e \\\"$desc\\\"\\nkept_unsized() {\\n  jq -e '[(.sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end) | objects | .open_questions[]? | strings | startswith(\\\"implementation scope not sized: kept finding\\\")] | any' \\\"$1\\\" \u003e/dev/null\\n}\\ngate_blocker() {\\n  local rows n b st\\n  rows=$(bd list --label \\\"$1\\\" --all --limit 0 --json)\\n  n=$(printf '%s' \\\"$rows\\\" | jq length)\\n  if [ \\\"$n\\\" = 0 ]; then\\n    bd create \\\"needs brief: a kept review finding\\\" --json --description \\\"A kept review finding has no implementation scope yet. The run's scope admission briefs and sizes it, which closes this blocker; until then it stays out of bd ready.\\\" --labels \\\"blocker,sp:brief-gate:$2,$1\\\" | jq -er .id\\n    return\\n  fi\\n  [ \\\"$n\\\" = 1 ] || { echo \\\"ledger-kept: more than one brief gate carries $1\\\" \u003e\u00262; return 1; }\\n  b=$(printf '%s' \\\"$rows\\\" | jq -er '.[0].id')\\n  st=$(printf '%s' \\\"$rows\\\" | jq -r '.[0].status // \\\"\\\"')\\n  if [ \\\"$st\\\" = closed ]; then\\n    rc=0\\n    bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n    [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n  fi\\n  printf '%s\\\\n' \\\"$b\\\"\\n}\\nattached_gate() {\\n  local deps ids b row st rc\\n  deps=$(bd dep list \\\"$1\\\" --json)\\n  ids=$(printf '%s' \\\"$deps\\\" | jq -r '.[] | select(.dependency_type == \\\"blocks\\\") | .id')\\n  for b in $ids; do\\n    row=$(bd show \\\"$b\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq --arg l \\\"sp:brief-gate:$2\\\" '(.labels // []) | index($l) != null')\\\" = true ]; then\\n      st=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n      if [ \\\"$st\\\" = closed ]; then\\n        rc=0\\n        bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n        [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n      fi\\n      printf '%s\\\\n' \\\"$b\\\"\\n      return\\n    fi\\n  done\\n}\\nreconcile_kept() {\\n  local id=$1 row=$2 new=$3 bkey=$4 epic=$5 stored sized gate deps merged\\n  stored=$(mktemp) merged=$(mktemp)\\n  sized=$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\n  if [ \\\"$sized\\\" = true ]; then printf '%s' \\\"$row\\\" | jq -c '{sp_size: .metadata.sp_size}' \u003e \\\"$stored\\\"; else cp \\\"$new\\\" \\\"$stored\\\"; fi\\n  if kept_unsized \\\"$stored\\\"; then\\n    gate=$(attached_gate \\\"$id\\\" \\\"$epic\\\")\\n    if [ -z \\\"$gate\\\" ]; then\\n      gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n      bd dep add \\\"$id\\\" \\\"$gate\\\" \u003e/dev/null\\n    fi\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq '(.labels // []) | index(\\\"sp:needs-brief\\\") == null')\\\" = true ]; then bd update \\\"$id\\\" --add-label \\\"sp:needs-brief\\\" \u003e/dev/null; fi\\n  fi\\n  if [ \\\"$sized\\\" != true ]; then\\n    printf '%s' \\\"$row\\\" | jq -c --slurpfile n \\\"$new\\\" '(.metadata // {}) + {sp_size: $n[0].sp_size}' \u003e \\\"$merged\\\"\\n    bd update \\\"$id\\\" --metadata \\\"@$merged\\\" \u003e/dev/null\\n  fi\\n  rm -f \\\"$stored\\\" \\\"$merged\\\"\\n}\\n\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nbkey=\\\"key:needs-brief/sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -c1-40)\\\"\\nlisted=$(bd list --label \\\"$key\\\" --all --limit 0 --json)\\nmatch=$(printf '%s' \\\"$listed\\\" | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p)]')\\nn=$(printf '%s' \\\"$match\\\" | jq length)\\nif [ \\\"$n\\\" = 0 ]; then\\n  if kept_unsized \\\"$meta\\\"; then\\n    gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n    id=$(bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key,sp:needs-brief\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" --deps \\\"blocked-by:$gate\\\" | jq -er .id)\\n  else\\n    id=$(bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" | jq -er .id)\\n  fi\\nelif [ \\\"$n\\\" = 1 ]; then\\n  row=$(printf '%s' \\\"$match\\\" | jq -c '.[0]')\\n  id=$(printf '%s' \\\"$row\\\" | jq -er .id)\\n  reconcile_kept \\\"$id\\\" \\\"$row\\\" \\\"$meta\\\" \\\"$bkey\\\" \\\"$epic\\\"\\nelse\\n  echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1\\nfi\\nprintf '%s\\\\n' \\\"$id\\\"\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\\n{entry.text}\\nentry: {entry.id} seq: {entry.seq}\"",
+      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nshopt -s inherit_errexit\\nmeta=''\\ntrap 'rm -f \\\"$meta\\\"' EXIT\\nmeta=$(mktemp)\\njq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\nkept_unsized() {\\n  jq -e '[(.sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end) | objects | .open_questions[]? | strings | startswith(\\\"implementation scope not sized: kept finding\\\")] | any' \\\"$1\\\" \u003e/dev/null\\n}\\ngate_blocker() {\\n  local rows n b st\\n  rows=$(bd list --label \\\"$1\\\" --all --limit 0 --json)\\n  n=$(printf '%s' \\\"$rows\\\" | jq length)\\n  if [ \\\"$n\\\" = 0 ]; then\\n    bd create \\\"needs brief: a kept review finding\\\" --json --description \\\"A kept review finding has no implementation scope yet. The run's scope admission briefs and sizes it, which closes this blocker; until then it stays out of bd ready.\\\" --labels \\\"blocker,sp:brief-gate:$2,$1\\\" | jq -er .id\\n    return\\n  fi\\n  [ \\\"$n\\\" = 1 ] || { echo \\\"ledger-kept: more than one brief gate carries $1\\\" \u003e\u00262; return 1; }\\n  b=$(printf '%s' \\\"$rows\\\" | jq -er '.[0].id')\\n  st=$(printf '%s' \\\"$rows\\\" | jq -r '.[0].status // \\\"\\\"')\\n  if [ \\\"$st\\\" = closed ]; then\\n    rc=0\\n    bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n    [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n  fi\\n  printf '%s\\\\n' \\\"$b\\\"\\n}\\nattached_gate() {\\n  local deps ids b row st rc\\n  deps=$(bd dep list \\\"$1\\\" --json)\\n  ids=$(printf '%s' \\\"$deps\\\" | jq -r '.[] | select(.dependency_type == \\\"blocks\\\") | .id')\\n  for b in $ids; do\\n    row=$(bd show \\\"$b\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq --arg l \\\"sp:brief-gate:$2\\\" '(.labels // []) | index($l) != null')\\\" = true ]; then\\n      st=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n      if [ \\\"$st\\\" = closed ]; then\\n        rc=0\\n        bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n        [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n      fi\\n      printf '%s\\\\n' \\\"$b\\\"\\n      return\\n    fi\\n  done\\n}\\nreconcile_kept() {\\n  local id=$1 row=$2 new=$3 bkey=$4 epic=$5 stored sized gate deps merged\\n  stored=$(mktemp) merged=$(mktemp)\\n  sized=$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\n  if [ \\\"$sized\\\" = true ]; then printf '%s' \\\"$row\\\" | jq -c '{sp_size: .metadata.sp_size}' \u003e \\\"$stored\\\"; else cp \\\"$new\\\" \\\"$stored\\\"; fi\\n  if kept_unsized \\\"$stored\\\"; then\\n    gate=$(attached_gate \\\"$id\\\" \\\"$epic\\\")\\n    if [ -z \\\"$gate\\\" ]; then\\n      gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n      bd dep add \\\"$id\\\" \\\"$gate\\\" \u003e/dev/null\\n    fi\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq '(.labels // []) | index(\\\"sp:needs-brief\\\") == null')\\\" = true ]; then bd update \\\"$id\\\" --add-label \\\"sp:needs-brief\\\" \u003e/dev/null; fi\\n  fi\\n  if [ \\\"$sized\\\" != true ]; then\\n    printf '%s' \\\"$row\\\" | jq -c --slurpfile n \\\"$new\\\" '(.metadata // {}) + {sp_size: $n[0].sp_size}' \u003e \\\"$merged\\\"\\n    bd update \\\"$id\\\" --metadata \\\"@$merged\\\" \u003e/dev/null\\n  fi\\n  rm -f \\\"$stored\\\" \\\"$merged\\\"\\n}\\n\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $2: not sized\\\" \u003e\u00262; exit 1; }\\nreconcile_kept \\\"$1\\\" \\\"$row\\\" \\\"$meta\\\" \\\"key:needs-brief/$1\\\" \\\"$2\\\"\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\"",
       "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\"",
       "shell.run key=finding-decision/{site}/{seq} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/finding-decision.json\"] dir=\"{workdir}\" stdin=\"e2RlY2lzaW9ufQ==\""
      ],

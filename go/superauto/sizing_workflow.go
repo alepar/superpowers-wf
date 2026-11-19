@@ -206,6 +206,10 @@ func leafSizePreflight() wf.PreflightCheck {
 // leaf ScopeAdmission found without sp_size.
 type scopeSizeRepairOut struct {
 	Sizes []sizeCorrection `json:"sizes"`
+	// Briefs and Unbriefed answer briefNeeded: each kept bead is briefed or
+	// declined with a reason.
+	Briefs    []keptBrief     `json:"briefs,omitempty"`
+	Unbriefed []keptUnbriefed `json:"unbriefed,omitempty"`
 }
 
 type scopeSizeHoldAnswer string
@@ -215,17 +219,25 @@ const (
 	scopeSizeStop  scopeSizeHoldAnswer = "stop"
 )
 
-const scopeSizeHoldQuestion = "Scope admission found leaves with no sp_size, and the size repair or the graph gate after it could not settle them. Read the ScopeAdmission output (malformedSize lists each bead whose sp_size cannot be read, with its raw value) and the ScopeSizeRepair journal reasons (a repair line \"skip <id>: present but not a complete size: <raw>\" names a bead whose existing sp_size the repair will not overwrite) and, when the graph gate refused the tree, its findings in " + GraphGateStopPath + " in the run records. Set each listed bead's sp_size (bd update <id> --set-metadata 'sp_size={...}') and fix any refused graph rule, then retry: the tree is checked again before admission. Stop ends design. Only a person may answer."
+const scopeSizeHoldQuestion = "Scope admission found leaves with no sp_size or kept findings with no brief, and the size repair or the graph gate after it could not settle them. Read the ScopeAdmission output (malformedSize lists each bead whose sp_size cannot be read, with its raw value) and the ScopeSizeRepair journal reasons (a repair line \"skip <id>: present but not a complete size: <raw>\" names a bead whose existing sp_size the repair will not overwrite) and, when the graph gate refused the tree, its findings in " + GraphGateStopPath + " in the run records. A kept finding listed under unbriefable could not be briefed (its reason is given); brief it yourself (replace its description, set its sp_size, remove the sp:needs-brief label) or close it. Set each listed bead's sp_size (bd update <id> --set-metadata 'sp_size={...}') and fix any refused graph rule, then retry: the tree is checked again before admission. Stop ends design. Only a person may answer."
 
 // scopeSizeRepairCheck refuses a repair that does not declare exactly the
 // missing leaves, each with a complete valid size.
 func scopeSizeRepairCheck[S any](admission *wf.Compute[S, scopeCheckpoint]) wf.Check[scopeSizeRepairOut] {
 	ok := scopeSizeRepairOut{Sizes: []sizeCorrection{{ID: "t", Size: TaskSize{Files: []string{"worker.go"}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}}}}}
 	missing := scopeCheckpoint{scopeFacts: scopeFacts{MissingSize: []string{"t"}}}
+	briefed := scopeSizeRepairOut{Briefs: []keptBrief{{ID: "k", Description: "Change worker.go so ...", Size: TaskSize{Files: []string{"worker.go"}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}}}}}
+	kept := scopeCheckpoint{scopeFacts: scopeFacts{BriefNeeded: []string{"k"}}}
 	return wf.Checkf("scope-size-repair", func(o scopeSizeRepairOut, c wf.Ctx) error {
-		return checkScopeSizes(o, wf.ComputedOf(c, admission).MissingSize)
+		a := wf.ComputedOf(c, admission)
+		if err := checkScopeSizes(o, a.MissingSize); err != nil {
+			return err
+		}
+		return checkKeptBriefs(o, a.BriefNeeded)
 	}).Accepts(ok, wf.ExampleComputedOf(admission, missing)).
-		Refuses(scopeSizeRepairOut{}, "scope size repair: t has no size", wf.ExampleComputedOf(admission, missing))
+		Accepts(briefed, wf.ExampleComputedOf(admission, kept)).
+		Refuses(scopeSizeRepairOut{}, "scope size repair: t has no size", wf.ExampleComputedOf(admission, missing)).
+		Refuses(scopeSizeRepairOut{}, "scope size repair: k has no brief", wf.ExampleComputedOf(admission, kept))
 }
 
 func checkScopeSizes(o scopeSizeRepairOut, missing []string) error {
@@ -264,10 +276,10 @@ func scopeSizeEffects(o scopeSizeRepairOut, epic string) []wf.Effect {
 
 func scopeSizeWrite(id, epic, size string) wf.Effect {
 	return shell.Effect(wf.KeyOf("scope-size", id, size),
-		shell.Run("bash", "-c", scopeSizeWriteScript, "scope-size", id, epic, size).In("{workdir}"))
+		shell.Run("bash", "-c", scopeSizeWriteScript, "scope-size", id, epic).WithStdin(size).In("{workdir}"))
 }
 
-// scopeSizeWriteScript writes size $3 on bead $1 only while that is still
+// scopeSizeWriteScript writes the size on stdin on bead $1 only while that is still
 // what ScopeAdmission would count, and never over anything a person or tool
 // wrote: the bead is in run $2 (its parent chain reaches the epic), not
 // closed, not a structural record, a leaf (no open children, as admission
@@ -285,7 +297,12 @@ func scopeSizeWrite(id, epic, size string) wf.Effect {
 // caught (exit 13 is a skip). spw-8ox tracks a bd metadata compare-and-set
 // that would close it.
 var scopeSizeWriteScript = `set -euo pipefail
-id=$1 epic=$2 size=$3
+shopt -s inherit_errexit
+id=$1 epic=$2
+in='' meta=''
+trap 'rm -f "$in" "$meta"' EXIT
+in=$(mktemp) meta=$(mktemp)
+cat > "$in"
 one() { jq -c 'if type == "array" then .[0] else . end'; }
 skip() { printf 'skip %s: %s\n' "$id" "$1"; exit 0; }
 [ "$(bd children "$id" --json | jq '[.[] | select(.status != "closed")] | length')" = 0 ] || skip "has open children"
@@ -307,7 +324,8 @@ fi
 raw=$(printf '%s' "$row" | jq -c '.metadata.sp_size')
 case $raw in null|'"null"') ;; *) skip "present but not a complete size: $raw" ;; esac
 rc=0
-bd update "$id" --if-status "$status" --set-metadata "sp_size=$size" >/dev/null || rc=$?
+printf '%s' "$row" | jq -c --slurpfile s "$in" '(.metadata // {}) + {sp_size: $s[0]}' > "$meta"
+bd update "$id" --if-status "$status" --metadata "@$meta" >/dev/null || rc=$?
 [ "$rc" != 13 ] || skip "status changed at the write"
 [ "$rc" = 0 ] || exit "$rc"
 printf '%s\n' "$id"`

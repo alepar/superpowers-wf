@@ -1323,6 +1323,8 @@ var runFiles = []runFile{
 	{path: runDir + "coverage-ledger.md", optional: true},
 	{path: runDir + "design-scope-usage-{run}-{checkpoint}.json", producer: design + "ScopeUsage", via: "argv"},
 	{path: runDir + "design-scope-proposal.json", producer: design + "ScopeReason", via: "effect"},
+	{path: runDir + "kept-brief-declined.json", producer: design + "ScopeSizeRepair", via: "effect"},
+	{path: runDir + "parked.json", producer: design + "ScopeBriefPark", via: "effect"},
 	{path: runDir + "design-scope-{run}-decisions.jsonl", producer: design + "ScopeStart", via: "effect"},
 	{path: runDir + "design-scope-checkpoint.json", producer: design + "ScopeMeasured", via: "effect"},
 	{path: runDir + "coverage-scope-request.json", producer: design + "CoverageScope", via: "effect"},

@@ -325,10 +325,14 @@ const keptSizedJQ = `((.metadata // {}).sp_size // null) as $s | ($s != null and
 // keptCreateScript files or reconciles the kept bead: $1 the bound key ID,
 // $2 title (within bd's limit), $3 parent epic, and on stdin the size object
 // and the description (keptStdin), which bd reads from files. No bead with
-// the key label, title and parent: create it with the size as metadata. One
-// such bead: give it the size only when it has none (a later, corrected size
-// stays). More than one: refuse. Each success prints the bead's id.
+// the key label, title and parent: create it with the size as metadata; an
+// unsized one (keptUnsizedMarker) is created already labelled needs-brief and
+// blocked by its brief gate (keptGateSH), in one bd create, so no reader ever
+// sees it ready. One such bead: reconcile it against what it stores
+// (keptGateSH's reconcile_kept). More than one: refuse. Each success prints
+// the bead's id.
 const keptCreateScript = `set -euo pipefail
+shopt -s inherit_errexit
 kid=$1 title=$2 epic=$3
 in='' desc='' meta=''
 trap 'rm -f "$in" "$desc" "$meta"' EXIT
@@ -336,16 +340,124 @@ in=$(mktemp) desc=$(mktemp) meta=$(mktemp)
 cat > "$in"
 head -n 1 "$in" | jq -c '{sp_size: .}' > "$meta"
 tail -n +2 "$in" > "$desc"
+` + keptGateSH + `
 key="key:${kid//,/%2C}"
 if [ "$(printf %s "$key" | LC_ALL=C wc -c)" -gt 200 ]; then key="key:sha256-$(printf %s "$kid" | sha256sum | cut -d' ' -f1)"; fi
-match=$(bd list --label "$key" --all --limit 0 --json | jq -c --arg t "$title" --arg p "$epic" '[.[] | select(.title == $t and (.parent // "") == $p) | {id, sized: (` + keptSizedJQ + `)}]')
-case $(printf '%s' "$match" | jq length) in
-0) bd create "$title" --json --labels "sp:$epic,$key" --parent "$epic" --no-inherit-labels --metadata "@$meta" --body-file "$desc" | jq -er .id ;;
-1) id=$(printf '%s' "$match" | jq -r '.[0].id')
-   [ "$(printf '%s' "$match" | jq -r '.[0].sized')" = true ] || bd update "$id" --metadata "@$meta" >/dev/null
-   printf '%s\n' "$id" ;;
-*) echo "ledger-kept: more than one bead carries $key" >&2; exit 1 ;;
-esac`
+bkey="key:needs-brief/sha256-$(printf %s "$kid" | sha256sum | cut -c1-40)"
+listed=$(bd list --label "$key" --all --limit 0 --json)
+match=$(printf '%s' "$listed" | jq -c --arg t "$title" --arg p "$epic" '[.[] | select(.title == $t and (.parent // "") == $p)]')
+n=$(printf '%s' "$match" | jq length)
+if [ "$n" = 0 ]; then
+  if kept_unsized "$meta"; then
+    gate=$(gate_blocker "$bkey" "$epic")
+    id=$(bd create "$title" --json --labels "sp:$epic,$key,` + labelNeedsBrief + `" --parent "$epic" --no-inherit-labels --metadata "@$meta" --body-file "$desc" --deps "blocked-by:$gate" | jq -er .id)
+  else
+    id=$(bd create "$title" --json --labels "sp:$epic,$key" --parent "$epic" --no-inherit-labels --metadata "@$meta" --body-file "$desc" | jq -er .id)
+  fi
+elif [ "$n" = 1 ]; then
+  row=$(printf '%s' "$match" | jq -c '.[0]')
+  id=$(printf '%s' "$row" | jq -er .id)
+  reconcile_kept "$id" "$row" "$meta" "$bkey" "$epic"
+else
+  echo "ledger-kept: more than one bead carries $key" >&2; exit 1
+fi
+printf '%s\n' "$id"`
+
+// keptGateSH is the shell the kept-bead scripts share (keptCreateScript,
+// keptReconcileScript) to gate an unsized kept bead until it is briefed.
+//
+// kept_unsized FILE: the {sp_size: ...} object in FILE carries the
+// keptUnsizedMarker open question (a string sp_size is decoded first).
+//
+// gate_blocker BKEY EPIC prints the brief gate for BKEY: a structural blocker
+// bead (labelBlocker, the epic's brief-gate label, BKEY), created when absent
+// and reopened when a person or an earlier brief closed it while the bead
+// still needs one.
+//
+// attached_gate ID EPIC prints the brief gate bead ID already depends on by
+// a blocks edge (reopened if closed), or nothing: an existing bead keeps
+// its gate whichever script attached it.
+//
+// reconcile_kept ID ROW NEWMETA BKEY EPIC reconciles an existing kept bead
+// (ROW its bd row) against what it STORES, not this call's size: the stored
+// size when it has one (a brief or a person's correction), else NEWMETA's.
+// When that size is still the unsized placeholder, the bead is gated first
+// (its attached gate, else BKEY's with a new dependency, then the
+// needs-brief label) and only then given the
+// size, so a legacy bead filed without a gate becomes not-ready before it is
+// sized. A briefed bead (stored size without the marker) is left alone, so a
+// replay never puts the label back on a finished brief. A missing size is
+// written merged into the bead's metadata (bd's --metadata replaces it all).
+const keptGateSH = `kept_unsized() {
+  jq -e '[(.sp_size | if type == "string" then (fromjson? // {}) else . end) | objects | .open_questions[]? | strings | startswith("` + keptUnsizedMarker + `")] | any' "$1" >/dev/null
+}
+gate_blocker() {
+  local rows n b st
+  rows=$(bd list --label "$1" --all --limit 0 --json)
+  n=$(printf '%s' "$rows" | jq length)
+  if [ "$n" = 0 ]; then
+    bd create "needs brief: a kept review finding" --json --description "A kept review finding has no implementation scope yet. The run's scope admission briefs and sizes it, which closes this blocker; until then it stays out of bd ready." --labels "` + labelBlocker + `,` + labelBriefGatePrefix + `$2,$1" | jq -er .id
+    return
+  fi
+  [ "$n" = 1 ] || { echo "ledger-kept: more than one brief gate carries $1" >&2; return 1; }
+  b=$(printf '%s' "$rows" | jq -er '.[0].id')
+  st=$(printf '%s' "$rows" | jq -r '.[0].status // ""')
+  if [ "$st" = closed ]; then
+    rc=0
+    bd update "$b" --status open --if-status closed >/dev/null || rc=$?
+    [ "$rc" = 0 ] || [ "$rc" = 13 ] || return "$rc"
+  fi
+  printf '%s\n' "$b"
+}
+attached_gate() {
+  local deps ids b row st rc
+  deps=$(bd dep list "$1" --json)
+  ids=$(printf '%s' "$deps" | jq -r '.[] | select(.dependency_type == "blocks") | .id')
+  for b in $ids; do
+    row=$(bd show "$b" --json | jq -c 'if type == "array" then .[0] else . end')
+    if [ "$(printf '%s' "$row" | jq --arg l "` + labelBriefGatePrefix + `$2" '(.labels // []) | index($l) != null')" = true ]; then
+      st=$(printf '%s' "$row" | jq -r '.status // ""')
+      if [ "$st" = closed ]; then
+        rc=0
+        bd update "$b" --status open --if-status closed >/dev/null || rc=$?
+        [ "$rc" = 0 ] || [ "$rc" = 13 ] || return "$rc"
+      fi
+      printf '%s\n' "$b"
+      return
+    fi
+  done
+}
+reconcile_kept() {
+  local id=$1 row=$2 new=$3 bkey=$4 epic=$5 stored sized gate deps merged
+  stored=$(mktemp) merged=$(mktemp)
+  sized=$(printf '%s' "$row" | jq -r '` + keptSizedJQ + `')
+  if [ "$sized" = true ]; then printf '%s' "$row" | jq -c '{sp_size: .metadata.sp_size}' > "$stored"; else cp "$new" "$stored"; fi
+  if kept_unsized "$stored"; then
+    gate=$(attached_gate "$id" "$epic")
+    if [ -z "$gate" ]; then
+      gate=$(gate_blocker "$bkey" "$epic")
+      bd dep add "$id" "$gate" >/dev/null
+    fi
+    if [ "$(printf '%s' "$row" | jq '(.labels // []) | index("` + labelNeedsBrief + `") == null')" = true ]; then bd update "$id" --add-label "` + labelNeedsBrief + `" >/dev/null; fi
+  fi
+  if [ "$sized" != true ]; then
+    printf '%s' "$row" | jq -c --slurpfile n "$new" '(.metadata // {}) + {sp_size: $n[0].sp_size}' > "$merged"
+    bd update "$id" --metadata "@$merged" >/dev/null
+  fi
+  rm -f "$stored" "$merged"
+}
+`
+
+// keptUnsizedMarker opens the open question keptBeadSize gives a kept bead
+// whose implementation scope it could not size; labelNeedsBrief marks the
+// bead until a design unit has briefed it.
+const (
+	keptUnsizedMarker = "implementation scope not sized: kept finding"
+	labelNeedsBrief   = "sp:needs-brief"
+	// labelBriefGatePrefix + epic marks the epic's brief gates, the
+	// blockers that keep an unbriefed kept bead out of bd ready.
+	labelBriefGatePrefix = "sp:brief-gate:"
+)
 
 // keptReconcile is a kept entry whose bead the decision adopted: an open
 // ledger-kept bead already filed under its kept event (by an earlier run,
@@ -356,20 +468,22 @@ type keptReconcile struct {
 	Size TaskSize `json:"size"`
 }
 
-// keptReconcileScript gives bead $1 the size on stdin (unbounded: bd reads it
-// from a file) when it has none, keeping a declared (possibly corrected) one,
-// and prints its id. It refuses unless the bead's parent is still the run's
-// epic $2: the decision adopted it under that parent, and a bead moved since
-// is outside the run.
+// keptReconcileScript reconciles adopted kept bead $1 (reconcile_kept) with
+// the size on stdin (unbounded: bd reads it from a file) and prints its id.
+// It refuses unless the bead's parent is still the run's epic $2: the
+// decision adopted it under that parent, and a bead moved since is outside
+// the run.
 const keptReconcileScript = `set -euo pipefail
+shopt -s inherit_errexit
 meta=''
 trap 'rm -f "$meta"' EXIT
 meta=$(mktemp)
 jq -c '{sp_size: .}' > "$meta"
+` + keptGateSH + `
 row=$(bd show "$1" --json | jq -c 'if type == "array" then .[0] else . end')
 parent=$(printf '%s' "$row" | jq -r '.parent // ""')
 [ "$parent" = "$2" ] || { echo "ledger-kept: $1 is under $parent, not $2: not sized" >&2; exit 1; }
-[ "$(printf '%s' "$row" | jq -r '` + keptSizedJQ + `')" = true ] || bd update "$1" --metadata "@$meta" >/dev/null
+reconcile_kept "$1" "$row" "$meta" "key:needs-brief/$1" "$2"
 printf '%s\n' "$1"`
 
 // keptReconcileEffect sizes an adopted kept bead by id, keyed by id and size.
@@ -418,7 +532,7 @@ func adoptedKeptBeads(l Ledger, ids []string, beads []bd.Issue, epic string) []k
 // section anchor; a dotted identifier is not a path).
 func keptBeadSize(e LedgerEntry) TaskSize {
 	size := TaskSize{Files: []string{}, Criteria: 1, Interfaces: []string{},
-		OpenQuestions: []string{fmt.Sprintf("implementation scope not sized: kept finding %s was observed at %s", e.ID, strings.TrimSpace(e.Anchor))}}
+		OpenQuestions: []string{fmt.Sprintf("%s %s was observed at %s", keptUnsizedMarker, e.ID, strings.TrimSpace(e.Anchor))}}
 	for _, loc := range entryLocations(e) {
 		for _, m := range keptPathRE.FindAllStringSubmatch(loc, -1) {
 			file := m[1]

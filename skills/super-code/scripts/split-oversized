@@ -126,7 +126,7 @@ while IFS= read -r d; do
     text="${text:+$text
 }blocked-by $c: consumes split of $id"
   done
-  bd update "$d" --description "$text" >/dev/null 2>"$err" || fail "update $d description" "$err"
+  printf '%s' "$text" | bd update "$d" --body-file - >/dev/null 2>"$err" || fail "update $d description" "$err"
 done <<EOF2
 $dependents
 EOF2
