@@ -52,13 +52,24 @@ when `[COMPLETION_KIND]` is `implementation`.
 The captured commits define the review even if the caller's branch advances.
 
 The review package for [BASE]..[HEAD] is [DIFF_FILE]: the commit list, the stat and the net diff
-with extended context. The workflow builds it before this review; a caller that does not gives you
-the exact command to build it. It states the review scope as code only and names each excluded
-glob; review code only, never the excluded paths.
+with extended context. It states the review scope as code only and names each excluded glob;
+review code only, never the excluded paths. It is built before this review, by the workflow or by
+the exact command your caller gives you; use a caller's package only if that command exited 0.
+Its first line is exactly `# Review package: [BASE]..[HEAD]`.
 
-If [DIFF_FILE] is missing, or its "## Files changed" section lists no files, stop there: return
-status INVALID with `finding` naming [DIFF_FILE] and what you found. An empty package means no
-review happened; it is never a clean review.
+Legacy only: a run started before the workflow built packages can hand you a [DIFF_FILE] that is a
+plain `git diff` (its first line starts `diff --git`). For that case only, build the package
+yourself, and go on only if this exits 0:
+
+`bash '[SDD_SCRIPTS]/review-package' [REVIEW_EXCLUDES] '[PLAN_FILE]' [BASE] [HEAD] '[DIFF_FILE]'`
+
+`[REVIEW_EXCLUDES]` is the `--exclude GLOB` options, pasted verbatim. Exit 3 (an empty range, or a
+[HEAD] that doesn't descend from [BASE]) is INVALID: give your working directory (`pwd`), the
+exact command and its output.
+
+Then, if [DIFF_FILE] is missing, its first line is not that header, or its "## Files changed"
+section lists no files, stop there: return status INVALID with `finding` naming [DIFF_FILE] and
+what you found. An empty package means no review happened; it is never a clean review.
 
 ## Test changes
 

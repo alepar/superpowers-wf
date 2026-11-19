@@ -2222,6 +2222,12 @@ func reviewerParams() []wf.Input {
 		wf.Bound("DIFF_FILE", taskAbs("diff.patch")),
 		wf.Bound("COMPLETION_KIND", "{completionKind}"),
 		wf.Bound("TEST_PATHSPECS", "{testPathspecs}"),
+		// Legacy only: a Review carried by adoption from a definition whose
+		// Implement edge wrote a plain git diff (no ReviewPackage) builds the
+		// package itself (task-reviewer-prompt.md "Legacy only").
+		wf.Bound("SDD_SCRIPTS", "{assets}/subagent-driven-development/scripts"),
+		wf.Bound("PLAN_FILE", taskAbs("brief.md")),
+		wf.Bound("REVIEW_EXCLUDES", reviewExcludeShell()),
 	}
 }
 

@@ -1330,7 +1330,7 @@ func TestReduceRoundSourceErrorIsNull(t *testing.T) {
 // prompt) and task-reviewer-prompt.md.
 var (
 	implementerTokens = []string{"BASE", "BRANCH", "BRIEF_FILE", "INTEGRATION_BRANCH", "REPORT_FILE", "REVIEW_FILE", "TASK_ID", "WORKSPACE_SETUP", "WORKTREE"}
-	reviewerTokens    = []string{"BASE", "BRIEF_FILE", "COMPLETION_KIND", "DIFF_FILE", "HEAD", "REPORT_FILE", "REVIEW_FILE", "TEST_PATHSPECS", "WORKTREE"}
+	reviewerTokens    = []string{"BASE", "BRIEF_FILE", "COMPLETION_KIND", "DIFF_FILE", "HEAD", "PLAN_FILE", "REPORT_FILE", "REVIEW_FILE", "SDD_SCRIPTS", "TEST_PATHSPECS", "WORKTREE"}
 )
 
 // taskPromptsRoot is a skills root for the task prompts: the real 6.8 skills
@@ -1417,8 +1417,8 @@ func TestTaskPromptsGetEveryBracketParameter(t *testing.T) {
 	if rev["BASE"] != "tip0" || rev["HEAD"] != headH1 || rev["COMPLETION_KIND"] != "implementation" || rev["TEST_PATHSPECS"] != "calc_test.go" {
 		t.Errorf("Review inputs %v lack the observed base, the implementer's head, completion kind and pathspecs", rev)
 	}
-	if rev["DIFF_FILE"] != "/records/sdd/E1-plan/task-t1-diff.patch" || rev["BRIEF_FILE"] != "/records/sdd/E1-plan/task-t1-brief.md" {
-		t.Errorf("Review DIFF_FILE %q BRIEF_FILE %q", rev["DIFF_FILE"], rev["BRIEF_FILE"])
+	if rev["DIFF_FILE"] != "/records/sdd/E1-plan/task-t1-diff.patch" || rev["PLAN_FILE"] != rev["BRIEF_FILE"] || rev["BRIEF_FILE"] != "/records/sdd/E1-plan/task-t1-brief.md" {
+		t.Errorf("Review DIFF_FILE %q PLAN_FILE %q BRIEF_FILE %q", rev["DIFF_FILE"], rev["PLAN_FILE"], rev["BRIEF_FILE"])
 	}
 }
 

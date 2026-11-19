@@ -65,7 +65,9 @@ assert_has "$out" "EVIDENCE REVIEW" "evidence review branches before nonempty-di
 assert_lacks "$out" "REVIEW PACKAGE" "evidence review builds no package"
 run bash "$D" --ledger "$L" --stdout review --id ep.2 --n 2 --base "$PIN_BASE" --head "$PIN_HEAD"
 assert_has "$out" "[COMPLETION_KIND] = implementation" "legacy review keeps implementation intent"
-assert_has "$out" "/review-package '--exclude' 'docs/superpowers/runs/**' '--exclude' '.superpowers/**' '--exclude' 'evidence/**' " "review has the package built with the --exclude argv"
+assert_has "$out" "/review-package' '--exclude' 'docs/superpowers/runs/**' '--exclude' '.superpowers/**' '--exclude' 'evidence/**' " "review has the package built, quoted, with the --exclude argv"
+assert_has "$out" "[REVIEW_EXCLUDES] = '--exclude' 'docs/superpowers/runs/**' '--exclude' '.superpowers/**' '--exclude' 'evidence/**'; " "review binds REVIEW_EXCLUDES to the --exclude argv"
+assert_has "$out" "read [DIFF_FILE] only if it exits 0" "review consumes the package only after a successful build"
 # No bracket parameter is left unfilled: every "[NAME] = " the template needs has a value.
 for p in $(grep -oE '\[[A-Z_]+\]' "$REPO_ROOT/skills/super-code/task-reviewer-prompt.md" | sort -u | tr -d '[]'); do
   case "$p" in TASK_ID|N) continue ;; esac
