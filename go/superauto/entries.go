@@ -607,7 +607,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 		}
 		elsewhere, _ := wf.Observed(c, verifyElsewhere("{epic}"))
 		in.NotVerified = notVerifiedLines(elsewhere)
-		return topReportOut{Report: composeReport(in), Handback: composeHandback(in)}, nil
+		return topReportOut{Report: portableReportText(composeReport(in), records), Handback: portableReportText(composeHandback(in), records)}, nil
 	}
 	render := wf.NewCompute[ReportRender, topReportOut](d, renderValue)
 	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, treeBeadsObs, blockerBeads, reportLedgerObs, reportScopeObs, verifyElsewhere("{epic}"), promoLedgersObs, parkedObs)

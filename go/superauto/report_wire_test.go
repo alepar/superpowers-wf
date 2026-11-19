@@ -1,7 +1,11 @@
 package superauto
 
 import (
+	"encoding/base64"
 	"encoding/json"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -33,16 +37,25 @@ func appliedReport(t *testing.T, w *wftest.World) string {
 		var argv []string
 		raw, _ := json.Marshal(e.Args["argv"])
 		_ = json.Unmarshal(raw, &argv)
-		if n := len(argv); n >= 2 && argv[n-2] == "report" && argv[n-1] == rec(ReportPath) {
-			return appliedStdin(t, w, rec(ReportPath))
+		// argv: bash -c script report <report.md> <records>; the writer expands
+		// the records token, so the test reads what lands in the file.
+		if len(argv) == 6 && argv[3] == "report" && argv[4] == rec(ReportPath) {
+			return strings.ReplaceAll(appliedStdin(t, w, rec(ReportPath)), reportRecordsToken, argv[5])
 		}
 	}
 	t.Fatal("no effect wrote report.md")
 	return ""
 }
 
-// renderedHandback is the handback ReportRender computed.
+// renderedHandback is the handback ReportRender computed, its records token
+// read as the world's records directory (/records).
 func renderedHandback(t *testing.T, tr *wftest.Trace) string {
+	t.Helper()
+	return strings.ReplaceAll(computedHandback(t, tr), reportRecordsToken, "/records")
+}
+
+// computedHandback is the handback exactly as ReportRender journaled it.
+func computedHandback(t *testing.T, tr *wftest.Trace) string {
 	t.Helper()
 	for _, r := range tr.Journal() {
 		if r.Kind == wf.JournalAccepted && strings.HasSuffix(r.State, "ReportRender") {
@@ -309,5 +322,42 @@ func TestReportPointsAtSweepEvidenceWhenMeasured(t *testing.T) {
 	r2, _ := scriptedReportRun(t)
 	if text := appliedReport(t, r2.world); strings.Contains(text, "sweep evidence") {
 		t.Errorf("an unmeasured run points at sweep evidence:\n%s", text)
+	}
+}
+
+// bl-terra2's fork stopped at ReportRender: the computed report and handback
+// named the records directory as absolute text. The computed text carries
+// reportRecordsToken instead, and the writer expands it, so report.md on disk
+// still names the run's records directory.
+func TestReportTextCarriesRecordsToken(t *testing.T) {
+	_, tr := scriptedReportRun(t)
+	hand := computedHandback(t, tr)
+	if !strings.HasSuffix(hand, "\nrecords: <records>\nreport: <records>/report.md\n") || strings.Contains(hand, "/records") {
+		t.Errorf("the computed handback names an absolute records path:\n%s", hand)
+	}
+	for _, r := range tr.Journal() {
+		if r.Kind != wf.JournalAccepted || !strings.HasSuffix(r.State, "ReportRender") {
+			continue
+		}
+		roots := wf.PathRoots{Workspace: "/repo", State: "/records"}
+		start := wf.JournalRecord{Roots: &roots, Kind: wf.JournalRunStarted, Run: "r", Data: json.RawMessage(`{}`)}
+		var out struct{ Output json.RawMessage }
+		_ = json.Unmarshal(r.Data, &out)
+		data, _ := json.Marshal(map[string]any{"Output": out.Output})
+		if err := wf.CheckJournalRelocation([]wf.JournalRecord{start, {Seq: 1, Kind: wf.JournalAccepted, Run: "r", State: r.State, Data: data}}, wf.PathRoots{}); err != nil {
+			t.Errorf("ReportRender's output is not relocatable: %v", err)
+		}
+	}
+	// The production writer expands the token.
+	dir := t.TempDir()
+	path := filepath.Join(dir, "records", "report.md")
+	cmd := exec.Command("bash", "-c", reportWriteScript, "report", path, filepath.Join(dir, "records"))
+	cmd.Stdin = strings.NewReader(base64.StdEncoding.EncodeToString([]byte("see <records>/reviews/x.md\nrecords: <records>\n")))
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	got, _ := os.ReadFile(path)
+	if want := "see " + dir + "/records/reviews/x.md\nrecords: " + dir + "/records\n"; string(got) != want {
+		t.Errorf("report.md:\n%s\nwant:\n%s", got, want)
 	}
 }

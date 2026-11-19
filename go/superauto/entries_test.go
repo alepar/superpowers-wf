@@ -821,12 +821,14 @@ func scReportText(t *testing.T, r *superCodeReportWorld) string {
 		var argv []string
 		raw, _ := json.Marshal(e.Args["argv"])
 		_ = json.Unmarshal(raw, &argv)
-		if n := len(argv); n >= 2 && argv[n-2] == "report" && argv[n-1] == "/records/"+ReportPath {
+		// argv: bash -c script report <report.md> <records>; the writer expands
+		// the records token, so the test reads what lands in the file.
+		if len(argv) == 6 && argv[3] == "report" && argv[4] == "/records/"+ReportPath {
 			b, err := base64.StdEncoding.DecodeString(e.Args["stdin"].(string))
 			if err != nil {
 				t.Fatal(err)
 			}
-			return string(b)
+			return strings.ReplaceAll(string(b), reportRecordsToken, argv[5])
 		}
 	}
 	t.Fatal("no effect wrote report.md")

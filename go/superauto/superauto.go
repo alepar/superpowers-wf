@@ -1531,7 +1531,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}
 		elsewhere, _ := wf.Observed(c, verifyElsewhere("{epicId}"))
 		in.NotVerified = notVerifiedLines(elsewhere)
-		return topReportOut{Report: composeReport(in), Handback: composeHandback(in)}, nil
+		return topReportOut{Report: portableReportText(composeReport(in), records), Handback: portableReportText(composeHandback(in), records)}, nil
 	}
 	render := wf.NewCompute[ReportRender, topReportOut](d, renderValue)
 	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, gateBeads, roastResultObs, statusFile, blockerBeads, reportLedgerObs, reportScopeObs, verifyElsewhere("{epicId}"), promoLedgersObs, parkedObs)
