@@ -193,27 +193,24 @@ func TestDegradedCoverageRoundWritesItsNote(t *testing.T) {
 	}
 }
 
-// A run journaled before the depth schedule, adopted partway through its
-// design roast loop, keeps the fix rounds it spent (review ruling: backfill
-// at adoption). The journal is a real design run two fix rounds in, with the
-// schedule's counters stripped and an older definition hash; the engine
-// adopts it onto the current definition. Its round-3 step-back is the forced
-// one (two fix rounds read back from roastDesignRound), its first fix edge
-// journals the backfill, and the roast is capped at round 6, not 8.
-func TestAdoptedDesignLoopKeepsItsSpentFixRounds(t *testing.T) {
-	f := roastIn("§ Rollback", "the rollback path is undefined", "Blocking")
-	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
-	w, _ := designLedgerWorld(t, &l, func(*Ledger) {}, bd.Issue{ID: "l1"})
-	steps := designThroughCoverage()
-	for r := 1; r <= 2; r++ {
-		steps = append(steps, roastRound(NotConverged, 1, fmt.Sprintf("/records/demo-roast-design-%d.md", r)),
-			wftest.SubmitAt("Step1", stepBackLocal()), wftest.SubmitAt("Fix", fixOut{Fixed: true}))
-	}
-	root := realStepBackRoot(t)
-	tr := runDesignAt(t, root, Options{Autonomous: true}, w, map[string]string{DepthParam: DepthStandard}, steps...)
-	if visitsOf(tr, "DesignRoast") != 3 || tr.Terminal() != "" {
-		t.Fatalf("the recorded run did not stop at round 3: %v", tr.Route())
-	}
+// adoptedRun is what driving an adopted legacy design journal on recorded:
+// the step-back kinds and roast caps after adoption, whether it was adopted,
+// and the designFixRound increments of the edge that journaled the backfill
+// (-1 when none did).
+type adoptedRun struct {
+	kinds    []string
+	caps     []int
+	adopted  bool
+	backfill int
+}
+
+// adoptLegacyDesign strips the depth schedule's counters from tr's journal,
+// gives it an older definition hash, adopts it onto the current design
+// definition with the real engine, and drives it (every roast round not
+// converged, every step-back local, every fix applied) until the roast at
+// round stopAt.
+func adoptLegacyDesign(t *testing.T, root string, w *wftest.World, tr *wftest.Trace, firstRound, stopAt int) adoptedRun {
+	t.Helper()
 	schedule := []string{"designFixRound", "designScheduleTracked", "designStepBackCycle"}
 	var old []wf.JournalRecord
 	for _, r := range tr.Journal() {
@@ -246,10 +243,8 @@ func TestAdoptedDesignLoopKeepsItsSpentFixRounds(t *testing.T) {
 		t.Fatal(err)
 	}
 	e := wf.NewEngine(j, reg, wf.EngineOptions{Workspace: absoluteTestPath(t, "."), Assets: root, Defs: []*wf.Def{designHarness("")}, Adopt: true, RunDir: func(wf.RunID) string { return t.TempDir() }})
-	var kinds []string
-	roastRounds := 3
-	done := false
-	for step := 0; step < 60 && !done; step++ {
+	round, done := firstRound, false
+	for step := 0; step < 80 && !done; step++ {
 		ins, err := e.Next(run, "")
 		if err != nil {
 			t.Fatalf("next: %v", err)
@@ -261,12 +256,12 @@ func TestAdoptedDesignLoopKeepsItsSpentFixRounds(t *testing.T) {
 			var out any
 			switch {
 			case strings.HasSuffix(in.State, "fakeRoastRound"):
-				if roastRounds == 6 {
+				if round == stopAt {
 					done = true
 					continue
 				}
-				out = RoastResult{Verdict: NotConverged, Blocking: 1, Report: wf.Ref[RoastReport]{Path: fmt.Sprintf("/records/demo-roast-design-%d.md", roastRounds)}}
-				roastRounds++
+				out = RoastResult{Verdict: NotConverged, Blocking: 1, Report: wf.Ref[RoastReport]{Path: fmt.Sprintf("/records/demo-roast-design-%d.md", round)}}
+				round++
 			case strings.HasSuffix(in.State, "Step1"):
 				out = stepBackLocal()
 			case strings.HasSuffix(in.State, "Fix"):
@@ -281,7 +276,7 @@ func TestAdoptedDesignLoopKeepsItsSpentFixRounds(t *testing.T) {
 		}
 	}
 	if !done {
-		t.Fatal("the adopted run never reached round 6")
+		t.Fatalf("the adopted run never reached round %d", stopAt)
 	}
 	unlock, err = j.Lock(run)
 	if err != nil {
@@ -292,36 +287,34 @@ func TestAdoptedDesignLoopKeepsItsSpentFixRounds(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	adopted, backfilled := false, false
-	var caps []int
+	got := adoptedRun{backfill: -1}
 	for _, r := range recs[len(old):] {
 		switch r.Kind {
 		case wf.JournalMigrated:
-			adopted = true
+			got.adopted = true
 		case wf.JournalInstructionIssued:
 			if r.State == "Step1" {
 				var d struct{ Prompt string }
 				_ = json.Unmarshal(r.Data, &d)
 				switch {
 				case strings.Contains(d.Prompt, "This round is: "+roundKindForced):
-					kinds = append(kinds, "forced")
+					got.kinds = append(got.kinds, "forced")
 				case strings.Contains(d.Prompt, "This round is: "+roundKindOrdinary):
-					kinds = append(kinds, "ordinary")
+					got.kinds = append(got.kinds, "ordinary")
 				default:
-					kinds = append(kinds, "?")
+					got.kinds = append(got.kinds, "?")
 				}
 			}
 		case wf.JournalTransition:
 			var td wf.TransitionData
 			_ = json.Unmarshal(r.Data, &td)
-			n := 0
-			for _, inc := range td.Incs {
-				if strings.HasSuffix(inc, "designFixRound") {
-					n++
+			if slices.ContainsFunc(td.Incs, func(s string) bool { return strings.HasSuffix(s, "designScheduleTracked") }) {
+				got.backfill = 0
+				for _, inc := range td.Incs {
+					if strings.HasSuffix(inc, "designFixRound") {
+						got.backfill++
+					}
 				}
-			}
-			if slices.ContainsFunc(td.Incs, func(s string) bool { return strings.HasSuffix(s, "designScheduleTracked") }) && n == 3 {
-				backfilled = true
 			}
 		case wf.JournalChildSpawned:
 			if r.State == "DesignRoast" {
@@ -329,21 +322,77 @@ func TestAdoptedDesignLoopKeepsItsSpentFixRounds(t *testing.T) {
 					Input durableRoastInput `json:"input"`
 				}
 				_ = json.Unmarshal(r.Data, &spawn)
-				caps = append(caps, spawn.Input.Cap)
+				got.caps = append(got.caps, spawn.Input.Cap)
 			}
 		}
 	}
-	if !adopted {
+	return got
+}
+
+// A run journaled before the depth schedule, adopted partway through its
+// design roast loop, keeps the fix rounds it spent (review ruling: backfill
+// at adoption). The journal is a real design run two fix rounds in, with the
+// schedule's counters stripped and an older definition hash; the engine
+// adopts it onto the current definition. Its round-3 step-back is the forced
+// one (two fix rounds read back from roastDesignRound), its first fix edge
+// journals the backfill, and the roast is capped at round 6, not 8.
+func TestAdoptedDesignLoopKeepsItsSpentFixRounds(t *testing.T) {
+	f := roastIn("§ Rollback", "the rollback path is undefined", "Blocking")
+	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
+	w, _ := designLedgerWorld(t, &l, func(*Ledger) {}, bd.Issue{ID: "l1"})
+	steps := designThroughCoverage()
+	for r := 1; r <= 2; r++ {
+		steps = append(steps, roastRound(NotConverged, 1, fmt.Sprintf("/records/demo-roast-design-%d.md", r)),
+			wftest.SubmitAt("Step1", stepBackLocal()), wftest.SubmitAt("Fix", fixOut{Fixed: true}))
+	}
+	root := realStepBackRoot(t)
+	tr := runDesignAt(t, root, Options{Autonomous: true}, w, map[string]string{DepthParam: DepthStandard}, steps...)
+	if visitsOf(tr, "DesignRoast") != 3 || tr.Terminal() != "" {
+		t.Fatalf("the recorded run did not stop at round 3: %v", tr.Route())
+	}
+	got := adoptLegacyDesign(t, root, w, tr, 3, 6)
+	if !got.adopted {
 		t.Error("the run was not adopted")
 	}
-	if !backfilled {
-		t.Error("the first fix edge after adoption did not journal the two earlier fix rounds plus its own")
+	if got.backfill != 3 {
+		t.Errorf("the backfill edge journaled %d fix rounds, want the two earlier plus its own", got.backfill)
 	}
-	if !slices.Equal(kinds, []string{"forced", "ordinary", "ordinary"}) {
-		t.Errorf("adopted step-backs %v, want round 3 forced, rounds 4 and 5 ordinary", kinds)
+	if !slices.Equal(got.kinds, []string{"forced", "ordinary", "ordinary"}) {
+		t.Errorf("adopted step-backs %v, want round 3 forced, rounds 4 and 5 ordinary", got.kinds)
 	}
-	if !slices.Equal(caps, []int{0, 0, 6}) {
-		t.Errorf("adopted roast caps %v, want rounds 4 and 5 uncapped and round 6 capped", caps)
+	if !slices.Equal(got.caps, []int{0, 0, 6}) {
+		t.Errorf("adopted roast caps %v, want rounds 4 and 5 uncapped and round 6 capped", got.caps)
+	}
+}
+
+// Adopted mid-redesign (review round 2): round 1's step-back took the Amend
+// edge before roastDesignRound moved, and the redesign aborted (its designer
+// blocked); the run is adopted at the fix that follows. Round 1's in-flight
+// step-back is counted on that completing edge, so cycle 1 offers no second
+// one: rounds 2 to 5 are all ordinary, and the roast is capped at round 6.
+func TestAdoptedMidRedesignCountsItsStepBack(t *testing.T) {
+	type Started struct{} // the redesign designer's marker name
+	f := roastIn("§ Rollback", "the rollback path is undefined", "Blocking")
+	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
+	w, _ := designLedgerWorld(t, &l, func(*Ledger) {}, bd.Issue{ID: "l1"})
+	redesign := StepBackResult{Decision: "redesign", Triggers: []string{"recurrence"}, Summary: "one decision", Pattern: "r1 [Blocking] § Rollback", Clusters: []StepBackCluster{},
+		Redesign: &StepBackRedesign{Changes: "§ Rollback", To: "a journaled rollback", Dissolves: []string{}, Remains: []string{}, Scope: "inside", Recommendation: "change the owner"}}
+	steps := append(designThroughCoverage(), roastRound(NotConverged, 1, "/records/demo-roast-design-1.md"),
+		wftest.SubmitAt("Step1", redesign), wftest.Fail[Started, AmendDraft](nil, wf.FailBlocked, "the designer cannot read the spec"))
+	root := realStepBackRoot(t)
+	tr := runDesignAt(t, root, Options{Autonomous: true}, w, map[string]string{DepthParam: DepthStandard}, steps...)
+	if visitsOf(tr, "Amend") != 1 || visitsOf(tr, "DesignFixItems") != 1 || tr.Terminal() != "" {
+		t.Fatalf("the recorded run did not abort its redesign and wait at the fix: %v", tr.Route())
+	}
+	got := adoptLegacyDesign(t, root, w, tr, 2, 6)
+	if !got.adopted || got.backfill != 1 {
+		t.Errorf("adopted %v, backfill %d fix rounds, want adopted and round 1's own", got.adopted, got.backfill)
+	}
+	if !slices.Equal(got.kinds, []string{"ordinary", "ordinary", "ordinary", "ordinary"}) {
+		t.Errorf("adopted step-backs %v, want rounds 2 to 5 ordinary (cycle 1 took its step-back in flight)", got.kinds)
+	}
+	if !slices.Equal(got.caps, []int{0, 0, 0, 0, 6}) {
+		t.Errorf("adopted roast caps %v, want rounds 2 to 5 uncapped and round 6 capped", got.caps)
 	}
 }
 

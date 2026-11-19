@@ -552,37 +552,36 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	legacy := func(c wf.Ctx) bool {
 		return c.Count(designScheduleTracked) == 0 && c.Count(roastDesignRound) > 0
 	}
-	legacyDone := func(c wf.Ctx) int {
-		return legacyFixRounds(c.Count(roastDesignRound), c.Count(redesignsApplied), c.Count(extensionRound))
+	legacyRead := func(c wf.Ctx) (done, lastCycle int) {
+		return legacySchedule(c.Count(roastDesignRound), c.Count(redesignsApplied), c.Count(extensionRound), c.Count(redesignCyclesDesign))
 	}
 	// schedule is the loop's fix rounds done and the cycle of its latest
-	// step-back, an adopted run's backfilled from its old counters (a
-	// redesign it took counts as the latest cycle's, the conservative read).
+	// step-back, an adopted run's backfilled from its old counters
+	// (legacySchedule, which counts a redesign still in flight).
 	schedule := func(c wf.Ctx) (done, lastCycle int) {
 		done, lastCycle = c.Count(designFixRound), c.Count(designStepBackCycle)
 		if legacy(c) {
-			done += legacyDone(c)
-			if lastCycle == 0 && c.Count(redesignCyclesDesign) > 0 {
-				lastCycle = cycleOf(legacyDone(c))
-			}
+			ld, lc := legacyRead(c)
+			done += ld
+			lastCycle = max(lastCycle, lc)
 		}
 		return done, lastCycle
 	}
 	// scheduleBackfill journals an adopted run's backfill on its first fix
-	// edge: designFixRound and designStepBackCycle take the values schedule
-	// read, and the run is tracked from then on.
+	// edge (a local fix's, or an applied or aborted redesign's return):
+	// designFixRound and designStepBackCycle take the values schedule read,
+	// and the run is tracked from then on.
 	scheduleBackfill := func(c wf.Ctx) []wf.Effect {
 		if !legacy(c) {
 			return nil
 		}
+		ld, lc := legacyRead(c)
 		var effs []wf.Effect
-		for range legacyDone(c) {
+		for range ld {
 			effs = append(effs, designFixRound.Inc())
 		}
-		if c.Count(designStepBackCycle) == 0 && c.Count(redesignCyclesDesign) > 0 {
-			for range cycleOf(legacyDone(c)) {
-				effs = append(effs, designStepBackCycle.Inc())
-			}
+		for range max(0, lc-c.Count(designStepBackCycle)) {
+			effs = append(effs, designStepBackCycle.Inc())
 		}
 		return append(effs, designScheduleTracked.Inc())
 	}

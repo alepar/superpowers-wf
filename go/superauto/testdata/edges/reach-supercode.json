@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:ea0940a6d5c4497d",
+ "hash": "sha256:aaabc9b4c064b792",
  "agents": {
   "total": 15,
   "noStub": 6,
@@ -197,6 +197,18 @@
    "unblocks": 1,
    "agents": [
     "supercode/finish/LedgerOnwardGateRepair"
+   ]
+  },
+  {
+   "edge": "supercode/super-code/RoundSuite/edge[2]",
+   "from": "supercode/super-code/RoundSuite",
+   "to": "RoundSuiteRed",
+   "label": "round suite red",
+   "driver": "command-exit",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/super-code/RoundSuiteTrackerRepair"
    ]
   },
   {
@@ -482,8 +494,8 @@
      "step": {
       "op": "compute",
       "state": "supercode/super-code/RoundSnapshotWritten",
-      "value": "drained",
-      "partial": true
+      "path": "Code#1",
+      "output": "drained"
      }
     },
     {
@@ -878,8 +890,8 @@
      "step": {
       "op": "compute",
       "state": "supercode/super-code/RoundSnapshotWritten",
-      "value": "drained",
-      "partial": true
+      "path": "Code#1",
+      "output": "drained"
      }
     },
     {
@@ -1248,8 +1260,8 @@
      "step": {
       "op": "compute",
       "state": "supercode/super-code/RoundSnapshotWritten",
-      "value": "drained",
-      "partial": true
+      "path": "Code#1",
+      "output": "drained"
      }
     },
     {
@@ -1619,8 +1631,8 @@
      "step": {
       "op": "compute",
       "state": "supercode/super-code/RoundSnapshotWritten",
-      "value": "drained",
-      "partial": true
+      "path": "Code#1",
+      "output": "drained"
      }
     },
     {
@@ -2023,8 +2035,8 @@
      "step": {
       "op": "compute",
       "state": "supercode/super-code/RoundSnapshotWritten",
-      "value": "drained",
-      "partial": true
+      "path": "Code#1",
+      "output": "drained"
      }
     },
     {
@@ -2502,8 +2514,8 @@
      "step": {
       "op": "compute",
       "state": "supercode/super-code/RoundSnapshotWritten",
-      "value": "drained",
-      "partial": true
+      "path": "Code#1",
+      "output": "drained"
      }
     },
     {
@@ -2980,8 +2992,8 @@
      "step": {
       "op": "compute",
       "state": "supercode/super-code/RoundSnapshotWritten",
-      "value": "drained",
-      "partial": true
+      "path": "Code#1",
+      "output": "drained"
      }
     },
     {
@@ -3253,8 +3265,8 @@
      "step": {
       "op": "compute",
       "state": "supercode/super-code/RoundSnapshotWritten",
-      "value": "drained",
-      "partial": true
+      "path": "Code#1",
+      "output": "drained"
      }
     },
     {

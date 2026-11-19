@@ -1,6 +1,6 @@
 {
  "definition": "superauto",
- "hash": "sha256:004771e261addd45",
+ "hash": "sha256:40f1ca29144d3c83",
  "agents": {
   "total": 106,
   "noStub": 51,
@@ -603,6 +603,18 @@
    ]
   },
   {
+   "edge": "superauto/super-code/RoundSuite/edge[2]",
+   "from": "superauto/super-code/RoundSuite",
+   "to": "RoundSuiteRed",
+   "label": "round suite red",
+   "driver": "command-exit",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superauto/super-code/RoundSuiteTrackerRepair"
+   ]
+  },
+  {
    "edge": "superauto/super-code/RoundSuiteRed/edge[2]",
    "from": "superauto/super-code/RoundSuiteRed",
    "to": "RoundSuiteTrackerRefused",
@@ -747,7 +759,7 @@
    ]
   },
   {
-   "edge": "superauto/super-design/LedgerCheck/edge[5]",
+   "edge": "superauto/super-design/LedgerCheck/edge[6]",
    "from": "superauto/super-design/LedgerCheck",
    "to": "LedgerFixerGated",
    "label": "route-back: the fixer",
@@ -807,18 +819,6 @@
    ]
   },
   {
-   "edge": "superauto/super-design/ScopeAdmission/edge[11]",
-   "from": "superauto/super-design/ScopeAdmission",
-   "to": "ScopeBriefHold",
-   "label": "kept findings the repair could not brief: ask the person",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-design/ScopeSizeGateRepair"
-   ]
-  },
-  {
    "edge": "superauto/super-design/ScopeAdmission/edge[7]",
    "from": "superauto/super-design/ScopeAdmission",
    "to": "ScopeSizeRepair",
@@ -828,6 +828,18 @@
    "unblocks": 1,
    "agents": [
     "superauto/super-design/ScopeSizeRepair"
+   ]
+  },
+  {
+   "edge": "superauto/super-design/ScopeAdmission/edge[8]",
+   "from": "superauto/super-design/ScopeAdmission",
+   "to": "ScopeSizeHold",
+   "label": "leaf sizes present but unreadable: hold for a person",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superauto/super-design/ScopeSizeGateRepair"
    ]
   },
   {

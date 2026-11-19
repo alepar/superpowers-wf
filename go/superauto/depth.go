@@ -135,6 +135,25 @@ func (d FixDepth) StepBackForced(done, lastCycle int) bool {
 	return d.ForcedStepBack(done+1) && d.StepBackAllowed(done, lastCycle)
 }
 
+// legacySchedule is an adopted pre-schedule run's fix rounds done and the
+// cycle of its latest step-back, from its old counters (redesigns:
+// redesignCyclesDesign, the redesigns started). A redesign started but not
+// applied (redesigns > applied) may be in flight: its edge into Amend was
+// journaled before roastDesignRound moved, so it is this round's (done + 1),
+// and the completing edge, applied or aborted, must count it; an aborted
+// earlier one is read the same way, the conservative side. Otherwise the
+// latest redesign is read as the last completed round's.
+func legacySchedule(roastRounds, applied, extensionRounds, redesigns int) (done, lastCycle int) {
+	done = legacyFixRounds(roastRounds, applied, extensionRounds)
+	switch {
+	case redesigns > applied:
+		lastCycle = cycleOf(done + 1)
+	case redesigns > 0:
+		lastCycle = cycleOf(done)
+	}
+	return done, lastCycle
+}
+
 // legacyFixRounds is the fix rounds a design loop journaled before
 // designFixRound existed had done, from the counters it did journal: one
 // roast round to start, plus one per fix round, plus at least two per applied

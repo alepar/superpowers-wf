@@ -1,6 +1,6 @@
 {
  "definition": "superdesign",
- "hash": "sha256:5cf8867c20f92170",
+ "hash": "sha256:04efbf69fd8b9158",
  "agents": {
   "total": 61,
   "noStub": 36,
@@ -104,7 +104,7 @@
    ]
   },
   {
-   "edge": "superdesign/super-design/LedgerCheck/edge[5]",
+   "edge": "superdesign/super-design/LedgerCheck/edge[6]",
    "from": "superdesign/super-design/LedgerCheck",
    "to": "LedgerFixerGated",
    "label": "route-back: the fixer",
@@ -164,6 +164,18 @@
    ]
   },
   {
+   "edge": "superdesign/super-design/ScopeAdmission/edge[11]",
+   "from": "superdesign/super-design/ScopeAdmission",
+   "to": "ScopeBriefHold",
+   "label": "kept findings the repair could not brief: ask the person",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/ScopeSizeGateRepair"
+   ]
+  },
+  {
    "edge": "superdesign/super-design/ScopeAdmission/edge[7]",
    "from": "superdesign/super-design/ScopeAdmission",
    "to": "ScopeSizeRepair",
@@ -173,18 +185,6 @@
    "unblocks": 1,
    "agents": [
     "superdesign/super-design/ScopeSizeRepair"
-   ]
-  },
-  {
-   "edge": "superdesign/super-design/ScopeAdmission/edge[8]",
-   "from": "superdesign/super-design/ScopeAdmission",
-   "to": "ScopeSizeHold",
-   "label": "leaf sizes present but unreadable: hold for a person",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superdesign/super-design/ScopeSizeGateRepair"
    ]
   },
   {

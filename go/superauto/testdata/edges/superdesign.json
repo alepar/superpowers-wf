@@ -1,6 +1,6 @@
 {
  "definition": "superdesign",
- "hash": "sha256:5cf8867c20f92170",
+ "hash": "sha256:04efbf69fd8b9158",
  "sources": {
   "journals": [
    "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
@@ -9,6 +9,28 @@
    "p1r3-design-codex/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
    "p1r4-design-claude/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
    "p1r5-design-codex/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
+   "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageReview/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageReview2/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageUnion/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/h-mm/hermes/superdesign-super-design-Decompose/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/h-mm/hermes/superdesign-super-design-KeyAbs/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/h-mm/hermes/superdesign-super-design-PromoRepair/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/h-mm/hermes/superdesign-super-design-PromoReview/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/h-mm/hermes/superdesign-super-design-RootBrainstorm/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/h-old/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/h-old/hermes/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/h-old/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/h-old/hermes/superdesign-super-design-CoverageReview/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/h-old/hermes/superdesign-super-design-CoverageReview2/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/h-old/hermes/superdesign-super-design-CoverageUnion/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/h-old/hermes/superdesign-super-design-Decompose/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/h-old/hermes/superdesign-super-design-KeyAbs/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/h-old/hermes/superdesign-super-design-PromoRepair/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/h-old/hermes/superdesign-super-design-PromoReview/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/h-old/hermes/superdesign-super-design-RootBrainstorm/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
    "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
    "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
    "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
@@ -90,10 +112,10 @@
   "edges": 759,
   "denominator": 756,
   "triggers": {
-   "derived": 711,
+   "derived": 712,
    "n/a": 3,
-   "recorded": 12,
-   "unknown": 33
+   "recorded": 10,
+   "unknown": 34
   },
   "drivers": {
    "budget": 25,
@@ -106,15 +128,15 @@
    "unit-result": 75
   },
   "covered": {
-   "any": 100,
+   "any": 98,
    "checker": 79,
-   "recorded": 80
+   "recorded": 78
   },
   "tiers": {
    "engine": {
     "edges": 519,
-    "known": 494,
-    "covered": 77
+    "known": 493,
+    "covered": 75
    },
    "model": {
     "edges": 237,
@@ -215,7 +237,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 75
+      "recorded": 97
      }
     },
     {
@@ -296,7 +318,7 @@
        }
       },
       {
-       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "source": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
        "seq": 9,
        "step": {
         "op": "compute",
@@ -312,7 +334,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 75
+      "recorded": 97
      }
     }
    ]
@@ -429,7 +451,7 @@
      },
      "examples": [
       {
-       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "source": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
        "seq": 14,
        "step": {
         "op": "compute",
@@ -445,7 +467,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 69
+      "recorded": 91
      }
     }
    ]
@@ -496,7 +518,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 74
+      "recorded": 96
      }
     },
     {
@@ -589,7 +611,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 72
+      "recorded": 94
      }
     }
    ]
@@ -882,7 +904,7 @@
      },
      "examples": [
       {
-       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "source": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
        "seq": 32,
        "step": {
         "op": "compute",
@@ -898,7 +920,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 69
+      "recorded": 91
      }
     },
     {
@@ -995,7 +1017,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 74
+      "recorded": 96
      }
     },
     {
@@ -1301,7 +1323,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 68
+      "recorded": 88
      }
     },
     {
@@ -1337,7 +1359,7 @@
     "op": "submit",
     "state": "superdesign/super-design/KeyAbs",
     "path": "Design#1",
-    "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@53 (10263 bytes, sha256:17d6473cb4b14ffb)"
+    "outputRef": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@53 (10263 bytes, sha256:17d6473cb4b14ffb)"
    },
    "defaultEdge": "superdesign/super-design/KeyAbs/edge[1]",
    "defaultSource": "recorded",
@@ -1432,39 +1454,39 @@
      },
      "examples": [
       {
-       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "source": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
        "seq": 53,
        "step": {
         "op": "submit",
         "state": "superdesign/super-design/KeyAbs",
         "path": "Design#1",
-        "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@53 (10263 bytes, sha256:17d6473cb4b14ffb)"
+        "outputRef": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@53 (10263 bytes, sha256:17d6473cb4b14ffb)"
        }
       },
       {
-       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "source": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
        "seq": 53,
        "step": {
         "op": "submit",
         "state": "superdesign/super-design/KeyAbs",
         "path": "Design#1",
-        "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@53 (10263 bytes, sha256:17d6473cb4b14ffb)"
+        "outputRef": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@53 (10263 bytes, sha256:17d6473cb4b14ffb)"
        }
       },
       {
-       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "source": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
        "seq": 53,
        "step": {
         "op": "submit",
         "state": "superdesign/super-design/KeyAbs",
         "path": "Design#1",
-        "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@53 (10263 bytes, sha256:17d6473cb4b14ffb)"
+        "outputRef": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@53 (10263 bytes, sha256:17d6473cb4b14ffb)"
        }
       }
      ],
      "coverage": {
       "checker": true,
-      "recorded": 57
+      "recorded": 75
      }
     },
     {
@@ -1500,7 +1522,7 @@
     "op": "submit",
     "state": "superdesign/super-design/Decompose",
     "path": "Design#1",
-    "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@69 (40512 bytes, sha256:d66b67456e2017af)"
+    "outputRef": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@69 (40512 bytes, sha256:d66b67456e2017af)"
    },
    "defaultEdge": "superdesign/super-design/Decompose/edge[1]",
    "defaultSource": "recorded",
@@ -1600,39 +1622,39 @@
      },
      "examples": [
       {
-       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "source": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
        "seq": 69,
        "step": {
         "op": "submit",
         "state": "superdesign/super-design/Decompose",
         "path": "Design#1",
-        "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@69 (40512 bytes, sha256:d66b67456e2017af)"
+        "outputRef": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@69 (40512 bytes, sha256:d66b67456e2017af)"
        }
       },
       {
-       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "source": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
        "seq": 69,
        "step": {
         "op": "submit",
         "state": "superdesign/super-design/Decompose",
         "path": "Design#1",
-        "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@69 (40512 bytes, sha256:d66b67456e2017af)"
+        "outputRef": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@69 (40512 bytes, sha256:d66b67456e2017af)"
        }
       },
       {
-       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "source": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
        "seq": 69,
        "step": {
         "op": "submit",
         "state": "superdesign/super-design/Decompose",
         "path": "Design#1",
-        "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@69 (40512 bytes, sha256:d66b67456e2017af)"
+        "outputRef": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@69 (40512 bytes, sha256:d66b67456e2017af)"
        }
       }
      ],
      "coverage": {
       "checker": true,
-      "recorded": 50
+      "recorded": 66
      }
     },
     {
@@ -1797,29 +1819,29 @@
        }
       },
       {
-       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 81,
+       "source": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 83,
        "step": {
         "op": "submit",
         "state": "superdesign/super-design/PromoReview",
         "path": "Design#1",
-        "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@81 (3509 bytes, sha256:5837fa391e79fa54)"
+        "outputRef": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@83 (3509 bytes, sha256:5837fa391e79fa54)"
        }
       },
       {
-       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 81,
+       "source": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 83,
        "step": {
         "op": "submit",
         "state": "superdesign/super-design/PromoReview",
         "path": "Design#1",
-        "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@81 (3509 bytes, sha256:5837fa391e79fa54)"
+        "outputRef": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@83 (3509 bytes, sha256:5837fa391e79fa54)"
        }
       }
      ],
      "coverage": {
       "checker": true,
-      "recorded": 41
+      "recorded": 53
      }
     },
     {
@@ -1834,7 +1856,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at p1r5-design-codex/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@68",
-      "source": "go/superauto/design.go:1300",
+      "source": "go/superauto/design.go:1368",
       "step": {
        "op": "submit",
        "state": "superdesign/super-design/PromoReview",
@@ -1889,19 +1911,19 @@
        }
       },
       {
-       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-PromoRepair/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 81,
+       "source": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-PromoRepair/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 83,
        "step": {
         "op": "submit",
         "state": "superdesign/super-design/PromoReview",
         "path": "Design#1",
-        "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-PromoRepair/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@81 (3423 bytes, sha256:5815a645dc18fc9c)"
+        "outputRef": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-PromoRepair/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@83 (3423 bytes, sha256:5815a645dc18fc9c)"
        }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 8
+      "recorded": 10
      }
     },
     {
@@ -1916,7 +1938,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1301",
+      "source": "go/superauto/design.go:1369",
       "step": {
        "op": "submit",
        "state": "superdesign/super-design/PromoReview",
@@ -1943,7 +1965,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2047",
+      "source": "go/superauto/design.go:2124",
       "step": {
        "op": "submit",
        "state": "superdesign/super-design/PromoReview",
@@ -2081,8 +2103,8 @@
      },
      "examples": [
       {
-       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 85,
+       "source": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 87,
        "step": {
         "op": "compute",
         "state": "superdesign/super-design/ApplyPromo",
@@ -2132,7 +2154,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 37
+      "recorded": 49
      }
     },
     {
@@ -2214,8 +2236,8 @@
      },
      "examples": [
       {
-       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 96,
+       "source": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 98,
        "step": {
         "op": "answer",
         "state": "superdesign/super-design/TopSplit",
@@ -2226,7 +2248,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 37
+      "recorded": 49
      }
     },
     {
@@ -2411,8 +2433,8 @@
      },
      "examples": [
       {
-       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 106,
+       "source": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 108,
        "step": {
         "op": "compute",
         "state": "superdesign/super-design/DescendCursor",
@@ -2453,7 +2475,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 37
+      "recorded": 49
      }
     }
    ]
@@ -2578,8 +2600,8 @@
      },
      "examples": [
       {
-       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 99,
+       "source": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 101,
        "step": {
         "op": "compute",
         "state": "superdesign/super-design/ScopeStart",
@@ -2594,7 +2616,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 37
+      "recorded": 49
      }
     },
     {
@@ -2654,7 +2676,7 @@
     "op": "compute",
     "state": "superdesign/super-design/ScopeAdmission",
     "path": "Design#1",
-    "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@111 (54255 bytes, sha256:24174bf458427379)"
+    "outputRef": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@113 (54255 bytes, sha256:b4b327a6d31633b8)"
    },
    "defaultEdge": "superdesign/super-design/ScopeAdmission/edge[1]",
    "defaultSource": "recorded",
@@ -2675,7 +2697,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1387"
+      "source": "go/superauto/design.go:1455"
      },
      "coverage": {
       "checker": false
@@ -2693,50 +2715,50 @@
      "world": "needs-stub",
      "trigger": {
       "status": "recorded",
-      "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@111",
-      "source": "go/superauto/design.go:1388",
+      "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@113",
+      "source": "go/superauto/design.go:1456",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/ScopeAdmission",
        "path": "Design#1",
-       "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@111 (54255 bytes, sha256:24174bf458427379)"
+       "outputRef": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@113 (54255 bytes, sha256:b4b327a6d31633b8)"
       }
      },
      "examples": [
       {
-       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 111,
+       "source": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 113,
        "step": {
         "op": "compute",
         "state": "superdesign/super-design/ScopeAdmission",
         "path": "Design#1",
-        "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@111 (54255 bytes, sha256:24174bf458427379)"
+        "outputRef": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@113 (54255 bytes, sha256:b4b327a6d31633b8)"
        }
       },
       {
-       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 111,
+       "source": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 113,
        "step": {
         "op": "compute",
         "state": "superdesign/super-design/ScopeAdmission",
         "path": "Design#1",
-        "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@111 (54255 bytes, sha256:d766588a0b971e8b)"
+        "outputRef": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@113 (54255 bytes, sha256:b4fe30d34a972325)"
        }
       },
       {
-       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 111,
+       "source": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 113,
        "step": {
         "op": "compute",
         "state": "superdesign/super-design/ScopeAdmission",
         "path": "Design#1",
-        "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@111 (54255 bytes, sha256:d59c97b7a878777a)"
+        "outputRef": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@113 (54255 bytes, sha256:f8cb036772a0bd17)"
        }
       }
      ],
      "coverage": {
       "checker": true,
-      "recorded": 37
+      "recorded": 49
      }
     },
     {
@@ -2752,7 +2774,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1389"
+      "source": "go/superauto/design.go:1457"
      },
      "coverage": {
       "checker": false
@@ -2771,7 +2793,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1390"
+      "source": "go/superauto/design.go:1458"
      },
      "coverage": {
       "checker": true
@@ -2790,7 +2812,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1391"
+      "source": "go/superauto/design.go:1459"
      },
      "coverage": {
       "checker": false
@@ -2809,7 +2831,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1392"
+      "source": "go/superauto/design.go:1460"
      },
      "coverage": {
       "checker": false
@@ -2828,7 +2850,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1393"
+      "source": "go/superauto/design.go:1461"
      },
      "coverage": {
       "checker": false
@@ -2912,7 +2934,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1492"
+      "source": "go/superauto/design.go:1560"
      },
      "coverage": {
       "checker": false
@@ -2931,7 +2953,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1493"
+      "source": "go/superauto/design.go:1561"
      },
      "coverage": {
       "checker": false
@@ -2950,7 +2972,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1494"
+      "source": "go/superauto/design.go:1562"
      },
      "coverage": {
       "checker": false
@@ -3373,7 +3395,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1558",
+      "source": "go/superauto/design.go:1626",
       "step": {
        "op": "answer",
        "state": "superdesign/super-design/ScopeExtension",
@@ -3400,7 +3422,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1559",
+      "source": "go/superauto/design.go:1627",
       "step": {
        "op": "answer",
        "state": "superdesign/super-design/ScopeExtension",
@@ -3600,7 +3622,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1577"
+      "source": "go/superauto/design.go:1645"
      },
      "coverage": {
       "checker": false
@@ -3623,7 +3645,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1578"
+      "source": "go/superauto/design.go:1646"
      },
      "coverage": {
       "checker": false
@@ -3693,8 +3715,8 @@
        }
       },
       {
-       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 114,
+       "source": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 116,
        "step": {
         "op": "compute",
         "state": "superdesign/super-design/CoverageRound",
@@ -3708,7 +3730,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 41
+      "recorded": 53
      }
     },
     {
@@ -3806,7 +3828,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 41
+      "recorded": 53
      }
     },
     {
@@ -3970,7 +3992,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 41
+      "recorded": 53
      }
     },
     {
@@ -4110,7 +4132,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 41
+      "recorded": 53
      }
     },
     {
@@ -4297,7 +4319,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 35
+      "recorded": 45
      }
     },
     {
@@ -4459,7 +4481,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 29
+      "recorded": 37
      }
     },
     {
@@ -4621,7 +4643,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 23
+      "recorded": 29
      }
     },
     {
@@ -4783,19 +4805,19 @@
        }
       },
       {
-       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 167,
+       "source": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 169,
        "step": {
         "op": "submit",
         "state": "superdesign/super-design/CoverageUnion",
         "path": "Design#1",
-        "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@167 (8776 bytes, sha256:426c47fbf5135fb5)"
+        "outputRef": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@169 (8776 bytes, sha256:426c47fbf5135fb5)"
        }
       }
      ],
      "coverage": {
       "checker": true,
-      "recorded": 14
+      "recorded": 18
      }
     },
     {
@@ -4891,7 +4913,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 17
+      "recorded": 21
      }
     },
     {
@@ -5011,7 +5033,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 17
+      "recorded": 21
      }
     },
     {
@@ -5214,7 +5236,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 9
+      "recorded": 11
      }
     },
     {
@@ -5268,7 +5290,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@153",
-      "source": "go/superauto/design.go:1682",
+      "source": "go/superauto/design.go:1750",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageScope",
@@ -5352,7 +5374,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1696"
+      "source": "go/superauto/design.go:1764"
      },
      "coverage": {
       "checker": false
@@ -5374,7 +5396,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@234",
-      "source": "go/superauto/design.go:1697",
+      "source": "go/superauto/design.go:1765",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageScope",
@@ -5394,29 +5416,29 @@
        }
       },
       {
-       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 203,
+       "source": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 205,
        "step": {
         "op": "compute",
         "state": "superdesign/super-design/CoverageScope",
         "path": "Design#1",
-        "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@203 (107567 bytes, sha256:6c7d2bbf325ce227)"
+        "outputRef": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@205 (107567 bytes, sha256:164d4beeea259f50)"
        }
       },
       {
-       "source": "fanout-sweep/models/m2/codex/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 203,
+       "source": "fanout-sweep/models/h-old/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 205,
        "step": {
         "op": "compute",
         "state": "superdesign/super-design/CoverageScope",
         "path": "Design#1",
-        "outputRef": "fanout-sweep/models/m2/codex/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@203 (107567 bytes, sha256:6c7d2bbf325ce227)"
+        "outputRef": "fanout-sweep/models/h-old/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@205 (107567 bytes, sha256:164d4beeea259f50)"
        }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 7
+      "recorded": 9
      }
     },
     {
@@ -5588,7 +5610,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 7
+      "recorded": 9
      }
     },
     {
@@ -5818,7 +5840,7 @@
     "op": "compute",
     "state": "superdesign/super-design/CoverageParkDecision",
     "path": "Design#1",
-    "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@217 (107611 bytes, sha256:1863224f5864eda2)"
+    "outputRef": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@219 (107611 bytes, sha256:de508b23a1effda6)"
    },
    "defaultEdge": "superdesign/super-design/CoverageParkDecision/edge[1]",
    "defaultSource": "recorded",
@@ -5869,6 +5891,26 @@
      },
      "examples": [
       {
+       "source": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 219,
+       "step": {
+        "op": "compute",
+        "state": "superdesign/super-design/CoverageParkDecision",
+        "path": "Design#1",
+        "outputRef": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@219 (107611 bytes, sha256:de508b23a1effda6)"
+       }
+      },
+      {
+       "source": "fanout-sweep/models/h-old/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 219,
+       "step": {
+        "op": "compute",
+        "state": "superdesign/super-design/CoverageParkDecision",
+        "path": "Design#1",
+        "outputRef": "fanout-sweep/models/h-old/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@219 (107611 bytes, sha256:de508b23a1effda6)"
+       }
+      },
+      {
        "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
        "seq": 217,
        "step": {
@@ -5877,31 +5919,11 @@
         "path": "Design#1",
         "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@217 (107611 bytes, sha256:1863224f5864eda2)"
        }
-      },
-      {
-       "source": "fanout-sweep/models/m2/codex/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 217,
-       "step": {
-        "op": "compute",
-        "state": "superdesign/super-design/CoverageParkDecision",
-        "path": "Design#1",
-        "outputRef": "fanout-sweep/models/m2/codex/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@217 (107611 bytes, sha256:1863224f5864eda2)"
-       }
-      },
-      {
-       "source": "fanout-sweep/models/m2/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 217,
-       "step": {
-        "op": "compute",
-        "state": "superdesign/super-design/CoverageParkDecision",
-        "path": "Design#1",
-        "outputRef": "fanout-sweep/models/m2/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@217 (107611 bytes, sha256:1863224f5864eda2)"
-       }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 6
+      "recorded": 8
      }
     },
     {
@@ -6115,7 +6137,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@256",
-      "source": "go/superauto/design.go:1740",
+      "source": "go/superauto/design.go:1808",
       "step": {
        "op": "submit",
        "state": "superdesign/super-design/CoverageDisposition",
@@ -6158,7 +6180,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1741"
+      "source": "go/superauto/design.go:1809"
      },
      "coverage": {
       "checker": false
@@ -6216,12 +6238,13 @@
      "world": "needs-stub",
      "effects": [
       "inc coverageFinished",
-      "inc coverageRound"
+      "inc coverageRound",
+      "shell.run key=coverage-degraded/{epicId}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/{epicId}-round-{round}-coverage-degraded.md\"] dir=\"{workdir}\" stdin=\"e25vdGV9\""
      ],
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@155",
-      "source": "go/superauto/design.go:1759",
+      "source": "go/superauto/design.go:1827",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageSettled",
@@ -6263,12 +6286,13 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
-      "inc coverageFinished"
+      "inc coverageFinished",
+      "shell.run key=coverage-degraded/{epicId}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/{epicId}-round-{round}-coverage-degraded.md\"] dir=\"{workdir}\" stdin=\"e25vdGV9\""
      ],
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@263",
-      "source": "go/superauto/design.go:1760",
+      "source": "go/superauto/design.go:1828",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageSettled",
@@ -6340,12 +6364,13 @@
      "world": "needs-stub",
      "effects": [
       "inc coverageFinished",
-      "inc coverageRound"
+      "inc coverageRound",
+      "shell.run key=coverage-degraded/{epicId}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/{epicId}-round-{round}-coverage-degraded.md\"] dir=\"{workdir}\" stdin=\"e25vdGV9\""
      ],
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at p1r5-design-codex/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@291",
-      "source": "go/superauto/design.go:1764",
+      "source": "go/superauto/design.go:1832",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageSettled",
@@ -6500,7 +6525,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1781",
+      "source": "go/superauto/design.go:1860",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/Sweep",
@@ -6674,12 +6699,13 @@
      "world": "needs-stub",
      "effects": [
       "shell.run key=run-phase/{slug}/roast-design argv=[\"bash\", \"-c\", \"f=$1 p=$3\\nraw=$(cat)\\nmodels=\\nif [ -n \\\"$raw\\\" ]; then\\n models=$(printf '%s' \\\"$raw\\\" | jq -r '. as $m | [\\\"light\\\", \\\"standard\\\", \\\"strong\\\", \\\"top\\\"] | map(select($m[.] != null) | \\\"\\\\(.)=\\\\($m[.])\\\") | join(\\\" \\\")' 2\u003e/dev/null) || models=$(printf '%s' \\\"$raw\\\" | tr '\\\\n' ' ')\\n [ -n \\\"$models\\\" ] || models=\\\"harness defaults\\\"\\nfi\\nt=$(mktemp \\\"$p.XXXXXX\\\") || exit 1\\nF=\\\"$f\\\" P=\\\"$2\\\" M=\\\"$models\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"] \\\":\\\"; ph = f \\\" \\\" ENVIRON[\\\"P\\\"]; m = ENVIRON[\\\"M\\\"]; ml = \\\"models: \\\" m \\\" (as of phase \\\" ENVIRON[\\\"P\\\"] \\\"; wf status shows the current map)\\\" }\\nindex($0, f) == 1 \u0026\u0026 !pd { print ph; pd = 1; if (m != \\\"\\\" \u0026\u0026 !hasm) { print ml; md = 1 }; next }\\n/^models:/ \u0026\u0026 m != \\\"\\\" { if (!md) print ml; md = 1; next }\\n{ print }\\nEND { if (!pd) print ph; if (m != \\\"\\\" \u0026\u0026 !md) print ml }' hasm=$(grep -c '^models:' \\\"$p\\\") \\\"$p\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$p\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"phase\", \"roast-design\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\" stdin=\"{resolvedModels}\"",
-      "inc roastDesignRound"
+      "inc roastDesignRound",
+      "inc designScheduleTracked"
      ],
      "trigger": {
       "status": "recorded",
       "reason": "guarded by a predicate closure; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@311",
-      "source": "go/superauto/design.go:1813",
+      "source": "go/superauto/design.go:1892",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/RoastOffer",
@@ -6726,7 +6752,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1815"
+      "source": "go/superauto/design.go:1894"
      },
      "coverage": {
       "checker": false
@@ -6761,7 +6787,7 @@
    "path": "superdesign/super-design/DesignRoast",
    "kind": "sub",
    "child": "super-roast",
-   "maxVisits": "3 + redesignCycles.design + extensionRound",
+   "maxVisits": "63",
    "default": {
     "op": "child",
     "state": "superdesign/super-design/DesignRoast",
@@ -6779,14 +6805,13 @@
      "index": 0,
      "driver": "budget",
      "tier": "engine",
-     "guard": "MaxVisits 3 + redesignCycles.design + extensionRound spent",
+     "guard": "MaxVisits 63 spent",
      "trigger": {
       "status": "derived",
       "step": {
        "op": "visit",
        "state": "superdesign/super-design/DesignRoast",
-       "times": 3,
-       "timesExpr": "3 + redesignCycles.design + extensionRound"
+       "times": 63
       }
      },
      "examples": [
@@ -7501,7 +7526,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1895",
+      "source": "go/superauto/design.go:1970",
       "step": {
        "op": "settle",
        "state": "superdesign/super-design/StepCheck",
@@ -7526,7 +7551,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1896",
+      "source": "go/superauto/design.go:1971",
       "step": {
        "op": "settle",
        "state": "superdesign/super-design/StepCheck",
@@ -7673,12 +7698,13 @@
      "world": "needs-stub",
      "effects": [
       "inc redesignCycles.design",
-      "shell.run key=tree-dump/amend-design/{epicId}/{round} argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nbd list --label \\\"$1\\\" --all --json --limit 0 \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"tree-dump\", \"sp:{epicId}\", \"\\x1ewf.path:{records}/tree-dump.json\"] dir=\"{workdir}\""
+      "shell.run key=tree-dump/amend-design/{epicId}/{round} argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nbd list --label \\\"$1\\\" --all --json --limit 0 \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"tree-dump\", \"sp:{epicId}\", \"\\x1ewf.path:{records}/tree-dump.json\"] dir=\"{workdir}\"",
+      "inc designStepBackCycle"
      ],
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1907",
+      "source": "go/superauto/design.go:1982",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/StepBranch",
@@ -7703,7 +7729,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1908",
+      "source": "go/superauto/design.go:1983",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/StepBranch",
@@ -7917,7 +7943,7 @@
    "path": "superdesign/super-design/Amend",
    "kind": "sub",
    "child": "redesign-cycle",
-   "maxVisits": "2",
+   "maxVisits": "20",
    "default": {
     "op": "child",
     "state": "superdesign/super-design/Amend",
@@ -8018,13 +8044,13 @@
      "index": 4,
      "driver": "budget",
      "tier": "engine",
-     "guard": "MaxVisits 2 spent",
+     "guard": "MaxVisits 20 spent",
      "trigger": {
       "status": "derived",
       "step": {
        "op": "visit",
        "state": "superdesign/super-design/Amend",
-       "times": 2
+       "times": 20
       }
      },
      "coverage": {
@@ -8063,98 +8089,41 @@
    "default": {
     "op": "compute",
     "state": "superdesign/super-design/RoastExit",
-    "path": "Design#1",
-    "output": "capped"
+    "value": "clear",
+    "partial": true
    },
-   "defaultEdge": "superdesign/super-design/RoastExit/edge[0]",
-   "defaultSource": "recorded",
+   "defaultEdge": "superdesign/super-design/RoastExit/edge[2]",
+   "defaultSource": "derived",
    "edges": [
     {
      "id": "superdesign/super-design/RoastExit/edge[0]",
      "from": "superdesign/super-design/RoastExit",
-     "to": "DesignRoast",
-     "label": "extension round (extensionRound \u003c 1)",
+     "to": "LedgerCheck",
+     "label": "fix budget spent: the ledger exit parks the open findings",
      "index": 0,
      "driver": "observation",
      "tier": "engine",
-     "guard": "case roast-exit = capped, then a route closure picks this candidate",
+     "guard": "case roast-exit = capped",
      "world": "needs-stub",
-     "effects": [
-      "inc extensionRound",
-      "inc roastDesignRound"
-     ],
      "trigger": {
-      "status": "recorded",
-      "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@2466",
-      "source": "go/superauto/design.go:1975",
+      "status": "derived",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/RoastExit",
-       "path": "Design#1",
-       "output": "capped"
+       "value": "capped",
+       "partial": true
       }
      },
-     "examples": [
-      {
-       "source": "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
-       "seq": 2466,
-       "step": {
-        "op": "compute",
-        "state": "superdesign/super-design/RoastExit",
-        "path": "Design#1",
-        "output": "capped"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
      "id": "superdesign/super-design/RoastExit/edge[1]",
      "from": "superdesign/super-design/RoastExit",
      "to": "CappedGate",
-     "label": "cap spent with Blocking findings",
-     "index": 1,
-     "driver": "observation",
-     "tier": "engine",
-     "guard": "case roast-exit = capped, then a route closure picks this candidate",
-     "world": "needs-stub",
-     "trigger": {
-      "status": "recorded",
-      "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@2469",
-      "source": "go/superauto/design.go:1977",
-      "step": {
-       "op": "compute",
-       "state": "superdesign/super-design/RoastExit",
-       "path": "Design#1",
-       "output": "capped"
-      }
-     },
-     "examples": [
-      {
-       "source": "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
-       "seq": 2469,
-       "step": {
-        "op": "compute",
-        "state": "superdesign/super-design/RoastExit",
-        "path": "Design#1",
-        "output": "capped"
-       }
-      }
-     ],
-     "coverage": {
-      "checker": false,
-      "recorded": 1
-     }
-    },
-    {
-     "id": "superdesign/super-design/RoastExit/edge[2]",
-     "from": "superdesign/super-design/RoastExit",
-     "to": "CappedGate",
      "label": "thrash: no further round",
-     "index": 2,
+     "index": 1,
      "driver": "observation",
      "tier": "engine",
      "guard": "case roast-exit = thrash",
@@ -8173,11 +8142,11 @@
      }
     },
     {
-     "id": "superdesign/super-design/RoastExit/edge[3]",
+     "id": "superdesign/super-design/RoastExit/edge[2]",
      "from": "superdesign/super-design/RoastExit",
      "to": "LedgerCheck",
      "label": "clear: the ledger exit",
-     "index": 3,
+     "index": 2,
      "driver": "observation",
      "tier": "engine",
      "guard": "case roast-exit = clear",
@@ -8196,11 +8165,11 @@
      }
     },
     {
-     "id": "superdesign/super-design/RoastExit/edge[4]",
+     "id": "superdesign/super-design/RoastExit/edge[3]",
      "from": "superdesign/super-design/RoastExit",
      "to": "DesignStopped",
      "label": "default blocked route",
-     "index": 4,
+     "index": 3,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class blocked",
@@ -8787,7 +8756,7 @@
     },
     "partial": true
    },
-   "defaultEdge": "superdesign/super-design/LedgerCheck/edge[4]",
+   "defaultEdge": "superdesign/super-design/LedgerCheck/edge[5]",
    "defaultSource": "derived",
    "edges": [
     {
@@ -8896,9 +8865,31 @@
     {
      "id": "superdesign/super-design/LedgerCheck/edge[4]",
      "from": "superdesign/super-design/LedgerCheck",
+     "to": "LedgerKeep",
+     "label": "fix budget spent: keep, park and file the open findings",
+     "index": 4,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\""
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/ledger_exit.go:826"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/LedgerCheck/edge[5]",
+     "from": "superdesign/super-design/LedgerCheck",
      "to": "LedgerOnwardGated",
      "label": "no open work: onward",
-     "index": 4,
+     "index": 5,
      "driver": "observation",
      "tier": "engine",
      "usual": true,
@@ -8927,11 +8918,11 @@
      }
     },
     {
-     "id": "superdesign/super-design/LedgerCheck/edge[5]",
+     "id": "superdesign/super-design/LedgerCheck/edge[6]",
      "from": "superdesign/super-design/LedgerCheck",
      "to": "LedgerFixerGated",
      "label": "route-back: the fixer",
-     "index": 5,
+     "index": 6,
      "driver": "observation",
      "tier": "engine",
      "guard": "route = fix: open route-back entries at a site with a fixer",
@@ -9947,7 +9938,7 @@
    "kind": "compute",
    "output": "gateOut",
    "retry": "1",
-   "maxVisits": "3 + redesignCycles.design",
+   "maxVisits": "62",
    "default": {
     "op": "compute",
     "state": "superdesign/super-design/LedgerFixerGated",
@@ -10060,14 +10051,13 @@
      "index": 4,
      "driver": "budget",
      "tier": "engine",
-     "guard": "MaxVisits 3 + redesignCycles.design spent",
+     "guard": "MaxVisits 62 spent",
      "trigger": {
       "status": "derived",
       "step": {
        "op": "visit",
        "state": "superdesign/super-design/LedgerFixerGated",
-       "times": 3,
-       "timesExpr": "3 + redesignCycles.design"
+       "times": 62
       }
      },
      "coverage": {
@@ -10430,7 +10420,8 @@
      "effects": [
       "bd.create key=bd/sp:{epicId}/fix-design-{round}: {finding.title} issue=bd.Issue{ID: \"\", Title: \"fix-design-{round}: {finding.title}\", Description: \"{finding.description}\", Type: \"\", Status: \"\", Priority: 0, Labels: [\"sp:{epicId}\"], Parent: \"{epicId}\", NoInheritLabels: true, RootLabel: \"sp:{epicId}\"}",
       "shell.run key=ledger/design-fix/{round}/{seq} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\"",
-      "inc roastDesignRound"
+      "inc roastDesignRound",
+      "inc designFixRound"
      ],
      "trigger": {
       "status": "derived",
@@ -11373,8 +11364,8 @@
      },
      "examples": [
       {
-       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 93,
+       "source": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 95,
        "step": {
         "op": "compute",
         "state": "superdesign/super-design/PromoGated",
@@ -11387,7 +11378,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 37
+      "recorded": 49
      }
     },
     {
@@ -12603,7 +12594,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1432"
+      "source": "go/superauto/design.go:1500"
      },
      "coverage": {
       "checker": false
@@ -12625,7 +12616,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1433"
+      "source": "go/superauto/design.go:1501"
      },
      "coverage": {
       "checker": false
@@ -13211,7 +13202,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1684"
+      "source": "go/superauto/design.go:1752"
      },
      "coverage": {
       "checker": false
@@ -13230,7 +13221,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@238",
-      "source": "go/superauto/design.go:1685",
+      "source": "go/superauto/design.go:1753",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageRequestChecked",
@@ -13252,7 +13243,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 7
+      "recorded": 9
      }
     },
     {
@@ -13268,7 +13259,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1686"
+      "source": "go/superauto/design.go:1754"
      },
      "coverage": {
       "checker": false
@@ -13673,12 +13664,13 @@
      "effects": [
       "inc roastDesignRound",
       "inc roastDesignRound",
-      "inc redesignsApplied"
+      "inc redesignsApplied",
+      "inc designFixRound"
      ],
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1955",
+      "source": "go/superauto/design.go:2036",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/AmendRounds",
@@ -14875,7 +14867,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1300",
+      "source": "go/superauto/design.go:1368",
       "step": {
        "op": "submit",
        "state": "superdesign/super-design/design-local-s1/LocalPromoReview",
@@ -14902,7 +14894,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1301",
+      "source": "go/superauto/design.go:1369",
       "step": {
        "op": "submit",
        "state": "superdesign/super-design/design-local-s1/LocalPromoReview",

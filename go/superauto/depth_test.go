@@ -84,6 +84,24 @@ func TestFixDepthStepBacks(t *testing.T) {
 	if designRoastCap(5, std, 4) != 0 || designRoastCap(6, std, 5) != 6 || designRoastCap(3, quick, 2) != 3 {
 		t.Error("designRoastCap does not follow the schedule")
 	}
+	// An adopted run's schedule, from its old counters. A redesign started
+	// and not applied is in flight at the completing edge (the applied
+	// return's AmendRounds edge reads redesignsApplied before it rises; the
+	// aborted return's fix edge never raises it): it is this round's step-back.
+	for _, tc := range []struct {
+		name                                       string
+		roast, applied, ext, redesigns, done, last int
+	}{
+		{"applied return of round 1's redesign", 1, 0, 0, 1, 0, 1},
+		{"aborted return of round 1's redesign", 1, 0, 0, 1, 0, 1},
+		{"round 3's redesign in flight after two fixes", 3, 0, 0, 1, 2, 1},
+		{"a completed redesign, then a fix", 4, 1, 0, 1, 2, 1},
+		{"no redesign", 3, 0, 0, 0, 2, 0},
+	} {
+		if done, last := legacySchedule(tc.roast, tc.applied, tc.ext, tc.redesigns); done != tc.done || last != tc.last {
+			t.Errorf("%s: done %d last %d, want %d %d", tc.name, done, last, tc.done, tc.last)
+		}
+	}
 	// An adopted run's fix rounds, from its old counters: the first round,
 	// each applied redesign as two, the extension round.
 	for _, tc := range []struct{ roast, applied, ext, want int }{
