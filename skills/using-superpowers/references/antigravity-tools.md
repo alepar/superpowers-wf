@@ -24,13 +24,23 @@ each step.
 
 ## Running under an engine (super-auto)
 
-When an engine hands you a spawn line, follow it literally.
+When an engine hands you a spawn line, follow it literally. The engine's
+`COORDINATOR.md` is the canonical statement of agy behaviour; where this file and
+it differ, it wins.
 
 **Spawning a child.** One `invoke_subagent` call per unit, with flat args:
 `TypeName: "self"`, a `Role`, and `Prompt` = the engine's brief, verbatim (the
 engine's command first). Start several units as several calls, in one response or
 several. Never add `Model` unless the spawn line has it. A child that "went idle"
-is not done: ask the engine.
+is not done: ask the engine. Several `invoke_subagent` calls in one response
+pair with their results in call order, and a sibling
+still pending does not refuse a written one.
+
+**Bind-time model map.** When the engine's `next` fails with `errBadModelMap` at
+bind (a usage error, exit 2: agy takes only `inherit`, `flash_lite`, `flash`,
+`pro`), re-issue the boundary verb with a corrected `--model-map`
+(`workflow resume <run> --model-map ...`, or `dev rewind` / `fanout` again), then
+call `next`. Never retry `next` with the same map.
 
 **Waiting.** Applies to the coordinator and to every child alike. Run the engine's
 blocking commands (`next`, `wait`) with `WaitMsBeforeAsync` set (required), at least

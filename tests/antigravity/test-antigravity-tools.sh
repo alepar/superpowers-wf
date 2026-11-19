@@ -42,6 +42,8 @@ grep -qE 'ArtifactType.*task|task. artifact' "$MAPPING" \
 # --- Engine child rule, waiting rule and Default agent mode -----------------
 for pat in 'TypeName: "self"' 'verbatim' 'Never add `Model`' 'went idle' \
            'WaitMsBeforeAsync' 'task-<n>' '`status`' 'Never re-run' \
+           'COORDINATOR.md' 'errBadModelMap' 'corrected `--model-map`' 'Never retry `next`' \
+           'call order' 'still pending does not refuse a written one' \
            '"agentMode": ""' 'permissions.allow' 'Auto mode sandboxes'; do
   grep -qF -- "$pat" "$MAPPING" || fail "mapping lacks engine rule text: $pat"
 done
