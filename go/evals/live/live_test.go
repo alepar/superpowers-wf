@@ -12,6 +12,7 @@ import (
 	"reflect"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -702,11 +703,19 @@ func (c *pagedExecutor) SettleRun(wf.RunID, int64, wf.RunResult) error {
 
 func (c *pagedExecutor) Retry(_ wf.RunID, child string, stop bool) error {
 	var args []string
-	if child != "" {
-		args = append(args, "--child", child)
-	}
 	if stop {
 		args = append(args, "--stop")
+	}
+	return c.retry(child, args)
+}
+
+func (c *pagedExecutor) ReleaseApproval(_ wf.RunID, child string, holdSeq int64) error {
+	return c.retry(child, []string{"--approval-hold", strconv.FormatInt(holdSeq, 10)})
+}
+
+func (c *pagedExecutor) retry(child string, args []string) error {
+	if child != "" {
+		args = append(args, "--child", child)
 	}
 	if out, code := c.run("retry", args...); code != 0 {
 		return fmt.Errorf("wf retry: exit %d: %s", code, out)
