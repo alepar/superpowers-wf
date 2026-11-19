@@ -63,7 +63,7 @@ func TestDesignRoastFollowsTheDepthSchedule(t *testing.T) {
 			steps := designThroughCoverage()
 			for r := 1; r <= tc.fixes; r++ {
 				steps = append(steps, roastRound(NotConverged, 1, fmt.Sprintf("/records/demo-roast-design-%d.md", r)),
-					wftest.SubmitAt("Step1", stepBackLocal()), wftest.SubmitAt("Fix", fixOut{Fixed: true}))
+					wftest.SubmitAt("Step1", stepBackLocal()), proposeStep(f.ID), crossCheckClean(), wftest.SubmitAt("Fix", fixOut{Fixed: true}))
 			}
 			last := tc.fixes + 1
 			steps = append(steps, roastRound(Capped, 1, fmt.Sprintf("/records/demo-roast-design-%d.md", last)),
@@ -208,8 +208,8 @@ type adoptedRun struct {
 // gives it an older definition hash, adopts it onto the current design
 // definition with the real engine, and drives it (every roast round not
 // converged, every step-back local, every fix applied) until the roast at
-// round stopAt.
-func adoptLegacyDesign(t *testing.T, root string, w *wftest.World, tr *wftest.Trace, firstRound, stopAt int) adoptedRun {
+// round stopAt; each proposal plans the work items work.
+func adoptLegacyDesign(t *testing.T, root string, w *wftest.World, tr *wftest.Trace, firstRound, stopAt int, work ...string) adoptedRun {
 	t.Helper()
 	schedule := []string{"designFixRound", "designScheduleTracked", "designStepBackCycle"}
 	var old []wf.JournalRecord
@@ -264,6 +264,10 @@ func adoptLegacyDesign(t *testing.T, root string, w *wftest.World, tr *wftest.Tr
 				round++
 			case strings.HasSuffix(in.State, "Step1"):
 				out = stepBackLocal()
+			case strings.HasSuffix(in.State, "FixPropose"):
+				out = planOf(work...)
+			case strings.HasSuffix(in.State, "FixCrossCheck"):
+				out = crossCheckOut{Conflicts: []planConflict{}}
 			case strings.HasSuffix(in.State, "Fix"):
 				out = fixOut{Fixed: true}
 			default:
@@ -343,14 +347,14 @@ func TestAdoptedDesignLoopKeepsItsSpentFixRounds(t *testing.T) {
 	steps := designThroughCoverage()
 	for r := 1; r <= 2; r++ {
 		steps = append(steps, roastRound(NotConverged, 1, fmt.Sprintf("/records/demo-roast-design-%d.md", r)),
-			wftest.SubmitAt("Step1", stepBackLocal()), wftest.SubmitAt("Fix", fixOut{Fixed: true}))
+			wftest.SubmitAt("Step1", stepBackLocal()), proposeStep(f.ID), crossCheckClean(), wftest.SubmitAt("Fix", fixOut{Fixed: true}))
 	}
 	root := realStepBackRoot(t)
 	tr := runDesignAt(t, root, Options{Autonomous: true}, w, map[string]string{DepthParam: DepthStandard}, steps...)
 	if visitsOf(tr, "DesignRoast") != 3 || tr.Terminal() != "" {
 		t.Fatalf("the recorded run did not stop at round 3: %v", tr.Route())
 	}
-	got := adoptLegacyDesign(t, root, w, tr, 3, 6)
+	got := adoptLegacyDesign(t, root, w, tr, 3, 6, f.ID)
 	if !got.adopted {
 		t.Error("the run was not adopted")
 	}
@@ -384,7 +388,7 @@ func TestAdoptedMidRedesignCountsItsStepBack(t *testing.T) {
 	if visitsOf(tr, "Amend") != 1 || visitsOf(tr, "DesignFixItems") != 1 || tr.Terminal() != "" {
 		t.Fatalf("the recorded run did not abort its redesign and wait at the fix: %v", tr.Route())
 	}
-	got := adoptLegacyDesign(t, root, w, tr, 2, 6)
+	got := adoptLegacyDesign(t, root, w, tr, 2, 6, f.ID)
 	if !got.adopted || got.backfill != 1 {
 		t.Errorf("adopted %v, backfill %d fix rounds, want adopted and round 1's own", got.adopted, got.backfill)
 	}
@@ -407,7 +411,7 @@ func TestDesignStepBackIsJournaledPerCycle(t *testing.T) {
 	steps := designThroughCoverage()
 	for r := 1; r <= 3; r++ {
 		steps = append(steps, roastRound(NotConverged, 1, fmt.Sprintf("/records/demo-roast-design-%d.md", r)),
-			wftest.SubmitAt("Step1", stepBackLocal()), wftest.SubmitAt("Fix", fixOut{Fixed: true}))
+			wftest.SubmitAt("Step1", stepBackLocal()), proposeStep(f.ID), crossCheckClean(), wftest.SubmitAt("Fix", fixOut{Fixed: true}))
 	}
 	redesign := StepBackResult{Decision: "redesign", Triggers: []string{"recurrence"}, Summary: "one decision", Pattern: "r1 [Blocking] § Rollback", Clusters: []StepBackCluster{},
 		Redesign: &StepBackRedesign{Changes: "§ Rollback", To: "a journaled rollback", Dissolves: []string{}, Remains: []string{}, Scope: "inside", Recommendation: "change the owner"}}
@@ -436,4 +440,22 @@ func TestDesignStepBackIsJournaledPerCycle(t *testing.T) {
 	if cycleIncs != 2 {
 		t.Errorf("the step-back cycle rose %d times, want 2 (cycle 2): %v", cycleIncs, toAmend)
 	}
+}
+
+// proposeStep submits a fix plan with one fix for each of ids, the round's
+// open work items; crossCheckClean finds no conflict.
+func proposeStep(ids ...string) wftest.Step {
+	return wftest.SubmitAt("FixPropose", planOf(ids...))
+}
+
+func planOf(ids ...string) fixPlan {
+	p := fixPlan{Fixes: []plannedFix{}}
+	for _, id := range ids {
+		p.Fixes = append(p.Fixes, plannedFix{Entry: id, Change: "fix " + id, Files: []string{}})
+	}
+	return p
+}
+
+func crossCheckClean() wftest.Step {
+	return wftest.SubmitAt("FixCrossCheck", crossCheckOut{Conflicts: []planConflict{}})
 }

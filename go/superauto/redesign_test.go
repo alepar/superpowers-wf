@@ -1231,7 +1231,7 @@ func TestDesignRoastResetsCarriedFindingsOnlyAfterAppliedRedesign(t *testing.T) 
 		kept  int
 	}{
 		{"applied", []wftest.Step{amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "/records/demo-roast-design-2.md")}, 0},
-		{"aborted", append(exhaust(1, amendDraft(AmendWritten, "")), wftest.SubmitAt("Fix", fixOut{Fixed: true})), 1},
+		{"aborted", append(exhaust(1, amendDraft(AmendWritten, "")), proposeStep(), crossCheckClean(), wftest.SubmitAt("Fix", fixOut{Fixed: true})), 1},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			root := skillsRootFor(t)

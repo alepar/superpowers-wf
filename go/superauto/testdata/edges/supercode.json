@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:aaabc9b4c064b792",
+ "hash": "sha256:3fa9e79eee6f5a09",
  "sources": {
   "journals": [
    "flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
@@ -38,9 +38,6 @@
    "fanout-sweep/manufacture/r6/0091-supercode-LedgerOnwardGateRepair-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/manufacture/r6/0092-supercode-LedgerOnwardGateRepair-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/manufacture/r6/0093-supercode-LedgerOnwardGateRepair-edge-2-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0044-supercode-super-code-FinalRev-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0045-supercode-super-code-FinalRev-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0046-supercode-super-code-FinalRev-edge-2-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/h-mm/hermes/supercode-super-code-task-Fix/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/h-mm/hermes/supercode-super-code-task-Implement/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/h-mm/hermes/supercode-super-code-task-Review/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
@@ -205,7 +202,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 65
+      "recorded": 62
      }
     },
     {
@@ -302,7 +299,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 65
+      "recorded": 62
      }
     }
    ]
@@ -463,7 +460,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 56
+      "recorded": 53
      }
     }
    ]
@@ -514,7 +511,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 63
+      "recorded": 60
      }
     },
     {
@@ -607,7 +604,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 60
+      "recorded": 57
      }
     }
    ]
@@ -4182,7 +4179,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 62
+      "recorded": 59
      }
     }
    ]
@@ -4256,7 +4253,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 63
+      "recorded": 60
      }
     }
    ]
@@ -4308,7 +4305,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 63
+      "recorded": 60
      }
     },
     {
@@ -4408,7 +4405,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 63
+      "recorded": 60
      }
     }
    ]
@@ -4460,7 +4457,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 62
+      "recorded": 59
      }
     },
     {
@@ -4581,7 +4578,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 62
+      "recorded": 59
      }
     },
     {
@@ -4748,7 +4745,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 62
+      "recorded": 59
      }
     },
     {
@@ -8121,7 +8118,73 @@
    "kind": "compute",
    "output": "codeParkPlan",
    "retry": "3",
+   "default": {
+    "op": "compute",
+    "state": "supercode/super-code/ParkTasks",
+    "path": "Code#1",
+    "output": {
+     "items": [
+      {
+       "id": "r1x-rmu.10",
+       "kind": "task-stranded",
+       "reason": "stranded behind r1x-rmu.9",
+       "unclaimed": true
+      },
+      {
+       "id": "r1x-rmu.12",
+       "kind": "task-stranded",
+       "reason": "stranded behind r1x-rmu.15, r1x-rmu.17, r1x-rmu.9",
+       "unclaimed": true
+      },
+      {
+       "id": "r1x-rmu.13",
+       "kind": "task-stranded",
+       "reason": "stranded behind r1x-rmu.9",
+       "unclaimed": true
+      },
+      {
+       "id": "r1x-rmu.15",
+       "kind": "task-blocked",
+       "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1x-rmu.15) names the cause",
+       "unclaimed": true
+      },
+      {
+       "id": "r1x-rmu.16",
+       "kind": "task-stranded",
+       "reason": "stranded behind r1x-rmu.9",
+       "unclaimed": true
+      },
+      {
+       "id": "r1x-rmu.17",
+       "kind": "task-blocked",
+       "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1x-rmu.17) names the cause",
+       "unclaimed": true
+      },
+      {
+       "id": "r1x-rmu.18",
+       "kind": "task-stranded",
+       "reason": "stranded behind r1x-rmu.9",
+       "unclaimed": true
+      },
+      {
+       "id": "r1x-rmu.19",
+       "kind": "task-blocked",
+       "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1x-rmu.19) names the cause",
+       "unclaimed": true
+      },
+      {
+       "id": "r1x-rmu.9",
+       "kind": "task-blocked",
+       "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1x-rmu.9) names the cause",
+       "unclaimed": true
+      }
+     ],
+     "landed": 11,
+     "ready": []
+    }
+   },
    "defaultEdge": "supercode/super-code/ParkTasks/edge[0]",
+   "defaultSource": "recorded via superauto/super-code/ParkTasks",
    "edges": [
     {
      "id": "supercode/super-code/ParkTasks/edge[0]",
@@ -9096,7 +9159,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 62
+      "recorded": 59
      }
     }
    ]
@@ -9261,7 +9324,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 55
+      "recorded": 52
      }
     }
    ]
@@ -9455,7 +9518,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 27
+      "recorded": 24
      }
     },
     {
@@ -9782,7 +9845,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 19
+      "recorded": 16
      }
     },
     {
@@ -9999,7 +10062,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 10
+      "recorded": 7
      }
     },
     {
@@ -10289,7 +10352,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 11
+      "recorded": 8
      }
     },
     {
@@ -10409,7 +10472,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 11
+      "recorded": 8
      }
     },
     {
@@ -10888,7 +10951,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 11
+      "recorded": 8
      }
     },
     {
@@ -10969,7 +11032,15 @@
   {
    "path": "supercode/super-code/task/RebaseReset",
    "kind": "command",
+   "default": {
+    "op": "settle",
+    "state": "supercode/super-code/task/RebaseReset",
+    "path": "ReenterCode#1/Round[r1x-rmu.22]",
+    "exit": 0,
+    "stdout": "rebase-reset: task-r1x-rmu.22 is checked out at the accepted head, clean; task-r1x-rmu.22 is at f575ebbc60cfcf9d5e9de45e7c93cc9fd0e6bc1b; the task worktree has task-r1x-rmu.22 at f575ebbc60cfcf9d5e9de45e7c93cc9fd0e6bc1b\n"
+   },
    "defaultEdge": "supercode/super-code/task/RebaseReset/edge[0]",
+   "defaultSource": "recorded via superauto/super-code/task/RebaseReset",
    "edges": [
     {
      "id": "supercode/super-code/task/RebaseReset/edge[0]",
@@ -11154,7 +11225,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 11
+      "recorded": 8
      }
     },
     {

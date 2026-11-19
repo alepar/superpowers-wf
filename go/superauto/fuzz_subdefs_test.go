@@ -376,6 +376,7 @@ func TestFuzzDesign(t *testing.T) {
 		known: fakeRoastStops,
 		seeds: fuzzDesignSeeds + 16,
 		unreachable: map[string]string{
+			"super-design/ConflictStepBack":                          "fixture limit: the fuzz world's ledger holds no fixed or dissolved finding, so no cross-check conflict validates (conflictsAgainst); the early step-back is exercised by TestCrossCheckConflictIsAnEarlyStepBack",
 			"super-design/CursorGateRepair":                          "fixture limit: this world has no pending task for cursor correction; graph refusal after correction is exercised by TestCursorAutomaticSizeRepair/graph_refusal",
 			"super-design/ScopeSizeGateRepair":                       "fixture limit: the sound fixture tree never refuses after a size repair; that refusal is exercised by TestScopeSizeRepairGraphRefusal",
 			"super-design/ScopeReason":                               "the small fixed tree stays within scope budgets; exceeded-budget routes are exercised by TestScopeFlatTreeWaitsForPersonInEveryMode and TestReservedScopeGateDelivery",

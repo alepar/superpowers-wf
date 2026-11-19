@@ -322,7 +322,7 @@ func designScriptReads(d wf.ObservationDesc) (json.RawMessage, bool) {
 		out, _ := json.Marshal(shell.Result{})
 		return out, true
 	}
-	if strings.Contains(string(argv), `"scope-history"`) || strings.Contains(string(argv), `"scope-usage"`) || strings.Contains(string(argv), `"kept-brief-declined"`) || strings.Contains(string(argv), `"brief-gates"`) {
+	if strings.Contains(string(argv), `"scope-history"`) || strings.Contains(string(argv), `"scope-usage"`) || strings.Contains(string(argv), `"kept-brief-declined"`) || strings.Contains(string(argv), `"brief-gates"`) || strings.Contains(string(argv), `"fix-plan"`) {
 		out, _ := json.Marshal(shell.Result{})
 		return out, true
 	}
@@ -442,7 +442,7 @@ func TestDesignHandsOffReady(t *testing.T) {
 	steps := append(designThroughCoverage(),
 		roastRound(NotConverged, 1, "/records/demo-roast-design-1.md"),
 		wftest.SubmitAt("Step1", stepBackLocal()),
-		wftest.SubmitAt("Fix", fixOut{Fixed: true}),
+		proposeStep(), crossCheckClean(), wftest.SubmitAt("Fix", fixOut{Fixed: true}),
 		roastRound(Converged, 0, "/records/demo-roast-design-2.md"),
 		wftest.SubmitAt("GraphJudge", graphProposal{Applied: 1, Proposed: 1}),
 	)

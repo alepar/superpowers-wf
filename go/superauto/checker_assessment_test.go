@@ -98,6 +98,7 @@ func checkerProgress(entry string) map[string][]json.RawMessage {
 			"CoverageReview2": coverageReviewSample, "CoverageUnion": coverageUnionSample,
 			"CoverageApply": coverageApplied{}, "GraphJudge": graphProposal{},
 			"Step1": stepBackLocal(), "super-design/Fix": fixOut{Fixed: true},
+			"FixPropose": planOf(), "FixCrossCheck": crossCheckOut{Conflicts: []planConflict{}}, "ConflictStepBack": stepBackLocal(),
 		} {
 			progress[name] = []json.RawMessage{marshalCheckerExample(value)}
 		}

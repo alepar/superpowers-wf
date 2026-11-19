@@ -1,0 +1,258 @@
+package superauto
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+)
+
+// The design loop's propose, cross-check, apply round (fix-loop-depth §2):
+// FixPropose writes a fix plan for every open finding and changes nothing;
+// FixCrossCheck, a fresh reviewer, reads the plan against every finding the
+// ledger already holds fixed or dissolved and lists the planned fixes that
+// would bring one back; Fix applies the plan only when nothing conflicts. A
+// conflict is an early step-back (ConflictStepBack) while the cycle has one
+// left; otherwise, or when the step-back finds no design change, it is an
+// impasse: the conflicting fixes are dropped from the plan and their findings
+// escalated for a decision.
+
+// The records the round writes; each round overwrites them (the fix and the
+// step-back read the current round's).
+const (
+	designFixPlanPath       = "design-fix-plan.json"
+	designFixConflictsPath  = "design-fix-conflicts.md"
+	designCrossCheckOffPath = "design-fix-cross-check-round-{round}" + degradedNoteSuffix
+)
+
+// conflictRoute is FixConflicts' decision.
+type conflictRoute string
+
+const (
+	conflictApply    conflictRoute = "apply"
+	conflictStepBack conflictRoute = "step-back"
+	conflictImpasse  conflictRoute = "impasse"
+)
+
+// fixImpasseOut is FixImpasse's output: the ledger with the conflicting
+// findings escalated and the plan without their fixes.
+type fixImpasseOut struct {
+	Ledger Ledger  `json:"ledger"`
+	Plan   fixPlan `json:"plan"`
+}
+
+// fixPlan is FixPropose's output: one planned fix per open finding it
+// addresses.
+type fixPlan struct {
+	Fixes []plannedFix `json:"fixes"`
+}
+
+// plannedFix is one finding's planned fix: the ledger entry id, the change
+// in a sentence or two, and the files it touches.
+type plannedFix struct {
+	Entry  string   `json:"entry"`
+	Change string   `json:"change"`
+	Files  []string `json:"files"`
+}
+
+// crossCheckOut is FixCrossCheck's output: every planned fix that would
+// reopen an earlier fixed or dissolved finding.
+type crossCheckOut struct {
+	Conflicts []planConflict `json:"conflicts"`
+}
+
+// planConflict pairs a planned fix (its entry id) with the earlier entry it
+// would reopen, and why.
+type planConflict struct {
+	Fix     string `json:"fix"`
+	Reopens string `json:"reopens"`
+	Reason  string `json:"reason"`
+}
+
+// checkFixPlan holds a plan to one fix per entry, each naming its entry and
+// its change.
+func checkFixPlan(p fixPlan) error {
+	seen := map[string]bool{}
+	for i, f := range p.Fixes {
+		switch {
+		case strings.TrimSpace(f.Entry) == "":
+			return fmt.Errorf("fix %d names no ledger entry", i+1)
+		case strings.TrimSpace(f.Change) == "":
+			return fmt.Errorf("fix for %s states no change", f.Entry)
+		case seen[f.Entry]:
+			return fmt.Errorf("two fixes for %s: one fix per entry", f.Entry)
+		}
+		seen[f.Entry] = true
+	}
+	return nil
+}
+
+// checkCrossCheck holds every conflict to a fix the plan holds, the entry it
+// would reopen and a reason.
+func checkCrossCheck(o crossCheckOut, p fixPlan) error {
+	for i, c := range o.Conflicts {
+		switch {
+		case !slices.ContainsFunc(p.Fixes, func(f plannedFix) bool { return f.Entry == c.Fix }):
+			return fmt.Errorf("conflict %d names fix %q, which the plan does not hold", i+1, c.Fix)
+		case strings.TrimSpace(c.Reopens) == "":
+			return fmt.Errorf("conflict %d names no entry it would reopen", i+1)
+		case strings.TrimSpace(c.Reason) == "":
+			return fmt.Errorf("conflict %d gives no reason", i+1)
+		}
+	}
+	return nil
+}
+
+// ConflictCause is the escalation cause of a finding whose planned fix would
+// reopen entry: an impasse, a decision for the person (or set aside in an
+// autonomous run).
+func ConflictCause(reopens, reason string) string {
+	return fmt.Sprintf("conflicts with %s: %s", reopens, strings.Join(strings.Fields(reason), " "))
+}
+
+// fixImpasse drops the conflicting fixes from the plan and escalates their
+// open entries with ConflictCause (the first conflict of each). Entries that
+// are no longer open are left as they are.
+func fixImpasse(l Ledger, p fixPlan, cs []planConflict) (Ledger, fixPlan) {
+	cause := map[string]string{}
+	for _, c := range cs {
+		if _, ok := cause[c.Fix]; !ok {
+			cause[c.Fix] = ConflictCause(c.Reopens, c.Reason)
+		}
+	}
+	out := fixPlan{Fixes: []plannedFix{}}
+	for _, f := range p.Fixes {
+		if _, ok := cause[f.Entry]; !ok {
+			out.Fixes = append(out.Fixes, f)
+		}
+	}
+	for id, why := range cause {
+		if e, ok := l.Entry(id); ok && e.Status == StatusOpen {
+			if esc, err := Escalate(e, why); err == nil {
+				l = l.Update(esc)
+			}
+		}
+	}
+	return l, out
+}
+
+// renderConflicts is the conflicts file the early step-back reads.
+func renderConflicts(cs []planConflict) string {
+	var b strings.Builder
+	b.WriteString("# Cross-check conflicts\n\nEach planned fix below would reopen an earlier fixed or dissolved finding.\n\n")
+	for _, c := range cs {
+		fmt.Fprintf(&b, "- fix for %s would reopen %s: %s\n", c.Fix, c.Reopens, strings.Join(strings.Fields(c.Reason), " "))
+	}
+	return b.String()
+}
+
+// planCoverage holds a plan to the round's work items: the ledger's open
+// design entries (the work items DesignFixItems or the ledger exit wrote).
+// Every work item gets a fix, and the plan names no other entry.
+func planCoverage(p fixPlan, l Ledger) error {
+	work := map[string]bool{}
+	for _, e := range l.Entries {
+		if e.Status == StatusOpen && e.Owner == OwnerDesign {
+			work[e.ID] = true
+		}
+	}
+	planned := map[string]bool{}
+	var unknown, missing []string
+	for _, f := range p.Fixes {
+		planned[f.Entry] = true
+		if !work[f.Entry] {
+			unknown = append(unknown, f.Entry)
+		}
+	}
+	for id := range work {
+		if !planned[id] {
+			missing = append(missing, id)
+		}
+	}
+	slices.Sort(missing)
+	switch {
+	case len(unknown) > 0:
+		return fmt.Errorf("the plan names %s, which is not an open work item of this round", strings.Join(unknown, ", "))
+	case len(missing) > 0:
+		return fmt.Errorf("the plan has no fix for work item %s: plan one fix for every work item in the work items file", strings.Join(missing, ", "))
+	}
+	return nil
+}
+
+// conflictsAgainst holds every conflict to the ledger: the fix it names is
+// an open finding, and the entry it would reopen exists and is fixed
+// (applied) or dissolved (deferred).
+func conflictsAgainst(o crossCheckOut, l Ledger) error {
+	for i, c := range o.Conflicts {
+		if e, ok := l.Entry(c.Fix); !ok || e.Status != StatusOpen {
+			return fmt.Errorf("conflict %d: the planned fix's finding %s is not an open ledger entry", i+1, c.Fix)
+		}
+		e, ok := l.Entry(c.Reopens)
+		switch {
+		case !ok:
+			return fmt.Errorf("conflict %d: %s is not a ledger entry; name the id of a finding the ledger holds fixed or dissolved", i+1, c.Reopens)
+		case e.Status != StatusApplied && e.Status != StatusDeferred:
+			return fmt.Errorf("conflict %d: %s is %s, not fixed (applied) or dissolved (deferred): only a settled finding can be reopened", i+1, c.Reopens, e.Status)
+		}
+	}
+	return nil
+}
+
+// fixAgainstPlan holds the fix pass to the effective plan (the cross-checked
+// plan, after an impasse dropped the conflicting fixes): every entry it
+// claims, hands off or defers is one the plan holds, and every finding key
+// it reports applied or deferred is a stored key (LedgerEntry.Keys, the
+// locations as the roast reported them) of a planned entry, or of an entry
+// that already has that very disposition: an applied key may repeat an
+// applied entry's, a deferred key a deferred entry's, and never the other
+// way round (the record would settle a finding the ledger holds otherwise).
+func fixAgainstPlan(o fixOut, p fixPlan, l Ledger) error {
+	planned := map[string]bool{}
+	plannedKeys := map[string]bool{}
+	for _, f := range p.Fixes {
+		planned[f.Entry] = true
+		if e, ok := l.Entry(f.Entry); ok {
+			for _, k := range e.Keys {
+				plannedKeys[strings.TrimSpace(k)] = true
+			}
+		}
+	}
+	settled := map[Status]map[string]bool{StatusApplied: {}, StatusDeferred: {}}
+	for _, e := range l.Entries {
+		if m, ok := settled[e.Status]; ok {
+			for _, k := range e.Keys {
+				m[strings.TrimSpace(k)] = true
+			}
+		}
+	}
+	var off []string
+	note := func(kind, id string) {
+		if !planned[id] {
+			off = append(off, kind+" "+id)
+		}
+	}
+	for _, id := range o.Claimed {
+		note("claimed", id)
+	}
+	for _, h := range o.HandOff {
+		note("handoff", h.Entry)
+	}
+	for _, d := range o.Deferrals {
+		note("deferral", d.Entry)
+	}
+	for _, kd := range []struct {
+		kind string
+		keys []string
+		as   Status
+	}{{"applied", o.Applied, StatusApplied}, {"deferred", o.Deferred, StatusDeferred}} {
+		for _, k := range kd.keys {
+			if key := strings.TrimSpace(k); !plannedKeys[key] && !settled[kd.as][key] {
+				off = append(off, kd.kind+" "+k)
+			}
+		}
+	}
+	if len(off) == 0 {
+		return nil
+	}
+	slices.Sort(off)
+	return fmt.Errorf("the fix pass went outside the cross-checked plan (%s): %s; settle only the plan's entries, and leave a work item the plan does not hold unsettled", designFixPlanPath, strings.Join(off, "; "))
+}

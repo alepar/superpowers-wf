@@ -1,10 +1,10 @@
 {
  "definition": "supercode",
- "hash": "sha256:aaabc9b4c064b792",
+ "hash": "sha256:3fa9e79eee6f5a09",
  "agents": {
   "total": 15,
-  "noStub": 6,
-  "withStubs": 9
+  "noStub": 7,
+  "withStubs": 8
  },
  "ranking": [
   {
@@ -200,18 +200,6 @@
    ]
   },
   {
-   "edge": "supercode/super-code/RoundSuite/edge[2]",
-   "from": "supercode/super-code/RoundSuite",
-   "to": "RoundSuiteRed",
-   "label": "round suite red",
-   "driver": "command-exit",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/RoundSuiteTrackerRepair"
-   ]
-  },
-  {
    "edge": "supercode/super-code/RoundSuiteRed/edge[2]",
    "from": "supercode/super-code/RoundSuiteRed",
    "to": "RoundSuiteTrackerRefused",
@@ -233,30 +221,6 @@
    "unblocks": 1,
    "agents": [
     "supercode/super-code/RoundSuiteTrackerRepair"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/task/Merge/edge[2]",
-   "from": "supercode/super-code/task/Merge",
-   "to": "RebaseReset",
-   "label": "not merged: reset the task branch, then rebase it onto the integration branch",
-   "driver": "command-exit",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/task/Rebase"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/task/RebaseReset/edge[0]",
-   "from": "supercode/super-code/task/RebaseReset",
-   "to": "Rebase",
-   "label": "task branch at the accepted head: rebase it",
-   "driver": "command-exit",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/task/Rebase"
    ]
   }
  ],

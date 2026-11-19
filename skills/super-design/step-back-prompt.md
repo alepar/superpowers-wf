@@ -69,6 +69,14 @@ Task tool (general-purpose), model tier: strong:
     and `summary` from the ledger's recurrence pattern: the findings that keep coming back, or
     why none do.
 
+    Cross-check conflicts: [CONFLICTS_PATH — "none", or the path of this round's conflicts file]
+
+    When a path is given, a fresh reviewer found that this round's fix plan would reopen
+    findings already fixed or dissolved: each line pairs a planned fix with the entry it would
+    bring back. Two fixes that undo each other are a sign that a design decision owns both. Name
+    that decision and what replaces it. If none does, answer `local`: the run then sets the
+    conflicting fixes aside for a person to decide.
+
     ## Root goal and non-goals
     [ROOT_SPEC_PATH — read its `## Goal` and any stated scope / non-goals section. A redesign
     that changes these is outside this loop's authority, which is why you must say whether yours

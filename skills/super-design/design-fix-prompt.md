@@ -21,6 +21,7 @@ You fix the confirmed findings of one design roast round: one task per finding, 
 - `[OVERRIDES_PATH]`: the findings overrides file. One key per line, the key of a finding you dissolved.
 - `[ROOT_EPIC_ID]`: the root epic; its descendants carry the label `sp:[ROOT_EPIC_ID]`.
 - `[SPEC_FILE_PATH]`: the root spec.
+- `[PLAN_PATH]`: this round's fix plan (JSON: `fixes`, each with `entry`, `change` and `files`). A fresh reviewer checked it against every finding the ledger already holds fixed or dissolved. Apply the plan: make each planned change, and no change the plan does not hold. A work item with no planned fix was set aside (its fix would have reopened an earlier finding, and the run escalated it for a decision): leave it out of `claimed`, `handoff` and `deferrals`.
 - `[LEDGER_WORK_ITEMS]`: the run's open design findings, one work item each: a line `<id> [SEV] <anchor>` followed by the finding's full text, indented. These are the findings the run tracks until a later roast round stops confirming them. When the latest roast round converged and you are still dispatched, the run routed these items back to you: fix them, and treat the reports as background only.
 
 ## Procedure

@@ -134,13 +134,18 @@ var parkedPromotionFindings = "every promotion ledger in " + inRecords("") + " (
 	" for the root and <epic id>-" + promoLedgerPath + " for each designed subepic; none when the promotion reviews all settled)"
 
 // promoLedgersScript prints every promotion ledger in the records dir $1, then
-// every degraded coverage round's note (coverageDegradedPath), each after a
-// `== <file>` line; nothing when there is none.
-const promoLedgersScript = `for f in "$1"/*` + promoLedgerPath + ` "$1"/*` + coverageDegradedSuffix + `; do [ -f "$f" ] && { printf '== %s\n' "${f##*/}"; cat "$f"; }; done; exit 0`
+// every degraded-step note (a degraded coverage round's, an unavailable fix
+// plan cross-check's: degradedNoteSuffix), each after a `== <file>` line;
+// nothing when there is none.
+const promoLedgersScript = `for f in "$1"/*` + promoLedgerPath + ` "$1"/*` + degradedNoteSuffix + `; do [ -f "$f" ] && { printf '== %s\n' "${f##*/}"; cat "$f"; }; done; exit 0`
 
-// coverageDegradedSuffix ends the note a degraded design coverage round
-// writes (coverageDegradedPath); the report lists each as untested scope.
-const coverageDegradedSuffix = "-coverage-degraded.md"
+// degradedNoteSuffix ends every degraded-step note the report lists as
+// untested scope (degradedCoverageLines): a degraded design coverage round's
+// (coverageDegradedPath) and an unavailable fix plan cross-check's.
+const degradedNoteSuffix = "-degraded.md"
+
+// coverageDegradedSuffix ends a degraded design coverage round's note.
+const coverageDegradedSuffix = "-coverage" + degradedNoteSuffix
 
 // coverageDegradedPath is the note of epic's coverage round: one per
 // degraded round, named so no level or round overwrites another's.

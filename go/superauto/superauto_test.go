@@ -486,6 +486,7 @@ var sixEightModels = map[string]string{
 	"design-local-s1/LocalDecompose": "opus", "design-local-s1/LocalPromoReview": "opus", "design-local-s1/LocalRepair": "opus", "design-local-s1/LocalStepBack": "opus",
 	"super-design/CoverageCanon": "opus", "super-design/CoverageReview2": "opus", "super-design/CoverageUnion": "opus",
 	"super-design/CoverageApply": "opus", "super-design/Step1": "opus", "super-design/Fix": "opus",
+	"super-design/FixPropose": "opus", "super-design/FixCrossCheck": "opus", "super-design/ConflictStepBack": "opus",
 	"super-design/CoverageDisposition": "opus",
 	"super-design/GraphJudge":          "opus",
 	"super-roast/RoastHandAssemble":    "haiku", "super-roast/RoastAssembler": "haiku", "super-roast/RoastTriage": "sonnet",

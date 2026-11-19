@@ -1996,7 +1996,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	wf.MaxVisits(wf.Count(roastCodeRound).Plus(wf.Const(1)), ledger.To(stepAgent, "ledger degraded: step-back without it"))
 
 	stepAgent.Spec(tieredPromptFile(stateOf(d, "StepBackAgent"), SkillPrompt("super-design/step-back-prompt.md"), ledgerArt,
-		wf.Bound("MODE", "code"), wf.Bound("ROUND_KIND", roundKindOrdinary),
+		wf.Bound("MODE", "code"), wf.Bound("ROUND_KIND", roundKindOrdinary), wf.Bound("CONFLICTS_PATH", "none"),
 		wf.Bound("ARTIFACT", inWorktree(SpecPath)+", branch "+topSkillBranchPrefix+"{slug} against base {base} (review with git diff {base}...) and epic {epicId}"),
 		wf.Bound("LEDGER_PATH", inRecords(topLedgerPath)), wf.Bound("KEYS_FILE", inRecords(topKeysPath)),
 		wf.Bound("ROOT_SPEC_PATH", inWorktree(SpecPath)), wf.Bound("ROOT_TOPIC", "{slug}"), wf.Bound("N", "{round}"),

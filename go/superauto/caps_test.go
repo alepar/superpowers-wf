@@ -456,7 +456,8 @@ func TestDesignCapDispatchCounts(t *testing.T) {
 	roastLoop := map[string]string{
 		"DesignRoast": "findings: Step 1", "ReportsArg": "round named, reports joined", "StepKeys": "report keys written",
 		"StepLedger": "ledger rebuilt", "StepCheck": "record valid", "StepBranch": "local",
-		"DesignFixItems": "work items written", "Fix": "fixed: record the claims", "DesignFixClaims": "fixed: re-roast",
+		"DesignFixItems": "work items written", "FixPropose": "plan written: cross-check it", "FixCrossCheck": "plan cross-checked",
+		"FixConflicts": "no conflicts: apply the plan", "Fix": "fixed: record the claims", "DesignFixClaims": "fixed: re-roast",
 	}
 
 	t.Run("DesignRoast: the backstop hands the loop to RoastExit, which parks at the ledger exit", func(t *testing.T) {

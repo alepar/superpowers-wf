@@ -1,6 +1,6 @@
 {
  "definition": "superdesign",
- "hash": "sha256:58cb204b56849461",
+ "hash": "sha256:2f2b6b1f4bc863d5",
  "sources": {
   "journals": [
    "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
@@ -113,40 +113,40 @@
   "checker": "wftest.Check MaxRuns=16 Seeds=4 MaxSteps=16 (TestRegisteredWorkflowCheck)"
  },
  "summary": {
-  "states": 269,
-  "edges": 765,
-  "denominator": 762,
+  "states": 276,
+  "edges": 789,
+  "denominator": 786,
   "triggers": {
-   "derived": 716,
+   "derived": 738,
    "n/a": 3,
    "recorded": 9,
-   "unknown": 37
+   "unknown": 39
   },
   "drivers": {
    "budget": 27,
    "child-exit": 38,
-   "command-exit": 52,
-   "failure-class": 207,
-   "observation": 192,
+   "command-exit": 55,
+   "failure-class": 215,
+   "observation": 198,
    "person-gate": 25,
-   "retry-exhausted": 148,
-   "unit-result": 73
+   "retry-exhausted": 152,
+   "unit-result": 76
   },
   "covered": {
-   "any": 97,
-   "checker": 79,
+   "any": 101,
+   "checker": 83,
    "recorded": 77
   },
   "tiers": {
    "engine": {
-    "edges": 527,
-    "known": 497,
-    "covered": 75
+    "edges": 542,
+    "known": 510,
+    "covered": 77
    },
    "model": {
-    "edges": 235,
-    "known": 228,
-    "covered": 22
+    "edges": 244,
+    "known": 237,
+    "covered": 24
    }
   }
  },
@@ -382,7 +382,7 @@
       }
      },
      "coverage": {
-      "checker": false
+      "checker": true
      }
     },
     {
@@ -1861,7 +1861,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1383",
+      "source": "go/superauto/design.go:1434",
       "step": {
        "op": "submit",
        "state": "superdesign/super-design/PromoReview",
@@ -1888,7 +1888,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2135",
+      "source": "go/superauto/design.go:2326",
       "step": {
        "op": "submit",
        "state": "superdesign/super-design/PromoReview",
@@ -2620,7 +2620,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1466"
+      "source": "go/superauto/design.go:1517"
      },
      "coverage": {
       "checker": false
@@ -2639,7 +2639,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@113",
-      "source": "go/superauto/design.go:1467",
+      "source": "go/superauto/design.go:1518",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/ScopeAdmission",
@@ -2697,7 +2697,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1468"
+      "source": "go/superauto/design.go:1519"
      },
      "coverage": {
       "checker": false
@@ -2716,7 +2716,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1469"
+      "source": "go/superauto/design.go:1520"
      },
      "coverage": {
       "checker": true
@@ -2735,7 +2735,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1470"
+      "source": "go/superauto/design.go:1521"
      },
      "coverage": {
       "checker": false
@@ -2754,7 +2754,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1471"
+      "source": "go/superauto/design.go:1522"
      },
      "coverage": {
       "checker": false
@@ -2773,7 +2773,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1472"
+      "source": "go/superauto/design.go:1523"
      },
      "coverage": {
       "checker": false
@@ -2857,7 +2857,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1571"
+      "source": "go/superauto/design.go:1622"
      },
      "coverage": {
       "checker": false
@@ -2876,7 +2876,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1572"
+      "source": "go/superauto/design.go:1623"
      },
      "coverage": {
       "checker": false
@@ -2895,7 +2895,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1573"
+      "source": "go/superauto/design.go:1624"
      },
      "coverage": {
       "checker": false
@@ -3318,7 +3318,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1637",
+      "source": "go/superauto/design.go:1688",
       "step": {
        "op": "answer",
        "state": "superdesign/super-design/ScopeExtension",
@@ -3345,7 +3345,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1638",
+      "source": "go/superauto/design.go:1689",
       "step": {
        "op": "answer",
        "state": "superdesign/super-design/ScopeExtension",
@@ -3545,7 +3545,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1656"
+      "source": "go/superauto/design.go:1707"
      },
      "coverage": {
       "checker": false
@@ -3568,7 +3568,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1657"
+      "source": "go/superauto/design.go:1708"
      },
      "coverage": {
       "checker": false
@@ -5213,7 +5213,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@153",
-      "source": "go/superauto/design.go:1761",
+      "source": "go/superauto/design.go:1812",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageScope",
@@ -5297,7 +5297,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1775"
+      "source": "go/superauto/design.go:1826"
      },
      "coverage": {
       "checker": false
@@ -5319,7 +5319,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@234",
-      "source": "go/superauto/design.go:1776",
+      "source": "go/superauto/design.go:1827",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageScope",
@@ -6060,7 +6060,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@256",
-      "source": "go/superauto/design.go:1819",
+      "source": "go/superauto/design.go:1870",
       "step": {
        "op": "submit",
        "state": "superdesign/super-design/CoverageDisposition",
@@ -6103,7 +6103,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1820"
+      "source": "go/superauto/design.go:1871"
      },
      "coverage": {
       "checker": false
@@ -6167,7 +6167,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@155",
-      "source": "go/superauto/design.go:1838",
+      "source": "go/superauto/design.go:1889",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageSettled",
@@ -6215,7 +6215,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@263",
-      "source": "go/superauto/design.go:1839",
+      "source": "go/superauto/design.go:1890",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageSettled",
@@ -6293,7 +6293,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at p1r5-design-codex/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@291",
-      "source": "go/superauto/design.go:1843",
+      "source": "go/superauto/design.go:1894",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageSettled",
@@ -6448,7 +6448,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1871",
+      "source": "go/superauto/design.go:1922",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/Sweep",
@@ -6628,7 +6628,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "guarded by a predicate closure; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@311",
-      "source": "go/superauto/design.go:1903",
+      "source": "go/superauto/design.go:1954",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/RoastOffer",
@@ -6675,7 +6675,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1905"
+      "source": "go/superauto/design.go:1956"
      },
      "coverage": {
       "checker": false
@@ -7449,7 +7449,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1981",
+      "source": "go/superauto/design.go:2032",
       "step": {
        "op": "settle",
        "state": "superdesign/super-design/StepCheck",
@@ -7474,7 +7474,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1982",
+      "source": "go/superauto/design.go:2033",
       "step": {
        "op": "settle",
        "state": "superdesign/super-design/StepCheck",
@@ -7627,7 +7627,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1993",
+      "source": "go/superauto/design.go:2044",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/StepBranch",
@@ -7652,7 +7652,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1994",
+      "source": "go/superauto/design.go:2045",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/StepBranch",
@@ -7754,11 +7754,14 @@
       "op": "refuse",
       "state": "superdesign/super-design/Fix",
       "output": {
-       "fixed": false
+       "fixed": true,
+       "claimed": [
+        "0000000000b2"
+       ]
       },
-      "refusal": "material work added after freeze"
+      "refusal": "the fix pass went outside the cross-checked plan (design-fix-plan.json): claimed 0000000000b2; settle only the plan's entries, and leave a work item the plan does not hold unsettled"
      },
-     "note": "check frozen-scope refuses it; the unit is re-offered and the attempt is spent"
+     "note": "check fix-follows-plan refuses it; the unit is re-offered and the attempt is spent"
     },
     {
      "outcome": "failed",
@@ -7852,6 +7855,827 @@
       "step": {
        "op": "fail",
        "state": "superdesign/super-design/Fix",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/FixPropose",
+   "kind": "agent",
+   "output": "fixPlan",
+   "retry": "2",
+   "default": {
+    "op": "submit",
+    "state": "superdesign/super-design/FixPropose",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/FixPropose/edge[1]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superdesign/super-design/FixPropose",
+      "output": {
+       "fixes": [
+        {
+         "entry": "0000000000a1",
+         "change": "",
+         "files": null
+        }
+       ]
+      },
+      "refusal": "fix for 0000000000a1 states no change"
+     },
+     "note": "check fix-plan refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/FixPropose",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/FixPropose",
+      "class": "transient",
+      "times": 2
+     },
+     "edge": "superdesign/super-design/FixPropose/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/FixPropose",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superdesign/super-design/FixPropose/edge[2]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superdesign/super-design/FixPropose/edge[0]",
+     "from": "superdesign/super-design/FixPropose",
+     "to": "DesignStopped",
+     "label": "fix proposal failed twice",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/FixPropose",
+       "class": "transient",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/FixPropose/edge[1]",
+     "from": "superdesign/super-design/FixPropose",
+     "to": "FixCrossCheck",
+     "label": "plan written: cross-check it",
+     "index": 1,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "effects": [
+      "inc fixPlanned",
+      "shell.run key=fix-plan/{slug}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/design-fix-plan.json\"] dir=\"{workdir}\" stdin=\"e3BsYW59\""
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superdesign/super-design/FixPropose",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": true
+     }
+    },
+    {
+     "id": "superdesign/super-design/FixPropose/edge[2]",
+     "from": "superdesign/super-design/FixPropose",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/FixPropose",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/FixCrossCheck",
+   "kind": "agent",
+   "output": "crossCheckOut",
+   "retry": "2",
+   "default": {
+    "op": "submit",
+    "state": "superdesign/super-design/FixCrossCheck",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/FixCrossCheck/edge[2]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superdesign/super-design/FixCrossCheck",
+      "output": {
+       "conflicts": [
+        {
+         "fix": "x",
+         "reopens": "y",
+         "reason": "z"
+        }
+       ]
+      },
+      "refusal": "conflict 1 names fix \"x\", which the plan does not hold"
+     },
+     "note": "check cross-check refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/FixCrossCheck",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/FixCrossCheck",
+      "class": "transient",
+      "times": 2
+     },
+     "edge": "superdesign/super-design/FixCrossCheck/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/FixCrossCheck",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superdesign/super-design/FixCrossCheck/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superdesign/super-design/FixCrossCheck/edge[0]",
+     "from": "superdesign/super-design/FixCrossCheck",
+     "to": "Fix",
+     "label": "cross-check failed twice: unavailable, apply the plan",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "effects": [
+      "shell.run key=fix-cross-check-off/{slug}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/design-fix-cross-check-round-{round}-degraded.md\"] dir=\"{workdir}\" stdin=\"LSBbZGVncmFkZWRdIGEgZGVzaWduIGZpeCByb3VuZCdzIHBsYW4gY3Jvc3MtY2hlY2sgd2FzIHVuYXZhaWxhYmxlLCBzbyB0aGF0IHJvdW5kJ3MgcGxhbiB3YXMgYXBwbGllZCB1bmNoZWNrZWQK\""
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/FixCrossCheck",
+       "class": "transient",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/FixCrossCheck/edge[1]",
+     "from": "superdesign/super-design/FixCrossCheck",
+     "to": "Fix",
+     "label": "cross-check blocked: unavailable, apply the plan",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "effects": [
+      "shell.run key=fix-cross-check-off/{slug}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/design-fix-cross-check-round-{round}-degraded.md\"] dir=\"{workdir}\" stdin=\"LSBbZGVncmFkZWRdIGEgZGVzaWduIGZpeCByb3VuZCdzIHBsYW4gY3Jvc3MtY2hlY2sgd2FzIHVuYXZhaWxhYmxlLCBzbyB0aGF0IHJvdW5kJ3MgcGxhbiB3YXMgYXBwbGllZCB1bmNoZWNrZWQK\""
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/FixCrossCheck",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/FixCrossCheck/edge[2]",
+     "from": "superdesign/super-design/FixCrossCheck",
+     "to": "FixConflicts",
+     "label": "plan cross-checked",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superdesign/super-design/FixCrossCheck",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": true
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/FixConflicts",
+   "kind": "compute",
+   "output": "conflictRoute",
+   "default": {
+    "op": "compute",
+    "state": "superdesign/super-design/FixConflicts",
+    "value": "apply",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/FixConflicts/edge[1]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superdesign/super-design/FixConflicts/edge[0]",
+     "from": "superdesign/super-design/FixConflicts",
+     "to": "ConflictStepBack",
+     "label": "conflicts: an early step-back (the cycle's)",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case fix-conflicts = step-back, then a route closure picks this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=fix-conflicts/{slug}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/design-fix-conflicts.md\"] dir=\"{workdir}\" stdin=\"e2NvbmZsaWN0c30=\""
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "case value is derived; the closure that picks among its candidates is opaque",
+      "source": "go/superauto/design.go:2155",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/super-design/FixConflicts",
+       "value": "step-back",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/FixConflicts/edge[1]",
+     "from": "superdesign/super-design/FixConflicts",
+     "to": "Fix",
+     "label": "no conflicts: apply the plan",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case fix-conflicts = apply",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/super-design/FixConflicts",
+       "value": "apply",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": true
+     }
+    },
+    {
+     "id": "superdesign/super-design/FixConflicts/edge[2]",
+     "from": "superdesign/super-design/FixConflicts",
+     "to": "FixImpasse",
+     "label": "conflicts with no step-back left: an impasse",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case fix-conflicts = impasse",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/super-design/FixConflicts",
+       "value": "impasse",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/FixConflicts/edge[3]",
+     "from": "superdesign/super-design/FixConflicts",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/FixConflicts",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/FixImpasse",
+   "kind": "compute",
+   "output": "fixImpasseOut",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superdesign/super-design/FixImpasse",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/FixImpasse/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superdesign/super-design/FixImpasse/edge[0]",
+     "from": "superdesign/super-design/FixImpasse",
+     "to": "Fix",
+     "label": "impasse: conflicting fixes escalated, the rest applies",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=ledger/fix-impasse/{round}/{seq} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\"",
+      "shell.run key=fix-plan/{slug}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/design-fix-plan.json\"] dir=\"{workdir}\" stdin=\"e3BsYW59\"",
+      "inc fixImpassedAt"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/super-design/FixImpasse",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/FixImpasse/edge[1]",
+     "from": "superdesign/super-design/FixImpasse",
+     "to": "DesignStopped",
+     "label": "FixImpasse failed x1: ledger unreadable",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/FixImpasse",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/FixImpasse/edge[2]",
+     "from": "superdesign/super-design/FixImpasse",
+     "to": "DesignStopped",
+     "label": "ledger unavailable: stop",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/FixImpasse",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/FixImpasse/edge[3]",
+     "from": "superdesign/super-design/FixImpasse",
+     "to": "DesignStopped",
+     "label": "ledger or plan write failed: make the run's records dir writable, then resume",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/FixImpasse",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/ConflictStepBack",
+   "kind": "agent",
+   "output": "StepBackResult",
+   "retry": "2",
+   "default": {
+    "op": "submit",
+    "state": "superdesign/super-design/ConflictStepBack",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/ConflictStepBack/edge[1]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superdesign/super-design/ConflictStepBack",
+      "output": {
+       "decision": "local",
+       "triggers": null,
+       "summary": "",
+       "pattern": "",
+       "clusters": null
+      },
+      "refusal": "triggers is required (an empty list for none)"
+     },
+     "note": "check step-back-schema refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/ConflictStepBack",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/ConflictStepBack",
+      "class": "transient",
+      "times": 2
+     },
+     "edge": "superdesign/super-design/ConflictStepBack/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/ConflictStepBack",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superdesign/super-design/ConflictStepBack/edge[2]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superdesign/super-design/ConflictStepBack/edge[0]",
+     "from": "superdesign/super-design/ConflictStepBack",
+     "to": "FixImpasse",
+     "label": "conflict step-back failed twice: an impasse",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/ConflictStepBack",
+       "class": "transient",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ConflictStepBack/edge[1]",
+     "from": "superdesign/super-design/ConflictStepBack",
+     "to": "ConflictStepCheck",
+     "label": "conflict step-back written",
+     "index": 1,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "effects": [
+      "shell.run key=conflict-step-back-file/{slug}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/{slug}-roast-design-{round}-step-back.md\"] dir=\"{workdir}\" stdin=\"e3JlY29yZH0=\""
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superdesign/super-design/ConflictStepBack",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ConflictStepBack/edge[2]",
+     "from": "superdesign/super-design/ConflictStepBack",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/ConflictStepBack",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/ConflictStepCheck",
+   "kind": "command",
+   "default": {
+    "op": "settle",
+    "state": "superdesign/super-design/ConflictStepCheck",
+    "value": "ok",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/ConflictStepCheck/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superdesign/super-design/ConflictStepCheck/edge[0]",
+     "from": "superdesign/super-design/ConflictStepCheck",
+     "to": "ConflictBranch",
+     "label": "conflict step-back valid",
+     "index": 0,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "case StepBackExit = ok",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "settle",
+       "state": "superdesign/super-design/ConflictStepCheck",
+       "value": "ok",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ConflictStepCheck/edge[1]",
+     "from": "superdesign/super-design/ConflictStepCheck",
+     "to": "FixImpasse",
+     "label": "conflict step-back rejected: an impasse",
+     "index": 1,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "case StepBackExit = rejected",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "settle",
+       "state": "superdesign/super-design/ConflictStepCheck",
+       "value": "rejected",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ConflictStepCheck/edge[2]",
+     "from": "superdesign/super-design/ConflictStepCheck",
+     "to": "FixImpasse",
+     "label": "conflict step-back check bad invocation: an impasse",
+     "index": 2,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "case StepBackExit = bad-input",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "settle",
+       "state": "superdesign/super-design/ConflictStepCheck",
+       "value": "bad-input",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ConflictStepCheck/edge[3]",
+     "from": "superdesign/super-design/ConflictStepCheck",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/ConflictStepCheck",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/ConflictBranch",
+   "kind": "compute",
+   "output": "bool",
+   "default": {
+    "op": "compute",
+    "state": "superdesign/super-design/ConflictBranch",
+    "value": "true",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/ConflictBranch/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superdesign/super-design/ConflictBranch/edge[0]",
+     "from": "superdesign/super-design/ConflictBranch",
+     "to": "Amend",
+     "label": "redesign: the cycle's step-back",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case conflict-redesign = true, then a route closure picks this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "inc redesignCycles.design",
+      "shell.run key=tree-dump/amend-design/{epicId}/{round} argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nbd list --label \\\"$1\\\" --all --json --limit 0 \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"tree-dump\", \"sp:{epicId}\", \"\\x1ewf.path:{records}/tree-dump.json\"] dir=\"{workdir}\"",
+      "inc designStepBackCycle"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "case value is derived; the closure that picks among its candidates is opaque",
+      "source": "go/superauto/design.go:2198",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/super-design/ConflictBranch",
+       "value": "true",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ConflictBranch/edge[1]",
+     "from": "superdesign/super-design/ConflictBranch",
+     "to": "FixImpasse",
+     "label": "no design change: an impasse",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case conflict-redesign = false",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/super-design/ConflictBranch",
+       "value": "false",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ConflictBranch/edge[2]",
+     "from": "superdesign/super-design/ConflictBranch",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/ConflictBranch",
        "class": "blocked",
        "times": 1
       }
@@ -9874,7 +10698,7 @@
     {
      "id": "superdesign/super-design/LedgerFixerGated/edge[0]",
      "from": "superdesign/super-design/LedgerFixerGated",
-     "to": "Fix",
+     "to": "FixPropose",
      "label": "graph gate: tree sound",
      "index": 0,
      "driver": "observation",
@@ -10116,7 +10940,7 @@
     {
      "id": "superdesign/super-design/LedgerFixerGateRepair/edge[2]",
      "from": "superdesign/super-design/LedgerFixerGateRepair",
-     "to": "Fix",
+     "to": "FixPropose",
      "label": "graph gate: tree repaired",
      "index": 2,
      "driver": "unit-result",
@@ -10201,7 +11025,7 @@
     {
      "id": "superdesign/super-design/DesignFixItems/edge[2]",
      "from": "superdesign/super-design/DesignFixItems",
-     "to": "Fix",
+     "to": "FixPropose",
      "label": "work items written",
      "index": 2,
      "driver": "observation",
@@ -11271,7 +12095,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1374"
+      "source": "go/superauto/design.go:1425"
      },
      "coverage": {
       "checker": false
@@ -11293,7 +12117,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1375"
+      "source": "go/superauto/design.go:1426"
      },
      "coverage": {
       "checker": false
@@ -12612,7 +13436,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1511"
+      "source": "go/superauto/design.go:1562"
      },
      "coverage": {
       "checker": false
@@ -12634,7 +13458,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1512"
+      "source": "go/superauto/design.go:1563"
      },
      "coverage": {
       "checker": false
@@ -13220,7 +14044,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1763"
+      "source": "go/superauto/design.go:1814"
      },
      "coverage": {
       "checker": false
@@ -13239,7 +14063,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@238",
-      "source": "go/superauto/design.go:1764",
+      "source": "go/superauto/design.go:1815",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageRequestChecked",
@@ -13277,7 +14101,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1765"
+      "source": "go/superauto/design.go:1816"
      },
      "coverage": {
       "checker": false
@@ -13688,7 +14512,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2047",
+      "source": "go/superauto/design.go:2238",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/AmendRounds",
@@ -14885,7 +15709,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1383",
+      "source": "go/superauto/design.go:1434",
       "step": {
        "op": "submit",
        "state": "superdesign/super-design/design-local-s1/LocalPromoReview",
@@ -15585,7 +16409,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1374"
+      "source": "go/superauto/design.go:1425"
      },
      "coverage": {
       "checker": false
@@ -15607,7 +16431,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1375"
+      "source": "go/superauto/design.go:1426"
      },
      "coverage": {
       "checker": false

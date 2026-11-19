@@ -36,6 +36,8 @@ func TinyCalc(exp verify.Expectation) Table {
 		"super-design/CoverageUnion":   a.coverageUnion,
 		"super-design/CoverageApply":   a.fixed(map[string]any{"treeChanged": false, "degraded": false}),
 		"super-design/Step1":           a.stepBack,
+		"super-design/FixPropose":      a.fixed(map[string]any{"fixes": []any{}}),
+		"super-design/FixCrossCheck":   a.fixed(map[string]any{"conflicts": []any{}}),
 		"super-design/Fix":             a.fixed(map[string]any{"fixed": true}),
 		"super-design/GraphJudge":      a.fixed(nil),
 		"super-code/task/Implement":    a.implement,

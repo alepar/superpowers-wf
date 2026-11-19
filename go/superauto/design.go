@@ -549,6 +549,12 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// its fix rounds are read from its old counters until its first fix edge
 	// journals them into designFixRound (scheduleBackfill).
 	designScheduleTracked := d.Counter("designScheduleTracked")
+	// fixPlanned rises with every fix plan proposed; fixImpassedAt is raised
+	// to it on the impasse edge, so the effective plan Fix is held to is the
+	// impasse's when fixImpassedAt == fixPlanned (an impasse ran after the
+	// latest proposal), else the latest proposal.
+	fixPlanned := d.Counter("fixPlanned")
+	fixImpassedAt := d.Counter("fixImpassedAt")
 	legacy := func(c wf.Ctx) bool {
 		return c.Count(designScheduleTracked) == 0 && c.Count(roastDesignRound) > 0
 	}
@@ -676,6 +682,13 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		StepCheck              struct{}
 		StepBranch             struct{}
 		Fix                    struct{}
+		FixPropose             struct{}
+		FixCrossCheck          struct{}
+		FixConflicts           struct{}
+		FixImpasse             struct{}
+		ConflictStepBack       struct{}
+		ConflictStepCheck      struct{}
+		ConflictBranch         struct{}
 		DesignFixItems         struct{}
 		DesignFixClaims        struct{}
 		Amend                  struct{}
@@ -1078,6 +1091,44 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		return branchLocal, nil
 	})
 	fix = wf.NewAgent[Fix, fixOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
+	// Propose, cross-check, then apply (fix-loop-depth §2; crosscheck.go):
+	// every fix round, the ledger exit's route-backs included, plans first.
+	propose := wf.NewAgent[FixPropose, fixPlan](d).Dispatch(wf.ModelTier(wf.TierStrong))
+	// The checks read the design ledger by path.
+	planLedger := ledgerObservation()
+	crossCheck := wf.NewAgent[FixCrossCheck, crossCheckOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
+	conflictRoutes := wf.NewEnum(d, "fix-conflicts", conflictApply, conflictStepBack, conflictImpasse)
+	conflicts := wf.NewCompute[FixConflicts, conflictRoute](d, func(c wf.Ctx) (conflictRoute, error) {
+		if len(wf.OutputOf(c, crossCheck).Conflicts) == 0 {
+			return conflictApply, nil
+		}
+		// An early step-back counts as the cycle's (designStepBackCycle), so
+		// it is taken only while the cycle has one left and scope is not
+		// frozen; otherwise the conflict is an impasse.
+		if done, last := schedule(c); fixDepthOf(c, depthP).StepBackAllowed(done, last) && c.Count(scopeFreezePass) == 0 {
+			return conflictStepBack, nil
+		}
+		return conflictImpasse, nil
+	})
+	impasseLedger := ledgerObservation()
+	impasse := wf.NewCompute[FixImpasse, fixImpasseOut](d, func(c wf.Ctx) (fixImpasseOut, error) {
+		lr, err := wf.Observed(c, impasseLedger)
+		if err != nil {
+			return fixImpasseOut{}, err
+		}
+		l, err := Parse(lr.Stdout)
+		if err != nil {
+			return fixImpasseOut{}, err
+		}
+		l, plan := fixImpasse(l, wf.OutputOf(c, propose), wf.OutputOf(c, crossCheck).Conflicts)
+		return fixImpasseOut{Ledger: l, Plan: plan}, nil
+	}).Observes(impasseLedger)
+	conflictSB := wf.NewAgent[ConflictStepBack, StepBackResult](d).Dispatch(wf.ModelTier(wf.TierStrong))
+	conflictCheck := Invoke[ConflictStepCheck](d, StepBackCheck,
+		"--step-back", inRecords(designStepBackPath), "--keys", inRecords(topKeysPath), "--ledger", inRecords(designLedgerPath))
+	conflictBranch := wf.NewCompute[ConflictBranch, bool](d, func(c wf.Ctx) (bool, error) {
+		return wf.OutputOf(c, conflictSB).Decision == "redesign", nil
+	})
 
 	// The redesign cycle (S5.D): the same Def the code loop uses, run with
 	// LoopDesign. Cycle is the number of cycles started, counted on the edge in.
@@ -1170,7 +1221,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		Spent: func(c wf.Ctx) (int, bool) {
 			return wf.InputOf[DesignInput](c).RoundBase + c.Count(roastDesignRound), scheduleStep(c) == fixPark
 		},
-		Fixer: fix, Onward: graph.Cmd, Restart: tStopped,
+		Fixer: propose, Onward: graph.Cmd, Restart: tStopped,
 		// Budget's ceiling: every fixer dispatch is a fix round of the schedule.
 		FixerVisits: ptr(wf.Const(maxFixRounds)),
 		EpicBeads:   designBeads, Head: git.RevParse("{integrationWorktree}", "HEAD"),
@@ -1192,7 +1243,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	fixItems.Observes(designLedger)
 	fixItems.Retry(wf.Retry[DesignFixItems](wf.Const(1), fixItems.To(tStopped, "DesignFixItems failed x1: ledger unreadable")).
 		OnClass(wf.Unavailable, fixItems.To(tStopped, "ledger unavailable: stop")))
-	fixItemsBase := fixItems.To(fix, "work items written")
+	fixItemsBase := fixItems.To(propose, "work items written")
 	fixItems.Route(func(items string, _ wf.Ctx) wf.Edge[DesignFixItems] {
 		return fixItemsBase.With(coverageFileEffect(wf.KeyOf("ledger-work", "design-fix", "{round}"), inRecords(LedgerWorkItemsPath), items))
 	}, fixItemsBase.With(coverageFileEffect(wf.KeyOf("ledger-work", "design-fix", "{round}"), inRecords(LedgerWorkItemsPath), "{items}")))
@@ -1950,7 +2001,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// StepLedger); the arrival past it stops.
 	wf.MaxVisits(wf.Count(roastDesignRound).Plus(wf.Const(1)), ledgerCall.To(tStopped, "ledger input never repaired"))
 	step1.Spec(tieredPromptFile(stateOf(d, "Step1"), SkillPrompt("super-design/step-back-prompt.md"), wf.ChildInput(), ledger,
-		wf.Bound("MODE", "design"), wf.Bound("ROUND_KIND", "{roundKind}"), wf.Bound("ARTIFACT", inWorktree(SpecPath)+" and the task-tree dump "+inRecords(treeDumpPath)),
+		wf.Bound("MODE", "design"), wf.Bound("ROUND_KIND", "{roundKind}"), wf.Bound("CONFLICTS_PATH", "none"), wf.Bound("ARTIFACT", inWorktree(SpecPath)+" and the task-tree dump "+inRecords(treeDumpPath)),
 		wf.Bound("LEDGER_PATH", inRecords(designLedgerPath)), wf.Bound("KEYS_FILE", inRecords(topKeysPath)),
 		wf.Bound("ROOT_SPEC_PATH", inWorktree(SpecPath)), wf.Bound("ROOT_TOPIC", "{slug}"), wf.Bound("N", "{round}"),
 		wf.Bound("ABS_PATH", "{reportPath}"), // already absolute: a {records} path
@@ -2014,8 +2065,148 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	fix.Spec(tieredPromptFile(stateOf(d, "Fix"), SkillPrompt("super-design/design-fix-prompt.md"), wf.As("decompositionFrozen", wf.Out(frozen)), wf.ChildInput(), ledger,
 		wf.Bound("OVERRIDES_PATH", inRecords(designOverridesPath)), wf.Bound("STEP_BACK_PATH", inRecords(designStepBackPath)),
 		wf.Bound("REPORT_PATHS", "{reports}"), wf.Bound("RECORDS_PATH", inRecords("")), wf.Bound("ROOT_EPIC_ID", "{epicId}"),
-		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("LEDGER_WORK_ITEMS", inRecords(LedgerWorkItemsPath))),
-		wf.Retry[Fix](wf.Const(2), fix.To(tStopped, "fix failed twice")), graphGateCheck(boundEpic[fixOut], nil, fixOut{}), frozenScopeCheck(scopeRawTree, fixOut{}))
+		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("LEDGER_WORK_ITEMS", inRecords(LedgerWorkItemsPath)), wf.Bound("PLAN_PATH", inRecords(designFixPlanPath))),
+		wf.Retry[Fix](wf.Const(2), fix.To(tStopped, "fix failed twice")), graphGateCheck(boundEpic[fixOut], nil, fixOut{}), frozenScopeCheck(scopeRawTree, fixOut{}),
+		wf.Checkf("fix-follows-plan", func(o fixOut, c wf.Ctx) error {
+			// Only a run adopted mid-fix from before the proposal step has
+			// no plan to hold the pass to: it never recorded a proposal (a
+			// recorded one always holds a fixes array, empty or not).
+			p := wf.OutputOf(c, propose)
+			if p.Fixes == nil {
+				return nil
+			}
+			// The recorded effective plan: the impasse's, when one ran after
+			// the latest proposal.
+			if c.Count(fixImpassedAt) == c.Count(fixPlanned) {
+				p = wf.ComputedOf(c, impasse).Plan
+			}
+			l, err := observedLedger(c, planLedger)
+			if err != nil {
+				return fmt.Errorf("%w: the design ledger could not be read: %v; this is not your result's fault; tell your coordinator", wf.ErrUnavailable, err)
+			}
+			return fixAgainstPlan(o, p, l)
+		}).Observes(planLedger).
+			Accepts(fixOut{Fixed: true, Claimed: []string{"0000000000a1"}},
+				wf.ExampleOutputOf(propose, fixPlan{Fixes: []plannedFix{{Entry: "0000000000a1", Change: "c", Files: []string{}}}}),
+				wf.ExampleComputedOf(impasse, fixImpasseOut{Plan: fixPlan{Fixes: []plannedFix{{Entry: "0000000000a1", Change: "c", Files: []string{}}}}}),
+				wf.ExampleObserved(planLedger, shell.Result{Stdout: ""})).
+			Refuses(fixOut{Fixed: true, Claimed: []string{"0000000000b2"}},
+				"the fix pass went outside the cross-checked plan ("+designFixPlanPath+"): claimed 0000000000b2; settle only the plan's entries, and leave a work item the plan does not hold unsettled",
+				wf.ExampleOutputOf(propose, fixPlan{Fixes: []plannedFix{}}),
+				wf.ExampleComputedOf(impasse, fixImpasseOut{Plan: fixPlan{Fixes: []plannedFix{}}}),
+				wf.ExampleObserved(planLedger, shell.Result{Stdout: ""})))
+
+	// PROPOSE: the plan, written to the records on the way to the cross-check;
+	// the proposer changes nothing.
+	propose.Spec(tieredPromptFile(stateOf(d, "FixPropose"), SkillPrompt("super-design/fix-propose-prompt.md"), wf.ChildInput(),
+		wf.Bound("LEDGER_WORK_ITEMS", inRecords(LedgerWorkItemsPath)), wf.Bound("LEDGER_PATH", inRecords(designLedgerPath)),
+		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("STEP_BACK_PATH", inRecords(designStepBackPath)),
+		wf.Bound("REPORT_PATHS", "{reports}"), wf.Bound("RECORDS_PATH", inRecords(""))),
+		wf.Retry[FixPropose](wf.Const(2), propose.To(tStopped, "fix proposal failed twice")),
+		wf.Checkf("fix-plan", func(p fixPlan, c wf.Ctx) error {
+			if err := checkFixPlan(p); err != nil {
+				return err
+			}
+			l, err := observedLedger(c, planLedger)
+			if err != nil {
+				return nil // an unreadable ledger is not the proposer's to fix; the structural check stands
+			}
+			return planCoverage(p, l)
+		}).Observes(planLedger).
+			Accepts(fixPlan{Fixes: []plannedFix{}}, wf.ExampleObserved(planLedger, shell.Result{Stdout: ""})).
+			Refuses(fixPlan{Fixes: []plannedFix{{Entry: "0000000000a1"}}}, "fix for 0000000000a1 states no change", wf.ExampleObserved(planLedger, shell.Result{Stdout: ""})))
+	planFile := func(p fixPlan) wf.Effect {
+		b, _ := json.Marshal(p)
+		return coverageFileEffect(wf.KeyOf("fix-plan", "{slug}", "{round}"), inRecords(designFixPlanPath), string(b))
+	}
+	planDeclared := coverageFileEffect(wf.KeyOf("fix-plan", "{slug}", "{round}"), inRecords(designFixPlanPath), "{plan}")
+	proposed := propose.To(crossCheck, "plan written: cross-check it").With(fixPlanned.Inc())
+	propose.Route(func(p fixPlan, _ wf.Ctx) wf.Edge[FixPropose] { return proposed.With(planFile(p)) }, proposed.With(planDeclared))
+
+	// CROSS-CHECK: a fresh reviewer reads the plan and the ledger by path. A
+	// cross-check that fails is recorded as unavailable and the plan applies;
+	// it never stops the run.
+	unavailableNote := coverageFileEffect(wf.KeyOf("fix-cross-check-off", "{slug}", "{round}"), inRecords(designCrossCheckOffPath),
+		"- [degraded] a design fix round's plan cross-check was unavailable, so that round's plan was applied unchecked\n")
+	crossCheck.Spec(tieredPromptFile(stateOf(d, "FixCrossCheck"), SkillPrompt("super-design/fix-cross-check-prompt.md"), wf.ChildInput(),
+		wf.Bound("PLAN_PATH", inRecords(designFixPlanPath)), wf.Bound("LEDGER_PATH", inRecords(designLedgerPath)),
+		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath))),
+		wf.Retry[FixCrossCheck](wf.Const(2), crossCheck.To(fix, "cross-check failed twice: unavailable, apply the plan").With(unavailableNote)).
+			OnClass(wf.Blocked, crossCheck.To(fix, "cross-check blocked: unavailable, apply the plan").With(unavailableNote)),
+		wf.Checkf("cross-check", func(o crossCheckOut, c wf.Ctx) error {
+			if err := checkCrossCheck(o, wf.OutputOf(c, propose)); err != nil {
+				return err
+			}
+			l, err := observedLedger(c, planLedger)
+			if err != nil {
+				return nil
+			}
+			return conflictsAgainst(o, l)
+		}).Observes(planLedger).
+			Accepts(crossCheckOut{Conflicts: []planConflict{}}, wf.ExampleOutputOf(propose, fixPlan{Fixes: []plannedFix{}}), wf.ExampleObserved(planLedger, shell.Result{Stdout: ""})).
+			Refuses(crossCheckOut{Conflicts: []planConflict{{Fix: "x", Reopens: "y", Reason: "z"}}}, `conflict 1 names fix "x", which the plan does not hold`, wf.ExampleOutputOf(propose, fixPlan{Fixes: []plannedFix{}}), wf.ExampleObserved(planLedger, shell.Result{Stdout: ""})))
+	crossCheck.Then(crossCheck.To(conflicts, "plan cross-checked"))
+
+	// No conflict applies the plan; a conflict is an early step-back while the
+	// cycle has one, else an impasse.
+	conflictsFile := func(c wf.Ctx) wf.Effect {
+		return coverageFileEffect(wf.KeyOf("fix-conflicts", "{slug}", "{round}"), inRecords(designFixConflictsPath), renderConflicts(wf.OutputOf(c, crossCheck).Conflicts))
+	}
+	toConflictSB := conflicts.To(conflictSB, "conflicts: an early step-back (the cycle's)")
+	conflicts.RouteCases(wf.Cases[FixConflicts, conflictRoute](func(r conflictRoute) conflictRoute { return r }, conflictRoutes,
+		wf.On(conflictApply, conflicts.To(fix, "no conflicts: apply the plan")),
+		wf.OnRoute(conflictStepBack, func(c wf.Ctx) wf.Edge[FixConflicts] { return toConflictSB.With(conflictsFile(c)) },
+			toConflictSB.With(coverageFileEffect(wf.KeyOf("fix-conflicts", "{slug}", "{round}"), inRecords(designFixConflictsPath), "{conflicts}"))),
+		wf.On(conflictImpasse, conflicts.To(impasse, "conflicts with no step-back left: an impasse"))))
+
+	// IMPASSE: the conflicting fixes leave the plan and their findings are
+	// escalated "conflicts with <entry>: <reason>" for a decision at the
+	// ledger exit (set aside in an autonomous run); the rest applies.
+	impasseBase := impasse.To(fix, "impasse: conflicting fixes escalated, the rest applies")
+	impasse.Retry(wf.Retry[FixImpasse](wf.Const(1), impasse.To(tStopped, "FixImpasse failed x1: ledger unreadable")).
+		OnClass(wf.Unavailable, impasse.To(tStopped, "ledger unavailable: stop")).
+		OnClass(wf.Blocked, impasse.To(tStopped, "ledger or plan write failed: make the run's records dir writable, then resume").Ends(endsEnvironment)))
+	impasse.Route(func(o fixImpasseOut, c wf.Ctx) wf.Edge[FixImpasse] {
+		effs := []wf.Effect{ledgerWriteEffect(ledgerWriteKey("fix-impasse", "{round}", strconv.Itoa(o.Ledger.Seq)), o.Ledger), planFile(o.Plan)}
+		for range max(0, c.Count(fixPlanned)-c.Count(fixImpassedAt)) {
+			effs = append(effs, fixImpassedAt.Inc())
+		}
+		return impasseBase.With(effs...)
+	}, impasseBase.With(ledgerWriteEffect(ledgerWriteKey("fix-impasse", "{round}", "{seq}"), NewLedger()), planDeclared, fixImpassedAt.Inc()))
+
+	// THE EARLY STEP-BACK: the step-back prompt with the conflicts; a valid
+	// redesign is the cycle's step-back (the Amend edge raises
+	// designStepBackCycle), anything else an impasse.
+	conflictSB.Spec(tieredPromptFile(stateOf(d, "ConflictStepBack"), SkillPrompt("super-design/step-back-prompt.md"), wf.ChildInput(), ledger,
+		wf.Bound("MODE", "design"), wf.Bound("ROUND_KIND", roundKindForced), wf.Bound("CONFLICTS_PATH", inRecords(designFixConflictsPath)),
+		wf.Bound("ARTIFACT", inWorktree(SpecPath)+" and the task-tree dump "+inRecords(treeDumpPath)),
+		wf.Bound("LEDGER_PATH", inRecords(designLedgerPath)), wf.Bound("KEYS_FILE", inRecords(topKeysPath)),
+		wf.Bound("ROOT_SPEC_PATH", inWorktree(SpecPath)), wf.Bound("ROOT_TOPIC", "{slug}"), wf.Bound("N", "{round}"),
+		wf.Bound("ABS_PATH", "{reportPath}"),
+		wf.Bound("Each earlier round's step-back file", "this round's in "+inRecords(designStepBackPath)+"; the earlier rounds' *-step-back.md files in "+inRecords(""))),
+		wf.Retry[ConflictStepBack](wf.Const(2), conflictSB.To(impasse, "conflict step-back failed twice: an impasse")), StepBackResultCheck)
+	conflictWritten := conflictSB.To(conflictCheck.Cmd, "conflict step-back written")
+	conflictSB.Route(func(r StepBackResult, _ wf.Ctx) wf.Edge[ConflictStepBack] {
+		return conflictWritten.With(coverageFileEffect(wf.KeyOf("conflict-step-back-file", "{slug}", "{round}"), inRecords(designStepBackPath), renderStepBack(r)))
+	}, conflictWritten.With(coverageFileEffect(wf.KeyOf("conflict-step-back-file", "{slug}", "{round}"), inRecords(designStepBackPath), "{record}")))
+	conflictCheck.Route(
+		wf.On(StepBackOK, conflictCheck.To(conflictBranch, "conflict step-back valid")),
+		wf.On(StepBackRejected, conflictCheck.To(impasse, "conflict step-back rejected: an impasse")),
+		wf.On(StepBackBadInput, conflictCheck.To(impasse, "conflict step-back check bad invocation: an impasse")),
+	)
+	wf.Measure(conflictBranch, "N - designStepBackCycle: ConflictBranch reaches Amend only through FixConflicts' step-back route, taken while StepBackAllowed (the cycle of the round about to run is above designStepBackCycle and at most N), and that edge raises designStepBackCycle to it")
+	conflictRedesign := conflictBranch.To(amend, "redesign: the cycle's step-back").Optional().With(redesignCyclesDesign.Inc(),
+		treeDumpEffect(wf.KeyOf("tree-dump", "amend-design", "{epicId}", "{round}"), "{epicId}"))
+	conflictBranch.RouteCases(wf.Cases[ConflictBranch, bool](func(b bool) bool { return b }, wf.NewEnum(d, "conflict-redesign", true, false),
+		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[ConflictBranch] {
+			done, _ := schedule(c)
+			var incs []wf.Effect
+			for range max(0, cycleOf(done+1)-c.Count(designStepBackCycle)) {
+				incs = append(incs, designStepBackCycle.Inc())
+			}
+			return conflictRedesign.With(incs...)
+		}, conflictRedesign, conflictRedesign.With(designStepBackCycle.Inc())),
+		wf.On(false, conflictBranch.To(impasse, "no design change: an impasse"))))
 	// The agent files the fix tasks itself (the prompt says so; fixOut carries no
 	// finding data to expand). DesignFixClaims records its claims in the ledger
 	// on the edge into the re-roast, which raises the round. The declared

@@ -1,6 +1,6 @@
 {
  "definition": "superauto",
- "hash": "sha256:4512786565b88c44",
+ "hash": "sha256:ce34a578e754ff58",
  "sources": {
   "journals": [
    "bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
@@ -33,9 +33,13 @@
    "p2r2-auto-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
    "r1-hermes-flash/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
    "r1-hermes-minimax/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "r1-pi-v41/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
    "r1-sol/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "r1-sol/rewind1/state/runs/superauto-158eea91b436/journal.jsonl",
+   "r1-sol/rewind2/state/runs/superauto-158eea91b436/journal.jsonl",
    "r1-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
    "r1-terra/rewind1/state/runs/superauto-158eea91b436/journal.jsonl",
+   "r1-terra/rewind2/state/runs/superauto-158eea91b436/journal.jsonl",
    "rewindcheck-4dec903/state/runs/superauto-158eea91b436/journal.jsonl",
    "baseline-1118/b3/journal.jsonl",
    "fanout-sweep/bl-codex/out-of-fork/probe-state-0016/runs/superauto-158eea91b436/journal.jsonl",
@@ -148,12 +152,30 @@
    "fanout-sweep/manufacture/r7-probe1/0126-superauto-super-design-CursorGateRepair-edge-1-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
    "fanout-sweep/manufacture/r7-probe1/0127-superauto-super-design-CursorGateRepair-edge-2-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
    "fanout-sweep/manufacture/r7-probe1/0128-superauto-super-design-GraphPassGateRepair-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0041-superauto-super-code-FinalRev-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0042-superauto-super-code-FinalRev-edge-1-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0043-superauto-super-code-FinalRev-edge-2-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0047-superauto-ConflictAgent-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0048-superauto-ConflictAgent-edge-1-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0049-superauto-ConflictAgent-edge-2-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7-probe2/0164-superauto-super-design-design-local-s1-LocalClearTrackerRepair-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7-probe2/0165-superauto-super-design-design-local-s1-LocalClearTrackerRepair-edge-1-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7-probe2/0166-superauto-super-design-design-local-s1-LocalClearTrackerRepair-edge-2-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7-probe2/0167-superauto-super-design-design-local-s1-LocalClearTrackerRepair-edge-3-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7-probe2/0168-superauto-super-design-design-local-s1-LocalPromoteGateRepair-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7-probe2/0169-superauto-super-design-design-local-s1-LocalPromoteGateRepair-edge-1-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7-probe2/0170-superauto-super-design-design-local-s1-LocalPromoteGateRepair-edge-2-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7-probe2/0171-superauto-super-design-design-local-s1-LocalPromoteTrackerRepair-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7-probe2/0172-superauto-super-design-design-local-s1-LocalPromoteTrackerRepair-edge-1-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7-probe2/0173-superauto-super-design-design-local-s1-LocalPromoteTrackerRepair-edge-2-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7-probe2/0174-superauto-super-design-design-local-s1-LocalPromoteTrackerRepair-edge-3-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7-probe2/0175-superauto-super-design-redesign-cycle-BeadsFiledTrackerRepair-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0109-superauto-redesign-cycle-LedgerOnwardGateRepair-edge-1-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0110-superauto-redesign-cycle-LedgerOnwardGateRepair-edge-2-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0111-superauto-redesign-cycle-RedesignGateRepair-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0112-superauto-redesign-cycle-RedesignGateRepair-edge-1-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0113-superauto-redesign-cycle-RedesignGateRepair-edge-2-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0114-superauto-redesign-cycle-super-roast-RoastHandAssemble-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0115-superauto-redesign-cycle-super-roast-RoastHandAssemble-edge-1-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0116-superauto-redesign-cycle-super-roast-RoastHandAssemble-edge-2-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0117-superauto-super-code-RoundSuiteTrackerRepair-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0118-superauto-super-code-RoundSuiteTrackerRepair-edge-1-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0119-superauto-super-code-RoundSuiteTrackerRepair-edge-2-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0120-superauto-super-code-RoundSuiteTrackerRepair-edge-3-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
    "fanout-sweep/models/h-mm/hermes/superauto-super-design-CoverageApply/probes/0001/state/runs/superauto-158eea91b436/journal.jsonl",
    "fanout-sweep/models/h-mm/hermes/superauto-super-design-CoverageCanon/probes/0001/state/runs/superauto-158eea91b436/journal.jsonl",
    "fanout-sweep/models/h-mm/hermes/superauto-super-design-CoverageDisposition/probes/0001/state/runs/superauto-158eea91b436/journal.jsonl",
@@ -253,6 +275,7 @@
    "hermes-ds/rung3d-handrewind/journal.jsonl",
    "hermes-ds/rung3d-rewind/journal.jsonl",
    "hermes-ds/rung3e/journal.jsonl",
+   "round-1119/r1-pi-v41/journal.jsonl",
    "workflow-checker/fanout2/b3-rewind/hermes/journal.jsonl",
    "workflow-checker/fanout2/b3-rewind/journal.jsonl",
    "workflow-checker/fanout2/probes/0001/state/runs/superauto-158eea91b436/journal.jsonl",
@@ -317,42 +340,42 @@
   "checker": "wftest.Check MaxRuns=8 Seeds=4 MaxSteps=16 (TestRegisteredWorkflowCheck)"
  },
  "summary": {
-  "states": 580,
-  "edges": 1638,
-  "denominator": 1634,
+  "states": 587,
+  "edges": 1662,
+  "denominator": 1658,
   "triggers": {
-   "derived": 1528,
+   "derived": 1550,
    "n/a": 3,
-   "recorded": 43,
-   "unknown": 63,
+   "recorded": 46,
+   "unknown": 62,
    "unreachable": 1
   },
   "drivers": {
    "budget": 49,
    "child-exit": 98,
-   "command-exit": 161,
-   "failure-class": 382,
-   "observation": 452,
+   "command-exit": 164,
+   "failure-class": 390,
+   "observation": 458,
    "person-gate": 54,
-   "retry-exhausted": 307,
-   "unit-result": 131
+   "retry-exhausted": 311,
+   "unit-result": 134
   },
   "covered": {
-   "any": 399,
-   "checker": 116,
-   "recorded": 393,
+   "any": 417,
+   "checker": 119,
+   "recorded": 407,
    "replay": 41
   },
   "tiers": {
    "engine": {
-    "edges": 1216,
-    "known": 1159,
-    "covered": 311
+    "edges": 1231,
+    "known": 1175,
+    "covered": 322
    },
    "model": {
-    "edges": 418,
-    "known": 412,
-    "covered": 88
+    "edges": 427,
+    "known": 421,
+    "covered": 95
    }
   }
  },
@@ -452,7 +475,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 302
+      "recorded": 325
      }
     },
     {
@@ -551,7 +574,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 302
+      "recorded": 325
      }
     },
     {
@@ -674,7 +697,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 289
+      "recorded": 307
      }
     },
     {
@@ -709,7 +732,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 18
      }
     },
     {
@@ -933,7 +956,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 297
+      "recorded": 320
      }
     },
     {
@@ -1151,7 +1174,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 301
+      "recorded": 324
      }
     }
    ]
@@ -1315,7 +1338,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 294
+      "recorded": 317
      }
     }
    ]
@@ -1370,7 +1393,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 301
+      "recorded": 324
      }
     },
     {
@@ -1467,7 +1490,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 300
+      "recorded": 324
      }
     }
    ]
@@ -1644,7 +1667,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 13
+      "recorded": 14
      }
     },
     {
@@ -1802,7 +1825,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 15
+      "recorded": 18
      }
     }
    ]
@@ -1913,7 +1936,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 3
+      "recorded": 4
      }
     },
     {
@@ -2247,7 +2270,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 2
+      "recorded": 3
      }
     },
     {
@@ -2410,7 +2433,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 3
+      "recorded": 4
      }
     },
     {
@@ -2616,7 +2639,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     },
     {
@@ -2847,7 +2870,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 3
+      "recorded": 4
      }
     }
    ]
@@ -2949,7 +2972,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     },
     {
@@ -3246,7 +3269,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 1
+      "recorded": 2
      }
     },
     {
@@ -3347,7 +3370,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     },
     {
@@ -3569,7 +3592,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 1
+      "recorded": 2
      }
     }
    ]
@@ -3603,7 +3626,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1981",
+      "source": "go/superauto/design.go:2032",
       "step": {
        "op": "settle",
        "state": "superauto/StepBack",
@@ -3676,7 +3699,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     },
     {
@@ -3834,7 +3857,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     },
     {
@@ -4192,7 +4215,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     }
    ]
@@ -4314,11 +4337,20 @@
          "record": "{\"round\":2,\"findings\":[{\"key\":\"[Should-fix] internal/player/player_test.go:493-519 (TestRestoreErrorIsReturned, TestTeardownWriteErrorWinsOverRestoreError); internal/player/player.go:63-70\",\"disposition\":\"in-scope\",\"reason\":\"Two player tests fail at head, so `go test ./...` is red, which breaks acceptance criterion 1 and leaves the goal-named restore and error-precedence behaviour (section 6, acceptance 7) without a passing test.\"}]}\n"
         }
        }
+      },
+      {
+       "source": "r1-terra/rewind2/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 4446,
+       "step": {
+        "op": "compute",
+        "state": "superauto/ScopeFilter",
+        "outputRef": "r1-terra/rewind2/state/runs/superauto-158eea91b436/journal.jsonl@4446 (4178 bytes, sha256:fb92a1a0689b466a)"
+       }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 1
+      "recorded": 2
      }
     }
    ]
@@ -4366,7 +4398,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     },
     {
@@ -9346,7 +9378,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     }
    ]
@@ -9563,11 +9595,24 @@
          "sweepId": "bls-zg4.25"
         }
        }
+      },
+      {
+       "source": "r1-terra/rewind2/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 4486,
+       "step": {
+        "op": "compute",
+        "state": "superauto/FixWire",
+        "output": {
+         "deferred": 0,
+         "items": null,
+         "sweepId": "r1x-rmu.12"
+        }
+       }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 1
+      "recorded": 2
      }
     }
    ]
@@ -9622,7 +9667,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 1
+      "recorded": 2
      }
     },
     {
@@ -9932,7 +9977,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 1
+      "recorded": 2
      }
     },
     {
@@ -11045,7 +11090,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 282
+      "recorded": 306
      }
     },
     {
@@ -11146,7 +11191,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 300
+      "recorded": 324
      }
     },
     {
@@ -11468,7 +11513,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 276
+      "recorded": 299
      }
     },
     {
@@ -11647,7 +11692,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 247
+      "recorded": 270
      }
     },
     {
@@ -11818,7 +11863,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 222
+      "recorded": 228
      }
     },
     {
@@ -12038,7 +12083,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 199
+      "recorded": 204
      }
     },
     {
@@ -12053,7 +12098,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1383",
+      "source": "go/superauto/design.go:1434",
       "step": {
        "op": "submit",
        "state": "superauto/super-design/PromoReview",
@@ -12080,7 +12125,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2135",
+      "source": "go/superauto/design.go:2326",
       "step": {
        "op": "submit",
        "state": "superauto/super-design/PromoReview",
@@ -12270,7 +12315,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 192
+      "recorded": 196
      }
     },
     {
@@ -12364,7 +12409,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 181
+      "recorded": 185
      }
     },
     {
@@ -12696,7 +12741,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 181
+      "recorded": 185
      }
     }
    ]
@@ -12796,7 +12841,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 36
+      "recorded": 37
      }
     },
     {
@@ -12930,7 +12975,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 181
+      "recorded": 185
      }
     },
     {
@@ -13011,7 +13056,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@109",
-      "source": "go/superauto/design.go:1466",
+      "source": "go/superauto/design.go:1517",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/ScopeAdmission",
@@ -13072,7 +13117,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@158",
-      "source": "go/superauto/design.go:1467",
+      "source": "go/superauto/design.go:1518",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/ScopeAdmission",
@@ -13114,7 +13159,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 170
+      "recorded": 175
      }
     },
     {
@@ -13130,7 +13175,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@467",
-      "source": "go/superauto/design.go:1468",
+      "source": "go/superauto/design.go:1519",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/ScopeAdmission",
@@ -13172,7 +13217,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 43
+      "recorded": 52
      }
     },
     {
@@ -13188,7 +13233,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "guarded by a predicate closure; recorded at bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209",
-      "source": "go/superauto/design.go:1469",
+      "source": "go/superauto/design.go:1520",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/ScopeAdmission",
@@ -13230,7 +13275,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 4
+      "recorded": 5
      }
     },
     {
@@ -13246,7 +13291,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1470"
+      "source": "go/superauto/design.go:1521"
      },
      "coverage": {
       "checker": false
@@ -13265,7 +13310,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fo2-scope-a3/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@229",
-      "source": "go/superauto/design.go:1471",
+      "source": "go/superauto/design.go:1522",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/ScopeAdmission",
@@ -13323,7 +13368,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fo2-scope-a3/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@108",
-      "source": "go/superauto/design.go:1472",
+      "source": "go/superauto/design.go:1523",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/ScopeAdmission",
@@ -13386,8 +13431,21 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "r1-terra/rewind2/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 2127,
+       "step": {
+        "op": "compute",
+        "state": "superauto/super-design/ScopeAdmission",
+        "path": "Design#1",
+        "outputRef": "r1-terra/rewind2/state/runs/superauto-158eea91b436/journal.jsonl@2127 (44352 bytes, sha256:482f39299f4d8668)"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -13436,7 +13494,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1571"
+      "source": "go/superauto/design.go:1622"
      },
      "coverage": {
       "checker": false
@@ -13455,7 +13513,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1572"
+      "source": "go/superauto/design.go:1623"
      },
      "coverage": {
       "checker": false
@@ -13474,7 +13532,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1573"
+      "source": "go/superauto/design.go:1624"
      },
      "coverage": {
       "checker": false
@@ -13968,7 +14026,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fo2-scope-a3/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@132",
-      "source": "go/superauto/design.go:1637",
+      "source": "go/superauto/design.go:1688",
       "step": {
        "op": "answer",
        "state": "superauto/super-design/ScopeExtension",
@@ -14009,7 +14067,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1638",
+      "source": "go/superauto/design.go:1689",
       "step": {
        "op": "answer",
        "state": "superauto/super-design/ScopeExtension",
@@ -14209,7 +14267,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1656"
+      "source": "go/superauto/design.go:1707"
      },
      "coverage": {
       "checker": false
@@ -14232,7 +14290,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fo2-scope-a3/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@136",
-      "source": "go/superauto/design.go:1657",
+      "source": "go/superauto/design.go:1708",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/ScopeFrozen",
@@ -14339,7 +14397,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 186
+      "recorded": 191
      }
     },
     {
@@ -14440,7 +14498,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 186
+      "recorded": 191
      }
     },
     {
@@ -14619,7 +14677,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 186
+      "recorded": 191
      }
     },
     {
@@ -14762,7 +14820,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 186
+      "recorded": 191
      }
     },
     {
@@ -14950,7 +15008,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 177
+      "recorded": 182
      }
     },
     {
@@ -15126,7 +15184,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 165
+      "recorded": 170
      }
     },
     {
@@ -15289,7 +15347,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 156
+      "recorded": 160
      }
     },
     {
@@ -15457,7 +15515,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 144
+      "recorded": 148
      }
     },
     {
@@ -15556,7 +15614,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 147
+      "recorded": 151
      }
     },
     {
@@ -15679,7 +15737,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 147
+      "recorded": 151
      }
     },
     {
@@ -15874,7 +15932,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 134
+      "recorded": 140
      }
     },
     {
@@ -15939,7 +15997,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@418",
-      "source": "go/superauto/design.go:1761",
+      "source": "go/superauto/design.go:1812",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/CoverageScope",
@@ -16028,7 +16086,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 118
+      "recorded": 127
      }
     },
     {
@@ -16047,7 +16105,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fo2-golden-b2/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@649",
-      "source": "go/superauto/design.go:1775",
+      "source": "go/superauto/design.go:1826",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/CoverageScope",
@@ -16108,7 +16166,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@255",
-      "source": "go/superauto/design.go:1776",
+      "source": "go/superauto/design.go:1827",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/CoverageScope",
@@ -16150,7 +16208,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 107
+      "recorded": 110
      }
     },
     {
@@ -16336,7 +16394,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 107
+      "recorded": 110
      }
     },
     {
@@ -16683,7 +16741,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 105
+      "recorded": 108
      }
     },
     {
@@ -16897,7 +16955,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@284",
-      "source": "go/superauto/design.go:1819",
+      "source": "go/superauto/design.go:1870",
       "step": {
        "op": "submit",
        "state": "superauto/super-design/CoverageDisposition",
@@ -16938,7 +16996,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 96
+      "recorded": 99
      }
     },
     {
@@ -16953,7 +17011,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1820"
+      "source": "go/superauto/design.go:1871"
      },
      "coverage": {
       "checker": false
@@ -17017,7 +17075,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@420",
-      "source": "go/superauto/design.go:1838",
+      "source": "go/superauto/design.go:1889",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/CoverageSettled",
@@ -17079,7 +17137,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 118
+      "recorded": 127
      }
     },
     {
@@ -17099,7 +17157,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@505",
-      "source": "go/superauto/design.go:1839",
+      "source": "go/superauto/design.go:1890",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/CoverageSettled",
@@ -17164,7 +17222,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 54
+      "recorded": 63
      }
     },
     {
@@ -17185,7 +17243,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@474",
-      "source": "go/superauto/design.go:1843",
+      "source": "go/superauto/design.go:1894",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/CoverageSettled",
@@ -17247,7 +17305,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 26
+      "recorded": 27
      }
     },
     {
@@ -17374,7 +17432,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@512",
-      "source": "go/superauto/design.go:1871",
+      "source": "go/superauto/design.go:1922",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/Sweep",
@@ -17399,7 +17457,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 77
+      "recorded": 87
      }
     },
     {
@@ -17639,7 +17697,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 72
+      "recorded": 81
      }
     }
    ]
@@ -17678,7 +17736,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "guarded by a predicate closure; recorded at bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@516",
-      "source": "go/superauto/design.go:1903",
+      "source": "go/superauto/design.go:1954",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/RoastOffer",
@@ -17706,7 +17764,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 73
+      "recorded": 82
      }
     },
     {
@@ -17725,7 +17783,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1905"
+      "source": "go/superauto/design.go:1956"
      },
      "coverage": {
       "checker": false
@@ -17907,7 +17965,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 69
+      "recorded": 75
      }
     },
     {
@@ -17961,7 +18019,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 14
      }
     },
     {
@@ -18154,7 +18212,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 69
+      "recorded": 75
      }
     },
     {
@@ -18263,7 +18321,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 66
+      "recorded": 72
      }
     },
     {
@@ -18363,7 +18421,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 69
+      "recorded": 75
      }
     },
     {
@@ -18589,7 +18647,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 66
+      "recorded": 72
      }
     },
     {
@@ -18646,7 +18704,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fo2-b3-rewind-hermes/state/runs/superauto-158eea91b436/journal.jsonl@2907",
-      "source": "go/superauto/design.go:1981",
+      "source": "go/superauto/design.go:2032",
       "step": {
        "op": "settle",
        "state": "superauto/super-design/StepCheck",
@@ -18686,7 +18744,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1982",
+      "source": "go/superauto/design.go:2033",
       "step": {
        "op": "settle",
        "state": "superauto/super-design/StepCheck",
@@ -18735,7 +18793,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 69
+      "recorded": 75
      }
     },
     {
@@ -18839,7 +18897,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@1344",
-      "source": "go/superauto/design.go:1993",
+      "source": "go/superauto/design.go:2044",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/StepBranch",
@@ -18861,7 +18919,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 34
+      "recorded": 37
      }
     },
     {
@@ -18877,7 +18935,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1994",
+      "source": "go/superauto/design.go:2045",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/StepBranch",
@@ -18922,7 +18980,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 66
+      "recorded": 69
      }
     },
     {
@@ -19009,11 +19067,14 @@
       "op": "refuse",
       "state": "superauto/super-design/Fix",
       "output": {
-       "fixed": false
+       "fixed": true,
+       "claimed": [
+        "0000000000b2"
+       ]
       },
-      "refusal": "material work added after freeze"
+      "refusal": "the fix pass went outside the cross-checked plan (design-fix-plan.json): claimed 0000000000b2; settle only the plan's entries, and leave a work item the plan does not hold unsettled"
      },
-     "note": "check frozen-scope refuses it; the unit is re-offered and the attempt is spent"
+     "note": "check fix-follows-plan refuses it; the unit is re-offered and the attempt is spent"
     },
     {
      "outcome": "failed",
@@ -19065,8 +19126,21 @@
        "times": 2
       }
      },
+     "examples": [
+      {
+       "source": "r1-terra/rewind1/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 1366,
+       "step": {
+        "op": "fail",
+        "state": "superauto/super-design/Fix",
+        "path": "Design#1",
+        "class": "unknown"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -19165,7 +19239,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 63
+      "recorded": 65
      }
     },
     {
@@ -19182,6 +19256,827 @@
       "step": {
        "op": "fail",
        "state": "superauto/super-design/Fix",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/super-design/FixPropose",
+   "kind": "agent",
+   "output": "fixPlan",
+   "retry": "2",
+   "default": {
+    "op": "submit",
+    "state": "superauto/super-design/FixPropose",
+    "partial": true
+   },
+   "defaultEdge": "superauto/super-design/FixPropose/edge[1]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superauto/super-design/FixPropose",
+      "output": {
+       "fixes": [
+        {
+         "entry": "0000000000a1",
+         "change": "",
+         "files": null
+        }
+       ]
+      },
+      "refusal": "fix for 0000000000a1 states no change"
+     },
+     "note": "check fix-plan refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-design/FixPropose",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-design/FixPropose",
+      "class": "transient",
+      "times": 2
+     },
+     "edge": "superauto/super-design/FixPropose/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-design/FixPropose",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superauto/super-design/FixPropose/edge[2]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superauto/super-design/FixPropose/edge[0]",
+     "from": "superauto/super-design/FixPropose",
+     "to": "DesignStopped",
+     "label": "fix proposal failed twice",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/FixPropose",
+       "class": "transient",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/FixPropose/edge[1]",
+     "from": "superauto/super-design/FixPropose",
+     "to": "FixCrossCheck",
+     "label": "plan written: cross-check it",
+     "index": 1,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "effects": [
+      "inc fixPlanned",
+      "shell.run key=fix-plan/{slug}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/design-fix-plan.json\"] dir=\"{workdir}\" stdin=\"e3BsYW59\""
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superauto/super-design/FixPropose",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": true
+     }
+    },
+    {
+     "id": "superauto/super-design/FixPropose/edge[2]",
+     "from": "superauto/super-design/FixPropose",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/FixPropose",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/super-design/FixCrossCheck",
+   "kind": "agent",
+   "output": "crossCheckOut",
+   "retry": "2",
+   "default": {
+    "op": "submit",
+    "state": "superauto/super-design/FixCrossCheck",
+    "partial": true
+   },
+   "defaultEdge": "superauto/super-design/FixCrossCheck/edge[2]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superauto/super-design/FixCrossCheck",
+      "output": {
+       "conflicts": [
+        {
+         "fix": "x",
+         "reopens": "y",
+         "reason": "z"
+        }
+       ]
+      },
+      "refusal": "conflict 1 names fix \"x\", which the plan does not hold"
+     },
+     "note": "check cross-check refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-design/FixCrossCheck",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-design/FixCrossCheck",
+      "class": "transient",
+      "times": 2
+     },
+     "edge": "superauto/super-design/FixCrossCheck/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-design/FixCrossCheck",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superauto/super-design/FixCrossCheck/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superauto/super-design/FixCrossCheck/edge[0]",
+     "from": "superauto/super-design/FixCrossCheck",
+     "to": "Fix",
+     "label": "cross-check failed twice: unavailable, apply the plan",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "effects": [
+      "shell.run key=fix-cross-check-off/{slug}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/design-fix-cross-check-round-{round}-degraded.md\"] dir=\"{workdir}\" stdin=\"LSBbZGVncmFkZWRdIGEgZGVzaWduIGZpeCByb3VuZCdzIHBsYW4gY3Jvc3MtY2hlY2sgd2FzIHVuYXZhaWxhYmxlLCBzbyB0aGF0IHJvdW5kJ3MgcGxhbiB3YXMgYXBwbGllZCB1bmNoZWNrZWQK\""
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/FixCrossCheck",
+       "class": "transient",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/FixCrossCheck/edge[1]",
+     "from": "superauto/super-design/FixCrossCheck",
+     "to": "Fix",
+     "label": "cross-check blocked: unavailable, apply the plan",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "effects": [
+      "shell.run key=fix-cross-check-off/{slug}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/design-fix-cross-check-round-{round}-degraded.md\"] dir=\"{workdir}\" stdin=\"LSBbZGVncmFkZWRdIGEgZGVzaWduIGZpeCByb3VuZCdzIHBsYW4gY3Jvc3MtY2hlY2sgd2FzIHVuYXZhaWxhYmxlLCBzbyB0aGF0IHJvdW5kJ3MgcGxhbiB3YXMgYXBwbGllZCB1bmNoZWNrZWQK\""
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/FixCrossCheck",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/FixCrossCheck/edge[2]",
+     "from": "superauto/super-design/FixCrossCheck",
+     "to": "FixConflicts",
+     "label": "plan cross-checked",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superauto/super-design/FixCrossCheck",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": true
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/super-design/FixConflicts",
+   "kind": "compute",
+   "output": "conflictRoute",
+   "default": {
+    "op": "compute",
+    "state": "superauto/super-design/FixConflicts",
+    "value": "apply",
+    "partial": true
+   },
+   "defaultEdge": "superauto/super-design/FixConflicts/edge[1]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superauto/super-design/FixConflicts/edge[0]",
+     "from": "superauto/super-design/FixConflicts",
+     "to": "ConflictStepBack",
+     "label": "conflicts: an early step-back (the cycle's)",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case fix-conflicts = step-back, then a route closure picks this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=fix-conflicts/{slug}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/design-fix-conflicts.md\"] dir=\"{workdir}\" stdin=\"e2NvbmZsaWN0c30=\""
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "case value is derived; the closure that picks among its candidates is opaque",
+      "source": "go/superauto/design.go:2155",
+      "step": {
+       "op": "compute",
+       "state": "superauto/super-design/FixConflicts",
+       "value": "step-back",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/FixConflicts/edge[1]",
+     "from": "superauto/super-design/FixConflicts",
+     "to": "Fix",
+     "label": "no conflicts: apply the plan",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case fix-conflicts = apply",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superauto/super-design/FixConflicts",
+       "value": "apply",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": true
+     }
+    },
+    {
+     "id": "superauto/super-design/FixConflicts/edge[2]",
+     "from": "superauto/super-design/FixConflicts",
+     "to": "FixImpasse",
+     "label": "conflicts with no step-back left: an impasse",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case fix-conflicts = impasse",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superauto/super-design/FixConflicts",
+       "value": "impasse",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/FixConflicts/edge[3]",
+     "from": "superauto/super-design/FixConflicts",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/FixConflicts",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/super-design/FixImpasse",
+   "kind": "compute",
+   "output": "fixImpasseOut",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superauto/super-design/FixImpasse",
+    "partial": true
+   },
+   "defaultEdge": "superauto/super-design/FixImpasse/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superauto/super-design/FixImpasse/edge[0]",
+     "from": "superauto/super-design/FixImpasse",
+     "to": "Fix",
+     "label": "impasse: conflicting fixes escalated, the rest applies",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=ledger/fix-impasse/{round}/{seq} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\"",
+      "shell.run key=fix-plan/{slug}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/design-fix-plan.json\"] dir=\"{workdir}\" stdin=\"e3BsYW59\"",
+      "inc fixImpassedAt"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superauto/super-design/FixImpasse",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/FixImpasse/edge[1]",
+     "from": "superauto/super-design/FixImpasse",
+     "to": "DesignStopped",
+     "label": "FixImpasse failed x1: ledger unreadable",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/FixImpasse",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/FixImpasse/edge[2]",
+     "from": "superauto/super-design/FixImpasse",
+     "to": "DesignStopped",
+     "label": "ledger unavailable: stop",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/FixImpasse",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/FixImpasse/edge[3]",
+     "from": "superauto/super-design/FixImpasse",
+     "to": "DesignStopped",
+     "label": "ledger or plan write failed: make the run's records dir writable, then resume",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/FixImpasse",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/super-design/ConflictStepBack",
+   "kind": "agent",
+   "output": "StepBackResult",
+   "retry": "2",
+   "default": {
+    "op": "submit",
+    "state": "superauto/super-design/ConflictStepBack",
+    "partial": true
+   },
+   "defaultEdge": "superauto/super-design/ConflictStepBack/edge[1]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superauto/super-design/ConflictStepBack",
+      "output": {
+       "decision": "local",
+       "triggers": null,
+       "summary": "",
+       "pattern": "",
+       "clusters": null
+      },
+      "refusal": "triggers is required (an empty list for none)"
+     },
+     "note": "check step-back-schema refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-design/ConflictStepBack",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-design/ConflictStepBack",
+      "class": "transient",
+      "times": 2
+     },
+     "edge": "superauto/super-design/ConflictStepBack/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-design/ConflictStepBack",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superauto/super-design/ConflictStepBack/edge[2]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superauto/super-design/ConflictStepBack/edge[0]",
+     "from": "superauto/super-design/ConflictStepBack",
+     "to": "FixImpasse",
+     "label": "conflict step-back failed twice: an impasse",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/ConflictStepBack",
+       "class": "transient",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/ConflictStepBack/edge[1]",
+     "from": "superauto/super-design/ConflictStepBack",
+     "to": "ConflictStepCheck",
+     "label": "conflict step-back written",
+     "index": 1,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "effects": [
+      "shell.run key=conflict-step-back-file/{slug}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/{slug}-roast-design-{round}-step-back.md\"] dir=\"{workdir}\" stdin=\"e3JlY29yZH0=\""
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superauto/super-design/ConflictStepBack",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/ConflictStepBack/edge[2]",
+     "from": "superauto/super-design/ConflictStepBack",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/ConflictStepBack",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/super-design/ConflictStepCheck",
+   "kind": "command",
+   "default": {
+    "op": "settle",
+    "state": "superauto/super-design/ConflictStepCheck",
+    "value": "ok",
+    "partial": true
+   },
+   "defaultEdge": "superauto/super-design/ConflictStepCheck/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superauto/super-design/ConflictStepCheck/edge[0]",
+     "from": "superauto/super-design/ConflictStepCheck",
+     "to": "ConflictBranch",
+     "label": "conflict step-back valid",
+     "index": 0,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "case StepBackExit = ok",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "settle",
+       "state": "superauto/super-design/ConflictStepCheck",
+       "value": "ok",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/ConflictStepCheck/edge[1]",
+     "from": "superauto/super-design/ConflictStepCheck",
+     "to": "FixImpasse",
+     "label": "conflict step-back rejected: an impasse",
+     "index": 1,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "case StepBackExit = rejected",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "settle",
+       "state": "superauto/super-design/ConflictStepCheck",
+       "value": "rejected",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/ConflictStepCheck/edge[2]",
+     "from": "superauto/super-design/ConflictStepCheck",
+     "to": "FixImpasse",
+     "label": "conflict step-back check bad invocation: an impasse",
+     "index": 2,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "case StepBackExit = bad-input",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "settle",
+       "state": "superauto/super-design/ConflictStepCheck",
+       "value": "bad-input",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/ConflictStepCheck/edge[3]",
+     "from": "superauto/super-design/ConflictStepCheck",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/ConflictStepCheck",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/super-design/ConflictBranch",
+   "kind": "compute",
+   "output": "bool",
+   "default": {
+    "op": "compute",
+    "state": "superauto/super-design/ConflictBranch",
+    "value": "true",
+    "partial": true
+   },
+   "defaultEdge": "superauto/super-design/ConflictBranch/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superauto/super-design/ConflictBranch/edge[0]",
+     "from": "superauto/super-design/ConflictBranch",
+     "to": "Amend",
+     "label": "redesign: the cycle's step-back",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case conflict-redesign = true, then a route closure picks this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "inc redesignCycles.design",
+      "shell.run key=tree-dump/amend-design/{epicId}/{round} argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nbd list --label \\\"$1\\\" --all --json --limit 0 \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"tree-dump\", \"sp:{epicId}\", \"\\x1ewf.path:{records}/tree-dump.json\"] dir=\"{workdir}\"",
+      "inc designStepBackCycle"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "case value is derived; the closure that picks among its candidates is opaque",
+      "source": "go/superauto/design.go:2198",
+      "step": {
+       "op": "compute",
+       "state": "superauto/super-design/ConflictBranch",
+       "value": "true",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/ConflictBranch/edge[1]",
+     "from": "superauto/super-design/ConflictBranch",
+     "to": "FixImpasse",
+     "label": "no design change: an impasse",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case conflict-redesign = false",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superauto/super-design/ConflictBranch",
+       "value": "false",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/ConflictBranch/edge[2]",
+     "from": "superauto/super-design/ConflictBranch",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/ConflictBranch",
        "class": "blocked",
        "times": 1
       }
@@ -19396,7 +20291,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 4
      }
     },
     {
@@ -19537,7 +20432,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 13
+      "recorded": 14
      }
     },
     {
@@ -19712,7 +20607,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 16
+      "recorded": 17
      }
     },
     {
@@ -19863,7 +20758,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 16
+      "recorded": 17
      }
     },
     {
@@ -20080,7 +20975,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 11
+      "recorded": 12
      }
     }
    ]
@@ -20133,7 +21028,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 5
+      "recorded": 6
      }
     },
     {
@@ -20324,7 +21219,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 12
+      "recorded": 13
      }
     },
     {
@@ -20575,7 +21470,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 12
+      "recorded": 13
      }
     },
     {
@@ -20795,7 +21690,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 12
+      "recorded": 13
      }
     },
     {
@@ -21084,7 +21979,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 12
+      "recorded": 13
      }
     },
     {
@@ -21362,7 +22257,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 13
+      "recorded": 14
      }
     },
     {
@@ -21607,7 +22502,7 @@
     {
      "id": "superauto/super-design/LedgerFixerGated/edge[0]",
      "from": "superauto/super-design/LedgerFixerGated",
-     "to": "Fix",
+     "to": "FixPropose",
      "label": "graph gate: tree sound",
      "index": 0,
      "driver": "observation",
@@ -21849,7 +22744,7 @@
     {
      "id": "superauto/super-design/LedgerFixerGateRepair/edge[2]",
      "from": "superauto/super-design/LedgerFixerGateRepair",
-     "to": "Fix",
+     "to": "FixPropose",
      "label": "graph gate: tree repaired",
      "index": 2,
      "driver": "unit-result",
@@ -21880,11 +22775,10 @@
    "default": {
     "op": "compute",
     "state": "superauto/super-design/DesignFixItems",
-    "path": "Design#1",
-    "output": "1535590694d0 [Should-fix] timeline and playback clock, lines 100–102\n  The synchronous presentation and cleanup design cannot guarantee restored exit within 305 seconds without a supported upper bound or interruption mechanism for finite terminal-operation latency.\n\n84f1b4a25cfd [Should-fix] terminal ownership, errors, and restoration, lines 163–165\n  Finalizing the pinned Windows Screen does not restore every partial initialization failure, so the proposed cleanup owner cannot satisfy its restoration guarantee using that operation alone.\n\n8914c35616a4 [Should-fix] color and dumb-terminal behavior\n  The dumb-mode output protocol leaves carriage-return handling unspecified despite explicitly switching the terminal into raw mode.\n"
+    "partial": true
    },
    "defaultEdge": "superauto/super-design/DesignFixItems/edge[2]",
-   "defaultSource": "recorded",
+   "defaultSource": "derived",
    "edges": [
     {
      "id": "superauto/super-design/DesignFixItems/edge[0]",
@@ -21935,7 +22829,7 @@
     {
      "id": "superauto/super-design/DesignFixItems/edge[2]",
      "from": "superauto/super-design/DesignFixItems",
-     "to": "Fix",
+     "to": "FixPropose",
      "label": "work items written",
      "index": 2,
      "driver": "observation",
@@ -21953,41 +22847,8 @@
        "partial": true
       }
      },
-     "examples": [
-      {
-       "source": "bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-       "seq": 1058,
-       "step": {
-        "op": "compute",
-        "state": "superauto/super-design/DesignFixItems",
-        "path": "Design#1",
-        "output": "1535590694d0 [Should-fix] timeline and playback clock, lines 100–102\n  The synchronous presentation and cleanup design cannot guarantee restored exit within 305 seconds without a supported upper bound or interruption mechanism for finite terminal-operation latency.\n\n84f1b4a25cfd [Should-fix] terminal ownership, errors, and restoration, lines 163–165\n  Finalizing the pinned Windows Screen does not restore every partial initialization failure, so the proposed cleanup owner cannot satisfy its restoration guarantee using that operation alone.\n\n8914c35616a4 [Should-fix] color and dumb-terminal behavior\n  The dumb-mode output protocol leaves carriage-return handling unspecified despite explicitly switching the terminal into raw mode.\n"
-       }
-      },
-      {
-       "source": "bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-       "seq": 1376,
-       "step": {
-        "op": "compute",
-        "state": "superauto/super-design/DesignFixItems",
-        "path": "Design#1",
-        "output": "1535590694d0 [Should-fix] timeline and playback clock, lines 100–102\n  The synchronous presentation and cleanup design cannot guarantee restored exit within 305 seconds without a supported upper bound or interruption mechanism for finite terminal-operation latency.\n"
-       }
-      },
-      {
-       "source": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl",
-       "seq": 1973,
-       "step": {
-        "op": "compute",
-        "state": "superauto/super-design/DesignFixItems",
-        "path": "Design#1",
-        "output": "72720715a67c [Should-fix] B3\n  The title-card scale rule (66*k \u003c= 0.8*canvasW, capped at 3) has no valid k at 80 to 82 columns and the cap of 3 is unreachable under the 120-column canvas cap.\n\nc35c411086ae [Should-fix] sync.Once\n  Restore is reachable from the signal goroutine while the loop may be mid-Write, with no stop flag, mutex or ordering, so frames can interleave with or follow the teardown bytes.\n\n7bee32d10398 [Should-fix] i.e\n  The closing card 'THE LANTERN IS LIT' in BigText is about 108 px wide, wider than an 80-column canvas, and has no scale, wrap or fallback rule.\n\n9c3400b956b9 [Should-fix] section 4: \"colour profile detection order: no_color ... -\u003e mono\n  Colour-profile detection (COLORTERM/TERM only) resolves to ANSI16 on Windows consoles, which are a named target, even though they support truecolor.\n\n077558b04a40 [Should-fix] golang.org\n  Acceptance criterion 'go test ./... passes offline' names an environment property and is not backed by a vendoring, go.sum or module-cache strategy for the two external modules.\n\n0751fdb7af32 [Should-fix] section 10, render: \"golden frames: rune-only text dumps in mono/ascii ..., at 80x24 and 100x30\" and structural assertions list\n  Goldens are Mono/ASCII rune dumps at sizes below the 120x36 cap, so the letterbox, fades, colour/half-block paths and caption legibility have no automated coverage despite acceptance criteria.\n"
-       }
-      }
-     ],
      "coverage": {
-      "checker": true,
-      "recorded": 66
+      "checker": true
      }
     },
     {
@@ -22156,7 +23017,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 63
+      "recorded": 65
      }
     }
    ]
@@ -22908,7 +23769,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 44
+      "recorded": 45
      }
     },
     {
@@ -23119,7 +23980,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1374"
+      "source": "go/superauto/design.go:1425"
      },
      "coverage": {
       "checker": false
@@ -23141,7 +24002,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1375"
+      "source": "go/superauto/design.go:1426"
      },
      "coverage": {
       "checker": false
@@ -23247,7 +24108,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 193
+      "recorded": 197
      }
     },
     {
@@ -24480,11 +25341,42 @@
          ]
         }
        }
+      },
+      {
+       "source": "r1-terra/rewind2/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 2137,
+       "step": {
+        "op": "submit",
+        "state": "superauto/super-design/ScopeSizeRepair",
+        "path": "Design#1",
+        "output": {
+         "sizes": [],
+         "briefs": [
+          {
+           "id": "r1x-rmu.19",
+           "description": "Finding 5de7d5895dac, observed at B2 and the Scene construction viewport rule: proportional shrinking of an extremely wide or tall terminal can produce a viewport smaller than 80x24 even though the terminal supports the film. Update the viewport sizing contract in docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md and implement it in internal/canvas/canvas.go, with regression tests in internal/canvas/canvas_test.go. For terminal dimensions at least 80x24, choose a centered viewport at least 80x24, within the actual terminal and the 1000-column, 500-row and 250000-cell caps; preserve terminal aspect ratio as closely as possible subject to those constraints, using overflow-safe arithmetic. For smaller terminals retain the clipped size notice behavior. Test very wide and very tall supported dimensions, 1001x24, 80x501, extreme integer dimensions and normal sizes; assert minimum dimensions, caps, fit, centering, and that a film frame rather than a size notice is rendered. Use internal/terminal/oversize_test.go to verify resize between supported and undersized terminals keeps current-time playback and bounded allocation.",
+           "size": {
+            "files": [
+             "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md",
+             "internal/canvas/canvas.go",
+             "internal/canvas/canvas_test.go",
+             "internal/terminal/oversize_test.go"
+            ],
+            "criteria": 3,
+            "interfaces": [
+             "Canvas"
+            ],
+            "open_questions": []
+           }
+          }
+         ]
+        }
+       }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     },
     {
@@ -24533,7 +25425,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1511"
+      "source": "go/superauto/design.go:1562"
      },
      "coverage": {
       "checker": false
@@ -24555,7 +25447,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1512"
+      "source": "go/superauto/design.go:1563"
      },
      "coverage": {
       "checker": false
@@ -24660,7 +25552,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     },
     {
@@ -25158,7 +26050,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fo2-golden-b2/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@654",
-      "source": "go/superauto/design.go:1763",
+      "source": "go/superauto/design.go:1814",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/CoverageRequestChecked",
@@ -25196,7 +26088,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@260",
-      "source": "go/superauto/design.go:1764",
+      "source": "go/superauto/design.go:1815",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/CoverageRequestChecked",
@@ -25218,7 +26110,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 107
+      "recorded": 110
      }
     },
     {
@@ -25234,7 +26126,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1765"
+      "source": "go/superauto/design.go:1816"
      },
      "coverage": {
       "checker": false
@@ -25316,7 +26208,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 70
+      "recorded": 79
      }
     },
     {
@@ -25677,7 +26569,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 66
+      "recorded": 72
      }
     }
    ]
@@ -25714,7 +26606,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@1969",
-      "source": "go/superauto/design.go:2047",
+      "source": "go/superauto/design.go:2238",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/AmendRounds",
@@ -25855,7 +26747,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 11
+      "recorded": 12
      }
     },
     {
@@ -25957,7 +26849,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 11
+      "recorded": 12
      }
     },
     {
@@ -27021,7 +27913,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 34
+      "recorded": 35
      }
     },
     {
@@ -27161,7 +28053,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1383",
+      "source": "go/superauto/design.go:1434",
       "step": {
        "op": "submit",
        "state": "superauto/super-design/design-local-s1/LocalPromoReview",
@@ -27299,7 +28191,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 36
+      "recorded": 37
      }
     },
     {
@@ -27501,7 +28393,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 34
+      "recorded": 35
      }
     }
    ]
@@ -27604,7 +28496,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 34
+      "recorded": 35
      }
     }
    ]
@@ -28061,7 +28953,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1374"
+      "source": "go/superauto/design.go:1425"
      },
      "coverage": {
       "checker": false
@@ -28083,7 +28975,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1375"
+      "source": "go/superauto/design.go:1426"
      },
      "coverage": {
       "checker": false
@@ -28189,7 +29081,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 35
+      "recorded": 36
      }
     },
     {
@@ -29077,7 +29969,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 73
+      "recorded": 82
      }
     },
     {
@@ -29195,7 +30087,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 73
+      "recorded": 82
      }
     },
     {
@@ -29811,7 +30703,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 73
+      "recorded": 82
      }
     }
    ]
@@ -30082,7 +30974,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 73
+      "recorded": 82
      }
     }
    ]
@@ -30277,7 +31169,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 73
+      "recorded": 82
      }
     }
    ]
@@ -30404,7 +31296,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 71
+      "recorded": 80
      }
     },
     {
@@ -30563,7 +31455,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 71
+      "recorded": 80
      }
     }
    ]
@@ -30702,7 +31594,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 70
+      "recorded": 79
      }
     },
     {
@@ -30890,7 +31782,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 71
+      "recorded": 80
      }
     }
    ]
@@ -31176,7 +32068,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 71
+      "recorded": 80
      }
     }
    ]
@@ -31309,7 +32201,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 71
+      "recorded": 80
      }
     }
    ]
@@ -31405,7 +32297,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 71
+      "recorded": 80
      }
     },
     {
@@ -31500,7 +32392,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 69
+      "recorded": 77
      }
     },
     {
@@ -31698,7 +32590,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 69
+      "recorded": 77
      }
     }
    ]
@@ -31774,7 +32666,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 69
+      "recorded": 77
      }
     }
    ]
@@ -31944,7 +32836,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 69
+      "recorded": 76
      }
     }
    ]
@@ -32050,7 +32942,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 69
+      "recorded": 76
      }
     }
    ]
@@ -32146,7 +33038,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 66
+      "recorded": 73
      }
     },
     {
@@ -32312,7 +33204,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 66
+      "recorded": 73
      }
     }
    ]
@@ -32399,7 +33291,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 69
+      "recorded": 75
      }
     },
     {
@@ -32435,7 +33327,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 14
      }
     },
     {
@@ -32600,7 +33492,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 73
+      "recorded": 82
      }
     },
     {
@@ -32774,7 +33666,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 70
+      "recorded": 79
      }
     },
     {
@@ -32956,7 +33848,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 62
+      "recorded": 71
      }
     }
    ]
@@ -32968,10 +33860,10 @@
    "default": {
     "op": "child",
     "state": "superauto/super-design/super-roast/super-roast-judge-panel/RoastPanelSeats",
-    "path": "Design#1/DesignRoast#1/RoastJudges[f000000004]",
-    "outputRef": "bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@867 (4122 bytes, sha256:f2029efef496dd3f)"
+    "path": "Design#1/DesignRoast#1/RoastJudges[f000000001]",
+    "outputRef": "bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@800 (4785 bytes, sha256:8265a46f7426d2b9)"
    },
-   "defaultEdge": "superauto/super-design/super-roast/super-roast-judge-panel/RoastPanelSeats/edge[1]",
+   "defaultEdge": "superauto/super-design/super-roast/super-roast-judge-panel/RoastPanelSeats/edge[0]",
    "defaultSource": "recorded",
    "edges": [
     {
@@ -33026,7 +33918,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 70
+      "recorded": 78
      }
     },
     {
@@ -33081,7 +33973,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 71
+      "recorded": 77
      }
     }
    ]
@@ -33134,7 +34026,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 60
+      "recorded": 66
      }
     },
     {
@@ -33173,7 +34065,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 62
+      "recorded": 70
      }
     }
    ]
@@ -33243,7 +34135,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 68
+      "recorded": 74
      }
     }
    ]
@@ -33358,7 +34250,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 9
+      "recorded": 14
      }
     },
     {
@@ -33428,7 +34320,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 67
+      "recorded": 73
      }
     }
    ]
@@ -33561,7 +34453,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 71
+      "recorded": 79
      }
     },
     {
@@ -33624,7 +34516,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 71
+      "recorded": 77
      }
     },
     {
@@ -33692,7 +34584,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 25
+      "recorded": 27
      }
     },
     {
@@ -33905,7 +34797,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 34
+      "recorded": 37
      }
     }
    ]
@@ -34085,7 +34977,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 30
+      "recorded": 33
      }
     },
     {
@@ -34229,7 +35121,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 27
+      "recorded": 30
      }
     },
     {
@@ -34472,7 +35364,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 27
+      "recorded": 30
      }
     }
    ]
@@ -34598,7 +35490,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 25
+      "recorded": 28
      }
     },
     {
@@ -34853,8 +35745,21 @@
        "times": 1
       }
      },
+     "examples": [
+      {
+       "source": "r1-sol/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 2598,
+       "step": {
+        "op": "fail",
+        "state": "superauto/super-design/redesign-cycle/BeadsWire",
+        "path": "Design#1/Amend#1",
+        "class": "blocked"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 2
      }
     },
     {
@@ -35078,7 +35983,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 25
+      "recorded": 26
      }
     }
    ]
@@ -35221,7 +36126,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 27
+      "recorded": 30
      }
     }
    ]
@@ -37518,6 +38423,16 @@
        }
       },
       {
+       "source": "r1-sol/rewind2/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 2611,
+       "step": {
+        "op": "compute",
+        "state": "superauto/super-design/redesign-cycle/RedesignGated",
+        "path": "Design#1/Amend#1",
+        "outputRef": "r1-sol/rewind2/state/runs/superauto-158eea91b436/journal.jsonl@2611 (5198 bytes, sha256:89817426337eb73c)"
+       }
+      },
+      {
        "source": "fanout-sweep/bl-codex/out-of-fork/probe-state-0016/runs/superauto-158eea91b436/journal.jsonl",
        "seq": 1770,
        "step": {
@@ -37526,21 +38441,11 @@
         "path": "Design#1/Amend#2",
         "outputRef": "fanout-sweep/bl-codex/out-of-fork/probe-state-0016/runs/superauto-158eea91b436/journal.jsonl@1770 (5068 bytes, sha256:8d21834ca577a18f)"
        }
-      },
-      {
-       "source": "fanout-sweep/bl-codex/probes/0014/state/runs/superauto-158eea91b436/journal.jsonl",
-       "seq": 1770,
-       "step": {
-        "op": "compute",
-        "state": "superauto/super-design/redesign-cycle/RedesignGated",
-        "path": "Design#1/Amend#2",
-        "outputRef": "fanout-sweep/bl-codex/probes/0014/state/runs/superauto-158eea91b436/journal.jsonl@1770 (5068 bytes, sha256:8d21834ca577a18f)"
-       }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 20
+      "recorded": 21
      }
     },
     {
@@ -38028,10 +38933,11 @@
    "default": {
     "op": "compute",
     "state": "superauto/super-design/redesign-cycle/BeadsWireTrackerRefused",
-    "partial": true
+    "path": "Design#1/Amend#1",
+    "outputRef": "r1-sol/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@2602 (7288 bytes, sha256:e174c8a1a6b6a8a6)"
    },
    "defaultEdge": "superauto/super-design/redesign-cycle/BeadsWireTrackerRefused/edge[0]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "superauto/super-design/redesign-cycle/BeadsWireTrackerRefused/edge[0]",
@@ -38051,8 +38957,41 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "r1-sol/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 2602,
+       "step": {
+        "op": "compute",
+        "state": "superauto/super-design/redesign-cycle/BeadsWireTrackerRefused",
+        "path": "Design#1/Amend#1",
+        "outputRef": "r1-sol/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@2602 (7288 bytes, sha256:e174c8a1a6b6a8a6)"
+       }
+      },
+      {
+       "source": "r1-sol/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 2716,
+       "step": {
+        "op": "compute",
+        "state": "superauto/super-design/redesign-cycle/BeadsWireTrackerRefused",
+        "path": "Design#1/Amend#1",
+        "outputRef": "r1-sol/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@2716 (7288 bytes, sha256:7df1b99ad283d029)"
+       }
+      },
+      {
+       "source": "r1-sol/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 2830,
+       "step": {
+        "op": "compute",
+        "state": "superauto/super-design/redesign-cycle/BeadsWireTrackerRefused",
+        "path": "Design#1/Amend#1",
+        "outputRef": "r1-sol/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@2830 (7288 bytes, sha256:aa79c05285a289f8)"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 2
      }
     },
     {
@@ -38112,10 +39051,13 @@
    "default": {
     "op": "submit",
     "state": "superauto/super-design/redesign-cycle/BeadsWireTrackerRepair",
-    "partial": true
+    "path": "Design#1/Amend#1",
+    "output": {
+     "summary": "Removed the blocking dependency from r1x-8gp.14 to r1x-8gp.27 that prevented Beads from recording supersession and recorded the five consumed seams on their replacement owners to satisfy graph validation."
+    }
    },
    "defaultEdge": "superauto/super-design/redesign-cycle/BeadsWireTrackerRepair/edge[2]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "outcomes": [
     {
      "outcome": "refused",
@@ -38222,8 +39164,35 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "r1-sol/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 2613,
+       "step": {
+        "op": "submit",
+        "state": "superauto/super-design/redesign-cycle/BeadsWireTrackerRepair",
+        "path": "Design#1/Amend#1",
+        "output": {
+         "summary": "Removed the blocking dependency from r1x-8gp.14 to r1x-8gp.27 that prevented Beads from recording supersession and recorded the five consumed seams on their replacement owners to satisfy graph validation."
+        }
+       }
+      },
+      {
+       "source": "r1-sol/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 2727,
+       "step": {
+        "op": "submit",
+        "state": "superauto/super-design/redesign-cycle/BeadsWireTrackerRepair",
+        "path": "Design#1/Amend#1",
+        "output": {
+         "summary": "Removed the blocking dependency from r1x-8gp.14 to r1x-8gp.27 because Beads refused to create a supersede link between the same two issues."
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 2
      }
     },
     {
@@ -38243,8 +39212,20 @@
        "times": 2
       }
      },
+     "examples": [
+      {
+       "source": "r1-sol/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 2830,
+       "step": {
+        "op": "visit",
+        "state": "superauto/super-design/redesign-cycle/BeadsWireTrackerRepair",
+        "path": "Design#1/Amend#1"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 2
      }
     }
    ]
@@ -42532,7 +43513,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 13
+      "recorded": 14
      }
     }
    ]
@@ -42606,7 +43587,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 13
+      "recorded": 14
      }
     }
    ]
@@ -42680,7 +43661,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 13
+      "recorded": 14
      }
     },
     {
@@ -42780,7 +43761,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 13
+      "recorded": 14
      }
     }
    ]
@@ -42843,7 +43824,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 13
+      "recorded": 14
      }
     },
     {
@@ -42964,7 +43945,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 13
+      "recorded": 14
      }
     },
     {
@@ -43131,7 +44112,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 13
+      "recorded": 14
      }
     },
     {
@@ -43279,7 +44260,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 10
+      "recorded": 11
      }
     },
     {
@@ -43520,7 +44501,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 10
+      "recorded": 11
      }
     }
    ]
@@ -43770,7 +44751,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 12
+      "recorded": 13
      }
     },
     {
@@ -44099,8 +45080,54 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "r1-terra/rewind2/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 3547,
+       "step": {
+        "op": "compute",
+        "state": "superauto/super-code/RoundEnd",
+        "path": "Code#1",
+        "output": {
+         "blocked": 4,
+         "closed": 11,
+         "completed": [
+          "r1x-rmu.1",
+          "r1x-rmu.11",
+          "r1x-rmu.14",
+          "r1x-rmu.2",
+          "r1x-rmu.20",
+          "r1x-rmu.3",
+          "r1x-rmu.4",
+          "r1x-rmu.5",
+          "r1x-rmu.6",
+          "r1x-rmu.7",
+          "r1x-rmu.8"
+         ],
+         "deferred": 0,
+         "escalated": [
+          "r1x-rmu.15",
+          "r1x-rmu.17"
+         ],
+         "evidence": "",
+         "ledgerRound": 3,
+         "ledgerWrite": "",
+         "parked": [
+          "r1x-rmu.19",
+          "r1x-rmu.9"
+         ],
+         "pendingRetry": [],
+         "progressRecords": "r1x-rmu.1\tcomplete\nr1x-rmu.11\tcomplete\nr1x-rmu.14\tcomplete\nr1x-rmu.2\tcomplete\nr1x-rmu.20\tcomplete\nr1x-rmu.3\tcomplete\nr1x-rmu.4\tcomplete\nr1x-rmu.5\tcomplete\nr1x-rmu.6\tcomplete\nr1x-rmu.7\tcomplete\nr1x-rmu.8\tcomplete\nr1x-rmu.15\tBLOCKED\nr1x-rmu.17\tBLOCKED\nr1x-rmu.19\tcomplete, parked\nr1x-rmu.9\tcomplete, parked\n",
+         "round": "partial",
+         "snapshot": "  completed: r1x-rmu.1, r1x-rmu.11, r1x-rmu.14, r1x-rmu.2, r1x-rmu.20, r1x-rmu.3, r1x-rmu.4, r1x-rmu.5, r1x-rmu.6, r1x-rmu.7, r1x-rmu.8\n  escalated: r1x-rmu.15, r1x-rmu.17\n  pendingRetry: \n  parked: r1x-rmu.19, r1x-rmu.9\n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
+         "snapshotKey": "889751b29189a2b1b3e729d49490937f3374a15cfb1207eee0cbc40f61c0026e"
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -44298,7 +45325,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 3
+      "recorded": 4
      }
     },
     {
@@ -44630,7 +45657,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 1
+      "recorded": 2
      }
     }
    ]
@@ -44704,7 +45731,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 3
+      "recorded": 4
      }
     },
     {
@@ -45198,7 +46225,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 3
+      "recorded": 4
      }
     }
    ]
@@ -45307,7 +46334,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 3
+      "recorded": 4
      }
     }
    ]
@@ -45964,7 +46991,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 3
+      "recorded": 4
      }
     }
    ]
@@ -46073,7 +47100,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 3
+      "recorded": 4
      }
     }
    ]
@@ -46133,11 +47160,24 @@
          "surface": ""
         }
        }
+      },
+      {
+       "source": "r1-terra/rewind2/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 3524,
+       "step": {
+        "op": "compute",
+        "state": "superauto/super-code/ExternalRepair",
+        "path": "Code#1",
+        "output": {
+         "repairKey": "r2-e3b0c44298fc1c149",
+         "surface": ""
+        }
+       }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 4
+      "recorded": 5
      }
     },
     {
@@ -46494,7 +47534,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 4
+      "recorded": 5
      }
     },
     {
@@ -46588,8 +47628,21 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "r1-terra/rewind2/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 3558,
+       "step": {
+        "op": "compute",
+        "state": "superauto/super-code/RoundSnapshotWritten",
+        "path": "Code#1",
+        "output": "partial"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -46692,10 +47745,11 @@
    "default": {
     "op": "answer",
     "state": "superauto/super-code/ParkGate",
+    "path": "Code#1",
     "value": "set-aside"
    },
    "defaultEdge": "superauto/super-code/ParkGate/edge[0]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "superauto/super-code/ParkGate/edge[0]",
@@ -46714,8 +47768,21 @@
        "value": "set-aside"
       }
      },
+     "examples": [
+      {
+       "source": "r1-terra/rewind2/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 3561,
+       "step": {
+        "op": "answer",
+        "state": "superauto/super-code/ParkGate",
+        "path": "Code#1",
+        "value": "set-aside"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -46746,7 +47813,73 @@
    "kind": "compute",
    "output": "codeParkPlan",
    "retry": "3",
+   "default": {
+    "op": "compute",
+    "state": "superauto/super-code/ParkTasks",
+    "path": "Code#1",
+    "output": {
+     "items": [
+      {
+       "id": "r1x-rmu.10",
+       "kind": "task-stranded",
+       "reason": "stranded behind r1x-rmu.9",
+       "unclaimed": true
+      },
+      {
+       "id": "r1x-rmu.12",
+       "kind": "task-stranded",
+       "reason": "stranded behind r1x-rmu.15, r1x-rmu.17, r1x-rmu.9",
+       "unclaimed": true
+      },
+      {
+       "id": "r1x-rmu.13",
+       "kind": "task-stranded",
+       "reason": "stranded behind r1x-rmu.9",
+       "unclaimed": true
+      },
+      {
+       "id": "r1x-rmu.15",
+       "kind": "task-blocked",
+       "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1x-rmu.15) names the cause",
+       "unclaimed": true
+      },
+      {
+       "id": "r1x-rmu.16",
+       "kind": "task-stranded",
+       "reason": "stranded behind r1x-rmu.9",
+       "unclaimed": true
+      },
+      {
+       "id": "r1x-rmu.17",
+       "kind": "task-blocked",
+       "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1x-rmu.17) names the cause",
+       "unclaimed": true
+      },
+      {
+       "id": "r1x-rmu.18",
+       "kind": "task-stranded",
+       "reason": "stranded behind r1x-rmu.9",
+       "unclaimed": true
+      },
+      {
+       "id": "r1x-rmu.19",
+       "kind": "task-blocked",
+       "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1x-rmu.19) names the cause",
+       "unclaimed": true
+      },
+      {
+       "id": "r1x-rmu.9",
+       "kind": "task-blocked",
+       "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1x-rmu.9) names the cause",
+       "unclaimed": true
+      }
+     ],
+     "landed": 11,
+     "ready": []
+    }
+   },
    "defaultEdge": "superauto/super-code/ParkTasks/edge[0]",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "superauto/super-code/ParkTasks/edge[0]",
@@ -46762,12 +47895,149 @@
       "shell.run key=park/{kind}/{id} argv=[\"bash\", \"-c\", \"set -o pipefail\\nid=$1 kind=$2 step=$3 unclaimed=$4 rec=$5 mark=$6\\ntmp=$(mktemp -d) || exit 1\\ntrap 'rm -rf \\\"$tmp\\\"' EXIT\\ncat \u003e \\\"$tmp/reason\\\" || exit 1\\nreason=$(cat \\\"$tmp/reason\\\")\\nshow() { bd show \\\"$id\\\" --json 2\u003e/dev/null | jq --arg m \\\"$mark\\\" -r \\\"(if type == \\\\\\\"array\\\\\\\" then .[0] else . end) | $1\\\"; }\\ntitle=$(show '.title // \\\"\\\"') || { echo \\\"park: cannot read $id\\\" \u003e\u00262; exit 1; }\\nset -- --status deferred --if-status open\\n[ \\\"$unclaimed\\\" = true ] \u0026\u0026 set -- \\\"$@\\\" --if-assignee ''\\nrc=0\\nbd update \\\"$id\\\" \\\"$@\\\" --add-label \\\"$mark\\\" --append-notes \\\"parked ($kind): $reason\\\" \u003e/dev/null || rc=$?\\nparked=true why=\\ncase $rc in\\n  0|13) now=$(show '\\\"\\\\(.status)/\\\\([.labels // [] | .[] | select(. == $m)] | length)/\\\\(.assignee // \\\"\\\")\\\"') || { echo \\\"park: cannot read $id\\\" \u003e\u00262; exit 1; }\\n      case $now in deferred/1/*) ;; *) parked=false why=\\\"changed meanwhile: $now\\\" ;; esac ;;\\n  *) echo \\\"park: bd update $id exited $rc\\\" \u003e\u00262; exit 1 ;;\\nesac\\nmkdir -p \\\"$(dirname \\\"$rec\\\")\\\" || exit 1\\nold='[]'\\nif [ -s \\\"$rec\\\" ]; then old=$(cat \\\"$rec\\\") || exit 1; fi\\nt=$(mktemp \\\"$rec.XXXXXX\\\") || exit 1\\nprintf '%s' \\\"$title\\\" \u003e \\\"$tmp/title\\\" \u0026\u0026 printf '%s' \\\"$why\\\" \u003e \\\"$tmp/why\\\" || exit 1\\nprintf '%s' \\\"$old\\\" | jq --arg id \\\"$id\\\" --rawfile title \\\"$tmp/title\\\" --arg kind \\\"$kind\\\" --arg step \\\"$step\\\" --rawfile reason \\\"$tmp/reason\\\" --argjson parked \\\"$parked\\\" --rawfile why \\\"$tmp/why\\\" \\\\\\n  '[.[] | select(.id != $id)] + [{id: $id, title: $title, kind: $kind, step: $step, reason: $reason, parked: $parked, prior: \\\"open\\\"} + (if $why == \\\"\\\" then {} else {notParked: $why} end)]' \u003e \\\"$t\\\" \u0026\u0026\\n  chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$rec\\\" || { rm -f \\\"$t\\\"; exit 1; }\\necho \\\"$([ \\\"$parked\\\" = true ] \u0026\u0026 echo parked || echo \\\"not parked ($why)\\\") $id ($kind)\\\"\", \"park\", \"{id}\", \"{kind}\", \"ParkTasks\", \"false\", \"\\x1ewf.path:{records}/parked.json\", \"sp:parked:{runTag}\"] dir=\"\" stdin=\"{reason}\""
      ],
      "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:769"
+      "status": "recorded",
+      "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at r1-terra/rewind2/state/runs/superauto-158eea91b436/journal.jsonl@3565",
+      "source": "go/superauto/code.go:769",
+      "step": {
+       "op": "compute",
+       "state": "superauto/super-code/ParkTasks",
+       "path": "Code#1",
+       "output": {
+        "items": [
+         {
+          "id": "r1x-rmu.10",
+          "kind": "task-stranded",
+          "reason": "stranded behind r1x-rmu.9",
+          "unclaimed": true
+         },
+         {
+          "id": "r1x-rmu.12",
+          "kind": "task-stranded",
+          "reason": "stranded behind r1x-rmu.15, r1x-rmu.17, r1x-rmu.9",
+          "unclaimed": true
+         },
+         {
+          "id": "r1x-rmu.13",
+          "kind": "task-stranded",
+          "reason": "stranded behind r1x-rmu.9",
+          "unclaimed": true
+         },
+         {
+          "id": "r1x-rmu.15",
+          "kind": "task-blocked",
+          "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1x-rmu.15) names the cause",
+          "unclaimed": true
+         },
+         {
+          "id": "r1x-rmu.16",
+          "kind": "task-stranded",
+          "reason": "stranded behind r1x-rmu.9",
+          "unclaimed": true
+         },
+         {
+          "id": "r1x-rmu.17",
+          "kind": "task-blocked",
+          "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1x-rmu.17) names the cause",
+          "unclaimed": true
+         },
+         {
+          "id": "r1x-rmu.18",
+          "kind": "task-stranded",
+          "reason": "stranded behind r1x-rmu.9",
+          "unclaimed": true
+         },
+         {
+          "id": "r1x-rmu.19",
+          "kind": "task-blocked",
+          "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1x-rmu.19) names the cause",
+          "unclaimed": true
+         },
+         {
+          "id": "r1x-rmu.9",
+          "kind": "task-blocked",
+          "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1x-rmu.9) names the cause",
+          "unclaimed": true
+         }
+        ],
+        "landed": 11,
+        "ready": []
+       }
+      }
      },
+     "examples": [
+      {
+       "source": "r1-terra/rewind2/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 3565,
+       "step": {
+        "op": "compute",
+        "state": "superauto/super-code/ParkTasks",
+        "path": "Code#1",
+        "output": {
+         "items": [
+          {
+           "id": "r1x-rmu.10",
+           "kind": "task-stranded",
+           "reason": "stranded behind r1x-rmu.9",
+           "unclaimed": true
+          },
+          {
+           "id": "r1x-rmu.12",
+           "kind": "task-stranded",
+           "reason": "stranded behind r1x-rmu.15, r1x-rmu.17, r1x-rmu.9",
+           "unclaimed": true
+          },
+          {
+           "id": "r1x-rmu.13",
+           "kind": "task-stranded",
+           "reason": "stranded behind r1x-rmu.9",
+           "unclaimed": true
+          },
+          {
+           "id": "r1x-rmu.15",
+           "kind": "task-blocked",
+           "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1x-rmu.15) names the cause",
+           "unclaimed": true
+          },
+          {
+           "id": "r1x-rmu.16",
+           "kind": "task-stranded",
+           "reason": "stranded behind r1x-rmu.9",
+           "unclaimed": true
+          },
+          {
+           "id": "r1x-rmu.17",
+           "kind": "task-blocked",
+           "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1x-rmu.17) names the cause",
+           "unclaimed": true
+          },
+          {
+           "id": "r1x-rmu.18",
+           "kind": "task-stranded",
+           "reason": "stranded behind r1x-rmu.9",
+           "unclaimed": true
+          },
+          {
+           "id": "r1x-rmu.19",
+           "kind": "task-blocked",
+           "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1x-rmu.19) names the cause",
+           "unclaimed": true
+          },
+          {
+           "id": "r1x-rmu.9",
+           "kind": "task-blocked",
+           "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1x-rmu.9) names the cause",
+           "unclaimed": true
+          }
+         ],
+         "landed": 11,
+         "ready": []
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -46912,7 +48182,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 4
+      "recorded": 5
      }
     },
     {
@@ -46990,11 +48260,22 @@
         "exit": 0,
         "stdout": "ok  \tlanternfall/cmd/lanternfall\t0.002s\nok  \tlanternfall/internal/film\t0.012s\nok  \tlanternfall/internal/playback\t0.004s\nok  \tlanternfall/internal/terminal\t0.002s\n\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/bl-terra2/repo/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"3e161a088a342d5d87d141256932c5ad935f2fa3\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/bl-terra2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/bl-terra2/repo/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"3e161a088a342d5d87d141256932c5ad935f2fa3\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/bl-terra2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/records\"},\"command\":\"go test ./...\",\"exit\":0,\"status\":\"pass\",\"durationMs\":410,\"tip\":\"3e161a088a342d5d87d141256932c5ad935f2fa3\"}\n"
        }
+      },
+      {
+       "source": "r1-terra/rewind2/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 3520,
+       "step": {
+        "op": "settle",
+        "state": "superauto/super-code/RoundSuite",
+        "path": "Code#1",
+        "exit": 0,
+        "stdout": "ok  \tlanternfall/internal/canvas\t(cached)\nok  \tlanternfall/internal/film\t(cached)\nok  \tlanternfall/internal/player\t(cached)\nok  \tlanternfall/internal/scenes\t0.007s\nok  \tlanternfall/internal/timeline\t(cached)\n\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/r1-terra/rewind2/workspace/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"9710f07afd197b16e3d86fcbe83c84154cc983c8\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/r1-terra/rewind2/state/runs/superauto-158eea91b436/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/r1-terra/rewind2/workspace/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"9710f07afd197b16e3d86fcbe83c84154cc983c8\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/r1-terra/rewind2/state/runs/superauto-158eea91b436/records\"},\"command\":\"go test ./...\",\"exit\":0,\"status\":\"pass\",\"durationMs\":298,\"tip\":\"9710f07afd197b16e3d86fcbe83c84154cc983c8\"}\n"
+       }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 1
+      "recorded": 2
      }
     },
     {
@@ -47084,8 +48365,22 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "r1-terra/rewind2/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 3375,
+       "step": {
+        "op": "settle",
+        "state": "superauto/super-code/RoundSuite",
+        "path": "Code#1",
+        "exit": 1,
+        "stdout": "ok  \tlanternfall/internal/canvas\t0.003s\nok  \tlanternfall/internal/film\t0.008s\nok  \tlanternfall/internal/player\t0.005s\nFAIL\tlanternfall/internal/scenes [build failed]\nok  \tlanternfall/internal/timeline\t0.002s\nFAIL\n\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/r1-terra/rewind2/workspace/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"e846e464bb4f9c5f711804c181b5ad1e13911eb5\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/r1-terra/rewind2/state/runs/superauto-158eea91b436/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/r1-terra/rewind2/workspace/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"e846e464bb4f9c5f711804c181b5ad1e13911eb5\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/r1-terra/rewind2/state/runs/superauto-158eea91b436/records\"},\"command\":\"go test ./...\",\"exit\":1,\"status\":\"fail\",\"durationMs\":681,\"tip\":\"e846e464bb4f9c5f711804c181b5ad1e13911eb5\"}\n"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -47144,13 +48439,17 @@
    "default": {
     "op": "compute",
     "state": "superauto/super-code/RoundSuiteRed",
+    "path": "Code#1",
     "output": {
-     "action": "file"
-    },
-    "partial": true
+     "action": "file",
+     "beadId": "",
+     "measured": 1,
+     "summary": "fail: FAIL",
+     "tip": "e846e46"
+    }
    },
    "defaultEdge": "superauto/super-code/RoundSuiteRed/edge[3]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "superauto/super-code/RoundSuiteRed/edge[0]",
@@ -47248,8 +48547,27 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "r1-terra/rewind2/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 3382,
+       "step": {
+        "op": "compute",
+        "state": "superauto/super-code/RoundSuiteRed",
+        "path": "Code#1",
+        "output": {
+         "action": "file",
+         "beadId": "",
+         "measured": 1,
+         "summary": "fail: FAIL",
+         "tip": "e846e46"
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -47676,7 +48994,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 1
+      "recorded": 2
      }
     }
    ]
@@ -47793,7 +49111,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 14
      }
     }
    ]
@@ -47958,7 +49276,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 10
+      "recorded": 11
      }
     }
    ]
@@ -48050,8 +49368,21 @@
        "times": 2
       }
      },
+     "examples": [
+      {
+       "source": "r1-terra/rewind2/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 3188,
+       "step": {
+        "op": "fail",
+        "state": "superauto/super-code/task/Implement",
+        "path": "Code#1/Round[r1x-rmu.9]",
+        "class": "refused"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -48089,7 +49420,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 6
+      "recorded": 7
      }
     },
     {
@@ -48165,7 +49496,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 10
+      "recorded": 11
      }
     },
     {
@@ -48404,7 +49735,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 11
+      "recorded": 12
      }
     },
     {
@@ -48474,7 +49805,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 8
+      "recorded": 9
      }
     },
     {
@@ -48675,7 +50006,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 7
+      "recorded": 8
      }
     },
     {
@@ -48989,7 +50320,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 10
+      "recorded": 11
      }
     },
     {
@@ -49025,12 +50356,31 @@
       "inc rebases/resolves"
      ],
      "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1651"
+      "status": "recorded",
+      "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at r1-terra/rewind2/state/runs/superauto-158eea91b436/journal.jsonl@4885",
+      "source": "go/superauto/code.go:1651",
+      "step": {
+       "op": "settle",
+       "state": "superauto/super-code/task/Merge",
+       "path": "ReenterCode#1/Round[r1x-rmu.22]",
+       "exit": 1
+      }
      },
+     "examples": [
+      {
+       "source": "r1-terra/rewind2/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 4885,
+       "step": {
+        "op": "settle",
+        "state": "superauto/super-code/task/Merge",
+        "path": "ReenterCode#1/Round[r1x-rmu.22]",
+        "exit": 1
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -49128,7 +50478,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 11
+      "recorded": 12
      }
     },
     {
@@ -49639,7 +50989,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 10
+      "recorded": 11
      }
     },
     {
@@ -49739,7 +51089,15 @@
   {
    "path": "superauto/super-code/task/RebaseReset",
    "kind": "command",
+   "default": {
+    "op": "settle",
+    "state": "superauto/super-code/task/RebaseReset",
+    "path": "ReenterCode#1/Round[r1x-rmu.22]",
+    "exit": 0,
+    "stdout": "rebase-reset: task-r1x-rmu.22 is checked out at the accepted head, clean; task-r1x-rmu.22 is at f575ebbc60cfcf9d5e9de45e7c93cc9fd0e6bc1b; the task worktree has task-r1x-rmu.22 at f575ebbc60cfcf9d5e9de45e7c93cc9fd0e6bc1b\n"
+   },
    "defaultEdge": "superauto/super-code/task/RebaseReset/edge[0]",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "superauto/super-code/task/RebaseReset/edge[0]",
@@ -49752,12 +51110,33 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1702"
+      "status": "recorded",
+      "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at r1-terra/rewind2/state/runs/superauto-158eea91b436/journal.jsonl@4890",
+      "source": "go/superauto/code.go:1702",
+      "step": {
+       "op": "settle",
+       "state": "superauto/super-code/task/RebaseReset",
+       "path": "ReenterCode#1/Round[r1x-rmu.22]",
+       "exit": 0,
+       "stdout": "rebase-reset: task-r1x-rmu.22 is checked out at the accepted head, clean; task-r1x-rmu.22 is at f575ebbc60cfcf9d5e9de45e7c93cc9fd0e6bc1b; the task worktree has task-r1x-rmu.22 at f575ebbc60cfcf9d5e9de45e7c93cc9fd0e6bc1b\n"
+      }
      },
+     "examples": [
+      {
+       "source": "r1-terra/rewind2/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 4890,
+       "step": {
+        "op": "settle",
+        "state": "superauto/super-code/task/RebaseReset",
+        "path": "ReenterCode#1/Round[r1x-rmu.22]",
+        "exit": 0,
+        "stdout": "rebase-reset: task-r1x-rmu.22 is checked out at the accepted head, clean; task-r1x-rmu.22 is at f575ebbc60cfcf9d5e9de45e7c93cc9fd0e6bc1b; the task worktree has task-r1x-rmu.22 at f575ebbc60cfcf9d5e9de45e7c93cc9fd0e6bc1b\n"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -49924,7 +51303,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 10
+      "recorded": 11
      }
     },
     {
@@ -50129,7 +51508,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 10
+      "recorded": 11
      }
     },
     {
@@ -50353,7 +51732,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 9
+      "recorded": 10
      }
     },
     {
@@ -50393,7 +51772,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 10
+      "recorded": 11
      }
     },
     {
@@ -50429,7 +51808,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 6
+      "recorded": 7
      }
     }
    ]
@@ -50546,7 +51925,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 9
+      "recorded": 10
      }
     },
     {
@@ -50614,11 +51993,39 @@
          "quarantine": true
         }
        }
+      },
+      {
+       "source": "r1-terra/rewind2/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 2321,
+       "step": {
+        "op": "compute",
+        "state": "superauto/super-code/task/BlockerEdge",
+        "path": "Code#1/Round[r1x-rmu.19]",
+        "output": {
+         "blockerId": "r1x-cbp",
+         "quarantine": true,
+         "reopen": false
+        }
+       }
+      },
+      {
+       "source": "r1-terra/rewind2/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 3203,
+       "step": {
+        "op": "compute",
+        "state": "superauto/super-code/task/BlockerEdge",
+        "path": "Code#1/Round[r1x-rmu.9]",
+        "output": {
+         "blockerId": "r1x-cis",
+         "quarantine": true,
+         "reopen": false
+        }
+       }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 6
+      "recorded": 7
      }
     },
     {
@@ -50849,7 +52256,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 3
+      "recorded": 4
      }
     },
     {
@@ -50944,7 +52351,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     },
     {
@@ -51101,7 +52508,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 3
+      "recorded": 4
      }
     },
     {
@@ -51386,7 +52793,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     },
     {
@@ -51684,7 +53091,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 3
+      "recorded": 4
      }
     }
    ]
@@ -51973,7 +53380,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     }
    ]
@@ -52193,7 +53600,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     }
    ]
@@ -52329,7 +53736,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     },
     {
@@ -52560,7 +53967,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     }
    ]
@@ -52630,7 +54037,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     },
     {
@@ -52725,7 +54132,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     }
    ]
@@ -52930,7 +54337,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     }
    ]
@@ -53060,7 +54467,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     }
    ]
@@ -53156,7 +54563,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     },
     {
@@ -53249,7 +54656,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     },
     {
@@ -53443,7 +54850,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     }
    ]
@@ -53513,7 +54920,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     }
    ]
@@ -53683,7 +55090,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     }
    ]
@@ -53789,7 +55196,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     }
    ]
@@ -53885,7 +55292,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 1
+      "recorded": 2
      }
     },
     {
@@ -54051,7 +55458,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 1
+      "recorded": 2
      }
     }
    ]
@@ -54125,7 +55532,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     },
     {
@@ -54322,7 +55729,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     },
     {
@@ -54496,7 +55903,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     },
     {
@@ -54665,7 +56072,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 1
+      "recorded": 2
      }
     }
    ]
@@ -54843,7 +56250,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     },
     {
@@ -54898,7 +56305,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     }
    ]
@@ -54951,7 +56358,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 1
+      "recorded": 2
      }
     },
     {
@@ -54990,7 +56397,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 1
+      "recorded": 2
      }
     }
    ]
@@ -55060,7 +56467,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     }
    ]
@@ -55072,24 +56479,24 @@
    "default": {
     "op": "child",
     "state": "superauto/super-roast/super-roast-judge-panel/RoastPanelRefute",
-    "path": "RoastCode#1/RoastJudges[f000000004]",
+    "path": "RoastCode#1/RoastJudges[f000000006]",
     "output": {
      "Items": {
       "refute": {
        "Result": {
-        "evidence": "Premises hold at head 8939eb4 (player_test.go TestSingleOwnerUnderRandomQuit: helper goroutine only sleeps and calls term.send(); fake_test.go send() is a non-blocking channel send; overlap is set only in simTerm.Write when inWrite.Add(1)!=1). But the conclusion fails. The overlap flag is an observer on the terminal that guards the production Run path: the test's random-delay Quit races against Run's loop, and any production change that lets a signal/key goroutine or a Quit handler write to the terminal would hit Write concurrently with the loop goroutine and set overlap. The ground seat's own text and the reproduce seat's mutation (a rogue p.term.Write goroutine added in Run makes the test fail with 'two terminal calls overlapped') show the detector is live, so it is not vacuous. The finding's demand that the test goroutine itself drive the terminal misplaces where a violation would originate (production code, not test code). Passing on correct code is what a regression guard does. Remaining assertions (teardown last and once, restores==1, writes==frames+2) vary with quit timing (mid-loop vs at film end) and keep detection power. Not covering Restore/Start/Size or the real forwardSignals/readKeys path is a test-depth nit, not a gap against the spec's stated requirements (immaterial, check d).",
+        "evidence": "Read head 8939eb4. tty.go:129 has `go readKeys(t.in, t.events)` in Start. git grep shows readKeys is referenced only in input.go (definition), input_test.go:33 and :44 (direct calls) and tty.go:129. Terminal-level tests build terminals via newTestTerminal (lifecycle_test.go:74) with blockingReader, whose Read never returns, so no key bytes ever pass through Terminal.Start; deleting the line leaves the suite green. Refutation checks: (a) no other test covers this wiring under another name; (b)/(c) nothing in the diff accepts or bounds away this gap; (d) it is a real but small test-coverage gap: readKeys itself is tested, and only the one-line wiring is unverified. It is new in this change (no base version), and is not linter territory. Severity is Nit, because the impact is limited to one line of wiring.",
         "seat": "refute",
-        "severity": "FYI",
-        "verdict": "REJECT"
+        "severity": "Nit",
+        "verdict": "CONFIRM"
        },
-       "Class": 3,
-       "Terminal": "RoastSeatRefuted",
+       "Class": 1,
+       "Terminal": "RoastSeatConfirmed",
        "BudgetStopped": false
       }
      }
     }
    },
-   "defaultEdge": "superauto/super-roast/super-roast-judge-panel/RoastPanelRefute/edge[1]",
+   "defaultEdge": "superauto/super-roast/super-roast-judge-panel/RoastPanelRefute/edge[0]",
    "defaultSource": "recorded",
    "edges": [
     {
@@ -55134,11 +56541,35 @@
          }
         }
        }
+      },
+      {
+       "source": "r1-terra/rewind2/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 4345,
+       "step": {
+        "op": "child",
+        "state": "superauto/super-roast/super-roast-judge-panel/RoastPanelRefute",
+        "path": "RoastCode#1/RoastJudges[f000000009]",
+        "output": {
+         "Items": {
+          "refute": {
+           "Result": {
+            "evidence": "The complete design specifies that Timeline maps film time to fixed renderers and that adding a scene needs its drawing function and one Timeline registration. No equivalent mechanism or accepted tradeoff elsewhere in the design supplies that mapping: timeline.Select chooses scene identifiers, while film.Render independently switches over those identifiers to call scene functions, and its package comment explicitly requires registration in both places. Omitting the latter case leaves the fresh canvas blank. The five existing scenes are correctly wired and tested, so this is a low-impact deviation affecting the expressly stated extension contract, not a current playback failure. It is neither a demand for additional scale nor a formatting issue; both files are new in the captured diff.",
+            "seat": "refute",
+            "severity": "Nit",
+            "verdict": "CONFIRM"
+           },
+           "Class": 1,
+           "Terminal": "RoastSeatConfirmed",
+           "BudgetStopped": false
+          }
+         }
+        }
+       }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 1
+      "recorded": 2
      }
     },
     {
@@ -55383,7 +56814,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     },
     {
@@ -55460,7 +56891,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     },
     {

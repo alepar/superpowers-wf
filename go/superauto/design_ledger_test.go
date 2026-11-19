@@ -49,6 +49,12 @@ func TestDesignFixLedger(t *testing.T) {
 // write. onRead runs before each ledger read (to stand in for a roast round's
 // own write).
 func designLedgerWorld(t *testing.T, l *Ledger, onRead func(*Ledger), leaves ...bd.Issue) (*wftest.World, *[]bd.Issue) {
+	return designLedgerWorldWith(t, l, onRead, nil, leaves...)
+}
+
+// designLedgerWorldWith is designLedgerWorld with also, when set, called on
+// every applied effect first (wftest keeps one apply hook per world).
+func designLedgerWorldWith(t *testing.T, l *Ledger, onRead func(*Ledger), also func(wf.ExternalEffect), leaves ...bd.Issue) (*wftest.World, *[]bd.Issue) {
 	w := designWorld(leaves...)
 	var created []bd.Issue
 	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
@@ -62,6 +68,9 @@ func designLedgerWorld(t *testing.T, l *Ledger, onRead func(*Ledger), leaves ...
 		return designScriptReads(d)
 	})
 	wftest.OnApply(w, func(e wf.ExternalEffect) {
+		if also != nil {
+			also(e)
+		}
 		if is, ok := keptCreatedIssue(e); ok {
 			created = append(created, is)
 			return
@@ -107,7 +116,7 @@ func TestDesignSiteOneSettlesAClaim(t *testing.T) {
 	steps := append(designThroughCoverage(),
 		roastRound(NotConverged, 1, "/records/demo-roast-design-1.md"),
 		wftest.SubmitAt("Step1", stepBackLocal()),
-		wftest.SubmitAt("Fix", fixOut{Fixed: true, Claimed: []string{f.ID}}),
+		proposeStep(f.ID), crossCheckClean(), wftest.SubmitAt("Fix", fixOut{Fixed: true, Claimed: []string{f.ID}}),
 		roastRound(Converged, 0, "/records/demo-roast-design-2.md"),
 		wftest.SubmitAt("GraphJudge", graphProposal{Applied: 1, Proposed: 1}),
 	)
@@ -164,9 +173,9 @@ func siteOneAtTheBudget(t *testing.T, o Options) {
 	steps := append(pre,
 		roastRound(NotConverged, 1, "/records/demo-roast-design-1.md"),
 		wftest.SubmitAt("Step1", stepBackLocal()),
-		wftest.SubmitAt("Fix", fixOut{Fixed: true}),
+		proposeStep(f.ID), crossCheckClean(), wftest.SubmitAt("Fix", fixOut{Fixed: true}),
 		roastRound(Converged, 0, "/records/demo-roast-design-2.md"),
-		wftest.SubmitAt("Fix", fixOut{Fixed: true}),
+		proposeStep(f.ID), crossCheckClean(), wftest.SubmitAt("Fix", fixOut{Fixed: true}),
 		roastRound(Converged, 0, "/records/demo-roast-design-3.md"),
 		wftest.SubmitAt("GraphJudge", graphProposal{Applied: 1, Proposed: 1}))
 	tr := runDesignWithParams(t, "", o, w, map[string]string{DepthParam: DepthQuick}, steps...)
@@ -183,6 +192,11 @@ func siteOneAtTheBudget(t *testing.T, o Options) {
 	// Every spec-fixer dispatch was followed by a design roast round.
 	if fixes, rounds := routeVisits(tr, "super-design/Fix"), routeVisits(tr, "super-design/DesignRoast"); fixes != 2 || rounds != 3 {
 		t.Errorf("Fix dispatched %d times, DesignRoast %d, want 2 and 3", fixes, rounds)
+	}
+	// Every fix round, the ledger exit's route-back included, is proposed and
+	// cross-checked first (fix-loop-depth §2).
+	if p, x := routeVisits(tr, "super-design/FixPropose"), routeVisits(tr, "super-design/FixCrossCheck"); p != 2 || x != 2 {
+		t.Errorf("FixPropose %d, FixCrossCheck %d, want 2 each", p, x)
 	}
 	if e.Status != StatusEscalated || e.Reason != "fix budget spent (round 3)" || !e.Parked || Attempts(e, "design") != 1 {
 		t.Errorf("entry %+v", e)
@@ -256,6 +270,12 @@ func TestDesignFixDecisionChangeIsCompletable(t *testing.T) {
 	steps := append(designThroughCoverage(),
 		roastRound(NotConverged, 0, "/records/demo-roast-design-1.md"),
 		wftest.SubmitAt("Step1", stepBackLocal()),
+		// Under the cross-check (fix-loop-depth 4) a decision-changing fix is
+		// a planned change to the spec's decision, applied inline by Fix.
+		wftest.SubmitAt("FixPropose", fixPlan{Fixes: []plannedFix{
+			{Entry: fallback.ID, Change: "rewrite the playback decision: a dumb terminal falls back to plain output", Files: []string{"docs/superpowers/specs/demo/demo-design.md"}},
+			{Entry: clock.ID, Change: "rewrite the playback decision: the clock starts at the first frame", Files: []string{"docs/superpowers/specs/demo/demo-design.md"}}}}),
+		crossCheckClean(),
 		wftest.SubmitAt("Fix", fixOut{Fixed: true, Claimed: []string{fallback.ID, clock.ID}}),
 		roastRound(Converged, 0, "/records/demo-roast-design-2.md"),
 		wftest.SubmitAt("GraphJudge", graphProposal{Applied: 1, Proposed: 1}),

@@ -1,12 +1,27 @@
 {
  "definition": "superdesign",
- "hash": "sha256:e64354675b3e9629",
+ "hash": "sha256:2f2b6b1f4bc863d5",
  "agents": {
-  "total": 61,
-  "noStub": 32,
-  "withStubs": 29
+  "total": 64,
+  "noStub": 33,
+  "withStubs": 31
  },
  "ranking": [
+  {
+   "edge": "superdesign/super-design/DesignFixItems/edge[2]",
+   "from": "superdesign/super-design/DesignFixItems",
+   "to": "FixPropose",
+   "label": "work items written",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 4,
+   "agents": [
+    "superdesign/super-design/ConflictStepBack",
+    "superdesign/super-design/Fix",
+    "superdesign/super-design/FixCrossCheck",
+    "superdesign/super-design/FixPropose"
+   ]
+  },
   {
    "edge": "superdesign/super-design/ApplyPromo/edge[2]",
    "from": "superdesign/super-design/ApplyPromo",
@@ -65,6 +80,18 @@
    "unblocks": 1,
    "agents": [
     "superdesign/super-design/CursorGateRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/FixConflicts/edge[0]",
+   "from": "superdesign/super-design/FixConflicts",
+   "to": "ConflictStepBack",
+   "label": "conflicts: an early step-back (the cycle's)",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/ConflictStepBack"
    ]
   },
   {
@@ -185,30 +212,6 @@
    "unblocks": 1,
    "agents": [
     "superdesign/super-design/PromoStepBack"
-   ]
-  },
-  {
-   "edge": "superdesign/super-design/ScopeAdmission/edge[11]",
-   "from": "superdesign/super-design/ScopeAdmission",
-   "to": "ScopeBriefHold",
-   "label": "kept findings the repair could not brief: ask the person",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superdesign/super-design/ScopeSizeGateRepair"
-   ]
-  },
-  {
-   "edge": "superdesign/super-design/ScopeAdmission/edge[7]",
-   "from": "superdesign/super-design/ScopeAdmission",
-   "to": "ScopeSizeRepair",
-   "label": "leaves without sp_size or kept beads without a brief: declare them",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superdesign/super-design/ScopeSizeRepair"
    ]
   },
   {
@@ -389,30 +392,6 @@
    "unblocks": 1,
    "agents": [
     "superdesign/super-design/redesign-cycle/BeadsFiledTrackerRepair"
-   ]
-  },
-  {
-   "edge": "superdesign/super-design/redesign-cycle/BeadsWire/edge[1]",
-   "from": "superdesign/super-design/redesign-cycle/BeadsWire",
-   "to": "BeadsWireTrackerRefused",
-   "label": "tracker refused a write: repair the tree",
-   "driver": "failure-class",
-   "world": "needs-fault-stub",
-   "unblocks": 1,
-   "agents": [
-    "superdesign/super-design/redesign-cycle/BeadsWireTrackerRepair"
-   ]
-  },
-  {
-   "edge": "superdesign/super-design/redesign-cycle/BeadsWireTrackerRefused/edge[0]",
-   "from": "superdesign/super-design/redesign-cycle/BeadsWireTrackerRefused",
-   "to": "BeadsWireTrackerRepair",
-   "label": "refused write recorded: repair the tree",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superdesign/super-design/redesign-cycle/BeadsWireTrackerRepair"
    ]
   },
   {

@@ -1311,6 +1311,11 @@ var runFiles = []runFile{
 	// A step-back round's plan record, written before any of its guarded closes.
 	{path: runDir + "promo-stepback-root-r{round}.json", producer: design + "PromoStepBack", via: "effect"},
 	{path: runDir + "promo-stepback-{localEpicId}-r{round}.json", producer: design + "design-local-s1/LocalStepBack", via: "effect"},
+	// The design fix round's plan, the cross-check's conflicts and an unavailable cross-check's note
+	// (fix-loop-depth §2): the proposal edge writes the plan, the impasse edge rewrites it.
+	{path: runDir + "design-fix-plan.json", producer: design + "FixPropose", via: "effect"},
+	{path: runDir + "design-fix-conflicts.md", producer: design + "FixConflicts", via: "effect"},
+	{path: runDir + "design-fix-cross-check-round-{round}-degraded.md", producer: design + "FixCrossCheck", via: "effect"},
 	// A degraded design coverage round's note: the report's records read lists it as untested scope.
 	{path: runDir + "{epicId}-round-{round}-coverage-degraded.md", producer: design + "CoverageSettled", via: "effect"},
 	{path: runDir + "collection.json", producer: top + "ReportCollect", via: "argv", evidence: "--receipt"},
