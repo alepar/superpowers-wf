@@ -4,6 +4,8 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -210,5 +212,60 @@ func siteOneAtTheBudget(t *testing.T, o Options) {
 	}
 	if sized != 1 {
 		t.Errorf("kept bead created with its size %d times, want once", sized)
+	}
+}
+
+// r1-terra seq 1354-1373: the Fix unit was told to run a nested design pass
+// over a decision-changing finding, but the Fix state's only exit is the
+// re-roast and the unit can dispatch nothing, so both attempts abandoned and
+// the design stopped. A decision-changing fix is made inline in the unit: the
+// prompt says so and names no nested pass outside the frozen-scope ban, and a
+// Fix that amends the decision and claims both findings is accepted and
+// re-roasted.
+func TestDesignFixDecisionChangeIsCompletable(t *testing.T) {
+	skills, _ := promptLintFiles(t)
+	raw, err := os.ReadFile(filepath.Join(skills, "super-design", "design-fix-prompt.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, procedure, _ := strings.Cut(string(raw), "\n## Procedure")
+	if strings.Contains(procedure, "nested design pass over") || strings.Contains(procedure, "it may itself promote or nest") {
+		t.Error("the Fix procedure still directs a nested design pass the Fix unit cannot run")
+	}
+	if !strings.Contains(procedure, "changes a decision") || !strings.Contains(procedure, "rewrite the spec's decision") {
+		t.Error("the Fix procedure does not tell the unit how to make a decision-changing fix itself")
+	}
+	if _, frozen, _ := strings.Cut(string(raw), "## Frozen decomposition"); !strings.Contains(frozen, "do not run a nested design pass") {
+		t.Error("the frozen-decomposition rule lost its nested-pass ban")
+	}
+
+	fallback := roastIn("§ Playback", "a dumb terminal has no playback fallback", "Should-fix")
+	clock := roastIn("§ Playback", "the playback clock starts before the first frame", "Should-fix")
+	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{fallback, clock})
+	marked := false
+	w, _ := designLedgerWorld(t, &l, func(l *Ledger) {
+		// The re-roast judges the amended decisions and confirms neither again.
+		if e, _ := l.Entry(fallback.ID); !marked && lastEvent(e) == EventClaimed {
+			*l, marked = l.Merge(SourceDesignRoast, 2, nil), true
+		}
+	}, bd.Issue{ID: "l1"})
+	steps := append(designThroughCoverage(),
+		roastRound(NotConverged, 0, "/records/demo-roast-design-1.md"),
+		wftest.SubmitAt("Step1", stepBackLocal()),
+		wftest.SubmitAt("Fix", fixOut{Fixed: true, Claimed: []string{fallback.ID, clock.ID}}),
+		roastRound(Converged, 0, "/records/demo-roast-design-2.md"),
+		wftest.SubmitAt("GraphJudge", graphProposal{Applied: 1, Proposed: 1}),
+	)
+	tr := runDesign(t, Options{Autonomous: true}, w, steps...)
+	if tr.Terminal() != "DesignReady" {
+		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
+	}
+	if n := visitsOf(tr, "Fix"); n != 1 {
+		t.Errorf("Fix visited %d times, want one accepted attempt", n)
+	}
+	for _, id := range []string{fallback.ID, clock.ID} {
+		if e := mustEntry(t, l, id); e.Status != StatusApplied {
+			t.Errorf("decision-changing finding not settled: %+v", e)
+		}
 	}
 }
