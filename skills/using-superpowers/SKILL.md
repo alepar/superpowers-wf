@@ -28,4 +28,7 @@ If you choose a workflow and need tool mappings, see the relevant reference:
 - Pi: `references/pi-tools.md`
 - Antigravity: `references/antigravity-tools.md`
 - Hermes Agent: `references/hermes-tools.md`
+- OpenCode: `references/opencode-tools.md`
 - Gemini CLI: `references/gemini-tools.md`
+
+When a super-* run says to start a child agent, pass the text between its `-----` lines verbatim, its command first, with nothing added, using the call it names.

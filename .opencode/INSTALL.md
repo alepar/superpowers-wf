@@ -98,16 +98,11 @@ Then use the installed package path in `opencode.json`:
 
 ### Tool mapping
 
-Skills speak in actions ("create a todo", "dispatch a subagent", "read a file"). On OpenCode these resolve to:
+Skills speak in actions ("create a todo", "dispatch a subagent", "read a file"). On OpenCode these resolve to the tools in [`skills/using-superpowers/references/opencode-tools.md`](../skills/using-superpowers/references/opencode-tools.md), which also says how a super-* run's children are started.
 
-- "Create a todo" / "mark complete in todo list" → `todowrite`
-- `Subagent (general-purpose):` template → `task` tool with `subagent_type: "general"` (or `"explore"` for codebase exploration)
-- "Invoke a skill" → OpenCode's native `skill` tool
-- "Read a file" → `read`
-- "Create a file" / "edit a file" / "delete a file" → `apply_patch`
-- "Run a shell command" → `bash`
-- "Search file contents" / "find files by name" → `grep`, `glob`
-- "Fetch a URL" → `webfetch`
+### Session environment
+
+The plugin exports `OPENCODE_SESSION_ID` (and, in a task subagent, `OPENCODE_PARENT_SESSION_ID`) to every bash command. A super-* run needs them to tell a child from its coordinator; keep the plugin installed when running one.
 
 ## Getting Help
 

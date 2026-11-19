@@ -3,6 +3,8 @@
  *
  * Injects superpowers bootstrap context via message transform.
  * Auto-registers skills directory via config hook (no symlinks needed).
+ * Exports each shell command's session, and its parent session for a task
+ * subagent, so a super-* run can tell a child from its coordinator.
  */
 
 import path from 'path';
@@ -84,6 +86,8 @@ When skills request actions, substitute OpenCode equivalents:
 - Search files → \`grep\`, \`glob\`
 - Fetch a URL → \`webfetch\`
 
+A super-* run's child: when \`super next\` says to start a child agent, call \`task\` with \`subagent_type: "general"\` and the text between the \`-----\` lines as the \`prompt\`, verbatim, its command first, nothing added.
+
 Use OpenCode's native \`skill\` tool to list and load skills.`;
 
     _bootstrapCache = `Superpowers skill catalog for OpenCode
@@ -96,6 +100,23 @@ ${toolMapping}`;
   };
 
   return {
+    // OpenCode puts no session id in a bash command's environment, and a
+    // task subagent's commands inherit its parent's process environment.
+    // Export the calling session, and its parent session when it is a
+    // subagent, so the workflow engine can tell a child from its coordinator
+    // (OPENCODE_SESSION_ID, OPENCODE_PARENT_SESSION_ID).
+    'shell.env': async (input, output) => {
+      if (!input?.sessionID) return;
+      output.env.OPENCODE_SESSION_ID = input.sessionID;
+      try {
+        const res = await client.session.get({ path: { id: input.sessionID } });
+        const parent = res?.data?.parentID;
+        if (parent) output.env.OPENCODE_PARENT_SESSION_ID = parent;
+      } catch {
+        // No parent known: the command runs as its own session's agent.
+      }
+    },
+
     // Inject skills path into live config so OpenCode discovers superpowers skills
     // without requiring manual symlinks or config file edits.
     // This works because Config.get() returns a cached singleton — modifications

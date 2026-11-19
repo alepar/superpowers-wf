@@ -16,7 +16,7 @@ import (
 const installVerb = "install"
 
 // skillDirs are where the harnesses discover project skills: Claude Code reads
-// .claude/skills, Codex .agents/skills.
+// .claude/skills; Codex, pi and OpenCode read .agents/skills.
 var skillDirs = []string{".claude/skills", ".agents/skills"}
 
 // installBinPath is where install puts the binary, relative to the repo; the SKILL.md
