@@ -83,6 +83,15 @@ func TestEndedNextPointsAtTheHandback(t *testing.T) {
 		}
 	}
 
+	// Only an ended next: --help (exit 0) and a usage error (exit 2) print no
+	// directive, however the run stands.
+	for _, args := range [][]string{{"wf", "next", "--help"}, {"wf", "next", "--invalid-option"}, {"next", "--help"}} {
+		out, code := call(args...)
+		if code == 7 || strings.Contains(out, "handback: ") || strings.Contains(out, "final report to the person") {
+			t.Errorf("%v (exit %d) printed the handback directive:\n%s", args, code, out)
+		}
+	}
+
 	write(t.TempDir()) // a predecessor's handback, carried over
 	if out, _ := call("wf", "next", "0"); strings.Contains(out, "handback: ") {
 		t.Errorf("a handback naming another records directory was pointed at:\n%s", out)

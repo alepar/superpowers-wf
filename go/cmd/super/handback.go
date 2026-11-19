@@ -12,16 +12,29 @@ import (
 	"github.com/alepar/superpowers-wf/go/superauto"
 )
 
+// endedExit is the engine's exit code for a next that found the run ended or
+// stopped, or waiting at a reserved gate: necessary for an ended run, never
+// sufficient.
+var endedExit = func() int {
+	for _, e := range wf.ExitCodes {
+		if e.Name == "ended" {
+			return e.Code
+		}
+	}
+	return -1
+}()
+
 // isNext reports whether args are `next` or `wf next`: the calls that can
 // hand out a run's ended instruction.
 func isNext(args []string) bool {
 	return len(args) > 0 && (args[0] == "next" || args[0] == "wf" && len(args) > 1 && args[1] == "next")
 }
 
-// nextWithHandback runs a next and passes its stdout through. When the engine
-// rendered text (its output is not a JSON document) and the run has ended (the
-// engine's own status says so: phase ended, not a stop, and never inferred
-// from the exit code, which a waiting human gate shares), the delivered
+// nextWithHandback runs a next and passes its stdout through. When the next
+// exited with endedExit (so never on a loop poll, --help or a usage error), the
+// engine rendered text (its output is not a JSON document) and the run has
+// ended (the engine's own status says so: phase ended, not a stop; the exit
+// code alone cannot, a waiting human gate shares it), the delivered
 // handback's lines follow (handbackLines).
 func nextWithHandback(cfg wf.MainConfig, args []string, stdout, stderr io.Writer) int {
 	var out bytes.Buffer
@@ -29,7 +42,7 @@ func nextWithHandback(cfg wf.MainConfig, args []string, stdout, stderr io.Writer
 	if _, err := stdout.Write(out.Bytes()); err != nil {
 		return code
 	}
-	if json.Valid(bytes.TrimSpace(out.Bytes())) {
+	if code != endedExit || json.Valid(bytes.TrimSpace(out.Bytes())) {
 		return code
 	}
 	if s := handbackLines(cfg, args); s != "" {
