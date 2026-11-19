@@ -161,7 +161,29 @@ func TestDesignCoverageScopeInteractiveAndAutonomous(t *testing.T) {
 				t.Fatalf("scope did not wait: %v", tr.Route())
 			}
 			steps = append(steps, wftest.SubmitAt("CoverageDisposition", coverageApplied{}), wftest.SubmitAt("GraphJudge", graphProposal{}))
-			tr = runDesign(t, Options{Autonomous: true, SkipPlanRoast: true}, designWorld(), steps...)
+			// The decision history the scope-record effects wrote is what the
+			// workflow reads for the disposition step.
+			w := designWorld()
+			history := ""
+			wftest.OnApply(w, func(e wf.ExternalEffect) {
+				if s := argvString(e); strings.Contains(s, "scope-record") && strings.Contains(s, designScopeHistoryPath) {
+					v, err := base64.StdEncoding.DecodeString(fmt.Sprint(e.Args["stdin"]))
+					if err != nil {
+						t.Fatal(err)
+					}
+					history += string(v) + "\n"
+				}
+			})
+			gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+				if argv, _ := json.Marshal(d.Args["argv"]); strings.Contains(string(argv), `"scope-decisions"`) {
+					var a []string
+					_ = json.Unmarshal(argv, &a)
+					out, _ := json.Marshal(shell.Result{Stdout: a[len(a)-1] + "\n" + history}) // the identity line, then the history
+					return out, true
+				}
+				return designScriptReads(d)
+			})
+			tr = runDesign(t, Options{Autonomous: true, SkipPlanRoast: true}, w, steps...)
 			if t.Failed() {
 				for _, r := range tr.Journal() {
 					if r.State == "CoverageDisposition" {
@@ -179,6 +201,21 @@ func TestDesignCoverageScopeInteractiveAndAutonomous(t *testing.T) {
 			}
 			if answers != want {
 				t.Fatalf("answers %s", answers)
+			}
+			// The disposition step is handed the recorded scope answer, read by
+			// the workflow when its prompt is issued, never by the agent.
+			decision := ""
+			for _, r := range records(tr, wf.JournalInstructionIssued) {
+				if strings.HasSuffix(r.State, "CoverageDisposition") {
+					var got coverageScopeDecision
+					if err := json.Unmarshal([]byte(issuedAt(t, r).Inputs["SCOPE_DECISION"]), &got); err != nil {
+						t.Fatalf("SCOPE_DECISION %q: %v", issuedAt(t, r).Inputs["SCOPE_DECISION"], err)
+					}
+					decision = got.Decision
+				}
+			}
+			if wantDecision := want[strings.LastIndex(want, ",")+1:]; decision != wantDecision {
+				t.Errorf("CoverageDisposition was handed %q, want the recorded %q", decision, wantDecision)
 			}
 		})
 	}

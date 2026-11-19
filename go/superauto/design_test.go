@@ -322,6 +322,12 @@ func designScriptReads(d wf.ObservationDesc) (json.RawMessage, bool) {
 		out, _ := json.Marshal(shell.Result{})
 		return out, true
 	}
+	if strings.Contains(string(argv), `"scope-decisions"`) { // the identity line, no history yet
+		var a []string
+		_ = json.Unmarshal(argv, &a)
+		out, _ := json.Marshal(shell.Result{Stdout: a[len(a)-1] + "\n"})
+		return out, true
+	}
 	if strings.Contains(string(argv), `"scope-history"`) || strings.Contains(string(argv), `"scope-usage"`) || strings.Contains(string(argv), `"kept-brief-declined"`) || strings.Contains(string(argv), `"brief-gates"`) || strings.Contains(string(argv), `"fix-plan"`) {
 		out, _ := json.Marshal(shell.Result{})
 		return out, true

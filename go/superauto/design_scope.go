@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"io"
 	"reflect"
 	"regexp"
 	"strings"
@@ -91,6 +92,83 @@ type coverageScopeDisposition struct {
 	coverageScopeSelection
 	Decision     string `json:"scopeDecision"`
 	HumanChanged bool   `json:"humanChanged"`
+}
+
+// coverageScopeDecision is CoverageDisposition's decision, read by the
+// workflow: Decision is the valid answer recorded for the request, or empty.
+type coverageScopeDecision struct {
+	Identity string `json:"scopeIdentity" pattern:"^[A-Za-z0-9][A-Za-z0-9._:/-]*$"`
+	Kind     string `json:"kind"`
+	Decision string `json:"scopeDecision"`
+}
+
+// scopeDecisionReadScript is CoverageDisposition's decision read, which the
+// workflow runs when the prompt is issued: $2, the request identity, on the
+// first line, then the decision history $1 (nothing when it does not exist).
+const scopeDecisionReadScript = `printf '%s\n' "$2"; if [ -e "$1" ]; then cat "$1"; fi`
+
+// renderScopeDecision renders scopeDecisionReadScript's output as the
+// {{SCOPE_DECISION}} the disposition prompt reads: the identity, the request's
+// kind (the identity's second segment, "r<round>/<KIND>/<subject>") and the
+// decision scopeDecisionFor selects from the history.
+func renderScopeDecision(r shell.Result) (string, error) {
+	if r.Exit != 0 {
+		return "", fmt.Errorf("scope decisions unreadable (exit %d): %s", r.Exit, r.Stderr)
+	}
+	identity, history, _ := strings.Cut(r.Stdout, "\n")
+	parts := strings.SplitN(identity, "/", 3)
+	if len(parts) != 3 || parts[1] == "" {
+		return "", fmt.Errorf("scope decision read: %q is not a request identity", identity)
+	}
+	b, err := json.Marshal(coverageScopeDecision{Identity: identity, Kind: parts[1], Decision: scopeDecisionFor(history, identity, parts[1])})
+	return string(b), err
+}
+
+// scopeDecisionJQ is the read CoverageDisposition's agent used to run, kept
+// as the specification scopeDecisionFor implements: over the slurped history,
+// the record.scopeDecision of the last value whose id is $id, printed only
+// when it is an answer for $kind.
+const scopeDecisionJQ = `map(select(.id == $id)) | last | ((.record.scopeDecision? // "") | strings) as $d | if ($kind == "GAP" and ($d == "park" or $d == "stop")) or ($kind == "ORPHAN" and ($d == "apply" or $d == "retain")) then $d else "" end`
+
+// scopeDecisionFor is `jq -rs --arg id IDENTITY --arg kind KIND
+// scopeDecisionJQ` over history, exactly: history is a stream of JSON values
+// (not necessarily one per line); a syntax error, or any value that is
+// neither an object nor null (jq cannot index it with .id), prints nothing.
+// Keys match case-sensitively and types compare as jq does: only a string id
+// equal to identity selects, and only a string scopeDecision inside an object
+// record is an answer. Anything else is "".
+func scopeDecisionFor(history, identity, kind string) string {
+	dec := json.NewDecoder(strings.NewReader(history))
+	dec.UseNumber()
+	var last map[string]any
+	for {
+		var v any
+		if err := dec.Decode(&v); err == io.EOF {
+			break
+		} else if err != nil {
+			return ""
+		}
+		switch o := v.(type) {
+		case nil:
+		case map[string]any:
+			if id, ok := o["id"].(string); ok && id == identity {
+				last = o
+			}
+		default:
+			return ""
+		}
+	}
+	record, ok := last["record"].(map[string]any)
+	if !ok {
+		return ""
+	}
+	d, _ := record["scopeDecision"].(string)
+	switch {
+	case kind == "GAP" && (d == string(scopePark) || d == string(scopeStop)),
+		kind == "ORPHAN" && (d == string(scopeApply) || d == string(scopeRetain)):
+		return d
+	}
+	return ""
 }
 
 func coverageInputSnapshot(tree []bd.Issue, rawTree, spec string) string {

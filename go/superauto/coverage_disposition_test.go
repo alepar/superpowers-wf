@@ -5,18 +5,38 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
 )
+
+// scopeDecisionJQRead runs the original read, `jq -rs --arg id ID --arg kind
+// KIND scopeDecisionJQ FILE`, over history: what the agent saw. A jq error
+// printed nothing.
+func scopeDecisionJQRead(t *testing.T, history, id, kind string) string {
+	t.Helper()
+	if _, err := exec.LookPath("jq"); err != nil {
+		t.Fatal("jq is required: the decision table is checked against the original jq read")
+	}
+	file := filepath.Join(t.TempDir(), "design-scope-decisions.jsonl")
+	if err := os.WriteFile(file, []byte(history), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, err := exec.Command("jq", "-rs", "--arg", "id", id, "--arg", "kind", kind, scopeDecisionJQ, file).Output()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(out))
+}
 
 // B3 at offer 246 (fanout sweep, fo2-golden-b3 probe 0005): the flash
 // CoverageDisposition child abandoned with "scopeDecision missing for
 // r1/GAP/B12", although the decisions file held that identity with
 // scopeDecision "park"; the prompt told it a missing decision stops the
-// application. The prompt now names the exact lookup, and its command finds
-// the recorded decision; a decision that is truly absent degrades instead of
-// abandoning, which is what golden returned ({treeChanged:false, degraded:true}).
+// application. The workflow now reads the decision (scopeDecisionFor, the
+// CoverageDecisionRead compute) and hands it to the step, so no agent runs a
+// read a permission checker cannot match (the jq command it replaces); a
+// decision that is truly absent degrades instead of abandoning, which is what
+// golden returned ({treeChanged:false, degraded:true}).
 func TestCoverageDispositionDecisionLookupFromB3(t *testing.T) {
 	raw, err := os.ReadFile("testdata/replay/b3-coverage-disposition.json")
 	if err != nil {
@@ -37,46 +57,63 @@ func TestCoverageDispositionDecisionLookupFromB3(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := string(prompt)
-	m := regexp.MustCompile("`(jq -rs --arg id '<scopeIdentity>' --arg kind '<kind>' [^`]+)`").FindStringSubmatch(text)
-	if m == nil {
-		t.Fatal("the prompt names no decision lookup command")
-	}
-	// A path with a space: the command quotes its file argument.
-	dir := filepath.Join(t.TempDir(), "run records")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	file := filepath.Join(dir, "design-scope-decisions.jsonl")
-	lookup := func(lines, identity, kind string) string {
-		t.Helper()
-		if err := os.WriteFile(file, []byte(lines), 0o644); err != nil {
-			t.Fatal(err)
-		}
-		cmd := strings.NewReplacer("<scopeIdentity>", identity, "<kind>", kind, "[DECISIONS_FILE]", file).Replace(m[1])
-		out, err := exec.Command("bash", "-c", cmd).Output()
-		if err != nil {
-			t.Fatalf("%s: %v", cmd, err)
-		}
-		return strings.TrimSpace(string(out))
+	if !strings.Contains(text, "{{SCOPE_DECISION}}") || strings.Contains(text, "jq ") || strings.Contains(text, "[DECISIONS_FILE]") {
+		t.Fatal("the prompt does not take the decision as the workflow's input, or still prescribes a read")
 	}
 	line := func(id string, decision any) string {
 		b, _ := json.Marshal(map[string]any{"id": id, "record": map[string]any{"scopeIdentity": id, "scopeDecision": decision}})
 		return string(b) + "\n"
 	}
+	park := `{"id":"row","record":{"scopeDecision":"park"}}` + "\n"
+	// Each case is run through the original jq read (scopeDecisionJQ, as the
+	// prompt prescribed it) and through scopeDecisionFor: both must give want,
+	// so the Go selector cannot drift from the filter it replaces.
 	for _, tc := range []struct {
 		name, lines, id, kind, want string
 	}{
 		{"B3 recorded park", rec.Decisions, rec.Request.ScopeIdentity, "GAP", "park"},
 		{"absent identity", rec.Decisions, "r1/GAP/B99", "GAP", ""},
+		{"no history", "", "row", "GAP", ""},
+		{"whitespace only", " \n\n", "row", "GAP", ""},
 		{"the last record wins", line("r1/GAP/B1", "park") + line("r1/GAP/B1", "stop"), "r1/GAP/B1", "GAP", "stop"},
 		{"ORPHAN apply", line("r1/ORPHAN/t1", "apply"), "r1/ORPHAN/t1", "ORPHAN", "apply"},
 		{"a GAP answer on an ORPHAN", line("r1/ORPHAN/t1", "park"), "r1/ORPHAN/t1", "ORPHAN", ""},
 		{"multiline invalid then park", line("r1/GAP/B1", "invalid\npark"), "r1/GAP/B1", "GAP", ""},
-		{"multiline invalid then apply", line("r1/ORPHAN/t1", "x\napply"), "r1/ORPHAN/t1", "ORPHAN", ""},
 		{"a non-string decision", line("r1/GAP/B1", map[string]any{"park": true}), "r1/GAP/B1", "GAP", ""},
+		{"upper-case keys", `{"ID":"row","RECORD":{"SCOPEDECISION":"stop"}}` + "\n", "row", "GAP", ""},
+		{"upper-case decision key", `{"id":"row","record":{"SCOPEDECISION":"stop"}}` + "\n", "row", "GAP", ""},
+		{"upper-case record key", `{"id":"row","RECORD":{"scopeDecision":"stop"}}` + "\n", "row", "GAP", ""},
+		{"malformed ORPHAN apply", `{"ID":"t1","record":{"scopeDecision":"apply"}}` + "\n", "t1", "ORPHAN", ""},
+		{"an upper-case id value", park, "ROW", "GAP", ""},
+		{"a numeric id before a valid record", `{"id":5}` + "\n" + park, "row", "GAP", "park"},
+		{"a numeric id equal in text", `{"id":12,"record":{"scopeDecision":"park"}}` + "\n", "12", "GAP", ""},
+		{"a null value before a valid record", "null\n" + park, "row", "GAP", "park"},
+		{"a number value", "5\n" + park, "row", "GAP", ""},
+		{"a string value", `"x"` + "\n" + park, "row", "GAP", ""},
+		{"an array value", "[1]\n" + park, "row", "GAP", ""},
+		{"a boolean value", "true\n" + park, "row", "GAP", ""},
+		{"a string record", `{"id":"row","record":"park"}` + "\n", "row", "GAP", ""},
+		{"a null record", `{"id":"row","record":null}` + "\n", "row", "GAP", ""},
+		{"a missing record", `{"id":"row"}` + "\n", "row", "GAP", ""},
+		{"a numeric decision", `{"id":"row","record":{"scopeDecision":5}}` + "\n", "row", "GAP", ""},
+		{"a false decision", `{"id":"row","record":{"scopeDecision":false}}` + "\n", "row", "GAP", ""},
+		{"a null decision", `{"id":"row","record":{"scopeDecision":null}}` + "\n", "row", "GAP", ""},
+		{"a later invalid record overrides", park + `{"id":"row","record":{"scopeDecision":5}}` + "\n", "row", "GAP", ""},
+		{"duplicate decision keys: the last", `{"id":"row","record":{"scopeDecision":"stop","scopeDecision":"park"}}` + "\n", "row", "GAP", "park"},
+		{"duplicate id keys: the last", `{"id":"other","id":"row","record":{"scopeDecision":"park"}}` + "\n", "row", "GAP", "park"},
+		{"two values on one line", `{"id":"row","record":{"scopeDecision":"park"}}{"id":"row","record":{"scopeDecision":"stop"}}` + "\n", "row", "GAP", "stop"},
+		{"a pretty-printed record", "{\n  \"id\": \"row\",\n  \"record\": {\n    \"scopeDecision\": \"park\"\n  }\n}\n", "row", "GAP", "park"},
+		{"an escaped decision", `{"id":"row","record":{"scopeDecision":"park"}}` + "\n", "row", "GAP", "park"},
+		{"invalid syntax", park + "{not json\n", "row", "GAP", ""},
+		{"trailing garbage", park + "]\n", "row", "GAP", ""},
+		{"a kind mismatch", park, "row", "ORPHAN", ""},
+		{"an unknown kind", park, "row", "OTHER", ""},
 	} {
-		if got := lookup(tc.lines, tc.id, tc.kind); got != tc.want {
-			t.Errorf("%s: lookup %q, want %q", tc.name, got, tc.want)
+		if got := scopeDecisionJQRead(t, tc.lines, tc.id, tc.kind); got != tc.want {
+			t.Errorf("%s: jq %q, want %q", tc.name, got, tc.want)
+		}
+		if got := scopeDecisionFor(tc.lines, tc.id, tc.kind); got != tc.want {
+			t.Errorf("%s: scopeDecisionFor %q, want %q (jq's)", tc.name, got, tc.want)
 		}
 	}
 	// Absent means degrade, never abandon or stop.
