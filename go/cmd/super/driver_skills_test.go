@@ -101,6 +101,24 @@ func TestDriverSkills(t *testing.T) {
 					t.Errorf("does not point the coordinator at %s as the final report", superauto.HandbackPath)
 				}
 			}
+			// The launch step carries the coordinator derivation the binary
+			// cannot make (finish-menu plan): a session handed its task by a
+			// herdr-threads handoff passes the handing seat and the source the
+			// binary reads as a handoff record.
+			if d.Entry == superauto.EntrySuperAuto || d.Entry == superauto.EntrySuperCode || d.Entry == superauto.EntrySuperDesign {
+				start := text[strings.Index(text, "## Start"):]
+				start = start[:strings.Index(start[1:], "\n## ")+1]
+				for _, want := range []string{
+					"herdr-threads handoff", "`Handoff: ...`",
+					"--param " + superauto.CoordinatorParam + "=<seat>",
+					"--param " + superauto.CoordinatorSourceParam + "='" + superauto.HandoffSourcePrefix + "<seat>'",
+					"otherwise pass neither",
+				} {
+					if !strings.Contains(start, want) {
+						t.Errorf("the Start section lacks %q", want)
+					}
+				}
+			}
 			for _, p := range required[d.Entry] {
 				if !strings.Contains(text, "--param "+p+"=") {
 					t.Errorf("the run command lacks required --param %s=", p)

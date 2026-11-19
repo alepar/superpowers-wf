@@ -17,14 +17,16 @@ import (
 // message (stdin) to it, with {coordinator} standing for the seat. Finish only
 // reads these; a resumed run may sit in another session.
 //
-// Only an explicit coordinator param makes a coordinator known. The plan also
+// Only an explicit coordinator param makes a coordinator known. The plan
 // derives one from the herdr-threads handoff that gave the launching session
-// its task, but herdr-threads keeps no record of that handoff a session can
+// its task, but herdr-threads keeps no record of that handoff the binary can
 // read back: a handoff's thread creation and first message look the same as
 // any direct send's, and a seat's "launched" binding is replaced at its first
-// check-in. Guessing from that pair picked unrelated seats, so nothing is
-// derived; the launcher passes --param coordinator=<seat>, or Finish shows the
-// menu.
+// check-in. The launching agent does know (its first prompt reads "Handoff:
+// ..." and the task message names the sender), so the driver skills' Start
+// sections have it pass --param coordinator=<seat> with coordinatorSource
+// "handoff from <seat>"; with neither, nothing is derived and Finish shows
+// the menu.
 
 // The coordinator params.
 const (
@@ -51,7 +53,7 @@ var herdrPresent = func() bool {
 // source first (it decides the seat), then the seat, then the command.
 func coordinatorParams() []wf.ParamSpec {
 	return []wf.ParamSpec{
-		{Name: CoordinatorSourceParam, Value: "given: <seat> | none: <reason>",
+		{Name: CoordinatorSourceParam, Value: "handoff from <seat> | given: <seat> | none: <reason>",
 			Source: "how the coordinator was found, once at launch", AtCreation: true, Derive: deriveCoordinatorSource},
 		{Name: CoordinatorParam, Value: "<seat>",
 			Source:     "the project coordinator a finished run hands its branch to; pass the seat that handed this session its task",
@@ -73,16 +75,23 @@ func deriveCoordinatorSource(rc wf.RunContext) (string, error) {
 
 // seatOfSource is the seat a coordinatorSource names, "" for none.
 func seatOfSource(src string) string {
-	if seat, ok := strings.CutPrefix(src, "given: "); ok {
-		return strings.TrimSpace(seat)
+	for _, prefix := range []string{"given: ", HandoffSourcePrefix} {
+		if seat, ok := strings.CutPrefix(src, prefix); ok {
+			return strings.TrimSpace(seat)
+		}
 	}
 	return ""
 }
 
-// deriveHandoffCommand is the herdr-threads send line when a coordinator was
-// given inside a herdr-threads seat; otherwise none.
+// HandoffSourcePrefix starts the coordinatorSource a launching agent passes
+// when a herdr-threads handoff gave it the task.
+const HandoffSourcePrefix = "handoff from "
+
+// deriveHandoffCommand is the herdr-threads send line when the coordinator
+// came from a herdr-threads handoff or was given inside a herdr-threads seat;
+// otherwise none.
 func deriveHandoffCommand(rc wf.RunContext) (string, error) {
-	if rc.Params[CoordinatorParam] != "" && herdrPresent() {
+	if rc.Params[CoordinatorParam] != "" && (strings.HasPrefix(rc.Params[CoordinatorSourceParam], HandoffSourcePrefix) || herdrPresent()) {
 		return herdrHandoffCommand, nil
 	}
 	return "", nil

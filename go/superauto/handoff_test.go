@@ -206,15 +206,20 @@ func TestHandoffScriptPassesTheSeatAsData(t *testing.T) {
 	}
 }
 
-// The coordinator is known only when given: herdr-threads keeps no readable
-// record of a task handoff, so nothing is derived, even inside a herdr-threads
-// seat; a given coordinator there gets the herdr-threads send line.
+// The coordinator is known only when given, by the param or by the launching
+// agent's "handoff from <seat>" source: herdr-threads keeps no record of a task
+// handoff the binary can read, so nothing is derived, even inside a
+// herdr-threads seat; a given coordinator there gets the herdr-threads send
+// line.
 func TestCoordinatorIsGivenOrNone(t *testing.T) {
 	old := herdrPresent
 	t.Cleanup(func() { herdrPresent = old })
 	derive := func(p map[string]string) (src, seat, cmd string) {
-		src, _ = deriveCoordinatorSource(wf.RunContext{Params: p})
-		p[CoordinatorSourceParam] = src
+		if _, given := p[CoordinatorSourceParam]; !given {
+			src, _ = deriveCoordinatorSource(wf.RunContext{Params: p})
+			p[CoordinatorSourceParam] = src
+		}
+		src = p[CoordinatorSourceParam]
 		if p[CoordinatorParam] == "" {
 			p[CoordinatorParam] = seatOfSource(src)
 		}
@@ -232,6 +237,11 @@ func TestCoordinatorIsGivenOrNone(t *testing.T) {
 		}
 		if src, seat, cmd := derive(map[string]string{CoordinatorParam: "boss"}); src != "given: boss" || seat != "boss" || cmd != want {
 			t.Errorf("herdr %v, given: %q %q %q", herdr, src, seat, cmd)
+		}
+		// The launching agent's handoff record: the seat it names, and the
+		// herdr-threads send line whether or not this process sees herdr.
+		if src, seat, cmd := derive(map[string]string{CoordinatorSourceParam: "handoff from boss"}); src != "handoff from boss" || seat != "boss" || cmd != herdrHandoffCommand {
+			t.Errorf("herdr %v, handoff source only: %q %q %q", herdr, src, seat, cmd)
 		}
 	}
 }
