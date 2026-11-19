@@ -338,9 +338,9 @@ func TestAmendFixAdoptsRecordedB3Shape(t *testing.T) {
 	// size repair with its gate and hold (sizing fix b), and the promotion
 	// loop's step-back and local park (fix-loop-depth 2).
 	slices.Sort(added)
-	if !slices.Equal(added, []string{"design-local-s1/LocalPromoPark", "design-local-s1/LocalStepBack", "redesign-cycle/AmendRoastSettled", "redesign-cycle/AmendRoastSettledHold", "redesign-cycle/BeadsFiledHold",
+	if !slices.Equal(added, []string{"design-local-s1/LocalPromoPark", "design-local-s1/LocalPromoRoundOpen", "design-local-s1/LocalStepBack", "redesign-cycle/AmendRoastSettled", "redesign-cycle/AmendRoastSettledHold", "redesign-cycle/BeadsFiledHold",
 		"super-code/ExternalChange", "super-code/ExternalRecord", "super-code/ExternalReopen", "super-code/ExternalRepair", "super-code/ParkGate", "super-code/ParkTasks",
-		"super-design/PromoStepBack", "super-design/ScopeBriefClose", "super-design/ScopeBriefHold", "super-design/ScopeBriefPark", "super-design/ScopeRepairFailed", "super-design/ScopeSizeGateRepair", "super-design/ScopeSizeGated", "super-design/ScopeSizeHold", "super-design/ScopeSizeRepair",
+		"super-design/PromoRoundOpen", "super-design/PromoStepBack", "super-design/ScopeBriefClose", "super-design/ScopeBriefHold", "super-design/ScopeBriefPark", "super-design/ScopeRepairFailed", "super-design/ScopeSizeGateRepair", "super-design/ScopeSizeGated", "super-design/ScopeSizeHold", "super-design/ScopeSizeRepair",
 		"task/ClosedCheck", "task/ClosedReopen", "task/ClosedUnmerged", "task/RebaseCleanup", "task/RebaseReset", "task/TaskLeftClosed"}) {
 		t.Errorf("shape entries added since B3: %v", added)
 	}

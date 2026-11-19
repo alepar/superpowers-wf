@@ -1455,6 +1455,13 @@ func TestStepBackRecordsItsPlanBeforeAnyCloseAndResumes(t *testing.T) {
 	if visitsOf(tr, "PromoStepBack") != 1 {
 		t.Fatalf("no step-back: %v", tr.Route())
 	}
+	// The round's review is recorded in the promotion ledger on the way in
+	// (PromoRoundOpen), once and before the round; the round's own edge
+	// out then records its plan before any close.
+	if len(order) == 0 || order[0] != "promo-ledger/root/3" || applied["promo-ledger/root/3"] != 1 {
+		t.Errorf("the review's ledger entry is not first and once: %v", order)
+	}
+	order = slices.DeleteFunc(order, func(k string) bool { return k == "promo-ledger/root/3" })
 	want := []string{"stepback-plan/root/3", "stepback-close/root/3/e1.1", "stepback-close/root/3/e1.2"}
 	for i, k := range want {
 		if applied[k] != 1 {

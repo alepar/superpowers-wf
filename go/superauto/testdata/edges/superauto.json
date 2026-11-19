@@ -1,6 +1,6 @@
 {
  "definition": "superauto",
- "hash": "sha256:40f1ca29144d3c83",
+ "hash": "sha256:f8fdd5ca62916057",
  "sources": {
   "journals": [
    "bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
@@ -31,6 +31,11 @@
    "p2b-auto-claude/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
    "p2r2-auto-codex/.superpowers/state/superauto/runs/superauto-158eea91b436.2/journal.jsonl",
    "p2r2-auto-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "r1-hermes-flash/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "r1-hermes-minimax/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "r1-sol/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "r1-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "r1-terra/rewind1/state/runs/superauto-158eea91b436/journal.jsonl",
    "rewindcheck-4dec903/state/runs/superauto-158eea91b436/journal.jsonl",
    "baseline-1118/b3/journal.jsonl",
    "fanout-sweep/bl-codex/out-of-fork/probe-state-0016/runs/superauto-158eea91b436/journal.jsonl",
@@ -133,6 +138,22 @@
    "fanout-sweep/fo2-golden-b3/probes/0018/state/runs/superauto-158eea91b436/journal.jsonl",
    "fanout-sweep/fo2-golden-b3/probes/0019/state/runs/superauto-158eea91b436/journal.jsonl",
    "fanout-sweep/manufacture/r6-probe2/0081-superauto-SweepRepairGateRepair-edge-2-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7-probe1/0116-superauto-redesign-cycle-super-roast-RoastHandAssemble-edge-2-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7-probe1/0117-superauto-super-code-RoundSuiteTrackerRepair-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7-probe1/0118-superauto-super-code-RoundSuiteTrackerRepair-edge-1-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7-probe1/0119-superauto-super-code-RoundSuiteTrackerRepair-edge-2-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7-probe1/0120-superauto-super-code-RoundSuiteTrackerRepair-edge-3-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7-probe1/0124-superauto-super-design-ApplyPromoTrackerRepair-edge-3-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7-probe1/0125-superauto-super-design-CursorGateRepair-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7-probe1/0126-superauto-super-design-CursorGateRepair-edge-1-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7-probe1/0127-superauto-super-design-CursorGateRepair-edge-2-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7-probe1/0128-superauto-super-design-GraphPassGateRepair-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0041-superauto-super-code-FinalRev-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0042-superauto-super-code-FinalRev-edge-1-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0043-superauto-super-code-FinalRev-edge-2-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0047-superauto-ConflictAgent-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0048-superauto-ConflictAgent-edge-1-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0049-superauto-ConflictAgent-edge-2-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
    "fanout-sweep/models/h-mm/hermes/superauto-super-design-CoverageApply/probes/0001/state/runs/superauto-158eea91b436/journal.jsonl",
    "fanout-sweep/models/h-mm/hermes/superauto-super-design-CoverageCanon/probes/0001/state/runs/superauto-158eea91b436/journal.jsonl",
    "fanout-sweep/models/h-mm/hermes/superauto-super-design-CoverageDisposition/probes/0001/state/runs/superauto-158eea91b436/journal.jsonl",
@@ -144,6 +165,8 @@
    "fanout-sweep/models/h-mm/hermes/superauto-super-design-PromoRepair/probes/0001/state/runs/superauto-158eea91b436/journal.jsonl",
    "fanout-sweep/models/h-mm/hermes/superauto-super-design-PromoReview/probes/0001/state/runs/superauto-158eea91b436/journal.jsonl",
    "fanout-sweep/models/h-mm/hermes/superauto-super-design-RootBrainstorm/probes/0001/state/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/h-mm2/hermes/superauto-super-design-CoverageApply/probes/0001/state/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/h-mm2/hermes/superauto-super-design-Decompose/probes/0001/state/runs/superauto-158eea91b436/journal.jsonl",
    "fanout-sweep/models/h-old/hermes/superauto-super-design-CoverageApply/probes/0001/state/runs/superauto-158eea91b436/journal.jsonl",
    "fanout-sweep/models/h-old/hermes/superauto-super-design-CoverageCanon/probes/0001/state/runs/superauto-158eea91b436/journal.jsonl",
    "fanout-sweep/models/h-old/hermes/superauto-super-design-CoverageDisposition/probes/0001/state/runs/superauto-158eea91b436/journal.jsonl",
@@ -155,6 +178,7 @@
    "fanout-sweep/models/h-old/hermes/superauto-super-design-PromoRepair/probes/0001/state/runs/superauto-158eea91b436/journal.jsonl",
    "fanout-sweep/models/h-old/hermes/superauto-super-design-PromoReview/probes/0001/state/runs/superauto-158eea91b436/journal.jsonl",
    "fanout-sweep/models/h-old/hermes/superauto-super-design-RootBrainstorm/probes/0001/state/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/h-old2/hermes/superauto-super-design-PromoReview/probes/0001/state/runs/superauto-158eea91b436/journal.jsonl",
    "fanout-sweep/models/m2/claude/superauto-super-design-CoverageApply/probes/0001/state/runs/superauto-158eea91b436/journal.jsonl",
    "fanout-sweep/models/m2/claude/superauto-super-design-CoverageCanon/probes/0001/state/runs/superauto-158eea91b436/journal.jsonl",
    "fanout-sweep/models/m2/claude/superauto-super-design-CoverageDisposition/probes/0001/state/runs/superauto-158eea91b436/journal.jsonl",
@@ -293,42 +317,42 @@
   "checker": "wftest.Check MaxRuns=8 Seeds=4 MaxSteps=16 (TestRegisteredWorkflowCheck)"
  },
  "summary": {
-  "states": 578,
-  "edges": 1632,
-  "denominator": 1628,
+  "states": 580,
+  "edges": 1638,
+  "denominator": 1634,
   "triggers": {
-   "derived": 1524,
+   "derived": 1528,
    "n/a": 3,
-   "recorded": 45,
-   "unknown": 59,
+   "recorded": 43,
+   "unknown": 63,
    "unreachable": 1
   },
   "drivers": {
-   "budget": 47,
+   "budget": 49,
    "child-exit": 98,
    "command-exit": 161,
-   "failure-class": 380,
-   "observation": 448,
+   "failure-class": 382,
+   "observation": 452,
    "person-gate": 54,
    "retry-exhausted": 307,
-   "unit-result": 133
+   "unit-result": 131
   },
   "covered": {
-   "any": 400,
+   "any": 399,
    "checker": 116,
-   "recorded": 394,
-   "replay": 42
+   "recorded": 393,
+   "replay": 41
   },
   "tiers": {
    "engine": {
-    "edges": 1208,
-    "known": 1155,
+    "edges": 1216,
+    "known": 1159,
     "covered": 311
    },
    "model": {
-    "edges": 420,
-    "known": 414,
-    "covered": 89
+    "edges": 418,
+    "known": 412,
+    "covered": 88
    }
   }
  },
@@ -428,7 +452,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 278
+      "recorded": 302
      }
     },
     {
@@ -527,7 +551,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 278
+      "recorded": 302
      }
     },
     {
@@ -650,7 +674,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 270
+      "recorded": 289
      }
     },
     {
@@ -685,7 +709,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 8
+      "recorded": 13
      }
     },
     {
@@ -807,7 +831,7 @@
       }
      },
      "coverage": {
-      "checker": false
+      "checker": true
      }
     },
     {
@@ -830,7 +854,7 @@
       }
      },
      "coverage": {
-      "checker": true
+      "checker": false
      }
     },
     {
@@ -909,7 +933,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 273
+      "recorded": 297
      }
     },
     {
@@ -1105,6 +1129,20 @@
          "skipPlanRoast": false
         }
        }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r7-probe1/0116-superauto-redesign-cycle-super-roast-RoastHandAssemble-edge-2-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 28,
+       "step": {
+        "op": "compute",
+        "state": "superauto/Flags",
+        "output": {
+         "autonomous": false,
+         "planOneShot": false,
+         "skipCodeRoast": false,
+         "skipPlanRoast": true
+        }
+       }
       }
      ],
      "coverage": {
@@ -1113,7 +1151,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 277
+      "recorded": 301
      }
     }
    ]
@@ -1277,7 +1315,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 270
+      "recorded": 294
      }
     }
    ]
@@ -1332,7 +1370,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 277
+      "recorded": 301
      }
     },
     {
@@ -1429,7 +1467,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 277
+      "recorded": 300
      }
     }
    ]
@@ -1764,7 +1802,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 14
+      "recorded": 15
      }
     }
    ]
@@ -3565,7 +3603,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1970",
+      "source": "go/superauto/design.go:1981",
       "step": {
        "op": "settle",
        "state": "superauto/StepBack",
@@ -11007,7 +11045,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 259
+      "recorded": 282
      }
     },
     {
@@ -11108,7 +11146,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 277
+      "recorded": 300
      }
     },
     {
@@ -11430,7 +11468,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 253
+      "recorded": 276
      }
     },
     {
@@ -11609,7 +11647,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 224
+      "recorded": 247
      }
     },
     {
@@ -11780,7 +11818,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 205
+      "recorded": 222
      }
     },
     {
@@ -11899,7 +11937,7 @@
       "class": "blocked",
       "times": 1
      },
-     "edge": "superauto/super-design/PromoReview/edge[6]"
+     "edge": "superauto/super-design/PromoReview/edge[5]"
     }
    ],
    "edges": [
@@ -12000,71 +12038,41 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 184
+      "recorded": 199
      }
     },
     {
      "id": "superauto/super-design/PromoReview/edge[2]",
      "from": "superauto/super-design/PromoReview",
-     "to": "PromoRepair",
-     "label": "ISSUES: repair before fresh review",
+     "to": "PromoRoundOpen",
+     "label": "ISSUES: record the review in the promotion ledger, then the fix round",
      "index": 2,
      "driver": "unit-result",
      "tier": "model",
      "guard": "case promo-status = issues, then a route closure picks this candidate",
      "trigger": {
-      "status": "recorded",
-      "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@104",
-      "source": "go/superauto/design.go:1368",
+      "status": "unknown",
+      "reason": "case value is derived; the closure that picks among its candidates is opaque",
+      "source": "go/superauto/design.go:1383",
       "step": {
        "op": "submit",
        "state": "superauto/super-design/PromoReview",
-       "path": "Design#1",
-       "outputRef": "bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@104 (3423 bytes, sha256:5815a645dc18fc9c)"
+       "output": {
+        "status": "issues"
+       },
+       "value": "issues",
+       "partial": true
       }
      },
-     "examples": [
-      {
-       "source": "bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-       "seq": 104,
-       "step": {
-        "op": "submit",
-        "state": "superauto/super-design/PromoReview",
-        "path": "Design#1",
-        "outputRef": "bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@104 (3423 bytes, sha256:5815a645dc18fc9c)"
-       }
-      },
-      {
-       "source": "bl-opus/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-       "seq": 105,
-       "step": {
-        "op": "submit",
-        "state": "superauto/super-design/PromoReview",
-        "path": "Design#1",
-        "outputRef": "bl-opus/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@105 (5437 bytes, sha256:a7dd75a39cd0ffcd)"
-       }
-      },
-      {
-       "source": "bl-opus/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-       "seq": 129,
-       "step": {
-        "op": "submit",
-        "state": "superauto/super-design/PromoReview",
-        "path": "Design#1",
-        "outputRef": "bl-opus/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@129 (5466 bytes, sha256:a957994a5837caa0)"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 54
+      "checker": false
      }
     },
     {
      "id": "superauto/super-design/PromoReview/edge[3]",
      "from": "superauto/super-design/PromoReview",
-     "to": "PromoStepBack",
-     "label": "ISSUES at the cycle's step-back round: regenerate the decomposition",
+     "to": "PromoStopWrite",
+     "label": "promotion ISSUES parked after the depth's fix rounds: apply the settled verdicts",
      "index": 3,
      "driver": "unit-result",
      "tier": "model",
@@ -12072,7 +12080,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1369",
+      "source": "go/superauto/design.go:2135",
       "step": {
        "op": "submit",
        "state": "superauto/super-design/PromoReview",
@@ -12093,33 +12101,6 @@
      "to": "PromoStopWrite",
      "label": "promotion ISSUES parked after the depth's fix rounds: apply the settled verdicts",
      "index": 4,
-     "driver": "unit-result",
-     "tier": "model",
-     "guard": "case promo-status = issues, then a route closure picks this candidate",
-     "trigger": {
-      "status": "unknown",
-      "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2124",
-      "step": {
-       "op": "submit",
-       "state": "superauto/super-design/PromoReview",
-       "output": {
-        "status": "issues"
-       },
-       "value": "issues",
-       "partial": true
-      }
-     },
-     "coverage": {
-      "checker": false
-     }
-    },
-    {
-     "id": "superauto/super-design/PromoReview/edge[5]",
-     "from": "superauto/super-design/PromoReview",
-     "to": "PromoStopWrite",
-     "label": "promotion ISSUES parked after the depth's fix rounds: apply the settled verdicts",
-     "index": 5,
      "driver": "budget",
      "tier": "model",
      "guard": "MaxVisits 63 spent",
@@ -12136,11 +12117,11 @@
      }
     },
     {
-     "id": "superauto/super-design/PromoReview/edge[6]",
+     "id": "superauto/super-design/PromoReview/edge[5]",
      "from": "superauto/super-design/PromoReview",
      "to": "DesignStopped",
      "label": "default blocked route",
-     "index": 6,
+     "index": 5,
      "driver": "failure-class",
      "tier": "model",
      "guard": "attempt fails with class blocked",
@@ -12289,7 +12270,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 177
+      "recorded": 192
      }
     },
     {
@@ -12383,7 +12364,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 166
+      "recorded": 181
      }
     },
     {
@@ -12715,7 +12696,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 166
+      "recorded": 181
      }
     }
    ]
@@ -12949,7 +12930,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 166
+      "recorded": 181
      }
     },
     {
@@ -13030,7 +13011,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@109",
-      "source": "go/superauto/design.go:1455",
+      "source": "go/superauto/design.go:1466",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/ScopeAdmission",
@@ -13075,7 +13056,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 36
+      "recorded": 37
      }
     },
     {
@@ -13091,7 +13072,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@158",
-      "source": "go/superauto/design.go:1456",
+      "source": "go/superauto/design.go:1467",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/ScopeAdmission",
@@ -13133,7 +13114,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 156
+      "recorded": 170
      }
     },
     {
@@ -13149,7 +13130,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@467",
-      "source": "go/superauto/design.go:1457",
+      "source": "go/superauto/design.go:1468",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/ScopeAdmission",
@@ -13191,7 +13172,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 38
+      "recorded": 43
      }
     },
     {
@@ -13207,7 +13188,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "guarded by a predicate closure; recorded at bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209",
-      "source": "go/superauto/design.go:1458",
+      "source": "go/superauto/design.go:1469",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/ScopeAdmission",
@@ -13265,7 +13246,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1459"
+      "source": "go/superauto/design.go:1470"
      },
      "coverage": {
       "checker": false
@@ -13284,7 +13265,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fo2-scope-a3/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@229",
-      "source": "go/superauto/design.go:1460",
+      "source": "go/superauto/design.go:1471",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/ScopeAdmission",
@@ -13342,7 +13323,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fo2-scope-a3/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@108",
-      "source": "go/superauto/design.go:1461",
+      "source": "go/superauto/design.go:1472",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/ScopeAdmission",
@@ -13455,7 +13436,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1560"
+      "source": "go/superauto/design.go:1571"
      },
      "coverage": {
       "checker": false
@@ -13474,7 +13455,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1561"
+      "source": "go/superauto/design.go:1572"
      },
      "coverage": {
       "checker": false
@@ -13493,7 +13474,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1562"
+      "source": "go/superauto/design.go:1573"
      },
      "coverage": {
       "checker": false
@@ -13987,7 +13968,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fo2-scope-a3/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@132",
-      "source": "go/superauto/design.go:1626",
+      "source": "go/superauto/design.go:1637",
       "step": {
        "op": "answer",
        "state": "superauto/super-design/ScopeExtension",
@@ -14028,7 +14009,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1627",
+      "source": "go/superauto/design.go:1638",
       "step": {
        "op": "answer",
        "state": "superauto/super-design/ScopeExtension",
@@ -14228,7 +14209,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1645"
+      "source": "go/superauto/design.go:1656"
      },
      "coverage": {
       "checker": false
@@ -14251,7 +14232,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fo2-scope-a3/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@136",
-      "source": "go/superauto/design.go:1646",
+      "source": "go/superauto/design.go:1657",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/ScopeFrozen",
@@ -14358,7 +14339,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 172
+      "recorded": 186
      }
     },
     {
@@ -14459,7 +14440,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 172
+      "recorded": 186
      }
     },
     {
@@ -14638,7 +14619,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 172
+      "recorded": 186
      }
     },
     {
@@ -14781,7 +14762,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 172
+      "recorded": 186
      }
     },
     {
@@ -14969,7 +14950,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 163
+      "recorded": 177
      }
     },
     {
@@ -15145,7 +15126,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 151
+      "recorded": 165
      }
     },
     {
@@ -15308,7 +15289,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 142
+      "recorded": 156
      }
     },
     {
@@ -15476,7 +15457,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 130
+      "recorded": 144
      }
     },
     {
@@ -15575,7 +15556,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 133
+      "recorded": 147
      }
     },
     {
@@ -15698,7 +15679,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 133
+      "recorded": 147
      }
     },
     {
@@ -15893,7 +15874,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 123
+      "recorded": 134
      }
     },
     {
@@ -15958,7 +15939,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@418",
-      "source": "go/superauto/design.go:1750",
+      "source": "go/superauto/design.go:1761",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/CoverageScope",
@@ -16047,7 +16028,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 110
+      "recorded": 118
      }
     },
     {
@@ -16066,7 +16047,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fo2-golden-b2/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@649",
-      "source": "go/superauto/design.go:1764",
+      "source": "go/superauto/design.go:1775",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/CoverageScope",
@@ -16127,7 +16108,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@255",
-      "source": "go/superauto/design.go:1765",
+      "source": "go/superauto/design.go:1776",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/CoverageScope",
@@ -16916,7 +16897,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@284",
-      "source": "go/superauto/design.go:1808",
+      "source": "go/superauto/design.go:1819",
       "step": {
        "op": "submit",
        "state": "superauto/super-design/CoverageDisposition",
@@ -16972,7 +16953,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1809"
+      "source": "go/superauto/design.go:1820"
      },
      "coverage": {
       "checker": false
@@ -17036,7 +17017,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@420",
-      "source": "go/superauto/design.go:1827",
+      "source": "go/superauto/design.go:1838",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/CoverageSettled",
@@ -17098,7 +17079,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 110
+      "recorded": 118
      }
     },
     {
@@ -17118,7 +17099,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@505",
-      "source": "go/superauto/design.go:1828",
+      "source": "go/superauto/design.go:1839",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/CoverageSettled",
@@ -17183,7 +17164,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 49
+      "recorded": 54
      }
     },
     {
@@ -17204,7 +17185,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@474",
-      "source": "go/superauto/design.go:1832",
+      "source": "go/superauto/design.go:1843",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/CoverageSettled",
@@ -17393,7 +17374,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@512",
-      "source": "go/superauto/design.go:1860",
+      "source": "go/superauto/design.go:1871",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/Sweep",
@@ -17418,7 +17399,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 72
+      "recorded": 77
      }
     },
     {
@@ -17658,7 +17639,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 70
+      "recorded": 72
      }
     }
    ]
@@ -17697,7 +17678,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "guarded by a predicate closure; recorded at bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@516",
-      "source": "go/superauto/design.go:1892",
+      "source": "go/superauto/design.go:1903",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/RoastOffer",
@@ -17744,7 +17725,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1894"
+      "source": "go/superauto/design.go:1905"
      },
      "coverage": {
       "checker": false
@@ -18665,7 +18646,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fo2-b3-rewind-hermes/state/runs/superauto-158eea91b436/journal.jsonl@2907",
-      "source": "go/superauto/design.go:1970",
+      "source": "go/superauto/design.go:1981",
       "step": {
        "op": "settle",
        "state": "superauto/super-design/StepCheck",
@@ -18705,7 +18686,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1971",
+      "source": "go/superauto/design.go:1982",
       "step": {
        "op": "settle",
        "state": "superauto/super-design/StepCheck",
@@ -18858,7 +18839,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@1344",
-      "source": "go/superauto/design.go:1982",
+      "source": "go/superauto/design.go:1993",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/StepBranch",
@@ -18896,7 +18877,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1983",
+      "source": "go/superauto/design.go:1994",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/StepBranch",
@@ -22833,8 +22814,21 @@
        "times": 2
       }
      },
+     "examples": [
+      {
+       "source": "r1-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 131,
+       "step": {
+        "op": "fail",
+        "state": "superauto/super-design/PromoRepair",
+        "path": "Design#1",
+        "class": "unknown"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -22870,8 +22864,7 @@
      "guard": "route closure's only candidate: any accepted result",
      "effects": [
       "inc promoRepairRound",
-      "shell.run key=tree-dump/promo-repair/{epicId}/{round} argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nbd list --label \\\"$1\\\" --all --json --limit 0 \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"tree-dump\", \"sp:{epicId}\", \"\\x1ewf.path:{records}/tree-dump.json\"] dir=\"{workdir}\"",
-      "shell.run key=promo-ledger/root/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"\\x1ewf.path:{records}/promotion-ledger.md\", \"## Review {review}: {disposition}\", \"{entry}\"] dir=\"{workdir}\""
+      "shell.run key=tree-dump/promo-repair/{epicId}/{round} argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nbd list --label \\\"$1\\\" --all --json --limit 0 \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"tree-dump\", \"sp:{epicId}\", \"\\x1ewf.path:{records}/tree-dump.json\"] dir=\"{workdir}\""
      ],
      "trigger": {
       "status": "derived",
@@ -22915,7 +22908,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 42
+      "recorded": 44
      }
     },
     {
@@ -23066,8 +23059,7 @@
       "inc promoRepairRound",
       "shell.run key=stepback-plan/root/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/promo-stepback-root-r{round}.json\"] dir=\"{workdir}\" stdin=\"e3BsYW59\"",
       "shell.run key=stepback-close/root/{round}/{id} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nid=$1 epic=$2\\none() { jq -c 'if type == \\\"array\\\" then .[0] else . end'; }\\nkeep() { printf 'kept %s: %s\\\\n' \\\"$id\\\" \\\"$1\\\"; exit 0; }\\nrow=$(bd show \\\"$id\\\" --json 2\u003e/dev/null | one) || keep \\\"not found\\\"\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\\" = \\\"$epic\\\" ] || keep \\\"not a child of $epic\\\"\\nst=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n[ \\\"$st\\\" = open ] || keep \\\"status $st\\\"\\n# An assignee is null (unclaimed) or a string; any other value is no proof.\\nas=$(printf '%s' \\\"$row\\\" | jq -er 'if .assignee == null then \\\"\\\" elif (.assignee | type) == \\\"string\\\" then .assignee else error(\\\"assignee\\\") end' 2\u003e/dev/null) || keep \\\"assignee unreadable\\\"\\n[ -z \\\"$as\\\" ] || keep \\\"claimed\\\"\\nqueue=$id n=0\\nwhile [ -n \\\"$queue\\\" ]; do\\n  set -- $queue; at=$1; shift; queue=\\\"$*\\\"; n=$((n + 1)); [ \\\"$n\\\" -le 500 ] || keep \\\"descendants unreadable\\\"\\n  # The whole listing, read and parsed before any of it is used: a failed\\n  # read or parse at any level keeps the bead (its unread work may be\\n  # started, merged or claimed).\\n  raw=$(bd children \\\"$at\\\" --json) || keep \\\"descendants of $at unreadable\\\"\\n  # Exactly one JSON array, every element a child with a non-empty string id\\n  # and status, and an assignee that is null or a string (false, 0 or an\\n  # array is no proof of unclaimed); jq -s fails on any parse\\n  # error, and only a verified empty array means no children.\\n  rows=$(printf '%s' \\\"$raw\\\" | jq -sr 'if length == 1 and (.[0] | type) == \\\"array\\\" and all(.[0][]; type == \\\"object\\\" and (.id | type) == \\\"string\\\" and .id != \\\"\\\" and (.status | type) == \\\"string\\\" and .status != \\\"\\\" and (.assignee == null or (.assignee | type) == \\\"string\\\"))\\n    then .[0][] | [.id, .status, (.assignee // \\\"\\\")] | @tsv else error(\\\"not one array of children\\\") end' 2\u003e/dev/null) || keep \\\"descendants of $at unparsable\\\"\\n  while IFS=$'\\\\t' read -r kid kst kas; do\\n    [ -n \\\"$kid\\\" ] || continue\\n    { [ \\\"$kst\\\" = open ] \u0026\u0026 [ -z \\\"$kas\\\" ]; } || keep \\\"descendant $kid is $kst${kas:+, claimed}\\\"\\n    queue=\\\"$queue $kid\\\"\\n  done \u003c\u003c\u003c \\\"$rows\\\"\\ndone\\nrc=0\\nbd update \\\"$id\\\" --status closed --if-status open --if-assignee '' --append-notes \\\"superseded by a step-back\\\" \u003e/dev/null || rc=$?\\n[ \\\"$rc\\\" != 13 ] || keep \\\"status or claim changed at the close\\\"\\n[ \\\"$rc\\\" = 0 ] || exit \\\"$rc\\\"\\nprintf 'closed %s\\\\n' \\\"$id\\\"\", \"stepback-close\", \"{id}\", \"{epicId}\"] dir=\"{workdir}\"",
-      "shell.run key=tree-dump/promo-repair/{epicId}/{round} argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nbd list --label \\\"$1\\\" --all --json --limit 0 \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"tree-dump\", \"sp:{epicId}\", \"\\x1ewf.path:{records}/tree-dump.json\"] dir=\"{workdir}\"",
-      "shell.run key=promo-ledger/root/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"\\x1ewf.path:{records}/promotion-ledger.md\", \"## Review {review}: {disposition}\", \"{entry}\"] dir=\"{workdir}\""
+      "shell.run key=tree-dump/promo-repair/{epicId}/{round} argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nbd list --label \\\"$1\\\" --all --json --limit 0 \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"tree-dump\", \"sp:{epicId}\", \"\\x1ewf.path:{records}/tree-dump.json\"] dir=\"{workdir}\""
      ],
      "trigger": {
       "status": "derived",
@@ -23096,6 +23088,103 @@
        "op": "visit",
        "state": "superauto/super-design/PromoStepBack",
        "times": 20
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/super-design/PromoRoundOpen",
+   "kind": "compute",
+   "output": "promoRoundOut",
+   "maxVisits": "62",
+   "defaultEdge": "superauto/super-design/PromoRoundOpen/edge[0]",
+   "edges": [
+    {
+     "id": "superauto/super-design/PromoRoundOpen/edge[0]",
+     "from": "superauto/super-design/PromoRoundOpen",
+     "to": "PromoRepair",
+     "label": "ISSUES: repair before fresh review",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=promo-ledger/root/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"\\x1ewf.path:{records}/promotion-ledger.md\", \"## Review {review}: {disposition}\", \"{entry}\"] dir=\"{workdir}\""
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/design.go:1374"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/PromoRoundOpen/edge[1]",
+     "from": "superauto/super-design/PromoRoundOpen",
+     "to": "PromoStepBack",
+     "label": "ISSUES at the cycle's step-back round: regenerate the decomposition",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=promo-ledger/root/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"\\x1ewf.path:{records}/promotion-ledger.md\", \"## Review {review}: {disposition}\", \"{entry}\"] dir=\"{workdir}\""
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/design.go:1375"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/PromoRoundOpen/edge[2]",
+     "from": "superauto/super-design/PromoRoundOpen",
+     "to": "PromoStopWrite",
+     "label": "promotion ISSUES parked after the depth's fix rounds: apply the settled verdicts",
+     "index": 2,
+     "driver": "budget",
+     "tier": "engine",
+     "guard": "MaxVisits 62 spent",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "visit",
+       "state": "superauto/super-design/PromoRoundOpen",
+       "times": 62
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/PromoRoundOpen/edge[3]",
+     "from": "superauto/super-design/PromoRoundOpen",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/PromoRoundOpen",
+       "class": "blocked",
+       "times": 1
       }
      },
      "coverage": {
@@ -23158,7 +23247,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 178
+      "recorded": 193
      }
     },
     {
@@ -24444,7 +24533,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1500"
+      "source": "go/superauto/design.go:1511"
      },
      "coverage": {
       "checker": false
@@ -24466,7 +24555,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1501"
+      "source": "go/superauto/design.go:1512"
      },
      "coverage": {
       "checker": false
@@ -25069,7 +25158,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fo2-golden-b2/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@654",
-      "source": "go/superauto/design.go:1752",
+      "source": "go/superauto/design.go:1763",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/CoverageRequestChecked",
@@ -25107,7 +25196,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@260",
-      "source": "go/superauto/design.go:1753",
+      "source": "go/superauto/design.go:1764",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/CoverageRequestChecked",
@@ -25145,7 +25234,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1754"
+      "source": "go/superauto/design.go:1765"
      },
      "coverage": {
       "checker": false
@@ -25625,7 +25714,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@1969",
-      "source": "go/superauto/design.go:2036",
+      "source": "go/superauto/design.go:2047",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/AmendRounds",
@@ -26400,7 +26489,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 23
+      "recorded": 24
      }
     },
     {
@@ -26581,7 +26670,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 34
+      "recorded": 35
      }
     },
     {
@@ -26751,7 +26840,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 34
+      "recorded": 35
      }
     },
     {
@@ -26975,7 +27064,7 @@
      "promoted": []
     }
    },
-   "defaultEdge": "superauto/super-design/design-local-s1/LocalPromoReview/edge[4]",
+   "defaultEdge": "superauto/super-design/design-local-s1/LocalPromoReview/edge[3]",
    "defaultSource": "recorded",
    "outcomes": [
     {
@@ -27034,7 +27123,7 @@
       "class": "blocked",
       "times": 1
      },
-     "edge": "superauto/super-design/design-local-s1/LocalPromoReview/edge[6]"
+     "edge": "superauto/super-design/design-local-s1/LocalPromoReview/edge[5]"
     }
    ],
    "edges": [
@@ -27063,76 +27152,35 @@
     {
      "id": "superauto/super-design/design-local-s1/LocalPromoReview/edge[1]",
      "from": "superauto/super-design/design-local-s1/LocalPromoReview",
-     "to": "LocalRepair",
-     "label": "ISSUES: repair before fresh review",
+     "to": "LocalPromoRoundOpen",
+     "label": "ISSUES: record the review in the promotion ledger, then the fix round",
      "index": 1,
      "driver": "unit-result",
      "tier": "model",
      "guard": "case local-promo-status = issues, then a route closure picks this candidate",
      "trigger": {
-      "status": "recorded",
-      "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@160",
-      "source": "go/superauto/design.go:1368",
+      "status": "unknown",
+      "reason": "case value is derived; the closure that picks among its candidates is opaque",
+      "source": "go/superauto/design.go:1383",
       "step": {
        "op": "submit",
        "state": "superauto/super-design/design-local-s1/LocalPromoReview",
-       "path": "Design#1/Descend#1",
        "output": {
-        "status": "issues",
-        "split": false,
-        "promoted": [
-         "h3c-ju3.3.1",
-         "h3c-ju3.3.2",
-         "h3c-ju3.3.3",
-         "h3c-ju3.3.6",
-         "h3c-ju3.3.4",
-         "h3c-ju3.3.9"
-        ],
-        "issues": [
-         "File-ownership conflict in lanternfall/terminal.go: h3c-ju3.3.5 (detect_color), h3c-ju3.3.7 (init/size), and h3c-ju3.3.8 (restore) all own functions in the same file. The no-progress graph gate blocks concurrent promotion of tasks sharing a file. h3c-ju3.3.5 and h3c-ju3.3.8 explicitly flagged; h3c-ju3.3.7 dropped transitively since it depends on h3c-ju3.3.5. Decomposition needs repair: merge the terminal.go tasks (init, restore, colour detection, DEC 2026 probe) into a single task, or extract the seam abstractions (ColorMode, restore_guard) into their own file to avoid conflicts."
-        ]
-       }
+        "status": "issues"
+       },
+       "value": "issues",
+       "partial": true
       }
      },
-     "examples": [
-      {
-       "source": "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz",
-       "seq": 160,
-       "step": {
-        "op": "submit",
-        "state": "superauto/super-design/design-local-s1/LocalPromoReview",
-        "path": "Design#1/Descend#1",
-        "output": {
-         "status": "issues",
-         "split": false,
-         "promoted": [
-          "h3c-ju3.3.1",
-          "h3c-ju3.3.2",
-          "h3c-ju3.3.3",
-          "h3c-ju3.3.6",
-          "h3c-ju3.3.4",
-          "h3c-ju3.3.9"
-         ],
-         "issues": [
-          "File-ownership conflict in lanternfall/terminal.go: h3c-ju3.3.5 (detect_color), h3c-ju3.3.7 (init/size), and h3c-ju3.3.8 (restore) all own functions in the same file. The no-progress graph gate blocks concurrent promotion of tasks sharing a file. h3c-ju3.3.5 and h3c-ju3.3.8 explicitly flagged; h3c-ju3.3.7 dropped transitively since it depends on h3c-ju3.3.5. Decomposition needs repair: merge the terminal.go tasks (init, restore, colour detection, DEC 2026 probe) into a single task, or extract the seam abstractions (ColorMode, restore_guard) into their own file to avoid conflicts."
-         ]
-        }
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "replay": [
-       "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
-      ],
-      "recorded": 8
+      "checker": false
      }
     },
     {
      "id": "superauto/super-design/design-local-s1/LocalPromoReview/edge[2]",
      "from": "superauto/super-design/design-local-s1/LocalPromoReview",
-     "to": "LocalStepBack",
-     "label": "ISSUES at the cycle's step-back round: regenerate the decomposition",
+     "to": "LocalPromoPark",
+     "label": "local promotion ISSUES parked after the depth's fix rounds: apply the settled verdicts",
      "index": 2,
      "driver": "unit-result",
      "tier": "model",
@@ -27140,7 +27188,6 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1369",
       "step": {
        "op": "submit",
        "state": "superauto/super-design/design-local-s1/LocalPromoReview",
@@ -27158,35 +27205,9 @@
     {
      "id": "superauto/super-design/design-local-s1/LocalPromoReview/edge[3]",
      "from": "superauto/super-design/design-local-s1/LocalPromoReview",
-     "to": "LocalPromoPark",
-     "label": "local promotion ISSUES parked after the depth's fix rounds: apply the settled verdicts",
-     "index": 3,
-     "driver": "unit-result",
-     "tier": "model",
-     "guard": "case local-promo-status = issues, then a route closure picks this candidate",
-     "trigger": {
-      "status": "unknown",
-      "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "step": {
-       "op": "submit",
-       "state": "superauto/super-design/design-local-s1/LocalPromoReview",
-       "output": {
-        "status": "issues"
-       },
-       "value": "issues",
-       "partial": true
-      }
-     },
-     "coverage": {
-      "checker": false
-     }
-    },
-    {
-     "id": "superauto/super-design/design-local-s1/LocalPromoReview/edge[4]",
-     "from": "superauto/super-design/design-local-s1/LocalPromoReview",
      "to": "LocalPromote",
      "label": "local verdicts complete",
-     "index": 4,
+     "index": 3,
      "driver": "unit-result",
      "tier": "model",
      "guard": "case local-promo-status = complete",
@@ -27282,11 +27303,11 @@
      }
     },
     {
-     "id": "superauto/super-design/design-local-s1/LocalPromoReview/edge[5]",
+     "id": "superauto/super-design/design-local-s1/LocalPromoReview/edge[4]",
      "from": "superauto/super-design/design-local-s1/LocalPromoReview",
      "to": "LocalPromoPark",
      "label": "local promotion ISSUES parked after the depth's fix rounds: apply the settled verdicts",
-     "index": 5,
+     "index": 4,
      "driver": "budget",
      "tier": "model",
      "guard": "MaxVisits 63 spent",
@@ -27303,11 +27324,11 @@
      }
     },
     {
-     "id": "superauto/super-design/design-local-s1/LocalPromoReview/edge[6]",
+     "id": "superauto/super-design/design-local-s1/LocalPromoReview/edge[5]",
      "from": "superauto/super-design/design-local-s1/LocalPromoReview",
      "to": "LocalDesignStopped",
      "label": "default blocked route",
-     "index": 6,
+     "index": 5,
      "driver": "failure-class",
      "tier": "model",
      "guard": "attempt fails with class blocked",
@@ -27720,8 +27741,7 @@
      "guard": "route closure's only candidate: any accepted result",
      "effects": [
       "inc localRepairRound",
-      "shell.run key=local-tree-repair/{localEpicId}/{round} argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nbd list --label \\\"$1\\\" --all --json --limit 0 \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"local-tree-dump\", \"sp:{treeRootId}\", \"\\x1ewf.path:{records}/{localEpicId}-tree.json\"] dir=\"{workdir}\"",
-      "shell.run key=promo-ledger/{localEpicId}/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"\\x1ewf.path:{records}/{localEpicId}-promotion-ledger.md\", \"## Review {review}: {disposition}\", \"{entry}\"] dir=\"{workdir}\""
+      "shell.run key=local-tree-repair/{localEpicId}/{round} argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nbd list --label \\\"$1\\\" --all --json --limit 0 \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"local-tree-dump\", \"sp:{treeRootId}\", \"\\x1ewf.path:{records}/{localEpicId}-tree.json\"] dir=\"{workdir}\""
      ],
      "trigger": {
       "status": "derived",
@@ -27919,8 +27939,7 @@
       "inc localRepairRound",
       "shell.run key=stepback-plan/{localEpicId}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/promo-stepback-{localEpicId}-r{round}.json\"] dir=\"{workdir}\" stdin=\"e3BsYW59\"",
       "shell.run key=stepback-close/{localEpicId}/{round}/{id} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nid=$1 epic=$2\\none() { jq -c 'if type == \\\"array\\\" then .[0] else . end'; }\\nkeep() { printf 'kept %s: %s\\\\n' \\\"$id\\\" \\\"$1\\\"; exit 0; }\\nrow=$(bd show \\\"$id\\\" --json 2\u003e/dev/null | one) || keep \\\"not found\\\"\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\\" = \\\"$epic\\\" ] || keep \\\"not a child of $epic\\\"\\nst=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n[ \\\"$st\\\" = open ] || keep \\\"status $st\\\"\\n# An assignee is null (unclaimed) or a string; any other value is no proof.\\nas=$(printf '%s' \\\"$row\\\" | jq -er 'if .assignee == null then \\\"\\\" elif (.assignee | type) == \\\"string\\\" then .assignee else error(\\\"assignee\\\") end' 2\u003e/dev/null) || keep \\\"assignee unreadable\\\"\\n[ -z \\\"$as\\\" ] || keep \\\"claimed\\\"\\nqueue=$id n=0\\nwhile [ -n \\\"$queue\\\" ]; do\\n  set -- $queue; at=$1; shift; queue=\\\"$*\\\"; n=$((n + 1)); [ \\\"$n\\\" -le 500 ] || keep \\\"descendants unreadable\\\"\\n  # The whole listing, read and parsed before any of it is used: a failed\\n  # read or parse at any level keeps the bead (its unread work may be\\n  # started, merged or claimed).\\n  raw=$(bd children \\\"$at\\\" --json) || keep \\\"descendants of $at unreadable\\\"\\n  # Exactly one JSON array, every element a child with a non-empty string id\\n  # and status, and an assignee that is null or a string (false, 0 or an\\n  # array is no proof of unclaimed); jq -s fails on any parse\\n  # error, and only a verified empty array means no children.\\n  rows=$(printf '%s' \\\"$raw\\\" | jq -sr 'if length == 1 and (.[0] | type) == \\\"array\\\" and all(.[0][]; type == \\\"object\\\" and (.id | type) == \\\"string\\\" and .id != \\\"\\\" and (.status | type) == \\\"string\\\" and .status != \\\"\\\" and (.assignee == null or (.assignee | type) == \\\"string\\\"))\\n    then .[0][] | [.id, .status, (.assignee // \\\"\\\")] | @tsv else error(\\\"not one array of children\\\") end' 2\u003e/dev/null) || keep \\\"descendants of $at unparsable\\\"\\n  while IFS=$'\\\\t' read -r kid kst kas; do\\n    [ -n \\\"$kid\\\" ] || continue\\n    { [ \\\"$kst\\\" = open ] \u0026\u0026 [ -z \\\"$kas\\\" ]; } || keep \\\"descendant $kid is $kst${kas:+, claimed}\\\"\\n    queue=\\\"$queue $kid\\\"\\n  done \u003c\u003c\u003c \\\"$rows\\\"\\ndone\\nrc=0\\nbd update \\\"$id\\\" --status closed --if-status open --if-assignee '' --append-notes \\\"superseded by a step-back\\\" \u003e/dev/null || rc=$?\\n[ \\\"$rc\\\" != 13 ] || keep \\\"status or claim changed at the close\\\"\\n[ \\\"$rc\\\" = 0 ] || exit \\\"$rc\\\"\\nprintf 'closed %s\\\\n' \\\"$id\\\"\", \"stepback-close\", \"{id}\", \"{localEpicId}\"] dir=\"{workdir}\"",
-      "shell.run key=local-tree-repair/{localEpicId}/{round} argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nbd list --label \\\"$1\\\" --all --json --limit 0 \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"local-tree-dump\", \"sp:{treeRootId}\", \"\\x1ewf.path:{records}/{localEpicId}-tree.json\"] dir=\"{workdir}\"",
-      "shell.run key=promo-ledger/{localEpicId}/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"\\x1ewf.path:{records}/{localEpicId}-promotion-ledger.md\", \"## Review {review}: {disposition}\", \"{entry}\"] dir=\"{workdir}\""
+      "shell.run key=local-tree-repair/{localEpicId}/{round} argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nbd list --label \\\"$1\\\" --all --json --limit 0 \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"local-tree-dump\", \"sp:{treeRootId}\", \"\\x1ewf.path:{records}/{localEpicId}-tree.json\"] dir=\"{workdir}\""
      ],
      "trigger": {
       "status": "derived",
@@ -28009,6 +28028,103 @@
       "step": {
        "op": "fail",
        "state": "superauto/super-design/design-local-s1/LocalPromoPark",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/super-design/design-local-s1/LocalPromoRoundOpen",
+   "kind": "compute",
+   "output": "promoRoundOut",
+   "maxVisits": "62",
+   "defaultEdge": "superauto/super-design/design-local-s1/LocalPromoRoundOpen/edge[0]",
+   "edges": [
+    {
+     "id": "superauto/super-design/design-local-s1/LocalPromoRoundOpen/edge[0]",
+     "from": "superauto/super-design/design-local-s1/LocalPromoRoundOpen",
+     "to": "LocalRepair",
+     "label": "ISSUES: repair before fresh review",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=promo-ledger/{localEpicId}/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"\\x1ewf.path:{records}/{localEpicId}-promotion-ledger.md\", \"## Review {review}: {disposition}\", \"{entry}\"] dir=\"{workdir}\""
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/design.go:1374"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/design-local-s1/LocalPromoRoundOpen/edge[1]",
+     "from": "superauto/super-design/design-local-s1/LocalPromoRoundOpen",
+     "to": "LocalStepBack",
+     "label": "ISSUES at the cycle's step-back round: regenerate the decomposition",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=promo-ledger/{localEpicId}/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"\\x1ewf.path:{records}/{localEpicId}-promotion-ledger.md\", \"## Review {review}: {disposition}\", \"{entry}\"] dir=\"{workdir}\""
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/design.go:1375"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/design-local-s1/LocalPromoRoundOpen/edge[2]",
+     "from": "superauto/super-design/design-local-s1/LocalPromoRoundOpen",
+     "to": "LocalPromoPark",
+     "label": "local promotion ISSUES parked after the depth's fix rounds: apply the settled verdicts",
+     "index": 2,
+     "driver": "budget",
+     "tier": "engine",
+     "guard": "MaxVisits 62 spent",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "visit",
+       "state": "superauto/super-design/design-local-s1/LocalPromoRoundOpen",
+       "times": 62
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/design-local-s1/LocalPromoRoundOpen/edge[3]",
+     "from": "superauto/super-design/design-local-s1/LocalPromoRoundOpen",
+     "to": "LocalDesignStopped",
+     "label": "default blocked route",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/design-local-s1/LocalPromoRoundOpen",
        "class": "blocked",
        "times": 1
       }

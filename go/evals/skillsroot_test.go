@@ -1305,9 +1305,9 @@ var runFiles = []runFile{
 	// promo-stop.json: a promotion stop record from before fix-loop depth (no state writes it now; promotion
 	// ISSUES park instead). DesignStatus folds it in when a run adopted from then left one.
 	{path: runDir + superauto.PromoStopPath, optional: true},
-	// The promotion ledgers: every fix round's edge out appends its review (fix-loop depth §1).
-	{path: runDir + "promotion-ledger.md", producer: design + "PromoRepair", via: "effect"},
-	{path: runDir + "{localEpicId}-promotion-ledger.md", producer: design + "design-local-s1/LocalRepair", via: "effect"},
+	// The promotion ledgers: every fix round's review is appended on the way into the round (fix-loop depth §1).
+	{path: runDir + "promotion-ledger.md", producer: design + "PromoRoundOpen", via: "effect"},
+	{path: runDir + "{localEpicId}-promotion-ledger.md", producer: design + "design-local-s1/LocalPromoRoundOpen", via: "effect"},
 	// A step-back round's plan record, written before any of its guarded closes.
 	{path: runDir + "promo-stepback-root-r{round}.json", producer: design + "PromoStepBack", via: "effect"},
 	{path: runDir + "promo-stepback-{localEpicId}-r{round}.json", producer: design + "design-local-s1/LocalStepBack", via: "effect"},

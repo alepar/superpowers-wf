@@ -1,10 +1,10 @@
 {
  "definition": "superdesign",
- "hash": "sha256:04efbf69fd8b9158",
+ "hash": "sha256:e64354675b3e9629",
  "agents": {
   "total": 61,
-  "noStub": 36,
-  "withStubs": 25
+  "noStub": 32,
+  "withStubs": 29
  },
  "ranking": [
   {
@@ -164,6 +164,30 @@
    ]
   },
   {
+   "edge": "superdesign/super-design/PromoRoundOpen/edge[0]",
+   "from": "superdesign/super-design/PromoRoundOpen",
+   "to": "PromoRepair",
+   "label": "ISSUES: repair before fresh review",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/PromoRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/PromoRoundOpen/edge[1]",
+   "from": "superdesign/super-design/PromoRoundOpen",
+   "to": "PromoStepBack",
+   "label": "ISSUES at the cycle's step-back round: regenerate the decomposition",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/PromoStepBack"
+   ]
+  },
+  {
    "edge": "superdesign/super-design/ScopeAdmission/edge[11]",
    "from": "superdesign/super-design/ScopeAdmission",
    "to": "ScopeBriefHold",
@@ -281,6 +305,30 @@
    "unblocks": 1,
    "agents": [
     "superdesign/super-design/design-local-s1/LocalClearTrackerRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/design-local-s1/LocalPromoRoundOpen/edge[0]",
+   "from": "superdesign/super-design/design-local-s1/LocalPromoRoundOpen",
+   "to": "LocalRepair",
+   "label": "ISSUES: repair before fresh review",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/design-local-s1/LocalRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/design-local-s1/LocalPromoRoundOpen/edge[1]",
+   "from": "superdesign/super-design/design-local-s1/LocalPromoRoundOpen",
+   "to": "LocalStepBack",
+   "label": "ISSUES at the cycle's step-back round: regenerate the decomposition",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/design-local-s1/LocalStepBack"
    ]
   },
   {

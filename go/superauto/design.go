@@ -622,6 +622,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		PromoRepair            struct{}
 		PromoStepBack          struct{}
 		PromoStopWrite         struct{}
+		PromoRoundOpen         struct{}
 		ApplyPromo             struct{}
 		TopSplit               struct{}
 		Descend                struct{}
@@ -1329,21 +1330,19 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	promoStop := wf.NewCompute[PromoStopWrite, promoStopOut](d, func(c wf.Ctx) (promoStopOut, error) {
 		return promoStopOut{Issues: wf.OutputOf(c, promo).Issues}, nil
 	})
-	// A fix round's edge out dumps the tree and writes its review into the
-	// promotion ledger (repairs and step-backs share the round counter: a
-	// step-back is its cycle's third fix round).
+	// A fix round's edge out dumps the tree (repairs and step-backs share the
+	// round counter: a step-back is its cycle's third fix round); its review
+	// was written into the promotion ledger on the way in (PromoRoundOpen).
 	// A step-back's edge first records its plan and closes the children it
 	// dropped, guarded (stepBackEffects); a repair closes nothing.
 	fixRound := func(disposition string) (func(o designPlan, c wf.Ctx) []wf.Effect, []wf.Effect) {
 		return func(o designPlan, c wf.Ctx) []wf.Effect {
-				var effs []wf.Effect
-				if disposition == ledgerSteppedBak {
-					effs = stepBackEffects("root", epicIDOf(c), c.Count(promoRepairRound)+1, o)
-				}
-				return append(effs, treeDumpEffect(wf.KeyOf("tree-dump", "promo-repair", "{epicId}", fmt.Sprint(c.Count(promoRepairRound))), "{epicId}"),
-					promoLedgerEffect("root", promoLedgerPath, c.Count(promoRepairRound)+1, disposition, wf.OutputOf(c, promo).Issues))
-			}, append(stepBackDeclared(disposition, "root", "{epicId}"), treeDumpEffect(wf.KeyOf("tree-dump", "promo-repair", "{epicId}", "{round}"), "{epicId}"),
-				promoLedgerDeclared("root", promoLedgerPath))
+			var effs []wf.Effect
+			if disposition == ledgerSteppedBak {
+				effs = stepBackEffects("root", epicIDOf(c), c.Count(promoRepairRound)+1, o)
+			}
+			return append(effs, treeDumpEffect(wf.KeyOf("tree-dump", "promo-repair", "{epicId}", fmt.Sprint(c.Count(promoRepairRound))), "{epicId}"))
+		}, append(stepBackDeclared(disposition, "root", "{epicId}"), treeDumpEffect(wf.KeyOf("tree-dump", "promo-repair", "{epicId}", "{round}"), "{epicId}"))
 	}
 	// The gate reads the whole tree, so a repair that reports only the
 	// beads it changed is checked over every bead; its own items must
@@ -1365,8 +1364,23 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		promoStepBackMode("the root", promoLedgerPath),
 		"promotion step-back failed twice", "promotion step-back: fresh review", stepBackDump, stepBackDeclared, fixChecks()...)
 	toApply := promo.To(apply, "verdicts settled")
-	toRepair := promo.To(promoRepair, "ISSUES: repair before fresh review")
-	toStepBack := promo.To(promoStepBack, "ISSUES at the cycle's step-back round: regenerate the decomposition")
+	// PromoRoundOpen records the review in the promotion ledger on its way
+	// into the fix round, so the round always has the ledger it is told to
+	// read, its own review's findings included (round-1119 r1-terra: the
+	// first repair found no ledger and the run stopped).
+	promoOpen := wf.NewCompute[PromoRoundOpen, promoRoundOut](d, func(c wf.Ctx) (promoRoundOut, error) {
+		return promoRoundOut{Issues: wf.OutputOf(c, promo).Issues, StepBack: fixDepthOf(c, depthP).Step(c.Count(promoRepairRound)) == fixStepBack}, nil
+	})
+	openRepair := promoOpen.To(promoRepair, "ISSUES: repair before fresh review")
+	openStepBack := promoOpen.To(promoStepBack, "ISSUES at the cycle's step-back round: regenerate the decomposition")
+	promoOpen.Route(func(o promoRoundOut, c wf.Ctx) wf.Edge[PromoRoundOpen] {
+		if o.StepBack {
+			return openStepBack.With(promoLedgerEffect("root", promoLedgerPath, c.Count(promoRepairRound)+1, ledgerSteppedBak, o.Issues))
+		}
+		return openRepair.With(promoLedgerEffect("root", promoLedgerPath, c.Count(promoRepairRound)+1, ledgerRepaired, o.Issues))
+	}, openRepair.With(promoLedgerDeclared("root", promoLedgerPath)), openStepBack.With(promoLedgerDeclared("root", promoLedgerPath)))
+	wf.MaxVisits(wf.Const(maxFixRounds), promoOpen.To(promoStop, promoIssuesParkedLabel))
+	toOpen := promo.To(promoOpen, "ISSUES: record the review in the promotion ledger, then the fix round")
 	toPark := promo.To(promoStop, promoIssuesParkedLabel)
 	// The status is a typed enum: the case table below has no Otherwise, so an
 	// off-spec value (ISSUES, empty, unknown) is refused by the engine and the
@@ -1378,14 +1392,11 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		// The depth schedule (fix-loop-depth §4) picks the round: a repair,
 		// the cycle's forced step-back, or, with every round spent, parking.
 		wf.OnRoute(promoIssues, func(c wf.Ctx) wf.Edge[PromoReview] {
-			switch fixDepthOf(c, depthP).Step(c.Count(promoRepairRound)) {
-			case fixStepBack:
-				return toStepBack
-			case fixPark:
+			if fixDepthOf(c, depthP).Step(c.Count(promoRepairRound)) == fixPark {
 				return toPark
 			}
-			return toRepair
-		}, toRepair, toStepBack, toPark),
+			return toOpen
+		}, toOpen, toPark),
 	))
 	// Exhaustion never stops the run (fix-loop-depth §5): PromoStopWrite
 	// parks the last review's open findings in the ledger and the settled
@@ -2131,6 +2142,13 @@ func promoStepBackMode(level, ledger string) string {
 }
 
 // promoStopOut is PromoStopWrite's output: the parked review's open findings.
+// promoRoundOut is PromoRoundOpen's output: the review's findings and
+// whether the depth schedule makes this fix round a step-back.
+type promoRoundOut struct {
+	Issues   []string `json:"issues"`
+	StepBack bool     `json:"stepBack"`
+}
+
 type promoStopOut struct {
 	Issues []string `json:"issues"`
 }

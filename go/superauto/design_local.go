@@ -178,15 +178,16 @@ func buildLocalDesign(gate func(gateTree) []gateFinding) wf.Child[LocalDesignInp
 	repairRound := d.Counter("localRepairRound")
 	depthP := d.Param(DepthParam)
 	type (
-		LocalBrainstorm  struct{}
-		LocalKeyAbs      struct{}
-		LocalDecompose   struct{}
-		LocalPromoReview struct{}
-		LocalRepair      struct{}
-		LocalStepBack    struct{}
-		LocalPromoPark   struct{}
-		LocalPromote     struct{}
-		LocalClear       struct{}
+		LocalBrainstorm     struct{}
+		LocalKeyAbs         struct{}
+		LocalDecompose      struct{}
+		LocalPromoReview    struct{}
+		LocalRepair         struct{}
+		LocalStepBack       struct{}
+		LocalPromoPark      struct{}
+		LocalPromoRoundOpen struct{}
+		LocalPromote        struct{}
+		LocalClear          struct{}
 	)
 	brainstorm := wf.NewAgent[LocalBrainstorm, brainstormOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	sizeLimits.Then(sizeLimits.To(brainstorm, "leaf limits resolved"))
@@ -257,20 +258,18 @@ func buildLocalDesign(gate func(gateTree) []gateFinding) wf.Child[LocalDesignInp
 	promo.Spec(tieredPromptFile(stateOf(d, "LocalPromoReview"), SkillPrompt("super-design/promotion-reviewer-prompt.md"), wf.ChildInput(), spec, leafFilesInput, leafCriteriaInput, leafInterfacesInput,
 		wf.Bound("SPEC_FILE_PATH", inWorktree("{localSpecPath}")), wf.Bound("spec name", "{localEpicId}"), wf.Bound("for each child task", "Read "+localTreePath+"; judge only direct children of {localEpicId}, with their dependency ids"), wf.Bound("chain of ## Goal sections", "Read ancestorSpecs and rootSpec in the local input"), wf.Bound("specs of already-designed siblings", "Read siblingSpecs in the local input")), wf.Retry[LocalPromoReview](wf.Const(2), promo.To(stopped, "local promotion review failed")), promotionGateCheckWithLimits("{treeRootId}", limitsOf, "{localEpicId}"))
 	statuses := wf.NewEnum(d, "local-promo-status", promoComplete, promoIssues)
-	// As at the root: a fix round's edge out dumps the tree and writes its
-	// review into this level's promotion ledger; repairs and step-backs share
-	// the round counter.
+	// As at the root: a fix round's edge out dumps the tree; its review was
+	// written into this level's promotion ledger on the way in
+	// (LocalPromoRoundOpen); repairs and step-backs share the round counter.
 	fixRound := func(disposition string) (func(o designPlan, c wf.Ctx) []wf.Effect, []wf.Effect) {
 		return func(o designPlan, c wf.Ctx) []wf.Effect {
-				local := wf.InputOf[LocalDesignInput](c).LocalEpicID
-				var effs []wf.Effect
-				if disposition == ledgerSteppedBak {
-					effs = stepBackEffects(local, local, c.Count(repairRound)+1, o)
-				}
-				return append(effs, dump(wf.KeyOf("local-tree-repair", local, fmt.Sprint(c.Count(repairRound)))),
-					promoLedgerEffect(local, localPromoLedgerPath, c.Count(repairRound)+1, disposition, wf.OutputOf(c, promo).Issues))
-			}, append(stepBackDeclared(disposition, "{localEpicId}", "{localEpicId}"), dump(wf.KeyOf("local-tree-repair", "{localEpicId}", "{round}")),
-				promoLedgerDeclared("{localEpicId}", localPromoLedgerPath))
+			local := wf.InputOf[LocalDesignInput](c).LocalEpicID
+			var effs []wf.Effect
+			if disposition == ledgerSteppedBak {
+				effs = stepBackEffects(local, local, c.Count(repairRound)+1, o)
+			}
+			return append(effs, dump(wf.KeyOf("local-tree-repair", local, fmt.Sprint(c.Count(repairRound)))))
+		}, append(stepBackDeclared(disposition, "{localEpicId}", "{localEpicId}"), dump(wf.KeyOf("local-tree-repair", "{localEpicId}", "{round}")))
 	}
 	repairDump, repairDeclared := fixRound(ledgerRepaired)
 	repair := repairState[LocalRepair](d, "LocalRepair", promo, stopped, repairRound, inputs(),
@@ -291,19 +290,30 @@ func buildLocalDesign(gate func(gateTree) []gateFinding) wf.Child[LocalDesignInp
 	park.Route(func(o promoStopOut, c wf.Ctx) wf.Edge[LocalPromoPark] {
 		return parked.With(promoLedgerEffect(wf.InputOf[LocalDesignInput](c).LocalEpicID, localPromoLedgerPath, c.Count(repairRound)+1, ledgerParked, o.Issues))
 	}, parked.With(promoLedgerDeclared("{localEpicId}", localPromoLedgerPath)))
-	toRepair := promo.To(repair, "ISSUES: repair before fresh review")
-	toStepBack := promo.To(stepBack, "ISSUES at the cycle's step-back round: regenerate the decomposition")
+	// As at the root: the review is recorded in this level's ledger on the
+	// way into the fix round, so the first repair has the ledger it reads.
+	open := wf.NewCompute[LocalPromoRoundOpen, promoRoundOut](d, func(c wf.Ctx) (promoRoundOut, error) {
+		return promoRoundOut{Issues: wf.OutputOf(c, promo).Issues, StepBack: fixDepthOf(c, depthP).Step(c.Count(repairRound)) == fixStepBack}, nil
+	})
+	openRepair := open.To(repair, "ISSUES: repair before fresh review")
+	openStepBack := open.To(stepBack, "ISSUES at the cycle's step-back round: regenerate the decomposition")
+	open.Route(func(o promoRoundOut, c wf.Ctx) wf.Edge[LocalPromoRoundOpen] {
+		local := wf.InputOf[LocalDesignInput](c).LocalEpicID
+		if o.StepBack {
+			return openStepBack.With(promoLedgerEffect(local, localPromoLedgerPath, c.Count(repairRound)+1, ledgerSteppedBak, o.Issues))
+		}
+		return openRepair.With(promoLedgerEffect(local, localPromoLedgerPath, c.Count(repairRound)+1, ledgerRepaired, o.Issues))
+	}, openRepair.With(promoLedgerDeclared("{localEpicId}", localPromoLedgerPath)), openStepBack.With(promoLedgerDeclared("{localEpicId}", localPromoLedgerPath)))
+	wf.MaxVisits(wf.Const(maxFixRounds), open.To(park, "local "+promoIssuesParkedLabel))
+	toOpen := promo.To(open, "ISSUES: record the review in the promotion ledger, then the fix round")
 	toPark := promo.To(park, "local "+promoIssuesParkedLabel)
 	promo.RouteCases(wf.Cases[LocalPromoReview, promoOut](func(o promoOut) promoStatus { return o.Status }, statuses, wf.On(promoComplete, promo.To(promote, "local verdicts complete")),
 		wf.OnRoute(promoIssues, func(c wf.Ctx) wf.Edge[LocalPromoReview] {
-			switch fixDepthOf(c, depthP).Step(c.Count(repairRound)) {
-			case fixStepBack:
-				return toStepBack
-			case fixPark:
+			if fixDepthOf(c, depthP).Step(c.Count(repairRound)) == fixPark {
 				return toPark
 			}
-			return toRepair
-		}, toRepair, toStepBack, toPark)))
+			return toOpen
+		}, toOpen, toPark)))
 	// Backstops far past any depth's schedule; they park too.
 	wf.MaxVisits(wf.Const(maxFixRounds), repair.To(park, "local "+promoIssuesParkedLabel))
 	wf.MaxVisits(wf.Const(MaxFixDepthCycles), stepBack.To(park, "local "+promoIssuesParkedLabel))
