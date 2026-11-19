@@ -55,8 +55,22 @@ assert_eq "$(q "$T/codex.json" "JSON.stringify(d.config.models)")" '{"triage":"g
 assert_eq "$(q "$T/codex.json" "d.independence.startsWith('same-family (Codex) ') && d.prompts.reporter.includes('independence: same-family (Codex) ')")" "true" "codex: family label Codex in args and reporter prompt"
 run bash "$A" --mode pr --inputs "x" --diff-stat "M a.js" --harness codex
 assert_eq "$code" 2 "--harness without --resolved-models exits 2"
-run bash "$A" --mode pr --inputs "x" --diff-stat "M a.js" --harness codex --resolved-models '{"light":"gpt-6-luna"}'
-assert_eq "$code" 2 "a resolved map missing a needed tier exits 2"
+run bash "$A" --mode pr --inputs "b@1 vs m@0" --diff-stat "M a.js" --out "$T/generic.json" --harness generic --resolved-models '{}'
+assert_eq "$code" 0 "an empty resolved map (a run that resolved no tier) exits 0"
+assert_eq "$(q "$T/generic.json" "JSON.stringify(d.config.models)")" '{"triage":"standard","scout":"strong","dedupe":"top","judge":"standard","reporter":"top"}' "an empty resolved map: config.models holds tiers, as with no map"
+assert_eq "$(q "$T/generic.json" "d.independence.startsWith('same-family (generic) ')")" "true" "an empty resolved map: the family still follows --harness"
+printf '{}' > "$T/empty-models.json"
+run bash "$A" --mode design --inputs "docs/spec.md" --spec /abs/spec.md --out "$T/generic-file.json" --harness generic --resolved-models "@$T/empty-models.json"
+assert_eq "$code" 0 "an empty resolved map from @file exits 0"
+run bash "$A" --mode pr --inputs "b@1 vs m@0" --diff-stat "M a.js" --out "$T/empty-arg.json" --harness generic --resolved-models ''
+assert_eq "$code" 0 "an empty --resolved-models value (no tier resolved) exits 0"
+assert_eq "$(q "$T/empty-arg.json" "JSON.stringify(d.config.models)")" '{"triage":"standard","scout":"strong","dedupe":"top","judge":"standard","reporter":"top"}' "an empty --resolved-models value: config.models holds tiers"
+run bash "$A" --mode pr --inputs "x" --diff-stat "M a.js" --resolved-models ''
+assert_eq "$code" 2 "--resolved-models without --harness exits 2, even when empty"
+run bash "$A" --mode pr --inputs "b@1 vs m@0" --diff-stat "M a.js" --out "$T/partial.json" --harness generic --resolved-models '{"standard":"x-mid"}'
+assert_eq "$code" 0 "a resolved map missing a needed tier exits 0"
+assert_eq "$(q "$T/partial.json" "JSON.stringify(d.config.models)")" '{"triage":"x-mid","scout":"strong","dedupe":"top","judge":"x-mid","reporter":"top"}' "a partial map: resolved tiers take the model, missing tiers keep the tier name"
+assert_eq "$(grep -c "unresolved" "$T/err")" "2" "a partial map: one stderr note per unresolved tier (strong, top)"
 run bash "$A" --mode pr --inputs x --diff-stat "M a.js" --script "$T/gone.js"
 assert_eq "$code" 2 "--script is retired: an unknown option exits 2"
 assert_eq "$(grep -c 'opus|sonnet' "$A.mjs")" "0" "no Claude-name regex in assemble-args.mjs"

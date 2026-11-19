@@ -33,8 +33,10 @@ const USAGE = `usage: assemble-args --mode pr|design --inputs <header inputs> [o
   --harness <name> --resolved-models <json|@file>
                                   the run's harness and tier -> model map (given together):
                                   config.models then holds each role's resolved model and the
-                                  independence family follows the harness. Without them
-                                  config.models holds tier names (light|standard|strong|top)
+                                  independence family follows the harness. Without them,
+                                  or with an empty value or map ({}), config.models holds
+                                  tier names (light|standard|strong|top); a tier the map
+                                  lacks keeps its tier name (noted on stderr)
   --seats-safe                    add prompts.seatsSafe (static-review wording for seat retries)
   --report-dir <dir> --topic <slug> [--date YYYY-MM-DD]
                                   print the report path the orchestrator writes to
@@ -62,11 +64,15 @@ for (const k of Object.keys(opt)) if (!known.includes(k)) die(2, `unknown option
 const textArg = v => v?.startsWith('@') ? readFileSync(v.slice(1), 'utf8') : v
 
 const mode = opt.mode
-if (!opt.harness !== !opt.resolvedModels) die(2, '--harness and --resolved-models go together')
+if (!opt.harness !== (opt.resolvedModels === undefined)) die(2, '--harness and --resolved-models go together')
 let resolved = null
-if (opt.resolvedModels) {
-  try { resolved = JSON.parse(textArg(opt.resolvedModels)) } catch (e) { die(2, `--resolved-models is not JSON: ${e.message}`) }
+// A run that resolved no tier (a harness without a tier table and no --model-map) passes an
+// empty value or {}: the same as no map, so config.models holds tier names.
+const modelsText = opt.resolvedModels === undefined ? '' : textArg(opt.resolvedModels).trim()
+if (modelsText) {
+  try { resolved = JSON.parse(modelsText) } catch (e) { die(2, `--resolved-models is not JSON: ${e.message}`) }
   if (!resolved || Array.isArray(resolved) || typeof resolved !== 'object') die(2, '--resolved-models must be a JSON object of tier -> model')
+  if (Object.keys(resolved).length === 0) resolved = null
 }
 if (mode !== 'pr' && mode !== 'design') die(2, '--mode must be pr or design')
 if (!opt.inputs) die(2, '--inputs is required (spec paths, or branch@sha vs base@sha, or PR#)')
@@ -193,12 +199,18 @@ const coreLensesDefault = listFrom(rostersMd, /`config\.coreLenses`\*\*[^`]*`\[(
 const widenLensesDefault = listFrom(rostersMd, /`config\.widenLenses`\*\*[^`]*`\[([^\]]*)\]`/, 'lens-rosters.md config.widenLenses')
 // Each role runs at a tier; the run's harness resolves a tier to its concrete model.
 const ROLE_TIER = { triage: 'standard', scout: 'strong', dedupe: 'top', judge: 'standard', reporter: 'top' }
+// A tier the map lacks (a partial --model-map) keeps its tier name, as with no map, and is
+// noted on stderr: never a failure, so a roast is never degraded by it.
 function modelsFor() {
   const table = resolved
-  return Object.fromEntries(Object.entries(ROLE_TIER).map(([role, tier]) => {
-    if (table && !table[tier]) die(2, `--resolved-models has no model for tier '${tier}'`)
-    return [role, table ? table[tier] : tier]
+  const unresolved = new Set()
+  const models = Object.fromEntries(Object.entries(ROLE_TIER).map(([role, tier]) => {
+    if (!table) return [role, tier]
+    if (!table[tier]) { unresolved.add(tier); return [role, tier] }
+    return [role, table[tier]]
   }))
+  for (const tier of unresolved) process.stderr.write(`assemble-args: tier '${tier}' unresolved in --resolved-models: its roles keep the tier name\n`)
+  return models
 }
 const override = opt.config ? (() => { try { return JSON.parse(textArg(opt.config)) } catch (e) { die(2, `--config is not JSON: ${e.message}`) } })() : {}
 const config = {

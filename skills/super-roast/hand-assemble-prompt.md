@@ -33,7 +33,7 @@ files, in this order. The script `assemble-args` would have produced the same ob
    `security`, `maintainer` (added only when triage names no domain). Set `models` to the
    run's concrete model for each role's tier, read from the tier map `{{resolvedModels}}` (JSON, tier to model;
    harness `{{harness}}`): triage `standard`, scout `strong`, dedupe `top`, judge `standard`, reporter `top`.
-   Write a model name only if it is a value in that map. In a late round, add
+   Write a model name only if it is a value in that map; a tier the map lacks (or an empty map) keeps its tier name. In a late round, add
    `regression` to the roster (`coreLanes` in PR mode, `coreLenses` in design mode); in round 1, make sure
    it is not there.
 3. Scouts, per lane (PR mode, from `scout-prompts-pr.md`) or lens (design mode, from
