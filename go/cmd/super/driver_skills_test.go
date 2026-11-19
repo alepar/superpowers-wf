@@ -94,6 +94,13 @@ func TestDriverSkills(t *testing.T) {
 					t.Errorf("lacks %q", want)
 				}
 			}
+			// The entries whose report step delivers handback.md point the
+			// coordinator at it as the final report.
+			if d.Entry == superauto.EntrySuperAuto || d.Entry == superauto.EntrySuperCode {
+				if !strings.Contains(text, "`"+superauto.HandbackPath+"`") || !strings.Contains(text, "final report to the person") {
+					t.Errorf("does not point the coordinator at %s as the final report", superauto.HandbackPath)
+				}
+			}
 			for _, p := range required[d.Entry] {
 				if !strings.Contains(text, "--param "+p+"=") {
 					t.Errorf("the run command lacks required --param %s=", p)

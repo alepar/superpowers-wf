@@ -48,7 +48,7 @@ Gates row says so.
 
 ## Follow next
 Run `.superpowers/bin/super next --state-dir .superpowers/state/superauto` and
-follow the bootstrap it prints, exactly.
+follow the bootstrap it prints, exactly. When the run ends, the ended line is followed by `handback:`, `records:` and `report:` lines: the handback (`handback.md` in the run's `records/` directory) is your final report to the person; relay it whole, ending with its `records:` and `report:` lines.
 
 ## Claude Code notes
 - The engine finds each child's session, agent id, transcript and token usage itself, from

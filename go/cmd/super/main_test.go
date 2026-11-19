@@ -740,6 +740,48 @@ func (s *smoke) checkRun() {
 	}
 }
 
+// checkHandbackPointer: the ended run's text next names the handback the run
+// delivered, by absolute path, and repeats that file's own records: and
+// report: lines, which name this run's records directory and its report.md.
+func (s *smoke) checkHandbackPointer() {
+	s.t.Helper()
+	out, code := s.wfCLI("next", "0")
+	if code != 7 {
+		s.t.Fatalf("wf next on the ended run: exit %d: %s", code, out)
+	}
+	var path, records, report string
+	for _, line := range strings.Split(out, "\n") {
+		if v, ok := strings.CutPrefix(line, "handback: "); ok {
+			path = v
+		} else if v, ok := strings.CutPrefix(line, "records: "); ok {
+			records = v
+		} else if v, ok := strings.CutPrefix(line, "report: "); ok {
+			report = v
+		}
+	}
+	if !filepath.IsAbs(path) || filepath.Base(path) != superauto.HandbackPath {
+		s.t.Fatalf("the ended instruction does not point at the handback:\n%s", out)
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		s.t.Fatalf("the pointed-at handback: %v", err)
+	}
+	delivered := string(raw)
+	if strings.Contains(delivered, "\x1f") {
+		s.t.Errorf("the delivered handback is not resolved:\n%q", delivered)
+	}
+	if !strings.Contains(delivered, "\nrecords: "+records+"\nreport: "+report+"\n") {
+		s.t.Errorf("the printed records: %q and report: %q are not the delivered handback's own lines:\n%s", records, report, delivered)
+	}
+	want := filepath.Join(s.stateDir, "runs", string(s.run), "records")
+	if records != filepath.Dir(path) || !sameDir(records, want) || report != records+"/"+superauto.ReportPath {
+		s.t.Errorf("records: %q, report: %q for handback %q; want this run's records directory %s and its report.md", records, report, path, want)
+	}
+	if _, err := os.Stat(report); err != nil {
+		s.t.Errorf("the report the handback names: %v", err)
+	}
+}
+
 var (
 	baseOnce sync.Once
 	baseline facts
@@ -754,6 +796,7 @@ func uninterrupted(t *testing.T, bin string) facts {
 		s.finish("s0", "claude-code")
 		baseline = s.facts()
 		s.checkRun()
+		s.checkHandbackPointer()
 	})
 	if baseline.terminal == "" {
 		t.Fatal("the uninterrupted run did not reach a terminal")

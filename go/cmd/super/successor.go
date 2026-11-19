@@ -16,9 +16,15 @@ import (
 // the engine says `previous run <id> ended: <cause>; continuing as <new id>`
 // on stderr, and the line gains ` from <phase>`, the entry the successor's
 // definition selects from the run.md it carried over (superauto.SuccessorPhase).
+//
+// On a text `next` or `wf next` that finds the run ended, the ended
+// instruction is followed by the delivered handback's path and its records:
+// and report: lines (printHandback).
 func cli(cfg wf.MainConfig, args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 || args[0] != "run" {
-		return wf.CLI(cfg, args, stdout, stderr)
+		code := wf.CLI(cfg, args, stdout, stderr)
+		printHandback(cfg, args, code, stdout)
+		return code
 	}
 	entry, stateDir := runTarget(cfg, args[1:])
 	w := &successorWriter{w: stderr, phase: func(id string) string {
