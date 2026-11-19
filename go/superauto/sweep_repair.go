@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -273,12 +274,15 @@ type sweepPreparation struct {
 // authority for whether the measurement is usable.
 func decodeSweepReceipt(receipt, identity shell.Result) sweepSuiteRead {
 	evidence := NewSuiteEvidence(receipt, identity)
-	check := sweepSuiteRead{Source: evidence, Usable: evidence.Usable()}
+	// Usable is decided on the raw identities; the read keeps them portable.
+	check := sweepSuiteRead{Source: evidence.portable(), Usable: evidence.Usable()}
 	if run, err := ParseSuiteReceiptFile(receipt.Stdout); err == nil {
-		check.Receipt = run
+		var current SuiteIdentity
+		_ = json.Unmarshal([]byte(identity.Stdout), &current)
+		check.Receipt = portableReceipt(run, current)
 	}
-	if evidence.Measurement != nil {
-		check.Measurement = *evidence.Measurement
+	if check.Source.Measurement != nil {
+		check.Measurement = *check.Source.Measurement
 	}
 	return check
 }
@@ -294,6 +298,114 @@ func validSweepTests(tests []sweepTest) bool {
 		seen[test.ID] = true
 	}
 	return len(tests) > 0
+}
+
+// portableSweepRecord is a sweep record as computed outputs carry it: each
+// receipt's text masked (portableReceipt), each diagnosis's evidence and
+// descriptions masked (maskSweepDiagnosis) by the measured roots, and each
+// measurement portable. A record written before measurements were portable
+// reads the same way; one already portable is unchanged.
+func portableSweepRecord(r sweepRepairRecord) sweepRepairRecord {
+	var roots []SuiteIdentity
+	for _, m := range r.Measurements {
+		roots = append(roots, m.Before, m.After)
+	}
+	r.Receipts = slices.Clone(r.Receipts)
+	for i := range r.Receipts {
+		r.Receipts[i] = portableReceipt(r.Receipts[i], roots...)
+	}
+	r.Diagnoses = slices.Clone(r.Diagnoses)
+	for i := range r.Diagnoses {
+		r.Diagnoses[i] = maskSweepDiagnosis(r.Diagnoses[i], roots...)
+	}
+	r.Measurements = slices.Clone(r.Measurements)
+	for i := range r.Measurements {
+		r.Measurements[i] = r.Measurements[i].portable()
+	}
+	return r
+}
+
+// maskSweepDiagnosis masks the roots ids name in a diagnosis's retained free
+// text: each test's and group's evidence and each group's description. Keys
+// and titles are kept: a filed repair bead is found again by its exact title.
+func maskSweepDiagnosis(d topSweepFixOut, ids ...SuiteIdentity) topSweepFixOut {
+	d.Tests = slices.Clone(d.Tests)
+	for i := range d.Tests {
+		d.Tests[i].Evidence = maskSuiteRoots(d.Tests[i].Evidence, ids...)
+	}
+	d.Groups = slices.Clone(d.Groups)
+	for i := range d.Groups {
+		d.Groups[i].Description = maskSuiteRoots(d.Groups[i].Description, ids...)
+		d.Groups[i].Evidence = slices.Clone(d.Groups[i].Evidence)
+		for j := range d.Groups[i].Evidence {
+			d.Groups[i].Evidence[j] = maskSuiteRoots(d.Groups[i].Evidence[j], ids...)
+		}
+	}
+	return d
+}
+
+// runOutputRef is run with its full-output path (RunResult.Output, set when
+// a stream was cut) relative to the run directory, as wf.RunPathOf marks it,
+// so a computed copy keeps a reference a fork can relocate. A path outside
+// the run directory is dropped from the copy; the raw receipt keeps it.
+func runOutputRef(c wf.Ctx, run wf.RunResult) wf.RunResult {
+	if run.Output == "" || !filepath.IsAbs(run.Output) {
+		return run
+	}
+	if p, err := wf.RunPathOf(c, run.Output); err == nil {
+		run.Output = string(p)
+	} else {
+		run.Output = ""
+	}
+	return run
+}
+
+// portableSweepRecordIn is portableSweepRecord with each receipt's
+// full-output path a run-relative reference (runOutputRef).
+func portableSweepRecordIn(c wf.Ctx, r sweepRepairRecord) sweepRepairRecord {
+	r = portableSweepRecord(r)
+	for i := range r.Receipts {
+		r.Receipts[i] = runOutputRef(c, r.Receipts[i])
+	}
+	return r
+}
+
+// portableSweepRead is a sweep read in its portable form. A read journaled
+// before reads were portable (an upgraded run's SweepMeasurementRead) is
+// converted, so a fresh read compares with it; a portable one is unchanged.
+func portableSweepRead(c wf.Ctx, r sweepSuiteRead) sweepSuiteRead {
+	r.Source = r.Source.portable()
+	r.Measurement = r.Measurement.portable()
+	r.Receipt = runOutputRef(c, portableReceipt(r.Receipt))
+	r.Record = portableSweepRecordIn(c, r.Record)
+	return r
+}
+
+// sweepReadRoots are the identities a journaled sweep read names: raw on a
+// read journaled before reads were portable, digests (which mask nothing)
+// after.
+func sweepReadRoots(r sweepSuiteRead) []SuiteIdentity {
+	ids := []SuiteIdentity{r.Source.Current, r.Measurement.Before, r.Measurement.After}
+	for _, m := range r.Record.Measurements {
+		ids = append(ids, m.Before, m.After)
+	}
+	return ids
+}
+
+// rawSuiteRoots are the raw identities a receipt and identity observation
+// name, for masking text derived from them.
+func rawSuiteRoots(receipt, identity shell.Result) []SuiteIdentity {
+	var ids []SuiteIdentity
+	var current SuiteIdentity
+	if json.Unmarshal([]byte(identity.Stdout), &current) == nil {
+		ids = append(ids, current)
+	}
+	if run, err := ParseSuiteReceiptFile(receipt.Stdout); err == nil {
+		if m, err := ParseSuiteReceipt(run); err == nil {
+			ids = append(ids, m.Before, m.After)
+		}
+	}
+	return ids
 }
 
 func diagnosedRepairRecord(record sweepRepairRecord, diagnosis topSweepFixOut) sweepRepairRecord {

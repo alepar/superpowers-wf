@@ -207,6 +207,20 @@ func worldCommand(r *topRun) string {
 }
 
 // worldIdentity is the identity the world reports for the n-th suite visit.
+// rawReceipt undoes portableReceipt's root digests for the roots ids name:
+// a test that replays a record's receipt as the suite receipt file stands it
+// in for the suite command's own, raw result.
+func rawReceipt(run wf.RunResult, ids ...SuiteIdentity) *wf.RunResult {
+	for _, id := range ids {
+		for _, root := range []string{id.Client.Root, id.ArtifactDirectory, id.Engine.Root, id.EngineTarget} {
+			if root != "" {
+				run.Stdout = strings.ReplaceAll(run.Stdout, portableRoot(root), root)
+			}
+		}
+	}
+	return &run
+}
+
 func worldIdentity(n int) SuiteIdentity {
 	return SuiteIdentity{Available: true, Client: SuiteRepository{Root: "/client", Revision: fmt.Sprintf("commit%d", n), Clean: true}, ArtifactDirectory: "/client/docs/superpowers/runs/demo"}
 }
@@ -575,7 +589,7 @@ func TestReportSweepResumeRevalidatesFinalGreen(t *testing.T) {
 	// A successor's code entry empties the carried record on its edge into Code.
 	// This test fails that reset, so the record survives and the sweep can only
 	// re-read its final green, revalidated against the identity observed now.
-	record := repairWorldWithWriteFailure(t, resumed, sweepWriteFailure{producer: "sweep-record", at: 1, receipt: &saved.Receipts[0]}, "pass")
+	record := repairWorldWithWriteFailure(t, resumed, sweepWriteFailure{producer: "sweep-record", at: 1, receipt: rawReceipt(saved.Receipts[0], worldIdentity(1))}, "pass")
 	*record = *saved
 	wftest.Set(resumed.world, git.WorktreeList("/repo"), []git.Worktree{{Path: "/repo/" + topWT, Branch: "super-auto/demo"}})
 	wftest.Set(resumed.world, demoLineRead("phase"), shell.Result{Stdout: "report\n"})
@@ -627,16 +641,20 @@ func TestSuccessorRemeasuresInItsOwnRecordsDir(t *testing.T) {
 	predDir := strings.TrimSuffix(ownDir, "/demo") + "/pred"
 	pred := *saved
 	pred.Receipts = []wf.RunResult{saved.Receipts[0]}
-	pred.Receipts[0].Stdout = strings.ReplaceAll(pred.Receipts[0].Stdout, ownDir, predDir)
+	// The record holds portable roots: the predecessor's records dir is its
+	// digest.
+	pred.Receipts[0].Stdout = strings.ReplaceAll(pred.Receipts[0].Stdout, portableRoot(ownDir), portableRoot(predDir))
 	m := saved.Measurements[0]
-	m.Before.ArtifactDirectory, m.After.ArtifactDirectory = predDir, predDir
+	m.Before.ArtifactDirectory, m.After.ArtifactDirectory = portableRoot(predDir), portableRoot(predDir)
 	pred.Measurements = []SuiteMeasurement{m}
 	if got, err := ParseSuiteReceipt(pred.Receipts[0]); err != nil || got != m {
 		t.Fatalf("predecessor receipt %+v (%v), want %+v", got, err, m)
 	}
 	successor := func(failure sweepWriteFailure) (*wftest.Trace, *sweepRepairRecord) {
 		r := newTopRun(t)
-		receipt := pred.Receipts[0]
+		predIdentity := worldIdentity(1)
+		predIdentity.ArtifactDirectory = predDir
+		receipt := *rawReceipt(pred.Receipts[0], predIdentity)
 		failure.receipt = &receipt
 		record := repairWorldWithWriteFailure(t, r, failure, "pass")
 		*record = pred
@@ -662,7 +680,7 @@ func TestSuccessorRemeasuresInItsOwnRecordsDir(t *testing.T) {
 	if i := slices.Index(route, "ResumeDiscovery"); i < 0 || i+1 >= len(route) || route[i+1] != "Code" || count(route, "ReportSweep") != 1 || !slices.Contains(route, "ReportRender") || !slices.Contains(route, "Report") {
 		t.Fatalf("successor did not re-measure and report: %v", route)
 	}
-	if len(record.Measurements) != 1 || record.Measurements[0].Before.ArtifactDirectory != ownDir || !record.FinalGreen {
+	if len(record.Measurements) != 1 || record.Measurements[0].Before.ArtifactDirectory != portableRoot(ownDir) || !record.FinalGreen {
 		t.Fatalf("successor record %+v, want one green measurement in %s", record, ownDir)
 	}
 }
@@ -699,9 +717,11 @@ func TestSuccessorFreshRemeasuresInItsOwnRecordsDir(t *testing.T) {
 	predDir := strings.TrimSuffix(ownDir, "/demo") + "/pred"
 	pred := *saved
 	pred.Receipts = []wf.RunResult{saved.Receipts[0]}
-	pred.Receipts[0].Stdout = strings.ReplaceAll(pred.Receipts[0].Stdout, ownDir, predDir)
+	// The record holds portable roots: the predecessor's records dir is its
+	// digest.
+	pred.Receipts[0].Stdout = strings.ReplaceAll(pred.Receipts[0].Stdout, portableRoot(ownDir), portableRoot(predDir))
 	m := saved.Measurements[0]
-	m.Before.ArtifactDirectory, m.After.ArtifactDirectory = predDir, predDir
+	m.Before.ArtifactDirectory, m.After.ArtifactDirectory = portableRoot(predDir), portableRoot(predDir)
 	pred.Measurements = []SuiteMeasurement{m}
 	if got, err := ParseSuiteReceipt(pred.Receipts[0]); err != nil || got != m {
 		t.Fatalf("predecessor receipt %+v (%v), want %+v", got, err, m)
@@ -709,7 +729,9 @@ func TestSuccessorFreshRemeasuresInItsOwnRecordsDir(t *testing.T) {
 	// No worktree is listed (newTopRun's world): ResumeDiscovery finds none.
 	successor := func(resetFails bool) (*wftest.Trace, *sweepRepairRecord) {
 		r := newTopRun(t)
-		receipt := pred.Receipts[0]
+		predIdentity := worldIdentity(1)
+		predIdentity.ArtifactDirectory = predDir
+		receipt := *rawReceipt(pred.Receipts[0], predIdentity)
 		record := repairWorldWithWriteFailure(t, r, sweepWriteFailure{receipt: &receipt}, "pass")
 		*record = pred
 		if resetFails {
@@ -741,7 +763,7 @@ func TestSuccessorFreshRemeasuresInItsOwnRecordsDir(t *testing.T) {
 		t.Fatalf("fresh successor did not re-measure and report: %v", route)
 	}
 	assertRouteOrderIn(t, route, "", "ResumeDiscovery", "Flags", "Design", "ReportSweep")
-	if len(record.Measurements) != 1 || record.Measurements[0].Before.ArtifactDirectory != ownDir || !record.FinalGreen {
+	if len(record.Measurements) != 1 || record.Measurements[0].Before.ArtifactDirectory != portableRoot(ownDir) || !record.FinalGreen {
 		t.Fatalf("fresh successor record %+v, want one green measurement in %s", record, ownDir)
 	}
 }
@@ -1331,6 +1353,8 @@ func TestPhaseOneFinalPairAcceptance(t *testing.T) {
 						}
 					}
 				}
+				// The receipt file the suite wrote: raw, unlike the record's copy.
+				firstReceipt := wf.RunResult(lastSuite)
 				var tr *wftest.Trace
 				if checkpoint == "resume" {
 					mutate()
@@ -1340,7 +1364,7 @@ func TestPhaseOneFinalPairAcceptance(t *testing.T) {
 					// repairWorld callback consults these hooks before scripted fallbacks).
 					// The successor's reset of the record fails (SuccessorFinishReset), so
 					// the carried final green is what the sweep revalidates.
-					copyRecord := repairWorldWithWriteFailure(t, resumed, sweepWriteFailure{producer: "sweep-record", at: 1, receipt: &record.Receipts[0]}, "pass")
+					copyRecord := repairWorldWithWriteFailure(t, resumed, sweepWriteFailure{producer: "sweep-record", at: 1, receipt: &firstReceipt}, "pass")
 					*copyRecord = record
 					wftest.Set(resumed.world, git.WorktreeList("/repo"), []git.Worktree{{Path: "/repo/" + topWT, Branch: "super-auto/demo"}})
 					wftest.Set(resumed.world, demoLineRead("phase"), shell.Result{Stdout: "report\n"})
@@ -1369,7 +1393,9 @@ func TestPhaseOneFinalPairAcceptance(t *testing.T) {
 				if checkpoint == "resume" {
 					receiptJSON, _ = json.Marshal(record.Receipts[0])
 				}
-				latest := NewSuiteEvidence(shell.Result{Stdout: string(receiptJSON)}, shell.Result{Stdout: lastIdentity})
+				// The sweep's read: a carried record's receipt is portable, and
+				// the read compares it with the portable identity now.
+				latest := decodeSweepReceipt(shell.Result{Stdout: string(receiptJSON)}, shell.Result{Stdout: lastIdentity}).Source
 				valid := mutation == "unchanged"
 				if latest.Green() != valid {
 					t.Fatalf("%s evidence green=%v, want %v: %+v", mutation, latest.Green(), valid, latest)
@@ -1556,5 +1582,44 @@ func TestReportSweepInvalidAppliesDirtyFacts(t *testing.T) {
 	}
 	if writes != 1 {
 		t.Errorf("sweep-dirty-facts applied %d times, want 1", writes)
+	}
+}
+
+// The journaled sweep read of a real report sweep is relocatable when the
+// suite's stream was cut: its full-output path is a run-relative reference,
+// or dropped from the computed copy when it lies outside the run directory
+// (here, under /state, the source state root of the check). The world's
+// checkout is /client; the harness's {records} is a plain parameter, so it is
+// not a source root here.
+func TestReportSweepReadJournalRelocatable(t *testing.T) {
+	for _, status := range []string{"pass", "fail"} {
+		t.Run(status, func(t *testing.T) {
+			r := newTopRun(t)
+			repairWorld(t, r, status)
+			rReceipts[r.world] = func(receipt wf.RunResult) wf.RunResult {
+				m := worldMeasurement([]string{status}, 1, worldCommand(r))
+				line, _ := json.Marshal(m)
+				receipt.Stdout += "\n--- FAIL: TestX\n    /client/x_test.go:17: boom\n" + suiteMeasurementPrefix + string(line) + "\n"
+				receipt.Output = "/state/runs/r/results/suite.full"
+				return receipt
+			}
+			t.Cleanup(func() { delete(rReceipts, r.world) })
+			tr := sweepRun(t, r, nil)
+			roots := wf.PathRoots{Workspace: "/client", State: "/state"}
+			start := wf.JournalRecord{Roots: &roots, Seq: 0, Kind: wf.JournalRunStarted, Run: "r", Data: json.RawMessage(`{}`)}
+			checked := 0
+			for _, rec := range tr.Journal() {
+				if rec.Kind != wf.JournalAccepted || (rec.State != "SweepMeasurementRead" && rec.State != "SweepPrepare" && rec.State != "SweepDiagnosis" && rec.State != "SweepRepairBeads") {
+					continue
+				}
+				checked++
+				if err := wf.CheckJournalRelocation([]wf.JournalRecord{start, rec}, wf.PathRoots{}); err != nil {
+					t.Errorf("%s@%d is not relocatable: %v", rec.State, rec.Seq, err)
+				}
+			}
+			if checked == 0 {
+				t.Fatalf("no sweep read journaled: %v", tr.Route())
+			}
+		})
 	}
 }

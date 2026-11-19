@@ -3,9 +3,11 @@ package superauto
 import (
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
@@ -112,6 +114,92 @@ func NewSuiteEvidence(receipt, identity shell.Result) SuiteEvidence {
 	}
 	e.Measurement = &m
 	return e
+}
+
+// portable is e with every identity portable (portableIdentity), for a
+// computed output that keeps it: compare it only with portable identities.
+func (e SuiteEvidence) portable() SuiteEvidence {
+	e.Current = portableIdentity(e.Current)
+	if e.Measurement != nil {
+		m := e.Measurement.portable()
+		e.Measurement = &m
+	}
+	return e
+}
+
+// portableRoot names a root in a computed identity: a digest of its absolute
+// path. Two identities still compare equal exactly when their roots do, and
+// no source workspace or state path survives into the run's journaled
+// outputs, where a fork could not relocate it. Empty and already portable
+// roots are kept.
+func portableRoot(p string) string {
+	if p == "" || strings.HasPrefix(p, "sha256:") {
+		return p
+	}
+	sum := sha256.Sum256([]byte(p))
+	return "sha256:" + hex.EncodeToString(sum[:8])
+}
+
+// portableIdentity is s with every root portable (portableRoot).
+func portableIdentity(s SuiteIdentity) SuiteIdentity {
+	s.Client.Root = portableRoot(s.Client.Root)
+	s.Engine.Root = portableRoot(s.Engine.Root)
+	s.EngineTarget = portableRoot(s.EngineTarget)
+	s.ArtifactDirectory = portableRoot(s.ArtifactDirectory)
+	return s
+}
+
+// portable is m with both identities portable.
+func (m SuiteMeasurement) portable() SuiteMeasurement {
+	m.Before, m.After = portableIdentity(m.Before), portableIdentity(m.After)
+	return m
+}
+
+// maskSuiteRoots replaces, in a receipt's text, each absolute root the raw
+// identities name with a token (<client root>, <run records>, <engine root>,
+// <engine target>), longest first, so a receipt copied into a computed output
+// names no source path (a failing test's stack names files under the client
+// root).
+func maskSuiteRoots(text string, ids ...SuiteIdentity) string {
+	type mask struct{ root, token string }
+	var masks []mask
+	for _, id := range ids {
+		for _, m := range []mask{{id.Client.Root, "<client root>"}, {id.ArtifactDirectory, "<run records>"}, {id.Engine.Root, "<engine root>"}, {id.EngineTarget, "<engine target>"}} {
+			if len(m.root) > 1 && strings.HasPrefix(m.root, "/") {
+				masks = append(masks, m)
+			}
+		}
+	}
+	sort.SliceStable(masks, func(i, j int) bool { return len(masks[i].root) > len(masks[j].root) })
+	for _, m := range masks {
+		text = strings.ReplaceAll(text, m.root, m.token)
+	}
+	return text
+}
+
+// portableReceipt is a receipt as a computed output keeps it: its
+// suite-measurement line carries the portable measurement (so it parses to
+// what the record holds), and the rest of its text is masked by the roots of
+// that measurement and of extra raw identities (maskSuiteRoots).
+func portableReceipt(run wf.RunResult, extra ...SuiteIdentity) wf.RunResult {
+	ids := extra
+	if m, err := ParseSuiteReceipt(run); err == nil {
+		ids = append(ids, m.Before, m.After)
+	}
+	lines := strings.Split(run.Stdout, "\n")
+	for i, line := range lines {
+		rest, ok := strings.CutPrefix(line, suiteMeasurementPrefix)
+		var m SuiteMeasurement
+		if ok && json.Unmarshal([]byte(rest), &m) == nil {
+			b, _ := json.Marshal(m.portable())
+			lines[i] = suiteMeasurementPrefix + string(b)
+			continue
+		}
+		lines[i] = maskSuiteRoots(line, ids...)
+	}
+	run.Stdout = strings.Join(lines, "\n")
+	run.Stderr = maskSuiteRoots(run.Stderr, ids...)
+	return run
 }
 
 // stable reports a measurement taken over one valid, clean identity that is

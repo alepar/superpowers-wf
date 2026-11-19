@@ -1,30 +1,12 @@
 {
  "definition": "supercode",
- "hash": "sha256:b0fe3cae398527cd",
+ "hash": "sha256:65e808e635bb36f2",
  "agents": {
   "total": 15,
   "noStub": 6,
   "withStubs": 9
  },
  "ranking": [
-  {
-   "edge": "supercode/super-code/RootState/edge[0]",
-   "from": "supercode/super-code/RootState",
-   "to": "DrainedSnapshot",
-   "label": "root closed",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 7,
-   "agents": [
-    "supercode/FixGateRepair",
-    "supercode/LedgerDecisionGateRepair",
-    "supercode/LedgerFixerGateRepair",
-    "supercode/LedgerOnwardGateRepair",
-    "supercode/finish/LedgerDecisionGateRepair",
-    "supercode/finish/LedgerOnwardGateRepair",
-    "supercode/finish/UpstreamFeedback"
-   ]
-  },
   {
    "edge": "supercode/FixGateCheck/edge[3]",
    "from": "supercode/FixGateCheck",
@@ -110,18 +92,6 @@
    ]
   },
   {
-   "edge": "supercode/FileFixBeads/edge[0]",
-   "from": "supercode/FileFixBeads",
-   "to": "FixWire",
-   "label": "fix beads filed",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/FixGateRepair"
-   ]
-  },
-  {
    "edge": "supercode/FixGated/edge[1]",
    "from": "supercode/FixGated",
    "to": "FixGateRepair",
@@ -131,42 +101,6 @@
    "unblocks": 1,
    "agents": [
     "supercode/FixGateRepair"
-   ]
-  },
-  {
-   "edge": "supercode/FixWire/edge[3]",
-   "from": "supercode/FixWire",
-   "to": "FixGated",
-   "label": "fix beads wired to the sweep",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/FixGateRepair"
-   ]
-  },
-  {
-   "edge": "supercode/LedgerCheck/edge[3]",
-   "from": "supercode/LedgerCheck",
-   "to": "LedgerDecisionGated",
-   "label": "undecided escalations: FindingDecision",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/LedgerDecisionGateRepair"
-   ]
-  },
-  {
-   "edge": "supercode/LedgerCheck/edge[4]",
-   "from": "supercode/LedgerCheck",
-   "to": "LedgerOnwardGated",
-   "label": "no open work: onward",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/LedgerOnwardGateRepair"
    ]
   },
   {
@@ -330,7 +264,7 @@
   {
    "target": "supercode/FixGateRepair",
    "recorded": false,
-   "stubs": 5,
+   "stubs": 2,
    "script": [
     {
      "state": "supercode/PreflightTracker",
@@ -456,15 +390,166 @@
     },
     {
      "state": "supercode/super-code/RootState",
-     "edge": "supercode/super-code/RootState/edge[0]",
-     "stub": true,
+     "edge": "supercode/super-code/RootState/edge[1]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "supercode/super-code/RootState",
-      "value": "closed",
+      "path": "Code#1",
+      "output": "open"
+     }
+    },
+    {
+     "state": "supercode/super-code/ReadyProbe",
+     "edge": "supercode/super-code/ReadyProbe/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "supercode/super-code/ReadyProbe",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "{\"ids\":[\"lf2-eoe.1\",\"lf2-eoe.13\"],\"reviews\":[]}\n"
+     }
+    },
+    {
+     "state": "supercode/super-code/task/TaskBrief",
+     "edge": "supercode/super-code/task/TaskBrief/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/task/TaskBrief",
+      "path": "Code#1/Round[lf2-eoe.1]",
+      "output": {
+       "description": "Create package internal/canvas: the in-memory cell grid every frame is drawn into (spec: \"Canvas (the in-memory screen)\" in docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md).\n\nowns: canvas.Canvas (Canvas{W,H,Cells}, Cell{Ch,FG,BG,Bold}, RGB with Set=false meaning terminal default, NewCanvas(w,h), Put, Text, CenterText, Sprite with space transparent, Fill, glyph-only String())\n\nKey abstraction entry (canvas.Canvas): new struct, the in-memory cell grid every frame is drawn into.\n- Owns: the W x H cells, the Cell/RGB value types (including unset = terminal default), clipping, and the glyph-only String() dump used by goldens.\n- Hides: bounds handling. Every helper clips silently, so no scene ever checks w/h against an index.\n- Must not: know about time, scenes, color modes or tcell. Color downsampling and mono belong to the presenter; layout belongs to the scenes.\n- Relationships: a leaf. film, player and screen depend on it; it depends on nothing in the project.\n- Lifecycle: film.Render creates a fresh one per frame; the player hands it to the presenter, and it is dropped after Present. Never shared across goroutines, never reused between frames.\n- Errors: none. Out-of-range writes are clipped, not reported.\n\nBottleneck bead: lands only the type, helpers and their own unit tests.\n\nFiles: internal/canvas/canvas.go, internal/canvas/canvas_test.go",
+       "id": "lf2-eoe.1",
+       "title": "Seam contract: canvas.Canvas in-memory cell grid"
+      }
+     }
+    },
+    {
+     "state": "supercode/super-code/task/TaskPrepare",
+     "edge": "supercode/super-code/task/TaskPrepare/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/task/TaskPrepare",
+      "path": "Code#1/Round[lf2-eoe.1]",
+      "output": {
+       "integrationBranch": "super-auto/lf2-eoe",
+       "taskBase": "5f2306dc6db8dc8a4d5f122e1077ca0bec93161c",
+       "taskWorktree": ".worktrees/super-auto/lf2-eoe--task-lf2-eoe.1",
+       "workdir": ".worktrees/super-auto/lf2-eoe--task-lf2-eoe.1"
+      }
+     }
+    },
+    {
+     "state": "supercode/super-code/task/Implement",
+     "edge": "supercode/super-code/task/Implement/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "supercode/super-code/task/Implement",
+      "output": {
+       "status": "already-merged"
+      },
+      "value": "already-merged",
       "partial": true
      }
+    },
+    {
+     "state": "supercode/super-code/task/Close",
+     "edge": "supercode/super-code/task/Close/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/task/Close",
+      "value": "already-merged",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/super-code/Round",
+     "edge": "supercode/super-code/Round/edge[0]",
+     "step": {
+      "op": "child",
+      "state": "supercode/super-code/Round",
+      "path": "Code#1",
+      "outputRef": "flash-code-2/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@752 (2193 bytes, sha256:473ad96579671410)"
+     }
+    },
+    {
+     "state": "supercode/super-code/RoundEnd",
+     "edge": "supercode/super-code/RoundEnd/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/RoundEnd",
+      "path": "Code#1",
+      "outputRef": "flash-code-2/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@756 (2075 bytes, sha256:d56f435ce59b91fc)"
+     }
+    },
+    {
+     "state": "supercode/super-code/RoundSnapshotWritten",
+     "edge": "supercode/super-code/RoundSnapshotWritten/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/RoundSnapshotWritten",
+      "path": "Code#1",
+      "output": "drained"
+     }
+    },
+    {
+     "state": "supercode/super-code/Finish",
+     "edge": "supercode/super-code/Finish/edge[1]",
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/super-code/ReviewSnapshot",
+     "edge": "supercode/super-code/ReviewSnapshot/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/ReviewSnapshot",
+      "path": "Code#1",
+      "outputRef": "p1r4-code-claude/.superpowers/state/supercode/runs/supercode-d06f71492814/journal.jsonl@357 (2443 bytes, sha256:0d3d0ca934684530)"
+     }
+    },
+    {
+     "state": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]",
+     "edge": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]",
+      "path": "Code#1",
+      "output": {
+       "failed": false
+      }
+     }
+    },
+    {
+     "state": "supercode/super-code/FinalRev",
+     "edge": "supercode/super-code/FinalRev/edge[2]",
+     "step": {
+      "op": "submit",
+      "state": "supercode/super-code/FinalRev",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/super-code/FinalRevLedger",
+     "edge": "supercode/super-code/FinalRevLedger/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/FinalRevLedger",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/super-code/ReviewShape",
+     "edge": "supercode/super-code/ReviewShape/edge[0]",
+     "world": "needs-stub"
     },
     {
      "state": "supercode/super-code/DrainedSnapshot",
@@ -534,7 +619,6 @@
     {
      "state": "supercode/FileFixBeads",
      "edge": "supercode/FileFixBeads/edge[0]",
-     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",
@@ -546,7 +630,6 @@
     {
      "state": "supercode/FixWire",
      "edge": "supercode/FixWire/edge[3]",
-     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",
@@ -577,7 +660,7 @@
   {
    "target": "supercode/LedgerDecisionGateRepair",
    "recorded": false,
-   "stubs": 4,
+   "stubs": 2,
    "script": [
     {
      "state": "supercode/PreflightTracker",
@@ -703,15 +786,166 @@
     },
     {
      "state": "supercode/super-code/RootState",
-     "edge": "supercode/super-code/RootState/edge[0]",
-     "stub": true,
+     "edge": "supercode/super-code/RootState/edge[1]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "supercode/super-code/RootState",
-      "value": "closed",
+      "path": "Code#1",
+      "output": "open"
+     }
+    },
+    {
+     "state": "supercode/super-code/ReadyProbe",
+     "edge": "supercode/super-code/ReadyProbe/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "supercode/super-code/ReadyProbe",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "{\"ids\":[\"lf2-eoe.1\",\"lf2-eoe.13\"],\"reviews\":[]}\n"
+     }
+    },
+    {
+     "state": "supercode/super-code/task/TaskBrief",
+     "edge": "supercode/super-code/task/TaskBrief/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/task/TaskBrief",
+      "path": "Code#1/Round[lf2-eoe.1]",
+      "output": {
+       "description": "Create package internal/canvas: the in-memory cell grid every frame is drawn into (spec: \"Canvas (the in-memory screen)\" in docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md).\n\nowns: canvas.Canvas (Canvas{W,H,Cells}, Cell{Ch,FG,BG,Bold}, RGB with Set=false meaning terminal default, NewCanvas(w,h), Put, Text, CenterText, Sprite with space transparent, Fill, glyph-only String())\n\nKey abstraction entry (canvas.Canvas): new struct, the in-memory cell grid every frame is drawn into.\n- Owns: the W x H cells, the Cell/RGB value types (including unset = terminal default), clipping, and the glyph-only String() dump used by goldens.\n- Hides: bounds handling. Every helper clips silently, so no scene ever checks w/h against an index.\n- Must not: know about time, scenes, color modes or tcell. Color downsampling and mono belong to the presenter; layout belongs to the scenes.\n- Relationships: a leaf. film, player and screen depend on it; it depends on nothing in the project.\n- Lifecycle: film.Render creates a fresh one per frame; the player hands it to the presenter, and it is dropped after Present. Never shared across goroutines, never reused between frames.\n- Errors: none. Out-of-range writes are clipped, not reported.\n\nBottleneck bead: lands only the type, helpers and their own unit tests.\n\nFiles: internal/canvas/canvas.go, internal/canvas/canvas_test.go",
+       "id": "lf2-eoe.1",
+       "title": "Seam contract: canvas.Canvas in-memory cell grid"
+      }
+     }
+    },
+    {
+     "state": "supercode/super-code/task/TaskPrepare",
+     "edge": "supercode/super-code/task/TaskPrepare/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/task/TaskPrepare",
+      "path": "Code#1/Round[lf2-eoe.1]",
+      "output": {
+       "integrationBranch": "super-auto/lf2-eoe",
+       "taskBase": "5f2306dc6db8dc8a4d5f122e1077ca0bec93161c",
+       "taskWorktree": ".worktrees/super-auto/lf2-eoe--task-lf2-eoe.1",
+       "workdir": ".worktrees/super-auto/lf2-eoe--task-lf2-eoe.1"
+      }
+     }
+    },
+    {
+     "state": "supercode/super-code/task/Implement",
+     "edge": "supercode/super-code/task/Implement/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "supercode/super-code/task/Implement",
+      "output": {
+       "status": "already-merged"
+      },
+      "value": "already-merged",
       "partial": true
      }
+    },
+    {
+     "state": "supercode/super-code/task/Close",
+     "edge": "supercode/super-code/task/Close/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/task/Close",
+      "value": "already-merged",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/super-code/Round",
+     "edge": "supercode/super-code/Round/edge[0]",
+     "step": {
+      "op": "child",
+      "state": "supercode/super-code/Round",
+      "path": "Code#1",
+      "outputRef": "flash-code-2/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@752 (2193 bytes, sha256:473ad96579671410)"
+     }
+    },
+    {
+     "state": "supercode/super-code/RoundEnd",
+     "edge": "supercode/super-code/RoundEnd/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/RoundEnd",
+      "path": "Code#1",
+      "outputRef": "flash-code-2/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@756 (2075 bytes, sha256:d56f435ce59b91fc)"
+     }
+    },
+    {
+     "state": "supercode/super-code/RoundSnapshotWritten",
+     "edge": "supercode/super-code/RoundSnapshotWritten/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/RoundSnapshotWritten",
+      "path": "Code#1",
+      "output": "drained"
+     }
+    },
+    {
+     "state": "supercode/super-code/Finish",
+     "edge": "supercode/super-code/Finish/edge[1]",
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/super-code/ReviewSnapshot",
+     "edge": "supercode/super-code/ReviewSnapshot/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/ReviewSnapshot",
+      "path": "Code#1",
+      "outputRef": "p1r4-code-claude/.superpowers/state/supercode/runs/supercode-d06f71492814/journal.jsonl@357 (2443 bytes, sha256:0d3d0ca934684530)"
+     }
+    },
+    {
+     "state": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]",
+     "edge": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]",
+      "path": "Code#1",
+      "output": {
+       "failed": false
+      }
+     }
+    },
+    {
+     "state": "supercode/super-code/FinalRev",
+     "edge": "supercode/super-code/FinalRev/edge[2]",
+     "step": {
+      "op": "submit",
+      "state": "supercode/super-code/FinalRev",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/super-code/FinalRevLedger",
+     "edge": "supercode/super-code/FinalRevLedger/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/FinalRevLedger",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/super-code/ReviewShape",
+     "edge": "supercode/super-code/ReviewShape/edge[0]",
+     "world": "needs-stub"
     },
     {
      "state": "supercode/super-code/DrainedSnapshot",
@@ -761,7 +995,6 @@
     {
      "state": "supercode/LedgerCheck",
      "edge": "supercode/LedgerCheck/edge[3]",
-     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",
@@ -797,7 +1030,7 @@
   {
    "target": "supercode/LedgerFixerGateRepair",
    "recorded": false,
-   "stubs": 4,
+   "stubs": 3,
    "script": [
     {
      "state": "supercode/PreflightTracker",
@@ -923,15 +1156,166 @@
     },
     {
      "state": "supercode/super-code/RootState",
-     "edge": "supercode/super-code/RootState/edge[0]",
-     "stub": true,
+     "edge": "supercode/super-code/RootState/edge[1]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "supercode/super-code/RootState",
-      "value": "closed",
+      "path": "Code#1",
+      "output": "open"
+     }
+    },
+    {
+     "state": "supercode/super-code/ReadyProbe",
+     "edge": "supercode/super-code/ReadyProbe/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "supercode/super-code/ReadyProbe",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "{\"ids\":[\"lf2-eoe.1\",\"lf2-eoe.13\"],\"reviews\":[]}\n"
+     }
+    },
+    {
+     "state": "supercode/super-code/task/TaskBrief",
+     "edge": "supercode/super-code/task/TaskBrief/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/task/TaskBrief",
+      "path": "Code#1/Round[lf2-eoe.1]",
+      "output": {
+       "description": "Create package internal/canvas: the in-memory cell grid every frame is drawn into (spec: \"Canvas (the in-memory screen)\" in docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md).\n\nowns: canvas.Canvas (Canvas{W,H,Cells}, Cell{Ch,FG,BG,Bold}, RGB with Set=false meaning terminal default, NewCanvas(w,h), Put, Text, CenterText, Sprite with space transparent, Fill, glyph-only String())\n\nKey abstraction entry (canvas.Canvas): new struct, the in-memory cell grid every frame is drawn into.\n- Owns: the W x H cells, the Cell/RGB value types (including unset = terminal default), clipping, and the glyph-only String() dump used by goldens.\n- Hides: bounds handling. Every helper clips silently, so no scene ever checks w/h against an index.\n- Must not: know about time, scenes, color modes or tcell. Color downsampling and mono belong to the presenter; layout belongs to the scenes.\n- Relationships: a leaf. film, player and screen depend on it; it depends on nothing in the project.\n- Lifecycle: film.Render creates a fresh one per frame; the player hands it to the presenter, and it is dropped after Present. Never shared across goroutines, never reused between frames.\n- Errors: none. Out-of-range writes are clipped, not reported.\n\nBottleneck bead: lands only the type, helpers and their own unit tests.\n\nFiles: internal/canvas/canvas.go, internal/canvas/canvas_test.go",
+       "id": "lf2-eoe.1",
+       "title": "Seam contract: canvas.Canvas in-memory cell grid"
+      }
+     }
+    },
+    {
+     "state": "supercode/super-code/task/TaskPrepare",
+     "edge": "supercode/super-code/task/TaskPrepare/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/task/TaskPrepare",
+      "path": "Code#1/Round[lf2-eoe.1]",
+      "output": {
+       "integrationBranch": "super-auto/lf2-eoe",
+       "taskBase": "5f2306dc6db8dc8a4d5f122e1077ca0bec93161c",
+       "taskWorktree": ".worktrees/super-auto/lf2-eoe--task-lf2-eoe.1",
+       "workdir": ".worktrees/super-auto/lf2-eoe--task-lf2-eoe.1"
+      }
+     }
+    },
+    {
+     "state": "supercode/super-code/task/Implement",
+     "edge": "supercode/super-code/task/Implement/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "supercode/super-code/task/Implement",
+      "output": {
+       "status": "already-merged"
+      },
+      "value": "already-merged",
       "partial": true
      }
+    },
+    {
+     "state": "supercode/super-code/task/Close",
+     "edge": "supercode/super-code/task/Close/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/task/Close",
+      "value": "already-merged",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/super-code/Round",
+     "edge": "supercode/super-code/Round/edge[0]",
+     "step": {
+      "op": "child",
+      "state": "supercode/super-code/Round",
+      "path": "Code#1",
+      "outputRef": "flash-code-2/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@752 (2193 bytes, sha256:473ad96579671410)"
+     }
+    },
+    {
+     "state": "supercode/super-code/RoundEnd",
+     "edge": "supercode/super-code/RoundEnd/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/RoundEnd",
+      "path": "Code#1",
+      "outputRef": "flash-code-2/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@756 (2075 bytes, sha256:d56f435ce59b91fc)"
+     }
+    },
+    {
+     "state": "supercode/super-code/RoundSnapshotWritten",
+     "edge": "supercode/super-code/RoundSnapshotWritten/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/RoundSnapshotWritten",
+      "path": "Code#1",
+      "output": "drained"
+     }
+    },
+    {
+     "state": "supercode/super-code/Finish",
+     "edge": "supercode/super-code/Finish/edge[1]",
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/super-code/ReviewSnapshot",
+     "edge": "supercode/super-code/ReviewSnapshot/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/ReviewSnapshot",
+      "path": "Code#1",
+      "outputRef": "p1r4-code-claude/.superpowers/state/supercode/runs/supercode-d06f71492814/journal.jsonl@357 (2443 bytes, sha256:0d3d0ca934684530)"
+     }
+    },
+    {
+     "state": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]",
+     "edge": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]",
+      "path": "Code#1",
+      "output": {
+       "failed": false
+      }
+     }
+    },
+    {
+     "state": "supercode/super-code/FinalRev",
+     "edge": "supercode/super-code/FinalRev/edge[2]",
+     "step": {
+      "op": "submit",
+      "state": "supercode/super-code/FinalRev",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/super-code/FinalRevLedger",
+     "edge": "supercode/super-code/FinalRevLedger/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/FinalRevLedger",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/super-code/ReviewShape",
+     "edge": "supercode/super-code/ReviewShape/edge[0]",
+     "world": "needs-stub"
     },
     {
      "state": "supercode/super-code/DrainedSnapshot",
@@ -1017,7 +1401,7 @@
   {
    "target": "supercode/LedgerOnwardGateRepair",
    "recorded": false,
-   "stubs": 4,
+   "stubs": 2,
    "script": [
     {
      "state": "supercode/PreflightTracker",
@@ -1143,15 +1527,166 @@
     },
     {
      "state": "supercode/super-code/RootState",
-     "edge": "supercode/super-code/RootState/edge[0]",
-     "stub": true,
+     "edge": "supercode/super-code/RootState/edge[1]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "supercode/super-code/RootState",
-      "value": "closed",
+      "path": "Code#1",
+      "output": "open"
+     }
+    },
+    {
+     "state": "supercode/super-code/ReadyProbe",
+     "edge": "supercode/super-code/ReadyProbe/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "supercode/super-code/ReadyProbe",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "{\"ids\":[\"lf2-eoe.1\",\"lf2-eoe.13\"],\"reviews\":[]}\n"
+     }
+    },
+    {
+     "state": "supercode/super-code/task/TaskBrief",
+     "edge": "supercode/super-code/task/TaskBrief/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/task/TaskBrief",
+      "path": "Code#1/Round[lf2-eoe.1]",
+      "output": {
+       "description": "Create package internal/canvas: the in-memory cell grid every frame is drawn into (spec: \"Canvas (the in-memory screen)\" in docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md).\n\nowns: canvas.Canvas (Canvas{W,H,Cells}, Cell{Ch,FG,BG,Bold}, RGB with Set=false meaning terminal default, NewCanvas(w,h), Put, Text, CenterText, Sprite with space transparent, Fill, glyph-only String())\n\nKey abstraction entry (canvas.Canvas): new struct, the in-memory cell grid every frame is drawn into.\n- Owns: the W x H cells, the Cell/RGB value types (including unset = terminal default), clipping, and the glyph-only String() dump used by goldens.\n- Hides: bounds handling. Every helper clips silently, so no scene ever checks w/h against an index.\n- Must not: know about time, scenes, color modes or tcell. Color downsampling and mono belong to the presenter; layout belongs to the scenes.\n- Relationships: a leaf. film, player and screen depend on it; it depends on nothing in the project.\n- Lifecycle: film.Render creates a fresh one per frame; the player hands it to the presenter, and it is dropped after Present. Never shared across goroutines, never reused between frames.\n- Errors: none. Out-of-range writes are clipped, not reported.\n\nBottleneck bead: lands only the type, helpers and their own unit tests.\n\nFiles: internal/canvas/canvas.go, internal/canvas/canvas_test.go",
+       "id": "lf2-eoe.1",
+       "title": "Seam contract: canvas.Canvas in-memory cell grid"
+      }
+     }
+    },
+    {
+     "state": "supercode/super-code/task/TaskPrepare",
+     "edge": "supercode/super-code/task/TaskPrepare/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/task/TaskPrepare",
+      "path": "Code#1/Round[lf2-eoe.1]",
+      "output": {
+       "integrationBranch": "super-auto/lf2-eoe",
+       "taskBase": "5f2306dc6db8dc8a4d5f122e1077ca0bec93161c",
+       "taskWorktree": ".worktrees/super-auto/lf2-eoe--task-lf2-eoe.1",
+       "workdir": ".worktrees/super-auto/lf2-eoe--task-lf2-eoe.1"
+      }
+     }
+    },
+    {
+     "state": "supercode/super-code/task/Implement",
+     "edge": "supercode/super-code/task/Implement/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "supercode/super-code/task/Implement",
+      "output": {
+       "status": "already-merged"
+      },
+      "value": "already-merged",
       "partial": true
      }
+    },
+    {
+     "state": "supercode/super-code/task/Close",
+     "edge": "supercode/super-code/task/Close/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/task/Close",
+      "value": "already-merged",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/super-code/Round",
+     "edge": "supercode/super-code/Round/edge[0]",
+     "step": {
+      "op": "child",
+      "state": "supercode/super-code/Round",
+      "path": "Code#1",
+      "outputRef": "flash-code-2/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@752 (2193 bytes, sha256:473ad96579671410)"
+     }
+    },
+    {
+     "state": "supercode/super-code/RoundEnd",
+     "edge": "supercode/super-code/RoundEnd/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/RoundEnd",
+      "path": "Code#1",
+      "outputRef": "flash-code-2/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@756 (2075 bytes, sha256:d56f435ce59b91fc)"
+     }
+    },
+    {
+     "state": "supercode/super-code/RoundSnapshotWritten",
+     "edge": "supercode/super-code/RoundSnapshotWritten/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/RoundSnapshotWritten",
+      "path": "Code#1",
+      "output": "drained"
+     }
+    },
+    {
+     "state": "supercode/super-code/Finish",
+     "edge": "supercode/super-code/Finish/edge[1]",
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/super-code/ReviewSnapshot",
+     "edge": "supercode/super-code/ReviewSnapshot/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/ReviewSnapshot",
+      "path": "Code#1",
+      "outputRef": "p1r4-code-claude/.superpowers/state/supercode/runs/supercode-d06f71492814/journal.jsonl@357 (2443 bytes, sha256:0d3d0ca934684530)"
+     }
+    },
+    {
+     "state": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]",
+     "edge": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]",
+      "path": "Code#1",
+      "output": {
+       "failed": false
+      }
+     }
+    },
+    {
+     "state": "supercode/super-code/FinalRev",
+     "edge": "supercode/super-code/FinalRev/edge[2]",
+     "step": {
+      "op": "submit",
+      "state": "supercode/super-code/FinalRev",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/super-code/FinalRevLedger",
+     "edge": "supercode/super-code/FinalRevLedger/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/FinalRevLedger",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/super-code/ReviewShape",
+     "edge": "supercode/super-code/ReviewShape/edge[0]",
+     "world": "needs-stub"
     },
     {
      "state": "supercode/super-code/DrainedSnapshot",
@@ -1200,16 +1735,50 @@
     },
     {
      "state": "supercode/LedgerCheck",
-     "edge": "supercode/LedgerCheck/edge[4]",
-     "stub": true,
+     "edge": "supercode/LedgerCheck/edge[3]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "supercode/LedgerCheck",
       "output": {
+       "route": "decide",
+       "decide": [
+        "\u003centry id\u003e"
+       ]
+      },
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/LedgerDecisionGated",
+     "edge": "supercode/LedgerDecisionGated/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/LedgerDecisionGated",
+      "value": "false",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/FindingDecision",
+     "edge": "supercode/FindingDecision/edge[0]",
+     "step": {
+      "op": "answer",
+      "state": "supercode/FindingDecision",
+      "value": "keep-and-file"
+     }
+    },
+    {
+     "state": "supercode/LedgerKeep",
+     "edge": "supercode/LedgerKeep/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/LedgerKeep",
+      "output": {
        "route": "onward",
-       "decide": [],
-       "routeBack": []
+       "file": []
       },
       "partial": true
      }
@@ -1236,7 +1805,7 @@
   {
    "target": "supercode/finish/LedgerDecisionGateRepair",
    "recorded": false,
-   "stubs": 7,
+   "stubs": 6,
    "script": [
     {
      "state": "supercode/PreflightTracker",
@@ -1362,15 +1931,166 @@
     },
     {
      "state": "supercode/super-code/RootState",
-     "edge": "supercode/super-code/RootState/edge[0]",
-     "stub": true,
+     "edge": "supercode/super-code/RootState/edge[1]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "supercode/super-code/RootState",
-      "value": "closed",
+      "path": "Code#1",
+      "output": "open"
+     }
+    },
+    {
+     "state": "supercode/super-code/ReadyProbe",
+     "edge": "supercode/super-code/ReadyProbe/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "supercode/super-code/ReadyProbe",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "{\"ids\":[\"lf2-eoe.1\",\"lf2-eoe.13\"],\"reviews\":[]}\n"
+     }
+    },
+    {
+     "state": "supercode/super-code/task/TaskBrief",
+     "edge": "supercode/super-code/task/TaskBrief/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/task/TaskBrief",
+      "path": "Code#1/Round[lf2-eoe.1]",
+      "output": {
+       "description": "Create package internal/canvas: the in-memory cell grid every frame is drawn into (spec: \"Canvas (the in-memory screen)\" in docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md).\n\nowns: canvas.Canvas (Canvas{W,H,Cells}, Cell{Ch,FG,BG,Bold}, RGB with Set=false meaning terminal default, NewCanvas(w,h), Put, Text, CenterText, Sprite with space transparent, Fill, glyph-only String())\n\nKey abstraction entry (canvas.Canvas): new struct, the in-memory cell grid every frame is drawn into.\n- Owns: the W x H cells, the Cell/RGB value types (including unset = terminal default), clipping, and the glyph-only String() dump used by goldens.\n- Hides: bounds handling. Every helper clips silently, so no scene ever checks w/h against an index.\n- Must not: know about time, scenes, color modes or tcell. Color downsampling and mono belong to the presenter; layout belongs to the scenes.\n- Relationships: a leaf. film, player and screen depend on it; it depends on nothing in the project.\n- Lifecycle: film.Render creates a fresh one per frame; the player hands it to the presenter, and it is dropped after Present. Never shared across goroutines, never reused between frames.\n- Errors: none. Out-of-range writes are clipped, not reported.\n\nBottleneck bead: lands only the type, helpers and their own unit tests.\n\nFiles: internal/canvas/canvas.go, internal/canvas/canvas_test.go",
+       "id": "lf2-eoe.1",
+       "title": "Seam contract: canvas.Canvas in-memory cell grid"
+      }
+     }
+    },
+    {
+     "state": "supercode/super-code/task/TaskPrepare",
+     "edge": "supercode/super-code/task/TaskPrepare/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/task/TaskPrepare",
+      "path": "Code#1/Round[lf2-eoe.1]",
+      "output": {
+       "integrationBranch": "super-auto/lf2-eoe",
+       "taskBase": "5f2306dc6db8dc8a4d5f122e1077ca0bec93161c",
+       "taskWorktree": ".worktrees/super-auto/lf2-eoe--task-lf2-eoe.1",
+       "workdir": ".worktrees/super-auto/lf2-eoe--task-lf2-eoe.1"
+      }
+     }
+    },
+    {
+     "state": "supercode/super-code/task/Implement",
+     "edge": "supercode/super-code/task/Implement/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "supercode/super-code/task/Implement",
+      "output": {
+       "status": "already-merged"
+      },
+      "value": "already-merged",
       "partial": true
      }
+    },
+    {
+     "state": "supercode/super-code/task/Close",
+     "edge": "supercode/super-code/task/Close/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/task/Close",
+      "value": "already-merged",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/super-code/Round",
+     "edge": "supercode/super-code/Round/edge[0]",
+     "step": {
+      "op": "child",
+      "state": "supercode/super-code/Round",
+      "path": "Code#1",
+      "outputRef": "flash-code-2/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@752 (2193 bytes, sha256:473ad96579671410)"
+     }
+    },
+    {
+     "state": "supercode/super-code/RoundEnd",
+     "edge": "supercode/super-code/RoundEnd/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/RoundEnd",
+      "path": "Code#1",
+      "outputRef": "flash-code-2/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@756 (2075 bytes, sha256:d56f435ce59b91fc)"
+     }
+    },
+    {
+     "state": "supercode/super-code/RoundSnapshotWritten",
+     "edge": "supercode/super-code/RoundSnapshotWritten/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/RoundSnapshotWritten",
+      "path": "Code#1",
+      "output": "drained"
+     }
+    },
+    {
+     "state": "supercode/super-code/Finish",
+     "edge": "supercode/super-code/Finish/edge[1]",
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/super-code/ReviewSnapshot",
+     "edge": "supercode/super-code/ReviewSnapshot/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/ReviewSnapshot",
+      "path": "Code#1",
+      "outputRef": "p1r4-code-claude/.superpowers/state/supercode/runs/supercode-d06f71492814/journal.jsonl@357 (2443 bytes, sha256:0d3d0ca934684530)"
+     }
+    },
+    {
+     "state": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]",
+     "edge": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]",
+      "path": "Code#1",
+      "output": {
+       "failed": false
+      }
+     }
+    },
+    {
+     "state": "supercode/super-code/FinalRev",
+     "edge": "supercode/super-code/FinalRev/edge[2]",
+     "step": {
+      "op": "submit",
+      "state": "supercode/super-code/FinalRev",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/super-code/FinalRevLedger",
+     "edge": "supercode/super-code/FinalRevLedger/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/FinalRevLedger",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/super-code/ReviewShape",
+     "edge": "supercode/super-code/ReviewShape/edge[0]",
+     "world": "needs-stub"
     },
     {
      "state": "supercode/super-code/DrainedSnapshot",
@@ -1576,7 +2296,7 @@
   {
    "target": "supercode/finish/LedgerOnwardGateRepair",
    "recorded": false,
-   "stubs": 7,
+   "stubs": 6,
    "script": [
     {
      "state": "supercode/PreflightTracker",
@@ -1702,15 +2422,166 @@
     },
     {
      "state": "supercode/super-code/RootState",
-     "edge": "supercode/super-code/RootState/edge[0]",
-     "stub": true,
+     "edge": "supercode/super-code/RootState/edge[1]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "supercode/super-code/RootState",
-      "value": "closed",
+      "path": "Code#1",
+      "output": "open"
+     }
+    },
+    {
+     "state": "supercode/super-code/ReadyProbe",
+     "edge": "supercode/super-code/ReadyProbe/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "supercode/super-code/ReadyProbe",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "{\"ids\":[\"lf2-eoe.1\",\"lf2-eoe.13\"],\"reviews\":[]}\n"
+     }
+    },
+    {
+     "state": "supercode/super-code/task/TaskBrief",
+     "edge": "supercode/super-code/task/TaskBrief/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/task/TaskBrief",
+      "path": "Code#1/Round[lf2-eoe.1]",
+      "output": {
+       "description": "Create package internal/canvas: the in-memory cell grid every frame is drawn into (spec: \"Canvas (the in-memory screen)\" in docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md).\n\nowns: canvas.Canvas (Canvas{W,H,Cells}, Cell{Ch,FG,BG,Bold}, RGB with Set=false meaning terminal default, NewCanvas(w,h), Put, Text, CenterText, Sprite with space transparent, Fill, glyph-only String())\n\nKey abstraction entry (canvas.Canvas): new struct, the in-memory cell grid every frame is drawn into.\n- Owns: the W x H cells, the Cell/RGB value types (including unset = terminal default), clipping, and the glyph-only String() dump used by goldens.\n- Hides: bounds handling. Every helper clips silently, so no scene ever checks w/h against an index.\n- Must not: know about time, scenes, color modes or tcell. Color downsampling and mono belong to the presenter; layout belongs to the scenes.\n- Relationships: a leaf. film, player and screen depend on it; it depends on nothing in the project.\n- Lifecycle: film.Render creates a fresh one per frame; the player hands it to the presenter, and it is dropped after Present. Never shared across goroutines, never reused between frames.\n- Errors: none. Out-of-range writes are clipped, not reported.\n\nBottleneck bead: lands only the type, helpers and their own unit tests.\n\nFiles: internal/canvas/canvas.go, internal/canvas/canvas_test.go",
+       "id": "lf2-eoe.1",
+       "title": "Seam contract: canvas.Canvas in-memory cell grid"
+      }
+     }
+    },
+    {
+     "state": "supercode/super-code/task/TaskPrepare",
+     "edge": "supercode/super-code/task/TaskPrepare/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/task/TaskPrepare",
+      "path": "Code#1/Round[lf2-eoe.1]",
+      "output": {
+       "integrationBranch": "super-auto/lf2-eoe",
+       "taskBase": "5f2306dc6db8dc8a4d5f122e1077ca0bec93161c",
+       "taskWorktree": ".worktrees/super-auto/lf2-eoe--task-lf2-eoe.1",
+       "workdir": ".worktrees/super-auto/lf2-eoe--task-lf2-eoe.1"
+      }
+     }
+    },
+    {
+     "state": "supercode/super-code/task/Implement",
+     "edge": "supercode/super-code/task/Implement/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "supercode/super-code/task/Implement",
+      "output": {
+       "status": "already-merged"
+      },
+      "value": "already-merged",
       "partial": true
      }
+    },
+    {
+     "state": "supercode/super-code/task/Close",
+     "edge": "supercode/super-code/task/Close/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/task/Close",
+      "value": "already-merged",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/super-code/Round",
+     "edge": "supercode/super-code/Round/edge[0]",
+     "step": {
+      "op": "child",
+      "state": "supercode/super-code/Round",
+      "path": "Code#1",
+      "outputRef": "flash-code-2/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@752 (2193 bytes, sha256:473ad96579671410)"
+     }
+    },
+    {
+     "state": "supercode/super-code/RoundEnd",
+     "edge": "supercode/super-code/RoundEnd/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/RoundEnd",
+      "path": "Code#1",
+      "outputRef": "flash-code-2/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@756 (2075 bytes, sha256:d56f435ce59b91fc)"
+     }
+    },
+    {
+     "state": "supercode/super-code/RoundSnapshotWritten",
+     "edge": "supercode/super-code/RoundSnapshotWritten/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/RoundSnapshotWritten",
+      "path": "Code#1",
+      "output": "drained"
+     }
+    },
+    {
+     "state": "supercode/super-code/Finish",
+     "edge": "supercode/super-code/Finish/edge[1]",
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/super-code/ReviewSnapshot",
+     "edge": "supercode/super-code/ReviewSnapshot/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/ReviewSnapshot",
+      "path": "Code#1",
+      "outputRef": "p1r4-code-claude/.superpowers/state/supercode/runs/supercode-d06f71492814/journal.jsonl@357 (2443 bytes, sha256:0d3d0ca934684530)"
+     }
+    },
+    {
+     "state": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]",
+     "edge": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]",
+      "path": "Code#1",
+      "output": {
+       "failed": false
+      }
+     }
+    },
+    {
+     "state": "supercode/super-code/FinalRev",
+     "edge": "supercode/super-code/FinalRev/edge[2]",
+     "step": {
+      "op": "submit",
+      "state": "supercode/super-code/FinalRev",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/super-code/FinalRevLedger",
+     "edge": "supercode/super-code/FinalRevLedger/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/FinalRevLedger",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/super-code/ReviewShape",
+     "edge": "supercode/super-code/ReviewShape/edge[0]",
+     "world": "needs-stub"
     },
     {
      "state": "supercode/super-code/DrainedSnapshot",
@@ -2188,7 +3059,7 @@
   {
    "target": "supercode/finish/UpstreamFeedback",
    "recorded": true,
-   "stubs": 7,
+   "stubs": 6,
    "script": [
     {
      "state": "supercode/PreflightTracker",
@@ -2314,15 +3185,166 @@
     },
     {
      "state": "supercode/super-code/RootState",
-     "edge": "supercode/super-code/RootState/edge[0]",
-     "stub": true,
+     "edge": "supercode/super-code/RootState/edge[1]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "supercode/super-code/RootState",
-      "value": "closed",
+      "path": "Code#1",
+      "output": "open"
+     }
+    },
+    {
+     "state": "supercode/super-code/ReadyProbe",
+     "edge": "supercode/super-code/ReadyProbe/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "supercode/super-code/ReadyProbe",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "{\"ids\":[\"lf2-eoe.1\",\"lf2-eoe.13\"],\"reviews\":[]}\n"
+     }
+    },
+    {
+     "state": "supercode/super-code/task/TaskBrief",
+     "edge": "supercode/super-code/task/TaskBrief/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/task/TaskBrief",
+      "path": "Code#1/Round[lf2-eoe.1]",
+      "output": {
+       "description": "Create package internal/canvas: the in-memory cell grid every frame is drawn into (spec: \"Canvas (the in-memory screen)\" in docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md).\n\nowns: canvas.Canvas (Canvas{W,H,Cells}, Cell{Ch,FG,BG,Bold}, RGB with Set=false meaning terminal default, NewCanvas(w,h), Put, Text, CenterText, Sprite with space transparent, Fill, glyph-only String())\n\nKey abstraction entry (canvas.Canvas): new struct, the in-memory cell grid every frame is drawn into.\n- Owns: the W x H cells, the Cell/RGB value types (including unset = terminal default), clipping, and the glyph-only String() dump used by goldens.\n- Hides: bounds handling. Every helper clips silently, so no scene ever checks w/h against an index.\n- Must not: know about time, scenes, color modes or tcell. Color downsampling and mono belong to the presenter; layout belongs to the scenes.\n- Relationships: a leaf. film, player and screen depend on it; it depends on nothing in the project.\n- Lifecycle: film.Render creates a fresh one per frame; the player hands it to the presenter, and it is dropped after Present. Never shared across goroutines, never reused between frames.\n- Errors: none. Out-of-range writes are clipped, not reported.\n\nBottleneck bead: lands only the type, helpers and their own unit tests.\n\nFiles: internal/canvas/canvas.go, internal/canvas/canvas_test.go",
+       "id": "lf2-eoe.1",
+       "title": "Seam contract: canvas.Canvas in-memory cell grid"
+      }
+     }
+    },
+    {
+     "state": "supercode/super-code/task/TaskPrepare",
+     "edge": "supercode/super-code/task/TaskPrepare/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/task/TaskPrepare",
+      "path": "Code#1/Round[lf2-eoe.1]",
+      "output": {
+       "integrationBranch": "super-auto/lf2-eoe",
+       "taskBase": "5f2306dc6db8dc8a4d5f122e1077ca0bec93161c",
+       "taskWorktree": ".worktrees/super-auto/lf2-eoe--task-lf2-eoe.1",
+       "workdir": ".worktrees/super-auto/lf2-eoe--task-lf2-eoe.1"
+      }
+     }
+    },
+    {
+     "state": "supercode/super-code/task/Implement",
+     "edge": "supercode/super-code/task/Implement/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "supercode/super-code/task/Implement",
+      "output": {
+       "status": "already-merged"
+      },
+      "value": "already-merged",
       "partial": true
      }
+    },
+    {
+     "state": "supercode/super-code/task/Close",
+     "edge": "supercode/super-code/task/Close/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/task/Close",
+      "value": "already-merged",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/super-code/Round",
+     "edge": "supercode/super-code/Round/edge[0]",
+     "step": {
+      "op": "child",
+      "state": "supercode/super-code/Round",
+      "path": "Code#1",
+      "outputRef": "flash-code-2/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@752 (2193 bytes, sha256:473ad96579671410)"
+     }
+    },
+    {
+     "state": "supercode/super-code/RoundEnd",
+     "edge": "supercode/super-code/RoundEnd/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/RoundEnd",
+      "path": "Code#1",
+      "outputRef": "flash-code-2/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@756 (2075 bytes, sha256:d56f435ce59b91fc)"
+     }
+    },
+    {
+     "state": "supercode/super-code/RoundSnapshotWritten",
+     "edge": "supercode/super-code/RoundSnapshotWritten/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/RoundSnapshotWritten",
+      "path": "Code#1",
+      "output": "drained"
+     }
+    },
+    {
+     "state": "supercode/super-code/Finish",
+     "edge": "supercode/super-code/Finish/edge[1]",
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/super-code/ReviewSnapshot",
+     "edge": "supercode/super-code/ReviewSnapshot/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/ReviewSnapshot",
+      "path": "Code#1",
+      "outputRef": "p1r4-code-claude/.superpowers/state/supercode/runs/supercode-d06f71492814/journal.jsonl@357 (2443 bytes, sha256:0d3d0ca934684530)"
+     }
+    },
+    {
+     "state": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]",
+     "edge": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]",
+      "path": "Code#1",
+      "output": {
+       "failed": false
+      }
+     }
+    },
+    {
+     "state": "supercode/super-code/FinalRev",
+     "edge": "supercode/super-code/FinalRev/edge[2]",
+     "step": {
+      "op": "submit",
+      "state": "supercode/super-code/FinalRev",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/super-code/FinalRevLedger",
+     "edge": "supercode/super-code/FinalRevLedger/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/FinalRevLedger",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/super-code/ReviewShape",
+     "edge": "supercode/super-code/ReviewShape/edge[0]",
+     "world": "needs-stub"
     },
     {
      "state": "supercode/super-code/DrainedSnapshot",

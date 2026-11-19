@@ -1165,6 +1165,10 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		Key("status-snapshot", "{run}").Idempotent().Detached(5 * time.Minute)
 	statusFile := shell.Observe(shell.Run("cat", inRecords(statusFileName)).In("{workdir}"))
 	var sweepRead *wf.Compute[SweepMeasurementRead, sweepSuiteRead]
+	// sweepReadOf is the journaled sweep read in its portable form
+	// (portableSweepRead): an upgraded run's read accepted before reads were
+	// portable compares with a fresh one.
+	sweepReadOf := func(c wf.Ctx) sweepSuiteRead { return portableSweepRead(c, wf.ComputedOf(c, sweepRead)) }
 	// reviewOf is the newest code invocation's typed final review (set once
 	// the repair invocation is defined).
 	var reviewOf func(c wf.Ctx) *FinalReview
@@ -1218,7 +1222,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		if review == nil {
 			review = &FinalReview{}
 		}
-		suite := wf.ComputedOf(c, sweepRead)
+		suite := sweepReadOf(c)
 		green := SuiteGreenFrom(suite.Source)
 		green.Pass = green.Pass && suite.Usable
 		out.Readiness = ComputeReadiness(ReadinessSources{Review: *review, Suite: green,
@@ -1246,6 +1250,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		if err = json.Unmarshal([]byte(result.Stdout), &record); err != nil {
 			return sweepPreparation{}, err
 		}
+		record = portableSweepRecordIn(c, record)
 		return sweepPreparation{Record: record, Attempt: len(record.Measurements) + 1, Reuse: record.FinalGreen && len(record.Measurements) > 0 && record.Measurements[len(record.Measurements)-1].Status == "pass"}, nil
 	}
 	sweepPrepare := wf.NewCompute[SweepPrepare, sweepPreparation](d, prepareValue)
@@ -1264,7 +1269,11 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			return sweepSuiteRead{}, err
 		}
 		check := decodeSweepReceipt(receipt, identity)
+		check.Receipt = runOutputRef(c, check.Receipt)
+		// A preparation journaled before records were portable is converted,
+		// so the reuse comparison and the appended history are one format.
 		prep := wf.ComputedOf(c, sweepPrepare)
+		prep.Record = portableSweepRecordIn(c, prep.Record)
 		if !prep.Reuse {
 			check.Usable = check.Usable && check.Receipt.Exit == check.Measurement.Exit && check.Receipt.Exit != 124 && check.Receipt.Exit != 125 && check.Receipt.Exit != 126 && check.Receipt.Exit != 127
 		}
@@ -1293,11 +1302,11 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			return topSweepFixOut{}, err
 		}
 		check := decodeSweepReceipt(receipt, identity)
-		prior := wf.ComputedOf(c, sweepRead)
+		prior := sweepReadOf(c)
 		if !check.Usable || check.Measurement != prior.Measurement {
 			return topSweepFixOut{}, nil
 		}
-		out := wf.OutputOf(c, sweepFix)
+		out := maskSweepDiagnosis(wf.OutputOf(c, sweepFix), rawSuiteRoots(receipt, identity)...)
 		out.InvocationID = repairInvocation(prior.Record)
 		return out, nil
 	}
@@ -1306,8 +1315,10 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	diagnosis.Retry(wf.Retry[SweepDiagnosis](wf.Const(1), diagnosis.To(stalled.Cmd, "repair evidence unreadable")).OnClass(wf.Unavailable, diagnosis.To(stalled.Cmd, "repair evidence unavailable")).
 		OnClass(wf.Blocked, diagnosis.To(stalled.Cmd, "repair record not written: stalled").Ends(endsTrackerUnrepaired)))
 	repairBeadsValue := func(c wf.Ctx) (sweepRepairRecord, error) {
-		prior := wf.ComputedOf(c, sweepRead).Record
-		out := wf.ComputedOf(c, diagnosis)
+		prior := sweepReadOf(c).Record
+		// A diagnosis journaled before diagnoses were masked is masked by the
+		// roots its sweep read names.
+		out := maskSweepDiagnosis(wf.ComputedOf(c, diagnosis), sweepReadRoots(wf.ComputedOf(c, sweepRead))...)
 		record := diagnosedRepairRecord(prior, out)
 		record.Pending = repairInvocation(prior)
 		beads, err := wf.Observed(c, gateBeads)
@@ -1328,7 +1339,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	repairBeads.Observes(gateBeads)
 	repairBeads.Retry(wf.Retry[SweepRepairBeads](wf.Const(1), repairBeads.To(stalled.Cmd, "filed repair bead IDs unavailable")).OnClass(wf.Unavailable, repairBeads.To(stalled.Cmd, "repair tracker unavailable")).
 		OnClass(wf.Blocked, repairBeads.To(stalled.Cmd, "sweep repair record not written: stalled")))
-	repairCode := wf.NewSub[SweepRepairCode](d, codeChild, codeInput(func(c wf.Ctx) string { return repairInvocation(wf.ComputedOf(c, sweepRead).Record) }))
+	repairCode := wf.NewSub[SweepRepairCode](d, codeChild, codeInput(func(c wf.Ctx) string { return repairInvocation(sweepReadOf(c).Record) }))
 	reviewOf = func(c wf.Ctx) *FinalReview {
 		return latestReview(wf.ChildResult(c, repairCode), wf.ChildResult(c, regression), wf.ChildResult(c, reenter), wf.ChildResult(c, code))
 	}
@@ -1400,11 +1411,11 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}
 		changes := ChangeFacts{Commits: parseChangeCommits(commits), ClosedBeads: closedBeads(beads), Records: reportPointers(records, c.Count(ledgerRebuilt) > 0)}
 		changes.Files, changes.Areas = parseDiffStat(diff)
-		sweepNow := wf.ComputedOf(c, sweepRead)
+		sweepNow := sweepReadOf(c)
 		gates := withBuildGate(reportGates(records, suiteGateResult(sweepNow.Measurement.Status, sweepNow.Receipt), inputs), c.Param(buildCommand))
 		in := ReportInput{StatusLine: strings.TrimSpace(firstLine(status)), Records: records, Review: inputs.Readiness,
 			Gates: gates, Changes: changes, RoastReportPath: roastPath, Friction: inputs.Friction}
-		if wf.ComputedOf(c, sweepRead).Measurement.Status != "" {
+		if sweepReadOf(c).Measurement.Status != "" {
 			in.SuiteReceiptPath = resolveRecords(records, SuiteReceiptPath)
 		}
 		reportLedger(c, &in)
@@ -1479,7 +1490,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			return false, err
 		}
 		check := decodeSweepReceipt(receipt, identity)
-		return check.Usable && check.Measurement.Status == "pass" && check.Measurement.Exit == 0 && check.Measurement == wf.ComputedOf(c, sweepRead).Measurement, nil
+		return check.Usable && check.Measurement.Status == "pass" && check.Measurement.Exit == 0 && check.Measurement == sweepReadOf(c).Measurement, nil
 	})
 	reportPair.Observes(receiptFile, identityNow)
 	reportPair.Retry(wf.Retry[ReportMeasurementGate](wf.Const(1), reportPair.To(stalled.Cmd, "report pair unreadable")).OnClass(wf.Unavailable, reportPair.To(stalled.Cmd, "report pair unavailable")))
@@ -1960,7 +1971,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// a recommendation and a budget below two.
 	wf.MaxVisits(wf.Const(FixRoundCap).Plus(wf.Count(redesignCyclesCode)),
 		capTest.To(codeExit.Check, fmt.Sprintf("round cap reached: roastCodeRound >= %d + redesignCycles.code", FixRoundCap+1)).Optional().With(
-			topSetField("roastCodeExit", "capped"), topSetField("roastCodeCapped", "capped-round-{round} · {reportPath}")))
+			topSetField("roastCodeExit", "capped"), setRunFieldPath(wf.KeyOf("run-field", "{slug}", "roastCodeCapped", "capped-round-{round} · {reportPath}"), "roastCodeCapped", "capped-round-{round} · ", "{reportPath}")))
 	capTest.RouteCases(wf.Cases[CapThrashTest, topCap](func(k topCap) topCap { return k }, caps,
 		wf.On(capThrash, capTest.To(codeExit.Check, "thrash: no further round").Optional().With(topSetField("roastCodeExit", "thrash"))),
 		wf.On(capLocal, capTest.To(scopeAgent, "local fix")),
@@ -2196,7 +2207,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	fileDeclared := fileRepair.With(bd.UpdateStatus(wf.KeyOf("sweep-reopen", "{epicId}", "{invocationId}"), "{epicId}", bd.Open), bd.Create(bd.IssueKey("sp:{epicId}", "sweep-{invocationId}: {finding.title}"), designIssueIn("{epicId}", "sweep-{invocationId}: {finding.title}", "{finding.description}", "sp:{epicId}")))
 	diagnosis.RouteCases(wf.CasesOpen[SweepDiagnosis, topSweepFixOut](func(topSweepFixOut) bool { return true }, wf.OnRoute(true, func(c wf.Ctx) wf.Edge[SweepDiagnosis] {
 		out, _ := diagnosisValue(c)
-		check := wf.ComputedOf(c, sweepRead)
+		check := sweepReadOf(c)
 		groups := repairGroups(check.Record, out)
 		if !check.Usable || c.Count(collectionGaps) > 0 || len(groups) == 0 {
 			record := diagnosedRepairRecord(check.Record, out)

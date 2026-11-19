@@ -164,6 +164,21 @@ func setRunFieldText(key wf.Key, field, value string) wf.Effect {
 	return shell.Effect(key, shell.Run("bash", "-c", runFieldTextScript, "run-field", field, inRecords(RunMDPath)).WithStdin(value).In("{workdir}"))
 }
 
+// runFieldPathScript is runFieldScript for a value that ends in a path: the
+// text before it is $2, the path its own argument ($4), so the journaled
+// effect keeps the path typed and a fork relocates it.
+const runFieldPathScript = `t=$(mktemp "$3.XXXXXX") || exit 1
+F="$1" V="$2$4" awk 'BEGIN { f = ENVIRON["F"]; v = ENVIRON["V"]; done = 0 }
+index($0, f ":") == 1 && !done { print f ": " v; done = 1; next }
+{ print }
+END { if (!done) print f ": " v }' "$3" > "$t" && chmod 644 "$t" && mv "$t" "$3" || { rm -f "$t"; exit 1; }`
+
+// setRunFieldPath writes field as prefix followed by path, where path is a
+// whole placeholder bound to a typed path (a PathTemplate output field).
+func setRunFieldPath(key wf.Key, field, prefix, path string) wf.Effect {
+	return shell.Effect(key, shell.Run("bash", "-c", runFieldPathScript, "run-field", field, prefix, inRecords(RunMDPath), path).In("{workdir}"))
+}
+
 func setRunField(key wf.Key, field, value string) wf.Effect {
 	return shell.Effect(key, shell.Run("bash", "-c", runFieldScript, "run-field", field, value, inRecords(RunMDPath)).In("{workdir}"))
 }
