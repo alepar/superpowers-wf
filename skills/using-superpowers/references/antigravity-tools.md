@@ -21,3 +21,26 @@ your plan. As you complete each step, edit the artifact to mark it done (`- [x]`
 If the plan changes, update the checklist. Keep it current — it is your source of
 truth for what remains; once the conversation gets long, re-read it before starting
 each step.
+
+## Running under an engine (super-auto)
+
+When an engine hands you a spawn line, follow it literally.
+
+**Spawning a child.** One `invoke_subagent` call per unit, with flat args:
+`TypeName: "self"`, a `Role`, and `Prompt` = the engine's brief, verbatim (the
+engine's command first). Start several units as several calls, in one response or
+several. Never add `Model` unless the spawn line has it. A child that "went idle"
+is not done: ask the engine.
+
+**Waiting.** Applies to the coordinator and to every child alike. Run the engine's
+blocking commands (`next`, `wait`) with `WaitMsBeforeAsync` set (required), at least
+as long as the engine's blocking wait. If the command is backgrounded, end the turn
+and act on the `task-<n>` completion message, which carries the output. If the output
+looks cut, run the engine's read-only `status` command. Never re-run the blocking
+command.
+
+**Agent mode.** Run agy in Default agent mode (`"agentMode": ""` in
+`<home>/.gemini/antigravity-cli/settings.json`) with a `permissions.allow` list
+covering every command the run uses. Auto mode sandboxes commands and hides other
+conversations' records, and an unlisted command under `-p` ends the run silently.
+`tests/antigravity/install-eval-home.sh` lays out such a home.

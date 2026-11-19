@@ -39,8 +39,15 @@ grep -q '`research`' "$MAPPING" \
 grep -qE 'ArtifactType.*task|task. artifact' "$MAPPING" \
   || fail "mapping does not document task tracking as a 'task' artifact"
 
+# --- Engine child rule, waiting rule and Default agent mode -----------------
+for pat in 'TypeName: "self"' 'verbatim' 'Never add `Model`' 'went idle' \
+           'WaitMsBeforeAsync' 'task-<n>' '`status`' 'Never re-run' \
+           '"agentMode": ""' 'permissions.allow' 'Auto mode sandboxes'; do
+  grep -qF -- "$pat" "$MAPPING" || fail "mapping lacks engine rule text: $pat"
+done
+
 # --- SKILL.md Platform Adaptation links the mapping -------------------------
 grep -q "antigravity-tools.md" "$SKILL" \
   || fail "SKILL.md Platform Adaptation does not reference antigravity-tools.md"
 
-echo "PASS: Antigravity tool mapping valid (subagent dispatch, task artifact, SKILL.md link)"
+echo "PASS: Antigravity tool mapping valid (subagent dispatch, task artifact, engine child/waiting rules, SKILL.md link)"
