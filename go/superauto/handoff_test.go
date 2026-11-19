@@ -2,9 +2,10 @@ package superauto
 
 import (
 	"encoding/json"
-	"errors"
 	"os/exec"
+	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -20,7 +21,7 @@ func handoffApplied(w *wftest.World) (argv []string, stdin string, lines []strin
 		raw, _ := json.Marshal(e.Args["argv"])
 		var a []string
 		_ = json.Unmarshal(raw, &a)
-		if len(a) > 2 && a[2] == handoffScript {
+		if len(a) > 1 && strings.HasSuffix(a[1], "/super-auto/scripts/handoff") {
 			argv, stdin = a, ""
 			if s, ok := e.Args["stdin"].(string); ok {
 				stdin = s
@@ -56,10 +57,10 @@ func TestFinishHandsOffToARecordedCoordinator(t *testing.T) {
 		t.Fatalf("terminal %q, route %v: want handed off with no menu", tr.Terminal(), tr.Route())
 	}
 	argv, stdin, lines := handoffApplied(w)
-	if len(argv) < 5 || argv[4] != "deliver --to {coordinator}" || argv[5] != "seatC" {
+	if len(argv) != 4 || argv[2] != "deliver --to {coordinator}" || argv[3] != "seatC" {
 		t.Errorf("hand-off argv %q", argv)
 	}
-	for _, want := range []string{"branch: super-auto/demo", "base: main", "head: abc123", "report: ", "status: ", "bd close E1"} {
+	for _, want := range []string{"Branch for merging", "branch: super-auto/demo", "base: main", "head: abc123", "report: /records/report.md", "status: clean", "bd close E1"} {
 		if !strings.Contains(stdin, want) {
 			t.Errorf("hand-off message lacks %q:\n%s", want, stdin)
 		}
@@ -83,6 +84,56 @@ func TestFinishHandOffCarriesTheOutstandingStatus(t *testing.T) {
 	if tr.Terminal() != "finishHHandedOff" || !strings.Contains(stdin, "status: not ready: 1 Blocking unresolved, partial: 6 of 10 tasks landed") {
 		t.Errorf("terminal %q, message:\n%s", tr.Terminal(), stdin)
 	}
+	if strings.Contains(stdin, "Ready for merging") {
+		t.Errorf("a not-ready hand-off is headed ready:\n%s", stdin)
+	}
+}
+
+// A report-status that fails at the hand-off (a non-zero exit, or no status
+// line) sends nothing: the menu shows with the failure named, and no hand-off
+// runs. "exit 2" is the review's case: a not-ready status at FinishReady, then
+// exit 2 when HandOffCheck reads it again.
+func TestFinishHandOffNeedsAStatusLine(t *testing.T) {
+	for name, res := range map[string]shell.Result{
+		"exit 2":         {Exit: 2, Stderr: "report-status: run.md unreadable\n"},
+		"no status line": {Stdout: "\n"},
+		"empty status":   {Stdout: "status:\n"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			assetsRoot := skillsRootDir(t)
+			params := finishParams(t)
+			params[CoordinatorParam], params[HandoffParam] = "seatC", "deliver"
+			w := finishWorld(assetsRoot)
+			first := shell.Result{Stdout: "status: not ready: 1 Blocking unresolved\n"}
+			if res.Exit == 0 {
+				first = res
+			}
+			wftest.Set(w, shell.Observe(shell.Run("bash", assetsRoot+"/super-auto/scripts/report-status", "/records/run.md", "--tip", "abc123").In("/wt")), first)
+			reads := 0
+			wftest.WrapRead(w, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
+				return func(d wf.ObservationDesc) (json.RawMessage, bool) {
+					if raw, _ := json.Marshal(d.Args); strings.Contains(string(raw), "report-status") && !strings.Contains(string(raw), "--stalled") {
+						if reads++; reads > 1 {
+							b, _ := json.Marshal(res)
+							return b, true
+						}
+					}
+					return next(d)
+				}
+			})
+			tr := runFinish(t, w, params, assetsRoot, false, wftest.Resume())
+			if !slices.Contains(tr.Route(), "finish/HandOffCheck") || slices.Contains(tr.Route(), "finish/HandOff") || tr.Terminal() == "finishHHandedOff" {
+				t.Fatalf("terminal %q, route %v: a hand-off ran without a status line", tr.Terminal(), tr.Route())
+			}
+			if r := tr.Route(); len(r) == 0 || r[len(r)-1] != "finish/Menu" {
+				t.Fatalf("route %v: want the menu", r)
+			}
+			argv, _, lines := handoffApplied(w)
+			if argv != nil || len(lines) != 1 || !strings.Contains(lines[0], "report-status failed (exit "+strconv.Itoa(res.Exit)+")") {
+				t.Errorf("argv %q, run.md handoff lines %q", argv, lines)
+			}
+		})
+	}
 }
 
 // A failed delivery shows the menu and names the failure; it never falls
@@ -92,7 +143,7 @@ func TestFinishFailedHandOffShowsTheMenu(t *testing.T) {
 	params := finishParams(t)
 	params[CoordinatorParam], params[HandoffParam] = "seatC", "deliver"
 	w := finishWorld(assetsRoot)
-	wftest.Exit(w, 7, "bash", "-c", handoffScript)
+	wftest.Exit(w, 7, "bash", assetsRoot+"/super-auto/scripts/handoff")
 	tr := runFinish(t, w, params, assetsRoot, false, wftest.Resume())
 	if r := tr.Route(); len(r) == 0 || r[len(r)-1] != "finish/Menu" || tr.Terminal() != "" {
 		t.Fatalf("terminal %q, route %v: want the menu", tr.Terminal(), tr.Route())
@@ -127,97 +178,60 @@ func TestFinishWithoutACoordinatorShowsTheMenu(t *testing.T) {
 	}
 }
 
-// handoffScript replaces {coordinator} with the shell-quoted seat and passes
-// the message on stdin; the command's exit is the delivery's.
-func TestHandoffScriptDeliversStdin(t *testing.T) {
-	out, err := exec.Command("bash", "-c", "printf 'msg body' | bash -c \"$0\" handoff 'printf \"%s|\" {coordinator}; cat' \"seat with 'quote\"", handoffScript).CombinedOutput()
-	if err != nil || string(out) != "seat with 'quote|msg body" {
-		t.Errorf("delivered %q (%v)", out, err)
+// The handoff script passes the seat as data: {coordinator} reaches the
+// command as the exact seat whether it stands unquoted, in double quotes or in
+// single quotes, and the seat is also $SUPER_COORDINATOR; the message is the
+// command's stdin, and the command's exit is the delivery's.
+func TestHandoffScriptPassesTheSeatAsData(t *testing.T) {
+	script, err := filepath.Abs("../../skills/super-auto/scripts/handoff")
+	if err != nil {
+		t.Fatal(err)
 	}
-	if err := exec.Command("bash", "-c", handoffScript, "handoff", "exit 9", "s").Run(); err == nil {
+	seat := `seat with 'q" $x \n`
+	for _, cmd := range []string{
+		`printf '<%s>' {coordinator}; cat`,
+		`printf '<%s>' "{coordinator}"; cat`,
+		`printf '<%s>' '{coordinator}'; cat`,
+		`printf '<%s>' "$SUPER_COORDINATOR"; cat`,
+	} {
+		c := exec.Command("bash", script, cmd, seat)
+		c.Stdin = strings.NewReader("msg body")
+		out, err := c.CombinedOutput()
+		if err != nil || string(out) != "<"+seat+">msg body" {
+			t.Errorf("%s: delivered %q (%v)", cmd, out, err)
+		}
+	}
+	if err := exec.Command("bash", script, "exit 9", "s").Run(); err == nil {
 		t.Error("a failing command delivered")
 	}
 }
 
-// fakeHerdr answers herdr-threads calls from a table keyed by the argv words.
-func fakeHerdr(t *testing.T, self string, born int64, threads map[string]string) {
-	t.Helper()
-	oldRun, oldPresent := herdrRun, herdrPresent
-	t.Cleanup(func() { herdrRun, herdrPresent = oldRun, oldPresent })
-	herdrPresent = func() bool { return true }
-	wrap := func(v any) ([]byte, error) {
-		b, _ := json.Marshal(map[string]any{"version": 9, "result": map[string]any{"data": v}})
-		return b, nil
-	}
-	herdrRun = func(args ...string) ([]byte, error) {
-		a := strings.Join(args, " ")
-		switch {
-		case strings.Contains(a, "seat resolve"):
-			return wrap(self)
-		case strings.Contains(a, "seat inspect"):
-			return wrap(map[string]any{"summary": map[string]any{"created_at": born}})
-		case strings.Contains(a, "thread list"):
-			var items []map[string]any
-			for id, created := range threads {
-				var c int64
-				_ = json.Unmarshal([]byte(strings.SplitN(created, "|", 2)[0]), &c)
-				items = append(items, map[string]any{"thread": id, "created_at": c})
-			}
-			return wrap(map[string]any{"items": items})
-		case strings.Contains(a, " read "):
-			for id, spec := range threads {
-				if strings.Contains(a, " read "+id+" ") {
-					creator := strings.SplitN(spec, "|", 2)[1]
-					ev, _ := json.Marshal(map[string]any{"action": "create_thread", "actor_seat": creator})
-					return wrap(map[string]any{"items": []map[string]any{
-						{"kind": "info", "preview_data": string(ev)},
-						{"kind": "ordinary", "author": creator, "message": "m-" + id},
-					}})
-				}
-			}
-		}
-		return nil, errors.New("unexpected herdr call: " + a)
-	}
-}
-
-// The coordinator is derived once at launch from the one herdr-threads handoff
-// that gave the session its task; an explicit param wins; more than one
-// candidate, none, or no herdr derives nothing.
-func TestCoordinatorDerivation(t *testing.T) {
-	rc := func(p map[string]string) wf.RunContext { return wf.RunContext{Params: p} }
+// The coordinator is known only when given: herdr-threads keeps no readable
+// record of a task handoff, so nothing is derived, even inside a herdr-threads
+// seat; a given coordinator there gets the herdr-threads send line.
+func TestCoordinatorIsGivenOrNone(t *testing.T) {
+	old := herdrPresent
+	t.Cleanup(func() { herdrPresent = old })
 	derive := func(p map[string]string) (src, seat, cmd string) {
-		src, _ = deriveCoordinatorSource(rc(p))
+		src, _ = deriveCoordinatorSource(wf.RunContext{Params: p})
 		p[CoordinatorSourceParam] = src
 		if p[CoordinatorParam] == "" {
 			p[CoordinatorParam] = seatOfSource(src)
 		}
-		cmd, _ = deriveHandoffCommand(rc(p))
+		cmd, _ = deriveHandoffCommand(wf.RunContext{Params: p})
 		return src, p[CoordinatorParam], cmd
 	}
-
-	fakeHerdr(t, "me", 1000, map[string]string{"t1": "1500|boss", "old": "10|someone"})
-	if src, seat, cmd := derive(map[string]string{}); src != "derived from handoff m-t1: boss" || seat != "boss" || cmd != herdrHandoffCommand {
-		t.Errorf("one handoff: %q %q %q", src, seat, cmd)
-	}
-	if src, seat, _ := derive(map[string]string{CoordinatorParam: "given-seat"}); src != "given: given-seat" || seat != "given-seat" {
-		t.Errorf("given: %q %q", src, seat)
-	}
-
-	fakeHerdr(t, "me", 1000, map[string]string{"t1": "1500|boss", "t2": "2000|other"})
-	if src, seat, cmd := derive(map[string]string{}); !strings.HasPrefix(src, "none: more than one herdr-threads handoff") || seat != "" || cmd != "" {
-		t.Errorf("two handoffs: %q %q %q", src, seat, cmd)
-	}
-
-	fakeHerdr(t, "me", 1000, map[string]string{"old": "10|someone", "mine": "1500|me"})
-	if src, seat, _ := derive(map[string]string{}); src != "none: no herdr-threads handoff gave this session its task" || seat != "" {
-		t.Errorf("no handoff: %q %q", src, seat)
-	}
-
-	herdrPresent = func() bool { return false }
-	if src, seat, cmd := derive(map[string]string{}); !strings.HasPrefix(src, "none: no coordinator given and no herdr-threads seat") || seat != "" || cmd != "" {
-		t.Errorf("no herdr: %q %q %q", src, seat, cmd)
-	}
-	if _, seat, cmd := derive(map[string]string{CoordinatorParam: "x", HandoffParam: ""}); seat != "x" || cmd != "" {
-		t.Errorf("given without herdr: %q %q (no handoff command: the menu shows)", seat, cmd)
+	for _, herdr := range []bool{true, false} {
+		herdrPresent = func() bool { return herdr }
+		if src, seat, cmd := derive(map[string]string{}); !strings.HasPrefix(src, "none: ") || seat != "" || cmd != "" {
+			t.Errorf("herdr %v, none given: %q %q %q", herdr, src, seat, cmd)
+		}
+		want := ""
+		if herdr {
+			want = herdrHandoffCommand
+		}
+		if src, seat, cmd := derive(map[string]string{CoordinatorParam: "boss"}); src != "given: boss" || seat != "boss" || cmd != want {
+			t.Errorf("herdr %v, given: %q %q %q", herdr, src, seat, cmd)
+		}
 	}
 }

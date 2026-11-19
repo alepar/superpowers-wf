@@ -355,11 +355,11 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		if err != nil {
 			return handoffPlan{}, err
 		}
-		return handoffPlanOf(wf.InputOf[FinishInput](c), c.Param(coordinatorP), c.Param(handoffP), firstLine(st.Stdout)), nil
+		return handoffPlanOf(wf.InputOf[FinishInput](c), c.Param(coordinatorP), c.Param(handoffP), st), nil
 	}
 	handoffCheck := wf.NewCompute[HandOffCheck, handoffPlan](d, planHandoff).Observes(readyStatus)
 	coordinatorCheck := wf.NewCompute[CoordinatorCheck, handoffPlan](d, planHandoff).Observes(readyStatus)
-	handOff := shell.Command[HandOff](d, shell.Run("bash", "-c", handoffScript, "handoff", "{handoff}", "{coordinator}").WithStdin("{handoffMessage}").In("{workdir}"))
+	handOff := shell.Command[HandOff](d, shell.Run("bash", HandoffScript, "{handoff}", "{coordinator}").WithStdin("{handoffMessage}").In("{workdir}"))
 	handedOff := wf.NewCompute[HandedOff, FinishOutcome](d, func(wf.Ctx) (FinishOutcome, error) { return FinishHandedOffOutcome, nil })
 	stop := InvokeBase[CleanupStop](d, StopRunProcesses, wf.PathTemplate("{worktree}"))
 	remove := InvokeBase[CleanupRemove](d, RemoveTaskWorktree, wf.PathTemplate("{worktree}"), "{branch}", "{base}")
@@ -845,9 +845,12 @@ type handoffPlan struct {
 }
 
 // handoffPlanOf builds the plan from the finish input, the recorded
-// coordinator params and the report's status line, which carries everything
-// outstanding (fix-loop-depth §8): a not-ready run is sent too.
-func handoffPlanOf(in FinishInput, coordinator, command, status string) handoffPlan {
+// coordinator params and report-status's result, whose status line carries
+// everything outstanding (fix-loop-depth §8): a not-ready run is sent too. A
+// failed report-status (any exit but 0, or no status line) sends nothing: the
+// coordinator would get a branch with no account of its state, so the menu
+// shows with the failure named.
+func handoffPlanOf(in FinishInput, coordinator, command string, st shell.Result) handoffPlan {
 	coordinator, command = strings.TrimSpace(coordinator), strings.TrimSpace(command)
 	p := handoffPlan{Coordinator: coordinator, Command: command, Failure: "failed"}
 	switch {
@@ -858,22 +861,31 @@ func handoffPlanOf(in FinishInput, coordinator, command, status string) handoffP
 		p.Why = "coordinator " + coordinator + " recorded, but no handoff command to reach them"
 		return p
 	}
+	status := strings.TrimSpace(firstLine(st.Stdout))
+	if st.Exit != 0 || !strings.HasPrefix(status, "status:") || strings.TrimSpace(strings.TrimPrefix(status, "status:")) == "" {
+		why := firstLine(strings.TrimSpace(st.Stderr))
+		if why == "" {
+			why = "no status line"
+		}
+		p.Why = fmt.Sprintf("not sent to %s: report-status failed (exit %d): %s", coordinator, st.Exit, why)
+		return p
+	}
 	p.Send = true
 	p.Message = strings.Join([]string{
-		"Ready for merging (this run did not merge or push):",
+		"Branch for merging (this run did not merge or push; the status line says whether it is ready):",
 		"branch: " + in.Branch,
 		"base: " + in.BaseBranch,
 		"head: " + in.Tip,
 		"report: " + in.Report.Path,
-		strings.TrimSpace(status),
+		status,
 		"epic " + in.EpicID + " stays open: bd close " + in.EpicID + " accepts it once the branch has landed.",
 	}, "\n") + "\n"
 	return p
 }
 
-// handoffScript delivers stdin through the handoff command $1 with
-// {coordinator} replaced by the shell-quoted seat $2.
-const handoffScript = `cmd=$1; q=$(printf '%q' "$2"); run=${cmd//\{coordinator\}/$q}; exec bash -c "$run"`
+// HandoffScript delivers stdin through the handoff command (its first
+// argument) with the seat (its second) as data: see the script's header.
+const HandoffScript = "{assets}/super-auto/scripts/handoff"
 
 // handoffFailure is run.md's handoff line for a delivery that exited non-zero.
 func handoffFailure(r wf.RunResult) string {

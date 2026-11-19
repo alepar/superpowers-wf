@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# handoff COMMAND SEAT: deliver the hand-off message on stdin through the
+# run's handoff command. COMMAND is trusted shell source (the handoff run
+# param); SEAT is data and never becomes shell source. The seat is exported as
+# SUPER_COORDINATOR, and each {coordinator} in COMMAND is replaced by a quoted
+# expansion of that variable that fits where it stands: unquoted, inside double
+# quotes or inside single quotes, so the command sees the seat as one exact
+# word in each. The command's exit status is the delivery's.
+set -euo pipefail
+
+if [[ $# -ne 2 ]]; then
+  echo "usage: handoff COMMAND SEAT" >&2
+  exit 2
+fi
+cmd=$1
+export SUPER_COORDINATOR=$2
+
+token='{coordinator}'
+var='$SUPER_COORDINATOR'
+out=''
+quote=''
+i=0
+n=${#cmd}
+while (( i < n )); do
+  if [[ ${cmd:i:${#token}} == "$token" ]]; then
+    case $quote in
+      '"') out+="\"\"$var\"\"" ;;  # close, quoted expansion, reopen
+      "'") out+="'\"$var\"'" ;;
+      *)   out+="\"$var\"" ;;
+    esac
+    (( i += ${#token} ))
+    continue
+  fi
+  c=${cmd:i:1}
+  if [[ $c == '\' && $quote != "'" ]]; then
+    out+=${cmd:i:2}
+    (( i += 2 ))
+    continue
+  fi
+  case $quote$c in
+    "'") quote="'" ;;
+    "''") quote='' ;;
+    '"') quote='"' ;;
+    '""') quote='' ;;
+  esac
+  out+=$c
+  (( i += 1 ))
+done
+
+exec bash -c "$out"

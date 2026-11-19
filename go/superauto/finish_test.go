@@ -171,6 +171,7 @@ func finishHarnessWith(outermost bool, review FinalReview) *wf.Def {
 		return FinishInput{
 			Branch: "super-auto/demo", BaseBranch: "main", EpicID: "E1", WorktreePath: "/wt",
 			Phase: PhaseReport, Tip: "abc123", Outermost: outermost, Review: review,
+			Report: wf.Ref[FinalReport]{Path: "/records/report.md", Hash: "h1"},
 		}
 	})
 	sub.Exits(
