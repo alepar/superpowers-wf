@@ -29,7 +29,7 @@ Run from the repo root:
     .superpowers/bin/super run supercode --state-dir .superpowers/state/supercode \
       --workspace . --param epic=<epic id> --param suite-command='<test command>'
 
-The slug (from the epic id), run tag, base (the current branch) and tools are derived. If a herdr-threads handoff gave you this task (your first prompt read `Handoff: ...`), also pass `--param coordinator=<seat> --param coordinatorSource='handoff from <seat>'` with the seat that sent you the task message, so the finished branch goes to that seat for merging; otherwise pass neither.
+The slug (from the epic id), run tag, base (the current branch) and tools are derived. If another seat handed you this task through herdr-threads (a handoff message carrying the task), also pass `--param coordinator=<seat> --param coordinatorSource='handoff from <seat>'` with that sender's seat, so the finished branch goes to that seat for merging; an ordinary greeting or chat supplies none, so otherwise pass neither.
 
 Also set `--param build-command='<build command>'` (for example `go build ./...`). It is optional
 but recommended: the integration branch is then built after every merge, a red merge is reset and

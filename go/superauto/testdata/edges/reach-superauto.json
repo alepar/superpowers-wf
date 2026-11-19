@@ -1,6 +1,6 @@
 {
  "definition": "superauto",
- "hash": "sha256:f6d6c630cd62bf7d",
+ "hash": "sha256:4b6087518aeb92c4",
  "agents": {
   "total": 109,
   "noStub": 50,
@@ -1457,232 +1457,50 @@
     },
     {
      "state": "superauto/super-code/RootState",
-     "edge": "superauto/super-code/RootState/edge[1]",
+     "edge": "superauto/super-code/RootState/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/super-code/RootState",
-      "path": "Code#1",
-      "output": "open"
-     }
-    },
-    {
-     "state": "superauto/super-code/ReadyProbe",
-     "edge": "superauto/super-code/ReadyProbe/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/super-code/ReadyProbe",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{\"ids\":[\"bls-zg4.1\",\"bls-zg4.2\",\"bls-zg4.3\",\"bls-zg4.4\",\"bls-zg4.5\",\"bls-zg4.6\",\"bls-zg4.26\",\"bls-zg4.27\",\"bls-zg4.28\",\"bls-zg4.29\"],\"reviews\":[]}\n"
-     }
-    },
-    {
-     "state": "superauto/super-code/task/TaskBrief",
-     "edge": "superauto/super-code/task/TaskBrief/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/task/TaskBrief",
-      "path": "Code#1/Round[bls-zg4.1]",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3267 (2132 bytes, sha256:c116fa706b886d1e)"
-     }
-    },
-    {
-     "state": "superauto/super-code/task/TaskPrepare",
-     "edge": "superauto/super-code/task/TaskPrepare/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/task/TaskPrepare",
-      "path": "Code#1/Round[bls-zg4.1]",
-      "output": {
-       "integrationBranch": "super-auto/idea-lanternfall-a-five-minute-space",
-       "taskBase": "b733b7528e538a7a1aeaee853f8f8303f45a1ccb",
-       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1",
-       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-code/task/Implement",
-     "edge": "superauto/super-code/task/Implement/edge[3]",
-     "step": {
-      "op": "submit",
-      "state": "superauto/super-code/task/Implement",
-      "output": {
-       "status": "already-merged"
-      },
-      "value": "already-merged",
+      "value": "closed",
       "partial": true
      }
     },
     {
-     "state": "superauto/super-code/task/Close",
-     "edge": "superauto/super-code/task/Close/edge[1]",
+     "state": "superauto/super-code/DrainedSnapshot",
+     "edge": "superauto/super-code/DrainedSnapshot/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/task/Close",
-      "value": "already-merged",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/super-code/Round",
-     "edge": "superauto/super-code/Round/edge[0]",
-     "step": {
-      "op": "child",
-      "state": "superauto/super-code/Round",
-      "path": "Code#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5515 (4294 bytes, sha256:f3d4bde1d8135e78)"
-     }
-    },
-    {
-     "state": "superauto/super-code/RoundEnd",
-     "edge": "superauto/super-code/RoundEnd/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/RoundEnd",
+      "state": "superauto/super-code/DrainedSnapshot",
       "path": "Code#1",
       "output": {
-       "blocked": 0,
-       "closed": 29,
-       "completed": [
-        "bls-zg4.1",
-        "bls-zg4.10",
-        "bls-zg4.11",
-        "bls-zg4.12",
-        "bls-zg4.13",
-        "bls-zg4.14",
-        "bls-zg4.15",
-        "bls-zg4.16",
-        "bls-zg4.17",
-        "bls-zg4.18",
-        "bls-zg4.19",
-        "bls-zg4.2",
-        "bls-zg4.20",
-        "bls-zg4.21",
-        "bls-zg4.22",
-        "bls-zg4.23",
-        "bls-zg4.24",
-        "bls-zg4.25",
-        "bls-zg4.26",
-        "bls-zg4.27",
-        "bls-zg4.28",
-        "bls-zg4.29",
-        "bls-zg4.3",
-        "bls-zg4.4",
-        "bls-zg4.5",
-        "bls-zg4.6",
-        "bls-zg4.7",
-        "bls-zg4.8",
-        "bls-zg4.9"
-       ],
-       "deferred": 0,
-       "escalated": [],
        "evidence": "",
-       "ledgerRound": 1,
-       "ledgerWrite": "",
-       "parked": [],
-       "pendingRetry": [],
        "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
-       "round": "progress",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "11a4e2063ff37ff13b30e8d04e4963cbaaee97f204e142351d3401221e9baa0e"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-code/RoundSnapshotWritten",
-     "edge": "superauto/super-code/RoundSnapshotWritten/edge[4]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/RoundSnapshotWritten",
-      "path": "Code#1",
-      "output": "blocked"
-     }
-    },
-    {
-     "state": "superauto/super-code/BlockedSnapshot",
-     "edge": "superauto/super-code/BlockedSnapshot/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/BlockedSnapshot",
-      "path": "Code#1",
-      "output": {
-       "evidence": "",
-       "progressRecords": "blu-a6n.1\tcomplete\nblu-a6n.2\tcomplete\nblu-a6n.3\tcomplete\nblu-a6n.4\tcomplete\nblu-a6n.5\tcomplete\nblu-a6n.6\tcomplete\nblu-a6n.10\tBLOCKED\nblu-a6n.7\tBLOCKED\nblu-a6n.9\tBLOCKED\n",
        "round": "",
-       "snapshot": "  completed: blu-a6n.1, blu-a6n.2, blu-a6n.3, blu-a6n.4, blu-a6n.5, blu-a6n.6\n  escalated: blu-a6n.10, blu-a6n.7, blu-a6n.9\n  pendingRetry: \n  parked: \n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "e83bc905699a2c5c6fa21c0e6b6fbd357a25f289802fda31e32f37f5841a688d"
+       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
       }
      }
     },
     {
-     "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
-     "edge": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]/edge[2]",
+     "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
+     "edge": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
+      "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
       "path": "Code#1",
       "output": {}
      }
     },
     {
      "state": "superauto/Code",
-     "edge": "superauto/Code/edge[3]",
+     "edge": "superauto/Code/edge[0]",
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "output": {
-       "counts": {
-        "blocked": 3,
-        "closed": 6,
-        "completed": [
-         "blu-a6n.1",
-         "blu-a6n.2",
-         "blu-a6n.3",
-         "blu-a6n.4",
-         "blu-a6n.5",
-         "blu-a6n.6"
-        ],
-        "deferred": 0,
-        "escalated": [
-         "blu-a6n.10",
-         "blu-a6n.7",
-         "blu-a6n.9"
-        ],
-        "parked": [],
-        "pendingRetry": [],
-        "stopReason": "blocked"
-       },
-       "epic": "blu-a6n",
-       "invocationId": "code",
-       "ledger": {
-        "Hash": "",
-        "Path": {
-         "$wf.path": {
-          "base": "run",
-          "fragment": "#codeBuckets",
-          "path": "records/run.md"
-         }
-        }
-       },
-       "outcome": "blocked",
-       "review": {
-        "Hash": "",
-        "Path": ""
-       },
-       "reviewArg": "none",
-       "reviewVerdict": "not-run",
-       "sweep": "not-run: engine sweep follows"
-      }
+      "marker": "CodeDrained"
      }
     },
     {
@@ -2141,232 +1959,50 @@
     },
     {
      "state": "superauto/super-code/RootState",
-     "edge": "superauto/super-code/RootState/edge[1]",
+     "edge": "superauto/super-code/RootState/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/super-code/RootState",
-      "path": "Code#1",
-      "output": "open"
-     }
-    },
-    {
-     "state": "superauto/super-code/ReadyProbe",
-     "edge": "superauto/super-code/ReadyProbe/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/super-code/ReadyProbe",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{\"ids\":[\"bls-zg4.1\",\"bls-zg4.2\",\"bls-zg4.3\",\"bls-zg4.4\",\"bls-zg4.5\",\"bls-zg4.6\",\"bls-zg4.26\",\"bls-zg4.27\",\"bls-zg4.28\",\"bls-zg4.29\"],\"reviews\":[]}\n"
-     }
-    },
-    {
-     "state": "superauto/super-code/task/TaskBrief",
-     "edge": "superauto/super-code/task/TaskBrief/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/task/TaskBrief",
-      "path": "Code#1/Round[bls-zg4.1]",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3267 (2132 bytes, sha256:c116fa706b886d1e)"
-     }
-    },
-    {
-     "state": "superauto/super-code/task/TaskPrepare",
-     "edge": "superauto/super-code/task/TaskPrepare/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/task/TaskPrepare",
-      "path": "Code#1/Round[bls-zg4.1]",
-      "output": {
-       "integrationBranch": "super-auto/idea-lanternfall-a-five-minute-space",
-       "taskBase": "b733b7528e538a7a1aeaee853f8f8303f45a1ccb",
-       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1",
-       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-code/task/Implement",
-     "edge": "superauto/super-code/task/Implement/edge[3]",
-     "step": {
-      "op": "submit",
-      "state": "superauto/super-code/task/Implement",
-      "output": {
-       "status": "already-merged"
-      },
-      "value": "already-merged",
+      "value": "closed",
       "partial": true
      }
     },
     {
-     "state": "superauto/super-code/task/Close",
-     "edge": "superauto/super-code/task/Close/edge[1]",
+     "state": "superauto/super-code/DrainedSnapshot",
+     "edge": "superauto/super-code/DrainedSnapshot/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/task/Close",
-      "value": "already-merged",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/super-code/Round",
-     "edge": "superauto/super-code/Round/edge[0]",
-     "step": {
-      "op": "child",
-      "state": "superauto/super-code/Round",
-      "path": "Code#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5515 (4294 bytes, sha256:f3d4bde1d8135e78)"
-     }
-    },
-    {
-     "state": "superauto/super-code/RoundEnd",
-     "edge": "superauto/super-code/RoundEnd/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/RoundEnd",
+      "state": "superauto/super-code/DrainedSnapshot",
       "path": "Code#1",
       "output": {
-       "blocked": 0,
-       "closed": 29,
-       "completed": [
-        "bls-zg4.1",
-        "bls-zg4.10",
-        "bls-zg4.11",
-        "bls-zg4.12",
-        "bls-zg4.13",
-        "bls-zg4.14",
-        "bls-zg4.15",
-        "bls-zg4.16",
-        "bls-zg4.17",
-        "bls-zg4.18",
-        "bls-zg4.19",
-        "bls-zg4.2",
-        "bls-zg4.20",
-        "bls-zg4.21",
-        "bls-zg4.22",
-        "bls-zg4.23",
-        "bls-zg4.24",
-        "bls-zg4.25",
-        "bls-zg4.26",
-        "bls-zg4.27",
-        "bls-zg4.28",
-        "bls-zg4.29",
-        "bls-zg4.3",
-        "bls-zg4.4",
-        "bls-zg4.5",
-        "bls-zg4.6",
-        "bls-zg4.7",
-        "bls-zg4.8",
-        "bls-zg4.9"
-       ],
-       "deferred": 0,
-       "escalated": [],
        "evidence": "",
-       "ledgerRound": 1,
-       "ledgerWrite": "",
-       "parked": [],
-       "pendingRetry": [],
        "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
-       "round": "progress",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "11a4e2063ff37ff13b30e8d04e4963cbaaee97f204e142351d3401221e9baa0e"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-code/RoundSnapshotWritten",
-     "edge": "superauto/super-code/RoundSnapshotWritten/edge[4]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/RoundSnapshotWritten",
-      "path": "Code#1",
-      "output": "blocked"
-     }
-    },
-    {
-     "state": "superauto/super-code/BlockedSnapshot",
-     "edge": "superauto/super-code/BlockedSnapshot/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/BlockedSnapshot",
-      "path": "Code#1",
-      "output": {
-       "evidence": "",
-       "progressRecords": "blu-a6n.1\tcomplete\nblu-a6n.2\tcomplete\nblu-a6n.3\tcomplete\nblu-a6n.4\tcomplete\nblu-a6n.5\tcomplete\nblu-a6n.6\tcomplete\nblu-a6n.10\tBLOCKED\nblu-a6n.7\tBLOCKED\nblu-a6n.9\tBLOCKED\n",
        "round": "",
-       "snapshot": "  completed: blu-a6n.1, blu-a6n.2, blu-a6n.3, blu-a6n.4, blu-a6n.5, blu-a6n.6\n  escalated: blu-a6n.10, blu-a6n.7, blu-a6n.9\n  pendingRetry: \n  parked: \n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "e83bc905699a2c5c6fa21c0e6b6fbd357a25f289802fda31e32f37f5841a688d"
+       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
       }
      }
     },
     {
-     "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
-     "edge": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]/edge[2]",
+     "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
+     "edge": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
+      "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
       "path": "Code#1",
       "output": {}
      }
     },
     {
      "state": "superauto/Code",
-     "edge": "superauto/Code/edge[3]",
+     "edge": "superauto/Code/edge[0]",
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "output": {
-       "counts": {
-        "blocked": 3,
-        "closed": 6,
-        "completed": [
-         "blu-a6n.1",
-         "blu-a6n.2",
-         "blu-a6n.3",
-         "blu-a6n.4",
-         "blu-a6n.5",
-         "blu-a6n.6"
-        ],
-        "deferred": 0,
-        "escalated": [
-         "blu-a6n.10",
-         "blu-a6n.7",
-         "blu-a6n.9"
-        ],
-        "parked": [],
-        "pendingRetry": [],
-        "stopReason": "blocked"
-       },
-       "epic": "blu-a6n",
-       "invocationId": "code",
-       "ledger": {
-        "Hash": "",
-        "Path": {
-         "$wf.path": {
-          "base": "run",
-          "fragment": "#codeBuckets",
-          "path": "records/run.md"
-         }
-        }
-       },
-       "outcome": "blocked",
-       "review": {
-        "Hash": "",
-        "Path": ""
-       },
-       "reviewArg": "none",
-       "reviewVerdict": "not-run",
-       "sweep": "not-run: engine sweep follows"
-      }
+      "marker": "CodeDrained"
      }
     },
     {
@@ -3013,232 +2649,50 @@
     },
     {
      "state": "superauto/super-code/RootState",
-     "edge": "superauto/super-code/RootState/edge[1]",
+     "edge": "superauto/super-code/RootState/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/super-code/RootState",
-      "path": "Code#1",
-      "output": "open"
-     }
-    },
-    {
-     "state": "superauto/super-code/ReadyProbe",
-     "edge": "superauto/super-code/ReadyProbe/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/super-code/ReadyProbe",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{\"ids\":[\"bls-zg4.1\",\"bls-zg4.2\",\"bls-zg4.3\",\"bls-zg4.4\",\"bls-zg4.5\",\"bls-zg4.6\",\"bls-zg4.26\",\"bls-zg4.27\",\"bls-zg4.28\",\"bls-zg4.29\"],\"reviews\":[]}\n"
-     }
-    },
-    {
-     "state": "superauto/super-code/task/TaskBrief",
-     "edge": "superauto/super-code/task/TaskBrief/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/task/TaskBrief",
-      "path": "Code#1/Round[bls-zg4.1]",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3267 (2132 bytes, sha256:c116fa706b886d1e)"
-     }
-    },
-    {
-     "state": "superauto/super-code/task/TaskPrepare",
-     "edge": "superauto/super-code/task/TaskPrepare/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/task/TaskPrepare",
-      "path": "Code#1/Round[bls-zg4.1]",
-      "output": {
-       "integrationBranch": "super-auto/idea-lanternfall-a-five-minute-space",
-       "taskBase": "b733b7528e538a7a1aeaee853f8f8303f45a1ccb",
-       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1",
-       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-code/task/Implement",
-     "edge": "superauto/super-code/task/Implement/edge[3]",
-     "step": {
-      "op": "submit",
-      "state": "superauto/super-code/task/Implement",
-      "output": {
-       "status": "already-merged"
-      },
-      "value": "already-merged",
+      "value": "closed",
       "partial": true
      }
     },
     {
-     "state": "superauto/super-code/task/Close",
-     "edge": "superauto/super-code/task/Close/edge[1]",
+     "state": "superauto/super-code/DrainedSnapshot",
+     "edge": "superauto/super-code/DrainedSnapshot/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/task/Close",
-      "value": "already-merged",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/super-code/Round",
-     "edge": "superauto/super-code/Round/edge[0]",
-     "step": {
-      "op": "child",
-      "state": "superauto/super-code/Round",
-      "path": "Code#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5515 (4294 bytes, sha256:f3d4bde1d8135e78)"
-     }
-    },
-    {
-     "state": "superauto/super-code/RoundEnd",
-     "edge": "superauto/super-code/RoundEnd/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/RoundEnd",
+      "state": "superauto/super-code/DrainedSnapshot",
       "path": "Code#1",
       "output": {
-       "blocked": 0,
-       "closed": 29,
-       "completed": [
-        "bls-zg4.1",
-        "bls-zg4.10",
-        "bls-zg4.11",
-        "bls-zg4.12",
-        "bls-zg4.13",
-        "bls-zg4.14",
-        "bls-zg4.15",
-        "bls-zg4.16",
-        "bls-zg4.17",
-        "bls-zg4.18",
-        "bls-zg4.19",
-        "bls-zg4.2",
-        "bls-zg4.20",
-        "bls-zg4.21",
-        "bls-zg4.22",
-        "bls-zg4.23",
-        "bls-zg4.24",
-        "bls-zg4.25",
-        "bls-zg4.26",
-        "bls-zg4.27",
-        "bls-zg4.28",
-        "bls-zg4.29",
-        "bls-zg4.3",
-        "bls-zg4.4",
-        "bls-zg4.5",
-        "bls-zg4.6",
-        "bls-zg4.7",
-        "bls-zg4.8",
-        "bls-zg4.9"
-       ],
-       "deferred": 0,
-       "escalated": [],
        "evidence": "",
-       "ledgerRound": 1,
-       "ledgerWrite": "",
-       "parked": [],
-       "pendingRetry": [],
        "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
-       "round": "progress",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "11a4e2063ff37ff13b30e8d04e4963cbaaee97f204e142351d3401221e9baa0e"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-code/RoundSnapshotWritten",
-     "edge": "superauto/super-code/RoundSnapshotWritten/edge[4]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/RoundSnapshotWritten",
-      "path": "Code#1",
-      "output": "blocked"
-     }
-    },
-    {
-     "state": "superauto/super-code/BlockedSnapshot",
-     "edge": "superauto/super-code/BlockedSnapshot/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/BlockedSnapshot",
-      "path": "Code#1",
-      "output": {
-       "evidence": "",
-       "progressRecords": "blu-a6n.1\tcomplete\nblu-a6n.2\tcomplete\nblu-a6n.3\tcomplete\nblu-a6n.4\tcomplete\nblu-a6n.5\tcomplete\nblu-a6n.6\tcomplete\nblu-a6n.10\tBLOCKED\nblu-a6n.7\tBLOCKED\nblu-a6n.9\tBLOCKED\n",
        "round": "",
-       "snapshot": "  completed: blu-a6n.1, blu-a6n.2, blu-a6n.3, blu-a6n.4, blu-a6n.5, blu-a6n.6\n  escalated: blu-a6n.10, blu-a6n.7, blu-a6n.9\n  pendingRetry: \n  parked: \n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "e83bc905699a2c5c6fa21c0e6b6fbd357a25f289802fda31e32f37f5841a688d"
+       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
       }
      }
     },
     {
-     "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
-     "edge": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]/edge[2]",
+     "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
+     "edge": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
+      "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
       "path": "Code#1",
       "output": {}
      }
     },
     {
      "state": "superauto/Code",
-     "edge": "superauto/Code/edge[3]",
+     "edge": "superauto/Code/edge[0]",
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "output": {
-       "counts": {
-        "blocked": 3,
-        "closed": 6,
-        "completed": [
-         "blu-a6n.1",
-         "blu-a6n.2",
-         "blu-a6n.3",
-         "blu-a6n.4",
-         "blu-a6n.5",
-         "blu-a6n.6"
-        ],
-        "deferred": 0,
-        "escalated": [
-         "blu-a6n.10",
-         "blu-a6n.7",
-         "blu-a6n.9"
-        ],
-        "parked": [],
-        "pendingRetry": [],
-        "stopReason": "blocked"
-       },
-       "epic": "blu-a6n",
-       "invocationId": "code",
-       "ledger": {
-        "Hash": "",
-        "Path": {
-         "$wf.path": {
-          "base": "run",
-          "fragment": "#codeBuckets",
-          "path": "records/run.md"
-         }
-        }
-       },
-       "outcome": "blocked",
-       "review": {
-        "Hash": "",
-        "Path": ""
-       },
-       "reviewArg": "none",
-       "reviewVerdict": "not-run",
-       "sweep": "not-run: engine sweep follows"
-      }
+      "marker": "CodeDrained"
      }
     },
     {
@@ -3789,232 +3243,50 @@
     },
     {
      "state": "superauto/super-code/RootState",
-     "edge": "superauto/super-code/RootState/edge[1]",
+     "edge": "superauto/super-code/RootState/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/super-code/RootState",
-      "path": "Code#1",
-      "output": "open"
-     }
-    },
-    {
-     "state": "superauto/super-code/ReadyProbe",
-     "edge": "superauto/super-code/ReadyProbe/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/super-code/ReadyProbe",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{\"ids\":[\"bls-zg4.1\",\"bls-zg4.2\",\"bls-zg4.3\",\"bls-zg4.4\",\"bls-zg4.5\",\"bls-zg4.6\",\"bls-zg4.26\",\"bls-zg4.27\",\"bls-zg4.28\",\"bls-zg4.29\"],\"reviews\":[]}\n"
-     }
-    },
-    {
-     "state": "superauto/super-code/task/TaskBrief",
-     "edge": "superauto/super-code/task/TaskBrief/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/task/TaskBrief",
-      "path": "Code#1/Round[bls-zg4.1]",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3267 (2132 bytes, sha256:c116fa706b886d1e)"
-     }
-    },
-    {
-     "state": "superauto/super-code/task/TaskPrepare",
-     "edge": "superauto/super-code/task/TaskPrepare/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/task/TaskPrepare",
-      "path": "Code#1/Round[bls-zg4.1]",
-      "output": {
-       "integrationBranch": "super-auto/idea-lanternfall-a-five-minute-space",
-       "taskBase": "b733b7528e538a7a1aeaee853f8f8303f45a1ccb",
-       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1",
-       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-code/task/Implement",
-     "edge": "superauto/super-code/task/Implement/edge[3]",
-     "step": {
-      "op": "submit",
-      "state": "superauto/super-code/task/Implement",
-      "output": {
-       "status": "already-merged"
-      },
-      "value": "already-merged",
+      "value": "closed",
       "partial": true
      }
     },
     {
-     "state": "superauto/super-code/task/Close",
-     "edge": "superauto/super-code/task/Close/edge[1]",
+     "state": "superauto/super-code/DrainedSnapshot",
+     "edge": "superauto/super-code/DrainedSnapshot/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/task/Close",
-      "value": "already-merged",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/super-code/Round",
-     "edge": "superauto/super-code/Round/edge[0]",
-     "step": {
-      "op": "child",
-      "state": "superauto/super-code/Round",
-      "path": "Code#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5515 (4294 bytes, sha256:f3d4bde1d8135e78)"
-     }
-    },
-    {
-     "state": "superauto/super-code/RoundEnd",
-     "edge": "superauto/super-code/RoundEnd/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/RoundEnd",
+      "state": "superauto/super-code/DrainedSnapshot",
       "path": "Code#1",
       "output": {
-       "blocked": 0,
-       "closed": 29,
-       "completed": [
-        "bls-zg4.1",
-        "bls-zg4.10",
-        "bls-zg4.11",
-        "bls-zg4.12",
-        "bls-zg4.13",
-        "bls-zg4.14",
-        "bls-zg4.15",
-        "bls-zg4.16",
-        "bls-zg4.17",
-        "bls-zg4.18",
-        "bls-zg4.19",
-        "bls-zg4.2",
-        "bls-zg4.20",
-        "bls-zg4.21",
-        "bls-zg4.22",
-        "bls-zg4.23",
-        "bls-zg4.24",
-        "bls-zg4.25",
-        "bls-zg4.26",
-        "bls-zg4.27",
-        "bls-zg4.28",
-        "bls-zg4.29",
-        "bls-zg4.3",
-        "bls-zg4.4",
-        "bls-zg4.5",
-        "bls-zg4.6",
-        "bls-zg4.7",
-        "bls-zg4.8",
-        "bls-zg4.9"
-       ],
-       "deferred": 0,
-       "escalated": [],
        "evidence": "",
-       "ledgerRound": 1,
-       "ledgerWrite": "",
-       "parked": [],
-       "pendingRetry": [],
        "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
-       "round": "progress",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "11a4e2063ff37ff13b30e8d04e4963cbaaee97f204e142351d3401221e9baa0e"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-code/RoundSnapshotWritten",
-     "edge": "superauto/super-code/RoundSnapshotWritten/edge[4]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/RoundSnapshotWritten",
-      "path": "Code#1",
-      "output": "blocked"
-     }
-    },
-    {
-     "state": "superauto/super-code/BlockedSnapshot",
-     "edge": "superauto/super-code/BlockedSnapshot/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/BlockedSnapshot",
-      "path": "Code#1",
-      "output": {
-       "evidence": "",
-       "progressRecords": "blu-a6n.1\tcomplete\nblu-a6n.2\tcomplete\nblu-a6n.3\tcomplete\nblu-a6n.4\tcomplete\nblu-a6n.5\tcomplete\nblu-a6n.6\tcomplete\nblu-a6n.10\tBLOCKED\nblu-a6n.7\tBLOCKED\nblu-a6n.9\tBLOCKED\n",
        "round": "",
-       "snapshot": "  completed: blu-a6n.1, blu-a6n.2, blu-a6n.3, blu-a6n.4, blu-a6n.5, blu-a6n.6\n  escalated: blu-a6n.10, blu-a6n.7, blu-a6n.9\n  pendingRetry: \n  parked: \n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "e83bc905699a2c5c6fa21c0e6b6fbd357a25f289802fda31e32f37f5841a688d"
+       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
       }
      }
     },
     {
-     "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
-     "edge": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]/edge[2]",
+     "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
+     "edge": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
+      "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
       "path": "Code#1",
       "output": {}
      }
     },
     {
      "state": "superauto/Code",
-     "edge": "superauto/Code/edge[3]",
+     "edge": "superauto/Code/edge[0]",
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "output": {
-       "counts": {
-        "blocked": 3,
-        "closed": 6,
-        "completed": [
-         "blu-a6n.1",
-         "blu-a6n.2",
-         "blu-a6n.3",
-         "blu-a6n.4",
-         "blu-a6n.5",
-         "blu-a6n.6"
-        ],
-        "deferred": 0,
-        "escalated": [
-         "blu-a6n.10",
-         "blu-a6n.7",
-         "blu-a6n.9"
-        ],
-        "parked": [],
-        "pendingRetry": [],
-        "stopReason": "blocked"
-       },
-       "epic": "blu-a6n",
-       "invocationId": "code",
-       "ledger": {
-        "Hash": "",
-        "Path": {
-         "$wf.path": {
-          "base": "run",
-          "fragment": "#codeBuckets",
-          "path": "records/run.md"
-         }
-        }
-       },
-       "outcome": "blocked",
-       "review": {
-        "Hash": "",
-        "Path": ""
-       },
-       "reviewArg": "none",
-       "reviewVerdict": "not-run",
-       "sweep": "not-run: engine sweep follows"
-      }
+      "marker": "CodeDrained"
      }
     },
     {
@@ -4572,232 +3844,50 @@
     },
     {
      "state": "superauto/super-code/RootState",
-     "edge": "superauto/super-code/RootState/edge[1]",
+     "edge": "superauto/super-code/RootState/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/super-code/RootState",
-      "path": "Code#1",
-      "output": "open"
-     }
-    },
-    {
-     "state": "superauto/super-code/ReadyProbe",
-     "edge": "superauto/super-code/ReadyProbe/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/super-code/ReadyProbe",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{\"ids\":[\"bls-zg4.1\",\"bls-zg4.2\",\"bls-zg4.3\",\"bls-zg4.4\",\"bls-zg4.5\",\"bls-zg4.6\",\"bls-zg4.26\",\"bls-zg4.27\",\"bls-zg4.28\",\"bls-zg4.29\"],\"reviews\":[]}\n"
-     }
-    },
-    {
-     "state": "superauto/super-code/task/TaskBrief",
-     "edge": "superauto/super-code/task/TaskBrief/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/task/TaskBrief",
-      "path": "Code#1/Round[bls-zg4.1]",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3267 (2132 bytes, sha256:c116fa706b886d1e)"
-     }
-    },
-    {
-     "state": "superauto/super-code/task/TaskPrepare",
-     "edge": "superauto/super-code/task/TaskPrepare/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/task/TaskPrepare",
-      "path": "Code#1/Round[bls-zg4.1]",
-      "output": {
-       "integrationBranch": "super-auto/idea-lanternfall-a-five-minute-space",
-       "taskBase": "b733b7528e538a7a1aeaee853f8f8303f45a1ccb",
-       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1",
-       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-code/task/Implement",
-     "edge": "superauto/super-code/task/Implement/edge[3]",
-     "step": {
-      "op": "submit",
-      "state": "superauto/super-code/task/Implement",
-      "output": {
-       "status": "already-merged"
-      },
-      "value": "already-merged",
+      "value": "closed",
       "partial": true
      }
     },
     {
-     "state": "superauto/super-code/task/Close",
-     "edge": "superauto/super-code/task/Close/edge[1]",
+     "state": "superauto/super-code/DrainedSnapshot",
+     "edge": "superauto/super-code/DrainedSnapshot/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/task/Close",
-      "value": "already-merged",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/super-code/Round",
-     "edge": "superauto/super-code/Round/edge[0]",
-     "step": {
-      "op": "child",
-      "state": "superauto/super-code/Round",
-      "path": "Code#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5515 (4294 bytes, sha256:f3d4bde1d8135e78)"
-     }
-    },
-    {
-     "state": "superauto/super-code/RoundEnd",
-     "edge": "superauto/super-code/RoundEnd/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/RoundEnd",
+      "state": "superauto/super-code/DrainedSnapshot",
       "path": "Code#1",
       "output": {
-       "blocked": 0,
-       "closed": 29,
-       "completed": [
-        "bls-zg4.1",
-        "bls-zg4.10",
-        "bls-zg4.11",
-        "bls-zg4.12",
-        "bls-zg4.13",
-        "bls-zg4.14",
-        "bls-zg4.15",
-        "bls-zg4.16",
-        "bls-zg4.17",
-        "bls-zg4.18",
-        "bls-zg4.19",
-        "bls-zg4.2",
-        "bls-zg4.20",
-        "bls-zg4.21",
-        "bls-zg4.22",
-        "bls-zg4.23",
-        "bls-zg4.24",
-        "bls-zg4.25",
-        "bls-zg4.26",
-        "bls-zg4.27",
-        "bls-zg4.28",
-        "bls-zg4.29",
-        "bls-zg4.3",
-        "bls-zg4.4",
-        "bls-zg4.5",
-        "bls-zg4.6",
-        "bls-zg4.7",
-        "bls-zg4.8",
-        "bls-zg4.9"
-       ],
-       "deferred": 0,
-       "escalated": [],
        "evidence": "",
-       "ledgerRound": 1,
-       "ledgerWrite": "",
-       "parked": [],
-       "pendingRetry": [],
        "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
-       "round": "progress",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "11a4e2063ff37ff13b30e8d04e4963cbaaee97f204e142351d3401221e9baa0e"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-code/RoundSnapshotWritten",
-     "edge": "superauto/super-code/RoundSnapshotWritten/edge[4]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/RoundSnapshotWritten",
-      "path": "Code#1",
-      "output": "blocked"
-     }
-    },
-    {
-     "state": "superauto/super-code/BlockedSnapshot",
-     "edge": "superauto/super-code/BlockedSnapshot/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/BlockedSnapshot",
-      "path": "Code#1",
-      "output": {
-       "evidence": "",
-       "progressRecords": "blu-a6n.1\tcomplete\nblu-a6n.2\tcomplete\nblu-a6n.3\tcomplete\nblu-a6n.4\tcomplete\nblu-a6n.5\tcomplete\nblu-a6n.6\tcomplete\nblu-a6n.10\tBLOCKED\nblu-a6n.7\tBLOCKED\nblu-a6n.9\tBLOCKED\n",
        "round": "",
-       "snapshot": "  completed: blu-a6n.1, blu-a6n.2, blu-a6n.3, blu-a6n.4, blu-a6n.5, blu-a6n.6\n  escalated: blu-a6n.10, blu-a6n.7, blu-a6n.9\n  pendingRetry: \n  parked: \n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "e83bc905699a2c5c6fa21c0e6b6fbd357a25f289802fda31e32f37f5841a688d"
+       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
       }
      }
     },
     {
-     "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
-     "edge": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]/edge[2]",
+     "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
+     "edge": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
+      "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
       "path": "Code#1",
       "output": {}
      }
     },
     {
      "state": "superauto/Code",
-     "edge": "superauto/Code/edge[3]",
+     "edge": "superauto/Code/edge[0]",
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "output": {
-       "counts": {
-        "blocked": 3,
-        "closed": 6,
-        "completed": [
-         "blu-a6n.1",
-         "blu-a6n.2",
-         "blu-a6n.3",
-         "blu-a6n.4",
-         "blu-a6n.5",
-         "blu-a6n.6"
-        ],
-        "deferred": 0,
-        "escalated": [
-         "blu-a6n.10",
-         "blu-a6n.7",
-         "blu-a6n.9"
-        ],
-        "parked": [],
-        "pendingRetry": [],
-        "stopReason": "blocked"
-       },
-       "epic": "blu-a6n",
-       "invocationId": "code",
-       "ledger": {
-        "Hash": "",
-        "Path": {
-         "$wf.path": {
-          "base": "run",
-          "fragment": "#codeBuckets",
-          "path": "records/run.md"
-         }
-        }
-       },
-       "outcome": "blocked",
-       "review": {
-        "Hash": "",
-        "Path": ""
-       },
-       "reviewArg": "none",
-       "reviewVerdict": "not-run",
-       "sweep": "not-run: engine sweep follows"
-      }
+      "marker": "CodeDrained"
      }
     },
     {
@@ -4960,43 +4050,17 @@
     },
     {
      "state": "superauto/LedgerCheck",
-     "edge": "superauto/LedgerCheck/edge[3]",
+     "edge": "superauto/LedgerCheck/edge[4]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/LedgerCheck",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@7941 (33675 bytes, sha256:0cb4cc4cd3374ea9)"
-     }
-    },
-    {
-     "state": "superauto/LedgerDecisionGated",
-     "edge": "superauto/LedgerDecisionGated/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/LedgerDecisionGated",
       "output": {
-       "refused": false
-      }
-     }
-    },
-    {
-     "state": "superauto/FindingDecision",
-     "edge": "superauto/FindingDecision/edge[0]",
-     "step": {
-      "op": "answer",
-      "state": "superauto/FindingDecision",
-      "value": "keep-and-file"
-     }
-    },
-    {
-     "state": "superauto/LedgerKeep",
-     "edge": "superauto/LedgerKeep/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/LedgerKeep",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@7957 (36692 bytes, sha256:07871bfd07ba2ed5)"
+       "route": "onward",
+       "decide": [],
+       "routeBack": []
+      },
+      "partial": true
      }
     },
     {
@@ -5379,232 +4443,50 @@
     },
     {
      "state": "superauto/super-code/RootState",
-     "edge": "superauto/super-code/RootState/edge[1]",
+     "edge": "superauto/super-code/RootState/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/super-code/RootState",
-      "path": "Code#1",
-      "output": "open"
-     }
-    },
-    {
-     "state": "superauto/super-code/ReadyProbe",
-     "edge": "superauto/super-code/ReadyProbe/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/super-code/ReadyProbe",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{\"ids\":[\"bls-zg4.1\",\"bls-zg4.2\",\"bls-zg4.3\",\"bls-zg4.4\",\"bls-zg4.5\",\"bls-zg4.6\",\"bls-zg4.26\",\"bls-zg4.27\",\"bls-zg4.28\",\"bls-zg4.29\"],\"reviews\":[]}\n"
-     }
-    },
-    {
-     "state": "superauto/super-code/task/TaskBrief",
-     "edge": "superauto/super-code/task/TaskBrief/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/task/TaskBrief",
-      "path": "Code#1/Round[bls-zg4.1]",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3267 (2132 bytes, sha256:c116fa706b886d1e)"
-     }
-    },
-    {
-     "state": "superauto/super-code/task/TaskPrepare",
-     "edge": "superauto/super-code/task/TaskPrepare/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/task/TaskPrepare",
-      "path": "Code#1/Round[bls-zg4.1]",
-      "output": {
-       "integrationBranch": "super-auto/idea-lanternfall-a-five-minute-space",
-       "taskBase": "b733b7528e538a7a1aeaee853f8f8303f45a1ccb",
-       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1",
-       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-code/task/Implement",
-     "edge": "superauto/super-code/task/Implement/edge[3]",
-     "step": {
-      "op": "submit",
-      "state": "superauto/super-code/task/Implement",
-      "output": {
-       "status": "already-merged"
-      },
-      "value": "already-merged",
+      "value": "closed",
       "partial": true
      }
     },
     {
-     "state": "superauto/super-code/task/Close",
-     "edge": "superauto/super-code/task/Close/edge[1]",
+     "state": "superauto/super-code/DrainedSnapshot",
+     "edge": "superauto/super-code/DrainedSnapshot/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/task/Close",
-      "value": "already-merged",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/super-code/Round",
-     "edge": "superauto/super-code/Round/edge[0]",
-     "step": {
-      "op": "child",
-      "state": "superauto/super-code/Round",
-      "path": "Code#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5515 (4294 bytes, sha256:f3d4bde1d8135e78)"
-     }
-    },
-    {
-     "state": "superauto/super-code/RoundEnd",
-     "edge": "superauto/super-code/RoundEnd/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/RoundEnd",
+      "state": "superauto/super-code/DrainedSnapshot",
       "path": "Code#1",
       "output": {
-       "blocked": 0,
-       "closed": 29,
-       "completed": [
-        "bls-zg4.1",
-        "bls-zg4.10",
-        "bls-zg4.11",
-        "bls-zg4.12",
-        "bls-zg4.13",
-        "bls-zg4.14",
-        "bls-zg4.15",
-        "bls-zg4.16",
-        "bls-zg4.17",
-        "bls-zg4.18",
-        "bls-zg4.19",
-        "bls-zg4.2",
-        "bls-zg4.20",
-        "bls-zg4.21",
-        "bls-zg4.22",
-        "bls-zg4.23",
-        "bls-zg4.24",
-        "bls-zg4.25",
-        "bls-zg4.26",
-        "bls-zg4.27",
-        "bls-zg4.28",
-        "bls-zg4.29",
-        "bls-zg4.3",
-        "bls-zg4.4",
-        "bls-zg4.5",
-        "bls-zg4.6",
-        "bls-zg4.7",
-        "bls-zg4.8",
-        "bls-zg4.9"
-       ],
-       "deferred": 0,
-       "escalated": [],
        "evidence": "",
-       "ledgerRound": 1,
-       "ledgerWrite": "",
-       "parked": [],
-       "pendingRetry": [],
        "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
-       "round": "progress",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "11a4e2063ff37ff13b30e8d04e4963cbaaee97f204e142351d3401221e9baa0e"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-code/RoundSnapshotWritten",
-     "edge": "superauto/super-code/RoundSnapshotWritten/edge[4]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/RoundSnapshotWritten",
-      "path": "Code#1",
-      "output": "blocked"
-     }
-    },
-    {
-     "state": "superauto/super-code/BlockedSnapshot",
-     "edge": "superauto/super-code/BlockedSnapshot/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/BlockedSnapshot",
-      "path": "Code#1",
-      "output": {
-       "evidence": "",
-       "progressRecords": "blu-a6n.1\tcomplete\nblu-a6n.2\tcomplete\nblu-a6n.3\tcomplete\nblu-a6n.4\tcomplete\nblu-a6n.5\tcomplete\nblu-a6n.6\tcomplete\nblu-a6n.10\tBLOCKED\nblu-a6n.7\tBLOCKED\nblu-a6n.9\tBLOCKED\n",
        "round": "",
-       "snapshot": "  completed: blu-a6n.1, blu-a6n.2, blu-a6n.3, blu-a6n.4, blu-a6n.5, blu-a6n.6\n  escalated: blu-a6n.10, blu-a6n.7, blu-a6n.9\n  pendingRetry: \n  parked: \n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "e83bc905699a2c5c6fa21c0e6b6fbd357a25f289802fda31e32f37f5841a688d"
+       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
       }
      }
     },
     {
-     "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
-     "edge": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]/edge[2]",
+     "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
+     "edge": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
+      "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
       "path": "Code#1",
       "output": {}
      }
     },
     {
      "state": "superauto/Code",
-     "edge": "superauto/Code/edge[3]",
+     "edge": "superauto/Code/edge[0]",
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "output": {
-       "counts": {
-        "blocked": 3,
-        "closed": 6,
-        "completed": [
-         "blu-a6n.1",
-         "blu-a6n.2",
-         "blu-a6n.3",
-         "blu-a6n.4",
-         "blu-a6n.5",
-         "blu-a6n.6"
-        ],
-        "deferred": 0,
-        "escalated": [
-         "blu-a6n.10",
-         "blu-a6n.7",
-         "blu-a6n.9"
-        ],
-        "parked": [],
-        "pendingRetry": [],
-        "stopReason": "blocked"
-       },
-       "epic": "blu-a6n",
-       "invocationId": "code",
-       "ledger": {
-        "Hash": "",
-        "Path": {
-         "$wf.path": {
-          "base": "run",
-          "fragment": "#codeBuckets",
-          "path": "records/run.md"
-         }
-        }
-       },
-       "outcome": "blocked",
-       "review": {
-        "Hash": "",
-        "Path": ""
-       },
-       "reviewArg": "none",
-       "reviewVerdict": "not-run",
-       "sweep": "not-run: engine sweep follows"
-      }
+      "marker": "CodeDrained"
      }
     },
     {
@@ -6111,232 +4993,50 @@
     },
     {
      "state": "superauto/super-code/RootState",
-     "edge": "superauto/super-code/RootState/edge[1]",
+     "edge": "superauto/super-code/RootState/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/super-code/RootState",
-      "path": "Code#1",
-      "output": "open"
-     }
-    },
-    {
-     "state": "superauto/super-code/ReadyProbe",
-     "edge": "superauto/super-code/ReadyProbe/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/super-code/ReadyProbe",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{\"ids\":[\"bls-zg4.1\",\"bls-zg4.2\",\"bls-zg4.3\",\"bls-zg4.4\",\"bls-zg4.5\",\"bls-zg4.6\",\"bls-zg4.26\",\"bls-zg4.27\",\"bls-zg4.28\",\"bls-zg4.29\"],\"reviews\":[]}\n"
-     }
-    },
-    {
-     "state": "superauto/super-code/task/TaskBrief",
-     "edge": "superauto/super-code/task/TaskBrief/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/task/TaskBrief",
-      "path": "Code#1/Round[bls-zg4.1]",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3267 (2132 bytes, sha256:c116fa706b886d1e)"
-     }
-    },
-    {
-     "state": "superauto/super-code/task/TaskPrepare",
-     "edge": "superauto/super-code/task/TaskPrepare/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/task/TaskPrepare",
-      "path": "Code#1/Round[bls-zg4.1]",
-      "output": {
-       "integrationBranch": "super-auto/idea-lanternfall-a-five-minute-space",
-       "taskBase": "b733b7528e538a7a1aeaee853f8f8303f45a1ccb",
-       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1",
-       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-code/task/Implement",
-     "edge": "superauto/super-code/task/Implement/edge[3]",
-     "step": {
-      "op": "submit",
-      "state": "superauto/super-code/task/Implement",
-      "output": {
-       "status": "already-merged"
-      },
-      "value": "already-merged",
+      "value": "closed",
       "partial": true
      }
     },
     {
-     "state": "superauto/super-code/task/Close",
-     "edge": "superauto/super-code/task/Close/edge[1]",
+     "state": "superauto/super-code/DrainedSnapshot",
+     "edge": "superauto/super-code/DrainedSnapshot/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/task/Close",
-      "value": "already-merged",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/super-code/Round",
-     "edge": "superauto/super-code/Round/edge[0]",
-     "step": {
-      "op": "child",
-      "state": "superauto/super-code/Round",
-      "path": "Code#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5515 (4294 bytes, sha256:f3d4bde1d8135e78)"
-     }
-    },
-    {
-     "state": "superauto/super-code/RoundEnd",
-     "edge": "superauto/super-code/RoundEnd/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/RoundEnd",
+      "state": "superauto/super-code/DrainedSnapshot",
       "path": "Code#1",
       "output": {
-       "blocked": 0,
-       "closed": 29,
-       "completed": [
-        "bls-zg4.1",
-        "bls-zg4.10",
-        "bls-zg4.11",
-        "bls-zg4.12",
-        "bls-zg4.13",
-        "bls-zg4.14",
-        "bls-zg4.15",
-        "bls-zg4.16",
-        "bls-zg4.17",
-        "bls-zg4.18",
-        "bls-zg4.19",
-        "bls-zg4.2",
-        "bls-zg4.20",
-        "bls-zg4.21",
-        "bls-zg4.22",
-        "bls-zg4.23",
-        "bls-zg4.24",
-        "bls-zg4.25",
-        "bls-zg4.26",
-        "bls-zg4.27",
-        "bls-zg4.28",
-        "bls-zg4.29",
-        "bls-zg4.3",
-        "bls-zg4.4",
-        "bls-zg4.5",
-        "bls-zg4.6",
-        "bls-zg4.7",
-        "bls-zg4.8",
-        "bls-zg4.9"
-       ],
-       "deferred": 0,
-       "escalated": [],
        "evidence": "",
-       "ledgerRound": 1,
-       "ledgerWrite": "",
-       "parked": [],
-       "pendingRetry": [],
        "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
-       "round": "progress",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "11a4e2063ff37ff13b30e8d04e4963cbaaee97f204e142351d3401221e9baa0e"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-code/RoundSnapshotWritten",
-     "edge": "superauto/super-code/RoundSnapshotWritten/edge[4]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/RoundSnapshotWritten",
-      "path": "Code#1",
-      "output": "blocked"
-     }
-    },
-    {
-     "state": "superauto/super-code/BlockedSnapshot",
-     "edge": "superauto/super-code/BlockedSnapshot/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/BlockedSnapshot",
-      "path": "Code#1",
-      "output": {
-       "evidence": "",
-       "progressRecords": "blu-a6n.1\tcomplete\nblu-a6n.2\tcomplete\nblu-a6n.3\tcomplete\nblu-a6n.4\tcomplete\nblu-a6n.5\tcomplete\nblu-a6n.6\tcomplete\nblu-a6n.10\tBLOCKED\nblu-a6n.7\tBLOCKED\nblu-a6n.9\tBLOCKED\n",
        "round": "",
-       "snapshot": "  completed: blu-a6n.1, blu-a6n.2, blu-a6n.3, blu-a6n.4, blu-a6n.5, blu-a6n.6\n  escalated: blu-a6n.10, blu-a6n.7, blu-a6n.9\n  pendingRetry: \n  parked: \n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "e83bc905699a2c5c6fa21c0e6b6fbd357a25f289802fda31e32f37f5841a688d"
+       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
       }
      }
     },
     {
-     "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
-     "edge": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]/edge[2]",
+     "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
+     "edge": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
+      "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
       "path": "Code#1",
       "output": {}
      }
     },
     {
      "state": "superauto/Code",
-     "edge": "superauto/Code/edge[3]",
+     "edge": "superauto/Code/edge[0]",
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "output": {
-       "counts": {
-        "blocked": 3,
-        "closed": 6,
-        "completed": [
-         "blu-a6n.1",
-         "blu-a6n.2",
-         "blu-a6n.3",
-         "blu-a6n.4",
-         "blu-a6n.5",
-         "blu-a6n.6"
-        ],
-        "deferred": 0,
-        "escalated": [
-         "blu-a6n.10",
-         "blu-a6n.7",
-         "blu-a6n.9"
-        ],
-        "parked": [],
-        "pendingRetry": [],
-        "stopReason": "blocked"
-       },
-       "epic": "blu-a6n",
-       "invocationId": "code",
-       "ledger": {
-        "Hash": "",
-        "Path": {
-         "$wf.path": {
-          "base": "run",
-          "fragment": "#codeBuckets",
-          "path": "records/run.md"
-         }
-        }
-       },
-       "outcome": "blocked",
-       "review": {
-        "Hash": "",
-        "Path": ""
-       },
-       "reviewArg": "none",
-       "reviewVerdict": "not-run",
-       "sweep": "not-run: engine sweep follows"
-      }
+      "marker": "CodeDrained"
      }
     },
     {
@@ -6843,232 +5543,50 @@
     },
     {
      "state": "superauto/super-code/RootState",
-     "edge": "superauto/super-code/RootState/edge[1]",
+     "edge": "superauto/super-code/RootState/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/super-code/RootState",
-      "path": "Code#1",
-      "output": "open"
-     }
-    },
-    {
-     "state": "superauto/super-code/ReadyProbe",
-     "edge": "superauto/super-code/ReadyProbe/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/super-code/ReadyProbe",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{\"ids\":[\"bls-zg4.1\",\"bls-zg4.2\",\"bls-zg4.3\",\"bls-zg4.4\",\"bls-zg4.5\",\"bls-zg4.6\",\"bls-zg4.26\",\"bls-zg4.27\",\"bls-zg4.28\",\"bls-zg4.29\"],\"reviews\":[]}\n"
-     }
-    },
-    {
-     "state": "superauto/super-code/task/TaskBrief",
-     "edge": "superauto/super-code/task/TaskBrief/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/task/TaskBrief",
-      "path": "Code#1/Round[bls-zg4.1]",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3267 (2132 bytes, sha256:c116fa706b886d1e)"
-     }
-    },
-    {
-     "state": "superauto/super-code/task/TaskPrepare",
-     "edge": "superauto/super-code/task/TaskPrepare/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/task/TaskPrepare",
-      "path": "Code#1/Round[bls-zg4.1]",
-      "output": {
-       "integrationBranch": "super-auto/idea-lanternfall-a-five-minute-space",
-       "taskBase": "b733b7528e538a7a1aeaee853f8f8303f45a1ccb",
-       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1",
-       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-code/task/Implement",
-     "edge": "superauto/super-code/task/Implement/edge[3]",
-     "step": {
-      "op": "submit",
-      "state": "superauto/super-code/task/Implement",
-      "output": {
-       "status": "already-merged"
-      },
-      "value": "already-merged",
+      "value": "closed",
       "partial": true
      }
     },
     {
-     "state": "superauto/super-code/task/Close",
-     "edge": "superauto/super-code/task/Close/edge[1]",
+     "state": "superauto/super-code/DrainedSnapshot",
+     "edge": "superauto/super-code/DrainedSnapshot/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/task/Close",
-      "value": "already-merged",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/super-code/Round",
-     "edge": "superauto/super-code/Round/edge[0]",
-     "step": {
-      "op": "child",
-      "state": "superauto/super-code/Round",
-      "path": "Code#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5515 (4294 bytes, sha256:f3d4bde1d8135e78)"
-     }
-    },
-    {
-     "state": "superauto/super-code/RoundEnd",
-     "edge": "superauto/super-code/RoundEnd/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/RoundEnd",
+      "state": "superauto/super-code/DrainedSnapshot",
       "path": "Code#1",
       "output": {
-       "blocked": 0,
-       "closed": 29,
-       "completed": [
-        "bls-zg4.1",
-        "bls-zg4.10",
-        "bls-zg4.11",
-        "bls-zg4.12",
-        "bls-zg4.13",
-        "bls-zg4.14",
-        "bls-zg4.15",
-        "bls-zg4.16",
-        "bls-zg4.17",
-        "bls-zg4.18",
-        "bls-zg4.19",
-        "bls-zg4.2",
-        "bls-zg4.20",
-        "bls-zg4.21",
-        "bls-zg4.22",
-        "bls-zg4.23",
-        "bls-zg4.24",
-        "bls-zg4.25",
-        "bls-zg4.26",
-        "bls-zg4.27",
-        "bls-zg4.28",
-        "bls-zg4.29",
-        "bls-zg4.3",
-        "bls-zg4.4",
-        "bls-zg4.5",
-        "bls-zg4.6",
-        "bls-zg4.7",
-        "bls-zg4.8",
-        "bls-zg4.9"
-       ],
-       "deferred": 0,
-       "escalated": [],
        "evidence": "",
-       "ledgerRound": 1,
-       "ledgerWrite": "",
-       "parked": [],
-       "pendingRetry": [],
        "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
-       "round": "progress",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "11a4e2063ff37ff13b30e8d04e4963cbaaee97f204e142351d3401221e9baa0e"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-code/RoundSnapshotWritten",
-     "edge": "superauto/super-code/RoundSnapshotWritten/edge[4]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/RoundSnapshotWritten",
-      "path": "Code#1",
-      "output": "blocked"
-     }
-    },
-    {
-     "state": "superauto/super-code/BlockedSnapshot",
-     "edge": "superauto/super-code/BlockedSnapshot/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/BlockedSnapshot",
-      "path": "Code#1",
-      "output": {
-       "evidence": "",
-       "progressRecords": "blu-a6n.1\tcomplete\nblu-a6n.2\tcomplete\nblu-a6n.3\tcomplete\nblu-a6n.4\tcomplete\nblu-a6n.5\tcomplete\nblu-a6n.6\tcomplete\nblu-a6n.10\tBLOCKED\nblu-a6n.7\tBLOCKED\nblu-a6n.9\tBLOCKED\n",
        "round": "",
-       "snapshot": "  completed: blu-a6n.1, blu-a6n.2, blu-a6n.3, blu-a6n.4, blu-a6n.5, blu-a6n.6\n  escalated: blu-a6n.10, blu-a6n.7, blu-a6n.9\n  pendingRetry: \n  parked: \n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "e83bc905699a2c5c6fa21c0e6b6fbd357a25f289802fda31e32f37f5841a688d"
+       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
       }
      }
     },
     {
-     "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
-     "edge": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]/edge[2]",
+     "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
+     "edge": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
+      "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
       "path": "Code#1",
       "output": {}
      }
     },
     {
      "state": "superauto/Code",
-     "edge": "superauto/Code/edge[3]",
+     "edge": "superauto/Code/edge[0]",
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "output": {
-       "counts": {
-        "blocked": 3,
-        "closed": 6,
-        "completed": [
-         "blu-a6n.1",
-         "blu-a6n.2",
-         "blu-a6n.3",
-         "blu-a6n.4",
-         "blu-a6n.5",
-         "blu-a6n.6"
-        ],
-        "deferred": 0,
-        "escalated": [
-         "blu-a6n.10",
-         "blu-a6n.7",
-         "blu-a6n.9"
-        ],
-        "parked": [],
-        "pendingRetry": [],
-        "stopReason": "blocked"
-       },
-       "epic": "blu-a6n",
-       "invocationId": "code",
-       "ledger": {
-        "Hash": "",
-        "Path": {
-         "$wf.path": {
-          "base": "run",
-          "fragment": "#codeBuckets",
-          "path": "records/run.md"
-         }
-        }
-       },
-       "outcome": "blocked",
-       "review": {
-        "Hash": "",
-        "Path": ""
-       },
-       "reviewArg": "none",
-       "reviewVerdict": "not-run",
-       "sweep": "not-run: engine sweep follows"
-      }
+      "marker": "CodeDrained"
      }
     },
     {
@@ -7506,232 +6024,50 @@
     },
     {
      "state": "superauto/super-code/RootState",
-     "edge": "superauto/super-code/RootState/edge[1]",
+     "edge": "superauto/super-code/RootState/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/super-code/RootState",
-      "path": "Code#1",
-      "output": "open"
-     }
-    },
-    {
-     "state": "superauto/super-code/ReadyProbe",
-     "edge": "superauto/super-code/ReadyProbe/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/super-code/ReadyProbe",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{\"ids\":[\"bls-zg4.1\",\"bls-zg4.2\",\"bls-zg4.3\",\"bls-zg4.4\",\"bls-zg4.5\",\"bls-zg4.6\",\"bls-zg4.26\",\"bls-zg4.27\",\"bls-zg4.28\",\"bls-zg4.29\"],\"reviews\":[]}\n"
-     }
-    },
-    {
-     "state": "superauto/super-code/task/TaskBrief",
-     "edge": "superauto/super-code/task/TaskBrief/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/task/TaskBrief",
-      "path": "Code#1/Round[bls-zg4.1]",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3267 (2132 bytes, sha256:c116fa706b886d1e)"
-     }
-    },
-    {
-     "state": "superauto/super-code/task/TaskPrepare",
-     "edge": "superauto/super-code/task/TaskPrepare/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/task/TaskPrepare",
-      "path": "Code#1/Round[bls-zg4.1]",
-      "output": {
-       "integrationBranch": "super-auto/idea-lanternfall-a-five-minute-space",
-       "taskBase": "b733b7528e538a7a1aeaee853f8f8303f45a1ccb",
-       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1",
-       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-code/task/Implement",
-     "edge": "superauto/super-code/task/Implement/edge[3]",
-     "step": {
-      "op": "submit",
-      "state": "superauto/super-code/task/Implement",
-      "output": {
-       "status": "already-merged"
-      },
-      "value": "already-merged",
+      "value": "closed",
       "partial": true
      }
     },
     {
-     "state": "superauto/super-code/task/Close",
-     "edge": "superauto/super-code/task/Close/edge[1]",
+     "state": "superauto/super-code/DrainedSnapshot",
+     "edge": "superauto/super-code/DrainedSnapshot/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/task/Close",
-      "value": "already-merged",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/super-code/Round",
-     "edge": "superauto/super-code/Round/edge[0]",
-     "step": {
-      "op": "child",
-      "state": "superauto/super-code/Round",
-      "path": "Code#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5515 (4294 bytes, sha256:f3d4bde1d8135e78)"
-     }
-    },
-    {
-     "state": "superauto/super-code/RoundEnd",
-     "edge": "superauto/super-code/RoundEnd/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/RoundEnd",
+      "state": "superauto/super-code/DrainedSnapshot",
       "path": "Code#1",
       "output": {
-       "blocked": 0,
-       "closed": 29,
-       "completed": [
-        "bls-zg4.1",
-        "bls-zg4.10",
-        "bls-zg4.11",
-        "bls-zg4.12",
-        "bls-zg4.13",
-        "bls-zg4.14",
-        "bls-zg4.15",
-        "bls-zg4.16",
-        "bls-zg4.17",
-        "bls-zg4.18",
-        "bls-zg4.19",
-        "bls-zg4.2",
-        "bls-zg4.20",
-        "bls-zg4.21",
-        "bls-zg4.22",
-        "bls-zg4.23",
-        "bls-zg4.24",
-        "bls-zg4.25",
-        "bls-zg4.26",
-        "bls-zg4.27",
-        "bls-zg4.28",
-        "bls-zg4.29",
-        "bls-zg4.3",
-        "bls-zg4.4",
-        "bls-zg4.5",
-        "bls-zg4.6",
-        "bls-zg4.7",
-        "bls-zg4.8",
-        "bls-zg4.9"
-       ],
-       "deferred": 0,
-       "escalated": [],
        "evidence": "",
-       "ledgerRound": 1,
-       "ledgerWrite": "",
-       "parked": [],
-       "pendingRetry": [],
        "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
-       "round": "progress",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "11a4e2063ff37ff13b30e8d04e4963cbaaee97f204e142351d3401221e9baa0e"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-code/RoundSnapshotWritten",
-     "edge": "superauto/super-code/RoundSnapshotWritten/edge[4]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/RoundSnapshotWritten",
-      "path": "Code#1",
-      "output": "blocked"
-     }
-    },
-    {
-     "state": "superauto/super-code/BlockedSnapshot",
-     "edge": "superauto/super-code/BlockedSnapshot/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/BlockedSnapshot",
-      "path": "Code#1",
-      "output": {
-       "evidence": "",
-       "progressRecords": "blu-a6n.1\tcomplete\nblu-a6n.2\tcomplete\nblu-a6n.3\tcomplete\nblu-a6n.4\tcomplete\nblu-a6n.5\tcomplete\nblu-a6n.6\tcomplete\nblu-a6n.10\tBLOCKED\nblu-a6n.7\tBLOCKED\nblu-a6n.9\tBLOCKED\n",
        "round": "",
-       "snapshot": "  completed: blu-a6n.1, blu-a6n.2, blu-a6n.3, blu-a6n.4, blu-a6n.5, blu-a6n.6\n  escalated: blu-a6n.10, blu-a6n.7, blu-a6n.9\n  pendingRetry: \n  parked: \n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "e83bc905699a2c5c6fa21c0e6b6fbd357a25f289802fda31e32f37f5841a688d"
+       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
       }
      }
     },
     {
-     "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
-     "edge": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]/edge[2]",
+     "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
+     "edge": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
+      "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
       "path": "Code#1",
       "output": {}
      }
     },
     {
      "state": "superauto/Code",
-     "edge": "superauto/Code/edge[3]",
+     "edge": "superauto/Code/edge[0]",
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "output": {
-       "counts": {
-        "blocked": 3,
-        "closed": 6,
-        "completed": [
-         "blu-a6n.1",
-         "blu-a6n.2",
-         "blu-a6n.3",
-         "blu-a6n.4",
-         "blu-a6n.5",
-         "blu-a6n.6"
-        ],
-        "deferred": 0,
-        "escalated": [
-         "blu-a6n.10",
-         "blu-a6n.7",
-         "blu-a6n.9"
-        ],
-        "parked": [],
-        "pendingRetry": [],
-        "stopReason": "blocked"
-       },
-       "epic": "blu-a6n",
-       "invocationId": "code",
-       "ledger": {
-        "Hash": "",
-        "Path": {
-         "$wf.path": {
-          "base": "run",
-          "fragment": "#codeBuckets",
-          "path": "records/run.md"
-         }
-        }
-       },
-       "outcome": "blocked",
-       "review": {
-        "Hash": "",
-        "Path": ""
-       },
-       "reviewArg": "none",
-       "reviewVerdict": "not-run",
-       "sweep": "not-run: engine sweep follows"
-      }
+      "marker": "CodeDrained"
      }
     },
     {
@@ -8202,232 +6538,50 @@
     },
     {
      "state": "superauto/super-code/RootState",
-     "edge": "superauto/super-code/RootState/edge[1]",
+     "edge": "superauto/super-code/RootState/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/super-code/RootState",
-      "path": "Code#1",
-      "output": "open"
-     }
-    },
-    {
-     "state": "superauto/super-code/ReadyProbe",
-     "edge": "superauto/super-code/ReadyProbe/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/super-code/ReadyProbe",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{\"ids\":[\"bls-zg4.1\",\"bls-zg4.2\",\"bls-zg4.3\",\"bls-zg4.4\",\"bls-zg4.5\",\"bls-zg4.6\",\"bls-zg4.26\",\"bls-zg4.27\",\"bls-zg4.28\",\"bls-zg4.29\"],\"reviews\":[]}\n"
-     }
-    },
-    {
-     "state": "superauto/super-code/task/TaskBrief",
-     "edge": "superauto/super-code/task/TaskBrief/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/task/TaskBrief",
-      "path": "Code#1/Round[bls-zg4.1]",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3267 (2132 bytes, sha256:c116fa706b886d1e)"
-     }
-    },
-    {
-     "state": "superauto/super-code/task/TaskPrepare",
-     "edge": "superauto/super-code/task/TaskPrepare/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/task/TaskPrepare",
-      "path": "Code#1/Round[bls-zg4.1]",
-      "output": {
-       "integrationBranch": "super-auto/idea-lanternfall-a-five-minute-space",
-       "taskBase": "b733b7528e538a7a1aeaee853f8f8303f45a1ccb",
-       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1",
-       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-code/task/Implement",
-     "edge": "superauto/super-code/task/Implement/edge[3]",
-     "step": {
-      "op": "submit",
-      "state": "superauto/super-code/task/Implement",
-      "output": {
-       "status": "already-merged"
-      },
-      "value": "already-merged",
+      "value": "closed",
       "partial": true
      }
     },
     {
-     "state": "superauto/super-code/task/Close",
-     "edge": "superauto/super-code/task/Close/edge[1]",
+     "state": "superauto/super-code/DrainedSnapshot",
+     "edge": "superauto/super-code/DrainedSnapshot/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/task/Close",
-      "value": "already-merged",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/super-code/Round",
-     "edge": "superauto/super-code/Round/edge[0]",
-     "step": {
-      "op": "child",
-      "state": "superauto/super-code/Round",
-      "path": "Code#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5515 (4294 bytes, sha256:f3d4bde1d8135e78)"
-     }
-    },
-    {
-     "state": "superauto/super-code/RoundEnd",
-     "edge": "superauto/super-code/RoundEnd/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/RoundEnd",
+      "state": "superauto/super-code/DrainedSnapshot",
       "path": "Code#1",
       "output": {
-       "blocked": 0,
-       "closed": 29,
-       "completed": [
-        "bls-zg4.1",
-        "bls-zg4.10",
-        "bls-zg4.11",
-        "bls-zg4.12",
-        "bls-zg4.13",
-        "bls-zg4.14",
-        "bls-zg4.15",
-        "bls-zg4.16",
-        "bls-zg4.17",
-        "bls-zg4.18",
-        "bls-zg4.19",
-        "bls-zg4.2",
-        "bls-zg4.20",
-        "bls-zg4.21",
-        "bls-zg4.22",
-        "bls-zg4.23",
-        "bls-zg4.24",
-        "bls-zg4.25",
-        "bls-zg4.26",
-        "bls-zg4.27",
-        "bls-zg4.28",
-        "bls-zg4.29",
-        "bls-zg4.3",
-        "bls-zg4.4",
-        "bls-zg4.5",
-        "bls-zg4.6",
-        "bls-zg4.7",
-        "bls-zg4.8",
-        "bls-zg4.9"
-       ],
-       "deferred": 0,
-       "escalated": [],
        "evidence": "",
-       "ledgerRound": 1,
-       "ledgerWrite": "",
-       "parked": [],
-       "pendingRetry": [],
        "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
-       "round": "progress",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "11a4e2063ff37ff13b30e8d04e4963cbaaee97f204e142351d3401221e9baa0e"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-code/RoundSnapshotWritten",
-     "edge": "superauto/super-code/RoundSnapshotWritten/edge[4]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/RoundSnapshotWritten",
-      "path": "Code#1",
-      "output": "blocked"
-     }
-    },
-    {
-     "state": "superauto/super-code/BlockedSnapshot",
-     "edge": "superauto/super-code/BlockedSnapshot/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/BlockedSnapshot",
-      "path": "Code#1",
-      "output": {
-       "evidence": "",
-       "progressRecords": "blu-a6n.1\tcomplete\nblu-a6n.2\tcomplete\nblu-a6n.3\tcomplete\nblu-a6n.4\tcomplete\nblu-a6n.5\tcomplete\nblu-a6n.6\tcomplete\nblu-a6n.10\tBLOCKED\nblu-a6n.7\tBLOCKED\nblu-a6n.9\tBLOCKED\n",
        "round": "",
-       "snapshot": "  completed: blu-a6n.1, blu-a6n.2, blu-a6n.3, blu-a6n.4, blu-a6n.5, blu-a6n.6\n  escalated: blu-a6n.10, blu-a6n.7, blu-a6n.9\n  pendingRetry: \n  parked: \n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "e83bc905699a2c5c6fa21c0e6b6fbd357a25f289802fda31e32f37f5841a688d"
+       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
       }
      }
     },
     {
-     "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
-     "edge": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]/edge[2]",
+     "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
+     "edge": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
+      "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
       "path": "Code#1",
       "output": {}
      }
     },
     {
      "state": "superauto/Code",
-     "edge": "superauto/Code/edge[3]",
+     "edge": "superauto/Code/edge[0]",
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "output": {
-       "counts": {
-        "blocked": 3,
-        "closed": 6,
-        "completed": [
-         "blu-a6n.1",
-         "blu-a6n.2",
-         "blu-a6n.3",
-         "blu-a6n.4",
-         "blu-a6n.5",
-         "blu-a6n.6"
-        ],
-        "deferred": 0,
-        "escalated": [
-         "blu-a6n.10",
-         "blu-a6n.7",
-         "blu-a6n.9"
-        ],
-        "parked": [],
-        "pendingRetry": [],
-        "stopReason": "blocked"
-       },
-       "epic": "blu-a6n",
-       "invocationId": "code",
-       "ledger": {
-        "Hash": "",
-        "Path": {
-         "$wf.path": {
-          "base": "run",
-          "fragment": "#codeBuckets",
-          "path": "records/run.md"
-         }
-        }
-       },
-       "outcome": "blocked",
-       "review": {
-        "Hash": "",
-        "Path": ""
-       },
-       "reviewArg": "none",
-       "reviewVerdict": "not-run",
-       "sweep": "not-run: engine sweep follows"
-      }
+      "marker": "CodeDrained"
      }
     },
     {
@@ -9010,232 +7164,50 @@
     },
     {
      "state": "superauto/super-code/RootState",
-     "edge": "superauto/super-code/RootState/edge[1]",
+     "edge": "superauto/super-code/RootState/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/super-code/RootState",
-      "path": "Code#1",
-      "output": "open"
-     }
-    },
-    {
-     "state": "superauto/super-code/ReadyProbe",
-     "edge": "superauto/super-code/ReadyProbe/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/super-code/ReadyProbe",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{\"ids\":[\"bls-zg4.1\",\"bls-zg4.2\",\"bls-zg4.3\",\"bls-zg4.4\",\"bls-zg4.5\",\"bls-zg4.6\",\"bls-zg4.26\",\"bls-zg4.27\",\"bls-zg4.28\",\"bls-zg4.29\"],\"reviews\":[]}\n"
-     }
-    },
-    {
-     "state": "superauto/super-code/task/TaskBrief",
-     "edge": "superauto/super-code/task/TaskBrief/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/task/TaskBrief",
-      "path": "Code#1/Round[bls-zg4.1]",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3267 (2132 bytes, sha256:c116fa706b886d1e)"
-     }
-    },
-    {
-     "state": "superauto/super-code/task/TaskPrepare",
-     "edge": "superauto/super-code/task/TaskPrepare/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/task/TaskPrepare",
-      "path": "Code#1/Round[bls-zg4.1]",
-      "output": {
-       "integrationBranch": "super-auto/idea-lanternfall-a-five-minute-space",
-       "taskBase": "b733b7528e538a7a1aeaee853f8f8303f45a1ccb",
-       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1",
-       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-code/task/Implement",
-     "edge": "superauto/super-code/task/Implement/edge[3]",
-     "step": {
-      "op": "submit",
-      "state": "superauto/super-code/task/Implement",
-      "output": {
-       "status": "already-merged"
-      },
-      "value": "already-merged",
+      "value": "closed",
       "partial": true
      }
     },
     {
-     "state": "superauto/super-code/task/Close",
-     "edge": "superauto/super-code/task/Close/edge[1]",
+     "state": "superauto/super-code/DrainedSnapshot",
+     "edge": "superauto/super-code/DrainedSnapshot/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/task/Close",
-      "value": "already-merged",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/super-code/Round",
-     "edge": "superauto/super-code/Round/edge[0]",
-     "step": {
-      "op": "child",
-      "state": "superauto/super-code/Round",
-      "path": "Code#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5515 (4294 bytes, sha256:f3d4bde1d8135e78)"
-     }
-    },
-    {
-     "state": "superauto/super-code/RoundEnd",
-     "edge": "superauto/super-code/RoundEnd/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/RoundEnd",
+      "state": "superauto/super-code/DrainedSnapshot",
       "path": "Code#1",
       "output": {
-       "blocked": 0,
-       "closed": 29,
-       "completed": [
-        "bls-zg4.1",
-        "bls-zg4.10",
-        "bls-zg4.11",
-        "bls-zg4.12",
-        "bls-zg4.13",
-        "bls-zg4.14",
-        "bls-zg4.15",
-        "bls-zg4.16",
-        "bls-zg4.17",
-        "bls-zg4.18",
-        "bls-zg4.19",
-        "bls-zg4.2",
-        "bls-zg4.20",
-        "bls-zg4.21",
-        "bls-zg4.22",
-        "bls-zg4.23",
-        "bls-zg4.24",
-        "bls-zg4.25",
-        "bls-zg4.26",
-        "bls-zg4.27",
-        "bls-zg4.28",
-        "bls-zg4.29",
-        "bls-zg4.3",
-        "bls-zg4.4",
-        "bls-zg4.5",
-        "bls-zg4.6",
-        "bls-zg4.7",
-        "bls-zg4.8",
-        "bls-zg4.9"
-       ],
-       "deferred": 0,
-       "escalated": [],
        "evidence": "",
-       "ledgerRound": 1,
-       "ledgerWrite": "",
-       "parked": [],
-       "pendingRetry": [],
        "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
-       "round": "progress",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "11a4e2063ff37ff13b30e8d04e4963cbaaee97f204e142351d3401221e9baa0e"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-code/RoundSnapshotWritten",
-     "edge": "superauto/super-code/RoundSnapshotWritten/edge[4]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/RoundSnapshotWritten",
-      "path": "Code#1",
-      "output": "blocked"
-     }
-    },
-    {
-     "state": "superauto/super-code/BlockedSnapshot",
-     "edge": "superauto/super-code/BlockedSnapshot/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/BlockedSnapshot",
-      "path": "Code#1",
-      "output": {
-       "evidence": "",
-       "progressRecords": "blu-a6n.1\tcomplete\nblu-a6n.2\tcomplete\nblu-a6n.3\tcomplete\nblu-a6n.4\tcomplete\nblu-a6n.5\tcomplete\nblu-a6n.6\tcomplete\nblu-a6n.10\tBLOCKED\nblu-a6n.7\tBLOCKED\nblu-a6n.9\tBLOCKED\n",
        "round": "",
-       "snapshot": "  completed: blu-a6n.1, blu-a6n.2, blu-a6n.3, blu-a6n.4, blu-a6n.5, blu-a6n.6\n  escalated: blu-a6n.10, blu-a6n.7, blu-a6n.9\n  pendingRetry: \n  parked: \n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "e83bc905699a2c5c6fa21c0e6b6fbd357a25f289802fda31e32f37f5841a688d"
+       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
       }
      }
     },
     {
-     "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
-     "edge": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]/edge[2]",
+     "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
+     "edge": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
+      "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
       "path": "Code#1",
       "output": {}
      }
     },
     {
      "state": "superauto/Code",
-     "edge": "superauto/Code/edge[3]",
+     "edge": "superauto/Code/edge[0]",
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "output": {
-       "counts": {
-        "blocked": 3,
-        "closed": 6,
-        "completed": [
-         "blu-a6n.1",
-         "blu-a6n.2",
-         "blu-a6n.3",
-         "blu-a6n.4",
-         "blu-a6n.5",
-         "blu-a6n.6"
-        ],
-        "deferred": 0,
-        "escalated": [
-         "blu-a6n.10",
-         "blu-a6n.7",
-         "blu-a6n.9"
-        ],
-        "parked": [],
-        "pendingRetry": [],
-        "stopReason": "blocked"
-       },
-       "epic": "blu-a6n",
-       "invocationId": "code",
-       "ledger": {
-        "Hash": "",
-        "Path": {
-         "$wf.path": {
-          "base": "run",
-          "fragment": "#codeBuckets",
-          "path": "records/run.md"
-         }
-        }
-       },
-       "outcome": "blocked",
-       "review": {
-        "Hash": "",
-        "Path": ""
-       },
-       "reviewArg": "none",
-       "reviewVerdict": "not-run",
-       "sweep": "not-run: engine sweep follows"
-      }
+      "marker": "CodeDrained"
      }
     },
     {
@@ -9812,232 +7784,50 @@
     },
     {
      "state": "superauto/super-code/RootState",
-     "edge": "superauto/super-code/RootState/edge[1]",
+     "edge": "superauto/super-code/RootState/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/super-code/RootState",
-      "path": "Code#1",
-      "output": "open"
-     }
-    },
-    {
-     "state": "superauto/super-code/ReadyProbe",
-     "edge": "superauto/super-code/ReadyProbe/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/super-code/ReadyProbe",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{\"ids\":[\"bls-zg4.1\",\"bls-zg4.2\",\"bls-zg4.3\",\"bls-zg4.4\",\"bls-zg4.5\",\"bls-zg4.6\",\"bls-zg4.26\",\"bls-zg4.27\",\"bls-zg4.28\",\"bls-zg4.29\"],\"reviews\":[]}\n"
-     }
-    },
-    {
-     "state": "superauto/super-code/task/TaskBrief",
-     "edge": "superauto/super-code/task/TaskBrief/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/task/TaskBrief",
-      "path": "Code#1/Round[bls-zg4.1]",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3267 (2132 bytes, sha256:c116fa706b886d1e)"
-     }
-    },
-    {
-     "state": "superauto/super-code/task/TaskPrepare",
-     "edge": "superauto/super-code/task/TaskPrepare/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/task/TaskPrepare",
-      "path": "Code#1/Round[bls-zg4.1]",
-      "output": {
-       "integrationBranch": "super-auto/idea-lanternfall-a-five-minute-space",
-       "taskBase": "b733b7528e538a7a1aeaee853f8f8303f45a1ccb",
-       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1",
-       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-code/task/Implement",
-     "edge": "superauto/super-code/task/Implement/edge[3]",
-     "step": {
-      "op": "submit",
-      "state": "superauto/super-code/task/Implement",
-      "output": {
-       "status": "already-merged"
-      },
-      "value": "already-merged",
+      "value": "closed",
       "partial": true
      }
     },
     {
-     "state": "superauto/super-code/task/Close",
-     "edge": "superauto/super-code/task/Close/edge[1]",
+     "state": "superauto/super-code/DrainedSnapshot",
+     "edge": "superauto/super-code/DrainedSnapshot/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/task/Close",
-      "value": "already-merged",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/super-code/Round",
-     "edge": "superauto/super-code/Round/edge[0]",
-     "step": {
-      "op": "child",
-      "state": "superauto/super-code/Round",
-      "path": "Code#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5515 (4294 bytes, sha256:f3d4bde1d8135e78)"
-     }
-    },
-    {
-     "state": "superauto/super-code/RoundEnd",
-     "edge": "superauto/super-code/RoundEnd/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/RoundEnd",
+      "state": "superauto/super-code/DrainedSnapshot",
       "path": "Code#1",
       "output": {
-       "blocked": 0,
-       "closed": 29,
-       "completed": [
-        "bls-zg4.1",
-        "bls-zg4.10",
-        "bls-zg4.11",
-        "bls-zg4.12",
-        "bls-zg4.13",
-        "bls-zg4.14",
-        "bls-zg4.15",
-        "bls-zg4.16",
-        "bls-zg4.17",
-        "bls-zg4.18",
-        "bls-zg4.19",
-        "bls-zg4.2",
-        "bls-zg4.20",
-        "bls-zg4.21",
-        "bls-zg4.22",
-        "bls-zg4.23",
-        "bls-zg4.24",
-        "bls-zg4.25",
-        "bls-zg4.26",
-        "bls-zg4.27",
-        "bls-zg4.28",
-        "bls-zg4.29",
-        "bls-zg4.3",
-        "bls-zg4.4",
-        "bls-zg4.5",
-        "bls-zg4.6",
-        "bls-zg4.7",
-        "bls-zg4.8",
-        "bls-zg4.9"
-       ],
-       "deferred": 0,
-       "escalated": [],
        "evidence": "",
-       "ledgerRound": 1,
-       "ledgerWrite": "",
-       "parked": [],
-       "pendingRetry": [],
        "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
-       "round": "progress",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "11a4e2063ff37ff13b30e8d04e4963cbaaee97f204e142351d3401221e9baa0e"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-code/RoundSnapshotWritten",
-     "edge": "superauto/super-code/RoundSnapshotWritten/edge[4]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/RoundSnapshotWritten",
-      "path": "Code#1",
-      "output": "blocked"
-     }
-    },
-    {
-     "state": "superauto/super-code/BlockedSnapshot",
-     "edge": "superauto/super-code/BlockedSnapshot/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/BlockedSnapshot",
-      "path": "Code#1",
-      "output": {
-       "evidence": "",
-       "progressRecords": "blu-a6n.1\tcomplete\nblu-a6n.2\tcomplete\nblu-a6n.3\tcomplete\nblu-a6n.4\tcomplete\nblu-a6n.5\tcomplete\nblu-a6n.6\tcomplete\nblu-a6n.10\tBLOCKED\nblu-a6n.7\tBLOCKED\nblu-a6n.9\tBLOCKED\n",
        "round": "",
-       "snapshot": "  completed: blu-a6n.1, blu-a6n.2, blu-a6n.3, blu-a6n.4, blu-a6n.5, blu-a6n.6\n  escalated: blu-a6n.10, blu-a6n.7, blu-a6n.9\n  pendingRetry: \n  parked: \n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "e83bc905699a2c5c6fa21c0e6b6fbd357a25f289802fda31e32f37f5841a688d"
+       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
       }
      }
     },
     {
-     "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
-     "edge": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]/edge[2]",
+     "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
+     "edge": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
+      "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
       "path": "Code#1",
       "output": {}
      }
     },
     {
      "state": "superauto/Code",
-     "edge": "superauto/Code/edge[3]",
+     "edge": "superauto/Code/edge[0]",
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "output": {
-       "counts": {
-        "blocked": 3,
-        "closed": 6,
-        "completed": [
-         "blu-a6n.1",
-         "blu-a6n.2",
-         "blu-a6n.3",
-         "blu-a6n.4",
-         "blu-a6n.5",
-         "blu-a6n.6"
-        ],
-        "deferred": 0,
-        "escalated": [
-         "blu-a6n.10",
-         "blu-a6n.7",
-         "blu-a6n.9"
-        ],
-        "parked": [],
-        "pendingRetry": [],
-        "stopReason": "blocked"
-       },
-       "epic": "blu-a6n",
-       "invocationId": "code",
-       "ledger": {
-        "Hash": "",
-        "Path": {
-         "$wf.path": {
-          "base": "run",
-          "fragment": "#codeBuckets",
-          "path": "records/run.md"
-         }
-        }
-       },
-       "outcome": "blocked",
-       "review": {
-        "Hash": "",
-        "Path": ""
-       },
-       "reviewArg": "none",
-       "reviewVerdict": "not-run",
-       "sweep": "not-run: engine sweep follows"
-      }
+      "marker": "CodeDrained"
      }
     },
     {
@@ -10556,232 +8346,50 @@
     },
     {
      "state": "superauto/super-code/RootState",
-     "edge": "superauto/super-code/RootState/edge[1]",
+     "edge": "superauto/super-code/RootState/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/super-code/RootState",
-      "path": "Code#1",
-      "output": "open"
-     }
-    },
-    {
-     "state": "superauto/super-code/ReadyProbe",
-     "edge": "superauto/super-code/ReadyProbe/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/super-code/ReadyProbe",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{\"ids\":[\"bls-zg4.1\",\"bls-zg4.2\",\"bls-zg4.3\",\"bls-zg4.4\",\"bls-zg4.5\",\"bls-zg4.6\",\"bls-zg4.26\",\"bls-zg4.27\",\"bls-zg4.28\",\"bls-zg4.29\"],\"reviews\":[]}\n"
-     }
-    },
-    {
-     "state": "superauto/super-code/task/TaskBrief",
-     "edge": "superauto/super-code/task/TaskBrief/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/task/TaskBrief",
-      "path": "Code#1/Round[bls-zg4.1]",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3267 (2132 bytes, sha256:c116fa706b886d1e)"
-     }
-    },
-    {
-     "state": "superauto/super-code/task/TaskPrepare",
-     "edge": "superauto/super-code/task/TaskPrepare/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/task/TaskPrepare",
-      "path": "Code#1/Round[bls-zg4.1]",
-      "output": {
-       "integrationBranch": "super-auto/idea-lanternfall-a-five-minute-space",
-       "taskBase": "b733b7528e538a7a1aeaee853f8f8303f45a1ccb",
-       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1",
-       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-code/task/Implement",
-     "edge": "superauto/super-code/task/Implement/edge[3]",
-     "step": {
-      "op": "submit",
-      "state": "superauto/super-code/task/Implement",
-      "output": {
-       "status": "already-merged"
-      },
-      "value": "already-merged",
+      "value": "closed",
       "partial": true
      }
     },
     {
-     "state": "superauto/super-code/task/Close",
-     "edge": "superauto/super-code/task/Close/edge[1]",
+     "state": "superauto/super-code/DrainedSnapshot",
+     "edge": "superauto/super-code/DrainedSnapshot/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/task/Close",
-      "value": "already-merged",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/super-code/Round",
-     "edge": "superauto/super-code/Round/edge[0]",
-     "step": {
-      "op": "child",
-      "state": "superauto/super-code/Round",
-      "path": "Code#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5515 (4294 bytes, sha256:f3d4bde1d8135e78)"
-     }
-    },
-    {
-     "state": "superauto/super-code/RoundEnd",
-     "edge": "superauto/super-code/RoundEnd/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/RoundEnd",
+      "state": "superauto/super-code/DrainedSnapshot",
       "path": "Code#1",
       "output": {
-       "blocked": 0,
-       "closed": 29,
-       "completed": [
-        "bls-zg4.1",
-        "bls-zg4.10",
-        "bls-zg4.11",
-        "bls-zg4.12",
-        "bls-zg4.13",
-        "bls-zg4.14",
-        "bls-zg4.15",
-        "bls-zg4.16",
-        "bls-zg4.17",
-        "bls-zg4.18",
-        "bls-zg4.19",
-        "bls-zg4.2",
-        "bls-zg4.20",
-        "bls-zg4.21",
-        "bls-zg4.22",
-        "bls-zg4.23",
-        "bls-zg4.24",
-        "bls-zg4.25",
-        "bls-zg4.26",
-        "bls-zg4.27",
-        "bls-zg4.28",
-        "bls-zg4.29",
-        "bls-zg4.3",
-        "bls-zg4.4",
-        "bls-zg4.5",
-        "bls-zg4.6",
-        "bls-zg4.7",
-        "bls-zg4.8",
-        "bls-zg4.9"
-       ],
-       "deferred": 0,
-       "escalated": [],
        "evidence": "",
-       "ledgerRound": 1,
-       "ledgerWrite": "",
-       "parked": [],
-       "pendingRetry": [],
        "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
-       "round": "progress",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "11a4e2063ff37ff13b30e8d04e4963cbaaee97f204e142351d3401221e9baa0e"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-code/RoundSnapshotWritten",
-     "edge": "superauto/super-code/RoundSnapshotWritten/edge[4]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/RoundSnapshotWritten",
-      "path": "Code#1",
-      "output": "blocked"
-     }
-    },
-    {
-     "state": "superauto/super-code/BlockedSnapshot",
-     "edge": "superauto/super-code/BlockedSnapshot/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/BlockedSnapshot",
-      "path": "Code#1",
-      "output": {
-       "evidence": "",
-       "progressRecords": "blu-a6n.1\tcomplete\nblu-a6n.2\tcomplete\nblu-a6n.3\tcomplete\nblu-a6n.4\tcomplete\nblu-a6n.5\tcomplete\nblu-a6n.6\tcomplete\nblu-a6n.10\tBLOCKED\nblu-a6n.7\tBLOCKED\nblu-a6n.9\tBLOCKED\n",
        "round": "",
-       "snapshot": "  completed: blu-a6n.1, blu-a6n.2, blu-a6n.3, blu-a6n.4, blu-a6n.5, blu-a6n.6\n  escalated: blu-a6n.10, blu-a6n.7, blu-a6n.9\n  pendingRetry: \n  parked: \n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "e83bc905699a2c5c6fa21c0e6b6fbd357a25f289802fda31e32f37f5841a688d"
+       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
       }
      }
     },
     {
-     "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
-     "edge": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]/edge[2]",
+     "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
+     "edge": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
+      "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
       "path": "Code#1",
       "output": {}
      }
     },
     {
      "state": "superauto/Code",
-     "edge": "superauto/Code/edge[3]",
+     "edge": "superauto/Code/edge[0]",
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "output": {
-       "counts": {
-        "blocked": 3,
-        "closed": 6,
-        "completed": [
-         "blu-a6n.1",
-         "blu-a6n.2",
-         "blu-a6n.3",
-         "blu-a6n.4",
-         "blu-a6n.5",
-         "blu-a6n.6"
-        ],
-        "deferred": 0,
-        "escalated": [
-         "blu-a6n.10",
-         "blu-a6n.7",
-         "blu-a6n.9"
-        ],
-        "parked": [],
-        "pendingRetry": [],
-        "stopReason": "blocked"
-       },
-       "epic": "blu-a6n",
-       "invocationId": "code",
-       "ledger": {
-        "Hash": "",
-        "Path": {
-         "$wf.path": {
-          "base": "run",
-          "fragment": "#codeBuckets",
-          "path": "records/run.md"
-         }
-        }
-       },
-       "outcome": "blocked",
-       "review": {
-        "Hash": "",
-        "Path": ""
-       },
-       "reviewArg": "none",
-       "reviewVerdict": "not-run",
-       "sweep": "not-run: engine sweep follows"
-      }
+      "marker": "CodeDrained"
      }
     },
     {
@@ -11280,232 +8888,50 @@
     },
     {
      "state": "superauto/super-code/RootState",
-     "edge": "superauto/super-code/RootState/edge[1]",
+     "edge": "superauto/super-code/RootState/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/super-code/RootState",
-      "path": "Code#1",
-      "output": "open"
-     }
-    },
-    {
-     "state": "superauto/super-code/ReadyProbe",
-     "edge": "superauto/super-code/ReadyProbe/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/super-code/ReadyProbe",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{\"ids\":[\"bls-zg4.1\",\"bls-zg4.2\",\"bls-zg4.3\",\"bls-zg4.4\",\"bls-zg4.5\",\"bls-zg4.6\",\"bls-zg4.26\",\"bls-zg4.27\",\"bls-zg4.28\",\"bls-zg4.29\"],\"reviews\":[]}\n"
-     }
-    },
-    {
-     "state": "superauto/super-code/task/TaskBrief",
-     "edge": "superauto/super-code/task/TaskBrief/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/task/TaskBrief",
-      "path": "Code#1/Round[bls-zg4.1]",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3267 (2132 bytes, sha256:c116fa706b886d1e)"
-     }
-    },
-    {
-     "state": "superauto/super-code/task/TaskPrepare",
-     "edge": "superauto/super-code/task/TaskPrepare/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/task/TaskPrepare",
-      "path": "Code#1/Round[bls-zg4.1]",
-      "output": {
-       "integrationBranch": "super-auto/idea-lanternfall-a-five-minute-space",
-       "taskBase": "b733b7528e538a7a1aeaee853f8f8303f45a1ccb",
-       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1",
-       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-code/task/Implement",
-     "edge": "superauto/super-code/task/Implement/edge[3]",
-     "step": {
-      "op": "submit",
-      "state": "superauto/super-code/task/Implement",
-      "output": {
-       "status": "already-merged"
-      },
-      "value": "already-merged",
+      "value": "closed",
       "partial": true
      }
     },
     {
-     "state": "superauto/super-code/task/Close",
-     "edge": "superauto/super-code/task/Close/edge[1]",
+     "state": "superauto/super-code/DrainedSnapshot",
+     "edge": "superauto/super-code/DrainedSnapshot/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/task/Close",
-      "value": "already-merged",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/super-code/Round",
-     "edge": "superauto/super-code/Round/edge[0]",
-     "step": {
-      "op": "child",
-      "state": "superauto/super-code/Round",
-      "path": "Code#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5515 (4294 bytes, sha256:f3d4bde1d8135e78)"
-     }
-    },
-    {
-     "state": "superauto/super-code/RoundEnd",
-     "edge": "superauto/super-code/RoundEnd/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/RoundEnd",
+      "state": "superauto/super-code/DrainedSnapshot",
       "path": "Code#1",
       "output": {
-       "blocked": 0,
-       "closed": 29,
-       "completed": [
-        "bls-zg4.1",
-        "bls-zg4.10",
-        "bls-zg4.11",
-        "bls-zg4.12",
-        "bls-zg4.13",
-        "bls-zg4.14",
-        "bls-zg4.15",
-        "bls-zg4.16",
-        "bls-zg4.17",
-        "bls-zg4.18",
-        "bls-zg4.19",
-        "bls-zg4.2",
-        "bls-zg4.20",
-        "bls-zg4.21",
-        "bls-zg4.22",
-        "bls-zg4.23",
-        "bls-zg4.24",
-        "bls-zg4.25",
-        "bls-zg4.26",
-        "bls-zg4.27",
-        "bls-zg4.28",
-        "bls-zg4.29",
-        "bls-zg4.3",
-        "bls-zg4.4",
-        "bls-zg4.5",
-        "bls-zg4.6",
-        "bls-zg4.7",
-        "bls-zg4.8",
-        "bls-zg4.9"
-       ],
-       "deferred": 0,
-       "escalated": [],
        "evidence": "",
-       "ledgerRound": 1,
-       "ledgerWrite": "",
-       "parked": [],
-       "pendingRetry": [],
        "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
-       "round": "progress",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "11a4e2063ff37ff13b30e8d04e4963cbaaee97f204e142351d3401221e9baa0e"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-code/RoundSnapshotWritten",
-     "edge": "superauto/super-code/RoundSnapshotWritten/edge[4]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/RoundSnapshotWritten",
-      "path": "Code#1",
-      "output": "blocked"
-     }
-    },
-    {
-     "state": "superauto/super-code/BlockedSnapshot",
-     "edge": "superauto/super-code/BlockedSnapshot/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/BlockedSnapshot",
-      "path": "Code#1",
-      "output": {
-       "evidence": "",
-       "progressRecords": "blu-a6n.1\tcomplete\nblu-a6n.2\tcomplete\nblu-a6n.3\tcomplete\nblu-a6n.4\tcomplete\nblu-a6n.5\tcomplete\nblu-a6n.6\tcomplete\nblu-a6n.10\tBLOCKED\nblu-a6n.7\tBLOCKED\nblu-a6n.9\tBLOCKED\n",
        "round": "",
-       "snapshot": "  completed: blu-a6n.1, blu-a6n.2, blu-a6n.3, blu-a6n.4, blu-a6n.5, blu-a6n.6\n  escalated: blu-a6n.10, blu-a6n.7, blu-a6n.9\n  pendingRetry: \n  parked: \n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "e83bc905699a2c5c6fa21c0e6b6fbd357a25f289802fda31e32f37f5841a688d"
+       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
       }
      }
     },
     {
-     "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
-     "edge": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]/edge[2]",
+     "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
+     "edge": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
+      "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
       "path": "Code#1",
       "output": {}
      }
     },
     {
      "state": "superauto/Code",
-     "edge": "superauto/Code/edge[3]",
+     "edge": "superauto/Code/edge[0]",
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "output": {
-       "counts": {
-        "blocked": 3,
-        "closed": 6,
-        "completed": [
-         "blu-a6n.1",
-         "blu-a6n.2",
-         "blu-a6n.3",
-         "blu-a6n.4",
-         "blu-a6n.5",
-         "blu-a6n.6"
-        ],
-        "deferred": 0,
-        "escalated": [
-         "blu-a6n.10",
-         "blu-a6n.7",
-         "blu-a6n.9"
-        ],
-        "parked": [],
-        "pendingRetry": [],
-        "stopReason": "blocked"
-       },
-       "epic": "blu-a6n",
-       "invocationId": "code",
-       "ledger": {
-        "Hash": "",
-        "Path": {
-         "$wf.path": {
-          "base": "run",
-          "fragment": "#codeBuckets",
-          "path": "records/run.md"
-         }
-        }
-       },
-       "outcome": "blocked",
-       "review": {
-        "Hash": "",
-        "Path": ""
-       },
-       "reviewArg": "none",
-       "reviewVerdict": "not-run",
-       "sweep": "not-run: engine sweep follows"
-      }
+      "marker": "CodeDrained"
      }
     },
     {

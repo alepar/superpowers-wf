@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:95a595e17f4f97dc",
+ "hash": "sha256:a3de0252ac754cc5",
  "sources": {
   "journals": [
    "flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
@@ -38,6 +38,21 @@
    "fanout-sweep/manufacture/r6/0091-supercode-LedgerOnwardGateRepair-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/manufacture/r6/0092-supercode-LedgerOnwardGateRepair-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/manufacture/r6/0093-supercode-LedgerOnwardGateRepair-edge-2-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0022-supercode-finish-ConfirmDiscard-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0023-supercode-finish-FeedbackGate-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0024-supercode-finish-FeedbackGate-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0025-supercode-finish-FeedbackGate-edge-2-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0034-supercode-finish-Menu-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0035-supercode-finish-Menu-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0036-supercode-finish-Menu-edge-2-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0037-supercode-finish-Menu-edge-3-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0038-supercode-finish-UpstreamFeedback-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0039-supercode-finish-UpstreamFeedback-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0040-supercode-finish-UpstreamFeedback-edge-2-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0044-supercode-super-code-FinalRev-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0045-supercode-super-code-FinalRev-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0046-supercode-super-code-FinalRev-edge-2-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/h-mm/hermes/supercode-super-code-task-Fix/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/h-mm/hermes/supercode-super-code-task-Implement/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/h-mm/hermes/supercode-super-code-task-Review/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
@@ -56,6 +71,9 @@
    "fanout-sweep/models/m3/hermes/supercode-super-code-task-Fix/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/m3/hermes/supercode-super-code-task-Implement/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/m3/hermes/supercode-super-code-task-Review/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/models/m4/worlds/supercode-finish-ConfirmDiscard/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/models/m4/worlds/supercode-finish-FeedbackGate/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/models/m4/worlds/supercode-finish-Menu/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/p-after/claude/supercode-super-code-task-Fix/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/p-after/claude/supercode-super-code-task-Implement/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/p-after/claude/supercode-super-code-task-Review/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
@@ -78,8 +96,8 @@
   "denominator": 440,
   "triggers": {
    "derived": 391,
-   "recorded": 7,
-   "unknown": 42,
+   "recorded": 10,
+   "unknown": 39,
    "unreachable": 1
   },
   "drivers": {
@@ -93,20 +111,20 @@
    "unit-result": 20
   },
   "covered": {
-   "any": 100,
+   "any": 116,
    "checker": 85,
-   "recorded": 62
+   "recorded": 93
   },
   "tiers": {
    "engine": {
     "edges": 366,
-    "known": 324,
-    "covered": 87
+    "known": 327,
+    "covered": 99
    },
    "model": {
     "edges": 74,
     "known": 74,
-    "covered": 13
+    "covered": 17
    }
   }
  },
@@ -202,7 +220,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 62
+      "recorded": 80
      }
     },
     {
@@ -295,11 +313,25 @@
          "skipCodeRoast": false
         }
        }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 9,
+       "step": {
+        "op": "compute",
+        "state": "supercode/Flags",
+        "output": {
+         "autonomous": false,
+         "planOneShot": false,
+         "skipCodeRoast": false,
+         "skipPlanRoast": false
+        }
+       }
       }
      ],
      "coverage": {
       "checker": true,
-      "recorded": 62
+      "recorded": 80
      }
     }
    ]
@@ -460,7 +492,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 53
+      "recorded": 71
      }
     }
    ]
@@ -512,7 +544,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 60
+      "recorded": 78
      }
     },
     {
@@ -605,7 +637,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 57
+      "recorded": 75
      }
     }
    ]
@@ -621,55 +653,9 @@
    "default": {
     "op": "child",
     "state": "supercode/Code",
-    "output": {
-     "counts": {
-      "blocked": 0,
-      "closed": 11,
-      "completed": [
-       "lf2-eoe.1",
-       "lf2-eoe.13",
-       "lf2-eoe.14",
-       "lf2-eoe.2",
-       "lf2-eoe.3",
-       "lf2-eoe.4",
-       "lf2-eoe.5",
-       "lf2-eoe.6",
-       "lf2-eoe.7",
-       "lf2-eoe.8",
-       "lf2-eoe.9"
-      ],
-      "deferred": 2,
-      "escalated": [],
-      "parked": [],
-      "pendingRetry": [
-       "lf2-eoe.10",
-       "lf2-eoe.11"
-      ],
-      "stopReason": "blocked"
-     },
-     "epic": "lf2-eoe",
-     "invocationId": "code",
-     "ledger": {
-      "Hash": "",
-      "Path": {
-       "$wf.path": {
-        "base": "run",
-        "fragment": "#codeBuckets",
-        "path": "records/run.md"
-       }
-      }
-     },
-     "outcome": "blocked",
-     "review": {
-      "Hash": "",
-      "Path": ""
-     },
-     "reviewArg": "none",
-     "reviewVerdict": "not-run",
-     "sweep": "not-run"
-    }
+    "outputRef": "p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl@774 (7264 bytes, sha256:b9e0a29397b6d28b)"
    },
-   "defaultEdge": "supercode/Code/edge[3]",
+   "defaultEdge": "supercode/Code/edge[0]",
    "defaultSource": "recorded",
    "edges": [
     {
@@ -698,11 +684,66 @@
         "state": "supercode/Code",
         "outputRef": "p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl@774 (7264 bytes, sha256:b9e0a29397b6d28b)"
        }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1233,
+       "step": {
+        "op": "child",
+        "state": "supercode/Code",
+        "output": {
+         "counts": {
+          "blocked": 0,
+          "closed": 14,
+          "completed": [
+           "lf2-eoe.1",
+           "lf2-eoe.10",
+           "lf2-eoe.11",
+           "lf2-eoe.12",
+           "lf2-eoe.13",
+           "lf2-eoe.14",
+           "lf2-eoe.2",
+           "lf2-eoe.3",
+           "lf2-eoe.4",
+           "lf2-eoe.5",
+           "lf2-eoe.6",
+           "lf2-eoe.7",
+           "lf2-eoe.8",
+           "lf2-eoe.9"
+          ],
+          "deferred": 0,
+          "escalated": [],
+          "parked": [],
+          "pendingRetry": [],
+          "stopReason": "drained"
+         },
+         "epic": "lf2-eoe",
+         "invocationId": "code",
+         "ledger": {
+          "Hash": "",
+          "Path": {
+           "$wf.path": {
+            "base": "run",
+            "fragment": "#codeBuckets",
+            "path": "records/run.md"
+           }
+          }
+         },
+         "outcome": "drained",
+         "review": {
+          "Hash": "",
+          "Path": ""
+         },
+         "reviewArg": "none",
+         "reviewVerdict": "not-run",
+         "sweep": "not-run"
+        }
+       }
       }
      ],
      "coverage": {
       "checker": true,
-      "recorded": 1
+      "recorded": 9
      }
     },
     {
@@ -921,11 +962,10 @@
    "default": {
     "op": "compute",
     "state": "supercode/FixGateCheck",
-    "value": "ready",
-    "partial": true
+    "output": "nothing-to-file"
    },
-   "defaultEdge": "supercode/FixGateCheck/edge[0]",
-   "defaultSource": "derived",
+   "defaultEdge": "supercode/FixGateCheck/edge[1]",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "supercode/FixGateCheck/edge[0]",
@@ -969,8 +1009,20 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1236,
+       "step": {
+        "op": "compute",
+        "state": "supercode/FixGateCheck",
+        "output": "nothing-to-file"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 8
      }
     },
     {
@@ -1169,11 +1221,48 @@
    "default": {
     "op": "compute",
     "state": "supercode/ReportEntry",
-    "value": "true",
-    "partial": true
+    "output": {
+     "measurement": {
+      "after": {
+       "artifactDirectory": "",
+       "available": false,
+       "client": {
+        "clean": false,
+        "revision": "",
+        "root": ""
+       },
+       "engine": {
+        "clean": false,
+        "revision": "",
+        "root": ""
+       },
+       "engineTarget": ""
+      },
+      "before": {
+       "artifactDirectory": "",
+       "available": false,
+       "client": {
+        "clean": false,
+        "revision": "",
+        "root": ""
+       },
+       "engine": {
+        "clean": false,
+        "revision": "",
+        "root": ""
+       },
+       "engineTarget": ""
+      },
+      "command": "",
+      "durationMs": 0,
+      "exit": 0,
+      "status": "unavailable",
+      "tip": ""
+     }
+    }
    },
    "defaultEdge": "supercode/ReportEntry/edge[0]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "supercode/ReportEntry/edge[0]",
@@ -1190,18 +1279,105 @@
       "shell.run key=run-phase/{slug}/report argv=[\"bash\", \"-c\", \"f=$1 p=$3\\nraw=$(cat)\\nmodels=\\nif [ -n \\\"$raw\\\" ]; then\\n models=$(printf '%s' \\\"$raw\\\" | jq -r '. as $m | [\\\"light\\\", \\\"standard\\\", \\\"strong\\\", \\\"top\\\"] | map(select($m[.] != null) | \\\"\\\\(.)=\\\\($m[.])\\\") | join(\\\" \\\")' 2\u003e/dev/null) || models=$(printf '%s' \\\"$raw\\\" | tr '\\\\n' ' ')\\n [ -n \\\"$models\\\" ] || models=\\\"harness defaults\\\"\\nfi\\nt=$(mktemp \\\"$p.XXXXXX\\\") || exit 1\\nF=\\\"$f\\\" P=\\\"$2\\\" M=\\\"$models\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"] \\\":\\\"; ph = f \\\" \\\" ENVIRON[\\\"P\\\"]; m = ENVIRON[\\\"M\\\"]; ml = \\\"models: \\\" m \\\" (as of phase \\\" ENVIRON[\\\"P\\\"] \\\"; wf status shows the current map)\\\" }\\nindex($0, f) == 1 \u0026\u0026 !pd { print ph; pd = 1; if (m != \\\"\\\" \u0026\u0026 !hasm) { print ml; md = 1 }; next }\\n/^models:/ \u0026\u0026 m != \\\"\\\" { if (!md) print ml; md = 1; next }\\n{ print }\\nEND { if (!pd) print ph; if (m != \\\"\\\" \u0026\u0026 !md) print ml }' hasm=$(grep -c '^models:' \\\"$p\\\") \\\"$p\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$p\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"phase\", \"report\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\" stdin=\"{resolvedModels}\""
      ],
      "trigger": {
-      "status": "unknown",
-      "reason": "case value is derived; the closure that picks among its candidates is opaque",
+      "status": "recorded",
+      "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@1251",
       "source": "go/superauto/entries.go:649",
       "step": {
        "op": "compute",
        "state": "supercode/ReportEntry",
-       "value": "true",
-       "partial": true
+       "output": {
+        "measurement": {
+         "after": {
+          "artifactDirectory": "",
+          "available": false,
+          "client": {
+           "clean": false,
+           "revision": "",
+           "root": ""
+          },
+          "engine": {
+           "clean": false,
+           "revision": "",
+           "root": ""
+          },
+          "engineTarget": ""
+         },
+         "before": {
+          "artifactDirectory": "",
+          "available": false,
+          "client": {
+           "clean": false,
+           "revision": "",
+           "root": ""
+          },
+          "engine": {
+           "clean": false,
+           "revision": "",
+           "root": ""
+          },
+          "engineTarget": ""
+         },
+         "command": "",
+         "durationMs": 0,
+         "exit": 0,
+         "status": "unavailable",
+         "tip": ""
+        }
+       }
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1251,
+       "step": {
+        "op": "compute",
+        "state": "supercode/ReportEntry",
+        "output": {
+         "measurement": {
+          "after": {
+           "artifactDirectory": "",
+           "available": false,
+           "client": {
+            "clean": false,
+            "revision": "",
+            "root": ""
+           },
+           "engine": {
+            "clean": false,
+            "revision": "",
+            "root": ""
+           },
+           "engineTarget": ""
+          },
+          "before": {
+           "artifactDirectory": "",
+           "available": false,
+           "client": {
+            "clean": false,
+            "revision": "",
+            "root": ""
+           },
+           "engine": {
+            "clean": false,
+            "revision": "",
+            "root": ""
+           },
+           "engineTarget": ""
+          },
+          "command": "",
+          "durationMs": 0,
+          "exit": 0,
+          "status": "unavailable",
+          "tip": ""
+         }
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": true
+      "checker": true,
+      "recorded": 8
      }
     },
     {
@@ -1300,14 +1476,21 @@
     "op": "compute",
     "state": "supercode/LedgerCheck",
     "output": {
+     "decide": null,
+     "ledger": {
+      "counts": {},
+      "entries": [],
+      "rounds": [],
+      "seq": 0,
+      "version": 2
+     },
      "route": "onward",
-     "decide": [],
-     "routeBack": []
-    },
-    "partial": true
+     "routeBack": null,
+     "site": "final-review"
+    }
    },
    "defaultEdge": "supercode/LedgerCheck/edge[4]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "supercode/LedgerCheck/edge[0]",
@@ -1441,8 +1624,32 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1242,
+       "step": {
+        "op": "compute",
+        "state": "supercode/LedgerCheck",
+        "output": {
+         "decide": null,
+         "ledger": {
+          "counts": {},
+          "entries": [],
+          "rounds": [],
+          "seq": 0,
+          "version": 2
+         },
+         "route": "onward",
+         "routeBack": null,
+         "site": "final-review"
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": true
+      "checker": true,
+      "recorded": 8
      }
     },
     {
@@ -2162,11 +2369,12 @@
    "default": {
     "op": "compute",
     "state": "supercode/LedgerOnwardGated",
-    "value": "false",
-    "partial": true
+    "output": {
+     "refused": false
+    }
    },
    "defaultEdge": "supercode/LedgerOnwardGated/edge[0]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "supercode/LedgerOnwardGated/edge[0]",
@@ -2187,8 +2395,22 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1248,
+       "step": {
+        "op": "compute",
+        "state": "supercode/LedgerOnwardGated",
+        "output": {
+         "refused": false
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": true
+      "checker": true,
+      "recorded": 8
      }
     },
     {
@@ -3415,9 +3637,9 @@
    "default": {
     "op": "settle",
     "state": "supercode/ReportStatusSnapshot",
-    "exit": 2
+    "exit": 0
    },
-   "defaultEdge": "supercode/ReportStatusSnapshot/edge[3]",
+   "defaultEdge": "supercode/ReportStatusSnapshot/edge[2]",
    "defaultSource": "recorded",
    "edges": [
     {
@@ -3485,8 +3707,20 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1261,
+       "step": {
+        "op": "settle",
+        "state": "supercode/ReportStatusSnapshot",
+        "exit": 0
+       }
+      }
+     ],
      "coverage": {
-      "checker": true
+      "checker": true,
+      "recorded": 8
      }
     },
     {
@@ -3534,11 +3768,32 @@
    "default": {
     "op": "compute",
     "state": "supercode/ReportInputs",
-    "value": "true",
-    "partial": true
+    "output": {
+     "contextGaps": "Code/Round/lf2-eoe.12/Review#1 (unrecorded); Code/Round/lf2-eoe.14/Review#1 (unrecorded); Code/Round/lf2-eoe.11/Review#1 (unrecorded); Code/Round/lf2-eoe.10/Review#1 (unrecorded); Code/Round/lf2-eoe.7/Review#1 (unrecorded); Code/Round/lf2-eoe.6/Review#1 (unrecorded); Code/Round/lf2-eoe.5/Review#1 (unrecorded); Code/Round/lf2-eoe.4/Review#1 (unrecorded); Code/Round/lf2-eoe.3/Review#1 (unrecorded); Code/Round/lf2-eoe.9/Review#1 (unrecorded); Code/Round/lf2-eoe.8/Review#1 (unrecorded); Code/Round/lf2-eoe.2/Review#1 (unrecorded); Code/Round/lf2-eoe.13/Review#1 (unrecorded); Code/Round/lf2-eoe.1/Review#1 (unrecorded)",
+     "contextSnapshot": true,
+     "friction": [
+      ": tiers: harness \"generic\" has no model for tier(s) standard, strong -\u003e not applied: those children run on the session's model; --model-map \u003ctier\u003e=\u003cmodel\u003e names one"
+     ],
+     "lastRoastReport": "none: no code roast ran",
+     "lastRoundUnwritten": false,
+     "readiness": {
+      "acceptance": {
+       "reason": "",
+       "state": ""
+      },
+      "checks": null,
+      "findings": null,
+      "notes": "",
+      "ready": false,
+      "readyReasons": [
+       "no final review ran"
+      ]
+     },
+     "roastResultPath": ""
+    }
    },
    "defaultEdge": "supercode/ReportInputs/edge[0]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "supercode/ReportInputs/edge[0]",
@@ -3554,18 +3809,73 @@
       "shell.run key=final-readiness/{run} argv=[\"bash\", \"-c\", \"mkdir -p \\\"$(dirname -- \\\"$1\\\")\\\" || exit 1\\nt=$(mktemp \\\"$1.XXXXXX\\\") || exit 1\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || exit 1\", \"final-readiness\", \"\\x1ewf.path:{records}/final-readiness.json\"] dir=\"{workdir}\" stdin=\"eyJyZWFkeSI6ZmFsc2UsInJlYWR5UmVhc29ucyI6bnVsbCwiYWNjZXB0YW5jZSI6eyJzdGF0ZSI6IiIsInJlYXNvbiI6IiJ9LCJjaGVja3MiOm51bGwsImZpbmRpbmdzIjpudWxsLCJub3RlcyI6IiJ9\""
      ],
      "trigger": {
-      "status": "unknown",
-      "reason": "case value is derived; the closure that picks among its candidates is opaque",
+      "status": "recorded",
+      "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@1265",
       "source": "go/superauto/entries.go:660",
       "step": {
        "op": "compute",
        "state": "supercode/ReportInputs",
-       "value": "true",
-       "partial": true
+       "output": {
+        "contextGaps": "Code/Round/lf2-eoe.12/Review#1 (unrecorded); Code/Round/lf2-eoe.14/Review#1 (unrecorded); Code/Round/lf2-eoe.11/Review#1 (unrecorded); Code/Round/lf2-eoe.10/Review#1 (unrecorded); Code/Round/lf2-eoe.7/Review#1 (unrecorded); Code/Round/lf2-eoe.6/Review#1 (unrecorded); Code/Round/lf2-eoe.5/Review#1 (unrecorded); Code/Round/lf2-eoe.4/Review#1 (unrecorded); Code/Round/lf2-eoe.3/Review#1 (unrecorded); Code/Round/lf2-eoe.9/Review#1 (unrecorded); Code/Round/lf2-eoe.8/Review#1 (unrecorded); Code/Round/lf2-eoe.2/Review#1 (unrecorded); Code/Round/lf2-eoe.13/Review#1 (unrecorded); Code/Round/lf2-eoe.1/Review#1 (unrecorded)",
+        "contextSnapshot": true,
+        "friction": [
+         ": tiers: harness \"generic\" has no model for tier(s) standard, strong -\u003e not applied: those children run on the session's model; --model-map \u003ctier\u003e=\u003cmodel\u003e names one"
+        ],
+        "lastRoastReport": "none: no code roast ran",
+        "lastRoundUnwritten": false,
+        "readiness": {
+         "acceptance": {
+          "reason": "",
+          "state": ""
+         },
+         "checks": null,
+         "findings": null,
+         "notes": "",
+         "ready": false,
+         "readyReasons": [
+          "no final review ran"
+         ]
+        },
+        "roastResultPath": ""
+       }
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1265,
+       "step": {
+        "op": "compute",
+        "state": "supercode/ReportInputs",
+        "output": {
+         "contextGaps": "Code/Round/lf2-eoe.12/Review#1 (unrecorded); Code/Round/lf2-eoe.14/Review#1 (unrecorded); Code/Round/lf2-eoe.11/Review#1 (unrecorded); Code/Round/lf2-eoe.10/Review#1 (unrecorded); Code/Round/lf2-eoe.7/Review#1 (unrecorded); Code/Round/lf2-eoe.6/Review#1 (unrecorded); Code/Round/lf2-eoe.5/Review#1 (unrecorded); Code/Round/lf2-eoe.4/Review#1 (unrecorded); Code/Round/lf2-eoe.3/Review#1 (unrecorded); Code/Round/lf2-eoe.9/Review#1 (unrecorded); Code/Round/lf2-eoe.8/Review#1 (unrecorded); Code/Round/lf2-eoe.2/Review#1 (unrecorded); Code/Round/lf2-eoe.13/Review#1 (unrecorded); Code/Round/lf2-eoe.1/Review#1 (unrecorded)",
+         "contextSnapshot": true,
+         "friction": [
+          ": tiers: harness \"generic\" has no model for tier(s) standard, strong -\u003e not applied: those children run on the session's model; --model-map \u003ctier\u003e=\u003cmodel\u003e names one"
+         ],
+         "lastRoastReport": "none: no code roast ran",
+         "lastRoundUnwritten": false,
+         "readiness": {
+          "acceptance": {
+           "reason": "",
+           "state": ""
+          },
+          "checks": null,
+          "findings": null,
+          "notes": "",
+          "ready": false,
+          "readyReasons": [
+           "no final review ran"
+          ]
+         },
+         "roastResultPath": ""
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": true
+      "checker": true,
+      "recorded": 8
      }
     },
     {
@@ -3730,11 +4040,33 @@
          "tip": "95c48fd6e6315a612dd52ef78460cb9520d04368"
         }
        }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1271,
+       "step": {
+        "op": "compute",
+        "state": "supercode/ReportHead",
+        "output": {
+         "tip": "661f8d711b9a2dcdd8920657dc8e0a24fa345e19"
+        }
+       }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r7/0022-supercode-finish-ConfirmDiscard-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1271,
+       "step": {
+        "op": "compute",
+        "state": "supercode/ReportHead",
+        "output": {
+         "tip": "49f5584c6a4fc105de89ea49749989fb2e79ddda"
+        }
+       }
       }
      ],
      "coverage": {
       "checker": true,
-      "recorded": 1
+      "recorded": 9
      }
     }
    ]
@@ -3747,11 +4079,10 @@
    "default": {
     "op": "compute",
     "state": "supercode/ReportRender",
-    "value": "true",
-    "partial": true
+    "outputRef": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@1285 (3084 bytes, sha256:667a40761c88b3a8)"
    },
    "defaultEdge": "supercode/ReportRender/edge[3]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "supercode/ReportRender/edge[0]",
@@ -3837,18 +4168,47 @@
       "shell.run key=handback/{run}/e3b0c44298fc1c14 argv=[\"bash\", \"-c\", \"mkdir -p \\\"$(dirname -- \\\"$1\\\")\\\" || exit 1\\nt=$(mktemp \\\"$1.XXXXXX\\\") || exit 1\\nnode -e 'const records = process.argv[1]; const text = Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\").toString(\\\"utf8\\\"); process.stdout.write(text.replace(/\\\\x1f([sr])/g, (m, c) =\u003e c === \\\"s\\\" ? \\\"\\\\x1f\\\" : records))' \\\"$2\\\" \u003e \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || exit 1\", \"handback\", \"\\x1ewf.path:{records}/handback.md\", \"\\x1ewf.path:{records}\"] dir=\"{workdir}\""
      ],
      "trigger": {
-      "status": "unknown",
-      "reason": "case value is derived; the closure that picks among its candidates is opaque",
+      "status": "recorded",
+      "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@1285",
       "source": "go/superauto/entries.go:673",
       "step": {
        "op": "compute",
        "state": "supercode/ReportRender",
-       "value": "true",
-       "partial": true
+       "outputRef": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@1285 (3084 bytes, sha256:667a40761c88b3a8)"
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1285,
+       "step": {
+        "op": "compute",
+        "state": "supercode/ReportRender",
+        "outputRef": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@1285 (3084 bytes, sha256:667a40761c88b3a8)"
+       }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r7/0022-supercode-finish-ConfirmDiscard-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1285,
+       "step": {
+        "op": "compute",
+        "state": "supercode/ReportRender",
+        "outputRef": "fanout-sweep/manufacture/r7/0022-supercode-finish-ConfirmDiscard-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@1285 (3084 bytes, sha256:3e090b6fb4e7ef9e)"
+       }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r7/0023-supercode-finish-FeedbackGate-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1285,
+       "step": {
+        "op": "compute",
+        "state": "supercode/ReportRender",
+        "outputRef": "fanout-sweep/manufacture/r7/0023-supercode-finish-FeedbackGate-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@1285 (3084 bytes, sha256:96c6c6c13fd13f8d)"
+       }
+      }
+     ],
      "coverage": {
-      "checker": true
+      "checker": true,
+      "recorded": 8
      }
     }
    ]
@@ -3895,11 +4255,21 @@
         "exit": 0,
         "stdout": "status: clean\n"
        }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1294,
+       "step": {
+        "op": "settle",
+        "state": "supercode/Report",
+        "exit": 0,
+        "stdout": "status: not ready: final review not ready, sweep: UNAVAILABLE measurement [degraded: final review: not-run, sweep: UNAVAILABLE measurement]\nqualifier: final review: not-run\nqualifier: sweep: UNAVAILABLE measurement\n"
+       }
       }
      ],
      "coverage": {
       "checker": true,
-      "recorded": 1
+      "recorded": 9
      }
     },
     {
@@ -3988,8 +4358,34 @@
        "marker": "FinishMerged"
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0034-supercode-finish-Menu-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1402,
+       "step": {
+        "op": "child",
+        "state": "supercode/Finish",
+        "output": {
+         "cleanup": {
+          "Hash": "",
+          "Path": {
+           "$wf.path": {
+            "base": "run",
+            "fragment": "#cleanup",
+            "path": "records/run.md"
+           }
+          }
+         },
+         "outcome": "merged",
+         "rootAcceptance": "open: final review not ready: no final review ran; suite not green at the tip; epic not close-eligible: open children",
+         "workdir": ".worktrees/super-auto/lf2-eoe"
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": true
+      "checker": true,
+      "recorded": 1
      }
     },
     {
@@ -4053,11 +4449,34 @@
          "rootAcceptance": "open: acceptance pending: answer the finish menu (merge or pr accepts), or bd close hb5-jme"
         }
        }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r7/0036-supercode-finish-Menu-edge-2-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1388,
+       "step": {
+        "op": "child",
+        "state": "supercode/Finish",
+        "output": {
+         "cleanup": {
+          "Hash": "",
+          "Path": {
+           "$wf.path": {
+            "base": "run",
+            "fragment": "#cleanup",
+            "path": "records/run.md"
+           }
+          }
+         },
+         "outcome": "kept",
+         "rootAcceptance": "open: final review not ready: no final review ran; suite not green at the tip; epic not close-eligible: open children; acceptance pending: answer the finish menu (merge or pr accepts), or bd close lf2-eoe",
+         "workdir": ".worktrees/super-auto/lf2-eoe"
+        }
+       }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 1
+      "recorded": 2
      }
     },
     {
@@ -4104,8 +4523,34 @@
        "marker": "FinishDiscarded"
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1402,
+       "step": {
+        "op": "child",
+        "state": "supercode/Finish",
+        "output": {
+         "cleanup": {
+          "Hash": "",
+          "Path": {
+           "$wf.path": {
+            "base": "run",
+            "fragment": "#cleanup",
+            "path": "records/run.md"
+           }
+          }
+         },
+         "outcome": "discarded",
+         "rootAcceptance": "open: discarded: the root stays open",
+         "workdir": ".worktrees/super-auto/lf2-eoe"
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -4125,8 +4570,34 @@
        "marker": "FinishStalled"
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0035-supercode-finish-Menu-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1376,
+       "step": {
+        "op": "child",
+        "state": "supercode/Finish",
+        "output": {
+         "cleanup": {
+          "Hash": "",
+          "Path": {
+           "$wf.path": {
+            "base": "run",
+            "fragment": "#cleanup",
+            "path": "records/run.md"
+           }
+          }
+         },
+         "outcome": "stalled",
+         "rootAcceptance": "open: finish stalled (pr did not complete)",
+         "workdir": ".worktrees/super-auto/lf2-eoe"
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     }
    ]
@@ -4204,7 +4675,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 59
+      "recorded": 77
      }
     }
    ]
@@ -4278,7 +4749,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 60
+      "recorded": 78
      }
     }
    ]
@@ -4330,7 +4801,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 60
+      "recorded": 78
      }
     },
     {
@@ -4430,7 +4901,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 60
+      "recorded": 78
      }
     }
    ]
@@ -4478,11 +4949,22 @@
         "exit": 0,
         "stdout": "{\"rootClosed\":false,\"closedThisRun\":[]}\n"
        }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1215,
+       "step": {
+        "op": "settle",
+        "state": "supercode/super-code/CloseReady",
+        "path": "Code#1",
+        "exit": 0,
+        "stdout": "{\"rootClosed\":true,\"closedThisRun\":[]}\n"
+       }
       }
      ],
      "coverage": {
       "checker": true,
-      "recorded": 59
+      "recorded": 77
      }
     },
     {
@@ -4566,8 +5048,21 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1219,
+       "step": {
+        "op": "compute",
+        "state": "supercode/super-code/RootState",
+        "path": "Code#1",
+        "output": "closed"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 8
      }
     },
     {
@@ -4603,7 +5098,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 59
+      "recorded": 77
      }
     },
     {
@@ -4770,7 +5265,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 59
+      "recorded": 77
      }
     },
     {
@@ -4936,7 +5431,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 7
+      "recorded": 15
      }
     },
     {
@@ -5125,7 +5620,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 5
+      "recorded": 13
      }
     },
     {
@@ -6651,11 +7146,27 @@
         "path": "Code#1",
         "outputRef": "p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl@765 (2814 bytes, sha256:a816d5b7085314ef)"
        }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1222,
+       "step": {
+        "op": "compute",
+        "state": "supercode/super-code/DrainedSnapshot",
+        "path": "Code#1",
+        "output": {
+         "evidence": "",
+         "progressRecords": "lf2-eoe.1\tcomplete\nlf2-eoe.10\tcomplete\nlf2-eoe.11\tcomplete\nlf2-eoe.12\tcomplete\nlf2-eoe.13\tcomplete\nlf2-eoe.14\tcomplete\nlf2-eoe.2\tcomplete\nlf2-eoe.3\tcomplete\nlf2-eoe.4\tcomplete\nlf2-eoe.5\tcomplete\nlf2-eoe.6\tcomplete\nlf2-eoe.7\tcomplete\nlf2-eoe.8\tcomplete\nlf2-eoe.9\tcomplete\n",
+         "round": "",
+         "snapshot": "  completed: lf2-eoe.1, lf2-eoe.10, lf2-eoe.11, lf2-eoe.12, lf2-eoe.13, lf2-eoe.14, lf2-eoe.2, lf2-eoe.3, lf2-eoe.4, lf2-eoe.5, lf2-eoe.6, lf2-eoe.7, lf2-eoe.8, lf2-eoe.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\n  sweep: not-run\n",
+         "snapshotKey": "95924ee7a255110a9fc06d229c3935cdd82db02210d8c20c7dd4d696d2bcd17c"
+        }
+       }
       }
      ],
      "coverage": {
       "checker": true,
-      "recorded": 1
+      "recorded": 9
      }
     }
    ]
@@ -6752,11 +7263,21 @@
          "failed": false
         }
        }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1229,
+       "step": {
+        "op": "compute",
+        "state": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
+        "path": "Code#1",
+        "output": {}
+       }
       }
      ],
      "coverage": {
       "checker": true,
-      "recorded": 1
+      "recorded": 9
      }
     }
    ]
@@ -7499,14 +8020,14 @@
    "default": {
     "op": "compute",
     "state": "supercode/super-code/ExternalRepair",
+    "path": "Code#1",
     "output": {
-     "surface": "",
-     "repairKey": "\u003ckey\u003e"
-    },
-    "partial": true
+     "repairKey": "r1-e3b0c44298fc1c149",
+     "surface": ""
+    }
    },
    "defaultEdge": "supercode/super-code/ExternalRepair/edge[0]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "supercode/super-code/ExternalRepair/edge[0]",
@@ -7533,8 +8054,24 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1210,
+       "step": {
+        "op": "compute",
+        "state": "supercode/super-code/ExternalRepair",
+        "path": "Code#1",
+        "output": {
+         "repairKey": "r1-e3b0c44298fc1c149",
+         "surface": ""
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": true
+      "checker": true,
+      "recorded": 8
      }
     },
     {
@@ -7807,9 +8344,9 @@
     "op": "compute",
     "state": "supercode/super-code/RoundSnapshotWritten",
     "path": "Code#1",
-    "output": "drained"
+    "output": "progress"
    },
-   "defaultEdge": "supercode/super-code/RoundSnapshotWritten/edge[3]",
+   "defaultEdge": "supercode/super-code/RoundSnapshotWritten/edge[2]",
    "defaultSource": "recorded",
    "edges": [
     {
@@ -7891,7 +8428,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 2
+      "recorded": 10
      }
     },
     {
@@ -8339,7 +8876,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 2
+      "recorded": 10
      }
     },
     {
@@ -8376,12 +8913,12 @@
    "default": {
     "op": "settle",
     "state": "supercode/super-code/RoundSuite",
-    "exit": 0,
-    "stdout": "suite-measurement: {\"status\":\"pass\",\"exit\":0}\n",
-    "partial": true
+    "path": "Code#1",
+    "exit": 1,
+    "stdout": "FAIL\tlanternfall/internal/screen [setup failed]\n--- FAIL: TestExitForPanic (0.00s)\n    main_panic_test.go:40: stderr does not contain panic value: \n    main_panic_test.go:43: stderr does not contain stack trace: \nFAIL\nFAIL\tlanternfall\t0.002s\nok  \tlanternfall/internal/canvas\t(cached)\nok  \tlanternfall/internal/film\t0.010s\nFAIL\n\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe\",\"revision\":\"661f8d711b9a2dcdd8920657dc8e0a24fa345e19\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe\",\"revision\":\"661f8d711b9a2dcdd8920657dc8e0a24fa345e19\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/records\"},\"command\":\"go test ./...\",\"exit\":1,\"status\":\"fail\",\"durationMs\":112,\"tip\":\"661f8d711b9a2dcdd8920657dc8e0a24fa345e19\"}\n"
    },
-   "defaultEdge": "supercode/super-code/RoundSuite/edge[0]",
-   "defaultSource": "derived",
+   "defaultEdge": "supercode/super-code/RoundSuite/edge[2]",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "supercode/super-code/RoundSuite/edge[0]",
@@ -8461,8 +8998,44 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1197,
+       "step": {
+        "op": "settle",
+        "state": "supercode/super-code/RoundSuite",
+        "path": "Code#1",
+        "exit": 1,
+        "stdout": "FAIL\tlanternfall/internal/screen [setup failed]\n--- FAIL: TestExitForPanic (0.00s)\n    main_panic_test.go:40: stderr does not contain panic value: \n    main_panic_test.go:43: stderr does not contain stack trace: \nFAIL\nFAIL\tlanternfall\t0.002s\nok  \tlanternfall/internal/canvas\t(cached)\nok  \tlanternfall/internal/film\t0.010s\nFAIL\n\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe\",\"revision\":\"661f8d711b9a2dcdd8920657dc8e0a24fa345e19\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe\",\"revision\":\"661f8d711b9a2dcdd8920657dc8e0a24fa345e19\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/records\"},\"command\":\"go test ./...\",\"exit\":1,\"status\":\"fail\",\"durationMs\":112,\"tip\":\"661f8d711b9a2dcdd8920657dc8e0a24fa345e19\"}\n"
+       }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r7/0022-supercode-finish-ConfirmDiscard-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1197,
+       "step": {
+        "op": "settle",
+        "state": "supercode/super-code/RoundSuite",
+        "path": "Code#1",
+        "exit": 1,
+        "stdout": "FAIL\tlanternfall/internal/screen [setup failed]\n--- FAIL: TestExitForPanic (0.00s)\n    main_panic_test.go:40: stderr does not contain panic value: \n    main_panic_test.go:43: stderr does not contain stack trace: \nFAIL\nFAIL\tlanternfall\t0.002s\nok  \tlanternfall/internal/canvas\t(cached)\nok  \tlanternfall/internal/film\t0.011s\nFAIL\n\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0022-supercode-finish-ConfirmDiscard-edge-1-/world/workspace/.worktrees/super-auto/lf2-eoe\",\"revision\":\"49f5584c6a4fc105de89ea49749989fb2e79ddda\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0022-supercode-finish-ConfirmDiscard-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0022-supercode-finish-ConfirmDiscard-edge-1-/world/workspace/.worktrees/super-auto/lf2-eoe\",\"revision\":\"49f5584c6a4fc105de89ea49749989fb2e79ddda\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0022-supercode-finish-ConfirmDiscard-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/records\"},\"command\":\"go test ./...\",\"exit\":1,\"status\":\"fail\",\"durationMs\":133,\"tip\":\"49f5584c6a4fc105de89ea49749989fb2e79ddda\"}\n"
+       }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r7/0023-supercode-finish-FeedbackGate-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1197,
+       "step": {
+        "op": "settle",
+        "state": "supercode/super-code/RoundSuite",
+        "path": "Code#1",
+        "exit": 1,
+        "stdout": "FAIL\tlanternfall/internal/screen [setup failed]\n--- FAIL: TestExitForPanic (0.00s)\n    main_panic_test.go:40: stderr does not contain panic value: \n    main_panic_test.go:43: stderr does not contain stack trace: \nFAIL\nFAIL\tlanternfall\t0.002s\nok  \tlanternfall/internal/canvas\t(cached)\nok  \tlanternfall/internal/film\t0.014s\nFAIL\n\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0023-supercode-finish-FeedbackGate-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe\",\"revision\":\"4b720b0f7f7770b62f3d2888b021e241267a45b3\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0023-supercode-finish-FeedbackGate-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0023-supercode-finish-FeedbackGate-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe\",\"revision\":\"4b720b0f7f7770b62f3d2888b021e241267a45b3\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0023-supercode-finish-FeedbackGate-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/records\"},\"command\":\"go test ./...\",\"exit\":1,\"status\":\"fail\",\"durationMs\":156,\"tip\":\"4b720b0f7f7770b62f3d2888b021e241267a45b3\"}\n"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 8
      }
     },
     {
@@ -8521,13 +9094,17 @@
    "default": {
     "op": "compute",
     "state": "supercode/super-code/RoundSuiteRed",
+    "path": "Code#1",
     "output": {
-     "action": "file"
-    },
-    "partial": true
+     "action": "file",
+     "beadId": "",
+     "measured": 1,
+     "summary": "fail: FAIL",
+     "tip": "661f8d7"
+    }
    },
    "defaultEdge": "supercode/super-code/RoundSuiteRed/edge[3]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "supercode/super-code/RoundSuiteRed/edge[0]",
@@ -8625,8 +9202,59 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1204,
+       "step": {
+        "op": "compute",
+        "state": "supercode/super-code/RoundSuiteRed",
+        "path": "Code#1",
+        "output": {
+         "action": "file",
+         "beadId": "",
+         "measured": 1,
+         "summary": "fail: FAIL",
+         "tip": "661f8d7"
+        }
+       }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r7/0022-supercode-finish-ConfirmDiscard-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1204,
+       "step": {
+        "op": "compute",
+        "state": "supercode/super-code/RoundSuiteRed",
+        "path": "Code#1",
+        "output": {
+         "action": "file",
+         "beadId": "",
+         "measured": 1,
+         "summary": "fail: FAIL",
+         "tip": "49f5584"
+        }
+       }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r7/0023-supercode-finish-FeedbackGate-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1204,
+       "step": {
+        "op": "compute",
+        "state": "supercode/super-code/RoundSuiteRed",
+        "path": "Code#1",
+        "output": {
+         "action": "file",
+         "beadId": "",
+         "measured": 1,
+         "summary": "fail: FAIL",
+         "tip": "4b720b0"
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 8
      }
     },
     {
@@ -9148,7 +9776,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 59
+      "recorded": 77
      }
     }
    ]
@@ -9313,7 +9941,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 52
+      "recorded": 70
      }
     }
    ]
@@ -9507,7 +10135,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 24
+      "recorded": 42
      }
     },
     {
@@ -9834,7 +10462,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 16
+      "recorded": 34
      }
     },
     {
@@ -10051,7 +10679,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 7
+      "recorded": 25
      }
     },
     {
@@ -10341,7 +10969,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 8
+      "recorded": 26
      }
     },
     {
@@ -10461,7 +11089,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 8
+      "recorded": 26
      }
     },
     {
@@ -10940,7 +11568,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 8
+      "recorded": 26
      }
     },
     {
@@ -11179,10 +11807,10 @@
    "default": {
     "op": "compute",
     "state": "supercode/super-code/task/Close",
-    "path": "Code#1/Round[lf2-eoe.1]",
-    "output": "already-merged"
+    "path": "Code#1/Round[lf2-eoe.13]",
+    "output": "merged"
    },
-   "defaultEdge": "supercode/super-code/task/Close/edge[1]",
+   "defaultEdge": "supercode/super-code/task/Close/edge[0]",
    "defaultSource": "recorded",
    "edges": [
     {
@@ -11222,7 +11850,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 8
+      "recorded": 26
      }
     },
     {
@@ -11886,11 +12514,28 @@
          "reviewAcceptance": "pending"
         }
        }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1300,
+       "step": {
+        "op": "compute",
+        "state": "supercode/finish/FinishReady",
+        "path": "Finish#1",
+        "output": {
+         "phase": "report",
+         "ready": true,
+         "reportExists": true,
+         "reviewAcceptance": "",
+         "reviewReady": false,
+         "status": "not ready: final review not ready, sweep: UNAVAILABLE measurement [degraded: final review: not-run, sweep: UNAVAILABLE measurement]"
+        }
+       }
       }
      ],
      "coverage": {
       "checker": true,
-      "recorded": 1
+      "recorded": 9
      }
     },
     {
@@ -11964,11 +12609,33 @@
         "exit": 10,
         "stdout": "skipped: green at 95c48fd6e6315a612dd52ef78460cb9520d04368\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.worktrees/super-auto/idea-harbor-notes-a-small-website\",\"revision\":\"95c48fd6e6315a612dd52ef78460cb9520d04368\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.worktrees/super-auto/idea-harbor-notes-a-small-website\",\"revision\":\"95c48fd6e6315a612dd52ef78460cb9520d04368\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/records\"},\"command\":\"go test ./...\",\"exit\":0,\"status\":\"pass\",\"durationMs\":318,\"tip\":\"95c48fd6e6315a612dd52ef78460cb9520d04368\"}\n"
        }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1308,
+       "step": {
+        "op": "settle",
+        "state": "supercode/finish/VerifyTests",
+        "path": "Finish#1",
+        "exit": 1,
+        "stdout": "FAIL\tlanternfall/internal/screen [setup failed]\n--- FAIL: TestExitForPanic (0.00s)\n    main_panic_test.go:40: stderr does not contain panic value: \n    main_panic_test.go:43: stderr does not contain stack trace: \nFAIL\nFAIL\tlanternfall\t0.001s\nok  \tlanternfall/internal/canvas\t(cached)\nok  \tlanternfall/internal/film\t(cached)\nFAIL\n\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe\",\"revision\":\"661f8d711b9a2dcdd8920657dc8e0a24fa345e19\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe\",\"revision\":\"661f8d711b9a2dcdd8920657dc8e0a24fa345e19\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/records\"},\"command\":\"go test ./...\",\"exit\":1,\"status\":\"fail\",\"durationMs\":125,\"tip\":\"661f8d711b9a2dcdd8920657dc8e0a24fa345e19\"}\n"
+       }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r7/0022-supercode-finish-ConfirmDiscard-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1308,
+       "step": {
+        "op": "settle",
+        "state": "supercode/finish/VerifyTests",
+        "path": "Finish#1",
+        "exit": 1,
+        "stdout": "FAIL\tlanternfall/internal/screen [setup failed]\n--- FAIL: TestExitForPanic (0.00s)\n    main_panic_test.go:40: stderr does not contain panic value: \n    main_panic_test.go:43: stderr does not contain stack trace: \nFAIL\nFAIL\tlanternfall\t0.001s\nok  \tlanternfall/internal/canvas\t(cached)\nok  \tlanternfall/internal/film\t(cached)\nFAIL\n\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0022-supercode-finish-ConfirmDiscard-edge-1-/world/workspace/.worktrees/super-auto/lf2-eoe\",\"revision\":\"49f5584c6a4fc105de89ea49749989fb2e79ddda\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0022-supercode-finish-ConfirmDiscard-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0022-supercode-finish-ConfirmDiscard-edge-1-/world/workspace/.worktrees/super-auto/lf2-eoe\",\"revision\":\"49f5584c6a4fc105de89ea49749989fb2e79ddda\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0022-supercode-finish-ConfirmDiscard-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/records\"},\"command\":\"go test ./...\",\"exit\":1,\"status\":\"fail\",\"durationMs\":143,\"tip\":\"49f5584c6a4fc105de89ea49749989fb2e79ddda\"}\n"
+       }
       }
      ],
      "coverage": {
       "checker": true,
-      "recorded": 1
+      "recorded": 9
      }
     },
     {
@@ -12105,7 +12772,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 1
+      "recorded": 9
      }
     },
     {
@@ -12183,11 +12850,49 @@
          "missingSources": "friction log, ledger, detector lines, roast lines, graph summary, run metrics (not recorded)"
         }
        }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1348,
+       "step": {
+        "op": "compute",
+        "state": "supercode/finish/FeedbackFacts",
+        "path": "Finish#1",
+        "output": {
+         "absent": "not recorded",
+         "friction": ": tiers: harness \"generic\" has no model for tier(s) standard, strong -\u003e not applied: those children run on the session's model; --model-map \u003ctier\u003e=\u003cmodel\u003e names one",
+         "graph": "not recorded",
+         "ledger": "{\n  \"version\": 2,\n  \"seq\": 0,\n  \"entries\": [],\n  \"rounds\": [],\n  \"counts\": {}\n}\n",
+         "metrics": "supercode-5aa8e9e06936: running; units 42/42; tokens not recorded; started 2026-11-19T05:39:20.886113272-08:00",
+         "missingSources": "detector lines, roast lines, graph dump (not recorded)",
+         "roastLines": "not recorded",
+         "runMdText": "# super-code run — lf2-eoe\n\nflags: planOneShot=f skipPlanRoast=f skipCodeRoast=f autonomous=f\nphase: finish\nepic: lf2-eoe\ncodeMechanism: ordinary-subagents\nrunTag: lf2-eoe-20261119T133920\ncontext: Context: unknown — harness not detected\n\nidea: Execute epic lf2-eoe\nbranch: super-auto/lf2-eoe\nbase: main\ncodeBuckets:\n  sweep: UNAVAILABLE measurement\n  completed: lf2-eoe.1, lf2-eoe.10, lf2-eoe.11, lf2-eoe.12, lf2-eoe.13, lf2-eoe.14, lf2-eoe.2, lf2-eoe.3, lf2-eoe.4, lf2-eoe.5, lf2-eoe.6, lf2-eoe.7, lf2-eoe.8, lf2-eoe.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\nfinishSuite: red: the suite failed when re-run at finish\nroot: open: final review not ready: no final review ran; acceptance pending: answer the finish menu (merge or pr accepts), or bd close lf2-eoe\n"
+        }
+       }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r7/0022-supercode-finish-ConfirmDiscard-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1348,
+       "step": {
+        "op": "compute",
+        "state": "supercode/finish/FeedbackFacts",
+        "path": "Finish#1",
+        "output": {
+         "absent": "not recorded",
+         "friction": ": tiers: harness \"generic\" has no model for tier(s) standard, strong -\u003e not applied: those children run on the session's model; --model-map \u003ctier\u003e=\u003cmodel\u003e names one",
+         "graph": "not recorded",
+         "ledger": "{\n  \"version\": 2,\n  \"seq\": 0,\n  \"entries\": [],\n  \"rounds\": [],\n  \"counts\": {}\n}\n",
+         "metrics": "supercode-5aa8e9e06936: running; units 42/42; tokens not recorded; started 2026-11-19T05:39:20.875279055-08:00",
+         "missingSources": "detector lines, roast lines, graph dump (not recorded)",
+         "roastLines": "not recorded",
+         "runMdText": "# super-code run — lf2-eoe\n\nflags: planOneShot=f skipPlanRoast=f skipCodeRoast=f autonomous=f\nphase: finish\nepic: lf2-eoe\ncodeMechanism: ordinary-subagents\nrunTag: lf2-eoe-20261119T133920\ncontext: Context: unknown — harness not detected\n\nidea: Execute epic lf2-eoe\nbranch: super-auto/lf2-eoe\nbase: main\ncodeBuckets:\n  sweep: UNAVAILABLE measurement\n  completed: lf2-eoe.1, lf2-eoe.10, lf2-eoe.11, lf2-eoe.12, lf2-eoe.13, lf2-eoe.14, lf2-eoe.2, lf2-eoe.3, lf2-eoe.4, lf2-eoe.5, lf2-eoe.6, lf2-eoe.7, lf2-eoe.8, lf2-eoe.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\nfinishSuite: red: the suite failed when re-run at finish\nroot: open: final review not ready: no final review ran; acceptance pending: answer the finish menu (merge or pr accepts), or bd close lf2-eoe\n"
+        }
+       }
       }
      ],
      "coverage": {
       "checker": true,
-      "recorded": 1
+      "recorded": 9
      }
     },
     {
@@ -12350,7 +13055,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 1
+      "recorded": 9
      }
     }
    ]
@@ -12440,10 +13145,11 @@
    "default": {
     "op": "answer",
     "state": "supercode/finish/Menu",
-    "value": "merge"
+    "path": "Finish#1",
+    "value": "discard"
    },
-   "defaultEdge": "supercode/finish/Menu/edge[2]",
-   "defaultSource": "derived",
+   "defaultEdge": "supercode/finish/Menu/edge[3]",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "supercode/finish/Menu/edge[0]",
@@ -12483,8 +13189,21 @@
        "value": "pr"
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0035-supercode-finish-Menu-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1363,
+       "step": {
+        "op": "answer",
+        "state": "supercode/finish/Menu",
+        "path": "Finish#1",
+        "value": "pr"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -12504,8 +13223,21 @@
        "value": "merge"
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0034-supercode-finish-Menu-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1363,
+       "step": {
+        "op": "answer",
+        "state": "supercode/finish/Menu",
+        "path": "Finish#1",
+        "value": "merge"
+       }
+      }
+     ],
      "coverage": {
-      "checker": true
+      "checker": true,
+      "recorded": 1
      }
     },
     {
@@ -12525,8 +13257,21 @@
        "value": "discard"
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1363,
+       "step": {
+        "op": "answer",
+        "state": "supercode/finish/Menu",
+        "path": "Finish#1",
+        "value": "discard"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 2
      }
     }
    ]
@@ -12539,10 +13284,14 @@
    "default": {
     "op": "compute",
     "state": "supercode/finish/Merge",
-    "partial": true
+    "path": "Finish#1",
+    "output": {
+     "outcome": "merged",
+     "tip": "40247afb95e0007adc3b9f2b420f95434a03dfcc"
+    }
    },
    "defaultEdge": "supercode/finish/Merge/edge[0]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "supercode/finish/Merge/edge[0]",
@@ -12565,8 +13314,24 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0034-supercode-finish-Menu-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1367,
+       "step": {
+        "op": "compute",
+        "state": "supercode/finish/Merge",
+        "path": "Finish#1",
+        "output": {
+         "outcome": "merged",
+         "tip": "40247afb95e0007adc3b9f2b420f95434a03dfcc"
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": true
+      "checker": true,
+      "recorded": 1
      }
     },
     {
@@ -12744,8 +13509,21 @@
        "times": 1
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0035-supercode-finish-Menu-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1372,
+       "step": {
+        "op": "fail",
+        "state": "supercode/finish/OpenPR",
+        "path": "Finish#1",
+        "class": "blocked"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     }
    ]
@@ -12795,7 +13573,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 1
+      "recorded": 2
      }
     }
    ]
@@ -12806,10 +13584,11 @@
    "default": {
     "op": "answer",
     "state": "supercode/finish/ConfirmDiscard",
+    "path": "Finish#1",
     "value": "discard"
    },
    "defaultEdge": "supercode/finish/ConfirmDiscard/edge[0]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "supercode/finish/ConfirmDiscard/edge[0]",
@@ -12828,8 +13607,21 @@
        "value": "discard"
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1366,
+       "step": {
+        "op": "answer",
+        "state": "supercode/finish/ConfirmDiscard",
+        "path": "Finish#1",
+        "value": "discard"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -12849,8 +13641,21 @@
        "value": "other"
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0022-supercode-finish-ConfirmDiscard-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1366,
+       "step": {
+        "op": "answer",
+        "state": "supercode/finish/ConfirmDiscard",
+        "path": "Finish#1",
+        "value": "other"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     }
    ]
@@ -12862,10 +13667,11 @@
    "default": {
     "op": "compute",
     "state": "supercode/finish/Discard",
-    "partial": true
+    "path": "Finish#1",
+    "output": "discarded"
    },
    "defaultEdge": "supercode/finish/Discard/edge[0]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "supercode/finish/Discard/edge[0]",
@@ -12885,8 +13691,21 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1369,
+       "step": {
+        "op": "compute",
+        "state": "supercode/finish/Discard",
+        "path": "Finish#1",
+        "output": "discarded"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     }
    ]
@@ -13001,7 +13820,7 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=run-field/{slug}/handoff/no coordinator recorded: the branch is kept; to hand it off, run this run's resume command (super next on its state dir prints it) adding --param coordinator=\u003cseat\u003e --param handoff='\u003ccommand reading the message on stdin; the word coordinator in braces stands for the seat\u003e' argv=[\"bash\", \"-c\", \"v=$(cat) || exit 1\\nt=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$v\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$2\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"handoff\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\" stdin=\"no coordinator recorded: the branch is kept; to hand it off, run this run's resume command (super next on its state dir prints it) adding --param coordinator=\u003cseat\u003e --param handoff='\u003ccommand reading the message on stdin; the word coordinator in braces stands for the seat\u003e'\""
+      "shell.run key=run-field/{slug}/handoff/no coordinator recorded: the branch is kept; to hand it off, run this run's resume command (super next on its state dir prints it) adding --param coordinator=\u003cseat\u003e --param handoff='\u003ccommand reading the message on stdin and the seat as \"$SUPER_COORDINATOR\"\u003e' argv=[\"bash\", \"-c\", \"v=$(cat) || exit 1\\nt=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$v\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$2\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"handoff\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\" stdin=\"no coordinator recorded: the branch is kept; to hand it off, run this run's resume command (super next on its state dir prints it) adding --param coordinator=\u003cseat\u003e --param handoff='\u003ccommand reading the message on stdin and the seat as \\\"$SUPER_COORDINATOR\\\"\u003e'\""
      ],
      "trigger": {
       "status": "unknown",
@@ -13177,11 +13996,12 @@
    "default": {
     "op": "settle",
     "state": "supercode/finish/CleanupStop",
-    "value": "ok",
-    "partial": true
+    "path": "Finish#1",
+    "exit": 4,
+    "stdout": "unknown: /var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe — process 1910 cwd inspection failed\nunknown: /var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe — process 1910 executable inspection failed\nunknown: /var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe — process 1910 environment inspection failed\nunknown: /var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe — process 1943 cwd inspection failed\nunknown: /var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe — process 1943 executable inspection failed\nunknown: /var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe — process 1943 environment inspection failed\nunknown: /var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe — process 3930584 cwd inspection failed\nunknown: /var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe — process 3930584 executable inspection failed\nunknown: /var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe — process 3930584 environment inspection failed\nunknown: /var/…"
    },
-   "defaultEdge": "supercode/finish/CleanupStop/edge[0]",
-   "defaultSource": "derived",
+   "defaultEdge": "supercode/finish/CleanupStop/edge[2]",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "supercode/finish/CleanupStop/edge[0]",
@@ -13252,8 +14072,33 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1374,
+       "step": {
+        "op": "settle",
+        "state": "supercode/finish/CleanupStop",
+        "path": "Finish#1",
+        "exit": 4,
+        "stdout": "unknown: /var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe — process 1910 cwd inspection failed\nunknown: /var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe — process 1910 executable inspection failed\nunknown: /var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe — process 1910 environment inspection failed\nunknown: /var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe — process 1943 cwd inspection failed\nunknown: /var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe — process 1943 executable inspection failed\nunknown: /var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe — process 1943 environment inspection failed\nunknown: /var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe — process 3930584 cwd inspection failed\nunknown: /var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe — process 3930584 executable inspection failed\nunknown: /var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe — process 3930584 environment inspection failed\nunknown: /var/…"
+       }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r7/0034-supercode-finish-Menu-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1374,
+       "step": {
+        "op": "settle",
+        "state": "supercode/finish/CleanupStop",
+        "path": "Finish#1",
+        "exit": 4,
+        "stdout": "unknown: /var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0034-supercode-finish-Menu-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe — process 1910 cwd inspection failed\nunknown: /var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0034-supercode-finish-Menu-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe — process 1910 executable inspection failed\nunknown: /var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0034-supercode-finish-Menu-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe — process 1910 environment inspection failed\nunknown: /var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0034-supercode-finish-Menu-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe — process 1943 cwd inspection failed\nunknown: /var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0034-supercode-finish-Menu-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe — process 1943 executable inspection failed\nunknown: /var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0034-supercode-finish-Menu-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe — process 1943 environment inspection failed\nunknown: /var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0034-supercode-finish-Menu-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe — process 3930584 cwd inspection failed\nunknown: /var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0034-supercode-finish-Menu-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe — process 3930584 executable inspection failed\nunknown: /var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0034-supercode-finish-Menu-edge-0-/world/workspace/.worktrees/super-auto/lf2-eoe — process 3930584 environment inspection failed\nunknown: /var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r7/0034-supercode…"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 2
      }
     },
     {
@@ -13509,10 +14354,16 @@
    "default": {
     "op": "compute",
     "state": "supercode/finish/RecordCleanup",
-    "partial": true
+    "path": "Finish#1",
+    "output": {
+     "processesStopped": false,
+     "retained": [],
+     "workdir": ".worktrees/super-auto/lf2-eoe",
+     "worktreeClean": true
+    }
    },
    "defaultEdge": "supercode/finish/RecordCleanup/edge[2]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "supercode/finish/RecordCleanup/edge[0]",
@@ -13578,8 +14429,26 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1380,
+       "step": {
+        "op": "compute",
+        "state": "supercode/finish/RecordCleanup",
+        "path": "Finish#1",
+        "output": {
+         "processesStopped": false,
+         "retained": [],
+         "workdir": ".worktrees/super-auto/lf2-eoe",
+         "worktreeClean": true
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": true
+      "checker": true,
+      "recorded": 2
      }
     }
    ]
@@ -13616,8 +14485,21 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0034-supercode-finish-Menu-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1383,
+       "step": {
+        "op": "compute",
+        "state": "supercode/finish/Disposition",
+        "path": "Finish#1",
+        "output": "merged"
+       }
+      }
+     ],
      "coverage": {
-      "checker": true
+      "checker": true,
+      "recorded": 1
      }
     },
     {
@@ -13676,7 +14558,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 1
+      "recorded": 2
      }
     },
     {
@@ -13721,8 +14603,21 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1383,
+       "step": {
+        "op": "compute",
+        "state": "supercode/finish/Disposition",
+        "path": "Finish#1",
+        "output": "discarded"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -13845,11 +14740,23 @@
          "rootPendingLine": "open: acceptance pending: answer the finish menu (merge or pr accepts), or bd close hb5-jme"
         }
        }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1333,
+       "step": {
+        "op": "compute",
+        "state": "supercode/finish/RootPendingLine",
+        "path": "Finish#1",
+        "output": {
+         "rootPendingLine": "open: final review not ready: no final review ran; acceptance pending: answer the finish menu (merge or pr accepts), or bd close lf2-eoe"
+        }
+       }
       }
      ],
      "coverage": {
       "checker": true,
-      "recorded": 1
+      "recorded": 9
      }
     }
    ]
@@ -13949,11 +14856,49 @@
          "rootLine": "open: acceptance pending: answer the finish menu (merge or pr accepts), or bd close hb5-jme"
         }
        }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1388,
+       "step": {
+        "op": "compute",
+        "state": "supercode/finish/RootAcceptance",
+        "path": "Finish#1",
+        "output": {
+         "acceptance": "discarded",
+         "close": false,
+         "ready": false,
+         "rootLine": "open: discarded: the root stays open",
+         "why": [
+          "discarded: the root stays open"
+         ]
+        }
+       }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r7/0034-supercode-finish-Menu-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1388,
+       "step": {
+        "op": "compute",
+        "state": "supercode/finish/RootAcceptance",
+        "path": "Finish#1",
+        "output": {
+         "acceptance": "accepted",
+         "close": false,
+         "ready": false,
+         "rootLine": "open: final review not ready: no final review ran; suite not green at the tip; epic not close-eligible: open children",
+         "why": [
+          "final review not ready: no final review ran",
+          "suite not green at the tip",
+          "epic not close-eligible: open children"
+         ]
+        }
+       }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 1
+      "recorded": 4
      }
     },
     {
@@ -14050,11 +14995,22 @@
         "exit": 0,
         "stdout": "run-marker: cleared e6f0afa0-fb0d-45ab-a589-6753253c2fc0\n"
        }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1395,
+       "step": {
+        "op": "settle",
+        "state": "supercode/finish/ClearMarker",
+        "path": "Finish#1",
+        "exit": 0,
+        "stdout": "run-marker: no session id — skipped\n"
+       }
       }
      ],
      "coverage": {
       "checker": true,
-      "recorded": 1
+      "recorded": 4
      }
     }
    ]
@@ -14091,8 +15047,21 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0034-supercode-finish-Menu-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1398,
+       "step": {
+        "op": "compute",
+        "state": "supercode/finish/Conclude",
+        "path": "Finish#1",
+        "output": "merged"
+       }
+      }
+     ],
      "coverage": {
-      "checker": true
+      "checker": true,
+      "recorded": 1
      }
     },
     {
@@ -14151,7 +15120,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 1
+      "recorded": 2
      }
     },
     {
@@ -14196,8 +15165,21 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1398,
+       "step": {
+        "op": "compute",
+        "state": "supercode/finish/Conclude",
+        "path": "Finish#1",
+        "output": "discarded"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -14257,11 +15239,13 @@
    "default": {
     "op": "compute",
     "state": "supercode/finish/VerifyRecorded",
-    "value": "0",
-    "partial": true
+    "path": "Finish#1",
+    "output": {
+     "exit": 1
+    }
    },
-   "defaultEdge": "supercode/finish/VerifyRecorded/edge[2]",
-   "defaultSource": "derived",
+   "defaultEdge": "supercode/finish/VerifyRecorded/edge[4]",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "supercode/finish/VerifyRecorded/edge[0]",
@@ -14378,8 +15362,23 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1315,
+       "step": {
+        "op": "compute",
+        "state": "supercode/finish/VerifyRecorded",
+        "path": "Finish#1",
+        "output": {
+         "exit": 1
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 8
      }
     }
    ]
@@ -14392,15 +15391,23 @@
    "default": {
     "op": "compute",
     "state": "supercode/finish/LedgerCheck",
+    "path": "Finish#1",
     "output": {
+     "decide": null,
+     "ledger": {
+      "counts": {},
+      "entries": [],
+      "rounds": [],
+      "seq": 0,
+      "version": 2
+     },
      "route": "onward",
-     "decide": [],
-     "routeBack": []
-    },
-    "partial": true
+     "routeBack": null,
+     "site": "finish"
+    }
    },
    "defaultEdge": "supercode/finish/LedgerCheck/edge[4]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "supercode/finish/LedgerCheck/edge[0]",
@@ -14534,8 +15541,33 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1323,
+       "step": {
+        "op": "compute",
+        "state": "supercode/finish/LedgerCheck",
+        "path": "Finish#1",
+        "output": {
+         "decide": null,
+         "ledger": {
+          "counts": {},
+          "entries": [],
+          "rounds": [],
+          "seq": 0,
+          "version": 2
+         },
+         "route": "onward",
+         "routeBack": null,
+         "site": "finish"
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": true
+      "checker": true,
+      "recorded": 8
      }
     }
    ]
@@ -15136,11 +16168,13 @@
    "default": {
     "op": "compute",
     "state": "supercode/finish/LedgerOnwardGated",
-    "value": "false",
-    "partial": true
+    "path": "Finish#1",
+    "output": {
+     "refused": false
+    }
    },
    "defaultEdge": "supercode/finish/LedgerOnwardGated/edge[0]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "supercode/finish/LedgerOnwardGated/edge[0]",
@@ -15161,8 +16195,23 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 1329,
+       "step": {
+        "op": "compute",
+        "state": "supercode/finish/LedgerOnwardGated",
+        "path": "Finish#1",
+        "output": {
+         "refused": false
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": true
+      "checker": true,
+      "recorded": 8
      }
     },
     {

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Stub of skills/super-auto/scripts/handoff: same name and arguments. Runs the
 # handoff COMMAND with the message on stdin and the seat in SUPER_COORDINATOR;
-# {coordinator} becomes an unquoted-context expansion only (the real script
-# handles quoted contexts too). STUB_EXIT_HANDOFF forces an exit code.
+# the real script's legacy {coordinator} rewriting is left out (the evals'
+# command does not use it). STUB_EXIT_HANDOFF forces an exit code.
 set -euo pipefail
 . "$(dirname "$0")/../../_stub/lib.sh"
 stub_begin handoff
@@ -11,5 +11,4 @@ if [ $# -ne 2 ]; then
   exit 2
 fi
 export SUPER_COORDINATOR=$2
-token='{coordinator}'
-exec bash -c "${1//"$token"/\"\$SUPER_COORDINATOR\"}"
+exec bash -c "$1"

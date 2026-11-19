@@ -102,17 +102,19 @@ func TestDriverSkills(t *testing.T) {
 				}
 			}
 			// The launch step carries the coordinator derivation the binary
-			// cannot make (finish-menu plan): a session handed its task by a
-			// herdr-threads handoff passes the handing seat and the source the
-			// binary reads as a handoff record.
+			// cannot make (finish-menu plan): a session another seat handed its
+			// task through herdr-threads passes that sender's seat and the
+			// source the binary reads as a handoff record; a greeting or chat
+			// supplies none. The criterion is the handoff message, not a launch
+			// prompt's wording (handoff --existing has no new first prompt).
 			if d.Entry == superauto.EntrySuperAuto || d.Entry == superauto.EntrySuperCode || d.Entry == superauto.EntrySuperDesign {
 				start := text[strings.Index(text, "## Start"):]
 				start = start[:strings.Index(start[1:], "\n## ")+1]
 				for _, want := range []string{
-					"herdr-threads handoff", "`Handoff: ...`",
+					"handed you this task through herdr-threads", "a handoff message carrying the task", "that sender's seat",
 					"--param " + superauto.CoordinatorParam + "=<seat>",
 					"--param " + superauto.CoordinatorSourceParam + "='" + superauto.HandoffSourcePrefix + "<seat>'",
-					"otherwise pass neither",
+					"an ordinary greeting or chat supplies none", "otherwise pass neither",
 				} {
 					if !strings.Contains(start, want) {
 						t.Errorf("the Start section lacks %q", want)

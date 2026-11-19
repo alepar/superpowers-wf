@@ -178,33 +178,61 @@ func TestFinishWithoutACoordinatorShowsTheMenu(t *testing.T) {
 	}
 }
 
-// The handoff script passes the seat as data: {coordinator} reaches the
-// command as the exact seat whether it stands unquoted, in double quotes or in
-// single quotes, and the seat is also $SUPER_COORDINATOR; the message is the
-// command's stdin, and the command's exit is the delivery's.
+// The handoff script passes the seat as data: the command reads it as
+// "$SUPER_COORDINATOR", exact for a hostile seat, whatever the command's
+// comments hold (the review's case: a possessive in a comment line). The
+// legacy {coordinator} works only as a whole word in a command with no
+// quoting; anywhere else it is refused, so it can never reach the command
+// as anything but the seat. The message is the command's stdin, and the
+// command's exit is the delivery's.
 func TestHandoffScriptPassesTheSeatAsData(t *testing.T) {
 	script, err := filepath.Abs("../../skills/super-auto/scripts/handoff")
 	if err != nil {
 		t.Fatal(err)
 	}
 	seat := `seat with 'q" $x \n`
-	for _, cmd := range []string{
-		`printf '<%s>' {coordinator}; cat`,
-		`printf '<%s>' "{coordinator}"; cat`,
-		`printf '<%s>' '{coordinator}'; cat`,
-		`printf '<%s>' "$SUPER_COORDINATOR"; cat`,
-	} {
+	run := func(cmd string) (string, int) {
 		c := exec.Command("bash", script, cmd, seat)
 		c.Stdin = strings.NewReader("msg body")
 		out, err := c.CombinedOutput()
-		if err != nil || string(out) != "<"+seat+">msg body" {
-			t.Errorf("%s: delivered %q (%v)", cmd, out, err)
+		code := 0
+		if ee, ok := err.(*exec.ExitError); ok {
+			code = ee.ExitCode()
+		} else if err != nil {
+			t.Fatal(err)
+		}
+		return string(out), code
+	}
+	for _, cmd := range []string{
+		`printf '<%s>' "$SUPER_COORDINATOR"; cat`,
+		"# the coordinator's seat\nprintf '<%s>' \"$SUPER_COORDINATOR\"; cat",
+		herdrDefaultAsPrintf,
+	} {
+		if out, code := run(cmd); code != 0 || out != "<"+seat+">msg body" {
+			t.Errorf("%q: delivered %q (exit %d)", cmd, out, code)
 		}
 	}
-	if err := exec.Command("bash", script, "exit 9", "s").Run(); err == nil {
-		t.Error("a failing command delivered")
+	if out, code := run("printf %s {coordinator};cat"); code != 0 || out != seat+"msg body" {
+		t.Errorf("legacy whole word: delivered %q (exit %d)", out, code)
+	}
+	for _, cmd := range []string{
+		`printf '<%s>' "{coordinator}"; cat`,
+		`printf '<%s>' '{coordinator}'; cat`,
+		"# the owner's {coordinator}\ncat",
+		`printf %s x{coordinator}; cat`,
+	} {
+		if out, code := run(cmd); code != 2 || !strings.Contains(out, "$SUPER_COORDINATOR") {
+			t.Errorf("%q: want a refusal naming $SUPER_COORDINATOR, got %q (exit %d)", cmd, out, code)
+		}
+	}
+	if _, code := run("exit 9"); code != 9 {
+		t.Errorf("a failing command delivered (exit %d)", code)
 	}
 }
+
+// herdrDefaultAsPrintf is the default herdr-threads command with the CLI
+// swapped for printf, so the test sees the seat it would send to.
+var herdrDefaultAsPrintf = strings.Replace(strings.Replace(herdrHandoffCommand, "herdr-threads send --seat", "printf '<%s>'", 1), " --stdin", "; cat", 1)
 
 // The coordinator is known only when given, by the param or by the launching
 // agent's "handoff from <seat>" source: herdr-threads keeps no record of a task

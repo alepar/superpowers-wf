@@ -14,7 +14,7 @@ import (
 // when a run is created, and recorded: the coordinatorSource param (and
 // run.md's coordinator line) says how it was found, the coordinator param is
 // the seat, and the handoff param is the command that delivers the hand-off
-// message (stdin) to it, with {coordinator} standing for the seat. Finish only
+// message (stdin) to it, reading the seat as "$SUPER_COORDINATOR". Finish only
 // reads these; a resumed run may sit in another session.
 //
 // Only an explicit coordinator param makes a coordinator known. The plan
@@ -37,7 +37,7 @@ const (
 
 // herdrHandoffCommand is the handoff command a coordinator given inside a
 // herdr-threads seat gets when no command is given.
-const herdrHandoffCommand = `herdr-threads send --seat "{coordinator}" --stdin`
+const herdrHandoffCommand = `herdr-threads send --seat "$SUPER_COORDINATOR" --stdin`
 
 // herdrPresent is true when this process runs in a herdr-threads seat with the
 // CLI on PATH (a variable for tests).
@@ -58,7 +58,7 @@ func coordinatorParams() []wf.ParamSpec {
 		{Name: CoordinatorParam, Value: "<seat>",
 			Source:     "the project coordinator a finished run hands its branch to; pass the seat that handed this session its task",
 			AtCreation: true, Derive: func(rc wf.RunContext) (string, error) { return seatOfSource(rc.Params[CoordinatorSourceParam]), nil }},
-		{Name: HandoffParam, Value: "<command reading the message on stdin; {coordinator} is the seat>",
+		{Name: HandoffParam, Value: "<command reading the message on stdin and the seat as \"$SUPER_COORDINATOR\">",
 			Source:     "the command that delivers the hand-off; the herdr-threads send line when the coordinator was given inside a herdr-threads seat",
 			AtCreation: true, Derive: deriveHandoffCommand},
 	}

@@ -29,7 +29,7 @@ Run from the repo root. The goal is inline text or `@<path>` to a file:
     .superpowers/bin/super run superdesign --state-dir .superpowers/state/superdesign \
       --workspace . --param goal=@<idea file>
 
-The slug (from the goal), run tag, base (the current branch) and tools are derived. If a herdr-threads handoff gave you this task (your first prompt read `Handoff: ...`), also pass `--param coordinator=<seat> --param coordinatorSource='handoff from <seat>'` with the seat that sent you the task message, so the run records that seat as the project coordinator; otherwise pass neither.
+The slug (from the goal), run tag, base (the current branch) and tools are derived. If another seat handed you this task through herdr-threads (a handoff message carrying the task), also pass `--param coordinator=<seat> --param coordinatorSource='handoff from <seat>'` with that sender's seat, so the run records that seat as the project coordinator; an ordinary greeting or chat supplies none, so otherwise pass neither.
 
 ## Options
 - `--param k=v` overrides a default. `.superpowers/bin/super run --help superdesign` lists each param with its default and source.

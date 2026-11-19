@@ -884,7 +884,8 @@ func handoffPlanOf(in FinishInput, coordinator, command string, st shell.Result)
 }
 
 // HandoffScript delivers stdin through the handoff command (its first
-// argument) with the seat (its second) as data: see the script's header.
+// argument), with the seat (its second) as data in $SUPER_COORDINATOR: see the
+// script's header.
 const HandoffScript = "{assets}/super-auto/scripts/handoff"
 
 // handoffFailure is run.md's handoff line for a delivery that exited non-zero.
@@ -899,7 +900,7 @@ func handoffFailure(r wf.RunResult) string {
 // handoffResumeLine is run.md's handoff line when menu option 1 finds no
 // coordinator: the branch is kept, and the run says how to hand it off.
 const handoffResumeLine = "no coordinator recorded: the branch is kept; to hand it off, run this run's resume command " +
-	"(super next on its state dir prints it) adding --param coordinator=<seat> --param handoff='<command reading the message on stdin; the word coordinator in braces stands for the seat>'"
+	"(super next on its state dir prints it) adding --param coordinator=<seat> --param handoff='<command reading the message on stdin and the seat as \"$SUPER_COORDINATOR\">'"
 
 // handoffLine writes run.md's handoff line: why the hand-off went or did not.
 func handoffLine(value string) wf.Effect {
