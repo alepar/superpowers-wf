@@ -16,7 +16,12 @@
 #   --stalled PHASE                         -> status: stalled at phase PHASE
 #   phase: capped-blocking                  -> status: stalled at phase capped-blocking
 #   codeBuckets.stalled true                -> status: stalled at phase code
-#   N > 0, M > 0 or pendingRetry non-empty  -> status: completed with N unresolved Blocking, M escalations
+#   anything outstanding                    -> status: not ready: ITEM, ITEM, ...
+#     (N Blocking unresolved, M escalations, K tasks pending retry, final review not ready,
+#     the sweep's own text when it is invalid, unavailable or has failures or errors,
+#     partial: L of T tasks landed
+#     when parked.json beside RUN_MD holds parked work tasks; fix-loop-depth §7-§8: a run
+#     whose work is done reaches the finish menu saying what is outstanding)
 #   an unrecovered loss in status.json      -> status: degraded
 #   otherwise                               -> status: clean
 # The non-stalled forms take ` [degraded: q1, q2, ...]` when any qualifier applies; `status:
@@ -618,6 +623,10 @@ case "$stalled" in
 esac
 [ -z "$tip" ] || [[ "$tip" =~ ^[0-9a-f]{7,40}$ ]] || { echo "not a commit SHA: $tip" >&2; exit 2; }
 rundir=$(CDPATH= cd -- "$(dirof "$run")" && pwd)
+# Parked work tasks (task-blocked, task-stranded) still parked, counted from
+# parked.json (written by jq, one field per line).
+parkedn=0
+[ -f "$rundir/parked.json" ] && parkedn=$(awk '/"kind": *"task-(blocked|stranded)"/ { k = 1 } /"parked": *true/ { p = 1 } /^[ \t]*}/ { if (k && p) n++; k = 0; p = 0 } END { print n + 0 }' "$rundir/parked.json")
 
 continuity=''
 if awk '/^- (finding-|review-collection)/ { found=1; exit } END { exit !found }' "$run"; then
@@ -692,7 +701,7 @@ if [ "${RS_SKIP_ACCEPTANCE:-}" != 1 ] && awk '/^- root-acceptance/ { found=1; ex
   fi
 fi
 
-RS_CONTINUITY=$continuity RS_UNRECOVERED=$unrecovered RS_RUNDIR=$rundir awk -v stalled="$stalled" -v tip="$tip" '
+RS_CONTINUITY=$continuity RS_UNRECOVERED=$unrecovered RS_RUNDIR=$rundir RS_PARKED=$parkedn awk -v stalled="$stalled" -v tip="$tip" '
   function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t\r]+$/, "", s); return s }
   function truthy(v) { v = tolower(trim(v)); return v == "true" || v == "t" || v == "yes" || v == "1" }
   function isempty(v) { v = tolower(trim(v)); return v == "" || v == "none" || v == "-" }
@@ -794,6 +803,7 @@ RS_CONTINUITY=$continuity RS_UNRECOVERED=$unrecovered RS_RUNDIR=$rundir awk -v s
     next
   }
   END {
+    parkedn = ENVIRON["RS_PARKED"] + 0
     if (!haveflags || phase == "") { print "run.md has no flags: or phase: line" > "/dev/stderr"; exit 2 }
     if (!("skipPlanRoast" in flag) || !("skipCodeRoast" in flag)) { print "flags: line lacks skipPlanRoast= or skipCodeRoast=" > "/dev/stderr"; exit 2 }
     if (phase !~ /^(design|roast-design|capped-blocking|code|roast-code|fix-loop|report|finish|done)$/) { print "not a phase token: " phase > "/dev/stderr"; exit 2 }
@@ -815,8 +825,14 @@ RS_CONTINUITY=$continuity RS_UNRECOVERED=$unrecovered RS_RUNDIR=$rundir awk -v s
       if (pending) addq("tasks pending retry")
       esc += countids(cb["escalated"])
       review = trim(cb["review"])
-      if (review != "CLEAN" && review !~ /^ready( |$)/) addq("final review: " (review == "" ? "none recorded" : review))
-      addq(sweepq(trim(cb["sweep"])))
+      if (review != "CLEAN" && review !~ /^ready( |$)/) { addq("final review: " (review == "" ? "none recorded" : review)); reviewbad = review != "" }
+      sweepbad = sweepq(trim(cb["sweep"]))
+      addq(sweepbad)
+      # Outstanding only when the suite did not show the work sound: an invalid
+      # or unavailable measurement, or failures or errors. A deferred,
+      # unstamped or out-of-grammar line stays a degraded qualifier.
+      if (sweepbad !~ /INVALID|UNAVAILABLE|unavailable|invalid| [1-9][0-9]* failed| [1-9][0-9]* errors/) sweepbad = ""
+      landed = countids(cb["completed"])
       codestalled = truthy(cb["stalled"])
     } else if (phase == "report" || phase == "finish" || phase == "done") {
       addq("final review: none recorded")
@@ -832,7 +848,16 @@ RS_CONTINUITY=$continuity RS_UNRECOVERED=$unrecovered RS_RUNDIR=$rundir awk -v s
     if (stalled != "") print "status: stalled at phase " stalled
     else if (phase == "capped-blocking") print "status: stalled at phase capped-blocking"
     else if (codestalled) print "status: stalled at phase code"
-    else if (blocking || esc || pending) print "status: completed with " (blocking + 0) " unresolved Blocking, " (esc + 0) " escalations" suffix
+    else if (blocking || esc || pending || reviewbad || sweepbad != "" || parkedn) {
+      out = ""
+      if (blocking) out = out ", " blocking " Blocking unresolved"
+      if (esc) out = out ", " esc " escalations"
+      if (pending) out = out ", " pending " tasks pending retry"
+      if (reviewbad) out = out ", final review not ready"
+      if (sweepbad != "") out = out ", " sweepbad
+      if (parkedn) out = out ", partial: " landed " of " (landed + parkedn) " tasks landed"
+      print "status: not ready: " substr(out, 3) suffix
+    }
     else if (nu) print "status: degraded" suffix
     else print "status: clean" suffix
     for (i = 1; i <= nq; i++) print "qualifier: " qs[i]

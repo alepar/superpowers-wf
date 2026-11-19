@@ -415,7 +415,7 @@ func TestSuperAutoReportListsParkedBeads(t *testing.T) {
 		}
 	})
 	p := renderedReport(t, r)
-	for _, want := range []string{"Parked: 1 (bd status deferred", "parked E1.4 UNIQ-PARKED wire the CLI (task-blocked): BLOCKED_CONFLICT: main.go"} {
+	for _, want := range []string{"Parked: 1 (bd status deferred", "epic left open: 1 tasks parked", "parked E1.4 UNIQ-PARKED wire the CLI (task-blocked): BLOCKED_CONFLICT: main.go"} {
 		if !strings.Contains(p, want) {
 			t.Errorf("report.md lacks %q:\n%s", want, p)
 		}

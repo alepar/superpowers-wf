@@ -423,3 +423,23 @@ func diagnosedRepairRecord(record sweepRepairRecord, diagnosis topSweepFixOut) s
 func sweepRepairSummary(record sweepRepairRecord, m SuiteMeasurement) string {
 	return fmt.Sprintf("initial failures=%d; beads=%s; %d reviewed repair invocations collected; final suite %s @ %s", record.InitialFailures, strings.Join(record.BeadIDs, ","), len(record.Invocations), m.Status, m.Before.Client.Revision)
 }
+
+// sweepReadValid is true when a sweep read can stand for the current tree: a
+// usable receipt of the configured suite command, with no repair pending.
+func sweepReadValid(r sweepSuiteRead, command string) bool {
+	return r.Usable && r.Measurement.Command == command && r.Record.Pending == ""
+}
+
+// sweepIdentityUnchanged is true when a re-measure after a repair saw the same
+// tree as the measurement before it (unless the prior green is being reused).
+func sweepIdentityUnchanged(r sweepSuiteRead, reuse bool) bool {
+	ms := r.Record.Measurements
+	return len(ms) > 1 && !reuse && ms[len(ms)-2].Before == r.Measurement.Before
+}
+
+// sweepReadGreen is SweepMeasurementRead's green edge condition: the report
+// drafted from such a read claims a green pair; any other read drafts it not
+// ready.
+func sweepReadGreen(r sweepSuiteRead, command string, reuse bool) bool {
+	return sweepReadValid(r, command) && !sweepIdentityUnchanged(r, reuse) && r.Measurement.Status == "pass"
+}

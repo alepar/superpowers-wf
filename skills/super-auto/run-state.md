@@ -60,6 +60,7 @@ The schema home for `run.md`: every field's name and line format. The numbered i
 | `productDone` | `productDone: <sha> — <each quoted element of the user's request: its landed change and passing check>` | 6 | super-auto (SKILL.md §Who required each check) |
 | `agentChecks` | `agentChecks:` then one `- <check> · <proposed by> · <result \| unmet>` line per `agent`-sourced check | 6 | super-auto (SKILL.md §Who required each check) |
 | `root` | `root: closed: ready, acceptance accepted`, or `root: open: <each failing condition, semicolon-separated>` | 7 | super-auto binary (finish: pending once the suite is green, then the root gate's decision) |
+| `finishSuite` | `finishSuite: red: the suite failed when re-run at finish` or `finishSuite: not verified: the suite failed to run twice`; absent when the finish suite verified the tip | 7 | super-auto binary (finish: the run's work is done, so it goes on to the menu, fix-loop-depth §8) |
 | `approvals` | `approvals:` then one `- <record>` line per decision below | 7 | super-design; super-auto (`design-review`) |
 | `approvals · top-split` | `- top-split · human \| auto · <child id> LEAF \| PROMOTE, …` | 7 | super-design |
 | `approvals · design-review` | `- design-review · pending \| approved` | 7 | super-auto |

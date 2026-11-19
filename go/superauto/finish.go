@@ -495,12 +495,9 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		return VerifyOutcome{Exit: run.Exit}, nil
 	})
 	suiteDone.Observes(suiteReceipt, suiteIdentity)
-	suiteDone.Retry(wf.Retry[VerifyRecorded](wf.Const(1), suiteDone.To(stall.Cmd, "suite-receipt-unreadable")))
+	suiteDone.Retry(wf.Retry[VerifyRecorded](wf.Const(1), suiteDone.To(stall.Cmd, "suite-receipt-unreadable")).
+		OnClass(wf.Blocked, suiteDone.To(stall.Cmd, "finishSuite line not written: stall")))
 	suiteRecorded := verify.To(suiteDone, "suite-recorded").Optional()
-	// A suite that cannot run (a launch failure twice, or Blocked: not applied
-	// and not re-issued) is not verified: the finish stalls on it.
-	verify.Retry(wf.Retry[VerifyTests](wf.Const(2), verify.To(stall.Cmd, "suite failed to run twice: not verified")).
-		OnClass(wf.Blocked, verify.To(stall.Cmd, "suite blocked: not verified")))
 	verify.Route(func(r wf.RunResult, _ wf.Ctx) wf.Edge[VerifyTests] {
 		return suiteRecorded.With(persistSuiteReceipt(r))
 	}, suiteRecorded.With(persistSuiteReceipt(wf.RunResult{})))
@@ -520,10 +517,17 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		Autonomous: wf.Field(opts, func(o *Options) *bool { return &o.Autonomous }).Is(true),
 		Parked:     func(c wf.Ctx) bool { return wf.InputOf[FinishInput](c).Options.Autonomous },
 	})
+	// A suite that cannot run twice, or runs red, is not verified, and the
+	// finish menu says so (finishSuite in run.md): the run's work is done, so
+	// the person decides at the menu (fix-loop-depth §8). Blocked (its receipt
+	// not persisted, or not applied and not re-issued) is state the run cannot
+	// trust: it stalls.
+	verify.Retry(wf.Retry[VerifyTests](wf.Const(2), verify.To(exit.Check, "suite failed to run twice: not verified, on to the menu").With(finishSuiteLine("not verified: the suite failed to run twice"))).
+		OnClass(wf.Blocked, verify.To(stall.Cmd, "suite blocked: not verified")))
 	suiteDone.RouteCases(wf.CasesOpen[VerifyRecorded, VerifyOutcome](func(o VerifyOutcome) int { return o.Exit },
 		wf.On(0, suiteDone.To(exit.Check, "suite-green")),
 		wf.On(suiteExitSkipped, suiteDone.To(exit.Check, "suite-skipped")),
-	).Otherwise(suiteDone.To(stall.Cmd, "suite-failed").Ends(endsStalled)))
+	).Otherwise(suiteDone.To(exit.Check, "suite-failed: on to the menu, reported").With(finishSuiteLine("red: the suite failed when re-run at finish"))))
 
 	pending.Retry(wf.Retry[RootPendingLine](wf.Const(1), pending.To(stall.Cmd, "RootPendingLine failed x1")).
 		OnClass(wf.Unavailable, pending.To(stall.Cmd, "findings ledger unavailable: stalled, the root stays open")))
@@ -742,6 +746,12 @@ func firstLine(s string) string {
 
 // rootLine writes run.md's `root:` line: whether the root epic closed and,
 // when not, why.
+// finishSuiteLine records in run.md why Finish's suite did not verify the
+// run, for the finish menu and the report (fix-loop-depth §8).
+func finishSuiteLine(value string) wf.Effect {
+	return setRunFieldText(wf.KeyOf("run-field", "{slug}", "finishSuite", value), "finishSuite", value)
+}
+
 func rootLine(value string) wf.Effect {
 	return setRunFieldText(wf.KeyOf("run-field", "{slug}", "root", value), "root", value)
 }

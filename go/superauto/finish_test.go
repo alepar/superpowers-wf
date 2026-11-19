@@ -397,21 +397,39 @@ func TestFinishAfterRemovalRunsInTheBase(t *testing.T) {
 
 // A failing suite never reaches the menu: the stalled status is recorded and
 // the finish ends stalled.
-func TestFinishStallsOnFailingSuite(t *testing.T) {
+// finishReportsUnverified checks a finish whose suite did not verify the run
+// (fix-loop-depth §8): it goes on toward the menu, never stalls, records why in
+// run.md's finishSuite line, and never closes the root.
+func finishReportsUnverified(t *testing.T, tr *wftest.Trace, w *wftest.World) {
+	t.Helper()
+	if tr.Terminal() == "finishHStalled" || slices.Contains(tr.Route(), "finish/StallStatus") {
+		t.Fatalf("an unverified finish stalled: terminal %q, route %v", tr.Terminal(), tr.Route())
+	}
+	assertRouteOrder(t, tr.Route(), "finish/VerifyTests", "finish/LedgerCheck")
+	recorded := false
+	for _, e := range wftest.Applied(w) {
+		if strings.HasPrefix(e.KeyID(), "run-field/") && strings.Contains(e.KeyID(), "/finishSuite/") {
+			recorded = true
+		}
+		if e.Adapter == "bd" && e.Op == "close" {
+			t.Errorf("an unverified finish closed %v", e.Args)
+		}
+	}
+	if !recorded {
+		t.Error("no finishSuite line recorded")
+	}
+}
+
+// A red suite at finish is reported at the menu, not a stall (fix-loop-depth §8).
+func TestFinishReportsAFailingSuite(t *testing.T) {
 	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
 	w := finishWorld(assetsRoot)
-	wftest.Exit(w, 1, "bash", "-c")
+	id := testIdentity("abc")
+	red, _ := json.Marshal(SuiteMeasurement{Before: id, After: id, Command: "go test ./...", Exit: 1, Status: "fail", Tip: "abc"})
+	suiteReceiptWith(w, wf.RunResult{Exit: 1, Stdout: suiteMeasurementPrefix + string(red) + "\n"}, id)
 	tr := runFinish(t, w, params, assetsRoot, false, wftest.Resume())
-	if tr.Terminal() != "finishHStalled" {
-		t.Fatalf("terminal %q, want finishHStalled; route %v", tr.Terminal(), tr.Route())
-	}
-	for _, s := range tr.Route() {
-		if s == "finish/Menu" {
-			t.Errorf("a failing suite reached the menu: %v", tr.Route())
-		}
-	}
-	assertRouteOrder(t, tr.Route(), "finish/VerifyTests", "finish/StallStatus")
+	finishReportsUnverified(t, tr, w)
 }
 
 // Gate I2 holds back a report whose computed status is stalled.
@@ -636,7 +654,7 @@ func TestFinishMergeTargetsTheBase(t *testing.T) {
 
 // A suite that exited 0 on an invalid measurement (dirty tree, moved tree or no
 // measurement line) is not green: finish stalls rather than moving on.
-func TestFinishStallsOnExitZeroInvalidReceipt(t *testing.T) {
+func TestFinishReportsAnExitZeroInvalidReceipt(t *testing.T) {
 	id := testIdentity("abc")
 	dirty := id
 	dirty.Client.Clean = false
@@ -658,10 +676,7 @@ func TestFinishStallsOnExitZeroInvalidReceipt(t *testing.T) {
 			w := finishWorld(assetsRoot)
 			suiteReceiptWith(w, tc.run, tc.current)
 			tr := runFinish(t, w, params, assetsRoot, false, wftest.Resume())
-			if tr.Terminal() != "finishHStalled" || slices.Contains(tr.Route(), "finish/Menu") {
-				t.Fatalf("terminal %q, want finishHStalled before the menu; route %v", tr.Terminal(), tr.Route())
-			}
-			assertRouteOrder(t, tr.Route(), "finish/VerifyRecorded", "finish/StallStatus")
+			finishReportsUnverified(t, tr, w)
 		})
 	}
 }

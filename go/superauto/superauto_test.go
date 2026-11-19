@@ -1181,7 +1181,8 @@ func TestRunMDWritesUseFieldTableNames(t *testing.T) {
 	// sweepFix is an existing run-state.md Field-table row owned by report repair.
 	// root is the finish root gate's decision (findings-contract plan VI).
 	// predecessor is a successor run's line (escalation-and-recovery C1).
-	table := []string{"phase", "epic", "roastCodeExit", "roastCodeCapped", "baseAbsorbed", "sweepFix", "root", "predecessor"}
+	// finishSuite is why Finish's suite did not verify the tip (fix-loop-depth §8).
+	table := []string{"phase", "epic", "roastCodeExit", "roastCodeCapped", "baseAbsorbed", "sweepFix", "root", "predecessor", "finishSuite"}
 	found := map[string]bool{}
 	walkDefs(topView(t), func(dv wf.DefView) {
 		for _, s := range dv.States {

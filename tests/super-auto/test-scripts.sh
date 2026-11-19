@@ -167,7 +167,7 @@ rm "$DG/status.json"
 assert_eq "$(rs_status "$DG/run.md" --tip 3f9c2e1)" "status: clean" "a missing status snapshot adds nothing (the report's context row says so)"
 assert_eq "$(rs_status "$RF/degraded-verdict.md")" "status: clean [degraded: low coverage, redesign proposed, not applied]" "degraded-verdict qualifiers come from the part before ' — ' (a bracket in the tail is ignored); beyond-cap and graph-change do not count"
 run bash "$RS" "$RF/escalations.md"
-assert_eq "$out" "status: completed with 0 unresolved Blocking, 2 escalations [degraded: low coverage, code findings parked]
+assert_eq "$out" "status: not ready: 2 escalations [degraded: low coverage, code findings parked]
 qualifier: low coverage
 qualifier: code findings parked" "parked escalation plus codeBuckets.escalated count as escalations; one qualifier line each"
 assert_eq "$(rs_status "$RF/roast-skipped.md")" "status: clean [degraded: plan roast skipped, code roast skipped]" "skipped roasts (t/f flag values) are qualifiers"
@@ -176,13 +176,13 @@ for exit in converged 'unavailable (review-inputs cannot verify captured commit 
   case $exit in converged) want="status: clean" ;; *) want="status: clean [degraded: code roast: $exit]" ;; esac
   assert_eq "$(rs_status "$T/roast-exit.md" --tip 3f9c2e1)" "$want" "roastCodeExit $exit: a degraded or unavailable exit is a code roast qualifier"
 done
-assert_eq "$(rs_status "$RF/code-capped.md")" "status: completed with 2 unresolved Blocking, 0 escalations" "roastCodeCapped keys (comma-bearing locations) count as unresolved Blocking"
-assert_eq "$(rs_status "$RF/code-thrash.md")" "status: completed with 2 unresolved Blocking, 0 escalations" "roastCodeCapped written at a thrash exit counts its keys"
-assert_eq "$(rs_status "$RF/disputed-capped.md" --tip 9e8d7c6)" "status: completed with 1 unresolved Blocking, 0 escalations" "a disputed Blocking ledger row whose key roastCodeCapped also holds counts once"
-assert_eq "$(rs_status "$RF/disputed-design-capped-proceeded.md" --tip 9e8d7c6)" "status: completed with 1 unresolved Blocking, 0 escalations [degraded: design roast capped-blocking]" "a disputed Blocking design-ledger row whose key a proceeded roastDesignCapped also holds counts once"
-assert_eq "$(rs_status "$RF/disputed-design-capped-stopped.md" --tip 9e8d7c6)" "status: completed with 1 unresolved Blocking, 0 escalations" "a disputed Blocking design-ledger row counts though the stopped roastDesignCapped holding its key does not"
+assert_eq "$(rs_status "$RF/code-capped.md")" "status: not ready: 2 Blocking unresolved" "roastCodeCapped keys (comma-bearing locations) count as unresolved Blocking"
+assert_eq "$(rs_status "$RF/code-thrash.md")" "status: not ready: 2 Blocking unresolved" "roastCodeCapped written at a thrash exit counts its keys"
+assert_eq "$(rs_status "$RF/disputed-capped.md" --tip 9e8d7c6)" "status: not ready: 1 Blocking unresolved" "a disputed Blocking ledger row whose key roastCodeCapped also holds counts once"
+assert_eq "$(rs_status "$RF/disputed-design-capped-proceeded.md" --tip 9e8d7c6)" "status: not ready: 1 Blocking unresolved [degraded: design roast capped-blocking]" "a disputed Blocking design-ledger row whose key a proceeded roastDesignCapped also holds counts once"
+assert_eq "$(rs_status "$RF/disputed-design-capped-stopped.md" --tip 9e8d7c6)" "status: not ready: 1 Blocking unresolved" "a disputed Blocking design-ledger row counts though the stopped roastDesignCapped holding its key does not"
 run bash "$RS" "$RF/disputed-uncapped.md" --tip 9e8d7c6
-assert_eq "$code:$out" "0:status: completed with 1 unresolved Blocking, 0 escalations" "a disputed Blocking ledger row counts as unresolved with no cap line (the roast no longer confirms it); disputed Should-fix, resolved and dissolved Blocking rows do not"
+assert_eq "$code:$out" "0:status: not ready: 1 Blocking unresolved" "a disputed Blocking ledger row counts as unresolved with no cap line (the roast no longer confirms it); disputed Should-fix, resolved and dissolved Blocking rows do not"
 sed "s/^findingsLedger: .*/findingsLedger: no-such-ledger.md/" "$RF/disputed-uncapped.md" > "$T/ledger-missing.md"
 assert_eq "$(rs_status "$T/ledger-missing.md" --tip 9e8d7c6)" "status: clean [degraded: findings ledger not found: no-such-ledger.md]" "a findings-ledger pointer to a missing file is a qualifier"
 run bash "$RS" "$RF/degraded-redesign-parks.md" --tip 3f9c2e1
@@ -193,25 +193,25 @@ qualifier: redesign declined by human
 qualifier: redesign aborted
 qualifier: redesign incomplete
 qualifier: amend roast finding not fixed" "the six redesign park texts each give one qualifier line, in record order"
-assert_eq "$(rs_status "$RF/design-capped-proceeded.md")" "status: completed with 2 unresolved Blocking, 0 escalations [degraded: design roast capped-blocking, code roast skipped]" "proceeded design cap counts its keys and leads the qualifiers"
-assert_eq "$(rs_status "$RF/design-capped-unparseable.md")" "status: completed with 1 unresolved Blocking, 0 escalations [degraded: design roast capped-blocking]" "design cap with no stopped/proceeded slot counts as proceeded"
+assert_eq "$(rs_status "$RF/design-capped-proceeded.md")" "status: not ready: 2 Blocking unresolved [degraded: design roast capped-blocking, code roast skipped]" "proceeded design cap counts its keys and leads the qualifiers"
+assert_eq "$(rs_status "$RF/design-capped-unparseable.md")" "status: not ready: 1 Blocking unresolved [degraded: design roast capped-blocking]" "design cap with no stopped/proceeded slot counts as proceeded"
 run bash "$RS" "$RF/design-capped-stopped.md"
 assert_eq "$out" "status: stalled at phase capped-blocking" "phase capped-blocking is a stall; no codeBuckets before phase report adds no qualifier"
 assert_eq "$(rs_status "$RF/code-stalled.md")" "status: stalled at phase code" "codeBuckets.stalled true is a stall at code"
-assert_eq "$(rs_status "$RF/pending-retry.md")" "status: completed with 0 unresolved Blocking, 0 escalations [degraded: tasks pending retry, final review: Blocking (2 confirmed)]" "pendingRetry forces completed form; non-CLEAN review is a qualifier"
+assert_eq "$(rs_status "$RF/pending-retry.md")" "status: not ready: 1 tasks pending retry, final review not ready [degraded: tasks pending retry, final review: Blocking (2 confirmed)]" "pendingRetry and a non-CLEAN review are outstanding; each is also a qualifier"
 assert_eq "$(rs_status "$RF/no-buckets.md")" "status: clean [degraded: final review: none recorded, sweep: none recorded]" "no codeBuckets block at phase report gives the none-recorded qualifiers"
 assert_eq "$(rs_status "$RF/buckets-partial.md" --tip 3f9c2e1)" "status: clean [degraded: escalated bucket: none recorded, pendingRetry bucket: none recorded, parked bucket: none recorded, stalled bucket: none recorded]" "a bucket line missing from codeBuckets is a qualifier"
 
 SW='3f9c2e1 — 412 passed, 0 failed, 0 errors, 0 skipped; failing: none; command: npm test @ 3f9c2e1'
 assert_eq "$(rs_status "$RF/sweep-deferred.md")" "status: clean [degraded: sweep: not-run: engine sweep follows]" "deferred sweep is a qualifier"
-assert_eq "$(rs_status "$RF/sweep-failed.md" --tip 7c01d9e)" "status: clean [degraded: sweep: 7c01d9e — 414 passed, 1 failed, 0 errors, 0 skipped; failing: tests/limiter.test.ts::burst; command: npm test @ 7c01d9e]" "a non-zero failed count is a qualifier"
-assert_eq "$(rs_status "$RF/sweep-invalid.md" --tip 5d4c3b2)" "status: clean [degraded: sweep: MEASUREMENT INVALID: runner exited before writing its summary @ 5d4c3b2]" "MEASUREMENT INVALID is a qualifier"
+assert_eq "$(rs_status "$RF/sweep-failed.md" --tip 7c01d9e)" "status: not ready: sweep: 7c01d9e — 414 passed, 1 failed, 0 errors, 0 skipped; failing: tests/limiter.test.ts::burst; command: npm test @ 7c01d9e [degraded: sweep: 7c01d9e — 414 passed, 1 failed, 0 errors, 0 skipped; failing: tests/limiter.test.ts::burst; command: npm test @ 7c01d9e]" "a non-zero failed count is outstanding and a qualifier"
+assert_eq "$(rs_status "$RF/sweep-invalid.md" --tip 5d4c3b2)" "status: not ready: sweep: MEASUREMENT INVALID: runner exited before writing its summary @ 5d4c3b2 [degraded: sweep: MEASUREMENT INVALID: runner exited before writing its summary @ 5d4c3b2]" "MEASUREMENT INVALID is outstanding and a qualifier"
 assert_eq "$(rs_status "$RF/sweep-fix-passed.md" --tip 7c01d9e)" "status: clean" "a passing sweep-fix re-run rewritten into codeBuckets.sweep keeps clean"
 assert_eq "$(rs_status "$RF/sweep-unstamped.md")" "status: clean [degraded: sweep: unstamped — 7fb4cd0 — 860 passed, 0 failed, 0 errors, 0 skipped; command: bash tests/super-code/test-coordinator-replay.sh]" "a passing sweep with no @ <sha> stamp is a qualifier"
 sed "s/0 errors, 0 skipped/2 errors, 0 skipped/" "$RF/clean.md" > "$T/sweep-errors.md"
-assert_eq "$(rs_status "$T/sweep-errors.md" --tip 3f9c2e1)" "status: clean [degraded: sweep: 3f9c2e1 — 412 passed, 0 failed, 2 errors, 0 skipped; failing: none; command: npm test @ 3f9c2e1]" "a non-zero errors count is a qualifier"
+assert_eq "$(rs_status "$T/sweep-errors.md" --tip 3f9c2e1)" "status: not ready: sweep: 3f9c2e1 — 412 passed, 0 failed, 2 errors, 0 skipped; failing: none; command: npm test @ 3f9c2e1 [degraded: sweep: 3f9c2e1 — 412 passed, 0 failed, 2 errors, 0 skipped; failing: none; command: npm test @ 3f9c2e1]" "a non-zero errors count is outstanding and a qualifier"
 sed "s/^  sweep: .*/  sweep: SWEEP UNAVAILABLE — the sweep dispatch returned null/" "$RF/clean.md" > "$T/sweep-unavailable.md"
-assert_eq "$(rs_status "$T/sweep-unavailable.md" --tip 3f9c2e1)" "status: clean [degraded: sweep: SWEEP UNAVAILABLE — the sweep dispatch returned null]" "SWEEP UNAVAILABLE is a qualifier"
+assert_eq "$(rs_status "$T/sweep-unavailable.md" --tip 3f9c2e1)" "status: not ready: sweep: SWEEP UNAVAILABLE — the sweep dispatch returned null [degraded: sweep: SWEEP UNAVAILABLE — the sweep dispatch returned null]" "SWEEP UNAVAILABLE is outstanding and a qualifier"
 sed "s/^  sweep: .*/  sweep: PASS 412 tests @ 3f9c2e1/" "$RF/clean.md" > "$T/sweep-legacy.md"
 assert_eq "$(rs_status "$T/sweep-legacy.md" --tip 3f9c2e1)" "status: clean [degraded: sweep: PASS 412 tests @ 3f9c2e1]" "a sweep outside the pinned grammar is a qualifier, never a pass"
 assert_eq "$(rs_status "$RF/clean.md" --tip 3f9c2e1a)" "status: clean" "--tip matching the sweep SHA keeps clean"
@@ -246,9 +246,34 @@ assert_eq "$(rs_status "$RV" --tip abcdef0)" "status: clean [degraded: low cover
 sed "s/^  sweep: .*/  sweep: not-run: engine sweep follows/" "$RV" > "$T/resolves-deferred.md"
 assert_eq "$(rs_status "$T/resolves-deferred.md" --tip 3f9c2e1)" "status: clean [degraded: low coverage, panel-capped: 1 unverified, sweep: not-run: engine sweep follows]" "a sweep that is not a pass does not resolve it"
 sed "s/^  review: .*/  review: not ready (2 Should-fix open)/" "$RF/clean.md" > "$T/review-not-ready.md"
-assert_eq "$(rs_status "$T/review-not-ready.md" --tip 3f9c2e1)" "status: clean [degraded: final review: not ready (2 Should-fix open)]" "review: not ready (...) is a qualifier; review: ready is clean"
+assert_eq "$(rs_status "$T/review-not-ready.md" --tip 3f9c2e1)" "status: not ready: final review not ready [degraded: final review: not ready (2 Should-fix open)]" "review: not ready (...) is outstanding and a qualifier; review: ready is clean"
 sed "s/^  review: .*/  review: ready (after the phase-6 sweep @ 3f9c2e1)/" "$RF/clean.md" > "$T/review-ready-after.md"
 assert_eq "$(rs_status "$T/review-ready-after.md" --tip 3f9c2e1)" "status: clean" "review: ready (after the phase-6 sweep @ sha) is clean"
+# fix-loop-depth §7-§8: parked work tasks make the run partial, not stalled; a kept finding
+# parked, or a task un-parked since, does not count.
+mkdir -p "$T/partial"
+sed "s/^  completed: .*/  completed: bd-1, bd-2/" "$RF/clean.md" > "$T/partial/run.md"
+cp "$RF/status.json" "$T/partial/" 2>/dev/null || true
+cat > "$T/partial/parked.json" <<'JSON'
+[
+  {
+    "id": "bd-3",
+    "kind": "task-blocked",
+    "parked": true
+  },
+  {
+    "id": "bd-4",
+    "kind": "task-stranded",
+    "parked": false
+  },
+  {
+    "id": "bd-9",
+    "kind": "kept-unbriefed",
+    "parked": true
+  }
+]
+JSON
+assert_eq "$(rs_status "$T/partial/run.md" --tip 3f9c2e1)" "status: not ready: partial: 2 of 3 tasks landed" "parked work tasks make the run partial: N of M tasks landed"
 assert_eq "$(rs_status --stalled finish "$RF/clean.md")" "status: stalled at phase finish" "--stalled before RUN_MD"
 run bash "$RS" "$RF/roast-skipped.md" --stalled roast-code
 assert_eq "$out" "status: stalled at phase roast-code

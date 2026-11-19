@@ -1,0 +1,174 @@
+{
+ "source": "bl-terra2 journal: RoundEnd output seq 2496, external-tree read seq 2472; blocks deps recovered from a copy of the run tracker (statuses unchanged since)",
+ "round": {
+  "round": "blocked",
+  "completed": [
+   "blu-a6n.1",
+   "blu-a6n.2",
+   "blu-a6n.3",
+   "blu-a6n.4",
+   "blu-a6n.5",
+   "blu-a6n.6"
+  ],
+  "escalated": [
+   "blu-a6n.10",
+   "blu-a6n.7",
+   "blu-a6n.9"
+  ],
+  "parked": [],
+  "pendingRetry": []
+ },
+ "tree": [
+  {
+   "id": "blu-a6n.10",
+   "status": "open",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "sp:blu-a6n"
+   ],
+   "deps": [
+    "blu-a6n.3",
+    "blu-srn"
+   ]
+  },
+  {
+   "id": "blu-a6n.9",
+   "status": "open",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "sp:blu-a6n"
+   ],
+   "deps": [
+    "blu-a6n.6",
+    "blu-abm"
+   ]
+  },
+  {
+   "id": "blu-a6n.8",
+   "status": "open",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "sp:blu-a6n"
+   ],
+   "deps": [
+    "blu-a6n.9",
+    "blu-a6n.7",
+    "blu-a6n.10",
+    "blu-a6n.3",
+    "blu-a6n.2",
+    "blu-a6n.5",
+    "blu-a6n.4",
+    "blu-a6n.6",
+    "blu-a6n.1"
+   ]
+  },
+  {
+   "id": "blu-a6n.7",
+   "status": "open",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "sp:blu-a6n"
+   ],
+   "deps": [
+    "blu-a6n.4",
+    "blu-a6n.5",
+    "blu-a6n.6",
+    "blu-a6n.2",
+    "blu-a6n.3",
+    "blu-a6n.1",
+    "blu-mn7"
+   ]
+  },
+  {
+   "id": "blu-a6n.6",
+   "status": "closed",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "sp:blu-a6n"
+   ],
+   "deps": [
+    "blu-a6n.3",
+    "blu-a6n.1",
+    "blu-a6n.4",
+    "blu-a6n.5"
+   ]
+  },
+  {
+   "id": "blu-a6n.5",
+   "status": "closed",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "sp:blu-a6n"
+   ],
+   "deps": [
+    "blu-a6n.2",
+    "blu-a6n.4"
+   ]
+  },
+  {
+   "id": "blu-a6n.4",
+   "status": "closed",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "sp:blu-a6n"
+   ],
+   "deps": [
+    "blu-a6n.1",
+    "blu-a6n.2"
+   ]
+  },
+  {
+   "id": "blu-a6n.3",
+   "status": "closed",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "sp:blu-a6n"
+   ],
+   "deps": [
+    "blu-a6n.1",
+    "blu-a6n.2"
+   ]
+  },
+  {
+   "id": "blu-a6n.2",
+   "status": "closed",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "sp:blu-a6n"
+   ],
+   "deps": [
+    "blu-a6n.1"
+   ]
+  },
+  {
+   "id": "blu-a6n.1",
+   "status": "closed",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "sp:blu-a6n"
+   ],
+   "deps": []
+  },
+  {
+   "id": "blu-a6n",
+   "status": "open",
+   "assignee": "",
+   "type": "epic",
+   "labels": [
+    "key:bd/design-root/idea-lanternfall-a-five-minute-space",
+    "sp:blu-a6n"
+   ],
+   "deps": []
+  }
+ ]
+}

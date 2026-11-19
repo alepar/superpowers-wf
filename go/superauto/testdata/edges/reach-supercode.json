@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:ec80e19d03ee8c7e",
+ "hash": "sha256:b3251d0f2b812df5",
  "agents": {
   "total": 15,
   "noStub": 6,
@@ -65,12 +65,12 @@
    ]
   },
   {
-   "edge": "supercode/finish/VerifyRecorded/edge[1]",
-   "from": "supercode/finish/VerifyRecorded",
+   "edge": "supercode/finish/VerifyTests/edge[1]",
+   "from": "supercode/finish/VerifyTests",
    "to": "LedgerCheck",
-   "label": "suite-green",
-   "driver": "observation",
-   "world": "needs-stub",
+   "label": "suite failed to run twice: not verified, on to the menu",
+   "driver": "retry-exhausted",
+   "world": "needs-fault-stub",
    "unblocks": 3,
    "agents": [
     "supercode/finish/LedgerDecisionGateRepair",
@@ -2235,26 +2235,14 @@
     },
     {
      "state": "supercode/finish/VerifyTests",
-     "edge": "supercode/finish/VerifyTests/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/finish/VerifyTests",
-      "path": "Finish#1",
-      "exit": 10,
-      "stdout": "skipped: green at 95c48fd6e6315a612dd52ef78460cb9520d04368\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.worktrees/super-auto/idea-harbor-notes-a-small-website\",\"revision\":\"95c48fd6e6315a612dd52ef78460cb9520d04368\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.worktrees/super-auto/idea-harbor-notes-a-small-website\",\"revision\":\"95c48fd6e6315a612dd52ef78460cb9520d04368\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/records\"},\"command\":\"go test ./...\",\"exit\":0,\"status\":\"pass\",\"durationMs\":318,\"tip\":\"95c48fd6e6315a612dd52ef78460cb9520d04368\"}\n"
-     }
-    },
-    {
-     "state": "supercode/finish/VerifyRecorded",
-     "edge": "supercode/finish/VerifyRecorded/edge[1]",
+     "edge": "supercode/finish/VerifyTests/edge[1]",
      "stub": true,
-     "world": "needs-stub",
+     "world": "needs-fault-stub",
      "step": {
-      "op": "compute",
-      "state": "supercode/finish/VerifyRecorded",
-      "value": "0",
-      "partial": true
+      "op": "fail",
+      "state": "supercode/finish/VerifyTests",
+      "class": "transient",
+      "times": 2
      }
     },
     {
@@ -2726,26 +2714,14 @@
     },
     {
      "state": "supercode/finish/VerifyTests",
-     "edge": "supercode/finish/VerifyTests/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/finish/VerifyTests",
-      "path": "Finish#1",
-      "exit": 10,
-      "stdout": "skipped: green at 95c48fd6e6315a612dd52ef78460cb9520d04368\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.worktrees/super-auto/idea-harbor-notes-a-small-website\",\"revision\":\"95c48fd6e6315a612dd52ef78460cb9520d04368\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.worktrees/super-auto/idea-harbor-notes-a-small-website\",\"revision\":\"95c48fd6e6315a612dd52ef78460cb9520d04368\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/records\"},\"command\":\"go test ./...\",\"exit\":0,\"status\":\"pass\",\"durationMs\":318,\"tip\":\"95c48fd6e6315a612dd52ef78460cb9520d04368\"}\n"
-     }
-    },
-    {
-     "state": "supercode/finish/VerifyRecorded",
-     "edge": "supercode/finish/VerifyRecorded/edge[1]",
+     "edge": "supercode/finish/VerifyTests/edge[1]",
      "stub": true,
-     "world": "needs-stub",
+     "world": "needs-fault-stub",
      "step": {
-      "op": "compute",
-      "state": "supercode/finish/VerifyRecorded",
-      "value": "0",
-      "partial": true
+      "op": "fail",
+      "state": "supercode/finish/VerifyTests",
+      "class": "transient",
+      "times": 2
      }
     },
     {
@@ -3489,26 +3465,14 @@
     },
     {
      "state": "supercode/finish/VerifyTests",
-     "edge": "supercode/finish/VerifyTests/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/finish/VerifyTests",
-      "path": "Finish#1",
-      "exit": 10,
-      "stdout": "skipped: green at 95c48fd6e6315a612dd52ef78460cb9520d04368\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.worktrees/super-auto/idea-harbor-notes-a-small-website\",\"revision\":\"95c48fd6e6315a612dd52ef78460cb9520d04368\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.worktrees/super-auto/idea-harbor-notes-a-small-website\",\"revision\":\"95c48fd6e6315a612dd52ef78460cb9520d04368\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/records\"},\"command\":\"go test ./...\",\"exit\":0,\"status\":\"pass\",\"durationMs\":318,\"tip\":\"95c48fd6e6315a612dd52ef78460cb9520d04368\"}\n"
-     }
-    },
-    {
-     "state": "supercode/finish/VerifyRecorded",
-     "edge": "supercode/finish/VerifyRecorded/edge[1]",
+     "edge": "supercode/finish/VerifyTests/edge[1]",
      "stub": true,
-     "world": "needs-stub",
+     "world": "needs-fault-stub",
      "step": {
-      "op": "compute",
-      "state": "supercode/finish/VerifyRecorded",
-      "value": "0",
-      "partial": true
+      "op": "fail",
+      "state": "supercode/finish/VerifyTests",
+      "class": "transient",
+      "times": 2
      }
     },
     {

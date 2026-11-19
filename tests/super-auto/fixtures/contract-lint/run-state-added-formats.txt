@@ -8,3 +8,4 @@ productDone: <sha> — <each quoted element of the user's request: its landed ch
 agentChecks:
 predecessor: <run id>
 models: <tier>=<model> …
+finishSuite: red: the suite failed when re-run at finish

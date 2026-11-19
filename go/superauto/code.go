@@ -745,7 +745,13 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	// roast runs on what landed and the report says partial.
 	parkAnswers := wf.NewEnum(d, "park-rest", parkSetAside, parkDirection)
 	parkGate := wf.NewGate[ParkGate, parkAnswer](d,
-		"Some of this epic's tasks landed and the rest are blocked or stranded behind blocked ones. Set the rest aside (parked: deferred under the epic, listed in the report) and carry on to the code review and finish, or stop so you can give direction?",
+		"Some of this epic's tasks landed and the rest are blocked or stranded behind blocked ones. "+
+			"Set the rest aside (parked: deferred under the epic, listed in the report) and carry on to the code review and finish, or stop so you can give direction? "+
+			"To give direction: answer direction and the run stops blocked. Then, for each blocked task, comment your direction on it "+
+			"(bd comments add <id> \"direction: ...\") and close its blocker bead (bd dep list <id> names it). "+
+			"Resume with the resume command the stopped run prints: .superpowers/bin/super next --state-dir <this run's state dir> shows it, "+
+			"in the ended instruction's resume line. The successor run carries the records over and re-dispatches the unblocked tasks; "+
+			"each implementer reads bd show and bd comments for its task before it starts, and an amendment there overrides the brief.",
 		parkAnswers, wf.PolicyAnswerable)
 	parkTree := externalTree()
 	parkTasks := wf.NewCompute[ParkTasks, codeParkPlan](d, func(c wf.Ctx) (codeParkPlan, error) {
@@ -871,6 +877,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	final.Spec(tieredPromptFile(stateOf(d, "FinalRev"), SkillPrompt("super-code/final-review-prompt.md"), wf.ChildInput(), wf.Out(sweep), wf.Out(source),
 		wf.Bound("EPIC", "{epic}"),
 		wf.Bound("WORKTREE", "{workspace}/{worktree}"),
+		wf.Bound("PARKED", inRecords(ParkedPath)),
 		wf.Bound("INTEGRATION_BRANCH", topSkillBranchPrefix+"{slug}"),
 		wf.Bound("BASE", "{base}"),
 		wf.Bound("LEDGER", inRecords("{codeProgressPath}")),

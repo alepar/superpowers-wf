@@ -15,6 +15,9 @@ earlier reviewer flagged is not crowded out by the ledger.
   (the path) and `text`)
 - The sweep result arrives as input data beside this prompt: a JSON object with `tip` and
   `line`, or no sweep input at all.
+- Parked tasks: [PARKED] (JSON array, absent when nothing was parked): tasks this run set aside
+  because they stayed blocked or were stranded behind blocked ones. An entry with `"parked": true`
+  is still parked; its `reason` says why.
 
 READ-ONLY: do not edit caller files, commit, merge, or create or close beads, and write no file.
 Your review is your reply: one JSON object (see Output contract). The engine decides whether the
@@ -34,6 +37,11 @@ branch is ready; you report checks and findings.
    that keeps the requested behavior working is delivery. Do not propose a wider grant,
    fabricated evidence or a weaker safety property as the fix. Without the section, this
    paragraph does not apply.
+   A task listed in [PARKED] with `"parked": true` is a known gap: the run set it aside, the
+   report already names it, and the epic stays open for it. Do not report its undelivered scope
+   (its baseline rows, its spec requirements, its files not existing) as a finding, at any
+   severity; name each such task and the rows it leaves undelivered in `notes`. Review what did
+   land, including how it composes with the parked work's absence.
 2. Your own view first. Review `git diff [BASE]..HEAD` in [WORKTREE] against the spec on its
    own terms: cross-task integration seams, spec requirements no task covered, behavior that
    only composes wrong once every task is merged. Write those findings down before step 3.

@@ -170,7 +170,24 @@ func parkedLines(es []ParkedEntry) []string {
 		return nil
 	}
 	head := fmt.Sprintf("Parked: %d (bd status deferred, kept under the epic; `bd update <id> --status open` brings one back with its notes)", len(lines))
-	return append([]string{head}, lines...)
+	out := []string{head}
+	if n := parkedTasks(es); n > 0 {
+		// A parked work task is unfinished work: the epic stays open.
+		out = append(out, fmt.Sprintf("epic left open: %d tasks parked", n))
+	}
+	return append(out, lines...)
+}
+
+// parkedTasks counts the work tasks still parked (blocked or stranded), not
+// the kept findings.
+func parkedTasks(es []ParkedEntry) int {
+	n := 0
+	for _, e := range es {
+		if e.Parked && (e.Kind == ParkTaskBlocked || e.Kind == ParkTaskStranded) {
+			n++
+		}
+	}
+	return n
 }
 
 // reportParkedBeads adds the parked beads to report.md's Needs your decision.
@@ -185,4 +202,62 @@ func reportParkedBeads(c wf.Ctx, in *ReportInput) error {
 	}
 	in.Escalations = append(in.Escalations, parkedLines(es)...)
 	return nil
+}
+
+// epicCloseScript prints the live close facts of epic $1: its status and each
+// direct child's id and status, read from the tracker now.
+const epicCloseScript = `set -o pipefail
+e=$(bd show "$1" --json | jq -r '(if type == "array" then .[0] else . end) | .status // ""') || exit 1
+[ -n "$e" ] || { echo "epic-close: cannot read $1" >&2; exit 1; }
+bd list --parent "$1" --all --limit 0 --json | jq -ce --arg e "$e" '{epic: $e, children: [.[] | {id, status}]}'`
+
+// epicCloseObservation reads epic's live close facts (epicCloseScript).
+func epicCloseObservation(epic string) wf.Observation[shell.Result] {
+	return shell.Observe(shell.Run("bash", "-c", epicCloseScript, "epic-close", epic))
+}
+
+// epicCloseFacts is epicCloseScript's output.
+type epicCloseFacts struct {
+	Epic     string `json:"epic"`
+	Children []struct {
+		ID     string `json:"id"`
+		Status string `json:"status"`
+	} `json:"children"`
+}
+
+// epicCloseCheck decides whether a run may close its epic with --force
+// although children remain (fix-loop-depth §8, park part E): only when the
+// epic is still open, has at least one child not closed, and every child not
+// closed is a kept finding this run parked (parked.json says parked, of a kept
+// kind) and is deferred now. Any parked work task, any other open child, or a
+// failed or garbled read keeps the epic open. r is epicCloseObservation's
+// result; parked is readParked's.
+func epicCloseCheck(r shell.Result, parked []ParkedEntry) (bool, error) {
+	if r.Exit != 0 {
+		return false, fmt.Errorf("epic-close read exited %d: %s", r.Exit, strings.TrimSpace(r.Stderr))
+	}
+	var f epicCloseFacts
+	if err := json.Unmarshal([]byte(r.Stdout), &f); err != nil {
+		return false, fmt.Errorf("epic-close: %w", err)
+	}
+	if f.Epic == "closed" || f.Epic == "" {
+		return false, nil
+	}
+	kept := map[string]bool{}
+	for _, e := range parked {
+		if e.Parked && (e.Kind == ParkKeptUnbriefed || e.Kind == ParkKeptUnsized) {
+			kept[e.ID] = true
+		}
+	}
+	open := 0
+	for _, c := range f.Children {
+		if c.Status == "closed" {
+			continue
+		}
+		open++
+		if c.Status != "deferred" || !kept[c.ID] {
+			return false, nil
+		}
+	}
+	return open > 0, nil
 }

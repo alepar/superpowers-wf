@@ -143,7 +143,7 @@ func TestParkAndUnparkAgainstRealBd(t *testing.T) {
 		t.Errorf("guarded parks recorded as parked: %+v", es)
 	}
 	lines := parkedLines(es)
-	if len(lines) != 2 || !strings.HasPrefix(lines[0], "Parked: 1 ") || lines[1] != "parked "+blocked+" blocked task (task-blocked): BLOCKED_CONFLICT: calc.txt" {
+	if len(lines) != 3 || !strings.HasPrefix(lines[0], "Parked: 1 ") || lines[1] != "epic left open: 1 tasks parked" || lines[2] != "parked "+blocked+" blocked task (task-blocked): BLOCKED_CONFLICT: calc.txt" {
 		t.Errorf("report lines %q", lines)
 	}
 
@@ -215,5 +215,60 @@ func TestParkNeedsTheRunMarker(t *testing.T) {
 	out, err = exec.Command("bash", "-c", parkedReadScript, "parked-read", filepath.Join(t.TempDir(), "absent.json")).CombinedOutput()
 	if err != nil || len(out) != 0 {
 		t.Errorf("an absent parked.json: %v %q", err, out)
+	}
+}
+
+// epicCloseCheck allows the forced close only when every child not closed is
+// a kept finding this run parked and deferred now, against real bd.
+func TestEpicCloseCheckAgainstRealBd(t *testing.T) {
+	s := newScratchBd(t)
+	rec := filepath.Join(t.TempDir(), "records", ParkedPath)
+	epic := s.create("E", "--type", "epic")
+	done := s.create("done task", "--parent", epic)
+	kept := s.create("kept finding", "--parent", epic)
+	s.bd("close", done, "--reason", "landed")
+	check := func() bool {
+		t.Helper()
+		out, err := s.run(epicCloseScript, "", epic)
+		if err != nil {
+			t.Fatalf("epic-close read: %v: %s", err, out)
+		}
+		ok, err := epicCloseCheck(shell.Result{Stdout: string(out)}, s.parked(rec))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ok
+	}
+	if check() {
+		t.Error("an open unparked child allowed the close")
+	}
+	if out, err := s.run(parkScript, "unsized", kept, ParkKeptUnsized, "ScopeSizeRepair", "true", rec, testParkMark); err != nil || !strings.Contains(out, "parked "+kept) {
+		t.Fatalf("park: %v %s", err, out)
+	}
+	if !check() {
+		t.Error("only a parked kept finding left: the close should be allowed")
+	}
+	task := s.create("parked task", "--parent", epic)
+	if out, err := s.run(parkScript, "stranded", task, ParkTaskStranded, "ParkTasks", "true", rec, testParkMark); err != nil || !strings.Contains(out, "parked "+task) {
+		t.Fatalf("park task: %v %s", err, out)
+	}
+	if check() {
+		t.Error("a parked work task allowed the close")
+	}
+	s.bd("close", task, "--reason", "done after all")
+	s.bd("update", kept, "--status", "open")
+	if check() {
+		t.Error("a kept finding open again (live status) allowed the close")
+	}
+	s.bd("close", kept, "--reason", "fixed")
+	if check() {
+		t.Error("an epic with no open children allowed the forced close")
+	}
+	s.bd("close", epic, "--reason", "done")
+	if check() {
+		t.Error("a closed epic allowed the close")
+	}
+	if _, err := epicCloseCheck(shell.Result{Exit: 1, Stderr: "boom"}, nil); err == nil {
+		t.Error("a failed read is not an error")
 	}
 }

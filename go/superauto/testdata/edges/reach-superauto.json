@@ -1,6 +1,6 @@
 {
  "definition": "superauto",
- "hash": "sha256:c2bb726205498c71",
+ "hash": "sha256:3ab3770ce1e7c611",
  "agents": {
   "total": 106,
   "noStub": 52,
@@ -113,12 +113,12 @@
    ]
   },
   {
-   "edge": "superauto/finish/VerifyRecorded/edge[1]",
-   "from": "superauto/finish/VerifyRecorded",
+   "edge": "superauto/finish/VerifyTests/edge[1]",
+   "from": "superauto/finish/VerifyTests",
    "to": "LedgerCheck",
-   "label": "suite-green",
-   "driver": "observation",
-   "world": "needs-stub",
+   "label": "suite failed to run twice: not verified, on to the menu",
+   "driver": "retry-exhausted",
+   "world": "needs-fault-stub",
    "unblocks": 3,
    "agents": [
     "superauto/finish/LedgerDecisionGateRepair",
@@ -7118,7 +7118,7 @@
     },
     {
      "state": "superauto/SweepPrepare",
-     "edge": "superauto/SweepPrepare/edge[2]",
+     "edge": "superauto/SweepPrepare/edge[3]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
@@ -7781,7 +7781,7 @@
     },
     {
      "state": "superauto/SweepPrepare",
-     "edge": "superauto/SweepPrepare/edge[2]",
+     "edge": "superauto/SweepPrepare/edge[3]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
@@ -8477,7 +8477,7 @@
     },
     {
      "state": "superauto/SweepPrepare",
-     "edge": "superauto/SweepPrepare/edge[2]",
+     "edge": "superauto/SweepPrepare/edge[3]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
@@ -8614,26 +8614,14 @@
     },
     {
      "state": "superauto/finish/VerifyTests",
-     "edge": "superauto/finish/VerifyTests/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/finish/VerifyTests",
-      "path": "Finish#1",
-      "exit": 10,
-      "stdout": "skipped: green at 9496788e26719936126926698b517c8588fcee39\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p2b-auto-claude/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"9496788e26719936126926698b517c8588fcee39\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p2b-auto-claude/.superpowers/state/superauto/runs/superauto-158eea91b436/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p2b-auto-claude/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"9496788e26719936126926698b517c8588fcee39\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p2b-auto-claude/.superpowers/state/superauto/runs/superauto-158eea91b436/records\"},\"command\":\"go test ./...\",\"exit\":0,\"status\":\"pass\",\"durationMs\":60,\"tip\":\"9496788e26719936126926698b517c8588fcee39\"}\n"
-     }
-    },
-    {
-     "state": "superauto/finish/VerifyRecorded",
-     "edge": "superauto/finish/VerifyRecorded/edge[1]",
+     "edge": "superauto/finish/VerifyTests/edge[1]",
      "stub": true,
-     "world": "needs-stub",
+     "world": "needs-fault-stub",
      "step": {
-      "op": "compute",
-      "state": "superauto/finish/VerifyRecorded",
-      "value": "0",
-      "partial": true
+      "op": "fail",
+      "state": "superauto/finish/VerifyTests",
+      "class": "transient",
+      "times": 2
      }
     },
     {
@@ -9284,7 +9272,7 @@
     },
     {
      "state": "superauto/SweepPrepare",
-     "edge": "superauto/SweepPrepare/edge[2]",
+     "edge": "superauto/SweepPrepare/edge[3]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
@@ -9421,26 +9409,14 @@
     },
     {
      "state": "superauto/finish/VerifyTests",
-     "edge": "superauto/finish/VerifyTests/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/finish/VerifyTests",
-      "path": "Finish#1",
-      "exit": 10,
-      "stdout": "skipped: green at 9496788e26719936126926698b517c8588fcee39\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p2b-auto-claude/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"9496788e26719936126926698b517c8588fcee39\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p2b-auto-claude/.superpowers/state/superauto/runs/superauto-158eea91b436/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p2b-auto-claude/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"9496788e26719936126926698b517c8588fcee39\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p2b-auto-claude/.superpowers/state/superauto/runs/superauto-158eea91b436/records\"},\"command\":\"go test ./...\",\"exit\":0,\"status\":\"pass\",\"durationMs\":60,\"tip\":\"9496788e26719936126926698b517c8588fcee39\"}\n"
-     }
-    },
-    {
-     "state": "superauto/finish/VerifyRecorded",
-     "edge": "superauto/finish/VerifyRecorded/edge[1]",
+     "edge": "superauto/finish/VerifyTests/edge[1]",
      "stub": true,
-     "world": "needs-stub",
+     "world": "needs-fault-stub",
      "step": {
-      "op": "compute",
-      "state": "superauto/finish/VerifyRecorded",
-      "value": "0",
-      "partial": true
+      "op": "fail",
+      "state": "superauto/finish/VerifyTests",
+      "class": "transient",
+      "times": 2
      }
     },
     {
@@ -11558,7 +11534,7 @@
     },
     {
      "state": "superauto/SweepPrepare",
-     "edge": "superauto/SweepPrepare/edge[2]",
+     "edge": "superauto/SweepPrepare/edge[3]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
@@ -11695,26 +11671,14 @@
     },
     {
      "state": "superauto/finish/VerifyTests",
-     "edge": "superauto/finish/VerifyTests/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/finish/VerifyTests",
-      "path": "Finish#1",
-      "exit": 10,
-      "stdout": "skipped: green at 9496788e26719936126926698b517c8588fcee39\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p2b-auto-claude/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"9496788e26719936126926698b517c8588fcee39\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p2b-auto-claude/.superpowers/state/superauto/runs/superauto-158eea91b436/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p2b-auto-claude/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"9496788e26719936126926698b517c8588fcee39\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p2b-auto-claude/.superpowers/state/superauto/runs/superauto-158eea91b436/records\"},\"command\":\"go test ./...\",\"exit\":0,\"status\":\"pass\",\"durationMs\":60,\"tip\":\"9496788e26719936126926698b517c8588fcee39\"}\n"
-     }
-    },
-    {
-     "state": "superauto/finish/VerifyRecorded",
-     "edge": "superauto/finish/VerifyRecorded/edge[1]",
+     "edge": "superauto/finish/VerifyTests/edge[1]",
      "stub": true,
-     "world": "needs-stub",
+     "world": "needs-fault-stub",
      "step": {
-      "op": "compute",
-      "state": "superauto/finish/VerifyRecorded",
-      "value": "0",
-      "partial": true
+      "op": "fail",
+      "state": "superauto/finish/VerifyTests",
+      "class": "transient",
+      "times": 2
      }
     },
     {

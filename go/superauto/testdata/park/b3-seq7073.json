@@ -1,0 +1,415 @@
+{
+ "source": "baseline-1118/b3 journal: RoundEnd output seq 7049, external-tree read seq 7025; blocks deps recovered from a copy of the run tracker (statuses unchanged since)",
+ "round": {
+  "round": "blocked",
+  "completed": [
+   "fo2b3-yb8.1",
+   "fo2b3-yb8.10",
+   "fo2b3-yb8.11",
+   "fo2b3-yb8.12",
+   "fo2b3-yb8.13",
+   "fo2b3-yb8.15",
+   "fo2b3-yb8.16",
+   "fo2b3-yb8.17",
+   "fo2b3-yb8.18",
+   "fo2b3-yb8.19",
+   "fo2b3-yb8.2",
+   "fo2b3-yb8.20",
+   "fo2b3-yb8.22",
+   "fo2b3-yb8.23",
+   "fo2b3-yb8.24",
+   "fo2b3-yb8.25",
+   "fo2b3-yb8.27",
+   "fo2b3-yb8.28",
+   "fo2b3-yb8.29",
+   "fo2b3-yb8.3",
+   "fo2b3-yb8.5",
+   "fo2b3-yb8.6"
+  ],
+  "escalated": [
+   "fo2b3-yb8.21",
+   "fo2b3-yb8.26",
+   "fo2b3-yb8.4"
+  ],
+  "parked": [],
+  "pendingRetry": []
+ },
+ "tree": [
+  {
+   "id": "fo2b3-yb8.29",
+   "status": "closed",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "key:sha256-e4ca0266e1840b7afab7d26eb0b5984e5473dcd16d27104d78dbf58109f50736",
+    "sp:fo2b3-yb8"
+   ],
+   "deps": []
+  },
+  {
+   "id": "fo2b3-yb8.28",
+   "status": "closed",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "key:bd/sp:fo2b3-yb8/ledger-kept: [k83] eb3388e90205 [Should-fix] B5",
+    "sp:fo2b3-yb8"
+   ],
+   "deps": []
+  },
+  {
+   "id": "fo2b3-yb8.27",
+   "status": "closed",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "key:bd/sp:fo2b3-yb8/ledger-kept: [k82] f4bc9e5add23 [Should-fix] B5",
+    "sp:fo2b3-yb8"
+   ],
+   "deps": []
+  },
+  {
+   "id": "fo2b3-yb8.26",
+   "status": "open",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "key:sha256-83f52ca82b79813be6ce93a283f772d23832de3c2d64f45740314270b7a30201",
+    "sp:fo2b3-yb8"
+   ],
+   "deps": [
+    "fo2b3-r48"
+   ]
+  },
+  {
+   "id": "fo2b3-yb8.25",
+   "status": "closed",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "key:sha256-f21534e18ede0b2f6f2d998cbfc4fce35e99178c9bae2cc65150c23a2f1e058a",
+    "sp:fo2b3-yb8"
+   ],
+   "deps": []
+  },
+  {
+   "id": "fo2b3-yb8.24",
+   "status": "closed",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "key:sha256-2cd257ca2c5da193059f1c35ad2e380b4a5ffab973df7cba9d50308c5311f197",
+    "sp:fo2b3-yb8"
+   ],
+   "deps": []
+  },
+  {
+   "id": "fo2b3-yb8.23",
+   "status": "closed",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "key:bd/sp:fo2b3-yb8/ledger-kept: [k71] b290e4267f5f [Should-fix] B1",
+    "sp:fo2b3-yb8"
+   ],
+   "deps": []
+  },
+  {
+   "id": "fo2b3-yb8.22",
+   "status": "closed",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "key:bd/sp:fo2b3-yb8/ledger-kept: [k70] 41708d8105ed [Should-fix] Scene.Render",
+    "sp:fo2b3-yb8"
+   ],
+   "deps": []
+  },
+  {
+   "id": "fo2b3-yb8.21",
+   "status": "open",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "key:bd/sp:fo2b3-yb8/ledger-kept: [k69] 48dbc823af7e [Should-fix] B7",
+    "sp:fo2b3-yb8"
+   ],
+   "deps": [
+    "fo2b3-yr2"
+   ]
+  },
+  {
+   "id": "fo2b3-yb8.20",
+   "status": "closed",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "key:bd/sp:fo2b3-yb8/ledger-kept: [k68] 94165c50e781 [Should-fix] B5",
+    "sp:fo2b3-yb8"
+   ],
+   "deps": []
+  },
+  {
+   "id": "fo2b3-yb8.19",
+   "status": "closed",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "key:bd/sp:fo2b3-yb8/ledger-kept: [k67] 4f0abe01c0a8 [Should-fix] \u00a7scenes \u2014 scene 2: starfield and flyby (0:50\u20131:50)%2C lines 186\u2013190: 'respawn when z crosses the near plane'",
+    "sp:fo2b3-yb8"
+   ],
+   "deps": []
+  },
+  {
+   "id": "fo2b3-yb8.18",
+   "status": "closed",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "key:bd/sp:fo2b3-yb8/ledger-kept: [k66] 210a7b0db2ff [Blocking] B6",
+    "sp:fo2b3-yb8"
+   ],
+   "deps": []
+  },
+  {
+   "id": "fo2b3-yb8.17",
+   "status": "closed",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "key:bd/sp:fo2b3-yb8/ledger-kept: [k65] 2629a9e32fe8 [Should-fix] B5",
+    "sp:fo2b3-yb8"
+   ],
+   "deps": []
+  },
+  {
+   "id": "fo2b3-yb8.16",
+   "status": "closed",
+   "assignee": "e2e fixture",
+   "type": "task",
+   "labels": [
+    "key:bd/sp:redesign-design-1/fo2b3-yb8/fo2b3-yb8/Fix timing pseudocode: add seek offset and correct frame counter variable",
+    "sp:fo2b3-yb8",
+    "sp:redesign-design-1"
+   ],
+   "deps": [
+    "fo2b3-yb8.12"
+   ]
+  },
+  {
+   "id": "fo2b3-yb8.15",
+   "status": "closed",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "key:bd/sp:redesign-design-1/fo2b3-yb8/fo2b3-yb8/Replace env-var Unicode detection with tcell charset and capability probe",
+    "sp:fo2b3-yb8",
+    "sp:redesign-design-1"
+   ],
+   "deps": [
+    "fo2b3-yb8.3"
+   ]
+  },
+  {
+   "id": "fo2b3-yb8.14",
+   "status": "open",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "sp:fo2b3-yb8"
+   ],
+   "deps": [
+    "fo2b3-yb8.9",
+    "fo2b3-yb8.5",
+    "fo2b3-yb8.3",
+    "fo2b3-yb8.11",
+    "fo2b3-yb8.6",
+    "fo2b3-yb8.15",
+    "fo2b3-yb8.2",
+    "fo2b3-yb8.16",
+    "fo2b3-yb8.12",
+    "fo2b3-yb8.10",
+    "fo2b3-yb8.1",
+    "fo2b3-yb8.8",
+    "fo2b3-yb8.4",
+    "fo2b3-yb8.7",
+    "fo2b3-yb8.13"
+   ]
+  },
+  {
+   "id": "fo2b3-yb8.12",
+   "status": "closed",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "sp:fo2b3-yb8"
+   ],
+   "deps": [
+    "fo2b3-yb8.5",
+    "fo2b3-yb8.11",
+    "fo2b3-yb8.2"
+   ]
+  },
+  {
+   "id": "fo2b3-yb8.13",
+   "status": "closed",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "sp:fo2b3-yb8"
+   ],
+   "deps": [
+    "fo2b3-yb8.12",
+    "fo2b3-yb8.3"
+   ]
+  },
+  {
+   "id": "fo2b3-yb8.11",
+   "status": "closed",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "sp:fo2b3-yb8"
+   ],
+   "deps": []
+  },
+  {
+   "id": "fo2b3-yb8.10",
+   "status": "closed",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "sp:fo2b3-yb8"
+   ],
+   "deps": [
+    "fo2b3-yb8.1",
+    "fo2b3-yb8.3",
+    "fo2b3-yb8.2"
+   ]
+  },
+  {
+   "id": "fo2b3-yb8.8",
+   "status": "open",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "sp:fo2b3-yb8"
+   ],
+   "deps": [
+    "fo2b3-yb8.2",
+    "fo2b3-yb8.3",
+    "fo2b3-yb8.4",
+    "fo2b3-yb8.1"
+   ]
+  },
+  {
+   "id": "fo2b3-yb8.9",
+   "status": "open",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "sp:fo2b3-yb8"
+   ],
+   "deps": [
+    "fo2b3-yb8.3",
+    "fo2b3-yb8.4",
+    "fo2b3-yb8.1",
+    "fo2b3-yb8.2"
+   ]
+  },
+  {
+   "id": "fo2b3-yb8.7",
+   "status": "open",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "sp:fo2b3-yb8"
+   ],
+   "deps": [
+    "fo2b3-yb8.3",
+    "fo2b3-yb8.4",
+    "fo2b3-yb8.1",
+    "fo2b3-yb8.2"
+   ]
+  },
+  {
+   "id": "fo2b3-yb8.6",
+   "status": "closed",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "sp:fo2b3-yb8"
+   ],
+   "deps": [
+    "fo2b3-yb8.3",
+    "fo2b3-yb8.2",
+    "fo2b3-yb8.1"
+   ]
+  },
+  {
+   "id": "fo2b3-yb8.5",
+   "status": "closed",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "sp:fo2b3-yb8"
+   ],
+   "deps": [
+    "fo2b3-yb8.1"
+   ]
+  },
+  {
+   "id": "fo2b3-yb8.4",
+   "status": "open",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "sp:fo2b3-yb8"
+   ],
+   "deps": [
+    "fo2b3-1ck"
+   ]
+  },
+  {
+   "id": "fo2b3-yb8.3",
+   "status": "closed",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "sp:fo2b3-yb8"
+   ],
+   "deps": []
+  },
+  {
+   "id": "fo2b3-yb8.2",
+   "status": "closed",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "sp:fo2b3-yb8"
+   ],
+   "deps": []
+  },
+  {
+   "id": "fo2b3-yb8.1",
+   "status": "closed",
+   "assignee": "",
+   "type": "task",
+   "labels": [
+    "sp:fo2b3-yb8"
+   ],
+   "deps": []
+  },
+  {
+   "id": "fo2b3-yb8",
+   "status": "open",
+   "assignee": "",
+   "type": "epic",
+   "labels": [
+    "key:bd/design-root/idea-lanternfall-a-five-minute-space",
+    "sp:fo2b3-yb8"
+   ],
+   "deps": []
+  }
+ ]
+}

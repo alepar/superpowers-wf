@@ -10,3 +10,4 @@ productDone
 root
 predecessor
 models
+finishSuite

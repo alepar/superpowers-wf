@@ -1,6 +1,6 @@
 {
  "definition": "superauto",
- "hash": "sha256:c2bb726205498c71",
+ "hash": "sha256:3ab3770ce1e7c611",
  "sources": {
   "journals": [
    "bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
@@ -315,36 +315,36 @@
  },
  "summary": {
   "states": 574,
-  "edges": 1614,
-  "denominator": 1611,
+  "edges": 1616,
+  "denominator": 1613,
   "triggers": {
-   "derived": 1511,
+   "derived": 1513,
    "n/a": 2,
-   "recorded": 46,
-   "unknown": 54,
+   "recorded": 45,
+   "unknown": 55,
    "unreachable": 1
   },
   "drivers": {
    "budget": 47,
    "child-exit": 98,
    "command-exit": 161,
-   "failure-class": 375,
+   "failure-class": 377,
    "observation": 441,
    "person-gate": 52,
    "retry-exhausted": 304,
    "unit-result": 133
   },
   "covered": {
-   "any": 422,
+   "any": 421,
    "checker": 115,
-   "recorded": 417,
+   "recorded": 416,
    "replay": 42
   },
   "tiers": {
    "engine": {
-    "edges": 1193,
-    "known": 1145,
-    "covered": 313
+    "edges": 1195,
+    "known": 1146,
+    "covered": 312
    },
    "model": {
     "edges": 418,
@@ -2521,7 +2521,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/superauto.go:1906"
+      "source": "go/superauto/superauto.go:1916"
      },
      "coverage": {
       "checker": false
@@ -3625,7 +3625,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:2009",
+      "source": "go/superauto/superauto.go:2019",
       "step": {
        "op": "settle",
        "state": "superauto/StepBack",
@@ -4822,7 +4822,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:2137",
+      "source": "go/superauto/superauto.go:2147",
       "step": {
        "op": "compute",
        "state": "superauto/FinalSHAGate",
@@ -4851,7 +4851,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@7977",
-      "source": "go/superauto/superauto.go:2138",
+      "source": "go/superauto/superauto.go:2148",
       "step": {
        "op": "compute",
        "state": "superauto/FinalSHAGate",
@@ -5110,13 +5110,16 @@
     {
      "id": "superauto/ReportSweep/edge[1]",
      "from": "superauto/ReportSweep",
-     "to": "ReportStalled",
-     "label": "suite failed to run twice: not measured",
+     "to": "ReportStatusSnapshot",
+     "label": "suite failed to run twice: not measured, report it not ready",
      "index": 1,
      "driver": "retry-exhausted",
      "tier": "engine",
      "guard": "retry exhausted",
      "world": "needs-fault-stub",
+     "effects": [
+      "shell.run key=sweep-facts/UNAVAILABLE measurement argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$1.XXXXXX\\\") || exit 1\\nV=\\\"$2\\\" awk '\\n/^codeBuckets:/ { bucket=1; seen=1; print; print \\\"  sweep: \\\" ENVIRON[\\\"V\\\"]; next }\\nbucket \u0026\u0026 /^[ \\\\t]+sweep:/ { next }\\nbucket \u0026\u0026 /^[^ \\\\t]/ { bucket=0 }\\n{ print }\\nEND { if (!seen) { print \\\"codeBuckets:\\\"; print \\\"  sweep: \\\" ENVIRON[\\\"V\\\"] } }\\n' \\\"$1\\\" \u003e \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || exit 1\", \"sweep-facts\", \"\\x1ewf.path:{records}/run.md\", \"UNAVAILABLE measurement\"] dir=\"{workdir}\""
+     ],
      "trigger": {
       "status": "derived",
       "step": {
@@ -5213,8 +5216,8 @@
     {
      "id": "superauto/SweepFix/edge[0]",
      "from": "superauto/SweepFix",
-     "to": "ReportStalled",
-     "label": "two sweep repairs spent",
+     "to": "ReportStatusSnapshot",
+     "label": "two sweep repairs spent: report it not ready",
      "index": 0,
      "driver": "budget",
      "tier": "model",
@@ -5870,7 +5873,7 @@
      "sweepAttempt": 1
     }
    },
-   "defaultEdge": "superauto/SweepPrepare/edge[2]",
+   "defaultEdge": "superauto/SweepPrepare/edge[3]",
    "defaultSource": "recorded",
    "edges": [
     {
@@ -5922,9 +5925,32 @@
     {
      "id": "superauto/SweepPrepare/edge[2]",
      "from": "superauto/SweepPrepare",
+     "to": "ReportStalled",
+     "label": "unavailable sweep facts not written",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/SweepPrepare",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/SweepPrepare/edge[3]",
+     "from": "superauto/SweepPrepare",
      "to": "ReportSweep",
      "label": "suite measurement budget available",
-     "index": 2,
+     "index": 3,
      "driver": "observation",
      "tier": "engine",
      "guard": "case value = true, then a route closure picks this candidate",
@@ -5932,7 +5958,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@7990",
-      "source": "go/superauto/superauto.go:2185",
+      "source": "go/superauto/superauto.go:2195",
       "step": {
        "op": "compute",
        "state": "superauto/SweepPrepare",
@@ -6001,19 +6027,23 @@
      }
     },
     {
-     "id": "superauto/SweepPrepare/edge[3]",
+     "id": "superauto/SweepPrepare/edge[4]",
      "from": "superauto/SweepPrepare",
-     "to": "ReportStalled",
-     "label": "pending collection or suite budget exhausted",
-     "index": 3,
+     "to": "ReportStatusSnapshot",
+     "label": "pending collection or suite budget exhausted: report it not ready",
+     "index": 4,
      "driver": "observation",
      "tier": "engine",
      "guard": "case value = true, then a route closure picks this candidate",
      "world": "needs-stub",
+     "effects": [
+      "shell.run key=sweep-facts/UNAVAILABLE measurement argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$1.XXXXXX\\\") || exit 1\\nV=\\\"$2\\\" awk '\\n/^codeBuckets:/ { bucket=1; seen=1; print; print \\\"  sweep: \\\" ENVIRON[\\\"V\\\"]; next }\\nbucket \u0026\u0026 /^[ \\\\t]+sweep:/ { next }\\nbucket \u0026\u0026 /^[^ \\\\t]/ { bucket=0 }\\n{ print }\\nEND { if (!seen) { print \\\"codeBuckets:\\\"; print \\\"  sweep: \\\" ENVIRON[\\\"V\\\"] } }\\n' \\\"$1\\\" \u003e \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || exit 1\", \"sweep-facts\", \"\\x1ewf.path:{records}/run.md\", \"UNAVAILABLE measurement\"] dir=\"{workdir}\"",
+      "shell.run key=run-field/{slug}/sweepFix/UNAVAILABLE measurement: suite budget exhausted or a collection pending; reported not ready argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$3.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$2\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$3\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$3\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"sweepFix\", \"UNAVAILABLE measurement: suite budget exhausted or a collection pending; reported not ready\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\""
+     ],
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:2186",
+      "source": "go/superauto/superauto.go:2202",
       "step": {
        "op": "compute",
        "state": "superauto/SweepPrepare",
@@ -6026,11 +6056,11 @@
      }
     },
     {
-     "id": "superauto/SweepPrepare/edge[4]",
+     "id": "superauto/SweepPrepare/edge[5]",
      "from": "superauto/SweepPrepare",
      "to": "SweepMeasurementRead",
      "label": "re-read prior final green receipt against the current identity",
-     "index": 4,
+     "index": 5,
      "driver": "observation",
      "tier": "engine",
      "guard": "case value = true, then a route closure picks this candidate",
@@ -6038,7 +6068,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:2187",
+      "source": "go/superauto/superauto.go:2204",
       "step": {
        "op": "compute",
        "state": "superauto/SweepPrepare",
@@ -6152,7 +6182,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at bl-terra2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@2550",
-      "source": "go/superauto/superauto.go:2215",
+      "source": "go/superauto/superauto.go:2233",
       "step": {
        "op": "compute",
        "state": "superauto/SweepMeasurementRead",
@@ -6211,7 +6241,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:2216",
+      "source": "go/superauto/superauto.go:2234",
       "step": {
        "op": "compute",
        "state": "superauto/SweepMeasurementRead",
@@ -6226,8 +6256,8 @@
     {
      "id": "superauto/SweepMeasurementRead/edge[5]",
      "from": "superauto/SweepMeasurementRead",
-     "to": "ReportStalled",
-     "label": "invalid, stale or exhausted measurement",
+     "to": "ReportStatusSnapshot",
+     "label": "invalid, stale or exhausted measurement: report it not ready",
      "index": 5,
      "driver": "observation",
      "tier": "engine",
@@ -6239,47 +6269,18 @@
       "shell.run key=run-field/{slug}/sweepFix/ argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$3.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$2\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$3\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$3\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"sweepFix\", \"\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\""
      ],
      "trigger": {
-      "status": "recorded",
-      "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@8003",
-      "source": "go/superauto/superauto.go:2221",
+      "status": "unknown",
+      "reason": "case value is derived; the closure that picks among its candidates is opaque",
+      "source": "go/superauto/superauto.go:2239",
       "step": {
        "op": "compute",
        "state": "superauto/SweepMeasurementRead",
-       "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@8003 (6878 bytes, sha256:9319fc140d213325)"
+       "value": "true",
+       "partial": true
       }
      },
-     "examples": [
-      {
-       "source": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl",
-       "seq": 8003,
-       "step": {
-        "op": "compute",
-        "state": "superauto/SweepMeasurementRead",
-        "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@8003 (6878 bytes, sha256:9319fc140d213325)"
-       }
-      },
-      {
-       "source": "fo2-b3-rewind-hermes/state/runs/superauto-158eea91b436/journal.jsonl",
-       "seq": 7103,
-       "step": {
-        "op": "compute",
-        "state": "superauto/SweepMeasurementRead",
-        "outputRef": "fo2-b3-rewind-hermes/state/runs/superauto-158eea91b436/journal.jsonl@7103 (7933 bytes, sha256:2272ac4095152015)"
-       }
-      },
-      {
-       "source": "baseline-1118/b3/journal.jsonl",
-       "seq": 7103,
-       "step": {
-        "op": "compute",
-        "state": "superauto/SweepMeasurementRead",
-        "outputRef": "baseline-1118/b3/journal.jsonl@7103 (8140 bytes, sha256:5f41fa1ce590bd08)"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 3
+      "checker": false
      }
     }
    ]
@@ -6384,7 +6385,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:2262",
+      "source": "go/superauto/superauto.go:2277",
       "step": {
        "op": "compute",
        "state": "superauto/SweepDiagnosis",
@@ -6399,8 +6400,8 @@
     {
      "id": "superauto/SweepDiagnosis/edge[4]",
      "from": "superauto/SweepDiagnosis",
-     "to": "ReportStalled",
-     "label": "no eligible repair or regression",
+     "to": "ReportStatusSnapshot",
+     "label": "no eligible repair or regression: report it not ready",
      "index": 4,
      "driver": "observation",
      "tier": "engine",
@@ -6413,7 +6414,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:2263",
+      "source": "go/superauto/superauto.go:2280",
       "step": {
        "op": "compute",
        "state": "superauto/SweepDiagnosis",
@@ -6527,7 +6528,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:2285",
+      "source": "go/superauto/superauto.go:2302",
       "step": {
        "op": "compute",
        "state": "superauto/SweepRepairBeads",
@@ -6919,7 +6920,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:2301",
+      "source": "go/superauto/superauto.go:2318",
       "step": {
        "op": "compute",
        "state": "superauto/SweepRepairSettled",
@@ -10636,7 +10637,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:2096",
+      "source": "go/superauto/superauto.go:2106",
       "step": {
        "op": "compute",
        "state": "superauto/AmendRounds",
@@ -44083,7 +44084,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5578",
-      "source": "go/superauto/code.go:844",
+      "source": "go/superauto/code.go:850",
       "step": {
        "op": "compute",
        "state": "superauto/super-code/Finish",
@@ -44128,7 +44129,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:845"
+      "source": "go/superauto/code.go:851"
      },
      "coverage": {
       "checker": false
@@ -44147,7 +44148,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:846"
+      "source": "go/superauto/code.go:852"
      },
      "coverage": {
       "checker": false
@@ -44473,7 +44474,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5612",
-      "source": "go/superauto/code.go:908",
+      "source": "go/superauto/code.go:915",
       "step": {
        "op": "compute",
        "state": "superauto/super-code/ReviewShape",
@@ -44531,7 +44532,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:909"
+      "source": "go/superauto/code.go:916"
      },
      "coverage": {
       "checker": false
@@ -46575,7 +46576,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:763"
+      "source": "go/superauto/code.go:769"
      },
      "coverage": {
       "checker": false
@@ -46594,7 +46595,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:766"
+      "source": "go/superauto/code.go:772"
      },
      "coverage": {
       "checker": false
@@ -48778,7 +48779,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3590",
-      "source": "go/superauto/code.go:1642",
+      "source": "go/superauto/code.go:1649",
       "step": {
        "op": "settle",
        "state": "superauto/super-code/task/Merge",
@@ -48816,7 +48817,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1643"
+      "source": "go/superauto/code.go:1650"
      },
      "coverage": {
       "checker": false
@@ -48838,7 +48839,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1644"
+      "source": "go/superauto/code.go:1651"
      },
      "coverage": {
       "checker": false
@@ -48860,7 +48861,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5066",
-      "source": "go/superauto/code.go:1645",
+      "source": "go/superauto/code.go:1652",
       "step": {
        "op": "settle",
        "state": "superauto/super-code/task/Merge",
@@ -48917,7 +48918,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3583",
-      "source": "go/superauto/code.go:1563",
+      "source": "go/superauto/code.go:1570",
       "step": {
        "op": "compute",
        "state": "superauto/super-code/task/MergeGuard",
@@ -48955,7 +48956,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fo2-b3-rewind-hermes/state/runs/superauto-158eea91b436/journal.jsonl@6986",
-      "source": "go/superauto/code.go:1565",
+      "source": "go/superauto/code.go:1572",
       "step": {
        "op": "compute",
        "state": "superauto/super-code/task/MergeGuard",
@@ -49428,7 +49429,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3595",
-      "source": "go/superauto/code.go:1661",
+      "source": "go/superauto/code.go:1668",
       "step": {
        "op": "settle",
        "state": "superauto/super-code/task/BuildCheck",
@@ -49469,7 +49470,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h3c-auto-hermes/.superpowers/state/superauto/runs/superauto-158eea91b436.hr1/journal.jsonl@3819",
-      "source": "go/superauto/code.go:1662",
+      "source": "go/superauto/code.go:1669",
       "step": {
        "op": "settle",
        "state": "superauto/super-code/task/BuildCheck",
@@ -49517,7 +49518,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1674"
+      "source": "go/superauto/code.go:1681"
      },
      "coverage": {
       "checker": false
@@ -49539,7 +49540,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1675"
+      "source": "go/superauto/code.go:1682"
      },
      "coverage": {
       "checker": false
@@ -49565,7 +49566,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1695"
+      "source": "go/superauto/code.go:1702"
      },
      "coverage": {
       "checker": false
@@ -49587,7 +49588,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1696"
+      "source": "go/superauto/code.go:1703"
      },
      "coverage": {
       "checker": false
@@ -49613,7 +49614,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1703"
+      "source": "go/superauto/code.go:1710"
      },
      "coverage": {
       "checker": false
@@ -49635,7 +49636,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1704"
+      "source": "go/superauto/code.go:1711"
      },
      "coverage": {
       "checker": false
@@ -49657,7 +49658,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1705"
+      "source": "go/superauto/code.go:1712"
      },
      "coverage": {
       "checker": false
@@ -49676,7 +49677,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1706"
+      "source": "go/superauto/code.go:1713"
      },
      "coverage": {
       "checker": false
@@ -49886,7 +49887,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5083",
-      "source": "go/superauto/code.go:1756",
+      "source": "go/superauto/code.go:1763",
       "step": {
        "op": "compute",
        "state": "superauto/super-code/task/Blocker",
@@ -49956,7 +49957,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1765"
+      "source": "go/superauto/code.go:1772"
      },
      "coverage": {
       "checker": false
@@ -50299,7 +50300,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-terra2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@2207",
-      "source": "go/superauto/code.go:1781",
+      "source": "go/superauto/code.go:1788",
       "step": {
        "op": "compute",
        "state": "superauto/super-code/task/BlockerEdge",
@@ -50377,7 +50378,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1782"
+      "source": "go/superauto/code.go:1789"
      },
      "coverage": {
       "checker": false
@@ -50399,7 +50400,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h3c-auto-hermes/.superpowers/state/superauto/runs/superauto-158eea91b436.hr1/journal.jsonl@4133",
-      "source": "go/superauto/code.go:1783",
+      "source": "go/superauto/code.go:1790",
       "step": {
        "op": "compute",
        "state": "superauto/super-code/task/BlockerEdge",
@@ -50449,7 +50450,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1784"
+      "source": "go/superauto/code.go:1791"
      },
      "coverage": {
       "checker": false
@@ -63310,13 +63311,16 @@
     {
      "id": "superauto/finish/VerifyTests/edge[1]",
      "from": "superauto/finish/VerifyTests",
-     "to": "StallStatus",
-     "label": "suite failed to run twice: not verified",
+     "to": "LedgerCheck",
+     "label": "suite failed to run twice: not verified, on to the menu",
      "index": 1,
      "driver": "retry-exhausted",
      "tier": "engine",
      "guard": "retry exhausted",
      "world": "needs-fault-stub",
+     "effects": [
+      "shell.run key=run-field/{slug}/finishSuite/not verified: the suite failed to run twice argv=[\"bash\", \"-c\", \"v=$(cat) || exit 1\\nt=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$v\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$2\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"finishSuite\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\" stdin=\"not verified: the suite failed to run twice\""
+     ],
      "trigger": {
       "status": "derived",
       "step": {
@@ -64286,7 +64290,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:631",
+      "source": "go/superauto/finish.go:635",
       "step": {
        "op": "settle",
        "state": "superauto/finish/CleanupStop",
@@ -64311,7 +64315,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:632",
+      "source": "go/superauto/finish.go:636",
       "step": {
        "op": "settle",
        "state": "superauto/finish/CleanupStop",
@@ -64419,7 +64423,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:721",
+      "source": "go/superauto/finish.go:725",
       "step": {
        "op": "settle",
        "state": "superauto/finish/CleanupRemove",
@@ -64444,7 +64448,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:722",
+      "source": "go/superauto/finish.go:726",
       "step": {
        "op": "settle",
        "state": "superauto/finish/CleanupRemove",
@@ -64529,7 +64533,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:721",
+      "source": "go/superauto/finish.go:725",
       "step": {
        "op": "settle",
        "state": "superauto/finish/DiscardRemove",
@@ -64554,7 +64558,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:722",
+      "source": "go/superauto/finish.go:726",
       "step": {
        "op": "settle",
        "state": "superauto/finish/DiscardRemove",
@@ -64952,7 +64956,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:665"
+      "source": "go/superauto/finish.go:669"
      },
      "coverage": {
       "checker": false
@@ -64974,7 +64978,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at p2b-auto-claude/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@7780",
-      "source": "go/superauto/finish.go:667",
+      "source": "go/superauto/finish.go:671",
       "step": {
        "op": "compute",
        "state": "superauto/finish/RootAcceptance",
@@ -65306,7 +65310,7 @@
     "value": "0",
     "partial": true
    },
-   "defaultEdge": "superauto/finish/VerifyRecorded/edge[1]",
+   "defaultEdge": "superauto/finish/VerifyRecorded/edge[2]",
    "defaultSource": "derived",
    "edges": [
     {
@@ -65335,9 +65339,32 @@
     {
      "id": "superauto/finish/VerifyRecorded/edge[1]",
      "from": "superauto/finish/VerifyRecorded",
+     "to": "StallStatus",
+     "label": "finishSuite line not written: stall",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/finish/VerifyRecorded",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/finish/VerifyRecorded/edge[2]",
+     "from": "superauto/finish/VerifyRecorded",
      "to": "LedgerCheck",
      "label": "suite-green",
-     "index": 1,
+     "index": 2,
      "driver": "observation",
      "tier": "engine",
      "guard": "case value = 0",
@@ -65356,11 +65383,11 @@
      }
     },
     {
-     "id": "superauto/finish/VerifyRecorded/edge[2]",
+     "id": "superauto/finish/VerifyRecorded/edge[3]",
      "from": "superauto/finish/VerifyRecorded",
      "to": "LedgerCheck",
      "label": "suite-skipped",
-     "index": 2,
+     "index": 3,
      "driver": "observation",
      "tier": "engine",
      "guard": "case value = 10",
@@ -65379,15 +65406,18 @@
      }
     },
     {
-     "id": "superauto/finish/VerifyRecorded/edge[3]",
+     "id": "superauto/finish/VerifyRecorded/edge[4]",
      "from": "superauto/finish/VerifyRecorded",
-     "to": "StallStatus",
-     "label": "suite-failed",
-     "index": 3,
+     "to": "LedgerCheck",
+     "label": "suite-failed: on to the menu, reported",
+     "index": 4,
      "driver": "observation",
      "tier": "engine",
      "guard": "case value matches no row (otherwise)",
      "world": "needs-stub",
+     "effects": [
+      "shell.run key=run-field/{slug}/finishSuite/red: the suite failed when re-run at finish argv=[\"bash\", \"-c\", \"v=$(cat) || exit 1\\nt=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$v\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$2\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"finishSuite\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\" stdin=\"red: the suite failed when re-run at finish\""
+     ],
      "trigger": {
       "status": "derived",
       "reason": "open case table: any value outside {0, 10}",

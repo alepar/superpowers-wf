@@ -1302,7 +1302,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	}
 	sweepPrepare := wf.NewCompute[SweepPrepare, sweepPreparation](d, prepareValue)
 	sweepPrepare.Observes(recordFile)
-	sweepPrepare.Retry(wf.Retry[SweepPrepare](wf.Const(1), sweepPrepare.To(stalled.Cmd, "repair state unreadable")).OnClass(wf.Unavailable, sweepPrepare.To(stalled.Cmd, "repair state unavailable")))
+	sweepPrepare.Retry(wf.Retry[SweepPrepare](wf.Const(1), sweepPrepare.To(stalled.Cmd, "repair state unreadable")).OnClass(wf.Unavailable, sweepPrepare.To(stalled.Cmd, "repair state unavailable")).
+		OnClass(wf.Blocked, sweepPrepare.To(stalled.Cmd, "unavailable sweep facts not written")))
 	// The suite receipt is the one carrier of a measurement; the identity
 	// observed now says whether it still describes the tree.
 	receiptFile, identityNow := ObserveSuiteReceipt(), ObserveSuiteIdentity()
@@ -1546,8 +1547,15 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		if err != nil {
 			return false, err
 		}
+		read := sweepReadOf(c)
+		drafted := read.Measurement
+		if !sweepReadGreen(read, c.Param(suiteCommand), wf.ComputedOf(c, sweepPrepare).Reuse) || drafted.Exit != 0 {
+			// The report was drafted not ready (fix-loop-depth §8): it claims no
+			// green pair, so there is none to invalidate.
+			return true, nil
+		}
 		check := decodeSweepReceipt(receipt, identity)
-		return check.Usable && check.Measurement.Status == "pass" && check.Measurement.Exit == 0 && check.Measurement == sweepReadOf(c).Measurement, nil
+		return check.Usable && check.Measurement.Status == "pass" && check.Measurement.Exit == 0 && check.Measurement == drafted, nil
 	})
 	reportPair.Observes(receiptFile, identityNow)
 	reportPair.Retry(wf.Retry[ReportMeasurementGate](wf.Const(1), reportPair.To(stalled.Cmd, "report pair unreadable")).OnClass(wf.Unavailable, reportPair.To(stalled.Cmd, "report pair unavailable")))
@@ -1594,6 +1602,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		return persisted{}, nil
 	})
 	invalidChecked.Observes(invalidFacts)
+	// The tree moved under the drafted report: state the run cannot trust, so
+	// this stays a stall (fix-loop-depth §8 keeps StopStalled for it).
 	invalidDone := invalidChecked.To(stalled.Cmd, "report invalidation persisted")
 	invalidChecked.Then(invalidDone)
 	reportPairValid := wf.NewEnum(d, "report-pair-valid", true, false)
@@ -2183,7 +2193,14 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// No raw exit code authorizes repair or a green report. Timeout and
 	// unavailable receipts still visit the producer boundary and fail closed.
 	prepareRun := sweepPrepare.To(sweep, "suite measurement budget available")
-	prepareStop := sweepPrepare.To(stalled.Cmd, "pending collection or suite budget exhausted").Ends(endsStalled)
+	// A run whose work is done is never stalled by its own sweep (fix-loop-depth
+	// §8): an unmeasured, invalid or unrepaired sweep goes on to the report,
+	// whose status line says not ready and why, and the finish menu, where the
+	// person decides. StopStalled is for a run where nothing can move.
+	// It records the sweep UNAVAILABLE, so the report can never inherit an
+	// earlier green line.
+	prepareStop := sweepPrepare.To(statusSnapshot, "pending collection or suite budget exhausted: report it not ready").
+		With(sweepFacts(SuiteMeasurement{Status: "unavailable"}), topSetField("sweepFix", "UNAVAILABLE measurement: suite budget exhausted or a collection pending; reported not ready"))
 	prepareReuse := sweepPrepare.To(sweepRead, "re-read prior final green receipt against the current identity")
 	sweepPrepare.RouteCases(wf.CasesOpen[SweepPrepare, sweepPreparation](func(sweepPreparation) bool { return true }, wf.OnRoute(true, func(c wf.Ctx) wf.Edge[SweepPrepare] {
 		prep, _ := prepareValue(c)
@@ -2204,9 +2221,10 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// Declared effect shapes expose the dynamic producers to graph audits;
 	// runtime payloads still come from the actual receipt and measured record.
 	suiteReceiptEdge := sweep.To(sweepRead, "validate measured pair")
-	// A suite that cannot run (a launch failure twice, or Blocked: not applied
-	// and not re-issued) is not measured: the report stalls on it.
-	sweep.Retry(wf.Retry[ReportSweep](wf.Const(2), sweep.To(stalled.Cmd, "suite failed to run twice: not measured")).
+	// A suite that cannot run twice is not measured: the report says not ready
+	// (fix-loop-depth §8). Blocked (its receipt not persisted, or not applied
+	// and not re-issued) is state the run cannot trust: it stalls.
+	sweep.Retry(wf.Retry[ReportSweep](wf.Const(2), sweep.To(statusSnapshot, "suite failed to run twice: not measured, report it not ready").With(sweepFacts(SuiteMeasurement{Status: "unavailable"}))).
 		OnClass(wf.Blocked, sweep.To(stalled.Cmd, "suite blocked: not measured")))
 	sweep.Route(func(receipt wf.RunResult, c wf.Ctx) wf.Edge[ReportSweep] {
 		return suiteReceiptEdge.With(persistSuiteReceipt(receipt))
@@ -2217,13 +2235,13 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// SweepMeasurementRead diagnoses only while the record holds fewer than two
 	// invocations, and every repair adds one: two diagnoses per instance
 	// (converge A3).
-	wf.MaxVisits(wf.Const(2), sweepFix.To(stalled.Cmd, "two sweep repairs spent").Ends(endsStalled))
-	sweepInvalid := sweepRead.To(stalled.Cmd, "invalid, stale or exhausted measurement").Ends(endsStalled)
+	wf.MaxVisits(wf.Const(2), sweepFix.To(statusSnapshot, "two sweep repairs spent: report it not ready"))
+	sweepInvalid := sweepRead.To(statusSnapshot, "invalid, stale or exhausted measurement: report it not ready")
 	sweepRead.RouteCases(wf.CasesOpen[SweepMeasurementRead, sweepSuiteRead](func(sweepSuiteRead) bool { return true }, wf.OnRoute(true, func(c wf.Ctx) wf.Edge[SweepMeasurementRead] {
 		check, _ := measurementValue(c)
 		check.Record.FinalGreen = false
 		facts := []wf.Effect{persistSweepRepair(check.Record), sweepFacts(check.Measurement), topSetField("sweepFix", sweepRepairSummary(check.Record, check.Measurement))}
-		if !check.Usable || check.Measurement.Command != c.Param(suiteCommand) || check.Record.Pending != "" {
+		if !sweepReadValid(check, c.Param(suiteCommand)) {
 			status := "invalid"
 			if check.Measurement.Status == "unavailable" || check.Receipt.Exit == 124 || check.Receipt.Exit == 125 || check.Receipt.Exit == 126 || check.Receipt.Exit == 127 {
 				status = "unavailable"
@@ -2236,11 +2254,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 				sweepDirtyFacts(sweepFactOf(status), fix, check.Measurement.Before, check.Measurement.After, check.Source.Current)...)
 			return sweepInvalid.With(facts...)
 		}
-		if len(check.Record.Measurements) > 1 && !wf.ComputedOf(c, sweepPrepare).Reuse {
-			previous := check.Record.Measurements[len(check.Record.Measurements)-2]
-			if previous.Before == check.Measurement.Before {
-				return sweepInvalid.With(persistSweepRepair(check.Record), sweepFacts(SuiteMeasurement{Status: "invalid"}), topSetField("sweepFix", "INVALID unchanged post-repair identity"))
-			}
+		if sweepIdentityUnchanged(check, wf.ComputedOf(c, sweepPrepare).Reuse) {
+			return sweepInvalid.With(persistSweepRepair(check.Record), sweepFacts(SuiteMeasurement{Status: "invalid"}), topSetField("sweepFix", "INVALID unchanged post-repair identity"))
 		}
 		if check.Measurement.Status == "pass" {
 			check.Record.FinalGreen = true
@@ -2260,7 +2275,9 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	filedCheck := graphGateState[SweepRepairGated, SweepRepairGateRepair](d, "{epicId}", repairBeads, stalled.Cmd)
 	wf.Consumes(filedCheck, sweepRepairArt)
 	fileRepair := diagnosis.To(filedCheck, "cause-grouped sweep repairs filed")
-	noRepair := diagnosis.To(stalled.Cmd, "no eligible repair or regression").Ends(endsStalled)
+	// A red sweep with nothing eligible to repair is reported not ready (its
+	// FAIL fact is already written), never a stall (fix-loop-depth §8).
+	noRepair := diagnosis.To(statusSnapshot, "no eligible repair or regression: report it not ready")
 	fileDeclared := fileRepair.With(bd.UpdateStatus(wf.KeyOf("sweep-reopen", "{epicId}", "{invocationId}"), "{epicId}", bd.Open), bd.Create(bd.IssueKey("sp:{epicId}", "sweep-{invocationId}: {finding.title}"), designIssueIn("{epicId}", "sweep-{invocationId}: {finding.title}", "{finding.description}", "sp:{epicId}")))
 	diagnosis.RouteCases(wf.CasesOpen[SweepDiagnosis, topSweepFixOut](func(topSweepFixOut) bool { return true }, wf.OnRoute(true, func(c wf.Ctx) wf.Edge[SweepDiagnosis] {
 		out, _ := diagnosisValue(c)

@@ -139,11 +139,12 @@ func TestDeadSuiteRunnerRunsOutTakesOnRed(t *testing.T) {
 	fr := wftest.NewFakeRunner()
 	fr.SetStatus(0, wf.DetachedDead, wf.RunResult{})
 	tr := sweepRun(t, r, fr, deadPasses(5)...)
-	if tr.Terminal() != "StopStalled" || count(tr.Route(), "SweepFix") != 0 || count(tr.Route(), "ReportSweep") != 1 {
+	if count(tr.Route(), "SweepFix") != 0 || count(tr.Route(), "ReportSweep") != 1 {
 		t.Fatalf("unavailable measurement must not diagnose: %v", tr.Route())
 	}
-	if len(fr.Started()) != 3 || len(runnerFailedResults(tr)) != 1 {
-		t.Fatalf("launches %d failed receipts %v", len(fr.Started()), runnerFailedResults(tr))
+	reportedNotReadyThrough(t, tr, r.world, "dead suite runner", "ReportStatusSnapshot") // the fake runner kills the detached snapshot too
+	if suiteLaunches(fr) != 3 || len(runnerFailedResults(tr)) != 1 {
+		t.Fatalf("suite launches %d failed receipts %v", suiteLaunches(fr), runnerFailedResults(tr))
 	}
 	for _, rec := range tr.Journal() {
 		if rec.Kind == wf.JournalInstructionIssued && strings.Contains(string(rec.Data), string(wf.InstructionManualVerification)) {
@@ -189,20 +190,16 @@ func TestFinishRunsAfterCodeChange(t *testing.T) {
 	}
 }
 
-func TestStandaloneFinishStallsOnRed(t *testing.T) {
+// A red or timed-out suite at a standalone finish goes on to the menu,
+// reported, never a stall (fix-loop-depth §8).
+func TestStandaloneFinishReportsRed(t *testing.T) {
 	for _, code := range []int{1, 124} {
 		assetsRoot := skillsRootDir(t)
 		params := finishParams(t)
 		w := finishWorld(assetsRoot)
 		suiteExit(w, code)
 		tr := runFinish(t, w, params, assetsRoot, false, wftest.Resume())
-		if tr.Terminal() != "finishHStalled" {
-			t.Fatalf("exit %d: terminal %q, want finishHStalled; route %v", code, tr.Terminal(), tr.Route())
-		}
-		assertRouteOrder(t, tr.Route(), "finish/VerifyTests", "finish/StallStatus")
-		if slices.Contains(tr.Route(), "finish/Menu") {
-			t.Errorf("exit %d reached the menu: %v", code, tr.Route())
-		}
+		finishReportsUnverified(t, tr, w)
 	}
 }
 
@@ -234,34 +231,40 @@ func count(route []string, state string) int {
 	return n
 }
 
-func TestRedSweepFixesOnceThenStalls(t *testing.T) {
+// A red sweep gets one repair; still red, it is reported not ready and the
+// run goes on to the finish menu (fix-loop-depth §8).
+func TestRedSweepFixesOnceThenReportsNotReady(t *testing.T) {
 	r := newTopRun(t)
 	repairWorld(t, r, "fail", "fail")
 	tr := sweepRun(t, r, nil, wftest.SubmitAt("SweepFix", repairDiagnosis(false)), codeDrained(), wftest.SubmitAt("SweepFix", repairDiagnosis(false)))
-	if tr.Terminal() != "StopStalled" || count(tr.Route(), "ReportSweep") != 2 || count(tr.Route(), "SweepRepairCode") != 1 {
+	if count(tr.Route(), "ReportSweep") != 2 || count(tr.Route(), "SweepRepairCode") != 1 {
 		t.Fatalf("route %v", tr.Route())
 	}
-	assertRouteOrderIn(t, tr.Route(), "", "ReportSweep", "SweepFix", "SweepRepairCode", "SweepRepairCollect", "ReportSweep", "ReportStalled")
+	assertRouteOrderIn(t, tr.Route(), "", "ReportSweep", "SweepFix", "SweepRepairCode", "SweepRepairCollect", "ReportSweep", "ReportRender")
+	reportedNotReady(t, tr, r.world, "red after its repair")
 }
 
-// A diagnosis that proposes no reviewed repair cannot rerun or inherit green.
+// A diagnosis that proposes no reviewed repair cannot rerun or inherit green:
+// the report says not ready.
 func TestSweepFixNotFixedReSweepsOnce(t *testing.T) {
 	r := newTopRun(t)
 	repairWorld(t, r, "fail", "pass")
 	tr := sweepRun(t, r, nil, wftest.SubmitAt("SweepFix", topSweepFixOut{Fixed: false}))
-	if tr.Terminal() != "StopStalled" || count(tr.Route(), "ReportSweep") != 1 || slices.Contains(tr.Route(), "ReportRender") {
-		t.Fatalf("no repair must stop: %v", tr.Route())
+	if count(tr.Route(), "ReportSweep") != 1 {
+		t.Fatalf("no repair re-measured: %v", tr.Route())
 	}
+	reportedNotReady(t, tr, r.world, "no reviewed repair")
 }
 
 // The obsolete fixed bit cannot authorize direct edits or another measurement.
-func TestSweepFixNotFixedThenRedStalls(t *testing.T) {
+func TestSweepFixNotFixedThenRedReportsNotReady(t *testing.T) {
 	r := newTopRun(t)
 	repairWorld(t, r, "fail")
 	tr := sweepRun(t, r, nil, wftest.SubmitAt("SweepFix", topSweepFixOut{Fixed: true}))
-	if tr.Terminal() != "StopStalled" || count(tr.Route(), "ReportSweep") != 1 || slices.Contains(tr.Route(), "SweepRepairCode") {
+	if count(tr.Route(), "ReportSweep") != 1 || slices.Contains(tr.Route(), "SweepRepairCode") {
 		t.Fatalf("legacy fixed bit authorized repair: %v", tr.Route())
 	}
+	reportedNotReady(t, tr, r.world, "legacy fixed bit")
 }
 
 func TestTimedOutSuiteTakesOnRed(t *testing.T) {
@@ -271,11 +274,12 @@ func TestTimedOutSuiteTakesOnRed(t *testing.T) {
 	base := time.Date(2026, 11, 7, 12, 0, 0, 0, time.UTC)
 	clock := wftest.WithClock(func() time.Time { return base.Add(2 * time.Hour * time.Duration(len(fr.Started()))) })
 	tr := sweepRunWith(t, r, fr, []wftest.Option{clock}, wftest.Resume())
-	if tr.Terminal() != "StopStalled" || count(tr.Route(), "ReportSweep") != 1 || count(tr.Route(), "SweepFix") != 0 {
+	if count(tr.Route(), "ReportSweep") != 1 || count(tr.Route(), "SweepFix") != 0 {
 		t.Fatalf("timeout started repair: %v", tr.Route())
 	}
-	if len(fr.Started()) != 1 || len(fr.Terminated()) != 1 {
-		t.Fatalf("launches %d terminations %d", len(fr.Started()), len(fr.Terminated()))
+	reportedNotReadyThrough(t, tr, r.world, "timed-out suite", "ReportStatusSnapshot") // the fake runner kills the detached snapshot too
+	if suiteLaunches(fr) != 1 || len(fr.Terminated()) != 1 {
+		t.Fatalf("suite launches %d terminations %d", suiteLaunches(fr), len(fr.Terminated()))
 	}
 }
 
@@ -698,4 +702,16 @@ func TestSuiteParamOldNamesStillBind(t *testing.T) {
 	if ran != 2 {
 		t.Errorf("suite ran %d times, want the sweep and the finish (2)", ran)
 	}
+}
+
+// suiteLaunches counts the fake runner's suite launches: the not-ready report
+// path launches the detached status snapshot on the same runner too.
+func suiteLaunches(fr *wftest.FakeRunner) int {
+	n := 0
+	for _, req := range fr.Started() {
+		if !slices.Contains(req.Argv, statusSnapshotScript) {
+			n++
+		}
+	}
+	return n
 }

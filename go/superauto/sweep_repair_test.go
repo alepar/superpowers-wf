@@ -333,8 +333,8 @@ func TestReportSweepRegressionBound(t *testing.T) {
 			if count(tr.Route(), "ReportSweep") != 3 || count(tr.Route(), "SweepRepairCode") != 2 || count(tr.Route(), "SweepFix") != 2 {
 				t.Fatalf("route %v", tr.Route())
 			}
-			if last == "fail" && tr.Terminal() != "StopStalled" {
-				t.Fatalf("third red did not stall: %v", tr.Route())
+			if last == "fail" {
+				reportedNotReady(t, tr, r.world, "third red")
 			}
 			if last == "pass" && !slices.Contains(tr.Route(), "ReportRender") {
 				t.Fatalf("third green did not report: %v", tr.Route())
@@ -352,9 +352,10 @@ func TestReportSweepRegressionBound(t *testing.T) {
 		r := newTopRun(t)
 		repairWorld(t, r, "fail", "fail")
 		tr := sweepRun(t, r, nil, wftest.SubmitAt("SweepFix", repairDiagnosis(false)), codeDrained(), wftest.SubmitAt("SweepFix", repairDiagnosis(false)))
-		if tr.Terminal() != "StopStalled" || count(tr.Route(), "SweepRepairCode") != 1 || count(tr.Route(), "ReportSweep") != 2 {
+		if count(tr.Route(), "SweepRepairCode") != 1 || count(tr.Route(), "ReportSweep") != 2 {
 			t.Fatalf("route %v", tr.Route())
 		}
+		reportedNotReady(t, tr, r.world, "remaining initial failure")
 	})
 }
 
@@ -364,9 +365,10 @@ func TestReportSweepInvalidMeasurement(t *testing.T) {
 			r := newTopRun(t)
 			repairWorld(t, r, status)
 			tr := sweepRun(t, r, nil)
-			if tr.Terminal() != "StopStalled" || slices.Contains(tr.Route(), "SweepFix") || slices.Contains(tr.Route(), "ReportRender") {
-				t.Fatalf("invalid measurement repaired or reported: %v", tr.Route())
+			if slices.Contains(tr.Route(), "SweepFix") {
+				t.Fatalf("invalid measurement repaired: %v", tr.Route())
 			}
+			reportedNotReady(t, tr, r.world, "invalid measurement")
 		})
 	}
 }
@@ -429,9 +431,10 @@ func TestReportSweepRepairReplay(t *testing.T) {
 	record.Pending = "sweep-repair-1"
 	record.Invocations = []string{"sweep-repair-1"}
 	tr := sweepRun(t, r, nil)
-	if tr.Terminal() != "StopStalled" || slices.Contains(tr.Route(), "SweepFix") || slices.Contains(tr.Route(), "SweepRepairCode") {
+	if slices.Contains(tr.Route(), "SweepFix") || slices.Contains(tr.Route(), "SweepRepairCode") {
 		t.Fatalf("pending invocation replayed: %v", tr.Route())
 	}
+	reportedNotReady(t, tr, r.world, "pending invocation")
 	if issues, _ := regressionEffects(r); len(issues) != 0 {
 		t.Fatalf("refiled across pending collection: %+v", issues)
 	}
@@ -538,9 +541,10 @@ func TestReportSweepRejectsGreenAfterUnavailableReceipt(t *testing.T) {
 	repairWorld(t, r, "pass")
 	suiteExit(r.world, 124)
 	tr := sweepRun(t, r, nil)
-	if tr.Terminal() != "StopStalled" || slices.Contains(tr.Route(), "ReportRender") || slices.Contains(tr.Route(), "SweepFix") {
-		t.Fatalf("timeout inherited prior green: %v", tr.Route())
+	if slices.Contains(tr.Route(), "SweepFix") {
+		t.Fatalf("timeout repaired: %v", tr.Route())
 	}
+	reportedNotReady(t, tr, r.world, "timeout after a prior green")
 }
 
 func TestReportSweepRejectsStaleProof(t *testing.T) {
@@ -562,9 +566,10 @@ func TestReportSweepRejectsStaleProof(t *testing.T) {
 			}
 			t.Cleanup(func() { delete(rInvalidReads, r.world) })
 			tr := sweepRun(t, r, nil)
-			if tr.Terminal() != "StopStalled" || slices.Contains(tr.Route(), "SweepFix") || slices.Contains(tr.Route(), "ReportRender") {
-				t.Fatalf("stale proof allowed work: %v", tr.Route())
+			if slices.Contains(tr.Route(), "SweepFix") {
+				t.Fatalf("stale proof allowed repair: %v", tr.Route())
 			}
+			reportedNotReady(t, tr, r.world, "stale proof")
 			invalid := false
 			for _, effect := range wftest.Applied(r.world) {
 				if strings.Contains(argvString(effect), "sweep-facts") && strings.Contains(argvString(effect), "INVALID measurement") {
@@ -621,9 +626,10 @@ func TestReportSweepResumeRejectsUnacceptedGreen(t *testing.T) {
 	resumed.params["epic"] = "E1"
 	resumed.params["invocationId"] = "code-1"
 	tr := resumed.run(t, Options{Autonomous: true, SkipCodeRoast: true}, codeDrained())
-	if tr.Terminal() != "StopStalled" || count(tr.Route(), "ReportSweep") != 1 || slices.Contains(tr.Route(), "ReportRender") {
-		t.Fatalf("unaccepted green inherited on resume: %v", tr.Route())
+	if count(tr.Route(), "ReportSweep") != 1 {
+		t.Fatalf("unaccepted green: route %v", tr.Route())
 	}
+	reportedNotReady(t, tr, resumed.world, "unaccepted green on resume")
 }
 
 // A successor entering at finish carries its predecessor's sweep record, whose
@@ -650,8 +656,10 @@ func TestSuccessorRemeasuresInItsOwnRecordsDir(t *testing.T) {
 	if got, err := ParseSuiteReceipt(pred.Receipts[0]); err != nil || got != m {
 		t.Fatalf("predecessor receipt %+v (%v), want %+v", got, err, m)
 	}
+	var lastWorld *wftest.World
 	successor := func(failure sweepWriteFailure) (*wftest.Trace, *sweepRepairRecord) {
 		r := newTopRun(t)
+		lastWorld = r.world
 		predIdentity := worldIdentity(1)
 		predIdentity.ArtifactDirectory = predDir
 		receipt := *rawReceipt(pred.Receipts[0], predIdentity)
@@ -670,9 +678,10 @@ func TestSuccessorRemeasuresInItsOwnRecordsDir(t *testing.T) {
 	// The carried record (its reset failed): the receipt is unusable and the
 	// report stalls without measuring.
 	tr, _ := successor(sweepWriteFailure{producer: "sweep-record", at: 1})
-	if tr.Terminal() != "StopStalled" || count(tr.Route(), "ReportSweep") != 0 || !slices.Contains(tr.Route(), "SweepMeasurementRead") || slices.Contains(tr.Route(), "ReportRender") {
-		t.Fatalf("carried predecessor receipt accepted, or not read: %v", tr.Route())
+	if count(tr.Route(), "ReportSweep") != 0 || !slices.Contains(tr.Route(), "SweepMeasurementRead") {
+		t.Fatalf("carried predecessor receipt not read, or measured: %v", tr.Route())
 	}
+	reportedNotReady(t, tr, lastWorld, "carried predecessor receipt")
 	// The emptied record: the successor measures once in its own records dir
 	// and its report is accepted.
 	tr, record := successor(sweepWriteFailure{})
@@ -727,8 +736,10 @@ func TestSuccessorFreshRemeasuresInItsOwnRecordsDir(t *testing.T) {
 		t.Fatalf("predecessor receipt %+v (%v), want %+v", got, err, m)
 	}
 	// No worktree is listed (newTopRun's world): ResumeDiscovery finds none.
+	var lastWorld *wftest.World
 	successor := func(resetFails bool) (*wftest.Trace, *sweepRepairRecord) {
 		r := newTopRun(t)
+		lastWorld = r.world
 		predIdentity := worldIdentity(1)
 		predIdentity.ArtifactDirectory = predDir
 		receipt := *rawReceipt(pred.Receipts[0], predIdentity)
@@ -751,10 +762,10 @@ func TestSuccessorFreshRemeasuresInItsOwnRecordsDir(t *testing.T) {
 	// The carried record (its removal failed): the receipt is unusable and the
 	// report stalls without measuring.
 	tr, _ := successor(true)
-	if tr.Terminal() != "StopStalled" || count(tr.Route(), "ReportSweep") != 0 ||
-		!slices.Contains(tr.Route(), "SweepMeasurementRead") || slices.Contains(tr.Route(), "ReportRender") {
-		t.Fatalf("carried predecessor receipt accepted, or not read: %v", tr.Route())
+	if count(tr.Route(), "ReportSweep") != 0 || !slices.Contains(tr.Route(), "SweepMeasurementRead") {
+		t.Fatalf("carried predecessor receipt not read, or measured: %v", tr.Route())
 	}
+	reportedNotReady(t, tr, lastWorld, "carried predecessor receipt")
 	// The removed record: the fresh run measures once in its own records dir
 	// and its report is accepted.
 	tr, record := successor(false)
@@ -783,9 +794,10 @@ func TestReportSweepRevalidatesBeforeRepair(t *testing.T) {
 	repairWorld(t, r, "fail")
 	r.rejectDiagnosisProof = true
 	tr := sweepRun(t, r, nil, wftest.SubmitAt("SweepFix", repairDiagnosis(false)))
-	if tr.Terminal() != "StopStalled" || count(tr.Route(), "SweepDiagnosis") != 1 || slices.Contains(tr.Route(), "SweepRepairCode") {
+	if count(tr.Route(), "SweepDiagnosis") != 1 || slices.Contains(tr.Route(), "SweepRepairCode") {
 		t.Fatalf("stale diagnosis launched Code: %v", tr.Route())
 	}
+	reportedNotReady(t, tr, r.world, "stale diagnosis")
 	if issues, _ := regressionEffects(r); len(issues) != 0 {
 		t.Fatalf("stale diagnosis filed speculative work: %+v", issues)
 	}
@@ -1404,10 +1416,19 @@ func TestPhaseOneFinalPairAcceptance(t *testing.T) {
 					if !slices.Contains(tr.Route(), "Report") || suiteRuns != 1 {
 						t.Fatalf("valid reuse reran suite or lost report: %d %v", suiteRuns, tr.Route())
 					}
-				} else {
+				} else if checkpoint == "post-draft" {
+					// The tree moved under the drafted report: still a stall.
 					if tr.Terminal() != "StopStalled" || slices.Contains(tr.Route(), "Report") || slices.Contains(tr.Route(), "Finish") {
 						t.Fatalf("changed actual pair accepted: %v", tr.Route())
 					}
+				} else {
+					// Changed before the draft: the report says not ready and the run
+					// goes on to the finish menu (fix-loop-depth §8).
+					if tr.Terminal() == "StopStalled" || !slices.Contains(tr.Route(), "ReportRender") {
+						t.Fatalf("changed pair before the draft: not reported, or stalled: %v", tr.Route())
+					}
+				}
+				if !valid {
 					for _, w := range worlds {
 						for _, e := range wftest.Applied(w) {
 							if e.Adapter == "bd" && e.Op == "close" && e.Args["id"] == "E1" {
@@ -1422,8 +1443,8 @@ func TestPhaseOneFinalPairAcceptance(t *testing.T) {
 						if !slices.Contains(tr.Route(), "ReportPairInvalidChecked") {
 							t.Fatalf("invalidation not checked: %v", tr.Route())
 						}
-					} else if i := slices.Index(tr.Route(), "SweepMeasurementRead"); i < 0 || i+1 >= len(tr.Route()) || tr.Route()[i+1] != "ReportStalled" {
-						t.Fatalf("invalidation not recorded on the way to ReportStalled: %v", tr.Route())
+					} else if i := slices.Index(tr.Route(), "SweepMeasurementRead"); i < 0 || i+1 >= len(tr.Route()) || tr.Route()[i+1] != "ReportStatusSnapshot" {
+						t.Fatalf("invalidation not recorded on the way to the not-ready report: %v", tr.Route())
 					}
 					raw, err := os.ReadFile(runFile)
 					if err != nil || !strings.Contains(string(raw), "INVALID measurement") {
@@ -1436,11 +1457,14 @@ func TestPhaseOneFinalPairAcceptance(t *testing.T) {
 					if mutation == "product-remeasure" {
 						// Start an actual fresh report measurement after rejection: the new
 						// product input is measured again, not inherited.
+						// (The rejected run now goes on to Finish, whose verify runs the
+						// suite too, so count only what the recovery adds.)
 						recovered := newTopRun(t)
 						attach(recovered)
+						before := suiteRuns
 						recovery := sweepRun(t, recovered, nil)
 						fresh, err := ParseSuiteReceipt(lastSuite)
-						if err != nil || fresh.Status != "pass" || fresh.Tip == original.Tip || suiteRuns != 2 || !slices.Contains(recovery.Route(), "Report") {
+						if err != nil || fresh.Status != "pass" || fresh.Tip == original.Tip || suiteRuns <= before || !slices.Contains(recovery.Route(), "Report") {
 							t.Fatalf("fresh measurement did not recover report: %+v %v runs=%d %v", fresh, err, suiteRuns, recovery.Route())
 						}
 					}
@@ -1567,9 +1591,9 @@ func TestReportSweepInvalidAppliesDirtyFacts(t *testing.T) {
 	}
 	t.Cleanup(func() { delete(rInvalidReads, r.world) })
 	tr := sweepRun(t, r, nil)
-	if tr.Terminal() != "StopStalled" {
-		t.Fatalf("a dirty tree did not stall the report: %v", tr.Route())
-	}
+	// A dirty tree is an invalid measurement: reported not ready, never a
+	// stall (fix-loop-depth §8).
+	reportedNotReady(t, tr, r.world, "dirty tree")
 	writes := 0
 	for _, effect := range wftest.Applied(r.world) {
 		b, _ := json.Marshal(effect)
@@ -1621,5 +1645,38 @@ func TestReportSweepReadJournalRelocatable(t *testing.T) {
 				t.Fatalf("no sweep read journaled: %v", tr.Route())
 			}
 		})
+	}
+}
+
+// reportedNotReady checks fix-loop-depth §8 for a run whose work is done but
+// whose sweep did not prove it green: no stall, the report renders, the last
+// sweep fact it carries is not green (the status line says not ready), and
+// the root epic is never closed.
+func reportedNotReady(t *testing.T, tr *wftest.Trace, w *wftest.World, what string) {
+	t.Helper()
+	reportedNotReadyThrough(t, tr, w, what, "ReportRender")
+}
+
+// reportedNotReadyThrough is reportedNotReady for a run checked only as far
+// as state through.
+func reportedNotReadyThrough(t *testing.T, tr *wftest.Trace, w *wftest.World, what, through string) {
+	t.Helper()
+	if tr.Terminal() == "StopStalled" || slices.Contains(tr.Route(), "ReportStalled") {
+		t.Fatalf("%s: a run whose work is done stalled: %v", what, tr.Route())
+	}
+	if !slices.Contains(tr.Route(), through) {
+		t.Fatalf("%s: never reached %s: %v", what, through, tr.Route())
+	}
+	last := ""
+	for _, e := range wftest.Applied(w) {
+		if strings.HasPrefix(e.KeyID(), "sweep-facts/") {
+			last = e.KeyID()
+		}
+		if e.Adapter == "bd" && e.Op == "close" && e.Args["id"] == "E1" {
+			t.Errorf("%s: the root closed", what)
+		}
+	}
+	if last == "" || strings.Contains(last, " passed, 0 failed") {
+		t.Errorf("%s: last sweep fact %q, want one that is not green", what, last)
 	}
 }
