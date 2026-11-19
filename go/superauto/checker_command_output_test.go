@@ -18,6 +18,11 @@ type commandOutputProbe struct{}
 
 // The retained command acceptance is outside Harvest's agent-only corpus. Keep
 // it as a relocation regression with its original state root and exact output.
+// Under the engine's history contract (sw-80g) a command's accepted result is
+// history: the untyped absolute path assemble-args printed on stdout is not a
+// fork-time refusal (binding such a value into an operational field is refused
+// at bind time, inside the engine), while a typed path into the source state
+// root in the same recorded output still is.
 func TestCheckerRecordedCommandOutput(t *testing.T) {
 	b, err := os.ReadFile("testdata/replay/fanout2-repeat-command.json")
 	if err != nil {
@@ -30,9 +35,30 @@ func TestCheckerRecordedCommandOutput(t *testing.T) {
 	if err := json.Unmarshal(b, &fixture); err != nil {
 		t.Fatal(err)
 	}
-	err = wf.CheckJournalRelocation([]wf.JournalRecord{fixture.Record}, wf.PathRoots{State: fixture.Roots.State})
-	if err == nil || !strings.Contains(err.Error(), "Output.Stdout") || !strings.Contains(err.Error(), "source state root") || !strings.Contains(err.Error(), "journal 947") {
-		t.Fatalf("missed recorded command stdout: %v", err)
+	roots := wf.PathRoots{State: fixture.Roots.State}
+	if !strings.Contains(string(fixture.Record.Data), `"Stdout":"args: `+fixture.Roots.State) && !strings.Contains(string(fixture.Record.Data), `"Stdout": "args: `+fixture.Roots.State) {
+		t.Fatalf("fixture record no longer carries the untyped stdout path under %s: %s", fixture.Roots.State, fixture.Record.Data)
+	}
+	if err := wf.CheckJournalRelocation([]wf.JournalRecord{fixture.Record}, roots); err != nil {
+		t.Errorf("recorded command stdout is history, not a fork-time refusal: %v", err)
+	}
+
+	var data map[string]any
+	if err := json.Unmarshal(fixture.Record.Data, &data); err != nil {
+		t.Fatal(err)
+	}
+	out, _ := data["Output"].(map[string]any)
+	if out == nil {
+		t.Fatalf("fixture record has no Output: %s", fixture.Record.Data)
+	}
+	out["Report"] = map[string]any{"$wf.path": map[string]any{"base": "external", "path": fixture.Roots.State + "/runs/superauto-158eea91b436/records/report.md"}}
+	typed := fixture.Record
+	if typed.Data, err = json.Marshal(data); err != nil {
+		t.Fatal(err)
+	}
+	err = wf.CheckJournalRelocation([]wf.JournalRecord{typed}, roots)
+	if err == nil || !strings.Contains(err.Error(), "journal 947") {
+		t.Fatalf("a typed source-state path in the recorded output was not refused: %v", err)
 	}
 }
 
