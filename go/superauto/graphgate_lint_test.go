@@ -110,7 +110,7 @@ var declaredOnlyWriters = map[string]bool{
 	// beads: structural, with no parent, never design material (E1).
 	"task/Close": true,
 	// The same, on the closed-elsewhere integrated exit.
-	"task/ClosedCheck": true,
+	"task/ClosedCheck":       true,
 	"super-code/FinishSmoke": true,
 }
 

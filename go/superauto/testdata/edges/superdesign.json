@@ -1,6 +1,6 @@
 {
  "definition": "superdesign",
- "hash": "sha256:1ad96a5aee03ad9f",
+ "hash": "sha256:e24ae7f7ac98e7a4",
  "sources": {
   "journals": [
    "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
@@ -6692,7 +6692,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fanout-sweep/models/m4-ds/worlds/superdesign-super-design-GraphJudge/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@215",
-      "source": "go/superauto/design.go:1984",
+      "source": "go/superauto/design.go:1994",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/Sweep",
@@ -9966,7 +9966,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/ledger_exit.go:848"
+      "source": "go/superauto/ledger_exit.go:880"
      },
      "coverage": {
       "checker": false

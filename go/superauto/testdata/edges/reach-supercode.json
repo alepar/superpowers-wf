@@ -1,10 +1,10 @@
 {
  "definition": "supercode",
- "hash": "sha256:35a267cc8edbca26",
+ "hash": "sha256:713df83bfab9c69f",
  "agents": {
   "total": 15,
-  "noStub": 8,
-  "withStubs": 7
+  "noStub": 6,
+  "withStubs": 9
  },
  "ranking": [
   {
