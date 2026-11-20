@@ -47,7 +47,7 @@ followed by `(supplied)` or `(inferred)`.
 
 ## Follow next
 Run `.superpowers/bin/super next --state-dir .superpowers/state/superroast` and
-follow the bootstrap it prints, exactly.
+follow the bootstrap it prints, exactly. If you run fewer children at once than your harness allows (a cap in your instructions, a provider's concurrency limit), add `--children <k>` to every `next` of the loop, `k` the lowest such cap: `next` then offers at most `k` less your running children and blocks until one finishes.
 
 ## Claude Code notes
 - The engine finds each child's session, agent id, transcript and token usage itself, from

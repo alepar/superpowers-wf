@@ -61,7 +61,9 @@ cap is `concurrency` as given, and a log line says it was not checked.
 
 When you drive a `wf` engine run, its loop is one call: `wf next`. It blocks until the run has something for you and offers what your
 harness can start; spawn each printed line as printed, as many as your harness allows. Keep no
-list of the rest: any you can't start is offered again.
+list of the rest: any you can't start is offered again. If you run fewer children at once than your harness allows, pass
+`--children <k>` on every `wf next` call (`k`: the lowest cap your instructions, a provider or the
+harness sets); it then offers no more than `k` less your running children and waits for one to finish.
 
 `efforts` is **optional**: per-role reasoning-effort overrides (`low`, `medium`, `high`, `xhigh`,
 `max`) passed beside each dispatch's model. Defaults: `mechanical` low; `planner`, `triage` and
