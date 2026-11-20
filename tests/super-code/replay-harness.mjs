@@ -1065,9 +1065,9 @@ async function main() {
     }
     check(/bd comments \[TASK_ID\]/.test(implementerTemplate), 'implementer: reads recorded clarifications')
     check(/No one can answer questions during this run/.test(implementerTemplate) && !/Ask them now/.test(implementerTemplate) && !/Don't guess/.test(implementerTemplate), 'implementer: unattended default reading, no ask-now / no-guess')
-    check(/Do not run the whole suite/.test(implementerTemplate) && /command and output/.test(implementerTemplate), 'implementer: task-relevant tests once, command + output in the report')
+    check(/whole suite runs once/.test(implementerTemplate) && /command and output/.test(implementerTemplate), 'implementer: task-relevant tests once, command + output in the report')
     check(/## Fix pass/.test(implementerTemplate) && /smallest change/.test(implementerTemplate) && /Declined/.test(implementerTemplate), 'implementer: fix pass with smallest change and declines')
-    check(/You are read-only/.test(reviewerTemplate) && /Don't run tests/.test(reviewerTemplate), 'reviewer: read-only, no test re-run')
+    check(/You are read-only/.test(reviewerTemplate) && /need not run tests/.test(reviewerTemplate), 'reviewer: read-only, no test re-run required')
     check(/CLEAN when there is no ❌ item and no Critical or Important issue/.test(reviewerTemplate), 'reviewer: one CLEAN/NEEDS_FIX mapping')
     check(reviewerTemplate.indexOf('**Issues:**') < reviewerTemplate.indexOf('**Strengths:**'), 'reviewer: strengths after issues')
   }

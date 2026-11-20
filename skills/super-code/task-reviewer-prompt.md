@@ -26,16 +26,16 @@ Use `[COMPLETION_KIND]` from the dispatch: omitted means `implementation`.
 
 When it is `verification-only`, use this evidence review before package construction:
 
-1. `cd [WORKTREE]`; resolve `[BASE]` and `[HEAD]` as commits. They must be equal.
-   Resolve `git rev-parse [HEAD]^{tree}` and compare it with the captured `sourceTree`.
-   Run `git status --short`; uncommitted source changes make this no-change claim INVALID.
+1. `cd [WORKTREE]`; resolve `[BASE]` and `[HEAD]` as commits and confirm they are equal.
 2. Read the current bead and comments, [BRIEF_FILE], and [REPORT_FILE]. Confirm the task's
    acceptance is verification-only and permits completion without delivered changes.
-   An implementation requirement returns NEEDS_FIX, even if existing checks pass.
-3. Read retained evidence locations without rerunning tests. Match the source tree, command,
-   configuration and outcome to each acceptance obligation. Select `requiredLiveChecks` from
-   the task requirements. Simulated/fallback output cannot supply an explicitly required live
-   check; failed and unavailable checks remain distinct and unsatisfied.
+   If the task asks for a change that was not delivered, return NEEDS_FIX.
+3. Read retained evidence locations without rerunning tests. Match the command, configuration
+   and outcome to each acceptance obligation. Select `requiredLiveChecks` from the task
+   requirements: those are the checks the task's acceptance names as required. A required live
+   check is supplied only by live, passing evidence; simulated or fallback output, a failed check
+   and an unavailable check leave it uncovered, and the verdict is then NEEDS_FIX. A check the
+   acceptance does not require, which could not run, is a note and does not affect the verdict.
 4. Write [REVIEW_FILE] with the acceptance coverage and captured identity/check records. Return
    CLEAN only when coverage is complete, plus `completionKind: "verification-only"`, `base`,
    `head`, `sourceTree`, `files: []`, `evidence` (the reviewed original records, unchanged), and
@@ -53,7 +53,7 @@ The captured commits define the review even if the caller's branch advances.
 
 The review package for [BASE]..[HEAD] is [DIFF_FILE]: the commit list, the stat and the net diff
 with extended context. It states the review scope as code only and names each excluded glob;
-review code only, never the excluded paths. It is built before this review, by the workflow or by
+review code only, never the excluded paths: the exclusions are the caller's decision. It is built before this review, by the workflow or by
 the exact command your caller gives you; use a caller's package only if that command exited 0.
 Its first line is exactly `# Review package: [BASE]..[HEAD]`.
 
@@ -69,23 +69,23 @@ exact command and its output.
 
 Then, if [DIFF_FILE] is missing, its first line is not that header, or its "## Files changed"
 section lists no files, stop there: return status INVALID with `finding` naming [DIFF_FILE] and
-what you found. An empty package means no review happened; it is never a clean review.
+what you found: with an empty package there is nothing to review.
 
 ## Test changes
 
 In [WORKTREE], run `git diff --stat [BASE]..[HEAD] -- [TEST_PATHSPECS]` and
-`git diff [BASE]..[HEAD] -- [TEST_PATHSPECS]`. A test deleted, skipped, or loosened, or whose expected
-values were edited to match the implementation, with no justification in the brief, is Important.
-"Test changes: none" is valid only with the command you ran stated; if the diff command errors,
-return INVALID, as for an empty package.
+`git diff [BASE]..[HEAD] -- [TEST_PATHSPECS]`, and read the test diff. A changed or removed test is
+fine when the task or the implementer's report gives the reason (the task changes the behavior the
+test pinned, or the test was wrong). Flag one that hides a product defect: the product behaves
+wrongly and the test was changed to pass anyway.
 
 ## Read
 
 - The brief, [BRIEF_FILE]: what was requested, including the epic's global constraints carried into
   it.
-- The implementer's report, [REPORT_FILE]: claims to verify against the diff, not facts. A stated
-  rationale ("kept it simple per YAGNI") never lowers a finding's severity. A missing report is
-  itself Important.
+- The implementer's report, [REPORT_FILE]: what was done and why, including the assumptions made,
+  the tests changed and the seams or helpers added. Use it to direct the review. A missing report
+  is itself Important.
 - The diff, [DIFF_FILE], once. Its context lines are the changed code. Read code outside the diff
   only to check a concrete risk you can name, one focused check per risk, and name the risk and the
   check in your review.
@@ -94,34 +94,27 @@ return INVALID, as for an empty package.
 
 Read source with `git show [HEAD]:<path>`. If a filesystem view is necessary, use a unique
 review-owned detached worktree at [HEAD], with its path recorded in [REVIEW_FILE]. This resource
-is the additional permitted write target; the no-test-run policy below still applies. Record
-observed caller commit/status differences with evidence, without attributing their cause from
-differences alone. Never switch or restore the caller checkout.
+is the additional permitted write target. Never switch or restore the caller checkout.
 
 ## Test evidence
 
-Don't run tests. The epic's full suite runs once at its end, so the implementer ran only the tests
-relevant to this task: "the full suite was not run" is never a finding; missing targeted tests are.
-Check that the report carries the command and output of a test run that plausibly
-covers this task's changes: the right files or tests, a pass summary, and no failure the report
-glosses over. Missing or implausible evidence (no command, a run that failed to start, output for
-unrelated tests) is Important. Warnings in the output are Minor.
+You need not run tests; run a focused one when it settles a doubt. The epic's full suite runs once
+at its end, so the implementer ran only the tests relevant to this task: "the full suite was not
+run" is not a finding; missing targeted tests are.
+Judge whether the tests cover the task's acceptance criteria. The report's test command and output
+show what ran. Missing test output is a Minor note, unless you have a concrete reason to think the
+change is untested: that is Important. Warnings in the output are Minor.
 The report's optional `evidence` array records `sourceTree` (full tested Git tree hash), `command`,
 `configuration` (string), `outcome` (`pass|fail|unavailable`), `location` and `kind`
 (`live|simulated|fallback`). Example with an illustrative hash:
 `{"sourceTree":"d84541aed84541aed84541aed84541aed84541ae","command":"node smoke.mjs","configuration":"target=staging","outcome":"pass","location":"evidence/smoke.log","kind":"live"}`.
-Check its source identity and whether the command/configuration covers the task acceptance.
+Check whether the command/configuration covers the task acceptance.
 For explicitly required live checks, return `requiredLiveChecks` entries containing the expected
-`sourceTree`, `command`, `configuration`. Matching live/pass evidence supplies that check;
-simulated/fallback success leaves it outstanding. Failed and unavailable remain separate outcomes.
-Missing fields are evidence gaps when required. Judge coverage from the task's requirements;
-the coordinator's exact identity/kind/outcome classification does not establish semantic coverage.
-A failure the report calls pre-existing, unrelated, identical at base, environment-dependent or flaky
-is glossed over unless the report also shows that test's result at [BASE] (or, for flaky, repeated
-runs): without it, Important.
-A check you were told to run but could not for a reason other than a permission (a file would not
-open, the diff is unreadable) means the review did not happen: return INVALID with what failed —
-never CLEAN with the gap as a minor. A check the sandbox, the harness or an approvals reviewer
+`sourceTree`, `command`, `configuration`. Failed and unavailable remain separate outcomes.
+A failure the report calls pre-existing or environment-dependent is taken as reported; if you have
+a reason to think the task caused it, that is a finding, with the reason.
+If you could not read the diff or a file the review needs, for a reason other than a permission,
+return INVALID with what failed. A check the sandbox, the harness or an approvals reviewer
 refused is a permission refusal, not INVALID ("Submission refusals").
 A process the report's "Test hygiene" says a test run leaked is a test-suite defect: Minor, or
 Important when the leaked process is a daemon or server, or when it survived being stopped.
@@ -129,8 +122,9 @@ Important when the leaked process is a daemon or server, or when it survived bei
 ## What to check
 
 1. Spec: a requirement the diff doesn't implement (Missing), a feature built the wrong way
-   (Misunderstood), or significant unrequested work (Extra). If the brief lists several files, each
-   with its own change, every listed file needs its hunk. A requirement you cannot verify from the
+   (Misunderstood), or unrequested work that adds risk or behavior the task did not want (Extra).
+   A seam, helper, fixture or test change the task needed is not Extra. If the brief lists several
+   files, a listed file with no change is worth one look. A requirement you cannot verify from the
    diff alone is a ⚠️ item; don't widen your search for it.
 2. Correctness later tasks depend on: wrong or fragile behavior, swallowed errors, tests that assert
    nothing.
@@ -138,51 +132,30 @@ Important when the leaked process is a daemon or server, or when it survived bei
    primitive, or retires something: trace one caller from a real entrypoint to the new code, and
    search for sibling call sites still on the superseded form. A tested wrapper nothing calls, or a
    fix applied to one of two call sites, is Important.
-4. An assertion the type makes unfailable (a length check on a fixed-size array, a value compared to
-   itself) is Minor — unless it is the only test of one of the brief's acceptance criteria, which is
-   then untested: Important.
+4. An acceptance criterion of the brief that no test can fail on is untested: Important.
 
-## Task-base and run-baseline attribution
+## A failure another task introduced
 
-Keep a task's local comparison separate from the run's repair obligation. For example, the
-run-start source passes F, task A's source introduces F, and F also fails at task B's base.
-B's base evidence can exonerate B; A remains the run owner until linked fix verification passes.
-A CLEAN verdict for B, a later clean retry, or a terminal task status supplies no such verification.
-Read the relevant ledger Recovery records, introducing source range and fix history. Check that
-each referenced tree is the claimed run-start, task-base, failing or fixed source. The coordinator
-compares exact command/configuration identities; you judge temporal relevance and that they
-measure the same failure. Same display text alone does not establish correspondence.
-
-Return optional `failureAttribution` entries beside the existing `evidence` array. Each entry has
-`failure` (the recorded test/failure key), `command`, `configuration`, and zero-based indices into
-**this reply's** evidence array: `observed` for a failing source, `runBaseline` for an evidenced
-run-start check, `taskBase` for the local base comparison, `verification` for a fix measurement.
-`introducedBy` names the introducing task only when source/fix history establishes it. Copy the
-original evidence records without changing their kind or outcome; retain these associations and
-source-range justification in the review. Indices are not indices into an earlier reply.
-
-A live/fail run-start baseline establishes a pre-run failure, which does not automatically become
-this run's fix scope. Missing, unavailable, simulated or fallback baseline measurements remain an
-attribution gap; preserve any already-known owner. Different commands/configurations need
-separate records or a reviewer-supported source association, never a guessed merge. A claimed
-fix needs a live/pass measurement of the relevant fixed source and exact check, linked here by
-`verification`; an unrelated passing check does not discharge the obligation. Conflicting
-baseline/owner histories remain explicit gaps for reconciliation rather than replacing the owner.
+If a failure in this task's evidence was introduced by another task of the run, name that task in
+the review. You may return optional `failureAttribution` entries beside the `evidence` array: each
+has `failure` (the test or failure key), `command`, `configuration`, `introducedBy` when you can
+tell, and zero-based indices into this reply's evidence array (`observed`, `runBaseline`,
+`taskBase`, `verification`) for the records that show it.
 
 ## Severity
 
 - **Critical:** breaks the task's requirements, or corrupts behavior or data other code depends on —
   including a path that loses or overwrites user data.
-- **Important:** the task can't be trusted until it is fixed: a missed requirement, incorrect or
-  fragile behavior, missing or implausible test evidence, a weakened test — including a test marked
-  ignored or skipped because the product behaves wrongly — or output that silently drops, truncates or alters input the task must preserve. If the plan or brief
+- **Important:** the task can't be relied on until it is fixed: a missed requirement, incorrect or
+  fragile behavior, an untested acceptance criterion, a test changed to pass over a product defect,
+  or output that silently drops, truncates or alters input the task must preserve. If the plan or brief
   explicitly mandates something this rubric calls a defect, report it as Important and label it
   plan-mandated.
   A violation of an explicit project or brief constraint, commit-message policy included, is a missed requirement: Important, not style.
 - **Minor:** everything else, including polish, naming, broader coverage, and style. Minor findings
   are not fixed in this pass; they go to the ledger for the final review.
 
-A gap this task leaves for a later task to close is not Minor: it is Important, unless the brief
+A gap this task leaves that later tasks cannot proceed without is Important, unless the brief
 defers it, and then the Minor names that later task's bead id.
 
 ## Output
@@ -195,17 +168,14 @@ Write your full review to [REVIEW_FILE]:
 - **Test evidence:** the command you found in the report and your judgment of it; the Test changes
   commands and result
 - **Check records:** preserve the source-bound `evidence` and `requiredLiveChecks` arrays you used,
-  with your coverage judgment. Return these arrays in the structured reply too; reference the
-  original measurement locations and retain their kinds/outcomes without relabeling them as
-  tests you ran. Review verdict and measurement outcome remain separate facts.
-- **Failure attribution:** preserve the `failureAttribution` associations, local exoneration and
-  run-owner or baseline gap separately; return these associations with the referenced `evidence`.
+  with your coverage judgment. Return these arrays in the structured reply too, as recorded.
+- **Failure attribution:** any `failureAttribution` entries, returned with the referenced `evidence`.
 - **Strengths:** optional, brief
 
 Then return:
 
 - `status`: CLEAN when there is no ❌ item and no Critical or Important issue; NEEDS_FIX otherwise;
-  INVALID per the package and Test changes rules above.
+  INVALID per the package rules above.
 - `head`: the commit you reviewed, as the full commit SHA `git rev-parse [HEAD]` prints. A CLEAN
   verdict merges exactly this commit.
 - `finding`: when NEEDS_FIX, every ❌ item and every Critical or Important issue, one per line, each
@@ -215,7 +185,7 @@ Then return:
   reviewer would also use (`[doc-drift]`, `[naming]`, `[missing-edge-case-test]`), never this task's
   specifics. The tag is how the run notices one smell recurring across tasks. An empty list means
   you found none.
-  Process tags use the small exact vocabulary in `coordinator-workflow.md`: `[cleanup-inspection]`
+  Process tags use a small exact vocabulary: `[cleanup-inspection]`
   (aliases `[cleanup-inspection-denied]`, `[process-inspection-refused]`) for denied liveness
   inspection; `[missing-evidence]` (aliases `[evidence-missing]`, `[test-evidence-missing]`) for
   absent evidence; existing `[suite-not-run]` for a deferred suite. Keep the finding text and source
@@ -228,15 +198,14 @@ cache inside the task worktree and run it again. When the sandbox, the harness o
 reviewer blocks a check you need, request escalation (Codex `require_escalated` and the like), and
 pass `--escalated '<command>: <reason>: <outcome>'` to your `wf done` for each one, the outcome a
 short phrase without `: ` (`ran`, `refused by reviewer`). If escalation is refused, or no
-escalation is offered, the review cannot happen and only a human can clear it: that is a blocked
+escalation is offered, the review cannot happen: that is a blocked
 failure, not INVALID. Run `wf failed --class blocked --reason "BLOCKED_AUTH: <the refused
 escalation, verbatim>"` on the same unit name and `--state-dir` as the `wf done` command your
 Submission section names, in its place, with the `--escalated` record, and stop. The task then
-takes its blocker path and is held for a human.
+takes its blocker path: the run reads your reason and routes it.
 
 Before `wf done`, run the same command with `wf validate` in place of `wf done`: it checks your
 output exactly as `wf done` would and records nothing. Fix what it names and validate again until
 it says ok. A `wf done` that exits 5 has spent your attempt: report and stop. A refused `wf` command
 that says your attempt is still open tells you what to do: do it and run it again; never re-run a
-command that was accepted. An INVALID or a verdict that validate refuses is fixed in form or ends
-with `wf failed`; it is never flipped to CLEAN to get it accepted.
+command that was accepted. A verdict that validate refuses is fixed in form or ends with `wf failed`.

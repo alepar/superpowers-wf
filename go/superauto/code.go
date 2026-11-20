@@ -1103,6 +1103,9 @@ type (
 		Head   string     `json:"head" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
 		Onto   string     `json:"onto"`
 		By     string     `json:"by,omitempty"` // superseded: the integration commit (SHA and subject) that carries the change
+		// Notes lists what the agent edited outside the conflicted hunks, the
+		// tests it changed and why (rebase-prompt.md); nothing reads it.
+		Notes string `json:"notes,omitempty"`
 	}
 	codeTriageOut struct {
 		Verdict codeTriage `json:"verdict"`

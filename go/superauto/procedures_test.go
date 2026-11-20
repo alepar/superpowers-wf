@@ -408,7 +408,8 @@ func TestGitWritingPromptsBlockedAndDoneLast(t *testing.T) {
 			t.Errorf("the rebase procedure asks the agent to run %s; nothing in the rebase discards work", cmd)
 		}
 	}
-	for _, want := range []string{"end your rebase with\n   `git rebase --abort` (it puts `[BRANCH]` back at [HEAD] and loses no commit) and run\n   `wf failed --class blocked --reason \"BLOCKED_CONFLICT:", "If it equals `onto`, the rebase\n   left no task commit, and that is not `rebased`.", "Report status `superseded`, with `head`\n     and `onto` both set to `onto`", "run `wf failed --class blocked --reason \"BLOCKED_EMPTY: no task commit left after rebasing\n     onto <onto>\"`"} {
+	// The verbs and reason prefixes the run depends on, not the prose around them.
+	for _, want := range []string{"`git rebase --abort`", "wf failed --class blocked", "\"BLOCKED_CONFLICT:", "\"BLOCKED_BUILD:", "\"BLOCKED_EMPTY:", "status `superseded`"} {
 		if !strings.Contains(proc, want) {
 			t.Errorf("rebase procedure missing %q", want)
 		}
@@ -504,7 +505,7 @@ func TestRefusalRulesInCoordinatorText(t *testing.T) {
 			"If escalation is refused, that is still a blocked failure",
 			"A child checks its output with `validate` before `done`; a refused `done`\n   spends that attempt. Never re-run a command that was accepted. A failed attempt is the\n   engine's to retry, and the coordinator never reruns `done` for a child.",
 			"One task's failure belongs to that task: never\n   hold or pause sibling tasks over it."},
-		"super-code/task-reviewer-prompt.md": {"When the sandbox, the harness or an approvals reviewer blocks a check you need, request escalation", "refused is a permission refusal, not INVALID", "pass `--escalated '<command>: <reason>: <outcome>'` to your `wf done` for each one", "If escalation is refused, or no escalation is offered, the review cannot happen", "that is a blocked failure, not INVALID", "`wf failed --class blocked --reason \"BLOCKED_AUTH: <the refused escalation, verbatim>\"`", "run the same command with `wf validate` in place of `wf done`", "it is never flipped to CLEAN to get it accepted"},
+		"super-code/task-reviewer-prompt.md": {"When the sandbox, the harness or an approvals reviewer blocks a check you need, request escalation", "refused is a permission refusal, not INVALID", "pass `--escalated '<command>: <reason>: <outcome>'` to your `wf done` for each one", "If escalation is refused, or no escalation is offered, the review cannot happen", "that is a blocked failure, not INVALID", "`wf failed --class blocked --reason \"BLOCKED_AUTH: <the refused escalation, verbatim>\"`", "run the same command with `wf validate` in place of `wf done`"},
 		"super-code/coordinator.js":          {"REQUEST ESCALATION", "list each escalation (command, reason, outcome) in your report", "if escalation is refused, that is still a refusal"},
 	} {
 		raw, err := os.ReadFile(filepath.Join(skills, file))

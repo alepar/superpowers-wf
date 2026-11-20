@@ -2,9 +2,10 @@
 
 Rebase a task branch whose merge conflicted onto the current integration branch. The merge is
 retried by the engine after you report; you do not merge, close beads or clean up. The workflow
-has checked that `[BRANCH]` is checked out at [HEAD] before you start, and never moves or
-discards anything: never run `git reset --hard`, `git checkout --`, `git clean`, `git branch -D`
-or a force push. The one operation you may end is your own rebase, with `git rebase --abort`.
+has checked that `[BRANCH]` is checked out at [HEAD] before you start. Never push, and never
+change or delete any ref other than `[BRANCH]`: those are outside this task.
+Never run `git reset --hard`, `git checkout --`, `git clean` or `git branch -D`: a harness may
+refuse them, and you do not need them. `git rebase --abort` is the way back from your own rebase.
 Never claim (`bd update --claim`), change the status of, or close any bead of the run's epic, even
 where the project's beads guidance says to: the run alone writes bead status.
 **Model tier: standard** (harness {{harness}}; tier map {{resolvedModels}}).
@@ -32,20 +33,22 @@ where the project's beads guidance says to: the run alone writes bead status.
    `stack: <id>` merge; those parents have since merged into [INTEGRATION_BRANCH], so replay only
    this task's own commits:
    `git rebase --onto <onto> <the commit after the last stack: merge> [BRANCH]`.
-3. If the rebase conflicts, make ONE bounded attempt that resolves the conflicted hunks only,
-   keeping both sides' intent. Edit nothing outside the conflicted hunks. Do not run, add,
-   delete, skip or loosen any test.
-4. If you cannot resolve the conflict in that one attempt, end your rebase with
+3. If the rebase conflicts, resolve it, keeping both sides' intent. Resolve within the conflicted
+   hunks by default. Make the adjacent edits the resolution needs (an import, a renamed caller, a
+   signature, a test of the conflicting code) and list each in `notes` with why. You may run the
+   tests the conflict touches, and update a test the resolution changes, saying which and why.
+4. If the two sides cannot both be kept, end your rebase with
    `git rebase --abort` (it puts `[BRANCH]` back at [HEAD] and loses no commit) and run
-   `wf failed --class blocked --reason "BLOCKED_CONFLICT: <the conflicted files and why the two
-   sides cannot both be kept>"`. A rebase left in progress stops the task for a person.
+   `wf failed --class blocked --reason "BLOCKED_CONFLICT: <the conflicted files, why the two
+   sides cannot both be kept, what you need, and the tail of any failing command's output>"`.
+   Do not leave a rebase in progress.
 5. Make it build. If [BUILD_OUTPUT] exists, the merge of [HEAD] made the integration branch fail
    its build (for example two tasks defining the same symbol): read it, and after the rebase fix
    the build failure in this task's own commits, in the smallest change that makes the branch
-   build. Run the project's build command in [WORKTREE] if you can tell what it is. Edit nothing
-   beyond what the failure needs, and do not run, add, delete, skip or loosen any test. If you
-   cannot make it build in one bounded attempt, run `wf failed --class blocked --reason
-   "BLOCKED_BUILD: <the failure and why>"`.
+   build. Run the project's build command in [WORKTREE] if you can tell what it is. Keep the
+   change small: edit what the build needs, tests included, and list in `notes` what you changed
+   outside this task's own lines. If you cannot make it build, run `wf failed --class blocked
+   --reason "BLOCKED_BUILD: <the failure, why, what you need, and the tail of the build output>"`.
 6. On success, read the new tip with `git rev-parse [BRANCH]`. If it equals `onto`, the rebase
    left no task commit, and that is not `rebased`. Find out why:
    - If git itself dropped every task commit as already applied, and you resolved no conflict by
@@ -107,3 +110,5 @@ Return one JSON object with these fields:
   [INTEGRATION_BRANCH]` printed in step 2. `head` must descend from it.
 - `by`: `superseded` only: the full SHA and subject of the integration commit that carries the
   task's change, for example `<sha> <subject>`.
+- `notes` (optional): each edit you made outside the conflicted hunks or outside this task's own
+  lines and each test you changed, with the reason.
