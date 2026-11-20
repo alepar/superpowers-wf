@@ -1269,7 +1269,8 @@ var runFiles = []runFile{
 	{path: runDir + "{slug}-roast-design-{round}.report.json", producer: roast + "RoastWriteReport", via: "argv", evidence: "report.json"},
 	{path: runDir + "keys-{round}.txt", producer: top + "StepKeys", via: "effect"},
 	{path: runDir + "fix-unlanded-keys.txt", producer: top + "StepKeys", via: "effect"},
-	{path: runDir + superauto.ParkedPath, producer: code + "ParkTasks", via: "effect"}, // parkBeadEffect; the reports read it absent as nothing parked
+	{path: runDir + superauto.ParkedPath, producer: code + "ParkTasks", via: "effect"},        // parkBeadEffect; the reports read it absent as nothing parked
+	{path: runDir + superauto.FinishBuildPath, producer: code + "FinishBuild", via: "effect"}, // finishBuildFact (spw-x5r); readiness reads it absent as no finish build ran
 	{path: runDir + "findings-ledger-code.md", producer: top + "StepLedger", via: "argv"},
 	{path: runDir + "findings-ledger-design.md", producer: design + "StepLedger", via: "argv"},
 	{path: runDir + "findings-ledger-{loop}.md", producer: design + "StepLedger", via: "argv", evidence: "findings-ledger-design.md"},
