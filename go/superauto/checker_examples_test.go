@@ -87,19 +87,6 @@ func TestRoastContextCheckContracts(t *testing.T) {
 	checkOpenContracts(t, h, run, d, "RoastDedupe")
 }
 
-func TestGateScopeContextCheckContracts(t *testing.T) {
-	d := wf.New("scope-contract")
-	before := wf.NewCompute[resultAccepted, gateOut](d, func(wf.Ctx) (gateOut, error) { return gateOut{}, nil })
-	a := wf.NewAgent[resultAsk, gateRepairOut](d)
-	end := wf.NewTerminal[resultDead](d, wf.Success)
-	before.Then(before.To(a, "repair"))
-	a.Spec(wf.PromptText("repair"), wf.Retry[resultAsk](wf.Const(0), a.To(end, "refused")), gateScopeCheck(before, "{epicId}"))
-	a.Then(a.To(end, "accepted"))
-	h := newHarness(t, d, skillsRootDir(t), nil)
-	run := h.run(d, map[string]string{"epicId": "root", "workdir": "/work", HostOSParam: "linux", HostArchParam: "amd64", NetworkParam: "available", DevicesParam: ""})
-	checkOpenContracts(t, h, run, d, "resultAsk")
-}
-
 // Exercise the declared contracts through the engine, including observation
 // scoping. A missing read or an incorrect expected refusal fails here without
 // depending on simulation reaching a late repair state.

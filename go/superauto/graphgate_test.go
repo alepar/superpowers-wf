@@ -248,8 +248,22 @@ func gateRead(d wf.ObservationDesc, tree ...map[string]any) (json.RawMessage, bo
 	return out, true
 }
 
-// soundGateRead answers a graph gate tree read with an empty, sound tree.
-func soundGateRead(d wf.ObservationDesc) (json.RawMessage, bool) { return gateRead(d) }
+// soundGateRead answers a graph gate tree read with an empty, sound tree, and
+// a repair's membership read with no bead lost.
+func soundGateRead(d wf.ObservationDesc) (json.RawMessage, bool) {
+	if out, ok := soundMembersRead(d); ok {
+		return out, true
+	}
+	return gateRead(d)
+}
+
+func soundMembersRead(d wf.ObservationDesc) (json.RawMessage, bool) {
+	if argv, _ := json.Marshal(d.Args["argv"]); d.Adapter != "shell" || !strings.Contains(string(argv), `"graph-gate-members"`) {
+		return nil, false
+	}
+	out, _ := json.Marshal(shell.Result{Stdout: `{"root":"","lost":[]}`})
+	return out, true
+}
 
 func replaces(stub string, tests ...string) func(*gateBead) {
 	return func(b *gateBead) { b.Replaces = append(b.Replaces, StubReplacement{Stub: stub, Tests: tests}) }
@@ -340,6 +354,11 @@ func emptyTree() (json.RawMessage, bool) {
 func gateOnRead(w *wftest.World, f func(d wf.ObservationDesc) (json.RawMessage, bool)) {
 	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		out, ok := f(d)
+		if !ok {
+			if out, ok := soundMembersRead(d); ok {
+				return out, true
+			}
+		}
 		if !ok && isTreeRead(d) {
 			return emptyTree()
 		}

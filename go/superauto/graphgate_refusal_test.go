@@ -3,11 +3,15 @@ package superauto
 import (
 	"encoding/json"
 	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
 )
@@ -55,18 +59,13 @@ func TestGraphGateRefusesDecomposeAndRepairOnTheSameAttempt(t *testing.T) {
 	first := refusedOpen("Decompose", broken,
 		`gate: no-producer util.Retry · e1.2 "api"`,
 		`gate: missing-edge store.Store · e1.2 "api"; e1.1 "store"`)
-	// The typed result must match the beads: the agent fixed the tree but
-	// reported the old lists.
+	// The gate reads the tree, not the typed result: the agent fixed the tree
+	// and reported the old lists, and is accepted.
 	tree = []map[string]any{
 		dumpBead("e1.1", "store", meta(metaOwns, "store.Store", "util.Retry")),
 		dumpBead("e1.2", "api", meta(metaConsumes, "store.Store", "util.Retry"), blocks("e1.1")),
 	}
-	refusedOpen("Decompose", broken, `gate: facts sp_owns e1.1 "store" · result ["store.Store"], bead ["store.Store","util.Retry"]`)
-	closed := designPlan{EpicID: "e1", Items: []WorkItem{
-		{Size: leafSizeForTest(), Title: "store", Owns: []string{"store.Store", "util.Retry"}},
-		{Size: leafSizeForTest(), Title: "api", Consumes: []string{"store.Store", "util.Retry"}, BlockedBy: []string{"store"}},
-	}}
-	if second := accepted("Decompose", closed); second.Token != first.Token {
+	if second := accepted("Decompose", broken); second.Token != first.Token {
 		t.Errorf("accepted on token %q, want the refused attempt's %q", second.Token, first.Token)
 	}
 
@@ -242,10 +241,11 @@ func TestPromotingAnOwnerBeadPassesTheGate(t *testing.T) {
 }
 
 // D2: a refusing gate hands the tree to its repair, never to the stop. The
-// repair's output passes the gate in place: a repair that also changed a bead
-// outside the refused beads and their neighbours is refused, and the scoped
+// repair's output passes the gate in place: a tree that still breaks a rule is
+// refused, and a sound one is accepted even when the repair changed a bead
+// outside the refused beads and their neighbours. The accepted
 // fix goes on to the gate's ok state and clears the refusal record.
-func TestGraphGateRepairIsScopedAndGoesOn(t *testing.T) {
+func TestGraphGateRepairAcceptsSoundTreeOutsideScope(t *testing.T) {
 	d := wf.New("gate-repair-probe")
 	write := wf.NewCompute[lintWrite, bool](d, func(wf.Ctx) (bool, error) { return true, nil })
 	done := wf.NewTerminal[lintDone](d, wf.Success)
@@ -274,19 +274,14 @@ func TestGraphGateRepairIsScopedAndGoesOn(t *testing.T) {
 	if ins := h.next(run); len(ins) != 1 || !strings.HasSuffix(ins[0].State, "lintRepair") {
 		t.Fatalf("instructions %+v, want the gate's repair", ins)
 	}
-	tree[2] = dumpBead("e1.19", "client", blocks("e1.20"))
-	tree[3] = dumpBead("e1.30", "docs, re-planned")
-	// Linking the unrelated bead to a refused one does not bring it into scope.
+	// A change outside the scope does not make a broken tree sound.
 	tree[3] = dumpBead("e1.30", "docs, re-planned", blocks("e1.19"))
+	refuseOpenAt(t, h, run, "lintRepair", gateRepairOut{Summary: "re-planned the docs"}, "graph-gate", "gate: dangling")
+	// The fix, with a bead outside the scope changed and another created:
+	// the tree is sound, so the repair is accepted.
+	tree[2] = dumpBead("e1.19", "client", blocks("e1.20"))
 	tree = append(tree, dumpBead("e1.31", "stray"))
-	refuseOpenAt(t, h, run, "lintRepair", gateRepairOut{Summary: "re-pointed the client"}, "graph-gate-scope", "changed e1.30",
-		"created e1.31, linked to no refused bead")
-	tree = tree[:4]
-	// The title and graph facts unchanged, the plan rewritten: still a change.
-	tree[3] = dumpBead("e1.30", "docs", func(b map[string]any) { b["description"] = "a different plan" })
-	refuseOpenAt(t, h, run, "lintRepair", gateRepairOut{Summary: "re-pointed the client"}, "changed e1.30")
-	tree[3] = dumpBead("e1.30", "docs")
-	acceptAt(t, h, run, "lintRepair", gateRepairOut{Summary: "re-pointed the client"})
+	acceptAt(t, h, run, "lintRepair", gateRepairOut{Summary: "re-pointed the client; also re-planned e1.30 and filed e1.31"})
 	h.next(run)
 	if st := h.status(run); st.Terminal != "lintDone" {
 		t.Fatalf("run at %q (%s), want lintDone after the repair", st.Terminal, st.Cause)
@@ -379,7 +374,7 @@ func TestDecomposeRefusesAnEmptyEpicID(t *testing.T) {
 // repair. The refused write names s1 and l2; a repair that also rewrites an
 // unrelated bead is refused in place, and the scoped one goes back to the
 // writer, which applies the write again.
-func TestTrackerRepairIsScoped(t *testing.T) {
+func TestTrackerRepairAcceptsSoundTreeOutsideScope(t *testing.T) {
 	type (
 		tWriter  struct{}
 		tRefused struct{}
@@ -419,11 +414,11 @@ func TestTrackerRepairIsScoped(t *testing.T) {
 	if len(ins) != 1 || !strings.HasSuffix(ins[0].State, "tRepair") || !strings.Contains(ins[0].Prompt, "cannot be blocked by its descendant") {
 		t.Fatalf("instructions %+v, want the tracker repair given the refused write", ins)
 	}
+	// The repair also changed a bead outside the scope: the tree is sound, so
+	// it is accepted.
 	tree[1] = dumpBead("l2", "store")
 	tree[2] = dumpBead("x", "unrelated, re-planned")
-	refuseOpenAt(t, h, run, "tRepair", gateRepairOut{Summary: "moved l2 out of the sweep"}, "graph-gate-scope", "changed x")
-	tree[2] = dumpBead("x", "unrelated")
-	acceptAt(t, h, run, "tRepair", gateRepairOut{Summary: "moved l2 out of the sweep"})
+	acceptAt(t, h, run, "tRepair", gateRepairOut{Summary: "moved l2 out of the sweep; also re-planned x"})
 	h.next(run)
 	if st := h.status(run); st.Terminal != "lintDone" {
 		t.Fatalf("run at %q (%s), want lintDone after the repair", st.Terminal, st.Cause)
@@ -436,5 +431,103 @@ func TestMentionsIDIsWholeToken(t *testing.T) {
 		if got := mentionsID(text, id); got != want {
 			t.Errorf("mentionsID(%q) = %v, want %v", id, got, want)
 		}
+	}
+}
+
+// membersRead answers the membership read of a repair: the open beads still
+// under the root that do not carry its label, as the script prints them.
+func membersRead(d wf.ObservationDesc, lost string) (json.RawMessage, bool) {
+	argv, _ := json.Marshal(d.Args["argv"])
+	if d.Adapter != "shell" || !strings.Contains(string(argv), `"graph-gate-members"`) {
+		return nil, false
+	}
+	out, _ := json.Marshal(shell.Result{Stdout: lost})
+	return out, true
+}
+
+// Review F5a-1: the gate lists the tree by label, so a repair that takes the
+// label off an open bead still under the root would make that work vanish
+// from the gate and the descent alike. The repair is refused, naming the
+// bead; closing it, or a bead that was never in the tree, is no refusal.
+func TestGraphGateRepairRefusesAnOpenBeadThatLostItsLabel(t *testing.T) {
+	d := wf.New("gate-membership-probe")
+	write := wf.NewCompute[lintWrite, bool](d, func(wf.Ctx) (bool, error) { return true, nil })
+	done := wf.NewTerminal[lintDone](d, wf.Success)
+	stop := wf.NewTerminal[lintStop](d, wf.Stopped)
+	to := write.To(graphGateState[lintGated, lintRepair](d, "{epicId}", done, stop), "filed")
+	write.Route(func(bool, wf.Ctx) wf.Edge[lintWrite] { return to }, to)
+	tree := []map[string]any{
+		dumpBead("e1.12", "old transport", func(b map[string]any) {
+			b["status"] = "closed"
+			b["dependencies"] = []any{map[string]any{"depends_on_id": "e1.20", "type": "supersedes"}}
+		}),
+		dumpBead("e1.20", "new transport"),
+		dumpBead("e1.19", "client", blocks("e1.12")),
+		dumpBead("e1.30", "docs"),
+	}
+	lost := `{"root":"e1","lost":[]}`
+	w := newGateWorld()
+	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		if out, ok := membersRead(d, lost); ok {
+			return out, true
+		}
+		return gateRead(d, tree...)
+	})
+	h := newHarness(t, d, skillsRootFor(t), w)
+	run, err := h.e.Run(d, map[string]string{"epicId": "e1", "workdir": "/wt", "records": "/records", "slug": "demo",
+		NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ins := h.next(run); len(ins) != 1 || !strings.HasSuffix(ins[0].State, "lintRepair") {
+		t.Fatalf("instructions %+v, want the gate's repair", ins)
+	}
+	// The repair fixes the client's edge and takes sp:e1 off e1.30, which
+	// stays open under e1: the labelled dump no longer has it.
+	tree[2] = dumpBead("e1.19", "client", blocks("e1.20"))
+	tree = tree[:3]
+	lost = `{"root":"e1","lost":[{"id":"e1.30","title":"docs"}]}`
+	refuseOpenAt(t, h, run, "lintRepair", gateRepairOut{Summary: "re-pointed the client"}, "graph-gate-membership",
+		`e1.30 "docs"`, "bd update e1.30 --add-label sp:e1", "bd close e1.30")
+	// Closed, it is deliberately dropped. An unlabelled bead that was never
+	// in the gate's tree is not this repair's doing.
+	lost = `{"root":"e1","lost":[{"id":"e1.99","title":"never in the tree"}]}`
+	acceptAt(t, h, run, "lintRepair", gateRepairOut{Summary: "re-pointed the client; closed e1.30"})
+	h.next(run)
+	if st := h.status(run); st.Terminal != "lintDone" {
+		t.Fatalf("run at %q (%s), want lintDone after the repair", st.Terminal, st.Cause)
+	}
+}
+
+// The membership script lists an open bead whose parent chain reaches the
+// root and which lacks the root's label; a closed one, a labelled one, one
+// outside the root and the root itself are not listed.
+func TestGateMembersScript(t *testing.T) {
+	dir := t.TempDir()
+	stub := `#!/usr/bin/env bash
+[ "$1" = list ] || exit 2
+cat <<'JSON'
+[{"id":"e1","issue_type":"epic","status":"open","labels":["sp:e1"]},
+ {"id":"e1.1","title":"kept","status":"open","parent":"e1","labels":["sp:e1"]},
+ {"id":"e1.2","title":"lost","status":"open","parent":"e1","labels":[]},
+ {"id":"e1.3","title":"sub","status":"open","parent":"e1","labels":["sp:e1"]},
+ {"id":"e1.3.1","title":"lost below","status":"in_progress","labels":["other"],"dependencies":[{"depends_on_id":"e1.3","type":"parent-child"}]},
+ {"id":"e1.4","title":"closed","status":"closed","parent":"e1","labels":[]},
+ {"id":"x.1","title":"elsewhere","status":"open","parent":"x","labels":[]},
+ {"id":"loop.a","title":"cycle","status":"open","parent":"loop.b"},
+ {"id":"loop.b","title":"cycle","status":"open","parent":"loop.a"}]
+JSON
+`
+	if err := os.WriteFile(filepath.Join(dir, "bd"), []byte(stub), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command("bash", "-c", gateMembersScript, "graph-gate-members", "e1")
+	cmd.Env = append(os.Environ(), "PATH="+dir+":"+os.Getenv("PATH"))
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	if got, want := strings.TrimSpace(string(out)), `{"root":"e1","lost":[{"id":"e1.2","title":"lost"},{"id":"e1.3.1","title":"lost below"}]}`; got != want {
+		t.Fatalf("members %s\nwant    %s", got, want)
 	}
 }

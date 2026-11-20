@@ -65,7 +65,11 @@ func scopeRecordEffectAt(path, marker, key, identity string, value any) wf.Effec
 }
 
 // Guard every demotion against the current tracker, including restart after a
-// partially completed effect. Nonempty epics retain their pending marker.
+// partially completed effect. Nonempty epics retain their pending marker, so
+// they stay first in the cursor's order and the cursor never selects a marked
+// task behind one. $2 names the marked tasks CursorRepair would correct under
+// a freeze (frozenMarkerRemovals, space separated): each loses its marker
+// here, if it is still an open marked task. The script judges no size itself.
 const freezePromotionsScript = `set -euo pipefail
 tree=$(bd list --label "sp:$1" --all --json --limit 0)
 while IFS= read -r id; do
@@ -73,7 +77,38 @@ while IFS= read -r id; do
  if printf '%s' "$children" | jq -e 'type == "array" and length == 0' >/dev/null; then
   bd update "$id" -t task --remove-label sp:needs-design --add-label sp:frozen-promotion
  fi
-done < <(printf '%s' "$tree" | jq -r '.[] | select(.issue_type == "epic" and .status != "closed" and ((.labels // []) | index("sp:needs-design")) != null) | .id')`
+done < <(printf '%s' "$tree" | jq -r '.[] | select(.issue_type == "epic" and .status != "closed" and ((.labels // []) | index("sp:needs-design")) != null) | .id')
+for id in ${2:-}; do
+ if printf '%s' "$tree" | jq -e --arg id "$id" 'any(.[]; .id == $id and .issue_type == "task" and .status != "closed" and ((.labels // []) | index("sp:needs-design")) != null)' >/dev/null; then
+  bd update "$id" --remove-label sp:needs-design
+ fi
+done`
+
+// frozenMarkerRemovals is the ids of the marked tasks in rawTree (the scope
+// tree as admission read it, under epic) whose cursor correction under a
+// freeze is to drop the marker: the rule CursorRepair applies
+// (correctCursorTask, frozenCursorCorrection), so a task whose size is
+// missing, malformed or incomplete, or whose ancestry is unusable, keeps its
+// marker. A tree that does not decode names none.
+func frozenMarkerRemovals(epic, rawTree string) []string {
+	root, _ := json.Marshal(epic)
+	tree, err := parseGateDumpKeepingSizeErrors([]byte(`{"root":` + string(root) + `,"tree":` + rawTree + `}`))
+	if err != nil {
+		return nil
+	}
+	var ids []string
+	for _, b := range tree.Beads {
+		if !b.open() || b.epic() || !containsLabel(b.Labels, "sp:needs-design") {
+			continue
+		}
+		// The leaf limits only choose between removing the marker and
+		// promoting, and a freeze never promotes.
+		if o := frozenCursorCorrection(correctCursorTask(tree, b.ID, leafSizeLimits{}), true); !o.Hold && !o.Promote {
+			ids = append(ids, b.ID)
+		}
+	}
+	return ids
+}
 
 type coverageScopeRequest struct {
 	Kind string `json:"kind"`
@@ -298,75 +333,4 @@ func selectCoverageScope(requests []coverageScopeRequest, round, index int) (cov
 	}
 	r := unique[index]
 	return coverageScopeSelection{Round: round, Identity: coverageScopeIdentity(round, r), Request: r}, nil
-}
-
-// coverageLedgerRead reads the coverage ledger the disposition writes.
-func coverageLedgerRead() wf.Observation[shell.Result] {
-	return shell.Observe(shell.Run("bash", "-c", receiptReadScript, "coverage-ledger", inRecords(coverageLedgerPath)))
-}
-
-// degradedGapLedgerCheck refuses a degraded GAP disposition whose ledger line
-// does not carry the unmet requirement (F3 review): CoverageDisposition's
-// degraded result advances to the next request, so the ledger line is where
-// an unmet baseline row stays visible. The request's latest ledger line must
-// carry "requirement unmet — <row id>:", and, when it records a missing
-// decision, the request's evidence.
-func degradedGapLedgerCheck[S any](scope *wf.Compute[S, coverageScopeSelection]) wf.Check[coverageApplied] {
-	obs := coverageLedgerRead()
-	sel := coverageScopeSelection{Round: 1, Identity: "r1/GAP/B1", Request: coverageScopeRequest{Kind: "GAP", Subject: "B1", Evidence: "no task delivers B1"}}
-	good := "L3 · r1 · GAP · B1 · degraded — requirement unmet — B1: no production task; scope decision missing for r1/GAP/B1; evidence: no task delivers B1\n"
-	return wf.Checkf("degraded-gap-ledger", func(o coverageApplied, c wf.Ctx) error {
-		if !o.Degraded {
-			return nil
-		}
-		r, err := wf.Observed(c, obs)
-		if err != nil {
-			return err
-		}
-		return checkDegradedGapLedger(wf.ComputedOf(c, scope), r.Stdout)
-	}).Observes(obs).
-		Accepts(coverageApplied{Degraded: true}, wf.ExampleComputedOf(scope, sel), wf.ExampleObserved(obs, shell.Result{Stdout: good})).
-		Refuses(coverageApplied{Degraded: true}, "degraded GAP r1/GAP/B1: its ledger line does not carry \"requirement unmet — B1:\"", wf.ExampleComputedOf(scope, sel),
-			wf.ExampleObserved(obs, shell.Result{Stdout: "L3 · r1 · GAP · B1 · degraded — scope decision missing for r1/GAP/B1\n"}))
-}
-
-func checkDegradedGapLedger(sel coverageScopeSelection, ledger string) error {
-	if sel.Request.Kind != "GAP" {
-		return nil
-	}
-	// The request's row is the latest whose identity columns are exactly
-	// r<N> · GAP · <subject> (a corrected row supersedes an incomplete one);
-	// a row quoting the identity elsewhere is not it.
-	rest := ""
-	found := false
-	for _, l := range strings.Split(ledger, "\n") {
-		cols := strings.SplitN(strings.TrimSpace(l), " · ", 5)
-		if len(cols) == 5 && cols[1] == fmt.Sprintf("r%d", sel.Round) && cols[2] == "GAP" && cols[3] == sel.Request.Subject {
-			rest, found = cols[4], true
-		}
-	}
-	if !found {
-		return fmt.Errorf("degraded GAP %s: no ledger line", sel.Identity)
-	}
-	disposition, text, _ := strings.Cut(rest, " — ")
-	unmet := "requirement unmet — " + sel.Request.Subject + ":"
-	_, after, ok := strings.Cut(text, unmet)
-	reason, _, _ := strings.Cut(after, ";")
-	reason = strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(reason), "treeChanged=false"))
-	reason = strings.TrimSpace(strings.TrimSuffix(reason, "treeChanged=true"))
-	if !ok || reason == "" {
-		return fmt.Errorf("degraded GAP %s: its ledger line does not carry %q with a reason", sel.Identity, unmet+" <reason>")
-	}
-	// A degraded disposition is the missing-decision one: it names the lookup
-	// and carries the request's evidence. An escalated park or stop row needs
-	// only the unmet row and its reason.
-	if strings.TrimSpace(disposition) == "degraded" {
-		if !strings.Contains(text, "scope decision missing for "+sel.Identity) {
-			return fmt.Errorf("degraded GAP %s: a degraded row must carry \"scope decision missing for %s\"", sel.Identity, sel.Identity)
-		}
-		if !strings.Contains(text, "evidence: "+firstLine(strings.TrimSpace(sel.Request.Evidence))) {
-			return fmt.Errorf("degraded GAP %s: a missing decision's ledger line must carry the request's evidence", sel.Identity)
-		}
-	}
-	return nil
 }

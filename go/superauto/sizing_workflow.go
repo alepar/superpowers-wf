@@ -221,8 +221,8 @@ const (
 
 const scopeSizeHoldQuestion = "Scope admission found leaves with no sp_size or kept findings with no brief, and the size repair or the graph gate after it could not settle them. Read the ScopeAdmission output (malformedSize lists each bead whose sp_size cannot be read, with its raw value) and the ScopeSizeRepair journal reasons (a repair line \"skip <id>: present but not a complete size: <raw>\" names a bead whose existing sp_size the repair will not overwrite) and, when the graph gate refused the tree, its findings in " + GraphGateStopPath + " in the run records. A kept finding listed under unbriefable could not be briefed (its reason is given); brief it yourself (replace its description, set its sp_size, remove the sp:needs-brief label) or close it. Set each listed bead's sp_size (bd update <id> --set-metadata 'sp_size={...}') and fix any refused graph rule, then retry: the tree is checked again before admission. Stop ends design. Only a person may answer."
 
-// scopeSizeRepairCheck refuses a repair that does not declare exactly the
-// missing leaves, each with a complete valid size.
+// scopeSizeRepairCheck refuses a repair that leaves a missing leaf without a
+// complete valid size. A size for a bead that was not missing one is ignored.
 func scopeSizeRepairCheck[S any](admission *wf.Compute[S, scopeCheckpoint]) wf.Check[scopeSizeRepairOut] {
 	ok := scopeSizeRepairOut{Sizes: []sizeCorrection{{ID: "t", Size: TaskSize{Files: []string{"worker.go"}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}}}}}
 	missing := scopeCheckpoint{scopeFacts: scopeFacts{MissingSize: []string{"t"}}}
@@ -244,7 +244,7 @@ func checkScopeSizes(o scopeSizeRepairOut, missing []string) error {
 	seen := map[string]bool{}
 	for _, s := range o.Sizes {
 		if !slices.Contains(missing, s.ID) {
-			return fmt.Errorf("scope size repair: %s is not a leaf missing its size", s.ID)
+			continue // an extra size is not this check's business
 		}
 		if seen[s.ID] {
 			return fmt.Errorf("scope size repair: %s declared twice", s.ID)
@@ -262,12 +262,19 @@ func checkScopeSizes(o scopeSizeRepairOut, missing []string) error {
 	return nil
 }
 
-// scopeSizeEffects writes each declared size with scopeSizeWriteScript, keyed
-// by bead and size. The repair declared against an earlier admission's tree,
-// so each write is conditioned on the bead as it is now.
-func scopeSizeEffects(o scopeSizeRepairOut, epic string) []wf.Effect {
+// scopeSizeEffects writes the declared size of each leaf the recorded
+// admission found missing one (missing), with scopeSizeWriteScript, keyed by
+// bead and size. A size for any other bead is ignored and not written:
+// nobody asked for it, and a leaf created since, or one admission left out,
+// would otherwise get a size no step requested. The repair declared against
+// an earlier admission's tree, so each write is also conditioned on the bead
+// as it is now.
+func scopeSizeEffects(o scopeSizeRepairOut, missing []string, epic string) []wf.Effect {
 	var effs []wf.Effect
 	for _, s := range o.Sizes {
+		if !slices.Contains(missing, s.ID) {
+			continue
+		}
 		raw, _ := json.Marshal(s.Size)
 		effs = append(effs, scopeSizeWrite(s.ID, epic, string(raw)))
 	}

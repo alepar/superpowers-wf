@@ -1,7 +1,6 @@
 package superauto
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
 	"slices"
@@ -11,16 +10,21 @@ import (
 )
 
 // A legacy promoted list is a second, contradictory source of truth. Refuse it
-// even when valid rows accompany it, rather than silently discarding it.
+// even when valid rows accompany it, rather than silently discarding it. Any
+// other field the schema does not name is ignored.
 func (o *promoOut) UnmarshalJSON(raw []byte) error {
 	type output promoOut
-	var decoded output
-	d := json.NewDecoder(bytes.NewReader(raw))
-	d.DisallowUnknownFields()
-	if err := d.Decode(&decoded); err != nil {
+	var decoded struct {
+		output
+		Promoted json.RawMessage `json:"promoted"`
+	}
+	if err := json.Unmarshal(raw, &decoded); err != nil {
 		return err
 	}
-	*o = promoOut(decoded)
+	if decoded.Promoted != nil {
+		return fmt.Errorf(`json: unknown field "promoted": the legacy promoted list is not read; give each verdict in rows`)
+	}
+	*o = promoOut(decoded.output)
 	return nil
 }
 

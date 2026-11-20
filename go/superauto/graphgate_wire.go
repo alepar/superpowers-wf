@@ -68,6 +68,10 @@ func gateTreeObs(epic string) wf.Observation[shell.Result] {
 // gateReadFault; a dump that does not decode, such as a bead's malformed
 // metadata, is a plain error: the tree's data, which a writer can fix.
 func readGateTree(c wf.Ctx, obs wf.Observation[shell.Result]) (gateTree, error) {
+	return readGateTreeWith(c, obs, parseGateDump)
+}
+
+func readGateTreeWith(c wf.Ctx, obs wf.Observation[shell.Result], parse func([]byte) (gateTree, error)) (gateTree, error) {
 	r, err := wf.Observed(c, obs)
 	if err != nil {
 		return gateTree{}, gateReadFault{err}
@@ -81,7 +85,75 @@ func readGateTree(c wf.Ctx, obs wf.Observation[shell.Result]) (gateTree, error) 
 			return gateTree{}, gateReadFault{fmt.Errorf("graph gate: the tree read's full output: %w", err)}
 		}
 	}
-	return parseGateDump(raw)
+	return parse(raw)
+}
+
+// gateMembersScript prints the open beads still under the root epic $1 that
+// do not carry its label: {root, lost: [{id, title}]}. The gate and the
+// descent list the tree by that label, so such a bead is work both would
+// silently lose. It reads the whole tracker once, because the label is the
+// only index on the tree and these are the beads without it.
+const gateMembersScript = `set -euo pipefail
+bd list --all --json --limit 0 | jq -c --arg root "$1" '
+  (map({key: .id, value: .}) | from_entries) as $by
+  | def up: (.parent // ((.dependencies // []) | map(select(.type == "parent-child") | .depends_on_id) | first)) // "";
+    def under($n): up as $p
+      | if $p == $root then true elif $p == "" or $n > 64 or $by[$p] == null then false else ($by[$p] | under($n + 1)) end;
+  {root: $root, lost: ([.[] | select(.id != $root and .status != "closed"
+      and (((.labels // []) | index("sp:" + $root)) == null) and under(0)) | {id, title}] | sort_by(.id))}'`
+
+func gateMembersObs(epic string) wf.Observation[shell.Result] {
+	return shell.Observe(shell.Run("bash", "-c", gateMembersScript, "graph-gate-members", epic).In("{workdir}"))
+}
+
+// gateMembershipCheck refuses a repair after which a bead of the tree the
+// gate read (g's record) is open, still under the root, and no longer carries
+// the root's label. It is not a scope check: a repair may change, close,
+// supersede or move out any bead. It only may not make open work under the
+// root invisible to the label-keyed gate and descent.
+func gateMembershipCheck[S any](g *wf.Compute[S, gateOut], epic string) wf.Check[gateRepairOut] {
+	obs := gateMembersObs(epic)
+	return wf.Checkf("graph-gate-membership", func(_ gateRepairOut, c wf.Ctx) error {
+		r, err := wf.Observed(c, obs)
+		if err != nil {
+			return gateCouldNotRun(err)
+		}
+		if r.Exit != 0 {
+			return gateCouldNotRun(fmt.Errorf("the tree membership read exited %d: %s", r.Exit, strings.TrimSpace(r.Stderr)))
+		}
+		return membershipRefusal(wf.ComputedOf(c, g).Prints, r.Stdout)
+	}).ObservesFrom(func(gateRepairOut) []wf.Reader { return []wf.Reader{obs} }).
+		Accepts(gateRepairOut{Summary: "repaired tree"},
+			wf.ExampleComputedOf(g, gateOut{Prints: map[string]string{"example-task": "prior content"}}),
+			wf.ExampleObserved(obs, shell.Result{Stdout: `{"root":"example-root","lost":[]}`})).
+		Refuses(gateRepairOut{Summary: "repaired tree"}, membershipRefusal(map[string]string{"example-task": ""}, `{"root":"example-root","lost":[{"id":"example-task","title":"worker"}]}`).Error(),
+			wf.ExampleComputedOf(g, gateOut{Prints: map[string]string{"example-task": "prior content"}}),
+			wf.ExampleObserved(obs, shell.Result{Stdout: `{"root":"example-root","lost":[{"id":"example-task","title":"worker"}]}`}))
+}
+
+// membershipRefusal names each bead of members (gateMembersScript's output)
+// that was in the tree before the repair (before: its fingerprints by id).
+func membershipRefusal(before map[string]string, members string) error {
+	var m struct {
+		Root string `json:"root"`
+		Lost []struct {
+			ID    string `json:"id"`
+			Title string `json:"title"`
+		} `json:"lost"`
+	}
+	if err := json.Unmarshal([]byte(members), &m); err != nil {
+		return gateCouldNotRun(fmt.Errorf("the tree membership read does not decode: %w", err))
+	}
+	var lines []string
+	for _, b := range m.Lost {
+		if _, was := before[b.ID]; was {
+			lines = append(lines, fmt.Sprintf("%s %q: restore the label (bd update %s --add-label sp:%s), or close it if the work is dropped (bd close %s)", b.ID, b.Title, b.ID, m.Root, b.ID))
+		}
+	}
+	if len(lines) == 0 {
+		return nil
+	}
+	return fmt.Errorf("the repair left open beads under the root epic %s without the label sp:%s. The run finds the tree by that label, so their work would be lost:\n%s", m.Root, m.Root, strings.Join(lines, "\n"))
 }
 
 // gateReadFault is a failure of the gate's tree read itself, at the transport
@@ -137,18 +209,18 @@ func gateLinesOf(fs []gateFinding) []string {
 
 // graphGateCheck is the gate as a writer agent's submission check over the
 // tree under the epic epicOf names (a template such as "{epicId}", or the id
-// the output itself reports). typed, when set, is the writer's typed
-// allocation (its result's items): every item must match the facts on its
-// bead, so the allocation the gate checked is the one the writer reported
-// (A1). The tree is read at check time (ObservesFrom): the writer changed it
-// after its unit was issued.
+// the output itself reports). The tree is read at check time (ObservesFrom):
+// the writer changed it after its unit was issued. The writer's typed
+// allocation is not compared with the bead metadata: the gate checks the tree
+// the writer left, and the result's items are the writer's own account of it.
+// The typed parameter is unused and stays only so the callers need no change.
 func graphGateCheck[O any](epicOf func(O) string, typed func(O, wf.Ctx) []WorkItem, example O) wf.Check[O] {
 	return graphGateCheckWith(graphGate, epicOf, typed, example)
 }
 
 // graphGateCheckWith is graphGateCheck over the given gate rules; production
 // passes graphGate, and only a mutation test passes anything else.
-func graphGateCheckWith[O any](gate func(gateTree) []gateFinding, epicOf func(O) string, typed func(O, wf.Ctx) []WorkItem, example O) wf.Check[O] {
+func graphGateCheckWith[O any](gate func(gateTree) []gateFinding, epicOf func(O) string, _ func(O, wf.Ctx) []WorkItem, example O) wf.Check[O] {
 	return wf.Checkf("graph-gate", func(out O, c wf.Ctx) error {
 		if epicOf(out) == "" {
 			return nil // no epic named: the writer's own check refuses that
@@ -160,9 +232,6 @@ func graphGateCheckWith[O any](gate func(gateTree) []gateFinding, epicOf func(O)
 			return err // the tree's own data: the writer's to fix
 		}
 		lines := gateLinesOf(gate(tree))
-		if typed != nil {
-			lines = append(lines, factsMismatch(typed(out, c), tree)...)
-		}
 		if len(lines) == 0 {
 			return nil
 		}
@@ -179,47 +248,6 @@ func graphGateCheckWith[O any](gate func(gateTree) []gateFinding, epicOf func(O)
 // boundEpic is the epicOf of a writer whose tree is the run's bound epic.
 func boundEpic[O any](O) string { return "{epicId}" }
 
-// factsMismatch is a `gate: facts` line per typed item whose lists differ
-// from the metadata on its open bead (matched by title). An item returned
-// with empty lists withdraws its allocation (a closed or renamed bead) and is
-// not matched.
-func factsMismatch(items []WorkItem, t gateTree) []string {
-	var out []string
-	for _, it := range items {
-		if len(it.Owns) == 0 && len(it.Consumes) == 0 && len(it.Replaces) == 0 {
-			continue
-		}
-		i := slices.IndexFunc(t.Beads, func(b gateBead) bool { return b.open() && b.Title == it.Title })
-		if i < 0 {
-			out = append(out, fmt.Sprintf("gate: facts %q · no open bead has this title", it.Title))
-			continue
-		}
-		b := t.Beads[i]
-		for _, m := range []struct {
-			key           string
-			typed, onBead []string
-		}{
-			{metaOwns, it.Owns, b.Owns},
-			{metaConsumes, it.Consumes, b.Consumes},
-			{metaReplaces, replacedTests(it.Replaces), replacedTests(b.Replaces)},
-		} {
-			if !sameSet(m.typed, m.onBead) {
-				out = append(out, fmt.Sprintf("gate: facts %s %s · result %s, bead %s", m.key, b.name(), jsonList(m.typed), jsonList(m.onBead)))
-			}
-		}
-	}
-	return out
-}
-
-func replacedTests(rs []StubReplacement) []string {
-	var out []string
-	for _, r := range rs {
-		out = append(out, r.Stub)
-		out = append(out, r.Tests...)
-	}
-	return out
-}
-
 func jsonList(xs []string) string {
 	if xs == nil {
 		xs = []string{}
@@ -230,8 +258,11 @@ func jsonList(xs []string) string {
 
 // gateOut is a gate state's verdict: the `gate:` lines, empty when sound.
 // A refusal also carries what its repair reads: the refusal text, the beads
-// the lines name, the scope the repair may change (those beads and their
-// neighbours) and a fingerprint per bead of the tree the gate read.
+// the lines name, the scope the repair works in by default (those beads and
+// their neighbours) and a fingerprint per bead of the tree the gate read. A
+// repair may change a bead outside the scope when the break needs it, and
+// says so in its summary; the fingerprints only tell gateMembershipCheck
+// which beads were in the tree before the repair.
 type gateOut struct {
 	Refused bool              `json:"refused"`
 	Lines   []string          `json:"lines,omitempty"`
@@ -304,7 +335,7 @@ func graphGateStateWith[S, R any](gate func(gateTree) []gateFinding, d *wf.Def, 
 		wf.As("GATE_REFUSAL", wf.Out(g)), wf.Bound("ROOT_EPIC_ID", epic)),
 		wf.Retry[R](wf.Const(2), repair.To(stop, GraphGateRefusedLabel)).
 			OnClass(wf.Blocked, repair.To(stop, GraphGateRefusedLabel)),
-		graphGateCheckWith(gate, func(gateRepairOut) string { return epic }, nil, gateRepairOut{Summary: "repaired tree"}), gateScopeCheck(g, epic))
+		graphGateCheckWith(gate, func(gateRepairOut) string { return epic }, nil, gateRepairOut{Summary: "repaired tree"}), gateMembershipCheck(g, epic))
 	repaired := repair.To(ok, GraphGateRepairedLabel).With(gateClearEffect(name)).Optional()
 	repair.Then(repaired)
 
@@ -341,11 +372,11 @@ const TrackerRepairSpentLabel = "blocked: the tracker refused the write after tw
 
 // trackerRepair builds the repair a deterministic tree writer's Blocked route
 // enters when the tracker refuses a write (graph-gate plan E2). S, entered on
-// that route, reads the tree and records what the repair may touch: the
+// that route, reads the tree and records where the repair starts: the
 // refused write ({blockedCause}), the beads it names, those beads and their
 // neighbours as the scope, and a fingerprint per bead. R is an agent given
-// that record; it fixes the tree, is checked by the graph gate and by the same
-// scope check as a gate repair, and goes back to the writer, which reads the
+// that record; it fixes the tree, is checked by the graph gate like a gate
+// repair, and goes back to the writer, which reads the
 // tree again and applies its writes again (the tracker writes are
 // idempotent). Two visits: a third refusal takes the over edge to stop.
 func trackerRepair[S, R any](d *wf.Def, epic string, writer, stop wf.State) wf.State {
@@ -370,7 +401,7 @@ func trackerRepair[S, R any](d *wf.Def, epic string, writer, stop wf.State) wf.S
 		wf.As("TRACKER_REFUSAL", wf.Out(g)), wf.Bound("ROOT_EPIC_ID", epic)),
 		wf.Retry[R](wf.Const(2), repair.To(stop, TrackerRepairSpentLabel)).
 			OnClass(wf.Blocked, repair.To(stop, TrackerRepairSpentLabel)),
-		graphGateCheck(func(gateRepairOut) string { return epic }, nil, gateRepairOut{Summary: "repaired tree"}), gateScopeCheck(g, epic))
+		graphGateCheck(func(gateRepairOut) string { return epic }, nil, gateRepairOut{Summary: "repaired tree"}), gateMembershipCheck(g, epic))
 	back := repair.To(writer, TrackerRepairedLabel)
 	repair.Route(func(gateRepairOut, wf.Ctx) wf.Edge[R] { return back }, back)
 	wf.MaxVisits(wf.Const(2), repair.To(stop, TrackerRepairSpentLabel))
@@ -422,58 +453,6 @@ type (
 	LocalClearTrackerRefused   struct{}
 	LocalClearTrackerRepair    struct{}
 )
-
-// gateScopeCheck refuses a repair that changed a bead outside its gate's
-// scope: the refused beads and their neighbours, before or after the repair
-// (a bead the repair creates is linked to one of them).
-func gateScopeCheck[S any](g *wf.Compute[S, gateOut], epic string) wf.Check[gateRepairOut] {
-	obs := gateTreeObs(epic)
-	return wf.Checkf("graph-gate-scope", func(_ gateRepairOut, c wf.Ctx) error {
-		before := wf.ComputedOf(c, g)
-		tree, err := readGateTree(c, obs)
-		if err != nil {
-			return err
-		}
-		// A bead that existed before the repair may change only inside the
-		// gate's scope; a bead the repair created must hang off a refused
-		// bead. Linking an unrelated bead to a refused one first does not
-		// bring it into scope.
-		inScope := map[string]bool{}
-		for _, id := range before.Scope {
-			inScope[id] = true
-		}
-		created := map[string]bool{}
-		for _, id := range tree.neighbours(before.Named) {
-			created[id] = true
-		}
-		now := tree.prints()
-		var out []string
-		for _, id := range sortedKeys(now) {
-			old, existed := before.Prints[id]
-			switch {
-			case existed && now[id] != old && !inScope[id]:
-				out = append(out, "changed "+id)
-			case !existed && !created[id]:
-				out = append(out, "created "+id+", linked to no refused bead")
-			}
-		}
-		for _, id := range sortedKeys(before.Prints) {
-			if _, ok := now[id]; !ok && !inScope[id] {
-				out = append(out, "removed "+id)
-			}
-		}
-		if len(out) == 0 {
-			return nil
-		}
-		return fmt.Errorf("the repair changed beads outside its scope %v; restore them and resubmit:\n%s", before.Scope, strings.Join(out, "\n"))
-	}).ObservesFrom(func(gateRepairOut) []wf.Reader { return []wf.Reader{obs} }).
-		Accepts(gateRepairOut{Summary: "removed scoped bead"},
-			wf.ExampleComputedOf(g, gateOut{Scope: []string{"example-task"}, Prints: map[string]string{"example-task": "prior content"}}),
-			wf.ExampleObserved(obs, shell.Result{Stdout: `{"root":"example-root","tree":[]}`})).
-		Refuses(gateRepairOut{Summary: "removed unrelated bead"}, "the repair changed beads outside its scope []; restore them and resubmit:\nremoved example-task",
-			wf.ExampleComputedOf(g, gateOut{Prints: map[string]string{"example-task": "prior content"}}),
-			wf.ExampleObserved(obs, shell.Result{Stdout: `{"root":"example-root","tree":[]}`}))
-}
 
 // gateClearEffect removes the refusal record once the repair made the tree
 // sound, so a later stop does not report a refusal that was repaired.

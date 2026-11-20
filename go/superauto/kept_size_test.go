@@ -356,13 +356,20 @@ func TestScopeSizeRepairCheck(t *testing.T) {
 	}{
 		{"all declared", scopeSizeRepairOut{Sizes: []sizeCorrection{{"a", good}, {"b", good}}}, true},
 		{"one missing", scopeSizeRepairOut{Sizes: []sizeCorrection{{"a", good}}}, false},
-		{"extra id", scopeSizeRepairOut{Sizes: []sizeCorrection{{"a", good}, {"b", good}, {"c", good}}}, false},
+		// A size for a bead that was not missing one is ignored, valid or not.
+		{"extra id", scopeSizeRepairOut{Sizes: []sizeCorrection{{"a", good}, {"b", good}, {"c", good}}}, true},
+		{"extra id, invalid size", scopeSizeRepairOut{Sizes: []sizeCorrection{{"a", good}, {"b", good}, {"c", TaskSize{}}}}, true},
 		{"twice", scopeSizeRepairOut{Sizes: []sizeCorrection{{"a", good}, {"a", good}, {"b", good}}}, false},
 		{"invalid size", scopeSizeRepairOut{Sizes: []sizeCorrection{{"a", good}, {"b", TaskSize{Files: []string{"*.go"}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}}}}}, false},
 	} {
 		if err := checkScopeSizes(tc.out, []string{"a", "b"}); (err == nil) != tc.ok {
 			t.Errorf("%s: %v", tc.name, err)
 		}
+	}
+	// An extra size is never written, valid or not.
+	extra := scopeSizeRepairOut{Sizes: []sizeCorrection{{"a", good}, {"c", TaskSize{}}, {"d", good}}}
+	if got := len(scopeSizeEffects(extra, []string{"a", "b"}, "e1")); got != 1 {
+		t.Errorf("%d size writes, want 1: the extra sizes are dropped", got)
 	}
 }
 
@@ -572,5 +579,27 @@ esac
 	out, err := cmd.Output()
 	if err == nil || strings.Contains(string(out), "e.1") {
 		t.Fatalf("a failed update was masked: err %v, printed %q", err, out)
+	}
+}
+
+// Review F5a-3: an extra size is ignored, so it is not written either: only
+// the leaves the recorded admission found missing get a size.
+func TestScopeSizeRepairWritesOnlyAdmittedMissingSizes(t *testing.T) {
+	w := missingSizeWorld(t)
+	var wrote []string
+	wftest.FailApplyIf(w, func(e wf.ExternalEffect) string {
+		if id, _, ok := scopeSizeWritten(e); ok {
+			wrote = append(wrote, id)
+		}
+		return ""
+	})
+	size := TaskSize{Files: []string{"t1.go"}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}}
+	repair := scopeSizeRepairOut{Sizes: []sizeCorrection{{ID: "t1", Size: size}, {ID: "t9", Size: size}}}
+	tr := runDesign(t, Options{Autonomous: true}, w, append(designThroughCoverage()[:4], wftest.SubmitAt("ScopeSizeRepair", repair))...)
+	if visitsOf(tr, "ScopeSizeRepair") != 1 {
+		t.Fatalf("route %v", tr.Route())
+	}
+	if !slices.Equal(wrote, []string{"t1"}) {
+		t.Fatalf("sizes written for %v, want t1 only: t9 was not missing a size at admission", wrote)
 	}
 }

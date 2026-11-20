@@ -182,38 +182,6 @@ func TestCursorAutomaticSizeRepair(t *testing.T) {
 	}
 }
 
-func TestCoverageWriterRefusesPendingTask(t *testing.T) {
-	d := wf.New("cursor-writer-test")
-	a := wf.NewAgent[resultAsk, coverageApplied](d)
-	end := wf.NewTerminal[resultAccepted](d, wf.Success)
-	limits := func(wf.Ctx) (leafSizeLimits, error) { return defaultLeafSizeLimits(), nil }
-	isFrozen := false
-	a.Spec(wf.PromptText("write coverage"), wf.Retry[resultAsk](wf.Const(2), a.To(end, "exhausted")), cursorWriterCheck(limits, func(wf.Ctx) bool { return isFrozen }, coverageApplied{}))
-	a.Then(a.To(end, "accepted"))
-	h := newHarness(t, d, skillsRootDir(t), nil)
-	run := h.run(d, map[string]string{"epicId": "r", "workdir": "/wt", HostOSParam: "linux", HostArchParam: "amd64", NetworkParam: "available", DevicesParam: ""})
-	ins := h.next(run)[0]
-	for _, tc := range []struct {
-		name string
-		size *TaskSize
-		want string
-	}{
-		{"leaf", workflowSize(1), "remove sp:needs-design; retain leaf task"},
-		{"oversize", workflowSize(13), "apply computed promotion to epic"},
-		{"unknown", nil, "missing sp_size"},
-		{"frozen oversize", workflowSize(13), "remove sp:needs-design; retain leaf task"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			isFrozen = tc.name == "frozen oversize"
-			raw, _ := json.Marshal(map[string]any{"root": "r", "tree": []any{map[string]any{"id": "t", "parent": "r", "issue_type": "task", "status": "open", "labels": []string{"sp:r", "sp:needs-design"}, "metadata": map[string]any{"sp_size": tc.size}}}})
-			refused, err := h.e.(*wf.Engine).CheckOutput(run, ins.Name, json.RawMessage(`{"treeChanged":true,"degraded":false,"requests":[]}`), "cursor-eligibility", wf.ExampleObserved(gateTreeObs("{epicId}"), shell.Result{Stdout: string(raw)}))
-			if err != nil || !strings.Contains(refused["cursor-eligibility"], tc.want) {
-				t.Fatalf("refused=%v err=%v", refused, err)
-			}
-		})
-	}
-}
-
 type cursorRecording struct {
 	Gate   json.RawMessage `json:"gate"`
 	Cursor string          `json:"cursor"`

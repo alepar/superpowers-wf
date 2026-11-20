@@ -32,6 +32,22 @@ func TestPromotionRefusesContradictoryLegacyList(t *testing.T) {
 	}
 }
 
+// A field the schema does not name is ignored: the review is read from its
+// rows, and only the legacy promoted list is refused.
+func TestPromotionAcceptsUnknownField(t *testing.T) {
+	var out promoOut
+	raw := `{"status":"complete","rows":[{"id":"a","verdict":"leaf","test":"none","reason":"one feature","confidence":"high"}],"notes":"read twice"}`
+	if err := json.Unmarshal([]byte(raw), &out); err != nil {
+		t.Fatalf("a review with unknown fields was refused: %v", err)
+	}
+	if out.Status != promoComplete || len(out.Rows) != 1 || out.Rows[0].ID != "a" || out.Rows[0].Verdict != promoLeaf {
+		t.Fatalf("decoded %+v", out)
+	}
+	if err := json.Unmarshal([]byte(`{"status":"complete","rows":[],"promoted":[]}`), &out); err == nil || !strings.Contains(err.Error(), `unknown field "promoted"`) {
+		t.Fatalf("the legacy promoted list was not refused: %v", err)
+	}
+}
+
 func promotionRowsForTest(ids []string) []promoRow {
 	rows := make([]promoRow, 0, len(ids))
 	for _, id := range ids {

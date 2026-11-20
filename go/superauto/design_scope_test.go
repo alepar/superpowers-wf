@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"testing"
@@ -50,7 +51,7 @@ func TestDesignTripwireFreezeGuardsNonemptyEpics(t *testing.T) {
 	stub := `#!/usr/bin/env bash
 set -e
 case $1 in
-list) printf '%s\n' '[{"id":"empty","issue_type":"epic","status":"open","labels":["sp:needs-design"]},{"id":"nonempty","issue_type":"epic","status":"open","labels":["sp:needs-design"]}]';;
+list) cat "$TREE";;
 children) if [ "$2" = empty ]; then echo '[]'; else echo '[{"id":"child"}]'; fi;;
 update) printf '%s\n' "$*" >> "$UPDATES";;
 *) exit 2;;
@@ -59,8 +60,30 @@ esac
 	if err := os.WriteFile(filepath.Join(dir, "bd"), []byte(stub), 0700); err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.Command("bash", "-c", freezePromotionsScript, "freeze", "root")
-	cmd.Env = append(scopeShellEnv(t, dir), "PATH="+dir+":"+os.Getenv("PATH"), "UPDATES="+log)
+	// The sizes as bd stores them: a files-only object, a malformed string, a
+	// complete declaration, none.
+	marked := func(id, typ, size string) string {
+		return `{"id":"` + id + `","parent":"root","issue_type":"` + typ + `","status":"open","labels":["sp:root","sp:needs-design"],"metadata":{"sp_size":` + size + `}}`
+	}
+	tree := "[" + strings.Join([]string{
+		marked("empty", "epic", "null"), marked("nonempty", "epic", "null"),
+		marked("filesonly", "task", `"{\"files\":[\"a.go\"]}"`), marked("malformed", "task", `"{files:"`),
+		marked("complete", "task", `{"files":["a.go"],"criteria":1,"interfaces":[],"open_questions":[]}`), marked("unsized", "task", `"null"`),
+		`{"id":"plain","parent":"root","issue_type":"task","status":"open","labels":["sp:root"]}`,
+	}, ",") + "]"
+	treeFile := filepath.Join(dir, "tree.json")
+	if err := os.WriteFile(treeFile, []byte(tree), 0600); err != nil {
+		t.Fatal(err)
+	}
+	// Review F5a-5: only a size that passes CursorRepair's own validation
+	// lets the freeze drop a task's marker.
+	unmark := frozenMarkerRemovals("root", tree)
+	if !slices.Equal(unmark, []string{"complete"}) {
+		t.Fatalf("freeze would unmark %v, want the task with a complete valid size only", unmark)
+	}
+	// The script unmarks only what it is handed, and only a still-marked open task.
+	cmd := exec.Command("bash", "-c", freezePromotionsScript, "freeze", "root", strings.Join(append(unmark, "plain", "nonempty", "gone"), " "))
+	cmd.Env = append(scopeShellEnv(t, dir), "PATH="+dir+":"+os.Getenv("PATH"), "UPDATES="+log, "TREE="+treeFile)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("freeze: %v %s", err, out)
 	}
@@ -68,7 +91,7 @@ esac
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(out) != "update empty -t task --remove-label sp:needs-design --add-label sp:frozen-promotion\n" {
+	if string(out) != "update empty -t task --remove-label sp:needs-design --add-label sp:frozen-promotion\nupdate complete --remove-label sp:needs-design\n" {
 		t.Fatalf("unsafe freeze: %s", out)
 	}
 }
@@ -581,5 +604,200 @@ func TestDesignScopePersistenceFailureStopsConsumers(t *testing.T) {
 			}
 			noFailurePassed(t, tr)
 		})
+	}
+}
+
+// coverageWriterRun drives the design to an open CoverageApply; tree is what
+// the graph gate's tree read returns from then on.
+func coverageWriterRun(t *testing.T, tree *[]map[string]any) (*harness, wf.RunID) {
+	t.Helper()
+	d := designHarness("")
+	w := designWorld()
+	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		if gateReadArgs(d) != nil {
+			return gateRead(d, *tree...)
+		}
+		return designScriptReads(d)
+	})
+	h := newHarness(t, d, skillsRootFor(t), w)
+	run, err := h.e.Run(d, map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available",
+		HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "workdir": "/wt", "runTag": "demo-tag"}, Options{Autonomous: true, SkipPlanRoast: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	acceptAt(t, h, run, "RootBrainstorm", brainstormOut{Spec: Spec{Goal: "demo goal"}})
+	acceptAt(t, h, run, "KeyAbs", keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends demo.\n"})
+	acceptAt(t, h, run, "Decompose", designPlan{EpicID: "e1"})
+	acceptAt(t, h, run, "PromoReview", promoOut{Status: promoComplete, Rows: []promoRow{}})
+	acceptAt(t, h, run, "CoverageCanon", coverageCanonSample)
+	acceptAt(t, h, run, "CoverageReview", coverageReviewSample)
+	acceptAt(t, h, run, "CoverageReview2", coverageReviewSample)
+	acceptAt(t, h, run, "CoverageUnion", coverageUnionSample)
+	return h, run
+}
+
+func pendingMarker(b map[string]any) { b["labels"] = []string{"sp:e1", "sp:needs-design"} }
+
+// Guidance, not containment: a coverage writer is not refused for a pending
+// marker on a sized task it never touched (CursorRepair removes the marker or
+// promotes the task on the cursor's own route), and a degraded GAP
+// disposition is not refused for the wording of its ledger line (no ledger
+// exists here at all).
+func TestCoverageWritersAcceptedWithStrayMarkerAndFreeLedgerWording(t *testing.T) {
+	var tree []map[string]any
+	h, run := coverageWriterRun(t, &tree)
+	tree = []map[string]any{dumpBead("e1.9", "stray", pendingMarker)}
+	acceptAt(t, h, run, "CoverageApply", coverageApplied{Requests: []coverageScopeRequest{{Kind: "GAP", Subject: "B7", Evidence: "row text", Proposal: "no safe task"}}})
+	acceptAt(t, h, run, "CoverageDisposition", coverageApplied{Degraded: true})
+	h.next(run)
+	if st := h.status(run); st.Phase == wf.RunEnded {
+		t.Fatalf("run ended at %s (%s): want it past the coverage writers", st.Terminal, st.Cause)
+	}
+}
+
+// The markers CursorRepair could only hand to a person are the coverage
+// writer's to fix: every such bead is listed in one refusal with what to
+// write, a self-correcting marker beside them is not, and the same hand-back
+// is accepted once the beads are fixed.
+func TestCoverageWriterRefusedForMarkersOnlyAPersonCouldSettle(t *testing.T) {
+	var tree []map[string]any
+	h, run := coverageWriterRun(t, &tree)
+	noSize := func(b map[string]any) { delete(b["metadata"].(map[string]any), metaSize) }
+	tree = []map[string]any{
+		dumpBead("e1.1", "sized", pendingMarker),
+		dumpBead("e1.2", "unsized", pendingMarker, noSize),
+		dumpBead("e1.3", "orphan", pendingMarker, func(b map[string]any) { b["parent"] = "gone" }),
+		dumpBead("e1.4", "defect", pendingMarker, func(b map[string]any) { b["issue_type"] = "bug" }),
+	}
+	out := coverageApplied{Requests: []coverageScopeRequest{{Kind: "GAP", Subject: "B7", Evidence: "row text", Proposal: "no safe task"}}}
+	in := refuseOpenAt(t, h, run, "CoverageApply", out, "cursor-hold-repairable", "without a person",
+		`e1.2 "unsized": missing sp_size declaration`, "bd update e1.2 --set-metadata 'sp_size=",
+		`e1.3 "orphan": its parent chain does not reach the root epic e1`, "bd update e1.3 --parent",
+		`e1.4 "defect": it is not a material task`, "bd update e1.4 --remove-label sp:needs-design")
+	res, err := h.e.Validate(run, in.Name, wf.Submission{Output: json.RawMessage(`{"treeChanged":false,"degraded":false,"requests":[]}`)})
+	if err != nil || strings.Contains(strings.Join(res.Refusal, "\n"), "e1.1") {
+		t.Fatalf("the self-correcting marker e1.1 was listed: %+v, %v", res, err)
+	}
+	tree = []map[string]any{
+		dumpBead("e1.1", "sized", pendingMarker),
+		dumpBead("e1.2", "unsized", pendingMarker),
+		dumpBead("e1.3", "orphan", pendingMarker),
+		dumpBead("e1.4", "defect", func(b map[string]any) { b["issue_type"] = "bug" }),
+	}
+	acceptAt(t, h, run, "CoverageApply", out)
+	// The disposition is held to the same check.
+	tree[1] = dumpBead("e1.2", "unsized", pendingMarker, noSize)
+	refuseOpenAt(t, h, run, "CoverageDisposition", coverageApplied{}, "cursor-hold-repairable", `e1.2 "unsized": missing sp_size declaration`)
+	tree[1] = dumpBead("e1.2", "unsized", pendingMarker)
+	acceptAt(t, h, run, "CoverageDisposition", coverageApplied{})
+}
+
+// Review F5a-2: the cursor also selects a marked root, and a marked epic whose
+// parent chain does not reach the root; neither can be designed and
+// CursorRepair can only hold for a person. The writer is given the command.
+func TestCoverageWriterRefusedForMarkedEpicsTheCursorCannotDesign(t *testing.T) {
+	var tree []map[string]any
+	h, run := coverageWriterRun(t, &tree)
+	epic := func(b map[string]any) { b["issue_type"] = "epic" }
+	tree = []map[string]any{
+		dumpBead("e1", "root", pendingMarker, epic, func(b map[string]any) { delete(b, "parent") }),
+		dumpBead("e1.5", "adrift", pendingMarker, epic, func(b map[string]any) { b["parent"] = "gone" }),
+		dumpBead("e1.6", "pending subepic", pendingMarker, epic),
+	}
+	in := refuseOpenAt(t, h, run, "CoverageApply", coverageApplied{}, "cursor-hold-repairable",
+		`e1 "root"`, "bd update e1 --remove-label sp:needs-design",
+		`e1.5 "adrift": its parent chain does not reach the root epic e1`, "bd update e1.5 --parent")
+	res, err := h.e.Validate(run, in.Name, wf.Submission{Output: json.RawMessage(`{"treeChanged":false,"degraded":false,"requests":[]}`)})
+	if err != nil || strings.Contains(strings.Join(res.Refusal, "\n"), "e1.6") {
+		t.Fatalf("a pending subepic the cursor can design was listed: %+v, %v", res, err)
+	}
+}
+
+// Review F5a-4: a size that does not decode is listed per bead with its
+// command, every offender in one refusal, not as the first parse error only.
+func TestCoverageWriterListsEveryUndecodableSize(t *testing.T) {
+	var tree []map[string]any
+	h, run := coverageWriterRun(t, &tree)
+	badSize := func(b map[string]any) { b["metadata"].(map[string]any)[metaSize] = "{files:" }
+	tree = []map[string]any{
+		dumpBead("e1.2", "first", pendingMarker, badSize),
+		dumpBead("e1.3", "second", pendingMarker, badSize),
+	}
+	refuseOpenAt(t, h, run, "CoverageApply", coverageApplied{}, "cursor-hold-repairable",
+		`e1.2 "first": its sp_size does not decode`, "bd update e1.2 --set-metadata 'sp_size=",
+		`e1.3 "second": its sp_size does not decode`, "bd update e1.3 --set-metadata 'sp_size=")
+}
+
+// Review F5a-2: once the run no longer descends (frozen or flat scope), a
+// marked epic stays pending and first in the cursor's order, so the marked
+// tasks behind it are never selected: they are the writer's. While the run
+// still descends they are CursorRepair's and not listed.
+func TestCursorHoldListsMarkedTasksTheCursorWillNotReach(t *testing.T) {
+	needs := []string{"sp:r", "sp:needs-design"}
+	size := leafSizeForTest()
+	tree := gateTree{Root: "r", Beads: []gateBead{
+		{ID: "r", Type: "epic", Status: "open"},
+		{ID: "r.1", Title: "frozen subepic", Type: "epic", Status: "open", Parent: "r", Labels: needs},
+		{ID: "r.2", Title: "behind", Type: "task", Status: "open", Parent: "r", Labels: needs, Size: size},
+	}}
+	if err := cursorHoldRefusal(tree, false); err != nil {
+		t.Fatalf("descending run: %v", err)
+	}
+	err := cursorHoldRefusal(tree, true)
+	if err == nil || !strings.Contains(err.Error(), `r.2 "behind"`) || !strings.Contains(err.Error(), "bd update r.2 --remove-label sp:needs-design") || strings.Contains(err.Error(), "r.1") {
+		t.Fatalf("no descent: %v", err)
+	}
+	// No pending epic ahead: the cursor selects the task and CursorRepair corrects it.
+	tree.Beads[1].Labels = []string{"sp:r"}
+	if err := cursorHoldRefusal(tree, true); err != nil {
+		t.Fatalf("no epic ahead: %v", err)
+	}
+}
+
+// Final review P1: descend-cursor prints an epic's explicit sp_depth as it
+// is, and readLocalSelection refuses a depth below 1, so a marked epic with
+// sp_depth 0 can never be designed and only a person gate is left. The
+// writer is given the depth to set.
+func TestCoverageWriterRefusedForMarkedEpicWithUnusableDepth(t *testing.T) {
+	var tree []map[string]any
+	h, run := coverageWriterRun(t, &tree)
+	epic := func(b map[string]any) { b["issue_type"] = "epic" }
+	depth := func(v any) func(map[string]any) {
+		return func(b map[string]any) { b["metadata"].(map[string]any)["sp_depth"] = v }
+	}
+	tree = []map[string]any{
+		dumpBead("e1.5", "zero depth", pendingMarker, epic, depth("0")),
+		dumpBead("e1.6", "good depth", pendingMarker, epic, depth("1")),
+		dumpBead("e1.7", "no depth", pendingMarker, epic),
+	}
+	in := refuseOpenAt(t, h, run, "CoverageApply", coverageApplied{}, "cursor-hold-repairable",
+		`e1.5 "zero depth"`, "bd update e1.5 --set-metadata sp_depth=1")
+	res, err := h.e.Validate(run, in.Name, wf.Submission{Output: json.RawMessage(`{"treeChanged":false,"degraded":false,"requests":[]}`)})
+	if got := strings.Join(res.Refusal, "\n"); err != nil || strings.Contains(got, "e1.6") || strings.Contains(got, "e1.7") {
+		t.Fatalf("an epic with a usable depth was listed: %+v, %v", res, err)
+	}
+	tree[0] = dumpBead("e1.5", "zero depth", pendingMarker, epic, depth("1"))
+	acceptAt(t, h, run, "CoverageApply", coverageApplied{})
+}
+
+// Final review P2: with no descent left, only the marked tasks that sort
+// after a pending epic in the cursor's own order are never selected. A task
+// ordered before the epic is selected and corrected by CursorRepair.
+func TestCursorHoldFollowsTheCursorOrder(t *testing.T) {
+	row := func(id, typ string, order int) string {
+		return fmt.Sprintf(`{"id":%q,"title":%q,"parent":"r","issue_type":%q,"status":"open","labels":["sp:r","sp:needs-design"],"metadata":{"sp_order":"%d","sp_size":{"files":["a.go"],"criteria":1,"interfaces":[],"open_questions":[]}}}`, id, id, typ, order)
+	}
+	dump := func(rows ...string) gateTree {
+		return mustGateTree(`{"root":"r","tree":[` + strings.Join(rows, ",") + `]}`)
+	}
+	// r.1 (task) before r.2 (epic): the cursor selects r.1 first.
+	if err := cursorHoldRefusal(dump(row("r.1", "task", 1), row("r.2", "epic", 2)), true); err != nil {
+		t.Fatalf("a task ordered before the pending epic was handed to the writer: %v", err)
+	}
+	// The epic first: the task behind it is never selected. A task ahead of
+	// the epic is still CursorRepair's.
+	err := cursorHoldRefusal(dump(row("r.1", "task", 3), row("r.2", "epic", 2), row("r.3", "task", 1)), true)
+	if err == nil || !strings.Contains(err.Error(), `r.1 "r.1"`) || strings.Contains(err.Error(), "r.3") {
+		t.Fatalf("epic ordered between two tasks: %v", err)
 	}
 }

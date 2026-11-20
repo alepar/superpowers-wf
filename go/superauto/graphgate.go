@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"path"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -58,7 +59,10 @@ type gateBead struct {
 	Owns, Consumes, Needs           []string
 	Replaces                        []StubReplacement
 	Size                            *TaskSize
-	content                         string // the dump row's stable content (stableRow); "" for a bead built in code
+	content                         string  // the dump row's stable content (stableRow); "" for a bead built in code
+	sizeErr                         string  // why the row's sp_size did not decode (parseGateDumpKeepingSizeErrors only)
+	order                           float64 // sp_order as descend-cursor reads it: 0 when absent
+	depth                           string  // the explicit sp_depth as text, "" when absent
 }
 
 func (b gateBead) open() bool       { return b.Status != "closed" }
@@ -449,7 +453,7 @@ func (t gateTree) neighbours(ids []string) []string {
 	return sortedKeys(set)
 }
 
-// prints is a fingerprint per bead: a repair's scope check compares them.
+// prints is a fingerprint per bead, recorded with a gate's refusal.
 // It covers the bead's whole stable content as the dump gave it, so a
 // rewritten description or acceptance counts as a change, not only its
 // graph facts.
@@ -734,7 +738,16 @@ type bdDumpDep struct {
 }
 
 // parseGateDump decodes the observation into the tree the gate checks.
-func parseGateDump(raw []byte) (gateTree, error) {
+func parseGateDump(raw []byte) (gateTree, error) { return parseGateDumpWith(raw, false) }
+
+// parseGateDumpKeepingSizeErrors is parseGateDump for a reader that reports
+// every bead: a bead whose sp_size does not decode stays in the tree with no
+// size and the reason in sizeErr, where parseGateDump stops at the first.
+func parseGateDumpKeepingSizeErrors(raw []byte) (gateTree, error) {
+	return parseGateDumpWith(raw, true)
+}
+
+func parseGateDumpWith(raw []byte, keepSizeErrors bool) (gateTree, error) {
 	var d gateDump
 	if err := json.Unmarshal(raw, &d); err != nil {
 		return gateTree{}, fmt.Errorf("graph gate: the tree dump does not decode: %w", err)
@@ -767,6 +780,8 @@ func parseGateDump(raw []byte) (gateTree, error) {
 				b.SupersededBy = dep.DependsOn
 			}
 		}
+		b.depth = metaText(is.Metadata, "sp_depth")
+		b.order, _ = strconv.ParseFloat(metaText(is.Metadata, "sp_order"), 64)
 		var err error
 		if b.Owns, err = metaList[string](is.Metadata, metaOwns); err == nil {
 			if b.Consumes, err = metaList[string](is.Metadata, metaConsumes); err == nil {
@@ -776,7 +791,9 @@ func parseGateDump(raw []byte) (gateTree, error) {
 			}
 		}
 		if err == nil {
-			b.Size, err = metaTaskSize(is.Metadata)
+			if b.Size, err = metaTaskSize(is.Metadata); err != nil && keepSizeErrors {
+				b.sizeErr, err = err.Error(), nil
+			}
 		}
 		if err != nil {
 			return gateTree{}, fmt.Errorf("graph gate: bead %s: %w", is.ID, err)
@@ -784,6 +801,20 @@ func parseGateDump(raw []byte) (gateTree, error) {
 		t.Beads = append(t.Beads, b)
 	}
 	return t, nil
+}
+
+// metaText is metadata key k as text, whether bd stored a number or a string
+// holding one; "" when the key is absent or null.
+func metaText(m map[string]json.RawMessage, k string) string {
+	raw := strings.TrimSpace(string(m[k]))
+	if raw == "" || raw == "null" {
+		return ""
+	}
+	var s string
+	if json.Unmarshal([]byte(raw), &s) == nil {
+		return strings.TrimSpace(s)
+	}
+	return raw
 }
 
 // metaList decodes metadata key k as a JSON array, stored natively or as a

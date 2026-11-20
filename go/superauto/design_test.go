@@ -318,10 +318,6 @@ func designScriptReads(d wf.ObservationDesc) (json.RawMessage, bool) {
 		out, _ := json.Marshal(shell.Result{Stdout: `[{"id":"e1","issue_type":"epic","status":"open"}]`})
 		return out, true
 	}
-	if strings.Contains(string(argv), `"coverage-ledger"`) { // no coverage ledger yet
-		out, _ := json.Marshal(shell.Result{})
-		return out, true
-	}
 	if strings.Contains(string(argv), `"scope-decisions"`) { // the identity line, no history yet
 		var a []string
 		_ = json.Unmarshal(argv, &a)

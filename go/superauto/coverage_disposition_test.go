@@ -129,8 +129,13 @@ func TestCoverageDispositionDecisionLookupFromB3(t *testing.T) {
 		}
 	}
 	// Absent means degrade, never abandon or stop.
-	if strings.Contains(text, "stops this application") || !strings.Contains(text, "do not abandon") || !strings.Contains(text, "requirement unmet — <row id>: <reason>; scope decision missing for <scopeIdentity>; evidence:") {
+	if strings.Contains(text, "stops this application") || !strings.Contains(text, "do not abandon") || !strings.Contains(text, "so the unmet row stays visible") {
 		t.Error("the prompt does not say a missing decision degrades without abandoning")
+	}
+	// The ledger line is the agent's own wording: no check re-reads it, so
+	// the prompt prescribes no exact phrase and no correction row.
+	if strings.Contains(text, "exact text") || strings.Contains(text, ", exactly `") || strings.Contains(text, "ledger-only correction") {
+		t.Error("the prompt still prescribes the ledger line's exact wording")
 	}
 	// An ORPHAN retain without a justification degrades too: the task is
 	// kept, nothing is invented, the run is never abandoned.
@@ -139,47 +144,5 @@ func TestCoverageDispositionDecisionLookupFromB3(t *testing.T) {
 	}
 	if rec.Golden.TreeChanged || !rec.Golden.Degraded {
 		t.Errorf("fixture golden output %+v", rec.Golden)
-	}
-}
-
-// F3 review: a degraded GAP's ledger line keeps the unmet row visible. The
-// check accepts the line the prompt prescribes for B3's identity and refuses
-// one with only the lookup diagnostic, or a missing decision without the
-// request's evidence.
-func TestDegradedGapLedgerLineFromB3(t *testing.T) {
-	sel := coverageScopeSelection{Round: 1, Identity: "r1/GAP/B12", Request: coverageScopeRequest{Kind: "GAP", Subject: "B12",
-		Evidence: "R12/B12 states background research is in docs/research/terminal-film/report.md.\nMore detail."}}
-	prescribed := "L7 · r1 · GAP · B12 · degraded — requirement unmet — B12: no production task delivers it; scope decision missing for r1/GAP/B12; evidence: R12/B12 states background research is in docs/research/terminal-film/report.md."
-	for _, tc := range []struct {
-		name, ledger string
-		ok           bool
-	}{
-		{"prescribed line", "L6 · r1 · ORPHAN · t2 · applied — x treeChanged=true\n" + prescribed + " treeChanged=false\n", true},
-		{"diagnostic only", "L7 · r1 · GAP · B12 · degraded — scope decision missing for r1/GAP/B12\n", false},
-		{"missing decision without evidence", "L7 · r1 · GAP · B12 · degraded — requirement unmet — B12: x; scope decision missing for r1/GAP/B12\n", false},
-		{"park on a degraded union", "L7 · r1 · GAP · B12 · escalated — requirement unmet — B12: no production task\n", true},
-		{"no line", "", false},
-		// Final review: a replay that starts with d4c45110's diagnostic-only
-		// row is refused until the one ledger-only correction (same ledger
-		// id, the full line) is appended; the latest row is the one read.
-		{"replay: the old row alone", "L7 · r1 · GAP · B12 · degraded — scope decision missing for r1/GAP/B12 treeChanged=false\n", false},
-		{"replay: the old row, then its correction", "L7 · r1 · GAP · B12 · degraded — scope decision missing for r1/GAP/B12 treeChanged=false\n" + prescribed + " treeChanged=false\n", true},
-		{"unmet without a reason", "L7 · r1 · GAP · B12 · degraded — requirement unmet — B12:\n", false},
-		{"another row quoting B12", "L8 · r1 · GAP · B13 · escalated — requirement unmet — B13: x; see L7 · r1 · GAP · B12 · escalated — requirement unmet — B12: y\n", false},
-		{"escalated stop", "L7 · r1 · GAP · B12 · escalated — requirement unmet — B12: no production task; stopped for human scope amendment treeChanged=false\n", true},
-	} {
-		if err := checkDegradedGapLedger(sel, tc.ledger); (err == nil) != tc.ok {
-			t.Errorf("%s: %v", tc.name, err)
-		}
-	}
-	prompt, err := os.ReadFile("../../skills/super-design/coverage-disposition-prompt.md")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(prompt), "append exactly one corrected row with the same ledger id") || !strings.Contains(string(prompt), "Never change a bead or the spec for it") {
-		t.Error("the prompt does not allow the ledger-only correction of an incomplete degraded row")
-	}
-	if err := checkDegradedGapLedger(coverageScopeSelection{Request: coverageScopeRequest{Kind: "ORPHAN"}}, ""); err != nil {
-		t.Errorf("an ORPHAN is not checked: %v", err)
 	}
 }
