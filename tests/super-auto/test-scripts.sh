@@ -264,6 +264,12 @@ rm -f "$T/parked-finding/findings-ledger-code.md"
 printf 'roastCodeCapped: capped-round-6 · sample.md\n' >> "$T/parked-finding/run.md"
 assert_eq "$(rs_status "$T/parked-finding/run.md" --tip 3f9c2e1)" "status: not ready: 1 findings parked" "the producer's capped-round marker invents no Blocking finding"
 cp "$RF/clean.md" "$T/parked-finding/run.md"
+assert_eq "$(rs_status "$RF/reentry-stalled.md")" "status: not ready: code re-entry did not drain, final review not ready [degraded: final review: not-run, sweep: not-run: engine sweep follows]" "a code launch stalled after the code-roast loop ended is not ready, never a stall (spw-033)"
+# spw-033 review round 1: the reentry-blocked marker alone keeps the run not
+# ready, even beside a complete, clean bucket block (an adopted run, or a
+# budget or outage exit, whose snapshot wrote stalled: false).
+sed -e 's/^  stalled: true$/  stalled: false/' -e 's/^  review: not-run$/  review: CLEAN/' "$RF/reentry-stalled.md" > "$T/reentry-clean-buckets.md"
+assert_eq "$(rs_status "$T/reentry-clean-buckets.md")" "status: not ready: code re-entry did not drain [degraded: sweep: not-run: engine sweep follows]" "the reentry-blocked marker alone is not ready"
 assert_eq "$(rs_status "$RF/pending-retry.md")" "status: not ready: 1 tasks pending retry, final review not ready [degraded: tasks pending retry, final review: Blocking (2 confirmed)]" "pendingRetry and a non-CLEAN review are outstanding; each is also a qualifier"
 assert_eq "$(rs_status "$RF/no-buckets.md")" "status: clean [degraded: final review: none recorded, sweep: none recorded]" "no codeBuckets block at phase report gives the none-recorded qualifiers"
 assert_eq "$(rs_status "$RF/buckets-partial.md" --tip 3f9c2e1)" "status: clean [degraded: escalated bucket: none recorded, pendingRetry bucket: none recorded, parked bucket: none recorded, stalled bucket: none recorded]" "a bucket line missing from codeBuckets is a qualifier"

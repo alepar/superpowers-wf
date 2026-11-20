@@ -419,3 +419,71 @@ func TestCodeCycleTwoRedesignIsJournaled(t *testing.T) {
 		t.Errorf("forced step-backs at %v, want [3] (cycle 2 took its step-back at round 4)", forced)
 	}
 }
+
+// spw-033 (preview-guard-terra seq 4529-4635): a fix round's re-entry that
+// ends blocked after a roast round ran leaves the loop through the code-roast
+// ledger exit, its open findings escalated (parked in an autonomous run), and
+// the run reaches the report and the finish: the work earlier launches landed
+// was roasted, so this is never "code did not land".
+func TestBlockedReentryLeavesThroughTheLedgerExit(t *testing.T) {
+	rf := roastFinding("Blocking", "a.go:1")
+	f := roastIn(rf.Location, rf.Claim, "Blocking")
+	ledger := NewLedger().Merge(SourceCodeRoast, 1, []Finding{f}).Render()
+	r := newTopRun(t)
+	codeLedgerWorld(t, r, &ledger)
+	codeRoundsNeverConverge(r, 1, rf)
+	blocked := CodeResult{Outcome: CodeBlockedOutcome, ReviewVerdict: "not-run", EpicID: "demo-1", InvocationID: "reenter-1"}
+	steps := []wftest.Step{designDone(), codeDrained(),
+		roastRound(NotConverged, 1, topReport1), wftest.SubmitAt("StepBackAgent", stepBackLocal()), r.scopeStep(),
+		wftest.SubmitAt("fakeCodeRun", blocked)}
+	tr := r.run(t, Options{Autonomous: true}, append(steps, reportSteps()...)...)
+	if tr.Terminal() != "Done" {
+		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
+	}
+	assertRouteOrderIn(t, tr.Route(), "", "ReenterCode", "ReportCollect", "CodeLanded", "LedgerCheck", "FinalSHAGate", "Report", "Finish", "Done")
+	if n := routeVisits(tr, "RoastCode"); n != 1 {
+		t.Errorf("%d code roast rounds, want 1 (nothing new landed to roast)", n)
+	}
+	l, err := Parse(ledger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e := mustEntry(t, l, f.ID); e.Status != StatusEscalated || !e.Parked {
+		t.Errorf("entry %+v, want escalated and parked (autonomous)", e)
+	}
+	var exit bool
+	for _, e := range wftest.Applied(r.world) {
+		if b, _ := json.Marshal(e.Args); strings.Contains(string(b), "reentry-blocked") {
+			exit = true
+		}
+	}
+	if !exit {
+		t.Error("no roastCodeExit: reentry-blocked write")
+	}
+}
+
+// spw-033 review round 1: a successor carrying its predecessor's code-roast
+// rounds has roasted landed code even before its own first round. Its first
+// Code launch that does not drain leaves through the code-roast ledger exit
+// (findings parked), never "code did not land".
+func TestSuccessorBlockedLaunchLeavesThroughTheLedgerExit(t *testing.T) {
+	rf := roastFinding("Blocking", "a.go:1")
+	f := roastIn(rf.Location, rf.Claim, "Blocking")
+	ledger := NewLedger().Merge(SourceCodeRoast, 1, []Finding{f}).Render()
+	r := newTopRun(t)
+	codeLedgerWorld(t, r, &ledger)
+	wftest.Set(r.world, shell.Observe(shell.Run("bash", "-c", carriedRoundsScript, "carried-rounds", "/records", "demo", "pr")), shell.Result{Stdout: "2 /records/demo-roast-pr-2.md\n"})
+	blocked := CodeResult{Outcome: CodeBlockedOutcome, ReviewVerdict: "not-run", EpicID: "demo-1", InvocationID: "code", ReviewArg: drainedCodeResult().ReviewArg}
+	tr := r.run(t, Options{Autonomous: true}, append([]wftest.Step{designDone(), wftest.SubmitAt("fakeCodeRun", blocked)}, reportSteps()...)...)
+	if tr.Terminal() != "Done" {
+		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
+	}
+	assertRouteOrderIn(t, tr.Route(), "", "CodeLanded", "LedgerCheck", "FinalSHAGate", "Report")
+	l, err := Parse(ledger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e := mustEntry(t, l, f.ID); e.Status != StatusEscalated || !e.Parked {
+		t.Errorf("entry %+v, want escalated and parked (autonomous)", e)
+	}
+}

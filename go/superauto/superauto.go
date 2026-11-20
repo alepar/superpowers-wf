@@ -113,6 +113,9 @@ const (
 	topKeysPath               = "keys-{round}.txt"
 	topSkillBranchPrefix      = "super-auto/"
 	topRoastCodeExitConverged = "converged"
+	// topRoastCodeExitReentryBlocked: a re-entry after a roast round did not
+	// drain; the loop ended there (spw-033).
+	topRoastCodeExitReentryBlocked = "reentry-blocked"
 	// topFixDepReason is the `blocked-by <id>: consumes ...` line every fix-bead
 	// dependency edge records (invariant 5).
 	topFixDepReason = "blocked-by %s: consumes %s"
@@ -1063,6 +1066,9 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// codeRoundBase is the carried rounds this run numbers its code-roast
 	// rounds after (topResumeRecord.RoundBase).
 	codeRoundBase := func(c wf.Ctx) int { return wf.ComputedOf(c, resume).RoundBase }
+	// roasted reports that landed code was roasted: a round of this run, or
+	// one a successor carries from its predecessor (spw-033 review round 1).
+	roasted := func(c wf.Ctx) bool { return c.Count(roastCodeRound) > 0 || codeRoundBase(c) > 0 }
 	// codePrior is the code roast's prior report: the last round's, or on this
 	// run's first round the carried round's report (a successor's round
 	// numbering starts after it, so its first round is no round 1).
@@ -1896,7 +1902,11 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		Site:  func(wf.Ctx) string { return "code-roast" },
 		Budget: func(c wf.Ctx) int {
 			thrash := wf.ComputedOf(c, capTest) == capThrash || wf.ChildResult(c, redesignCode).Outcome == Thrash
-			return codeExitBudget(c.Count(collectionGaps), thrash, codeStep(c) == fixPark)
+			// A re-entry that did not drain takes no route-back into the code it
+			// could not land (spw-033): its findings are escalated, parked when
+			// autonomous.
+			stuck := roasted(c) && latestCode(c) != CodeDrainedOutcome
+			return codeExitBudget(c.Count(collectionGaps), thrash || stuck, codeStep(c) == fixPark)
 		},
 		// With the schedule spent the open code findings are parked, never
 		// offered to FindingDecision (fix-loop-depth §5), in every mode.
@@ -2158,9 +2168,22 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	wf.MaxVisits(wf.Const(2).Plus(wf.Count(roastCodeRound)), collect.To(stopHard, "collection call never repaired"))
 
 	// The round counter rises on the edge into RoastCode (monotone, never reset).
+	// A re-entry that did not drain after a roast round ran (spw-033) is not
+	// "code did not land": the earlier launches' work landed and was roasted.
+	// The loop exits through the code-roast ledger exit, which routes nothing
+	// back into the blocked code (codeExitBudget), and the run reports not
+	// ready. Only the first launch's failure reports the stalled status.
+	notLanded := codeLanded.To(sweepPrepare, "code did not land: nothing to review, report the stalled status").Optional().With(setPhase(string(PhaseReport)))
+	reentryStuck := codeLanded.To(codeExit.Check, "re-entry did not drain after a roast round: the loop exits, its findings at the ledger exit").Optional().
+		With(setPhase(string(PhaseFixLoop)), topSetField("roastCodeExit", topRoastCodeExitReentryBlocked))
 	codeLanded.RouteCases(wf.Cases[CodeLanded, bool](func(ok bool) bool { return ok }, landed,
 		wf.On(true, codeLanded.To(roastCode, "code landed: roast round").Optional().With(setPhase(string(PhaseRoastCode)), roastCodeRound.Inc())),
-		wf.On(false, codeLanded.To(sweepPrepare, "code did not land: nothing to review, report the stalled status").Optional().With(setPhase(string(PhaseReport)))),
+		wf.OnRoute(false, func(c wf.Ctx) wf.Edge[CodeLanded] {
+			if roasted(c) {
+				return reentryStuck
+			}
+			return notLanded
+		}, notLanded, reentryStuck),
 	))
 
 	// ------------------------------------------------ edges: S4, S5.0

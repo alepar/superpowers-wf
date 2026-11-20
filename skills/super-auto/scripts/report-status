@@ -15,7 +15,9 @@
 # Status, first match wins:
 #   --stalled PHASE                         -> status: stalled at phase PHASE
 #   phase: capped-blocking                  -> status: stalled at phase capped-blocking
-#   codeBuckets.stalled true                -> status: stalled at phase code
+#   codeBuckets.stalled true, no roastCodeExit -> status: stalled at phase code
+#     (with roastCodeExit written, a launch after the code roast stalled: the item
+#     "code re-entry did not drain" below, spw-033)
 #   anything outstanding                    -> status: not ready: ITEM, ITEM, ...
 #     (N Blocking unresolved, M escalations, K tasks pending retry, final review not ready,
 #     the sweep's own text when it is invalid, unavailable or has failures or errors,
@@ -896,11 +898,19 @@ RS_CONTINUITY=$continuity RS_UNRECOVERED=$unrecovered RS_RUNDIR=$rundir RS_PARKE
     suffix = ""
     for (i = 1; i <= nq; i++) suffix = suffix (i == 1 ? " [degraded: " : ", ") qs[i]
     if (nq) suffix = suffix "]"
+    # The reentry-blocked exit marker alone is not ready: the bucket a later
+    # snapshot wrote (an adoption, a budget or outage exit) may say otherwise
+    # (spw-033 review round 1). A first launch with no marker stays a stall.
+    if (rce == "reentry-blocked") codestalled = 1
     if (stalled != "") print "status: stalled at phase " stalled
     else if (phase == "capped-blocking") print "status: stalled at phase capped-blocking"
-    else if (codestalled) print "status: stalled at phase code"
-    else if (blocking || notlanded || esc || pending || reviewbad || sweepbad != "" || parkedn || parkedf || badfj) {
+    else if (codestalled && rce == "") print "status: stalled at phase code"
+    else if (blocking || notlanded || esc || pending || reviewbad || sweepbad != "" || parkedn || parkedf || badfj || codestalled) {
       out = ""
+      # A code launch that stalled after the code-roast loop ran (a re-entry
+      # or the regression pass, roastCodeExit written): what earlier launches
+      # landed was roasted, so the run is not ready, never stalled.
+      if (codestalled) out = out ", code re-entry did not drain"
       if (blocking) out = out ", " blocking " Blocking unresolved"
       if (esc) out = out ", " esc " escalations"
       if (pending) out = out ", " pending " tasks pending retry"
