@@ -14,7 +14,6 @@ import (
 	"reflect"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -794,8 +793,7 @@ var (
 	// after the task was cut.
 	headSibling = strings.Repeat("c", 40)
 	ontoO1      = strings.Repeat("b", 40)
-	// headForeign is a commit that resolves but descends from nothing the task
-	// owns: fakeHeadRead answers false to every ancestry read about it.
+	// headForeign is a commit that resolves but is not one the task reported.
 	headForeign = strings.Repeat("e", 40)
 )
 
@@ -817,11 +815,8 @@ func fakeBlockerRead(d wf.ObservationDesc) (json.RawMessage, bool) {
 	return raw, true
 }
 
-// fakeHeadRead answers the git reads of the head check over a fake world in
-// which every reported head is a commit named by itself that descends from the
-// task base and from onto, and onto is on the integration branch: a head equal
-// to the base it is judged against, or headForeign, are the only refusals it
-// produces.
+// fakeHeadRead answers the git read of the head check over a fake world in
+// which every reported head is a commit named by itself.
 func fakeHeadRead(d wf.ObservationDesc) (json.RawMessage, bool) {
 	if raw, ok := fakeBlockerRead(d); ok {
 		return raw, true
@@ -829,17 +824,9 @@ func fakeHeadRead(d wf.ObservationDesc) (json.RawMessage, bool) {
 	if d.Adapter != "git" {
 		return nil, false
 	}
-	switch d.Op {
-	case "resolve_commit":
+	if d.Op == "resolve_commit" {
 		raw, _ := json.Marshal(d.Args["ref"])
 		return raw, true
-	case "is_ancestor":
-		// A sibling commit landed after the task was cut: on onto, not on the
-		// task base (tip0).
-		if d.Args["a"] == headSibling && d.Args["b"] == "tip0" {
-			return json.RawMessage("false"), true
-		}
-		return json.RawMessage(strconv.FormatBool(d.Args["b"] != headForeign)), true
 	}
 	return nil, false
 }
@@ -2107,142 +2094,237 @@ func refusals(t *testing.T, tr *wftest.Trace, state string) []string {
 	return out
 }
 
-// TestDoneAtTaskBaseIsRefused: an implementer that reports done with its head
-// at the task base (it committed nothing) is refused by the head check, and
-// the task goes on: the next answer, with a real head, is accepted and merged.
-func TestDoneAtTaskBaseIsRefused(t *testing.T) {
+// TestDoneAtTaskBaseIsAccepted: the head check is a form check. An implementer
+// that reports done with its head at the task base (it committed nothing)
+// attests that; the head is a full SHA that resolves, so it is accepted,
+// reviewed and merged.
+func TestDoneAtTaskBaseIsAccepted(t *testing.T) {
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	base := strings.Repeat("c", 40)
 	wftest.Set(w, git.RevParse("/wt", "HEAD"), base)
-	steps := append([]wftest.Step{wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: base})}, taskScript(headH1)...)
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(append(steps, finishScript()...)...)
-	if tr.Terminal() != "harnessDrained" {
-		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
-	}
-	if got := refusals(t, tr, "Implement"); len(got) != 1 || !strings.Contains(got[0], "equals the task base") {
-		t.Errorf("Implement refusals %v, want one naming the head equal to the task base", got)
-	}
-	if got := mergeCommits(w); !slices.Equal(got, []string{headH1}) {
-		t.Errorf("merged commits %v, want only the accepted head h1", got)
-	}
-}
-
-// TestVerificationOnlyAtTaskBaseIsAccepted: a verification-only implementation
-// reports head == task base and is accepted, and its review at that same head
-// is too; the same head from a plain implementation stays refused (above).
-func TestVerificationOnlyAtTaskBaseIsAccepted(t *testing.T) {
-	w := newGateWorld()
-	newTracker(w, trackedBead{ID: "t1"})
-	base := strings.Repeat("c", 40)
-	wftest.Set(w, git.RevParse("/wt", "HEAD"), base)
-	steps := append([]wftest.Step{
-		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: base, CompletionKind: "verification-only"}),
-		wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictClean, Head: base}),
-	}, finishScript()...)
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(append(taskScript(base), finishScript()...)...)
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
 	}
 	if got := refusals(t, tr, "Implement"); len(got) != 0 {
-		t.Errorf("Implement refusals %v, want none", got)
+		t.Errorf("Implement refusals %v, want none: where the head sits is the agent's attestation", got)
 	}
-	if got := refusals(t, tr, "Review"); len(got) != 0 {
-		t.Errorf("Review refusals %v, want none", got)
+	if got := mergeCommits(w); !slices.Equal(got, []string{base}) {
+		t.Errorf("merged commits %v, want the reported head", got)
 	}
 }
 
-// TestReviewPackageEmptyRange: the workflow builds the review package, and
-// decides an empty range itself (review-package exit 3). An implementation
-// goes to the Blocker as a failed Review stage without dispatching a reviewer;
-// a verification-only task, which commits nothing, is reviewed without one.
-func TestReviewPackageEmptyRange(t *testing.T) {
-	root := skillsRootDir(t)
-	pkg := []string{"bash", filepath.Join(root, "subagent-driven-development", "scripts", "review-package")}
-	run := func(w *wftest.World, steps ...wftest.Step) *wftest.Trace {
-		wftest.Exit(w, 3, pkg...)
-		return wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(root), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
-	}
-	t.Run("implementation", func(t *testing.T) {
-		w := newGateWorld()
-		newTracker(w, trackedBead{ID: "t1"})
-		tr := run(w, wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1, CompletionKind: "implementation"}),
-			wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
-		if tr.Terminal() != "harnessBlocked" {
-			t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
-		}
-		if n := routeVisits(tr, "Review"); n != 0 {
-			t.Errorf("a reviewer was dispatched %d times for an empty range: %v", n, tr.Route())
-		}
-		created := false
-		for _, e := range wftest.Applied(w) {
-			if e.Adapter == "bd" && e.Op == "create" {
-				created = true
-				if got := fmt.Sprint(e.Args); !strings.Contains(got, "task t1: stage Review failed") {
-					t.Errorf("blocker bead args %s lack the Review stage", got)
-				}
-			}
-		}
-		if !created {
-			t.Error("no blocker bead was filed")
-		}
-	})
-	t.Run("verification-only", func(t *testing.T) {
-		w := newGateWorld()
-		newTracker(w, trackedBead{ID: "t1"})
-		base := strings.Repeat("c", 40)
-		wftest.Set(w, git.RevParse("/wt", "HEAD"), base)
-		tr := run(w, append([]wftest.Step{
-			wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: base, CompletionKind: "verification-only"}),
-			wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictClean, Head: base}),
-		}, finishScript()...)...)
-		if tr.Terminal() != "harnessDrained" || routeVisits(tr, "Review") != 1 {
-			t.Fatalf("terminal %q, route %v: want one review and harnessDrained", tr.Terminal(), tr.Route())
-		}
-	})
-}
-
-// TestFixAtTaskBase: a Fix that commits nothing reports head == task base. A
-// verification-only task accepts it; an implementation task's Fix at base is
-// refused as before.
+// TestFixAtTaskBase: a Fix that commits nothing reports the reviewed head. On
+// a verification-only task that head is the task base, and it merges. On a task
+// reviewed at another head, a Fix head at the task base contradicts the
+// reviewed head (the merge would land the base and the task would end merged
+// without its change), so it is refused whatever completion kind the Fix
+// names; the reviewed head is accepted and is what merges.
 func TestFixAtTaskBase(t *testing.T) {
 	base := strings.Repeat("c", 40)
-	run := func(impl codeImplOut, fixKind string, rest ...wftest.Step) (*wftest.Trace, *wftest.World) {
-		w := newGateWorld()
-		newTracker(w, trackedBead{ID: "t1"})
-		wftest.Set(w, git.RevParse("/wt", "HEAD"), base)
-		steps := append([]wftest.Step{
-			wftest.SubmitAt("Implement", impl),
-			wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictNeedsFix, Head: impl.Head}),
-			wftest.SubmitAt("Fix", codeFixOut{Status: fixDone, Head: base, CompletionKind: fixKind}),
-		}, rest...)
-		tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(append(steps, finishScript()...)...)
-		if tr.Terminal() != "harnessDrained" {
-			t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
-		}
-		return tr, w
+	for name, tc := range map[string]struct {
+		impl    codeImplOut
+		fixKind string
+		refused bool
+	}{
+		"verification-only task":                          {codeImplOut{Status: implDone, Head: base, CompletionKind: "verification-only"}, "verification-only", false},
+		"implementation task, fix says verification-only": {codeImplOut{Status: implDone, Head: headH1}, "verification-only", true},
+		"implementation task":                             {codeImplOut{Status: implDone, Head: headH1}, "", true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newGateWorld()
+			newTracker(w, trackedBead{ID: "t1"})
+			wftest.Set(w, git.RevParse("/wt", "HEAD"), base)
+			steps := []wftest.Step{
+				wftest.SubmitAt("Implement", tc.impl),
+				wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictNeedsFix, Head: tc.impl.Head, Reason: "a.go:1 is wrong"}),
+				wftest.ValidateAt("Fix", codeFixOut{Status: fixDone, Head: base, CompletionKind: tc.fixKind}),
+				// Nothing committed: the reviewed head.
+				wftest.SubmitAt("Fix", codeFixOut{Status: fixDone, Head: tc.impl.Head, CompletionKind: tc.fixKind}),
+			}
+			tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(append(steps, finishScript()...)...)
+			if tr.Terminal() != "harnessDrained" {
+				t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
+			}
+			got := refusals(t, tr, "Fix")
+			switch {
+			case !tc.refused && len(got) != 0:
+				t.Errorf("Fix refusals %v, want none", got)
+			case tc.refused && (len(got) != 1 || !strings.Contains(got[0], "is the task base, not the reviewed head")):
+				t.Errorf("Fix refusals %v, want one naming the task base and the reviewed head", got)
+			}
+			if got := mergeCommits(w); !slices.Equal(got, []string{tc.impl.Head}) {
+				t.Errorf("merged commits %v, want the reviewed head", got)
+			}
+			if got := taskResults(t, tr); len(got) != 1 || got[0].Status != TaskMergedStatus || got[0].Head != tc.impl.Head {
+				t.Errorf("task results %+v, want one merged at the reviewed head", got)
+			}
+		})
 	}
-	t.Run("verification-only accepted", func(t *testing.T) {
-		tr, _ := run(codeImplOut{Status: implDone, Head: base, CompletionKind: "verification-only"}, "verification-only")
-		if got := refusals(t, tr, "Fix"); len(got) != 0 {
-			t.Errorf("Fix refusals %v, want none", got)
+}
+
+// taskResults decodes the result every settled task child yielded.
+func taskResults(t *testing.T, tr *wftest.Trace) []TaskResult {
+	t.Helper()
+	var out []TaskResult
+	for _, r := range records(tr, wf.JournalChildSettled) {
+		var d wf.ChildSettledData
+		if json.Unmarshal(r.Data, &d) != nil || !strings.HasPrefix(d.Terminal, "Task") || len(d.Result) == 0 {
+			continue
 		}
-	})
-	t.Run("implementation task claiming verification-only refused", func(t *testing.T) {
-		tr, _ := run(codeImplOut{Status: implDone, Head: headH1}, "verification-only", wftest.SubmitAt("Fix", codeFixOut{Status: fixDone, Head: headH2}))
-		if got := refusals(t, tr, "Fix"); len(got) != 1 || !strings.Contains(got[0], "the implementation did not") {
-			t.Errorf("Fix refusals %v, want one naming the mismatched completion kind", got)
+		var res TaskResult
+		if err := tr.DecodeValue(d.Result, &res); err != nil {
+			t.Fatal(err)
 		}
-	})
-	t.Run("implementation refused", func(t *testing.T) {
-		tr, w := run(codeImplOut{Status: implDone, Head: headH1}, "", wftest.SubmitAt("Fix", codeFixOut{Status: fixDone, Head: headH2}))
-		if got := refusals(t, tr, "Fix"); len(got) != 1 || !strings.Contains(got[0], "equals the task base") {
-			t.Errorf("Fix refusals %v, want one naming the head equal to the task base", got)
+		out = append(out, res)
+	}
+	return out
+}
+
+// TestTaskMergedReportsTheMergedHead: a merged task's result names the commit
+// the merge landed: the fix's head after a fix, the rebased head after a
+// rebase, and the implementation head only when neither moved it.
+func TestTaskMergedReportsTheMergedHead(t *testing.T) {
+	for name, tc := range map[string]struct {
+		steps    []wftest.Step
+		conflict bool
+		want     string
+	}{
+		"clean review": {taskScript(headH1), false, headH1},
+		"fix commit": {[]wftest.Step{
+			wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}),
+			wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictNeedsFix, Head: headH1, Reason: "a.go:1 is wrong"}),
+			wftest.SubmitAt("Fix", codeFixOut{Status: fixDone, Head: headH2}),
+		}, false, headH2},
+		"rebase": {append(taskScript(headH1), wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseDone, Head: headH2, Onto: ontoO1})), true, headH2},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newGateWorld()
+			newTracker(w, trackedBead{ID: "t1"})
+			if tc.conflict {
+				wftest.ExitOnce(w, 1, "git", "merge-base", "--is-ancestor")
+			}
+			tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(append(tc.steps, finishScript()...)...)
+			if tr.Terminal() != "harnessDrained" {
+				t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
+			}
+			merged := mergeCommits(w)
+			if len(merged) == 0 || merged[len(merged)-1] != tc.want {
+				t.Fatalf("merged commits %v, want the last to be %s", merged, tc.want)
+			}
+			if got := taskResults(t, tr); len(got) != 1 || got[0].Status != TaskMergedStatus || got[0].Head != tc.want {
+				t.Errorf("task results %+v, want one merged at %s, the commit the merge landed", got, tc.want)
+			}
+		})
+	}
+}
+
+// TestRebasedAtOntoIsRefused: a rebase that reports rebased with head equal to
+// onto contradicts itself: no task commit is left, so merging that head lands
+// nothing and the task would end merged without its change. It is refused,
+// and the refusal names the two honest answers: superseded, or blocked with
+// BLOCKED_EMPTY. Nothing merges onto.
+func TestRebasedAtOntoIsRefused(t *testing.T) {
+	w := newGateWorld()
+	newTracker(w, trackedBead{ID: "t1"})
+	wftest.ExitOnce(w, 1, "git", "merge-base", "--is-ancestor")
+	steps := script(taskScript(headH1),
+		wftest.ValidateAt("Rebase", codeRebaseOut{Status: rebaseDone, Head: ontoO1, Onto: ontoO1}),
+		wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseDone, Head: headH2, Onto: ontoO1}),
+		finishScript())
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
+	if tr.Terminal() != "harnessDrained" {
+		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
+	}
+	got := refusals(t, tr, "Rebase")
+	if len(got) != 1 || !strings.Contains(got[0], "superseded") || !strings.Contains(got[0], "BLOCKED_EMPTY") {
+		t.Errorf("Rebase refusals %v, want one naming superseded and BLOCKED_EMPTY", got)
+	}
+	if got := mergeCommits(w); !slices.Equal(got, []string{headH1, headH2}) {
+		t.Errorf("merged commits %v, want the conflicting merge and the rebased head, never onto", got)
+	}
+}
+
+// TestRebaseOntoIsCanonical: the empty-rebase comparison is of two commit
+// names, so onto has the form the head has: a full lowercase SHA. A rebase
+// that reports the integration tip as its head and the same SHA in uppercase
+// as onto is the empty rebase again, and is refused; so is an abbreviated
+// onto and one that is not hex, each with a refusal that names the form. A
+// canonical onto that differs from the head is accepted.
+func TestRebaseOntoIsCanonical(t *testing.T) {
+	w := newGateWorld()
+	newTracker(w, trackedBead{ID: "t1"})
+	wftest.ExitOnce(w, 1, "git", "merge-base", "--is-ancestor")
+	bad := []string{strings.ToUpper(ontoO1), ontoO1[:12], "super-auto/s1"}
+	steps := script(taskScript(headH1))
+	for _, onto := range bad {
+		steps = append(steps, wftest.ValidateAt("Rebase", codeRebaseOut{Status: rebaseDone, Head: ontoO1, Onto: onto}))
+	}
+	steps = script(steps, wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseDone, Head: headH2, Onto: ontoO1}), finishScript())
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
+	if tr.Terminal() != "harnessDrained" {
+		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
+	}
+	got := refusals(t, tr, "Rebase")
+	if len(got) != len(bad) {
+		t.Fatalf("Rebase refusals %v, want one per onto of %v", got, bad)
+	}
+	for i, onto := range bad {
+		if !strings.Contains(got[i], "onto") || !strings.Contains(got[i], onto) || !strings.Contains(got[i], "full commit SHA") {
+			t.Errorf("refusal %q for onto %q does not name the form onto must have", got[i], onto)
 		}
-		if got := mergeCommits(w); !slices.Equal(got, []string{headH2}) {
-			t.Errorf("merged commits %v, want the fix's head h2", got)
-		}
-	})
+	}
+	if got := mergeCommits(w); !slices.Equal(got, []string{headH1, headH2}) {
+		t.Errorf("merged commits %v, want the conflicting merge and the rebased head, never onto", got)
+	}
+}
+
+// TestVerificationOnlyEmptyRange: review-package gives an empty range and a
+// head that does not descend from the task base the same exit. Only the
+// declared form of a verification-only task (head equal to the task base) is
+// reviewed without a package; a verification-only report at any other head is
+// the INVALID an empty range always was, and goes to the Blocker unreviewed
+// and unmerged.
+func TestVerificationOnlyEmptyRange(t *testing.T) {
+	base := strings.Repeat("c", 40)
+	for name, tc := range map[string]struct {
+		head     string
+		reviewed bool
+	}{
+		"head at the task base": {base, true},
+		"head elsewhere":        {headH1, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newGateWorld()
+			newTracker(w, trackedBead{ID: "t1"})
+			wftest.Set(w, git.RevParse("/wt", "HEAD"), base)
+			root := skillsRootDir(t)
+			wftest.Exit(w, int(ReviewPackageEmptyRange), "bash", filepath.Join(root, "subagent-driven-development/scripts/review-package"))
+			steps := []wftest.Step{wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: tc.head, CompletionKind: completionVerificationOnly})}
+			wantTerminal := "harnessBlocked"
+			if tc.reviewed {
+				steps = script(steps, wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictClean, Head: tc.head}), finishScript())
+				wantTerminal = "harnessDrained"
+			} else {
+				steps = append(steps, wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
+			}
+			tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(root), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
+			if tr.Terminal() != wantTerminal {
+				t.Fatalf("terminal %q, want %s (route %v)", tr.Terminal(), wantTerminal, tr.Route())
+			}
+			if got := slices.ContainsFunc(tr.Route(), func(s string) bool { return strings.HasSuffix(s, "task/Review") }); got != tc.reviewed {
+				t.Errorf("reviewed %v, want %v (route %v)", got, tc.reviewed, tr.Route())
+			}
+			want := []string{}
+			if tc.reviewed {
+				want = []string{base}
+			}
+			if got := mergeCommits(w); !slices.Equal(append([]string{}, got...), want) {
+				t.Errorf("merged commits %v, want %v", got, want)
+			}
+		})
+	}
 }
 
 // TestFixWithoutHeadIsRefused: a fix that reports done without a head is
@@ -2312,17 +2394,15 @@ func TestReviewPostDoneHeadIsRefused(t *testing.T) {
 	}
 }
 
-// TestReviewHeadIsRefused: a CLEAN verdict naming the task base, or a commit
-// that does not descend from it (a foreign commit), is refused by the head
-// check before the merge; the next review, with an accepted head, merges.
+// TestReviewHeadIsRefused: a CLEAN verdict naming a commit other than the one
+// the implementer reported (the task base, a foreign commit) is refused before
+// the merge by review-head-is-implemented; the next review, with the accepted
+// head, merges.
 func TestReviewHeadIsRefused(t *testing.T) {
 	base := strings.Repeat("c", 40)
 	for _, tc := range []struct{ name, head, want string }{
-		// Equality with the base is no longer the head check's refusal for a
-		// review (a verification-only implementation reviews head == base);
-		// the implemented-head check refuses it when the implementation differs.
 		{"task base", base, "not the accepted implementation head"},
-		{"foreign commit", headForeign, "does not descend"},
+		{"foreign commit", headForeign, "not the accepted implementation head"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newGateWorld()

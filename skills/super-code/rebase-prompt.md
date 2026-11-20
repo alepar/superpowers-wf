@@ -108,7 +108,7 @@ Return one JSON object with these fields:
 - `head`: the full commit SHA of the rebased tip of [BRANCH]. For `rebased` it descends from
   `onto` and differs from it; for `superseded` it equals `onto`.
 - `onto`: the integration commit you rebased onto, as the full commit SHA `git rev-parse
-  [INTEGRATION_BRANCH]` printed in step 2. `head` must descend from it.
+  [INTEGRATION_BRANCH]` printed in step 2. `head` descends from it.
 - `by`: `superseded` only: the full SHA and subject of the integration commit that carries the
   task's change, for example `<sha> <subject>`.
 - `notes` (optional): each edit you made outside the conflicted hunks or outside this task's own

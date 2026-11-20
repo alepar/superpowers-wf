@@ -1174,7 +1174,9 @@ type (
 		// for fixDisputed (head unchanged), the rest for a partial fixDone.
 		Disputes []codeDispute `json:"disputes,omitempty"`
 		// CompletionKind is "verification-only" for a Fix on a verification-only
-		// task that committed nothing (head stays the task base).
+		// task that committed nothing (head stays the task base). Nothing reads
+		// it: the head check does not treat a head equal to the task base
+		// specially.
 		CompletionKind string `json:"completionKind,omitempty"`
 		// Unverified is as codeImplOut's: checks this environment cannot run.
 		Unverified []string `json:"unverified,omitempty"`
@@ -1525,8 +1527,19 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	triage := wf.NewAgent[Triage, codeTriageOut](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Effort("high"))
 
 	merged := wf.NewTerminal[TaskDone](d, wf.Success)
+	// A merged task reports the commit its merge landed: the {head} of the
+	// pass's last accepted answer. A rebase this pass (rebases is scoped to the
+	// pass) moved it last; else a Fix did, when this pass's review asked for
+	// one; else it is the implementation head.
 	wf.Yield(merged, func(c wf.Ctx) TaskResult {
-		return TaskResult{Status: TaskMergedStatus, Head: wf.OutputOf(c, impl).Head, Disputes: wf.OutputOf(c, fix).Disputes}
+		head := wf.OutputOf(c, impl).Head
+		switch {
+		case c.Count(rebases) > 0:
+			head = wf.OutputOf(c, rebase).Head
+		case wf.OutputOf(c, review).Verdict == verdictNeedsFix:
+			head = wf.OutputOf(c, fix).Head
+		}
+		return TaskResult{Status: TaskMergedStatus, Head: head, Disputes: wf.OutputOf(c, fix).Disputes}
 	})
 	already := wf.NewTerminal[TaskAlready](d, wf.Success)
 	wf.Yield(already, func(c wf.Ctx) TaskResult {
@@ -1597,10 +1610,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	impl.Spec(tieredPromptFile(taskState(d, "Implement"), SkillPrompt("super-code/implementer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(brief)}, implementerParams()...)...),
 		wf.Retry[Implement](wf.Const(2), impl.To(blocker, "implementer failed twice").With(failedAt["Implement"].Inc())).
 			OnClass(wf.Blocked, impl.To(blocker, "implementer blocked").With(blockedAt["Implement"].Inc())),
-		taskHeadCheck(func(o codeImplOut) git.HeadFacts {
-			// A verification-only completion commits nothing: its head is the task base.
-			return git.HeadFacts{Head: o.Head, AlreadyMerged: o.Status == implAlreadyMerged || o.CompletionKind == completionVerificationOnly}
-		}, codeImplOut{Status: implDone, Head: checkExampleHead}, codeImplOut{Status: implDone}),
+		taskHeadCheck(func(o codeImplOut) string { return o.Head }, codeImplOut{Status: implDone, Head: checkExampleHead}, codeImplOut{Status: implDone}),
 		unverifiedCheck(func(o codeImplOut) []string { return o.Unverified }, codeImplOut{Status: implDone, Head: checkExampleHead, Unverified: []string{unverifiedExample}}, codeImplOut{Status: implDone, Head: checkExampleHead, Unverified: []string{"macOS not checked"}}))
 	impl.RouteCases(wf.Cases[Implement, codeImplOut](func(o codeImplOut) codeImplStatus { return o.Status }, impls,
 		wf.On(implDone, impl.To(reviewPkg.Cmd, "implemented")),
@@ -1608,17 +1618,19 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	))
 
 	// ReviewPackage: a built package goes to review. An empty range (or a
-	// head that does not descend from the task base) is no review: a
-	// verification-only task, which commits nothing, is reviewed without a
-	// package; any other is the INVALID the reviewer used to return, decided
-	// here without dispatching one.
+	// head that does not descend from the task base: the script gives both
+	// the same exit) is no review. A verification-only task, which commits
+	// nothing, is reviewed without a package, in its declared form only: the
+	// reported head is the task base. Any other, a verification-only report
+	// at another head included, is the INVALID the reviewer used to return,
+	// decided here without dispatching one.
 	pkgVerification := reviewPkg.To(review, "verification-only: reviewed without a package")
 	pkgEmpty := reviewPkg.To(blocker, "empty review range: nothing to review (INVALID)").With(failedAt["Review"].Inc())
 	reviewPkg.Route(
 		wf.On(ReviewPackageOK, reviewPkg.To(review, "review package built")),
 		wf.On(ReviewPackageBadInput, reviewPkg.To(blocker, "review package: bad input").With(failedAt["Review"].Inc())),
 		wf.OnRoute(ReviewPackageEmptyRange, func(c wf.Ctx) wf.Edge[ReviewPackage] {
-			if wf.OutputOf(c, impl).CompletionKind == completionVerificationOnly {
+			if o := wf.OutputOf(c, impl); o.CompletionKind == completionVerificationOnly && o.Head == wf.ComputedOf(c, prepare).TaskBase {
 				return pkgVerification
 			}
 			return pkgEmpty
@@ -1649,10 +1661,9 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		}).Accepts(codeReviewVerdict{Verdict: verdictInvalid, Reason: "diff.patch lists no files"}).
 			Accepts(codeReviewVerdict{Verdict: verdictClean}).
 			Refuses(codeReviewVerdict{Verdict: verdictInvalid}, "INVALID needs a reason: what could not be reviewed, the command or file that failed and its output, and what the review needs"),
-		// A verification-only implementation reviews a head equal to the task
-		// base, so equality is allowed here; review-head-is-implemented below
-		// pins the head to the already-validated implementation head.
-		taskHeadCheck(func(o codeReviewVerdict) git.HeadFacts { return git.HeadFacts{Head: o.Head, AlreadyMerged: true} }, codeReviewVerdict{Verdict: verdictClean, Head: checkExampleHead}, codeReviewVerdict{Verdict: verdictClean}),
+		// review-head-is-implemented below pins the head to the implementation
+		// head the task accepted.
+		taskHeadCheck(func(o codeReviewVerdict) string { return o.Head }, codeReviewVerdict{Verdict: verdictClean, Head: checkExampleHead}, codeReviewVerdict{Verdict: verdictClean}),
 		// Review is entered only from Implement: the head it reviewed must be
 		// the implementation head the task accepted, not a later commit.
 		wf.Checkf("review-head-is-implemented", func(o codeReviewVerdict, c wf.Ctx) error {
@@ -1676,12 +1687,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	fix.Spec(tieredPromptFile(taskState(d, "Fix"), SkillPrompt("super-code/implementer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(review)}, implementerParams()...)...),
 		wf.Retry[Fix](wf.Const(2), fix.To(blocker, "fix failed twice").With(failedAt["Fix"].Inc())).
 			OnClass(wf.Blocked, fix.To(blocker, "fix blocked").With(blockedAt["Fix"].Inc())),
-		// A verification-only task's Fix commits nothing either, so its head may
-		// equal the task base; only a Fix that reports completionKind
-		// verification-only, on a task whose Implement did, gets that exemption.
-		taskHeadCheck(func(o codeFixOut) git.HeadFacts {
-			return git.HeadFacts{Head: o.Head, AlreadyMerged: o.CompletionKind == completionVerificationOnly}
-		}, codeFixOut{Status: fixDone, Head: checkExampleHead}, codeFixOut{Status: fixDone}),
+		taskHeadCheck(func(o codeFixOut) string { return o.Head }, codeFixOut{Status: fixDone, Head: checkExampleHead}, codeFixOut{Status: fixDone}),
 		// The form of a fix's disputes: a disputed answer lists at least one,
 		// and every dispute names its finding and its reason. Whether the head
 		// moved is the fixer's to say: a fix that only resolved findings in the
@@ -1699,13 +1705,24 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 			return nil
 		}).Accepts(codeFixOut{Status: fixDone, Head: checkExampleHead}).
 			Refuses(codeFixOut{Status: fixDisputed, Head: checkExampleHead}, `fix reports disputed but lists no dispute`),
-		wf.Checkf("fix-completion-kind-matches-impl", func(o codeFixOut, c wf.Ctx) error {
-			if o.CompletionKind == completionVerificationOnly && wf.OutputOf(c, impl).CompletionKind != completionVerificationOnly {
-				return fmt.Errorf("fix reports completionKind %q but the implementation did not", o.CompletionKind)
+		// A fix's head is the reviewed head (nothing committed: evidence only,
+		// declined or disputed) or the head of the fix commits made on top of
+		// it. The task base is neither, unless the reviewed head is the base
+		// (a verification-only task): merging it would land the base alone and
+		// end the task merged without the reviewed change. This compares the
+		// run's own reported values and reads no ancestry.
+		wf.Checkf("fix-head-is-not-the-bare-task-base", func(o codeFixOut, c wf.Ctx) error {
+			base, reviewed := wf.ComputedOf(c, prepare).TaskBase, wf.OutputOf(c, review).Head
+			if o.Head == base && reviewed != base {
+				return fmt.Errorf("fix head %q is the task base, not the reviewed head %q or a fix commit on it: report the reviewed head when you committed nothing, or the head `git rev-parse HEAD` prints after your fix commit", o.Head, reviewed)
 			}
 			return nil
-		}).Accepts(codeFixOut{Status: fixDone, Head: checkExampleHead, CompletionKind: completionVerificationOnly}, wf.ExampleOutputOf(impl, codeImplOut{Status: implDone, Head: checkExampleHead, CompletionKind: completionVerificationOnly})).
-			Refuses(codeFixOut{Status: fixDone, Head: checkExampleHead, CompletionKind: completionVerificationOnly}, `fix reports completionKind "verification-only" but the implementation did not`, wf.ExampleOutputOf(impl, codeImplOut{Status: implDone, Head: checkExampleHead, CompletionKind: "implementation"})))
+		}).Accepts(codeFixOut{Status: fixDone, Head: checkExampleHead},
+			wf.ExampleComputedOf(prepare, codePrepared{TaskBase: checkExampleBase}), wf.ExampleOutputOf(review, codeReviewVerdict{Verdict: verdictNeedsFix, Head: checkExampleHead})).
+			Accepts(codeFixOut{Status: fixDone, Head: checkExampleBase},
+				wf.ExampleComputedOf(prepare, codePrepared{TaskBase: checkExampleBase}), wf.ExampleOutputOf(review, codeReviewVerdict{Verdict: verdictNeedsFix, Head: checkExampleBase})).
+			Refuses(codeFixOut{Status: fixDone, Head: checkExampleBase}, "fix head \"2222222222222222222222222222222222222222\" is the task base, not the reviewed head \"1111111111111111111111111111111111111111\" or a fix commit on it: report the reviewed head when you committed nothing, or the head `git rev-parse HEAD` prints after your fix commit",
+				wf.ExampleComputedOf(prepare, codePrepared{TaskBase: checkExampleBase}), wf.ExampleOutputOf(review, codeReviewVerdict{Verdict: verdictNeedsFix, Head: checkExampleHead})))
 	fix.RouteCases(wf.Cases[Fix, codeFixOut](func(o codeFixOut) codeFixStatus { return o.Status }, fixes,
 		wf.On(fixDone, fix.To(mergeGuard, "fixed")),
 		// Disputed: the task still merges the reported head and RoundEnd
@@ -1891,10 +1908,8 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	rebase.Spec(tieredPromptFile(taskState(d, "Rebase"), SkillPrompt("super-code/rebase-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(impl)}, rebaseParams()...)...),
 		wf.Retry[Rebase](wf.Const(1), rebase.To(rebaseCleanup, "rebase attempt failed: clean it up for the second attempt").With(rebaseRetries.Inc())).
 			OnClass(wf.Blocked, rebase.To(rebaseCleanup, "rebase blocked: clean up the attempt, then the Blocker").With(blockedAt["Rebase"].Inc())),
-		taskHeadCheck(func(o codeRebaseOut) git.HeadFacts {
-			return git.HeadFacts{Head: o.Head, Onto: o.Onto, AlreadyMerged: o.Status == rebaseSuperseded}
-		}, codeRebaseOut{Status: rebaseDone, Head: checkExampleHead, Onto: checkExampleBase}, codeRebaseOut{Status: rebaseDone}),
-		supersededEvidence)
+		taskHeadCheck(func(o codeRebaseOut) string { return o.Head }, codeRebaseOut{Status: rebaseDone, Head: checkExampleHead, Onto: checkExampleBase}, codeRebaseOut{Status: rebaseDone}),
+		supersededEvidence, rebasedLeavesCommit)
 	rebase.RouteCases(wf.Cases[Rebase, codeRebaseOut](func(o codeRebaseOut) codeRebase { return o.Status }, rebasesE,
 		wf.On(rebaseDone, rebase.To(mergeGuard, "rebased")),
 		wf.On(rebaseSuperseded, rebase.To(closeBead, "superseded: the change is already on onto")),
@@ -2386,26 +2401,16 @@ const (
 )
 
 // taskHeadCheck is git.HeadCheck as the Implement, Review, Fix and Rebase states
-// compose it: the reported head is read in the task worktree and judged against
-// the task base, or against the reported onto and the integration branch.
-// Each caller supplies typed examples so its enum fields also decode correctly.
-func taskHeadCheck[O any](facts func(O) git.HeadFacts, accepted, refused O) wf.Check[O] {
-	f := facts(accepted)
+// compose it: the reported head, read in the task worktree, is a full commit
+// SHA that resolves to itself, so the merge lands exactly that commit. Where
+// the commit sits (on the task base, on the integration branch) is the agent's
+// attestation. Each caller supplies typed examples so its enum fields also
+// decode correctly.
+func taskHeadCheck[O any](head func(O) string, accepted, refused O) wf.Check[O] {
 	wt := "{workspace}/{taskWorktree}"
-	target, targetSHA := "{taskBase}", checkExampleBase
-	if f.Onto != "" {
-		target, targetSHA = f.Onto, f.Onto
-	}
-	reads := []wf.ExampleRead{
-		wf.ExampleObserved(git.ResolveCommit(wt, f.Head), f.Head),
-		wf.ExampleObserved(git.ResolveCommit(wt, target), targetSHA),
-		wf.ExampleObserved(git.IsAncestor(wt, target, f.Head), true),
-	}
-	if f.Onto != "" {
-		reads = append(reads, wf.ExampleObserved(git.IsAncestor(wt, f.Onto, "{integrationBranch}"), true))
-	}
-	return git.HeadCheck(wt, "{taskBase}", "{integrationBranch}", facts).
-		Accepts(accepted, reads...).Refuses(refused, `head "" is not a full commit SHA`)
+	return git.HeadCheck(wt, head).
+		Accepts(accepted, wf.ExampleObserved(git.ResolveCommit(wt, head(accepted)), head(accepted))).
+		Refuses(refused, `head "" is not a full commit SHA`)
 }
 
 // citedLedger is citedLedgerIDs's read of the findings ledger.
@@ -2525,6 +2530,30 @@ var supersededEvidence = wf.Checkf("superseded-evidence", func(o codeRebaseOut, 
 	return nil
 }).Accepts(codeRebaseOut{Status: rebaseSuperseded, Head: checkExampleBase, Onto: checkExampleBase, By: checkExampleHead + " sibling change"}).
 	Refuses(codeRebaseOut{Status: rebaseSuperseded, Head: checkExampleBase, Onto: checkExampleBase}, `superseded: by "" must begin with the full SHA of the integration commit that carries the change`)
+
+// rebasedLeavesCommit refuses a rebase that reports rebased with head equal
+// to onto: by its own two values no task commit is left, so the merge of that
+// head would land nothing and the task would end merged without its change.
+// It compares the reported values only. The refusal names the two answers
+// rebase-prompt.md step 6 gives for an empty rebase.
+//
+// The comparison is of two commit names, so onto must have the form the head
+// check gives the head: a full lowercase SHA. Any other spelling of the same
+// commit (uppercase, abbreviated, a branch name) would compare unequal to
+// the head and pass an empty rebase. This is form only: onto is not read
+// from git.
+var rebasedLeavesCommit = wf.Checkf("rebased-leaves-a-task-commit", func(o codeRebaseOut, _ wf.Ctx) error {
+	if !fullCommitSHA.MatchString(o.Onto) {
+		return fmt.Errorf("onto %q is not a full commit SHA (40 or 64 lowercase hex digits): report exactly what git rev-parse of the integration branch printed", o.Onto)
+	}
+	if o.Status == rebaseDone && o.Head == o.Onto {
+		return fmt.Errorf("rebased: head %q equals onto, so no task commit is left and there is nothing to merge: if onto already carries the task's change, report status superseded with by naming the integration commit that carries it; if the change was lost, run wf failed --class blocked --reason \"BLOCKED_EMPTY: no task commit left after rebasing onto %s\"", o.Head, o.Onto)
+	}
+	return nil
+}).Accepts(codeRebaseOut{Status: rebaseDone, Head: checkExampleHead, Onto: checkExampleBase}).
+	Accepts(codeRebaseOut{Status: rebaseSuperseded, Head: checkExampleBase, Onto: checkExampleBase, By: checkExampleHead + " sibling change"}).
+	Refuses(codeRebaseOut{Status: rebaseDone, Head: checkExampleBase, Onto: "222222222222"}, `onto "222222222222" is not a full commit SHA (40 or 64 lowercase hex digits): report exactly what git rev-parse of the integration branch printed`).
+	Refuses(codeRebaseOut{Status: rebaseDone, Head: checkExampleBase, Onto: checkExampleBase}, "rebased: head \"2222222222222222222222222222222222222222\" equals onto, so no task commit is left and there is nothing to merge: if onto already carries the task's change, report status superseded with by naming the integration commit that carries it; if the change was lost, run wf failed --class blocked --reason \"BLOCKED_EMPTY: no task commit left after rebasing onto 2222222222222222222222222222222222222222\"")
 
 // fullCommitSHA is a full SHA-1 or SHA-256 commit name.
 var fullCommitSHA = regexp.MustCompile(`^[0-9a-f]{40}([0-9a-f]{24})?$`)

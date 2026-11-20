@@ -4,7 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
 
@@ -133,6 +132,6 @@ func TestIndependentCheckContracts(t *testing.T) {
 	checkExampleContract(t, promotionGateCheck("{epicId}"))
 	checkExampleContract(t, promotionGateCheck("{epicId}", "example-root"))
 	checkExampleContract(t, graphEdgesCheck("{epicId}"))
-	checkExampleContract(t, taskHeadCheck(func(o codeRebaseOut) git.HeadFacts { return git.HeadFacts{Head: o.Head, Onto: o.Onto} }, codeRebaseOut{Status: rebaseDone, Head: checkExampleHead, Onto: checkExampleBase}, codeRebaseOut{Status: rebaseDone}))
+	checkExampleContract(t, taskHeadCheck(func(o codeRebaseOut) string { return o.Head }, codeRebaseOut{Status: rebaseDone, Head: checkExampleHead, Onto: checkExampleBase}, codeRebaseOut{Status: rebaseDone}))
 	checkExampleContract(t, supersededEvidence)
 }
