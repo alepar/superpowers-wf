@@ -29,7 +29,9 @@ engine runs the reviews and clears `sp:needs-design`.
 **Repair pass.** A supplied `REPAIR_MODE` applies to the root run too: the preceding promotion review's
 typed `issues` are your work. Read the root epic's existing children and adopt each by title and
 spec, so no child is filed twice. Fix what the issues name. Change a neighbouring bead when the fix
-needs it, and say so in that bead's description. Return the same `epicId`.
+needs it, and say so in that bead's description. A `Graph gate at ...` entry of the level's promotion
+ledger lists `gate:` lines an earlier repair could not clear; its `[open]` lines are this round's
+work too. Return the same `epicId`.
 
 **Step-back pass.** A `REPAIR_MODE` that begins `STEP-BACK` replaces the repair pass for this round: it regenerates the level's decomposition from the original input instead of patching it, as that text directs. The flag triple, the metadata and the size declarations below apply to every child it files, and it still never files a duplicate of a child it keeps. It closes nothing: the result's `drop` lists, by id, every existing child the new decomposition drops, and the engine closes each one only while it is unstarted.
 

@@ -1245,6 +1245,12 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// A failed (or unavailable) edge effect, or a blocked step with no route of
 	// its own, stops the design.
 	d.OnFailure(wf.Blocked, tStopped)
+	// No design gate ends the run on a refusal (design owner's ruling on eval
+	// run r2-sol): a repair that cannot make the tree sound returns its gate
+	// lines to the level's fix round, or records them as a gap in the root's
+	// promotion ledger and the design proceeds.
+	rootGate := newGateRoute(d, "root", promoLedgerPath, "gateLedgerEntries", tStopped)
+	routeGates(d, rootGate) // the ledger exit's gates too
 	for _, t := range []wf.State{tReady, tReview, tCapped} {
 		wf.Consumes(t, spec, epic, ledger)
 	}
@@ -1332,21 +1338,11 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		OnClass(wf.Blocked, fixClaims.To(tStopped, "ledger write failed: make the run's records dir writable, then resume").Ends(endsEnvironment)))
 
 	// ------------------------------------------------ S1: spec, abstractions, tree
-	// LaunchRoot and Sweep read bd: an unavailable read stops the run (the
-	// tracker is unreachable) after the ReadyProbe backoff.
+	// LaunchRoot reads bd: an unavailable read stops the run (the tracker is
+	// unreachable) after the ReadyProbe backoff.
 	launchRoot.Retry(wf.Retry[LaunchRoot](wf.Const(3), launchRoot.To(tStopped, "LaunchRoot failed x3")).
 		OnClassBackoff(wf.Unavailable, launchRoot.To(tStopped, "bd show unavailable after backoff: stop"),
 			30*time.Second, time.Minute, 2*time.Minute))
-	sweep.Retry(wf.Retry[Sweep](wf.Const(3), sweep.To(tStopped, "Sweep failed x3")).
-		OnClassBackoff(wf.Unavailable, sweep.To(tStopped, "bd list unavailable after backoff: stop"),
-			30*time.Second, time.Minute, 2*time.Minute).
-		OnClass(wf.Blocked, sweep.To(trackerRepair[SweepTrackerRefused, SweepTrackerRepair](d, "{epicId}", sweep, tStopped), TrackerRefusedLabel)))
-	sweepWire.Retry(wf.Retry[SweepWire](wf.Const(3), sweepWire.To(tStopped, "SweepWire failed x3: the sweep bead is not in the tree")).
-		OnClassBackoff(wf.Unavailable, sweepWire.To(tStopped, "bd list unavailable after backoff: stop"),
-			30*time.Second, time.Minute, 2*time.Minute).
-		// A refused edge (hermes-ds rung 3c: the sweep blocked on its own
-		// descendant) is repaired, not fatal (plan E2).
-		OnClass(wf.Blocked, sweepWire.To(trackerRepair[SweepWireTrackerRefused, SweepWireTrackerRepair](d, "{epicId}", sweepWire, tStopped), TrackerRefusedLabel)))
 	launch.RouteCases(wf.Cases[Launch, bool](func(handed bool) bool { return handed }, handedIn,
 		wf.On(true, launch.To(launchRoot, "handed-in root: check it is closable")),
 		wf.On(false, launch.To(brainstorm, "fresh run: no root epic yet")),
@@ -1467,19 +1463,6 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		return []wf.Check[designPlan]{decompositionSizeCheck(boundEpic[designPlan]),
 			graphGateCheck(boundEpic[designPlan], func(p designPlan, _ wf.Ctx) []WorkItem { return p.Items }, designPlan{EpicID: "example-root"})}
 	}
-	var promoRepair *wf.Agent[PromoRepair, designPlan]
-	repairDump, repairDeclared := fixRound(ledgerRepaired)
-	promoRepair = repairState[PromoRepair](d, "PromoRepair", promo, tStopped, promoRepairRound, decomposeInputs,
-		"Repair only the preceding promotion review ISSUES. Adopt all existing children of the root by title and spec; never duplicate a child or create a second sweep."+promoLedgerRead(promoLedgerPath),
-		"promotion repair failed twice", "promotion issues repaired: fresh review", repairDump, repairDeclared, fixChecks()...)
-	// The forced step-back (fix-loop-depth §3, vision Q1): Decompose runs
-	// again in step-back mode with the ledger and the original input, and the
-	// level's tree is regenerated, not repaired.
-	stepBackDump, stepBackDeclared := fixRound(ledgerSteppedBak)
-	promoStepBack := repairState[PromoStepBack](d, "PromoStepBack", promo, tStopped, promoRepairRound, decomposeInputs,
-		promoStepBackMode("the root", promoLedgerPath),
-		"promotion step-back failed twice", "promotion step-back: fresh review", stepBackDump, stepBackDeclared, fixChecks()...)
-	toApply := promo.To(apply, "verdicts settled")
 	// PromoRoundOpen records the review in the promotion ledger on its way
 	// into the fix round, so the round always has the ledger it is told to
 	// read, its own review's findings included (round-1119 r1-terra: the
@@ -1487,6 +1470,26 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	promoOpen := wf.NewCompute[PromoRoundOpen, promoRoundOut](d, func(c wf.Ctx) (promoRoundOut, error) {
 		return promoRoundOut{Issues: wf.OutputOf(c, promo).Issues, StepBack: fixDepthOf(c, depthP).Step(c.Count(promoRepairRound)) == fixStepBack}, nil
 	})
+	// A fix round whose writer is refused twice or reports blocked has spent
+	// its round: PromoRepairSpent returns the gate lines the tree still
+	// raises to the next round, or, with the rounds spent, records them as a
+	// gap and parks the review's findings (PromoStopWrite), as exhaustion does.
+	repairSpent := gateSpentState[PromoRepairSpent](graphGate, d, "{epicId}", rootGate.withBack(promoOpen, func(c wf.Ctx) bool {
+		return fixDepthOf(c, depthP).Step(c.Count(promoRepairRound)+1) != fixPark
+	}, promoRepairRound.Inc()), promoStop, "PromoRepairSpent")
+	var promoRepair *wf.Agent[PromoRepair, designPlan]
+	repairDump, repairDeclared := fixRound(ledgerRepaired)
+	promoRepair = repairState[PromoRepair](d, "PromoRepair", promo, repairSpent, promoRepairRound, decomposeInputs,
+		"Repair only the preceding promotion review ISSUES. Adopt all existing children of the root by title and spec; never duplicate a child or create a second sweep."+promoLedgerRead(promoLedgerPath)+gateLinesRead,
+		"promotion repair failed twice", "promotion issues repaired: fresh review", repairDump, repairDeclared, fixChecks()...)
+	// The forced step-back (fix-loop-depth §3, vision Q1): Decompose runs
+	// again in step-back mode with the ledger and the original input, and the
+	// level's tree is regenerated, not repaired.
+	stepBackDump, stepBackDeclared := fixRound(ledgerSteppedBak)
+	promoStepBack := repairState[PromoStepBack](d, "PromoStepBack", promo, repairSpent, promoRepairRound, decomposeInputs,
+		promoStepBackMode("the root", promoLedgerPath),
+		"promotion step-back failed twice", "promotion step-back: fresh review", stepBackDump, stepBackDeclared, fixChecks()...)
+	toApply := promo.To(apply, "verdicts settled")
 	openRepair := promoOpen.To(promoRepair, "ISSUES: repair before fresh review")
 	openStepBack := promoOpen.To(promoStepBack, "ISSUES at the cycle's step-back round: regenerate the decomposition")
 	promoOpen.Route(func(o promoRoundOut, c wf.Ctx) wf.Edge[PromoRoundOpen] {
@@ -1533,14 +1536,18 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// The declared candidate keeps the template promotion for render and hash; the
 	// route closure returns the same edge with one concrete promotion per child
 	// the reviewer promoted (depth 1: the children of the root, in review order).
-	applyChk := graphGateState[PromoGated, PromoGateRepair](d, "{epicId}", split, tStopped)
+	// A gate refusal its repair cannot clear goes back to the level's fix
+	// round with the gate lines, while the depth schedule has one left.
+	applyChk := graphGateRouted[PromoGated, PromoGateRepair, PromoGateSpent](graphGate, d, "{epicId}", split, rootGate.withBack(promoOpen, func(c wf.Ctx) bool {
+		return fixDepthOf(c, depthP).Step(c.Count(promoRepairRound)) != fixPark
+	}))
 	applyBase := apply.To(applyChk, "promotions applied")
 	applyDeclared := applyBase.With(
 		bd.SetMetadata(wf.KeyOf("promotion-size", "{id}", "{size}"), "{id}", map[string]string{metaSize: "{size}"}),
 		shell.Effect(wf.KeyOf("promote", "{id}"), shell.Run("bd", "update", "{id}", "-t", "epic",
 			"--set-metadata", "sp_depth={depth}", "--set-metadata", "sp_order={order}", "--add-label", "sp:needs-design").In(".")))
 	apply.Retry(wf.Retry[ApplyPromo](wf.Const(1), apply.To(tStopped, "promotions not applied")).
-		OnClass(wf.Blocked, apply.To(trackerRepair[ApplyPromoTrackerRefused, ApplyPromoTrackerRepair](d, "{epicId}", apply, tStopped), TrackerRefusedLabel)))
+		OnClass(wf.Blocked, apply.To(trackerRepairRouted[ApplyPromoTrackerRefused, ApplyPromoTrackerRepair, ApplyPromoTrackerSpent](d, "{epicId}", apply, applyChk, rootGate), TrackerRefusedLabel)))
 	apply.Route(func(o applyOut, c wf.Ctx) wf.Edge[ApplyPromo] {
 		effs := sizeCorrectionEffects(o)
 		for i, id := range o.Promoted {
@@ -1573,7 +1580,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// Every tree, including a flat or settled tree, passes the budget before
 	// descent or coverage. A person owns every increase; no local hard cap
 	// silently cancels an approved extension.
-	cursorRecovery := wireCursorRecovery(d, cursor, cursorRead, limitsOf, func(c wf.Ctx) bool { return c.Count(scopeFreezePass) > 0 }, tStopped)
+	cursorRecovery := wireCursorRecovery(d, cursor, cursorRead, limitsOf, func(c wf.Ctx) bool { return c.Count(scopeFreezePass) > 0 }, tStopped, rootGate)
 	cursor.Retry(wf.Retry[DescendCursor](wf.Const(2), cursor.To(cursorRecovery, "descent cursor inconsistent: repair")).
 		OnClass(wf.Blocked, cursor.To(cursorRecovery, "descent cursor blocked: repair")).
 		OnClass(wf.Unavailable, cursor.To(cursorRecovery, "descent cursor unavailable: repair")))
@@ -1607,7 +1614,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	repairFailed := wf.NewCompute[ScopeRepairFailed, keptBriefFailed](d, func(c wf.Ctx) (keptBriefFailed, error) {
 		return keptBriefFailed{IDs: slices.Clone(wf.ComputedOf(c, admission).BriefNeeded)}, nil
 	})
-	sizeGated := graphGateState[ScopeSizeGated, ScopeSizeGateRepair](d, "{epicId}", admission, sizeHold)
+	sizeGated := graphGateRouted[ScopeSizeGated, ScopeSizeGateRepair, ScopeSizeGateSpent](graphGate, d, "{epicId}", admission, rootGate)
 	// A person's retry re-checks the tree first: the sizes may already be
 	// written, and a graph refusal still standing must not be admitted past.
 	sizeHold.Answers(wf.On(scopeSizeRetry, sizeHold.To(sizeGated, "sizes declared by a person: check the tree, then admit again")),
@@ -2008,7 +2015,21 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		}, sweepDeclared),
 		wf.On(false, sweep.To(offer, "fewer than two leaves: no sweep")),
 	))
-	wireChk := graphGateState[SweepGated, SweepGateRepair](d, "{epicId}", offer, tStopped)
+	wireChk := graphGateRouted[SweepGated, SweepGateRepair, SweepGateSpent](graphGate, d, "{epicId}", offer, rootGate)
+	// Sweep reads bd: an unavailable read stops the run (the tracker is
+	// unreachable) after the ReadyProbe backoff. A write the tracker refuses
+	// is repaired; when it keeps refusing, the design goes on without it.
+	sweep.Retry(wf.Retry[Sweep](wf.Const(3), sweep.To(tStopped, "Sweep failed x3")).
+		OnClassBackoff(wf.Unavailable, sweep.To(tStopped, "bd list unavailable after backoff: stop"),
+			30*time.Second, time.Minute, 2*time.Minute).
+		OnClass(wf.Blocked, sweep.To(trackerRepairRouted[SweepTrackerRefused, SweepTrackerRepair, SweepTrackerSpent](d, "{epicId}", sweep, offer, rootGate), TrackerRefusedLabel)))
+	sweepWire.Retry(wf.Retry[SweepWire](wf.Const(3), sweepWire.To(tStopped, "SweepWire failed x3: the sweep bead is not in the tree")).
+		OnClassBackoff(wf.Unavailable, sweepWire.To(tStopped, "bd list unavailable after backoff: stop"),
+			30*time.Second, time.Minute, 2*time.Minute).
+		// A refused edge (hermes-ds rung 3c: the sweep blocked on its own
+		// descendant) is repaired, not fatal (plan E2); when the tracker keeps
+		// refusing, the edge is left out and the gap recorded.
+		OnClass(wf.Blocked, sweepWire.To(trackerRepairRouted[SweepWireTrackerRefused, SweepWireTrackerRepair, SweepWireTrackerSpent](d, "{epicId}", sweepWire, wireChk, rootGate), TrackerRefusedLabel)))
 	wireBase := sweepWire.To(wireChk, "sweep blocked on every leaf")
 	wireDeclared := wireBase.With(
 		bd.DepAdd(wf.KeyOf("design", "sweep-dep", "{leaf.id}"), "{sweep.id}", "{leaf.id}", sweepDepReason("{leaf.id}")))
@@ -2154,7 +2175,10 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	fix.Spec(tieredPromptFile(stateOf(d, "Fix"), SkillPrompt("super-design/design-fix-prompt.md"), wf.As("decompositionFrozen", wf.Out(frozen)), wf.ChildInput(), ledger,
 		wf.Bound("OVERRIDES_PATH", inRecords(designOverridesPath)), wf.Bound("STEP_BACK_PATH", inRecords(designStepBackPath)),
 		wf.Bound("REPORT_PATHS", "{reports}"), wf.Bound("RECORDS_PATH", inRecords("")), wf.Bound("ROOT_EPIC_ID", "{epicId}"),
-		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("LEDGER_WORK_ITEMS", inRecords(LedgerWorkItemsPath)), wf.Bound("PLAN_PATH", inRecords(designFixPlanPath))),
+		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("LEDGER_WORK_ITEMS", inRecords(LedgerWorkItemsPath)), wf.Bound("PLAN_PATH", inRecords(designFixPlanPath)),
+		// The gate lines an earlier repair could not clear reach the fix
+		// round as work, through the ledger they were recorded in.
+		wf.Bound("GATE_GAPS_PATH", inRecords(promoLedgerPath))),
 		wf.Retry[Fix](wf.Const(2), fix.To(tStopped, "fix failed twice")), graphGateCheck(boundEpic[fixOut], nil, fixOut{}), frozenScopeCheck(scopeRawTree, fixOut{}),
 		wf.Checkf("fix-follows-plan", func(o fixOut, c wf.Ctx) error {
 			// Only a run adopted mid-fix from before the proposal step has
@@ -2397,10 +2421,10 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	passApply := wf.NewCompute[GraphPassApply, graphProposal](d, func(c wf.Ctx) (graphProposal, error) { return wf.OutputOf(c, judge), nil })
 	toPassApply := judge.To(passApply, "graph pass proposed")
 	judge.Then(toPassApply)
-	judgeChk := graphGateState[GraphPassGated, GraphPassGateRepair](d, "{epicId}", ready, tStopped)
+	judgeChk := graphGateRouted[GraphPassGated, GraphPassGateRepair, GraphPassGateSpent](graphGate, d, "{epicId}", ready, rootGate)
 	applyNext := passApply.To(judgeChk, "graph pass recorded")
 	passApply.Retry(wf.Retry[GraphPassApply](wf.Const(1), passApply.To(tStopped, "graph pass not recorded")).
-		OnClass(wf.Blocked, passApply.To(trackerRepair[GraphPassTrackerRefused, GraphPassTrackerRepair](d, "{epicId}", passApply, tStopped), TrackerRefusedLabel)))
+		OnClass(wf.Blocked, passApply.To(trackerRepairRouted[GraphPassTrackerRefused, GraphPassTrackerRepair, GraphPassTrackerSpent](d, "{epicId}", passApply, judgeChk, rootGate), TrackerRefusedLabel)))
 	addEdge := func(e graphEdge) wf.Effect {
 		return bd.DepAdd(wf.KeyOf("graph-pass", "dep", e.Dependent, e.Blocker), e.Dependent, e.Blocker,
 			"blocked-by "+e.Blocker+": consumes "+e.Artifact)

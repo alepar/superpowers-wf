@@ -188,7 +188,7 @@ func frozenCursorCorrection(o cursorCorrection, frozen bool) cursorCorrection {
 	return o
 }
 
-func wireCursorRecovery[S any](d *wf.Def, cursor *wf.Compute[S, localDesignSelection], read wf.Observation[shell.Result], limitsOf func(wf.Ctx) (leafSizeLimits, error), frozen func(wf.Ctx) bool, stop wf.State) wf.State {
+func wireCursorRecovery[S any](d *wf.Def, cursor *wf.Compute[S, localDesignSelection], read wf.Observation[shell.Result], limitsOf func(wf.Ctx) (leafSizeLimits, error), frozen func(wf.Ctx) bool, stop wf.State, route gateRoute) wf.State {
 	obs := gateTreeObs("{epicId}")
 	correctionRound := d.Counter("cursorCorrectionRound")
 	repair := wf.NewCompute[CursorRepair, cursorCorrection](d, func(c wf.Ctx) (cursorCorrection, error) {
@@ -213,7 +213,7 @@ func wireCursorRecovery[S any](d *wf.Def, cursor *wf.Compute[S, localDesignSelec
 	answers := wf.NewEnum(d, "cursor-repair-answer", cursorRetry, cursorStop)
 	hold := wf.NewGate[CursorRepairHold, cursorRepairAnswer](d, "Descent could not reconcile the selected task with its size declaration. Read the CursorRepair journal reason and repair the tree or declaration, then retry; stop explicitly ends design. Only a person may answer.", answers, wf.Reserved)
 	hold.Answers(wf.On(cursorRetry, hold.To(cursor, "tree corrected: retry descent")), wf.On(cursorStop, hold.To(stop, "person stopped cursor repair").Ends(wf.Stopped, endsHuman)))
-	gated := graphGateState[CursorRepairGated, CursorGateRepair](d, "{epicId}", cursor, hold)
+	gated := graphGateRouted[CursorRepairGated, CursorGateRepair, CursorGateSpent](graphGate, d, "{epicId}", cursor, route)
 	retry := repair.To(gated, "cursor task corrected: check tree")
 	wait := repair.To(hold, "cursor correction requires a person")
 	effect := func(o cursorCorrection, round string) wf.Effect {

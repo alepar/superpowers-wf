@@ -137,7 +137,11 @@ var parkedPromotionFindings = "every promotion ledger in " + inRecords("") + " (
 // every degraded-step note (a degraded coverage round's, an unavailable fix
 // plan cross-check's: degradedNoteSuffix), each after a `== <file>` line;
 // nothing when there is none.
-const promoLedgersScript = `for f in "$1"/*` + promoLedgerPath + ` "$1"/*` + degradedNoteSuffix + `; do [ -f "$f" ] && { printf '== %s\n' "${f##*/}"; cat "$f"; }; done; exit 0`
+const promoLedgersScript = `for f in "$1"/*` + promoLedgerPath + ` "$1"/*` + degradedNoteSuffix + `; do [ -f "$f" ] && { printf '== %s\n' "${f##*/}"; cat "$f" 2>/dev/null || printf -- '` + unreadableLedgerMark + `%s\n' "${f##*/}"; }; done; exit 0`
+
+// unreadableLedgerMark starts the line promoLedgersScript prints for a file
+// it could not read: what the file holds is unknown, which is not nothing.
+const unreadableLedgerMark = "- [unreadable] "
 
 // degradedNoteSuffix ends every degraded-step note the report lists as
 // untested scope (degradedCoverageLines): a degraded design coverage round's
@@ -177,6 +181,50 @@ func reportParkedPromotions(c wf.Ctx, in *ReportInput) error {
 	return nil
 }
 
+// designGaps is one line per gap the design proceeded past: the [gap] lines
+// of the promotion ledgers in out (promoLedgersScript's output), each naming
+// its ledger. report-status counts the same lines (its G), so readiness, the
+// status line and the report's decision list agree that such a run is not
+// ready.
+func designGaps(out string) []string {
+	var gaps []string
+	file := ""
+	for _, l := range strings.Split(out, "\n") {
+		if f, ok := strings.CutPrefix(l, "== "); ok {
+			file = f
+			continue
+		}
+		if text, ok := strings.CutPrefix(l, "- [gap] "); ok && strings.HasSuffix(file, promoLedgerPath) {
+			gaps = append(gaps, fmt.Sprintf("%s (%s)", text, file))
+		}
+	}
+	return gaps
+}
+
+// designGapsUnreadable is the promotion ledgers in out that could not be read
+// (unreadableLedgerMark): their gaps are unknown, so the run is not ready.
+func designGapsUnreadable(out string) []string {
+	var files []string
+	for _, l := range strings.Split(out, "\n") {
+		if name, ok := strings.CutPrefix(l, unreadableLedgerMark); ok && strings.HasSuffix(name, promoLedgerPath) {
+			files = append(files, name)
+		}
+	}
+	return files
+}
+
+// gapsUnreadable is why a site's read of the promotion ledgers failed, ""
+// when it did not: readiness takes it as not ready, never as no gap.
+func gapsUnreadable(r shell.Result, err error) string {
+	switch {
+	case err != nil:
+		return "the promotion ledgers read failed: " + err.Error()
+	case r.Exit != 0:
+		return fmt.Sprintf("the promotion ledgers read exited %d: %s", r.Exit, strings.TrimSpace(r.Stderr))
+	}
+	return ""
+}
+
 // degradedCoverageLines are the report's Untested lines for every degraded
 // design coverage round's note.
 func degradedCoverageLines(out string) []string {
@@ -189,8 +237,8 @@ func degradedCoverageLines(out string) []string {
 	return lines
 }
 
-// parkedPromotionLines are the report's lines for every [parked] line of the
-// promotion ledgers, each naming its ledger.
+// parkedPromotionLines are the report's lines for every [parked] and [gap]
+// line of the promotion ledgers, each naming its ledger.
 func parkedPromotionLines(out string) []string {
 	var lines []string
 	file := ""
@@ -201,6 +249,16 @@ func parkedPromotionLines(out string) []string {
 		}
 		if text, ok := strings.CutPrefix(l, "- [parked] "); ok {
 			lines = append(lines, fmt.Sprintf("parked by the promotion review (%s): %s", file, text))
+		}
+		if name, ok := strings.CutPrefix(l, unreadableLedgerMark); ok {
+			lines = append(lines, fmt.Sprintf("%s could not be read: what the design parked or proceeded past there is unknown", name))
+		}
+		// A gate line or a refused write the design proceeded past
+		// (gateLedgerEffect): a known gap in the tree. The tasks its line
+		// names were dispatched as they stood (nothing holds them back), so
+		// the line says so: one may have blocked, or built on a missing part.
+		if text, ok := strings.CutPrefix(l, "- [gap] "); ok {
+			lines = append(lines, fmt.Sprintf("the design proceeded past a gap in the task tree; the tasks it names were not held back and may have blocked or built on a missing part (%s): %s", file, text))
 		}
 	}
 	return lines

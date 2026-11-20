@@ -349,6 +349,11 @@ type beadWiring struct {
 	// after BeadsFiled, or the edge would close a cycle with the tree or this
 	// wiring (a repointed dependent wins).
 	Repairs []string `json:"repairs,omitempty"`
+	// Unblock lists blocked-by edges onto a superseded bead whose dependent
+	// is itself replaced by the same bead (staleBlockers): each is removed
+	// once its dependent is confirmed superseded, before its blocker's
+	// supersede, which would otherwise be refused moving it (wiringOrder).
+	Unblock []beadDep `json:"unblock,omitempty"`
 }
 
 // beadFacts is one filed bead's typed allocation.
@@ -692,6 +697,10 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	// Unfiled is past the specs commit: it stops forward with the record left
 	// at specs-committed (which resume replays), never as an abort.
 	unfiled := wf.NewTerminal[RedesignUnfiled](d, wf.Stalled)
+	// The cycle's gate route (see beads-filed below); the ledger exit's gates
+	// take it too.
+	cycleGate := newGateRoute(d, "amend-{loop}-{cycle}", promoLedgerPath, "gateLedgerEntries", unfiled)
+	routeGates(d, cycleGate)
 
 	amend := wf.NewArtifact[AmendRecord](started, "amend", inRecords(AmendPath))
 	for _, t := range []wf.State{applied, aborted, thrash, unfiled} {
@@ -867,9 +876,14 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	label := "sp:redesign-{loop}-{cycle}"
 	issue := bd.Issue{Title: "{work.title}", Description: "{work.description}", Labels: []string{label},
 		Parent: "{work.parent}", NoInheritLabels: true, RootLabel: "sp:{epic}"}
-	// A bead that failed to file or to wire is past the specs commit: stop
-	// forward as unfiled. The commit itself is checked by SpecsCommitted.
-	wiredChk := graphGateState[RedesignGated, RedesignGateRepair](d, "{epic}", delta, unfiled)
+	// Past the specs commit only an environment outage stops forward as
+	// unfiled (the tracker or the ledger unreachable, a git failure, a record
+	// that cannot be read). A graph gate refusal its repair cannot clear, and
+	// a write the tracker keeps refusing after its repair, are recorded as a
+	// gap in the root's promotion ledger and the cycle goes on (design
+	// owner's ruling on eval run r2-sol): the calling loop's next fix round
+	// and the report read them there.
+	wiredChk := graphGateRouted[RedesignGated, RedesignGateRepair, RedesignGateSpent](graphGate, d, "{epic}", delta, cycleGate)
 	wireBase := filed.To(wire, "beads filed")
 	toWire := wireBase.With(bd.UpdateStatus(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "reopen"), "{epic}", bd.Open), bd.Create(wf.KeyOf("bd", label, "{epic}", "{work.parent}", "{work.title}"), issue))
 	filedGiveUp := filed.To(unfiled, "bead filing exhausted after the specs commit: stop, record stays specs-committed")
@@ -880,7 +894,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		wf.On(beadsFiledStop, hold.To(unfiled, "person stopped bead filing").Ends(wf.Stalled, endsHuman)))
 	toHold := filed.To(hold, "unresolvable amendment tracker identity: hold for a person")
 	filed.Retry(wf.Retry[BeadsFiled](wf.Const(2), filedGiveUp).
-		OnClass(wf.Blocked, filed.To(trackerRepair[BeadsFiledTrackerRefused, BeadsFiledTrackerRepair](d, "{epic}", filed, unfiled), TrackerRefusedLabel)))
+		OnClass(wf.Blocked, filed.To(trackerRepairRouted[BeadsFiledTrackerRefused, BeadsFiledTrackerRepair, BeadsFiledTrackerSpent](d, "{epic}", filed, delta, cycleGate), TrackerRefusedLabel)))
 	noWork := filed.To(delta, "no work items")
 	filed.Route(func(p beadFiling, c wf.Ctx) wf.Edge[BeadsFiled] {
 		if p.Hold != "" {
@@ -910,7 +924,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	wire.Observes(bd.ListByLabel(label), bd.ListByLabel("sp:{epic}"), wireTree)
 	wireGiveUp := wire.To(unfiled, "bead wiring exhausted after the specs commit: stop, record stays specs-committed")
 	wire.Retry(wf.Retry[BeadsWire](wf.Const(2), wireGiveUp).
-		OnClass(wf.Blocked, wire.To(trackerRepair[BeadsWireTrackerRefused, BeadsWireTrackerRepair](d, "{epic}", wire, unfiled), TrackerRefusedLabel)))
+		OnClass(wf.Blocked, wire.To(trackerRepairRouted[BeadsWireTrackerRefused, BeadsWireTrackerRepair, BeadsWireTrackerSpent](d, "{epic}", wire, wiredChk, cycleGate), TrackerRefusedLabel)))
 	roastBase := wire.To(wiredChk, "beads blocked on the items they consume")
 	wire.Route(func(w beadWiring, c wf.Ctx) wf.Edge[BeadsWire] {
 		in := wf.InputOf[RedesignInput](c)
@@ -919,7 +933,15 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 			effs = append(effs, bd.DepAdd(wf.KeyOf("redesign", in.EpicID, string(in.Loop), fmt.Sprint(in.Cycle), "dep", d.WorkID, d.BlockerID),
 				d.WorkID, d.BlockerID, "blocked-by "+d.BlockerID+": consumes "+d.Blocker))
 		}
-		for _, r := range w.Supersedes {
+		// A stale edge is retired only after its dependent's own supersede
+		// applied, and before its blocker's (wiringOrder): a refused
+		// supersede leaves every edge after it in place.
+		for _, s := range wiringOrder(w) {
+			if u := s.unblock; u != nil {
+				effs = append(effs, unblockEffect(wf.KeyOf("redesign", in.EpicID, string(in.Loop), fmt.Sprint(in.Cycle), "unblock", u.WorkID, u.BlockerID), u.WorkID, u.BlockerID))
+				continue
+			}
+			r := s.supersede
 			effs = append(effs, bd.Supersede(wf.KeyOf("redesign", in.EpicID, string(in.Loop), fmt.Sprint(in.Cycle), "supersede", r.Old, r.Replacement), r.Old, r.Replacement))
 		}
 		for _, f := range w.Facts {
@@ -929,6 +951,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	}, roastBase.With(bd.DepAdd(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "dep", "{work.id}", "{blocker.id}"),
 		"{work.id}", "{blocker.id}", "blocked-by {blocker.id}: consumes {blocker.title}"),
 		bd.Supersede(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "supersede", "{old.id}", "{replacement.id}"), "{old.id}", "{replacement.id}"),
+		unblockEffect(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "unblock", "{work.id}", "{old.id}"), "{work.id}", "{old.id}"),
 		factsEffect(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "facts", "{work.id}"), beadFacts{ID: "{work.id}"})))
 
 	// amend design roast: nothing aborts after the specs commit (bead filing
@@ -1447,10 +1470,113 @@ func amendRoastNext(mark amendRoastMark, round int) (int, wf.Ref[RoastReport]) {
 	return round + 1, designRoastReportRef(round)
 }
 
+// staleBlockers is the blocked-by edges onto a bead this wiring supersedes
+// whose dependent is replaced by the same bead, in the tree or by this
+// wiring: the dependent already points at the replacement as its own
+// successor, so the fact the supersede wants (the dependent waits on the
+// replacement, not on the closed bead) holds once the old edge is gone. Left
+// in place, bd refuses the move ("dependency ... already exists with type
+// supersedes", eval run r2-sol) and the wiring fails. The edge is retired
+// only once that dependent is confirmed superseded (wiringOrder,
+// unblockScript): until then it is the dependent's real ordering.
+func staleBlockers(t gateTree, sup []beadReplacement) []beadDep {
+	replacedBy := map[string]string{}
+	for _, b := range t.Beads {
+		// Only a bead that is closed now: a superseded bead someone
+		// reopened is open work again and keeps its ordering.
+		if b.SupersededBy != "" && !b.open() {
+			replacedBy[b.ID] = b.SupersededBy
+		}
+	}
+	for _, r := range sup {
+		replacedBy[r.Old] = r.Replacement
+	}
+	var out []beadDep
+	for _, r := range sup {
+		for _, b := range t.Beads {
+			if b.ID != r.Replacement && replacedBy[b.ID] == r.Replacement && slices.Contains(b.Blocks, r.Old) {
+				out = append(out, beadDep{Work: b.Title, Blocker: "superseded " + r.Old, WorkID: b.ID, BlockerID: r.Old})
+			}
+		}
+	}
+	return out
+}
+
+// wiringStep is one write of a wiring's supersede phase.
+type wiringStep struct {
+	supersede *beadReplacement
+	unblock   *beadDep
+}
+
+// wiringOrder orders a wiring's supersedes and the stale edges it retires. A
+// planned supersede is not an applied one: until the dependent of a stale
+// edge is itself superseded it is open work that still waits on its blocker,
+// and Code dispatches straight from bd ready. So each supersede is issued
+// after the supersedes of the beads that wait on its old bead, and a stale
+// edge after its dependent's supersede and before its blocker's. An effect
+// that fails stops the edge, so a refused supersede leaves every later edge
+// in place, and unblockScript checks the dependent again at the write.
+func wiringOrder(w beadWiring) []wiringStep {
+	pending := map[string]bool{}
+	for _, r := range w.Supersedes {
+		pending[r.Old] = true
+	}
+	var out []wiringStep
+	left := slices.Clone(w.Supersedes)
+	for len(left) > 0 {
+		progressed := false
+		for i := 0; i < len(left); i++ {
+			r := left[i]
+			// r.Old waits for the supersede of every stale dependent of it
+			// that this wiring supersedes too.
+			if slices.ContainsFunc(w.Unblock, func(u beadDep) bool { return u.BlockerID == r.Old && u.WorkID != r.Old && pending[u.WorkID] }) {
+				continue
+			}
+			for j := range w.Unblock {
+				if w.Unblock[j].BlockerID == r.Old {
+					out = append(out, wiringStep{unblock: &w.Unblock[j]})
+				}
+			}
+			out = append(out, wiringStep{supersede: &left[i]})
+			delete(pending, r.Old)
+			left = slices.Delete(slices.Clone(left), i, i+1)
+			progressed = true
+			break
+		}
+		if !progressed {
+			// Stale edges in a ring (the tracker allows no blocking cycle,
+			// so this is not expected): supersede the rest as planned and
+			// retire nothing among them.
+			for i := range left {
+				out = append(out, wiringStep{supersede: &left[i]})
+			}
+			break
+		}
+	}
+	return out
+}
+
+// unblockScript removes the blocks edge $1 -> $2, and only once $1 is
+// confirmed out of the work: its current status is closed. A supersedes link
+// is history, not status: bd reopen keeps it, and a reopened bead is open
+// work again. While $1 is open the edge is its real ordering and stays. It
+// does nothing when the edge is already gone, so a replay is safe.
+const unblockScript = `set -euo pipefail
+row=$(bd show "$1" --json | jq -c 'if type == "array" then .[0] else . end')
+printf '%s' "$row" | jq -e --arg b "$2" 'any(.dependencies[]?; .id == $b and .dependency_type == "blocks")' >/dev/null || exit 0
+printf '%s' "$row" | jq -e '.status == "closed"' >/dev/null || { printf 'kept %s -> %s: %s is still open work\n' "$1" "$2" "$1"; exit 0; }
+bd dep remove "$1" "$2"`
+
+// unblockEffect drops a stale blocked-by edge (staleBlockers).
+func unblockEffect(key wf.Key, dependent, blocker string) wf.Effect {
+	return shell.Effect(key, shell.Run("bash", "-c", unblockScript, "unblock", dependent, blocker).In("{workdir}"))
+}
+
 // completeWiring adds, over the gate's tree read, the repoints of each
 // superseded bead's open dependents and then the leaf-extension edges that
 // close no cycle with the tree and every edge proposed before them.
 func completeWiring(gt gateTree, w beadWiring, ext []beadDep) beadWiring {
+	w.Unblock = staleBlockers(gt, w.Supersedes)
 	w.Deps = append(w.Deps, repointDependents(gt, w.Supersedes, w.Deps)...)
 	w.Facts = inheritFacts(gt, w.Supersedes, w.Facts)
 	kept, dropped := acyclicDeps(gt, w.Deps, ext)

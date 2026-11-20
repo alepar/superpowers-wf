@@ -138,15 +138,21 @@ func TestDesignLocalFailuresRetainMarker(t *testing.T) {
 				steps = steps[:2]
 			case "promotion":
 				// A refused promotion goes to the tracker repair (graph-gate
-				// E2); one the tracker keeps refusing spends its two repairs
-				// and stops there.
+				// E2); one the tracker keeps refusing spends its two repairs.
+				// The level does not stop on it: the promotion is left out,
+				// recorded as a gap in the level's ledger, and the level
+				// completes on the tree it has.
 				wftest.Exit(w, 1, "bd", "update", "grandchild", "-t", "epic")
 				repaired := wftest.SubmitAt("LocalPromoteTrackerRepair", gateRepairOut{Summary: "nothing to change"})
 				steps = append(steps, repaired, repaired)
 			}
 			tr := runLocalDesign(t, w, steps...)
-			if tr.Terminal() != "LocalDesignStopped" {
-				t.Fatalf("terminal %q, route %v", tr.Terminal(), tr.Route())
+			want := "LocalDesignStopped"
+			if point == "promotion" {
+				want = "LocalDesignComplete"
+			}
+			if tr.Terminal() != want {
+				t.Fatalf("terminal %q, want %s, route %v", tr.Terminal(), want, tr.Route())
 			}
 			repairs := 0
 			for _, st := range tr.Route() {
@@ -154,8 +160,12 @@ func TestDesignLocalFailuresRetainMarker(t *testing.T) {
 					repairs++
 				}
 			}
-			if point == "promotion" && repairs != 2 {
-				t.Errorf("route %v: want two tracker repairs before the stop", tr.Route())
+			if point == "promotion" {
+				entries := gateLedgerEntries(w)
+				if repairs != 2 || len(entries) != 1 || !strings.Contains(entries[0], "LocalPromoteTrackerSpent could not act: the tracker refused a write:") {
+					t.Errorf("route %v, gate ledger %q: want two tracker repairs, then the refused promotion recorded as a gap", tr.Route(), entries)
+				}
+				return
 			}
 			if n := localMarkerClears(w); n != 0 {
 				t.Errorf("cleared unfinished marker %d times", n)

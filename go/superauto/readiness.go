@@ -189,6 +189,13 @@ type ReadinessFacts struct {
 	// reason when the finish build stayed red, "" otherwise (spw-x5r).
 	ParkedWork     []string `json:"parkedWork,omitempty"`
 	FinishBuildRed string   `json:"finishBuildRed,omitempty"`
+	// DesignGaps lists the gaps the design proceeded past (designGaps): a
+	// graph gate line or a refused tracker write left in the task tree.
+	DesignGaps []string `json:"designGaps,omitempty"`
+	// DesignGapsUnreadable says why the gaps could not be read (a failed
+	// listing, a ledger that cannot be read), one entry each: an unknown
+	// count is not zero.
+	DesignGapsUnreadable []string `json:"designGapsUnreadable,omitempty"`
 }
 
 // Readiness returns review with Ready, ReadyReasons and Acceptance filled.
@@ -232,6 +239,12 @@ func Readiness(review FinalReview, f ReadinessFacts) FinalReview {
 	}
 	if f.FinishBuildRed != "" {
 		reasons = append(reasons, f.FinishBuildRed)
+	}
+	for _, g := range f.DesignGaps {
+		reasons = append(reasons, "task-tree gap the design proceeded past: "+g)
+	}
+	for _, why := range f.DesignGapsUnreadable {
+		reasons = append(reasons, "task-tree gaps unreadable: "+why)
 	}
 	review.Ready = len(reasons) == 0
 	review.ReadyReasons = reasons

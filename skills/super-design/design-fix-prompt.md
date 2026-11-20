@@ -22,6 +22,7 @@ You fix the confirmed findings of one design roast round: one task per finding, 
 - `[ROOT_EPIC_ID]`: the root epic; its descendants carry the label `sp:[ROOT_EPIC_ID]`.
 - `[SPEC_FILE_PATH]`: the root spec.
 - `[PLAN_PATH]`: this round's fix plan (JSON: `fixes`, each with `entry`, `change` and `files`). A fresh reviewer checked it against every finding the ledger already holds fixed or dissolved. Apply the plan. Make a further change when a planned fix needs it, and name it in the commit message or the changed bead's description. A work item with no planned fix was set aside (its fix would have reopened an earlier finding, and the run escalated it for a decision): leave it out of `claimed`, `handoff` and `deferrals`.
+- `[GATE_GAPS_PATH]`: the root's promotion ledger, when the run has written one. A `Graph gate at ...` entry in it lists `gate:` lines an earlier repair could not clear, which the design proceeded past. Those still true of the tree are open work for this round: repair them in the tree as step 2 says for a refused tree.
 - `[LEDGER_WORK_ITEMS]`: the run's open design findings, one work item each: a line `<id> [SEV] <anchor>` followed by the finding's full text, indented. These are the findings the run tracks until a later roast round stops confirming them. When the latest roast round converged and you are still dispatched, the run routed these items back to you: fix them, and treat the reports as background only.
 
 ## Procedure

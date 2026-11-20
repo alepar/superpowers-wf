@@ -51,6 +51,13 @@ type ReadinessSources struct {
 	// is unfinished work, so the run is not ready.
 	Parked      string
 	FinishBuild string
+	// Gaps is the promotion ledgers' text (promoLedgersObs): a gap the
+	// design proceeded past leaves the tree known unsound, so the run is not
+	// ready.
+	Gaps string
+	// GapsUnreadable is why that read failed (gapsUnreadable), "" when it
+	// did not: the run is then not ready, with this reason.
+	GapsUnreadable string
 }
 
 // ComputeReadiness drops findings on excluded paths, assembles the facts from
@@ -75,6 +82,17 @@ func ComputeReadiness(s ReadinessSources) FinalReview {
 		FinishFollows:  s.FinishFollows,
 		ParkedWork:     parkedWork(s.Parked),
 		FinishBuildRed: FinishBuildRed(s.FinishBuild),
+		DesignGaps:     designGaps(s.Gaps),
+		DesignGapsUnreadable: func() []string {
+			var why []string
+			if s.GapsUnreadable != "" {
+				why = append(why, s.GapsUnreadable)
+			}
+			for _, name := range designGapsUnreadable(s.Gaps) {
+				why = append(why, name+" could not be read")
+			}
+			return why
+		}(),
 	})
 }
 

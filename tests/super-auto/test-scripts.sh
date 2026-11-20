@@ -346,6 +346,53 @@ cat > "$T/partial/parked.json" <<'JSON'
 ]
 JSON
 assert_eq "$(rs_status "$T/partial/run.md" --tip 3f9c2e1)" "status: not ready: partial: 2 of 3 tasks landed" "parked work tasks make the run partial: N of M tasks landed"
+# A gap the design proceeded past (a `- [gap] ` line of a promotion ledger beside RUN_MD) is
+# outstanding: the tree is known unsound there, so the run is not ready. Parked and open ledger
+# lines are not gaps.
+mkdir -p "$T/gap"
+cp "$RF/clean.md" "$T/gap/run.md"
+cp "$RF/status.json" "$T/gap/" 2>/dev/null || true
+assert_eq "$(rs_status "$T/gap/run.md" --tip 3f9c2e1)" "status: clean" "the gap fixture is clean before any ledger exists"
+cat > "$T/gap/promotion-ledger.md" <<'LEDGER'
+## Review 1: parked
+- [parked] t1 lacks a spec
+<!-- end: ## Review 1: parked -->
+
+## Graph gate at PromoRepairSpent (1): returned to the fix round
+- [open] graph gate: cycle bd-413 -> bd-414
+<!-- end: ## Graph gate at PromoRepairSpent (1): returned to the fix round -->
+
+## Graph gate at RedesignGateSpent (2): gap, the design proceeded
+- [gap] graph gate: no-producer Clock · bd-413 "Monotonic playback"
+<!-- end: ## Graph gate at RedesignGateSpent (2): gap, the design proceeded -->
+LEDGER
+assert_eq "$(rs_status "$T/gap/run.md" --tip 3f9c2e1)" "status: not ready: 1 task-tree gaps" "a gap the design proceeded past makes the run not ready"
+cat > "$T/gap/bd-415-promotion-ledger.md" <<'LEDGER'
+## Graph gate at LocalPromoteTrackerSpent (1): gap, the design proceeded
+- [gap] LocalPromoteTrackerSpent could not act: edge effect shell.run failed
+<!-- end: ## Graph gate at LocalPromoteTrackerSpent (1): gap, the design proceeded -->
+LEDGER
+assert_eq "$(rs_status "$T/gap/run.md" --tip 3f9c2e1)" "status: not ready: 2 task-tree gaps" "gaps of every level's ledger are counted"
+# A known gap never reads clean because a tool or a file failed: the count does not depend on
+# grep being on PATH, and a ledger that exists but cannot be read is itself not ready.
+mkdir -p "$T/nogrep"
+IFS=: read -r -a pathdirs <<< "$PATH"
+find "${pathdirs[@]}" -maxdepth 1 \( -type f -o -type l \) ! -name grep ! -name egrep ! -name fgrep -print0 2>/dev/null \
+  | xargs -0 ln -s -t "$T/nogrep" 2>/dev/null || true
+if PATH="$T/nogrep" command -v grep >/dev/null 2>&1; then
+  echo "  [SKIP] grep is a shell builtin or could not be hidden from PATH"
+else
+  assert_eq "$(PATH="$T/nogrep" rs_status "$T/gap/run.md" --tip 3f9c2e1)" "status: not ready: 2 task-tree gaps" "the gaps are counted with no grep on PATH"
+fi
+if [ "$(id -u)" = 0 ]; then
+  echo "  [SKIP] running as root: a ledger cannot be made unreadable"
+else
+  chmod 000 "$T/gap/bd-415-promotion-ledger.md"
+  assert_eq "$(rs_status "$T/gap/run.md" --tip 3f9c2e1)" "status: not ready: 1 task-tree gaps, task-tree gaps unreadable" "a ledger that cannot be read makes the run not ready, beside the gaps that could be counted"
+  chmod 000 "$T/gap/promotion-ledger.md"
+  assert_eq "$(rs_status "$T/gap/run.md" --tip 3f9c2e1)" "status: not ready: task-tree gaps unreadable" "with every ledger unreadable the run is still not ready"
+  chmod 644 "$T/gap/promotion-ledger.md" "$T/gap/bd-415-promotion-ledger.md"
+fi
 assert_eq "$(rs_status --stalled finish "$RF/clean.md")" "status: stalled at phase finish" "--stalled before RUN_MD"
 run bash "$RS" "$RF/roast-skipped.md" --stalled roast-code
 assert_eq "$out" "status: stalled at phase roast-code

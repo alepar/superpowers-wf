@@ -419,11 +419,11 @@ func scopeSizeWritten(e wf.ExternalEffect) (string, string, bool) {
 	return a[4], size, true
 }
 
-// Sizing fix b review: when the graph gate keeps refusing after a size
-// repair and its repair is spent, the run holds; a person's retry checks the
-// tree again (ScopeSizeGated) before any admission, so a standing graph
-// refusal is never admitted past.
-func TestScopeSizeHoldRetryRechecksTheTree(t *testing.T) {
+// When the graph gate keeps refusing after a size repair and its repair is
+// spent, the run does not hold for a person (design owner's ruling on eval
+// run r2-sol): the gate line is recorded as a gap in the design ledger and
+// admission runs again on the tree as it is.
+func TestScopeSizeGateRefusalIsRecordedAsAGapNotHeld(t *testing.T) {
 	w := missingSizeWorld(t)
 	sized := false
 	wftest.WrapRead(w, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
@@ -445,19 +445,19 @@ func TestScopeSizeHoldRetryRechecksTheTree(t *testing.T) {
 	repair := scopeSizeRepairOut{Sizes: []sizeCorrection{{ID: "t1", Size: TaskSize{Files: []string{"t1.go"}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}}}}}
 	steps := append(designThroughCoverage()[:4], wftest.SubmitAt("ScopeSizeRepair", repair))
 	steps = append(steps, exhaust(2, wftest.SubmitAt("ScopeSizeGateRepair", gateRepairOut{Summary: "claims a fix"}))...)
-	steps = append(steps, wftest.AnswerAt("super-design/ScopeSizeHold", string(scopeSizeRetry)))
+	steps = append(steps, designThroughCoverage()[4:]...)
 	tr := runDesign(t, Options{Autonomous: true}, w, steps...)
 	route := tr.Route()
-	hold := slices.Index(route, "super-design/ScopeSizeHold")
-	if hold < 0 || tr.Terminal() == "DesignStopped" {
-		t.Fatalf("no hold (terminal %q): %v", tr.Terminal(), route)
+	if slices.Contains(route, "super-design/ScopeSizeHold") || tr.Terminal() == "DesignStopped" {
+		t.Fatalf("held or stopped (terminal %q) on a gate refusal: %v", tr.Terminal(), route)
 	}
-	after := route[hold+1:]
-	if len(after) == 0 || after[0] != "super-design/ScopeSizeGated" {
-		t.Fatalf("the retry did not recheck the tree first: %v", after)
+	spent := slices.Index(route, "super-design/ScopeSizeGateSpent")
+	if spent < 0 || !slices.Contains(route[spent:], "super-design/ScopeAdmission") {
+		t.Fatalf("the spent repair did not go on to admission: %v", route)
 	}
-	if i := slices.Index(after, "super-design/ScopeAdmission"); i >= 0 {
-		t.Errorf("admitted past a standing graph refusal: %v", after)
+	entries := gateLedgerEntries(w)
+	if len(entries) == 0 || !strings.Contains(entries[0], gateGap) || !strings.Contains(entries[0], "- [gap] graph gate: no-producer Unowned") {
+		t.Fatalf("gate ledger entries %q, want the standing refusal recorded as a gap", entries)
 	}
 }
 

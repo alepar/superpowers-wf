@@ -218,6 +218,9 @@ func buildLocalDesign(gate func(gateTree) []gateFinding) wf.Child[LocalDesignInp
 	// A failed (or unavailable) edge effect, or a blocked step with no route of
 	// its own, stops the local design.
 	d.OnFailure(wf.Blocked, stopped)
+	// As at the root: no gate of this level stops it on a refusal. The gap is
+	// recorded in the level's promotion ledger.
+	localGateRoute := newGateRoute(d, "{localEpicId}", localPromoLedgerPath, "localGateLedgerEntries", stopped)
 	wf.Consumes(done, spec)
 	wf.Yield(done, func(c wf.Ctx) LocalDesignResult {
 		return LocalDesignResult{EpicID: wf.InputOf[LocalDesignInput](c).LocalEpicID, Spec: wf.RefOf(c, spec), Complete: true}
@@ -271,30 +274,35 @@ func buildLocalDesign(gate func(gateTree) []gateFinding) wf.Child[LocalDesignInp
 			return append(effs, dump(wf.KeyOf("local-tree-repair", local, fmt.Sprint(c.Count(repairRound)))))
 		}, append(stepBackDeclared(disposition, "{localEpicId}", "{localEpicId}"), dump(wf.KeyOf("local-tree-repair", "{localEpicId}", "{round}")))
 	}
-	repairDump, repairDeclared := fixRound(ledgerRepaired)
-	repair := repairState[LocalRepair](d, "LocalRepair", promo, stopped, repairRound, inputs(),
-		"Repair only the preceding promotion review ISSUES. Adopt all existing local children by title and spec; never duplicate or create a sweep."+promoLedgerRead(localPromoLedgerPath),
-		"local repair failed", "local issues repaired: fresh review", repairDump, repairDeclared,
-		decompositionSizeCheck(func(designPlan) string { return "{treeRootId}" }, "{localEpicId}"), localGate)
-	stepBackDump, stepBackDeclared := fixRound(ledgerSteppedBak)
-	stepBack := repairState[LocalStepBack](d, "LocalStepBack", promo, stopped, repairRound, inputs(),
-		promoStepBackMode("{localEpicId}", localPromoLedgerPath),
-		"local step-back failed", "local step-back: fresh review", stepBackDump, stepBackDeclared,
-		decompositionSizeCheck(func(designPlan) string { return "{treeRootId}" }, "{localEpicId}"), localGate)
 	// Exhaustion parks, as at the root: the last review's open findings go to
 	// the ledger and its verdicts are applied.
 	park := wf.NewCompute[LocalPromoPark, promoStopOut](d, func(c wf.Ctx) (promoStopOut, error) {
 		return promoStopOut{Issues: wf.OutputOf(c, promo).Issues}, nil
 	})
-	parked := park.To(promote, "local "+promoIssuesParkedLabel)
-	park.Route(func(o promoStopOut, c wf.Ctx) wf.Edge[LocalPromoPark] {
-		return parked.With(promoLedgerEffect(wf.InputOf[LocalDesignInput](c).LocalEpicID, localPromoLedgerPath, c.Count(repairRound)+1, ledgerParked, o.Issues))
-	}, parked.With(promoLedgerDeclared("{localEpicId}", localPromoLedgerPath)))
 	// As at the root: the review is recorded in this level's ledger on the
 	// way into the fix round, so the first repair has the ledger it reads.
 	open := wf.NewCompute[LocalPromoRoundOpen, promoRoundOut](d, func(c wf.Ctx) (promoRoundOut, error) {
 		return promoRoundOut{Issues: wf.OutputOf(c, promo).Issues, StepBack: fixDepthOf(c, depthP).Step(c.Count(repairRound)) == fixStepBack}, nil
 	})
+	// As at the root: a fix round that is refused twice or blocked returns
+	// its gate lines to the next round, or parks with the gap recorded.
+	repairSpent := gateSpentState[LocalRepairSpent](gate, d, "{treeRootId}", localGateRoute.withBack(open, func(c wf.Ctx) bool {
+		return fixDepthOf(c, depthP).Step(c.Count(repairRound)+1) != fixPark
+	}, repairRound.Inc()), park, "LocalRepairSpent")
+	repairDump, repairDeclared := fixRound(ledgerRepaired)
+	repair := repairState[LocalRepair](d, "LocalRepair", promo, repairSpent, repairRound, inputs(),
+		"Repair only the preceding promotion review ISSUES. Adopt all existing local children by title and spec; never duplicate or create a sweep."+promoLedgerRead(localPromoLedgerPath)+gateLinesRead,
+		"local repair failed", "local issues repaired: fresh review", repairDump, repairDeclared,
+		decompositionSizeCheck(func(designPlan) string { return "{treeRootId}" }, "{localEpicId}"), localGate)
+	stepBackDump, stepBackDeclared := fixRound(ledgerSteppedBak)
+	stepBack := repairState[LocalStepBack](d, "LocalStepBack", promo, repairSpent, repairRound, inputs(),
+		promoStepBackMode("{localEpicId}", localPromoLedgerPath),
+		"local step-back failed", "local step-back: fresh review", stepBackDump, stepBackDeclared,
+		decompositionSizeCheck(func(designPlan) string { return "{treeRootId}" }, "{localEpicId}"), localGate)
+	parked := park.To(promote, "local "+promoIssuesParkedLabel)
+	park.Route(func(o promoStopOut, c wf.Ctx) wf.Edge[LocalPromoPark] {
+		return parked.With(promoLedgerEffect(wf.InputOf[LocalDesignInput](c).LocalEpicID, localPromoLedgerPath, c.Count(repairRound)+1, ledgerParked, o.Issues))
+	}, parked.With(promoLedgerDeclared("{localEpicId}", localPromoLedgerPath)))
 	openRepair := open.To(repair, "ISSUES: repair before fresh review")
 	openStepBack := open.To(stepBack, "ISSUES at the cycle's step-back round: regenerate the decomposition")
 	open.Route(func(o promoRoundOut, c wf.Ctx) wf.Edge[LocalPromoRoundOpen] {
@@ -318,9 +326,11 @@ func buildLocalDesign(gate func(gateTree) []gateFinding) wf.Child[LocalDesignInp
 	wf.MaxVisits(wf.Const(maxFixRounds), repair.To(park, "local "+promoIssuesParkedLabel))
 	wf.MaxVisits(wf.Const(MaxFixDepthCycles), stepBack.To(park, "local "+promoIssuesParkedLabel))
 	wf.MaxVisits(wf.Const(maxFixRounds+1), promo.To(park, "local "+promoIssuesParkedLabel))
-	promoteChecked := graphGateStateWith[LocalPromoteGated, LocalPromoteGateRepair](gate, d, "{treeRootId}", clear, stopped)
+	promoteChecked := graphGateRouted[LocalPromoteGated, LocalPromoteGateRepair, LocalPromoteGateSpent](gate, d, "{treeRootId}", clear, localGateRoute.withBack(open, func(c wf.Ctx) bool {
+		return fixDepthOf(c, depthP).Step(c.Count(repairRound)) != fixPark
+	}))
 	promote.Retry(wf.Retry[LocalPromote](wf.Const(1), promote.To(stopped, "local promotions not applied")).
-		OnClass(wf.Blocked, promote.To(trackerRepair[LocalPromoteTrackerRefused, LocalPromoteTrackerRepair](d, "{treeRootId}", promote, stopped), TrackerRefusedLabel)))
+		OnClass(wf.Blocked, promote.To(trackerRepairRouted[LocalPromoteTrackerRefused, LocalPromoteTrackerRepair, LocalPromoteTrackerSpent](d, "{treeRootId}", promote, promoteChecked, localGateRoute), TrackerRefusedLabel)))
 	clear.Retry(wf.Retry[LocalClear](wf.Const(1), clear.To(stopped, "local marker not cleared")).
 		OnClass(wf.Blocked, clear.To(trackerRepair[LocalClearTrackerRefused, LocalClearTrackerRepair](d, "{treeRootId}", clear, stopped), TrackerRefusedLabel)))
 	promoteBase := promote.To(promoteChecked, "local promotions applied")

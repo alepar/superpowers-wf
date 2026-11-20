@@ -1522,9 +1522,12 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		if parked.Exit != 0 {
 			parked.Stdout = "unreadable"
 		}
+		// A ledger read that fails is not "no gap": the run is not ready,
+		// with the reason.
+		gaps, gapsErr := wf.Observed(c, promoLedgersObs)
 		out.Readiness = ComputeReadiness(ReadinessSources{Review: *review, Suite: green,
 			Collection: collection.Stdout, Deferrals: deferrals.Stdout, ScopeRounds: rounds.Stdout, LatestRoast: latestRoast.Stdout,
-			RoastDegraded: roast.Verdict == Degraded, FinishFollows: true, Parked: parked.Stdout, FinishBuild: finishBuildFact.Stdout})
+			RoastDegraded: roast.Verdict == Degraded, FinishFollows: true, Parked: parked.Stdout, FinishBuild: finishBuildFact.Stdout, Gaps: gaps.Stdout, GapsUnreadable: gapsUnreadable(gaps, gapsErr)})
 		if reviewOf(c) == nil {
 			out.Readiness.Ready = false
 			out.Readiness.ReadyReasons = append([]string{"no final review ran"}, out.Readiness.ReadyReasons...)
@@ -1532,7 +1535,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		return out, nil
 	}
 	reportInputs := wf.NewCompute[ReportInputs, topReportInputs](d, reportInputsValue)
-	reportInputs.Observes(statusFile, collectionFile, deferralsFile, scopeRoundsFile, latestRoastFile, parkedObs, finishBuildFile)
+	reportInputs.Observes(statusFile, collectionFile, deferralsFile, scopeRoundsFile, latestRoastFile, parkedObs, finishBuildFile, promoLedgersObs)
 	report := Invoke[Report](d, ReportStatus, inRecords(RunMDPath), "--tip", "{tip}")
 	stalled := Invoke[ReportStalled](d, ReportStatusStalled, inRecords(RunMDPath), "--stalled", "report")
 	// The command boundary invokes the producer and retains its proof. Pure

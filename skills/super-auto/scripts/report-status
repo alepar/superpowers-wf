@@ -22,6 +22,7 @@
 #     (N Blocking unresolved, M escalations, K tasks pending retry, final review not ready,
 #     the sweep's own text when it is invalid, unavailable or has failures or errors,
 #     U Should-fix fixes not landed,
+#     G task-tree gaps, task-tree gaps unreadable,
 #     partial: L of T tasks landed
 #     when parked.json beside RUN_MD holds parked work tasks; fix-loop-depth §7-§8: a run
 #     whose work is done reaches the finish menu saying what is outstanding),
@@ -40,6 +41,10 @@
 #   hold it; `rN ` prefixes are ignored.
 # U: the distinct Should-fix rows of either ledger whose status is `open (fix not landed)`.
 # M: parked `escalation` records plus ids in codeBuckets.escalated.
+# G: the `- [gap] ` lines of every promotion ledger beside RUN_MD (`*promotion-ledger.md`): a
+#   graph gate line or a refused tracker write the design proceeded past, so the task tree is
+#   known unsound there. `[parked]` and `[open]` lines of those ledgers are not gaps. A ledger
+#   that exists and cannot be read adds `task-tree gaps unreadable`: an unknown count is not zero.
 #
 # Fields read, each with its writer and what its absent or other form gives:
 #   flags (skipPlanRoast, skipCodeRoast): SKILL.md §Pre-flight step 4. No line, or a key missing: exit 2.
@@ -639,6 +644,19 @@ rundir=$(CDPATH= cd -- "$(dirof "$run")" && pwd)
 parkedn=0
 [ -f "$rundir/parked.json" ] && parkedn=$(awk '/"kind": *"task-(blocked|stranded|redesign)"/ { k = 1 } /"parked": *true/ { p = 1 } /^[ \t]*}/ { if (k && p) n++; k = 0; p = 0 } END { print n + 0 }' "$rundir/parked.json")
 
+# Gaps the design proceeded past: the [gap] lines of the promotion ledgers.
+# A ledger that exists and cannot be read is not "no gap": the count is unknown, so the run is
+# not ready (gapbad). Counted with awk, which the status computation below needs anyway.
+gapn=0 gapbad=0
+for led in "$rundir"/*promotion-ledger.md; do
+  [ -e "$led" ] || continue
+  if n=$(awk '/^- \[gap\] / { n++ } END { print n + 0 }' "$led" 2>/dev/null) && [[ "$n" =~ ^[0-9]+$ ]]; then
+    gapn=$((gapn + n))
+  else
+    gapbad=1
+  fi
+done
+
 continuity=''
 if awk '/^- (finding-|review-collection)/ { found=1; exit } END { exit !found }' "$run"; then
   if command -v node >/dev/null 2>&1; then
@@ -712,7 +730,7 @@ if [ "${RS_SKIP_ACCEPTANCE:-}" != 1 ] && awk '/^- root-acceptance/ { found=1; ex
   fi
 fi
 
-RS_CONTINUITY=$continuity RS_UNRECOVERED=$unrecovered RS_RUNDIR=$rundir RS_PARKED=$parkedn awk -v stalled="$stalled" -v tip="$tip" '
+RS_CONTINUITY=$continuity RS_UNRECOVERED=$unrecovered RS_RUNDIR=$rundir RS_PARKED=$parkedn RS_GAPS=$gapn RS_GAPS_UNREADABLE=$gapbad awk -v stalled="$stalled" -v tip="$tip" '
   function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t\r]+$/, "", s); return s }
   function truthy(v) { v = tolower(trim(v)); return v == "true" || v == "t" || v == "yes" || v == "1" }
   function isempty(v) { v = tolower(trim(v)); return v == "" || v == "none" || v == "-" }
@@ -859,6 +877,8 @@ RS_CONTINUITY=$continuity RS_UNRECOVERED=$unrecovered RS_RUNDIR=$rundir RS_PARKE
   }
   END {
     parkedn = ENVIRON["RS_PARKED"] + 0
+    gapn = ENVIRON["RS_GAPS"] + 0
+    gapbad = ENVIRON["RS_GAPS_UNREADABLE"] + 0
     if (!haveflags || phase == "") { print "run.md has no flags: or phase: line" > "/dev/stderr"; exit 2 }
     if (!("skipPlanRoast" in flag) || !("skipCodeRoast" in flag)) { print "flags: line lacks skipPlanRoast= or skipCodeRoast=" > "/dev/stderr"; exit 2 }
     if (phase !~ /^(design|roast-design|capped-blocking|code|roast-code|fix-loop|report|finish|done)$/) { print "not a phase token: " phase > "/dev/stderr"; exit 2 }
@@ -911,7 +931,7 @@ RS_CONTINUITY=$continuity RS_UNRECOVERED=$unrecovered RS_RUNDIR=$rundir RS_PARKE
     if (stalled != "") print "status: stalled at phase " stalled
     else if (phase == "capped-blocking") print "status: stalled at phase capped-blocking"
     else if (codestalled && rce == "") print "status: stalled at phase code"
-    else if (blocking || notlanded || esc || pending || reviewbad || sweepbad != "" || parkedn || parkedf || openfj || badfj || codestalled) {
+    else if (blocking || notlanded || esc || pending || reviewbad || sweepbad != "" || parkedn || parkedf || openfj || badfj || codestalled || gapn || gapbad) {
       out = ""
       # A code launch that stalled after the code-roast loop ran (a re-entry
       # or the regression pass, roastCodeExit written): what earlier launches
@@ -923,6 +943,8 @@ RS_CONTINUITY=$continuity RS_UNRECOVERED=$unrecovered RS_RUNDIR=$rundir RS_PARKE
       if (notlanded) out = out ", " notlanded " Should-fix fixes not landed"
       if (reviewbad) out = out ", final review not ready"
       if (sweepbad != "") out = out ", " sweepbad
+      if (gapn) out = out ", " gapn " task-tree gaps"
+      if (gapbad) out = out ", task-tree gaps unreadable"
       if (parkedn) out = out ", partial: " landed " of " (landed + parkedn) " tasks landed"
       if (parkedf) out = out ", " parkedf " findings parked"
       if (openfj) out = out ", " openfj " findings open"

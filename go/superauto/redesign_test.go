@@ -1262,9 +1262,11 @@ func TestDesignRoastResetsCarriedFindingsOnlyAfterAppliedRedesign(t *testing.T) 
 // Item 85 through a deterministic writer: the redesign supersedes a bead and
 // leaves a dependent blocked by it, not by its replacement. The gate after
 // BeadsWire refuses the tree and hands it to its repair (D2); a repair that
-// leaves it dangling is refused until its budget runs out, and only then
-// does the cycle stop as unfiled, with the findings recorded for the report.
-func TestRedesignDanglingDependencyStopsAfterTheGateRepair(t *testing.T) {
+// leaves it dangling is refused until its budget runs out. The cycle does not
+// stop as unfiled (design owner's ruling on eval run r2-sol): the gate line
+// is recorded as a gap in the design ledger and the cycle goes on to its
+// roast and ends applied.
+func TestRedesignDanglingDependencyIsRecordedAsAGapAfterTheGateRepair(t *testing.T) {
 	w := redesignWorld()
 	created := false
 	wftest.OnApply(w, func(e wf.ExternalEffect) { created = created || e.Op == "create" })
@@ -1286,16 +1288,12 @@ func TestRedesignDanglingDependencyStopsAfterTheGateRepair(t *testing.T) {
 	one := BeadPlan{Items: []WorkItem{{Title: "t1", Description: "d1", BlockedBy: []string{"t0"}}}}
 	steps := append([]wftest.Step{amendDraft(AmendWritten, "last-good")},
 		exhaust(2, wftest.SubmitAt("RedesignGateRepair", gateRepairOut{Summary: "nothing changed"}))...)
+	steps = append(steps, roastRound(Converged, 0, "r.md"))
 	tr := runRedesign(t, w, planOut(t, one), steps...)
-	if got := tr.Terminal(); got != "RedesignUnfiled" {
-		t.Fatalf("terminal %q, want RedesignUnfiled; route %v", got, tr.Route())
+	if got := tr.Terminal(); got != "RedesignApplied" {
+		t.Fatalf("terminal %q, want RedesignApplied; route %v", got, tr.Route())
 	}
-	if !slices.Contains(tr.Route(), "redesign-cycle/RedesignGateRepair") {
-		t.Fatalf("route %v does not pass the gate's repair", tr.Route())
-	}
-	if !slices.Contains(tr.Route(), "redesign-cycle/RedesignGated") {
-		t.Fatalf("route %v does not pass the gate", tr.Route())
-	}
+	assertRouteOrder(t, tr.Route(), "redesign-cycle/RedesignGated", "redesign-cycle/RedesignGateRepair", "redesign-cycle/RedesignGateSpent", "redesign-cycle/AmendDelta")
 	var record string
 	for _, e := range wftest.Applied(w) {
 		if strings.HasPrefix(fmt.Sprint(e.Key), "graph-gate-stop/") {
@@ -1303,10 +1301,219 @@ func TestRedesignDanglingDependencyStopsAfterTheGateRepair(t *testing.T) {
 			record = string(b)
 		}
 	}
-	want, _ := json.Marshal([]string{`gate: dangling-dependency superseded by e1.20 · e1.19 "client"; e1.12 "old transport"; e1.20 "new transport"`})
+	line := `gate: dangling-dependency superseded by e1.20 · e1.19 "client"; e1.12 "old transport"; e1.20 "new transport"`
+	want, _ := json.Marshal([]string{line})
 	enc := base64.StdEncoding.EncodeToString(want)
 	if !strings.Contains(record, enc) || !strings.Contains(record, GraphGateStopPath) {
 		t.Fatalf("graph-gate-stop effect %s, want the dangling line recorded in %s", record, GraphGateStopPath)
+	}
+	entries := gateLedgerEntries(w)
+	if len(entries) != 1 || !strings.Contains(entries[0], gateGap) || !strings.Contains(entries[0], "- [gap] graph "+line) {
+		t.Fatalf("gate ledger entries %q, want the dangling line recorded as a gap in the design ledger", entries)
+	}
+}
+
+// Eval run r2-sol, the wiring: one replacement (.24) supersedes two beads
+// (.11 and .20), and .11 waits on .20. bd moves .20's dependents onto .24
+// when .20 is superseded and refused .11's ("dependency .11 -> .24 already
+// exists with type supersedes"). The fact that move wanted already holds, so
+// the wiring drops .11's edge onto .20 first and never asks for it.
+func TestWiringDropsABlockerOntoABeadReplacedByTheSameBead(t *testing.T) {
+	gt := linuxTree(gb("r.11", func(b *gateBead) { b.Blocks = []string{"r.20"} }), gb("r.20"), gb("r.24"),
+		gb("r.30", func(b *gateBead) { b.Blocks = []string{"r.20"} }),
+		gb("r.9", func(b *gateBead) { b.Status = "closed"; b.SupersededBy = "r.24"; b.Blocks = []string{"r.20"} }))
+	sup := []beadReplacement{{Old: "r.11", Replacement: "r.24"}, {Old: "r.20", Replacement: "r.24"}}
+	w := completeWiring(gt, beadWiring{Supersedes: sup}, nil)
+	var unblock, deps []string
+	for _, u := range w.Unblock {
+		unblock = append(unblock, u.WorkID+">"+u.BlockerID)
+	}
+	for _, d := range w.Deps {
+		deps = append(deps, d.WorkID+">"+d.BlockerID)
+	}
+	// r.11 (replaced by r.24 in this wiring) and r.9 (already replaced by it
+	// in the tree) lose their edge onto r.20; r.30 is moved onto r.24.
+	if !slices.Equal(unblock, []string{"r.11>r.20", "r.9>r.20"}) {
+		t.Errorf("unblock %v, want the two beads r.24 itself replaces", unblock)
+	}
+	if !slices.Equal(deps, []string{"r.30>r.24"}) {
+		t.Errorf("deps %v, want only the unrelated dependent moved onto the replacement", deps)
+	}
+}
+
+// r2SolWorld is the r2-sol tree in small: .11 waits on .20, the plan
+// supersedes both with one new bead, and the tree carries a gate line no
+// repair of the wiring can clear (.10 consumes a Clock nothing produces).
+func r2SolWorld(t *testing.T) (*wftest.World, BeadPlan) {
+	t.Helper()
+	w := redesignWorld()
+	created := false
+	wftest.OnApply(w, func(e wf.ExternalEffect) { created = created || e.Op == "create" })
+	wftest.Set(w, bd.ListByLabel("sp:e1"), []bd.Issue{{ID: "e1.10", Parent: "e1"}, {ID: "e1.11", Parent: "e1"}, {ID: "e1.20", Parent: "e1"}})
+	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		if gateReadArgs(d) == nil {
+			if d.Adapter == "bd" && d.Op == "list" && strings.HasPrefix(fmt.Sprint(d.Args["label"]), "sp:redesign-") {
+				if !created {
+					return json.RawMessage(`[]`), true
+				}
+				return json.RawMessage(`[{"id":"e1.24","title":"t24","parent":"e1"}]`), true
+			}
+			return redesignLedgerReads(d)
+		}
+		return gateRead(d,
+			dumpBead("e1.10", "playback", meta(metaConsumes, "Clock")),
+			dumpBead("e1.11", "timeline", blocks("e1.20")),
+			dumpBead("e1.20", "sink"),
+			dumpBead("e1.24", "t24"))
+	})
+	return w, BeadPlan{Items: []WorkItem{{Title: "t24", Description: "d"}},
+		Supersedes: []beadReplacement{{Old: "e1.11", Replacement: "t24"}, {Old: "e1.20", Replacement: "t24"}}}
+}
+
+// Eval run r2-sol ended StopDesign: BeadsWire's supersede was refused
+// ("dependency already exists"), the tracker repair cleared the write but its
+// hand-back was refused twice by the graph gate over lines it did not cause,
+// and the cycle stopped unfiled. Now the stale edge is dropped before the
+// blocker's supersede, once its dependent is superseded; and when a write is
+// refused all the same, a twice-refused
+// tracker repair sends the writer round once more, the gate's own repair is
+// routed the same way, and the cycle ends applied with the gate lines in the
+// design ledger.
+func TestRedesignR2SolShapeCompletesWithTheGapInTheLedger(t *testing.T) {
+	w, plan := r2SolWorld(t)
+	refused := false
+	wftest.FailApplyIf(w, func(e wf.ExternalEffect) string {
+		if e.Op == "supersede" && !refused {
+			refused = true
+			return `bd dep add e1.11 e1.24: exit 1: Error: dependency e1.11 -> e1.24 already exists with type "supersedes" (requested "blocks"); remove it first with 'bd dep remove' then re-add`
+		}
+		return ""
+	})
+	steps := append([]wftest.Step{amendDraft(AmendWritten, "last-good")},
+		exhaust(2, wftest.SubmitAt("BeadsWireTrackerRepair", gateRepairOut{Summary: "removed the stale e1.11 -> e1.20 edge"}))...)
+	steps = append(steps, exhaust(2, wftest.SubmitAt("RedesignGateRepair", gateRepairOut{Summary: "the Clock owner is outside this change"}))...)
+	steps = append(steps, roastRound(Converged, 0, "r.md"))
+	tr := runRedesign(t, w, planOut(t, plan), steps...)
+	if got := tr.Terminal(); got != "RedesignApplied" {
+		t.Fatalf("terminal %q, want RedesignApplied (r2-sol ended StopDesign here); route %v", got, tr.Route())
+	}
+	assertRouteOrder(t, tr.Route(), "redesign-cycle/BeadsWire", "redesign-cycle/BeadsWireTrackerRefused", "redesign-cycle/BeadsWireTrackerRepair",
+		"redesign-cycle/BeadsWireTrackerSpent", "redesign-cycle/BeadsWire", "redesign-cycle/RedesignGated", "redesign-cycle/RedesignGateRepair",
+		"redesign-cycle/RedesignGateSpent", "redesign-cycle/AmendDelta", "redesign-cycle/AmendRoast")
+	// The stale edge is dropped after its dependent's supersede and before
+	// its blocker's.
+	var order []string
+	for _, e := range wftest.Applied(w) {
+		switch {
+		case strings.Contains(fmt.Sprint(e.Key), "/unblock/"):
+			order = append(order, "unblock "+strings.Join(argvOf(e)[4:], " "))
+		case e.Op == "supersede":
+			order = append(order, fmt.Sprintf("supersede %v %v", e.Args["old"], e.Args["new"]))
+		}
+	}
+	dependent, unblock, blocker := slices.Index(order, "supersede e1.11 e1.24"), slices.Index(order, "unblock e1.11 e1.20"), slices.Index(order, "supersede e1.20 e1.24")
+	if dependent < 0 || unblock < dependent || blocker < unblock {
+		t.Errorf("wiring effects %v, want e1.11 superseded, then its edge onto e1.20 dropped, then e1.20 superseded", order)
+	}
+	entries := gateLedgerEntries(w)
+	if len(entries) != 1 || !strings.Contains(entries[0], "## Graph gate at RedesignGateSpent (1): "+gateGap) ||
+		!strings.Contains(entries[0], `- [gap] graph gate: no-producer Clock · e1.10 "playback"`) {
+		t.Fatalf("gate ledger entries %q, want the Clock line recorded as a gap in the design ledger", entries)
+	}
+}
+
+// A write the tracker refuses after its repair too is left out, recorded as a
+// gap, and the cycle goes on: a tracker refusal never stalls it.
+func TestRedesignTrackerRefusalPastItsRepairIsEscalatedNotStalled(t *testing.T) {
+	w, plan := r2SolWorld(t)
+	wftest.FailApplyIf(w, func(e wf.ExternalEffect) string {
+		if e.Op == "supersede" {
+			return "bd supersede e1.20: exit 1: Error: e1.20 is pinned"
+		}
+		return ""
+	})
+	steps := append([]wftest.Step{amendDraft(AmendWritten, "last-good")},
+		exhaust(2, wftest.SubmitAt("BeadsWireTrackerRepair", gateRepairOut{Summary: "cannot unpin"}))...)
+	steps = append(steps, exhaust(2, wftest.SubmitAt("BeadsWireTrackerRepair", gateRepairOut{Summary: "cannot unpin"}))...)
+	steps = append(steps, exhaust(2, wftest.SubmitAt("RedesignGateRepair", gateRepairOut{Summary: "nothing"}))...)
+	steps = append(steps, roastRound(Converged, 0, "r.md"))
+	tr := runRedesign(t, w, planOut(t, plan), steps...)
+	if got := tr.Terminal(); got != "RedesignApplied" {
+		t.Fatalf("terminal %q, want RedesignApplied; route %v", got, tr.Route())
+	}
+	var skipped bool
+	for _, e := range gateLedgerEntries(w) {
+		skipped = skipped || strings.Contains(e, "BeadsWireTrackerSpent") && strings.Contains(e, "- [gap] BeadsWireTrackerSpent could not act: the tracker refused a write:") && strings.Contains(e, "e1.20 is pinned")
+	}
+	if !skipped {
+		t.Fatalf("gate ledger entries %q, want the refused supersede escalated as a gap", gateLedgerEntries(w))
+	}
+}
+
+// Cross-review round 2, finding 2: a planned supersede is not an applied one.
+// In the r2-sol shape .11 waits on .20; if the tracker refuses the supersedes
+// persistently the writes are skipped, both tasks stay open, and Code takes
+// tasks from `bd ready`. So .11's blocked-by edge onto .20 is retired only
+// after .11 itself is confirmed superseded: with every supersede refused, no
+// unblock is ever issued and the original ordering stands.
+func TestRefusedSupersedesKeepTheOriginalOrdering(t *testing.T) {
+	w, plan := r2SolWorld(t)
+	wftest.FailApplyIf(w, func(e wf.ExternalEffect) string {
+		if e.Op == "supersede" {
+			return "bd supersede: exit 1: Error: the tracker refuses supersedes today"
+		}
+		return ""
+	})
+	steps := append([]wftest.Step{amendDraft(AmendWritten, "last-good")},
+		exhaust(2, wftest.SubmitAt("BeadsWireTrackerRepair", gateRepairOut{Summary: "cannot"}))...)
+	steps = append(steps, exhaust(2, wftest.SubmitAt("BeadsWireTrackerRepair", gateRepairOut{Summary: "cannot"}))...)
+	steps = append(steps, exhaust(2, wftest.SubmitAt("RedesignGateRepair", gateRepairOut{Summary: "nothing"}))...)
+	steps = append(steps, roastRound(Converged, 0, "r.md"))
+	tr := runRedesign(t, w, planOut(t, plan), steps...)
+	if got := tr.Terminal(); got != "RedesignApplied" {
+		t.Fatalf("terminal %q, want RedesignApplied; route %v", got, tr.Route())
+	}
+	for _, e := range wftest.Applied(w) {
+		if strings.Contains(fmt.Sprint(e.Key), "/unblock/") {
+			t.Errorf("e1.11's blocked-by edge onto e1.20 was retired (%v) though no supersede was applied: e1.11 is still open and would now be ready before e1.20", argvOf(e)[4:])
+		}
+	}
+}
+
+// The wiring's order: a stale edge is retired after the supersede that makes
+// it stale (its dependent's) and before the supersede it would otherwise make
+// the tracker refuse (its blocker's).
+func TestWiringOrderRetiresAnEdgeOnlyAfterItsDependentIsSuperseded(t *testing.T) {
+	w := beadWiring{
+		Supersedes: []beadReplacement{{Old: "r.20", Replacement: "r.24"}, {Old: "r.11", Replacement: "r.24"}},
+		Unblock:    []beadDep{{WorkID: "r.11", BlockerID: "r.20"}, {WorkID: "r.9", BlockerID: "r.20"}},
+	}
+	var got []string
+	for _, s := range wiringOrder(w) {
+		if s.unblock != nil {
+			got = append(got, "unblock "+s.unblock.WorkID+">"+s.unblock.BlockerID)
+		} else {
+			got = append(got, "supersede "+s.supersede.Old)
+		}
+	}
+	want := []string{"supersede r.11", "unblock r.11>r.20", "unblock r.9>r.20", "supersede r.20"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("wiring order %v, want %v", got, want)
+	}
+}
+
+// An environment outage still stops the cycle forward as unfiled: the tree
+// the gate must read is unreachable.
+func TestRedesignUnreadableTreeStillStopsUnfiled(t *testing.T) {
+	w := redesignWorld()
+	wftest.Unavailable(w, shell.Observe(shell.Run("bash", "-c", gateTreeScript, "graph-gate-tree", "e1", "linux", "amd64", "available", "").In("/wt")))
+	one := BeadPlan{Items: []WorkItem{{Title: "t1", Description: "d1", BlockedBy: []string{"t0"}}}}
+	tr := runRedesign(t, w, planOut(t, one), amendDraft(AmendWritten, "last-good"), wftest.Resume(), wftest.Resume(), wftest.Resume(), wftest.Resume())
+	if got := tr.Terminal(); got != "RedesignUnfiled" {
+		t.Fatalf("terminal %q, want RedesignUnfiled; route %v", got, tr.Route())
+	}
+	if len(gateLedgerEntries(w)) != 0 {
+		t.Errorf("gate ledger entries %q, want none: an outage is not a gap", gateLedgerEntries(w))
 	}
 }
 
@@ -1424,5 +1631,75 @@ func TestRedesignRefusesSupersedingAClosedBead(t *testing.T) {
 	}
 	if !found {
 		t.Fatalf("no amend-check intent with --closed e1.1>e1.17:\n%s", tr)
+	}
+}
+
+// Finding 2 against real bd: while the dependent is open work its blocked-by
+// edge is kept and `bd ready` is unchanged; once it is superseded the edge is
+// retired, and a replay changes nothing.
+func TestUnblockScriptAgainstRealBd(t *testing.T) {
+	for _, tool := range []string{"bd", "git", "jq"} {
+		if _, err := exec.LookPath(tool); err != nil {
+			t.Skipf("%s not on PATH", tool)
+		}
+	}
+	dir := t.TempDir()
+	in := func(argv ...string) string {
+		t.Helper()
+		cmd := exec.Command(argv[0], argv[1:]...)
+		cmd.Dir = dir
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("%v: %v: %s", argv, err, out)
+		}
+		return string(out)
+	}
+	in("git", "init", "-q")
+	in("bd", "init", "--quiet", "--prefix", "ub")
+	create := func(title string) string {
+		var is struct {
+			ID string `json:"id"`
+		}
+		_ = json.Unmarshal([]byte(in("bd", "create", title, "--json")), &is)
+		return is.ID
+	}
+	dependent, blocker, replacement := create("timeline"), create("sink"), create("merged")
+	in("bd", "dep", "add", dependent, blocker)
+	ready := func() []string {
+		var rows []struct {
+			Title string `json:"title"`
+		}
+		_ = json.Unmarshal([]byte(in("bd", "ready", "--json")), &rows)
+		var out []string
+		for _, r := range rows {
+			out = append(out, r.Title)
+		}
+		slices.Sort(out)
+		return out
+	}
+	unblock := func() string {
+		return in(argvOf(unblockEffect(wf.KeyOf("t"), dependent, blocker).(wf.ExternalEffect))...)
+	}
+	before := ready()
+	if got := unblock(); !strings.Contains(got, "is still open work") || !slices.Equal(ready(), before) || slices.Contains(ready(), "timeline") {
+		t.Fatalf("open dependent: printed %q, ready %v (before %v); want the edge kept and bd ready unchanged", got, ready(), before)
+	}
+	// Final review: bd reopen keeps the supersedes link. A dependent that was
+	// superseded and reopened is open work again, so its historical link
+	// does not retire the edge: only its current status does.
+	in("bd", "supersede", dependent, "--with", replacement)
+	in("bd", "reopen", dependent)
+	reopened := ready()
+	if got := unblock(); !strings.Contains(got, "is still open work") || !slices.Equal(ready(), reopened) || slices.Contains(ready(), "timeline") ||
+		!strings.Contains(in("bd", "show", dependent, "--json"), `"dependency_type": "blocks"`) {
+		t.Fatalf("superseded then reopened dependent: printed %q, ready %v (before %v); want the edge kept and bd ready unchanged", got, ready(), reopened)
+	}
+	in("bd", "close", dependent, "--force")
+	unblock()
+	if show := in("bd", "show", dependent, "--json"); strings.Contains(show, `"dependency_type": "blocks"`) {
+		t.Fatalf("superseded dependent still holds its blocks edge: %s", show)
+	}
+	if got := unblock(); strings.TrimSpace(got) != "" {
+		t.Errorf("replay printed %q, want nothing", got)
 	}
 }
