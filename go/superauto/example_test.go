@@ -124,16 +124,16 @@ func TestScenarioCrashSafeIdempotentEffect(t *testing.T) {
 	assertRouteOrder(t, tr.Route(), "Workspace", "super-design/RootBrainstorm")
 }
 
-// INVALID -> retry once -> BLOCKED (section 4): the reviewer's INVALID verdict
-// is refused and re-dispatched once by Review's own Retry; the second one
-// exhausts to the blocker (C3: no delegated attempt), and one triage pass escalates it. Nothing merges.
-func TestScenarioInvalidRetryOnceBlocked(t *testing.T) {
+// INVALID -> BLOCKED (section 4): the reviewer's INVALID verdict is accepted
+// and routed to the blocker with its reason, and one triage pass escalates it.
+// Nothing merges.
+func TestScenarioInvalidBlocked(t *testing.T) {
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
-	invalid := wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictInvalid, Head: headH1})
+	invalid := wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictInvalid, Head: headH1, Reason: "the review package is empty"})
 	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(script(
 		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}),
-		exhaust(2, invalid),
+		invalid,
 		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))...)
 
 	attempts := 0
@@ -142,8 +142,8 @@ func TestScenarioInvalidRetryOnceBlocked(t *testing.T) {
 			attempts++
 		}
 	}
-	if attempts != 2 {
-		t.Errorf("%d Review dispatches, want 2 (INVALID is re-dispatched once, then the blocker)", attempts)
+	if attempts != 1 {
+		t.Errorf("%d Review dispatches, want 1 (an INVALID verdict goes to the blocker)", attempts)
 	}
 	if n := visits(tr, "Blocker"); n != 1 {
 		t.Errorf("%d Blocker visits, want 1", n)

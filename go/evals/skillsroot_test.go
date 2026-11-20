@@ -1365,6 +1365,12 @@ var runFiles = []runFile{
 	{path: sddDir + "task-{id}-diff.patch", producer: code + "task/ReviewPackage", via: "argv"},
 	// A red build's output tail for the Rebase agent, written on the BuildCheck red edge.
 	{path: sddDir + "task-{id}-build-{head}.log", producer: code + "task/BuildCheck", via: "effect"},
+	// The Blocker reads the tail of the task's newest build log by the logs' common prefix (it has no
+	// {head} to name one: a task can block before its implementer reports a head). The files are the
+	// BuildCheck red edge's, one per head.
+	{path: sddDir + "task-{id}-build", producer: code + "task/BuildCheck", via: "effect", evidence: "task-{id}-build-{head}.log"},
+	// A blocked Rebase's cause, kept for the Blocker: RebaseCleanup's script writes it to the path in its argv.
+	{path: sddDir + "task-{id}-rebase-blocked.txt", producer: code + "task/RebaseCleanup", via: "argv"},
 	// The implementer writes its report and the reviewer its review; both prompts bind the path, so the prompt is the evidence.
 	// The findings ledger: super-code's RoundEnd writes the round's task-fix disputes on its outgoing edges.
 	{path: runDir + superauto.FindingsPath, producer: code + "RoundEnd", via: "effect"},

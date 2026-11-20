@@ -154,6 +154,6 @@ func fileFixBead(tip, summary string) wf.Effect {
 		Title: title, Type: "task", Labels: []string{"sp:{epic}", kindLabel(kindFix)},
 		Parent: "{epic}", RootLabel: "sp:{epic}", NoInheritLabels: true,
 		Description: "The full suite ({" + SuiteParam + "}) failed at " + tip + " after round {ledgerRound}: " + summary +
-			"\n\nFix the failures on the integration branch. This bead is the round's suite gate (loud-failures B6); the suite runs again after the next round.",
+			"\n\nFix the failures on the integration branch. If a test is the defect, change it and say why. This bead is the round's suite gate (loud-failures B6); the suite runs again after the next round.",
 	})
 }

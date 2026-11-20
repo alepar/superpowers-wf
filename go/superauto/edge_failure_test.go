@@ -186,6 +186,8 @@ var wantFailureRoutes = []string{
 	"task/Close: closed => TaskDone | blocked -> Blocker",
 	"task/ClosedCheck: closed elsewhere, not integrated: record it and ask => ClosedUnmerged | blocked -> Blocker",
 	"task/TaskPrepare: task worktree prepared => Implement | blocked -> TaskBlocked",
+	"task/Triage: ESCALATE => BlockerEdge | blocked -> BlockerEdge",
+	"task/Triage: RESOLVE: re-implement => Implement | blocked -> BlockerEdge",
 }
 
 // TestEdgeFailureRoutes pins wantFailureRoutes and checks, across every entry

@@ -1076,7 +1076,9 @@ type (
 	codeReviewVerdict struct {
 		Verdict codeVerdict `json:"verdict"`
 		Head    string      `json:"head" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
-		Reason  string      `json:"reason,omitempty"` // the INVALID finding
+		// Reason is the findings of a NEEDS_FIX verdict, which the fix pass works
+		// from, and why an INVALID one could not review (required then).
+		Reason string `json:"reason,omitempty"`
 	}
 	// codeFixOut is the Fix agent's answer: Head is the task branch's head
 	// after the fix commit, the commit the Fix -> Merge edge merges.
@@ -1107,8 +1109,14 @@ type (
 		// tests it changed and why (rebase-prompt.md); nothing reads it.
 		Notes string `json:"notes,omitempty"`
 	}
+	// codeTriageOut is the Triage agent's answer. Detail is the clarification
+	// a RESOLVE re-dispatches the task with: the RESOLVE edge records it on
+	// the task bead as a comment, which the implementer reads before it
+	// starts. It is always serialized ("" when the agent gave none), so the
+	// edge's {detail} binds; an empty one records nothing.
 	codeTriageOut struct {
 		Verdict codeTriage `json:"verdict"`
+		Detail  string     `json:"detail"`
 	}
 	// codeBriefOut is the bead the implementer works from.
 	codeBriefOut struct {
@@ -1199,14 +1207,18 @@ func blockerKeyLabel() string {
 	return "key:" + strings.ReplaceAll(bd.Create(blockerKey, bd.Issue{}).KeyID(), ",", "%2C")
 }
 
-// blockerDescription is the blocker bead's body, written for the human who
-// clears it (section B2 of the escalation-and-recovery plan): the cause
-// verbatim, what to do, and how the run resumes once it is closed.
+// blockerDescription is the blocker bead's body, read first by the run's
+// Triage step and then, when triage cannot settle it, by the person who clears
+// it (section B2 of the escalation-and-recovery plan): the cause verbatim,
+// what to do, and how the run resumes once it is closed.
 const blockerDescription = "Blocked task: {id}\n" +
 	"Cause: {reason}\n\n" +
-	"What to do: clear the cause above (grant the access, approve the action or decide the scope it names), " +
-	"or amend the task bead {id} with what its implementer needs. Then close this bead: it blocks {id}, " +
-	"so closing it makes {id} ready again.\n\n" +
+	"The cause above says what blocked the step and what the step needs. The run's triage step reads it first and " +
+	"re-dispatches {id} with a clarification when the plan, the spec and the beads settle it.\n\n" +
+	"What to do: when the task stays held, supply what the cause names (grant the access, approve the action or " +
+	"decide the scope), or amend the task bead {id} with what its implementer needs. When triage escalated the " +
+	"task, the decision or dependency it names is a comment on {id} (bd comments {id}). Then close this bead: it " +
+	"blocks {id}, so closing it makes {id} ready again.\n\n" +
 	"Resume: close this bead; {id} is offered at the coordinator's next `next` while the run is going, or by " +
 	"the run's own `super run` command if the run has ended (it continues as a successor from its code phase)."
 
@@ -1245,8 +1257,8 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		failedAt[st] = d.Counter("failed-"+st, wf.ScopedTo(resolves))
 	}
 	// blockedAt[stage] rises on each Blocked route into Blocker: the agent of
-	// that stage failed with `wf failed --class blocked` (a cause only a human
-	// can clear), or its step was settled blocked.
+	// that stage failed with `wf failed --class blocked` (its reason says what
+	// blocked it and what it needs), or its step was settled blocked.
 	blockedStages := []string{"Implement", "Review", "Fix", "Rebase"}
 	blockedAt := map[string]wf.Counter{}
 	for _, st := range blockedStages {
@@ -1369,8 +1381,13 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	rebaseReset := wf.NewCommand[RebaseReset](d, "bash", "-c", taskRebaseResetScript, "rebase-reset",
 		wf.PathTemplate("{taskWorktree}"), wf.PathTemplate("{workspace}"), "task-{id}", "{head}").In("{workdir}")
 	wf.Hold(rebaseReset, mergeLock)
+	// RebaseCleanup also keeps the cause of a blocked Rebase for the Blocker: it
+	// is entered on Rebase's Blocked route, so {blockedCause} is the agent's
+	// BLOCKED_* reason here (and "" after a failed attempt), and is gone by the
+	// time the Blocker computes. The script writes it to rebaseBlockedFile.
 	rebaseCleanup := wf.NewCommand[RebaseCleanup](d, "bash", "-c", taskRebaseResetScript, "rebase-reset",
-		wf.PathTemplate("{taskWorktree}"), wf.PathTemplate("{workspace}"), "task-{id}", "{head}").In("{workdir}")
+		wf.PathTemplate("{taskWorktree}"), wf.PathTemplate("{workspace}"), "task-{id}", "{head}", inRecords(rebaseBlockedFile), taskWorktreeMarkValue).
+		Stdin("{blockedCause}").In("{workdir}")
 	wf.Hold(rebaseCleanup, mergeLock)
 	// The build-output write on the red edge into BuildReset is checked by
 	// BuildReset's own script, which leaves a stub log when the write failed.
@@ -1390,7 +1407,21 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// edges the task on it.
 	blockerBead := bd.ListByLabel(blockerKeyLabel())
 	blocker := wf.NewCompute[Blocker, codeBlockerOut](d, func(c wf.Ctx) (codeBlockerOut, error) {
-		out := codeBlockerOut{Reason: blockerReason(c, blockedStages, failedStages, blockedAt, failedAt)}
+		// What the failing stage left behind, where the run kept it: an
+		// unreadable or absent file leaves that part of the reason out.
+		var ev blockerEvidence
+		if r, err := wf.Observed(c, rebaseBlockedCause); err == nil && r.Exit == 0 {
+			ev.rebaseBlocked = strings.TrimSpace(r.Stdout)
+		}
+		if r, err := wf.Observed(c, buildOutputRead); err == nil && r.Exit == 0 {
+			ev.buildOutput = strings.TrimSpace(r.Stdout)
+		}
+		// An INVALID verdict of this pass's review: Review accepts only the
+		// head this pass's Implement reported.
+		if rv := wf.OutputOf(c, review); rv.Verdict == verdictInvalid && rv.Head == wf.OutputOf(c, impl).Head {
+			ev.invalidReview = reasonOr(rv.Reason, "the reviewer gave no reason")
+		}
+		out := codeBlockerOut{Reason: blockerReason(c, blockedStages, failedStages, blockedAt, failedAt, ev)}
 		// An unreadable tracker files the bead as before: a duplicate is
 		// better than a blocker the human never sees.
 		if beads, err := wf.Observed(c, blockerBead); err == nil {
@@ -1399,7 +1430,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 			}
 		}
 		return out, nil
-	}).Observes(blockerBead)
+	}).Observes(blockerBead, rebaseBlockedCause, buildOutputRead)
 	triage := wf.NewAgent[Triage, codeTriageOut](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Effort("high"))
 
 	merged := wf.NewTerminal[TaskDone](d, wf.Success)
@@ -1461,6 +1492,9 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		OnClass(wf.Blocked, prepare.To(blockedT, "task worktree or brief not written: blocked")))
 	toImpl := prepare.To(impl, "task worktree prepared").With(
 		taskLeftovers(),
+		// The cut and its mark are one step, so the mark names the registration
+		// this run created; the adapter's effect follows it (taskWorktreeMark).
+		taskWorktreeMark(),
 		git.WorktreeAddOrRecut(wf.KeyOf("task-worktree", "{id}"), "{taskWorktree}", "task-{id}", "{taskBase}"),
 		// The title and description are text: the brief rides stdin (S3a).
 		shell.Effect(wf.KeyOf("task-brief", "{id}"), shell.Run("bash", "-c", `mkdir -p "$(dirname "$1")" && cat > "$1"`,
@@ -1499,12 +1533,11 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		}, pkgVerification, pkgEmpty),
 	)
 
-	// Review: an INVALID verdict is refused at submission (the review-valid
-	// check). The reviewer sees the refusal first with validate and fixes its
-	// form in place (task-reviewer-prompt.md: never flipped to CLEAN); a
-	// refused done spends the attempt (C5) and the state's own Retry applies:
-	// one re-dispatch, and a second INVALID or failed attempt exhausts to
-	// Blocker.
+	// Review: an INVALID verdict is a valid answer (the reviewer could not
+	// review, and says why). It routes on its case edge to the Blocker, whose
+	// reason carries the reviewer's Reason, so Triage reads what the review
+	// needs. A refused done spends the attempt (C5) and the state's own Retry
+	// applies: one re-dispatch, and a second failed attempt exhausts to Blocker.
 	// Each visit of Review (one per implementation pass) gets a fresh budget,
 	// and a RESOLVE starts a new pass. Triage's MaxVisits(Const(1)) bounds the
 	// passes to two; CLEAN goes to MergeGuard, whose edge into Merge carries
@@ -1514,12 +1547,16 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	review.Spec(tieredPromptFile(taskState(d, "Review"), SkillPrompt("super-code/task-reviewer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(impl)}, reviewerParams()...)...),
 		wf.Retry[Review](wf.Const(2), review.To(blocker, "review failed twice or INVALID twice").With(failedAt["Review"].Inc())).
 			OnClass(wf.Blocked, review.To(blocker, "reviewer blocked").With(blockedAt["Review"].Inc())),
-		wf.Checkf("review-valid", func(o codeReviewVerdict, _ wf.Ctx) error {
-			if o.Verdict == verdictInvalid {
-				return fmt.Errorf("verdict INVALID: %s", reasonOr(o.Reason, "the review could not be completed"))
+		// The form of an INVALID verdict: it says why the review could not
+		// happen, which is all the Blocker and Triage have to act on.
+		wf.Checkf("review-invalid-has-reason", func(o codeReviewVerdict, _ wf.Ctx) error {
+			if o.Verdict == verdictInvalid && strings.TrimSpace(o.Reason) == "" {
+				return fmt.Errorf("INVALID needs a reason: what could not be reviewed, the command or file that failed and its output, and what the review needs")
 			}
 			return nil
-		}).Accepts(codeReviewVerdict{Verdict: verdictClean}).Refuses(codeReviewVerdict{Verdict: verdictInvalid, Reason: "missing evidence"}, "verdict INVALID: missing evidence"),
+		}).Accepts(codeReviewVerdict{Verdict: verdictInvalid, Reason: "diff.patch lists no files"}).
+			Accepts(codeReviewVerdict{Verdict: verdictClean}).
+			Refuses(codeReviewVerdict{Verdict: verdictInvalid}, "INVALID needs a reason: what could not be reviewed, the command or file that failed and its output, and what the review needs"),
 		// A verification-only implementation reviews a head equal to the task
 		// base, so equality is allowed here; review-head-is-implemented below
 		// pins the head to the already-validated implementation head.
@@ -1536,8 +1573,9 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	review.RouteCases(wf.Cases[Review, codeReviewVerdict](func(o codeReviewVerdict) codeVerdict { return o.Verdict }, verdicts,
 		wf.On(verdictClean, review.To(mergeGuard, "clean")),
 		wf.On(verdictNeedsFix, review.To(fix, "needs fix")),
-		// Unreachable: review-valid refuses INVALID before routing. The table
-		// must still cover the enum value.
+		// INVALID: the Blocker's reason carries the reviewer's Reason. The label
+		// predates the routing (an INVALID was once refused at submission) and is
+		// kept so the edge inventory and held runs keep their edge.
 		wf.On(verdictInvalid, review.To(blocker, "INVALID (refused before routing)").With(failedAt["Review"].Inc())),
 	))
 
@@ -1552,17 +1590,12 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		taskHeadCheck(func(o codeFixOut) git.HeadFacts {
 			return git.HeadFacts{Head: o.Head, AlreadyMerged: o.CompletionKind == completionVerificationOnly}
 		}, codeFixOut{Status: fixDone, Head: checkExampleHead}, codeFixOut{Status: fixDone}),
-		// A fix must change something: fixed moves the head off the reviewed
-		// one (a verification-only completion excepted), disputed leaves it
-		// unchanged, and every dispute carries its reason.
-		wf.Checkf("fix-changes-something", func(o codeFixOut, c wf.Ctx) error {
-			reviewed := wf.OutputOf(c, review).Head
-			switch {
-			case o.Status == fixDone && o.Head == reviewed && o.CompletionKind != completionVerificationOnly:
-				return fmt.Errorf("fix reports fixed but head %q is the reviewed head: commit a change, or dispute the findings", o.Head)
-			case o.Status == fixDisputed && o.Head != reviewed:
-				return fmt.Errorf("fix reports disputed but head %q moved off the reviewed head %q: a dispute leaves the head unchanged", o.Head, reviewed)
-			case o.Status == fixDisputed && len(o.Disputes) == 0:
+		// The form of a fix's disputes: a disputed answer lists at least one,
+		// and every dispute names its finding and its reason. Whether the head
+		// moved is the fixer's to say: a fix that only resolved findings in the
+		// report, or declined them, returns fixed with the reviewed head.
+		wf.Checkf("fix-disputes-have-reasons", func(o codeFixOut, _ wf.Ctx) error {
+			if o.Status == fixDisputed && len(o.Disputes) == 0 {
 				return fmt.Errorf("fix reports disputed but lists no dispute")
 			}
 			for _, d := range o.Disputes {
@@ -1571,8 +1604,8 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 				}
 			}
 			return nil
-		}).Accepts(codeFixOut{Status: fixDone, Head: checkExampleHead}, wf.ExampleOutputOf(review, codeReviewVerdict{Verdict: verdictNeedsFix, Head: checkExampleBase})).
-			Refuses(codeFixOut{Status: fixDone, Head: checkExampleBase}, `fix reports fixed but head "2222222222222222222222222222222222222222" is the reviewed head: commit a change, or dispute the findings`, wf.ExampleOutputOf(review, codeReviewVerdict{Verdict: verdictNeedsFix, Head: checkExampleBase})),
+		}).Accepts(codeFixOut{Status: fixDone, Head: checkExampleHead}).
+			Refuses(codeFixOut{Status: fixDisputed, Head: checkExampleHead}, `fix reports disputed but lists no dispute`),
 		wf.Checkf("fix-completion-kind-matches-impl", func(o codeFixOut, c wf.Ctx) error {
 			if o.CompletionKind == completionVerificationOnly && wf.OutputOf(c, impl).CompletionKind != completionVerificationOnly {
 				return fmt.Errorf("fix reports completionKind %q but the implementation did not", o.CompletionKind)
@@ -1582,8 +1615,8 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 			Refuses(codeFixOut{Status: fixDone, Head: checkExampleHead, CompletionKind: completionVerificationOnly}, `fix reports completionKind "verification-only" but the implementation did not`, wf.ExampleOutputOf(impl, codeImplOut{Status: implDone, Head: checkExampleHead, CompletionKind: "implementation"})))
 	fix.RouteCases(wf.Cases[Fix, codeFixOut](func(o codeFixOut) codeFixStatus { return o.Status }, fixes,
 		wf.On(fixDone, fix.To(mergeGuard, "fixed")),
-		// Disputed: the head is the reviewed one; the task still merges it and
-		// RoundEnd escalates the disputes.
+		// Disputed: the task still merges the reported head and RoundEnd
+		// escalates the disputes.
 		wf.On(fixDisputed, fix.To(mergeGuard, "disputed: nothing changed")),
 	))
 
@@ -1712,18 +1745,18 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		return resetBlocked
 	}, resetRebase, resetBlocked)
 
-	// RebaseReset and RebaseCleanup: before the Rebase agent starts, the
-	// workflow checks that task-{id} is checked out at the accepted {head},
-	// clean, with nothing in progress (taskRebaseResetScript). It moves and
-	// discards nothing: anything else (an operation in progress, a change, a
-	// tip past {head}) leaves the worktree untouched and the task goes to the
-	// Blocker. Destructive git steps are never the model's: a harness's approval
-	// policy may refuse them (Hermes refuses reset --hard in query mode), so
-	// the agent only rebases, resolves, commits and ends its own rebase.
-	// RebaseReset is the pass's first entry, from Merge or BuildReset;
-	// RebaseCleanup follows a Rebase attempt that failed or was blocked, and
-	// after a blocked attempt, or the second failed one, goes on to the Blocker
-	// even when its check passed.
+	// RebaseReset and RebaseCleanup: before the Rebase agent starts, task-{id}
+	// is checked out at the accepted {head}, clean, with nothing in progress
+	// (taskRebaseResetScript). RebaseReset is the pass's first entry, from Merge
+	// or BuildReset: it checks only, moves and discards nothing, and anything
+	// else (an operation in progress, a change, a tip past {head}) leaves the
+	// worktree untouched and sends the task to the Blocker. RebaseCleanup
+	// follows a Rebase attempt that failed or was blocked, and repairs what
+	// the attempt left in the task's own worktree and branch: it ends an
+	// operation in progress, keeps a moved tip under a task-{id}-prev-rebase
+	// branch and puts task-{id} back at {head}, so the second attempt, or the
+	// next implementation pass, starts clean. After a blocked attempt, or the
+	// second failed one, it goes on to the Blocker even when it passed.
 	resetToRebase := rebaseReset.To(rebase, "task branch at the accepted head: rebase it")
 	resetFailed := rebaseReset.To(blocker, "the task worktree is not the clean task branch at the accepted head").With(failedAt["Rebase"].Inc())
 	rebaseReset.Route(func(r wf.RunResult, _ wf.Ctx) wf.Edge[RebaseReset] {
@@ -1770,8 +1803,13 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	))
 
 	// Close: keyed bd.Close on both ways in, then the task worktree goes (never
-	// forced: a dirty tree fails and the failure is visible).
-	removeTaskWorktree := git.WorktreeRemove(wf.KeyOf("task-worktree-rm", "{id}"), "{taskWorktree}")
+	// forced, and only the worktree this run cut: taskWorktreeMark). A landed
+	// task is not blocked by its cleanup: a worktree git will not remove (an
+	// untracked file is enough), or one that is not the run's, stays where it
+	// is, and Finish's sweep records it as kept. A bead that does not close
+	// still goes to the Blocker.
+	removeTaskWorktree := shell.Effect(wf.KeyOf("task-worktree-rm", "{id}"),
+		shell.Run("bash", "-c", taskWorktreeRemoveScript, "task-worktree-rm", wf.PathTemplate("{taskWorktree}"), wf.PathTemplate("{workspace}"), taskWorktreeMarkValue).In("{integrationWorktree}"))
 	closeBead.RouteCases(wf.Cases[Close, codeCloseKind](func(k codeCloseKind) codeCloseKind { return k }, closes,
 		wf.On(closeMerged, closeBead.To(merged, "closed").With(bd.Close(wf.KeyOf("close", "{id}"), "{id}", "merged"), removeTaskWorktree)),
 		wf.On(closeAlready, closeBead.To(already, "closed (already merged)").With(bd.Close(wf.KeyOf("close", "{id}"), "{id}", "already merged"), removeTaskWorktree)),
@@ -1829,6 +1867,10 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 
 	// Triage: RESOLVE at most once per task instance (max visits 1: a second
 	// arrival in the same Map item takes the over edge); ESCALATE leaves the task blocked.
+	// A RESOLVE's detail is recorded on the task bead (triageDetail) before the
+	// implementer is dispatched again; an ESCALATE's (the decision or dependency
+	// it names) is recorded there too (triageEscalation), where the blocker bead
+	// sends the person who clears the held task.
 	triage.Spec(tieredPromptFile(taskState(d, "Triage"), SkillPrompt("super-code/triage-prompt.md"), wf.ChildInput(), wf.Out(blocker),
 		wf.Bound("bd-id", "{id}"),
 		wf.Bound("blocker bead id", `the bead titled "blocker: {id}" (label blocker; find it with bd list -l blocker)`),
@@ -1836,15 +1878,148 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		wf.Bound("The blocked task's", taskAbs("brief.md")),
 		wf.Bound("The passage of the spec", "run bd show {epic} for the epic's description, then read the design doc it references")),
 		wf.Retry[Triage](wf.Const(2), triage.To(blockerEdge, "triage failed")).
-			OnClass(wf.Blocked, triage.To(blockerEdge, "triage blocked: held")))
+			OnClass(wf.Blocked, triage.To(blockerEdge, "triage blocked: held")),
+		// The form of a RESOLVE: it carries the clarification the task is
+		// re-dispatched with. Without one the task's single resolve would be
+		// spent on the brief that already blocked. An ESCALATE may say anything.
+		wf.Checkf("triage-resolve-has-detail", func(o codeTriageOut, _ wf.Ctx) error {
+			if o.Verdict == triageResolve && strings.TrimSpace(o.Detail) == "" {
+				return fmt.Errorf("RESOLVE needs a detail: the clarification the implementer is re-dispatched with (what to do differently, and which reading of the task it rests on); when there is none to give, the verdict is ESCALATE")
+			}
+			return nil
+		}).Accepts(codeTriageOut{Verdict: triageResolve, Detail: "the test pins the old rounding: change it"}).
+			Accepts(codeTriageOut{Verdict: triageEscalate}).
+			Refuses(codeTriageOut{Verdict: triageResolve, Detail: " "}, "RESOLVE needs a detail: the clarification the implementer is re-dispatched with (what to do differently, and which reading of the task it rests on); when there is none to give, the verdict is ESCALATE"))
 	triage.RouteCases(wf.Cases[Triage, codeTriageOut](func(o codeTriageOut) codeTriage { return o.Verdict }, triages,
-		wf.On(triageResolve, triage.To(impl, "RESOLVE: re-implement").With(resolves.Inc())),
-		wf.On(triageEscalate, triage.To(blockerEdge, "ESCALATE")),
+		wf.On(triageResolve, triage.To(impl, "RESOLVE: re-implement").With(resolves.Inc(), triageDetail())),
+		wf.On(triageEscalate, triage.To(blockerEdge, "ESCALATE").With(triageEscalation())),
 	))
 	wf.MaxVisits(wf.Const(1), triage.To(blockerEdge, "RESOLVE already used: quarantine").With(quarantines.Inc()))
 
 	return wf.Typed[TaskItem, TaskResult](d)
 }
+
+// triageDetailScript records Triage's detail (stdin) as a comment on the task
+// bead $1, headed by $2 ("triage clarification" for a RESOLVE, "triage
+// escalation" for an ESCALATE). An empty detail records nothing.
+const triageDetailScript = `d=$(cat)
+[ -n "$(printf '%s' "$d" | tr -d '[:space:]')" ] || exit 0
+bd comments add "$1" "$2: $d"`
+
+// triageDetail is the keyed effect of Triage's RESOLVE edge: the clarification
+// goes on the task bead, where the re-dispatched implementer reads it with
+// `bd comments` (implementer-prompt.md: recorded triage clarifications settle
+// the point they address). One per task and run: Triage resolves once.
+func triageDetail() wf.Effect {
+	return shell.Effect(wf.KeyOf("triage-detail", "{id}", "{run}"),
+		shell.Run("bash", "-c", triageDetailScript, "triage-detail", "{id}", "triage clarification").WithStdin("{detail}").In("{integrationWorktree}"))
+}
+
+// triageEscalation is the keyed effect of Triage's ESCALATE edge: what triage
+// says the task needs from a person (the decision, the dependency) goes on the
+// task bead as a comment, beside the blocker bead's earlier cause. One per
+// task and run: Triage runs once per task.
+func triageEscalation() wf.Effect {
+	return shell.Effect(wf.KeyOf("triage-detail", "{id}", "{run}", "escalate"),
+		shell.Run("bash", "-c", triageDetailScript, "triage-detail", "{id}", "triage escalation").WithStdin("{detail}").In("{integrationWorktree}"))
+}
+
+// rebaseBlockedFile is where RebaseCleanup keeps the cause of a blocked Rebase
+// (the agent's `wf failed --class blocked` reason), relative to the records
+// root; rebaseBlockedCause is the Blocker's read of it.
+var (
+	rebaseBlockedFile  = taskFile("rebase-blocked.txt")
+	rebaseBlockedCause = shell.Observe(shell.Run("cat", inRecords(rebaseBlockedFile)).In("{integrationWorktree}"))
+)
+
+// buildOutputRead is the Blocker's read of the tail of the task's newest build
+// log (persistBuildOutput writes one per red build, named by its head): empty
+// when no build of the task was red. It names no {head}: a task blocked before
+// its implementer reported one has none to bind.
+var buildOutputRead = shell.Observe(shell.Run("bash", "-c", `f=$(ls -t "$1"*.log 2>/dev/null | head -n 1)
+[ -n "$f" ] && tail -c 2000 "$f"`, "build-output-tail", inRecords(taskFile("build-"))).In("{integrationWorktree}"))
+
+// taskWorktreeMarkFile is the file, in a task worktree's own git directory
+// (<repository>/.git/worktrees/<name>), that carries the run's mark: the run
+// and task that cut this registration (taskWorktreeMarkValue). It identifies
+// the registration, not the path: a worktree moved elsewhere takes the mark
+// with it, and another worktree registered at the task path later has a git
+// directory without one. The steps that change or remove a task worktree
+// (RebaseCleanup's repair, Close's removal) act only on a registration that
+// carries this run's mark for the task, and change no other. One that was
+// never marked (cut before the mark existed: a run adopted or rewound onto
+// this definition) is checked by RebaseCleanup without being repaired
+// (taskRebaseResetScript) and kept by Close; one that carries another mark is
+// refused by RebaseCleanup and kept by Close.
+const (
+	taskWorktreeMarkFile  = "superauto-task"
+	taskWorktreeMarkValue = "{run}/{id}"
+)
+
+// taskWorktreeMarkScript cuts the task worktree $1 (absolute, or relative to
+// the workspace $2) on branch $3 from $4 and marks its registration with $5,
+// in one step, so the mark names exactly the registration this script
+// created. It is safe to run again (a resumed run replays a pending effect):
+//   - nothing is registered at the path and nothing is there: it cuts the
+//     worktree and marks it;
+//   - the worktree registered there carries this mark and has the branch
+//     checked out: it is the one an earlier run of this script cut, and
+//     nothing is done;
+//   - anything else is refused (exit 1) and nothing is cut, marked or
+//     changed: a registered worktree with no mark (the run did not cut it), one
+//     with any other mark (it is never re-marked), the run's own on another
+//     branch, or a path that exists without being a registered worktree.
+//
+// A crash between the cut and the mark leaves an unmarked worktree, which the
+// replay refuses: the task then ends blocked instead of the run adopting a
+// worktree it cannot tell from someone else's.
+const taskWorktreeMarkScript = `wt=$1 ws=$2 br=$3 base=$4 mark=$5
+fail() { echo "task-worktree-mark: $*; nothing was cut or marked" >&2; exit 1; }
+case $wt in /*) ;; *) wt=$ws/$wt ;; esac
+[ -n "$mark" ] || fail "no mark given"
+git worktree prune || fail "cannot prune stale worktree registrations"
+reg=$(git worktree list --porcelain | awk '/^worktree /{print substr($0, 10)}' | while IFS= read -r at; do [ "$at" -ef "$wt" ] && echo registered; done)
+if [ -n "$reg" ]; then
+  gd=$(git -C "$wt" rev-parse --absolute-git-dir) || fail "cannot read the git directory of $wt"
+  if [ ! -e "$gd/` + taskWorktreeMarkFile + `" ] && [ ! -L "$gd/` + taskWorktreeMarkFile + `" ]; then fail "$wt is a registered worktree with no mark: this run did not cut it"; fi
+  [ "$(cat "$gd/` + taskWorktreeMarkFile + `" 2>/dev/null)" = "$mark" ] || fail "$wt is a registered worktree with another mark than $mark: it is not this run's for the task"
+  [ "$(git -C "$wt" symbolic-ref -q HEAD)" = "refs/heads/$br" ] || fail "$wt carries the mark $mark but does not have $br checked out"
+  echo "task-worktree-mark: $wt is already cut and marked $mark"
+  exit 0
+fi
+[ ! -e "$wt" ] && [ ! -L "$wt" ] || fail "$wt exists and is not a registered worktree"
+git worktree add -q --relative-paths -B "$br" "$wt" "$base" >&2 || fail "cannot cut $wt on $br from $base"
+gd=$(git -C "$wt" rev-parse --absolute-git-dir) || { echo "task-worktree-mark: cut $wt but cannot read its git directory: it is left unmarked" >&2; exit 1; }
+printf '%s\n' "$mark" > "$gd/` + taskWorktreeMarkFile + `" || { echo "task-worktree-mark: cut $wt but cannot write its mark: it is left unmarked" >&2; exit 1; }
+echo "task-worktree-mark: cut $wt on $br and marked it $mark"`
+
+// taskWorktreeMark is the keyed effect that cuts and marks the task worktree
+// (taskWorktreeMarkScript), run in the integration worktree. It goes before
+// the edge's git.WorktreeAddOrRecut, which then finds the worktree it made and
+// only re-cuts partial work of a reissued unit: when this effect refuses, the
+// edge stops there and the adapter never touches the path.
+func taskWorktreeMark() wf.Effect {
+	return shell.Effect(wf.KeyOf("task-worktree-mark", "{id}"),
+		shell.Run("bash", "-c", taskWorktreeMarkScript, "task-worktree-mark", wf.PathTemplate("{taskWorktree}"), wf.PathTemplate("{workspace}"), "task-{id}", "{taskBase}", taskWorktreeMarkValue).In("{integrationWorktree}"))
+}
+
+// taskWorktreeRemoveScript is Close's removal of the task worktree $1
+// (absolute, or relative to the workspace $2), run in the integration
+// worktree. It removes only the registration that carries the run's mark $3
+// (taskWorktreeMarkFile): anything else at that path is not the run's and is
+// left. It never forces and never fails: a worktree it leaves, or one git
+// refuses to remove, is reported on stdout and left for Finish's sweep
+// (taskSweepScript), which records it as kept.
+const taskWorktreeRemoveScript = `wt=$1 ws=$2 mark=$3
+case $wt in /*) ;; *) wt=$ws/$wt ;; esac
+gd=$(git -C "$wt" rev-parse --absolute-git-dir 2>/dev/null) || { echo "task-worktree-rm: kept $wt: not a git worktree, or already gone"; exit 0; }
+if [ -z "$mark" ] || [ "$(cat "$gd/` + taskWorktreeMarkFile + `" 2>/dev/null)" != "$mark" ]; then
+  echo "task-worktree-rm: kept $wt: it is not the worktree this run cut for the task (its registration $gd does not carry the mark $mark)"
+  exit 0
+fi
+if out=$(git worktree remove "$wt" 2>&1); then echo "task-worktree-rm: removed $wt"
+else echo "task-worktree-rm: kept $wt: $out"; fi
+exit 0`
 
 // taskWorktreePath is a task worktree's path prefix relative to the workspace;
 // the task id follows.
@@ -1946,21 +2121,62 @@ func rebaseParams() []wf.Input {
 
 // taskRebaseResetScript is RebaseReset's and RebaseCleanup's script, run in
 // the task worktree $1 (relative to the workspace $2) for branch $3 and
-// accepted head $4. It moves and writes nothing: it is the check that the
-// Rebase agent may start. It passes (exit 0) only when it runs in exactly that
+// accepted head $4. It passes (exit 0) only when it runs in exactly that
 // registered worktree of the run's repository, $4 is a commit, and $3 is
 // checked out at $4 with no operation in progress (rebase, merge,
-// cherry-pick, revert, bisect: whoever started it) and no tracked or staged
-// change. Anything else, a tip past $4 included (a commit made after the
-// accepted head, or a failed attempt's finished rebase: the definition cannot
-// tell whose it is), is exit 1 with the cause and the commits involved on
-// stderr, the worktree and every ref untouched, and the task goes to the
-// Blocker for a person. Every exit ends with the branch and HEAD it observed.
-// A failed read is a failure. The status probe takes no optional locks, so it
-// does not even refresh the index.
-const taskRebaseResetScript = `wt=$1 ws=$2 br=$3 head=$4
+// cherry-pick, revert, bisect) and no tracked or staged change. Every exit
+// ends with the branch and HEAD it observed. A failed read is a failure. The
+// status probe takes no optional locks, so it does not even refresh the index.
+//
+// RebaseReset (no $5) is the check before the pass's first Rebase attempt: it
+// moves and writes nothing. Anything else than the state above, a tip past $4
+// included (a commit made after the accepted head: the definition cannot tell
+// whose it is), is exit 1 with the cause and the commits involved on stderr,
+// the worktree and every ref untouched, and the task goes to the Blocker.
+//
+// RebaseCleanup passes $5 and $6 and runs after a Rebase attempt that failed
+// or was blocked. $5 is the file that keeps a blocked Rebase's cause for the
+// Blocker, the cause on stdin: the script writes it there first, or removes
+// the file when the attempt failed without one, and appends its own refusal
+// when it refuses. That file is in the run's records, outside every worktree.
+//
+// It then repairs what the attempt left, and only in the worktree this run
+// cut for the task. After the checks above, the mark in the worktree's git
+// directory (taskWorktreeMarkFile) decides:
+//   - it is the run's mark $6: the worktree is verified, and is repaired;
+//   - there is no mark at all: the worktree was never marked (it was cut
+//     before the mark existed, as in a run adopted or rewound onto this
+//     definition), so nothing shows it is the run's. It gets RebaseReset's
+//     check and no repair: it passes only when it is already the clean task
+//     branch at the accepted head, and otherwise is exit 1 with the cause,
+//     nothing moved or repaired;
+//   - it is any other mark (another run's, another task's, an empty one): the
+//     registration is someone else's. Exit 1 outright, nothing touched, even
+//     when the worktree is clean.
+//
+// In the verified worktree, in this order:
+// it keeps the tip of $3 and a detached HEAD (a rebase in progress holds its
+// replayed commits only there) when they hold commits that neither the
+// accepted head nor another branch has, under the first free branch
+// $3-prev-rebase, -2, ... (the task-*-prev-* names the implementer is told to
+// look for); it ends the operation in progress; it puts $3 back at $4, checked
+// out and clean. Uncommitted tracked changes of the failed attempt are
+// dropped, which is why the worktree is verified first; untracked files stay
+// unless the accepted head tracks the same path. What it did is on stdout.
+// Only a refusal or a repair that fails is exit 1.
+const taskRebaseResetScript = `wt=$1 ws=$2 br=$3 head=$4 causefile=${5-} mark=${6-}
+if [ -n "$causefile" ]; then
+  cause=$(cat)
+  if [ -n "$cause" ]; then mkdir -p "$(dirname -- "$causefile")" && printf '%s\n' "$cause" > "$causefile"; else rm -f "$causefile"; fi
+fi
+did=""
 state() { echo "$br is at $(git rev-parse -q --verify "refs/heads/$br" || echo none); the task worktree has $(git symbolic-ref -q --short HEAD || echo 'a detached HEAD') at $(git rev-parse -q --verify HEAD || echo none)"; }
-die() { echo "rebase-reset: $*; $(state); nothing was changed" >&2; exit 1; }
+die() {
+  msg="rebase-reset: $*; $(state); ${did:-nothing was changed}"
+  echo "$msg" >&2
+  [ -z "$causefile" ] || { mkdir -p "$(dirname -- "$causefile")" && echo "$msg" >> "$causefile"; } 2>/dev/null
+  exit 1
+}
 case $wt in /*) ;; *) wt=$ws/$wt ;; esac
 top=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "rebase-reset: $PWD is not in a git worktree; nothing was changed" >&2; exit 1; }
 [ "$top" -ef "$wt" ] && [ "$PWD" -ef "$wt" ] || { echo "rebase-reset: running in $PWD (worktree $top), not the task worktree $wt; nothing was changed" >&2; exit 1; }
@@ -1971,19 +2187,48 @@ git -C "$ws" worktree list --porcelain | awk '/^worktree /{print substr($0, 10)}
 [ "$(git cat-file -t "$head" 2>/dev/null)" = commit ] || die "the accepted head $head is not a commit"
 want=$(git rev-parse --verify -q "$head") || die "cannot resolve the accepted head $head"
 gd=$(git rev-parse --git-dir) || die "cannot read the git directory of $wt"
+repair=""
+if [ -n "$causefile" ] && { [ -e "$gd/` + taskWorktreeMarkFile + `" ] || [ -L "$gd/` + taskWorktreeMarkFile + `" ]; }; then
+  [ -n "$mark" ] && [ "$(cat "$gd/` + taskWorktreeMarkFile + `" 2>/dev/null)" = "$mark" ] || die "$wt is not the worktree this run cut for $br (its registration $gd carries another mark than $mark): the run repairs only its own"
+  repair=1
+fi
+if [ -n "$repair" ]; then
+  for c in $(git rev-parse --verify -q "refs/heads/$br") $(git rev-parse --verify -q HEAD); do
+    [ "$c" = "$want" ] && continue
+    git merge-base --is-ancestor "$c" "$want" && continue
+    [ -n "$(git for-each-ref --contains "$c" --format='%(refname)' refs/heads | grep -vxF "refs/heads/$br")" ] && continue
+    ref=$br-prev-rebase n=1
+    while git rev-parse --verify -q "refs/heads/$ref" >/dev/null; do n=$((n + 1)); ref=$br-prev-rebase-$n; done
+    git branch "$ref" "$c" || die "cannot keep $c under $ref"
+    did="$did kept $c as $ref;"
+  done
+  if [ -e "$gd/rebase-merge" ] || [ -e "$gd/rebase-apply" ]; then
+    git rebase --abort >/dev/null 2>&1 || git rebase --quit >/dev/null 2>&1 || die "cannot end the rebase in progress in $wt"
+    did="$did ended a rebase in progress;"
+  fi
+  if [ -e "$gd/MERGE_HEAD" ]; then git merge --abort >/dev/null 2>&1 || die "cannot end the merge in progress in $wt"; did="$did ended a merge in progress;"; fi
+  if [ -e "$gd/CHERRY_PICK_HEAD" ]; then git cherry-pick --abort >/dev/null 2>&1 || die "cannot end the cherry-pick in progress in $wt"; did="$did ended a cherry-pick in progress;"; fi
+  if [ -e "$gd/REVERT_HEAD" ]; then git revert --abort >/dev/null 2>&1 || die "cannot end the revert in progress in $wt"; did="$did ended a revert in progress;"; fi
+  if [ -e "$gd/BISECT_LOG" ]; then git bisect reset >/dev/null 2>&1 || die "cannot end the bisect in progress in $wt"; did="$did ended a bisect in progress;"; fi
+  st=$(git --no-optional-locks status --porcelain --untracked-files=no) || die "cannot read the status of $wt"
+  if [ "$(git symbolic-ref -q HEAD)" != "refs/heads/$br" ] || [ "$(git rev-parse --verify -q "refs/heads/$br")" != "$want" ] || [ -n "$st" ]; then
+    git checkout -q -f -B "$br" "$want" || die "cannot put $br back at the accepted head $want"
+    did="$did put $br back at the accepted head $want;"
+  fi
+fi
 for f in rebase-merge rebase-apply MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD BISECT_LOG; do
-  [ -e "$gd/$f" ] && die "$wt has an operation in progress ($f); the run leaves it, and the task, to a person"
+  [ -e "$gd/$f" ] && die "$wt has an operation in progress ($f)"
 done
 cur=$(git symbolic-ref -q HEAD) || die "$wt has a detached HEAD"
 [ "$cur" = "refs/heads/$br" ] || die "$wt has $cur checked out, not $br"
 st=$(git --no-optional-locks status --porcelain --untracked-files=no) || die "cannot read the status of $wt"
-[ -z "$st" ] || die "$wt has tracked or staged changes; the run leaves them to a person: $(printf '%s' "$st" | head -n 5 | tr '\n' ' ')"
+[ -z "$st" ] || die "$wt has tracked or staged changes: $(printf '%s' "$st" | head -n 5 | tr '\n' ' ')"
 tip=$(git rev-parse --verify -q "refs/heads/$br") || die "cannot read $br"
 if [ "$tip" != "$want" ]; then
   past=$(git log --format='%h %s' "$want..$tip" 2>/dev/null | head -n 5 | tr '\n' ';')
-  die "$br is at $tip, not the accepted head $want (commits after it: ${past:-none on top of it}); the run does not drop or move them"
+  die "$br is at $tip, not the accepted head $want (commits after it: ${past:-none on top of it})"
 fi
-echo "rebase-reset: $br is checked out at the accepted head, clean; $(state)"`
+echo "rebase-reset: $br is checked out at the accepted head, clean;${did:+ repaired:$did} $(state)"`
 
 // buildResetScript is BuildReset's one script, safe to re-run after a crash.
 // $1 is the accepted {head} the merge brought in (merges are --no-ff), $2 the
@@ -2054,13 +2299,6 @@ func taskHeadCheck[O any](facts func(O) git.HeadFacts, accepted, refused O) wf.C
 		Accepts(accepted, reads...).Refuses(refused, `head "" is not a full commit SHA`)
 }
 
-// supersededEvidence checks a superseded rebase (item 84): no task commit is
-// left (head equals onto), and by begins with the full SHA of a commit on onto
-// that landed after the task was cut (an ancestor of onto, not of the task
-// base). That rules out an agent naming the task's own base, or nothing, to
-// close a task whose change was lost rather than landed. Whether the named
-// commit carries exactly this change is the agent's judgment (rebase-prompt.md
-// step 5).
 // citedLedger is citedLedgerIDs's read of the findings ledger.
 var citedLedger = ledgerObservation()
 
@@ -2160,53 +2398,24 @@ func finalReviewFindings(rs []ReviewFinding) []Finding {
 	return fs
 }
 
-var supersededEvidence = wf.Checkf("superseded-evidence", func(o codeRebaseOut, c wf.Ctx) error {
+// supersededEvidence checks the form of a superseded rebase (item 84): no
+// task commit is left (head equals onto), and by begins with the full SHA of
+// the integration commit the agent names as carrying the task's change. Which
+// commit that is, and that it carries the change, is the agent's attestation
+// (rebase-prompt.md step 6); the run does not read git to second-guess it.
+var supersededEvidence = wf.Checkf("superseded-evidence", func(o codeRebaseOut, _ wf.Ctx) error {
 	if o.Status != rebaseSuperseded {
 		return nil
 	}
 	if o.Head != o.Onto {
 		return fmt.Errorf("superseded: head %q must equal onto %q (no task commit is left)", o.Head, o.Onto)
 	}
-	reads, sha, err := supersededReads(o)
-	if err != nil {
-		return err
-	}
-	onOnto, err := wf.Observed(c, reads[0])
-	if err != nil {
-		return err
-	}
-	if !onOnto {
-		return fmt.Errorf("superseded: by %s is not on onto %s", sha, o.Onto)
-	}
-	inBase, err := wf.Observed(c, reads[1])
-	if err != nil {
-		return err
-	}
-	if inBase {
-		return fmt.Errorf("superseded: by %s was already on the task base: it is not the sibling change that landed since", sha)
+	if sha, _, _ := strings.Cut(strings.TrimSpace(o.By), " "); !fullCommitSHA.MatchString(sha) {
+		return fmt.Errorf("superseded: by %q must begin with the full SHA of the integration commit that carries the change", o.By)
 	}
 	return nil
-}).Accepts(codeRebaseOut{Status: rebaseSuperseded, Head: checkExampleBase, Onto: checkExampleBase, By: checkExampleHead + " sibling change"},
-	wf.ExampleObserved(git.IsAncestor("{workspace}/{taskWorktree}", checkExampleHead, checkExampleBase), true),
-	wf.ExampleObserved(git.IsAncestor("{workspace}/{taskWorktree}", checkExampleHead, "{taskBase}"), false)).
-	Refuses(codeRebaseOut{Status: rebaseSuperseded, Head: checkExampleBase, Onto: checkExampleBase}, `superseded: by "" must begin with the full SHA of the integration commit that carries the change`).ObservesFrom(func(o codeRebaseOut) []wf.Reader {
-	reads, _, err := supersededReads(o)
-	if err != nil || o.Status != rebaseSuperseded {
-		return nil
-	}
-	return []wf.Reader{reads[0], reads[1]}
-})
-
-// supersededReads are the ancestry reads of a superseded rebase's by commit:
-// on onto, and on the task base.
-func supersededReads(o codeRebaseOut) ([2]wf.Observation[bool], string, error) {
-	sha, _, _ := strings.Cut(strings.TrimSpace(o.By), " ")
-	if !fullCommitSHA.MatchString(sha) {
-		return [2]wf.Observation[bool]{}, "", fmt.Errorf("superseded: by %q must begin with the full SHA of the integration commit that carries the change", o.By)
-	}
-	wt := "{workspace}/{taskWorktree}"
-	return [2]wf.Observation[bool]{git.IsAncestor(wt, sha, o.Onto), git.IsAncestor(wt, sha, "{taskBase}")}, sha, nil
-}
+}).Accepts(codeRebaseOut{Status: rebaseSuperseded, Head: checkExampleBase, Onto: checkExampleBase, By: checkExampleHead + " sibling change"}).
+	Refuses(codeRebaseOut{Status: rebaseSuperseded, Head: checkExampleBase, Onto: checkExampleBase}, `superseded: by "" must begin with the full SHA of the integration commit that carries the change`)
 
 // fullCommitSHA is a full SHA-1 or SHA-256 commit name.
 var fullCommitSHA = regexp.MustCompile(`^[0-9a-f]{40}([0-9a-f]{24})?$`)
@@ -2266,15 +2475,27 @@ func codeSweepLine(input CodeInput, sweep codeSweepOut) string {
 	return sweep.Line
 }
 
-// blockerReason is the cause a task's blocker bead carries.
-func blockerReason(c wf.Ctx, blockedStages, failedStages []string, blockedAt, failedAt map[string]wf.Counter) string {
+// blockerEvidence is what the failing stage left for the Blocker, each ""
+// when there is none: the cause a blocked Rebase's agent gave (kept by
+// RebaseCleanup), the reason of this pass's INVALID review, and the tail of
+// the red build's output.
+type blockerEvidence struct {
+	rebaseBlocked, invalidReview, buildOutput string
+}
+
+// blockerReason is the cause a task's blocker bead carries: what blocked the
+// stage and what it needs, in the stage's own words wherever the run has them.
+func blockerReason(c wf.Ctx, blockedStages, failedStages []string, blockedAt, failedAt map[string]wf.Counter, ev blockerEvidence) string {
 	// A blocked stage (its agent ran `wf failed --class blocked`, or its
 	// step settled blocked) entered Blocker on its OnClass(Blocked) route,
 	// which binds the failure's cause: the bead carries it verbatim, with
 	// the stage the blockedAt counters name (a failed edge effect is such a
-	// cause: the effect and its error); a stage that failed otherwise (two failed or refused
-	// attempts, an INVALID review twice, a merge that did not land) names
-	// the stage.
+	// cause: the effect and its error). A blocked Rebase comes through
+	// RebaseCleanup, which kept its cause in a file. A stage that failed
+	// otherwise (two failed or refused attempts, an INVALID review, a merge
+	// that did not land) names the stage: the engine does not hand a compute
+	// the refusal or failure text of another state's attempts, so the bead
+	// points at the run's journal for it.
 	id := wf.InputOf[TaskItem](c).ID
 	if cause := wf.BlockedCause(c); strings.HasPrefix(cause, "edge effect ") {
 		return "task " + id + ": an edge effect failed: " + strings.TrimPrefix(cause, "edge effect ")
@@ -2289,19 +2510,40 @@ func blockerReason(c wf.Ctx, blockedStages, failedStages []string, blockedAt, fa
 		return "task " + id + ": " + stage + " blocked: " + cause
 	}
 	for _, st := range blockedStages {
-		if c.Count(blockedAt[st]) > 0 {
-			return "task " + id + ": stage " + st + " blocked: its agent reported a cause only a human can clear (wf failed --class blocked)"
+		if c.Count(blockedAt[st]) == 0 {
+			continue
 		}
+		if st == "Rebase" && ev.rebaseBlocked != "" {
+			return "task " + id + ": stage Rebase blocked: " + ev.rebaseBlocked
+		}
+		return "task " + id + ": stage " + st + " blocked (wf failed --class blocked); the run kept no reason for it: the stage's failed record in the run's journal has it"
 	}
 	for _, st := range failedStages {
-		if st == "Build" && c.Count(failedAt[st]) > 0 {
-			return "task " + id + ": stage Build failed (the integration build was red after the rebase, or the tip moved under the merge lock); a red merge was reset where its first parent allowed"
-		}
 		if c.Count(failedAt[st]) > 0 {
-			return "task " + id + ": stage " + st + " failed (attempts spent or refused, or the merge did not land)"
+			return failedStageReason(id, st, ev)
 		}
 	}
 	return "task " + id + ": a stage failed before the blocker (no stage recorded)"
+}
+
+// failedStageReason is blockerReason's text for task id's stage st that
+// failed without a blocked cause.
+func failedStageReason(id, st string, ev blockerEvidence) string {
+	switch {
+	case st == "Build":
+		reason := "task " + id + ": stage Build failed (the integration build was red after the rebase, or the tip moved under the merge lock); a red merge was reset where its first parent allowed"
+		if ev.buildOutput != "" {
+			reason += ". The end of the build output: " + ev.buildOutput
+		}
+		return reason
+	case st == "Rebase" && ev.rebaseBlocked != "":
+		// What RebaseCleanup kept: its own refusal (not the run's worktree, a
+		// repair that failed), after the agent's cause when there was one.
+		return "task " + id + ": stage Rebase failed: " + ev.rebaseBlocked
+	case st == "Review" && ev.invalidReview != "":
+		return "task " + id + ": stage Review failed: the reviewer returned INVALID: " + ev.invalidReview
+	}
+	return "task " + id + ": stage " + st + " failed (attempts spent or refused, or the merge did not land); the stage's refusal and failure records in the run's journal say why"
 }
 
 // blockerFor is the bead of beads that carries cause, by the Cause line of

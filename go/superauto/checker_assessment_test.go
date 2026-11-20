@@ -106,7 +106,7 @@ func checkerProgress(entry string) map[string][]json.RawMessage {
 	if entry == EntrySuperAuto || entry == EntrySuperCode {
 		for name, value := range map[string]any{
 			"Implement": codeImplOut{Status: implDone, Head: headH1},
-			"Triage":    codeTriageOut{Verdict: triageResolve},
+			"Triage":    codeTriageOut{Verdict: triageResolve, Detail: "the brief settles it"},
 			"Review":    codeReviewVerdict{Verdict: verdictClean, Head: headH1},
 			"Sweep":     codeSweepOut{Tip: headH1, Line: "sweep @ " + headH1},
 			"FinalRev":  cleanReview(),

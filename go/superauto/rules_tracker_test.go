@@ -302,7 +302,7 @@ func TestNoRuleForbidsATrackerWriteAPromptInstructs(t *testing.T) {
 	// The negative: without the exception, the rules forbid the prose close
 	// tracker-repair-prompt.md directs, and the old spawn brief every write.
 	old := map[string]string{
-		"old RulesForAnyAgent":   strings.ReplaceAll(wf.RulesForAnyAgent, promptException, ""),
+		"old RulesForAnyAgent":   "Never use flags that bypass a sandbox or approvals, claim, close or change the status of this run's tracker items, copy run state elsewhere.",
 		"old RulesForSpawnBrief": "Never edit the workflow's lock, journal or state files, change this run's tracker items, bypass a sandbox or approvals, or start another agent CLI.",
 	}
 	got := trackerRuleViolations(t, old, actions)

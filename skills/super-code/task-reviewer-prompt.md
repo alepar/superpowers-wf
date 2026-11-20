@@ -68,7 +68,7 @@ That command is the workflow's, every operand already quoted: run it exactly as 
 exact command and its output.
 
 Then, if [DIFF_FILE] is missing, its first line is not that header, or its "## Files changed"
-section lists no files, stop there: return status INVALID with `finding` naming [DIFF_FILE] and
+section lists no files, stop there: return verdict INVALID with `reason` naming [DIFF_FILE] and
 what you found: with an empty package there is nothing to review.
 
 ## Test changes
@@ -174,12 +174,13 @@ Write your full review to [REVIEW_FILE]:
 
 Then return:
 
-- `status`: CLEAN when there is no ❌ item and no Critical or Important issue; NEEDS_FIX otherwise;
+- `verdict`: CLEAN when there is no ❌ item and no Critical or Important issue; NEEDS_FIX otherwise;
   INVALID per the package rules above.
 - `head`: the commit you reviewed, as the full commit SHA `git rev-parse [HEAD]` prints. A CLEAN
   verdict merges exactly this commit.
-- `finding`: when NEEDS_FIX, every ❌ item and every Critical or Important issue, one per line, each
-  with file:line. The fix pass works from this text and [REVIEW_FILE].
+- `reason`: when NEEDS_FIX, every ❌ item and every Critical or Important issue, one per line, each
+  with file:line. The fix pass works from this text and [REVIEW_FILE]. When INVALID, required: what
+  could not be reviewed, the command or file that failed and its output, and what the review needs.
 - `minors`: every Minor issue and every ⚠️ item, one line each, each starting with a `[class]` tag —
   two to four lowercase words, joined by hyphens, naming the kind of issue in words another task's
   reviewer would also use (`[doc-drift]`, `[naming]`, `[missing-edge-case-test]`), never this task's

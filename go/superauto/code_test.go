@@ -1165,27 +1165,33 @@ func TestNoStubYieldInCode(t *testing.T) {
 	}
 }
 
-// TestCodeBlockerCarriesReason scripts a review INVALID twice (refused twice,
-// its retries spent): the blocker bead's description is the Blocker's reason,
-// triage sees it, and an escalated task ends the launch as blocked with the
-// tallies in the result.
+// TestCodeBlockerCarriesReason scripts an INVALID review: it is accepted and
+// routed to the Blocker, the blocker bead's description is the Blocker's
+// reason with the reviewer's own, triage sees it, and an escalated task ends
+// the launch as blocked with the tallies in the result.
 func TestCodeBlockerCarriesReason(t *testing.T) {
 	w := codeNullWorld()
 	invalid := wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictInvalid, Head: headH1, Reason: "needs the missing schema"})
 	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(script(
 		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}),
-		exhaust(2, invalid),
+		invalid,
 		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}),
 	)...)
 	if tr.Terminal() != "harnessBlocked" {
 		t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
 	}
+	if got := refusals(t, tr, "Review"); len(got) != 0 || visits(tr, "Review") != 1 {
+		t.Errorf("Review refusals %v over %d visits, want the INVALID verdict accepted on the one dispatch", got, visits(tr, "Review"))
+	}
 	var created bool
 	for _, e := range wftest.Applied(w) {
 		if e.Adapter == "bd" && e.Op == "create" {
 			created = true
-			if got := fmt.Sprint(e.Args); !strings.Contains(got, "task t1: stage Review failed") {
+			if got := fmt.Sprint(e.Args); !strings.Contains(got, "task t1: stage Review failed: the reviewer returned INVALID: needs the missing schema") {
 				t.Errorf("bd.create args %s lack the reason", got)
+			}
+			if got := fmt.Sprint(e.Args); strings.Contains(got, "only a human") || !strings.Contains(got, "says what blocked the step and what the step needs") {
+				t.Errorf("bd.create args %s: want a body that says the cause names what the step needs, for triage and a person alike", got)
 			}
 		}
 	}
@@ -1195,7 +1201,7 @@ func TestCodeBlockerCarriesReason(t *testing.T) {
 	for _, r := range records(tr, wf.JournalInstructionIssued) {
 		if r.State == "Triage" {
 			d := issuedAt(t, r)
-			if !strings.Contains(d.Prompt, "task t1: stage Review failed") || d.Dispatch.Model != "opus" || d.Dispatch.Effort != "high" {
+			if !strings.Contains(d.Prompt, "the reviewer returned INVALID: needs the missing schema") || d.Dispatch.Model != "opus" || d.Dispatch.Effort != "high" {
 				t.Errorf("Triage instruction %+v lacks the reason or opus/high", d)
 			}
 		}
@@ -1277,7 +1283,7 @@ func TestBlockerNamesFixStage(t *testing.T) {
 	}
 }
 
-// TestBlockerStageScopedToImplementationPass: Review fails twice, Triage
+// TestBlockerStageScopedToImplementationPass: Review returns INVALID, Triage
 // RESOLVEs, then Implement fails twice: the second blocker names Implement
 // alone, because the failed-stage counters are zeroed with the RESOLVE.
 func TestBlockerStageScopedToImplementationPass(t *testing.T) {
@@ -1286,8 +1292,8 @@ func TestBlockerStageScopedToImplementationPass(t *testing.T) {
 	bad := wftest.SubmitAt("Implement", codeImplOut{Status: implDone})
 	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(script(
 		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}),
-		exhaust(2, invalid),
-		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageResolve}),
+		invalid,
+		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageResolve, Detail: "the schema is in the brief: use it"}),
 		exhaust(2, bad))...)
 	if tr.Terminal() != "harnessBlocked" {
 		t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
@@ -2339,8 +2345,16 @@ func (m realGitWorld) of(adapter string, args map[string]any) wf.AdapterRuntime 
 	if argv, _ := args["argv"].([]any); adapter == "shell" && len(argv) >= 3 && argv[0] == "git" && argv[1] == "merge-base" && argv[2] == "--is-ancestor" {
 		return m.shell
 	}
-	// RebaseReset's script runs for real in the task worktree.
-	if argv, _ := args["argv"].([]any); adapter == "shell" && len(argv) >= 4 && argv[0] == "bash" && argv[3] == "rebase-reset" {
+	// RebaseReset's script and Close's worktree removal run for real, and the
+	// Blocker's reads of what a cleanup and a red build left in the records
+	// are real.
+	var argv []string
+	raw, _ := json.Marshal(args["argv"])
+	_ = json.Unmarshal(raw, &argv)
+	if adapter == "shell" && len(argv) >= 4 && argv[0] == "bash" && (argv[3] == "rebase-reset" || argv[3] == "build-output-tail" || argv[3] == "task-worktree-rm" || argv[3] == "task-worktree-mark") {
+		return m.shell
+	}
+	if adapter == "shell" && len(argv) == 2 && argv[0] == "cat" {
 		return m.shell
 	}
 	return m.w
@@ -2363,6 +2377,7 @@ func (m realGitWorld) Check(ws string, e wf.ExternalEffect) (wf.EffectStatus, er
 // plays each agent through answer.
 type gitTaskRun struct {
 	t    *testing.T
+	w    *wftest.World // the fake world behind the real git and shell runtimes
 	repo string
 	j    wf.Journal
 	e    wf.Executor
@@ -2381,6 +2396,7 @@ func newGitTaskRun(t *testing.T) *gitTaskRun {
 	}
 	g.commit(repo, "calc.txt", "one\ntwo\nthree\n")
 	w := newGateWorld()
+	g.w = w
 	newTracker(w, trackedBead{ID: "t1"})
 	reg := wf.NewAdapters()
 	if err := reg.Register(realGitWorld{w: w, git: git.Runtime(git.Config{}), shell: shell.Runtime(shell.Config{})}); err != nil {
@@ -2391,6 +2407,7 @@ func newGitTaskRun(t *testing.T) *gitTaskRun {
 	g.e = wf.NewEngine(g.j, reg, wf.EngineOptions{Assets: skillsRootDir(t), Defs: []*wf.Def{h}, Workspace: repo, RunDir: func(wf.RunID) string { return runDir }})
 	params := harnessParams(t)
 	params["worktree"], params["integrationWorktree"] = repo, repo
+	params["records"] = t.TempDir() // a real records root: RebaseCleanup writes the blocked cause there and the Blocker reads it back
 	run, err := g.e.Run(h, params, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -2632,12 +2649,13 @@ func TestPostDoneCommitStopsTheRebaseAtTheBlocker(t *testing.T) {
 	}
 }
 
-// TestBlockedRebaseReachesTheBlockerAndKeepsTheWorktree: an agent that cannot
+// TestBlockedRebaseReachesTheBlockerWithACleanWorktree: an agent that cannot
 // resolve the conflict ends its own rebase (git rebase --abort) and fails
 // blocked; the run reaches the Blocker's triage with task-t1 at the accepted
-// head. An agent that leaves its rebase in progress instead also reaches the
-// Blocker, and the workflow leaves that rebase as it is, for a person.
-func TestBlockedRebaseReachesTheBlockerAndKeepsTheWorktree(t *testing.T) {
+// head and the agent's cause on the blocker bead. An agent that leaves its
+// rebase in progress instead reaches the same place: RebaseCleanup ends the
+// rebase, so the next pass starts from the accepted head.
+func TestBlockedRebaseReachesTheBlockerWithACleanWorktree(t *testing.T) {
 	for _, abort := range []bool{true, false} {
 		t.Run(fmt.Sprintf("agent aborts %v", abort), func(t *testing.T) {
 			g := newGitTaskRun(t)
@@ -2671,14 +2689,16 @@ func TestBlockedRebaseReachesTheBlockerAndKeepsTheWorktree(t *testing.T) {
 			if open := g.openStates(); !slices.ContainsFunc(open, func(s string) bool { return pathMatches(s, "Triage") }) {
 				t.Fatalf("open %v: the blocked rebase did not reach the Blocker's triage", open)
 			}
-			inProgress := fileExists(filepath.Join(g.git(wt, "rev-parse", "--absolute-git-dir"), "rebase-merge"))
-			if inProgress == abort {
-				t.Errorf("rebase in progress = %v after the agent's abort = %v; the workflow must neither end it nor start one", inProgress, abort)
+			// The agent's reason reaches the blocker bead verbatim, although
+			// the task came through RebaseCleanup.
+			if got := blockerReasons(g.w); len(got) != 1 || !strings.Contains(got[0], "task t1: stage Rebase blocked: BLOCKED_CONFLICT: calc.txt: both sides rewrite line one\n") {
+				t.Errorf("blocker bead args %v, want the rebase agent's cause verbatim", got)
 			}
-			if abort {
-				if got, br := g.git(wt, "rev-parse", "HEAD"), g.git(wt, "symbolic-ref", "--short", "HEAD"); got != head || br != "task-t1" {
-					t.Errorf("task worktree at %s on %s, want the accepted head %s on task-t1", got, br, head)
-				}
+			if fileExists(filepath.Join(g.git(wt, "rev-parse", "--absolute-git-dir"), "rebase-merge")) {
+				t.Errorf("a rebase is in progress after the cleanup (the agent's abort = %v)", abort)
+			}
+			if got, br := g.git(wt, "rev-parse", "HEAD"), g.git(wt, "symbolic-ref", "--short", "HEAD"); got != head || br != "task-t1" {
+				t.Errorf("task worktree at %s on %s, want the accepted head %s on task-t1", got, br, head)
 			}
 		})
 	}
@@ -2712,7 +2732,7 @@ func TestBlockerBeadEdgesItsTask(t *testing.T) {
 	invalid := wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictInvalid, Head: headH1, Reason: "needs the missing schema"})
 	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(script(
 		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}),
-		exhaust(2, invalid),
+		invalid,
 		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}),
 	)...)
 	if tr.Terminal() != "harnessBlocked" {
@@ -2755,8 +2775,8 @@ func TestResolvedTaskCarriesNoBlockerEdge(t *testing.T) {
 	tr0 := newTracker(w, trackedBead{ID: "t1"})
 	invalid := wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictInvalid, Head: headH1, Reason: "needs the schema"})
 	steps := script(
-		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}), exhaust(2, invalid),
-		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageResolve}),
+		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}), invalid,
+		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageResolve, Detail: "the schema is in the brief: use it"}),
 		taskScript(headH2), finishScript())
 	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
 	for _, e := range wftest.Applied(w) {
@@ -2787,7 +2807,7 @@ func TestReblockedTaskReopensItsBlocker(t *testing.T) {
 	})
 	invalid := wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictInvalid, Head: headH1, Reason: "needs the schema"})
 	wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(script(
-		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}), exhaust(2, invalid),
+		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}), invalid,
 		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))...)
 	var ops []string
 	for _, e := range wftest.Applied(w) {
@@ -3134,31 +3154,36 @@ func needsFix(head string) []wftest.Step {
 	}
 }
 
-func TestNoChangeFixIsRefused(t *testing.T) {
-	tr, w, _, l := disputeRun(t, false, []string{"t1"}, append(needsFix(headH1),
-		wftest.SubmitAt("Fix", codeFixOut{Status: fixDone, Head: headH1}),
-		wftest.SubmitAt("Fix", codeFixOut{Status: fixDone, Head: headH2}))...)
-	if got := refusals(t, tr, "Fix"); len(got) != 1 || !strings.Contains(got[0], "is the reviewed head") {
-		t.Errorf("Fix refusals %v, want one naming the unchanged reviewed head", got)
+// A fix that only resolved findings in the report, or declined them, commits
+// nothing: fixed with the reviewed head is accepted and that head merges.
+func TestEvidenceOnlyFixIsAccepted(t *testing.T) {
+	tr, w, tk, l := disputeRun(t, false, []string{"t1"}, append(needsFix(headH1),
+		wftest.SubmitAt("Fix", codeFixOut{Status: fixDone, Head: headH1}))...)
+	if got := refusals(t, tr, "Fix"); len(got) != 0 {
+		t.Errorf("Fix refusals %v, want none: the fixer says whether the head moved", got)
 	}
-	if got := mergeCommits(w); !slices.Equal(got, []string{headH2}) {
-		t.Errorf("merged commits %v, want only the fix's moved head h2", got)
+	if got := mergeCommits(w); !slices.Equal(got, []string{headH1}) || !tk.closed["t1"] {
+		t.Errorf("merged commits %v closed %v, want the reviewed head h1 merged and the task closed", got, tk.closed)
 	}
 	if len(l.Entries) != 0 {
 		t.Errorf("ledger %+v, want no entry for an undisputed fix", l.Entries)
 	}
 }
 
-func TestDisputedFixWithMovedHeadIsRefused(t *testing.T) {
+// A disputed answer says nothing about the head: one that also moved it is
+// accepted, its head merges and the dispute is escalated.
+func TestDisputedFixWithMovedHeadIsAccepted(t *testing.T) {
 	dispute := []codeDispute{{Finding: "the cache is unbounded", Reason: "the bound lives in the caller"}}
-	tr, w, _, _ := disputeRun(t, false, []string{"t1"}, append(needsFix(headH1),
-		wftest.SubmitAt("Fix", codeFixOut{Status: fixDisputed, Head: headH2, Disputes: dispute}),
-		wftest.SubmitAt("Fix", codeFixOut{Status: fixDisputed, Head: headH1, Disputes: dispute}))...)
-	if got := refusals(t, tr, "Fix"); len(got) != 1 || !strings.Contains(got[0], "moved off the reviewed head") {
-		t.Errorf("Fix refusals %v, want one naming the moved head", got)
+	tr, w, _, l := disputeRun(t, false, []string{"t1"}, append(needsFix(headH1),
+		wftest.SubmitAt("Fix", codeFixOut{Status: fixDisputed, Head: headH2, Disputes: dispute}))...)
+	if got := refusals(t, tr, "Fix"); len(got) != 0 {
+		t.Errorf("Fix refusals %v, want none", got)
 	}
-	if got := mergeCommits(w); !slices.Equal(got, []string{headH1}) {
-		t.Errorf("merged commits %v, want the unchanged head h1", got)
+	if got := mergeCommits(w); !slices.Equal(got, []string{headH2}) {
+		t.Errorf("merged commits %v, want the reported head h2", got)
+	}
+	if len(l.Entries) != 1 || l.Entries[0].Text != "the cache is unbounded" {
+		t.Errorf("ledger %+v, want the dispute escalated", l.Entries)
 	}
 }
 
@@ -3375,9 +3400,8 @@ func TestRebaseSupersededClosesAsDuplicate(t *testing.T) {
 	wftest.ExitOnce(w, 1, "git", "merge-base", "--is-ancestor")
 	sibling := headSibling + " t2: the same change, {slug} stays literal"
 	steps := append(append(taskScript(headH1),
-		// validate refuses by naming a commit the task base already had, and
-		// then nothing at all; the submission names the landed sibling.
-		wftest.ValidateAt("Rebase", codeRebaseOut{Status: rebaseSuperseded, Head: ontoO1, Onto: ontoO1, By: headH3 + " old"}),
+		// validate refuses a by that names no commit; the submission names the
+		// landed sibling, which the run takes on the agent's word.
 		wftest.ValidateAt("Rebase", codeRebaseOut{Status: rebaseSuperseded, Head: ontoO1, Onto: ontoO1, By: "t2 landed it"}),
 		wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseSuperseded, Head: ontoO1, Onto: ontoO1, By: sibling})), finishScript()...)
 	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
@@ -3400,8 +3424,8 @@ func TestRebaseSupersededClosesAsDuplicate(t *testing.T) {
 		t.Errorf("bd.close reason %q, want the sibling named", reason)
 	}
 	got := refusals(t, tr, "Rebase")
-	if len(got) != 2 || !strings.Contains(got[0], "already on the task base") || !strings.Contains(got[1], "must begin with the full SHA") {
-		t.Errorf("Rebase refusals %q, want the base commit and the SHA-less by refused", got)
+	if len(got) != 1 || !strings.Contains(got[0], "must begin with the full SHA") {
+		t.Errorf("Rebase refusals %q, want only the SHA-less by refused", got)
 	}
 }
 
@@ -3444,7 +3468,7 @@ func TestHeldTaskIsOfferedAgainWhenItsBlockerCloses(t *testing.T) {
 	invalid := wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictInvalid, Head: headH1, Reason: "needs the missing schema"})
 	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(script(
 		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}), // t1's; t2's stays out
-		exhaust(2, invalid),
+		invalid,
 		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}),
 		// The blocker closed: the next hand-out offers t1 beside t2's open unit.
 		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}),
@@ -3502,7 +3526,7 @@ func TestSameBlockerCauseFilesOneBead(t *testing.T) {
 	bad := wftest.SubmitAt("Implement", codeImplOut{Status: implDone})
 	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(script(
 		exhaust(2, bad),
-		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageResolve}),
+		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageResolve, Detail: "the schema is in the brief: use it"}),
 		exhaust(2, bad))...)
 	// The second blocker after a RESOLVE quarantines the task.
 	if !routed(tr, "super-code/task/TaskQuarantined") {
@@ -3601,5 +3625,251 @@ func TestPartialRound(t *testing.T) {
 	}
 	if got := partialRound(codeRoundOut{Round: roundProgress, Completed: []string{"t1"}}).Round; got != roundProgress {
 		t.Errorf("progress: %q", got)
+	}
+}
+
+// Triage's RESOLVE records its clarification on the task bead before the
+// implementer is dispatched again; an ESCALATE records what it needs from a
+// person there, where whoever clears the held task reads it.
+func TestTriageDetailRecordedOnResolve(t *testing.T) {
+	const detail = "the test pins the old rounding: change it, the task's goal is half-even"
+	recorded := func(w *wftest.World) []string {
+		var out []string
+		for _, e := range wftest.Applied(w) {
+			var argv []string
+			raw, _ := json.Marshal(e.Args["argv"])
+			_ = json.Unmarshal(raw, &argv)
+			if e.Adapter == "shell" && len(argv) == 6 && argv[3] == "triage-detail" {
+				stdin, _ := e.Args["stdin"].(string)
+				out = append(out, argv[5]+" on "+argv[4]+": "+stdin)
+			}
+		}
+		return out
+	}
+	bad := wftest.SubmitAt("Implement", codeImplOut{Status: implDone})
+	for name, tc := range map[string]struct {
+		triage codeTriageOut
+		want   []string
+	}{
+		"resolve":  {codeTriageOut{Verdict: triageResolve, Detail: detail}, []string{"triage clarification on t1: " + detail}},
+		"escalate": {codeTriageOut{Verdict: triageEscalate, Detail: detail}, []string{"triage escalation on t1: " + detail}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := codeNullWorld()
+			steps := script(exhaust(2, bad), wftest.SubmitAt("Triage", tc.triage))
+			if tc.triage.Verdict == triageResolve {
+				steps = append(steps, exhaust(2, bad)...) // the second pass quarantines
+			}
+			tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
+			if tr.Terminal() != "harnessBlocked" {
+				t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
+			}
+			if got := recorded(w); !slices.Equal(got, tc.want) {
+				t.Errorf("triage-detail effects %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+// triageDetailScript comments on the task bead with the clarification, and
+// does nothing for an empty one.
+func TestTriageDetailScript(t *testing.T) {
+	needBash(t)
+	bin := t.TempDir()
+	log := filepath.Join(bin, "bd.log")
+	if err := os.WriteFile(filepath.Join(bin, "bd"), []byte("#!/bin/sh\nprintf '%s|' \"$@\" >> \""+log+"\"\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ stdin, want string }{
+		{"", ""},
+		{" \n", ""},
+		{"change the test:\nhalf-even is the goal", "comments|add|t1|triage escalation: change the test:\nhalf-even is the goal|"},
+	} {
+		_ = os.Remove(log)
+		cmd := exec.Command("bash", "-c", triageDetailScript, "triage-detail", "t1", "triage escalation")
+		cmd.Env = append(os.Environ(), "PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+		cmd.Stdin = strings.NewReader(tc.stdin)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("stdin %q: %v\n%s", tc.stdin, err, out)
+		}
+		got, _ := os.ReadFile(log)
+		if string(got) != tc.want {
+			t.Errorf("stdin %q: bd ran with %q, want %q", tc.stdin, got, tc.want)
+		}
+	}
+}
+
+// A failed stage's reason carries what the stage left: a red build's output
+// tail and an INVALID review's reason. A stage that left nothing names itself
+// and where its failure records are.
+func TestFailedStageReasonCarriesWhatTheStageLeft(t *testing.T) {
+	for _, tc := range []struct {
+		stage string
+		ev    blockerEvidence
+		want  string
+	}{
+		{"Build", blockerEvidence{buildOutput: "calc.go:3: undefined: Sum"}, "task t1: stage Build failed (the integration build was red after the rebase, or the tip moved under the merge lock); a red merge was reset where its first parent allowed. The end of the build output: calc.go:3: undefined: Sum"},
+		{"Review", blockerEvidence{invalidReview: "no diff to read"}, "task t1: stage Review failed: the reviewer returned INVALID: no diff to read"},
+		{"Review", blockerEvidence{}, "task t1: stage Review failed (attempts spent or refused, or the merge did not land); the stage's refusal and failure records in the run's journal say why"},
+		{"Rebase", blockerEvidence{rebaseBlocked: "rebase-reset: /wt is not the worktree this run cut for task-t1"}, "task t1: stage Rebase failed: rebase-reset: /wt is not the worktree this run cut for task-t1"},
+		{"Merge", blockerEvidence{buildOutput: "stale", invalidReview: "stale"}, "task t1: stage Merge failed (attempts spent or refused, or the merge did not land); the stage's refusal and failure records in the run's journal say why"},
+	} {
+		if got := failedStageReason("t1", tc.stage, tc.ev); got != tc.want {
+			t.Errorf("stage %s with %+v:\n got %q\nwant %q", tc.stage, tc.ev, got, tc.want)
+		}
+	}
+}
+
+// The Blocker's read of the newest build log: the tail of the last red build
+// of the task, and nothing when there is none.
+func TestBuildOutputReadTakesTheNewestLog(t *testing.T) {
+	needBash(t)
+	dir := t.TempDir()
+	argv := buildOutputRead.Desc().Args["argv"].([]string)
+	read := func() string {
+		out, _ := exec.Command("bash", "-c", argv[2], argv[3], filepath.Join(dir, "task-t1-build-")).Output()
+		return string(out)
+	}
+	if got := read(); got != "" {
+		t.Errorf("no log: read %q, want nothing", got)
+	}
+	for i, body := range []string{"build-command exit 1\n\nold failure\n", "build-command exit 2\n\nnew failure\n"} {
+		p := filepath.Join(dir, fmt.Sprintf("task-t1-build-%d.log", i))
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		at := time.Now().Add(time.Duration(i) * time.Hour)
+		if err := os.Chtimes(p, at, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := read(); got != "build-command exit 2\n\nnew failure\n" {
+		t.Errorf("read %q, want the newest log", got)
+	}
+}
+
+// A landed task is not blocked by its cleanup: the task worktree holds an
+// untracked file, which git will not remove unforced. The task merges, its
+// bead closes, no blocker is filed, and the worktree stays for Finish's sweep.
+func TestLandedTaskIsNotBlockedByAWorktreeGitWillNotRemove(t *testing.T) {
+	g := newGitTaskRun(t)
+	head := g.implement()
+	scratch := filepath.Join(g.taskWorktree(), "scratch.log")
+	g.answer("Review", func(wf.Instruction) any {
+		if err := os.WriteFile(scratch, []byte("left behind\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return codeReviewVerdict{Verdict: verdictClean, Head: head}
+	})
+	if open := g.openStates(); slices.ContainsFunc(open, func(s string) bool { return pathMatches(s, "Triage") || pathMatches(s, "Rebase") }) {
+		t.Fatalf("open %v: the landed task went to the blocker", open)
+	}
+	if _, err := exec.Command("git", "-C", g.repo, "merge-base", "--is-ancestor", head, "HEAD").CombinedOutput(); err != nil {
+		t.Errorf("the reviewed head %s is not on the integration branch", head)
+	}
+	var closed bool
+	for _, e := range wftest.Applied(g.w) {
+		closed = closed || (e.Adapter == "bd" && e.Op == "close" && e.Args["id"] == "t1")
+	}
+	if !closed || len(blockerReasons(g.w)) != 0 {
+		t.Errorf("t1 closed = %v, blocker beads %v; want the bead closed and no blocker", closed, blockerReasons(g.w))
+	}
+	if !fileExists(scratch) {
+		t.Error("the task worktree was removed with its untracked file")
+	}
+}
+
+// taskWorktreeRemoveScript removes a clean task worktree and keeps one git
+// refuses to remove, without failing either way.
+func TestTaskWorktreeRemoveScriptNeverFails(t *testing.T) {
+	for _, dirty := range []bool{false, true} {
+		t.Run(fmt.Sprintf("untracked file %v", dirty), func(t *testing.T) {
+			r := newResetRepo(t)
+			if dirty {
+				r.write("scratch.txt", "left behind\n")
+			}
+			out, err := r.remove()
+			if err != nil {
+				t.Fatalf("the removal failed: %v: %s", err, out)
+			}
+			if got := fileExists(r.wt); got != dirty {
+				t.Errorf("worktree present = %v, want %v: %s", got, dirty, out)
+			}
+			if want := map[bool]string{true: "kept ", false: "removed "}[dirty]; !strings.Contains(out, want) {
+				t.Errorf("output %q, want %q", out, want)
+			}
+		})
+	}
+}
+
+// A RESOLVE without a clarification would spend the task's one resolve on a
+// blind re-dispatch: it is refused, saying what to supply. An ESCALATE may
+// carry any detail.
+func TestTriageResolveNeedsDetail(t *testing.T) {
+	w := codeNullWorld()
+	bad := wftest.SubmitAt("Implement", codeImplOut{Status: implDone})
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(script(
+		exhaust(2, bad),
+		wftest.ValidateAt("Triage", codeTriageOut{Verdict: triageResolve}),
+		wftest.ValidateAt("Triage", codeTriageOut{Verdict: triageResolve, Detail: " \n\t"}),
+		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))...)
+	if tr.Terminal() != "harnessBlocked" {
+		t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
+	}
+	got := refusals(t, tr, "Triage")
+	if len(got) != 2 || !strings.Contains(got[0], "RESOLVE needs a detail") || !strings.Contains(got[1], "RESOLVE needs a detail") {
+		t.Errorf("Triage refusals %q, want both blank RESOLVE details refused and the ESCALATE accepted", got)
+	}
+	if visits(tr, "Implement") != 1 {
+		t.Errorf("%d Implement visits, want 1: no resolve was spent", visits(tr, "Implement"))
+	}
+}
+
+// An INVALID verdict says why the review could not happen: one without a
+// reason gives the Blocker and Triage nothing to act on, and is refused.
+func TestInvalidReviewNeedsReason(t *testing.T) {
+	w := codeNullWorld()
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(script(
+		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}),
+		wftest.ValidateAt("Review", codeReviewVerdict{Verdict: verdictInvalid, Head: headH1}),
+		wftest.ValidateAt("Review", codeReviewVerdict{Verdict: verdictInvalid, Head: headH1, Reason: "  "}),
+		wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictInvalid, Head: headH1, Reason: "the diff file is empty"}),
+		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))...)
+	if tr.Terminal() != "harnessBlocked" {
+		t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
+	}
+	got := refusals(t, tr, "Review")
+	if len(got) != 2 || !strings.Contains(got[0], "INVALID needs a reason") || !strings.Contains(got[1], "INVALID needs a reason") {
+		t.Errorf("Review refusals %q, want both reasonless INVALID verdicts refused", got)
+	}
+}
+
+// The reviewer prompt names the fields the Review output has: verdict, head
+// and reason. It once asked for status and finding, which the record does not
+// read.
+func TestReviewerPromptNamesTheOutputFields(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "skills", "super-code", "task-reviewer-prompt.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, ret, ok := strings.Cut(string(raw), "\nThen return:\n")
+	if !ok {
+		t.Fatal("task-reviewer-prompt.md has no \"Then return:\" list")
+	}
+	for _, want := range []string{"- `verdict`:", "- `head`:", "- `reason`:"} {
+		if !strings.Contains(ret, want) {
+			t.Errorf("the reviewer prompt's return list lacks %q", want)
+		}
+	}
+	for _, stale := range []string{"- `status`:", "- `finding`:", "INVALID with `finding`"} {
+		if strings.Contains(string(raw), stale) {
+			t.Errorf("the reviewer prompt still says %q, which the Review output does not carry", stale)
+		}
+	}
+	rt := reflect.TypeOf(codeReviewVerdict{})
+	for _, f := range []string{"verdict", "head", "reason"} {
+		if !slices.ContainsFunc(reflect.VisibleFields(rt), func(sf reflect.StructField) bool { return strings.Split(sf.Tag.Get("json"), ",")[0] == f }) {
+			t.Errorf("codeReviewVerdict has no %q field", f)
+		}
 	}
 }

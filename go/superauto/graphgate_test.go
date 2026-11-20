@@ -331,11 +331,20 @@ func gateOnRead(w *wftest.World, f func(d wf.ObservationDesc) (json.RawMessage, 
 }
 
 // packageOperandsRead answers the Review prompt's packageOperands read as
-// printf would: each bound operand, NUL terminated.
+// printf would: each bound operand, NUL terminated. It also answers the
+// Blocker's reads of what a blocked Rebase and a red build left in the
+// records: nothing (the files are absent).
 func packageOperandsRead(d wf.ObservationDesc) (json.RawMessage, bool) {
 	var argv []string
 	raw, _ := json.Marshal(d.Args["argv"])
-	if d.Adapter != "shell" || json.Unmarshal(raw, &argv) != nil || len(argv) < 3 || argv[0] != "printf" || !strings.HasSuffix(argv[2], "/review-package") {
+	if d.Adapter != "shell" || json.Unmarshal(raw, &argv) != nil {
+		return nil, false
+	}
+	if (len(argv) == 2 && argv[0] == "cat" && strings.HasSuffix(argv[1], "-rebase-blocked.txt")) || (len(argv) == 5 && argv[3] == "build-output-tail") {
+		out, _ := json.Marshal(shell.Result{Exit: 1})
+		return out, true
+	}
+	if len(argv) < 3 || argv[0] != "printf" || !strings.HasSuffix(argv[2], "/review-package") {
 		return nil, false
 	}
 	out, _ := json.Marshal(shell.Result{Stdout: strings.Join(argv[2:], "\x00") + "\x00"})

@@ -235,13 +235,14 @@ the code, and dispute the ones that are wrong. This is the only fix pass the tas
 after you, without another review.
 
 - Before returning, stop every background process you started, as your dispatch says.
-- A fix must change something. Run the final test, then commit, then call `wf done`; nothing after
-  `wf done` lands. A fix that reports `fixed` with the reviewed head unchanged is refused.
-- If you dispute every finding and change nothing, return status `disputed` with the reviewed head
-  unchanged (a `disputed` answer with a moved head is refused). If you fix some findings and dispute
-  others, return `fixed` with the moved head. Either way list each dispute in `disputes`, one
-  `{finding, reason}` per disputed finding; a dispute without a reason is refused. Disputes are
-  escalated to the ledger; the task still merges your head.
+- When a fix changes code or tests: run the final test, then commit, then call `wf done`; nothing
+  after `wf done` lands. Return `fixed` with the new head.
+- A fix that only resolves findings in the report, or declines them, commits nothing: return `fixed`
+  with the reviewed head unchanged, and list those findings in `evidenceOnly` or `declined`.
+- If you dispute every finding, return status `disputed`. If you fix some findings and dispute
+  others, return `fixed`. Either way list each dispute in `disputes`, one `{finding, reason}` per
+  disputed finding; each dispute carries a reason. Disputes are escalated to the ledger; the task
+  still merges your head.
 - Prefer the smallest change that resolves each finding. Change what the fix needs, tests and
   adjacent code included, and say what and why in the report. Minor findings are deferred to the
   ledger by default.

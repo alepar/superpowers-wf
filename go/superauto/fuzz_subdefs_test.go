@@ -266,7 +266,7 @@ func TestFuzzCodeTasks(t *testing.T) {
 			"Review":    {codeReviewVerdict{Verdict: verdictClean, Head: headH1}, codeReviewVerdict{Verdict: verdictNeedsFix, Head: headH1}},
 			"Fix":       {codeFixOut{Status: fixDone, Head: headH2}},
 			"Rebase":    {codeRebaseOut{Status: rebaseDone, Head: headH2, Onto: ontoO1}},
-			"Triage":    {codeTriageOut{Verdict: triageEscalate}, codeTriageOut{Verdict: triageResolve}},
+			"Triage":    {codeTriageOut{Verdict: triageEscalate}, codeTriageOut{Verdict: triageResolve, Detail: "the brief settles it"}},
 			"Sweep":     {codeSweepOut{Tip: "h1", Line: "sweep @ h1"}},
 			"FinalRev":  {cleanReview()},
 		},

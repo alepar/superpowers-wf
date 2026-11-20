@@ -48,7 +48,7 @@ var invariantEnforcement = []struct {
 	{18, "Report and ReportStalled run report-status; ReportRender reaches Finish only through Report", true},
 	{19, "no Sub or Map in the tree has child superauto; no edge re-enters PreflightTracker; StaleGate follow edge keeps the recorded skillSource", true},
 	{20, "ReportCollect Cases include the gaps exit, which continues to CodeLanded and retains the gap (collectionGaps, read by the CapThrashTest and ConvergedTest guards); ReportCollect consumes the producer's codeBuckets", true},
-	{21, "task/Review review-valid check refuses INVALID, so Review's own Retry(Const(2)) re-dispatches it once per visit (one per implementation pass), then exhausts to Blocker (runtime: INVALID -> retry once -> BLOCKED)", false},
+	{21, "task/Review routes an INVALID verdict on its case edge to Blocker, whose reason carries the reviewer's; a failed or refused attempt is re-dispatched once per visit by Review's own Retry(Const(2)) (one visit per implementation pass), then exhausts to Blocker (runtime: INVALID -> BLOCKED with its reason)", false},
 	{22, "super-code/RoundEnd: a no-progress round with no swallowed null routes to CodeStalled at once; one with a null retries up to twice (nullRounds scoped to progressRounds), the third stops as CodeOutage or CodeStalled (6.8 bounded null-retry); top-level Code stalled exit collects with the stalled status (runtime: stall)", false},
 }
 
@@ -816,7 +816,7 @@ func TestInvariant12WriteFences(t *testing.T) {
 				// A task's private scratch (its worktree, brief and diff file) is not the
 				// integration branch: only the keyed merge writes that.
 				ok := strings.HasPrefix(ef, "bd.") || strings.HasPrefix(ef, "inc ") || strings.HasPrefix(ef, "git.merge key=") ||
-					strings.HasPrefix(ef, "git.worktree_add key=task-worktree/") || strings.HasPrefix(ef, "git.worktree_remove key=task-worktree-rm/") ||
+					strings.HasPrefix(ef, "git.worktree_add key=task-worktree/") || strings.HasPrefix(ef, "shell.run key=task-worktree-rm/") || strings.HasPrefix(ef, "shell.run key=task-worktree-mark/") ||
 					strings.HasPrefix(ef, "shell.run key=task-brief/") || strings.HasPrefix(ef, "shell.run key=task-diff/") ||
 					strings.HasPrefix(ef, "shell.run key=task-leftovers/") || // a task's own leftover worktree and branch, set aside before its cut
 					strings.HasPrefix(ef, "shell.run key=final-review/") || // the typed final review rendered to the plan workspace archive
@@ -827,6 +827,7 @@ func TestInvariant12WriteFences(t *testing.T) {
 					strings.HasPrefix(ef, "shell.run key=ledger/final-review/") || // FinalRev's merge of its findings into the run records' ledger (writer 2)
 					strings.HasPrefix(ef, "shell.run key=progress-launch/") || // the code ledger's Launch line, written before any task runs
 					strings.HasPrefix(ef, "shell.run key=park/") || // parking: a bd deferral and the run records' parked.json (fix-loop-depth §7)
+					strings.HasPrefix(ef, "shell.run key=triage-detail/") || // Triage's RESOLVE clarification, a bd comment on the task bead
 					strings.HasPrefix(ef, "shell.run key=closed-unmerged/") || // ClosedCheck's externalChange note in run.md for a task closed outside the run with its work unmerged
 					strings.HasPrefix(ef, "shell.run key=task-worktree-sweep/") // Finish's removal of task worktrees and its kept file in the plan workspace
 				if !ok {
@@ -1190,8 +1191,11 @@ func TestInvariantRuntimeElements(t *testing.T) {
 	if review.Retry == nil || review.Retry.MaxConst != 2 || review.Retry.Exhausted != "review failed twice or INVALID twice" {
 		t.Errorf("task/Review retry %+v, want Const(2) exhausting to Blocker", review.Retry)
 	}
-	if !slices.Contains(review.Checks, "review-valid") {
-		t.Errorf("task/Review checks %v lack review-valid, which refuses INVALID so Retry re-dispatches it", review.Checks)
+	if slices.Contains(review.Checks, "review-valid") {
+		t.Errorf("task/Review checks %v still hold review-valid: an INVALID verdict is a valid answer that routes to the Blocker", review.Checks)
+	}
+	if !slices.ContainsFunc(review.Edges, func(e wf.EdgeView) bool { return e.Label == "INVALID (refused before routing)" && e.To == "Blocker" }) {
+		t.Errorf("task/Review edges %+v lack the INVALID case edge to Blocker", review.Edges)
 	}
 	code := findDef(t, v, "super-code")
 	if slices.ContainsFunc(code.States, func(st wf.StateView) bool { return st.Name == "NoProgress" }) {

@@ -5,7 +5,8 @@ retried by the engine after you report; you do not merge, close beads or clean u
 has checked that `[BRANCH]` is checked out at [HEAD] before you start. Never push, and never
 change or delete any ref other than `[BRANCH]`: those are outside this task.
 Never run `git reset --hard`, `git checkout --`, `git clean` or `git branch -D`: a harness may
-refuse them, and you do not need them. `git rebase --abort` is the way back from your own rebase.
+refuse them, and you do not need them. `git rebase --abort` is the way back from your own rebase,
+and the workflow puts the task worktree back at [HEAD] itself after a failed attempt.
 Never claim (`bd update --claim`), change the status of, or close any bead of the run's epic, even
 where the project's beads guidance says to: the run alone writes bead status.
 **Model tier: standard** (harness {{harness}}; tier map {{resolvedModels}}).
@@ -25,8 +26,9 @@ where the project's beads guidance says to: the run alone writes bead status.
 
 1. The workflow has checked that `[BRANCH]` is checked out at [HEAD] in [WORKTREE]. Confirm that
    `git rev-parse HEAD` prints [HEAD]; if it does not, run `wf failed --class transient --reason
-   "task branch not at the accepted head"` and stop (the workflow checks again, and stops the task
-   for a person if the branch moved). Never replay a commit made on `[BRANCH]` after the accepted
+   "task branch not at the accepted head"` and stop (the workflow puts the branch back at the
+   accepted head, keeping any commit past it under a `[BRANCH]-prev-rebase` branch, and the
+   rebase is dispatched again). Never replay a commit made on `[BRANCH]` after the accepted
    head.
 2. Record `git rev-parse [INTEGRATION_BRANCH]`: that full SHA is `onto`. Rebase `[BRANCH]` onto it.
    When the task is stacked, its branch carries its stack parents' earlier commits below a
@@ -57,8 +59,7 @@ where the project's beads guidance says to: the run alone writes bead status.
      that carries it among `git log --format='%H %s' [HEAD]..<onto>`: the one whose diff holds the
      task's change (when several share it, the earliest). Report status `superseded`, with `head`
      and `onto` both set to `onto`, and `by` set to that commit's full SHA and subject. The engine
-     checks that the commit is on `onto` and landed after the task was cut, then closes the task as
-     a duplicate.
+     closes the task as a duplicate on your report.
    - Otherwise (you resolved a conflict toward `onto` and the task's change is lost, not landed),
      run `wf failed --class blocked --reason "BLOCKED_EMPTY: no task commit left after rebasing
      onto <onto>"`.

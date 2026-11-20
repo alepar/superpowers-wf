@@ -475,9 +475,7 @@ func stateName(path string) string { return path[strings.LastIndex(path, "/")+1:
 // with wf's Unreachable (which would change the definition hash and send held
 // runs through adoption). Keyed by state name and label, like handReadRoutes;
 // the reason cites the source. They leave the coverage denominator.
-var deadEdges = map[string]string{
-	"Review\x00INVALID (refused before routing)": "the review-valid check refuses an INVALID verdict before routing, so the case row only covers the enum value (go/superauto/code.go review.Spec, review.RouteCases)",
-}
+var deadEdges = map[string]string{}
 
 // handReadRoutes are route closures with several candidates, read by hand:
 // state name and label to the routing field values (for a compute, the
