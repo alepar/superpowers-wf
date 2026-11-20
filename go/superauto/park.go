@@ -23,6 +23,7 @@ const ParkedPath = "parked.json"
 const (
 	ParkTaskBlocked   = "task-blocked"   // a task that stayed blocked after its repair attempt
 	ParkTaskStranded  = "task-stranded"  // a task left behind a blocked one
+	ParkTaskRedesign  = "task-redesign"  // a blocked task with open dependents its re-fix rounds did not clear
 	ParkKeptUnbriefed = "kept-unbriefed" // a kept finding no brief could be written for
 	ParkKeptUnsized   = "kept-unsized"   // a kept finding briefed whose size stayed unusable
 )
@@ -178,12 +179,12 @@ func parkedLines(es []ParkedEntry) []string {
 	return append(out, lines...)
 }
 
-// parkedTasks counts the work tasks still parked (blocked or stranded), not
-// the kept findings.
+// parkedTasks counts the work tasks still parked (blocked, stranded or
+// needing a redesign), not the kept findings.
 func parkedTasks(es []ParkedEntry) int {
 	n := 0
 	for _, e := range es {
-		if e.Parked && (e.Kind == ParkTaskBlocked || e.Kind == ParkTaskStranded) {
+		if e.Parked && (e.Kind == ParkTaskBlocked || e.Kind == ParkTaskStranded || e.Kind == ParkTaskRedesign) {
 			n++
 		}
 	}

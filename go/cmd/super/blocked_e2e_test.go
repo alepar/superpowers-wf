@@ -118,11 +118,14 @@ func section(report, heading string) string {
 // and 4), on the production binary over the tinycalc fixture:
 //
 //  1. An autonomous run in which the Sub task's implementer fails `--class
-//     blocked`: Add and Mul merge, Sub is held (its blocker bead filed by the
-//     Blocker state, edged, carrying the cause verbatim), the integration sweep
-//     stays blocked behind it, Code exits CodeBlocked, and the run still reaches
-//     Finish with a terminal and Sub in Needs your decision beside the resume
-//     line.
+//     blocked` on every attempt: Add and Mul merge, Sub is held (its blocker
+//     bead filed by the Blocker state, edged, carrying the cause verbatim).
+//     The integration sweep depends on it, so Sub is not parked at once: it
+//     goes back to the fix loop for its re-fix rounds (spw-x5r), each with
+//     the cause as a comment, and blocks again; then it parks as
+//     task-redesign with the sweep stranded behind it, and the run still
+//     reaches Finish with a terminal and Sub in Needs your decision beside
+//     the resume line.
 //  2. A human closes the blocker; `super run` with the same arguments starts a
 //     successor from code. It implements only Sub and the sweep that waited on
 //     it (never Add or Mul again), merges Sub and reaches Finish, and its
@@ -132,13 +135,14 @@ func TestSuperBlockedTaskHandsBackThenSuccessorMergesIt(t *testing.T) {
 	s := prepare(t, bin)
 	first := s.run
 
-	var blockedOnce atomic.Bool
+	var blocked atomic.Int32
 	c := newCoordinator(s, "s0", "claude-code")
 	c.table.Answers["super-code/task/Triage"] = func(wf.Instruction, oracle.Env) (json.RawMessage, error) {
 		return json.RawMessage(`{"verdict":"ESCALATE"}`), nil
 	}
 	c.plan = func(in wf.Instruction) role {
-		if in.State == "super-code/task/Implement" && s.taskTitle(in) == "Sub with tests" && blockedOnce.CompareAndSwap(false, true) {
+		if in.State == "super-code/task/Implement" && s.taskTitle(in) == "Sub with tests" {
+			blocked.Add(1)
 			return role{blocked: blockedCause}
 		}
 		return role{}
@@ -152,8 +156,8 @@ func TestSuperBlockedTaskHandsBackThenSuccessorMergesIt(t *testing.T) {
 	cancel()
 	c.wg.Wait()
 	s.checkErrs()
-	if !blockedOnce.Load() {
-		t.Fatal("the Sub implementer was never handed out")
+	if n := blocked.Load(); n != 1+superauto.RefixRoundCap {
+		t.Fatalf("the Sub implementer was handed out %d times, want once and once per re-fix round (%d)", n, 1+superauto.RefixRoundCap)
 	}
 
 	// 1. The hand-back.
@@ -169,12 +173,19 @@ func TestSuperBlockedTaskHandsBackThenSuccessorMergesIt(t *testing.T) {
 	}
 	t.Logf("first run %s: terminal %s", first, st.Terminal)
 	add, sub, mul := s.beadByTitle("Add with tests"), s.beadByTitle("Sub with tests"), s.beadByTitle("Mul with tests")
+	commentsCmd := exec.Command("bd", "comments", sub.ID, "--json")
+	commentsCmd.Dir = s.dir
+	if out, err := commentsCmd.CombinedOutput(); err != nil {
+		t.Errorf("bd comments %s: %v\n%s", sub.ID, err, out)
+	} else if comments := string(out); !strings.Contains(comments, "refix 1") || !strings.Contains(comments, blockedCause) {
+		t.Errorf("Sub's comments do not carry its re-fix with the blocker's cause:\n%s", comments)
+	}
 	if add.Status != "closed" || mul.Status != "closed" || sub.Status != "deferred" {
 		t.Errorf("statuses Add %s, Sub %s, Mul %s: want the siblings merged and Sub parked (deferred)", add.Status, sub.Status, mul.Status)
 	}
 	var blocker bdIssue
 	for _, d := range sub.Dependencies {
-		if d.Title == "blocker: "+sub.ID {
+		if d.Title == "blocker: "+sub.ID && d.Status != "closed" {
 			blocker = d
 		}
 	}
@@ -190,8 +201,10 @@ func TestSuperBlockedTaskHandsBackThenSuccessorMergesIt(t *testing.T) {
 			filed++
 		}
 	}
-	if filed != 1 {
-		t.Errorf("%d blocker beads name %s, want exactly one: the Blocker state owns it", filed, sub.ID)
+	// Each re-fix retires the blocker it closed, so each block files its own
+	// bead with its own cause: one per attempt, the last one open.
+	if filed != 1+superauto.RefixRoundCap {
+		t.Errorf("%d blocker beads name %s, want one per attempt (%d): the Blocker state owns them", filed, sub.ID, 1+superauto.RefixRoundCap)
 	}
 	s.requireStatusSnapshot(first, "")
 	decision := section(s.recordsFile(superauto.ReportPath), "Needs your decision")

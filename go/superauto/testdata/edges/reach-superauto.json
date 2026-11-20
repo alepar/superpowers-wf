@@ -1,10 +1,10 @@
 {
  "definition": "superauto",
- "hash": "sha256:7a5a8b092f97ecf2",
+ "hash": "sha256:a85f73a73e70b2cc",
  "agents": {
   "total": 109,
-  "noStub": 55,
-  "withStubs": 54
+  "noStub": 53,
+  "withStubs": 56
  },
  "ranking": [
   {
@@ -180,6 +180,32 @@
    ]
   },
   {
+   "edge": "superauto/super-code/FinishBuildGate/edge[1]",
+   "from": "superauto/super-code/FinishBuildGate",
+   "to": "Finish",
+   "label": "no build-command: the build is not checked",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 2,
+   "agents": [
+    "superauto/super-code/FinalRev",
+    "superauto/super-code/Sweep"
+   ]
+  },
+  {
+   "edge": "superauto/super-code/RoundSnapshotWritten/edge[3]",
+   "from": "superauto/super-code/RoundSnapshotWritten",
+   "to": "FinishBuildGate",
+   "label": "drained snapshot persisted",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 2,
+   "agents": [
+    "superauto/super-code/FinalRev",
+    "superauto/super-code/Sweep"
+   ]
+  },
+  {
    "edge": "superauto/AbsorbChecked/edge[2]",
    "from": "superauto/AbsorbChecked",
    "to": "ConflictAgent",
@@ -201,18 +227,6 @@
    "unblocks": 1,
    "agents": [
     "superauto/FixGateRepair"
-   ]
-  },
-  {
-   "edge": "superauto/LedgerCheck/edge[5]",
-   "from": "superauto/LedgerCheck",
-   "to": "LedgerFixerGated",
-   "label": "route-back: the fixer",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/LedgerFixerGateRepair"
    ]
   },
   {
@@ -693,18 +707,6 @@
    "unblocks": 1,
    "agents": [
     "superauto/super-design/GraphPassTrackerRepair"
-   ]
-  },
-  {
-   "edge": "superauto/super-design/LedgerCheck/edge[6]",
-   "from": "superauto/super-design/LedgerCheck",
-   "to": "LedgerFixerGated",
-   "label": "route-back: the fixer",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-design/LedgerFixerGateRepair"
    ]
   },
   {
@@ -1352,7 +1354,38 @@
      "step": {
       "op": "child",
       "state": "superauto/Design",
-      "marker": "DesignReady"
+      "output": {
+       "epic": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "fragment": "#epic",
+          "path": "records/run.md"
+         }
+        }
+       },
+       "epicId": "bls-zg4",
+       "ledger": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "path": "records/findings-ledger-design.md"
+         }
+        }
+       },
+       "outcome": "ready",
+       "spec": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "workspace",
+          "path": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space/docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md"
+         }
+        }
+       }
+      }
      }
     },
     {
@@ -1461,7 +1494,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
+      "marker": "CodeDrained"
      }
     },
     {
@@ -1482,7 +1515,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "output": true
+      "value": "true",
+      "partial": true
      }
     },
     {
@@ -1853,7 +1887,38 @@
      "step": {
       "op": "child",
       "state": "superauto/Design",
-      "marker": "DesignReady"
+      "output": {
+       "epic": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "fragment": "#epic",
+          "path": "records/run.md"
+         }
+        }
+       },
+       "epicId": "bls-zg4",
+       "ledger": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "path": "records/findings-ledger-design.md"
+         }
+        }
+       },
+       "outcome": "ready",
+       "spec": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "workspace",
+          "path": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space/docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md"
+         }
+        }
+       }
+      }
      }
     },
     {
@@ -1962,7 +2027,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
+      "marker": "CodeDrained"
      }
     },
     {
@@ -1983,7 +2048,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "output": true
+      "value": "true",
+      "partial": true
      }
     },
     {
@@ -2061,146 +2127,67 @@
     },
     {
      "state": "superauto/ConvergedTest",
-     "edge": "superauto/ConvergedTest/edge[2]",
+     "edge": "superauto/ConvergedTest/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/ConvergedTest",
-      "output": "not-converged"
+      "value": "converged",
+      "partial": true
      }
     },
     {
-     "state": "superauto/StepKeys",
-     "edge": "superauto/StepKeys/edge[0]",
+     "state": "superauto/LedgerCheck",
+     "edge": "superauto/LedgerCheck/edge[5]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/StepKeys",
+      "state": "superauto/LedgerCheck",
       "output": {
-       "readable": true,
-       "text": "[Nit] main.go:87; internal/tty/tty.go:117-122\n[Nit] internal/player/player.go:63-70,185-193; main.go:94-96\n[Nit] internal/scene/scene_test.go:47-53\n[Nit] internal/tty/tty.go:129; internal/tty/lifecycle_test.go:73-75\n[Nit] internal/player/fake_test.go (Size, Restore); internal/player/player.go:78-80,103-105 and restore()\n"
+       "route": "fix",
+       "routeBack": [
+        "\u003centry id\u003e"
+       ]
+      },
+      "partial": true
+     }
+    },
+    {
+     "state": "superauto/LedgerFixerGated",
+     "edge": "superauto/LedgerFixerGated/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/LedgerFixerGated",
+      "output": {
+       "refused": false
       }
      }
     },
     {
-     "state": "superauto/StepLedger",
-     "edge": "superauto/StepLedger/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/StepLedger",
-      "exit": 0
-     }
-    },
-    {
-     "state": "superauto/StepBackAgent",
-     "edge": "superauto/StepBackAgent/edge[0]",
-     "step": {
-      "op": "fail",
-      "state": "superauto/StepBackAgent",
-      "class": "transient",
-      "times": 2
-     }
-    },
-    {
-     "state": "superauto/CapThrashTest",
-     "edge": "superauto/CapThrashTest/edge[2]",
+     "state": "superauto/CodeRouteBack",
+     "edge": "superauto/CodeRouteBack/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/CapThrashTest",
-      "output": "local"
+      "state": "superauto/CodeRouteBack",
+      "output": true
      }
     },
     {
-     "state": "superauto/ScopeAgent",
-     "edge": "superauto/ScopeAgent/edge[2]",
+     "state": "superauto/LedgerItems",
+     "edge": "superauto/LedgerItems/edge[2]",
+     "world": "needs-stub",
      "step": {
-      "op": "submit",
-      "state": "superauto/ScopeAgent",
+      "op": "compute",
+      "state": "superauto/LedgerItems",
       "output": {
-       "findings": [
-        {
-         "key": "[Nit] main.go:87; internal/tty/tty.go:117-122",
-         "disposition": "punch-list",
-         "reason": "Error-message quality for redirected stdin; spec only documents the actionable message for non-TTY stdout, and no goal-named behavior (playback, resize, quit, restore) is incorrect."
-        },
-        {
-         "key": "[Nit] internal/player/player.go:63-70,185-193; main.go:94-96",
-         "disposition": "in-scope",
-         "reason": "Goal B11 and spec section 6 / acceptance 7 name 'every user-requested quit exits 0'; a failed teardown write or Restore on the quit path turns into exit 1, so the goal-named quit path returns the wrong result."
-        },
-        {
-         "key": "[Nit] internal/scene/scene_test.go:47-53",
-         "disposition": "punch-list",
-         "reason": "Dead, vacuous test and unused helper; each real scene has its own purity test, so no goal-named behavior loses coverage (test hygiene only)."
-        },
-        {
-         "key": "[Nit] internal/tty/tty.go:129; internal/tty/lifecycle_test.go:73-75",
-         "disposition": "in-scope",
-         "reason": "Missing test for a goal-named behavior: the `q`/Ctrl-C key quit (B11, acceptance 7) is never exercised through the real Terminal, so deleting the readKeys wiring leaves the suite green."
-        },
-        {
-         "key": "[Nit] internal/player/fake_test.go (Size, Restore); internal/player/player.go:78-80,103-105 and restore()",
-         "disposition": "punch-list",
-         "reason": "Untested trivial error-propagation branches that read as correct; extra test hardening, not a defect in a goal-named behavior (restore ordering and idempotence are already tested)."
-        }
-       ],
-       "notes": "No clusters in the ledger (all five are singletons). No Blocking findings."
-      }
-     }
-    },
-    {
-     "state": "superauto/ScopeFilter",
-     "edge": "superauto/ScopeFilter/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/ScopeFilter",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@6407 (4061 bytes, sha256:eda870ffac44b098)"
-     }
-    },
-    {
-     "state": "superauto/PunchProject",
-     "edge": "superauto/PunchProject/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/PunchProject",
-      "exit": 0
-     }
-    },
-    {
-     "state": "superauto/PunchItems",
-     "edge": "superauto/PunchItems/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/PunchItems",
-      "output": {
-       "at": 57,
+       "at": 33,
        "deferred": 0,
-       "items": [
-        {
-         "description": "Goal B11 and spec section 6 / acceptance 7 name 'every user-requested quit exits 0'; a failed teardown write or Restore on the quit path turns into exit 1, so the goal-named quit path returns the wrong result.",
-         "key": "[Nit] internal/player/player.go:63-70,185-193; main.go:94-96",
-         "location": "internal/player/player.go:63-70,185-193; main.go:94-96",
-         "title": "[Nit] internal/player/player.go:63-70,185-193; main.go:94-96"
-        },
-        {
-         "description": "Missing test for a goal-named behavior: the `q`/Ctrl-C key quit (B11, acceptance 7) is never exercised through the real Terminal, so deleting the readKeys wiring leaves the suite green.",
-         "key": "[Nit] internal/tty/tty.go:129; internal/tty/lifecycle_test.go:73-75",
-         "location": "internal/tty/tty.go:129; internal/tty/lifecycle_test.go:73-75",
-         "title": "[Nit] internal/tty/tty.go:129; internal/tty/lifecycle_test.go:73-75"
-        },
-        {
-         "description": "cluster untested-seam-branches",
-         "key": "[Nit] internal/player/fake_test.go (Size, Restore); internal/player/player.go:78-80,103-105 and restore()",
-         "location": "internal/player/fake_test.go (Size, Restore); internal/player/player.go:78-80,103-105 and restore()",
-         "title": "[Nit] internal/player/fake_test.go (Size, Restore); internal/player/player.go:78-80,103-105 and restore()"
-        }
-       ],
-       "sweepId": "bls-zg4.25"
+       "items": null,
+       "openWork": 1,
+       "routeSeq": 33,
+       "sweepId": "r1x-qxt.13"
       }
      }
     },
@@ -2542,7 +2529,38 @@
      "step": {
       "op": "child",
       "state": "superauto/Design",
-      "marker": "DesignReady"
+      "output": {
+       "epic": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "fragment": "#epic",
+          "path": "records/run.md"
+         }
+        }
+       },
+       "epicId": "bls-zg4",
+       "ledger": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "path": "records/findings-ledger-design.md"
+         }
+        }
+       },
+       "outcome": "ready",
+       "spec": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "workspace",
+          "path": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space/docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md"
+         }
+        }
+       }
+      }
      }
     },
     {
@@ -2651,7 +2669,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
+      "marker": "CodeDrained"
      }
     },
     {
@@ -2672,7 +2690,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "output": true
+      "value": "true",
+      "partial": true
      }
     },
     {
@@ -2750,65 +2769,13 @@
     },
     {
      "state": "superauto/ConvergedTest",
-     "edge": "superauto/ConvergedTest/edge[2]",
+     "edge": "superauto/ConvergedTest/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/ConvergedTest",
-      "output": "not-converged"
-     }
-    },
-    {
-     "state": "superauto/StepKeys",
-     "edge": "superauto/StepKeys/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/StepKeys",
-      "output": {
-       "readable": true,
-       "text": "[Nit] main.go:87; internal/tty/tty.go:117-122\n[Nit] internal/player/player.go:63-70,185-193; main.go:94-96\n[Nit] internal/scene/scene_test.go:47-53\n[Nit] internal/tty/tty.go:129; internal/tty/lifecycle_test.go:73-75\n[Nit] internal/player/fake_test.go (Size, Restore); internal/player/player.go:78-80,103-105 and restore()\n"
-      }
-     }
-    },
-    {
-     "state": "superauto/StepLedger",
-     "edge": "superauto/StepLedger/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/StepLedger",
-      "exit": 0
-     }
-    },
-    {
-     "state": "superauto/StepBackAgent",
-     "edge": "superauto/StepBackAgent/edge[0]",
-     "step": {
-      "op": "fail",
-      "state": "superauto/StepBackAgent",
-      "class": "transient",
-      "times": 2
-     }
-    },
-    {
-     "state": "superauto/CapThrashTest",
-     "edge": "superauto/CapThrashTest/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/CapThrashTest",
-      "output": "local"
-     }
-    },
-    {
-     "state": "superauto/ScopeAgent",
-     "edge": "superauto/ScopeAgent/edge[0]",
-     "step": {
-      "op": "fail",
-      "state": "superauto/ScopeAgent",
-      "class": "transient",
-      "times": 2
+      "value": "converged",
+      "partial": true
      }
     },
     {
@@ -2843,7 +2810,7 @@
   {
    "target": "superauto/LedgerFixerGateRepair",
    "recorded": false,
-   "stubs": 2,
+   "stubs": 1,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -3135,7 +3102,38 @@
      "step": {
       "op": "child",
       "state": "superauto/Design",
-      "marker": "DesignReady"
+      "output": {
+       "epic": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "fragment": "#epic",
+          "path": "records/run.md"
+         }
+        }
+       },
+       "epicId": "bls-zg4",
+       "ledger": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "path": "records/findings-ledger-design.md"
+         }
+        }
+       },
+       "outcome": "ready",
+       "spec": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "workspace",
+          "path": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space/docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md"
+         }
+        }
+       }
+      }
      }
     },
     {
@@ -3244,7 +3242,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
+      "marker": "CodeDrained"
      }
     },
     {
@@ -3265,7 +3263,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "output": true
+      "value": "true",
+      "partial": true
      }
     },
     {
@@ -3343,71 +3342,18 @@
     },
     {
      "state": "superauto/ConvergedTest",
-     "edge": "superauto/ConvergedTest/edge[2]",
+     "edge": "superauto/ConvergedTest/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/ConvergedTest",
-      "output": "not-converged"
-     }
-    },
-    {
-     "state": "superauto/StepKeys",
-     "edge": "superauto/StepKeys/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/StepKeys",
-      "output": {
-       "readable": true,
-       "text": "[Nit] main.go:87; internal/tty/tty.go:117-122\n[Nit] internal/player/player.go:63-70,185-193; main.go:94-96\n[Nit] internal/scene/scene_test.go:47-53\n[Nit] internal/tty/tty.go:129; internal/tty/lifecycle_test.go:73-75\n[Nit] internal/player/fake_test.go (Size, Restore); internal/player/player.go:78-80,103-105 and restore()\n"
-      }
-     }
-    },
-    {
-     "state": "superauto/StepLedger",
-     "edge": "superauto/StepLedger/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/StepLedger",
-      "exit": 0
-     }
-    },
-    {
-     "state": "superauto/StepBackAgent",
-     "edge": "superauto/StepBackAgent/edge[0]",
-     "step": {
-      "op": "fail",
-      "state": "superauto/StepBackAgent",
-      "class": "transient",
-      "times": 2
-     }
-    },
-    {
-     "state": "superauto/CapThrashTest",
-     "edge": "superauto/CapThrashTest/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/CapThrashTest",
-      "output": "local"
-     }
-    },
-    {
-     "state": "superauto/ScopeAgent",
-     "edge": "superauto/ScopeAgent/edge[0]",
-     "step": {
-      "op": "fail",
-      "state": "superauto/ScopeAgent",
-      "class": "transient",
-      "times": 2
+      "value": "converged",
+      "partial": true
      }
     },
     {
      "state": "superauto/LedgerCheck",
      "edge": "superauto/LedgerCheck/edge[5]",
-     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",
@@ -3735,7 +3681,38 @@
      "step": {
       "op": "child",
       "state": "superauto/Design",
-      "marker": "DesignReady"
+      "output": {
+       "epic": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "fragment": "#epic",
+          "path": "records/run.md"
+         }
+        }
+       },
+       "epicId": "bls-zg4",
+       "ledger": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "path": "records/findings-ledger-design.md"
+         }
+        }
+       },
+       "outcome": "ready",
+       "spec": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "workspace",
+          "path": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space/docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md"
+         }
+        }
+       }
+      }
      }
     },
     {
@@ -3844,7 +3821,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
+      "marker": "CodeDrained"
      }
     },
     {
@@ -3865,7 +3842,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "output": true
+      "value": "true",
+      "partial": true
      }
     },
     {
@@ -3943,65 +3921,13 @@
     },
     {
      "state": "superauto/ConvergedTest",
-     "edge": "superauto/ConvergedTest/edge[2]",
+     "edge": "superauto/ConvergedTest/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/ConvergedTest",
-      "output": "not-converged"
-     }
-    },
-    {
-     "state": "superauto/StepKeys",
-     "edge": "superauto/StepKeys/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/StepKeys",
-      "output": {
-       "readable": true,
-       "text": "[Nit] main.go:87; internal/tty/tty.go:117-122\n[Nit] internal/player/player.go:63-70,185-193; main.go:94-96\n[Nit] internal/scene/scene_test.go:47-53\n[Nit] internal/tty/tty.go:129; internal/tty/lifecycle_test.go:73-75\n[Nit] internal/player/fake_test.go (Size, Restore); internal/player/player.go:78-80,103-105 and restore()\n"
-      }
-     }
-    },
-    {
-     "state": "superauto/StepLedger",
-     "edge": "superauto/StepLedger/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/StepLedger",
-      "exit": 0
-     }
-    },
-    {
-     "state": "superauto/StepBackAgent",
-     "edge": "superauto/StepBackAgent/edge[0]",
-     "step": {
-      "op": "fail",
-      "state": "superauto/StepBackAgent",
-      "class": "transient",
-      "times": 2
-     }
-    },
-    {
-     "state": "superauto/CapThrashTest",
-     "edge": "superauto/CapThrashTest/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/CapThrashTest",
-      "output": "local"
-     }
-    },
-    {
-     "state": "superauto/ScopeAgent",
-     "edge": "superauto/ScopeAgent/edge[0]",
-     "step": {
-      "op": "fail",
-      "state": "superauto/ScopeAgent",
-      "class": "transient",
-      "times": 2
+      "value": "converged",
+      "partial": true
      }
     },
     {
@@ -4333,7 +4259,38 @@
      "step": {
       "op": "child",
       "state": "superauto/Design",
-      "marker": "DesignReady"
+      "output": {
+       "epic": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "fragment": "#epic",
+          "path": "records/run.md"
+         }
+        }
+       },
+       "epicId": "bls-zg4",
+       "ledger": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "path": "records/findings-ledger-design.md"
+         }
+        }
+       },
+       "outcome": "ready",
+       "spec": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "workspace",
+          "path": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space/docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md"
+         }
+        }
+       }
+      }
      }
     },
     {
@@ -4442,7 +4399,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
+      "marker": "CodeDrained"
      }
     },
     {
@@ -4463,7 +4420,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "output": true
+      "value": "true",
+      "partial": true
      }
     },
     {
@@ -4882,7 +4840,38 @@
      "step": {
       "op": "child",
       "state": "superauto/Design",
-      "marker": "DesignReady"
+      "output": {
+       "epic": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "fragment": "#epic",
+          "path": "records/run.md"
+         }
+        }
+       },
+       "epicId": "bls-zg4",
+       "ledger": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "path": "records/findings-ledger-design.md"
+         }
+        }
+       },
+       "outcome": "ready",
+       "spec": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "workspace",
+          "path": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space/docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md"
+         }
+        }
+       }
+      }
      }
     },
     {
@@ -4991,7 +4980,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
+      "marker": "CodeDrained"
      }
     },
     {
@@ -5012,7 +5001,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "output": true
+      "value": "true",
+      "partial": true
      }
     },
     {
@@ -5431,7 +5421,38 @@
      "step": {
       "op": "child",
       "state": "superauto/Design",
-      "marker": "DesignReady"
+      "output": {
+       "epic": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "fragment": "#epic",
+          "path": "records/run.md"
+         }
+        }
+       },
+       "epicId": "bls-zg4",
+       "ledger": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "path": "records/findings-ledger-design.md"
+         }
+        }
+       },
+       "outcome": "ready",
+       "spec": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "workspace",
+          "path": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space/docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md"
+         }
+        }
+       }
+      }
      }
     },
     {
@@ -5540,7 +5561,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
+      "marker": "CodeDrained"
      }
     },
     {
@@ -5561,8 +5582,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "value": "false",
-      "partial": true
+      "output": false
      }
     },
     {
@@ -5913,7 +5933,38 @@
      "step": {
       "op": "child",
       "state": "superauto/Design",
-      "marker": "DesignReady"
+      "output": {
+       "epic": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "fragment": "#epic",
+          "path": "records/run.md"
+         }
+        }
+       },
+       "epicId": "bls-zg4",
+       "ledger": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "path": "records/findings-ledger-design.md"
+         }
+        }
+       },
+       "outcome": "ready",
+       "spec": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "workspace",
+          "path": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space/docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md"
+         }
+        }
+       }
+      }
      }
     },
     {
@@ -6022,7 +6073,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
+      "marker": "CodeDrained"
      }
     },
     {
@@ -6043,8 +6094,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "value": "false",
-      "partial": true
+      "output": false
      }
     },
     {
@@ -6428,7 +6478,38 @@
      "step": {
       "op": "child",
       "state": "superauto/Design",
-      "marker": "DesignReady"
+      "output": {
+       "epic": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "fragment": "#epic",
+          "path": "records/run.md"
+         }
+        }
+       },
+       "epicId": "bls-zg4",
+       "ledger": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "path": "records/findings-ledger-design.md"
+         }
+        }
+       },
+       "outcome": "ready",
+       "spec": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "workspace",
+          "path": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space/docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md"
+         }
+        }
+       }
+      }
      }
     },
     {
@@ -6537,7 +6618,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
+      "marker": "CodeDrained"
      }
     },
     {
@@ -6558,8 +6639,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "value": "false",
-      "partial": true
+      "output": false
      }
     },
     {
@@ -6695,15 +6775,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/finish/FinishReady",
-      "path": "Finish#1",
-      "output": {
-       "reportExists": true,
-       "phase": "report",
-       "status": "clean [degraded: final review: not ready (Should-fix finding unresolved: stdin from /dev/null still plays the film on a real terminal (main.go)), outstanding findings: 16]",
-       "ready": true,
-       "reviewReady": false,
-       "reviewAcceptance": "pending"
-      }
+      "value": "true",
+      "partial": true
      }
     },
     {
@@ -7062,7 +7135,38 @@
      "step": {
       "op": "child",
       "state": "superauto/Design",
-      "marker": "DesignReady"
+      "output": {
+       "epic": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "fragment": "#epic",
+          "path": "records/run.md"
+         }
+        }
+       },
+       "epicId": "bls-zg4",
+       "ledger": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "path": "records/findings-ledger-design.md"
+         }
+        }
+       },
+       "outcome": "ready",
+       "spec": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "workspace",
+          "path": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space/docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md"
+         }
+        }
+       }
+      }
      }
     },
     {
@@ -7171,7 +7275,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
+      "marker": "CodeDrained"
      }
     },
     {
@@ -7192,8 +7296,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "value": "false",
-      "partial": true
+      "output": false
      }
     },
     {
@@ -7329,15 +7432,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/finish/FinishReady",
-      "path": "Finish#1",
-      "output": {
-       "reportExists": true,
-       "phase": "report",
-       "status": "clean [degraded: final review: not ready (Should-fix finding unresolved: stdin from /dev/null still plays the film on a real terminal (main.go)), outstanding findings: 16]",
-       "ready": true,
-       "reviewReady": false,
-       "reviewAcceptance": "pending"
-      }
+      "value": "true",
+      "partial": true
      }
     },
     {
@@ -7373,7 +7469,7 @@
       "op": "compute",
       "state": "superauto/finish/LedgerCheck",
       "path": "Finish#1",
-      "outputRef": "r1-sonnet/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@11245 (24386 bytes, sha256:10662d940e9eaa84)"
+      "outputRef": "r1-hermes-flash/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@9122 (29736 bytes, sha256:494ea6a2bf0fd7e4)"
      }
     },
     {
@@ -7690,7 +7786,38 @@
      "step": {
       "op": "child",
       "state": "superauto/Design",
-      "marker": "DesignReady"
+      "output": {
+       "epic": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "fragment": "#epic",
+          "path": "records/run.md"
+         }
+        }
+       },
+       "epicId": "bls-zg4",
+       "ledger": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "path": "records/findings-ledger-design.md"
+         }
+        }
+       },
+       "outcome": "ready",
+       "spec": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "workspace",
+          "path": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space/docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md"
+         }
+        }
+       }
+      }
      }
     },
     {
@@ -7799,7 +7926,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
+      "marker": "CodeDrained"
      }
     },
     {
@@ -7820,7 +7947,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "output": true
+      "value": "true",
+      "partial": true
      }
     },
     {
@@ -8251,7 +8379,38 @@
      "step": {
       "op": "child",
       "state": "superauto/Design",
-      "marker": "DesignReady"
+      "output": {
+       "epic": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "fragment": "#epic",
+          "path": "records/run.md"
+         }
+        }
+       },
+       "epicId": "bls-zg4",
+       "ledger": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "path": "records/findings-ledger-design.md"
+         }
+        }
+       },
+       "outcome": "ready",
+       "spec": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "workspace",
+          "path": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space/docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md"
+         }
+        }
+       }
+      }
      }
     },
     {
@@ -8360,7 +8519,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
+      "marker": "CodeDrained"
      }
     },
     {
@@ -8381,7 +8540,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "output": true
+      "value": "true",
+      "partial": true
      }
     },
     {
@@ -8792,7 +8952,38 @@
      "step": {
       "op": "child",
       "state": "superauto/Design",
-      "marker": "DesignReady"
+      "output": {
+       "epic": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "fragment": "#epic",
+          "path": "records/run.md"
+         }
+        }
+       },
+       "epicId": "bls-zg4",
+       "ledger": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "path": "records/findings-ledger-design.md"
+         }
+        }
+       },
+       "outcome": "ready",
+       "spec": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "workspace",
+          "path": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space/docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md"
+         }
+        }
+       }
+      }
      }
     },
     {
@@ -8901,7 +9092,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
+      "marker": "CodeDrained"
      }
     },
     {
@@ -8922,8 +9113,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "value": "false",
-      "partial": true
+      "output": false
      }
     },
     {
@@ -9059,15 +9249,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/finish/FinishReady",
-      "path": "Finish#1",
-      "output": {
-       "reportExists": true,
-       "phase": "report",
-       "status": "clean [degraded: final review: not ready (Should-fix finding unresolved: stdin from /dev/null still plays the film on a real terminal (main.go)), outstanding findings: 16]",
-       "ready": true,
-       "reviewReady": false,
-       "reviewAcceptance": "pending"
-      }
+      "value": "true",
+      "partial": true
      }
     },
     {
@@ -9103,7 +9286,7 @@
       "op": "compute",
       "state": "superauto/finish/LedgerCheck",
       "path": "Finish#1",
-      "outputRef": "r1-sonnet/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@11245 (24386 bytes, sha256:10662d940e9eaa84)"
+      "outputRef": "r1-hermes-flash/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@9122 (29736 bytes, sha256:494ea6a2bf0fd7e4)"
      }
     },
     {
@@ -9164,7 +9347,7 @@
   {
    "target": "superauto/super-code/FinalRev",
    "recorded": true,
-   "stubs": 0,
+   "stubs": 2,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -9456,7 +9639,38 @@
      "step": {
       "op": "child",
       "state": "superauto/Design",
-      "marker": "DesignReady"
+      "output": {
+       "epic": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "fragment": "#epic",
+          "path": "records/run.md"
+         }
+        }
+       },
+       "epicId": "bls-zg4",
+       "ledger": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "path": "records/findings-ledger-design.md"
+         }
+        }
+       },
+       "outcome": "ready",
+       "spec": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "workspace",
+          "path": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space/docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md"
+         }
+        }
+       }
+      }
      }
     },
     {
@@ -9576,13 +9790,11 @@
      "step": {
       "op": "submit",
       "state": "superauto/super-code/task/Implement",
-      "path": "Code#1/Round[h3c-ju3.17]",
       "output": {
-       "status": "already-merged",
-       "head": "b2489ec83dbc1249fff322fc76549292935f16cd",
-       "completionKind": "implementation",
-       "testPathspecs": "scene/testdata/crawl-frame.golden lanternfall/testdata/deterministic-frame.golden testdata/sample.golden"
-      }
+       "status": "already-merged"
+      },
+      "value": "already-merged",
+      "partial": true
      }
     },
     {
@@ -9602,8 +9814,7 @@
      "step": {
       "op": "child",
       "state": "superauto/super-code/Round",
-      "path": "Code#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5515 (4294 bytes, sha256:f3d4bde1d8135e78)"
+      "marker": "join"
      }
     },
     {
@@ -9665,6 +9876,7 @@
     {
      "state": "superauto/super-code/RoundSnapshotWritten",
      "edge": "superauto/super-code/RoundSnapshotWritten/edge[3]",
+     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",
@@ -9672,6 +9884,12 @@
       "value": "drained",
       "partial": true
      }
+    },
+    {
+     "state": "superauto/super-code/FinishBuildGate",
+     "edge": "superauto/super-code/FinishBuildGate/edge[1]",
+     "stub": true,
+     "world": "needs-stub"
     },
     {
      "state": "superauto/super-code/Finish",

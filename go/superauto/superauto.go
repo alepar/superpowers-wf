@@ -1365,6 +1365,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	deferralsFile := shell.Observe(shell.Run("bash", "-c", receiptReadScript, "deferrals", inRecords(DeferralsPath)).In("{workdir}"))
 	scopeRoundsFile := shell.Observe(shell.Run("bash", "-c", scopeRoundsScript, "scope-rounds", inRecords("")).In("{workdir}"))
 	latestRoastFile := shell.Observe(shell.Run("bash", "-c", latestRoastScript, "latest-roast", inRecords("")).In("{workdir}"))
+	finishBuildFile := shell.Observe(shell.Run("bash", "-c", receiptReadScript, "finish-build", inRecords(FinishBuildPath)).In("{workdir}"))
 	reportInputsValue := func(c wf.Ctx) (topReportInputs, error) {
 		// An unreadable snapshot degrades to an explicit "unavailable" gap line.
 		status, serr := wf.Observed(c, statusFile)
@@ -1414,9 +1415,20 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		suite := sweepReadOf(c)
 		green := SuiteGreenFrom(suite.Source)
 		green.Pass = green.Pass && suite.Usable
+		parked, err := wf.Observed(c, parkedObs)
+		if err != nil {
+			return out, err
+		}
+		finishBuildFact, err := wf.Observed(c, finishBuildFile)
+		if err != nil {
+			return out, err
+		}
+		if parked.Exit != 0 {
+			parked.Stdout = "unreadable"
+		}
 		out.Readiness = ComputeReadiness(ReadinessSources{Review: *review, Suite: green,
 			Collection: collection.Stdout, Deferrals: deferrals.Stdout, ScopeRounds: rounds.Stdout, LatestRoast: latestRoast.Stdout,
-			RoastDegraded: roast.Verdict == Degraded, FinishFollows: true})
+			RoastDegraded: roast.Verdict == Degraded, FinishFollows: true, Parked: parked.Stdout, FinishBuild: finishBuildFact.Stdout})
 		if reviewOf(c) == nil {
 			out.Readiness.Ready = false
 			out.Readiness.ReadyReasons = append([]string{"no final review ran"}, out.Readiness.ReadyReasons...)
@@ -1424,7 +1436,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		return out, nil
 	}
 	reportInputs := wf.NewCompute[ReportInputs, topReportInputs](d, reportInputsValue)
-	reportInputs.Observes(statusFile, collectionFile, deferralsFile, scopeRoundsFile, latestRoastFile)
+	reportInputs.Observes(statusFile, collectionFile, deferralsFile, scopeRoundsFile, latestRoastFile, parkedObs, finishBuildFile)
 	report := Invoke[Report](d, ReportStatus, inRecords(RunMDPath), "--tip", "{tip}")
 	stalled := Invoke[ReportStalled](d, ReportStatusStalled, inRecords(RunMDPath), "--stalled", "report")
 	// The command boundary invokes the producer and retains its proof. Pure

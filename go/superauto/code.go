@@ -323,6 +323,7 @@ var codeObligations = map[string]string{
 func Code() wf.Child[CodeInput, CodeResult] {
 	d := wf.New("super-code")
 	suite := d.Param(SuiteParam)
+	build := d.Param(BuildParam)
 	rounds := wf.NewEnum(d, "round-verdict", codeRounds...)
 	roots := wf.NewEnum(d, "root-state", rootClosed, rootOpen)
 	// progressRounds rises on every progress edge; nullRounds counts the
@@ -466,6 +467,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	measured := SuiteStep[StandaloneSuite](d, SuiteFlags{})
 	receiptFile, identityNow := ObserveSuiteReceipt(), ObserveSuiteIdentity()
 	deferralsFile := shell.Observe(shell.Run("bash", "-c", receiptReadScript, "deferrals", inRecords(DeferralsPath)).In("{workdir}"))
+	standaloneFinishBuild := shell.Observe(shell.Run("bash", "-c", receiptReadScript, "finish-build", inRecords(FinishBuildPath)).In("{workdir}"))
 	source := wf.NewCompute[StandaloneReviewSource, codeReviewSource](d, func(c wf.Ctx) (codeReviewSource, error) {
 		// An unreadable receipt or identity is a source that is not valid, never
 		// an error that could hide a measurement already produced.
@@ -511,8 +513,21 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		// Readiness is Go's: the agent's review is data, never a verdict. The
 		// finish menu follows every standalone review, and no collection step
 		// exists, so the collection is complete by construction.
+		// The same unfinished-work facts as the super-auto parent's (spw-x5r):
+		// a parked work task or a red finish build is not ready.
+		parked, err := wf.Observed(c, parkedObs)
+		if err != nil {
+			return codeAcceptance{}, err
+		}
+		if parked.Exit != 0 {
+			parked.Stdout = "unreadable"
+		}
+		finishBuildFact, err := wf.Observed(c, standaloneFinishBuild)
+		if err != nil {
+			return codeAcceptance{}, err
+		}
 		computed := ComputeReadiness(ReadinessSources{Review: wf.ComputedOf(c, shape).Review, Suite: SuiteGreenFrom(evidence),
-			NoCollection: true, FinishFollows: true, Deferrals: deferrals.Stdout})
+			NoCollection: true, FinishFollows: true, Deferrals: deferrals.Stdout, Parked: parked.Stdout, FinishBuild: finishBuildFact.Stdout})
 		out := codeAcceptance{Review: &computed}
 		latest, err := wf.Observed(c, stamp)
 		if err != nil {
@@ -539,7 +554,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		out.Case = acceptAccepted
 		return out, nil
 	})
-	acceptance.Observes(bd.CloseEligible("{epic}"), receiptFile, identityNow, stamp, deferralsFile)
+	acceptance.Observes(bd.CloseEligible("{epic}"), receiptFile, identityNow, stamp, deferralsFile, parkedObs, standaloneFinishBuild)
 
 	// Terminals follow the path/preflight states; each success requires a durable snapshot.
 	// Every yield carries the same facts: the ledger ref and the tallies from
@@ -633,6 +648,8 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		ParkGate  struct{}
 		ParkTasks struct{}
 	)
+	// Re-fix (spw-x5r), declared after every type above.
+	type RefixPlan struct{}
 	repairTree := externalTree()
 	repair := wf.NewCompute[ExternalRepair, codeRepairOut](d, func(c wf.Ctx) (codeRepairOut, error) {
 		// Only a round that ran tasks had children that could write the
@@ -652,6 +669,9 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		settled := slices.Concat(last.Completed, last.Escalated, last.Parked)
 		return externalChanges(last.PendingRetry, settled, tree, c.Count(roundExits)), nil
 	}).Observes(repairTree)
+	// The finish build gate (spw-x5r C) sits between the round loop and
+	// Finish: a red build goes back to the round with a fix bead.
+	finishBuild, finishBuildReds := wireFinishBuild(d, build, plan, repair)
 	externalRecord := wf.NewCommand[ExternalRecord](d, externalRepairArgv("record")...).In("{integrationWorktree}")
 	externalReopen := wf.NewCommand[ExternalReopen](d, externalRepairArgv("person")...).In("{integrationWorktree}")
 	externalAnswers := wf.NewEnum(d, "external-change", externalLeave, externalReopenAns)
@@ -740,7 +760,8 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	// chooses once: set it aside and carry on, or give direction, which stops
 	// blocked as before (the direction is applied through Triage on resume).
 	// ParkTasks parks every open work task left under the epic, the blocked
-	// and quarantined ones (task-blocked) and those stranded behind them
+	// and quarantined ones (task-blocked, or task-redesign once the re-fix
+	// rounds are spent for one with open dependents) and those stranded behind them
 	// (task-stranded), with parkBeadEffect, then Code goes to Finish: the code
 	// roast runs on what landed and the report says partial.
 	parkAnswers := wf.NewEnum(d, "park-rest", parkSetAside, parkDirection)
@@ -754,8 +775,11 @@ func Code() wf.Child[CodeInput, CodeResult] {
 			"each implementer reads bd show and bd comments for its task before it starts, and an amendment there overrides the brief.",
 		parkAnswers, wf.PolicyAnswerable)
 	parkTree := externalTree()
-	parkTasks := wf.NewCompute[ParkTasks, codeParkPlan](d, func(c wf.Ctx) (codeParkPlan, error) {
-		seen, err := wf.Observed(c, parkTree)
+	// planFrom plans over the tree, each open task's open prerequisites with
+	// ownership, and the progress ledger's merges (spw-x5r): every read failure
+	// is an error, never a fact.
+	planFrom := func(c wf.Ctx, treeObs, factsObs, progressObs wf.Observation[shell.Result]) (codeParkPlan, error) {
+		seen, err := wf.Observed(c, treeObs)
 		if err != nil {
 			return codeParkPlan{}, err
 		}
@@ -763,15 +787,33 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		if err != nil {
 			return codeParkPlan{}, err
 		}
-		return planParking(wf.ComputedOf(c, roundEnd), tree), nil
+		facts, err := wf.Observed(c, factsObs)
+		if err != nil {
+			return codeParkPlan{}, err
+		}
+		prereqs, err := parsePrereqs(facts)
+		if err != nil {
+			return codeParkPlan{}, err
+		}
+		progress, err := wf.Observed(c, progressObs)
+		if err != nil {
+			return codeParkPlan{}, err
+		}
+		return planParkingWith(wf.ComputedOf(c, roundEnd), tree, prereqs, mergedTasks(progress.Stdout)), nil
+	}
+	parkFacts, parkProgress := refixFacts(), progressRead()
+	parkTasks := wf.NewCompute[ParkTasks, codeParkPlan](d, func(c wf.Ctx) (codeParkPlan, error) {
+		return planFrom(c, parkTree, parkFacts, parkProgress)
 	})
-	parkTasks.Observes(parkTree)
-	parked := parkTasks.To(plan, "the rest parked: carry on to Finish")
+	parkTasks.Observes(parkTree, parkFacts, parkProgress)
+	parked := parkTasks.To(finishBuild, "the rest parked: carry on to Finish")
 	// A task ready since RoundEnd means the round is not done: back to the
 	// round (through the external-change check), nothing parked.
-	readyAgain := parkTasks.To(repair, "work ready again: back to the round, nothing parked")
+	readyAgain := parkTasks.To(repair, "work ready again, or a task to re-fix: back to the round, nothing parked")
 	parkTasks.Route(func(o codeParkPlan, c wf.Ctx) wf.Edge[ParkTasks] {
-		if len(o.Ready) > 0 {
+		if !o.parkable() {
+			// Ready work, or a task to re-fix (the tree changed since
+			// RefixPlan): back to the round, where RefixPlan sees it.
 			return readyAgain
 		}
 		return parked.With(parkTaskEffects(o)...)
@@ -779,15 +821,54 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	parkTasks.Retry(wf.Retry[ParkTasks](wf.Const(3), parkTasks.To(blocked, "tree read failed x3: nothing parked").Ends(endsEnvironment)).
 		OnClassBackoff(wf.Unavailable, parkTasks.To(blocked, "tree read unavailable after backoff: nothing parked").Ends(endsEnvironment), 30*time.Second, 2*time.Minute).
 		OnClass(wf.Blocked, parkTasks.To(blocked, "parking failed: the rest left as they are").Ends(endsEnvironment)))
+	// RefixPlan comes before the ParkGate (spw-x5r): a blocked task with
+	// open dependents is not parked while re-fix rounds are left. planParking
+	// lists the run's blocked tasks with open dependents in Refix: each goes
+	// back to the fix loop (its blocker's cause onto the task as a comment,
+	// the blocker closed, a fresh task instance next round: Implement, Review,
+	// Triage again), at most RefixRoundCap times; the tasks behind it wait for
+	// it. A partial round comes only once nothing independent is left to run,
+	// so a re-fix idles nothing. The count is per task (its labels), charged
+	// only when it can dispatch. Past the cap the ParkGate parks it as
+	// task-redesign, Code finishes what it can and hands off partial, and the
+	// report names the task and its cause.
+	refixTree, refixFactsObs, refixProgress := externalTree(), refixFacts(), progressRead()
+	refixPlan := wf.NewCompute[RefixPlan, codeParkPlan](d, func(c wf.Ctx) (codeParkPlan, error) {
+		return planFrom(c, refixTree, refixFactsObs, refixProgress)
+	})
+	refixPlan.Observes(refixTree, refixFactsObs, refixProgress)
+	toRefix := refixPlan.To(repair, "a blocked task has open dependents: back to the fix loop, nothing parked")
+	refixReady := refixPlan.To(repair, "work ready again: back to the round, nothing parked")
+	toParkGate := refixPlan.To(parkGate, "nothing to re-fix: set the rest aside?")
+	// A blocked round (nothing landed in this launch) is partial too when the
+	// epic has merged work from an earlier launch (the progress ledger's
+	// code-merge lines), or when the finish build already went red: a
+	// re-entry, or a red build's fix, that blocks parks and hands off. With
+	// nothing landed and no red finish build it stops blocked as before.
+	nothingLanded := refixPlan.To(blocked, "blocked with nothing landed in the epic").Ends(endsBlocked)
+	refixPlan.Route(func(o codeParkPlan, c wf.Ctx) wf.Edge[RefixPlan] {
+		switch refixStep(o, wf.ComputedOf(c, roundEnd).Round, c.Count(finishBuildReds)) {
+		case refixReadyAgain:
+			return refixReady
+		case refixAgain:
+			return toRefix.With(refixEffects(o)...)
+		case refixStop:
+			return nothingLanded
+		}
+		return toParkGate
+	}, nothingLanded, refixReady, toRefix.With(refixEffect(wf.KeyOf("refix", "{id}", "{attempt}"), "{id}", "{attempt}")), toParkGate)
+	refixPlan.Retry(wf.Retry[RefixPlan](wf.Const(3), refixPlan.To(blocked, "tree read failed x3: nothing parked").Ends(endsEnvironment)).
+		OnClassBackoff(wf.Unavailable, refixPlan.To(blocked, "tree read unavailable after backoff: nothing parked").Ends(endsEnvironment), 30*time.Second, 2*time.Minute).
+		OnClass(wf.Blocked, refixPlan.To(blocked, "re-fix failed: the blocked tasks left as they are").Ends(endsEnvironment)))
 	parkGate.Answers(
 		wf.On(parkSetAside, parkGate.To(parkTasks, "set aside: park the rest")),
 		wf.On(parkDirection, parkGate.To(blocked, "a person gives direction: stop blocked").Ends(endsBlocked)),
 	)
 	roundSnapshot.RouteCases(wf.Cases[RoundSnapshotWritten, codeRound](func(o codeRound) codeRound { return o }, rounds,
 		wf.On(roundProgress, roundSnapshot.To(wireRoundSuite(d, suite, repair, stalled), "progress snapshot persisted")),
-		wf.On(roundDrained, roundSnapshot.To(plan, "drained snapshot persisted")),
-		wf.On(roundBlocked, roundSnapshot.To(blocked, "blocked snapshot persisted").Ends(endsBlocked)),
-		wf.On(roundPartial, roundSnapshot.To(parkGate, "partial snapshot persisted: set the rest aside?")),
+		wf.On(roundDrained, roundSnapshot.To(finishBuild, "drained snapshot persisted")),
+		wf.On(roundBlocked, roundSnapshot.To(refixPlan, "blocked snapshot persisted: landed in an earlier launch?")),
+		wf.On(roundPartial, roundSnapshot.To(refixPlan, "partial snapshot persisted: any task with open dependents goes back to the fix loop")),
 		wf.On(roundNullRetry, roundSnapshot.To(repair, "null retry snapshot persisted")),
 		wf.On(roundNullOutage, roundSnapshot.To(outage, "outage snapshot persisted").Ends(endsOutage)),
 		wf.On(roundNoProgress, roundSnapshot.To(stalled, "stalled snapshot persisted").Ends(endsStalled)),
@@ -1242,10 +1323,14 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// implementation pass; rebases is zeroed with it.
 	resolves := d.Counter("resolves")
 	quarantines := d.Counter("quarantines") // the RESOLVE-used edge into BlockerEdge
-	// rebases rises on the Merge -> Rebase and BuildReset -> Rebase edges: one
-	// rebase per implementation pass, shared by a conflict and a red build, zeroed
-	// with resolves.
+	// rebases rises on the Merge -> Rebase edge: one conflict rebase per
+	// implementation pass, zeroed with resolves.
 	rebases := d.Counter("rebases", wf.ScopedTo(resolves))
+	// buildFixes rises on the BuildReset -> Rebase edge: a red integration
+	// build after the merge is its own fix item (spw-x5r), with one rebase
+	// that fixes the build per implementation pass, apart from the conflict
+	// budget, zeroed with resolves.
+	buildFixes := d.Counter("build-fixes", wf.ScopedTo(resolves))
 	// rebaseRetries rises on Rebase's failed-attempt edge into RebaseCleanup:
 	// the second failure of a pass ends at the Blocker.
 	rebaseRetries := d.Counter("rebase-retries", wf.ScopedTo(resolves))
@@ -1734,12 +1819,14 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 
 	// BuildReset: one script, three outcomes (buildResetScript). Exit 0 is a
 	// reset or an already-done reset: the tip no longer holds the merge, so the
-	// task takes its one Rebase pass (shared with a merge conflict), else the
-	// Blocker. Any other exit leaves the tip alone and goes to the Blocker.
-	resetRebase := buildReset.To(rebaseReset, "build red: reset the task branch, then rebase it onto the reset tip").With(rebases.Inc())
+	// task takes its one build-fix Rebase of the pass (its own budget: a
+	// conflict rebase earlier in the pass does not spend it), with the build
+	// output, else the Blocker. Any other exit leaves the tip alone and goes to
+	// the Blocker.
+	resetRebase := buildReset.To(rebaseReset, "build red: reset the task branch, then rebase it onto the reset tip and fix the build").With(buildFixes.Inc())
 	resetBlocked := buildReset.To(blocker, "build red after a rebase, or the tip moved under the merge lock").With(failedAt["Build"].Inc())
 	buildReset.Route(func(r wf.RunResult, c wf.Ctx) wf.Edge[BuildReset] {
-		if r.Exit == 0 && onceLeft(c.Count(rebases)) {
+		if r.Exit == 0 && onceLeft(c.Count(buildFixes)) {
 			return resetRebase
 		}
 		return resetBlocked
@@ -1785,11 +1872,12 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// accepted {head}, onto the integration branch in the task worktree and
 	// reports the new head and the integration commit it rebased onto; the
 	// merge is then retried at that head (a new effect key) under the merge lock.
-	// Both ways in (Merge, BuildReset) take a rebase only while onceLeft
-	// (rebases, which a RESOLVE zeroes): one per pass, and a pass per RESOLVE
-	// (converge A3). A failed attempt goes through RebaseCleanup, so each of
-	// the pass's two attempts starts from the accepted head.
-	wf.MaxVisits(wf.Const(2).Plus(wf.Count(resolves)).Plus(wf.Count(resolves)), rebase.To(blocker, "rebase already used this pass").With(failedAt["Rebase"].Inc()))
+	// Each way in takes a rebase only while its own budget is onceLeft: Merge
+	// (rebases, a conflict) and BuildReset (buildFixes, a red build), both
+	// zeroed by a RESOLVE: one of each per pass, and a pass per RESOLVE
+	// (converge A3). A failed attempt goes through RebaseCleanup, so each
+	// attempt starts from the accepted head; at most four arrivals per pass.
+	wf.MaxVisits(wf.Const(4).Plus(wf.Count(resolves)).Plus(wf.Count(resolves)).Plus(wf.Count(resolves)).Plus(wf.Count(resolves)), rebase.To(blocker, "rebase already used this pass").With(failedAt["Rebase"].Inc()))
 	rebase.Spec(tieredPromptFile(taskState(d, "Rebase"), SkillPrompt("super-code/rebase-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(impl)}, rebaseParams()...)...),
 		wf.Retry[Rebase](wf.Const(1), rebase.To(rebaseCleanup, "rebase attempt failed: clean it up for the second attempt").With(rebaseRetries.Inc())).
 			OnClass(wf.Blocked, rebase.To(rebaseCleanup, "rebase blocked: clean up the attempt, then the Blocker").With(blockedAt["Rebase"].Inc())),

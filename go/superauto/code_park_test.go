@@ -1,13 +1,21 @@
 package superauto
 
 import (
+	"encoding/json"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"slices"
+	"strconv"
+	"strings"
 	"testing"
 )
 
 // planParking parks the round's blocked tasks and the open, unassigned tasks
-// whose dependencies reach a stuck one; it never parks another actor's task
-// or an independent one, and a task ready again means the round is not done.
+// whose dependencies reach a stuck one; it never parks another actor's task,
+// an independent one, or one with open dependents (a blocked one goes back to
+// the fix loop, and the tasks behind it wait), and a task ready again means
+// the round is not done.
 func TestPlanParkingDependencyClosure(t *testing.T) {
 	round := codeRoundOut{Round: roundPartial, Completed: []string{"done"}, Escalated: []string{"b"}}
 	row := func(id, status, assignee string, deps ...string) treeRow {
@@ -31,11 +39,24 @@ func TestPlanParkingDependencyClosure(t *testing.T) {
 			t.Errorf("%s parked without the unclaimed guard", it.ID)
 		}
 	}
-	want := []string{"b=" + ParkTaskBlocked, "s1=" + ParkTaskStranded, "s2=" + ParkTaskStranded, "s3=" + ParkTaskStranded}
-	if !slices.Equal(got, want) || len(p.Ready) != 0 {
-		t.Fatalf("items %v ready %v, want %v", got, p.Ready, want)
+	// b has open dependents: it goes back to the fix loop, and nothing is
+	// parked while it does.
+	if len(got) != 0 || len(p.Ready) != 0 || len(p.Refix) != 1 || p.Refix[0].ID != "b" {
+		t.Fatalf("items %v ready %v refix %+v, want nothing parked and b back to the fix loop", got, p.Ready, p.Refix)
 	}
-	if r := p.Items[3].Reason; r != "stranded behind h" {
+	// Without b's dependents, b and the task stranded behind the hold park.
+	leaves := planParking(round, []treeRow{base[0], base[1], base[4], base[5]})
+	got = nil
+	for _, it := range leaves.Items {
+		got = append(got, it.ID+"="+it.Kind)
+		if !it.Unclaimed {
+			t.Errorf("%s parked without the unclaimed guard", it.ID)
+		}
+	}
+	if want := []string{"b=" + ParkTaskBlocked, "s3=" + ParkTaskStranded}; !slices.Equal(got, want) || !leaves.parkable() {
+		t.Fatalf("items %v, want %v", got, want)
+	}
+	if r := leaves.Items[1].Reason; r != "stranded behind h" {
 		t.Errorf("s3 reason %q", r)
 	}
 
@@ -66,5 +87,255 @@ func TestPlanParkingCurrentFacts(t *testing.T) {
 		[]treeRow{row("done", "closed", ""), row("h", "open", "someone"), row("dep", "open", "", "h")})
 	if len(held.Items) != 1 || held.Items[0].ID != "dep" || held.Items[0].Kind != ParkTaskStranded {
 		t.Errorf("behind a held open task: %+v", held.Items)
+	}
+}
+
+// The Hermes flash shape (round-1119 r1-hermes-flash): the scaffold task
+// r1h-76u.6 stayed blocked after a red post-rebase build, and the player loop
+// and integration sweep depend on it. While re-fix rounds are left, a task
+// with open dependents is not parked: it goes back to the fix loop (Refix),
+// the tasks behind it wait, and nothing is parked, so Code does not carry on
+// to Finish without the scaffold. Past the re-fix rounds it parks as
+// task-redesign, the cause the partial hand-off names.
+func TestPlanParkingNeverParksATaskWithOpenDependents(t *testing.T) {
+	row := func(id, status string, deps ...string) treeRow {
+		return treeRow{ID: id, Status: status, Type: "task", Deps: deps}
+	}
+	round := codeRoundOut{Round: roundPartial, Completed: []string{"r1h-76u.1"}, Escalated: []string{"r1h-76u.6"}}
+	tree := []treeRow{
+		row("r1h-76u.1", "closed"),
+		row("r1h-76u.6", "open"),
+		row("r1h-76u.15", "open", "r1h-76u.6"),
+		row("r1h-76u.16", "open", "r1h-76u.15"),
+	}
+	p := planParking(round, tree)
+	if len(p.Items) != 0 || p.parkable() {
+		t.Errorf("parked %+v: a task with open dependents, and the tasks behind it, must not be parked", p.Items)
+	}
+	if len(p.Refix) != 1 || p.Refix[0].ID != "r1h-76u.6" || len(p.Ready) != 0 {
+		t.Fatalf("refix %+v ready %v, want r1h-76u.6 back to the fix loop", p.Refix, p.Ready)
+	}
+
+	spent := planParking(round, refixesSpent(tree))
+	var got []string
+	for _, it := range spent.Items {
+		got = append(got, it.ID+"="+it.Kind)
+	}
+	want := []string{"r1h-76u.15=" + ParkTaskStranded, "r1h-76u.16=" + ParkTaskStranded, "r1h-76u.6=" + ParkTaskRedesign}
+	if !slices.Equal(got, want) || len(spent.Refix) != 0 || !spent.parkable() {
+		t.Fatalf("re-fix rounds spent: items %v refix %+v, want %v", got, spent.Refix, want)
+	}
+	if r := spent.Items[2].Reason; !strings.Contains(r, "needs redesign") || !strings.Contains(r, "r1h-76u.15") {
+		t.Errorf("task-redesign reason %q names neither the redesign nor the dependents", r)
+	}
+
+	// A blocked leaf (no open dependents) is still parked as before.
+	leaf := planParking(codeRoundOut{Completed: []string{"done"}, Escalated: []string{"b"}},
+		[]treeRow{row("done", "closed"), row("b", "open")})
+	if len(leaf.Items) != 1 || leaf.Items[0].Kind != ParkTaskBlocked || len(leaf.Refix) != 0 {
+		t.Errorf("blocked leaf: items %+v refix %+v, want b parked task-blocked", leaf.Items, leaf.Refix)
+	}
+}
+
+// refixesSpent gives every row of tree the labels of RefixRoundCap re-fixes.
+func refixesSpent(tree []treeRow) []treeRow {
+	out := slices.Clone(tree)
+	for i := range out {
+		out[i].Labels = slices.Clone(out[i].Labels)
+		for n := 1; n <= RefixRoundCap; n++ {
+			out[i].Labels = append(out[i].Labels, refixLabelPrefix+strconv.Itoa(n))
+		}
+	}
+	return out
+}
+
+// review-wf-code round 1, item 3: the re-fix count is per task, and a task
+// that cannot dispatch (an open prerequisite) is not charged one. Scaffold a
+// spent its re-fixes and landed on its second; b, newly blocked with c behind
+// it, still gets its own first re-fix. d, blocked behind e (held outside the
+// run), with f behind it, cannot dispatch: it is not re-fixed, it parks as
+// task-blocked naming what it waits on.
+func TestPlanParkingRefixIsPerTaskAndDispatchable(t *testing.T) {
+	row := func(id, status string, deps ...string) treeRow {
+		return treeRow{ID: id, Status: status, Type: "task", Deps: deps}
+	}
+	a := row("a", "closed")
+	a.Labels = []string{refixLabelPrefix + "1"}
+	tree := []treeRow{a, row("b", "open", "a"), row("c", "open", "b")}
+	p := planParking(codeRoundOut{Completed: []string{"a"}, Escalated: []string{"b"}}, tree)
+	if len(p.Refix) != 1 || p.Refix[0].ID != "b" || p.Refix[0].Attempt != 1 {
+		t.Errorf("refix %+v, want b's own first re-fix", p.Refix)
+	}
+
+	e := treeRow{ID: "e", Status: "in_progress", Assignee: "someone", Type: "task"}
+	held := planParking(codeRoundOut{Completed: []string{"x"}, Escalated: []string{"d"}},
+		[]treeRow{row("x", "closed"), e, row("d", "open", "e"), row("f", "open", "d")})
+	if len(held.Refix) != 0 {
+		t.Errorf("refix %+v: d cannot dispatch while e is open", held.Refix)
+	}
+	if len(held.Items) == 0 || held.Items[0].ID != "d" || held.Items[0].Kind != ParkTaskBlocked || !strings.Contains(held.Items[0].Reason, "waits on e") {
+		t.Errorf("items %+v, want d parked task-blocked, waiting on e", held.Items)
+	}
+}
+
+// The real refix script against a real tracker. It acts only on the blocker
+// this run filed for the task (its key label): the task is labelled with its
+// re-fix, the cause goes on it as a comment, and the blocker is retired (key
+// label removed) and closed. A second, shared blocker labelled blocker but
+// not this run's stays open (review-wf-code round 1, item 1). A replay finds
+// no open blocker of this run and changes nothing more.
+func TestRefixScript(t *testing.T) {
+	s := newScratchBD(t)
+	task := s.create("scaffold")
+	key := strings.NewReplacer("{id}", task, "{run}", "run1").Replace(blockerKeyLabel())
+	blocker := func(title, labels, desc string) string {
+		var b struct{ ID string }
+		if err := json.Unmarshal([]byte(s.run(nil, "bd", "create", "--title", title, "--labels", labels, "--description", desc, "--json")), &b); err != nil {
+			t.Fatal(err)
+		}
+		s.run(nil, "bd", "dep", "add", task, b.ID)
+		return b.ID
+	}
+	own := blocker("blocker: "+task, "blocker,"+key, "Blocked task: "+task+"\nstage Build failed: undefined: Player")
+	shared := blocker("shared blocker", "blocker", "a person's hold on several tasks")
+	refix := func() string {
+		cmd := exec.Command("bash", "-c", refixScript, "refix", task, "1", key)
+		cmd.Dir = s.dir
+		cmd.Env = append(os.Environ(), "BEADS_ACTOR=")
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("refix: %v\n%s", err, out)
+		}
+		return string(out)
+	}
+	refix()
+	if st, _ := s.state(own); st != "closed" {
+		t.Errorf("own blocker %s is %s, want closed", own, st)
+	}
+	if st, _ := s.state(shared); st != "open" {
+		t.Errorf("shared blocker %s is %s, want it left open", shared, st)
+	}
+	if show := s.run(nil, "bd", "show", own, "--json"); strings.Contains(show, key) {
+		t.Errorf("own blocker still carries its key label %s: the next block would reuse it", key)
+	}
+	if show := s.run(nil, "bd", "show", task, "--json"); !strings.Contains(show, refixLabelPrefix+"1") {
+		t.Errorf("task lacks its re-fix label: %s", show)
+	}
+	comments := s.run(nil, "bd", "comments", task, "--json")
+	if !strings.Contains(comments, "undefined: Player") || !strings.Contains(comments, "refix 1") || strings.Contains(comments, "a person's hold") {
+		t.Errorf("comments %q: want the own blocker's cause only", comments)
+	}
+	if out := refix(); !strings.Contains(out, "no blocker of this run") {
+		t.Errorf("replay: %q, want nothing more to do", out)
+	}
+	if n := strings.Count(s.run(nil, "bd", "comments", task, "--json"), "refix 1"); n != 1 {
+		t.Errorf("replay added a comment: %d refix comments", n)
+	}
+}
+
+// spw-x5r review round 2, item 2: dispatchability reads the task's actual
+// open prerequisites, inside the tree or not, with ownership. A task whose
+// open prerequisites are only this run's own blocker is re-fixed; one also
+// held by a shared blocker outside the tree is not re-fixed or charged, and
+// parks as task-blocked naming what holds it.
+func TestPlanParkingDispatchReadsOutsidePrerequisites(t *testing.T) {
+	row := func(id, status string, deps ...string) treeRow {
+		return treeRow{ID: id, Status: status, Type: "task", Deps: deps}
+	}
+	round := codeRoundOut{Completed: []string{"x"}, Escalated: []string{"s"}}
+	tree := []treeRow{row("x", "closed"), row("s", "open", "own-blk", "shared-blk"), row("d", "open", "s")}
+	own := map[string][]openPrereq{"s": {{ID: "own-blk", Owned: true}}}
+	if p := planParkingWith(round, tree, own, nil); len(p.Refix) != 1 || p.Refix[0].ID != "s" {
+		t.Errorf("own blocker only: refix %+v, want s", p.Refix)
+	}
+	held := map[string][]openPrereq{"s": {{ID: "own-blk", Owned: true}, {ID: "shared-blk"}}}
+	p := planParkingWith(round, tree, held, nil)
+	if len(p.Refix) != 0 {
+		t.Fatalf("refix %+v: s is also held by shared-blk, which the run does not own", p.Refix)
+	}
+	i := slices.IndexFunc(p.Items, func(it codeParkItem) bool { return it.ID == "s" })
+	if i < 0 || p.Items[i].Kind != ParkTaskBlocked || !strings.Contains(p.Items[i].Reason, "shared-blk") {
+		t.Errorf("items %+v, want s parked task-blocked naming shared-blk", p.Items)
+	}
+}
+
+// spw-x5r review round 2, item 4: prior landings are durable merge evidence
+// (the progress ledger's code-merge lines), not closed beads: a task closed
+// outside the run with no merge does not count.
+func TestPlanParkingEpicLandedNeedsMergeEvidence(t *testing.T) {
+	tree := []treeRow{{ID: "merged", Status: "closed", Type: "task"}, {ID: "cancelled", Status: "closed", Type: "task"}, {ID: "b", Status: "open", Type: "task"}}
+	p := planParkingWith(codeRoundOut{Escalated: []string{"b"}}, tree, nil, map[string]bool{"merged": true})
+	if p.EpicLanded != 1 {
+		t.Errorf("EpicLanded %d, want 1 (the cancelled task has no merge)", p.EpicLanded)
+	}
+}
+
+// spw-x5r review round 2, item 4 (reverse case): a blocked round with
+// nothing landed stops blocked, unless the finish build already went red: its
+// fix bead blocked is a partial hand-off, never CodeBlocked.
+func TestRefixStepRedFinishBuildIsNeverBlocked(t *testing.T) {
+	empty := codeParkPlan{Ready: []string{}}
+	if got := refixStep(empty, roundBlocked, 0); got != refixStop {
+		t.Errorf("nothing landed, no red finish build: %v, want stop", got)
+	}
+	if got := refixStep(empty, roundBlocked, 1); got != refixPark {
+		t.Errorf("nothing landed after a red finish build: %v, want park and hand off", got)
+	}
+	if got := refixStep(codeParkPlan{Refix: []codeRefixItem{{ID: "s"}}}, roundBlocked, 0); got != refixAgain {
+		t.Errorf("refix with nothing landed: %v, want the re-fix", got)
+	}
+}
+
+// spw-x5r review round 2, item 3: a close that fails leaves the blocker open
+// with its key, so the retry still finds it; the retry closes it, charges the
+// task once, records the cause once, and retires the key.
+func TestRefixScriptRecoversAFailedClose(t *testing.T) {
+	s := newScratchBD(t)
+	task := s.create("scaffold")
+	key := strings.NewReplacer("{id}", task, "{run}", "run1").Replace(blockerKeyLabel())
+	var b struct{ ID string }
+	if err := json.Unmarshal([]byte(s.run(nil, "bd", "create", "--title", "blocker: "+task, "--labels", "blocker,"+key, "--description", "Cause: red build", "--json")), &b); err != nil {
+		t.Fatal(err)
+	}
+	s.run(nil, "bd", "dep", "add", task, b.ID)
+	real, err := exec.LookPath("bd")
+	if err != nil {
+		t.Skip("bd not on PATH")
+	}
+	shim := t.TempDir()
+	marker := filepath.Join(shim, "failed-once")
+	if err := os.WriteFile(filepath.Join(shim, "bd"), []byte("#!/bin/bash\nif [ \"$1\" = close ] && [ ! -e "+marker+" ]; then touch "+marker+"; exit 1; fi\nexec "+real+" \"$@\"\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	refix := func() error {
+		cmd := exec.Command("bash", "-c", refixScript, "refix", task, "1", key)
+		cmd.Dir = s.dir
+		cmd.Env = append(os.Environ(), "BEADS_ACTOR=", "PATH="+shim+":"+os.Getenv("PATH"))
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Logf("refix: %v\n%s", err, out)
+		}
+		return err
+	}
+	if refix() == nil {
+		t.Fatal("the failed close was not reported")
+	}
+	if show := s.run(nil, "bd", "show", b.ID, "--json"); !strings.Contains(show, key) || strings.Contains(show, `"closed"`) {
+		t.Fatalf("after the failed close the blocker lost its key or closed: %s", show)
+	}
+	if refix() != nil {
+		t.Fatal("the retry failed")
+	}
+	if st, _ := s.state(b.ID); st != "closed" {
+		t.Errorf("blocker %s, want closed after the retry", st)
+	}
+	if show := s.run(nil, "bd", "show", b.ID, "--json"); strings.Contains(show, key) {
+		t.Errorf("the retry left the key on the closed blocker")
+	}
+	if show := s.run(nil, "bd", "show", task, "--json"); strings.Count(show, refixLabelPrefix+"1") != 1 {
+		t.Errorf("task labels after the retry: %s", show)
+	}
+	if n := strings.Count(s.run(nil, "bd", "comments", task, "--json"), "refix 1:"); n != 1 {
+		t.Errorf("%d refix comments, want 1", n)
 	}
 }

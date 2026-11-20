@@ -562,6 +562,8 @@ type tracker struct {
 	surfaced []string
 	// reclose beads are closed again as soon as they are reopened.
 	reclose map[string]bool
+	// refixed lists, in order, the tasks RefixPlan sent back to the fix loop.
+	refixed []string
 }
 
 type trackedBead struct {
@@ -619,6 +621,11 @@ func newTracker(w *wftest.World, beads ...trackedBead) *tracker {
 			tree := []treeRow{}
 			for _, b := range tr.beads {
 				r := treeRow{ID: b.ID, Status: string(bd.Open), Type: "task"}
+				for _, id := range tr.refixed {
+					if id == b.ID {
+						r.Labels = append(r.Labels, fmt.Sprintf("%s%d", refixLabelPrefix, len(r.Labels)+1))
+					}
+				}
 				if b.BlockedBy != "" {
 					r.Deps = []string{b.BlockedBy}
 				}
@@ -635,6 +642,36 @@ func newTracker(w *wftest.World, beads ...trackedBead) *tracker {
 			}
 			out, _ := json.Marshal(tree)
 			raw, _ := json.Marshal(shell.Result{Stdout: string(out)})
+			return raw, true
+		case tr.liveTree && isArgvRead(d, refixFactsScript):
+			// Each open task's open prerequisites: its blocker (the run's own)
+			// while it holds, and an open task it depends on (not owned).
+			facts := map[string][]openPrereq{}
+			for _, b := range tr.beads {
+				if tr.closed[b.ID] || tr.claimed[b.ID] {
+					continue
+				}
+				ps := []openPrereq{}
+				if tr.blockerFor[b.ID] {
+					ps = append(ps, openPrereq{ID: "blocker-" + b.ID, Owned: true})
+				}
+				if b.BlockedBy != "" && !tr.closed[b.BlockedBy] {
+					ps = append(ps, openPrereq{ID: b.BlockedBy})
+				}
+				facts[b.ID] = ps
+			}
+			out, _ := json.Marshal(facts)
+			raw, _ := json.Marshal(shell.Result{Stdout: string(out)})
+			return raw, true
+		case tr.liveTree && isArgvRead(d, receiptReadScript) && strings.HasSuffix(fmt.Sprint(d.Args["argv"]), "progress.md]"):
+			// The progress ledger: every closed bead merged.
+			var lines []string
+			for _, b := range tr.beads {
+				if tr.closed[b.ID] {
+					lines = append(lines, "Merge: "+b.ID+" — complete [code-merge]")
+				}
+			}
+			raw, _ := json.Marshal(shell.Result{Stdout: strings.Join(lines, "\n")})
 			return raw, true
 		case d.Adapter == "bd" && d.Op == "epic_close_eligible":
 			ids := []string{}
@@ -673,6 +710,11 @@ func (tr *tracker) apply(e wf.ExternalEffect) {
 			}
 		}
 	}
+	// RefixPlan's re-fix closes the task's blocker: it is ready again.
+	if e.Adapter == "shell" && e.Op == "run" && len(argv) == 7 && argv[2] == refixScript {
+		delete(tr.blockerFor, argv[4])
+		tr.refixed = append(tr.refixed, argv[4])
+	}
 	// A reopen, by ClosedCheck's bd.UpdateStatus or ExternalRepair's
 	// script, puts the bead back to open: ready again, and read open.
 	reopen := func(id string) {
@@ -703,6 +745,14 @@ func (tr *tracker) apply(e wf.ExternalEffect) {
 			delete(tr.foreign, id)
 		}
 	}
+}
+
+// isArgvRead reports whether d is a shell read of script.
+func isArgvRead(d wf.ObservationDesc, script string) bool {
+	var argv []string
+	raw, _ := json.Marshal(d.Args["argv"])
+	_ = json.Unmarshal(raw, &argv)
+	return d.Adapter == "shell" && len(argv) > 2 && argv[2] == script
 }
 
 // isTreeRead reports whether d is ExternalRepair's tree read.
@@ -1888,13 +1938,18 @@ func TestFinishSweepDeferredStillSweeps(t *testing.T) {
 func TestBlockedAndStalledStopsSweepTaskWorktrees(t *testing.T) {
 	v := wf.Inspect(Code().Def())
 	for _, route := range []struct{ label, persisted, target string }{
-		{"only blocked work remains", "blocked snapshot persisted", "BlockedSnapshot"},
+		// A blocked round goes through RefixPlan (spw-x5r), which re-fixes,
+		// parks, or stops blocked when nothing landed in the epic.
+		{"only blocked work remains", "blocked snapshot persisted: landed in an earlier launch?", "RefixPlan"},
 		{"no progress", "stalled snapshot persisted", "StalledSnapshot"},
 	} {
 		edge := requireRoundSnapshotRoute(t, v, route.label, route.persisted, route.target)
 		if !slices.ContainsFunc(edge.Effects, func(ef string) bool { return strings.HasPrefix(ef, "shell.run key=task-worktree-sweep/") }) {
 			t.Errorf("RoundEnd %s effects %v lack the task-worktree sweep", route.label, edge.Effects)
 		}
+	}
+	if stop := invEdge(t, findState(t, v, "RefixPlan"), "blocked with nothing landed in the epic"); stop.To != "BlockedSnapshot" {
+		t.Errorf("RefixPlan's nothing-landed stop goes to %s, want BlockedSnapshot", stop.To)
 	}
 }
 
@@ -2958,6 +3013,30 @@ func TestSecondRedBuildGoesToBlocker(t *testing.T) {
 	}
 }
 
+// A red build has its own budget (spw-x5r): a merge conflict earlier in the
+// pass spends the conflict rebase, and the red build after the rebased merge
+// still takes its build-fix rebase, with the build output, before any
+// Blocker. The task lands.
+func TestRedBuildAfterAConflictRebaseStillGetsItsFix(t *testing.T) {
+	w := newGateWorld()
+	newTracker(w, trackedBead{ID: "t1"})
+	wftest.ExitOnce(w, 1, "git", "merge-base", "--is-ancestor")
+	wftest.ExitOnce(w, 1, "bash", "-c", "make build")
+	tr := runBuildTask(t, buildParams(t), w, append([]wftest.Step{
+		wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseDone, Head: headH2, Onto: ontoO1}),
+		wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseDone, Head: headH3, Onto: ontoO1}),
+	}, finishScript()...)...)
+	if tr.Terminal() != "harnessDrained" {
+		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
+	}
+	if rebaseVisits(tr) != 2 || routeVisits(tr, "BuildReset") != 1 || routeVisits(tr, "Blocker") != 0 {
+		t.Errorf("route %v, want a conflict Rebase, then BuildReset and a build-fix Rebase, no Blocker", tr.Route())
+	}
+	if keys := mergeKeys(w); len(keys) != 3 || !strings.HasSuffix(keys[2], headH3) {
+		t.Errorf("git.merge keys %v, want the last at the build-fixed head h3", keys)
+	}
+}
+
 // A foreign tip (BuildReset exit 3) goes to the Blocker without a Rebase.
 func TestBuildResetForeignTipGoesToBlocker(t *testing.T) {
 	w := newGateWorld()
@@ -3611,6 +3690,128 @@ func TestPartlyBlockedCodeParksAndCarriesOn(t *testing.T) {
 		if strings.HasPrefix(e.KeyID(), "park/") {
 			t.Errorf("direction parked %s", e.KeyID())
 		}
+	}
+}
+
+// The Hermes flash shape (spw-x5r): t1 lands, t2 stays blocked after its
+// Triage repair attempt, and t3 depends on t2. t2 is never parked while its
+// re-fix rounds last: RefixPlan sends it back to the fix loop (its blocker
+// closed, its cause on the task), the next round runs it again, t2 lands and
+// then t3, and Code drains with nothing parked. The ParkGate is never asked.
+func TestBlockedTaskWithDependentsGoesBackToTheFixLoop(t *testing.T) {
+	w := newGateWorld()
+	tk := newTracker(w, trackedBead{ID: "t1"}, trackedBead{ID: "t2"}, trackedBead{ID: "t3", BlockedBy: "t2"})
+	tk.liveTree, tk.blockersHold = true, true
+	bad := wftest.SubmitAt("Implement", codeImplOut{})
+	steps := script(taskScript(headH1), exhaust(2, bad), wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}),
+		taskScript(headH2), taskScript(headH3), finishScript())
+	tr := wftest.New(codeHarness(false), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
+	if tr.Terminal() != "harnessDrained" {
+		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
+	}
+	if !slices.Equal(tk.refixed, []string{"t2"}) || !tk.closed["t2"] || !tk.closed["t3"] {
+		t.Errorf("refixed %v, t2 closed %v, t3 closed %v; want t2 re-fixed once and both landed", tk.refixed, tk.closed["t2"], tk.closed["t3"])
+	}
+	if slices.Contains(tr.Route(), "super-code/ParkGate") {
+		t.Errorf("the ParkGate was asked: %v", tr.Route())
+	}
+	for _, e := range wftest.Applied(w) {
+		if strings.HasPrefix(e.KeyID(), "park/") {
+			t.Errorf("parked %s", e.KeyID())
+		}
+	}
+}
+
+// review-wf-code round 1, item 2: the scaffold is the first task and blocks,
+// so nothing has landed and the round is blocked, not partial. Its open
+// dependent still sends it back to the fix loop before the nothing-landed
+// stop; it lands on its re-fix, then the dependent.
+func TestZeroLandedScaffoldWithDependentIsRefixed(t *testing.T) {
+	w := newGateWorld()
+	tk := newTracker(w, trackedBead{ID: "t2"}, trackedBead{ID: "t3", BlockedBy: "t2"})
+	tk.liveTree, tk.blockersHold = true, true
+	bad := wftest.SubmitAt("Implement", codeImplOut{})
+	steps := script(exhaust(2, bad), wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}),
+		taskScript(headH2), taskScript(headH3), finishScript())
+	tr := wftest.New(codeHarness(false), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
+	if tr.Terminal() != "harnessDrained" {
+		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
+	}
+	if !slices.Equal(tk.refixed, []string{"t2"}) || !tk.closed["t2"] || !tk.closed["t3"] {
+		t.Errorf("refixed %v, closed %v; want t2 re-fixed and both landed", tk.refixed, tk.closed)
+	}
+}
+
+// preview-guard-terra reenter-2: a re-entry merges nothing itself because
+// its one task is blocked, while the epic landed work in an earlier launch.
+// The round is partial, not blocked: the task parks and Code carries on to
+// Finish. With nothing landed anywhere it still stops blocked.
+func TestBlockedReentryCountsEarlierLandings(t *testing.T) {
+	run := func(landedBefore bool) (*wftest.Trace, *wftest.World) {
+		w := newGateWorld()
+		beads := []trackedBead{{ID: "t1"}}
+		if landedBefore {
+			beads = append(beads, trackedBead{ID: "t0"})
+		}
+		tk := newTracker(w, beads...)
+		tk.liveTree, tk.blockersHold = true, true
+		if landedBefore {
+			tk.closed["t0"] = true
+		}
+		bad := wftest.SubmitAt("Implement", codeImplOut{})
+		steps := script(exhaust(2, bad), wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
+		if landedBefore {
+			steps = append(steps, finishScript()...)
+		}
+		tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
+		return tr, w
+	}
+	tr, w := run(true)
+	if tr.Terminal() != "harnessDrained" {
+		t.Fatalf("landed before: terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
+	}
+	parked := false
+	for _, e := range wftest.Applied(w) {
+		parked = parked || e.KeyID() == "park/"+ParkTaskBlocked+"/t1"
+	}
+	if !parked {
+		t.Error("landed before: t1 was not parked")
+	}
+	if tr, _ := run(false); tr.Terminal() != "harnessBlocked" {
+		t.Errorf("nothing landed: terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
+	}
+}
+
+// Past RefixRoundCap re-fix rounds, a task with open dependents that is still
+// blocked parks as task-redesign (and the task behind it as stranded): Code
+// finishes what it can and hands off, never stalls.
+func TestRefixRoundsSpentParkForRedesign(t *testing.T) {
+	w := newGateWorld()
+	tk := newTracker(w, trackedBead{ID: "t1"}, trackedBead{ID: "t2"}, trackedBead{ID: "t3", BlockedBy: "t2"})
+	tk.liveTree, tk.blockersHold = true, true
+	bad := wftest.SubmitAt("Implement", codeImplOut{})
+	blockedAgain := script(exhaust(2, bad), wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
+	steps := script(taskScript(headH1), blockedAgain)
+	for range RefixRoundCap {
+		steps = append(steps, blockedAgain...)
+	}
+	steps = append(steps, finishScript()...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
+	if tr.Terminal() != "harnessDrained" {
+		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
+	}
+	if len(tk.refixed) != RefixRoundCap {
+		t.Errorf("refixed %v, want %d re-fix rounds", tk.refixed, RefixRoundCap)
+	}
+	var keys []string
+	for _, e := range wftest.Applied(w) {
+		if strings.HasPrefix(e.KeyID(), "park/") {
+			keys = append(keys, e.KeyID())
+		}
+	}
+	slices.Sort(keys)
+	if want := []string{"park/" + ParkTaskRedesign + "/t2", "park/" + ParkTaskStranded + "/t3"}; !slices.Equal(keys, want) {
+		t.Errorf("park effects %v, want %v", keys, want)
 	}
 }
 

@@ -39,7 +39,9 @@ func loadParkReplay(t *testing.T, name string) parkReplay {
 // replay needs fresh agent sessions). bl-terra2 seq 2508 and the baseline B3
 // run at seq 7073 both ended Code blocked with work landed, and their reports
 // stalled. Each round is now partial: the blocked tasks and the ones stranded
-// behind them park, nothing else is touched, and nothing is ready.
+// behind them park, nothing else is touched, and nothing is ready. Both are
+// read past the re-fix rounds (spw-x5r): a blocked task with open dependents
+// parks as task-redesign; before that it goes back to the fix loop instead.
 func TestReplayRecordedBlockedRoundsPark(t *testing.T) {
 	cases := []struct {
 		name             string
@@ -58,14 +60,17 @@ func TestReplayRecordedBlockedRoundsPark(t *testing.T) {
 			if got := partialRound(rp.Round).Round; got != roundPartial {
 				t.Fatalf("partialRound: %q, want partial", got)
 			}
-			plan := planParking(rp.Round, rp.Tree)
+			if refix := planParking(rp.Round, rp.Tree); len(refix.Items) != 0 || len(refix.Refix) == 0 {
+				t.Errorf("with re-fix rounds left: parked %+v refix %+v, want nothing parked and a re-fix", refix.Items, refix.Refix)
+			}
+			plan := planParking(rp.Round, refixesSpent(rp.Tree))
 			var blocked, strands []string
 			for _, it := range plan.Items {
 				if !it.Unclaimed {
 					t.Errorf("%s parked without the unclaimed guard", it.ID)
 				}
 				switch it.Kind {
-				case ParkTaskBlocked:
+				case ParkTaskBlocked, ParkTaskRedesign:
 					blocked = append(blocked, it.ID)
 				case ParkTaskStranded:
 					strands = append(strands, it.ID)
@@ -99,7 +104,7 @@ func TestReplayPartialCodeReachesRoastAndFinish(t *testing.T) {
 	}{{"terra2-seq2508", 4}, {"b3-seq7073", 7}} {
 		t.Run(tc.name, func(t *testing.T) {
 			rp := loadParkReplay(t, tc.name)
-			plan := planParking(rp.Round, rp.Tree)
+			plan := planParking(rp.Round, refixesSpent(rp.Tree))
 			var parked []ParkedEntry
 			for _, it := range plan.Items {
 				parked = append(parked, ParkedEntry{ID: it.ID, Title: it.ID, Kind: it.Kind, Step: "ParkTasks", Reason: it.Reason, Parked: true, Prior: "open"})

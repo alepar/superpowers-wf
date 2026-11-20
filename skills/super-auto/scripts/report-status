@@ -629,10 +629,10 @@ case "$stalled" in
 esac
 [ -z "$tip" ] || [[ "$tip" =~ ^[0-9a-f]{7,40}$ ]] || { echo "not a commit SHA: $tip" >&2; exit 2; }
 rundir=$(CDPATH= cd -- "$(dirof "$run")" && pwd)
-# Parked work tasks (task-blocked, task-stranded) still parked, counted from
+# Parked work tasks (task-blocked, task-stranded, task-redesign) still parked, counted from
 # parked.json (written by jq, one field per line).
 parkedn=0
-[ -f "$rundir/parked.json" ] && parkedn=$(awk '/"kind": *"task-(blocked|stranded)"/ { k = 1 } /"parked": *true/ { p = 1 } /^[ \t]*}/ { if (k && p) n++; k = 0; p = 0 } END { print n + 0 }' "$rundir/parked.json")
+[ -f "$rundir/parked.json" ] && parkedn=$(awk '/"kind": *"task-(blocked|stranded|redesign)"/ { k = 1 } /"parked": *true/ { p = 1 } /^[ \t]*}/ { if (k && p) n++; k = 0; p = 0 } END { print n + 0 }' "$rundir/parked.json")
 
 continuity=''
 if awk '/^- (finding-|review-collection)/ { found=1; exit } END { exit !found }' "$run"; then

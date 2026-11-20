@@ -345,6 +345,10 @@ func standaloneWorld(t *testing.T, defect string, snapshots ...*standaloneSnapsh
 				if defect == "bridge-error" && checks > 1 {
 					result.Exit = 1
 				}
+			case strings.Contains(argv, FinishBuildPath) && defect == "finish-build-red":
+				result.Stdout = "build-command exit 1\n\nmain.go:1: undefined: Player"
+			case strings.Contains(argv, ParkedPath) && defect == "parked-work":
+				result.Stdout = `[{"id":"t2","title":"Scaffold","kind":"task-redesign","step":"ParkTasks","reason":"needs redesign","parked":true,"prior":"open"}]`
 			case strings.Contains(argv, "epic-tree-beads"):
 				// The report lists the epic's tree; this scenario has no beads under it.
 				result.Stdout = "[]"
@@ -882,5 +886,32 @@ func TestStandaloneAcceptanceExitTable(t *testing.T) {
 		return e.Label == "standalone acceptance unavailable" && e.To == "BlockedSnapshot"
 	}) {
 		t.Errorf("unavailable retry lost: %v", edgeLabels(gate))
+	}
+}
+
+// spw-x5r review round 2, item 1: standalone acceptance computes readiness
+// from the same facts as the super-auto parent: a red finish build, or a
+// parked work task, is not ready, whatever the review says.
+func TestStandaloneReadinessSeesFinishBuildAndParkedWork(t *testing.T) {
+	for defect, reason := range map[string]string{"finish-build-red": "red on the integration branch", "parked-work": "work task parked: t2"} {
+		t.Run(defect, func(t *testing.T) {
+			tr, _ := standaloneScenario(t, defect, true)
+			var got *FinalReview
+			for _, r := range tr.Journal() {
+				if r.Kind != wf.JournalAccepted || !strings.HasSuffix(r.Instance+"/"+r.State, "StandaloneAcceptance") {
+					continue
+				}
+				var acc struct{ Output codeAcceptance }
+				if json.Unmarshal(r.Data, &acc) == nil && acc.Output.Review != nil {
+					got = acc.Output.Review
+				}
+			}
+			if got == nil {
+				t.Fatalf("StandaloneAcceptance never computed a review (route %v)", tr.Route())
+			}
+			if got.Ready || !strings.Contains(strings.Join(got.ReadyReasons, ";"), reason) {
+				t.Errorf("ready %v reasons %q, want not ready naming %q", got.Ready, got.ReadyReasons, reason)
+			}
+		})
 	}
 }

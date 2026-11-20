@@ -3,6 +3,7 @@ package superauto
 import (
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"regexp"
 	"slices"
 	"strings"
@@ -45,6 +46,11 @@ type ReadinessSources struct {
 	LatestRoast   string
 	RoastDegraded bool
 	FinishFollows bool
+	// Parked is parked.json's text and FinishBuild the finish build gate's
+	// fact (spw-x5r): a parked work task, or a finish build that stayed red,
+	// is unfinished work, so the run is not ready.
+	Parked      string
+	FinishBuild string
 }
 
 // ComputeReadiness drops findings on excluded paths, assembles the facts from
@@ -62,11 +68,13 @@ func ComputeReadiness(s ReadinessSources) FinalReview {
 		roast = LatestRoast{Cause: "degraded: the latest code roast exited degraded and left no readable result of its own"}
 	}
 	return Readiness(review, ReadinessFacts{
-		SuiteGreen:    s.Suite,
-		Collection:    collection,
-		Deferrals:     deferrals,
-		ScopeGates:    []ScopeGate{ScopeGateFrom(ParseScopeRounds(s.ScopeRounds), roast)},
-		FinishFollows: s.FinishFollows,
+		SuiteGreen:     s.Suite,
+		Collection:     collection,
+		Deferrals:      deferrals,
+		ScopeGates:     []ScopeGate{ScopeGateFrom(ParseScopeRounds(s.ScopeRounds), roast)},
+		FinishFollows:  s.FinishFollows,
+		ParkedWork:     parkedWork(s.Parked),
+		FinishBuildRed: FinishBuildRed(s.FinishBuild),
 	})
 }
 
@@ -244,4 +252,24 @@ func InvokeCollect[S any](d *wf.Def, args ...string) Call[S, CollectExit] {
 // is text, on stdin (--verdict -).
 func InvokeCollectVerdict[S any](d *wf.Def, verdict string, args ...string) Call[S, CollectExit] {
 	return InvokeStdin[S](d, ReportStatusCollect, verdict, append(args, "--verdict", "-", "--receipt", inRecords(CollectionPath))...)
+}
+
+// parkedWork is one line per work task parked.json still holds parked: id,
+// kind and cause. An unreadable record reads as one line saying so, never as
+// nothing parked.
+func parkedWork(text string) []string {
+	if strings.TrimSpace(text) == "" {
+		return nil
+	}
+	es, err := readParked(shell.Result{Stdout: text})
+	if err != nil {
+		return []string{"parked.json unreadable: " + err.Error()}
+	}
+	var out []string
+	for _, e := range es {
+		if e.Parked && (e.Kind == ParkTaskBlocked || e.Kind == ParkTaskStranded || e.Kind == ParkTaskRedesign) {
+			out = append(out, fmt.Sprintf("%s (%s): %s", e.ID, e.Kind, e.Reason))
+		}
+	}
+	return out
 }

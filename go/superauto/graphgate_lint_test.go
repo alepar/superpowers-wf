@@ -103,6 +103,9 @@ var declaredOnlyWriters = map[string]bool{
 	// for the gate to check; a refused write goes through E2's tracker
 	// repair, which is gated.
 	"super-code/RoundSuiteRed": true,
+	// The finish build gate's fix bead (spw-x5r C) is the same kind of
+	// structural fix bead, filed for a red integration build.
+	"super-code/FinishBuild": true,
 }
 
 // treeWriterPrompt matches a prompt that tells its agent to change the tree.

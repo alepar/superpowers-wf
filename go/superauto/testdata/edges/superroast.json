@@ -13,7 +13,39 @@
    "p1r5-roast-codex/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
    "p3-roast-claude/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
    "p3-roast-codex/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
-   "p3b-orphan-codex/.superpowers/state/superroast/runs/superroast-acc0ad449e50/journal.jsonl"
+   "p3b-orphan-codex/.superpowers/state/superroast/runs/superroast-acc0ad449e50/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0739-superroast-super-roast-RoastDedupe-edge-0-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0740-superroast-super-roast-RoastDedupe-edge-1-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0741-superroast-super-roast-RoastDedupe-edge-2-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0742-superroast-super-roast-RoastReporter-edge-0-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0743-superroast-super-roast-RoastReporter-edge-1-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0744-superroast-super-roast-RoastReporter-edge-2-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0745-superroast-super-roast-RoastTriage-edge-0-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0746-superroast-super-roast-RoastTriage-edge-1-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0747-superroast-super-roast-RoastTriage-edge-2-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0748-superroast-super-roast-super-roast-core-scout-RoastScoutRun-edge-0-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0749-superroast-super-roast-super-roast-core-scout-RoastScoutRun-edge-1-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0750-superroast-super-roast-super-roast-core-scout-RoastScoutRun-edge-2-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0751-superroast-super-roast-super-roast-extra-scout-RoastScoutRun-edge-0-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0752-superroast-super-roast-super-roast-extra-scout-RoastScoutRun-edge-1-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0753-superroast-super-roast-super-roast-extra-scout-RoastScoutRun-edge-2-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0754-perroast-super-roast-super-roast-judge-panel-super-roast-judge-seat-RoastSeatJudge-edge-0-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0755-perroast-super-roast-super-roast-judge-panel-super-roast-judge-seat-RoastSeatJudge-edge-1-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0756-perroast-super-roast-super-roast-judge-panel-super-roast-judge-seat-RoastSeatJudge-edge-2-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0757-perroast-super-roast-super-roast-judge-panel-super-roast-judge-seat-RoastSeatJudge-edge-3-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0758-perroast-super-roast-super-roast-judge-panel-super-roast-judge-seat-RoastSeatJudge-edge-4-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+   "fanout-sweep/models/m4/codex/superroast-super-roast-RoastDedupe/probes/0001/state/runs/superroast-ff6820a2949c/journal.jsonl",
+   "fanout-sweep/models/m4/codex/superroast-super-roast-RoastReporter/probes/0001/state/runs/superroast-ff6820a2949c/journal.jsonl",
+   "fanout-sweep/models/m4/codex/superroast-super-roast-RoastTriage/probes/0001/state/runs/superroast-ff6820a2949c/journal.jsonl",
+   "fanout-sweep/models/m4/codex/superroast-super-roast-super-roast-core-scout-RoastScoutRun/probes/0001/state/runs/superroast-ff6820a2949c/journal.jsonl",
+   "fanout-sweep/models/m4/codex/superroast-super-roast-super-roast-extra-scout-RoastScoutRun/probes/0001/state/runs/superroast-ff6820a2949c/journal.jsonl",
+   "fanout-sweep/models/m4/codex/superroast-super-roast-super-roast-judge-panel-super-roast-judge-seat-RoastSeatJudge/probes/0001/state/runs/superroast-ff6820a2949c/journal.jsonl",
+   "fanout-sweep/models/m4/worlds/superroast-super-roast-RoastDedupe/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+   "fanout-sweep/models/m4/worlds/superroast-super-roast-RoastReporter/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+   "fanout-sweep/models/m4/worlds/superroast-super-roast-RoastTriage/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+   "fanout-sweep/models/m4/worlds/superroast-super-roast-super-roast-core-scout-RoastScoutRun/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+   "fanout-sweep/models/m4/worlds/superroast-super-roast-super-roast-extra-scout-RoastScoutRun/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+   "fanout-sweep/models/m4/worlds/superroast-super-roast-super-roast-judge-panel-super-roast-judge-seat-RoastSeatJudge/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl"
   ],
   "journalRoots": [
    "runs",
@@ -37,20 +69,20 @@
    "unit-result": 11
   },
   "covered": {
-   "any": 43,
+   "any": 59,
    "checker": 27,
-   "recorded": 41
+   "recorded": 57
   },
   "tiers": {
    "engine": {
     "edges": 77,
     "known": 77,
-    "covered": 35
+    "covered": 39
    },
    "model": {
     "edges": 27,
     "known": 27,
-    "covered": 8
+    "covered": 20
    }
   }
  },
@@ -146,7 +178,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 10
+      "recorded": 42
      }
     },
     {
@@ -255,7 +287,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 10
+      "recorded": 42
      }
     }
    ]
@@ -303,7 +335,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 10
+      "recorded": 42
      }
     },
     {
@@ -489,7 +521,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 7
+      "recorded": 8
      }
     },
     {
@@ -530,8 +562,29 @@
        "marker": "RoastDegraded"
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0742-superroast-super-roast-RoastReporter-edge-0-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+       "seq": 328,
+       "step": {
+        "op": "child",
+        "state": "superroast/Roast",
+        "outputRef": "fanout-sweep/manufacture/r7/0742-superroast-super-roast-RoastReporter-edge-0-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl@328 (5689 bytes, sha256:2863172a12b12627)"
+       }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r7/0743-superroast-super-roast-RoastReporter-edge-1-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+       "seq": 319,
+       "step": {
+        "op": "child",
+        "state": "superroast/Roast",
+        "outputRef": "fanout-sweep/manufacture/r7/0743-superroast-super-roast-RoastReporter-edge-1-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl@319 (5689 bytes, sha256:2863172a12b12627)"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 2
      }
     }
    ]
@@ -713,7 +766,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 8
+      "recorded": 40
      }
     },
     {
@@ -857,7 +910,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 10
+      "recorded": 42
      }
     },
     {
@@ -1514,7 +1567,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 8
+      "recorded": 40
      }
     }
    ]
@@ -1836,7 +1889,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 10
+      "recorded": 42
      }
     }
    ]
@@ -1932,8 +1985,21 @@
        "times": 1
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0745-superroast-super-roast-RoastTriage-edge-0-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+       "seq": 49,
+       "step": {
+        "op": "fail",
+        "state": "superroast/super-roast/RoastTriage",
+        "path": "Roast#1",
+        "class": "unknown"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -1958,8 +2024,21 @@
        "times": 1
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0746-superroast-super-roast-RoastTriage-edge-1-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+       "seq": 46,
+       "step": {
+        "op": "fail",
+        "state": "superroast/super-roast/RoastTriage",
+        "path": "Roast#1",
+        "class": "blocked"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -2041,7 +2120,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 9
+      "recorded": 37
      }
     }
    ]
@@ -2111,7 +2190,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 9
+      "recorded": 31
      }
     },
     {
@@ -2289,7 +2368,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 9
+      "recorded": 31
      }
     }
    ]
@@ -2359,7 +2438,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 9
+      "recorded": 26
      }
     },
     {
@@ -2454,7 +2533,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 9
+      "recorded": 26
      }
     }
    ]
@@ -2538,8 +2617,21 @@
        "times": 2
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0739-superroast-super-roast-RoastDedupe-edge-0-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+       "seq": 165,
+       "step": {
+        "op": "fail",
+        "state": "superroast/super-roast/RoastDedupe",
+        "path": "Roast#1",
+        "class": "unknown"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -2563,8 +2655,21 @@
        "times": 1
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0740-superroast-super-roast-RoastDedupe-edge-1-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+       "seq": 156,
+       "step": {
+        "op": "fail",
+        "state": "superroast/super-roast/RoastDedupe",
+        "path": "Roast#1",
+        "class": "blocked"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -2618,7 +2723,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 9
+      "recorded": 22
      }
     }
    ]
@@ -2630,10 +2735,11 @@
    "default": {
     "op": "compute",
     "state": "superroast/super-roast/RoastDedupeFallback",
-    "partial": true
+    "path": "Roast#1",
+    "outputRef": "fanout-sweep/manufacture/r7/0739-superroast-super-roast-RoastDedupe-edge-0-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl@168 (9098 bytes, sha256:dc61ee255aad13b0)"
    },
    "defaultEdge": "superroast/super-roast/RoastDedupeFallback/edge[0]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "superroast/super-roast/RoastDedupeFallback/edge[0]",
@@ -2653,8 +2759,31 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0739-superroast-super-roast-RoastDedupe-edge-0-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+       "seq": 168,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastDedupeFallback",
+        "path": "Roast#1",
+        "outputRef": "fanout-sweep/manufacture/r7/0739-superroast-super-roast-RoastDedupe-edge-0-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl@168 (9098 bytes, sha256:dc61ee255aad13b0)"
+       }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r7/0740-superroast-super-roast-RoastDedupe-edge-1-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+       "seq": 159,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastDedupeFallback",
+        "path": "Roast#1",
+        "outputRef": "fanout-sweep/manufacture/r7/0740-superroast-super-roast-RoastDedupe-edge-1-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl@159 (9098 bytes, sha256:dc61ee255aad13b0)"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 2
      }
     }
    ]
@@ -2748,7 +2877,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 9
+      "recorded": 24
      }
     }
    ]
@@ -2844,7 +2973,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 9
+      "recorded": 24
      }
     },
     {
@@ -2937,7 +3066,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 8
+      "recorded": 13
      }
     },
     {
@@ -3130,7 +3259,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 8
+      "recorded": 13
      }
     }
    ]
@@ -3200,7 +3329,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 8
+      "recorded": 13
      }
     }
    ]
@@ -3290,8 +3419,21 @@
        "times": 2
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0742-superroast-super-roast-RoastReporter-edge-0-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+       "seq": 304,
+       "step": {
+        "op": "fail",
+        "state": "superroast/super-roast/RoastReporter",
+        "path": "Roast#1",
+        "class": "unknown"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -3315,8 +3457,21 @@
        "times": 1
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0743-superroast-super-roast-RoastReporter-edge-1-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+       "seq": 295,
+       "step": {
+        "op": "fail",
+        "state": "superroast/super-roast/RoastReporter",
+        "path": "Roast#1",
+        "class": "blocked"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -3370,7 +3525,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 7
+      "recorded": 8
      }
     }
    ]
@@ -3382,10 +3537,21 @@
    "default": {
     "op": "compute",
     "state": "superroast/super-roast/RoastFallbackReport",
-    "partial": true
+    "path": "Roast#1",
+    "output": {
+     "confirmed": [],
+     "escalations": [
+      "the reporter failed twice: 3 confirmed findings are in the round's findings file, not in this report"
+     ],
+     "nits": [],
+     "qualifiers": [],
+     "rejected": [],
+     "seatAgreement": "unavailable",
+     "verdict": "Should-fix"
+    }
    },
    "defaultEdge": "superroast/super-roast/RoastFallbackReport/edge[0]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "superroast/super-roast/RoastFallbackReport/edge[0]",
@@ -3405,8 +3571,31 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0742-superroast-super-roast-RoastReporter-edge-0-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+       "seq": 307,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastFallbackReport",
+        "path": "Roast#1",
+        "output": {
+         "confirmed": [],
+         "escalations": [
+          "the reporter failed twice: 3 confirmed findings are in the round's findings file, not in this report"
+         ],
+         "nits": [],
+         "qualifiers": [],
+         "rejected": [],
+         "seatAgreement": "unavailable",
+         "verdict": "Should-fix"
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 2
      }
     }
    ]
@@ -3476,7 +3665,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 7
+      "recorded": 10
      }
     }
    ]
@@ -3572,7 +3761,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 5
+      "recorded": 8
      }
     },
     {
@@ -3840,11 +4029,21 @@
         "path": "Roast#1",
         "outputRef": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl@433 (5994 bytes, sha256:147b1bc9ead253b6)"
        }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r7/0742-superroast-super-roast-RoastReporter-edge-0-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+       "seq": 319,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastLedgerMerge",
+        "path": "Roast#1",
+        "outputRef": "fanout-sweep/manufacture/r7/0742-superroast-super-roast-RoastReporter-edge-0-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl@319 (2644 bytes, sha256:b03df06c179f9e34)"
+       }
       }
      ],
      "coverage": {
       "checker": true,
-      "recorded": 2
+      "recorded": 5
      }
     }
    ]
@@ -3918,7 +4117,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 7
+      "recorded": 8
      }
     },
     {
@@ -3963,8 +4162,21 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0742-superroast-super-roast-RoastReporter-edge-0-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+       "seq": 324,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastVerdictRoute",
+        "path": "Roast#1",
+        "output": "degraded"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 2
      }
     }
    ]
@@ -4145,7 +4357,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 9
+      "recorded": 32
      }
     },
     {
@@ -4166,8 +4378,21 @@
        "times": 1
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0749-superroast-super-roast-super-roast-core-scout-RoastScoutRun-edge-1-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+       "seq": 76,
+       "step": {
+        "op": "fail",
+        "state": "superroast/super-roast/super-roast-core-scout/RoastScoutRun",
+        "path": "Roast#1/RoastCoreScouts[premortem]",
+        "class": "unknown"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -4188,8 +4413,21 @@
        "times": 1
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0750-superroast-super-roast-super-roast-core-scout-RoastScoutRun-edge-2-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+       "seq": 73,
+       "step": {
+        "op": "fail",
+        "state": "superroast/super-roast/super-roast-core-scout/RoastScoutRun",
+        "path": "Roast#1/RoastCoreScouts[premortem]",
+        "class": "blocked"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     }
    ]
@@ -4319,7 +4557,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 9
+      "recorded": 27
      }
     },
     {
@@ -4340,8 +4578,21 @@
        "times": 1
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0752-superroast-super-roast-super-roast-extra-scout-RoastScoutRun-edge-1-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+       "seq": 129,
+       "step": {
+        "op": "fail",
+        "state": "superroast/super-roast/super-roast-extra-scout/RoastScoutRun",
+        "path": "Roast#1/RoastExtraScouts[domain:terminal-ui]",
+        "class": "unknown"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -4362,8 +4613,21 @@
        "times": 1
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0753-superroast-super-roast-super-roast-extra-scout-RoastScoutRun-edge-2-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+       "seq": 126,
+       "step": {
+        "op": "fail",
+        "state": "superroast/super-roast/super-roast-extra-scout/RoastScoutRun",
+        "path": "Roast#1/RoastExtraScouts[domain:terminal-ui]",
+        "class": "blocked"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     }
    ]
@@ -4488,7 +4752,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 1
+      "recorded": 16
      }
     }
    ]
@@ -4558,7 +4822,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 8
+      "recorded": 13
      }
     },
     {
@@ -4705,7 +4969,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 1
+      "recorded": 6
      }
     }
    ]
@@ -5159,7 +5423,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 9
+      "recorded": 15
      }
     },
     {
@@ -5231,7 +5495,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 9
+      "recorded": 10
      }
     },
     {
@@ -5271,11 +5535,21 @@
          "evidence": "tcell v2.13.10 has a confirmed shutdown race in tScreen.finish() (issue #1129, https://github.com/gdamore/tcell/issues/1129): finish() calls close(t.quit) then immediately finalize() -\u003e close(t.eventQ) without waiting for the filterEvents goroutine to exit. The filterEvents goroutine does a bare send on t.eventQ with no select-on-quit escape hatch, so a close-then-send interleaving produces a 'panic: send on closed channel'. The fix (commit 243630d, https://github.com/gdamore/tcell/commit/243630d) adds eventWg.Wait() before close(t.eventQ) in finalize() and wraps the bare send in a select with case \u003c-t.quit. No v2 release beyond v2.13.10 exists on the Go module proxy (confirmed: 'go list -m -versions' shows v2.13.10 as last v2 tag). The project's Session.Restore() calls scr.Fini() at internal/screen/session.go:70 via restoreOnce.Do(s.scr.Fini), which exercises the exact tcell code path that has the race. Reproduction attempted: (1) direct /dev/tty via tcell.NewScreen() — no controlling terminal ('no such device or address'); (2) PTY slave via NewTerminfoScreenFromTty — slave open fails with EIO (no terminal emulator on master side); (3) -race flag — requires CGO_ENABLED=1 and gcc, not installed. Without a controlling terminal for tcell's tScreen or a C compiler for -race, a fair reproduction cannot be constructed. The finding is grounded in the tcell project's own confirmed issue and fix."
         }
        }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r7/0756-perroast-super-roast-super-roast-judge-panel-super-roast-judge-seat-RoastSeatJudge-edge-2-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+       "seq": 217,
+       "step": {
+        "op": "submit",
+        "state": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+        "path": "Roast#1/RoastJudges[f000000001]/RoastPanelSeats[ground]",
+        "outputRef": "fanout-sweep/manufacture/r7/0756-perroast-super-roast-super-roast-judge-panel-super-roast-judge-seat-RoastSeatJudge-edge-2-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl@217 (2131 bytes, sha256:9cb0ff8e805bc878)"
+       }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 1
+      "recorded": 2
      }
     },
     {
@@ -5296,8 +5570,21 @@
        "times": 2
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0757-perroast-super-roast-super-roast-judge-panel-super-roast-judge-seat-RoastSeatJudge-edge-3-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+       "seq": 237,
+       "step": {
+        "op": "fail",
+        "state": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+        "path": "Roast#1/RoastJudges[f000000001]/RoastPanelSeats[ground]",
+        "class": "unknown"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -5318,8 +5605,21 @@
        "times": 1
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r7/0758-perroast-super-roast-super-roast-judge-panel-super-roast-judge-seat-RoastSeatJudge-edge-4-/world/workspace/.superpowers/state/superroast/runs/superroast-ff6820a2949c/journal.jsonl",
+       "seq": 216,
+       "step": {
+        "op": "fail",
+        "state": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+        "path": "Roast#1/RoastJudges[f000000001]/RoastPanelSeats[ground]",
+        "class": "blocked"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     }
    ]

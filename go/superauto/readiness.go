@@ -185,6 +185,10 @@ type ReadinessFacts struct {
 	Deferrals     []FindingDeferral `json:"deferrals"`
 	ScopeGates    []ScopeGate       `json:"scopeGates"`
 	FinishFollows bool              `json:"finishFollows"`
+	// ParkedWork lists the work tasks still parked; FinishBuildRed is the
+	// reason when the finish build stayed red, "" otherwise (spw-x5r).
+	ParkedWork     []string `json:"parkedWork,omitempty"`
+	FinishBuildRed string   `json:"finishBuildRed,omitempty"`
 }
 
 // Readiness returns review with Ready, ReadyReasons and Acceptance filled.
@@ -222,6 +226,12 @@ func Readiness(review FinalReview, f ReadinessFacts) FinalReview {
 		if !g.Met {
 			reasons = append(reasons, fmt.Sprintf("scope gate %s unmet: %s", g.Name, g.Reason))
 		}
+	}
+	for _, p := range f.ParkedWork {
+		reasons = append(reasons, "work task parked: "+p)
+	}
+	if f.FinishBuildRed != "" {
+		reasons = append(reasons, f.FinishBuildRed)
 	}
 	review.Ready = len(reasons) == 0
 	review.ReadyReasons = reasons

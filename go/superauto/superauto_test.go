@@ -739,7 +739,8 @@ func newTopRunWithRecords(t *testing.T, sk, root string) *topRun {
 	wftest.Set(w, roastResultObservation(roastReportJSONPathOf(root+"/demo-roast-pr-1.md")), shell.Result{})
 	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", scopeRoundsScript, "scope-rounds", rec("")).In(topWT)), shell.Result{Stdout: "[]"})
 	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", latestRoastScript, "latest-roast", rec("")).In(topWT)), shell.Result{})
-	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", parkedReadScript, "parked-read", rec(ParkedPath))), shell.Result{}) // nothing parked
+	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", parkedReadScript, "parked-read", rec(ParkedPath))), shell.Result{})                  // nothing parked
+	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", receiptReadScript, "finish-build", rec(FinishBuildPath)).In(topWT)), shell.Result{}) // no finish build ran
 	// No task merged yet: the progress ledger the code-roast settlement reads.
 	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", receiptReadScript, "progress", root+"/sdd/E1-plan/progress.md")), shell.Result{})
 	r.world = w
