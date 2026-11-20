@@ -25,6 +25,10 @@ Standing user rules (2026-11-19/20); apply them going forward without being told
   2. Mechanism in the engine, policy in the workflow.
   3. The engine holds no instruction text and judges no content: protocol and form checks only.
   4. When unsure, start in the workflow; pull it up later.
+  5. Agnostic to the harness: adapters use only a harness's public surface (CLI, documented hooks,
+     env vars), never its private storage (session databases, transcripts); what the engine needs
+     about a child comes through the engine's own verbs. Anything else is optional telemetry that
+     never gates a run.
 - **Guidance, not containment** ([super-workflow docs/plans/guidance-not-containment.md](https://github.com/alepar/super-workflow/blob/main/docs/plans/guidance-not-containment.md)):
   the workflow guides the agent and trusts its self-attestation. Hard rules only for the engine
   protocol, decisions the user reserved, and side effects outside the run; everything else is
