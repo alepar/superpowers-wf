@@ -376,6 +376,9 @@ type (
 	topReportOut struct {
 		Report   string `json:"report-text"`
 		Handback string `json:"handback"`
+		// Status is the report-status line the report shows: a finish
+		// terminal ends partial when it reads not ready (RunOutcomeOf).
+		Status string `json:"status,omitempty"`
 	}
 	// topPunchItem is one in-scope finding of the projected punch list.
 	topPunchItem struct {
@@ -1670,7 +1673,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}
 		elsewhere, _ := wf.Observed(c, verifyElsewhere("{epicId}"))
 		in.NotVerified = notVerifiedLines(elsewhere)
-		return topReportOut{Report: portableReportText(composeReport(in), records), Handback: portableReportText(composeHandback(in), records)}, nil
+		return topReportOut{Report: portableReportText(composeReport(in), records), Handback: portableReportText(composeHandback(in), records), Status: in.StatusLine}, nil
 	}
 	render := wf.NewCompute[ReportRender, topReportOut](d, renderValue)
 	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, gateBeads, roastResultObs, statusFile, blockerBeads, reportLedgerObs, reportScopeObs, verifyElsewhere("{epicId}"), promoLedgersObs, parkedObs)
@@ -1776,6 +1779,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	stopCapped := wf.NewTerminal[StopCappedBlocking](d, wf.Stopped)
 	stopDesign := wf.NewTerminal[StopDesign](d, wf.Stopped)
 	stopStalled := wf.NewTerminal[StopStalled](d, wf.Stalled)
+	partialWhenNotReady(done, finish, render)
 	yieldEpic(done, epicOf)
 	yieldEpic(stopHard, epicOf)
 	yieldEpic(stopRestart, epicOf)

@@ -607,7 +607,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 		}
 		elsewhere, _ := wf.Observed(c, verifyElsewhere("{epic}"))
 		in.NotVerified = notVerifiedLines(elsewhere)
-		return topReportOut{Report: portableReportText(composeReport(in), records), Handback: portableReportText(composeHandback(in), records)}, nil
+		return topReportOut{Report: portableReportText(composeReport(in), records), Handback: portableReportText(composeHandback(in), records), Status: in.StatusLine}, nil
 	}
 	render := wf.NewCompute[ReportRender, topReportOut](d, renderValue)
 	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, treeBeadsObs, blockerBeads, reportLedgerObs, reportScopeObs, verifyElsewhere("{epic}"), promoLedgersObs, parkedObs)
@@ -638,6 +638,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 	finishYield := func(c wf.Ctx) EntryResult {
 		return EntryResult{EpicID: epicOf(c), RootAcceptance: wf.ChildResult(c, finish).RootAcceptance}
 	}
+	partialWhenNotReady(drained, finish, render)
 	wf.Yield(drained, finishYield)
 	wf.Yield(stalled, finishYield)
 	rmReport := wf.NewArtifact[RunMD](report.Cmd, "run.md", inRecords(RunMDPath))

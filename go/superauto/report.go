@@ -9,7 +9,7 @@ import (
 
 // ReportRenderer: pure renderers from typed results to report text.
 //
-// Owns: the seven fixed sections of report.md (status line, Verdict, What
+// Owns: the seven fixed sections of report.md (status and outcome lines, Verdict, What
 // changed, Gates, Open issues, Needs your decision, Details) in that order,
 // with a Friction section before Details when the run degraded on the way,
 // the status line truncated to statusLineMax characters, the per-section caps
@@ -207,6 +207,16 @@ func joinSections(ss []reportSection) string {
 	return strings.Join(parts, "\n")
 }
 
+// statusLines is section 1: the status line, truncated, then the outcome the
+// run ends with when the line is a status line (RunOutcomeOf).
+func statusLines(status string) []string {
+	lines := []string{truncateRunes(strings.Join(strings.Fields(status), " "), statusLineMax)}
+	if o := outcomeLine(status); o != "" {
+		lines = append(lines, o)
+	}
+	return lines
+}
+
 func reportSections(in ReportInput) []reportSection {
 	rec := in.Records
 	if rec == "" {
@@ -214,7 +224,7 @@ func reportSections(in ReportInput) []reportSection {
 	}
 	issues := assembleOpenIssues(in, openConfirmedFindings(in.Roasts, in.Disposition))
 	secs := []reportSection{
-		{lines: []string{truncateRunes(strings.Join(strings.Fields(in.StatusLine), " "), statusLineMax)}},
+		{lines: statusLines(in.StatusLine)},
 		{heading: "Verdict", lines: verdictLines(in.Review)},
 		{heading: "What changed", lines: changedLines(in.Changes)},
 		gateSection(in),

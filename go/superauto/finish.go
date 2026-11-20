@@ -480,6 +480,18 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	wf.Yield(tPR, result(FinishPROutcome))
 	wf.Yield(tKept, result(FinishKeptOutcome))
 	wf.Yield(tHandedOff, result(FinishHandedOffOutcome))
+	// A hand-off that sent a not-ready status ends partial (sw-q8l8): the
+	// caller reads it with ChildOutcome, so FinishResult (in the adoption
+	// shape) is unchanged. The plan that sent: menu option 1's check runs
+	// after the first.
+	tHandedOff.PartialWhen(func(c wf.Ctx) bool {
+		for _, p := range []handoffPlan{wf.ComputedOf(c, coordinatorCheck), wf.ComputedOf(c, handoffCheck)} {
+			if p.Send {
+				return RunOutcomeOf(sentStatus(p)) == wf.Partial
+			}
+		}
+		return false
+	})
 	wf.Yield(tDiscarded, result(FinishDiscardedOutcome))
 	// A stalled finish never reports the root closed: whatever the gate
 	// journaled, the root is reported open with the stage that stalled.
@@ -626,24 +638,46 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	)
 
 	// ------------------------------------------------ the hand-off
-	checkSend := handoffCheck.To(handOff, "coordinator recorded: hand off").Optional().With(coordinatorLine())
+	// report.md is rewritten to the status sent before the hand-off goes, so
+	// a coordinator that opens it at once reads what it was sent; a rewrite
+	// that fails stops the hand-off (the edge is not Optional).
+	checkSend := handoffCheck.To(handOff, "coordinator recorded: hand off").With(coordinatorLine(), syncReportStatus())
 	checkMenu := handoffCheck.To(menu, "no coordinator recorded: the menu").Optional().With(coordinatorLine(), handoffLine("{handoffWhy}"))
+	handoffCheckUnreadable := handoffCheck.To(menu, "status unreadable: the menu")
+	// A stall report-status finds only now is never handed off as a finish:
+	// the run stops stalled, as at FinishReady. (Declared after the retry so
+	// the inventoried edge ids stay.)
+	checkStall := handoffCheck.To(stall.Cmd, "status stalled at the hand-off: stall").Ends(endsStalled)
+	// report.md's rewrite failing stops the hand-off: the menu, as when it
+	// cannot go.
+	handoffCheck.Retry(wf.Retry[HandOffCheck](wf.Const(1), handoffCheckUnreadable).
+		OnClass(wf.Blocked, handoffCheck.To(menu, "report.md not rewritten: the menu")))
 	handoffCheck.Route(func(p handoffPlan, _ wf.Ctx) wf.Edge[HandOffCheck] {
-		if p.Send {
+		switch {
+		case p.Send && RunOutcomeOf(p.Status) == wf.Stalled:
+			return checkStall
+		case p.Send:
 			return checkSend
 		}
 		return checkMenu
-	}, checkSend, checkMenu)
-	handoffCheck.Retry(wf.Retry[HandOffCheck](wf.Const(1), handoffCheck.To(menu, "status unreadable: the menu")))
-	againSend := coordinatorCheck.To(handOff, "coordinator recorded: hand off")
+	}, checkSend, checkStall, checkMenu)
+	againSend := coordinatorCheck.To(handOff, "coordinator recorded: hand off").With(syncReportStatus())
 	againKeep := coordinatorCheck.To(keep, "no coordinator recorded: keep the branch").Optional().With(handoffLine(handoffResumeLine))
+	coordinatorCheckUnreadable := coordinatorCheck.To(menu, "status unreadable: the menu")
+	againStall := coordinatorCheck.To(stall.Cmd, "status stalled at the hand-off: stall").Ends(endsStalled)
+	// report.md's rewrite failing stops the hand-off: the menu, as when it
+	// cannot go.
+	coordinatorCheck.Retry(wf.Retry[CoordinatorCheck](wf.Const(1), coordinatorCheckUnreadable).
+		OnClass(wf.Blocked, coordinatorCheck.To(menu, "report.md not rewritten: the menu")))
 	coordinatorCheck.Route(func(p handoffPlan, _ wf.Ctx) wf.Edge[CoordinatorCheck] {
-		if p.Send {
+		switch {
+		case p.Send && RunOutcomeOf(p.Status) == wf.Stalled:
+			return againStall
+		case p.Send:
 			return againSend
 		}
 		return againKeep
-	}, againSend, againKeep)
-	coordinatorCheck.Retry(wf.Retry[CoordinatorCheck](wf.Const(1), coordinatorCheck.To(menu, "status unreadable: the menu")))
+	}, againSend, againStall, againKeep)
 	// Delivered means the handoff command exited 0; anything else shows the
 	// menu with the failure in run.md's handoff line. Never a merge or a push.
 	sent := handOff.To(handedOff, "handed off: the coordinator lands it").Optional().With(handoffLine("sent to {coordinator}"))
@@ -850,6 +884,11 @@ type handoffPlan struct {
 	Why         string `json:"handoffWhy"`
 	Failure     string `json:"handoffFailure"`
 	Source      string `json:"handoffSource"` // run.md's coordinator line: the coordinatorSource param, or the legacy line
+	// Status is the status line sent, ReportLines report.md's section-1
+	// lines for it (status and outcome): the run's outcome follows the sent
+	// status, and report.md is rewritten to agree (sw-q8l8).
+	Status      string `json:"handoffStatus,omitempty"`
+	ReportLines string `json:"handoffReportLines,omitempty"`
 }
 
 // handoffPlanOf builds the plan from the finish input, the recorded
@@ -879,6 +918,7 @@ func handoffPlanOf(in FinishInput, coordinator, command string, st shell.Result)
 		return p
 	}
 	p.Send = true
+	p.Status, p.ReportLines = status, strings.Join(statusLines(status), "\n")
 	p.Message = strings.Join([]string{
 		"Branch for merging (this run did not merge or push; the status line says whether it is ready):",
 		"branch: " + in.Branch,
@@ -886,9 +926,30 @@ func handoffPlanOf(in FinishInput, coordinator, command string, st shell.Result)
 		"head: " + in.Tip,
 		"report: " + in.Report.Path,
 		status,
+		outcomeLine(status),
 		"epic " + in.EpicID + " stays open: bd close " + in.EpicID + " accepts it once the branch has landed.",
 	}, "\n") + "\n"
 	return p
+}
+
+// reportStatusSyncScript rewrites report.md's section 1 (the status line and
+// the outcome line under it) to the lines on stdin: the status the hand-off
+// sent, which may differ from the one the report was drawn with.
+const reportStatusSyncScript = `f=$1
+[ -f "$f" ] || exit 0
+new=$(cat)
+[ -n "$new" ] || exit 0
+t=$(mktemp "$f.XXXXXX") || exit 1
+NEW="$new" awk 'BEGIN { n = split(ENVIRON["NEW"], L, "\n") }
+NR == 1 { for (i = 1; i <= n; i++) print L[i]; next }
+NR == 2 && /^outcome: / { next }
+{ print }' "$f" > "$t" && chmod 644 "$t" && mv "$t" "$f" || { rm -f "$t"; exit 1; }`
+
+// syncReportStatus brings report.md's status and outcome lines in line with
+// the status the hand-off sent.
+func syncReportStatus() wf.Effect {
+	return shell.Effect(wf.KeyOf("report-status-sync", "{slug}", "{run}"),
+		shell.Run("bash", "-c", reportStatusSyncScript, "report-status-sync", inRecords(ReportPath)).WithStdin("{handoffReportLines}").In("{workdir}"))
 }
 
 // HandoffScript delivers stdin through the handoff command (its first
