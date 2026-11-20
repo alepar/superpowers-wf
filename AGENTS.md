@@ -16,6 +16,21 @@ directories (`evidence/**`) or other generated run artifacts. They are inputs an
 code under review. A review states its scope; excluding run records is the rule, not a
 degradation. (User rule, 2026-11-10.)
 
+## Where a fix goes, and how strict a rule is
+
+Standing user rules (2026-11-19/20); apply them going forward without being told.
+
+- **Engine or workflow** ([super-workflow docs/plans/engine-vs-workflow.md](https://github.com/alepar/super-workflow/blob/main/docs/plans/engine-vs-workflow.md)):
+  1. Engine if a second workflow would hit the same defect and want the same fix.
+  2. Mechanism in the engine, policy in the workflow.
+  3. The engine holds no instruction text and judges no content: protocol and form checks only.
+  4. When unsure, start in the workflow; pull it up later.
+- **Guidance, not containment** ([super-workflow docs/plans/guidance-not-containment.md](https://github.com/alepar/super-workflow/blob/main/docs/plans/guidance-not-containment.md)):
+  the workflow guides the agent and trusts its self-attestation. Hard rules only for the engine
+  protocol, decisions the user reserved, and side effects outside the run; everything else is
+  guidance the agent may depart from, saying why. Validators check form; a blocked step returns
+  what it needs and is routed, not parked.
+
 ## Herdr development coordination
 
 Every current and future top-level agent tab working on superpowers-wf inside Herdr must join and stay subscribed to two threads: the active `superpowers-dev` thread and the active `super-workflow-dev` thread. Subagents must not join or change membership. Joining is pre-approved by the user. Never leave either thread unless the user explicitly asks. Both memberships are in addition to the mandatory system-wide `psa-global` subscription.
