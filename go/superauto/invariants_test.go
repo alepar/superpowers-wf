@@ -30,7 +30,7 @@ var invariantEnforcement = []struct {
 }{
 	{1, "terminal markers == stopSet; no non-terminal state without an outgoing edge", true},
 	{2, "every Sub's Exits map covers each child terminal with a declared parent edge", true},
-	{3, "finish/FinishReady (ReadyFacts: report exists, phase, status) is the Finish child's start state; not-ready routes to FinishStalled", true},
+	{3, "finish/FinishReady (ReadyFacts: report exists, phase, status) is the Finish child's start state; not-ready routes to the hand-off (HandOffCheck), never a stall (vision A3)", true},
 	{4, "finish/Menu and finish/ConfirmDiscard are Reserved gates with no Policy rule; finish/Merge is entered only from Menu", true},
 	{5, "FileFixBeads edge effects: bd.update_status, bd.create (bd.IssueKey), bd.dep_add (topFixDepReason); designIssue I3 triple", true},
 	{6, "counters roastCodeRound, redesignCycles.code, roastDesignRound, redesignCycles.design appear only as inc effects; CapThrashTest and AmendDesign Budgets", true},
@@ -304,8 +304,8 @@ func TestInvariant03FinishGateI2(t *testing.T) {
 		t.Errorf("FinishReady true routes to %s, want VerifyTests", e.To)
 	}
 	notReady := invCaseEdge(t, ready, "false")
-	if notReady.To != "FinishStalled" {
-		t.Errorf("FinishReady false routes to %s, want FinishStalled", notReady.To)
+	if notReady.To != "HandOffCheck" {
+		t.Errorf("FinishReady false routes to %s, want HandOffCheck: a run never ends without a hand-off (vision A3)", notReady.To)
 	}
 	if term := findState(t, fin, "FinishStalled"); term.Kind != "terminal" || term.Outcome != "stalled" {
 		t.Errorf("FinishStalled is %s/%s, want a stalled terminal", term.Kind, term.Outcome)

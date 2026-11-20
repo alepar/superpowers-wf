@@ -1153,6 +1153,10 @@ type (
 		// [COMPLETION_KIND] and [TEST_PATHSPECS].
 		CompletionKind string `json:"completionKind"`
 		TestPathspecs  string `json:"testPathspecs"`
+		// Unverified lists each acceptance check this run's environment
+		// cannot meet (a host or service it lacks), as UnverifiedPrefix +
+		// what and why: the task does the rest and completes (vision A1).
+		Unverified []string `json:"unverified,omitempty"`
 	}
 	codeReviewVerdict struct {
 		Verdict codeVerdict `json:"verdict"`
@@ -1172,6 +1176,8 @@ type (
 		// CompletionKind is "verification-only" for a Fix on a verification-only
 		// task that committed nothing (head stays the task base).
 		CompletionKind string `json:"completionKind,omitempty"`
+		// Unverified is as codeImplOut's: checks this environment cannot run.
+		Unverified []string `json:"unverified,omitempty"`
 	}
 	// codeDispute is one disputed review finding and the fixer's reason.
 	codeDispute struct {
@@ -1594,7 +1600,8 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		taskHeadCheck(func(o codeImplOut) git.HeadFacts {
 			// A verification-only completion commits nothing: its head is the task base.
 			return git.HeadFacts{Head: o.Head, AlreadyMerged: o.Status == implAlreadyMerged || o.CompletionKind == completionVerificationOnly}
-		}, codeImplOut{Status: implDone, Head: checkExampleHead}, codeImplOut{Status: implDone}))
+		}, codeImplOut{Status: implDone, Head: checkExampleHead}, codeImplOut{Status: implDone}),
+		unverifiedCheck(func(o codeImplOut) []string { return o.Unverified }, codeImplOut{Status: implDone, Head: checkExampleHead, Unverified: []string{unverifiedExample}}, codeImplOut{Status: implDone, Head: checkExampleHead, Unverified: []string{"macOS not checked"}}))
 	impl.RouteCases(wf.Cases[Implement, codeImplOut](func(o codeImplOut) codeImplStatus { return o.Status }, impls,
 		wf.On(implDone, impl.To(reviewPkg.Cmd, "implemented")),
 		wf.On(implAlreadyMerged, impl.To(closeBead, "already merged: close only")),
@@ -1679,6 +1686,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		// and every dispute names its finding and its reason. Whether the head
 		// moved is the fixer's to say: a fix that only resolved findings in the
 		// report, or declined them, returns fixed with the reviewed head.
+		unverifiedCheck(func(o codeFixOut) []string { return o.Unverified }, codeFixOut{Status: fixDone, Head: checkExampleHead, Unverified: []string{unverifiedExample}}, codeFixOut{Status: fixDone, Head: checkExampleHead, Unverified: []string{"macOS not checked"}}),
 		wf.Checkf("fix-disputes-have-reasons", func(o codeFixOut, _ wf.Ctx) error {
 			if o.Status == fixDisputed && len(o.Disputes) == 0 {
 				return fmt.Errorf("fix reports disputed but lists no dispute")
@@ -1741,15 +1749,17 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		shell.Effect(wf.KeyOf("closed-unmerged", "{id}", "{head}"),
 			shell.Run("bash", "-c", externalRepairScript, "external-repair", "record", inRecords(RunMDPath), "{id}=closed").In("{integrationWorktree}")))
 	checkFailed := closedCheck.To(blocker, "closed-elsewhere ancestry check failed").With(failedAt["Merge"].Inc())
-	closedCheck.Route(func(r wf.RunResult, _ wf.Ctx) wf.Edge[ClosedCheck] {
+	closedCheck.Route(func(r wf.RunResult, c wf.Ctx) wf.Edge[ClosedCheck] {
 		switch r.Exit {
 		case 0:
-			return integrated
+			// Integrated: the task's stated limitations are filed as on a
+			// merge (vision A1), every integrated exit alike.
+			return integrated.With(unverifiedBeads(wf.OutputOf(c, impl).Unverified, wf.OutputOf(c, fix).Unverified)...)
 		case 1:
 			return reopenClosed
 		}
 		return checkFailed
-	}, integrated, reopenClosed, checkFailed)
+	}, integrated, integrated.With(unverifiedBead("{line}")), reopenClosed, checkFailed)
 	wf.MaxVisits(wf.Const(1).Plus(wf.Count(resolves)), closedCheck.To(blocker, "closed outside the run again after a reopen").With(failedAt["Merge"].Inc()))
 	// Exit 0 reopened it: MergeGuard reads it open and merges. Exit 13 (the
 	// bead is no longer closed: a person changed it) and any other failure
@@ -1898,10 +1908,21 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// still goes to the Blocker.
 	removeTaskWorktree := shell.Effect(wf.KeyOf("task-worktree-rm", "{id}"),
 		shell.Run("bash", "-c", taskWorktreeRemoveScript, "task-worktree-rm", wf.PathTemplate("{taskWorktree}"), wf.PathTemplate("{workspace}"), taskWorktreeMarkValue).In("{integrationWorktree}"))
+	closedMerged := closeBead.To(merged, "closed").With(bd.Close(wf.KeyOf("close", "{id}"), "{id}", "merged"), removeTaskWorktree)
+	closedSuperseded := closeBead.To(already, "closed (superseded)").With(bd.Close(wf.KeyOf("close", "{id}"), "{id}", "superseded by {by}"), removeTaskWorktree)
+	closedAlready := closeBead.To(already, "closed (already merged)").With(bd.Close(wf.KeyOf("close", "{id}"), "{id}", "already merged"), removeTaskWorktree)
 	closeBead.RouteCases(wf.Cases[Close, codeCloseKind](func(k codeCloseKind) codeCloseKind { return k }, closes,
-		wf.On(closeMerged, closeBead.To(merged, "closed").With(bd.Close(wf.KeyOf("close", "{id}"), "{id}", "merged"), removeTaskWorktree)),
-		wf.On(closeAlready, closeBead.To(already, "closed (already merged)").With(bd.Close(wf.KeyOf("close", "{id}"), "{id}", "already merged"), removeTaskWorktree)),
-		wf.On(closeSuperseded, closeBead.To(already, "closed (superseded)").With(bd.Close(wf.KeyOf("close", "{id}"), "{id}", "superseded by {by}"), removeTaskWorktree)),
+		// A merged task's stated limitations (vision A1) are filed as
+		// verify-elsewhere beads, which the report lists under Not verified.
+		wf.OnRoute(closeMerged, func(c wf.Ctx) wf.Edge[Close] {
+			return closedMerged.With(unverifiedBeads(wf.OutputOf(c, impl).Unverified, wf.OutputOf(c, fix).Unverified)...)
+		}, closedMerged.With(unverifiedBead("{line}"))),
+		wf.OnRoute(closeAlready, func(c wf.Ctx) wf.Edge[Close] {
+			return closedAlready.With(unverifiedBeads(wf.OutputOf(c, impl).Unverified, wf.OutputOf(c, fix).Unverified)...)
+		}, closedAlready.With(unverifiedBead("{line}"))),
+		wf.OnRoute(closeSuperseded, func(c wf.Ctx) wf.Edge[Close] {
+			return closedSuperseded.With(unverifiedBeads(wf.OutputOf(c, impl).Unverified, wf.OutputOf(c, fix).Unverified)...)
+		}, closedSuperseded.With(unverifiedBead("{line}"))),
 	))
 	closeBead.Retry(wf.Retry[Close](wf.Const(1), closeBead.To(blocker, "close failed x1")).
 		OnClass(wf.Blocked, closeBead.To(blocker, "bead close or worktree removal failed: blocker")))

@@ -106,6 +106,11 @@ var declaredOnlyWriters = map[string]bool{
 	// The finish build gate's fix bead (spw-x5r C) is the same kind of
 	// structural fix bead, filed for a red integration build.
 	"super-code/FinishBuild": true,
+	// A merged task's stated limitations (vision A1) become verify-elsewhere
+	// beads: structural, with no parent, never design material (E1).
+	"task/Close": true,
+	// The same, on the closed-elsewhere integrated exit.
+	"task/ClosedCheck": true,
 }
 
 // treeWriterPrompt matches a prompt that tells its agent to change the tree.

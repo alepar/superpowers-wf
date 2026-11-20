@@ -453,11 +453,16 @@ func TestBlockerBeadHasOneOwner(t *testing.T) {
 			t.Errorf("implementer prompt missing %q", want)
 		}
 	}
-	// The engine side: Blocker's one exit files the keyed blocker bead.
+	// The engine side: Blocker's one exit files the keyed blocker bead. The
+	// close edges' verify-elsewhere follow-ups (spw-x5r A1) are not blocker
+	// beads; their keys are pinned to verify-for so nothing else hides there.
 	filed := 0
 	for _, st := range wf.Inspect(taskChild().Def()).States {
 		for _, e := range st.Edges {
 			for _, eff := range e.Effects {
+				if strings.HasPrefix(eff, "bd.create key=bd/verify-for:{epic}/") {
+					continue
+				}
 				if strings.HasPrefix(eff, "bd.create") {
 					if st.Name != "Blocker" {
 						t.Errorf("edge %s -> %s files a bead (%s); only Blocker owns the blocker bead", st.Name, e.To, eff)

@@ -230,19 +230,21 @@ func handOffRun(t *testing.T, rendered, handed string, mut ...func(*topRun)) (*t
 // and FinishReady read clean.
 const lateStall = "status: stalled at phase code"
 
-// Post-cap (1): a stall report-status finds only at the hand-off is not sent
-// as a hand-off ending success: the run stops stalled, and the coordinator
-// gets no hand-off that says otherwise.
-func TestALateStallAtTheHandOffEndsStalled(t *testing.T) {
+// Post-cap (1), revised by vision A3 (spw-x5r): a stall report-status finds
+// only at the hand-off is never a hand-off ending success, and never an end
+// without a hand-off either: it is sent not ready, with the stall as its
+// reason, and the run ends partial.
+func TestALateStallAtTheHandOffEndsPartial(t *testing.T) {
 	r, tr := handOffRun(t, "status: clean", lateStall)
-	if tr.Terminal() != "StopStalled" {
-		t.Errorf("terminal %q, want StopStalled; route %v", tr.Terminal(), tr.Route())
+	if tr.Terminal() == "StopStalled" {
+		t.Errorf("terminal %q: a stall ended the run without a hand-off; route %v", tr.Terminal(), tr.Route())
 	}
-	if got := runEndedOutcome(t, tr); got != wf.Stalled {
-		t.Errorf("run_ended outcome = %s, want stalled", got)
+	if got := runEndedOutcome(t, tr); got != wf.Partial {
+		t.Errorf("run_ended outcome = %s, want partial", got)
 	}
-	if argv, _, _ := handoffApplied(r.world); argv != nil {
-		t.Errorf("a stalled status was handed off: %q", argv)
+	_, stdin, _ := handoffApplied(r.world)
+	if !strings.Contains(stdin, "status: not ready (handed off instead of stalling: stalled at phase code)") {
+		t.Errorf("the hand-off does not say it was a stall:\n%s", stdin)
 	}
 }
 
@@ -293,5 +295,91 @@ func TestReportIsRewrittenBeforeDelivery(t *testing.T) {
 	})
 	if argv, _, _ := handoffApplied(r.world); argv != nil {
 		t.Errorf("the hand-off was delivered after report.md's rewrite failed: %q", argv)
+	}
+}
+
+// review-wf-code A3 round 1, finding 1 (the false-success class): the report
+// renders clean, gate I2 reads a stall, and the hand-off rereads clean. The
+// gate's reason rides the hand-off: the message is not ready with the I2
+// stall, never clean, and the run ends partial, never success.
+func TestAnI2StallIsNotLostWhenTheHandOffRereadsClean(t *testing.T) {
+	r, tr := gateStallRun(t, true)
+	if got := runEndedOutcome(t, tr); got != wf.Partial {
+		t.Errorf("run_ended outcome = %s, want partial; route %v", got, tr.Route())
+	}
+	_, stdin, _ := handoffApplied(r.world)
+	if !strings.Contains(stdin, "status: not ready (finish gate: report-status: stalled at phase code") || strings.Contains(stdin, "outcome: success") {
+		t.Errorf("the hand-off lost the gate's reason:\n%s", stdin)
+	}
+}
+
+// The same with no coordinator: the menu shows the run, report.md is
+// rewritten to the not-ready status, and an ending the menu offers is partial.
+func TestAnI2StallReachesTheMenuNotReady(t *testing.T) {
+	r, tr := gateStallRun(t, false)
+	if tr.Terminal() == "StopStalled" || !slices.Contains(tr.Route(), "finish/Menu") {
+		t.Fatalf("terminal %q route %v: want the menu", tr.Terminal(), tr.Route())
+	}
+	synced := false
+	for _, e := range wftest.Applied(r.world) {
+		if strings.HasPrefix(e.KeyID(), "report-status-sync/") {
+			stdin, _ := e.Args["stdin"].(string)
+			synced = strings.Contains(stdin, "status: not ready (finish gate: report-status: stalled at phase code")
+		}
+	}
+	if !synced {
+		t.Error("report.md was not rewritten to the not-ready status on the menu path")
+	}
+}
+
+// gateStallRun is a run whose report renders clean, whose gate I2 reads a
+// stall and whose later reads are clean again: the reviewer's probe. The
+// not-ready finish skips the suite and feedback, so no agent step follows the
+// code phase.
+func gateStallRun(t *testing.T, coordinator bool, more ...wftest.Step) (*topRun, *wftest.Trace) {
+	t.Helper()
+	r := newTopRun(t)
+	if coordinator {
+		r.params[CoordinatorParam], r.params[HandoffParam] = "seatC", "deliver --to {coordinator}"
+	}
+	reportStatusReads(r, "status: clean", lateStall, "status: clean")
+	return r, r.run(t, Options{Autonomous: true, SkipCodeRoast: true}, append([]wftest.Step{designDone(), codeDrained()}, more...)...)
+}
+
+// A3 final review, finding 1: an ending the menu offers after a not-ready
+// finish gate ends the run partial, not only the hand-off: the reviewer's
+// probe took the menu's coordinator option with none recorded (kept), and the
+// run ended success over a report rewritten not ready.
+func TestAnI2StallKeptAtTheMenuEndsPartial(t *testing.T) {
+	_, tr := gateStallRun(t, false, wftest.AnswerAt("finish/Menu", "coordinator"))
+	if got := runEndedOutcome(t, tr); got != wf.Partial {
+		t.Errorf("run_ended outcome = %s, want partial; terminal %q route %v", got, tr.Terminal(), tr.Route())
+	}
+}
+
+// endsPartial keeps a partial Finish child whatever ending it chose.
+func TestEndsPartialHonoursEveryPartialFinishEnding(t *testing.T) {
+	clean := topReportOut{Status: "status: clean"}
+	for _, o := range []FinishOutcome{FinishHandedOffOutcome, FinishKeptOutcome, FinishMergedOutcome, FinishPROutcome} {
+		if !endsPartial(FinishResult{Outcome: o}, wf.Partial, clean) {
+			t.Errorf("%s: a partial Finish child over a clean report ends success", o)
+		}
+	}
+	if endsPartial(FinishResult{Outcome: FinishKeptOutcome}, wf.Success, clean) {
+		t.Error("a successful kept finish over a clean report ends partial")
+	}
+}
+
+// A missing report.md (gate I2 not ready for it) is not synced by skipping:
+// the status sent is written as the report.
+func TestReportStatusSyncWritesAMissingReport(t *testing.T) {
+	f := filepath.Join(t.TempDir(), "records", "report.md")
+	cmd := exec.Command("bash", "-c", reportStatusSyncScript, "report-status-sync", f)
+	cmd.Stdin = strings.NewReader("status: not ready (finish gate: report.md is missing)\noutcome: partial")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("sync: %v\n%s", err, out)
+	}
+	if b, err := os.ReadFile(f); err != nil || !strings.HasPrefix(string(b), "status: not ready (finish gate: report.md is missing)\noutcome: partial\n") {
+		t.Errorf("report.md %q (%v), want the sent status written", b, err)
 	}
 }

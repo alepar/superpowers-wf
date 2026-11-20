@@ -423,6 +423,28 @@ func finishReportsUnverified(t *testing.T, tr *wftest.Trace, w *wftest.World) {
 	}
 }
 
+// finishHandsOffUnverified: missing or invalid suite evidence records its
+// finishSuite line and goes to the hand-off check not ready, never a stall.
+func finishHandsOffUnverified(t *testing.T, tr *wftest.Trace, w *wftest.World) {
+	t.Helper()
+	if tr.Terminal() == "finishHStalled" || slices.Contains(tr.Route(), "finish/StallStatus") {
+		t.Fatalf("an unverified finish stalled: terminal %q, route %v", tr.Terminal(), tr.Route())
+	}
+	assertRouteOrder(t, tr.Route(), "finish/VerifyRecorded", "finish/HandOffCheck")
+	recorded := false
+	for _, e := range wftest.Applied(w) {
+		recorded = recorded || strings.HasPrefix(e.KeyID(), "run-field/") && strings.Contains(e.KeyID(), "/finishSuite/")
+	}
+	if !recorded {
+		t.Error("no finishSuite line recorded")
+	}
+	for _, r := range tr.Journal() {
+		if r.Kind == wf.JournalAccepted && strings.HasSuffix(r.State, "HandOffCheck") && !strings.Contains(string(r.Data), "finish suite's evidence could not be recorded or read") {
+			t.Errorf("the hand-off plan lacks the gate's reason: %s", r.Data)
+		}
+	}
+}
+
 // A red suite at finish is reported at the menu, not a stall (fix-loop-depth §8).
 func TestFinishReportsAFailingSuite(t *testing.T) {
 	assetsRoot := skillsRootDir(t)
@@ -435,21 +457,31 @@ func TestFinishReportsAFailingSuite(t *testing.T) {
 	finishReportsUnverified(t, tr, w)
 }
 
-// Gate I2 holds back a report whose computed status is stalled.
+// Gate I2 never ends the run without a hand-off (vision A3, spw-x5r): a
+// report whose computed status is stalled skips the suite and goes straight
+// to the hand-off, sent not ready with the stall as its reason, so the run
+// ends partial; with no coordinator recorded the menu shows it.
 func TestFinishNotReadyOnStalledStatus(t *testing.T) {
 	assetsRoot := skillsRootDir(t)
+	stalled := shell.Result{Stdout: "status: stalled at phase report\n"}
 	params := finishParams(t)
 	w := finishWorld(assetsRoot)
-	sk := assetsRoot
-	wftest.Set(w, shell.Observe(shell.Run("bash", sk+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "abc123").In("/wt")), shell.Result{Stdout: "status: stalled at phase report\n"})
+	wftest.Set(w, shell.Observe(shell.Run("bash", assetsRoot+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "abc123").In("/wt")), stalled)
 	tr := runFinish(t, w, params, assetsRoot, false, wftest.Resume())
-	if tr.Terminal() != "finishHStalled" {
-		t.Fatalf("terminal %q, want finishHStalled; route %v", tr.Terminal(), tr.Route())
+	if tr.Terminal() == "finishHStalled" || slices.Contains(tr.Route(), "finish/VerifyTests") {
+		t.Fatalf("terminal %q route %v: want the hand-off path, not a stall or the suite", tr.Terminal(), tr.Route())
 	}
-	for _, s := range tr.Route() {
-		if s == "finish/VerifyTests" {
-			t.Errorf("a stalled report reached the suite: %v", tr.Route())
-		}
+	if r := tr.Route(); len(r) == 0 || r[len(r)-1] != "finish/Menu" {
+		t.Fatalf("no coordinator: route %v, want the menu", r)
+	}
+
+	params[CoordinatorParam], params[HandoffParam] = "seatC", "deliver"
+	w = finishWorld(assetsRoot)
+	wftest.Set(w, shell.Observe(shell.Run("bash", assetsRoot+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "abc123").In("/wt")), stalled)
+	tr = runFinish(t, w, params, assetsRoot, false, wftest.Resume())
+	_, stdin, _ := handoffApplied(w)
+	if tr.Terminal() != "finishHHandedOff" || !strings.Contains(stdin, "status: not ready (finish gate: report-status: stalled at phase report") || !strings.Contains(stdin, "outcome: partial") {
+		t.Errorf("coordinator: terminal %q, message:\n%s", tr.Terminal(), stdin)
 	}
 }
 
@@ -656,7 +688,9 @@ func TestFinishMergeTargetsTheBase(t *testing.T) {
 }
 
 // A suite that exited 0 on an invalid measurement (dirty tree, moved tree or no
-// measurement line) is not green: finish stalls rather than moving on.
+// measurement line) is not green: its finishSuite line says so, and the run
+// is handed off not ready with the gate's reason (vision A3, spw-x5r), never
+// stalled and never clean.
 func TestFinishReportsAnExitZeroInvalidReceipt(t *testing.T) {
 	id := testIdentity("abc")
 	dirty := id
@@ -679,7 +713,7 @@ func TestFinishReportsAnExitZeroInvalidReceipt(t *testing.T) {
 			w := finishWorld(assetsRoot)
 			suiteReceiptWith(w, tc.run, tc.current)
 			tr := runFinish(t, w, params, assetsRoot, false, wftest.Resume())
-			finishReportsUnverified(t, tr, w)
+			finishHandsOffUnverified(t, tr, w)
 		})
 	}
 }
@@ -791,5 +825,71 @@ func TestFeedbackSourceTextIsBounded(t *testing.T) {
 	}
 	if facts.Metrics != "metrics text" {
 		t.Errorf("a short source was altered: %q", facts.Metrics)
+	}
+}
+
+// Vision A3 (spw-x5r): gate I2's facts unreadable is not a stall either. The
+// run goes to the hand-off with the gate's reason; with no coordinator the
+// menu shows it.
+func TestFinishUnreadableGateHandsOff(t *testing.T) {
+	assetsRoot := skillsRootDir(t)
+	params := finishParams(t)
+	w := finishWorld(assetsRoot)
+	wftest.Unavailable(w, shell.Observe(shell.Run("bash", assetsRoot+"/super-auto/scripts/report-status", "/records/run.md", "--tip", "abc123").In("/wt")))
+	tr := runFinish(t, w, params, assetsRoot, false, wftest.Resume())
+	if tr.Terminal() == "finishHStalled" {
+		t.Fatalf("an unreadable gate stalled the finish: route %v", tr.Route())
+	}
+	if r := tr.Route(); len(r) == 0 || r[len(r)-1] != "finish/Menu" || !slices.Contains(r, "finish/HandOffCheck") {
+		t.Fatalf("route %v: want the hand-off check, then the menu", r)
+	}
+	if _, _, lines := handoffApplied(w); len(lines) == 0 || !strings.Contains(strings.Join(lines, ";"), "could not read the run's files") {
+		t.Errorf("run.md handoff lines %q lack the gate's reason", lines)
+	}
+}
+
+// A3 final review, finding 2: the Finish suite's receipt write fails, a
+// coordinator is recorded and report-status rereads clean. The missing
+// evidence is the gate's reason: the hand-off is sent not ready, never clean.
+func TestFinishUnrecordedSuiteEvidenceHandsOffNotReady(t *testing.T) {
+	assetsRoot := skillsRootDir(t)
+	params := finishParams(t)
+	params[CoordinatorParam], params[HandoffParam] = "seatC", "deliver"
+	w := finishWorld(assetsRoot)
+	wftest.FailApplyIf(w, func(e wf.ExternalEffect) string {
+		if strings.HasPrefix(e.KeyID(), "suite-receipt/") {
+			return "disk full"
+		}
+		return ""
+	})
+	tr := runFinish(t, w, params, assetsRoot, false, wftest.Resume())
+	_, stdin, _ := handoffApplied(w)
+	if !strings.Contains(stdin, "status: not ready (finish gate: the finish suite's evidence could not be recorded or read") || strings.Contains(stdin, "outcome: success") {
+		t.Errorf("terminal %q route %v; hand-off message:\n%s", tr.Terminal(), tr.Route(), stdin)
+	}
+}
+
+// A3 final review, finding 1: after a not-ready finish gate every ending the
+// menu offers ends the Finish child partial: kept (coordinator option with
+// none recorded), merged and PR.
+func TestFinishGateStallEndsEveryMenuEndingPartial(t *testing.T) {
+	for answer, terminal := range map[string]string{"coordinator": "FinishKept", "merge": "FinishMerged", "pr": "FinishPR"} {
+		t.Run(answer, func(t *testing.T) {
+			assetsRoot := skillsRootDir(t)
+			params := finishParams(t)
+			w := finishWorld(assetsRoot)
+			wftest.Set(w, shell.Observe(shell.Run("bash", assetsRoot+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "abc123").In("/wt")), shell.Result{Stdout: "status: stalled at phase report\n"})
+			tr := runFinish(t, w, params, assetsRoot, false, wftest.AnswerAt("finish/Menu", answer))
+			outcome := ""
+			for _, r := range tr.Journal() {
+				var d struct{ Terminal, Outcome string }
+				if json.Unmarshal(r.Data, &d) == nil && d.Terminal == terminal {
+					outcome = d.Outcome
+				}
+			}
+			if outcome != string(wf.Partial) {
+				t.Errorf("%s ended %q, want partial (route %v)", terminal, outcome, tr.Route())
+			}
+		})
 	}
 }

@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:2dcc8ccdea38a65e",
+ "hash": "sha256:4fb4fe6e7b27d7ff",
  "agents": {
   "total": 15,
   "noStub": 6,
@@ -2118,7 +2118,7 @@
      "step": {
       "op": "compute",
       "state": "supercode/super-code/task/Close",
-      "value": "already-merged",
+      "value": "superseded",
       "partial": true
      }
     },

@@ -50,14 +50,19 @@ Task tool (general-purpose), model tier: strong:
         the task's goal supports;
       - the task needs a seam, helper or fixture nobody planned: that is part of the task; say
         so, and name its smallest form;
-      - a rebase or merge needs an edit outside the conflicted hunks: say it may be made.
+      - a rebase or merge needs an edit outside the conflicted hunks: say it may be made;
+      - the block is only that a check needs a host, device, account, service or person this
+        run does not have: say the check is to be recorded in `unverified` as
+        `not verified: no host: <what, and why>`, and that the task completes with everything
+        else done.
       Provide the specific clarification to inject into a re-dispatch. The run re-dispatches at
       once, so RESOLVE only when the task can proceed now. When it needs another in-tree bead to
       land first (a dependency the graph does not record) and cannot supply the missing piece
       itself, ESCALATE and name that bead.
 
     - **ESCALATE** — the blocker needs the user: a decision the user owns, a new requirement,
-      a dependency outside this tree, or a permission the run lacks.
+      a dependency outside this tree, or a permission the run lacks. An unavailable
+      environment is never a reason to escalate.
 
     Bias: prefer RESOLVE when a reasonable reading of the plan and spec lets the task proceed,
     and state the assumption in the clarification; the task is reviewed after it is

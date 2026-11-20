@@ -353,12 +353,34 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	// HandOffCheck's closure reads coordinatorSource for run.md's coordinator
 	// line; the literal name lets the evals' param-reach check see that read.
 	sourceP := d.Param("coordinatorSource")
+	// The finish gate's reason (vision A3, spw-x5r): gate I2 not ready, its
+	// facts unreadable, or the suite's evidence unrecorded. Each such way
+	// goes to the hand-off instead of stalling, and the reason rides every
+	// later step: the plan sends it whatever report-status reads afterwards,
+	// report.md is rewritten to it on the menu path too, and every success
+	// terminal ends partial.
+	i2Unreadable := d.Counter("i2Unreadable")
+	suiteUnrecorded := d.Counter("suiteUnrecorded")
+	gateNotReady := func(c wf.Ctx) string {
+		return finishGateReason(wf.ComputedOf(c, ready), c.Count(i2Unreadable), c.Count(suiteUnrecorded))
+	}
 	planHandoff := func(c wf.Ctx) (handoffPlan, error) {
 		st, err := wf.Observed(c, readyStatus)
-		if err != nil {
+		reason := gateNotReady(c)
+		if err != nil && reason == "" {
 			return handoffPlan{}, err
 		}
+		if reason != "" {
+			st = shell.Result{Stdout: notReadyStatus(reason, st) + "\n"}
+		}
 		p := handoffPlanOf(wf.InputOf[FinishInput](c), c.Param(coordinatorP), c.Param(handoffP), st)
+		if reason != "" && !p.Send {
+			// Not sent (no coordinator): the menu shows the run, and report.md
+			// is rewritten to the not-ready status all the same.
+			p.Status = notReadyStatus(reason, st)
+			p.ReportLines = strings.Join(statusLines(p.Status), "\n")
+			p.Why += "; not ready at the finish gate: " + reason
+		}
 		if p.Source = strings.TrimSpace(c.Param(sourceP)); p.Source == "" {
 			p.Source = legacyCoordinatorSource
 		}
@@ -485,6 +507,9 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	// shape) is unchanged. The plan that sent: menu option 1's check runs
 	// after the first.
 	tHandedOff.PartialWhen(func(c wf.Ctx) bool {
+		if gateNotReady(c) != "" {
+			return true
+		}
 		for _, p := range []handoffPlan{wf.ComputedOf(c, coordinatorCheck), wf.ComputedOf(c, handoffCheck)} {
 			if p.Send {
 				return RunOutcomeOf(sentStatus(p)) == wf.Partial
@@ -492,6 +517,11 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		}
 		return false
 	})
+	// The menu's other endings after a not-ready finish gate are partial too.
+	notReadyAtGate := func(c wf.Ctx) bool { return gateNotReady(c) != "" }
+	tKept.PartialWhen(notReadyAtGate)
+	tMerged.PartialWhen(notReadyAtGate)
+	tPR.PartialWhen(notReadyAtGate)
 	wf.Yield(tDiscarded, result(FinishDiscardedOutcome))
 	// A stalled finish never reports the root closed: whatever the gate
 	// journaled, the root is reported open with the stage that stalled.
@@ -504,8 +534,9 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	// FinishReady and RecordCleanup read the run directory, git and a check
 	// script: an unreadable world stops the run as stalled.
 	ready.Observes(fsx.Exists(inRecords(ReportPath)), readyStatus)
-	ready.Retry(wf.Retry[FinishReady](wf.Const(1), ready.To(tStalled, "FinishReady failed x1")).
-		OnClass(wf.Unavailable, ready.To(tStalled, "run files unreadable: stalled")))
+	// Unreadable gate facts hand off not ready (vision A3), never stall.
+	ready.Retry(wf.Retry[FinishReady](wf.Const(1), ready.To(handoffCheck, "FinishReady failed x1: hand off not ready").Optional().With(i2Unreadable.Inc(), setPhase(string(PhaseFinish)))).
+		OnClass(wf.Unavailable, ready.To(handoffCheck, "run files unreadable: hand off not ready").Optional().With(i2Unreadable.Inc(), setPhase(string(PhaseFinish)))))
 	facts.Observes(fsx.Exists("{worktree}"), git.Status("{worktree}"), stopCheck)
 	facts.Retry(wf.Retry[RecordCleanup](wf.Const(1), facts.To(tStalled, "RecordCleanup failed x1")).
 		OnClass(wf.Unavailable, facts.To(tStalled, "cleanup facts unreadable: stalled")))
@@ -513,7 +544,11 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	// ------------------------------------------------ gate I2 and the suite
 	ready.RouteCases(wf.Cases[FinishReady, ReadyFacts](func(r ReadyFacts) bool { return r.Ready }, readyEnum,
 		wf.On(true, ready.To(verify, "ready").Optional().With(setPhase(string(PhaseFinish)))),
-		wf.On(false, ready.To(tStalled, "not-ready").Ends(endsStalled)),
+		// A run never ends without a hand-off (vision A3, spw-x5r): a run that
+		// is not ready at gate I2 (a stalled status, a missing whole-epic
+		// review) goes straight to the hand-off, sent not ready with the
+		// reason; with no coordinator recorded the menu shows it.
+		wf.On(false, ready.To(handoffCheck, "not ready: hand off partial with the reason, never stall").Optional().With(setPhase(string(PhaseFinish)))),
 	))
 
 	// The site's Route hands the suite's own RunResult to the receipt effect.
@@ -545,8 +580,10 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		return VerifyOutcome{Exit: run.Exit}, nil
 	})
 	suiteDone.Observes(suiteReceipt, suiteIdentity)
-	suiteDone.Retry(wf.Retry[VerifyRecorded](wf.Const(1), suiteDone.To(stall.Cmd, "suite-receipt-unreadable")).
-		OnClass(wf.Blocked, suiteDone.To(stall.Cmd, "finishSuite line not written: stall")))
+	// Suite evidence the run cannot record or read hands off not ready
+	// (vision A3), never stalls: the reason rides the counter.
+	suiteDone.Retry(wf.Retry[VerifyRecorded](wf.Const(1), suiteDone.To(handoffCheck, "suite-receipt-unreadable: hand off not ready").With(suiteUnrecorded.Inc())).
+		OnClass(wf.Blocked, suiteDone.To(handoffCheck, "finishSuite line not written: hand off not ready").With(suiteUnrecorded.Inc())))
 	suiteRecorded := verify.To(suiteDone, "suite-recorded").Optional()
 	verify.Route(func(r wf.RunResult, _ wf.Ctx) wf.Edge[VerifyTests] {
 		return suiteRecorded.With(persistSuiteReceipt(r))
@@ -577,6 +614,12 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	suiteDone.RouteCases(wf.CasesOpen[VerifyRecorded, VerifyOutcome](func(o VerifyOutcome) int { return o.Exit },
 		wf.On(0, suiteDone.To(exit.Check, "suite-green")),
 		wf.On(suiteExitSkipped, suiteDone.To(exit.Check, "suite-skipped")),
+		// Exit -1 is evidence the run does not have: the receipt write failed,
+		// or the receipt is missing, unreadable or not a green measurement of
+		// the current tree. That is the finish gate's reason, carried to a
+		// not-ready hand-off (vision A3), never a clean one.
+		wf.On(-1, suiteDone.To(handoffCheck, "suite evidence missing or invalid: hand off not ready").Optional().
+			With(suiteUnrecorded.Inc(), finishSuiteLine("not verified: the suite's evidence is missing or invalid"))),
 	).Otherwise(suiteDone.To(exit.Check, "suite-failed: on to the menu, reported").With(finishSuiteLine("red: the suite failed when re-run at finish"))))
 
 	pending.Retry(wf.Retry[RootPendingLine](wf.Const(1), pending.To(stall.Cmd, "RootPendingLine failed x1")).
@@ -644,9 +687,11 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	checkSend := handoffCheck.To(handOff, "coordinator recorded: hand off").With(coordinatorLine(), syncReportStatus())
 	checkMenu := handoffCheck.To(menu, "no coordinator recorded: the menu").Optional().With(coordinatorLine(), handoffLine("{handoffWhy}"))
 	handoffCheckUnreadable := handoffCheck.To(menu, "status unreadable: the menu")
-	// A stall report-status finds only now is never handed off as a finish:
-	// the run stops stalled, as at FinishReady. (Declared after the retry so
-	// the inventoried edge ids stay.)
+	// A stall report-status finds only now is sent not ready (handoffStatus,
+	// vision A3: a run never ends without a hand-off), so the plan never
+	// carries a stalled status any more; the stall edges stay declared, as a
+	// guard for a plan an older definition saved and so the inventoried edge
+	// ids stay.
 	checkStall := handoffCheck.To(stall.Cmd, "status stalled at the hand-off: stall").Ends(endsStalled)
 	// report.md's rewrite failing stops the hand-off: the menu, as when it
 	// cannot go.
@@ -659,8 +704,11 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		case p.Send:
 			return checkSend
 		}
+		if p.ReportLines != "" {
+			return checkMenu.With(syncReportStatus()) // not ready at the finish gate: report.md says so
+		}
 		return checkMenu
-	}, checkSend, checkStall, checkMenu)
+	}, checkSend, checkStall, checkMenu, checkMenu.With(syncReportStatus()))
 	againSend := coordinatorCheck.To(handOff, "coordinator recorded: hand off").With(syncReportStatus())
 	againKeep := coordinatorCheck.To(keep, "no coordinator recorded: keep the branch").Optional().With(handoffLine(handoffResumeLine))
 	coordinatorCheckUnreadable := coordinatorCheck.To(menu, "status unreadable: the menu")
@@ -676,8 +724,11 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		case p.Send:
 			return againSend
 		}
+		if p.ReportLines != "" {
+			return againKeep.With(syncReportStatus())
+		}
 		return againKeep
-	}, againSend, againStall, againKeep)
+	}, againSend, againStall, againKeep, againKeep.With(syncReportStatus()))
 	// Delivered means the handoff command exited 0; anything else shows the
 	// menu with the failure in run.md's handoff line. Never a merge or a push.
 	sent := handOff.To(handedOff, "handed off: the coordinator lands it").Optional().With(handoffLine("sent to {coordinator}"))
@@ -920,6 +971,7 @@ func handoffPlanOf(in FinishInput, coordinator, command string, st shell.Result)
 		return p
 	}
 	p.Send = true
+	status = handoffStatus(status)
 	p.Status, p.ReportLines = status, strings.Join(statusLines(status), "\n")
 	p.Message = strings.Join([]string{
 		"Branch for merging (this run did not merge or push; the status line says whether it is ready):",
@@ -934,13 +986,60 @@ func handoffPlanOf(in FinishInput, coordinator, command string, st shell.Result)
 	return p
 }
 
+// finishGateReason is why the finish gate did not let the run through as
+// ready, "" when it did: its facts unreadable, the suite's evidence
+// unrecorded, or gate I2 not ready (no report.md, the wrong phase, or a
+// stalled or failed report-status).
+func finishGateReason(f ReadyFacts, i2Unreadable, suiteUnrecorded int) string {
+	switch {
+	case i2Unreadable > 0:
+		return "the finish gate could not read the run's files"
+	case suiteUnrecorded > 0:
+		return "the finish suite's evidence could not be recorded or read"
+	case f.Ready || f.Phase == "" && f.Status == "" && !f.ReportExists:
+		return "" // ready, or the gate never ran
+	case !f.ReportExists:
+		return "report.md is missing"
+	case f.Phase != PhaseReport:
+		return "the run is in phase " + string(f.Phase) + ", not report"
+	case f.Status == "":
+		return "report-status gave no status"
+	}
+	return "report-status: " + f.Status
+}
+
+// notReadyStatus is the status line a not-ready finish gate sends: the gate's
+// reason first, then what report-status read now, if it read a status.
+func notReadyStatus(reason string, now shell.Result) string {
+	line := "status: not ready (finish gate: " + reason
+	if s := strings.TrimSpace(firstLine(now.Stdout)); now.Exit == 0 && strings.HasPrefix(s, "status:") {
+		line += "; report-status now reads " + strings.TrimSpace(strings.TrimPrefix(s, "status:"))
+	}
+	return line + ")"
+}
+
+// handoffStatus is the status line a hand-off sends: a stalled line is sent
+// not ready, with the stall as its reason (vision A3: a run never ends
+// without a hand-off, and a stall handed off is partial, never success).
+func handoffStatus(status string) string {
+	if RunOutcomeOf(status) != wf.Stalled {
+		return status
+	}
+	return "status: not ready (handed off instead of stalling: " + strings.TrimSpace(strings.TrimPrefix(status, "status:")) + ")"
+}
+
 // reportStatusSyncScript rewrites report.md's section 1 (the status line and
 // the outcome line under it) to the lines on stdin: the status the hand-off
 // sent, which may differ from the one the report was drawn with.
 const reportStatusSyncScript = `f=$1
-[ -f "$f" ] || exit 0
 new=$(cat)
 [ -n "$new" ] || exit 0
+if [ ! -f "$f" ]; then
+  # No report.md (the finish gate found none): the status sent is all the
+  # report there is, so it is written, never skipped as if it were synced.
+  mkdir -p "$(dirname "$f")" && printf '%s\n\nreport.md was missing at the finish gate; this is the status the run handed off.\n' "$new" > "$f" || exit 1
+  exit 0
+fi
 t=$(mktemp "$f.XXXXXX") || exit 1
 NEW="$new" awk 'BEGIN { n = split(ENVIRON["NEW"], L, "\n") }
 NR == 1 { for (i = 1; i <= n; i++) print L[i]; next }

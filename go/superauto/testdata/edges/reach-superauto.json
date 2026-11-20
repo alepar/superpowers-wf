@@ -1,6 +1,6 @@
 {
  "definition": "superauto",
- "hash": "sha256:0395609009b03ea4",
+ "hash": "sha256:0c02b5807a04563b",
  "agents": {
   "total": 112,
   "noStub": 53,
@@ -8692,8 +8692,15 @@
      "step": {
       "op": "compute",
       "state": "superauto/finish/FinishReady",
-      "value": "true",
-      "partial": true
+      "path": "Finish#1",
+      "output": {
+       "reportExists": true,
+       "phase": "report",
+       "status": "clean [degraded: final review: not ready (Should-fix finding unresolved: stdin from /dev/null still plays the film on a real terminal (main.go)), outstanding findings: 16]",
+       "ready": true,
+       "reviewReady": false,
+       "reviewAcceptance": "pending"
+      }
      }
     },
     {
@@ -9349,8 +9356,15 @@
      "step": {
       "op": "compute",
       "state": "superauto/finish/FinishReady",
-      "value": "true",
-      "partial": true
+      "path": "Finish#1",
+      "output": {
+       "reportExists": true,
+       "phase": "report",
+       "status": "clean [degraded: final review: not ready (Should-fix finding unresolved: stdin from /dev/null still plays the film on a real terminal (main.go)), outstanding findings: 16]",
+       "ready": true,
+       "reviewReady": false,
+       "reviewAcceptance": "pending"
+      }
      }
     },
     {
@@ -11164,8 +11178,15 @@
      "step": {
       "op": "compute",
       "state": "superauto/finish/FinishReady",
-      "value": "true",
-      "partial": true
+      "path": "Finish#1",
+      "output": {
+       "reportExists": true,
+       "phase": "report",
+       "status": "clean [degraded: final review: not ready (Should-fix finding unresolved: stdin from /dev/null still plays the film on a real terminal (main.go)), outstanding findings: 16]",
+       "ready": true,
+       "reviewReady": false,
+       "reviewAcceptance": "pending"
+      }
      }
     },
     {
@@ -11719,8 +11740,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/Close",
-      "value": "already-merged",
-      "partial": true
+      "path": "Code#1/Round[r1h-76u.17]",
+      "output": "superseded"
      }
     },
     {

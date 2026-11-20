@@ -50,10 +50,16 @@ func renderedStatus(out topReportOut) string {
 	return firstLine(out.Report)
 }
 
-// endsPartial reports whether the run ends partial: a finish that handed off
-// judged the status it sent and ended partial or not (finishOutcome, its
-// ChildOutcome); any other finish leaves the report's status line to decide.
+// endsPartial reports whether the run ends partial. A Finish child that
+// ended partial (finishOutcome, its ChildOutcome) is kept whatever ending it
+// chose: a not-ready finish gate makes the kept, merged and PR endings
+// partial too (vision A3, spw-x5r). A finish that handed off judged the
+// status it sent, partial or not; any other finish leaves the report's
+// status line to decide.
 func endsPartial(fin FinishResult, finishOutcome wf.Outcome, render topReportOut) bool {
+	if finishOutcome == wf.Partial {
+		return true
+	}
 	if fin.Outcome == FinishHandedOffOutcome && finishOutcome != "" {
 		return finishOutcome == wf.Partial
 	}

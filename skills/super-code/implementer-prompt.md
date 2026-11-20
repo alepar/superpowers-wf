@@ -23,6 +23,12 @@ a dependency that cannot be had here, work that belongs to another task still in
 choice only the person can make. A missing seam, helper or fixture is yours to add (see "Scope").
 If you finished the work but doubt part of it, report IMPLEMENTED and put the doubt under "Concerns".
 
+A check that needs a host, device, account or service this run does not have (another operating
+system, real hardware, a live external service, a person looking at the result) is never a reason
+to block. Do everything else, run every check that can run here, and record each such check in
+`unverified` as `not verified: no host: <what was not verified, and why it needs that host>`.
+Then complete as usual.
+
 Before starting each implementation or fix attempt, read `bd show [TASK_ID] --json` (description
 and acceptance criteria) and `bd comments [TASK_ID]`. The frozen brief supplies the task's ordinal,
 scope and implementation context. Explicit amendments in the current bead override older conflicting
@@ -128,7 +134,8 @@ exercising real behavior rather than mocks.
 ## Completion kind
 
 If the current task acceptance explicitly permits verification without delivered changes and
-all required checks pass on unchanged, clean source, return `status: IMPLEMENTED` with
+every required check that can run here passes on unchanged, clean source (a check that needs a host
+this run lacks goes in `unverified`, see "Unattended run"), return `status: IMPLEMENTED` with
 `completionKind: "verification-only"`, `files: []`, the equal captured `base` and `head`, and
 `sourceTree` from `git rev-parse HEAD^{tree}`. Retain the source-bound `evidence` and
 `requiredLiveChecks` in the report and reply. Explain which acceptance obligations permit this
@@ -223,8 +230,10 @@ workspace, which is where the reviewer reads it; don't write a copy anywhere els
 
 Then return: `id`, `status` IMPLEMENTED (a BLOCKED or BLOCKED_AUTH outcome is not returned: it goes
 to `wf failed --class blocked`, see "Blocked"), `files` touched, `base` (from step 0, or after the rebase in "Commit"), `head`, `stacked` / `reopened` when step 0
-reported them, the `completionKind` (and `sourceTree` for verification-only), and the report's optional `evidence` and
-`requiredLiveChecks` arrays.
+reported them, the `completionKind` (and `sourceTree` for verification-only), the report's optional `evidence` and
+`requiredLiveChecks` arrays, and `unverified`: one line per check this run could not perform for lack
+of a host, each starting exactly `not verified: no host: `; omit it when there is none. Never list a
+check you could have run.
 
 ## Fix pass
 
@@ -275,7 +284,9 @@ the task's implementation was verification-only (its head is the task base and y
 `declined`: one line per
 declined finding with its reason (omit it when you declined nothing), and `evidenceOnly`: one line
 per finding resolved in the report alone (omit it when there is none), plus the fix report's
-optional `evidence` and `requiredLiveChecks` arrays.
+optional `evidence` and `requiredLiveChecks` arrays, and `unverified`: one line per check this run
+could not perform for lack of a host, each starting exactly `not verified: no host: `; omit it when
+there is none. Never list a check you could have run.
 
 ## Last action
 

@@ -33,8 +33,9 @@ When it is `verification-only`, use this evidence review before package construc
 3. Read retained evidence locations without rerunning tests. Match the command, configuration
    and outcome to each acceptance obligation. Select `requiredLiveChecks` from the task
    requirements: those are the checks the task's acceptance names as required. A required live
-   check is supplied only by live, passing evidence; simulated or fallback output, a failed check
-   and an unavailable check leave it uncovered, and the verdict is then NEEDS_FIX. A check the
+   check that is not listed in `unverified` is supplied only by live, passing evidence; simulated
+   or fallback output, a failed check and an unavailable check leave it uncovered, and the verdict
+   is then NEEDS_FIX. A check the
    acceptance does not require, which could not run, is a note and does not affect the verdict.
 4. Write [REVIEW_FILE] with the acceptance coverage and captured identity/check records. Return
    CLEAN only when coverage is complete, plus `completionKind: "verification-only"`, `base`,
@@ -111,6 +112,9 @@ The report's optional `evidence` array records `sourceTree` (full tested Git tre
 Check whether the command/configuration covers the task acceptance.
 For explicitly required live checks, return `requiredLiveChecks` entries containing the expected
 `sourceTree`, `command`, `configuration`. Failed and unavailable remain separate outcomes.
+A check the implementer listed in `unverified` (`not verified: no host: ...`) is a recorded
+limitation, not a finding and not missing coverage; the run files it for verification elsewhere.
+Flag it only when the check could plainly have run here.
 A failure the report calls pre-existing or environment-dependent is taken as reported; if you have
 a reason to think the task caused it, that is a finding, with the reason.
 If you could not read the diff or a file the review needs, for a reason other than a permission,
