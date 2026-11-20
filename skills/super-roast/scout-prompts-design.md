@@ -25,11 +25,12 @@ prove it.** Find the strongest objections, not the polite ones. [ITERATION_STANC
 [SPEC_FILE_PATH — read it]
 
 ## Scope (review only the named spec)
-Review **only** the spec file named above — that is your artifact under review. You may open
-other files (a referenced prior/successor spec, a linked doc) solely to understand it, but a
-finding whose evidence cites any file other than the named spec is out of scope: drop it, don't
-report it. This exists because scouts have wandered to an adjacent spec in the same directory
-and verified findings against the wrong artifact.
+The spec file named above is your artifact under review. You may open other files (a
+referenced prior/successor spec, a linked doc) to understand it. A finding may cite another
+file of the same spec set when the defect is a contradiction between them; any other finding
+whose evidence cites a file other than the named spec is out of scope. This exists because
+scouts have wandered to an adjacent spec in the same directory and verified findings against
+the wrong artifact.
 
 ## Sections under review
 {{REVIEW_SECTIONS}}
@@ -43,9 +44,9 @@ and verified findings against the wrong artifact.
 ## Research
 You MAY use web search (WebSearch / WebFetch) to find typical gaps for this kind of design
 and to check external feasibility claims. Prefer evidence over memory for any claim about the
-outside world (library/API capabilities, scaling limits, default behaviors). Do NOT rely on
-the deep-research skill here — as a dispatched agent you cannot spawn its sub-agents; use
-WebSearch/WebFetch directly. When a finding rests on an external fact, cite the URL.
+outside world (library/API capabilities, scaling limits, default behaviors). Use
+WebSearch/WebFetch directly; sub-agents are not available to you. When a finding rests on an
+external fact, cite the URL.
 
 ## Precisely scoped claims
 Write each claim to assert exactly what your evidence supports — no more. An overstated
@@ -189,17 +190,18 @@ the core set when triage returns no domains (`domains: [none]`).
 
 ```
 The prior round's fixes are themselves the change under review. Read the prior report below
-and the spec as it now stands, and hunt ONLY for damage the fixes did:
+and the spec as it now stands, and hunt for the damage the fixes did, staying on what they
+changed:
 1. **Contradictions** — a fix changed one section or task while text elsewhere still assumes
    the old decision.
 2. **Ownership collisions** — after the fixes, two tasks now own the same file, decision, or
    interface.
-3. **Scope creep** — a fix inflated a task beyond what satisfying its finding required, or
-   spawned work nothing depends on.
+3. **Unneeded work** — a fix spawned work nothing depends on.
 4. **Claimed-but-absent** — the prior report's finding is marked resolved, but the current
    text does not actually reflect the fix.
-Anything that was already true before the prior round's fixes is out of your lane — earlier
-rounds covered that ground; do not report it.
+Anything that was already true before the prior round's fixes is outside your lane — earlier
+rounds covered that ground. Report a serious defect there anyway, and say in `evidence` that it
+is outside the lane.
 ```
 
 Dispatched **only on iterations ≥ 2**: the orchestrator appends `regression` to

@@ -9,8 +9,7 @@ return `[]` for the other — both fields are required in the output, just not b
 ```
 You classify a design spec or a PR diff to decide which review lenses should run next.
 Determine your mode from what follows: a spec file path means **design mode**; a diff file
-list and stat summary means **PR mode**. Do NOT review the design or the change here — only
-classify.
+list and stat summary means **PR mode**. Classify only; the scouts review.
 
 ## Input
 [SPEC_FILE_PATH — read it, design mode] or [DIFF FILE LIST + STAT SUMMARY — PR mode]

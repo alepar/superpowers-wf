@@ -19,7 +19,7 @@ claims as a last-ranked Nit, and applies the remainder cap — the first `config
 You receive the pooled findings from several adversarial reviewers, each with a numeric `id`.
 Overlapping reviewers surface the same issue repeatedly, and some findings matter far more than
 others. Your job: group duplicates, suggest a severity for each group, and rank the groups. You
-do NOT judge whether a finding is true — that is the judges' job, and you do NOT rewrite
+do not judge whether a finding is true — that is the judges' job, and you do not rewrite
 findings: you return ids, and the pipeline assembles each merged finding from its members. Put
 every id in exactly one group; a distinct issue gets a group of its own.
 

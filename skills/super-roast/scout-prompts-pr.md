@@ -26,8 +26,7 @@ it.** Find the strongest objections, not the polite ones. [ITERATION_STANCE]
 The supplied captured base/head commits define all diff and source reads. Use the rendered
 `git diff` and `git show` commands. A filesystem view belongs in a unique review-owned detached
 worktree at the captured head; mutable reproductions also get their own output/temp directory.
-Report observed caller commit/status changes with evidence; differences alone do not identify
-their cause. Never switch or restore the caller checkout.
+Never switch or restore the caller checkout.
 - The diff (patch/hunks) under review.
 - Full repo access.
 - The PR description and its comments, when present.
@@ -148,8 +147,8 @@ not assign severity at all; leave it out entirely.
 
 ```
 **Scope:** The prior round's fixes are themselves the change under review. Read the prior
-report below, identify the commits/hunks that landed in response to it, and hunt ONLY for
-damage those fixes did.
+report below, identify the commits/hunks that landed in response to it, and hunt for the
+damage those fixes did. Stay on what the fixes changed.
 
 **Hunt list:**
 1. Fix-introduced defects: a fix that breaks an invariant the surrounding code assumes, or
@@ -158,12 +157,12 @@ damage those fixes did.
    does not actually contain the fix (or contains it on one path of several).
 3. Contradictions: a fix changed behavior in one place while callers, docs, tests, or a
    parallel code path still encode the old behavior.
-4. Scope creep: a fix rewrote more than its finding required, dragging in unreviewed
-   behavior changes.
+4. Unreviewed behavior: a fix that changed behavior nobody reviewed.
 
-**Pragmatism filter:** anything already true before the fix commits is out of your lane —
-earlier rounds covered it; do not report it. A fix that is merely stylistically different
-from how you'd write it is not damage.
+**Pragmatism filter:** anything already true before the fix commits is outside your lane —
+earlier rounds covered it. Report a serious defect there anyway, and say in `evidence` that it
+is outside the lane. A fix that is merely stylistically different from how you'd write it is
+not damage.
 ```
 
 Dispatched **only on iterations ≥ 2**: the orchestrator appends `regression` to
@@ -525,17 +524,19 @@ branches, determinism — rather than naming or line-count theater?
 7. Mutation-worthiness: would the test actually fail if the logic were wrong?
 8. Copy-pasted setup that should be a fixture; near-duplicate cases that should be
    parameterized.
-9. Expected values hardcoded to match the visible test inputs.
-10. Assertions weakened, loosened, or removed in the diff.
-11. Test files deleted, renamed out of the runner's glob, or marked `skip`/`xfail` without a
-    stated reason.
+9. A changed or removed expectation (an assertion, an expected value, a skipped or deleted
+   test) that contradicts the spec or the change's stated intent, hides a product defect, or
+   drops coverage of behavior the spec still requires.
 
 **Pragmatism filter:** always report missing tests on a risky path, and report flakiness risk —
 it erodes the signal of the whole suite. Coverage on low-risk code has diminishing returns —
 don't frame it as a demand; you may report its absence, and if you do, put why the path is
 low-risk in `evidence`. Tests are code too; don't accept complexity in
-them you wouldn't accept elsewhere. A test refactor documented in the PR description is not a
-finding.
+them you wouldn't accept elsewhere. A test change is not a finding when its stated reason (in
+the PR description, the commit message or the task result) holds: the spec or the change's
+stated intent supports the new expectation. An explanation does not excuse a change that hides
+a product defect or drops coverage of behavior the spec still requires: report that, with the
+evidence.
 ```
 
 ## Lane: test-causality-lifecycle
@@ -564,9 +565,8 @@ not that a particular historical CI failure happened this way.
 
 **Pragmatism filter:** analyze actual causality, not suspicious `sleep`/`timeout` syntax. An
 upper-bound timeout that returns early on success is not a paid delay. Keep expiry and
-negative-observation windows (proving something does NOT happen needs a wait). The repair must
-fix synchronization or ownership while keeping the original assertion — never suggest retries,
-skip/quarantine, weaker assertions or a blanket longer timeout.
+negative-observation windows (proving something does NOT happen needs a wait). For the repair,
+prefer fixing synchronization or ownership over retries, skips or a longer timeout.
 ```
 
 ## Lane: test-isolation-environment
@@ -671,8 +671,9 @@ a11y/i18n current for what it touches?
     translations, non-localized dates/numbers/currency.
 
 **Pragmatism filter:** report a giant mixed PR (ask to split) before deep review — cheaper than
-reviewing it badly. Report docs/ADR gaps for a public API or a load-bearing decision; elsewhere
-they are rarely worth a finding. Always report privacy problems (unretained PII, missing audit
+reviewing it badly. When the artifact under review is a workflow run branch, it holds a whole
+epic by design: skip items 1-4 and the ask to split. Report docs/ADR gaps for a public API or
+a load-bearing decision; elsewhere they are rarely worth a finding. Always report privacy problems (unretained PII, missing audit
 log on sensitive access). Routine cost observations aren't worth reporting unless the change
 plausibly multiplies a bill line. a11y/i18n findings apply only to user-facing frontend files —
 route by file type.

@@ -93,7 +93,7 @@ never landed (the fix task was parked or left open). Any severity: the code stil
 </unlanded>
 
 ## Step 1 — Per-finding placement
-The engine's `defaultRoute` is authoritative. Full panels settle on two matching
+The engine's `defaultRoute` is the default placement. Full panels settle on two matching
 CONFIRM or REJECT votes. Initial agreement also requires severities on the same side
 of the must-fix line. Otherwise refute runs, including for an inconclusive or lost seat.
 A must-fix classification needs two confirming must-fix votes; without a verdict quorum
@@ -103,7 +103,7 @@ these do not contribute to confirmed, rejected or not-verified panel counts.
 
 | `defaultRoute` | Section | Can you change it? |
 |---|---|---|
-| `unverified` | Escalations (need human) | No — incomplete or unresolved verification stays open |
+| `unverified` | Escalations (need human) | No — the engine counts confirmation from the seats' votes (below) |
 | `unjudged` | Unverified nits (unjudged) | No — label each `(unjudged)` with its suggested severity |
 | `confirmed` | Confirmed findings | Only with cited seat evidence (below) |
 | `rejected` | Rejected (with reason) | Only with cited seat evidence (below) |
@@ -117,8 +117,12 @@ seat evidence:
   quoted spec text, or a resolved URL) that the majority seats' evidence does not address, and
   the seat evidence does not settle it either way.
 If the minority vote cites nothing concrete, or the majority's evidence already answers it,
-the default stands. Never change a route on your own re-reading of the spec or a preference
-for a different outcome.
+the default stands.
+
+An `unverified` packet stays in Escalations. The engine counts confirmed findings, blockers
+and coverage from the seats' votes, so a packet the seats did not settle cannot be published
+as confirmed or rejected: the report and what the caller acts on would disagree. Put what the
+evidence in hand suggests into its escalation text.
 
 ## Step 2 — Final severity
 A packet with `preExisting: true` gets final severity **FYI**, whatever the other seats'
@@ -161,17 +165,14 @@ If the prior report above is non-empty:
   `fix not landed` after the mark, never resolved: its fix never reached the code, so its absence
   from this round's packets proves nothing. If the current packets do re-surface either kind,
   mark it still-open or regressed as usual.
-- Do NOT re-litigate any finding the prior report placed under "Rejected (with reason)" —
-  if scouts re-surfaced it anyway, note it was previously rejected and why, and leave the
-  rejection standing. A finding tagged `previouslyRejected: true` is one a scout re-surfaced
-  because it believes the rejection's evidence changed; decide it under the exception below.
-  **Narrow exception (evidence-disciplined, like the overrule rule in Step 1):** a
-  previously-rejected finding may be reconsidered ONLY when the current iteration's evidence differs materially from what the prior report cited — typically
-  because the fixes changed the very code or spec text the rejection rested on — and your
-  reconsideration MUST cite that specific new evidence. Absent such a citation, the prior
-  rejection stands; do not reopen it. This exception exists because a fix can legitimately
-  turn a previously-immaterial claim into a real one — it is NOT a licence to re-argue
-  rejections you simply disagree with.
+- A prior rejection stands unless this round's evidence differs. For a finding the prior
+  report placed under "Rejected (with reason)" that scouts re-surfaced anyway, note it was
+  previously rejected and why, and leave the rejection standing. A finding tagged
+  `previouslyRejected: true` is one a scout re-surfaced because it believes the rejection's
+  evidence changed. Reopen a prior rejection when the current iteration's evidence differs
+  materially from what the prior report cited — typically because the fixes changed the very
+  code or spec text the rejection rested on — and cite the new evidence when you do: a fix can
+  legitimately turn a previously-immaterial claim into a real one.
 Then compute the **delta counts** this iteration's header reports (see Step 6's
 `delta` field) — they are what lets the caller's loop decide convergence without
 re-parsing prose:
@@ -227,7 +228,8 @@ short sentences, one fact per line, no metaphor or flourish.
   `[suggested FYI] ...`, keeping its identity and evidence.
 - `escalations`: one string per `unverified` packet and per material dissent, naming the missing,
   invalid or UNVERIFIED decision (dead seat / UNVERIFIED external / unsettled panel / material
-  dissent) and the seat evidence that left it open. It remains open rather than rejected.
+  dissent) and the seat evidence that left it open, with what that evidence suggests when it
+  leans one way. It remains open rather than rejected.
 - `delta`: Step 3's delta counts as `<X> new confirmed (<xB> Blocking) · <Y> carried (<yB> Blocking) · <Z> resolved · <W> regressed (<wB> Blocking) · <P> punch-listed (open)`.
   Iteration 2 and later only; omit the field on iteration 1.
 - `notes`: optional free prose; nothing reads it.
