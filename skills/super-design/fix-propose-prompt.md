@@ -29,7 +29,7 @@ it.
 
 ## Output contract (one JSON object, no prose outside it)
 
-- `fixes`: array, one per work item you plan a fix for:
+- `fixes`: array with exactly one entry for every work item in `[LEDGER_WORK_ITEMS]`: leave none out, and add none it does not list (a fix you doubt still gets an entry; say so in `change`):
   - `entry`: the work item's id, verbatim
   - `change`: the planned change
   - `files`: the repository-relative files it touches (`[]` when it changes only beads)

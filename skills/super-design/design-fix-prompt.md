@@ -35,17 +35,17 @@ You fix the confirmed findings of one design roast round: one task per finding, 
 
 **Acceptance holds only checks an agent can run in this run.** Never write an acceptance criterion that needs a person, or a host, device, account or service this run does not have: such a check is not verifiable in this run; record it as a limitation. Move it to a `verify-elsewhere` follow-up filed with no parent (`bd create ... -l verify-elsewhere -l verify-for:[ROOT_EPIC_ID]`; one bead may carry several checks), whose title states it as `not verified: no host: <what, and why it needs that host>`, with no `--parent`, no `sp:[ROOT_EPIC_ID]` label and no edges, and keep in the task only the checks that can run here.
 
-7. **Name the work items you settled.** For each work item in `[LEDGER_WORK_ITEMS]`: if you fixed it in the spec, list its id in `claimed`; if you filed a task for it, add the line `entry: <id>` to that task's description and list it in `handoff` with the task's bead id; if it is not real or is out of the design's scope, list it in `deferrals` with a reason that starts `out-of-scope: <the spec non-goal>`, `superseded: <the other item's id>` or `infeasible: <evidence>`. A claim is checked by the next roast round: a finding it confirms again stays open.
+7. **Name the work items you settled.** For each work item the plan (`[PLAN_PATH]`) holds: if you fixed it in the spec, list its id in `claimed`; if you filed a task for it, add the line `entry: <id>` to that task's description and list it in `handoff` with the task's bead id; if it is not real or is out of the design's scope, list it in `deferrals` with a reason that starts `out-of-scope: <the spec non-goal>`, `superseded: <the other item's id>` or `infeasible: <evidence>`. A claim is checked by the next roast round: a finding it confirms again stays open. A work item the plan does not hold stays out of all three lists.
 
-Submit `fixed` true when every confirmed finding is now either fixed, covered by a task you filed, or dissolved.
+Submit `fixed` true when every work item the plan holds is now either fixed, covered by a task you filed, or dissolved.
 
 ## Output contract
 
 Return one JSON object and nothing else:
 
-- `fixed`: boolean (required), true when every confirmed finding of the round was fixed, filed as a task, or dissolved
-- `applied`: list of finding keys, each exactly as the report shows it (`[SEV] <location>`), of every confirmed finding, from any round, that you fixed inline or covered with a task you filed. The next roast round counts a confirmed finding as open until a fix pass names it here or in `deferred`, so a finding you settled but leave out keeps the roast from converging.
-- `deferred`: list of finding keys, same form, of every confirmed finding you dissolved into `[OVERRIDES_PATH]` (the record that covers it)
+- `fixed`: boolean (required), true when every work item the plan holds was fixed, filed as a task, or dissolved
+- `applied`: list of finding keys, each exactly as the report shows it (`[SEV] <location>`): the keys of this round's planned entries that you fixed inline or covered with a task you filed, plus any key an earlier fix pass already applied; never a finding the plan does not hold. The next roast round counts a confirmed finding as open until a fix pass names it here or in `deferred`, so a finding you settled but leave out keeps the roast from converging.
+- `deferred`: list of finding keys, same form: the keys of this round's planned entries that you dissolved into `[OVERRIDES_PATH]` (the record that covers it), plus any key an earlier fix pass already deferred; never a finding the plan does not hold
 - `claimed`: list of work-item ids you fixed in the spec
 - `handoff`: list of objects, one per work item you filed as a task:
   - `entry`: the work item's id
