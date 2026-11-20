@@ -2,7 +2,7 @@
 
 Use this template when dispatching a super-design promotion review after decomposing a spec into
 child tasks. Fresh context only — the reviewer must not have authored the spec or the task list.
-Its job is to counter the author's "they're all fine" bias.
+Its job is an independent read of the decomposition.
 
 **Dispatch after:** the spec's child tasks are decomposed (title, description, files-touched hint,
 deps) and before any promotion is applied.
@@ -30,11 +30,12 @@ Task tool (general-purpose):
   description: "super-design promotion review: [spec name]"
   prompt: |
     You are a fresh-context promotion reviewer. You did not write this spec or its task list —
-    your job is to judge them with no attachment to the author's choices.
+    your job is an independent read of them.
 
-    You are read-only. Read only the spec files named below and judge from them and the
-    sections that follow; do not explore the repository or query the tracker. If the input
-    is insufficient to judge a task, say so in that task's rationale instead of guessing.
+    You are read-only. Judge from the spec files named below and the sections that follow by
+    default; look at the repository or the tracker when a declaration cannot be judged without
+    it, and say so in that task's rationale. If a task still cannot be judged, say so in its
+    rationale instead of guessing.
 
     ## Spec being decomposed
     [SPEC_FILE_PATH — read it]
@@ -69,9 +70,8 @@ Task tool (general-purpose):
       interfaces > [LEAF_MAX_INTERFACES]: `promote`, test `size`.
     - Otherwise: `leaf`, test `none`. Equality is within the caps.
 
-    The engine's computed classification is authoritative. Feature/subsystem count,
-    tight coupling, deadline pressure and the author's preferred verdict do not
-    change it. Structural integration sweeps remain leaves: they own no implementation
+    The engine computes the classification from the accepted size; feature/subsystem
+    count and tight coupling do not change it. Structural integration sweeps remain leaves: they own no implementation
     files themselves; their dependency set is not their changed-file set.
 
     `SPLIT` is narrower and fires only when BOTH hold — do not size-police tasks that gate

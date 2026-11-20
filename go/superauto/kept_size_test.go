@@ -603,3 +603,24 @@ func TestScopeSizeRepairWritesOnlyAdmittedMissingSizes(t *testing.T) {
 		t.Fatalf("sizes written for %v, want t1 only: t9 was not missing a size at admission", wrote)
 	}
 }
+
+// The size repair writes a kept finding's acceptance checks, so its prompt
+// carries the design rule for a check the run cannot make, and says how this
+// step, which runs no bd write, hands such a proof off in its result.
+func TestSizeRepairPromptKeepsUnrunnableChecksOutOfAcceptance(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "skills", "super-design", "size-repair-prompt.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(raw)
+	for _, want := range []string{"a person", "this run does not have", "`not verified: no host: ", "`unbriefed`"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("size-repair-prompt.md does not say %q", want)
+		}
+	}
+	// The hand-off sits with the rule, inside this step's write contract.
+	rule := strings.Index(text, "this run does not have")
+	if rule < 0 || !strings.Contains(text[rule:], "`not verified: no host: ") {
+		t.Error("size-repair-prompt.md does not say how a check the run cannot make is handed off")
+	}
+}

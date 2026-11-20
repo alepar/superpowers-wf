@@ -16,10 +16,12 @@ Task tool (general-purpose), model tier: strong:
     findings with a second reviewer's and checks each one's evidence against these same inputs
     before applying it, so surface anything plausible and make the evidence checkable.
 
-    This prompt is your entire input. You are read-only: call no tools, read no files, query
-    no tracker. Specs appear here as their Goal sections and beads as one line each with their
-    acceptance lines; that is deliberate. If judging a subepic genuinely needs its full spec, ask for it with a
-    `NEEDS-SPEC` line (output below) instead of guessing.
+    Judge from this prompt by default, and change nothing. Specs appear here as their Goal
+    sections and beads as one line each with their acceptance lines; that is deliberate. When a
+    subepic or a declaration cannot be judged from it, read that subepic's spec, or look at the
+    repository or the tracker, and say in the finding's evidence what you read. No review is
+    re-dispatched with a spec appended, so reading it yourself is preferred over a `needsSpec`
+    entry (output below).
 
     ## Requirement baseline
     [BASELINE — `coverage-inputs` output, verbatim: the human's request, the approved
@@ -45,8 +47,8 @@ Task tool (general-purpose), model tier: strong:
     ## Changes since the previous round
     [CHANGED_TASKS — ids created or amended by the previous round's fixes, each with the
     finding it answers; then the spec diff those fixes or an amendment made, with the
-    `requirements:` and `unchanged:` accounting their author wrote. Empty on round 1.] The
-    accounting is its author's claim, which you check; it is not evidence.
+    `requirements:` and `unchanged:` accounting their author wrote. Empty on round 1.] Judge
+    the behavior from the tasks, not from the accounting.
 
     ## Coverage ledger
     [COVERAGE_LEDGER — every finding disposed so far, applied or rejected.] If a finding of
@@ -90,8 +92,17 @@ Task tool (general-purpose), model tier: strong:
        with no supported producer, a test-only constructor or fixture, or a future intention is
        not one. A safety repair that leaves the requested behavior working is preservation, and a
        difference covered by a human scope change row is legitimate. Report a shortfall as a
-       `GAP` with the baseline row id in `baselineRow`. Mapped counts, unchanged Goal text and an
-       author's `preserved` claim are not evidence that the behavior works.
+       `GAP` with the baseline row id in `baselineRow`. Judge it from the task and acceptance
+       lines, not from mapped counts, unchanged Goal text or a `preserved` line.
+    6. **Checks this run cannot make.** No acceptance criterion needs a person, or a host,
+       device, account or service this run does not have (another operating system, real
+       hardware, a live external service, credentials). Report each task whose acceptance holds
+       such a check as a `GAP`, with its task id in `label` and, in `evidence`, the criterion and
+       the tasks that depend on it. The fix moves the check to a `verify-elsewhere` follow-up
+       filed with no parent (labelled `verify-for:<root-epic-id>`), stated as
+       `not verified: no host: <what, and why it needs that host>`, and takes it off the task.
+       That follow-up is outside this tree. A check recorded there is a recorded limitation,
+       not a requirement gap.
 
     ## Output (structured; no prose essay)
 
@@ -113,7 +124,7 @@ Task tool (general-purpose), model tier: strong:
         ORPHAN, delete the task or name the goal outcome it serves; for UNOWNED-SEAM, the
         boundary to contract
     - `needsSpec`: array of strings, `<subepic id> — <what you could not judge without it>`, only
-      for a subepic that cannot be judged from its Goal and task lines; `[]` otherwise
+      for a subepic you could not judge and whose spec you could not read; `[]` otherwise
     - `notes`: string (optional), free prose; nothing reads it
 
     State each finding at full strength. Filtering happens downstream, so do not pre-filter by

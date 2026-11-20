@@ -15,7 +15,7 @@ You derive the canonical requirement list for one coverage round of a design tre
 2. **Round 2 and later.** Do not derive the list again. Read round 1's list from `[ROUND1_REQUIREMENTS_FILE]`, copy it unchanged, and append each `R-new: <text>` that a round 1 review proposed as the next free id. Round 1's reviews are in the same directory as `[ROUND1_REQUIREMENTS_FILE]`, named `coverage-round-1-review-<k>.md`; their `R-new:` lines are the proposals. An existing id is never renumbered and never reused, even if its requirement was dropped.
 3. Return the list as the `requirements` array, in id order. State outcomes the way an observer would verify them, not as tasks to perform.
 
-You write no file: the workflow renders the list to its file from your result. No ledger, no run-state record, no tally. Do not read or change the task tree.
+You write no file and need not read the task tree: the workflow renders the list to its file from your result, and keeps the ledger, the run-state record and the tally itself.
 
 ## Output contract
 

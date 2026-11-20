@@ -17,7 +17,7 @@ You merge the findings of one coverage round: the two reviewers' reviews and the
 3. **Precheck findings.** Every `[PRECHECK]` line other than a `citation:` line ending in `blocker` and the `summary:` line is a finding, already verified. Its type is the line's kind: `flag-sweep`, `unstated`, or `citation`. Its `label` is the task id, or `<dependent><-<blocker>` for an edge, with `requirement` and `baselineRow` empty. Its evidence is the precheck line.
 4. **Subject.** The finding's identity is its type plus its slot. `requirement` and `baselineRow` carry over unchanged; `label` is normalized so the same thing gets the same label. For a finding with neither id, `label` alone is the identity: the task id; `<dependent><-<blocker>` for an edge; the boundary name for a seam; the goal element in a few words. A later step compares rounds by type and slot, so choose the same label for the same thing. Choosing it is the judgment here.
 5. **Return the findings**, deduped, as the `findings` array. Each is `{"type", "requirement", "baselineRow", "label", "evidence", "proposedFix"}`: `type` is `GAP`, `ORPHAN`, `UNOWNED-SEAM`, `flag-sweep`, `unstated` or `citation`; `evidence` is the evidence in brief, with a `ledger: <entry id>` tag when a reviewer carried one, or `not checked: <reason>`; `proposedFix` is the fix in brief. Findings are not ranked. The workflow renders them to the round's findings file; you write no file.
-6. Ignore `needsSpec` entries: no review is re-dispatched here.
+6. `needsSpec` entries need no action here: no review is re-dispatched, and a reviewer reads a spec itself when it needs one.
 
 A round with fewer than two valid reviews is degraded; the next step reads that from your `valid`.
 

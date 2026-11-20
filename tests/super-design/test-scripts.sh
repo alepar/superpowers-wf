@@ -268,7 +268,7 @@ for phrase in "one feature in one subsystem" "Tightly coupled" "checkable list" 
   if has "$SK" "$phrase"; then pass "decompose prompt has: $phrase"; else fail "decompose prompt has: $phrase"; fi
 done
 # Promotion follows declared size; qualitative cohesion still guides decomposition.
-for phrase in '[LEAF_MAX_FILES]' '[LEAF_MAX_CRITERIA]' '[LEAF_MAX_INTERFACES]' 'Any `open_questions`' 'Equality is within the caps.' 'computed classification is authoritative' 'COMPLETE `size` object'; do
+for phrase in '[LEAF_MAX_FILES]' '[LEAF_MAX_CRITERIA]' '[LEAF_MAX_INTERFACES]' 'Any `open_questions`' 'Equality is within the caps.' 'engine computes the classification from the accepted size' 'COMPLETE `size` object'; do
   if has "$PR" "$phrase"; then pass "promotion prompt has: $phrase"; else fail "promotion prompt has: $phrase"; fi
 done
 if has "$PR" "~5+"; then fail "promotion prompt has no ~5+ number"; else pass "promotion prompt has no ~5+ number"; fi

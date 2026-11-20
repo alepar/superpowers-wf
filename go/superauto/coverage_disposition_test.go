@@ -129,7 +129,7 @@ func TestCoverageDispositionDecisionLookupFromB3(t *testing.T) {
 		}
 	}
 	// Absent means degrade, never abandon or stop.
-	if strings.Contains(text, "stops this application") || !strings.Contains(text, "do not abandon") || !strings.Contains(text, "so the unmet row stays visible") {
+	if strings.Contains(text, "stops this application") || !strings.Contains(text, "do not infer consent: apply nothing") || !strings.Contains(text, "so the unmet row stays visible") {
 		t.Error("the prompt does not say a missing decision degrades without abandoning")
 	}
 	// The ledger line is the agent's own wording: no check re-reads it, so
