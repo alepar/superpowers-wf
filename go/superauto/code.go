@@ -1291,7 +1291,7 @@ var blockerKey = bd.IssueKey("blocker", "{id}/{run}")
 // It matches the runtime's keyLabel because task and run ids hold no comma and
 // the label stays far under the runtime's 200-character hashing threshold.
 func blockerKeyLabel() string {
-	return "key:" + strings.ReplaceAll(bd.Create(blockerKey, bd.Issue{}).KeyID(), ",", "%2C")
+	return "key:" + keyLabelEscaper.Replace(bd.Create(blockerKey, bd.Issue{}).KeyID())
 }
 
 // blockerDescription is the blocker bead's body, read first by the run's

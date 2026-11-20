@@ -624,3 +624,37 @@ func TestSizeRepairPromptKeepsUnrunnableChecksOutOfAcceptance(t *testing.T) {
 		t.Error("size-repair-prompt.md does not say how a check the run cannot make is handed off")
 	}
 }
+
+// r1-pi-glm53 (finding #28): bd parses --label as CSV, so the kept key
+// label percent-encodes every CSV-special character (", comma, CR, LF), as
+// the bd runtime's keyLabel does, in Go and in keptCreateScript alike; a key
+// whose escaped label passes 200 bytes takes the sha256 form.
+func TestKeptKeyLabelEscapesEveryCSVSpecialCharacter(t *testing.T) {
+	const kid = "bd/sp:e/ledger-kept: say \"hi\", a\nb\r"
+	const key = "key:bd/sp:e/ledger-kept: say %22hi%22%2C a%0Ab%0D"
+	if got := keptKeyLabel(kid); got != key {
+		t.Fatalf("keptKeyLabel = %q, want %q", got, key)
+	}
+	long := strings.Repeat(`"`, 60) + strings.Repeat("x", 120)
+	if got := keptKeyLabel(long); !strings.HasPrefix(got, "key:sha256-") {
+		t.Errorf("a key over 200 bytes once escaped = %q, want the sha256 form", got)
+	}
+	for _, k := range []string{kid, long} {
+		dir := t.TempDir()
+		log := filepath.Join(dir, "writes")
+		listed := filepath.Join(dir, "listed.json")
+		if err := os.WriteFile(listed, []byte(`[]`), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		expandingBdStub(t, dir, log, keptKeyLabel(k), listed, "/dev/null")
+		cmd := exec.Command("bash", "-c", keptCreateScript, "ledger-kept", k, "ledger-kept: t", "e")
+		cmd.Stdin = strings.NewReader(keptStdin(`{"files":[],"criteria":1,"interfaces":[],"open_questions":[]}`, "d"))
+		cmd.Env = append(os.Environ(), "PATH="+dir+":"+os.Getenv("PATH"))
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%v: %s", err, out)
+		}
+		if b, _ := os.ReadFile(log); !strings.Contains(string(b), "--labels sp:e,"+keptKeyLabel(k)+" ") {
+			t.Errorf("the script created with %q, want the label %q", b, keptKeyLabel(k))
+		}
+	}
+}
