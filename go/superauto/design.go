@@ -575,6 +575,16 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// redesign), so the depth schedule reads the round about to run as
 	// designFixRound + 1 (fix-loop-depth §4).
 	depthP := d.Param(DepthParam)
+	// designDepth is the depth with the design roast's round budget: at most
+	// design-rounds roast rounds, so one fewer fix rounds (roast policy rule
+	// 3). It decides when the schedule is spent; the step-backs keep their
+	// places in the schedule.
+	roundsP := d.Param("design-rounds") // DesignRoundsParam
+	designDepth := func(c wf.Ctx) FixDepth {
+		dd := fixDepthOf(c, depthP)
+		dd.Limit, dd.Limited = designRoundsValue(c.Param(roundsP))-1, true
+		return dd
+	}
 	designFixRound := d.Counter("designFixRound")
 	// designStepBackCycle is the cycle of the latest step-back taken (0 for
 	// none): the redesign edge raises it to that cycle, so a cycle that took
@@ -629,7 +639,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	}
 	scheduleStep := func(c wf.Ctx) fixStep {
 		done, _ := schedule(c)
-		return fixDepthOf(c, depthP).Step(done)
+		return designDepth(c).Step(done)
 	}
 	coverageRound := d.Counter("coverageRound")
 	coverageFinished := d.Counter("coverageFinished")
@@ -1060,7 +1070,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 			Head:      "HEAD", // pre-flight resolves it; a design roast has no PR head
 			Target:    wf.RefOf(c, spec),
 			Iteration: in.RoundBase + c.Count(roastDesignRound),
-			Cap:       designRoastCap(in.RoundBase+c.Count(roastDesignRound), fixDepthOf(c, depthP), func() int { done, _ := schedule(c); return done }()),
+			Cap:       designRoastCap(in.RoundBase+c.Count(roastDesignRound), designDepth(c), func() int { done, _ := schedule(c); return done }()),
 			EpicID:    epicIDOf(c),
 			Prior:     prior,
 			Run:       in.Run,

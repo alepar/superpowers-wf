@@ -483,10 +483,12 @@ func roastHarness(in RoastInput) *wf.Def {
 
 // roastRun is one scripted super-roast round.
 type roastRun struct {
-	t     *testing.T
-	in    RoastInput
-	args  map[string]any
-	world *wftest.World
+	t *testing.T
+	// params are run parameters over the harness defaults.
+	params map[string]string
+	in     RoastInput
+	args   map[string]any
+	world  *wftest.World
 	// assembled is what the PR round's mechanical assembler relays; run
 	// answers the RoastAssembler instruction with it ahead of the other steps.
 	assembled   RoastAssembled
@@ -721,7 +723,11 @@ func (r *roastRun) run(steps ...wftest.Step) *wftest.Trace {
 			steps = append([]wftest.Step{wftest.SubmitAt("RoastAssembler", r.assembled)}, steps...)
 		}
 	}
-	return wftest.New(roastHarness(r.in), wftest.WithAssets(r.skills), wftest.WithParams(map[string]string{"slug": roastTestSlug, "runTag": "tag1", "coordinatorSource": "none: test run", "records": "records", "workdir": ".", "integrationWorktree": ".", "base": "main"}),
+	params := map[string]string{"slug": roastTestSlug, "runTag": "tag1", "coordinatorSource": "none: test run", "records": "records", "workdir": ".", "integrationWorktree": ".", "base": "main"}
+	for k, v := range r.params {
+		params[k] = v
+	}
+	return wftest.New(roastHarness(r.in), wftest.WithAssets(r.skills), wftest.WithParams(params),
 		wftest.WithWorld(r.world), wftest.WithTB(r.t)).Run(steps...)
 }
 
@@ -1088,6 +1094,7 @@ func withPanelCap(t *testing.T, n int) {
 func TestRoastWriterLargePayload(t *testing.T) {
 	const n = 60
 	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
+	r.params = map[string]string{JudgeCapParam: itoa(n)} // the writer's payload is the subject, not the cap
 	big := strings.Repeat("x", 3<<10)
 	tr := r.run(scoutedRound(n, func(i int) string { return "claim " + itoa(i) + " " + big })...)
 	w := writerEffects(r.world)

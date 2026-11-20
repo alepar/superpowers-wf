@@ -165,7 +165,7 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 		wf.ParamSpec{Name: "upstream-repo", Value: DefaultUpstreamRepo, Source: "where approved skill feedback is filed"},
 	)
 	auto = append(auto, leafSizeParamSpecs()...)
-	auto = append(auto, depthParamSpec)
+	auto = append(auto, depthParamSpec, judgeCapParamSpec, designRoundsParamSpec)
 	code := commonParams("epic", []wf.ParamSpec{
 		{Name: "epic", Required: true, Value: "<id>", Source: "the beads epic to execute"},
 		suiteParam, buildParam, measurementExecutableSpec(),
@@ -173,24 +173,25 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 			Derive: func(rc wf.RunContext) (string, error) { return "Execute epic " + rc.Params["epic"], nil }},
 		{Name: "skillVersion", Value: "<version>", Source: "plugin.json of the effective asset root's checkout", Derive: deriveSkillVersion},
 		{Name: "upstream-repo", Value: DefaultUpstreamRepo, Source: "where approved skill feedback is filed"},
-		depthParamSpec,
+		depthParamSpec, judgeCapParamSpec,
 	}, deriveBase)
 	design := commonParams("goal", []wf.ParamSpec{goalParam, measurementExecutableSpec()}, deriveBase)
 	design = append(design, leafSizeParamSpecs()...)
-	design = append(design, depthParamSpec)
+	design = append(design, depthParamSpec, judgeCapParamSpec, designRoundsParamSpec)
 	auto = append(auto, scopeParamSpecs()...)
 	design = append(design, scopeParamSpecs()...)
 	roast := commonParams("target", []wf.ParamSpec{
 		{Name: "mode", Required: true, Value: "design|pr", Source: "what is roasted: a design doc or a change"},
 		{Name: "target", Required: true, Value: "<doc>|<base>..<head>|<branch>", Source: "the doc path (design) or the range (pr; a branch is diffed against base)"},
 		{Name: "profile", Value: "", Source: "optional environment profile for the report header and severity; unset, the reporter infers it"},
+		judgeCapParamSpec,
 	}, deriveRoastBase)
 	opts := DefaultOptions()
 	registrations := []wf.Registration{
-		{Def: Definition(), Params: auto, DefaultOptions: opts, Preflight: []wf.PreflightCheck{leafSizePreflight(), depthPreflight(), GitWritableCheck(), GitAuthorityCheck()}},
-		{Def: SuperCode(), Params: code, DefaultOptions: opts, Preflight: []wf.PreflightCheck{depthPreflight(), GitWritableCheck(), GitAuthorityCheck()}},
-		{Def: SuperDesign(), Params: design, DefaultOptions: opts, Preflight: []wf.PreflightCheck{leafSizePreflight(), depthPreflight(), GitWritableCheck(), GitAuthorityCheck()}},
-		{Def: SuperRoast(), Params: roast, DefaultOptions: opts},
+		{Def: Definition(), Params: auto, DefaultOptions: opts, Preflight: []wf.PreflightCheck{leafSizePreflight(), depthPreflight(), judgeCapPreflight(), designRoundsPreflight(), GitWritableCheck(), GitAuthorityCheck()}},
+		{Def: SuperCode(), Params: code, DefaultOptions: opts, Preflight: []wf.PreflightCheck{depthPreflight(), judgeCapPreflight(), GitWritableCheck(), GitAuthorityCheck()}},
+		{Def: SuperDesign(), Params: design, DefaultOptions: opts, Preflight: []wf.PreflightCheck{leafSizePreflight(), depthPreflight(), judgeCapPreflight(), designRoundsPreflight(), GitWritableCheck(), GitAuthorityCheck()}},
+		{Def: SuperRoast(), Params: roast, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight()}},
 	}
 	for i := range registrations {
 		registrations[i].Def.Assets(bc.SkillsDir)

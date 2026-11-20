@@ -1,38 +1,12 @@
 {
  "definition": "supercode",
- "hash": "sha256:3e75b140f4f85c4f",
+ "hash": "sha256:43daa58891ac1ba8",
  "agents": {
   "total": 15,
-  "noStub": 6,
-  "withStubs": 9
+  "noStub": 8,
+  "withStubs": 7
  },
  "ranking": [
-  {
-   "edge": "supercode/super-code/FinishBuildGate/edge[1]",
-   "from": "supercode/super-code/FinishBuildGate",
-   "to": "Finish",
-   "label": "no build-command: the build is not checked",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 2,
-   "agents": [
-    "supercode/super-code/FinalRev",
-    "supercode/super-code/Sweep"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/RoundSnapshotWritten/edge[3]",
-   "from": "supercode/super-code/RoundSnapshotWritten",
-   "to": "FinishBuildGate",
-   "label": "drained snapshot persisted",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 2,
-   "agents": [
-    "supercode/super-code/FinalRev",
-    "supercode/super-code/Sweep"
-   ]
-  },
   {
    "edge": "supercode/FixGateCheck/edge[3]",
    "from": "supercode/FixGateCheck",
@@ -1918,7 +1892,7 @@
   {
    "target": "supercode/super-code/FinalRev",
    "recorded": false,
-   "stubs": 2,
+   "stubs": 0,
    "script": [
     {
      "state": "supercode/PreflightTracker",
@@ -2146,7 +2120,6 @@
     {
      "state": "supercode/super-code/RoundSnapshotWritten",
      "edge": "supercode/super-code/RoundSnapshotWritten/edge[3]",
-     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",
@@ -2157,9 +2130,25 @@
     },
     {
      "state": "supercode/super-code/FinishBuildGate",
-     "edge": "supercode/super-code/FinishBuildGate/edge[1]",
-     "stub": true,
-     "world": "needs-stub"
+     "edge": "supercode/super-code/FinishBuildGate/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/FinishBuildGate",
+      "path": "Code#1",
+      "output": true
+     }
+    },
+    {
+     "state": "supercode/super-code/FinishBuild",
+     "edge": "supercode/super-code/FinishBuild/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "supercode/super-code/FinishBuild",
+      "path": "Code#1",
+      "exit": 0
+     }
     },
     {
      "state": "supercode/super-code/Finish",

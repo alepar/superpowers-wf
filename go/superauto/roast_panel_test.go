@@ -29,8 +29,11 @@ func TestRoastPanelRequiresTiebreak(t *testing.T) {
 			if tc.name == "severity split" {
 				mustContain(t, "selected severity", rep[0].Prompt, `"severity":"Nit","defaultRoute":"confirmed"`)
 			}
+			// Roast policy rule 4: the lost seat is recorded on its verdict,
+			// and the round's coverage stays whole (it never holds the round up).
 			if tc.name == "lost ground" {
-				mustContain(t, "lost coverage", rep[0].Prompt, `"lowCoverage":true`)
+				mustContain(t, "lost seat recorded", rep[0].Prompt, `"lostSeats":1`)
+				mustContain(t, "coverage whole", rep[0].Prompt, `"lowCoverage":false`)
 			}
 		})
 	}

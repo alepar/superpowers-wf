@@ -195,6 +195,7 @@ func buildSuperDesign(designChild wf.Child[DesignInput, DesignResult]) *wf.Def {
 	wf.Typed[EntryInput, EntryResult](d)
 	type (
 		Design         struct{}
+		DesignParked   struct{}
 		Ready          struct{}
 		Review         struct{}
 		CappedBlocking struct{}
@@ -205,6 +206,21 @@ func buildSuperDesign(designChild wf.Child[DesignInput, DesignResult]) *wf.Def {
 			IntegrationWorktree: p.worktree(c)}
 	})
 	ready := wf.NewTerminal[Ready](d, wf.Success)
+	// A design ready with findings parked (the spent round budget parks
+	// them) is delivered but not ready: the run ends partial, as super-auto's
+	// does, and the status record says so (57049267 review round 1).
+	parkedLedger := ledgerObservation()
+	parked := wf.NewCompute[DesignParked, designParkedOut](d, func(c wf.Ctx) (designParkedOut, error) {
+		l, err := observedLedger(c, parkedLedger)
+		if err != nil {
+			return designParkedOut{}, err
+		}
+		return designParkedOut{Parked: parkedFindings(l) > 0}, nil
+	}).Observes(parkedLedger)
+	// An unreadable ledger is not ready: the failure edge counts it, since a
+	// failed compute leaves no output to read (26bb5927 post-cap).
+	parkedUnread := d.Counter("designParkedUnread")
+	ready.PartialWhen(func(c wf.Ctx) bool { return c.Count(parkedUnread) > 0 || wf.ComputedOf(c, parked).Parked })
 	review := wf.NewTerminal[Review](d, wf.Stopped)
 	capped := wf.NewTerminal[CappedBlocking](d, wf.Stopped)
 	stopped := wf.NewTerminal[Stopped](d, wf.Stopped)
@@ -221,12 +237,36 @@ func buildSuperDesign(designChild wf.Child[DesignInput, DesignResult]) *wf.Def {
 	// super-code. The engine's own status carries no client value, so the
 	// terminal JSON the client owns is DesignStatusPath.
 	design.Exits(
-		wf.OnExit[DesignReady](design.To(ready, "design ready: the epic is filed").Optional().With(designEpicRecord("ready")...)),
+		wf.OnExit[DesignReady](design.To(parked, "design ready: the epic is filed").Optional().With(topSetField("epic", "{epicId}"))),
 		wf.OnExit[DesignReview](design.To(review, "plan one-shot: design-review pending").Ends(endsHuman).Optional().With(designEpicRecord("review")...)),
 		wf.OnExit[DesignCappedBlocking](design.To(capped, "design roast capped with Blocking findings").Optional().With(designEpicRecord("capped-blocking")...)),
 		wf.OnExit[DesignStopped](design.To(stopped, "super-design stopped").Optional().With(designEpicRecord("stopped")...)),
 	)
+	parkedEnum := wf.NewEnum(d, "design-parked", true, false)
+	parked.RouteCases(wf.Cases[DesignParked, designParkedOut](func(o designParkedOut) bool { return o.Parked }, parkedEnum,
+		wf.On(false, parked.To(ready, "nothing parked: ready").Optional().With(designEpicRecord("ready")[1])),
+		wf.On(true, parked.To(ready, "findings parked: delivered, not ready").Optional().With(designEpicRecord("partial")[1]))))
+	parked.Retry(wf.Retry[DesignParked](wf.Const(1), parked.To(ready, "ledger unreadable: delivered, not ready").Optional().With(designEpicRecord("partial")[1], parkedUnread.Inc())))
 	return d
+}
+
+// designParkedOut is DesignParked's answer: whether the design ledger holds
+// live parked findings. The status record's epic binds from the design's
+// result, never from this output.
+type designParkedOut struct {
+	Parked bool `json:"parked"`
+}
+
+// parkedFindings is the ledger's live parked Blocking and Should-fix
+// entries: escalated, parked, not since settled.
+func parkedFindings(l Ledger) int {
+	n := 0
+	for _, e := range l.Entries {
+		if e.Status == StatusEscalated && e.Parked && (e.Severity == "Blocking" || e.Severity == "Should-fix") {
+			n++
+		}
+	}
+	return n
 }
 
 // DesignStatusPath is the superdesign entry's terminal status record, relative

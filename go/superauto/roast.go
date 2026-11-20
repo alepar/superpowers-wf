@@ -437,6 +437,10 @@ type RoastDeduped struct {
 	Files string `json:"findingFiles"`
 	// Unjudged retains Nit/FYI candidates without dispatching a judge.
 	Unjudged []RoastFinding `json:"unjudged,omitempty"`
+	// Overflowed are the severe candidates the round's judge cap left
+	// unjudged (roast policy rule 2): never nits, they stay open (the round
+	// does not converge, the ledger merge holds them).
+	Overflowed []RoastFinding `json:"overflowed,omitempty"`
 	// Known counts the groups the ledger judge filter dropped before the judges.
 	Known int `json:"known,omitempty"`
 }
@@ -486,18 +490,23 @@ type RoastPanelVerdict struct {
 
 // RoastCoverage is the engine's route-and-coverage computation (S7).
 type RoastCoverage struct {
-	Qualifiers         []string `json:"qualifiers"`  // e.g. "low coverage", "converged"
-	Blocking           int      `json:"blocking"`    // confirmed Blocking findings
-	PanelCapped        bool     `json:"panelCapped"` // a panel cap left findings unjudged
-	ReadinessComplete  bool     `json:"readinessComplete"`
-	LowCoverage        bool     `json:"lowCoverage"`
-	Converged          bool     `json:"converged"`
-	NotVerifiedCount   int      `json:"notVerifiedCount"`
-	ConfirmedFindings  int      `json:"confirmedFindings"`
-	RejectedFindings   int      `json:"rejectedFindings"`
-	OverflowedFindings int      `json:"overflowedFindings"`
-	UnjudgedFindings   int      `json:"unjudgedFindings"`
-	OpenConfirmed      int      `json:"openConfirmed"` // confirmed findings neither applied nor deferred (openConfirmed)
+	Qualifiers        []string `json:"qualifiers"`  // e.g. "low coverage", "converged"
+	Blocking          int      `json:"blocking"`    // confirmed Blocking findings
+	PanelCapped       bool     `json:"panelCapped"` // a panel cap left findings unjudged
+	ReadinessComplete bool     `json:"readinessComplete"`
+	LowCoverage       bool     `json:"lowCoverage"`
+	// AbsentFindings is the panels none of whose seats answered (roast
+	// policy rule 4): recorded, never a coverage loss.
+	AbsentFindings int `json:"absentFindings,omitempty"`
+	// LostSeats is the panels that decided without a seat (or had none).
+	LostSeats          int  `json:"lostSeats,omitempty"`
+	Converged          bool `json:"converged"`
+	NotVerifiedCount   int  `json:"notVerifiedCount"`
+	ConfirmedFindings  int  `json:"confirmedFindings"`
+	RejectedFindings   int  `json:"rejectedFindings"`
+	OverflowedFindings int  `json:"overflowedFindings"`
+	UnjudgedFindings   int  `json:"unjudgedFindings"`
+	OpenConfirmed      int  `json:"openConfirmed"` // confirmed findings neither applied nor deferred (openConfirmed)
 	// RoundConfirmed is this round's confirmed findings in the reviewed scope
 	// (keptReportFindings): a round that confirms none is clean.
 	RoundConfirmed int `json:"roundConfirmed"`
@@ -969,16 +978,68 @@ func judgePanelChild() wf.Child[fsx.File, RoastPanelVerdict] {
 	refute.OnSiblingFailure(wf.ContinueSiblings).Join(wf.AllSettled(), refute.To(done, "tiebreak settled"), refute.To(done, "tiebreak lost"))
 	wf.Yield(done, func(c wf.Ctx) RoastPanelVerdict {
 		votes := append(initialVotes(c), seatVotes(wf.Joined(c, refute))...)
-		out := roastPanelVerdict(wf.ComputedOf(c, roster)[0].Finding.ID, votes, 2)
 		expected := 2
 		if wf.ComputedOf(c, decision) == "refute" {
 			expected++
 		}
-		out.LostSeat = len(votes) < expected
-		return out
+		return panelVerdict(wf.ComputedOf(c, roster)[0].Finding.ID, votes, expected)
 	})
 	wf.Yield(lost, func(wf.Ctx) RoastPanelVerdict { return RoastPanelVerdict{NotVerified: true} })
 	return wf.Typed[fsx.File, RoastPanelVerdict](d)
+}
+
+// absent is a panel none of whose seats answered (each retried once and
+// lost): recorded unjudged, it holds nothing up. It is read from the
+// verdict's own fields, so the recorded result type is unchanged (adoption).
+func (v RoastPanelVerdict) absent() bool { return v.NotVerified && v.LostSeat && len(v.Votes) == 0 }
+
+// panelVerdict decides a panel on the seats that answered (roast policy
+// rule 4, vision 2026-11-20): a seat that failed or was lost was retried once
+// and is absent. With every seat answering the verdict's quorum is two; with
+// a seat lost it is the seats that answered, at most two; with none answering
+// the panel is absent. A must-fix confirmation needs two votes whatever was
+// lost. LostSeat records the loss either way.
+func panelVerdict(id string, votes []RoastSeatVote, expected int) RoastPanelVerdict {
+	lost := len(votes) < expected
+	if len(votes) == 0 {
+		return RoastPanelVerdict{Finding: id, NotVerified: true, LostSeat: lost, Votes: []RoastSeatVote{}}
+	}
+	quorum := 2
+	if lost {
+		quorum = min(2, len(votes))
+	}
+	out := roastPanelVerdict(id, votes, quorum)
+	out.LostSeat = lost
+	// Only the verdict's quorum drops: a must-fix confirmation still needs two
+	// must-fix votes (reporter-prompt.md's quorum, guard-audit F6). With fewer,
+	// the finding stays not verified, and open.
+	if out.Confirmed && quorum < 2 && slices.ContainsFunc(votes, func(v RoastSeatVote) bool { return v.Verdict == "CONFIRM" && mustFixSeverity(v.Severity) }) {
+		out.Confirmed, out.NotVerified, out.Severity = false, true, ""
+	}
+	return out
+}
+
+// judgeSelect is the round's judged candidates (roast policy rules 1 and 2,
+// vision 2026-11-20): Blocking, Should-fix and unrated candidates may take a
+// panel, Nit and FYI never do (unjudged); at most cap of them are judged,
+// Blocking first, then Should-fix, then unrated, each in rank order.
+// overflowed are the judgeable ones the cap left out: never nits.
+func judgeSelect(fs []RoastFinding, cap int) (judged, unjudged, overflowed []RoastFinding) {
+	rank := map[string]int{"Blocking": 0, "Should-fix": 1, "": 2}
+	var candidates []RoastFinding
+	for _, f := range fs {
+		if _, ok := rank[f.SuggestedSeverity]; ok {
+			candidates = append(candidates, f)
+		} else {
+			unjudged = append(unjudged, f)
+		}
+	}
+	slices.SortStableFunc(candidates, func(a, b RoastFinding) int { return rank[a.SuggestedSeverity] - rank[b.SuggestedSeverity] })
+	if len(candidates) > cap {
+		overflowed = append(overflowed, candidates[cap:]...)
+		candidates = candidates[:cap]
+	}
+	return append([]RoastFinding{}, candidates...), unjudged, overflowed
 }
 
 func mustFixSeverity(severity string) bool { return severity == "Blocking" || severity == "Should-fix" }
@@ -1068,11 +1129,18 @@ func seatVotesLost(j wf.MapResult[string, RoastSeatVote]) bool {
 // budget-stopped judge instance is not verified, never rejected. A confirmed
 // Blocking finding counts toward Blocking.
 func tallyJudges(cov *RoastCoverage, j wf.MapResult[string, RoastPanelVerdict]) {
+	// A lost seat is recorded on its verdict, and a panel with no seat left
+	// is absent: neither is a coverage loss (roast policy rule 4: a lost seat
+	// never holds up the round).
 	for _, in := range j.Items {
-		cov.LowCoverage = cov.LowCoverage || in.Result.LostSeat
+		if in.Result.LostSeat {
+			cov.LostSeats++
+		}
 		switch {
 		case in.BudgetStopped || in.Class == wf.Unavailable:
 			cov.NotVerifiedCount++
+		case in.Result.absent():
+			cov.AbsentFindings++
 		case in.Result.Confirmed:
 			cov.ConfirmedFindings++
 			if in.Result.Severity == "Blocking" {
@@ -1414,6 +1482,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	// resolve against.
 	filterLedger := ledgerObservation()
 	filterSpec := shell.Observe(shell.Run("bash", "-c", receiptReadScript, "spec", "{target.path}").In("{integrationWorktree}"))
+	judgeCapP := d.Param("judge-cap") // JudgeCapParam
 	judgeItems := wf.NewCompute[RoastJudgeItems, RoastDeduped](d, func(c wf.Ctx) (RoastDeduped, error) {
 		out := wf.ComputedOf(c, dedupeFallback)
 		if g := wf.OutputOf(c, dedupe); len(g.Groups) > 0 {
@@ -1437,15 +1506,8 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			spec = sr.Stdout
 		}
 		out.Findings, out.Known = judgeFilter(out.Findings, ledger, spec, deltaOf(in))
-		severe := []RoastFinding{}
-		for _, f := range out.Findings {
-			if f.SuggestedSeverity == "Blocking" || f.SuggestedSeverity == "Should-fix" || f.SuggestedSeverity == "" {
-				severe = append(severe, f)
-			} else {
-				out.Unjudged = append(out.Unjudged, f)
-			}
-		}
-		out.Findings = severe
+		judged, unjudged, overflowed := judgeSelect(out.Findings, judgeCapValue(c.Param(judgeCapP)))
+		out.Findings, out.Unjudged, out.Overflowed = judged, append(out.Unjudged, unjudged...), overflowed
 		out.Files, err = findingFiles(out.Findings)
 		return out, err
 	})
@@ -1474,6 +1536,10 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		}
 		tallyJudges(&cov, wf.Joined(c, judges))
 		cov.UnjudgedFindings = len(wf.ComputedOf(c, judgeItems).Unjudged)
+		// A severe candidate the cap left unjudged keeps the round from
+		// converging (57049267 review round 1).
+		cov.OverflowedFindings = len(wf.ComputedOf(c, judgeItems).Overflowed)
+		cov.PanelCapped = cov.PanelCapped || cov.OverflowedFindings > 0
 		cov.Known = wf.ComputedOf(c, judgeItems).Known
 		round := judgedConfirmed(wf.ComputedOf(c, judgeItems).Findings, wf.Joined(c, judges))
 		cov.RoundConfirmed = len(keptReportFindings(round))
@@ -1522,6 +1588,9 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		}
 		for _, f := range deduped.Unjudged {
 			packets = append(packets, packet{f, []RoastSeatVote{}, "unjudged", 0, "", "unjudged"})
+		}
+		for _, f := range deduped.Overflowed {
+			packets = append(packets, packet{f, []RoastSeatVote{}, "overflow", 0, f.SuggestedSeverity, "overflow"})
 		}
 		pj, err := json.Marshal(packets)
 		if err != nil {
@@ -1633,6 +1702,11 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		unjudged := unjudgedIDs(ji.Findings, joined)
 		for _, f := range ji.Unjudged {
 			unjudged = append(unjudged, RoastID(f.Location, f.Claim))
+		}
+		// A severe candidate the judge cap left unjudged is held open at its
+		// suggested severity, so readiness and the fix loop see it.
+		for _, f := range ji.Overflowed {
+			judged = append(judged, ReportFinding{Location: f.Location, Claim: f.Claim, Severity: f.SuggestedSeverity})
 		}
 		return roastLedgerMerge(l, in.Source, in.Iteration, judged, wf.ComputedOf(c, enforce).Confirmed, unjudged...), nil
 	})

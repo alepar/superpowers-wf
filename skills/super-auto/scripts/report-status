@@ -25,8 +25,8 @@
 #     partial: L of T tasks landed
 #     when parked.json beside RUN_MD holds parked work tasks; fix-loop-depth §7-§8: a run
 #     whose work is done reaches the finish menu saying what is outstanding),
-#     P findings parked
-#     when findings.json beside RUN_MD holds escalated, parked Blocking or Should-fix
+#     P findings parked, O findings open
+#     when findings.json beside RUN_MD holds escalated and parked (P) or open (O) Blocking or Should-fix
 #     entries (a spent fix-loop schedule parks them; a clean roast does not resolve them)
 #   an unrecovered loss in status.json      -> status: degraded
 #   otherwise                               -> status: clean
@@ -781,15 +781,20 @@ RS_CONTINUITY=$continuity RS_UNRECOVERED=$unrecovered RS_RUNDIR=$rundir RS_PARKE
       }
       if (line ~ /^      "keys": \[/) { if (line !~ /\],?$/) inkeys = 1; continue }
       if (line ~ /^      "status": "escalated"/) st = "escalated"
+      if (line ~ /^      "status": "open"/) st = "open"
       if (line ~ /^      "parked": true/) pk = 1
       if (line ~ /^      "severity": "(Blocking|Should-fix)"/) sev = "y"
       if (line ~ /^      "id": "/) { id = line; sub(/^      "id": "/, "", id); sub(/",?$/, "", id) }
       if (line ~ /^    \}/) {
         inent = 0
-        if (st != "escalated" || !pk || sev == "") continue
+        if (sev == "" || !(st == "open" || (st == "escalated" && pk))) continue
         dup = ("id:" id) in unres
         for (i = 1; i <= nk; i++) if ((ks[i] in unres) || (ks[i] in unlanded)) dup = 1
-        if (!dup) n++
+        if (dup) continue
+        # A live open severe entry is outstanding too (a judge-cap overflow
+        # the round held open, 26bb5927 post-cap); it is counted apart.
+        if (st == "open") openfj++
+        else n++
       }
     } while ((getline line < f) > 0)
     close(f)
@@ -864,7 +869,8 @@ RS_CONTINUITY=$continuity RS_UNRECOVERED=$unrecovered RS_RUNDIR=$rundir RS_PARKE
     if (ledd != "") readledger(ledd)
     blocking = 0; for (k in unres) blocking++
     notlanded = 0; for (k in unlanded) notlanded++
-    parkedf = readparked(ENVIRON["RS_RUNDIR"] "/findings.json"); badfj = parkedf < 0; if (badfj) parkedf = 0
+    openfj = 0
+    parkedf = readparked(ENVIRON["RS_RUNDIR"] "/findings.json"); badfj = parkedf < 0; if (badfj) { parkedf = 0; openfj = 0 }
     sweepok = tip != "" && havecb && trim(cb["sweep"]) != "" && sweepq(trim(cb["sweep"])) == ""
     for (i = 1; i <= ndv; i++) if (!(dvsweep[i] && sweepok)) addq(dv[i])
     if (truthy(flag["skipPlanRoast"])) addq("plan roast skipped")
@@ -905,7 +911,7 @@ RS_CONTINUITY=$continuity RS_UNRECOVERED=$unrecovered RS_RUNDIR=$rundir RS_PARKE
     if (stalled != "") print "status: stalled at phase " stalled
     else if (phase == "capped-blocking") print "status: stalled at phase capped-blocking"
     else if (codestalled && rce == "") print "status: stalled at phase code"
-    else if (blocking || notlanded || esc || pending || reviewbad || sweepbad != "" || parkedn || parkedf || badfj || codestalled) {
+    else if (blocking || notlanded || esc || pending || reviewbad || sweepbad != "" || parkedn || parkedf || openfj || badfj || codestalled) {
       out = ""
       # A code launch that stalled after the code-roast loop ran (a re-entry
       # or the regression pass, roastCodeExit written): what earlier launches
@@ -919,6 +925,7 @@ RS_CONTINUITY=$continuity RS_UNRECOVERED=$unrecovered RS_RUNDIR=$rundir RS_PARKE
       if (sweepbad != "") out = out ", " sweepbad
       if (parkedn) out = out ", partial: " landed " of " (landed + parkedn) " tasks landed"
       if (parkedf) out = out ", " parkedf " findings parked"
+      if (openfj) out = out ", " openfj " findings open"
       if (badfj) out = out ", findings.json unreadable"
       print "status: not ready: " substr(out, 3) suffix
     }

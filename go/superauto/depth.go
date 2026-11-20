@@ -32,8 +32,14 @@ const (
 var depthParamSpec = wf.ParamSpec{Name: DepthParam, Value: DepthStandard,
 	Source: "fix-loop depth for every fix loop: quick, standard, deep, or a number N from 0 to 20 of (2 fix + 1 step-back) cycles before 2 finishing iterations"}
 
-// FixDepth is a parsed depth: Cycles is N.
-type FixDepth struct{ Cycles int }
+// FixDepth is a parsed depth: Cycles is N. When Limited, Limit caps the fix
+// rounds below the schedule's, zero included (the design roast's round
+// budget, roast policy rule 3); the step-backs keep their places inside it.
+type FixDepth struct {
+	Cycles  int
+	Limit   int
+	Limited bool
+}
 
 // ParseFixDepth reads a depth value; "" is the standard depth.
 func ParseFixDepth(s string) (FixDepth, error) {
@@ -62,7 +68,12 @@ const MaxFixDepthCycles = 20
 
 // FixRounds is the loop's maximum number of fix rounds: 3N + 2. It is a
 // maximum, not a quota: a loop that converges stops early.
-func (d FixDepth) FixRounds() int { return 3*d.Cycles + 2 }
+func (d FixDepth) FixRounds() int {
+	if n := 3*d.Cycles + 2; !d.Limited || n < d.Limit {
+		return n
+	}
+	return d.Limit
+}
 
 // ForcedStepBack reports whether fix round r (1-based) is a forced step-back
 // round: the third round of each of the N cycles.

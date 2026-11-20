@@ -370,6 +370,8 @@ func designExitEffects(t *testing.T, res DesignResult) (route []string, argvs []
 	params["skipPlanRoast"] = "false"
 	params["skipCodeRoast"] = "false"
 	params["autonomous"] = "true"
+	// No findings ledger yet: nothing parked (DesignParked reads it).
+	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", receiptReadScript, "findings", params["records"]+"/"+FindingsPath)), shell.Result{})
 	tr := wftest.New(buildSuperDesign(fakeDesign()), wftest.WithAssets(assetsRoot), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).
 		Run(wftest.Resume(), wftest.SubmitAt("fakeDesignRun", res))
 	seen := false
@@ -1101,5 +1103,66 @@ func TestSuperCodeReportCarriesFriction(t *testing.T) {
 	r.run(t, Options{Autonomous: true}, result, wftest.SubmitAt("UpstreamFeedback", FeedbackDraft{Title: "t", Body: "b"}))
 	if text := scReportText(t, r); !strings.Contains(text, "## Friction\n") || !strings.Contains(text, degradedReportLine) {
 		t.Errorf("report lacks the Friction section and its line:\n%s", text)
+	}
+}
+
+// 57049267 review round 1, finding 4: standalone super-design ends partial,
+// not ready, when its design is ready with findings parked (the spent round
+// budget parks them), as super-auto does; with none parked it ends success.
+func TestStandaloneDesignWithParkedFindingsEndsPartial(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		parked  bool
+		want    wf.Outcome
+		status  string
+		garbled bool
+	}{{"parked", true, wf.Partial, "partial", false}, {"clean", false, wf.Success, "ready", false},
+		// 26bb5927 post-cap: an unreadable ledger is not ready, in the
+		// journaled outcome as in the status record.
+		{"unreadable ledger", false, wf.Partial, "partial", true}} {
+		t.Run(tc.name, func(t *testing.T) {
+			d := wf.New("capture-design")
+			s := wf.NewTerminal[DesignReady](d, wf.Success)
+			wf.Yield(s, func(c wf.Ctx) DesignResult { return DesignResult{Outcome: DesignReadyOutcome, EpicID: "E7"} })
+			child := wf.Typed[DesignInput, DesignResult](d)
+			w := newGateWorld()
+			wftest.Exit(w, 0, "bash", "-c", runMDCreateScript)
+			wftest.Set(w, bd.Ready(""), []bd.Issue{})
+			wftest.Set(w, git.MergeBase(".", "main", "HEAD"), "base")
+			f := roastIn("§ Rollback", "the rollback path is undefined", "Blocking")
+			l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
+			if tc.parked {
+				l = EscalateSpent(l, OwnerDesign, 2)
+				k, err := KeepEntry(mustEntry(t, l, f.ID), true)
+				if err != nil {
+					t.Fatal(err)
+				}
+				l = l.Update(k)
+			} else {
+				ap, _ := Apply(mustEntry(t, l, f.ID), "b", "s")
+				l = l.Update(ap)
+			}
+			ledgerText := l.Render()
+			if tc.garbled {
+				ledgerText = "{ not a ledger"
+			}
+			wftest.Set(w, shell.Observe(shell.Run("bash", "-c", receiptReadScript, "findings", "/records/"+FindingsPath)), shell.Result{Stdout: ledgerText})
+			tr := wftest.New(buildSuperDesign(child), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(entryParamsFor(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(wftest.Resume())
+			if tr.Terminal() != "Ready" {
+				t.Fatalf("route %v", tr.Route())
+			}
+			if got := runEndedOutcome(t, tr); got != tc.want {
+				t.Errorf("outcome %v, want %v", got, tc.want)
+			}
+			var wrote bool
+			for _, e := range wftest.Applied(w) {
+				if b, _ := json.Marshal(e.Args); strings.Contains(string(b), DesignStatusPath) && strings.Contains(string(b), tc.status) {
+					wrote = true
+				}
+			}
+			if !wrote {
+				t.Errorf("no %s write of %q", DesignStatusPath, tc.status)
+			}
+		})
 	}
 }

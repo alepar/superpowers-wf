@@ -98,13 +98,17 @@ CONFIRM or REJECT votes. Initial agreement also requires severities on the same 
 of the must-fix line. Otherwise refute runs, including for an inconclusive or lost seat.
 A must-fix classification needs two confirming must-fix votes; without a verdict quorum
 the packet stays unverified. Nit/FYI stay explicitly unjudged.
-There is no severe panel cap. `coverage.unjudgedFindings` counts unjudged Nit/FYI groups;
-these do not contribute to confirmed, rejected or not-verified panel counts.
+A round judges at most its judge cap of severe candidates (Blocking first, then Should-fix);
+the rest arrive as `overflow` packets, at their suggested severity, and are never nits: they
+stay open (`coverage.overflowedFindings` counts them, and `coverage.panelCapped` keeps the round
+from converging). `coverage.unjudgedFindings` counts unjudged Nit/FYI groups; neither kind
+contributes to confirmed, rejected or not-verified panel counts.
 
 | `defaultRoute` | Section | Can you change it? |
 |---|---|---|
 | `unverified` | Escalations (need human) | No — the engine counts confirmation from the seats' votes (below) |
 | `unjudged` | Unverified nits (unjudged) | No — label each `(unjudged)` with its suggested severity |
+| `overflow` | Escalations (need human) | No — label each `(unjudged: judge cap)` with its suggested severity; it stays open, never a nit |
 | `confirmed` | Confirmed findings | Only with cited seat evidence (below) |
 | `rejected` | Rejected (with reason) | Only with cited seat evidence (below) |
 

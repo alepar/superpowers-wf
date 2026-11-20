@@ -68,7 +68,9 @@ func TestDesignRoastFollowsTheDepthSchedule(t *testing.T) {
 			last := tc.fixes + 1
 			steps = append(steps, roastRound(Capped, 1, fmt.Sprintf("/records/demo-roast-design-%d.md", last)),
 				wftest.SubmitAt("GraphJudge", graphProposal{Applied: 1, Proposed: 1}))
-			tr := runDesignAt(t, realStepBackRoot(t), Options{Autonomous: true}, w, map[string]string{DepthParam: tc.depth}, steps...)
+			// design-rounds lifts the default two-round budget so the depth
+			// schedule is the limit under test.
+			tr := runDesignAt(t, realStepBackRoot(t), Options{Autonomous: true}, w, map[string]string{DepthParam: tc.depth, DesignRoundsParam: "100"}, steps...)
 			if tr.Terminal() != "DesignReady" {
 				t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
 			}
@@ -226,6 +228,13 @@ func adoptLegacyDesign(t *testing.T, root string, w *wftest.World, tr *wftest.Tr
 		}
 		old = append(old, r)
 	}
+	return adoptDesignJournal(t, root, w, old, firstRound, stopAt, work...)
+}
+
+// adoptDesignJournal adopts the journal old onto the current design
+// definition with the real engine and drives it as adoptLegacyDesign does.
+func adoptDesignJournal(t *testing.T, root string, w *wftest.World, old []wf.JournalRecord, firstRound, stopAt int, work ...string) adoptedRun {
+	t.Helper()
 	j := wf.MemJournal()
 	run := old[0].Run
 	unlock, err := j.Lock(run)
@@ -350,7 +359,7 @@ func TestAdoptedDesignLoopKeepsItsSpentFixRounds(t *testing.T) {
 			wftest.SubmitAt("Step1", stepBackLocal()), proposeStep(f.ID), crossCheckClean(), wftest.SubmitAt("Fix", fixOut{Fixed: true}))
 	}
 	root := realStepBackRoot(t)
-	tr := runDesignAt(t, root, Options{Autonomous: true}, w, map[string]string{DepthParam: DepthStandard}, steps...)
+	tr := runDesignAt(t, root, Options{Autonomous: true}, w, map[string]string{DepthParam: DepthStandard, DesignRoundsParam: "100"}, steps...)
 	if visitsOf(tr, "DesignRoast") != 3 || tr.Terminal() != "" {
 		t.Fatalf("the recorded run did not stop at round 3: %v", tr.Route())
 	}
@@ -384,7 +393,7 @@ func TestAdoptedMidRedesignCountsItsStepBack(t *testing.T) {
 	steps := append(designThroughCoverage(), roastRound(NotConverged, 1, "/records/demo-roast-design-1.md"),
 		wftest.SubmitAt("Step1", redesign), wftest.Fail[Started, AmendDraft](nil, wf.FailBlocked, "the designer cannot read the spec"))
 	root := realStepBackRoot(t)
-	tr := runDesignAt(t, root, Options{Autonomous: true}, w, map[string]string{DepthParam: DepthStandard}, steps...)
+	tr := runDesignAt(t, root, Options{Autonomous: true}, w, map[string]string{DepthParam: DepthStandard, DesignRoundsParam: "100"}, steps...)
 	if visitsOf(tr, "Amend") != 1 || visitsOf(tr, "DesignFixItems") != 1 || tr.Terminal() != "" {
 		t.Fatalf("the recorded run did not abort its redesign and wait at the fix: %v", tr.Route())
 	}
@@ -458,4 +467,96 @@ func planOf(ids ...string) fixPlan {
 
 func crossCheckClean() wftest.Step {
 	return wftest.SubmitAt("FixCrossCheck", crossCheckOut{Conflicts: []planConflict{}})
+}
+
+// Roast policy rule 3 (vision, 2026-11-20): by default the design roast runs
+// at most 2 rounds, whatever the depth. The second is the capped round, and
+// the design goes on with the open finding parked ("fix budget spent").
+func TestDesignRoastRunsTwoRoundsByDefault(t *testing.T) {
+	f := roastIn("§ Rollback", "the rollback path is undefined", "Blocking")
+	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
+	w, _ := designLedgerWorld(t, &l, func(*Ledger) {}, bd.Issue{ID: "l1"})
+	steps := append(designThroughCoverage(), roastRound(NotConverged, 1, "/records/demo-roast-design-1.md"),
+		wftest.SubmitAt("Step1", stepBackLocal()), proposeStep(f.ID), crossCheckClean(), wftest.SubmitAt("Fix", fixOut{Fixed: true}),
+		roastRound(Capped, 1, "/records/demo-roast-design-2.md"), wftest.SubmitAt("GraphJudge", graphProposal{Applied: 1, Proposed: 1}))
+	tr := runDesignAt(t, realStepBackRoot(t), Options{Autonomous: true}, w, map[string]string{DepthParam: DepthStandard}, steps...)
+	if tr.Terminal() != "DesignReady" {
+		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
+	}
+	if n := visitsOf(tr, "DesignRoast"); n != 2 {
+		t.Errorf("%d design roast rounds, want 2", n)
+	}
+	if e := mustEntry(t, l, f.ID); e.Status != StatusEscalated || !e.Parked || e.Reason != SpentCause(2) {
+		t.Errorf("entry %+v, want parked: %s", e, SpentCause(2))
+	}
+}
+
+// 57049267 review round 1, finding 3: design-rounds=1 is one round: the
+// first design roast round is the capped one, and the open finding is parked.
+func TestDesignRoastRunsOneRoundWhenAsked(t *testing.T) {
+	f := roastIn("§ Rollback", "the rollback path is undefined", "Blocking")
+	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
+	w, _ := designLedgerWorld(t, &l, func(*Ledger) {}, bd.Issue{ID: "l1"})
+	steps := append(designThroughCoverage(), roastRound(Capped, 1, "/records/demo-roast-design-1.md"),
+		wftest.SubmitAt("GraphJudge", graphProposal{Applied: 1, Proposed: 1}))
+	tr := runDesignAt(t, realStepBackRoot(t), Options{Autonomous: true}, w, map[string]string{DepthParam: DepthStandard, DesignRoundsParam: "1"}, steps...)
+	if tr.Terminal() != "DesignReady" {
+		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
+	}
+	var caps []int
+	for _, j := range tr.Journal() {
+		if j.Kind == wf.JournalChildSpawned && j.State == "DesignRoast" {
+			var spawn struct {
+				Input durableRoastInput `json:"input"`
+			}
+			_ = json.Unmarshal(j.Data, &spawn)
+			caps = append(caps, spawn.Input.Cap)
+		}
+	}
+	if !slices.Equal(caps, []int{1}) {
+		t.Errorf("design roast caps %v, want [1] (the only round is capped)", caps)
+	}
+	if e := mustEntry(t, l, f.ID); e.Status != StatusEscalated || !e.Parked || e.Reason != SpentCause(1) {
+		t.Errorf("entry %+v, want parked: %s", e, SpentCause(1))
+	}
+}
+
+// 57049267 review round 1: a run recorded before design-rounds existed (its
+// run_started params lack it) and adopted after its second round reads the
+// default budget of two: the round already under way finishes, and the next
+// design roast round is the capped one.
+func TestAdoptedDesignPastTwoRoundsReadsTheDefaultBudget(t *testing.T) {
+	f := roastIn("§ Rollback", "the rollback path is undefined", "Blocking")
+	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
+	w, _ := designLedgerWorld(t, &l, func(*Ledger) {}, bd.Issue{ID: "l1"})
+	steps := designThroughCoverage()
+	for r := 1; r <= 2; r++ {
+		steps = append(steps, roastRound(NotConverged, 1, fmt.Sprintf("/records/demo-roast-design-%d.md", r)),
+			wftest.SubmitAt("Step1", stepBackLocal()), proposeStep(f.ID), crossCheckClean(), wftest.SubmitAt("Fix", fixOut{Fixed: true}))
+	}
+	root := realStepBackRoot(t)
+	tr := runDesignAt(t, root, Options{Autonomous: true}, w, map[string]string{DepthParam: DepthStandard, DesignRoundsParam: "100"}, steps...)
+	if visitsOf(tr, "DesignRoast") != 3 || tr.Terminal() != "" {
+		t.Fatalf("the recorded run did not stop at round 3: %v", tr.Route())
+	}
+	var old []wf.JournalRecord
+	for _, r := range tr.Journal() {
+		r.DefHash = "sha256:before-design-rounds"
+		if r.Kind == wf.JournalRunStarted {
+			var data wf.RunStartedData
+			if err := json.Unmarshal(r.Data, &data); err != nil {
+				t.Fatal(err)
+			}
+			delete(data.Params, DesignRoundsParam)
+			r.Data, _ = json.Marshal(data)
+		}
+		old = append(old, r)
+	}
+	got := adoptDesignJournal(t, root, w, old, 3, 4, f.ID)
+	if !got.adopted {
+		t.Error("the run was not adopted")
+	}
+	if !slices.Equal(got.caps, []int{4}) {
+		t.Errorf("adopted roast caps %v, want round 4 capped (the default two-round budget)", got.caps)
+	}
 }

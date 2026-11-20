@@ -178,7 +178,7 @@ func siteOneAtTheBudget(t *testing.T, o Options) {
 		proposeStep(f.ID), crossCheckClean(), wftest.SubmitAt("Fix", fixOut{Fixed: true}),
 		roastRound(Converged, 0, "/records/demo-roast-design-3.md"),
 		wftest.SubmitAt("GraphJudge", graphProposal{Applied: 1, Proposed: 1}))
-	tr := runDesignWithParams(t, "", o, w, map[string]string{DepthParam: DepthQuick}, steps...)
+	tr := runDesignWithParams(t, "", o, w, map[string]string{DepthParam: DepthQuick, DesignRoundsParam: "100"}, steps...)
 	if visitsOf(tr, "FindingDecision") != 0 {
 		t.Errorf("autonomous %v: the spent schedule asked FindingDecision", o.Autonomous)
 	}
