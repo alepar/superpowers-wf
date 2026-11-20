@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:e27204a594a5070a",
+ "hash": "sha256:2dcc8ccdea38a65e",
  "sources": {
   "journals": [
    "flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
@@ -111,9 +111,9 @@
   "edges": 461,
   "denominator": 461,
   "triggers": {
-   "derived": 400,
+   "derived": 399,
    "recorded": 12,
-   "unknown": 49
+   "unknown": 50
   },
   "drivers": {
    "budget": 9,
@@ -134,7 +134,7 @@
   "tiers": {
    "engine": {
     "edges": 386,
-    "known": 337,
+    "known": 336,
     "covered": 97
    },
    "model": {
@@ -3175,7 +3175,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/fixloop.go:280",
+      "source": "go/superauto/fixloop.go:346",
       "step": {
        "op": "compute",
        "state": "supercode/FixWire",
@@ -3220,7 +3220,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/fixloop.go:274",
+      "source": "go/superauto/fixloop.go:340",
       "step": {
        "op": "compute",
        "state": "supercode/FileFixBeads",
@@ -3240,10 +3240,12 @@
      "index": 1,
      "driver": "observation",
      "tier": "engine",
-     "guard": "case in-scope-work = false",
+     "guard": "case in-scope-work = false, then a route closure picks this candidate",
      "world": "needs-stub",
      "trigger": {
-      "status": "derived",
+      "status": "unknown",
+      "reason": "case value is derived; the closure that picks among its candidates is opaque",
+      "source": "go/superauto/fixloop.go:350",
       "step": {
        "op": "compute",
        "state": "supercode/FileFixBeads",

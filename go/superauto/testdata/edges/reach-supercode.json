@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:e27204a594a5070a",
+ "hash": "sha256:2dcc8ccdea38a65e",
  "agents": {
   "total": 15,
   "noStub": 6,
@@ -58,6 +58,18 @@
    ]
   },
   {
+   "edge": "supercode/LedgerCheck/edge[5]",
+   "from": "supercode/LedgerCheck",
+   "to": "LedgerFixerGated",
+   "label": "route-back: the fixer",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/LedgerFixerGateRepair"
+   ]
+  },
+  {
    "edge": "supercode/LedgerDecisionGated/edge[1]",
    "from": "supercode/LedgerDecisionGated",
    "to": "LedgerDecisionGateRepair",
@@ -91,6 +103,18 @@
    "unblocks": 1,
    "agents": [
     "supercode/LedgerOnwardGateRepair"
+   ]
+  },
+  {
+   "edge": "supercode/PunchItems/edge[2]",
+   "from": "supercode/PunchItems",
+   "to": "FileFixBeads",
+   "label": "punch list and beads read",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/FixGateRepair"
    ]
   },
   {
@@ -158,7 +182,7 @@
   {
    "target": "supercode/FixGateRepair",
    "recorded": false,
-   "stubs": 2,
+   "stubs": 3,
    "script": [
     {
      "state": "supercode/PreflightTracker",
@@ -350,6 +374,7 @@
     {
      "state": "supercode/PunchItems",
      "edge": "supercode/PunchItems/edge[2]",
+     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",
@@ -618,7 +643,7 @@
   {
    "target": "supercode/LedgerFixerGateRepair",
    "recorded": false,
-   "stubs": 1,
+   "stubs": 2,
    "script": [
     {
      "state": "supercode/PreflightTracker",
@@ -799,6 +824,7 @@
     {
      "state": "supercode/LedgerCheck",
      "edge": "supercode/LedgerCheck/edge[5]",
+     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",

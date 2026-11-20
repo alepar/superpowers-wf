@@ -1,6 +1,6 @@
 {
  "definition": "superauto",
- "hash": "sha256:29e49af5da1d9f7e",
+ "hash": "sha256:8231b8853064a351",
  "sources": {
   "journals": [
    "bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
@@ -175,17 +175,18 @@
    "fanout-sweep/manufacture/r7-probe3/0167-superauto-super-design-design-local-s1-LocalClearTrackerRepair-edge-3-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
    "fanout-sweep/manufacture/r7-probe3/0168-superauto-super-design-design-local-s1-LocalPromoteGateRepair-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
    "fanout-sweep/manufacture/r7-probe3/0169-superauto-super-design-design-local-s1-LocalPromoteGateRepair-edge-1-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r8/0303-superauto-redesign-cycle-Started-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r8/0304-superauto-redesign-cycle-Started-edge-1-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r8/0305-superauto-redesign-cycle-Started-edge-2-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r8/0306-superauto-redesign-cycle-Started-edge-3-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r8/0333-superauto-super-code-ParkGate-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r8/0334-superauto-super-code-ParkGate-edge-1-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r8/0340-superauto-super-code-task-Fix-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r8/0341-superauto-super-code-task-Fix-edge-1-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r8/0342-superauto-super-code-task-Fix-edge-2-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r8/0343-superauto-super-code-task-Fix-edge-3-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r8/0344-superauto-super-code-task-Implement-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r8/0183-superauto-super-design-redesign-cycle-LedgerDecisionGateRepair-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r8/0184-superauto-super-design-redesign-cycle-LedgerDecisionGateRepair-edge-1-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r8/0185-superauto-super-design-redesign-cycle-LedgerDecisionGateRepair-edge-2-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r8/0186-superauto-super-design-redesign-cycle-LedgerFixerGateRepair-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r8/0187-superauto-super-design-redesign-cycle-LedgerFixerGateRepair-edge-1-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r8/0188-superauto-super-design-redesign-cycle-LedgerFixerGateRepair-edge-2-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r8/0189-superauto-super-design-redesign-cycle-LedgerOnwardGateRepair-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r8/0190-superauto-super-design-redesign-cycle-LedgerOnwardGateRepair-edge-1-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r8/0191-superauto-super-design-redesign-cycle-LedgerOnwardGateRepair-edge-2-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r8/0192-superauto-super-design-redesign-cycle-RedesignGateRepair-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r8/0193-superauto-super-design-redesign-cycle-RedesignGateRepair-edge-1-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r8/0194-superauto-super-design-redesign-cycle-RedesignGateRepair-edge-2-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
    "fanout-sweep/models/h-mm/hermes/superauto-super-design-CoverageApply/probes/0001/state/runs/superauto-158eea91b436/journal.jsonl",
    "fanout-sweep/models/h-mm/hermes/superauto-super-design-CoverageCanon/probes/0001/state/runs/superauto-158eea91b436/journal.jsonl",
    "fanout-sweep/models/h-mm/hermes/superauto-super-design-CoverageDisposition/probes/0001/state/runs/superauto-158eea91b436/journal.jsonl",
@@ -475,41 +476,41 @@
   "checker": "wftest.Check MaxRuns=8 Seeds=4 MaxSteps=16 (TestRegisteredWorkflowCheck)"
  },
  "summary": {
-  "states": 596,
-  "edges": 1696,
-  "denominator": 1693,
+  "states": 606,
+  "edges": 1744,
+  "denominator": 1741,
   "triggers": {
-   "derived": 1567,
+   "derived": 1596,
    "n/a": 3,
-   "recorded": 63,
-   "unknown": 63
+   "recorded": 64,
+   "unknown": 81
   },
   "drivers": {
    "budget": 49,
    "child-exit": 99,
-   "command-exit": 172,
-   "failure-class": 395,
-   "observation": 473,
-   "person-gate": 54,
-   "retry-exhausted": 316,
-   "unit-result": 135
+   "command-exit": 176,
+   "failure-class": 406,
+   "observation": 493,
+   "person-gate": 55,
+   "retry-exhausted": 325,
+   "unit-result": 138
   },
   "covered": {
-   "any": 468,
+   "any": 464,
    "checker": 120,
-   "recorded": 463,
+   "recorded": 459,
    "replay": 41
   },
   "tiers": {
    "engine": {
-    "edges": 1265,
-    "known": 1206,
-    "covered": 364
+    "edges": 1303,
+    "known": 1229,
+    "covered": 361
    },
    "model": {
-    "edges": 428,
-    "known": 424,
-    "covered": 104
+    "edges": 438,
+    "known": 431,
+    "covered": 103
    }
   }
  },
@@ -609,7 +610,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 460
+      "recorded": 461
      }
     },
     {
@@ -708,7 +709,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 460
+      "recorded": 461
      }
     },
     {
@@ -831,7 +832,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 421
+      "recorded": 422
      }
     },
     {
@@ -1090,7 +1091,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 455
+      "recorded": 456
      }
     },
     {
@@ -1288,7 +1289,7 @@
        }
       },
       {
-       "source": "fanout-sweep/manufacture/r8/0303-superauto-redesign-cycle-Started-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "source": "fanout-sweep/models/m4-ds/worlds/superauto-super-code-task-ClosedUnmerged/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
        "seq": 28,
        "step": {
         "op": "compute",
@@ -1308,7 +1309,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 459
+      "recorded": 460
      }
     }
    ]
@@ -1472,7 +1473,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 452
+      "recorded": 453
      }
     }
    ]
@@ -1527,7 +1528,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 459
+      "recorded": 460
      }
     },
     {
@@ -1624,7 +1625,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 458
+      "recorded": 459
      }
     }
    ]
@@ -1817,7 +1818,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 49
+      "recorded": 43
      }
     },
     {
@@ -2502,15 +2503,83 @@
     "state": "superauto/CodeLanded",
     "output": true
    },
-   "defaultEdge": "superauto/CodeLanded/edge[0]",
+   "defaultEdge": "superauto/CodeLanded/edge[2]",
    "defaultSource": "recorded",
    "edges": [
     {
      "id": "superauto/CodeLanded/edge[0]",
      "from": "superauto/CodeLanded",
+     "to": "SweepPrepare",
+     "label": "code did not land: nothing to review, report the stalled status",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case code-landed = false, then a route closure picks this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=run-phase/{slug}/report argv=[\"bash\", \"-c\", \"f=$1 p=$3\\nraw=$(cat)\\nmodels=\\nif [ -n \\\"$raw\\\" ]; then\\n models=$(printf '%s' \\\"$raw\\\" | jq -r '. as $m | [\\\"light\\\", \\\"standard\\\", \\\"strong\\\", \\\"top\\\"] | map(select($m[.] != null) | \\\"\\\\(.)=\\\\($m[.])\\\") | join(\\\" \\\")' 2\u003e/dev/null) || models=$(printf '%s' \\\"$raw\\\" | tr '\\\\n' ' ')\\n [ -n \\\"$models\\\" ] || models=\\\"harness defaults\\\"\\nfi\\nt=$(mktemp \\\"$p.XXXXXX\\\") || exit 1\\nF=\\\"$f\\\" P=\\\"$2\\\" M=\\\"$models\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"] \\\":\\\"; ph = f \\\" \\\" ENVIRON[\\\"P\\\"]; m = ENVIRON[\\\"M\\\"]; ml = \\\"models: \\\" m \\\" (as of phase \\\" ENVIRON[\\\"P\\\"] \\\"; wf status shows the current map)\\\" }\\nindex($0, f) == 1 \u0026\u0026 !pd { print ph; pd = 1; if (m != \\\"\\\" \u0026\u0026 !hasm) { print ml; md = 1 }; next }\\n/^models:/ \u0026\u0026 m != \\\"\\\" { if (!md) print ml; md = 1; next }\\n{ print }\\nEND { if (!pd) print ph; if (m != \\\"\\\" \u0026\u0026 !md) print ml }' hasm=$(grep -c '^models:' \\\"$p\\\") \\\"$p\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$p\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"phase\", \"report\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\" stdin=\"{resolvedModels}\""
+     ],
+     "trigger": {
+      "status": "recorded",
+      "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at bl-terra2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@2532",
+      "source": "go/superauto/superauto.go:2430",
+      "step": {
+       "op": "compute",
+       "state": "superauto/CodeLanded",
+       "output": false
+      }
+     },
+     "examples": [
+      {
+       "source": "bl-terra2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 2532,
+       "step": {
+        "op": "compute",
+        "state": "superauto/CodeLanded",
+        "output": false
+       }
+      }
+     ],
+     "coverage": {
+      "checker": true,
+      "recorded": 9
+     }
+    },
+    {
+     "id": "superauto/CodeLanded/edge[1]",
+     "from": "superauto/CodeLanded",
+     "to": "LedgerCheck",
+     "label": "re-entry did not drain after a roast round: the loop exits, its findings at the ledger exit",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case code-landed = false, then a route closure picks this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=run-phase/{slug}/fix-loop argv=[\"bash\", \"-c\", \"f=$1 p=$3\\nraw=$(cat)\\nmodels=\\nif [ -n \\\"$raw\\\" ]; then\\n models=$(printf '%s' \\\"$raw\\\" | jq -r '. as $m | [\\\"light\\\", \\\"standard\\\", \\\"strong\\\", \\\"top\\\"] | map(select($m[.] != null) | \\\"\\\\(.)=\\\\($m[.])\\\") | join(\\\" \\\")' 2\u003e/dev/null) || models=$(printf '%s' \\\"$raw\\\" | tr '\\\\n' ' ')\\n [ -n \\\"$models\\\" ] || models=\\\"harness defaults\\\"\\nfi\\nt=$(mktemp \\\"$p.XXXXXX\\\") || exit 1\\nF=\\\"$f\\\" P=\\\"$2\\\" M=\\\"$models\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"] \\\":\\\"; ph = f \\\" \\\" ENVIRON[\\\"P\\\"]; m = ENVIRON[\\\"M\\\"]; ml = \\\"models: \\\" m \\\" (as of phase \\\" ENVIRON[\\\"P\\\"] \\\"; wf status shows the current map)\\\" }\\nindex($0, f) == 1 \u0026\u0026 !pd { print ph; pd = 1; if (m != \\\"\\\" \u0026\u0026 !hasm) { print ml; md = 1 }; next }\\n/^models:/ \u0026\u0026 m != \\\"\\\" { if (!md) print ml; md = 1; next }\\n{ print }\\nEND { if (!pd) print ph; if (m != \\\"\\\" \u0026\u0026 !md) print ml }' hasm=$(grep -c '^models:' \\\"$p\\\") \\\"$p\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$p\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"phase\", \"fix-loop\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\" stdin=\"{resolvedModels}\"",
+      "shell.run key=run-field/{slug}/roastCodeExit/reentry-blocked argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$3.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$2\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$3\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$3\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"roastCodeExit\", \"reentry-blocked\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\""
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "case value is derived; the closure that picks among its candidates is opaque",
+      "source": "go/superauto/superauto.go:2431",
+      "step": {
+       "op": "compute",
+       "state": "superauto/CodeLanded",
+       "value": "false",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/CodeLanded/edge[2]",
+     "from": "superauto/CodeLanded",
      "to": "RoastCode",
      "label": "code landed: roast round",
-     "index": 0,
+     "index": 2,
      "driver": "observation",
      "tier": "engine",
      "guard": "case code-landed = true",
@@ -2542,44 +2611,6 @@
      "coverage": {
       "checker": false,
       "recorded": 10
-     }
-    },
-    {
-     "id": "superauto/CodeLanded/edge[1]",
-     "from": "superauto/CodeLanded",
-     "to": "SweepPrepare",
-     "label": "code did not land: nothing to review, report the stalled status",
-     "index": 1,
-     "driver": "observation",
-     "tier": "engine",
-     "guard": "case code-landed = false",
-     "world": "needs-stub",
-     "effects": [
-      "shell.run key=run-phase/{slug}/report argv=[\"bash\", \"-c\", \"f=$1 p=$3\\nraw=$(cat)\\nmodels=\\nif [ -n \\\"$raw\\\" ]; then\\n models=$(printf '%s' \\\"$raw\\\" | jq -r '. as $m | [\\\"light\\\", \\\"standard\\\", \\\"strong\\\", \\\"top\\\"] | map(select($m[.] != null) | \\\"\\\\(.)=\\\\($m[.])\\\") | join(\\\" \\\")' 2\u003e/dev/null) || models=$(printf '%s' \\\"$raw\\\" | tr '\\\\n' ' ')\\n [ -n \\\"$models\\\" ] || models=\\\"harness defaults\\\"\\nfi\\nt=$(mktemp \\\"$p.XXXXXX\\\") || exit 1\\nF=\\\"$f\\\" P=\\\"$2\\\" M=\\\"$models\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"] \\\":\\\"; ph = f \\\" \\\" ENVIRON[\\\"P\\\"]; m = ENVIRON[\\\"M\\\"]; ml = \\\"models: \\\" m \\\" (as of phase \\\" ENVIRON[\\\"P\\\"] \\\"; wf status shows the current map)\\\" }\\nindex($0, f) == 1 \u0026\u0026 !pd { print ph; pd = 1; if (m != \\\"\\\" \u0026\u0026 !hasm) { print ml; md = 1 }; next }\\n/^models:/ \u0026\u0026 m != \\\"\\\" { if (!md) print ml; md = 1; next }\\n{ print }\\nEND { if (!pd) print ph; if (m != \\\"\\\" \u0026\u0026 !md) print ml }' hasm=$(grep -c '^models:' \\\"$p\\\") \\\"$p\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$p\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"phase\", \"report\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\" stdin=\"{resolvedModels}\""
-     ],
-     "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "compute",
-       "state": "superauto/CodeLanded",
-       "value": "false",
-       "partial": true
-      }
-     },
-     "examples": [
-      {
-       "source": "bl-terra2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-       "seq": 2532,
-       "step": {
-        "op": "compute",
-        "state": "superauto/CodeLanded",
-        "output": false
-       }
-      }
-     ],
-     "coverage": {
-      "checker": true,
-      "recorded": 9
      }
     }
    ]
@@ -2655,7 +2686,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/superauto.go:2072"
+      "source": "go/superauto/superauto.go:2446"
      },
      "coverage": {
       "checker": false
@@ -3605,18 +3636,19 @@
      "index": 0,
      "driver": "command-exit",
      "tier": "engine",
-     "guard": "case LedgerExit = ok",
+     "guard": "case LedgerExit = ok, then a route closure picks this candidate",
      "world": "needs-stub",
      "effects": [
       "inc ledgerRebuilt"
      ],
      "trigger": {
-      "status": "derived",
+      "status": "recorded",
+      "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@6372",
+      "source": "go/superauto/design.go:2041",
       "step": {
        "op": "settle",
        "state": "superauto/StepLedger",
-       "value": "ok",
-       "partial": true
+       "exit": 0
       }
      },
      "examples": [
@@ -3638,9 +3670,37 @@
     {
      "id": "superauto/StepLedger/edge[1]",
      "from": "superauto/StepLedger",
+     "to": "CapThrashTest",
+     "label": "ledger rebuilt, depth schedule spent: no step-back",
+     "index": 1,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "case LedgerExit = ok, then a route closure picks this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "inc ledgerRebuilt"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "case value is derived; the closure that picks among its candidates is opaque",
+      "source": "go/superauto/superauto.go:2530",
+      "step": {
+       "op": "settle",
+       "state": "superauto/StepLedger",
+       "value": "ok",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/StepLedger/edge[2]",
+     "from": "superauto/StepLedger",
      "to": "StepLedger",
      "label": "bad input: drop the named report and retry",
-     "index": 1,
+     "index": 2,
      "driver": "command-exit",
      "tier": "engine",
      "guard": "case LedgerExit = bad-input",
@@ -3659,11 +3719,11 @@
      }
     },
     {
-     "id": "superauto/StepLedger/edge[2]",
+     "id": "superauto/StepLedger/edge[3]",
      "from": "superauto/StepLedger",
      "to": "StepBackAgent",
      "label": "ledger degraded: step-back without it",
-     "index": 2,
+     "index": 3,
      "driver": "budget",
      "tier": "engine",
      "guard": "MaxVisits roastCodeRound + 1 spent",
@@ -3888,7 +3948,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at r1-hermes-flash/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@8955",
-      "source": "go/superauto/design.go:2077",
+      "source": "go/superauto/design.go:2078",
       "step": {
        "op": "settle",
        "state": "superauto/StepBack",
@@ -3926,7 +3986,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at r1-hermes-flash/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@8972",
-      "source": "go/superauto/superauto.go:2182",
+      "source": "go/superauto/superauto.go:2575",
       "step": {
        "op": "settle",
        "state": "superauto/StepBack",
@@ -4041,24 +4101,24 @@
    "path": "superauto/CapThrashTest",
    "kind": "compute",
    "output": "topCap",
-   "maxVisits": "2 + redesignCycles.code",
+   "maxVisits": "63",
    "default": {
     "op": "compute",
     "state": "superauto/CapThrashTest",
     "output": "local"
    },
-   "defaultEdge": "superauto/CapThrashTest/edge[2]",
+   "defaultEdge": "superauto/CapThrashTest/edge[3]",
    "defaultSource": "recorded",
    "edges": [
     {
      "id": "superauto/CapThrashTest/edge[0]",
      "from": "superauto/CapThrashTest",
      "to": "LedgerCheck",
-     "label": "round cap reached: roastCodeRound \u003e= 3 + redesignCycles.code",
+     "label": "round cap reached: past the deepest depth schedule",
      "index": 0,
      "driver": "budget",
      "tier": "engine",
-     "guard": "MaxVisits 2 + redesignCycles.code spent",
+     "guard": "MaxVisits 63 spent",
      "effects": [
       "shell.run key=run-field/{slug}/roastCodeExit/capped argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$3.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$2\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$3\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$3\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"roastCodeExit\", \"capped\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\"",
       "shell.run key=run-field/{slug}/roastCodeCapped/capped-round-{round} · {reportPath} argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$3.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$2$4\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$3\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$3\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"roastCodeCapped\", \"capped-round-{round} · \", \"\\x1ewf.path:{records}/run.md\", \"{reportPath}\"] dir=\"{workdir}\""
@@ -4068,31 +4128,46 @@
       "step": {
        "op": "visit",
        "state": "superauto/CapThrashTest",
-       "times": 2,
-       "timesExpr": "2 + redesignCycles.code"
+       "times": 63
       }
      },
-     "examples": [
-      {
-       "source": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl",
-       "seq": 7931,
-       "step": {
-        "op": "visit",
-        "state": "superauto/CapThrashTest"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 5
+      "checker": false
      }
     },
     {
      "id": "superauto/CapThrashTest/edge[1]",
      "from": "superauto/CapThrashTest",
      "to": "LedgerCheck",
-     "label": "thrash: no further round",
+     "label": "depth schedule spent: park the open findings",
      "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case cap-branch = spent",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=run-field/{slug}/roastCodeExit/capped argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$3.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$2\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$3\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$3\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"roastCodeExit\", \"capped\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\"",
+      "shell.run key=run-field/{slug}/roastCodeCapped/capped-round-{round} · {reportPath} argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$3.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$2$4\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$3\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$3\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"roastCodeCapped\", \"capped-round-{round} · \", \"\\x1ewf.path:{records}/run.md\", \"{reportPath}\"] dir=\"{workdir}\""
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superauto/CapThrashTest",
+       "value": "spent",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/CapThrashTest/edge[2]",
+     "from": "superauto/CapThrashTest",
+     "to": "LedgerCheck",
+     "label": "thrash: no further round",
+     "index": 2,
      "driver": "observation",
      "tier": "engine",
      "guard": "case cap-branch = thrash",
@@ -4114,11 +4189,11 @@
      }
     },
     {
-     "id": "superauto/CapThrashTest/edge[2]",
+     "id": "superauto/CapThrashTest/edge[3]",
      "from": "superauto/CapThrashTest",
      "to": "ScopeAgent",
      "label": "local fix",
-     "index": 2,
+     "index": 3,
      "driver": "observation",
      "tier": "engine",
      "guard": "case cap-branch = local",
@@ -4149,11 +4224,34 @@
      }
     },
     {
-     "id": "superauto/CapThrashTest/edge[3]",
+     "id": "superauto/CapThrashTest/edge[4]",
+     "from": "superauto/CapThrashTest",
+     "to": "LedgerItems",
+     "label": "local fix: the route-back items",
+     "index": 4,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case cap-branch = local-route-back",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superauto/CapThrashTest",
+       "value": "local-route-back",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/CapThrashTest/edge[5]",
      "from": "superauto/CapThrashTest",
      "to": "RedesignGate",
      "label": "redesign recommended, budget left",
-     "index": 3,
+     "index": 5,
      "driver": "observation",
      "tier": "engine",
      "guard": "case cap-branch = redesign",
@@ -4184,11 +4282,11 @@
      }
     },
     {
-     "id": "superauto/CapThrashTest/edge[4]",
+     "id": "superauto/CapThrashTest/edge[6]",
      "from": "superauto/CapThrashTest",
      "to": "LedgerCheck",
      "label": "collection gap retained: re-entry blocked, the loop exits",
-     "index": 4,
+     "index": 6,
      "driver": "observation",
      "tier": "engine",
      "guard": "case cap-branch = collection-gap",
@@ -4230,13 +4328,16 @@
      "index": 0,
      "driver": "person-gate",
      "tier": "model",
-     "guard": "case redesign-answer = redesign",
+     "guard": "case redesign-answer = redesign, then a route closure picks this candidate",
      "effects": [
       "inc redesignCycles.code",
-      "shell.run key=tree-dump/amend-code/{epicId}/{round} argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nbd list --label \\\"$1\\\" --all --json --limit 0 \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"tree-dump\", \"sp:{epicId}\", \"\\x1ewf.path:{records}/tree-dump.json\"] dir=\"{workdir}\""
+      "shell.run key=tree-dump/amend-code/{epicId}/{round} argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nbd list --label \\\"$1\\\" --all --json --limit 0 \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"tree-dump\", \"sp:{epicId}\", \"\\x1ewf.path:{records}/tree-dump.json\"] dir=\"{workdir}\"",
+      "inc codeStepBackCycle"
      ],
      "trigger": {
-      "status": "derived",
+      "status": "unknown",
+      "reason": "case value is derived; the closure that picks among its candidates is opaque",
+      "source": "go/superauto/superauto.go:2608",
       "step": {
        "op": "answer",
        "state": "superauto/RedesignGate",
@@ -4255,9 +4356,34 @@
      "index": 1,
      "driver": "person-gate",
      "tier": "model",
-     "guard": "case redesign-answer = local",
+     "guard": "case redesign-answer = local, then a route closure picks this candidate",
      "trigger": {
-      "status": "derived",
+      "status": "unknown",
+      "reason": "case value is derived; the closure that picks among its candidates is opaque",
+      "source": "go/superauto/superauto.go:2610",
+      "step": {
+       "op": "answer",
+       "state": "superauto/RedesignGate",
+       "value": "local"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/RedesignGate/edge[2]",
+     "from": "superauto/RedesignGate",
+     "to": "LedgerItems",
+     "label": "declined: local fix, the route-back items",
+     "index": 2,
+     "driver": "person-gate",
+     "tier": "model",
+     "guard": "case redesign-answer = local, then a route closure picks this candidate",
+     "trigger": {
+      "status": "unknown",
+      "reason": "case value is derived; the closure that picks among its candidates is opaque",
+      "source": "go/superauto/superauto.go:2611",
       "step": {
        "op": "answer",
        "state": "superauto/RedesignGate",
@@ -4789,7 +4915,7 @@
    "path": "superauto/AmendDesign",
    "kind": "sub",
    "child": "redesign-cycle",
-   "maxVisits": "2",
+   "maxVisits": "20",
    "default": {
     "op": "child",
     "state": "superauto/AmendDesign",
@@ -4896,13 +5022,13 @@
      "index": 4,
      "driver": "budget",
      "tier": "engine",
-     "guard": "MaxVisits 2 spent",
+     "guard": "MaxVisits 20 spent",
      "trigger": {
       "status": "derived",
       "step": {
        "op": "visit",
        "state": "superauto/AmendDesign",
-       "times": 2
+       "times": 20
       }
      },
      "coverage": {
@@ -5164,7 +5290,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at r1-hermes-flash/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@9020",
-      "source": "go/superauto/superauto.go:2310",
+      "source": "go/superauto/superauto.go:2722",
       "step": {
        "op": "compute",
        "state": "superauto/FinalSHAGate",
@@ -5238,7 +5364,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@7977",
-      "source": "go/superauto/superauto.go:2311",
+      "source": "go/superauto/superauto.go:2723",
       "step": {
        "op": "compute",
        "state": "superauto/FinalSHAGate",
@@ -6345,7 +6471,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@7990",
-      "source": "go/superauto/superauto.go:2358",
+      "source": "go/superauto/superauto.go:2770",
       "step": {
        "op": "compute",
        "state": "superauto/SweepPrepare",
@@ -6430,7 +6556,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:2365",
+      "source": "go/superauto/superauto.go:2777",
       "step": {
        "op": "compute",
        "state": "superauto/SweepPrepare",
@@ -6455,7 +6581,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:2367",
+      "source": "go/superauto/superauto.go:2779",
       "step": {
        "op": "compute",
        "state": "superauto/SweepPrepare",
@@ -6569,7 +6695,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at bl-terra2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@2550",
-      "source": "go/superauto/superauto.go:2396",
+      "source": "go/superauto/superauto.go:2808",
       "step": {
        "op": "compute",
        "state": "superauto/SweepMeasurementRead",
@@ -6628,7 +6754,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:2397",
+      "source": "go/superauto/superauto.go:2809",
       "step": {
        "op": "compute",
        "state": "superauto/SweepMeasurementRead",
@@ -6658,7 +6784,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:2402",
+      "source": "go/superauto/superauto.go:2814",
       "step": {
        "op": "compute",
        "state": "superauto/SweepMeasurementRead",
@@ -6772,7 +6898,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:2440",
+      "source": "go/superauto/superauto.go:2852",
       "step": {
        "op": "compute",
        "state": "superauto/SweepDiagnosis",
@@ -6801,7 +6927,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:2443",
+      "source": "go/superauto/superauto.go:2855",
       "step": {
        "op": "compute",
        "state": "superauto/SweepDiagnosis",
@@ -6915,7 +7041,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:2465",
+      "source": "go/superauto/superauto.go:2877",
       "step": {
        "op": "compute",
        "state": "superauto/SweepRepairBeads",
@@ -7307,7 +7433,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:2481",
+      "source": "go/superauto/superauto.go:2893",
       "step": {
        "op": "compute",
        "state": "superauto/SweepRepairSettled",
@@ -8210,31 +8336,105 @@
    "path": "superauto/CodeRouteBack",
    "kind": "compute",
    "output": "bool",
+   "retry": "1",
    "default": {
     "op": "compute",
     "state": "superauto/CodeRouteBack",
     "output": true
    },
-   "defaultEdge": "superauto/CodeRouteBack/edge[0]",
+   "defaultEdge": "superauto/CodeRouteBack/edge[3]",
    "defaultSource": "recorded",
    "edges": [
     {
      "id": "superauto/CodeRouteBack/edge[0]",
      "from": "superauto/CodeRouteBack",
-     "to": "LedgerItems",
-     "label": "route-back: the fix loop",
+     "to": "StepKeys",
+     "label": "route-back at a forced step-back round: step back first",
      "index": 0,
      "driver": "observation",
      "tier": "engine",
-     "guard": "case value matches no row (otherwise)",
+     "guard": "case code-landed = true, then a route closure picks this candidate",
      "world": "needs-stub",
+     "effects": [
+      "inc codeRouteBackStepRound"
+     ],
      "trigger": {
-      "status": "derived",
-      "reason": "open case table: any value outside {}",
+      "status": "unknown",
+      "reason": "case value is derived; the closure that picks among its candidates is opaque",
+      "source": "go/superauto/superauto.go:2072",
       "step": {
        "op": "compute",
        "state": "superauto/CodeRouteBack",
-       "value": "1",
+       "value": "true",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/CodeRouteBack/edge[1]",
+     "from": "superauto/CodeRouteBack",
+     "to": "LedgerItems",
+     "label": "report result unreadable: the fix loop",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/CodeRouteBack",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/CodeRouteBack/edge[2]",
+     "from": "superauto/CodeRouteBack",
+     "to": "LedgerItems",
+     "label": "report result unavailable: the fix loop",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/CodeRouteBack",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/CodeRouteBack/edge[3]",
+     "from": "superauto/CodeRouteBack",
+     "to": "LedgerItems",
+     "label": "route-back: the fix loop",
+     "index": 3,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case code-landed = false",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superauto/CodeRouteBack",
+       "value": "false",
        "partial": true
       }
      },
@@ -8405,9 +8605,31 @@
     {
      "id": "superauto/LedgerCheck/edge[4]",
      "from": "superauto/LedgerCheck",
+     "to": "LedgerSpentKeep",
+     "label": "fix budget spent: keep, park and file the open findings",
+     "index": 4,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\""
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/ledger_exit.go:842"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/LedgerCheck/edge[5]",
+     "from": "superauto/LedgerCheck",
      "to": "LedgerOnwardGated",
      "label": "no open work: onward",
-     "index": 4,
+     "index": 5,
      "driver": "observation",
      "tier": "engine",
      "usual": true,
@@ -8448,11 +8670,11 @@
      }
     },
     {
-     "id": "superauto/LedgerCheck/edge[5]",
+     "id": "superauto/LedgerCheck/edge[6]",
      "from": "superauto/LedgerCheck",
      "to": "LedgerFixerGated",
      "label": "route-back: the fixer",
-     "index": 5,
+     "index": 6,
      "driver": "observation",
      "tier": "engine",
      "guard": "route = fix: open route-back entries at a site with a fixer",
@@ -8774,6 +8996,155 @@
        },
        "partial": true
       }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/LedgerSpentKeep",
+   "kind": "compute",
+   "output": "ledgerDecidedOut",
+   "retry": "1",
+   "defaultEdge": "superauto/LedgerSpentKeep/edge[3]",
+   "edges": [
+    {
+     "id": "superauto/LedgerSpentKeep/edge[0]",
+     "from": "superauto/LedgerSpentKeep",
+     "to": "StopRestart",
+     "label": "LedgerSpentKeep failed x1",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/LedgerSpentKeep",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/LedgerSpentKeep/edge[1]",
+     "from": "superauto/LedgerSpentKeep",
+     "to": "StopRestart",
+     "label": "ledger or beads unavailable: restart",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/LedgerSpentKeep",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/LedgerSpentKeep/edge[2]",
+     "from": "superauto/LedgerSpentKeep",
+     "to": "StopRestart",
+     "label": "kept beads or ledger write failed: restart",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/LedgerSpentKeep",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/LedgerSpentKeep/edge[3]",
+     "from": "superauto/LedgerSpentKeep",
+     "to": "LedgerOnwardGated",
+     "label": "spent kept: onward",
+     "index": 3,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nshopt -s inherit_errexit\\nkid=$1 title=$2 epic=$3\\nin='' desc='' meta=''\\ntrap 'rm -f \\\"$in\\\" \\\"$desc\\\" \\\"$meta\\\"' EXIT\\nin=$(mktemp) desc=$(mktemp) meta=$(mktemp)\\ncat \u003e \\\"$in\\\"\\nhead -n 1 \\\"$in\\\" | jq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\ntail -n +2 \\\"$in\\\" \u003e \\\"$desc\\\"\\nkept_unsized() {\\n  jq -e '[(.sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end) | objects | .open_questions[]? | strings | startswith(\\\"implementation scope not sized: kept finding\\\")] | any' \\\"$1\\\" \u003e/dev/null\\n}\\ngate_blocker() {\\n  local rows n b st\\n  rows=$(bd list --label \\\"$1\\\" --all --limit 0 --json)\\n  n=$(printf '%s' \\\"$rows\\\" | jq length)\\n  if [ \\\"$n\\\" = 0 ]; then\\n    bd create \\\"needs brief: a kept review finding\\\" --json --description \\\"A kept review finding has no implementation scope yet. The run's scope admission briefs and sizes it, which closes this blocker; until then it stays out of bd ready.\\\" --labels \\\"blocker,sp:brief-gate:$2,$1\\\" | jq -er .id\\n    return\\n  fi\\n  [ \\\"$n\\\" = 1 ] || { echo \\\"ledger-kept: more than one brief gate carries $1\\\" \u003e\u00262; return 1; }\\n  b=$(printf '%s' \\\"$rows\\\" | jq -er '.[0].id')\\n  st=$(printf '%s' \\\"$rows\\\" | jq -r '.[0].status // \\\"\\\"')\\n  if [ \\\"$st\\\" = closed ]; then\\n    rc=0\\n    bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n    [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n  fi\\n  printf '%s\\\\n' \\\"$b\\\"\\n}\\nattached_gate() {\\n  local deps ids b row st rc\\n  deps=$(bd dep list \\\"$1\\\" --json)\\n  ids=$(printf '%s' \\\"$deps\\\" | jq -r '.[] | select(.dependency_type == \\\"blocks\\\") | .id')\\n  for b in $ids; do\\n    row=$(bd show \\\"$b\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq --arg l \\\"sp:brief-gate:$2\\\" '(.labels // []) | index($l) != null')\\\" = true ]; then\\n      st=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n      if [ \\\"$st\\\" = closed ]; then\\n        rc=0\\n        bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n        [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n      fi\\n      printf '%s\\\\n' \\\"$b\\\"\\n      return\\n    fi\\n  done\\n}\\nreconcile_kept() {\\n  local id=$1 row=$2 new=$3 bkey=$4 epic=$5 stored sized gate deps merged\\n  stored=$(mktemp) merged=$(mktemp)\\n  sized=$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\n  if [ \\\"$sized\\\" = true ]; then printf '%s' \\\"$row\\\" | jq -c '{sp_size: .metadata.sp_size}' \u003e \\\"$stored\\\"; else cp \\\"$new\\\" \\\"$stored\\\"; fi\\n  if kept_unsized \\\"$stored\\\"; then\\n    gate=$(attached_gate \\\"$id\\\" \\\"$epic\\\")\\n    if [ -z \\\"$gate\\\" ]; then\\n      gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n      bd dep add \\\"$id\\\" \\\"$gate\\\" \u003e/dev/null\\n    fi\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq '(.labels // []) | index(\\\"sp:needs-brief\\\") == null')\\\" = true ]; then bd update \\\"$id\\\" --add-label \\\"sp:needs-brief\\\" \u003e/dev/null; fi\\n  fi\\n  if [ \\\"$sized\\\" != true ]; then\\n    printf '%s' \\\"$row\\\" | jq -c --slurpfile n \\\"$new\\\" '(.metadata // {}) + {sp_size: $n[0].sp_size}' \u003e \\\"$merged\\\"\\n    bd update \\\"$id\\\" --metadata \\\"@$merged\\\" \u003e/dev/null\\n  fi\\n  rm -f \\\"$stored\\\" \\\"$merged\\\"\\n}\\n\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nbkey=\\\"key:needs-brief/sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -c1-40)\\\"\\nlisted=$(bd list --label \\\"$key\\\" --all --limit 0 --json)\\nmatch=$(printf '%s' \\\"$listed\\\" | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p)]')\\nn=$(printf '%s' \\\"$match\\\" | jq length)\\nif [ \\\"$n\\\" = 0 ]; then\\n  if kept_unsized \\\"$meta\\\"; then\\n    gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n    id=$(bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key,sp:needs-brief\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" --deps \\\"blocked-by:$gate\\\" | jq -er .id)\\n  else\\n    id=$(bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" | jq -er .id)\\n  fi\\nelif [ \\\"$n\\\" = 1 ]; then\\n  row=$(printf '%s' \\\"$match\\\" | jq -c '.[0]')\\n  id=$(printf '%s' \\\"$row\\\" | jq -er .id)\\n  reconcile_kept \\\"$id\\\" \\\"$row\\\" \\\"$meta\\\" \\\"$bkey\\\" \\\"$epic\\\"\\nelse\\n  echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1\\nfi\\nprintf '%s\\\\n' \\\"$id\\\"\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\\n{entry.text}\\nentry: {entry.id} seq: {entry.seq}\"",
+      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nshopt -s inherit_errexit\\nmeta=''\\ntrap 'rm -f \\\"$meta\\\"' EXIT\\nmeta=$(mktemp)\\njq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\nkept_unsized() {\\n  jq -e '[(.sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end) | objects | .open_questions[]? | strings | startswith(\\\"implementation scope not sized: kept finding\\\")] | any' \\\"$1\\\" \u003e/dev/null\\n}\\ngate_blocker() {\\n  local rows n b st\\n  rows=$(bd list --label \\\"$1\\\" --all --limit 0 --json)\\n  n=$(printf '%s' \\\"$rows\\\" | jq length)\\n  if [ \\\"$n\\\" = 0 ]; then\\n    bd create \\\"needs brief: a kept review finding\\\" --json --description \\\"A kept review finding has no implementation scope yet. The run's scope admission briefs and sizes it, which closes this blocker; until then it stays out of bd ready.\\\" --labels \\\"blocker,sp:brief-gate:$2,$1\\\" | jq -er .id\\n    return\\n  fi\\n  [ \\\"$n\\\" = 1 ] || { echo \\\"ledger-kept: more than one brief gate carries $1\\\" \u003e\u00262; return 1; }\\n  b=$(printf '%s' \\\"$rows\\\" | jq -er '.[0].id')\\n  st=$(printf '%s' \\\"$rows\\\" | jq -r '.[0].status // \\\"\\\"')\\n  if [ \\\"$st\\\" = closed ]; then\\n    rc=0\\n    bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n    [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n  fi\\n  printf '%s\\\\n' \\\"$b\\\"\\n}\\nattached_gate() {\\n  local deps ids b row st rc\\n  deps=$(bd dep list \\\"$1\\\" --json)\\n  ids=$(printf '%s' \\\"$deps\\\" | jq -r '.[] | select(.dependency_type == \\\"blocks\\\") | .id')\\n  for b in $ids; do\\n    row=$(bd show \\\"$b\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq --arg l \\\"sp:brief-gate:$2\\\" '(.labels // []) | index($l) != null')\\\" = true ]; then\\n      st=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n      if [ \\\"$st\\\" = closed ]; then\\n        rc=0\\n        bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n        [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n      fi\\n      printf '%s\\\\n' \\\"$b\\\"\\n      return\\n    fi\\n  done\\n}\\nreconcile_kept() {\\n  local id=$1 row=$2 new=$3 bkey=$4 epic=$5 stored sized gate deps merged\\n  stored=$(mktemp) merged=$(mktemp)\\n  sized=$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\n  if [ \\\"$sized\\\" = true ]; then printf '%s' \\\"$row\\\" | jq -c '{sp_size: .metadata.sp_size}' \u003e \\\"$stored\\\"; else cp \\\"$new\\\" \\\"$stored\\\"; fi\\n  if kept_unsized \\\"$stored\\\"; then\\n    gate=$(attached_gate \\\"$id\\\" \\\"$epic\\\")\\n    if [ -z \\\"$gate\\\" ]; then\\n      gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n      bd dep add \\\"$id\\\" \\\"$gate\\\" \u003e/dev/null\\n    fi\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq '(.labels // []) | index(\\\"sp:needs-brief\\\") == null')\\\" = true ]; then bd update \\\"$id\\\" --add-label \\\"sp:needs-brief\\\" \u003e/dev/null; fi\\n  fi\\n  if [ \\\"$sized\\\" != true ]; then\\n    printf '%s' \\\"$row\\\" | jq -c --slurpfile n \\\"$new\\\" '(.metadata // {}) + {sp_size: $n[0].sp_size}' \u003e \\\"$merged\\\"\\n    bd update \\\"$id\\\" --metadata \\\"@$merged\\\" \u003e/dev/null\\n  fi\\n  rm -f \\\"$stored\\\" \\\"$merged\\\"\\n}\\n\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $2: not sized\\\" \u003e\u00262; exit 1; }\\nreconcile_kept \\\"$1\\\" \\\"$row\\\" \\\"$meta\\\" \\\"key:needs-brief/$1\\\" \\\"$2\\\"\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\"",
+      "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\""
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/LedgerSpentKeep/edge[4]",
+     "from": "superauto/LedgerSpentKeep",
+     "to": "LedgerFixerGated",
+     "label": "spent kept: route-back: the fixer",
+     "index": 4,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nshopt -s inherit_errexit\\nkid=$1 title=$2 epic=$3\\nin='' desc='' meta=''\\ntrap 'rm -f \\\"$in\\\" \\\"$desc\\\" \\\"$meta\\\"' EXIT\\nin=$(mktemp) desc=$(mktemp) meta=$(mktemp)\\ncat \u003e \\\"$in\\\"\\nhead -n 1 \\\"$in\\\" | jq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\ntail -n +2 \\\"$in\\\" \u003e \\\"$desc\\\"\\nkept_unsized() {\\n  jq -e '[(.sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end) | objects | .open_questions[]? | strings | startswith(\\\"implementation scope not sized: kept finding\\\")] | any' \\\"$1\\\" \u003e/dev/null\\n}\\ngate_blocker() {\\n  local rows n b st\\n  rows=$(bd list --label \\\"$1\\\" --all --limit 0 --json)\\n  n=$(printf '%s' \\\"$rows\\\" | jq length)\\n  if [ \\\"$n\\\" = 0 ]; then\\n    bd create \\\"needs brief: a kept review finding\\\" --json --description \\\"A kept review finding has no implementation scope yet. The run's scope admission briefs and sizes it, which closes this blocker; until then it stays out of bd ready.\\\" --labels \\\"blocker,sp:brief-gate:$2,$1\\\" | jq -er .id\\n    return\\n  fi\\n  [ \\\"$n\\\" = 1 ] || { echo \\\"ledger-kept: more than one brief gate carries $1\\\" \u003e\u00262; return 1; }\\n  b=$(printf '%s' \\\"$rows\\\" | jq -er '.[0].id')\\n  st=$(printf '%s' \\\"$rows\\\" | jq -r '.[0].status // \\\"\\\"')\\n  if [ \\\"$st\\\" = closed ]; then\\n    rc=0\\n    bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n    [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n  fi\\n  printf '%s\\\\n' \\\"$b\\\"\\n}\\nattached_gate() {\\n  local deps ids b row st rc\\n  deps=$(bd dep list \\\"$1\\\" --json)\\n  ids=$(printf '%s' \\\"$deps\\\" | jq -r '.[] | select(.dependency_type == \\\"blocks\\\") | .id')\\n  for b in $ids; do\\n    row=$(bd show \\\"$b\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq --arg l \\\"sp:brief-gate:$2\\\" '(.labels // []) | index($l) != null')\\\" = true ]; then\\n      st=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n      if [ \\\"$st\\\" = closed ]; then\\n        rc=0\\n        bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n        [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n      fi\\n      printf '%s\\\\n' \\\"$b\\\"\\n      return\\n    fi\\n  done\\n}\\nreconcile_kept() {\\n  local id=$1 row=$2 new=$3 bkey=$4 epic=$5 stored sized gate deps merged\\n  stored=$(mktemp) merged=$(mktemp)\\n  sized=$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\n  if [ \\\"$sized\\\" = true ]; then printf '%s' \\\"$row\\\" | jq -c '{sp_size: .metadata.sp_size}' \u003e \\\"$stored\\\"; else cp \\\"$new\\\" \\\"$stored\\\"; fi\\n  if kept_unsized \\\"$stored\\\"; then\\n    gate=$(attached_gate \\\"$id\\\" \\\"$epic\\\")\\n    if [ -z \\\"$gate\\\" ]; then\\n      gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n      bd dep add \\\"$id\\\" \\\"$gate\\\" \u003e/dev/null\\n    fi\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq '(.labels // []) | index(\\\"sp:needs-brief\\\") == null')\\\" = true ]; then bd update \\\"$id\\\" --add-label \\\"sp:needs-brief\\\" \u003e/dev/null; fi\\n  fi\\n  if [ \\\"$sized\\\" != true ]; then\\n    printf '%s' \\\"$row\\\" | jq -c --slurpfile n \\\"$new\\\" '(.metadata // {}) + {sp_size: $n[0].sp_size}' \u003e \\\"$merged\\\"\\n    bd update \\\"$id\\\" --metadata \\\"@$merged\\\" \u003e/dev/null\\n  fi\\n  rm -f \\\"$stored\\\" \\\"$merged\\\"\\n}\\n\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nbkey=\\\"key:needs-brief/sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -c1-40)\\\"\\nlisted=$(bd list --label \\\"$key\\\" --all --limit 0 --json)\\nmatch=$(printf '%s' \\\"$listed\\\" | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p)]')\\nn=$(printf '%s' \\\"$match\\\" | jq length)\\nif [ \\\"$n\\\" = 0 ]; then\\n  if kept_unsized \\\"$meta\\\"; then\\n    gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n    id=$(bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key,sp:needs-brief\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" --deps \\\"blocked-by:$gate\\\" | jq -er .id)\\n  else\\n    id=$(bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" | jq -er .id)\\n  fi\\nelif [ \\\"$n\\\" = 1 ]; then\\n  row=$(printf '%s' \\\"$match\\\" | jq -c '.[0]')\\n  id=$(printf '%s' \\\"$row\\\" | jq -er .id)\\n  reconcile_kept \\\"$id\\\" \\\"$row\\\" \\\"$meta\\\" \\\"$bkey\\\" \\\"$epic\\\"\\nelse\\n  echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1\\nfi\\nprintf '%s\\\\n' \\\"$id\\\"\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\\n{entry.text}\\nentry: {entry.id} seq: {entry.seq}\"",
+      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nshopt -s inherit_errexit\\nmeta=''\\ntrap 'rm -f \\\"$meta\\\"' EXIT\\nmeta=$(mktemp)\\njq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\nkept_unsized() {\\n  jq -e '[(.sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end) | objects | .open_questions[]? | strings | startswith(\\\"implementation scope not sized: kept finding\\\")] | any' \\\"$1\\\" \u003e/dev/null\\n}\\ngate_blocker() {\\n  local rows n b st\\n  rows=$(bd list --label \\\"$1\\\" --all --limit 0 --json)\\n  n=$(printf '%s' \\\"$rows\\\" | jq length)\\n  if [ \\\"$n\\\" = 0 ]; then\\n    bd create \\\"needs brief: a kept review finding\\\" --json --description \\\"A kept review finding has no implementation scope yet. The run's scope admission briefs and sizes it, which closes this blocker; until then it stays out of bd ready.\\\" --labels \\\"blocker,sp:brief-gate:$2,$1\\\" | jq -er .id\\n    return\\n  fi\\n  [ \\\"$n\\\" = 1 ] || { echo \\\"ledger-kept: more than one brief gate carries $1\\\" \u003e\u00262; return 1; }\\n  b=$(printf '%s' \\\"$rows\\\" | jq -er '.[0].id')\\n  st=$(printf '%s' \\\"$rows\\\" | jq -r '.[0].status // \\\"\\\"')\\n  if [ \\\"$st\\\" = closed ]; then\\n    rc=0\\n    bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n    [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n  fi\\n  printf '%s\\\\n' \\\"$b\\\"\\n}\\nattached_gate() {\\n  local deps ids b row st rc\\n  deps=$(bd dep list \\\"$1\\\" --json)\\n  ids=$(printf '%s' \\\"$deps\\\" | jq -r '.[] | select(.dependency_type == \\\"blocks\\\") | .id')\\n  for b in $ids; do\\n    row=$(bd show \\\"$b\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq --arg l \\\"sp:brief-gate:$2\\\" '(.labels // []) | index($l) != null')\\\" = true ]; then\\n      st=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n      if [ \\\"$st\\\" = closed ]; then\\n        rc=0\\n        bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n        [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n      fi\\n      printf '%s\\\\n' \\\"$b\\\"\\n      return\\n    fi\\n  done\\n}\\nreconcile_kept() {\\n  local id=$1 row=$2 new=$3 bkey=$4 epic=$5 stored sized gate deps merged\\n  stored=$(mktemp) merged=$(mktemp)\\n  sized=$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\n  if [ \\\"$sized\\\" = true ]; then printf '%s' \\\"$row\\\" | jq -c '{sp_size: .metadata.sp_size}' \u003e \\\"$stored\\\"; else cp \\\"$new\\\" \\\"$stored\\\"; fi\\n  if kept_unsized \\\"$stored\\\"; then\\n    gate=$(attached_gate \\\"$id\\\" \\\"$epic\\\")\\n    if [ -z \\\"$gate\\\" ]; then\\n      gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n      bd dep add \\\"$id\\\" \\\"$gate\\\" \u003e/dev/null\\n    fi\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq '(.labels // []) | index(\\\"sp:needs-brief\\\") == null')\\\" = true ]; then bd update \\\"$id\\\" --add-label \\\"sp:needs-brief\\\" \u003e/dev/null; fi\\n  fi\\n  if [ \\\"$sized\\\" != true ]; then\\n    printf '%s' \\\"$row\\\" | jq -c --slurpfile n \\\"$new\\\" '(.metadata // {}) + {sp_size: $n[0].sp_size}' \u003e \\\"$merged\\\"\\n    bd update \\\"$id\\\" --metadata \\\"@$merged\\\" \u003e/dev/null\\n  fi\\n  rm -f \\\"$stored\\\" \\\"$merged\\\"\\n}\\n\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $2: not sized\\\" \u003e\u00262; exit 1; }\\nreconcile_kept \\\"$1\\\" \\\"$row\\\" \\\"$meta\\\" \\\"key:needs-brief/$1\\\" \\\"$2\\\"\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\"",
+      "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\"",
+      "shell.run key=ledger-work/{site}/{seq} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/ledger-work-items.md\"] dir=\"{workdir}\" stdin=\"e2l0ZW1zfQ==\""
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/LedgerSpentKeep/edge[5]",
+     "from": "superauto/LedgerSpentKeep",
+     "to": "LedgerDecisionGated",
+     "label": "spent kept: undecided entries: ask again",
+     "index": 5,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nshopt -s inherit_errexit\\nkid=$1 title=$2 epic=$3\\nin='' desc='' meta=''\\ntrap 'rm -f \\\"$in\\\" \\\"$desc\\\" \\\"$meta\\\"' EXIT\\nin=$(mktemp) desc=$(mktemp) meta=$(mktemp)\\ncat \u003e \\\"$in\\\"\\nhead -n 1 \\\"$in\\\" | jq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\ntail -n +2 \\\"$in\\\" \u003e \\\"$desc\\\"\\nkept_unsized() {\\n  jq -e '[(.sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end) | objects | .open_questions[]? | strings | startswith(\\\"implementation scope not sized: kept finding\\\")] | any' \\\"$1\\\" \u003e/dev/null\\n}\\ngate_blocker() {\\n  local rows n b st\\n  rows=$(bd list --label \\\"$1\\\" --all --limit 0 --json)\\n  n=$(printf '%s' \\\"$rows\\\" | jq length)\\n  if [ \\\"$n\\\" = 0 ]; then\\n    bd create \\\"needs brief: a kept review finding\\\" --json --description \\\"A kept review finding has no implementation scope yet. The run's scope admission briefs and sizes it, which closes this blocker; until then it stays out of bd ready.\\\" --labels \\\"blocker,sp:brief-gate:$2,$1\\\" | jq -er .id\\n    return\\n  fi\\n  [ \\\"$n\\\" = 1 ] || { echo \\\"ledger-kept: more than one brief gate carries $1\\\" \u003e\u00262; return 1; }\\n  b=$(printf '%s' \\\"$rows\\\" | jq -er '.[0].id')\\n  st=$(printf '%s' \\\"$rows\\\" | jq -r '.[0].status // \\\"\\\"')\\n  if [ \\\"$st\\\" = closed ]; then\\n    rc=0\\n    bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n    [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n  fi\\n  printf '%s\\\\n' \\\"$b\\\"\\n}\\nattached_gate() {\\n  local deps ids b row st rc\\n  deps=$(bd dep list \\\"$1\\\" --json)\\n  ids=$(printf '%s' \\\"$deps\\\" | jq -r '.[] | select(.dependency_type == \\\"blocks\\\") | .id')\\n  for b in $ids; do\\n    row=$(bd show \\\"$b\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq --arg l \\\"sp:brief-gate:$2\\\" '(.labels // []) | index($l) != null')\\\" = true ]; then\\n      st=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n      if [ \\\"$st\\\" = closed ]; then\\n        rc=0\\n        bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n        [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n      fi\\n      printf '%s\\\\n' \\\"$b\\\"\\n      return\\n    fi\\n  done\\n}\\nreconcile_kept() {\\n  local id=$1 row=$2 new=$3 bkey=$4 epic=$5 stored sized gate deps merged\\n  stored=$(mktemp) merged=$(mktemp)\\n  sized=$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\n  if [ \\\"$sized\\\" = true ]; then printf '%s' \\\"$row\\\" | jq -c '{sp_size: .metadata.sp_size}' \u003e \\\"$stored\\\"; else cp \\\"$new\\\" \\\"$stored\\\"; fi\\n  if kept_unsized \\\"$stored\\\"; then\\n    gate=$(attached_gate \\\"$id\\\" \\\"$epic\\\")\\n    if [ -z \\\"$gate\\\" ]; then\\n      gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n      bd dep add \\\"$id\\\" \\\"$gate\\\" \u003e/dev/null\\n    fi\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq '(.labels // []) | index(\\\"sp:needs-brief\\\") == null')\\\" = true ]; then bd update \\\"$id\\\" --add-label \\\"sp:needs-brief\\\" \u003e/dev/null; fi\\n  fi\\n  if [ \\\"$sized\\\" != true ]; then\\n    printf '%s' \\\"$row\\\" | jq -c --slurpfile n \\\"$new\\\" '(.metadata // {}) + {sp_size: $n[0].sp_size}' \u003e \\\"$merged\\\"\\n    bd update \\\"$id\\\" --metadata \\\"@$merged\\\" \u003e/dev/null\\n  fi\\n  rm -f \\\"$stored\\\" \\\"$merged\\\"\\n}\\n\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nbkey=\\\"key:needs-brief/sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -c1-40)\\\"\\nlisted=$(bd list --label \\\"$key\\\" --all --limit 0 --json)\\nmatch=$(printf '%s' \\\"$listed\\\" | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p)]')\\nn=$(printf '%s' \\\"$match\\\" | jq length)\\nif [ \\\"$n\\\" = 0 ]; then\\n  if kept_unsized \\\"$meta\\\"; then\\n    gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n    id=$(bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key,sp:needs-brief\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" --deps \\\"blocked-by:$gate\\\" | jq -er .id)\\n  else\\n    id=$(bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" | jq -er .id)\\n  fi\\nelif [ \\\"$n\\\" = 1 ]; then\\n  row=$(printf '%s' \\\"$match\\\" | jq -c '.[0]')\\n  id=$(printf '%s' \\\"$row\\\" | jq -er .id)\\n  reconcile_kept \\\"$id\\\" \\\"$row\\\" \\\"$meta\\\" \\\"$bkey\\\" \\\"$epic\\\"\\nelse\\n  echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1\\nfi\\nprintf '%s\\\\n' \\\"$id\\\"\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\\n{entry.text}\\nentry: {entry.id} seq: {entry.seq}\"",
+      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nshopt -s inherit_errexit\\nmeta=''\\ntrap 'rm -f \\\"$meta\\\"' EXIT\\nmeta=$(mktemp)\\njq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\nkept_unsized() {\\n  jq -e '[(.sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end) | objects | .open_questions[]? | strings | startswith(\\\"implementation scope not sized: kept finding\\\")] | any' \\\"$1\\\" \u003e/dev/null\\n}\\ngate_blocker() {\\n  local rows n b st\\n  rows=$(bd list --label \\\"$1\\\" --all --limit 0 --json)\\n  n=$(printf '%s' \\\"$rows\\\" | jq length)\\n  if [ \\\"$n\\\" = 0 ]; then\\n    bd create \\\"needs brief: a kept review finding\\\" --json --description \\\"A kept review finding has no implementation scope yet. The run's scope admission briefs and sizes it, which closes this blocker; until then it stays out of bd ready.\\\" --labels \\\"blocker,sp:brief-gate:$2,$1\\\" | jq -er .id\\n    return\\n  fi\\n  [ \\\"$n\\\" = 1 ] || { echo \\\"ledger-kept: more than one brief gate carries $1\\\" \u003e\u00262; return 1; }\\n  b=$(printf '%s' \\\"$rows\\\" | jq -er '.[0].id')\\n  st=$(printf '%s' \\\"$rows\\\" | jq -r '.[0].status // \\\"\\\"')\\n  if [ \\\"$st\\\" = closed ]; then\\n    rc=0\\n    bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n    [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n  fi\\n  printf '%s\\\\n' \\\"$b\\\"\\n}\\nattached_gate() {\\n  local deps ids b row st rc\\n  deps=$(bd dep list \\\"$1\\\" --json)\\n  ids=$(printf '%s' \\\"$deps\\\" | jq -r '.[] | select(.dependency_type == \\\"blocks\\\") | .id')\\n  for b in $ids; do\\n    row=$(bd show \\\"$b\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq --arg l \\\"sp:brief-gate:$2\\\" '(.labels // []) | index($l) != null')\\\" = true ]; then\\n      st=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n      if [ \\\"$st\\\" = closed ]; then\\n        rc=0\\n        bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n        [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n      fi\\n      printf '%s\\\\n' \\\"$b\\\"\\n      return\\n    fi\\n  done\\n}\\nreconcile_kept() {\\n  local id=$1 row=$2 new=$3 bkey=$4 epic=$5 stored sized gate deps merged\\n  stored=$(mktemp) merged=$(mktemp)\\n  sized=$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\n  if [ \\\"$sized\\\" = true ]; then printf '%s' \\\"$row\\\" | jq -c '{sp_size: .metadata.sp_size}' \u003e \\\"$stored\\\"; else cp \\\"$new\\\" \\\"$stored\\\"; fi\\n  if kept_unsized \\\"$stored\\\"; then\\n    gate=$(attached_gate \\\"$id\\\" \\\"$epic\\\")\\n    if [ -z \\\"$gate\\\" ]; then\\n      gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n      bd dep add \\\"$id\\\" \\\"$gate\\\" \u003e/dev/null\\n    fi\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq '(.labels // []) | index(\\\"sp:needs-brief\\\") == null')\\\" = true ]; then bd update \\\"$id\\\" --add-label \\\"sp:needs-brief\\\" \u003e/dev/null; fi\\n  fi\\n  if [ \\\"$sized\\\" != true ]; then\\n    printf '%s' \\\"$row\\\" | jq -c --slurpfile n \\\"$new\\\" '(.metadata // {}) + {sp_size: $n[0].sp_size}' \u003e \\\"$merged\\\"\\n    bd update \\\"$id\\\" --metadata \\\"@$merged\\\" \u003e/dev/null\\n  fi\\n  rm -f \\\"$stored\\\" \\\"$merged\\\"\\n}\\n\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $2: not sized\\\" \u003e\u00262; exit 1; }\\nreconcile_kept \\\"$1\\\" \\\"$row\\\" \\\"$meta\\\" \\\"key:needs-brief/$1\\\" \\\"$2\\\"\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\"",
+      "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\"",
+      "shell.run key=finding-decision/{site}/{seq} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/finding-decision.json\"] dir=\"{workdir}\" stdin=\"e2RlY2lzaW9ufQ==\""
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque"
      },
      "coverage": {
       "checker": false
@@ -9488,7 +9859,7 @@
    "kind": "compute",
    "output": "gateOut",
    "retry": "1",
-   "maxVisits": "2 + redesignCycles.code",
+   "maxVisits": "62",
    "default": {
     "op": "compute",
     "state": "superauto/LedgerFixerGated",
@@ -9616,14 +9987,13 @@
      "index": 4,
      "driver": "budget",
      "tier": "engine",
-     "guard": "MaxVisits 2 + redesignCycles.code spent",
+     "guard": "MaxVisits 62 spent",
      "trigger": {
       "status": "derived",
       "step": {
        "op": "visit",
        "state": "superauto/LedgerFixerGated",
-       "times": 2,
-       "timesExpr": "2 + redesignCycles.code"
+       "times": 62
       }
      },
      "coverage": {
@@ -9760,6 +10130,890 @@
    ]
   },
   {
+   "path": "superauto/CodeFixWorkItems",
+   "kind": "compute",
+   "output": "string",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superauto/CodeFixWorkItems",
+    "partial": true
+   },
+   "defaultEdge": "superauto/CodeFixWorkItems/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superauto/CodeFixWorkItems/edge[0]",
+     "from": "superauto/CodeFixWorkItems",
+     "to": "CodeFixPropose",
+     "label": "work items written: plan the fixes",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "effects": [
+      "inc codeFixPlanEntered",
+      "shell.run key=code-fix-work-items/{slug}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/code-fix-work-items.md\"] dir=\"{workdir}\" stdin=\"e2l0ZW1zfQ==\"",
+      "inc codeFixPlanRound"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superauto/CodeFixWorkItems",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/CodeFixWorkItems/edge[1]",
+     "from": "superauto/CodeFixWorkItems",
+     "to": "FileFixBeads",
+     "label": "ledger unreadable: file the items unplanned",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc codeFixPlanEntered"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/CodeFixWorkItems",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/CodeFixWorkItems/edge[2]",
+     "from": "superauto/CodeFixWorkItems",
+     "to": "FileFixBeads",
+     "label": "work items not written: file the items unplanned",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc codeFixPlanEntered"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/CodeFixWorkItems",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/CodeFixPropose",
+   "kind": "agent",
+   "output": "fixPlan",
+   "retry": "2",
+   "default": {
+    "op": "submit",
+    "state": "superauto/CodeFixPropose",
+    "partial": true
+   },
+   "defaultEdge": "superauto/CodeFixPropose/edge[2]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superauto/CodeFixPropose",
+      "output": {
+       "fixes": [
+        {
+         "entry": "0000000000a1",
+         "change": "",
+         "files": null
+        }
+       ]
+      },
+      "refusal": "fix for 0000000000a1 states no change"
+     },
+     "note": "check fix plan refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/CodeFixPropose",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superauto/CodeFixPropose",
+      "class": "transient",
+      "times": 2
+     },
+     "edge": "superauto/CodeFixPropose/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/CodeFixPropose",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superauto/CodeFixPropose/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superauto/CodeFixPropose/edge[0]",
+     "from": "superauto/CodeFixPropose",
+     "to": "FileFixBeads",
+     "label": "plan failed twice: file the items unplanned",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "effects": [
+      "shell.run key=code-fix-plan-off/{slug}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/code-fix-plan-round-{round}-degraded.md\"] dir=\"{workdir}\" stdin=\"LSBbZGVncmFkZWRdIGEgY29kZSBmaXggcm91bmQncyBwbGFuIGNvdWxkIG5vdCBiZSBwcm9wb3NlZCwgc28gdGhhdCByb3VuZCdzIGZpeCB0YXNrcyB3ZXJlIGZpbGVkIHVucGxhbm5lZCBhbmQgdW5jaGVja2VkCg==\""
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/CodeFixPropose",
+       "class": "transient",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/CodeFixPropose/edge[1]",
+     "from": "superauto/CodeFixPropose",
+     "to": "FileFixBeads",
+     "label": "plan blocked: file the items unplanned",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "effects": [
+      "shell.run key=code-fix-plan-off/{slug}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/code-fix-plan-round-{round}-degraded.md\"] dir=\"{workdir}\" stdin=\"LSBbZGVncmFkZWRdIGEgY29kZSBmaXggcm91bmQncyBwbGFuIGNvdWxkIG5vdCBiZSBwcm9wb3NlZCwgc28gdGhhdCByb3VuZCdzIGZpeCB0YXNrcyB3ZXJlIGZpbGVkIHVucGxhbm5lZCBhbmQgdW5jaGVja2VkCg==\""
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/CodeFixPropose",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/CodeFixPropose/edge[2]",
+     "from": "superauto/CodeFixPropose",
+     "to": "CodeFixCrossCheck",
+     "label": "plan written: cross-check it",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "effects": [
+      "shell.run key=code-fix-plan/{slug}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/code-fix-plan.json\"] dir=\"{workdir}\" stdin=\"e3BsYW59\"",
+      "inc codeFixPlanned"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superauto/CodeFixPropose",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/CodeFixCrossCheck",
+   "kind": "agent",
+   "output": "crossCheckOut",
+   "retry": "2",
+   "default": {
+    "op": "submit",
+    "state": "superauto/CodeFixCrossCheck",
+    "partial": true
+   },
+   "defaultEdge": "superauto/CodeFixCrossCheck/edge[2]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superauto/CodeFixCrossCheck",
+      "output": {
+       "conflicts": [
+        {
+         "fix": "x",
+         "reopens": "y",
+         "reason": "z"
+        }
+       ]
+      },
+      "refusal": "conflict 1 names fix \"x\", which the plan does not hold"
+     },
+     "note": "check cross-check refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/CodeFixCrossCheck",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superauto/CodeFixCrossCheck",
+      "class": "transient",
+      "times": 2
+     },
+     "edge": "superauto/CodeFixCrossCheck/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/CodeFixCrossCheck",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superauto/CodeFixCrossCheck/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superauto/CodeFixCrossCheck/edge[0]",
+     "from": "superauto/CodeFixCrossCheck",
+     "to": "FileFixBeads",
+     "label": "cross-check failed twice: unavailable, apply the plan",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "effects": [
+      "shell.run key=code-fix-cross-check-off/{slug}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/code-fix-cross-check-round-{round}-degraded.md\"] dir=\"{workdir}\" stdin=\"LSBbZGVncmFkZWRdIGEgY29kZSBmaXggcm91bmQncyBwbGFuIGNyb3NzLWNoZWNrIHdhcyB1bmF2YWlsYWJsZSwgc28gdGhhdCByb3VuZCdzIHBsYW4gd2FzIGFwcGxpZWQgdW5jaGVja2VkCg==\""
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/CodeFixCrossCheck",
+       "class": "transient",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/CodeFixCrossCheck/edge[1]",
+     "from": "superauto/CodeFixCrossCheck",
+     "to": "FileFixBeads",
+     "label": "cross-check blocked: unavailable, apply the plan",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "effects": [
+      "shell.run key=code-fix-cross-check-off/{slug}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/code-fix-cross-check-round-{round}-degraded.md\"] dir=\"{workdir}\" stdin=\"LSBbZGVncmFkZWRdIGEgY29kZSBmaXggcm91bmQncyBwbGFuIGNyb3NzLWNoZWNrIHdhcyB1bmF2YWlsYWJsZSwgc28gdGhhdCByb3VuZCdzIHBsYW4gd2FzIGFwcGxpZWQgdW5jaGVja2VkCg==\""
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/CodeFixCrossCheck",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/CodeFixCrossCheck/edge[2]",
+     "from": "superauto/CodeFixCrossCheck",
+     "to": "CodeFixConflicts",
+     "label": "plan cross-checked",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "effects": [
+      "inc codeFixChecked"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superauto/CodeFixCrossCheck",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/CodeFixConflicts",
+   "kind": "compute",
+   "output": "conflictRoute",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superauto/CodeFixConflicts",
+    "value": "step-back",
+    "partial": true
+   },
+   "defaultEdge": "superauto/CodeFixConflicts/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superauto/CodeFixConflicts/edge[0]",
+     "from": "superauto/CodeFixConflicts",
+     "to": "CodeConflictStepBack",
+     "label": "conflicts: an early step-back (the cycle's)",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case code-fix-conflicts = step-back, then a route closure picks this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=code-fix-conflicts/{slug}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/code-fix-conflicts.md\"] dir=\"{workdir}\" stdin=\"e2NvbmZsaWN0c30=\""
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "case value is derived; the closure that picks among its candidates is opaque",
+      "source": "go/superauto/design.go:2201",
+      "step": {
+       "op": "compute",
+       "state": "superauto/CodeFixConflicts",
+       "value": "step-back",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/CodeFixConflicts/edge[1]",
+     "from": "superauto/CodeFixConflicts",
+     "to": "CodeFixImpasse",
+     "label": "conflicts unreadable: an impasse",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/CodeFixConflicts",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/CodeFixConflicts/edge[2]",
+     "from": "superauto/CodeFixConflicts",
+     "to": "CodeFixImpasse",
+     "label": "conflicts file not written: an impasse",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/CodeFixConflicts",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/CodeFixConflicts/edge[3]",
+     "from": "superauto/CodeFixConflicts",
+     "to": "FileFixBeads",
+     "label": "no conflicts: apply the plan",
+     "index": 3,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case code-fix-conflicts = apply",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superauto/CodeFixConflicts",
+       "value": "apply",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/CodeFixConflicts/edge[4]",
+     "from": "superauto/CodeFixConflicts",
+     "to": "CodeFixImpasse",
+     "label": "conflicts with no step-back left: an impasse",
+     "index": 4,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case code-fix-conflicts = impasse",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superauto/CodeFixConflicts",
+       "value": "impasse",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/CodeFixImpasse",
+   "kind": "compute",
+   "output": "fixImpasseOut",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superauto/CodeFixImpasse",
+    "partial": true
+   },
+   "defaultEdge": "superauto/CodeFixImpasse/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superauto/CodeFixImpasse/edge[0]",
+     "from": "superauto/CodeFixImpasse",
+     "to": "FileFixBeads",
+     "label": "impasse: conflicting fixes escalated, the rest applies",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=code-fix-plan/{slug}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/code-fix-plan.json\"] dir=\"{workdir}\" stdin=\"e3BsYW59\"",
+      "shell.run key=code-fix-refusals/{slug}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/code-fix-refusals.md\"] dir=\"{workdir}\" stdin=\"e3JlZnVzYWxzfQ==\"",
+      "inc codeFixImpassedAt"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superauto/CodeFixImpasse",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/CodeFixImpasse/edge[1]",
+     "from": "superauto/CodeFixImpasse",
+     "to": "FileFixBeads",
+     "label": "impasse failed: ledger unreadable, apply the plan",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/CodeFixImpasse",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/CodeFixImpasse/edge[2]",
+     "from": "superauto/CodeFixImpasse",
+     "to": "StopRestart",
+     "label": "plan write failed: make the run's records dir writable, then resume",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/CodeFixImpasse",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/CodeConflictStepBack",
+   "kind": "agent",
+   "output": "StepBackResult",
+   "retry": "2",
+   "default": {
+    "op": "submit",
+    "state": "superauto/CodeConflictStepBack",
+    "partial": true
+   },
+   "defaultEdge": "superauto/CodeConflictStepBack/edge[0]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superauto/CodeConflictStepBack",
+      "output": {
+       "decision": "local",
+       "triggers": null,
+       "summary": "",
+       "pattern": "",
+       "clusters": null
+      },
+      "refusal": "triggers is required (an empty list for none)"
+     },
+     "note": "check step-back-schema refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/CodeConflictStepBack",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superauto/CodeConflictStepBack",
+      "class": "transient",
+      "times": 2
+     },
+     "edge": "superauto/CodeConflictStepBack/edge[1]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/CodeConflictStepBack",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superauto/CodeConflictStepBack/edge[2]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superauto/CodeConflictStepBack/edge[0]",
+     "from": "superauto/CodeConflictStepBack",
+     "to": "CodeConflictStepCheck",
+     "label": "conflict step-back written",
+     "index": 0,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "effects": [
+      "shell.run key=code-conflict-step-back-file/{slug}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/{slug}-roast-{mode}-{round}-step-back.md\"] dir=\"{workdir}\" stdin=\"e3JlY29yZH0=\""
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superauto/CodeConflictStepBack",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/CodeConflictStepBack/edge[1]",
+     "from": "superauto/CodeConflictStepBack",
+     "to": "CodeFixImpasse",
+     "label": "conflict step-back failed twice: an impasse",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/CodeConflictStepBack",
+       "class": "transient",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/CodeConflictStepBack/edge[2]",
+     "from": "superauto/CodeConflictStepBack",
+     "to": "CodeFixImpasse",
+     "label": "conflict step-back blocked: an impasse",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/CodeConflictStepBack",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/CodeConflictStepCheck",
+   "kind": "command",
+   "default": {
+    "op": "settle",
+    "state": "superauto/CodeConflictStepCheck",
+    "value": "ok",
+    "partial": true
+   },
+   "defaultEdge": "superauto/CodeConflictStepCheck/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superauto/CodeConflictStepCheck/edge[0]",
+     "from": "superauto/CodeConflictStepCheck",
+     "to": "CodeConflictBranch",
+     "label": "conflict step-back valid",
+     "index": 0,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "case StepBackExit = ok",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "settle",
+       "state": "superauto/CodeConflictStepCheck",
+       "value": "ok",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/CodeConflictStepCheck/edge[1]",
+     "from": "superauto/CodeConflictStepCheck",
+     "to": "CodeFixImpasse",
+     "label": "conflict step-back rejected: an impasse",
+     "index": 1,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "case StepBackExit = rejected",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "settle",
+       "state": "superauto/CodeConflictStepCheck",
+       "value": "rejected",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/CodeConflictStepCheck/edge[2]",
+     "from": "superauto/CodeConflictStepCheck",
+     "to": "CodeFixImpasse",
+     "label": "conflict step-back check bad invocation: an impasse",
+     "index": 2,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "case StepBackExit = bad-input",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "settle",
+       "state": "superauto/CodeConflictStepCheck",
+       "value": "bad-input",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/CodeConflictBranch",
+   "kind": "compute",
+   "output": "bool",
+   "default": {
+    "op": "compute",
+    "state": "superauto/CodeConflictBranch",
+    "value": "false",
+    "partial": true
+   },
+   "defaultEdge": "superauto/CodeConflictBranch/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superauto/CodeConflictBranch/edge[0]",
+     "from": "superauto/CodeConflictBranch",
+     "to": "CodeFixImpasse",
+     "label": "no design change: an impasse",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case code-conflict-redesign = false, then a route closure picks this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "inc codeStepBackCycle"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "case value is derived; the closure that picks among its candidates is opaque",
+      "source": "go/superauto/design.go:2255",
+      "step": {
+       "op": "compute",
+       "state": "superauto/CodeConflictBranch",
+       "value": "false",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/CodeConflictBranch/edge[1]",
+     "from": "superauto/CodeConflictBranch",
+     "to": "AmendDesign",
+     "label": "redesign: the cycle's step-back",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case code-conflict-redesign = true, then a route closure picks this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "inc redesignCycles.code",
+      "shell.run key=tree-dump/amend-code/{epicId}/{round} argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nbd list --label \\\"$1\\\" --all --json --limit 0 \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"tree-dump\", \"sp:{epicId}\", \"\\x1ewf.path:{records}/tree-dump.json\"] dir=\"{workdir}\"",
+      "inc codeStepBackCycle"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "case value is derived; the closure that picks among its candidates is opaque",
+      "source": "go/superauto/design.go:2244",
+      "step": {
+       "op": "compute",
+       "state": "superauto/CodeConflictBranch",
+       "value": "true",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "superauto/PunchItems",
    "kind": "compute",
    "output": "topFixBeads",
@@ -9793,7 +11047,7 @@
      "sweepId": "bls-zg4.25"
     }
    },
-   "defaultEdge": "superauto/PunchItems/edge[2]",
+   "defaultEdge": "superauto/PunchItems/edge[3]",
    "defaultSource": "recorded",
    "edges": [
     {
@@ -9845,20 +11099,42 @@
     {
      "id": "superauto/PunchItems/edge[2]",
      "from": "superauto/PunchItems",
-     "to": "FileFixBeads",
-     "label": "punch list and beads read",
+     "to": "CodeFixWorkItems",
+     "label": "punch list and beads read: plan the fixes",
      "index": 2,
      "driver": "observation",
      "tier": "engine",
-     "guard": "case value matches no row (otherwise)",
+     "guard": "case fix-items-planned = true",
      "world": "needs-stub",
      "trigger": {
       "status": "derived",
-      "reason": "open case table: any value outside {}",
       "step": {
        "op": "compute",
        "state": "superauto/PunchItems",
-       "value": "1",
+       "value": "true",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/PunchItems/edge[3]",
+     "from": "superauto/PunchItems",
+     "to": "FileFixBeads",
+     "label": "punch list and beads read",
+     "index": 3,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case fix-items-planned = false",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superauto/PunchItems",
+       "value": "false",
        "partial": true
       }
      },
@@ -9943,7 +11219,7 @@
      "sweepId": "r1x-qxt.13"
     }
    },
-   "defaultEdge": "superauto/LedgerItems/edge[2]",
+   "defaultEdge": "superauto/LedgerItems/edge[3]",
    "defaultSource": "recorded",
    "edges": [
     {
@@ -9995,20 +11271,42 @@
     {
      "id": "superauto/LedgerItems/edge[2]",
      "from": "superauto/LedgerItems",
-     "to": "FileFixBeads",
-     "label": "route-back items read",
+     "to": "CodeFixWorkItems",
+     "label": "route-back items read: plan their fixes",
      "index": 2,
      "driver": "observation",
      "tier": "engine",
-     "guard": "case value matches no row (otherwise)",
+     "guard": "case fix-items-planned = true",
      "world": "needs-stub",
      "trigger": {
       "status": "derived",
-      "reason": "open case table: any value outside {}",
       "step": {
        "op": "compute",
        "state": "superauto/LedgerItems",
-       "value": "1",
+       "value": "true",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/LedgerItems/edge[3]",
+     "from": "superauto/LedgerItems",
+     "to": "FileFixBeads",
+     "label": "route-back items read",
+     "index": 3,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case fix-items-planned = false",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superauto/LedgerItems",
+       "value": "false",
        "partial": true
       }
      },
@@ -10155,7 +11453,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@6437",
-      "source": "go/superauto/fixloop.go:280",
+      "source": "go/superauto/fixloop.go:346",
       "step": {
        "op": "compute",
        "state": "superauto/FixWire",
@@ -10244,7 +11542,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@6425",
-      "source": "go/superauto/fixloop.go:274",
+      "source": "go/superauto/fixloop.go:340",
       "step": {
        "op": "compute",
        "state": "superauto/FileFixBeads",
@@ -10275,13 +11573,15 @@
      "index": 1,
      "driver": "observation",
      "tier": "engine",
-     "guard": "case in-scope-work = false",
+     "guard": "case in-scope-work = false, then a route closure picks this candidate",
      "world": "needs-stub",
      "effects": [
       "shell.run key=run-field/{slug}/roastCodeExit/no-in-scope argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$3.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$2\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$3\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$3\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"roastCodeExit\", \"no-in-scope\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\""
      ],
      "trigger": {
-      "status": "derived",
+      "status": "unknown",
+      "reason": "case value is derived; the closure that picks among its candidates is opaque",
+      "source": "go/superauto/fixloop.go:350",
       "step": {
        "op": "compute",
        "state": "superauto/FileFixBeads",
@@ -11366,7 +12666,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:2269",
+      "source": "go/superauto/superauto.go:2681",
       "step": {
        "op": "compute",
        "state": "superauto/AmendRounds",
@@ -11770,7 +13070,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 440
+      "recorded": 441
      }
     },
     {
@@ -11871,7 +13171,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 456
+      "recorded": 457
      }
     },
     {
@@ -12193,7 +13493,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 425
+      "recorded": 426
      }
     },
     {
@@ -12372,7 +13672,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 391
+      "recorded": 392
      }
     },
     {
@@ -12543,7 +13843,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 353
+      "recorded": 350
      }
     },
     {
@@ -12763,7 +14063,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 320
+      "recorded": 317
      }
     },
     {
@@ -12835,7 +14135,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2371",
+      "source": "go/superauto/design.go:2372",
       "step": {
        "op": "submit",
        "state": "superauto/super-design/PromoReview",
@@ -13025,7 +14325,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 313
+      "recorded": 310
      }
     },
     {
@@ -13119,7 +14419,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 300
+      "recorded": 297
      }
     },
     {
@@ -13451,7 +14751,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 300
+      "recorded": 296
      }
     }
    ]
@@ -13685,7 +14985,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 300
+      "recorded": 297
      }
     },
     {
@@ -13869,7 +15169,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 290
+      "recorded": 286
      }
     },
     {
@@ -13927,7 +15227,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 88
+      "recorded": 83
      }
     },
     {
@@ -13985,7 +15285,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 40
+      "recorded": 34
      }
     },
     {
@@ -15029,7 +16329,7 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=scope-freeze/{epicId}/{pass} argv=[\"bash\", \"-c\", \"set -euo pipefail\\ntree=$(bd list --label \\\"sp:$1\\\" --all --json --limit 0)\\nwhile IFS= read -r id; do\\n children=$(bd children \\\"$id\\\" --json)\\n if printf '%s' \\\"$children\\\" | jq -e 'type == \\\"array\\\" and length == 0' \u003e/dev/null; then\\n  bd update \\\"$id\\\" -t task --remove-label sp:needs-design --add-label sp:frozen-promotion\\n fi\\ndone \u003c \u003c(printf '%s' \\\"$tree\\\" | jq -r '.[] | select(.issue_type == \\\"epic\\\" and .status != \\\"closed\\\" and ((.labels // []) | index(\\\"sp:needs-design\\\")) != null) | .id')\", \"freeze\", \"{epicId}\"] dir=\"{workdir}\"",
+      "shell.run key=scope-freeze/{epicId}/{pass} argv=[\"bash\", \"-c\", \"set -euo pipefail\\ntree=$(bd list --label \\\"sp:$1\\\" --all --json --limit 0)\\nwhile IFS= read -r id; do\\n children=$(bd children \\\"$id\\\" --json)\\n if printf '%s' \\\"$children\\\" | jq -e 'type == \\\"array\\\" and length == 0' \u003e/dev/null; then\\n  bd update \\\"$id\\\" -t task --remove-label sp:needs-design --add-label sp:frozen-promotion\\n fi\\ndone \u003c \u003c(printf '%s' \\\"$tree\\\" | jq -r '.[] | select(.issue_type == \\\"epic\\\" and .status != \\\"closed\\\" and ((.labels // []) | index(\\\"sp:needs-design\\\")) != null) | .id')\\nfor id in ${2:-}; do\\n if printf '%s' \\\"$tree\\\" | jq -e --arg id \\\"$id\\\" 'any(.[]; .id == $id and .issue_type == \\\"task\\\" and .status != \\\"closed\\\" and ((.labels // []) | index(\\\"sp:needs-design\\\")) != null)' \u003e/dev/null; then\\n  bd update \\\"$id\\\" --remove-label sp:needs-design\\n fi\\ndone\", \"freeze\", \"{epicId}\", \"{unmark}\"] dir=\"{workdir}\"",
       "inc scopeFreezePass"
      ],
      "trigger": {
@@ -15052,7 +16352,7 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=scope-freeze/{epicId}/{pass} argv=[\"bash\", \"-c\", \"set -euo pipefail\\ntree=$(bd list --label \\\"sp:$1\\\" --all --json --limit 0)\\nwhile IFS= read -r id; do\\n children=$(bd children \\\"$id\\\" --json)\\n if printf '%s' \\\"$children\\\" | jq -e 'type == \\\"array\\\" and length == 0' \u003e/dev/null; then\\n  bd update \\\"$id\\\" -t task --remove-label sp:needs-design --add-label sp:frozen-promotion\\n fi\\ndone \u003c \u003c(printf '%s' \\\"$tree\\\" | jq -r '.[] | select(.issue_type == \\\"epic\\\" and .status != \\\"closed\\\" and ((.labels // []) | index(\\\"sp:needs-design\\\")) != null) | .id')\", \"freeze\", \"{epicId}\"] dir=\"{workdir}\"",
+      "shell.run key=scope-freeze/{epicId}/{pass} argv=[\"bash\", \"-c\", \"set -euo pipefail\\ntree=$(bd list --label \\\"sp:$1\\\" --all --json --limit 0)\\nwhile IFS= read -r id; do\\n children=$(bd children \\\"$id\\\" --json)\\n if printf '%s' \\\"$children\\\" | jq -e 'type == \\\"array\\\" and length == 0' \u003e/dev/null; then\\n  bd update \\\"$id\\\" -t task --remove-label sp:needs-design --add-label sp:frozen-promotion\\n fi\\ndone \u003c \u003c(printf '%s' \\\"$tree\\\" | jq -r '.[] | select(.issue_type == \\\"epic\\\" and .status != \\\"closed\\\" and ((.labels // []) | index(\\\"sp:needs-design\\\")) != null) | .id')\\nfor id in ${2:-}; do\\n if printf '%s' \\\"$tree\\\" | jq -e --arg id \\\"$id\\\" 'any(.[]; .id == $id and .issue_type == \\\"task\\\" and .status != \\\"closed\\\" and ((.labels // []) | index(\\\"sp:needs-design\\\")) != null)' \u003e/dev/null; then\\n  bd update \\\"$id\\\" --remove-label sp:needs-design\\n fi\\ndone\", \"freeze\", \"{epicId}\", \"{unmark}\"] dir=\"{workdir}\"",
       "inc scopeFreezePass"
      ],
      "trigger": {
@@ -15165,7 +16465,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 306
+      "recorded": 301
      }
     },
     {
@@ -15266,7 +16566,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 306
+      "recorded": 301
      }
     },
     {
@@ -15445,7 +16745,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 305
+      "recorded": 300
      }
     },
     {
@@ -15588,7 +16888,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 305
+      "recorded": 299
      }
     },
     {
@@ -15776,7 +17076,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 291
+      "recorded": 285
      }
     },
     {
@@ -15952,7 +17252,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 274
+      "recorded": 268
      }
     },
     {
@@ -16115,7 +17415,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 260
+      "recorded": 254
      }
     },
     {
@@ -16283,7 +17583,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 243
+      "recorded": 237
      }
     },
     {
@@ -16382,7 +17682,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 246
+      "recorded": 240
      }
     },
     {
@@ -16505,7 +17805,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 246
+      "recorded": 240
      }
     },
     {
@@ -16708,7 +18008,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 230
+      "recorded": 224
      }
     },
     {
@@ -16786,7 +18086,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@418",
-      "source": "go/superauto/design.go:1851",
+      "source": "go/superauto/design.go:1852",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/CoverageScope",
@@ -16875,7 +18175,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 217
+      "recorded": 211
      }
     },
     {
@@ -16894,7 +18194,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fo2-golden-b2/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@649",
-      "source": "go/superauto/design.go:1865",
+      "source": "go/superauto/design.go:1866",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/CoverageScope",
@@ -16955,7 +18255,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@255",
-      "source": "go/superauto/design.go:1866",
+      "source": "go/superauto/design.go:1867",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/CoverageScope",
@@ -17683,9 +18983,9 @@
        "treeChanged": false,
        "degraded": false
       },
-      "refusal": "cursor eligibility: t is a non-epic marked for design; repair declaration/ancestry before returning: missing sp_size declaration"
+      "refusal": "these beads are marked sp:needs-design and the run cannot settle them from their own data. Nothing else in the run can repair them without a person, so fix each one before returning, whether or not your change touched it:\nt \"worker\": missing sp_size declaration: write its complete size from the task's actual work (bd update t --set-metadata 'sp_size={\"files\":[\"\u003cpath\u003e\"],\"criteria\":\u003cn\u003e,\"interfaces\":[],\"open_questions\":[]}')"
      },
-     "note": "check cursor-eligibility refuses it; the unit is re-offered and the attempt is spent"
+     "note": "check cursor-hold-repairable refuses it; the unit is re-offered and the attempt is spent"
     },
     {
      "outcome": "failed",
@@ -17757,7 +19057,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@284",
-      "source": "go/superauto/design.go:1915",
+      "source": "go/superauto/design.go:1916",
       "step": {
        "op": "submit",
        "state": "superauto/super-design/CoverageDisposition",
@@ -17826,7 +19126,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1916"
+      "source": "go/superauto/design.go:1917"
      },
      "coverage": {
       "checker": false
@@ -17890,7 +19190,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@420",
-      "source": "go/superauto/design.go:1934",
+      "source": "go/superauto/design.go:1935",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/CoverageSettled",
@@ -17952,7 +19252,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 165
+      "recorded": 159
      }
     },
     {
@@ -17972,7 +19272,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@505",
-      "source": "go/superauto/design.go:1935",
+      "source": "go/superauto/design.go:1936",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/CoverageSettled",
@@ -18037,7 +19337,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 99
+      "recorded": 94
      }
     },
     {
@@ -18058,7 +19358,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@474",
-      "source": "go/superauto/design.go:1939",
+      "source": "go/superauto/design.go:1940",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/CoverageSettled",
@@ -18247,7 +19547,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@512",
-      "source": "go/superauto/design.go:1967",
+      "source": "go/superauto/design.go:1968",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/Sweep",
@@ -18272,7 +19572,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 176
+      "recorded": 171
      }
     },
     {
@@ -18512,7 +19812,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 173
+      "recorded": 168
      }
     }
    ]
@@ -18551,7 +19851,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "guarded by a predicate closure; recorded at bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@516",
-      "source": "go/superauto/design.go:1999",
+      "source": "go/superauto/design.go:2000",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/RoastOffer",
@@ -18579,7 +19879,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 142
+      "recorded": 143
      }
     },
     {
@@ -18597,8 +19897,8 @@
      ],
      "trigger": {
       "status": "recorded",
-      "reason": "guarded by a predicate closure; recorded at fanout-sweep/manufacture/r8/0303-superauto-redesign-cycle-Started-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@392",
-      "source": "go/superauto/design.go:2001",
+      "reason": "guarded by a predicate closure; recorded at fanout-sweep/models/m4-ds/worlds/superauto-super-code-task-ClosedUnmerged/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@390",
+      "source": "go/superauto/design.go:2002",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/RoastOffer",
@@ -18611,8 +19911,8 @@
      },
      "examples": [
       {
-       "source": "fanout-sweep/manufacture/r8/0303-superauto-redesign-cycle-Started-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-       "seq": 392,
+       "source": "fanout-sweep/models/m4-ds/worlds/superauto-super-code-task-ClosedUnmerged/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 390,
        "step": {
         "op": "compute",
         "state": "superauto/super-design/RoastOffer",
@@ -18626,7 +19926,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 34
+      "recorded": 28
      }
     },
     {
@@ -18805,7 +20105,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 104
+      "recorded": 106
      }
     },
     {
@@ -19052,7 +20352,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 104
+      "recorded": 106
      }
     },
     {
@@ -19161,7 +20461,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 101
+      "recorded": 103
      }
     },
     {
@@ -19261,7 +20561,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 104
+      "recorded": 106
      }
     },
     {
@@ -19487,7 +20787,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 96
+      "recorded": 98
      }
     },
     {
@@ -19544,7 +20844,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fo2-b3-rewind-hermes/state/runs/superauto-158eea91b436/journal.jsonl@2907",
-      "source": "go/superauto/design.go:2077",
+      "source": "go/superauto/design.go:2078",
       "step": {
        "op": "settle",
        "state": "superauto/super-design/StepCheck",
@@ -19584,7 +20884,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2078",
+      "source": "go/superauto/design.go:2079",
       "step": {
        "op": "settle",
        "state": "superauto/super-design/StepCheck",
@@ -19633,7 +20933,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 99
+      "recorded": 101
      }
     },
     {
@@ -19737,7 +21037,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@1344",
-      "source": "go/superauto/design.go:2089",
+      "source": "go/superauto/design.go:2090",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/StepBranch",
@@ -19775,7 +21075,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2090",
+      "source": "go/superauto/design.go:2091",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/StepBranch",
@@ -19820,7 +21120,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 83
+      "recorded": 85
      }
     },
     {
@@ -20079,7 +21379,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 73
+      "recorded": 75
      }
     },
     {
@@ -20247,7 +21547,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 7
+      "recorded": 9
      }
     },
     {
@@ -20423,7 +21723,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 7
+      "recorded": 9
      }
     }
    ]
@@ -20457,7 +21757,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2200",
+      "source": "go/superauto/design.go:2201",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/FixConflicts",
@@ -20502,7 +21802,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 7
+      "recorded": 9
      }
     },
     {
@@ -20932,7 +22232,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2243",
+      "source": "go/superauto/design.go:2244",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/ConflictBranch",
@@ -21105,7 +22405,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 20
+      "recorded": 21
      }
     },
     {
@@ -21560,7 +22860,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 57
+      "recorded": 51
      }
     },
     {
@@ -21711,7 +23011,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 57
+      "recorded": 51
      }
     },
     {
@@ -21928,7 +23228,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 47
+      "recorded": 41
      }
     }
    ]
@@ -21981,7 +23281,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 41
+      "recorded": 35
      }
     },
     {
@@ -22178,7 +23478,7 @@
     {
      "id": "superauto/super-design/LedgerCheck/edge[4]",
      "from": "superauto/super-design/LedgerCheck",
-     "to": "LedgerKeep",
+     "to": "LedgerSpentKeep",
      "label": "fix budget spent: keep, park and file the open findings",
      "index": 4,
      "driver": "observation",
@@ -22189,31 +23489,12 @@
       "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\""
      ],
      "trigger": {
-      "status": "recorded",
-      "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at r1-sol/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@9964",
-      "source": "go/superauto/ledger_exit.go:826",
-      "step": {
-       "op": "compute",
-       "state": "superauto/super-design/LedgerCheck",
-       "path": "Design#1",
-       "outputRef": "r1-sol/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@9964 (139937 bytes, sha256:a7708e6246c1b7a5)"
-      }
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/ledger_exit.go:842"
      },
-     "examples": [
-      {
-       "source": "r1-sol/rewind5/state/runs/superauto-158eea91b436/journal.jsonl",
-       "seq": 9964,
-       "step": {
-        "op": "compute",
-        "state": "superauto/super-design/LedgerCheck",
-        "path": "Design#1",
-        "outputRef": "r1-sol/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@9964 (139937 bytes, sha256:a7708e6246c1b7a5)"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -22717,6 +23998,155 @@
        },
        "partial": true
       }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/super-design/LedgerSpentKeep",
+   "kind": "compute",
+   "output": "ledgerDecidedOut",
+   "retry": "1",
+   "defaultEdge": "superauto/super-design/LedgerSpentKeep/edge[3]",
+   "edges": [
+    {
+     "id": "superauto/super-design/LedgerSpentKeep/edge[0]",
+     "from": "superauto/super-design/LedgerSpentKeep",
+     "to": "DesignStopped",
+     "label": "LedgerSpentKeep failed x1",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/LedgerSpentKeep",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/LedgerSpentKeep/edge[1]",
+     "from": "superauto/super-design/LedgerSpentKeep",
+     "to": "DesignStopped",
+     "label": "ledger or beads unavailable: restart",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/LedgerSpentKeep",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/LedgerSpentKeep/edge[2]",
+     "from": "superauto/super-design/LedgerSpentKeep",
+     "to": "DesignStopped",
+     "label": "kept beads or ledger write failed: restart",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/LedgerSpentKeep",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/LedgerSpentKeep/edge[3]",
+     "from": "superauto/super-design/LedgerSpentKeep",
+     "to": "LedgerOnwardGated",
+     "label": "spent kept: onward",
+     "index": 3,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nshopt -s inherit_errexit\\nkid=$1 title=$2 epic=$3\\nin='' desc='' meta=''\\ntrap 'rm -f \\\"$in\\\" \\\"$desc\\\" \\\"$meta\\\"' EXIT\\nin=$(mktemp) desc=$(mktemp) meta=$(mktemp)\\ncat \u003e \\\"$in\\\"\\nhead -n 1 \\\"$in\\\" | jq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\ntail -n +2 \\\"$in\\\" \u003e \\\"$desc\\\"\\nkept_unsized() {\\n  jq -e '[(.sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end) | objects | .open_questions[]? | strings | startswith(\\\"implementation scope not sized: kept finding\\\")] | any' \\\"$1\\\" \u003e/dev/null\\n}\\ngate_blocker() {\\n  local rows n b st\\n  rows=$(bd list --label \\\"$1\\\" --all --limit 0 --json)\\n  n=$(printf '%s' \\\"$rows\\\" | jq length)\\n  if [ \\\"$n\\\" = 0 ]; then\\n    bd create \\\"needs brief: a kept review finding\\\" --json --description \\\"A kept review finding has no implementation scope yet. The run's scope admission briefs and sizes it, which closes this blocker; until then it stays out of bd ready.\\\" --labels \\\"blocker,sp:brief-gate:$2,$1\\\" | jq -er .id\\n    return\\n  fi\\n  [ \\\"$n\\\" = 1 ] || { echo \\\"ledger-kept: more than one brief gate carries $1\\\" \u003e\u00262; return 1; }\\n  b=$(printf '%s' \\\"$rows\\\" | jq -er '.[0].id')\\n  st=$(printf '%s' \\\"$rows\\\" | jq -r '.[0].status // \\\"\\\"')\\n  if [ \\\"$st\\\" = closed ]; then\\n    rc=0\\n    bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n    [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n  fi\\n  printf '%s\\\\n' \\\"$b\\\"\\n}\\nattached_gate() {\\n  local deps ids b row st rc\\n  deps=$(bd dep list \\\"$1\\\" --json)\\n  ids=$(printf '%s' \\\"$deps\\\" | jq -r '.[] | select(.dependency_type == \\\"blocks\\\") | .id')\\n  for b in $ids; do\\n    row=$(bd show \\\"$b\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq --arg l \\\"sp:brief-gate:$2\\\" '(.labels // []) | index($l) != null')\\\" = true ]; then\\n      st=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n      if [ \\\"$st\\\" = closed ]; then\\n        rc=0\\n        bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n        [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n      fi\\n      printf '%s\\\\n' \\\"$b\\\"\\n      return\\n    fi\\n  done\\n}\\nreconcile_kept() {\\n  local id=$1 row=$2 new=$3 bkey=$4 epic=$5 stored sized gate deps merged\\n  stored=$(mktemp) merged=$(mktemp)\\n  sized=$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\n  if [ \\\"$sized\\\" = true ]; then printf '%s' \\\"$row\\\" | jq -c '{sp_size: .metadata.sp_size}' \u003e \\\"$stored\\\"; else cp \\\"$new\\\" \\\"$stored\\\"; fi\\n  if kept_unsized \\\"$stored\\\"; then\\n    gate=$(attached_gate \\\"$id\\\" \\\"$epic\\\")\\n    if [ -z \\\"$gate\\\" ]; then\\n      gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n      bd dep add \\\"$id\\\" \\\"$gate\\\" \u003e/dev/null\\n    fi\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq '(.labels // []) | index(\\\"sp:needs-brief\\\") == null')\\\" = true ]; then bd update \\\"$id\\\" --add-label \\\"sp:needs-brief\\\" \u003e/dev/null; fi\\n  fi\\n  if [ \\\"$sized\\\" != true ]; then\\n    printf '%s' \\\"$row\\\" | jq -c --slurpfile n \\\"$new\\\" '(.metadata // {}) + {sp_size: $n[0].sp_size}' \u003e \\\"$merged\\\"\\n    bd update \\\"$id\\\" --metadata \\\"@$merged\\\" \u003e/dev/null\\n  fi\\n  rm -f \\\"$stored\\\" \\\"$merged\\\"\\n}\\n\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nbkey=\\\"key:needs-brief/sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -c1-40)\\\"\\nlisted=$(bd list --label \\\"$key\\\" --all --limit 0 --json)\\nmatch=$(printf '%s' \\\"$listed\\\" | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p)]')\\nn=$(printf '%s' \\\"$match\\\" | jq length)\\nif [ \\\"$n\\\" = 0 ]; then\\n  if kept_unsized \\\"$meta\\\"; then\\n    gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n    id=$(bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key,sp:needs-brief\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" --deps \\\"blocked-by:$gate\\\" | jq -er .id)\\n  else\\n    id=$(bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" | jq -er .id)\\n  fi\\nelif [ \\\"$n\\\" = 1 ]; then\\n  row=$(printf '%s' \\\"$match\\\" | jq -c '.[0]')\\n  id=$(printf '%s' \\\"$row\\\" | jq -er .id)\\n  reconcile_kept \\\"$id\\\" \\\"$row\\\" \\\"$meta\\\" \\\"$bkey\\\" \\\"$epic\\\"\\nelse\\n  echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1\\nfi\\nprintf '%s\\\\n' \\\"$id\\\"\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\\n{entry.text}\\nentry: {entry.id} seq: {entry.seq}\"",
+      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nshopt -s inherit_errexit\\nmeta=''\\ntrap 'rm -f \\\"$meta\\\"' EXIT\\nmeta=$(mktemp)\\njq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\nkept_unsized() {\\n  jq -e '[(.sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end) | objects | .open_questions[]? | strings | startswith(\\\"implementation scope not sized: kept finding\\\")] | any' \\\"$1\\\" \u003e/dev/null\\n}\\ngate_blocker() {\\n  local rows n b st\\n  rows=$(bd list --label \\\"$1\\\" --all --limit 0 --json)\\n  n=$(printf '%s' \\\"$rows\\\" | jq length)\\n  if [ \\\"$n\\\" = 0 ]; then\\n    bd create \\\"needs brief: a kept review finding\\\" --json --description \\\"A kept review finding has no implementation scope yet. The run's scope admission briefs and sizes it, which closes this blocker; until then it stays out of bd ready.\\\" --labels \\\"blocker,sp:brief-gate:$2,$1\\\" | jq -er .id\\n    return\\n  fi\\n  [ \\\"$n\\\" = 1 ] || { echo \\\"ledger-kept: more than one brief gate carries $1\\\" \u003e\u00262; return 1; }\\n  b=$(printf '%s' \\\"$rows\\\" | jq -er '.[0].id')\\n  st=$(printf '%s' \\\"$rows\\\" | jq -r '.[0].status // \\\"\\\"')\\n  if [ \\\"$st\\\" = closed ]; then\\n    rc=0\\n    bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n    [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n  fi\\n  printf '%s\\\\n' \\\"$b\\\"\\n}\\nattached_gate() {\\n  local deps ids b row st rc\\n  deps=$(bd dep list \\\"$1\\\" --json)\\n  ids=$(printf '%s' \\\"$deps\\\" | jq -r '.[] | select(.dependency_type == \\\"blocks\\\") | .id')\\n  for b in $ids; do\\n    row=$(bd show \\\"$b\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq --arg l \\\"sp:brief-gate:$2\\\" '(.labels // []) | index($l) != null')\\\" = true ]; then\\n      st=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n      if [ \\\"$st\\\" = closed ]; then\\n        rc=0\\n        bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n        [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n      fi\\n      printf '%s\\\\n' \\\"$b\\\"\\n      return\\n    fi\\n  done\\n}\\nreconcile_kept() {\\n  local id=$1 row=$2 new=$3 bkey=$4 epic=$5 stored sized gate deps merged\\n  stored=$(mktemp) merged=$(mktemp)\\n  sized=$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\n  if [ \\\"$sized\\\" = true ]; then printf '%s' \\\"$row\\\" | jq -c '{sp_size: .metadata.sp_size}' \u003e \\\"$stored\\\"; else cp \\\"$new\\\" \\\"$stored\\\"; fi\\n  if kept_unsized \\\"$stored\\\"; then\\n    gate=$(attached_gate \\\"$id\\\" \\\"$epic\\\")\\n    if [ -z \\\"$gate\\\" ]; then\\n      gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n      bd dep add \\\"$id\\\" \\\"$gate\\\" \u003e/dev/null\\n    fi\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq '(.labels // []) | index(\\\"sp:needs-brief\\\") == null')\\\" = true ]; then bd update \\\"$id\\\" --add-label \\\"sp:needs-brief\\\" \u003e/dev/null; fi\\n  fi\\n  if [ \\\"$sized\\\" != true ]; then\\n    printf '%s' \\\"$row\\\" | jq -c --slurpfile n \\\"$new\\\" '(.metadata // {}) + {sp_size: $n[0].sp_size}' \u003e \\\"$merged\\\"\\n    bd update \\\"$id\\\" --metadata \\\"@$merged\\\" \u003e/dev/null\\n  fi\\n  rm -f \\\"$stored\\\" \\\"$merged\\\"\\n}\\n\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $2: not sized\\\" \u003e\u00262; exit 1; }\\nreconcile_kept \\\"$1\\\" \\\"$row\\\" \\\"$meta\\\" \\\"key:needs-brief/$1\\\" \\\"$2\\\"\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\"",
+      "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\""
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/LedgerSpentKeep/edge[4]",
+     "from": "superauto/super-design/LedgerSpentKeep",
+     "to": "LedgerFixerGated",
+     "label": "spent kept: route-back: the fixer",
+     "index": 4,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nshopt -s inherit_errexit\\nkid=$1 title=$2 epic=$3\\nin='' desc='' meta=''\\ntrap 'rm -f \\\"$in\\\" \\\"$desc\\\" \\\"$meta\\\"' EXIT\\nin=$(mktemp) desc=$(mktemp) meta=$(mktemp)\\ncat \u003e \\\"$in\\\"\\nhead -n 1 \\\"$in\\\" | jq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\ntail -n +2 \\\"$in\\\" \u003e \\\"$desc\\\"\\nkept_unsized() {\\n  jq -e '[(.sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end) | objects | .open_questions[]? | strings | startswith(\\\"implementation scope not sized: kept finding\\\")] | any' \\\"$1\\\" \u003e/dev/null\\n}\\ngate_blocker() {\\n  local rows n b st\\n  rows=$(bd list --label \\\"$1\\\" --all --limit 0 --json)\\n  n=$(printf '%s' \\\"$rows\\\" | jq length)\\n  if [ \\\"$n\\\" = 0 ]; then\\n    bd create \\\"needs brief: a kept review finding\\\" --json --description \\\"A kept review finding has no implementation scope yet. The run's scope admission briefs and sizes it, which closes this blocker; until then it stays out of bd ready.\\\" --labels \\\"blocker,sp:brief-gate:$2,$1\\\" | jq -er .id\\n    return\\n  fi\\n  [ \\\"$n\\\" = 1 ] || { echo \\\"ledger-kept: more than one brief gate carries $1\\\" \u003e\u00262; return 1; }\\n  b=$(printf '%s' \\\"$rows\\\" | jq -er '.[0].id')\\n  st=$(printf '%s' \\\"$rows\\\" | jq -r '.[0].status // \\\"\\\"')\\n  if [ \\\"$st\\\" = closed ]; then\\n    rc=0\\n    bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n    [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n  fi\\n  printf '%s\\\\n' \\\"$b\\\"\\n}\\nattached_gate() {\\n  local deps ids b row st rc\\n  deps=$(bd dep list \\\"$1\\\" --json)\\n  ids=$(printf '%s' \\\"$deps\\\" | jq -r '.[] | select(.dependency_type == \\\"blocks\\\") | .id')\\n  for b in $ids; do\\n    row=$(bd show \\\"$b\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq --arg l \\\"sp:brief-gate:$2\\\" '(.labels // []) | index($l) != null')\\\" = true ]; then\\n      st=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n      if [ \\\"$st\\\" = closed ]; then\\n        rc=0\\n        bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n        [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n      fi\\n      printf '%s\\\\n' \\\"$b\\\"\\n      return\\n    fi\\n  done\\n}\\nreconcile_kept() {\\n  local id=$1 row=$2 new=$3 bkey=$4 epic=$5 stored sized gate deps merged\\n  stored=$(mktemp) merged=$(mktemp)\\n  sized=$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\n  if [ \\\"$sized\\\" = true ]; then printf '%s' \\\"$row\\\" | jq -c '{sp_size: .metadata.sp_size}' \u003e \\\"$stored\\\"; else cp \\\"$new\\\" \\\"$stored\\\"; fi\\n  if kept_unsized \\\"$stored\\\"; then\\n    gate=$(attached_gate \\\"$id\\\" \\\"$epic\\\")\\n    if [ -z \\\"$gate\\\" ]; then\\n      gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n      bd dep add \\\"$id\\\" \\\"$gate\\\" \u003e/dev/null\\n    fi\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq '(.labels // []) | index(\\\"sp:needs-brief\\\") == null')\\\" = true ]; then bd update \\\"$id\\\" --add-label \\\"sp:needs-brief\\\" \u003e/dev/null; fi\\n  fi\\n  if [ \\\"$sized\\\" != true ]; then\\n    printf '%s' \\\"$row\\\" | jq -c --slurpfile n \\\"$new\\\" '(.metadata // {}) + {sp_size: $n[0].sp_size}' \u003e \\\"$merged\\\"\\n    bd update \\\"$id\\\" --metadata \\\"@$merged\\\" \u003e/dev/null\\n  fi\\n  rm -f \\\"$stored\\\" \\\"$merged\\\"\\n}\\n\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nbkey=\\\"key:needs-brief/sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -c1-40)\\\"\\nlisted=$(bd list --label \\\"$key\\\" --all --limit 0 --json)\\nmatch=$(printf '%s' \\\"$listed\\\" | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p)]')\\nn=$(printf '%s' \\\"$match\\\" | jq length)\\nif [ \\\"$n\\\" = 0 ]; then\\n  if kept_unsized \\\"$meta\\\"; then\\n    gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n    id=$(bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key,sp:needs-brief\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" --deps \\\"blocked-by:$gate\\\" | jq -er .id)\\n  else\\n    id=$(bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" | jq -er .id)\\n  fi\\nelif [ \\\"$n\\\" = 1 ]; then\\n  row=$(printf '%s' \\\"$match\\\" | jq -c '.[0]')\\n  id=$(printf '%s' \\\"$row\\\" | jq -er .id)\\n  reconcile_kept \\\"$id\\\" \\\"$row\\\" \\\"$meta\\\" \\\"$bkey\\\" \\\"$epic\\\"\\nelse\\n  echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1\\nfi\\nprintf '%s\\\\n' \\\"$id\\\"\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\\n{entry.text}\\nentry: {entry.id} seq: {entry.seq}\"",
+      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nshopt -s inherit_errexit\\nmeta=''\\ntrap 'rm -f \\\"$meta\\\"' EXIT\\nmeta=$(mktemp)\\njq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\nkept_unsized() {\\n  jq -e '[(.sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end) | objects | .open_questions[]? | strings | startswith(\\\"implementation scope not sized: kept finding\\\")] | any' \\\"$1\\\" \u003e/dev/null\\n}\\ngate_blocker() {\\n  local rows n b st\\n  rows=$(bd list --label \\\"$1\\\" --all --limit 0 --json)\\n  n=$(printf '%s' \\\"$rows\\\" | jq length)\\n  if [ \\\"$n\\\" = 0 ]; then\\n    bd create \\\"needs brief: a kept review finding\\\" --json --description \\\"A kept review finding has no implementation scope yet. The run's scope admission briefs and sizes it, which closes this blocker; until then it stays out of bd ready.\\\" --labels \\\"blocker,sp:brief-gate:$2,$1\\\" | jq -er .id\\n    return\\n  fi\\n  [ \\\"$n\\\" = 1 ] || { echo \\\"ledger-kept: more than one brief gate carries $1\\\" \u003e\u00262; return 1; }\\n  b=$(printf '%s' \\\"$rows\\\" | jq -er '.[0].id')\\n  st=$(printf '%s' \\\"$rows\\\" | jq -r '.[0].status // \\\"\\\"')\\n  if [ \\\"$st\\\" = closed ]; then\\n    rc=0\\n    bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n    [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n  fi\\n  printf '%s\\\\n' \\\"$b\\\"\\n}\\nattached_gate() {\\n  local deps ids b row st rc\\n  deps=$(bd dep list \\\"$1\\\" --json)\\n  ids=$(printf '%s' \\\"$deps\\\" | jq -r '.[] | select(.dependency_type == \\\"blocks\\\") | .id')\\n  for b in $ids; do\\n    row=$(bd show \\\"$b\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq --arg l \\\"sp:brief-gate:$2\\\" '(.labels // []) | index($l) != null')\\\" = true ]; then\\n      st=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n      if [ \\\"$st\\\" = closed ]; then\\n        rc=0\\n        bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n        [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n      fi\\n      printf '%s\\\\n' \\\"$b\\\"\\n      return\\n    fi\\n  done\\n}\\nreconcile_kept() {\\n  local id=$1 row=$2 new=$3 bkey=$4 epic=$5 stored sized gate deps merged\\n  stored=$(mktemp) merged=$(mktemp)\\n  sized=$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\n  if [ \\\"$sized\\\" = true ]; then printf '%s' \\\"$row\\\" | jq -c '{sp_size: .metadata.sp_size}' \u003e \\\"$stored\\\"; else cp \\\"$new\\\" \\\"$stored\\\"; fi\\n  if kept_unsized \\\"$stored\\\"; then\\n    gate=$(attached_gate \\\"$id\\\" \\\"$epic\\\")\\n    if [ -z \\\"$gate\\\" ]; then\\n      gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n      bd dep add \\\"$id\\\" \\\"$gate\\\" \u003e/dev/null\\n    fi\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq '(.labels // []) | index(\\\"sp:needs-brief\\\") == null')\\\" = true ]; then bd update \\\"$id\\\" --add-label \\\"sp:needs-brief\\\" \u003e/dev/null; fi\\n  fi\\n  if [ \\\"$sized\\\" != true ]; then\\n    printf '%s' \\\"$row\\\" | jq -c --slurpfile n \\\"$new\\\" '(.metadata // {}) + {sp_size: $n[0].sp_size}' \u003e \\\"$merged\\\"\\n    bd update \\\"$id\\\" --metadata \\\"@$merged\\\" \u003e/dev/null\\n  fi\\n  rm -f \\\"$stored\\\" \\\"$merged\\\"\\n}\\n\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $2: not sized\\\" \u003e\u00262; exit 1; }\\nreconcile_kept \\\"$1\\\" \\\"$row\\\" \\\"$meta\\\" \\\"key:needs-brief/$1\\\" \\\"$2\\\"\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\"",
+      "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\"",
+      "shell.run key=ledger-work/{site}/{seq} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/ledger-work-items.md\"] dir=\"{workdir}\" stdin=\"e2l0ZW1zfQ==\""
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/LedgerSpentKeep/edge[5]",
+     "from": "superauto/super-design/LedgerSpentKeep",
+     "to": "LedgerDecisionGated",
+     "label": "spent kept: undecided entries: ask again",
+     "index": 5,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nshopt -s inherit_errexit\\nkid=$1 title=$2 epic=$3\\nin='' desc='' meta=''\\ntrap 'rm -f \\\"$in\\\" \\\"$desc\\\" \\\"$meta\\\"' EXIT\\nin=$(mktemp) desc=$(mktemp) meta=$(mktemp)\\ncat \u003e \\\"$in\\\"\\nhead -n 1 \\\"$in\\\" | jq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\ntail -n +2 \\\"$in\\\" \u003e \\\"$desc\\\"\\nkept_unsized() {\\n  jq -e '[(.sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end) | objects | .open_questions[]? | strings | startswith(\\\"implementation scope not sized: kept finding\\\")] | any' \\\"$1\\\" \u003e/dev/null\\n}\\ngate_blocker() {\\n  local rows n b st\\n  rows=$(bd list --label \\\"$1\\\" --all --limit 0 --json)\\n  n=$(printf '%s' \\\"$rows\\\" | jq length)\\n  if [ \\\"$n\\\" = 0 ]; then\\n    bd create \\\"needs brief: a kept review finding\\\" --json --description \\\"A kept review finding has no implementation scope yet. The run's scope admission briefs and sizes it, which closes this blocker; until then it stays out of bd ready.\\\" --labels \\\"blocker,sp:brief-gate:$2,$1\\\" | jq -er .id\\n    return\\n  fi\\n  [ \\\"$n\\\" = 1 ] || { echo \\\"ledger-kept: more than one brief gate carries $1\\\" \u003e\u00262; return 1; }\\n  b=$(printf '%s' \\\"$rows\\\" | jq -er '.[0].id')\\n  st=$(printf '%s' \\\"$rows\\\" | jq -r '.[0].status // \\\"\\\"')\\n  if [ \\\"$st\\\" = closed ]; then\\n    rc=0\\n    bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n    [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n  fi\\n  printf '%s\\\\n' \\\"$b\\\"\\n}\\nattached_gate() {\\n  local deps ids b row st rc\\n  deps=$(bd dep list \\\"$1\\\" --json)\\n  ids=$(printf '%s' \\\"$deps\\\" | jq -r '.[] | select(.dependency_type == \\\"blocks\\\") | .id')\\n  for b in $ids; do\\n    row=$(bd show \\\"$b\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq --arg l \\\"sp:brief-gate:$2\\\" '(.labels // []) | index($l) != null')\\\" = true ]; then\\n      st=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n      if [ \\\"$st\\\" = closed ]; then\\n        rc=0\\n        bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n        [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n      fi\\n      printf '%s\\\\n' \\\"$b\\\"\\n      return\\n    fi\\n  done\\n}\\nreconcile_kept() {\\n  local id=$1 row=$2 new=$3 bkey=$4 epic=$5 stored sized gate deps merged\\n  stored=$(mktemp) merged=$(mktemp)\\n  sized=$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\n  if [ \\\"$sized\\\" = true ]; then printf '%s' \\\"$row\\\" | jq -c '{sp_size: .metadata.sp_size}' \u003e \\\"$stored\\\"; else cp \\\"$new\\\" \\\"$stored\\\"; fi\\n  if kept_unsized \\\"$stored\\\"; then\\n    gate=$(attached_gate \\\"$id\\\" \\\"$epic\\\")\\n    if [ -z \\\"$gate\\\" ]; then\\n      gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n      bd dep add \\\"$id\\\" \\\"$gate\\\" \u003e/dev/null\\n    fi\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq '(.labels // []) | index(\\\"sp:needs-brief\\\") == null')\\\" = true ]; then bd update \\\"$id\\\" --add-label \\\"sp:needs-brief\\\" \u003e/dev/null; fi\\n  fi\\n  if [ \\\"$sized\\\" != true ]; then\\n    printf '%s' \\\"$row\\\" | jq -c --slurpfile n \\\"$new\\\" '(.metadata // {}) + {sp_size: $n[0].sp_size}' \u003e \\\"$merged\\\"\\n    bd update \\\"$id\\\" --metadata \\\"@$merged\\\" \u003e/dev/null\\n  fi\\n  rm -f \\\"$stored\\\" \\\"$merged\\\"\\n}\\n\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nbkey=\\\"key:needs-brief/sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -c1-40)\\\"\\nlisted=$(bd list --label \\\"$key\\\" --all --limit 0 --json)\\nmatch=$(printf '%s' \\\"$listed\\\" | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p)]')\\nn=$(printf '%s' \\\"$match\\\" | jq length)\\nif [ \\\"$n\\\" = 0 ]; then\\n  if kept_unsized \\\"$meta\\\"; then\\n    gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n    id=$(bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key,sp:needs-brief\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" --deps \\\"blocked-by:$gate\\\" | jq -er .id)\\n  else\\n    id=$(bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" | jq -er .id)\\n  fi\\nelif [ \\\"$n\\\" = 1 ]; then\\n  row=$(printf '%s' \\\"$match\\\" | jq -c '.[0]')\\n  id=$(printf '%s' \\\"$row\\\" | jq -er .id)\\n  reconcile_kept \\\"$id\\\" \\\"$row\\\" \\\"$meta\\\" \\\"$bkey\\\" \\\"$epic\\\"\\nelse\\n  echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1\\nfi\\nprintf '%s\\\\n' \\\"$id\\\"\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\\n{entry.text}\\nentry: {entry.id} seq: {entry.seq}\"",
+      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nshopt -s inherit_errexit\\nmeta=''\\ntrap 'rm -f \\\"$meta\\\"' EXIT\\nmeta=$(mktemp)\\njq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\nkept_unsized() {\\n  jq -e '[(.sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end) | objects | .open_questions[]? | strings | startswith(\\\"implementation scope not sized: kept finding\\\")] | any' \\\"$1\\\" \u003e/dev/null\\n}\\ngate_blocker() {\\n  local rows n b st\\n  rows=$(bd list --label \\\"$1\\\" --all --limit 0 --json)\\n  n=$(printf '%s' \\\"$rows\\\" | jq length)\\n  if [ \\\"$n\\\" = 0 ]; then\\n    bd create \\\"needs brief: a kept review finding\\\" --json --description \\\"A kept review finding has no implementation scope yet. The run's scope admission briefs and sizes it, which closes this blocker; until then it stays out of bd ready.\\\" --labels \\\"blocker,sp:brief-gate:$2,$1\\\" | jq -er .id\\n    return\\n  fi\\n  [ \\\"$n\\\" = 1 ] || { echo \\\"ledger-kept: more than one brief gate carries $1\\\" \u003e\u00262; return 1; }\\n  b=$(printf '%s' \\\"$rows\\\" | jq -er '.[0].id')\\n  st=$(printf '%s' \\\"$rows\\\" | jq -r '.[0].status // \\\"\\\"')\\n  if [ \\\"$st\\\" = closed ]; then\\n    rc=0\\n    bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n    [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n  fi\\n  printf '%s\\\\n' \\\"$b\\\"\\n}\\nattached_gate() {\\n  local deps ids b row st rc\\n  deps=$(bd dep list \\\"$1\\\" --json)\\n  ids=$(printf '%s' \\\"$deps\\\" | jq -r '.[] | select(.dependency_type == \\\"blocks\\\") | .id')\\n  for b in $ids; do\\n    row=$(bd show \\\"$b\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq --arg l \\\"sp:brief-gate:$2\\\" '(.labels // []) | index($l) != null')\\\" = true ]; then\\n      st=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n      if [ \\\"$st\\\" = closed ]; then\\n        rc=0\\n        bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n        [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n      fi\\n      printf '%s\\\\n' \\\"$b\\\"\\n      return\\n    fi\\n  done\\n}\\nreconcile_kept() {\\n  local id=$1 row=$2 new=$3 bkey=$4 epic=$5 stored sized gate deps merged\\n  stored=$(mktemp) merged=$(mktemp)\\n  sized=$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\n  if [ \\\"$sized\\\" = true ]; then printf '%s' \\\"$row\\\" | jq -c '{sp_size: .metadata.sp_size}' \u003e \\\"$stored\\\"; else cp \\\"$new\\\" \\\"$stored\\\"; fi\\n  if kept_unsized \\\"$stored\\\"; then\\n    gate=$(attached_gate \\\"$id\\\" \\\"$epic\\\")\\n    if [ -z \\\"$gate\\\" ]; then\\n      gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n      bd dep add \\\"$id\\\" \\\"$gate\\\" \u003e/dev/null\\n    fi\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq '(.labels // []) | index(\\\"sp:needs-brief\\\") == null')\\\" = true ]; then bd update \\\"$id\\\" --add-label \\\"sp:needs-brief\\\" \u003e/dev/null; fi\\n  fi\\n  if [ \\\"$sized\\\" != true ]; then\\n    printf '%s' \\\"$row\\\" | jq -c --slurpfile n \\\"$new\\\" '(.metadata // {}) + {sp_size: $n[0].sp_size}' \u003e \\\"$merged\\\"\\n    bd update \\\"$id\\\" --metadata \\\"@$merged\\\" \u003e/dev/null\\n  fi\\n  rm -f \\\"$stored\\\" \\\"$merged\\\"\\n}\\n\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $2: not sized\\\" \u003e\u00262; exit 1; }\\nreconcile_kept \\\"$1\\\" \\\"$row\\\" \\\"$meta\\\" \\\"key:needs-brief/$1\\\" \\\"$2\\\"\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\"",
+      "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\"",
+      "shell.run key=finding-decision/{site}/{seq} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/finding-decision.json\"] dir=\"{workdir}\" stdin=\"e2RlY2lzaW9ufQ==\""
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque"
      },
      "coverage": {
       "checker": false
@@ -23874,7 +25304,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 8
+      "recorded": 10
      }
     },
     {
@@ -24043,7 +25473,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 73
+      "recorded": 75
      }
     }
    ]
@@ -25205,7 +26635,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 314
+      "recorded": 311
      }
     },
     {
@@ -27202,7 +28632,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fo2-golden-b2/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@654",
-      "source": "go/superauto/design.go:1853",
+      "source": "go/superauto/design.go:1854",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/CoverageRequestChecked",
@@ -27240,7 +28670,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@260",
-      "source": "go/superauto/design.go:1854",
+      "source": "go/superauto/design.go:1855",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/CoverageRequestChecked",
@@ -27278,7 +28708,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1855"
+      "source": "go/superauto/design.go:1856"
      },
      "coverage": {
       "checker": false
@@ -27360,7 +28790,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 173
+      "recorded": 168
      }
     },
     {
@@ -27721,7 +29151,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 96
+      "recorded": 98
      }
     }
    ]
@@ -27758,7 +29188,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@1969",
-      "source": "go/superauto/design.go:2283",
+      "source": "go/superauto/design.go:2284",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/AmendRounds",
@@ -27800,7 +29230,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 20
+      "recorded": 21
      }
     },
     {
@@ -27909,7 +29339,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 47
+      "recorded": 41
      }
     },
     {
@@ -28011,7 +29441,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 47
+      "recorded": 41
      }
     },
     {
@@ -31185,7 +32615,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 142
+      "recorded": 143
      }
     },
     {
@@ -31303,7 +32733,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 142
+      "recorded": 143
      }
     },
     {
@@ -31919,7 +33349,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 142
+      "recorded": 143
      }
     }
    ]
@@ -32190,7 +33620,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 142
+      "recorded": 143
      }
     }
    ]
@@ -32385,7 +33815,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 137
+      "recorded": 138
      }
     }
    ]
@@ -32512,7 +33942,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 128
+      "recorded": 131
      }
     },
     {
@@ -32671,7 +34101,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 128
+      "recorded": 131
      }
     }
    ]
@@ -32810,7 +34240,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 122
+      "recorded": 125
      }
     },
     {
@@ -32998,7 +34428,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 123
+      "recorded": 126
      }
     }
    ]
@@ -33284,7 +34714,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 118
+      "recorded": 121
      }
     }
    ]
@@ -33417,7 +34847,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 118
+      "recorded": 121
      }
     }
    ]
@@ -33513,7 +34943,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 118
+      "recorded": 121
      }
     },
     {
@@ -33608,7 +35038,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 109
+      "recorded": 111
      }
     },
     {
@@ -33806,7 +35236,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 109
+      "recorded": 111
      }
     }
    ]
@@ -33882,7 +35312,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 109
+      "recorded": 111
      }
     }
    ]
@@ -34052,7 +35482,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 104
+      "recorded": 106
      }
     }
    ]
@@ -34158,7 +35588,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 104
+      "recorded": 106
      }
     }
    ]
@@ -34254,7 +35684,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 101
+      "recorded": 103
      }
     },
     {
@@ -34420,7 +35850,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 101
+      "recorded": 103
      }
     }
    ]
@@ -34507,7 +35937,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 104
+      "recorded": 106
      }
     },
     {
@@ -34708,7 +36138,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 132
+      "recorded": 133
      }
     },
     {
@@ -34882,7 +36312,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 122
+      "recorded": 125
      }
     },
     {
@@ -35064,7 +36494,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 109
+      "recorded": 112
      }
     }
    ]
@@ -35134,7 +36564,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 111
+      "recorded": 114
      }
     },
     {
@@ -35189,7 +36619,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 92
+      "recorded": 95
      }
     }
    ]
@@ -35242,7 +36672,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 81
+      "recorded": 84
      }
     },
     {
@@ -35281,7 +36711,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 104
+      "recorded": 107
      }
     }
    ]
@@ -35351,7 +36781,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 89
+      "recorded": 92
      }
     }
    ]
@@ -35466,7 +36896,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 27
+      "recorded": 28
      }
     },
     {
@@ -35536,7 +36966,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 88
+      "recorded": 90
      }
     }
    ]
@@ -35669,7 +37099,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 113
+      "recorded": 116
      }
     },
     {
@@ -35732,7 +37162,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 92
+      "recorded": 95
      }
     },
     {
@@ -36401,11 +37831,22 @@
         "exit": 3,
         "stdout": "reject: owners: open item missing from owners: [Should-fix] §Sub-cell rendering\nreject: owners: open item missing from owners: [Should-fix] §Timing model (lines 87-98: pseudocode defining `t = wall * speed` with no seek offset), §CLI surface (line 153: `--seek` flag), §Requirements B8 (line 59: `--seek \u003cmm:ss\u003e` starts from that point), §Key abstractions\nreject: owners: open item missing from owners: [Should-fix] §Timing model (line 85: \"leaving the frame-rate clock unchanged so frame pacing stays consistent\", line 95: `n = max(n + 1, floor(t / PERIOD) + 1)` where `t = wall * speed` on line 93, line 112: \"Target 24 fps (period ≈ 41.7 ms)\"); §Timing model: absolute deadlines, monotonic clock\nreject: owners: open item missing from owners: [Should-fix] §Sub-cell rendering, Unicode detection (line 131): \"Detect Unicode support at startup by checking the LANG environment variable (Unicode when LANG contains UTF-8 or utf8, or when LC_ALL/LC_CTYPE contains UTF-8/utf8), and the TERM variable (known Unicode-capable terminals such as xterm*, tmux*, screen*, vte*, alacritty, kitty, wezterm, ghostty, foot)\"\nreject: owners: open item missing from owners: [Should-fix] §Sub-cell rendering, Unicode detection (line 131): \"checking the LANG environment variable (Unicode when LANG contains UTF-8 or utf8, or when LC_ALL/LC_CTYPE contains UTF-8/utf8)\"\nreject: owners: open item missing from owners: [Nit] §Sub-cell rendering\nreject: owners: open item missing from owners: [Nit] §Sub-cell rendering, Unicode detection (line 131): \"Unicode when LANG contains UTF-8 or utf8\"\nreject: owners: not an open ledger key: [Should-fix] §Terminal lifecycle (line 148); §Requirements B5 (line 55); §Scenes Scene 2 (line 187); §Testing golden frames (line 247); §Terminal lifecycle (line 148: 'Letterbox a fixed logical canvas; show \"terminal too small\" below 80x24 while the clock keeps running'), vs §Rendering pipeline (line 106: 'scene_at(t) → render(t, w, h) → cell buffer → diff against previous → byte buffer → one write() →…"
        }
+      },
+      {
+       "source": "r2-pi-glm53/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 5378,
+       "step": {
+        "op": "settle",
+        "state": "superauto/super-design/redesign-cycle/AmendChecked",
+        "path": "Design#1/Amend#1",
+        "exit": 3,
+        "stdout": "reject: requirements: not \u003cid\u003e: preserved|changed|unmet — \u003creason\u003e: B8: preserved and strengthened — a stalled-but-alive terminal now stays on the frame-dropping path (playback continues without presents until normal end or quit) instead of the false lost-terminal abort the watchdog previously produced.\n"
+       }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 10
+      "recorded": 11
      }
     },
     {
@@ -37212,7 +38653,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 32
+      "recorded": 33
      }
     }
    ]
@@ -37570,7 +39011,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 30
+      "recorded": 31
      }
     },
     {
@@ -37751,7 +39192,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 8
+      "recorded": 10
      }
     },
     {
@@ -37791,11 +39232,21 @@
         "path": "Design#1/Amend#1",
         "outputRef": "r1-sol/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@5166 (11498 bytes, sha256:a478ec7682c3ef96)"
        }
+      },
+      {
+       "source": "r2-sol/rewind1/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 5035,
+       "step": {
+        "op": "child",
+        "state": "superauto/super-design/redesign-cycle/AmendRoast",
+        "path": "Design#1/Amend#1",
+        "outputRef": "r2-sol/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5035 (11492 bytes, sha256:7d8c694e41693f73)"
+       }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     },
     {
@@ -37946,7 +39397,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 9
+      "recorded": 11
      }
     },
     {
@@ -38093,7 +39544,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 26
+      "recorded": 28
      }
     }
    ]
@@ -38245,7 +39696,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 22
+      "recorded": 23
      }
     },
     {
@@ -38358,7 +39809,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 8
+      "recorded": 10
      }
     }
    ]
@@ -38407,7 +39858,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 22
+      "recorded": 23
      }
     },
     {
@@ -38617,7 +40068,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 19
+      "recorded": 20
      }
     },
     {
@@ -38939,7 +40390,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 22
+      "recorded": 23
      }
     },
     {
@@ -39194,7 +40645,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 20
+      "recorded": 21
      }
     },
     {
@@ -39450,7 +40901,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 26
+      "recorded": 28
      }
     },
     {
@@ -39771,11 +41222,9 @@
     "op": "compute",
     "state": "superauto/super-design/redesign-cycle/RedesignGated",
     "path": "Design#1/Amend#2",
-    "output": {
-     "refused": false
-    }
+    "outputRef": "bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@1770 (5068 bytes, sha256:8d21834ca577a18f)"
    },
-   "defaultEdge": "superauto/super-design/redesign-cycle/RedesignGated/edge[0]",
+   "defaultEdge": "superauto/super-design/redesign-cycle/RedesignGated/edge[1]",
    "defaultSource": "recorded",
    "edges": [
     {
@@ -39872,7 +41321,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 25
+      "recorded": 26
      }
     },
     {
@@ -40087,7 +41536,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 23
+      "recorded": 24
      }
     }
    ]
@@ -40918,7 +42367,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 30
+      "recorded": 31
      }
     },
     {
@@ -41014,7 +42463,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 12
+      "recorded": 13
      }
     },
     {
@@ -41643,7 +43092,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 30
+      "recorded": 31
      }
     }
    ]
@@ -41880,7 +43329,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 12
+      "recorded": 13
      }
     }
    ]
@@ -42077,7 +43526,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 10
+      "recorded": 11
      }
     }
    ]
@@ -42204,7 +43653,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 10
+      "recorded": 11
      }
     },
     {
@@ -42363,7 +43812,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 10
+      "recorded": 11
      }
     }
    ]
@@ -42463,7 +43912,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 10
+      "recorded": 11
      }
     },
     {
@@ -42558,7 +44007,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 10
+      "recorded": 11
      }
     }
    ]
@@ -42742,7 +44191,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 10
+      "recorded": 11
      }
     }
    ]
@@ -42875,7 +44324,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 10
+      "recorded": 11
      }
     }
    ]
@@ -42971,7 +44420,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 10
+      "recorded": 11
      }
     },
     {
@@ -43066,7 +44515,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 9
+      "recorded": 11
      }
     },
     {
@@ -43264,7 +44713,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 9
+      "recorded": 11
      }
     }
    ]
@@ -43340,7 +44789,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 9
+      "recorded": 11
      }
     }
    ]
@@ -43523,7 +44972,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 9
+      "recorded": 11
      }
     }
    ]
@@ -43629,7 +45078,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 9
+      "recorded": 11
      }
     }
    ]
@@ -43725,7 +45174,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 9
+      "recorded": 11
      }
     },
     {
@@ -43891,7 +45340,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 9
+      "recorded": 11
      }
     }
    ]
@@ -43978,7 +45427,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 8
+      "recorded": 10
      }
     },
     {
@@ -44014,7 +45463,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     },
     {
@@ -44175,7 +45624,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 10
+      "recorded": 11
      }
     },
     {
@@ -44349,7 +45798,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 10
+      "recorded": 11
      }
     },
     {
@@ -44518,7 +45967,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 10
+      "recorded": 11
      }
     }
    ]
@@ -44588,7 +46037,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 10
+      "recorded": 11
      }
     },
     {
@@ -44643,7 +46092,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 7
+      "recorded": 8
      }
     }
    ]
@@ -44735,7 +46184,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 10
+      "recorded": 11
      }
     }
    ]
@@ -44853,6 +46302,16 @@
        }
       },
       {
+       "source": "r2-pi-glm53/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 5180,
+       "step": {
+        "op": "child",
+        "state": "superauto/super-design/redesign-cycle/super-roast/super-roast-judge-panel/RoastPanelRefute",
+        "path": "Design#1/Amend#1/AmendRoast#1/RoastJudges[f000000009]",
+        "outputRef": "r2-pi-glm53/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@5180 (7366 bytes, sha256:b54fbbb08ca5cb67)"
+       }
+      },
+      {
        "source": "baseline-1118/b3/journal.jsonl",
        "seq": 3747,
        "step": {
@@ -44861,21 +46320,11 @@
         "path": "Design#1/Amend#1/AmendRoast#1/RoastJudges[f000000010]",
         "outputRef": "baseline-1118/b3/journal.jsonl@3747 (4184 bytes, sha256:421a6996acfec140)"
        }
-      },
-      {
-       "source": "workflow-checker/fanout2/b3-rewind/hermes/journal.jsonl",
-       "seq": 3747,
-       "step": {
-        "op": "child",
-        "state": "superauto/super-design/redesign-cycle/super-roast/super-roast-judge-panel/RoastPanelRefute",
-        "path": "Design#1/Amend#1/AmendRoast#1/RoastJudges[f000000010]",
-        "outputRef": "workflow-checker/fanout2/b3-rewind/hermes/journal.jsonl@3747 (4184 bytes, sha256:421a6996acfec140)"
-       }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 3
+      "recorded": 4
      }
     },
     {
@@ -44930,7 +46379,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 5
+      "recorded": 6
      }
     }
    ]
@@ -45059,7 +46508,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 10
+      "recorded": 11
      }
     },
     {
@@ -45118,7 +46567,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 7
+      "recorded": 8
      }
     },
     {
@@ -45282,7 +46731,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 49
+      "recorded": 43
      }
     }
    ]
@@ -45356,7 +46805,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 49
+      "recorded": 43
      }
     }
    ]
@@ -45430,7 +46879,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 49
+      "recorded": 43
      }
     },
     {
@@ -45530,7 +46979,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 49
+      "recorded": 43
      }
     }
    ]
@@ -45604,7 +47053,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 49
+      "recorded": 43
      }
     },
     {
@@ -45688,21 +47137,8 @@
        "partial": true
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r8/0303-superauto-redesign-cycle-Started-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-       "seq": 1552,
-       "step": {
-        "op": "compute",
-        "state": "superauto/super-code/RootState",
-        "path": "Code#1",
-        "output": "closed"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -45738,7 +47174,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 49
+      "recorded": 43
      }
     },
     {
@@ -45905,7 +47341,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 49
+      "recorded": 43
      }
     },
     {
@@ -46053,7 +47489,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 21
+      "recorded": 17
      }
     },
     {
@@ -46544,7 +47980,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 21
+      "recorded": 19
      }
     },
     {
@@ -49037,7 +50473,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 11
      }
     },
     {
@@ -49522,7 +50958,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 11
      }
     },
     {
@@ -50085,7 +51521,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 11
      }
     },
     {
@@ -50301,22 +51737,11 @@
         "exit": 1,
         "stdout": "ok  \tlanternfall/internal/canvas\t0.003s\nok  \tlanternfall/internal/film\t0.008s\nok  \tlanternfall/internal/player\t0.005s\nFAIL\tlanternfall/internal/scenes [build failed]\nok  \tlanternfall/internal/timeline\t0.002s\nFAIL\n\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/r1-terra/rewind2/workspace/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"e846e464bb4f9c5f711804c181b5ad1e13911eb5\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/r1-terra/rewind2/state/runs/superauto-158eea91b436/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/r1-terra/rewind2/workspace/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"e846e464bb4f9c5f711804c181b5ad1e13911eb5\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/r1-terra/rewind2/state/runs/superauto-158eea91b436/records\"},\"command\":\"go test ./...\",\"exit\":1,\"status\":\"fail\",\"durationMs\":681,\"tip\":\"e846e464bb4f9c5f711804c181b5ad1e13911eb5\"}\n"
        }
-      },
-      {
-       "source": "fanout-sweep/manufacture/r8/0303-superauto-redesign-cycle-Started-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-       "seq": 1530,
-       "step": {
-        "op": "settle",
-        "state": "superauto/super-code/RoundSuite",
-        "path": "Code#1",
-        "exit": 1,
-        "stdout": "\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r8/0303-superauto-redesign-cycle-Started-edge-0-/world/workspace/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"3d9fc6d9c4d051546842ffb64494c203e394a09e\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r8/0303-superauto-redesign-cycle-Started-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r8/0303-superauto-redesign-cycle-Started-edge-0-/world/workspace/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"3d9fc6d9c4d051546842ffb64494c203e394a09e\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/evidence/fanout-sweep/manufacture/r8/0303-superauto-redesign-cycle-Started-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/records\"},\"command\":\"go test ./...\",\"exit\":1,\"status\":\"fail\",\"durationMs\":6,\"tip\":\"3d9fc6d9c4d051546842ffb64494c203e394a09e\"}\n"
-       }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 4
+      "recorded": 2
      }
     },
     {
@@ -50515,27 +51940,11 @@
          "tip": "e846e46"
         }
        }
-      },
-      {
-       "source": "fanout-sweep/manufacture/r8/0303-superauto-redesign-cycle-Started-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-       "seq": 1537,
-       "step": {
-        "op": "compute",
-        "state": "superauto/super-code/RoundSuiteRed",
-        "path": "Code#1",
-        "output": {
-         "action": "file",
-         "beadId": "",
-         "measured": 1,
-         "summary": "fail: no packages to test",
-         "tip": "3d9fc6d"
-        }
-       }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 4
+      "recorded": 2
      }
     },
     {
@@ -51079,7 +52488,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 49
+      "recorded": 43
      }
     }
    ]
@@ -51245,7 +52654,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 46
+      "recorded": 40
      }
     }
    ]
@@ -51462,7 +52871,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 12
+      "recorded": 6
      }
     },
     {
@@ -51645,7 +53054,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 12
+      "recorded": 6
      }
     },
     {
@@ -51867,7 +53276,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 26
+      "recorded": 20
      }
     },
     {
@@ -52492,7 +53901,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 23
+      "recorded": 17
      }
     },
     {
@@ -52650,7 +54059,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 24
+      "recorded": 18
      }
     },
     {
@@ -52688,7 +54097,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 6
+      "recorded": 4
      }
     },
     {
@@ -52779,10 +54188,10 @@
    "default": {
     "op": "settle",
     "state": "superauto/super-code/task/ClosedCheck",
-    "path": "Code#1/Round[blc-v3i.2]",
-    "exit": 1
+    "path": "Code#1/Round[fo2b3-yb8.16]",
+    "exit": 0
    },
-   "defaultEdge": "superauto/super-code/task/ClosedCheck/edge[1]",
+   "defaultEdge": "superauto/super-code/task/ClosedCheck/edge[0]",
    "defaultSource": "recorded",
    "edges": [
     {
@@ -52850,19 +54259,19 @@
      },
      "examples": [
       {
-       "source": "fanout-sweep/manufacture/r8/0333-superauto-super-code-ParkGate-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-       "seq": 652,
+       "source": "fanout-sweep/models/m4-ds/worlds/superauto-super-code-task-ClosedUnmerged/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 533,
        "step": {
         "op": "settle",
         "state": "superauto/super-code/task/ClosedCheck",
-        "path": "Code#1/Round[blc-v3i.2]",
+        "path": "Code#1/Round[blc-v3i.1]",
         "exit": 1
        }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 4
+      "recorded": 2
      }
     },
     {
@@ -53074,11 +54483,10 @@
    "default": {
     "op": "answer",
     "state": "superauto/super-code/task/ClosedUnmerged",
-    "path": "Code#1/Round[blc-v3i.2]",
     "value": "leave"
    },
    "defaultEdge": "superauto/super-code/task/ClosedUnmerged/edge[0]",
-   "defaultSource": "recorded",
+   "defaultSource": "derived",
    "edges": [
     {
      "id": "superauto/super-code/task/ClosedUnmerged/edge[0]",
@@ -53097,21 +54505,8 @@
        "value": "leave"
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r8/0333-superauto-super-code-ParkGate-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-       "seq": 809,
-       "step": {
-        "op": "answer",
-        "state": "superauto/super-code/task/ClosedUnmerged",
-        "path": "Code#1/Round[blc-v3i.2]",
-        "value": "leave"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 2
+      "checker": false
      }
     },
     {
@@ -53188,7 +54583,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 23
+      "recorded": 17
      }
     },
     {
@@ -53604,7 +54999,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 23
+      "recorded": 17
      }
     },
     {

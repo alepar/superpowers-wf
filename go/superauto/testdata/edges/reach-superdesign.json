@@ -1,6 +1,6 @@
 {
  "definition": "superdesign",
- "hash": "sha256:0f0035d977581483",
+ "hash": "sha256:39b0194191948ea7",
  "agents": {
   "total": 64,
   "noStub": 38,
@@ -113,6 +113,18 @@
    "unblocks": 1,
    "agents": [
     "superdesign/super-design/GraphPassTrackerRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/LedgerCheck/edge[6]",
+   "from": "superdesign/super-design/LedgerCheck",
+   "to": "LedgerFixerGated",
+   "label": "route-back: the fixer",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/LedgerFixerGateRepair"
    ]
   },
   {
