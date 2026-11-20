@@ -32,17 +32,6 @@ func config() wf.MainConfig {
 		os.Exit(1)
 	}
 	defs := superauto.Registrations()
-	entry := defs[0].Def.Name()
-	// Only run selects an entry. Driving verbs use the first entry's default;
-	// the other drivers name their state directory explicitly.
-	if len(os.Args) > 2 && os.Args[1] == "run" {
-		for _, r := range defs {
-			if os.Args[2] == r.Def.Name() {
-				entry = r.Def.Name()
-				break
-			}
-		}
-	}
 	return wf.MainConfig{
 		Defs:         defs,
 		Adapters:     registry(),
@@ -54,8 +43,12 @@ func config() wf.MainConfig {
 			modelsVerb:         models,
 			contain.Verb:       contain.Main,
 		},
-		Binary:          "super",
-		DefaultStateDir: ".superpowers/state/" + entry,
+		Binary: "super",
+		// Only run selects an entry (StateDirFor). Driving verbs use the
+		// first entry's default; the other drivers name their state
+		// directory explicitly.
+		DefaultStateDir: stateDirFor(defs[0].Def.Name()),
+		StateDirFor:     stateDirFor,
 		// A snapshot fork (dev rewind --out, dev restore, fanout) installs the
 		// running binary here when the restored world lacks it: git leaves the
 		// ignored .superpowers/bin/ out.
@@ -66,6 +59,9 @@ func config() wf.MainConfig {
 		SnapshotFiles: []string{installManifest},
 	}
 }
+
+// stateDirFor is an entry's state directory: one per entry.
+func stateDirFor(entry string) string { return ".superpowers/state/" + entry }
 
 // registry is the adapter registry of the binary: one runtime per tool.
 func registry() *wf.Adapters {

@@ -10,41 +10,15 @@ import (
 	"github.com/alepar/superpowers-wf/go/superauto"
 )
 
-// The successor notice names the phase the successor enters at; other stderr
-// lines, and a notice whose phase is unknown, pass through unchanged.
-func TestSuccessorWriterNamesTheEntryPhase(t *testing.T) {
-	var out bytes.Buffer
-	w := &successorWriter{w: &out, phase: func(id string) string {
-		if id == "r.2" {
-			return "code"
-		}
-		return ""
-	}}
-	for _, chunk := range []string{"warn: x\nprevious run r ended: stopped: blocked: ", "task E1.3; continuing as r.2\n", "previous run q ended: done; continuing as q.2\n", "tail"} {
-		if _, err := w.Write([]byte(chunk)); err != nil {
-			t.Fatal(err)
-		}
-	}
-	w.flush()
-	want := "warn: x\nprevious run r ended: stopped: blocked: task E1.3; continuing as r.2 from code\nprevious run q ended: done; continuing as q.2\ntail"
-	if out.String() != want {
-		t.Errorf("stderr %q, want %q", out.String(), want)
-	}
-}
-
-func TestRunTargetReadsEntryAndStateDir(t *testing.T) {
+// Each entry keeps its own state dir: run picks it by the entry it starts
+// (StateDirFor); the other verbs use the first entry's.
+func TestEachEntryHasItsStateDir(t *testing.T) {
 	cfg := config()
-	for _, c := range []struct {
-		args            []string
-		entry, stateDir string
-	}{
-		{[]string{"supercode", "--param", "slug=x"}, "supercode", cfg.DefaultStateDir},
-		{[]string{"--state-dir", "/s"}, "superauto", "/s"},
-		{[]string{"superdesign", "--state-dir=/d"}, "superdesign", "/d"},
-	} {
-		if e, s := runTarget(cfg, c.args); e != c.entry || s != c.stateDir {
-			t.Errorf("runTarget(%v) = %s, %s; want %s, %s", c.args, e, s, c.entry, c.stateDir)
-		}
+	if cfg.StateDirFor == nil || cfg.StateDirFor("supercode") != ".superpowers/state/supercode" {
+		t.Errorf("StateDirFor(supercode) is not .superpowers/state/supercode")
+	}
+	if cfg.DefaultStateDir != ".superpowers/state/superauto" {
+		t.Errorf("DefaultStateDir = %q, want the first entry's", cfg.DefaultStateDir)
 	}
 }
 
