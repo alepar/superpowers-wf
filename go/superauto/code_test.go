@@ -563,16 +563,22 @@ type tracker struct {
 	reclose map[string]bool
 	// refixed lists, in order, the tasks RefixPlan sent back to the fix loop.
 	refixed []string
+	// blockerCause is each blocked task's cause, from its blocker bead.
+	blockerCause map[string]string
+	// unlanded lists, in order, the fix beads ParkTasks closed unlanded.
+	unlanded []string
 }
 
 type trackedBead struct {
 	ID        string
 	BlockedBy string
+	// Entry is the ledger entry a fix-loop fix bead covers (its entry line).
+	Entry string
 }
 
 func newTracker(w *wftest.World, beads ...trackedBead) *tracker {
 	tr := &tracker{beads: beads, closed: map[string]bool{}, blockerFor: map[string]bool{}, claimed: map[string]bool{}, files: make(codeSnapshotFiles), reviewWrites: map[string]int{},
-		closedElsewhere: map[string]bool{}, shows: map[string]int{}, foreign: map[string]bool{}}
+		closedElsewhere: map[string]bool{}, shows: map[string]int{}, foreign: map[string]bool{}, blockerCause: map[string]string{}}
 	wftest.Set(w, bd.Show("E1"), bd.Issue{ID: "E1", Status: bd.Open})
 	wftest.Set(w, git.RevParse("/wt", "HEAD"), "tip0")
 	for _, b := range beads {
@@ -619,7 +625,12 @@ func newTracker(w *wftest.World, beads ...trackedBead) *tracker {
 			// The epic's tree with assignees, as ExternalRepair reads it.
 			tree := []treeRow{}
 			for _, b := range tr.beads {
-				r := treeRow{ID: b.ID, Status: string(bd.Open), Type: "task"}
+				r := treeRow{ID: b.ID, Status: string(bd.Open), Type: "task", Entry: b.Entry}
+				if b.Entry != "" {
+					// A fix-loop fix bead: its title and the bd adapter's key label for it.
+					r.Title = "fix-code-1: " + b.Entry
+					r.Labels = append(r.Labels, "sp:E1", keptKeyLabel(issueKeyID("sp:E1", r.Title)))
+				}
 				for _, id := range tr.refixed {
 					if id == b.ID {
 						r.Labels = append(r.Labels, fmt.Sprintf("%s%d", refixLabelPrefix, len(r.Labels)+1))
@@ -652,7 +663,7 @@ func newTracker(w *wftest.World, beads ...trackedBead) *tracker {
 				}
 				ps := []openPrereq{}
 				if tr.blockerFor[b.ID] {
-					ps = append(ps, openPrereq{ID: "blocker-" + b.ID, Owned: true})
+					ps = append(ps, openPrereq{ID: "blocker-" + b.ID, Owned: true, Cause: tr.blockerCause[b.ID]})
 				}
 				if b.BlockedBy != "" && !tr.closed[b.BlockedBy] {
 					ps = append(ps, openPrereq{ID: b.BlockedBy})
@@ -706,8 +717,18 @@ func (tr *tracker) apply(e wf.ExternalEffect) {
 		if json.Unmarshal(raw, &is) == nil {
 			if id, ok := strings.CutPrefix(is.Title, "blocker: "); ok {
 				tr.blockerFor[id] = true
+				for _, l := range strings.Split(is.Description, "\n") {
+					if c, ok := strings.CutPrefix(l, "Cause: "); ok {
+						tr.blockerCause[id] = c
+					}
+				}
 			}
 		}
+	}
+	// ParkTasks closes an unlanded fix bead with its cause.
+	if e.Adapter == "shell" && e.Op == "run" && len(argv) >= 5 && argv[2] == unlandedScript {
+		tr.closed[argv[4]] = true
+		tr.unlanded = append(tr.unlanded, argv[4])
 	}
 	// RefixPlan's re-fix closes the task's blocker: it is ready again.
 	if e.Adapter == "shell" && e.Op == "run" && len(argv) == 7 && argv[2] == refixScript {
@@ -3769,6 +3790,41 @@ func TestPartlyBlockedCodeParksAndCarriesOn(t *testing.T) {
 	for _, e := range wftest.Applied(w) {
 		if strings.HasPrefix(e.KeyID(), "park/") {
 			t.Errorf("direction parked %s", e.KeyID())
+		}
+	}
+}
+
+// The r3-terra shape (ReenterCode#2, r1x-h8t.21): t1 lands; t2 is a fix-loop
+// fix bead (its entry line names ledger entry e7) that blocks at Implement
+// with exactly what it needs, a design change, and nothing depends on it. It
+// is not parked (a park makes Finish not ready even after a later round fixes
+// the finding): Code closes it unlanded with its blocker's cause in its
+// description, which the fix loop reads to re-plan the finding, and drains
+// without asking the ParkGate.
+func TestBlockedFixBeadGoesBackToItsFindingNotParked(t *testing.T) {
+	w := newGateWorld()
+	tk := newTracker(w, trackedBead{ID: "t1"}, trackedBead{ID: "t2", Entry: "e7"})
+	tk.liveTree, tk.blockersHold = true, true
+	bad := wftest.SubmitAt("Implement", codeImplOut{})
+	steps := script(taskScript(headH1), exhaust(2, bad), wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}), finishScript())
+	tr := wftest.New(codeHarness(false), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
+	if tr.Terminal() != "harnessDrained" {
+		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
+	}
+	if slices.Contains(tr.Route(), "super-code/ParkGate") {
+		t.Errorf("the ParkGate was asked: %v", tr.Route())
+	}
+	if !slices.Equal(tk.unlanded, []string{"t2"}) || !tk.closed["t2"] {
+		t.Errorf("unlanded %v, t2 closed %v; want t2 closed unlanded", tk.unlanded, tk.closed["t2"])
+	}
+	for _, e := range wftest.Applied(w) {
+		if strings.HasPrefix(e.KeyID(), "park/") {
+			t.Errorf("parked %s", e.KeyID())
+		}
+		if e.Adapter == "shell" && strings.HasPrefix(e.KeyID(), "unlanded/") {
+			if in, _ := e.Args["stdin"].(string); !strings.HasPrefix(in, "task t2: stage Implement") {
+				t.Errorf("the unlanded close carries no blocker cause: %q", in)
+			}
 		}
 	}
 }

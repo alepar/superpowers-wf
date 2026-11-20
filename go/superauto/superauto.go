@@ -195,7 +195,7 @@ func codeFixSettlement(fb topFixBeads, latest CodeOutcome, ev landingEvidence, f
 			return false
 		}
 		for _, b := range bs {
-			if b.Status != bd.Closed || !ev.Merged[b.ID] {
+			if b.Status != bd.Closed || !ev.Merged[b.ID] || unlandedBead(b) {
 				return false
 			}
 		}
@@ -1980,19 +1980,32 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		return effs
 	}
 	codeWorkLedger := ledgerObservation()
+	// The epic's beads: a fix bead Code closed unlanded carries its blocker's
+	// cause, which the entry's work item names so the plan avoids it (r3-terra).
+	codeWorkBeads := bd.ListByLabel("sp:{epicId}")
 	codeWorkItems := wf.NewCompute[CodeFixWorkItems, string](d, func(c wf.Ctx) (string, error) {
 		l, err := observedLedger(c, codeWorkLedger)
 		if err != nil {
 			return "", err
 		}
+		beads, err := wf.Observed(c, codeWorkBeads)
+		if err != nil {
+			return "", err
+		}
+		causes := notLandedCauses(beads)
 		var es []LedgerEntry
 		for _, it := range fixLatest(c).Items {
 			if e, ok := l.Entry(it.Entry); ok && it.Entry != "" {
+				if nl, ok := causes[e.ID]; ok {
+					// The rendered copy only: the ledger is not written here.
+					e.Text = strings.TrimSpace(e.Text) + "\n\nAn earlier fix of this finding (" + nl.Bead + ") was not landed: " + nl.Cause +
+						"\nPlan a change that avoids that cause and that this run can build."
+				}
 				es = append(es, e)
 			}
 		}
 		return WorkItems(es), nil
-	}).Observes(codeWorkLedger)
+	}).Observes(codeWorkLedger, codeWorkBeads)
 	codePropose := wf.NewAgent[CodeFixPropose, fixPlan](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	codeCrossCheck := wf.NewAgent[CodeFixCrossCheck, crossCheckOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	codePlanLedger := ledgerObservation()

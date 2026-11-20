@@ -2,6 +2,7 @@ package superauto
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -10,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 )
 
@@ -390,5 +392,233 @@ func TestRefixFactsScript(t *testing.T) {
 	}
 	if ps := facts[dep]; len(ps) != 1 || ps[0].ID != task || ps[0].Owned {
 		t.Errorf("%s prerequisites %v, want %s, not owned", dep, ps, task)
+	}
+}
+
+// The r3-terra shape against a real tracker: a fix-loop fix bead (its entry
+// line) blocked by the run's own blocker (its Cause: line). The tree read
+// carries the entry, the refix facts the cause, and unlandedScript puts the
+// cause on the fix bead as its "not landed:" line and closes it, once.
+func TestUnlandedFixBeadScripts(t *testing.T) {
+	s := newScratchBD(t)
+	create := func(title, desc string, labels ...string) string {
+		args := []string{"create", "--title", title, "--description", desc, "--json"}
+		for _, l := range labels {
+			args = append(args, "--labels", l)
+		}
+		var b struct{ ID string }
+		if err := json.Unmarshal([]byte(s.run(nil, "bd", args...)), &b); err != nil {
+			t.Fatal(err)
+		}
+		return b.ID
+	}
+	fix := create("e7 [Blocking] playback.go", "Bounded presentation.\nCovers: [Blocking] playback.go\nentry: e7 seq: 3", "sp:E1")
+	plain := create("worker", "Plain task.", "sp:E1")
+	key := strings.NewReplacer("{id}", fix, "{run}", "run1").Replace(blockerKeyLabel())
+	blocker := create("blocker: "+fix, "Blocked task: "+fix+"\nCause: task "+fix+": stage Implement blocked: needs an interruptible transport {x}\n\nWhat to do: ...", "blocker", key)
+	s.run(nil, "bd", "dep", "add", fix, blocker)
+	sh := func(stdin, script string, args ...string) string {
+		t.Helper()
+		cmd := exec.Command("bash", append([]string{"-c", script}, args...)...)
+		cmd.Dir = s.dir
+		cmd.Env = append(os.Environ(), "BEADS_ACTOR=")
+		cmd.Stdin = strings.NewReader(stdin)
+		out, err := cmd.Output()
+		if err != nil {
+			var ee *exec.ExitError
+			_ = errors.As(err, &ee)
+			t.Fatalf("%s: %v: %s", args[0], err, func() string {
+				if ee != nil {
+					return string(ee.Stderr)
+				}
+				return ""
+			}())
+		}
+		return string(out)
+	}
+	tree, err := parseTree(shell.Result{Stdout: sh("", externalTreeScript, "external-tree", "E1")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries := map[string]string{}
+	for _, r := range tree {
+		entries[r.ID] = r.Entry
+	}
+	if entries[fix] != "e7" || entries[plain] != "" {
+		t.Errorf("tree entries %v, want %s on e7 and %s on none", entries, fix, plain)
+	}
+	before, after, _ := strings.Cut(blockerKeyLabel(), "{id}")
+	facts, err := parsePrereqs(shell.Result{Stdout: sh("", refixFactsScript, "refix-facts", "E1", before, strings.ReplaceAll(after, "{run}", "run1"))})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "task " + fix + ": stage Implement blocked: needs an interruptible transport {x}"
+	if ps := facts[fix]; len(ps) != 1 || !ps[0].Owned || ps[0].Cause != want {
+		t.Errorf("%s prerequisites %+v, want its owned blocker with cause %q", fix, ps, want)
+	}
+	for range 2 {
+		sh(want+"\n", unlandedScript, "unlanded", fix, key)
+	}
+	var shown []struct{ Status, Description string }
+	if err := json.Unmarshal([]byte(s.run(nil, "bd", "show", fix, "--json")), &shown); err != nil || len(shown) != 1 {
+		t.Fatalf("bd show: %v", err)
+	}
+	if shown[0].Status != "closed" || strings.Count(shown[0].Description, unlandedLinePrefix+want) != 1 || !strings.Contains(shown[0].Description, "entry: e7 seq: 3") {
+		t.Errorf("after the unlanded close: status %q description %q, want closed with one not-landed line and the entry line kept", shown[0].Status, shown[0].Description)
+	}
+	if err := json.Unmarshal([]byte(s.run(nil, "bd", "show", blocker, "--json")), &shown); err != nil || len(shown) != 1 || shown[0].Status != "closed" {
+		t.Errorf("the run's blocker %s: %+v, want closed", blocker, shown)
+	}
+}
+
+// fix-replan review round 1, item 2: the Unlanded path needs positive fix-loop
+// provenance, the bd adapter's key label for a fix-loop title, not the entry
+// line alone. A plain task or a kept-finding bead with the same line keeps
+// its path (parked task-blocked); so does a fix bead some prerequisite the run
+// does not own still holds.
+func TestPlanParkingUnlandedNeedsFixLoopProvenance(t *testing.T) {
+	round := codeRoundOut{Completed: []string{"x"}, Escalated: []string{"b"}}
+	plan := func(title string, labels []string, prereqs ...openPrereq) codeParkPlan {
+		tree := []treeRow{{ID: "x", Status: "closed", Type: "task"}, {ID: "b", Status: "open", Type: "task", Title: title, Entry: "e7", Labels: labels}}
+		return planParkingWith(round, tree, map[string][]openPrereq{"b": append([]openPrereq{{ID: "blk", Owned: true, Cause: "needs a transport"}}, prereqs...)}, map[string]bool{"x": true})
+	}
+	keyed := func(title string) []string {
+		return []string{"sp:E1", keptKeyLabel(issueKeyID("sp:E1", title))}
+	}
+	fix := "fix-code-2: e7 [Blocking] playback.go"
+	// fix-replan round 2: the adapter hashes a key label past 200 bytes.
+	long := "fix-code-2: e7 [Blocking] internal/terminal/platform/transport/interruptible/presentation_writer_windows.go, internal/terminal/platform/transport/interruptible/presentation_writer_unix.go"
+	if !strings.HasPrefix(keyed(long)[1], "key:sha256-") {
+		t.Fatalf("fixture: %q is not a hashed key label", keyed(long)[1])
+	}
+	for _, title := range []string{fix, long} {
+		if p := plan(title, keyed(title)); len(p.Unlanded) != 1 || p.Unlanded[0].Cause != "needs a transport" {
+			t.Errorf("fix-loop bead %q: unlanded %+v, want b with its cause", title, p.Unlanded)
+		}
+	}
+	for name, c := range map[string]struct {
+		title  string
+		labels []string
+	}{
+		"plain task":          {"worker", []string{"sp:E1"}},
+		"kept finding":        {"ledger-kept: [k4] e7 [Should-fix] a.go", keyed("ledger-kept: [k4] e7 [Should-fix] a.go")},
+		"fix title, no key":   {fix, []string{"sp:E1"}},
+		"another title's key": {fix, keyed("fix-code-3: e7 [Blocking] playback.go")},
+		"key of another epic": {fix, []string{"sp:E1", keptKeyLabel(issueKeyID("sp:E2", fix))}},
+	} {
+		p := plan(c.title, c.labels)
+		if len(p.Unlanded) != 0 || !slices.ContainsFunc(p.Items, func(it codeParkItem) bool { return it.ID == "b" && it.Kind == ParkTaskBlocked }) {
+			t.Errorf("%s: unlanded %+v items %+v, want b parked task-blocked", name, p.Unlanded, p.Items)
+		}
+	}
+	if p := plan(fix, keyed(fix), openPrereq{ID: "shared"}); len(p.Unlanded) != 0 {
+		t.Errorf("held by an unowned prerequisite: unlanded %+v", p.Unlanded)
+	}
+}
+
+// fix-replan review round 1, item 3: unlandedScript revalidates before any
+// write. A fix bead reassigned to a peer after planning, given an open
+// dependent, or held by a prerequisite the run does not own is left exactly
+// as it was: open, its blocker open, its description unchanged.
+func TestUnlandedScriptRevalidatesBeforeWriting(t *testing.T) {
+	for _, change := range []string{"assigned", "dependent", "unowned prerequisite", "blocker assigned"} {
+		t.Run(change, func(t *testing.T) {
+			s := newScratchBD(t)
+			create := func(title, desc string, labels ...string) string {
+				args := []string{"create", "--title", title, "--description", desc, "--json"}
+				for _, l := range labels {
+					args = append(args, "--labels", l)
+				}
+				var b struct{ ID string }
+				if err := json.Unmarshal([]byte(s.run(nil, "bd", args...)), &b); err != nil {
+					t.Fatal(err)
+				}
+				return b.ID
+			}
+			desc := "Bounded presentation.\nentry: e7 seq: 3"
+			fix := create("fix-code-2: e7", desc, "sp:E1")
+			key := strings.NewReplacer("{id}", fix, "{run}", "run1").Replace(blockerKeyLabel())
+			blocker := create("blocker: "+fix, "Cause: needs a transport", "blocker", key)
+			s.run(nil, "bd", "dep", "add", fix, blocker)
+			switch change {
+			case "assigned":
+				s.run(nil, "bd", "update", fix, "--assignee", "peer")
+			case "dependent":
+				s.run(nil, "bd", "dep", "add", create("consumer", "x", "sp:E1"), fix)
+			case "unowned prerequisite":
+				s.run(nil, "bd", "dep", "add", fix, create("shared hold", "x", "blocker"))
+			case "blocker assigned":
+				s.run(nil, "bd", "update", blocker, "--assignee", "peer")
+			}
+			cmd := exec.Command("bash", "-c", unlandedScript, "unlanded", fix, key)
+			cmd.Dir = s.dir
+			cmd.Env = append(os.Environ(), "BEADS_ACTOR=")
+			cmd.Stdin = strings.NewReader("needs a transport\n")
+			out, err := cmd.CombinedOutput()
+			if err != nil {
+				t.Fatalf("unlanded: %v: %s", err, out)
+			}
+			var shown []struct{ Status, Description string }
+			for id, want := range map[string]string{fix: desc, blocker: "Cause: needs a transport"} {
+				if err := json.Unmarshal([]byte(s.run(nil, "bd", "show", id, "--json")), &shown); err != nil || len(shown) != 1 {
+					t.Fatalf("bd show %s: %v", id, err)
+				}
+				if shown[0].Status == "closed" || shown[0].Description != want {
+					t.Errorf("%s after a %s change: %+v, want untouched", id, change, shown[0])
+				}
+			}
+		})
+	}
+}
+
+// fix-replan review round 2, item 2: once unlandedScript has written, any
+// failure undoes all of it. Two run blockers, one of which bd refuses to close
+// (it is itself blocked): the script fails, every blocker is open again, and
+// the fix bead is open with its description as it was, so it can still settle
+// if it merges later.
+func TestUnlandedScriptRollsBackAFailedClose(t *testing.T) {
+	s := newScratchBD(t)
+	create := func(title, desc string, labels ...string) string {
+		args := []string{"create", "--title", title, "--description", desc, "--json"}
+		for _, l := range labels {
+			args = append(args, "--labels", l)
+		}
+		var b struct{ ID string }
+		if err := json.Unmarshal([]byte(s.run(nil, "bd", args...)), &b); err != nil {
+			t.Fatal(err)
+		}
+		return b.ID
+	}
+	desc := "Bounded presentation.\nentry: e7 seq: 3"
+	fix := create("fix-code-2: e7", desc, "sp:E1")
+	key := strings.NewReplacer("{id}", fix, "{run}", "run1").Replace(blockerKeyLabel())
+	b1 := create("blocker: "+fix, "Cause: needs a transport", "blocker", key)
+	b2 := create("blocker: "+fix+" again", "Cause: needs a transport", "blocker", key)
+	s.run(nil, "bd", "dep", "add", fix, b1)
+	s.run(nil, "bd", "dep", "add", fix, b2)
+	s.run(nil, "bd", "dep", "add", b2, create("unrelated hold", "x"))
+	cmd := exec.Command("bash", "-c", unlandedScript, "unlanded", fix, key)
+	cmd.Dir = s.dir
+	cmd.Env = append(os.Environ(), "BEADS_ACTOR=")
+	cmd.Stdin = strings.NewReader("needs a transport\n")
+	if out, err := cmd.CombinedOutput(); err == nil {
+		t.Fatalf("unlanded succeeded with a blocker bd cannot close: %s", out)
+	}
+	var shown []struct{ Status, Description string }
+	for id, want := range map[string]string{fix: desc, b1: "Cause: needs a transport", b2: "Cause: needs a transport"} {
+		if err := json.Unmarshal([]byte(s.run(nil, "bd", "show", id, "--json")), &shown); err != nil || len(shown) != 1 {
+			t.Fatalf("bd show %s: %v", id, err)
+		}
+		if shown[0].Status == "closed" || shown[0].Description != want {
+			t.Errorf("%s after the failed close: %+v, want open and unchanged", id, shown[0])
+		}
+	}
+}
+
+// issueKeyID is the ID bd.IssueKey builds.
+func TestIssueKeyIDMatchesBdIssueKey(t *testing.T) {
+	e := shell.Effect(bd.IssueKey("sp:E1", "fix-code-2: x"), shell.Run("true"))
+	if got := e.KeyID(); got != issueKeyID("sp:E1", "fix-code-2: x") {
+		t.Errorf("bd.IssueKey ID %q, issueKeyID %q", got, issueKeyID("sp:E1", "fix-code-2: x"))
 	}
 }

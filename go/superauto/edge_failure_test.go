@@ -100,6 +100,7 @@ var wantFailureRoutes = []string{
 	"super-code/FinishSmoke: the smoke command still fails after its fix rounds: Finish, not ready => Finish | blocked -> Finish",
 	"super-code/FinishSmoke: the smoke command was not checked: Finish, not ready => Finish | blocked -> Finish",
 	"super-code/ParkTasks: the rest parked: carry on to Finish => FinishBuildGate | blocked -> BlockedSnapshot",
+	"super-code/RefixPlan: a blocked fix bead with no dependents: closed unlanded, its finding back to the fix loop => ExternalRepair | blocked -> BlockedSnapshot",
 	"super-code/RefixPlan: a blocked task has open dependents: back to the fix loop, nothing parked => ExternalRepair | blocked -> BlockedSnapshot",
 	"super-code/RoundSuite: round suite red => RoundSuiteRed | blocked -> ExternalRepair",
 	"super-code/RoundSuiteRed: fix bead filed => ExternalRepair | blocked -> RoundSuiteTrackerRefused",

@@ -44,6 +44,9 @@ type codeRefixItem struct {
 type openPrereq struct {
 	ID    string `json:"id"`
 	Owned bool   `json:"owned"`
+	// Cause is an owned blocker's Cause: line, what the blocked step said it
+	// needs.
+	Cause string `json:"cause,omitempty"`
 }
 
 // refixLabelPrefix marks each re-fix a task had: the refix script adds
@@ -75,12 +78,24 @@ type codeParkPlan struct {
 	EpicLanded int             `json:"epicLanded,omitempty"`
 	Ready      []string        `json:"ready"`
 	Refix      []codeRefixItem `json:"refix,omitempty"`
+	// Unlanded are the blocked fix-loop fix beads nothing depends on: each is
+	// closed unlanded with its blocker's cause, and its finding goes back to
+	// the fix loop for a re-plan (never parked).
+	Unlanded []codeUnlandedItem `json:"unlanded,omitempty"`
+}
+
+// codeUnlandedItem is one fix bead RefixPlan closes unlanded: the ledger
+// entry it covers and its blocker's cause.
+type codeUnlandedItem struct {
+	ID    string `json:"id"`
+	Entry string `json:"entry"`
+	Cause string `json:"cause"`
 }
 
 // parkable reports whether the plan may park its items and carry on: nothing
 // is ready, and no task goes back to the fix loop.
 func (p codeParkPlan) parkable() bool {
-	return len(p.Ready) == 0 && len(p.Refix) == 0
+	return len(p.Ready) == 0 && len(p.Refix) == 0 && len(p.Unlanded) == 0
 }
 
 // planParking lists the tasks to park after a partial round, from the
@@ -222,6 +237,18 @@ func planParkingWith(round codeRoundOut, tree []treeRow, prereqs map[string][]op
 				Reason: "blocked with open dependents (" + strings.Join(deps, ", ") + "): back to the fix loop with its blocker's cause"})
 			continue
 		}
+		if fixLoopBead(r) && slices.Contains(blocked, r.ID) && len(dependents[r.ID]) == 0 && onlyOwnPrereqs(prereqs[r.ID]) {
+			// A fix bead that blocked with what it needs (r3-terra: a design
+			// change) is a decision on its finding, not a park.
+			cause := "its blocker bead (bd dep list " + r.ID + ") states no cause"
+			for _, p := range prereqs[r.ID] {
+				if p.Owned && p.Cause != "" {
+					cause = p.Cause
+				}
+			}
+			plan.Unlanded = append(plan.Unlanded, codeUnlandedItem{ID: r.ID, Entry: r.Entry, Cause: cause})
+			continue
+		}
 		if slices.Contains(blocked, r.ID) && len(dependents[r.ID]) > 0 {
 			deps := slices.Sorted(slices.Values(dependents[r.ID]))
 			switch {
@@ -251,6 +278,7 @@ func planParkingWith(round codeRoundOut, tree []treeRow, prereqs map[string][]op
 		}
 	}
 	slices.SortFunc(plan.Refix, func(a, b codeRefixItem) int { return strings.Compare(a.ID, b.ID) })
+	slices.SortFunc(plan.Unlanded, func(a, b codeUnlandedItem) int { return strings.Compare(a.ID, b.ID) })
 	if !plan.parkable() {
 		slices.Sort(plan.Ready)
 		plan.Items = []codeParkItem{}
@@ -258,6 +286,43 @@ func planParkingWith(round codeRoundOut, tree []treeRow, prereqs map[string][]op
 	}
 	slices.SortFunc(plan.Items, func(a, b codeParkItem) int { return strings.Compare(a.ID, b.ID) })
 	return plan
+}
+
+// fixLoopBead is true for a fix bead the fix loop filed: its entry line, a
+// fix-loop title, and the key label the bd adapter stamps on a bead it
+// creates under bd.IssueKey("sp:<epic>", title), recomputed for the bead's
+// own epic label and title (keptKeyLabel: the CSV escaping and the sha256
+// form past 200 bytes). A plain task or a kept-finding bead may carry an
+// entry line too; neither has that key.
+func fixLoopBead(r treeRow) bool {
+	if r.Entry == "" || !slices.ContainsFunc(structuralFixPrefixes, func(p string) bool { return strings.HasPrefix(r.Title, p) }) {
+		return false
+	}
+	for _, l := range r.Labels {
+		epic, ok := strings.CutPrefix(l, "sp:")
+		if !ok || strings.Contains(epic, ":") {
+			continue
+		}
+		if slices.Contains(r.Labels, keptKeyLabel(issueKeyID("sp:"+epic, r.Title))) {
+			return true
+		}
+	}
+	return false
+}
+
+// issueKeyID is the ID of bd.IssueKey(label, title): its parts joined, as
+// wf.KeyOf joins them.
+func issueKeyID(label, title string) string { return "bd/" + label + "/" + title }
+
+// onlyOwnPrereqs is true when every open prerequisite is the run's own
+// blocker: the unlanded close can then close it and the bead.
+func onlyOwnPrereqs(ps []openPrereq) bool {
+	for _, p := range ps {
+		if !p.Owned {
+			return false
+		}
+	}
+	return true
 }
 
 // depsClosed is true when every dependency of r is a closed bead of the tree;
@@ -338,7 +403,7 @@ echo "refix $id"`
 const refixFactsScript = `set -o pipefail
 ids=$(bd list --label "sp:$1" --all --limit 0 --json | jq -r '.[] | select(.status == "open") | .id') || exit 1
 for id in $ids; do
-  bd dep list "$id" --json | jq -c --arg id "$id" --arg k "$2$id$3" '{($id): [.[] | select(.dependency_type == "blocks" and .status != "closed") | {id, owned: (((.labels // []) | index($k)) != null)}]}' || { echo "refix-facts: cannot read $id" >&2; exit 1; }
+  bd dep list "$id" --json | jq -c --arg id "$id" --arg k "$2$id$3" '{($id): [.[] | select(.dependency_type == "blocks" and .status != "closed") | {id, owned: (((.labels // []) | index($k)) != null), cause: ([(.description // "") | match("(?m)^Cause: (.*)$") | .captures[0].string] | first // "")}]}' || { echo "refix-facts: cannot read $id" >&2; exit 1; }
 done | jq -cs 'add // {}'`
 
 // refixFacts is RefixPlan's and ParkTasks's read of the open tasks'
@@ -375,6 +440,7 @@ const (
 	refixAgain                           // a task goes back to the fix loop
 	refixStop                            // blocked with nothing landed: stop blocked
 	refixPark                            // ask the ParkGate, then park and hand off
+	refixUnland                          // close the unlanded fix beads; their findings go back to the fix loop
 )
 
 // refixStep decides RefixPlan's route: ready work goes round again; a re-fix
@@ -388,10 +454,80 @@ func refixStep(p codeParkPlan, round codeRound, finishReds int) refixDecision {
 		return refixReadyAgain
 	case len(p.Refix) > 0:
 		return refixAgain
+	case len(p.Unlanded) > 0:
+		return refixUnland
 	case round == roundBlocked && p.EpicLanded == 0 && finishReds == 0:
 		return refixStop
 	}
 	return refixPark
+}
+
+// unlandedScript closes fix bead $1 unlanded: the cause (stdin, one line)
+// goes onto its description as a "not landed:" line, which the fix loop's
+// settlement and work items read for the finding's re-plan; then the run's
+// own blocker of it (key label $2) is closed, and the bead. It revalidates
+// first and writes nothing when the bead moved since planning: assigned, an
+// open work-task dependent, or an open prerequisite the run does not own (the
+// next plan sees the change). A close that still fails is undone: the
+// blocker reopened and the description restored. A closed bead is left
+// alone, and a bead whose line is there is not edited again.
+const unlandedScript = `set -o pipefail
+id=$1 key=$2
+cause=$(tr '\n' ' ')
+first='(if type == "array" then .[0] else . end)'
+show=$(bd show "$id" --json) || exit 1
+status=$(printf '%s' "$show" | jq -er "$first | .status") || exit 1
+[ "$status" = closed ] && exit 0
+skip() { echo "unlanded: $id left as it is: $1"; exit 0; }
+[ "$status" = open ] || skip "status $status"
+who=$(printf '%s' "$show" | jq -r "$first | .assignee // \"\"") || exit 1
+[ -z "$who" ] || skip "assigned to $who"
+deps=$(bd dep list "$id" --direction=up -t blocks --json | jq -r '[.[] | select(.status != "closed" and (.issue_type // "") != "epic" and (.issue_type // "") != "gate" and (((.labels // []) - ["blocker","sp:review","sp:gate","human-gate","human"]) == (.labels // [])))] | map(.id) | join(" ")') || exit 1
+[ -z "$deps" ] || skip "open dependents $deps"
+held=$(bd dep list "$id" -t blocks --json | jq -r --arg k "$key" '[.[] | select(.status != "closed" and (((.labels // []) | index($k)) == null))] | map(.id) | join(" ")') || exit 1
+[ -z "$held" ] || skip "held by $held, which the run does not own"
+blockers=$(bd list --label "$key" --status open --json) || exit 1
+taken=$(printf '%s' "$blockers" | jq -r '[.[] | select((.assignee // "") != "") | "\(.id) (\(.assignee))"] | join(" ")') || exit 1
+[ -z "$taken" ] || skip "its blocker is assigned: $taken"
+ids=$(printf '%s' "$blockers" | jq -r '.[].id') || exit 1
+desc=$(printf '%s' "$show" | jq -r "$first | .description // \"\"") || exit 1
+line="` + unlandedLinePrefix + `$cause"
+edited= closed=
+undo() {
+  for b in $closed; do bd reopen "$b" >/dev/null 2>&1 || echo "unlanded: could not reopen $b" >&2; done
+  if [ -n "$edited" ]; then printf '%s' "$desc" | bd update "$id" --body-file - >/dev/null 2>&1 || echo "unlanded: could not restore $id's description" >&2; fi
+  echo "unlanded: $1; undone" >&2
+  exit 1
+}
+case "$desc" in
+  *"$line"*) ;;
+  *) printf '%s\n\n%s\n' "$desc" "$line" | bd update "$id" --body-file - >/dev/null || undo "editing $id failed"; edited=1 ;;
+esac
+for b in $ids; do
+  bd close "$b" --reason "its task $id goes back to its finding for a re-plan" >/dev/null || undo "closing blocker $b failed"
+  closed="$closed $b"
+done
+bd close "$id" --reason "not landed: its fix needs a re-plan; the finding goes back to the fix loop" >/dev/null || undo "closing $id failed"`
+
+// unlandedLinePrefix starts the line unlandedScript adds to a fix bead.
+const unlandedLinePrefix = "not landed: "
+
+// unlandedEffects closes each Unlanded fix bead of p, keyed by the bead.
+func unlandedEffects(p codeParkPlan) []wf.Effect {
+	var effs []wf.Effect
+	for _, it := range p.Unlanded {
+		effs = append(effs, unlandedEffect(it.ID, it.Cause))
+	}
+	return effs
+}
+
+// unlandedEffect runs unlandedScript for fix bead id with its cause; the
+// cause's braces are spaced so nothing in it binds as a placeholder.
+func unlandedEffect(id, cause string) wf.Effect {
+	if id != "{id}" {
+		cause = strings.ReplaceAll(cause, "{", "{ ")
+	}
+	return shell.Effect(wf.KeyOf("unlanded", id), shell.Run("bash", "-c", unlandedScript, "unlanded", id, strings.ReplaceAll(blockerKeyLabel(), "{id}", id)).WithStdin(cause).In("{integrationWorktree}"))
 }
 
 // refixEffects sends each Refix task of p back to the fix loop, keyed by the

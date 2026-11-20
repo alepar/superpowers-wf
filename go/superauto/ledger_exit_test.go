@@ -597,3 +597,32 @@ func TestKeptReconcileScript(t *testing.T) {
 		})
 	}
 }
+
+// fix-replan review round 1, item 1: a fix bead Code closed unlanded (its
+// "not landed:" line) is a qualifying closed bead with no merge. It never
+// settles its entry as applied, at the ledger exit or in the roast's
+// disposition, even after a later judging round left the finding out: the
+// entry stays open (or becomes a limitation), never fixed.
+func TestAnUnlandedFixBeadNeverSettlesItsEntry(t *testing.T) {
+	f := roastIn("a.go:1", "c", "Should-fix")
+	l := codeEntryLedger(f).Attempt("code-roast", []string{f.ID})
+	seq := lastAttemptSeq(mustEntry(t, l, f.ID), "code-roast")
+	judged := l.Merge(SourceCodeRoast, 2, nil)
+	b := bd.Issue{ID: "spw-1", Status: bd.Closed, Title: "fix-code-1: " + f.ID,
+		Description: "fix\n" + entryLine(f.ID, seq) + "\n\n" + unlandedLinePrefix + "task spw-1: stage Implement blocked: needs a transport"}
+	if got, _, ok := defaultLanding(nil, mustEntry(t, judged, f.ID), []bd.Issue{b}, "tip"); ok || got != "" {
+		t.Errorf("defaultLanding counts the unlanded bead %q as landed", got)
+	}
+	settled := judged.Settle(OwnerCode, func(e LedgerEntry) (string, string, bool) {
+		return defaultLanding(nil, e, []bd.Issue{b}, "tip")
+	})
+	if e := mustEntry(t, settled, f.ID); e.Status != StatusOpen {
+		t.Errorf("settled %+v, want open", e)
+	}
+	// The roast's disposition, even with a merge record for the bead.
+	fb := topFixBeads{Items: []topPunchItem{{Key: f.Keys[0], Entry: f.ID, Seq: seq}}}
+	d := codeFixSettlement(fb, CodeDrainedOutcome, landingEvidence{Beads: []bd.Issue{b}, BeadsOK: true, Ledger: l, LedgerOK: true, Merged: map[string]bool{"spw-1": true}}, 1)
+	if len(d.Applied) != 0 {
+		t.Errorf("disposition applied %v for an unlanded fix bead", d.Applied)
+	}
+}

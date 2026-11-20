@@ -545,3 +545,39 @@ func TestCodeForcedRoundWithoutAValidStepBackSpendsNothing(t *testing.T) {
 		t.Errorf("entry %+v escalated: round 3's step-back was never validated, so no step-back has run", e)
 	}
 }
+
+// The r3-terra re-plan: Code closed an earlier fix bead of finding f unlanded,
+// its blocker's cause on a "not landed:" line. The next round's work items
+// carry that cause on f's item, so the proposer plans around it instead of
+// planning the fix that could not be built again.
+func TestCodeWorkItemsCarryANotLandedCause(t *testing.T) {
+	r, _, f, g, _ := codePlanWorld(t, DepthQuick)
+	cause := "task F0: stage Implement blocked: tcell's Show cannot be cancelled; needs an interruptible transport"
+	wftest.Set(r.world, bd.ListByLabel("sp:E1"), []bd.Issue{
+		{ID: "S1", Title: "Integration sweep: demo"}, {ID: "G1", Title: "Gate: fix loop exited"},
+		{ID: "F0", Title: "fix-code-0: earlier", Status: bd.Closed, Description: "Earlier plan.\n" + entryLine(f.ID, 1) + "\n\n" + unlandedLinePrefix + cause},
+	})
+	steps := append(round1Steps(r), codePlanned(f.ID, g.ID)...)
+	steps = append(append(steps, codeDrained(), roastRound(Converged, 0, topReport2)), routeBacksToSpent(r, DepthQuick, 2, f.ID, g.ID)...)
+	tr := r.run(t, Options{Autonomous: true}, append(steps, reportSteps()...)...)
+	if tr.Terminal() != "Done" {
+		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
+	}
+	var items string
+	for _, e := range wftest.Applied(r.world) {
+		if b, _ := json.Marshal(e.Args); strings.Contains(string(b), codeFixWorkItemsPath) {
+			if raw, ok := e.Args["stdin"].(string); ok {
+				d, _ := base64.StdEncoding.DecodeString(raw)
+				items = string(d)
+				break
+			}
+		}
+	}
+	fItem, gItem, _ := strings.Cut(items, g.ID+" [Blocking] ")
+	if !strings.Contains(fItem, cause) || !strings.Contains(fItem, "F0") {
+		t.Errorf("f's work item lacks its earlier fix's not-landed cause:\n%s", items)
+	}
+	if strings.Contains(gItem, cause) {
+		t.Errorf("g's work item carries f's cause:\n%s", items)
+	}
+}

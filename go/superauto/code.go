@@ -842,6 +842,10 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	toRefix := refixPlan.To(repair, "a blocked task has open dependents: back to the fix loop, nothing parked")
 	refixReady := refixPlan.To(repair, "work ready again: back to the round, nothing parked")
 	toParkGate := refixPlan.To(parkGate, "nothing to re-fix: set the rest aside?")
+	// A blocked fix bead nothing depends on is closed unlanded with its cause
+	// (r3-terra): its finding goes back to the fix loop for a re-plan, and the
+	// round runs again over what is left. Nothing is parked.
+	toUnland := refixPlan.To(repair, "a blocked fix bead with no dependents: closed unlanded, its finding back to the fix loop")
 	// A blocked round (nothing landed in this launch) is partial too when the
 	// epic has merged work from an earlier launch (the progress ledger's
 	// code-merge lines), or when the finish build already went red: a
@@ -854,11 +858,13 @@ func Code() wf.Child[CodeInput, CodeResult] {
 			return refixReady
 		case refixAgain:
 			return toRefix.With(refixEffects(o)...)
+		case refixUnland:
+			return toUnland.With(unlandedEffects(o)...)
 		case refixStop:
 			return nothingLanded
 		}
 		return toParkGate
-	}, nothingLanded, refixReady, toRefix.With(refixEffect(wf.KeyOf("refix", "{id}", "{attempt}"), "{id}", "{attempt}")), toParkGate)
+	}, nothingLanded, refixReady, toRefix.With(refixEffect(wf.KeyOf("refix", "{id}", "{attempt}"), "{id}", "{attempt}")), toUnland.With(unlandedEffect("{id}", "{cause}")), toParkGate)
 	refixPlan.Retry(wf.Retry[RefixPlan](wf.Const(3), refixPlan.To(blocked, "tree read failed x3: nothing parked").Ends(endsEnvironment)).
 		OnClassBackoff(wf.Unavailable, refixPlan.To(blocked, "tree read unavailable after backoff: nothing parked").Ends(endsEnvironment), 30*time.Second, 2*time.Minute).
 		OnClass(wf.Blocked, refixPlan.To(blocked, "re-fix failed: the blocked tasks left as they are").Ends(endsEnvironment)))

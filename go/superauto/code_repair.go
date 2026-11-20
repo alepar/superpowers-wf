@@ -26,6 +26,7 @@ type codeRepairOut struct {
 // treeRow is one bead of the epic's tree as externalTreeScript prints it.
 type treeRow struct {
 	ID       string   `json:"id"`
+	Title    string   `json:"title,omitempty"`
 	Status   string   `json:"status"`
 	Assignee string   `json:"assignee"`
 	Type     string   `json:"type"`
@@ -33,6 +34,9 @@ type treeRow struct {
 	// Deps are the ids this bead depends on by a blocks edge (ParkTasks's
 	// dependency closure).
 	Deps []string `json:"deps,omitempty"`
+	// Entry is the ledger entry a fix-loop fix bead covers, from its
+	// description's entry line (FixLoop writes it); "" for any other bead.
+	Entry string `json:"entry,omitempty"`
 }
 
 // externalChanges lists the unsettled tasks whose bead left the ready set
@@ -85,7 +89,7 @@ func workTask(r treeRow) bool {
 // which bd.ListByLabel does not carry.
 const externalTreeScript = `set -o pipefail
 bd list --label "sp:$1" --all --limit 0 --json |
-  jq -ce '[.[] | { id, status, assignee: (.assignee // ""), type: (.issue_type // ""), labels: (.labels // []), deps: [(.dependencies // [])[] | select(.type == "blocks") | .depends_on_id] }]'`
+  jq -ce '[.[] | { id, title: (.title // ""), status, assignee: (.assignee // ""), type: (.issue_type // ""), labels: (.labels // []), deps: [(.dependencies // [])[] | select(.type == "blocks") | .depends_on_id], entry: ([(.description // "") | match("(?m)^entry: (\\S+) seq: [0-9]+$") | .captures[0].string] | first // "") }]'`
 
 // externalTree is ExternalRepair's tree read.
 func externalTree() wf.Observation[shell.Result] {

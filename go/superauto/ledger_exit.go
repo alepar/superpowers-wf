@@ -151,6 +151,38 @@ var reEntryLine = regexp.MustCompile(`(?m)^entry: ([0-9a-f]{12})(?: seq: ([0-9]+
 // decision) it was filed under.
 func entryLine(id string, seq int) string { return fmt.Sprintf("entry: %s seq: %d", id, seq) }
 
+// unlandedBead is true for a fix bead Code closed unlanded (its "not
+// landed:" line): closed with no merge, it never settles its entry.
+func unlandedBead(b bd.Issue) bool {
+	for _, l := range strings.Split(b.Description, "\n") {
+		if strings.HasPrefix(strings.TrimSpace(l), unlandedLinePrefix) {
+			return true
+		}
+	}
+	return false
+}
+
+// notLanded is the latest not-landed cause of an entry's fix beads: the bead
+// Code closed unlanded and its blocker's cause.
+type notLanded struct{ Bead, Cause string }
+
+// notLandedCauses maps each entry to the "not landed:" line of its latest
+// fix bead (by the Seq its entry line names) that has one.
+func notLandedCauses(beads []bd.Issue) map[string]notLanded {
+	out := map[string]notLanded{}
+	for id, bs := range entryBeads(beads) {
+		best := -1
+		for _, b := range bs {
+			for _, l := range strings.Split(b.Description, "\n") {
+				if c, ok := strings.CutPrefix(strings.TrimSpace(l), unlandedLinePrefix); ok && b.Seq > best {
+					best, out[id] = b.Seq, notLanded{Bead: b.ID, Cause: strings.TrimSpace(c)}
+				}
+			}
+		}
+	}
+	return out
+}
+
 // entryBead is one epic bead filed for an entry, with the Seq its line names
 // (0 when the line names none).
 type entryBead struct {
@@ -242,7 +274,7 @@ func defaultLanding(_ wf.Ctx, e LedgerEntry, beads []bd.Issue, head string) (str
 	}
 	bs := entryBeads(beads)[e.ID]
 	for i := len(bs) - 1; i >= 0; i-- {
-		if bs[i].Status == bd.Closed && qualifies(e, bs[i]) {
+		if bs[i].Status == bd.Closed && !unlandedBead(bs[i].Issue) && qualifies(e, bs[i]) {
 			return bs[i].ID, head, true
 		}
 	}
