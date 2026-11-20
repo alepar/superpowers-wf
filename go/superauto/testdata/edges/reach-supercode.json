@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:561d93672a325d61",
+ "hash": "sha256:db23e140ab373392",
  "agents": {
   "total": 15,
   "noStub": 6,
@@ -1377,7 +1377,7 @@
      "step": {
       "op": "compute",
       "state": "supercode/ReportRender",
-      "outputRef": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@1285 (3084 bytes, sha256:667a40761c88b3a8)"
+      "outputRef": "fanout-sweep/models/hp-smoke/hermes/supercode-finish-UpstreamFeedback/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl@1285 (3084 bytes, sha256:6b636c5a103d67a9)"
      }
     },
     {
@@ -1792,7 +1792,7 @@
      "step": {
       "op": "compute",
       "state": "supercode/ReportRender",
-      "outputRef": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@1285 (3084 bytes, sha256:667a40761c88b3a8)"
+      "outputRef": "fanout-sweep/models/hp-smoke/hermes/supercode-finish-UpstreamFeedback/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl@1285 (3084 bytes, sha256:6b636c5a103d67a9)"
      }
     },
     {
@@ -2495,7 +2495,7 @@
      "step": {
       "op": "compute",
       "state": "supercode/ReportRender",
-      "outputRef": "fanout-sweep/manufacture/r7/0021-supercode-finish-ConfirmDiscard-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@1285 (3084 bytes, sha256:667a40761c88b3a8)"
+      "outputRef": "fanout-sweep/models/hp-smoke/hermes/supercode-finish-UpstreamFeedback/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl@1285 (3084 bytes, sha256:6b636c5a103d67a9)"
      }
     },
     {

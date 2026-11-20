@@ -293,6 +293,9 @@ func newGateWorld() *wftest.World {
 		if isTreeRead(d) {
 			return emptyTree()
 		}
+		if out, ok := refixDefaultRead(d); ok {
+			return out, true
+		}
 		if out, ok := packageOperandsRead(d); ok {
 			return out, true
 		}
@@ -300,6 +303,29 @@ func newGateWorld() *wftest.World {
 	})
 	wftest.Set(w, bd.ListByLabel("sp:E1"), []bd.Issue{})
 	return w
+}
+
+// refixDefaultRead answers spw-x5r's reads in a world that does not script
+// them: RefixPlan's and ParkTasks's (no open prerequisites, no merges) and
+// the finish build fact (no finish build ran).
+func refixDefaultRead(d wf.ObservationDesc) (json.RawMessage, bool) {
+	var argv []string
+	raw, _ := json.Marshal(d.Args["argv"])
+	_ = json.Unmarshal(raw, &argv)
+	switch {
+	case d.Adapter != "shell" || len(argv) < 4:
+		return nil, false
+	case argv[2] == refixFactsScript:
+		out, _ := json.Marshal(shell.Result{Stdout: "{}"})
+		return out, true
+	case argv[2] == receiptReadScript && argv[3] == "finish-build",
+		// Code's progress read runs in the integration worktree; the
+		// top level's (no dir) is the test's to script.
+		argv[2] == receiptReadScript && argv[3] == "progress" && d.Args["dir"] != nil && d.Args["dir"] != "":
+		out, _ := json.Marshal(shell.Result{})
+		return out, true
+	}
+	return nil, false
 }
 
 // emptyTree answers ExternalRepair's tree read: no bead claimed or closed
@@ -316,6 +342,11 @@ func gateOnRead(w *wftest.World, f func(d wf.ObservationDesc) (json.RawMessage, 
 		out, ok := f(d)
 		if !ok && isTreeRead(d) {
 			return emptyTree()
+		}
+		if !ok {
+			if out, ok := refixDefaultRead(d); ok {
+				return out, true
+			}
 		}
 		if ok && (gateReadArgs(d) == nil || strings.Contains(string(out), `\"tree\"`)) {
 			return out, true // a catch-all that hands the gate no dump is not an answer to it

@@ -9,67 +9,6 @@
    "p1r3-design-codex/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
    "p1r4-design-claude/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
    "p1r5-design-codex/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0580-superdesign-super-design-CoverageApply-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0581-superdesign-super-design-CoverageApply-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0582-superdesign-super-design-CoverageApply-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0583-superdesign-super-design-CoverageCanon-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0584-superdesign-super-design-CoverageCanon-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0585-superdesign-super-design-CoverageCanon-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0586-superdesign-super-design-CoverageDisposition-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0587-superdesign-super-design-CoverageDisposition-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0589-superdesign-super-design-CoverageDisposition-edge-3-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0590-superdesign-super-design-CoverageGap-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0591-superdesign-super-design-CoverageGap-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0594-superdesign-super-design-CoverageReview-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0595-superdesign-super-design-CoverageReview-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0596-superdesign-super-design-CoverageReview-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0597-superdesign-super-design-CoverageReview2-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0598-superdesign-super-design-CoverageReview2-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0599-superdesign-super-design-CoverageReview2-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0600-superdesign-super-design-CoverageUnion-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0601-superdesign-super-design-CoverageUnion-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0602-superdesign-super-design-CoverageUnion-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0605-superdesign-super-design-Decompose-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0606-superdesign-super-design-Decompose-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0607-superdesign-super-design-Decompose-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0613-superdesign-super-design-GraphJudge-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0614-superdesign-super-design-GraphJudge-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0615-superdesign-super-design-GraphJudge-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0616-superdesign-super-design-KeyAbs-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0617-superdesign-super-design-KeyAbs-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0618-superdesign-super-design-KeyAbs-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0619-superdesign-super-design-PromoRepair-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0620-superdesign-super-design-PromoRepair-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0621-superdesign-super-design-PromoRepair-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0623-superdesign-super-design-PromoReview-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0624-superdesign-super-design-PromoReview-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0625-superdesign-super-design-PromoReview-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0629-superdesign-super-design-PromoReview-edge-6-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0634-superdesign-super-design-RootBrainstorm-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0635-superdesign-super-design-RootBrainstorm-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0636-superdesign-super-design-RootBrainstorm-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0651-superdesign-super-design-TopSplit-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0652-superdesign-super-design-TopSplit-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0715-superdesign-super-design-super-roast-RoastDedupe-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0716-superdesign-super-design-super-roast-RoastDedupe-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0717-superdesign-super-design-super-roast-RoastDedupe-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0718-superdesign-super-design-super-roast-RoastReporter-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0719-superdesign-super-design-super-roast-RoastReporter-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0720-superdesign-super-design-super-roast-RoastReporter-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0721-superdesign-super-design-super-roast-RoastTriage-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0722-superdesign-super-design-super-roast-RoastTriage-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0723-superdesign-super-design-super-roast-RoastTriage-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0724-superdesign-super-design-super-roast-super-roast-core-scout-RoastScoutRun-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0725-superdesign-super-design-super-roast-super-roast-core-scout-RoastScoutRun-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0726-superdesign-super-design-super-roast-super-roast-core-scout-RoastScoutRun-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0727-superdesign-super-design-super-roast-super-roast-extra-scout-RoastScoutRun-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0728-superdesign-super-design-super-roast-super-roast-extra-scout-RoastScoutRun-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0729-superdesign-super-design-super-roast-super-roast-extra-scout-RoastScoutRun-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0730-r-design-super-roast-super-roast-judge-panel-super-roast-judge-seat-RoastSeatJudge-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0731-r-design-super-roast-super-roast-judge-panel-super-roast-judge-seat-RoastSeatJudge-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0732-r-design-super-roast-super-roast-judge-panel-super-roast-judge-seat-RoastSeatJudge-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0733-r-design-super-roast-super-roast-judge-panel-super-roast-judge-seat-RoastSeatJudge-edge-3-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0734-r-design-super-roast-super-roast-judge-panel-super-roast-judge-seat-RoastSeatJudge-edge-4-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
    "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
    "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
    "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
@@ -246,8 +185,8 @@
   "triggers": {
    "derived": 738,
    "n/a": 3,
-   "recorded": 12,
-   "unknown": 36
+   "recorded": 11,
+   "unknown": 37
   },
   "drivers": {
    "budget": 27,
@@ -260,21 +199,21 @@
    "unit-result": 76
   },
   "covered": {
-   "any": 153,
+   "any": 107,
    "checker": 83,
-   "recorded": 137,
+   "recorded": 83,
    "replay": 32
   },
   "tiers": {
    "engine": {
     "edges": 542,
-    "known": 513,
-    "covered": 89
+    "known": 512,
+    "covered": 83
    },
    "model": {
     "edges": 244,
     "known": 237,
-    "covered": 64
+    "covered": 24
    }
   }
  },
@@ -373,7 +312,7 @@
       "replay": [
        "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
       ],
-      "recorded": 226
+      "recorded": 165
      }
     },
     {
@@ -468,7 +407,7 @@
        }
       },
       {
-       "source": "fanout-sweep/manufacture/r7/0590-superdesign-super-design-CoverageGap-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+       "source": "fanout-sweep/models/m4-ds/worlds/superdesign-super-design-CoverageGap/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
        "seq": 9,
        "step": {
         "op": "compute",
@@ -487,7 +426,7 @@
       "replay": [
        "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
       ],
-      "recorded": 226
+      "recorded": 165
      }
     }
    ]
@@ -623,7 +562,7 @@
       "replay": [
        "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
       ],
-      "recorded": 220
+      "recorded": 159
      }
     }
    ]
@@ -677,7 +616,7 @@
       "replay": [
        "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
       ],
-      "recorded": 225
+      "recorded": 164
      }
     },
     {
@@ -773,7 +712,7 @@
       "replay": [
        "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
       ],
-      "recorded": 223
+      "recorded": 162
      }
     }
    ]
@@ -790,23 +729,23 @@
     "op": "child",
     "state": "superdesign/Design",
     "output": {
-     "outcome": "stopped",
-     "epicId": "hb3-cc3",
+     "outcome": "ready",
+     "epicId": "hd1-tf1",
      "spec": {
-      "Path": "{records}/idea-harbor-notes-a-small-website-design.md",
+      "Path": "docs/superpowers/specs/idea-harbor-notes-a-small-website/idea-harbor-notes-a-small-website-design.md",
       "Hash": ""
      },
      "epic": {
-      "Path": "{records}/run.md#epic",
+      "Path": "/var/home/alepar/AleCode/super-workflow-e2e/runs/h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/records/run.md#epic",
       "Hash": ""
      },
      "ledger": {
-      "Path": "{records}/findings-ledger-design.md",
+      "Path": "/var/home/alepar/AleCode/super-workflow-e2e/runs/h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/records/findings-ledger-design.md",
       "Hash": ""
      }
     }
    },
-   "defaultEdge": "superdesign/Design/edge[3]",
+   "defaultEdge": "superdesign/Design/edge[0]",
    "defaultSource": "recorded",
    "edges": [
     {
@@ -906,7 +845,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 6
+      "recorded": 3
      }
     },
     {
@@ -1004,91 +943,11 @@
          }
         }
        }
-      },
-      {
-       "source": "fanout-sweep/manufacture/r7/0580-superdesign-super-design-CoverageApply-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 210,
-       "step": {
-        "op": "child",
-        "state": "superdesign/Design",
-        "output": {
-         "epic": {
-          "Hash": "",
-          "Path": {
-           "$wf.path": {
-            "base": "run",
-            "fragment": "#epic",
-            "path": "records/run.md"
-           }
-          }
-         },
-         "epicId": "blc-v3i",
-         "ledger": {
-          "Hash": "",
-          "Path": {
-           "$wf.path": {
-            "base": "run",
-            "path": "records/findings-ledger-design.md"
-           }
-          }
-         },
-         "outcome": "stopped",
-         "spec": {
-          "Hash": "",
-          "Path": {
-           "$wf.path": {
-            "base": "workspace",
-            "path": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space/docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md"
-           }
-          }
-         }
-        }
-       }
-      },
-      {
-       "source": "fanout-sweep/manufacture/r7/0605-superdesign-super-design-Decompose-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 80,
-       "step": {
-        "op": "child",
-        "state": "superdesign/Design",
-        "output": {
-         "epic": {
-          "Hash": "",
-          "Path": {
-           "$wf.path": {
-            "base": "run",
-            "fragment": "#epic",
-            "path": "records/run.md"
-           }
-          }
-         },
-         "epicId": "",
-         "ledger": {
-          "Hash": "",
-          "Path": {
-           "$wf.path": {
-            "base": "run",
-            "path": "records/findings-ledger-design.md"
-           }
-          }
-         },
-         "outcome": "stopped",
-         "spec": {
-          "Hash": "",
-          "Path": {
-           "$wf.path": {
-            "base": "workspace",
-            "path": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space/docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md"
-           }
-          }
-         }
-        }
-       }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 25
+      "recorded": 1
      }
     }
    ]
@@ -1165,7 +1024,7 @@
       "replay": [
        "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
       ],
-      "recorded": 220
+      "recorded": 159
      }
     },
     {
@@ -1265,7 +1124,7 @@
       "replay": [
        "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
       ],
-      "recorded": 225
+      "recorded": 164
      }
     },
     {
@@ -1500,21 +1359,8 @@
        "times": 2
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0634-superdesign-super-design-RootBrainstorm-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 52,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/RootBrainstorm",
-        "path": "Design#1",
-        "class": "unknown"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -1585,7 +1431,7 @@
       "replay": [
        "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
       ],
-      "recorded": 212
+      "recorded": 153
      }
     },
     {
@@ -1606,21 +1452,8 @@
        "times": 1
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0636-superdesign-super-design-RootBrainstorm-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 43,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/RootBrainstorm",
-        "path": "Design#1",
-        "class": "blocked"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     }
    ]
@@ -1701,21 +1534,8 @@
        "times": 2
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0616-superdesign-super-design-KeyAbs-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 61,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/KeyAbs",
-        "path": "Design#1",
-        "class": "unknown"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -1752,23 +1572,23 @@
        }
       },
       {
-       "source": "fanout-sweep/manufacture/r7/0580-superdesign-super-design-CoverageApply-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+       "source": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
        "seq": 53,
        "step": {
         "op": "submit",
         "state": "superdesign/super-design/KeyAbs",
         "path": "Design#1",
-        "outputRef": "fanout-sweep/manufacture/r7/0580-superdesign-super-design-CoverageApply-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@53 (10263 bytes, sha256:17d6473cb4b14ffb)"
+        "outputRef": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@53 (10263 bytes, sha256:17d6473cb4b14ffb)"
        }
       },
       {
-       "source": "fanout-sweep/manufacture/r7/0581-superdesign-super-design-CoverageApply-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+       "source": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
        "seq": 53,
        "step": {
         "op": "submit",
         "state": "superdesign/super-design/KeyAbs",
         "path": "Design#1",
-        "outputRef": "fanout-sweep/manufacture/r7/0581-superdesign-super-design-CoverageApply-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@53 (10263 bytes, sha256:17d6473cb4b14ffb)"
+        "outputRef": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@53 (10263 bytes, sha256:17d6473cb4b14ffb)"
        }
       }
      ],
@@ -1777,7 +1597,7 @@
       "replay": [
        "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
       ],
-      "recorded": 191
+      "recorded": 135
      }
     },
     {
@@ -1798,21 +1618,8 @@
        "times": 1
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0618-superdesign-super-design-KeyAbs-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 52,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/KeyAbs",
-        "path": "Design#1",
-        "class": "blocked"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     }
    ]
@@ -1897,21 +1704,8 @@
        "times": 2
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0605-superdesign-super-design-Decompose-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 76,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/Decompose",
-        "path": "Design#1",
-        "class": "unknown"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -1949,23 +1743,23 @@
        }
       },
       {
-       "source": "fanout-sweep/manufacture/r7/0580-superdesign-super-design-CoverageApply-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+       "source": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
        "seq": 69,
        "step": {
         "op": "submit",
         "state": "superdesign/super-design/Decompose",
         "path": "Design#1",
-        "outputRef": "fanout-sweep/manufacture/r7/0580-superdesign-super-design-CoverageApply-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@69 (40512 bytes, sha256:d66b67456e2017af)"
+        "outputRef": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@69 (40512 bytes, sha256:d66b67456e2017af)"
        }
       },
       {
-       "source": "fanout-sweep/manufacture/r7/0581-superdesign-super-design-CoverageApply-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+       "source": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
        "seq": 69,
        "step": {
         "op": "submit",
         "state": "superdesign/super-design/Decompose",
         "path": "Design#1",
-        "outputRef": "fanout-sweep/manufacture/r7/0581-superdesign-super-design-CoverageApply-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@69 (40512 bytes, sha256:d66b67456e2017af)"
+        "outputRef": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@69 (40512 bytes, sha256:d66b67456e2017af)"
        }
       }
      ],
@@ -1974,7 +1768,7 @@
       "replay": [
        "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
       ],
-      "recorded": 174
+      "recorded": 121
      }
     },
     {
@@ -1995,21 +1789,8 @@
        "times": 1
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0607-superdesign-super-design-Decompose-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 67,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/Decompose",
-        "path": "Design#1",
-        "class": "blocked"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     }
    ]
@@ -2107,21 +1888,8 @@
        "times": 2
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0623-superdesign-super-design-PromoReview-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 90,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/PromoReview",
-        "path": "Design#1",
-        "class": "unknown"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -2171,13 +1939,13 @@
        }
       },
       {
-       "source": "fanout-sweep/manufacture/r7/0580-superdesign-super-design-CoverageApply-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+       "source": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
        "seq": 83,
        "step": {
         "op": "submit",
         "state": "superdesign/super-design/PromoReview",
         "path": "Design#1",
-        "outputRef": "fanout-sweep/manufacture/r7/0580-superdesign-super-design-CoverageApply-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@83 (3509 bytes, sha256:5837fa391e79fa54)"
+        "outputRef": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@83 (3509 bytes, sha256:5837fa391e79fa54)"
        }
       }
      ],
@@ -2186,7 +1954,7 @@
       "replay": [
        "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
       ],
-      "recorded": 145
+      "recorded": 99
      }
     },
     {
@@ -2201,7 +1969,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1470",
+      "source": "go/superauto/design.go:1473",
       "step": {
        "op": "submit",
        "state": "superdesign/super-design/PromoReview",
@@ -2228,7 +1996,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2368",
+      "source": "go/superauto/design.go:2371",
       "step": {
        "op": "submit",
        "state": "superdesign/super-design/PromoReview",
@@ -2282,21 +2050,8 @@
        "times": 1
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0629-superdesign-super-design-PromoReview-edge-6-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 81,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/PromoReview",
-        "path": "Design#1",
-        "class": "blocked"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     }
    ]
@@ -2433,7 +2188,7 @@
       "replay": [
        "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
       ],
-      "recorded": 141
+      "recorded": 95
      }
     },
     {
@@ -2530,7 +2285,7 @@
       "replay": [
        "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
       ],
-      "recorded": 138
+      "recorded": 93
      }
     },
     {
@@ -2553,21 +2308,8 @@
        "value": "decline"
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0652-superdesign-super-design-TopSplit-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 98,
-       "step": {
-        "op": "answer",
-        "state": "superdesign/super-design/TopSplit",
-        "path": "Design#1",
-        "value": "decline"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -2773,7 +2515,7 @@
       "replay": [
        "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
       ],
-      "recorded": 139
+      "recorded": 93
      }
     }
    ]
@@ -2917,7 +2659,7 @@
       "replay": [
        "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
       ],
-      "recorded": 139
+      "recorded": 93
      }
     },
     {
@@ -2998,7 +2740,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1553"
+      "source": "go/superauto/design.go:1556"
      },
      "coverage": {
       "checker": false
@@ -3017,7 +2759,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@113",
-      "source": "go/superauto/design.go:1554",
+      "source": "go/superauto/design.go:1557",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/ScopeAdmission",
@@ -3037,23 +2779,23 @@
        }
       },
       {
-       "source": "fanout-sweep/manufacture/r7/0580-superdesign-super-design-CoverageApply-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 115,
+       "source": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 113,
        "step": {
         "op": "compute",
         "state": "superdesign/super-design/ScopeAdmission",
         "path": "Design#1",
-        "outputRef": "fanout-sweep/manufacture/r7/0580-superdesign-super-design-CoverageApply-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@115 (54255 bytes, sha256:9b12c45fde3e7648)"
+        "outputRef": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@113 (54255 bytes, sha256:b4b327a6d31633b8)"
        }
       },
       {
-       "source": "fanout-sweep/manufacture/r7/0581-superdesign-super-design-CoverageApply-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 115,
+       "source": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 113,
        "step": {
         "op": "compute",
         "state": "superdesign/super-design/ScopeAdmission",
         "path": "Design#1",
-        "outputRef": "fanout-sweep/manufacture/r7/0581-superdesign-super-design-CoverageApply-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@115 (54255 bytes, sha256:9af0b8352f5169c2)"
+        "outputRef": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@113 (54255 bytes, sha256:b4fe30d34a972325)"
        }
       }
      ],
@@ -3062,7 +2804,7 @@
       "replay": [
        "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
       ],
-      "recorded": 139
+      "recorded": 93
      }
     },
     {
@@ -3078,7 +2820,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1555"
+      "source": "go/superauto/design.go:1558"
      },
      "coverage": {
       "checker": false
@@ -3095,51 +2837,12 @@
      "guard": "when not (PlanOneShot=true and not Autonomous=true)",
      "world": "needs-stub",
      "trigger": {
-      "status": "recorded",
-      "reason": "guarded by a predicate closure; recorded at fanout-sweep/manufacture/r7/0613-superdesign-super-design-GraphJudge-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@297",
-      "source": "go/superauto/design.go:1556",
-      "step": {
-       "op": "compute",
-       "state": "superdesign/super-design/ScopeAdmission",
-       "path": "Design#1",
-       "outputRef": "fanout-sweep/manufacture/r7/0613-superdesign-super-design-GraphJudge-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@297 (54255 bytes, sha256:3597b48ea96d4c85)"
-      }
+      "status": "unknown",
+      "reason": "guarded by a predicate closure",
+      "source": "go/superauto/design.go:1559"
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0613-superdesign-super-design-GraphJudge-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 297,
-       "step": {
-        "op": "compute",
-        "state": "superdesign/super-design/ScopeAdmission",
-        "path": "Design#1",
-        "outputRef": "fanout-sweep/manufacture/r7/0613-superdesign-super-design-GraphJudge-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@297 (54255 bytes, sha256:3597b48ea96d4c85)"
-       }
-      },
-      {
-       "source": "fanout-sweep/manufacture/r7/0614-superdesign-super-design-GraphJudge-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 288,
-       "step": {
-        "op": "compute",
-        "state": "superdesign/super-design/ScopeAdmission",
-        "path": "Design#1",
-        "outputRef": "fanout-sweep/manufacture/r7/0614-superdesign-super-design-GraphJudge-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@288 (54255 bytes, sha256:bb10e4d30ecaf97c)"
-       }
-      },
-      {
-       "source": "fanout-sweep/manufacture/r7/0615-superdesign-super-design-GraphJudge-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 299,
-       "step": {
-        "op": "compute",
-        "state": "superdesign/super-design/ScopeAdmission",
-        "path": "Design#1",
-        "outputRef": "fanout-sweep/manufacture/r7/0615-superdesign-super-design-GraphJudge-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@299 (54255 bytes, sha256:05a5cb2443b5af11)"
-       }
-      }
-     ],
      "coverage": {
-      "checker": true,
-      "recorded": 3
+      "checker": true
      }
     },
     {
@@ -3155,7 +2858,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1557"
+      "source": "go/superauto/design.go:1560"
      },
      "coverage": {
       "checker": false
@@ -3174,7 +2877,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1558"
+      "source": "go/superauto/design.go:1561"
      },
      "coverage": {
       "checker": false
@@ -3193,7 +2896,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1559"
+      "source": "go/superauto/design.go:1562"
      },
      "coverage": {
       "checker": false
@@ -3277,7 +2980,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1658"
+      "source": "go/superauto/design.go:1661"
      },
      "coverage": {
       "checker": false
@@ -3296,7 +2999,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1659"
+      "source": "go/superauto/design.go:1662"
      },
      "coverage": {
       "checker": false
@@ -3315,7 +3018,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1660"
+      "source": "go/superauto/design.go:1663"
      },
      "coverage": {
       "checker": false
@@ -3738,7 +3441,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1724",
+      "source": "go/superauto/design.go:1727",
       "step": {
        "op": "answer",
        "state": "superdesign/super-design/ScopeExtension",
@@ -3765,7 +3468,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1725",
+      "source": "go/superauto/design.go:1728",
       "step": {
        "op": "answer",
        "state": "superdesign/super-design/ScopeExtension",
@@ -3965,7 +3668,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1743"
+      "source": "go/superauto/design.go:1746"
      },
      "coverage": {
       "checker": false
@@ -3988,7 +3691,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1744"
+      "source": "go/superauto/design.go:1747"
      },
      "coverage": {
       "checker": false
@@ -4076,7 +3779,7 @@
       "replay": [
        "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
       ],
-      "recorded": 143
+      "recorded": 97
      }
     },
     {
@@ -4177,7 +3880,7 @@
       "replay": [
        "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
       ],
-      "recorded": 143
+      "recorded": 97
      }
     },
     {
@@ -4344,7 +4047,7 @@
       "replay": [
        "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
       ],
-      "recorded": 143
+      "recorded": 97
      }
     },
     {
@@ -4487,7 +4190,7 @@
       "replay": [
        "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
       ],
-      "recorded": 143
+      "recorded": 97
      }
     },
     {
@@ -4614,21 +4317,8 @@
        "times": 2
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0583-superdesign-super-design-CoverageCanon-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 150,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/CoverageCanon",
-        "path": "Design#1",
-        "class": "unknown"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -4688,7 +4378,7 @@
       "replay": [
        "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
       ],
-      "recorded": 126
+      "recorded": 85
      }
     },
     {
@@ -4709,21 +4399,8 @@
        "times": 1
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0585-superdesign-super-design-CoverageCanon-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 141,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/CoverageCanon",
-        "path": "Design#1",
-        "class": "blocked"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     }
    ]
@@ -4806,21 +4483,8 @@
        "times": 2
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0594-superdesign-super-design-CoverageReview-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 161,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/CoverageReview",
-        "path": "Design#1",
-        "class": "unknown"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -4877,7 +4541,7 @@
       "replay": [
        "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
       ],
-      "recorded": 110
+      "recorded": 72
      }
     },
     {
@@ -4898,21 +4562,8 @@
        "times": 1
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0596-superdesign-super-design-CoverageReview-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 152,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/CoverageReview",
-        "path": "Design#1",
-        "class": "blocked"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     }
    ]
@@ -4995,21 +4646,8 @@
        "times": 2
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0597-superdesign-super-design-CoverageReview2-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 170,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/CoverageReview2",
-        "path": "Design#1",
-        "class": "unknown"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -5066,7 +4704,7 @@
       "replay": [
        "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
       ],
-      "recorded": 95
+      "recorded": 60
      }
     },
     {
@@ -5087,21 +4725,8 @@
        "times": 1
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0599-superdesign-super-design-CoverageReview2-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 161,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/CoverageReview2",
-        "path": "Design#1",
-        "class": "blocked"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     }
    ]
@@ -5183,21 +4808,8 @@
        "times": 2
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0600-superdesign-super-design-CoverageUnion-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 179,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/CoverageUnion",
-        "path": "Design#1",
-        "class": "unknown"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -5266,7 +4878,7 @@
       "replay": [
        "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
       ],
-      "recorded": 77
+      "recorded": 45
      }
     },
     {
@@ -5287,21 +4899,8 @@
        "times": 1
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0602-superdesign-super-design-CoverageUnion-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 170,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/CoverageUnion",
-        "path": "Design#1",
-        "class": "blocked"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     }
    ]
@@ -5378,7 +4977,7 @@
       "replay": [
        "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
       ],
-      "recorded": 80
+      "recorded": 48
      }
     },
     {
@@ -5501,7 +5100,7 @@
       "replay": [
        "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
       ],
-      "recorded": 80
+      "recorded": 48
      }
     },
     {
@@ -5648,21 +5247,8 @@
        "times": 2
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0580-superdesign-super-design-CoverageApply-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 206,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/CoverageApply",
-        "path": "Design#1",
-        "class": "unknown"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -5744,7 +5330,7 @@
       "replay": [
        "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
       ],
-      "recorded": 62
+      "recorded": 33
      }
     },
     {
@@ -5765,21 +5351,8 @@
        "times": 1
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0582-superdesign-super-design-CoverageApply-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 197,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/CoverageApply",
-        "path": "Design#1",
-        "class": "blocked"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     }
    ]
@@ -5822,7 +5395,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@153",
-      "source": "go/superauto/design.go:1848",
+      "source": "go/superauto/design.go:1851",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageScope",
@@ -5885,8 +5458,8 @@
        }
       },
       {
-       "source": "fanout-sweep/manufacture/r7/0587-superdesign-super-design-CoverageDisposition-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 242,
+       "source": "fanout-sweep/models/m4-ds/worlds/superdesign-super-design-GraphJudge/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 207,
        "step": {
         "op": "compute",
         "state": "superdesign/super-design/CoverageScope",
@@ -5908,7 +5481,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 43
+      "recorded": 19
      }
     },
     {
@@ -5927,7 +5500,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1862"
+      "source": "go/superauto/design.go:1865"
      },
      "coverage": {
       "checker": false
@@ -5949,7 +5522,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@205",
-      "source": "go/superauto/design.go:1863",
+      "source": "go/superauto/design.go:1866",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageScope",
@@ -5979,13 +5552,13 @@
        }
       },
       {
-       "source": "fanout-sweep/manufacture/r7/0581-superdesign-super-design-CoverageApply-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 207,
+       "source": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 205,
        "step": {
         "op": "compute",
         "state": "superdesign/super-design/CoverageScope",
         "path": "Design#1",
-        "outputRef": "fanout-sweep/manufacture/r7/0581-superdesign-super-design-CoverageApply-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@207 (107567 bytes, sha256:1feb3399ee999c36)"
+        "outputRef": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@205 (107567 bytes, sha256:164d4beeea259f50)"
        }
       }
      ],
@@ -5994,7 +5567,7 @@
       "replay": [
        "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
       ],
-      "recorded": 21
+      "recorded": 15
      }
     },
     {
@@ -6169,7 +5742,7 @@
       "replay": [
        "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
       ],
-      "recorded": 18
+      "recorded": 13
      }
     },
     {
@@ -6189,21 +5762,8 @@
        "value": "stop"
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0591-superdesign-super-design-CoverageGap-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 215,
-       "step": {
-        "op": "answer",
-        "state": "superdesign/super-design/CoverageGap",
-        "path": "Design#1",
-        "value": "stop"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -6473,23 +6033,23 @@
        }
       },
       {
-       "source": "fanout-sweep/manufacture/r7/0581-superdesign-super-design-CoverageApply-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 221,
+       "source": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 219,
        "step": {
         "op": "compute",
         "state": "superdesign/super-design/CoverageParkDecision",
         "path": "Design#1",
-        "outputRef": "fanout-sweep/manufacture/r7/0581-superdesign-super-design-CoverageApply-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@221 (107611 bytes, sha256:c5c0de107218df9a)"
+        "outputRef": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@219 (107611 bytes, sha256:de508b23a1effda6)"
        }
       },
       {
-       "source": "fanout-sweep/manufacture/r7/0586-superdesign-super-design-CoverageDisposition-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 221,
+       "source": "fanout-sweep/models/h-old/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 219,
        "step": {
         "op": "compute",
         "state": "superdesign/super-design/CoverageParkDecision",
         "path": "Design#1",
-        "outputRef": "fanout-sweep/manufacture/r7/0586-superdesign-super-design-CoverageDisposition-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@221 (107611 bytes, sha256:ce5d6ad349377448)"
+        "outputRef": "fanout-sweep/models/h-old/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@219 (107611 bytes, sha256:de508b23a1effda6)"
        }
       }
      ],
@@ -6498,7 +6058,7 @@
       "replay": [
        "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
       ],
-      "recorded": 17
+      "recorded": 12
      }
     },
     {
@@ -6534,11 +6094,10 @@
    "default": {
     "op": "compute",
     "state": "superdesign/super-design/CoverageStopDecision",
-    "path": "Design#1",
-    "outputRef": "fanout-sweep/manufacture/r7/0591-superdesign-super-design-CoverageGap-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@221 (107611 bytes, sha256:e76326854a825933)"
+    "partial": true
    },
    "defaultEdge": "superdesign/super-design/CoverageStopDecision/edge[1]",
-   "defaultSource": "recorded",
+   "defaultSource": "derived",
    "edges": [
     {
      "id": "superdesign/super-design/CoverageStopDecision/edge[0]",
@@ -6584,21 +6143,8 @@
        "partial": true
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0591-superdesign-super-design-CoverageGap-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 221,
-       "step": {
-        "op": "compute",
-        "state": "superdesign/super-design/CoverageStopDecision",
-        "path": "Design#1",
-        "outputRef": "fanout-sweep/manufacture/r7/0591-superdesign-super-design-CoverageGap-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@221 (107611 bytes, sha256:e76326854a825933)"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -6706,21 +6252,8 @@
        "times": 2
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0586-superdesign-super-design-CoverageDisposition-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 240,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/CoverageDisposition",
-        "path": "Design#1",
-        "class": "unknown"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -6739,7 +6272,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@256",
-      "source": "go/superauto/design.go:1912",
+      "source": "go/superauto/design.go:1915",
       "step": {
        "op": "submit",
        "state": "superdesign/super-design/CoverageDisposition",
@@ -6767,7 +6300,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 1
      }
     },
     {
@@ -6782,7 +6315,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1913"
+      "source": "go/superauto/design.go:1916"
      },
      "coverage": {
       "checker": false
@@ -6806,21 +6339,8 @@
        "times": 1
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0589-superdesign-super-design-CoverageDisposition-edge-3-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 231,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/CoverageDisposition",
-        "path": "Design#1",
-        "class": "blocked"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     }
    ]
@@ -6859,7 +6379,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@155",
-      "source": "go/superauto/design.go:1931",
+      "source": "go/superauto/design.go:1934",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageSettled",
@@ -6883,32 +6403,11 @@
          "degraded": false
         }
        }
-      },
-      {
-       "source": "fanout-sweep/manufacture/r7/0587-superdesign-super-design-CoverageDisposition-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 245,
-       "step": {
-        "op": "compute",
-        "state": "superdesign/super-design/CoverageSettled",
-        "path": "Design#1",
-        "output": {
-         "degraded": false,
-         "requests": [
-          {
-           "evidence": "not checked: reviewer assessment retained for subsequent tree verification. blc-v3i.3 requires 'Present is synchronous'; blc-v3i.10 checks film end before presentation, with one presentation in flight. No acceptance line requires a production operation that interrupts or bounds an in-flight write or cleanup drain. A finite presentation starting at 299 seconds and taking 10 seconds satisfies frame dropping but violates 295–305 seconds. blc-v3i.12/.14 test only a 'bounded slow-reader variant', without establishing its bound or covering a write that crosses the end deadline.",
-           "kind": "GAP",
-           "proposal": "No safe production task can be established from the reviewed contracts: Session Present is synchronous, Screen owns output, cleanup must complete Screen.Fini or Tty.Drain before Stop, and no verified interruptible write/drain mechanism is supplied. A finite output stall spanning the deadline or quit can delay required restoration beyond the promised exit time. Adding a context or abandoning a writer would not establish completed restoration and worker join. Resolve this exact unmet baseline outcome through the scope gate before claiming coverage; do not narrow the baseline, assume bounded readers prove arbitrary stalls, invent a library cancellation API, or weaken restoration.",
-           "subject": "B12"
-          }
-         ],
-         "treeChanged": true
-        }
-       }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 4
+      "recorded": 3
      }
     },
     {
@@ -6928,7 +6427,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@263",
-      "source": "go/superauto/design.go:1932",
+      "source": "go/superauto/design.go:1935",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageSettled",
@@ -7006,7 +6505,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at p1r5-design-codex/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@291",
-      "source": "go/superauto/design.go:1936",
+      "source": "go/superauto/design.go:1939",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageSettled",
@@ -7032,7 +6531,7 @@
        }
       },
       {
-       "source": "fanout-sweep/manufacture/r7/0613-superdesign-super-design-GraphJudge-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+       "source": "fanout-sweep/models/m4-ds/worlds/superdesign-super-design-GraphJudge/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
        "seq": 210,
        "step": {
         "op": "compute",
@@ -7047,7 +6546,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 40
+      "recorded": 17
      }
     },
     {
@@ -7173,8 +6672,8 @@
      ],
      "trigger": {
       "status": "recorded",
-      "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fanout-sweep/manufacture/r7/0613-superdesign-super-design-GraphJudge-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@215",
-      "source": "go/superauto/design.go:1964",
+      "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fanout-sweep/models/m4-ds/worlds/superdesign-super-design-GraphJudge/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@215",
+      "source": "go/superauto/design.go:1967",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/Sweep",
@@ -7184,7 +6683,7 @@
      },
      "examples": [
       {
-       "source": "fanout-sweep/manufacture/r7/0613-superdesign-super-design-GraphJudge-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+       "source": "fanout-sweep/models/m4-ds/worlds/superdesign-super-design-GraphJudge/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
        "seq": 215,
        "step": {
         "op": "compute",
@@ -7196,7 +6695,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 39
+      "recorded": 16
      }
     },
     {
@@ -7347,7 +6846,7 @@
      },
      "examples": [
       {
-       "source": "fanout-sweep/manufacture/r7/0613-superdesign-super-design-GraphJudge-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+       "source": "fanout-sweep/models/m4-ds/worlds/superdesign-super-design-GraphJudge/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
        "seq": 219,
        "step": {
         "op": "compute",
@@ -7376,7 +6875,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 39
+      "recorded": 16
      }
     }
    ]
@@ -7415,7 +6914,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "guarded by a predicate closure; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@311",
-      "source": "go/superauto/design.go:1996",
+      "source": "go/superauto/design.go:1999",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/RoastOffer",
@@ -7443,7 +6942,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 36
+      "recorded": 16
      }
     },
     {
@@ -7461,8 +6960,8 @@
      ],
      "trigger": {
       "status": "recorded",
-      "reason": "guarded by a predicate closure; recorded at fanout-sweep/manufacture/r7/0613-superdesign-super-design-GraphJudge-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@252",
-      "source": "go/superauto/design.go:1998",
+      "reason": "guarded by a predicate closure; recorded at fanout-sweep/models/m4-ds/worlds/superdesign-super-design-GraphJudge/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@252",
+      "source": "go/superauto/design.go:2001",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/RoastOffer",
@@ -7475,7 +6974,7 @@
      },
      "examples": [
       {
-       "source": "fanout-sweep/manufacture/r7/0613-superdesign-super-design-GraphJudge-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+       "source": "fanout-sweep/models/m4-ds/worlds/superdesign-super-design-GraphJudge/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
        "seq": 252,
        "step": {
         "op": "compute",
@@ -7490,7 +6989,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 7
+      "recorded": 4
      }
     },
     {
@@ -7682,7 +7181,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 4
+      "recorded": 3
      }
     },
     {
@@ -7736,43 +7235,8 @@
        "marker": "RoastDegraded"
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0718-superdesign-super-design-super-roast-RoastReporter-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 569,
-       "step": {
-        "op": "child",
-        "state": "superdesign/super-design/DesignRoast",
-        "path": "Design#1",
-        "output": {
-         "blocking": 0,
-         "disposition": {},
-         "findings": {
-          "Hash": "",
-          "Path": {
-           "$wf.path": {
-            "base": "run",
-            "path": "records/idea-lanternfall-a-five-minute-space-roast-design-1-findings.json"
-           }
-          }
-         },
-         "report": {
-          "Hash": "",
-          "Path": {
-           "$wf.path": {
-            "base": "run",
-            "path": "records/idea-lanternfall-a-five-minute-space-roast-design-1.md"
-           }
-          }
-         },
-         "verdict": "degraded"
-        }
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 2
+      "checker": false
      }
     },
     {
@@ -7902,7 +7366,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 6
+      "recorded": 3
      }
     },
     {
@@ -7938,14 +7402,10 @@
    "default": {
     "op": "compute",
     "state": "superdesign/super-design/StepKeys",
-    "path": "Design#1",
-    "output": {
-     "readable": true,
-     "text": "[Blocking] docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:100–102, 165, 175, 216–220\n[Blocking] docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:163–167, 227–229\n[Should-fix] docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:106–108, 159, 180\n"
-    }
+    "partial": true
    },
    "defaultEdge": "superdesign/super-design/StepKeys/edge[0]",
-   "defaultSource": "recorded",
+   "defaultSource": "derived",
    "edges": [
     {
      "id": "superdesign/super-design/StepKeys/edge[0]",
@@ -7968,24 +7428,8 @@
        "partial": true
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0720-superdesign-super-design-super-roast-RoastReporter-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 565,
-       "step": {
-        "op": "compute",
-        "state": "superdesign/super-design/StepKeys",
-        "path": "Design#1",
-        "output": {
-         "readable": true,
-         "text": "[Blocking] docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:100–102, 165, 175, 216–220\n[Blocking] docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:163–167, 227–229\n[Should-fix] docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:106–108, 159, 180\n"
-        }
-       }
-      }
-     ],
      "coverage": {
-      "checker": true,
-      "recorded": 1
+      "checker": true
      }
     },
     {
@@ -8007,24 +7451,8 @@
        "times": 1
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0718-superdesign-super-design-super-roast-RoastReporter-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 576,
-       "step": {
-        "op": "compute",
-        "state": "superdesign/super-design/StepKeys",
-        "path": "Design#1",
-        "output": {
-         "readable": false,
-         "text": ""
-        }
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 2
+      "checker": false
      }
     },
     {
@@ -8101,7 +7529,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 4
+      "recorded": 3
      }
     },
     {
@@ -8332,7 +7760,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2074",
+      "source": "go/superauto/design.go:2077",
       "step": {
        "op": "settle",
        "state": "superdesign/super-design/StepCheck",
@@ -8357,7 +7785,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2075",
+      "source": "go/superauto/design.go:2078",
       "step": {
        "op": "settle",
        "state": "superdesign/super-design/StepCheck",
@@ -8510,7 +7938,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2086",
+      "source": "go/superauto/design.go:2089",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/StepBranch",
@@ -8535,7 +7963,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2087",
+      "source": "go/superauto/design.go:2090",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/StepBranch",
@@ -9047,7 +8475,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2197",
+      "source": "go/superauto/design.go:2200",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/FixConflicts",
@@ -9509,7 +8937,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2240",
+      "source": "go/superauto/design.go:2243",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/ConflictBranch",
@@ -9966,7 +9394,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 10
+      "recorded": 7
      }
     },
     {
@@ -10117,7 +9545,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 10
+      "recorded": 7
      }
     },
     {
@@ -10176,14 +9604,10 @@
    "default": {
     "op": "submit",
     "state": "superdesign/super-design/GraphJudge",
-    "path": "Design#1",
-    "output": {
-     "applied": 0,
-     "proposed": 2
-    }
+    "partial": true
    },
    "defaultEdge": "superdesign/super-design/GraphJudge/edge[2]",
-   "defaultSource": "recorded",
+   "defaultSource": "derived",
    "outcomes": [
     {
      "outcome": "refused",
@@ -10248,21 +9672,8 @@
        "times": 2
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0613-superdesign-super-design-GraphJudge-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 282,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/GraphJudge",
-        "path": "Design#1",
-        "class": "unknown"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -10283,21 +9694,8 @@
        "times": 1
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0614-superdesign-super-design-GraphJudge-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 273,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/GraphJudge",
-        "path": "Design#1",
-        "class": "blocked"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -10317,24 +9715,8 @@
        "partial": true
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0615-superdesign-super-design-GraphJudge-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 277,
-       "step": {
-        "op": "submit",
-        "state": "superdesign/super-design/GraphJudge",
-        "path": "Design#1",
-        "output": {
-         "applied": 0,
-         "proposed": 2
-        }
-       }
-      }
-     ],
      "coverage": {
-      "checker": true,
-      "recorded": 1
+      "checker": true
      }
     }
    ]
@@ -10346,11 +9728,10 @@
    "default": {
     "op": "compute",
     "state": "superdesign/super-design/DesignReadyState",
-    "path": "Design#1",
-    "output": false
+    "partial": true
    },
    "defaultEdge": "superdesign/super-design/DesignReadyState/edge[0]",
-   "defaultSource": "recorded",
+   "defaultSource": "derived",
    "edges": [
     {
      "id": "superdesign/super-design/DesignReadyState/edge[0]",
@@ -10373,21 +9754,8 @@
        "partial": true
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0613-superdesign-super-design-GraphJudge-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 285,
-       "step": {
-        "op": "compute",
-        "state": "superdesign/super-design/DesignReadyState",
-        "path": "Design#1",
-        "output": false
-       }
-      }
-     ],
      "coverage": {
-      "checker": true,
-      "recorded": 3
+      "checker": true
      }
     },
     {
@@ -12702,11 +12070,10 @@
    "default": {
     "op": "submit",
     "state": "superdesign/super-design/PromoRepair",
-    "path": "Design#1",
-    "outputRef": "fanout-sweep/manufacture/r7/0621-superdesign-super-design-PromoRepair-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@93 (8921 bytes, sha256:fd3030ec940f8b8d)"
+    "partial": true
    },
    "defaultEdge": "superdesign/super-design/PromoRepair/edge[2]",
-   "defaultSource": "recorded",
+   "defaultSource": "derived",
    "outcomes": [
     {
      "outcome": "refused",
@@ -12780,21 +12147,8 @@
        "times": 2
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0619-superdesign-super-design-PromoRepair-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 100,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/PromoRepair",
-        "path": "Design#1",
-        "class": "unknown"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -12815,21 +12169,8 @@
        "times": 1
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0620-superdesign-super-design-PromoRepair-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 91,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/PromoRepair",
-        "path": "Design#1",
-        "class": "blocked"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -12853,21 +12194,8 @@
        "partial": true
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0621-superdesign-super-design-PromoRepair-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 93,
-       "step": {
-        "op": "submit",
-        "state": "superdesign/super-design/PromoRepair",
-        "path": "Design#1",
-        "outputRef": "fanout-sweep/manufacture/r7/0621-superdesign-super-design-PromoRepair-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@93 (8921 bytes, sha256:fd3030ec940f8b8d)"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -13091,7 +12419,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1461"
+      "source": "go/superauto/design.go:1464"
      },
      "coverage": {
       "checker": false
@@ -13113,7 +12441,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1462"
+      "source": "go/superauto/design.go:1465"
      },
      "coverage": {
       "checker": false
@@ -13219,7 +12547,7 @@
       "replay": [
        "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
       ],
-      "recorded": 141
+      "recorded": 95
      }
     },
     {
@@ -14435,7 +13763,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1598"
+      "source": "go/superauto/design.go:1601"
      },
      "coverage": {
       "checker": false
@@ -14457,7 +13785,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1599"
+      "source": "go/superauto/design.go:1602"
      },
      "coverage": {
       "checker": false
@@ -15043,7 +14371,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1850"
+      "source": "go/superauto/design.go:1853"
      },
      "coverage": {
       "checker": false
@@ -15062,7 +14390,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@210",
-      "source": "go/superauto/design.go:1851",
+      "source": "go/superauto/design.go:1854",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageRequestChecked",
@@ -15087,7 +14415,7 @@
       "replay": [
        "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
       ],
-      "recorded": 21
+      "recorded": 15
      }
     },
     {
@@ -15103,7 +14431,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1852"
+      "source": "go/superauto/design.go:1855"
      },
      "coverage": {
       "checker": false
@@ -15171,7 +14499,7 @@
      },
      "examples": [
       {
-       "source": "fanout-sweep/manufacture/r7/0613-superdesign-super-design-GraphJudge-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+       "source": "fanout-sweep/models/m4-ds/worlds/superdesign-super-design-GraphJudge/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
        "seq": 249,
        "step": {
         "op": "compute",
@@ -15185,7 +14513,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 39
+      "recorded": 16
      }
     },
     {
@@ -15531,7 +14859,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2280",
+      "source": "go/superauto/design.go:2283",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/AmendRounds",
@@ -15576,14 +14904,10 @@
    "default": {
     "op": "compute",
     "state": "superdesign/super-design/GraphPassApply",
-    "path": "Design#1",
-    "output": {
-     "applied": 0,
-     "proposed": 2
-    }
+    "partial": true
    },
    "defaultEdge": "superdesign/super-design/GraphPassApply/edge[0]",
-   "defaultSource": "recorded",
+   "defaultSource": "derived",
    "edges": [
     {
      "id": "superdesign/super-design/GraphPassApply/edge[0]",
@@ -15606,24 +14930,8 @@
        "partial": true
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0615-superdesign-super-design-GraphJudge-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 280,
-       "step": {
-        "op": "compute",
-        "state": "superdesign/super-design/GraphPassApply",
-        "path": "Design#1",
-        "output": {
-         "applied": 0,
-         "proposed": 2
-        }
-       }
-      }
-     ],
      "coverage": {
-      "checker": true,
-      "recorded": 1
+      "checker": true
      }
     },
     {
@@ -15682,13 +14990,11 @@
    "default": {
     "op": "compute",
     "state": "superdesign/super-design/GraphPassGated",
-    "path": "Design#1",
-    "output": {
-     "refused": false
-    }
+    "value": "false",
+    "partial": true
    },
    "defaultEdge": "superdesign/super-design/GraphPassGated/edge[0]",
-   "defaultSource": "recorded",
+   "defaultSource": "derived",
    "edges": [
     {
      "id": "superdesign/super-design/GraphPassGated/edge[0]",
@@ -15709,23 +15015,8 @@
        "partial": true
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0615-superdesign-super-design-GraphJudge-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 284,
-       "step": {
-        "op": "compute",
-        "state": "superdesign/super-design/GraphPassGated",
-        "path": "Design#1",
-        "output": {
-         "refused": false
-        }
-       }
-      }
-     ],
      "coverage": {
-      "checker": true,
-      "recorded": 1
+      "checker": true
      }
     },
     {
@@ -16765,7 +16056,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1470",
+      "source": "go/superauto/design.go:1473",
       "step": {
        "op": "submit",
        "state": "superdesign/super-design/design-local-s1/LocalPromoReview",
@@ -17478,7 +16769,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1461"
+      "source": "go/superauto/design.go:1464"
      },
      "coverage": {
       "checker": false
@@ -17500,7 +16791,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1462"
+      "source": "go/superauto/design.go:1465"
      },
      "coverage": {
       "checker": false
@@ -18474,7 +17765,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 36
+      "recorded": 16
      }
     },
     {
@@ -18594,7 +17885,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 36
+      "recorded": 16
      }
     },
     {
@@ -19210,7 +18501,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 36
+      "recorded": 16
      }
     }
    ]
@@ -19479,7 +18770,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 36
+      "recorded": 16
      }
     }
    ]
@@ -19572,21 +18863,8 @@
        "times": 1
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0721-superdesign-super-design-super-roast-RoastTriage-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 290,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/super-roast/RoastTriage",
-        "path": "Design#1/DesignRoast#1",
-        "class": "unknown"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -19611,21 +18889,8 @@
        "times": 1
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0722-superdesign-super-design-super-roast-RoastTriage-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 287,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/super-roast/RoastTriage",
-        "path": "Design#1/DesignRoast#1",
-        "class": "blocked"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -19698,7 +18963,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 32
+      "recorded": 14
      }
     }
    ]
@@ -19768,7 +19033,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 26
+      "recorded": 12
      }
     },
     {
@@ -19907,7 +19172,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 26
+      "recorded": 12
      }
     }
    ]
@@ -19977,7 +19242,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 21
+      "recorded": 10
      }
     },
     {
@@ -20072,7 +19337,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 21
+      "recorded": 10
      }
     }
    ]
@@ -20156,21 +19421,8 @@
        "times": 2
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0715-superdesign-super-design-super-roast-RoastDedupe-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 406,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/super-roast/RoastDedupe",
-        "path": "Design#1/DesignRoast#1",
-        "class": "unknown"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -20194,21 +19446,8 @@
        "times": 1
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0716-superdesign-super-design-super-roast-RoastDedupe-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 397,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/super-roast/RoastDedupe",
-        "path": "Design#1/DesignRoast#1",
-        "class": "blocked"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -20384,7 +19623,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 17
+      "recorded": 8
      }
     }
    ]
@@ -20396,11 +19635,10 @@
    "default": {
     "op": "compute",
     "state": "superdesign/super-design/super-roast/RoastDedupeFallback",
-    "path": "Design#1/DesignRoast#1",
-    "outputRef": "fanout-sweep/manufacture/r7/0715-superdesign-super-design-super-roast-RoastDedupe-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@409 (9098 bytes, sha256:dc61ee255aad13b0)"
+    "partial": true
    },
    "defaultEdge": "superdesign/super-design/super-roast/RoastDedupeFallback/edge[0]",
-   "defaultSource": "recorded",
+   "defaultSource": "derived",
    "edges": [
     {
      "id": "superdesign/super-design/super-roast/RoastDedupeFallback/edge[0]",
@@ -20420,31 +19658,8 @@
        "partial": true
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0715-superdesign-super-design-super-roast-RoastDedupe-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 409,
-       "step": {
-        "op": "compute",
-        "state": "superdesign/super-design/super-roast/RoastDedupeFallback",
-        "path": "Design#1/DesignRoast#1",
-        "outputRef": "fanout-sweep/manufacture/r7/0715-superdesign-super-design-super-roast-RoastDedupe-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@409 (9098 bytes, sha256:dc61ee255aad13b0)"
-       }
-      },
-      {
-       "source": "fanout-sweep/manufacture/r7/0716-superdesign-super-design-super-roast-RoastDedupe-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 400,
-       "step": {
-        "op": "compute",
-        "state": "superdesign/super-design/super-roast/RoastDedupeFallback",
-        "path": "Design#1/DesignRoast#1",
-        "outputRef": "fanout-sweep/manufacture/r7/0716-superdesign-super-design-super-roast-RoastDedupe-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@400 (9098 bytes, sha256:dc61ee255aad13b0)"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 2
+      "checker": false
      }
     }
    ]
@@ -20538,7 +19753,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 19
+      "recorded": 8
      }
     }
    ]
@@ -20634,7 +19849,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 19
+      "recorded": 8
      }
     },
     {
@@ -20727,7 +19942,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 8
+      "recorded": 5
      }
     },
     {
@@ -20927,7 +20142,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 8
+      "recorded": 5
      }
     }
    ]
@@ -20997,7 +20212,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 8
+      "recorded": 5
      }
     }
    ]
@@ -21087,21 +20302,8 @@
        "times": 2
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0718-superdesign-super-design-super-roast-RoastReporter-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 545,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/super-roast/RoastReporter",
-        "path": "Design#1/DesignRoast#1",
-        "class": "unknown"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -21125,21 +20327,8 @@
        "times": 1
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0719-superdesign-super-design-super-roast-RoastReporter-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 536,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/super-roast/RoastReporter",
-        "path": "Design#1/DesignRoast#1",
-        "class": "blocked"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -21193,7 +20382,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 4
+      "recorded": 3
      }
     }
    ]
@@ -21205,21 +20394,10 @@
    "default": {
     "op": "compute",
     "state": "superdesign/super-design/super-roast/RoastFallbackReport",
-    "path": "Design#1/DesignRoast#1",
-    "output": {
-     "confirmed": [],
-     "escalations": [
-      "the reporter failed twice: 0 confirmed findings are in the round's findings file, not in this report"
-     ],
-     "nits": [],
-     "qualifiers": [],
-     "rejected": [],
-     "seatAgreement": "unavailable",
-     "verdict": "clean"
-    }
+    "partial": true
    },
    "defaultEdge": "superdesign/super-design/super-roast/RoastFallbackReport/edge[0]",
-   "defaultSource": "recorded",
+   "defaultSource": "derived",
    "edges": [
     {
      "id": "superdesign/super-design/super-roast/RoastFallbackReport/edge[0]",
@@ -21239,31 +20417,8 @@
        "partial": true
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0718-superdesign-super-design-super-roast-RoastReporter-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 548,
-       "step": {
-        "op": "compute",
-        "state": "superdesign/super-design/super-roast/RoastFallbackReport",
-        "path": "Design#1/DesignRoast#1",
-        "output": {
-         "confirmed": [],
-         "escalations": [
-          "the reporter failed twice: 0 confirmed findings are in the round's findings file, not in this report"
-         ],
-         "nits": [],
-         "qualifiers": [],
-         "rejected": [],
-         "seatAgreement": "unavailable",
-         "verdict": "clean"
-        }
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 2
+      "checker": false
      }
     }
    ]
@@ -21333,7 +20488,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 6
+      "recorded": 3
      }
     }
    ]
@@ -21345,11 +20500,10 @@
    "default": {
     "op": "settle",
     "state": "superdesign/super-design/super-roast/RoastWriteReport",
-    "path": "Design#1/DesignRoast#1",
     "exit": 0
    },
    "defaultEdge": "superdesign/super-design/super-roast/RoastWriteReport/edge[2]",
-   "defaultSource": "recorded",
+   "defaultSource": "derived",
    "edges": [
     {
      "id": "superdesign/super-design/super-roast/RoastWriteReport/edge[0]",
@@ -21415,21 +20569,8 @@
        "exit": 0
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0718-superdesign-super-design-super-roast-RoastReporter-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 556,
-       "step": {
-        "op": "settle",
-        "state": "superdesign/super-design/super-roast/RoastWriteReport",
-        "path": "Design#1/DesignRoast#1",
-        "exit": 0
-       }
-      }
-     ],
      "coverage": {
-      "checker": true,
-      "recorded": 3
+      "checker": true
      }
     },
     {
@@ -21465,23 +20606,10 @@
    "default": {
     "op": "compute",
     "state": "superdesign/super-design/super-roast/RoastLedgerMerge",
-    "path": "Design#1/DesignRoast#1",
-    "output": {
-     "counts": {},
-     "entries": [],
-     "rounds": [
-      {
-       "round": 1,
-       "seq": 1,
-       "source": "design-roast"
-      }
-     ],
-     "seq": 1,
-     "version": 2
-    }
+    "partial": true
    },
    "defaultEdge": "superdesign/super-design/super-roast/RoastLedgerMerge/edge[3]",
-   "defaultSource": "recorded",
+   "defaultSource": "derived",
    "edges": [
     {
      "id": "superdesign/super-design/super-roast/RoastLedgerMerge/edge[0]",
@@ -21573,33 +20701,8 @@
        "partial": true
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0718-superdesign-super-design-super-roast-RoastReporter-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 560,
-       "step": {
-        "op": "compute",
-        "state": "superdesign/super-design/super-roast/RoastLedgerMerge",
-        "path": "Design#1/DesignRoast#1",
-        "output": {
-         "counts": {},
-         "entries": [],
-         "rounds": [
-          {
-           "round": 1,
-           "seq": 1,
-           "source": "design-roast"
-          }
-         ],
-         "seq": 1,
-         "version": 2
-        }
-       }
-      }
-     ],
      "coverage": {
-      "checker": true,
-      "recorded": 3
+      "checker": true
      }
     }
    ]
@@ -21686,7 +20789,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 4
+      "recorded": 3
      }
     },
     {
@@ -21744,21 +20847,8 @@
        "partial": true
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0718-superdesign-super-design-super-roast-RoastReporter-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 565,
-       "step": {
-        "op": "compute",
-        "state": "superdesign/super-design/super-roast/RoastVerdictRoute",
-        "path": "Design#1/DesignRoast#1",
-        "output": "degraded"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 2
+      "checker": false
      }
     }
    ]
@@ -21896,7 +20986,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 27
+      "recorded": 12
      }
     },
     {
@@ -21917,21 +21007,8 @@
        "times": 1
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0725-superdesign-super-design-super-roast-super-roast-core-scout-RoastScoutRun-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 317,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRun",
-        "path": "Design#1/DesignRoast#1/RoastCoreScouts[premortem]",
-        "class": "unknown"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -21952,21 +21029,8 @@
        "times": 1
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0726-superdesign-super-design-super-roast-super-roast-core-scout-RoastScoutRun-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 314,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRun",
-        "path": "Design#1/DesignRoast#1/RoastCoreScouts[premortem]",
-        "class": "blocked"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     }
    ]
@@ -22096,7 +21160,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 22
+      "recorded": 10
      }
     },
     {
@@ -22117,21 +21181,8 @@
        "times": 1
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0728-superdesign-super-design-super-roast-super-roast-extra-scout-RoastScoutRun-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 370,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
-        "path": "Design#1/DesignRoast#1/RoastExtraScouts[domain:terminal-ui]",
-        "class": "unknown"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -22152,21 +21203,8 @@
        "times": 1
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0729-superdesign-super-design-super-roast-super-roast-extra-scout-RoastScoutRun-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 367,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
-        "path": "Design#1/DesignRoast#1/RoastExtraScouts[domain:terminal-ui]",
-        "class": "blocked"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     }
    ]
@@ -22188,7 +21226,7 @@
     "op": "compute",
     "state": "superdesign/super-design/super-roast/super-roast-judge-panel/RoastPanelRoster",
     "path": "Design#1/DesignRoast#1/RoastJudges[f000000001]",
-    "outputRef": "fanout-sweep/manufacture/r7/0715-superdesign-super-design-super-roast-RoastDedupe-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@431 (3528 bytes, sha256:424fef6109750360)"
+    "outputRef": "fanout-sweep/models/m4/codex/superdesign-super-design-super-roast-RoastReporter/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@417 (9582 bytes, sha256:412a521f6b950801)"
    },
    "defaultEdge": "superdesign/super-design/super-roast/super-roast-judge-panel/RoastPanelRoster/edge[2]",
    "defaultSource": "recorded",
@@ -22259,39 +21297,39 @@
      },
      "examples": [
       {
-       "source": "fanout-sweep/manufacture/r7/0715-superdesign-super-design-super-roast-RoastDedupe-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 431,
+       "source": "fanout-sweep/models/m4/codex/superdesign-super-design-super-roast-RoastReporter/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 417,
        "step": {
         "op": "compute",
         "state": "superdesign/super-design/super-roast/super-roast-judge-panel/RoastPanelRoster",
         "path": "Design#1/DesignRoast#1/RoastJudges[f000000001]",
-        "outputRef": "fanout-sweep/manufacture/r7/0715-superdesign-super-design-super-roast-RoastDedupe-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@431 (3528 bytes, sha256:424fef6109750360)"
+        "outputRef": "fanout-sweep/models/m4/codex/superdesign-super-design-super-roast-RoastReporter/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@417 (9582 bytes, sha256:412a521f6b950801)"
        }
       },
       {
-       "source": "fanout-sweep/manufacture/r7/0715-superdesign-super-design-super-roast-RoastDedupe-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 434,
+       "source": "fanout-sweep/models/m4/codex/superdesign-super-design-super-roast-RoastReporter/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 420,
        "step": {
         "op": "compute",
         "state": "superdesign/super-design/super-roast/super-roast-judge-panel/RoastPanelRoster",
         "path": "Design#1/DesignRoast#1/RoastJudges[f000000002]",
-        "outputRef": "fanout-sweep/manufacture/r7/0715-superdesign-super-design-super-roast-RoastDedupe-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@434 (2592 bytes, sha256:1e00f6da75e31236)"
+        "outputRef": "fanout-sweep/models/m4/codex/superdesign-super-design-super-roast-RoastReporter/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@420 (3516 bytes, sha256:a1b0ad8ad0e2f2be)"
        }
       },
       {
-       "source": "fanout-sweep/manufacture/r7/0715-superdesign-super-design-super-roast-RoastDedupe-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 437,
+       "source": "fanout-sweep/models/m4/codex/superdesign-super-design-super-roast-RoastReporter/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 423,
        "step": {
         "op": "compute",
         "state": "superdesign/super-design/super-roast/super-roast-judge-panel/RoastPanelRoster",
         "path": "Design#1/DesignRoast#1/RoastJudges[f000000003]",
-        "outputRef": "fanout-sweep/manufacture/r7/0715-superdesign-super-design-super-roast-RoastDedupe-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@437 (3510 bytes, sha256:c974c4978f8d470c)"
+        "outputRef": "fanout-sweep/models/m4/codex/superdesign-super-design-super-roast-RoastReporter/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@423 (3636 bytes, sha256:bb8e0ef69a75e123)"
        }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 15
+      "recorded": 4
      }
     }
    ]
@@ -22416,7 +21454,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 8
+      "recorded": 5
      }
     }
    ]
@@ -22483,7 +21521,7 @@
      },
      "examples": [
       {
-       "source": "fanout-sweep/manufacture/r7/0718-superdesign-super-design-super-roast-RoastReporter-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+       "source": "fanout-sweep/models/m4/codex/superdesign-super-design-super-roast-RoastReporter/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
        "seq": 472,
        "step": {
         "op": "compute",
@@ -22495,7 +21533,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 5
+      "recorded": 2
      }
     }
    ]
@@ -22864,7 +21902,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 4
+      "recorded": 3
      }
     },
     {
@@ -22936,7 +21974,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 10
+      "recorded": 6
      }
     },
     {
@@ -22961,21 +21999,8 @@
        "partial": true
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0732-r-design-super-roast-super-roast-judge-panel-super-roast-judge-seat-RoastSeatJudge-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 458,
-       "step": {
-        "op": "submit",
-        "state": "superdesign/super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
-        "path": "Design#1/DesignRoast#1/RoastJudges[f000000001]/RoastPanelSeats[ground]",
-        "outputRef": "fanout-sweep/manufacture/r7/0732-r-design-super-roast-super-roast-judge-panel-super-roast-judge-seat-RoastSeatJudge-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@458 (2131 bytes, sha256:9cb0ff8e805bc878)"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -22996,21 +22021,8 @@
        "times": 2
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0733-r-design-super-roast-super-roast-judge-panel-super-roast-judge-seat-RoastSeatJudge-edge-3-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 478,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
-        "path": "Design#1/DesignRoast#1/RoastJudges[f000000001]/RoastPanelSeats[ground]",
-        "class": "unknown"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -23031,21 +22043,8 @@
        "times": 1
       }
      },
-     "examples": [
-      {
-       "source": "fanout-sweep/manufacture/r7/0734-r-design-super-roast-super-roast-judge-panel-super-roast-judge-seat-RoastSeatJudge-edge-4-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 457,
-       "step": {
-        "op": "fail",
-        "state": "superdesign/super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
-        "path": "Design#1/DesignRoast#1/RoastJudges[f000000001]/RoastPanelSeats[ground]",
-        "class": "blocked"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     }
    ]

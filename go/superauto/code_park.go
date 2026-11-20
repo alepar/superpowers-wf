@@ -337,12 +337,9 @@ echo "refix $id"`
 // when the bead carries this run's blocker key for that task ($2<id>$3).
 const refixFactsScript = `set -o pipefail
 ids=$(bd list --label "sp:$1" --all --limit 0 --json | jq -r '.[] | select(.status == "open") | .id') || exit 1
-out='{}'
 for id in $ids; do
-  deps=$(bd dep list "$id" --json) || { echo "refix-facts: cannot read $id" >&2; exit 1; }
-  out=$(printf '%s' "$deps" | jq -c --argjson o "$out" --arg id "$id" --arg k "$2$id$3" '$o + {($id): [.[] | select(.dependency_type == "blocks" and .status != "closed") | {id, owned: (((.labels // []) | index($k)) != null)}]}') || exit 1
-done
-printf '%s\n' "$out"`
+  bd dep list "$id" --json | jq -c --arg id "$id" --arg k "$2$id$3" '{($id): [.[] | select(.dependency_type == "blocks" and .status != "closed") | {id, owned: (((.labels // []) | index($k)) != null)}]}' || { echo "refix-facts: cannot read $id" >&2; exit 1; }
+done | jq -cs 'add // {}'`
 
 // refixFacts is RefixPlan's and ParkTasks's read of the open tasks'
 // prerequisites (refixFactsScript).

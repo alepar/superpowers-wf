@@ -116,6 +116,18 @@
    ]
   },
   {
+   "edge": "superdesign/super-design/LedgerCheck/edge[6]",
+   "from": "superdesign/super-design/LedgerCheck",
+   "to": "LedgerFixerGated",
+   "label": "route-back: the fixer",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/LedgerFixerGateRepair"
+   ]
+  },
+  {
    "edge": "superdesign/super-design/LedgerDecisionGated/edge[1]",
    "from": "superdesign/super-design/LedgerDecisionGated",
    "to": "LedgerDecisionGateRepair",

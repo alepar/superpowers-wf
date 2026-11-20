@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 )
 
 // planParking parks the round's blocked tasks and the open, unassigned tasks
@@ -337,5 +339,56 @@ func TestRefixScriptRecoversAFailedClose(t *testing.T) {
 	}
 	if n := strings.Count(s.run(nil, "bd", "comments", task, "--json"), "refix 1:"); n != 1 {
 		t.Errorf("%d refix comments, want 1", n)
+	}
+}
+
+// The real refix facts script against a real tracker: each open task of the
+// epic maps to its open prerequisites with ownership, the run's own keyed
+// blocker owned, a shared blocker and an open task not; closed ones drop out.
+func TestRefixFactsScript(t *testing.T) {
+	s := newScratchBD(t)
+	create := func(title string, labels ...string) string {
+		args := []string{"create", "--title", title, "--json"}
+		for _, l := range labels {
+			args = append(args, "--labels", l)
+		}
+		var b struct{ ID string }
+		if err := json.Unmarshal([]byte(s.run(nil, "bd", args...)), &b); err != nil {
+			t.Fatal(err)
+		}
+		return b.ID
+	}
+	task := create("scaffold", "sp:E1")
+	dep := create("player", "sp:E1")
+	key := strings.NewReplacer("{id}", task, "{run}", "run1").Replace(blockerKeyLabel())
+	own := create("blocker: "+task, "blocker", key)
+	shared := create("shared hold", "blocker")
+	gone := create("old blocker", "blocker")
+	s.run(nil, "bd", "close", gone)
+	for _, p := range []string{own, shared, gone} {
+		s.run(nil, "bd", "dep", "add", task, p)
+	}
+	s.run(nil, "bd", "dep", "add", dep, task)
+	before, after, _ := strings.Cut(blockerKeyLabel(), "{id}")
+	cmd := exec.Command("bash", "-c", refixFactsScript, "refix-facts", "E1", before, strings.ReplaceAll(after, "{run}", "run1"))
+	cmd.Dir = s.dir
+	cmd.Env = append(os.Environ(), "BEADS_ACTOR=")
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("refix-facts: %v", err)
+	}
+	facts, err := parsePrereqs(shell.Result{Stdout: string(out)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]bool{}
+	for _, p := range facts[task] {
+		got[p.ID] = p.Owned
+	}
+	if len(got) != 2 || !got[own] || got[shared] {
+		t.Errorf("%s prerequisites %v, want %s owned and %s not, %s (closed) absent", task, facts[task], own, shared, gone)
+	}
+	if ps := facts[dep]; len(ps) != 1 || ps[0].ID != task || ps[0].Owned {
+		t.Errorf("%s prerequisites %v, want %s, not owned", dep, ps, task)
 	}
 }

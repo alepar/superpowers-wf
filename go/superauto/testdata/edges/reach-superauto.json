@@ -1,6 +1,6 @@
 {
  "definition": "superauto",
- "hash": "sha256:d33e4f9b47a5d679",
+ "hash": "sha256:7f8b909271d434d8",
  "agents": {
   "total": 109,
   "noStub": 53,
@@ -707,6 +707,18 @@
    "unblocks": 1,
    "agents": [
     "superauto/super-design/GraphPassTrackerRepair"
+   ]
+  },
+  {
+   "edge": "superauto/super-design/LedgerCheck/edge[6]",
+   "from": "superauto/super-design/LedgerCheck",
+   "to": "LedgerFixerGated",
+   "label": "route-back: the fixer",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superauto/super-design/LedgerFixerGateRepair"
    ]
   },
   {
@@ -1494,7 +1506,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "marker": "CodeDrained"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
      }
     },
     {
@@ -1515,8 +1527,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "value": "true",
-      "partial": true
+      "output": true
      }
     },
     {
@@ -2027,7 +2038,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "marker": "CodeDrained"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
      }
     },
     {
@@ -2048,8 +2059,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "value": "true",
-      "partial": true
+      "output": true
      }
     },
     {
@@ -2669,7 +2679,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "marker": "CodeDrained"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
      }
     },
     {
@@ -2690,8 +2700,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "value": "true",
-      "partial": true
+      "output": true
      }
     },
     {
@@ -3242,7 +3251,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "marker": "CodeDrained"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
      }
     },
     {
@@ -3263,8 +3272,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "value": "true",
-      "partial": true
+      "output": true
      }
     },
     {
@@ -3821,7 +3829,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "marker": "CodeDrained"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
      }
     },
     {
@@ -3842,8 +3850,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "value": "true",
-      "partial": true
+      "output": true
      }
     },
     {
@@ -4399,7 +4406,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "marker": "CodeDrained"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
      }
     },
     {
@@ -4420,8 +4427,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "value": "true",
-      "partial": true
+      "output": true
      }
     },
     {
@@ -4980,7 +4986,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "marker": "CodeDrained"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
      }
     },
     {
@@ -5001,8 +5007,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "value": "true",
-      "partial": true
+      "output": true
      }
     },
     {
@@ -5561,7 +5566,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "marker": "CodeDrained"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
      }
     },
     {
@@ -5582,7 +5587,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "output": false
+      "value": "false",
+      "partial": true
      }
     },
     {
@@ -6073,7 +6079,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "marker": "CodeDrained"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
      }
     },
     {
@@ -6094,7 +6100,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "output": false
+      "value": "false",
+      "partial": true
      }
     },
     {
@@ -6618,7 +6625,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "marker": "CodeDrained"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
      }
     },
     {
@@ -6639,7 +6646,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "output": false
+      "value": "false",
+      "partial": true
      }
     },
     {
@@ -7275,7 +7283,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "marker": "CodeDrained"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
      }
     },
     {
@@ -7296,7 +7304,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "output": false
+      "value": "false",
+      "partial": true
      }
     },
     {
@@ -7926,7 +7935,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "marker": "CodeDrained"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
      }
     },
     {
@@ -7947,8 +7956,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "value": "true",
-      "partial": true
+      "output": true
      }
     },
     {
@@ -8519,7 +8527,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "marker": "CodeDrained"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
      }
     },
     {
@@ -8540,8 +8548,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "value": "true",
-      "partial": true
+      "output": true
      }
     },
     {
@@ -9092,7 +9099,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "marker": "CodeDrained"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
      }
     },
     {
@@ -9113,7 +9120,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "output": false
+      "value": "false",
+      "partial": true
      }
     },
     {
@@ -9814,7 +9822,8 @@
      "step": {
       "op": "child",
       "state": "superauto/super-code/Round",
-      "marker": "join"
+      "path": "Code#1",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5515 (4294 bytes, sha256:f3d4bde1d8135e78)"
      }
     },
     {
