@@ -700,8 +700,10 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	// {repo} is the human's checkout: the merge acts only when it has {base}
 	// out (6.8 Option 1 checks the base out first); on any other branch it
 	// fails and the finish stalls.
+	// The push, the PR and the base merge act outside the run: left uncertain,
+	// a person settles them, not the coordinator (wf.Outside, sw-llwv).
 	mergeEdge := merge.To(stop.Cmd, "merged").With(
-		git.MergeInto(wf.KeyOf("finish-merge", "{branch}"), "{repo}", "{branch}", "{base}", true))
+		wf.Outside(git.MergeInto(wf.KeyOf("finish-merge", "{branch}"), "{repo}", "{branch}", "{base}", true)))
 	merge.Then(mergeEdge)
 	// The landing computes swallow an unreadable tip (the root then stays
 	// open); a compute that still fails stalls before anything lands.
@@ -713,10 +715,10 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	// branch first (`gh pr create` refuses an unpushed one); a failed push skips
 	// the create and the finish stalls. A PR keeps worktree and branch.
 	prEdge := openPR.To(disp, "pr-opened").With(
-		shell.Effect(wf.KeyOf("finish-push", "{branch}"),
-			shell.Run("git", "push", "-u", "origin", "{branch}").In("{workdir}")),
-		shell.Effect(wf.KeyOf("finish-pr", "{branch}"),
-			shell.Run("gh", "pr", "create", "--head", "{branch}", "--base", "{base}", "--fill").In("{workdir}")))
+		wf.Outside(shell.Effect(wf.KeyOf("finish-push", "{branch}"),
+			shell.Run("git", "push", "-u", "origin", "{branch}").In("{workdir}"))),
+		wf.Outside(shell.Effect(wf.KeyOf("finish-pr", "{branch}"),
+			shell.Run("gh", "pr", "create", "--head", "{branch}", "--base", "{base}", "--fill").In("{workdir}"))))
 	openPR.Then(prEdge)
 	openPR.Retry(wf.Retry[OpenPR](wf.Const(1), openPR.To(tStalled, "OpenPR failed x1")).
 		OnClass(wf.Unavailable, openPR.To(tStalled, "landing tip unavailable: stalled")).

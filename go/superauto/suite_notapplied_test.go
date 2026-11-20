@@ -83,7 +83,7 @@ func TestFinishNotAppliedSuiteReissuedOnceThenBlocked(t *testing.T) {
 		if seq == 0 {
 			t.Fatalf("%s: no open suite intent", what)
 		}
-		if err := e.Settle(run, seq, false); err != nil {
+		if err := e.(*wf.Engine).SettleAs(run, seq, false, nil, "suite did not run: no output", wf.Operator{Name: "test", Reason: "scripted world", Harness: "generic"}); err != nil {
 			t.Fatalf("%s: settle %d --not-applied: %v", what, seq, err)
 		}
 	}
@@ -175,7 +175,7 @@ func TestStandaloneNotAppliedSuiteReissuedOnceThenBlocked(t *testing.T) {
 		if seq == 0 {
 			t.Fatalf("%s: no open standalone suite intent", what)
 		}
-		if err := e.Settle(run, seq, false); err != nil {
+		if err := e.(*wf.Engine).SettleAs(run, seq, false, nil, "suite did not run: no output", wf.Operator{Name: "test", Reason: "scripted world", Harness: "generic"}); err != nil {
 			t.Fatalf("%s: settle %d --not-applied: %v", what, seq, err)
 		}
 	}

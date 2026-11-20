@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
@@ -47,15 +46,10 @@ func TestCheckerActualExecutableRelocation(t *testing.T) {
 			}
 			result := wftest.Check(factory, wftest.CheckConfig{MaxRuns: 4, CalibrationConfig: wftest.CalibrationConfig{Seeds: 1, MaxSteps: 2}})
 			t.Log(result)
-			if typed {
-				if len(result.RealProblems) != 0 {
-					t.Fatalf("typed executable unrelocatable: %v", result.RealProblems)
-				}
-			} else {
-				problems := strings.Join(result.RealProblems, "\n")
-				if !strings.Contains(problems, "Params.measurementExecutable") || !strings.Contains(problems, "journal 1") {
-					t.Fatalf("missed golden-run failure: %v", result.RealProblems)
-				}
+			// Typed or not, it relocates: a fork rewrites an untyped param that
+			// names the source workspace to its own (sw-f3ah).
+			if len(result.RealProblems) != 0 {
+				t.Fatalf("typed=%v executable unrelocatable: %v", typed, result.RealProblems)
 			}
 		})
 	}

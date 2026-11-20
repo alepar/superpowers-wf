@@ -922,6 +922,9 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	})
 	covInputs := Invoke[Coverage](d, CoverageInputs, "{epicId}", SpecPath)
 	covPre := Invoke[CoveragePre](d, CoveragePrecheck, "{epicId}", inRecords(coverageLedgerPath))
+	// coverage-precheck is a pure read (it prints findings, writes nothing):
+	// a crash re-runs it instead of leaving it for a settlement (sw-llwv).
+	covPre.Cmd.Key("coverage-precheck", "{epicId}", "{round}").Idempotent()
 	// The reviewers' prompts hold the scripts' stdout; a Command's stdout is not
 	// a value a later state reads, so a Compute observes the same read-only
 	// scripts and projects each stdout to a named field.
