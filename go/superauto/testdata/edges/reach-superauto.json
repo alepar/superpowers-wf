@@ -1,6 +1,6 @@
 {
  "definition": "superauto",
- "hash": "sha256:7a5399aa98660b10",
+ "hash": "sha256:9a63fb58f68b5f51",
  "agents": {
   "total": 112,
   "noStub": 55,
@@ -793,7 +793,7 @@
    ]
   },
   {
-   "edge": "superauto/super-design/Sweep/edge[2]",
+   "edge": "superauto/super-design/Sweep/edge[4]",
    "from": "superauto/super-design/Sweep",
    "to": "SweepTrackerRefused",
    "label": "tracker refused a write: repair the tree",
