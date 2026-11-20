@@ -51,8 +51,9 @@ Run `.superpowers/bin/super next --state-dir .superpowers/state/supercode` and
 follow the bootstrap it prints, exactly. If you run fewer children at once than your harness allows (a cap in your instructions, a provider's concurrency limit), add `--children <k>` to every `next` of the loop, `k` the lowest such cap: `next` then offers at most `k` less your running children and blocks until one finishes. In the final report, the ended totals count units, not tasks: a task is integrated only if run.md's `codeBuckets` `completed` lists it; report the rest as escalated, parked, pendingRetry or never offered. When the run ends, the ended line is followed by `handback:`, `records:` and `report:` lines: the handback (`handback.md` in the run's `records/` directory) is your final report to the person; relay it whole, ending with its `records:` and `report:` lines. The workflow decides when a phase is over, not you: a roast that has not converged, a design that still has findings or a slow or costly round never ends the run. Keep running `next` and doing what it prints until it prints the ended line; at its own caps the workflow carries on with what is still open recorded as not ready. While `next` has units handed out to you, starting their children is the next thing to do: do not write a report or end your turn in their place.
 
 ## Claude Code notes
-- The engine finds each child's session, agent id, transcript and token usage itself, from
-  its claim token. Never pass `--session`, `--agent`, `--transcript` or `--usage`.
+- The engine finds each child's session, agent id and transcript itself, from
+  its claim token. Never pass `--session`, `--agent` or `--transcript`; a child adds `--usage` to
+  its done only as its prompt says.
 - Spawn each child with the `Agent(...)` call `next` prints, unchanged. Its `subagent_type:
   general-purpose` is the `agentType` the instruction names. On Codex there is none.
 
