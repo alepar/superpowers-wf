@@ -111,6 +111,7 @@ var declaredOnlyWriters = map[string]bool{
 	"task/Close": true,
 	// The same, on the closed-elsewhere integrated exit.
 	"task/ClosedCheck": true,
+	"super-code/FinishSmoke": true,
 }
 
 // treeWriterPrompt matches a prompt that tells its agent to change the tree.

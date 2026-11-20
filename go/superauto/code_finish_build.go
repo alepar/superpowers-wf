@@ -10,6 +10,7 @@ import (
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/superpowers-wf/go/internal/contain"
 )
 
 // The finish build gate (spw-x5r C): before Code's Finish, the build command
@@ -20,10 +21,17 @@ import (
 // recorded fact makes the run not ready, so it hands off partial. Without a
 // build-command the gate is skipped: the report's Gates row says the build was
 // not checked, and readiness is unchanged (vision ruling, 2026-11-20).
+//
+// After a green build (or none), the design's smoke command runs (spw-m2j):
+// the root epic's sp_smoke metadata, one command that starts the product's
+// entry point and exits on its own. Red takes the build's path (a fix bead,
+// back to the round, the same cap, then not ready); unset, nothing is
+// checked.
 
 type (
 	FinishBuildGate struct{}
 	FinishBuild     struct{}
+	FinishSmoke     struct{}
 )
 
 // FinishBuildRedCap is how many times a red finish build sends Code back to
@@ -36,6 +44,41 @@ const FinishBuildPath = "finish-build.log"
 
 // finishBuildTitle is the fix bead a red finish build files.
 const finishBuildTitle = "Integration build red before finish"
+
+// finishSmokeTitle is the fix bead a red smoke command files.
+const finishSmokeTitle = "Integration smoke red before finish"
+
+// SmokeMetadata is the root epic's metadata key holding the design's smoke
+// command.
+const SmokeMetadata = "sp_smoke"
+
+// The smoke script's outcome is its exit code, never its output, which the
+// engine may cut: 0 passed, smokeUnset nothing to check, smokeUnreadable the
+// epic could not be read (not checked, so not ready), anything else red. A
+// smoke command's own exit in the reserved pair is reported as 1.
+const (
+	smokeUnset      = 90
+	smokeUnreadable = 91
+	// smokeLimit is the smoke's own deadline in seconds, well inside the
+	// shell adapter's: past it the smoke and everything it started are
+	// stopped, and it is red (124).
+	smokeLimit = "300"
+)
+
+// finishSmokeScript reads the epic's ($1) sp_smoke and runs it under the
+// super binary's ($3) containment verb with a $2-second deadline: past it, or
+// once the smoke returns, nothing it started is left running (spw-m2j). A
+// value that is not a non-blank string is configured but unusable: 91.
+const finishSmokeScript = `set -u
+out=$(bd show "$1" --json 2>&1) || { printf 'bd show %s failed: %s\n' "$1" "$out" >&2; exit 91; }
+smoke=$(printf '%s' "$out" | jq -er '(if type == "array" then .[0] else . end) | select(type == "object" and has("id")) | (.metadata // {}) | if type == "object" then .` + SmokeMetadata + ` else error("metadata is not an object") end | if . == null or . == "" then "" elif type == "string" and test("\\S") then . else error("` + SmokeMetadata + ` is not a command: \(tojson)") end' 2>&1) || { printf 'bd show %s gave no usable %s: %s\n' "$1" '` + SmokeMetadata + `' "$smoke" >&2; exit 91; }
+[ -n "$smoke" ] || exit 90
+[ -x "$3" ] || { printf 'the containment helper %s is not executable\n' "$3" >&2; exit 91; }
+printf 'smoke: %s\n' "$smoke"
+"$3" ` + contain.Verb + ` --limit "$2" -- bash -c "$smoke" </dev/null
+rc=$?
+case $rc in 90|91) exit 1 ;; esac
+exit "$rc"`
 
 // wireFinishBuild declares the gate between Code's round loop and its Finish
 // (next) and returns the state the drained and parked edges enter, and the
@@ -50,7 +93,12 @@ func wireFinishBuild(d *wf.Def, build wf.Param, next, round wf.State) (wf.State,
 	wf.Hold(run, d.Lock("merge", wf.LockRunKey))
 	reds := d.Counter("finishBuildReds")
 
-	check, skip := gate.To(run, "build-command set: build the integration tip before Finish"), gate.To(next, "no build-command: the build is not checked")
+	// The smoke runs after the round has drained, when no merge is in flight,
+	// so it takes no merge lock (the build's fact on its green edge stays
+	// outside the lock, like its red edges').
+	smoke := wf.NewCommand[FinishSmoke](d, "bash", "-c", finishSmokeScript, "finish-smoke", "{epic}", smokeLimit, measurementExecutable).In("{integrationWorktree}")
+
+	check, skip := gate.To(run, "build-command set: build the integration tip before Finish"), gate.To(smoke, "no build-command: the build is not checked")
 	gate.Route(func(set bool, _ wf.Ctx) wf.Edge[FinishBuildGate] {
 		if set {
 			return check
@@ -58,7 +106,7 @@ func wireFinishBuild(d *wf.Def, build wf.Param, next, round wf.State) (wf.State,
 		return skip
 	}, check, skip)
 
-	green := run.To(next, "integration tip builds: Finish")
+	green := run.To(smoke, "integration tip builds: the design's smoke command")
 	again := run.To(round, "integration tip does not build: a fix bead, back to the round").With(reds.Inc())
 	spent := run.To(next, "integration tip still does not build after its fix rounds: Finish, not ready")
 	run.Route(func(r wf.RunResult, c wf.Ctx) wf.Edge[FinishBuild] {
@@ -75,16 +123,42 @@ func wireFinishBuild(d *wf.Def, build wf.Param, next, round wf.State) (wf.State,
 	// the run goes on to Finish not ready.
 	run.Retry(wf.Retry[FinishBuild](wf.Const(2), spent.With(finishBuildFact(wf.RunResult{Exit: -1, Stderr: "the build command could not run"}))).
 		OnClass(wf.Blocked, spent.With(finishBuildFact(wf.RunResult{Exit: -1, Stderr: "the build command was blocked"}))))
+
+	none := smoke.To(next, "no smoke command: Finish")
+	unchecked := smoke.To(next, "the smoke command was not checked: Finish, not ready")
+	smokeGreen := smoke.To(next, "the smoke command passes on the integration tip: Finish")
+	smokeAgain := smoke.To(round, "the smoke command fails: a fix bead, back to the round").With(reds.Inc())
+	smokeSpent := smoke.To(next, "the smoke command still fails after its fix rounds: Finish, not ready")
+	smoke.Route(func(r wf.RunResult, c wf.Ctx) wf.Edge[FinishSmoke] {
+		switch {
+		case r.Exit == smokeUnset:
+			return none
+		case r.Exit == smokeUnreadable:
+			return unchecked.With(finishSmokeUnchecked("the epic's " + SmokeMetadata + " could not be read: " + strings.TrimSpace(r.Stderr)))
+		case r.Exit == 0:
+			return smokeGreen.With(finishSmokeFact(r))
+		case c.Count(reds) < FinishBuildRedCap:
+			return smokeAgain.With(finishSmokeFact(r), finishSmokeFixBead(strconv.Itoa(c.Count(reds)+1), finishOutput("smoke", r)))
+		}
+		return smokeSpent.With(finishSmokeFact(r))
+	}, none, unchecked.With(finishSmokeUnchecked("{why}")), smokeGreen.With(finishSmokeFact(wf.RunResult{})), smokeAgain.With(finishSmokeFact(wf.RunResult{}), finishSmokeFixBead("{n}", "{output}")), smokeSpent.With(finishSmokeFact(wf.RunResult{})))
+	// A smoke that cannot run (the adapter failed or hit its own deadline) is
+	// not checked: recorded, the run goes on to Finish not ready.
+	smoke.Retry(wf.Retry[FinishSmoke](wf.Const(1), unchecked.With(finishSmokeUnchecked("the smoke command could not run"))).
+		OnClass(wf.Blocked, unchecked.With(finishSmokeUnchecked("the smoke command was blocked"))))
 	return gate, reds
 }
 
 // finishBuildOutput is a build's exit line and output tail.
-func finishBuildOutput(r wf.RunResult) string {
+func finishBuildOutput(r wf.RunResult) string { return finishOutput("build-command", r) }
+
+// finishOutput is what's exit line and output tail.
+func finishOutput(what string, r wf.RunResult) string {
 	out := r.Stdout + r.Stderr
 	if len(out) > buildOutputTail {
 		out = "...\n" + out[len(out)-buildOutputTail:]
 	}
-	return fmt.Sprintf("build-command exit %d\n\n%s", r.Exit, out)
+	return fmt.Sprintf("%s exit %d\n\n%s", what, r.Exit, out)
 }
 
 // finishBuildFact writes the build's exit and output tail to FinishBuildPath,
@@ -94,6 +168,40 @@ func finishBuildFact(r wf.RunResult) wf.Effect {
 	return shell.Effect(wf.KeyOf("finish-build", "{epic}", "{invocationId}", fmt.Sprintf("%x", sha256.Sum256([]byte(text)))[:12]),
 		shell.Run("bash", "-c", suiteReceiptScript, "finish-build", inRecords(FinishBuildPath)).
 			WithStdin(base64.StdEncoding.EncodeToString([]byte(text))).In("{integrationWorktree}"))
+}
+
+// finishSmokeFact records the smoke's exit and output tail at FinishBuildPath,
+// after the build's: the last check's fact is the one readiness reads.
+func finishSmokeFact(r wf.RunResult) wf.Effect {
+	text := finishOutput("smoke", r)
+	return shell.Effect(wf.KeyOf("finish-smoke", "{epic}", "{invocationId}", fmt.Sprintf("%x", sha256.Sum256([]byte(text)))[:12]),
+		shell.Run("bash", "-c", suiteReceiptScript, "finish-smoke", inRecords(FinishBuildPath)).
+			WithStdin(base64.StdEncoding.EncodeToString([]byte(text))).In("{integrationWorktree}"))
+}
+
+// finishSmokeUnchecked records at FinishBuildPath that a configured smoke
+// was not checked, and why; readiness reads it as not ready.
+func finishSmokeUnchecked(why string) wf.Effect {
+	text := "smoke unchecked: " + why
+	return shell.Effect(wf.KeyOf("finish-smoke", "{epic}", "{invocationId}", fmt.Sprintf("%x", sha256.Sum256([]byte(text)))[:12]),
+		shell.Run("bash", "-c", suiteReceiptScript, "finish-smoke", inRecords(FinishBuildPath)).
+			WithStdin(base64.StdEncoding.EncodeToString([]byte(text))).In("{integrationWorktree}"))
+}
+
+// finishSmokeFixBead files the n-th red finish check's fix bead for the smoke
+// command, as finishBuildFixBead does for the build.
+func finishSmokeFixBead(n, output string) wf.Effect {
+	title := finishSmokeTitle + " (" + n + ")"
+	out := output
+	if n != "{n}" {
+		out = strings.ReplaceAll(output, "{", "{ ")
+	}
+	return bd.Create(bd.IssueKey("sp:{epic}", title), bd.Issue{
+		Title: title, Type: "task", Labels: []string{"sp:{epic}", kindLabel(kindFix)},
+		Parent: "{epic}", RootLabel: "sp:{epic}", NoInheritLabels: true,
+		Description: "The design's smoke command (the epic's " + SmokeMetadata + " metadata) failed on the integration branch before Finish:\n\n" + out +
+			"\n\nMake the product's entry point start as the smoke command expects. When the command itself is wrong for the product as built, correct the epic's " + SmokeMetadata + " instead and say why. This bead is the finish check (spw-m2j): the build and the smoke run again once it lands.",
+	})
 }
 
 // finishBuildFixBead files the n-th red finish build's fix bead under the
@@ -118,6 +226,15 @@ func finishBuildFixBead(n, output string) wf.Effect {
 // was green or never ran.
 func FinishBuildRed(fact string) string {
 	first, _, _ := strings.Cut(strings.TrimSpace(fact), "\n")
+	if why, ok := strings.CutPrefix(first, "smoke unchecked: "); ok {
+		return "the design's smoke command was not checked at finish: " + why + " (" + FinishBuildPath + ")"
+	}
+	if n, ok := strings.CutPrefix(first, "smoke exit "); ok {
+		if n == "0" {
+			return ""
+		}
+		return "the design's smoke command is red on the integration branch at finish (" + first + "; " + FinishBuildPath + ")"
+	}
 	n, ok := strings.CutPrefix(first, "build-command exit ")
 	if !ok || n == "0" {
 		return ""

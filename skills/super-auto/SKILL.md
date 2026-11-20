@@ -34,7 +34,7 @@ The slug, run tag, base (the current branch), tools and plugin and upstream repo
 Also set `--param build-command='<build command>'` (for example `go build ./...`). It is optional
 but recommended: the integration branch is then built after every merge, a red merge is reset and
 rebased once, and a second red goes to a blocker. Unset, the build is not checked and the report's
-Gates row says so.
+Gates row says so. A root epic's `sp_smoke` command (set by super-design) runs before finish too.
 
 ## Options
 - `--param k=v` overrides a default. `.superpowers/bin/super run --help superauto` lists each param with its default and source.

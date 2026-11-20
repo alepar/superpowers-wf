@@ -839,6 +839,7 @@ func TestInvariant12WriteFences(t *testing.T) {
 					strings.HasPrefix(ef, "shell.run key=park/") || // parking: a bd deferral and the run records' parked.json (fix-loop-depth §7)
 					strings.HasPrefix(ef, "shell.run key=triage-detail/") || // Triage's RESOLVE clarification, a bd comment on the task bead
 					strings.HasPrefix(ef, "shell.run key=finish-build/") || // the finish build gate's fact in the run records (spw-x5r C)
+					strings.HasPrefix(ef, "shell.run key=finish-smoke/") || // the design's smoke command's fact in the run records (spw-m2j)
 					strings.HasPrefix(ef, "shell.run key=refix/") || // RefixPlan's re-fix: a bd comment with the blocker's cause and the blocker's bd close (spw-x5r)
 					strings.HasPrefix(ef, "shell.run key=closed-unmerged/") || // ClosedCheck's externalChange note in run.md for a task closed outside the run with its work unmerged
 					strings.HasPrefix(ef, "shell.run key=task-worktree-sweep/") // Finish's removal of task worktrees and its kept file in the plan workspace

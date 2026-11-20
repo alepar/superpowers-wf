@@ -1,10 +1,10 @@
 {
  "definition": "superauto",
- "hash": "sha256:121992caf0bdeed5",
+ "hash": "sha256:a2236ba59f978058",
  "agents": {
   "total": 112,
-  "noStub": 57,
-  "withStubs": 55
+  "noStub": 55,
+  "withStubs": 57
  },
  "ranking": [
   {
@@ -177,6 +177,19 @@
    "agents": [
     "superauto/redesign-cycle/BeadsWireTrackerRepair",
     "superauto/redesign-cycle/RedesignGateRepair"
+   ]
+  },
+  {
+   "edge": "superauto/super-code/FinishBuild/edge[2]",
+   "from": "superauto/super-code/FinishBuild",
+   "to": "Finish",
+   "label": "integration tip still does not build after its fix rounds: Finish, not ready",
+   "driver": "retry-exhausted",
+   "world": "needs-fault-stub",
+   "unblocks": 2,
+   "agents": [
+    "superauto/super-code/FinalRev",
+    "superauto/super-code/Sweep"
    ]
   },
   {
@@ -11411,7 +11424,7 @@
   {
    "target": "superauto/super-code/FinalRev",
    "recorded": true,
-   "stubs": 0,
+   "stubs": 1,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -11962,13 +11975,14 @@
     },
     {
      "state": "superauto/super-code/FinishBuild",
-     "edge": "superauto/super-code/FinishBuild/edge[0]",
-     "world": "needs-stub",
+     "edge": "superauto/super-code/FinishBuild/edge[2]",
+     "stub": true,
+     "world": "needs-fault-stub",
      "step": {
-      "op": "settle",
+      "op": "fail",
       "state": "superauto/super-code/FinishBuild",
-      "path": "Code#1",
-      "exit": 0
+      "class": "transient",
+      "times": 2
      }
     },
     {

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/alepar/superpowers-wf/go/evals/evalenv"
+	"github.com/alepar/superpowers-wf/go/internal/contain"
 )
 
 // harnessMarkers are the variables the engine detects a harness from.
@@ -15,6 +16,10 @@ var harnessMarkers = []string{"CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CODEX_THR
 // from the environment, and these tests expect Claude's tier models whatever
 // session launched them.
 func TestMain(m *testing.M) {
+	// The finish smoke script's tests run this binary as `super __contain`.
+	if os.Getenv("SP_CONTAIN_HELPER") == "1" && len(os.Args) > 1 && os.Args[1] == contain.Verb {
+		os.Exit(contain.Main(os.Args[2:], os.Stdout, os.Stderr))
+	}
 	for _, k := range harnessMarkers {
 		os.Unsetenv(k)
 	}

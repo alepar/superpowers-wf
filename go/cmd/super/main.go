@@ -16,6 +16,7 @@ import (
 	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/superpowers-wf/go/internal/contain"
 	"github.com/alepar/superpowers-wf/go/superauto"
 )
 
@@ -51,6 +52,7 @@ func config() wf.MainConfig {
 			installVerb:        install,
 			evalVerb:           evalCommand,
 			modelsVerb:         models,
+			contain.Verb:       contain.Main,
 		},
 		Binary:          "super",
 		DefaultStateDir: ".superpowers/state/" + entry,

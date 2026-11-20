@@ -1,10 +1,13 @@
 package superauto
 
 import (
+	"os"
+	"os/exec"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
 )
 
@@ -57,6 +60,197 @@ func TestFinishBuildSkippedWithoutBuildCommand(t *testing.T) {
 	tr := wftest.New(codeHarness(false), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(finishScript()...)
 	if tr.Terminal() != "harnessDrained" || routeVisits(tr, "FinishBuild") != 0 || !slices.Contains(tr.Route(), "super-code/FinishBuildGate") {
 		t.Errorf("terminal %q route %v: want the gate skipped and Code drained", tr.Terminal(), tr.Route())
+	}
+}
+
+// smokeRun runs Code to its Finish with the smoke step scripted by script.
+func smokeRun(t *testing.T, params map[string]string, script func(w *wftest.World), steps ...wftest.Step) (*wftest.World, *wftest.Trace) {
+	t.Helper()
+	w := newGateWorld()
+	newTracker(w)
+	script(w)
+	tr := wftest.New(codeHarness(false), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(params), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(append(steps, finishScript()...)...)
+	return w, tr
+}
+
+// smokeEffects are the keys of the applied finish-smoke facts and smoke fix beads.
+func smokeEffects(w *wftest.World) (facts, beads []string) {
+	for _, e := range wftest.Applied(w) {
+		switch {
+		case strings.HasPrefix(e.KeyID(), "finish-smoke/"):
+			facts = append(facts, e.KeyID())
+		case e.Adapter == "bd" && e.Op == "create" && strings.Contains(e.KeyID(), finishSmokeTitle):
+			beads = append(beads, e.KeyID())
+		}
+	}
+	return facts, beads
+}
+
+var smokeArgv = []string{"bash", "-c", finishSmokeScript}
+
+// The design's smoke command (spw-m2j): with the root epic's sp_smoke set,
+// Code runs it on the integration tip after the build. Red files a fix bead
+// and goes back to the round like a red build; green then goes on to Finish.
+func TestFinishSmokeRedGoesBackToTheRound(t *testing.T) {
+	w, tr := smokeRun(t, buildParams(t), func(w *wftest.World) {
+		wftest.ExitOnce(w, 1, smokeArgv...)
+	})
+	if tr.Terminal() != "harnessDrained" {
+		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
+	}
+	if n := routeVisits(tr, "FinishSmoke"); n != 2 {
+		t.Errorf("FinishSmoke ran %d times, want red then green (route %v)", n, tr.Route())
+	}
+	if _, beads := smokeEffects(w); len(beads) != 1 || !strings.HasSuffix(beads[0], finishSmokeTitle+" (1)") {
+		t.Errorf("fix beads %v, want one for the red smoke", beads)
+	}
+}
+
+// The outcome is the exit code: a red smoke whose output the engine cut
+// (no leading line survives) is still red, through every fix round, and
+// goes on not ready; the smoke runs without a build-command too.
+func TestFinishSmokeRedWithCutOutputGoesOnNotReady(t *testing.T) {
+	long, cut := wf.CutStream("smoke: ./tc --help\n" + strings.Repeat("panic: no main\n", wf.OutputTail/8))
+	if !cut || strings.HasPrefix(long, "smoke: ") {
+		t.Fatalf("fixture: the cut output still starts with the smoke line")
+	}
+	w, tr := smokeRun(t, harnessParams(t), func(w *wftest.World) {
+		wftest.Stdout(w, long, smokeArgv...)
+		wftest.Exit(w, 1, smokeArgv...)
+	})
+	if tr.Terminal() != "harnessDrained" {
+		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
+	}
+	if n := routeVisits(tr, "FinishSmoke"); n != 1+FinishBuildRedCap {
+		t.Errorf("FinishSmoke ran %d times, want %d (route %v)", n, 1+FinishBuildRedCap, tr.Route())
+	}
+	if routeVisits(tr, "FinishBuild") != 0 {
+		t.Errorf("FinishBuild ran without a build-command (route %v)", tr.Route())
+	}
+	if _, beads := smokeEffects(w); len(beads) != FinishBuildRedCap {
+		t.Errorf("fix beads %v, want %d", beads, FinishBuildRedCap)
+	}
+	if FinishBuildRed("smoke exit 1\n\nboom") == "" {
+		t.Error("a red smoke fact reads as ready")
+	}
+}
+
+// An epic without sp_smoke checks nothing: no fact, no fix bead.
+func TestFinishSmokeUnsetIsNotChecked(t *testing.T) {
+	w, tr := smokeRun(t, buildParams(t), func(w *wftest.World) { wftest.Exit(w, smokeUnset, smokeArgv...) })
+	if tr.Terminal() != "harnessDrained" || routeVisits(tr, "FinishSmoke") != 1 {
+		t.Fatalf("terminal %q route %v: want one smoke check and Code drained", tr.Terminal(), tr.Route())
+	}
+	if facts, beads := smokeEffects(w); len(facts)+len(beads) != 0 {
+		t.Errorf("unset smoke applied %v %v", facts, beads)
+	}
+}
+
+// An epic the script cannot read, and a smoke the adapter cannot run, are
+// recorded as not checked (so the run is not ready) and go on to Finish: no
+// fix bead, no stall.
+func TestFinishSmokeUncheckedIsRecordedNotReady(t *testing.T) {
+	w, tr := smokeRun(t, buildParams(t), func(w *wftest.World) { wftest.Exit(w, smokeUnreadable, smokeArgv...) })
+	if tr.Terminal() != "harnessDrained" {
+		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
+	}
+	if facts, beads := smokeEffects(w); len(facts) != 1 || len(beads) != 0 {
+		t.Errorf("facts %v beads %v, want one unchecked fact and no bead", facts, beads)
+	}
+	// A smoke the adapter cannot run (it failed or hit the adapter's own
+	// deadline) takes the retry exits: each records the unchecked fact.
+	for _, st := range wf.Inspect(Code().Def()).States {
+		if st.Name != "FinishSmoke" {
+			continue
+		}
+		for _, e := range st.Edges {
+			if e.Label != "no smoke command: Finish" && e.To == "Finish" && !slices.ContainsFunc(e.Effects, func(ef string) bool { return strings.HasPrefix(ef, "shell.run key=finish-smoke/") }) {
+				t.Errorf("FinishSmoke edge %q goes to Finish with no fact: %v", e.Label, e.Effects)
+			}
+		}
+	}
+	if r := FinishBuildRed("smoke unchecked: the epic's sp_smoke could not be read: bd show E1 failed"); !strings.Contains(r, "not checked") {
+		t.Errorf("an unchecked smoke reads as %q, want not ready", r)
+	}
+}
+
+// A crash between FinishSmoke's intent and its result leaves an open intent;
+// on resume the coordinator settles it with the exit it saw, and the exit
+// routes as it would have: red goes back with its fix bead.
+func TestFinishSmokeOpenIntentSettlesByExit(t *testing.T) {
+	d := wf.New("smoke-intent")
+	build := d.Param(BuildParam)
+	type (
+		start struct{}
+		next  struct{}
+		round struct{}
+	)
+	begin := wf.NewCompute[start, bool](d, func(wf.Ctx) (bool, error) { return true, nil })
+	n := wf.NewTerminal[next](d, wf.Success)
+	r := wf.NewTerminal[round](d, wf.Partial)
+	gate, _ := wireFinishBuild(d, build, n, r)
+	begin.Then(begin.To(gate, "to the gate"))
+	for code, want := range map[int]string{1: "round", 0: "next", smokeUnset: "next"} {
+		w := wftest.NewWorld()
+		tr := wftest.New(d, wftest.WithWorld(w), wftest.WithParams(map[string]string{BuildParam: "", "epic": "E1", "integrationWorktree": "/w", "recordsRoot": "/r", "invocationId": "i1", measurementExecutableParam: "/fixture/super"}), wftest.WithTB(t)).
+			Run(wftest.CrashAfterIntent("shell", "run"), wftest.Resume(), wftest.SettleExit(code, ""))
+		if tr.Terminal() != want {
+			t.Errorf("settled exit %d: terminal %q, want %s (route %v)", code, tr.Terminal(), want, tr.Route())
+		}
+	}
+}
+
+// The smoke script against a stand-in bd: unset and unreadable exit with
+// their reserved codes; a set command runs, its exit is the script's (the
+// reserved pair reported as 1), and past its deadline it is killed red.
+func TestFinishSmokeScript(t *testing.T) {
+	bin := t.TempDir()
+	run := func(bdBody, limit string, helper ...string) (string, int) {
+		t.Helper()
+		if err := os.WriteFile(bin+"/bd", []byte("#!/bin/sh\n"+bdBody+"\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		// This test binary is the containment helper (TestMain).
+		exe := os.Args[0]
+		if len(helper) > 0 {
+			exe = helper[0]
+		}
+		cmd := exec.Command("bash", "-c", finishSmokeScript, "finish-smoke", "E1", limit, exe)
+		cmd.Env = append(os.Environ(), "PATH="+bin+":"+os.Getenv("PATH"), "SP_CONTAIN_HELPER=1")
+		out, _ := cmd.CombinedOutput()
+		return string(out), cmd.ProcessState.ExitCode()
+	}
+	epic := func(meta string) string {
+		return `[ "$1 $2 $3" = "show E1 --json" ] || exit 9` + "\nprintf '%s' '[{\"id\":\"E1\"" + meta + "}]'"
+	}
+	cases := []struct {
+		name, bd string
+		limit    string
+		code     int
+		out      string
+	}{
+		{"unset", epic(""), "30", smokeUnset, ""},
+		{"bd fails", "echo boom >&2; exit 7", "30", smokeUnreadable, "bd show E1 failed"},
+		{"bd prints nothing", "exit 0", "30", smokeUnreadable, "no usable sp_smoke"},
+		{"green", epic(`,"metadata":{"sp_smoke":"echo hello"}`), "30", 0, "smoke: echo hello\nhello\n"},
+		{"red", epic(`,"metadata":{"sp_smoke":"exit 3"}`), "30", 3, "smoke: exit 3"},
+		{"red in the reserved pair", epic(`,"metadata":{"sp_smoke":"exit 91"}`), "30", 1, "smoke: exit 91"},
+		{"too slow", epic(`,"metadata":{"sp_smoke":"sleep 60"}`), "1", 124, "timed out after 1s"},
+		{"null", epic(`,"metadata":{"sp_smoke":null}`), "30", smokeUnset, ""},
+		{"empty", epic(`,"metadata":{"sp_smoke":""}`), "30", smokeUnset, ""},
+		{"a number", epic(`,"metadata":{"sp_smoke":42}`), "30", smokeUnreadable, "sp_smoke is not a command: 42"},
+		{"an object", epic(`,"metadata":{"sp_smoke":{"cmd":"x"}}`), "30", smokeUnreadable, "not a command"},
+		{"blank", epic(`,"metadata":{"sp_smoke":"  "}`), "30", smokeUnreadable, "not a command"},
+		{"metadata not an object", epic(`,"metadata":"x"`), "30", smokeUnreadable, "metadata is not an object"},
+	}
+	for _, c := range cases {
+		out, code := run(c.bd, c.limit)
+		if code != c.code || !strings.Contains(out, c.out) {
+			t.Errorf("%s: exit %d output %q, want %d containing %q", c.name, code, out, c.code, c.out)
+		}
+	}
+	if out, code := run(epic(`,"metadata":{"sp_smoke":"true"}`), "30", bin+"/missing"); code != smokeUnreadable || !strings.Contains(out, "containment helper") {
+		t.Errorf("no helper: exit %d output %q, want %d", code, out, smokeUnreadable)
 	}
 }
 

@@ -324,6 +324,8 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	d := wf.New("super-code")
 	suite := d.Param(SuiteParam)
 	build := d.Param(BuildParam)
+	// The finish smoke runs under the super binary's containment verb.
+	d.Param(measurementExecutableParam)
 	rounds := wf.NewEnum(d, "round-verdict", codeRounds...)
 	roots := wf.NewEnum(d, "root-state", rootClosed, rootOpen)
 	// progressRounds rises on every progress edge; nullRounds counts the
