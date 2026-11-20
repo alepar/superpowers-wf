@@ -842,6 +842,7 @@ func TestInvariant12WriteFences(t *testing.T) {
 					strings.HasPrefix(ef, "shell.run key=finish-smoke/") || // the design's smoke command's fact in the run records (spw-m2j)
 					strings.HasPrefix(ef, "shell.run key=refix/") || // RefixPlan's re-fix: a bd comment with the blocker's cause and the blocker's bd close (spw-x5r)
 					strings.HasPrefix(ef, "shell.run key=unlanded/") || // RefixPlan's unlanded close: a fix bead's not-landed line, its blocker's and its own bd close (r3-terra)
+					strings.HasPrefix(ef, "shell.run key=blocker-retire/") || // a closed task's bd close of its own run blockers (r3-sonnet)
 					strings.HasPrefix(ef, "shell.run key=closed-unmerged/") || // ClosedCheck's externalChange note in run.md for a task closed outside the run with its work unmerged
 					strings.HasPrefix(ef, "shell.run key=task-worktree-sweep/") // Finish's removal of task worktrees and its kept file in the plan workspace
 				if !ok {

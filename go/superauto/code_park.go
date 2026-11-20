@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
@@ -47,6 +48,11 @@ type openPrereq struct {
 	// Cause is an owned blocker's Cause: line, what the blocked step said it
 	// needs.
 	Cause string `json:"cause,omitempty"`
+	// Prereqs are the owned blocker's structured "prerequisite: <id>"
+	// lines: tasks the blocked step said must merge first.
+	Prereqs []string `json:"prereqs,omitempty"`
+	// Opened is the blocker's bd created_at.
+	Opened string `json:"opened,omitempty"`
 }
 
 // refixLabelPrefix marks each re-fix a task had: the refix script adds
@@ -217,7 +223,7 @@ func planParkingWith(round codeRoundOut, tree []treeRow, prereqs map[string][]op
 	refix := map[string]bool{}
 	for _, r := range tree {
 		if workTask(r) && r.Status == "open" && r.Assignee == "" && !slices.Contains(round.Completed, r.ID) &&
-			slices.Contains(blocked, r.ID) && len(dependents[r.ID]) > 0 && refixCount(r) < RefixRoundCap && dispatchable(r) {
+			slices.Contains(blocked, r.ID) && (len(dependents[r.ID]) > 0 || prereqMerged(r, prereqs[r.ID], merged, byID) != "") && refixCount(r) < RefixRoundCap && dispatchable(r) {
 			refix[r.ID] = true
 		}
 	}
@@ -232,9 +238,11 @@ func planParkingWith(round codeRoundOut, tree []treeRow, prereqs map[string][]op
 			continue // someone's: never parked by the run, blocked or not
 		}
 		if refix[r.ID] {
-			deps := slices.Sorted(slices.Values(dependents[r.ID]))
-			plan.Refix = append(plan.Refix, codeRefixItem{ID: r.ID, Attempt: refixCount(r) + 1,
-				Reason: "blocked with open dependents (" + strings.Join(deps, ", ") + "): back to the fix loop with its blocker's cause"})
+			reason := "blocked on " + prereqMerged(r, prereqs[r.ID], merged, byID) + ", which has merged since: back to the fix loop with its blocker's cause"
+			if deps := slices.Sorted(slices.Values(dependents[r.ID])); len(deps) > 0 {
+				reason = "blocked with open dependents (" + strings.Join(deps, ", ") + "): back to the fix loop with its blocker's cause"
+			}
+			plan.Refix = append(plan.Refix, codeRefixItem{ID: r.ID, Attempt: refixCount(r) + 1, Reason: reason})
 			continue
 		}
 		if fixLoopBead(r) && slices.Contains(blocked, r.ID) && len(dependents[r.ID]) == 0 && onlyOwnPrereqs(prereqs[r.ID]) {
@@ -286,6 +294,75 @@ func planParkingWith(round codeRoundOut, tree []treeRow, prereqs map[string][]op
 	}
 	slices.SortFunc(plan.Items, func(a, b codeParkItem) int { return strings.Compare(a.ID, b.ID) })
 	return plan
+}
+
+// prereqMerged is the recorded prerequisite of task id that newly unblocks
+// it, "" for none (r3-sonnet: r1s-0ji.21 blocked on r1s-0ji.16, which merged
+// later in the phase). A prerequisite is recorded by a blocks edge to a bead
+// of the tree (Deps) or by a structured "prerequisite: <id>" line of the
+// task's own blocker; a mention in the cause is not one. Every recorded
+// prerequisite must have closed with merge evidence (an id the tree does
+// not hold is not met), and at least one strictly after the blocker opened:
+// bd's clock has whole seconds, so a close in the blocker's own second is
+// indeterminate and spends no retry. A blocker with no open time compares
+// with nothing.
+func prereqMerged(r treeRow, ps []openPrereq, merged map[string]bool, byID map[string]treeRow) string {
+	for _, p := range ps {
+		if !p.Owned || p.Opened == "" {
+			continue
+		}
+		opened, err := time.Parse(time.RFC3339, p.Opened)
+		if err != nil {
+			continue
+		}
+		var need []string
+		for _, d := range r.Deps {
+			if _, ok := byID[d]; ok && d != r.ID {
+				need = append(need, d)
+			}
+		}
+		for _, c := range p.Prereqs {
+			if c != r.ID {
+				need = append(need, c)
+			}
+		}
+		slices.Sort(need)
+		need = slices.Compact(need)
+		newly, met := "", len(need) > 0
+		for _, c := range need {
+			pre, ok := byID[c]
+			if !ok || pre.Status != "closed" || !merged[c] {
+				met = false
+				break
+			}
+			if closed, err := time.Parse(time.RFC3339, pre.ClosedAt); err == nil && closed.After(opened) && newly == "" {
+				newly = c
+			}
+		}
+		if met && newly != "" {
+			return newly
+		}
+	}
+	return ""
+}
+
+// blockerRetireScript closes task $1's open blockers of this run (key label
+// $2) once the task has closed: a cause that no longer holds anything is not
+// left open (r3-sonnet r1s-ixz). It closes only exact matches: the blocker
+// label, the key, the title "blocker: $1" and the line "Blocked task: $1".
+// Any bead with the key that is not exactly that makes it close nothing. It
+// is cleanup: what it cannot close is reported, and the landing stands.
+const blockerRetireScript = `rows=$(bd list --label "$2" --status open --json 2>/dev/null) || { echo "blocker-retire: cannot list $1's blockers" >&2; exit 0; }
+odd=$(printf '%s' "$rows" | jq -r --arg id "$1" --arg k "$2" '[.[] | select(((.labels // []) | index("blocker")) == null or ((.labels // []) | index($k)) == null or .title != "blocker: \($id)" or (((.description // "") | split("\n") | first) != "Blocked task: \($id)")) | .id] | join(" ")' 2>/dev/null) || { echo "blocker-retire: unreadable list for $1" >&2; exit 0; }
+[ -z "$odd" ] || { echo "blocker-retire: $odd carry $1's key but are not its blocker; nothing closed" >&2; exit 0; }
+for b in $(printf '%s' "$rows" | jq -r '.[].id'); do
+  bd close "$b" --reason "its task $1 closed" >/dev/null 2>&1 || echo "blocker-retire: could not close $b" >&2
+done
+exit 0`
+
+// blockerRetire retires the task's own blockers on its close.
+func blockerRetire() wf.Effect {
+	return shell.Effect(wf.KeyOf("blocker-retire", "{id}"), shell.Run("bash", "-c", blockerRetireScript, "blocker-retire", "{id}", blockerKeyLabel()).In("{integrationWorktree}"))
 }
 
 // fixLoopBead is true for a fix bead the fix loop filed: its entry line, a
@@ -403,7 +480,7 @@ echo "refix $id"`
 const refixFactsScript = `set -o pipefail
 ids=$(bd list --label "sp:$1" --all --limit 0 --json | jq -r '.[] | select(.status == "open") | .id') || exit 1
 for id in $ids; do
-  bd dep list "$id" --json | jq -c --arg id "$id" --arg k "$2$id$3" '{($id): [.[] | select(.dependency_type == "blocks" and .status != "closed") | {id, owned: (((.labels // []) | index($k)) != null), cause: ([(.description // "") | match("(?m)^Cause: (.*)$") | .captures[0].string] | first // "")}]}' || { echo "refix-facts: cannot read $id" >&2; exit 1; }
+  bd dep list "$id" --json | jq -c --arg id "$id" --arg k "$2$id$3" '{($id): [.[] | select(.dependency_type == "blocks" and .status != "closed") | {id, owned: (((.labels // []) | index($k)) != null), cause: ([(.description // "") | match("(?m)^Cause: (.*)$") | .captures[0].string] | first // ""), prereqs: [(.description // "") | match("(?m)^prerequisite: (\\S+)\\s*$"; "g") | .captures[0].string], opened: (.created_at // "")}]}' || { echo "refix-facts: cannot read $id" >&2; exit 1; }
 done | jq -cs 'add // {}'`
 
 // refixFacts is RefixPlan's and ParkTasks's read of the open tasks'

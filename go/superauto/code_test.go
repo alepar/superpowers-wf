@@ -563,8 +563,15 @@ type tracker struct {
 	reclose map[string]bool
 	// refixed lists, in order, the tasks RefixPlan sent back to the fix loop.
 	refixed []string
-	// blockerCause is each blocked task's cause, from its blocker bead.
+	// blockerCause is each blocked task's cause, from its blocker bead;
+	// causeFor overrides it, as a step that blocked naming what it needs.
 	blockerCause map[string]string
+	causeFor     map[string]string
+	// clock orders the tracker's writes: when each blocker opened and each
+	// bead closed, as bd's created_at and closed_at.
+	clock    int
+	openedAt map[string]string
+	closedAt map[string]string
 	// unlanded lists, in order, the fix beads ParkTasks closed unlanded.
 	unlanded []string
 }
@@ -578,7 +585,7 @@ type trackedBead struct {
 
 func newTracker(w *wftest.World, beads ...trackedBead) *tracker {
 	tr := &tracker{beads: beads, closed: map[string]bool{}, blockerFor: map[string]bool{}, claimed: map[string]bool{}, files: make(codeSnapshotFiles), reviewWrites: map[string]int{},
-		closedElsewhere: map[string]bool{}, shows: map[string]int{}, foreign: map[string]bool{}, blockerCause: map[string]string{}}
+		closedElsewhere: map[string]bool{}, shows: map[string]int{}, foreign: map[string]bool{}, blockerCause: map[string]string{}, causeFor: map[string]string{}, openedAt: map[string]string{}, closedAt: map[string]string{}}
 	wftest.Set(w, bd.Show("E1"), bd.Issue{ID: "E1", Status: bd.Open})
 	wftest.Set(w, git.RevParse("/wt", "HEAD"), "tip0")
 	for _, b := range beads {
@@ -641,7 +648,7 @@ func newTracker(w *wftest.World, beads ...trackedBead) *tracker {
 				}
 				switch {
 				case tr.closed[b.ID]:
-					r.Status = string(bd.Closed)
+					r.Status, r.ClosedAt = string(bd.Closed), tr.closedAt[b.ID]
 				case tr.claimed[b.ID]:
 					r.Status, r.Assignee = string(bd.InProgress), "runner"
 					if tr.foreign[b.ID] {
@@ -663,7 +670,13 @@ func newTracker(w *wftest.World, beads ...trackedBead) *tracker {
 				}
 				ps := []openPrereq{}
 				if tr.blockerFor[b.ID] {
-					ps = append(ps, openPrereq{ID: "blocker-" + b.ID, Owned: true, Cause: tr.blockerCause[b.ID]})
+					p := openPrereq{ID: "blocker-" + b.ID, Owned: true, Cause: tr.blockerCause[b.ID], Opened: tr.openedAt[b.ID]}
+					for _, l := range strings.Split(tr.blockerCause[b.ID], "\n") {
+						if id, ok := strings.CutPrefix(l, "prerequisite: "); ok {
+							p.Prereqs = append(p.Prereqs, id)
+						}
+					}
+					ps = append(ps, p)
 				}
 				if b.BlockedBy != "" && !tr.closed[b.BlockedBy] {
 					ps = append(ps, openPrereq{ID: b.BlockedBy})
@@ -697,6 +710,12 @@ func newTracker(w *wftest.World, beads ...trackedBead) *tracker {
 	return tr
 }
 
+// tick is the tracker clock's next instant, in bd's timestamp form.
+func (tr *tracker) tick() string {
+	tr.clock++
+	return time.Date(2026, 11, 20, 10, 0, tr.clock, 0, time.UTC).Format(time.RFC3339)
+}
+
 // apply is the tracker's effect hook. A test that installs its own OnApply
 // (which replaces this one) calls it first.
 func (tr *tracker) apply(e wf.ExternalEffect) {
@@ -710,6 +729,7 @@ func (tr *tracker) apply(e wf.ExternalEffect) {
 	}
 	if e.Adapter == "bd" && e.Op == "close" {
 		tr.closed[e.Args["id"].(string)] = true
+		tr.closedAt[e.Args["id"].(string)] = tr.tick()
 	}
 	if e.Adapter == "bd" && e.Op == "create" {
 		var is bd.Issue
@@ -721,6 +741,10 @@ func (tr *tracker) apply(e wf.ExternalEffect) {
 					if c, ok := strings.CutPrefix(l, "Cause: "); ok {
 						tr.blockerCause[id] = c
 					}
+					if c, ok := tr.causeFor[id]; ok {
+						tr.blockerCause[id] = c
+					}
+					tr.openedAt[id] = tr.tick()
 				}
 			}
 		}
@@ -3825,6 +3849,38 @@ func TestBlockedFixBeadGoesBackToItsFindingNotParked(t *testing.T) {
 			if in, _ := e.Args["stdin"].(string); !strings.HasPrefix(in, "task t2: stage Implement") {
 				t.Errorf("the unlanded close carries no blocker cause: %q", in)
 			}
+		}
+	}
+}
+
+// The r3-sonnet shape (r1s-0ji.21/.22): t2 is dispatched beside t1, edits a
+// file t1 creates, and blocks naming what it needs ("t1 merged, then rerun").
+// t1 lands in the same phase. Nothing depends on t2, but its stated need is
+// now met: RefixPlan sends it back to the fix loop (its blocker closed), it
+// lands on its re-dispatch, and nothing is parked.
+func TestBlockedTaskWhosePrerequisiteMergedIsRedispatched(t *testing.T) {
+	w := newGateWorld()
+	tk := newTracker(w, trackedBead{ID: "t1"}, trackedBead{ID: "t2"})
+	tk.liveTree, tk.blockersHold = true, true
+	tk.causeFor["t2"] = "task t2: stage Implement blocked: BLOCKED: t2 edits display.go, which t1 creates (still OPEN).\nprerequisite: t1"
+	bad := wftest.SubmitAt("Implement", codeImplOut{})
+	// t2 blocks while t1 is still open (its Implement done, its Review not):
+	// t1 merges after t2's blocker opened.
+	t1 := taskScript(headH1)
+	steps := script(t1[0], exhaust(2, bad), wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}), t1[1:], taskScript(headH2), finishScript())
+	tr := wftest.New(codeHarness(false), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
+	if tr.Terminal() != "harnessDrained" {
+		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
+	}
+	if !slices.Equal(tk.refixed, []string{"t2"}) || !tk.closed["t2"] {
+		t.Errorf("refixed %v, t2 closed %v; want t2 re-dispatched once and landed", tk.refixed, tk.closed["t2"])
+	}
+	if !(tk.openedAt["t2"] < tk.closedAt["t1"]) {
+		t.Fatalf("fixture: t2's blocker opened %s, t1 closed %s; want the block first", tk.openedAt["t2"], tk.closedAt["t1"])
+	}
+	for _, e := range wftest.Applied(w) {
+		if strings.HasPrefix(e.KeyID(), "park/") {
+			t.Errorf("parked %s", e.KeyID())
 		}
 	}
 }

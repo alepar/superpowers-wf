@@ -168,6 +168,9 @@ Never file a blocker bead yourself (no `bd create`): the run files one per block
 `--reason` as its cause, verbatim. So the reason is what the next step reads to clear the block:
 what blocked you, what you tried, what you need, and the tail of the failing command's output when
 a command failed. Commit any partial work that is sound, and describe the rest in the report.
+When what you need is another task of this epic merged first (it creates or changes code yours
+builds on), name each such task on a line of its own in the reason: `prerequisite: <task id>`. The
+run sends your task back once that task has merged; a task you only mention is not waited on.
 
 BLOCKED is never a submitted status. Every `BLOCKED_*` outcome (BLOCKED, and BLOCKED_AUTH for a
 permission refusal) maps to `wf failed --class blocked --reason "<BLOCKED_*>: <the cause>"`, run on

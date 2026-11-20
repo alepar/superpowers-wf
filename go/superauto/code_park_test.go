@@ -13,6 +13,7 @@ import (
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
 
 // planParking parks the round's blocked tasks and the open, unassigned tasks
@@ -620,5 +621,210 @@ func TestIssueKeyIDMatchesBdIssueKey(t *testing.T) {
 	e := shell.Effect(bd.IssueKey("sp:E1", "fix-code-2: x"), shell.Run("true"))
 	if got := e.KeyID(); got != issueKeyID("sp:E1", "fix-code-2: x") {
 		t.Errorf("bd.IssueKey ID %q, issueKeyID %q", got, issueKeyID("sp:E1", "fix-code-2: x"))
+	}
+}
+
+// r3-sonnet, review round 1: a blocked task with no dependents is re-dispatched
+// only for a recorded prerequisite (a blocks edge to it, or a structured
+// "prerequisite: <id>" line in its own blocker) that closed with merge
+// evidence after the blocker opened. A mere mention, a prerequisite that
+// merged before the block, or one with no merge never spends a retry.
+func TestPlanParkingRedispatchesOnARecordedPrerequisiteMerge(t *testing.T) {
+	round := codeRoundOut{Completed: []string{"t1"}, Escalated: []string{"t2"}}
+	const opened, before, after = "2026-11-20T10:00:00Z", "2026-11-20T09:59:00Z", "2026-11-20T10:05:00Z"
+	plan := func(t1Closed string, merged bool, deps []string, blk openPrereq) codeParkPlan {
+		tree := []treeRow{{ID: "t1", Status: "closed", Type: "task", ClosedAt: t1Closed}, {ID: "t2", Status: "open", Type: "task", Deps: deps}}
+		return planParkingWith(round, tree, map[string][]openPrereq{"t2": {blk}}, map[string]bool{"t1": merged})
+	}
+	structured := openPrereq{ID: "blk", Owned: true, Opened: opened, Prereqs: []string{"t1"}, Cause: "task t2: blocked: display.go is t1's"}
+	mention := openPrereq{ID: "blk", Owned: true, Opened: opened, Cause: "log: previous test t1 passed. Needed: a display device"}
+	for name, p := range map[string]codeParkPlan{
+		"structured prerequisite merged after": plan(after, true, nil, structured),
+		"blocks edge merged after":             plan(after, true, []string{"t1"}, mention),
+	} {
+		if len(p.Refix) != 1 || p.Refix[0].ID != "t2" || !strings.Contains(p.Refix[0].Reason, "t1") {
+			t.Errorf("%s: refix %+v, want t2 naming t1", name, p.Refix)
+		}
+	}
+	for name, p := range map[string]codeParkPlan{
+		"a mention only":            plan(after, true, nil, mention),
+		"merged before the block":   plan(before, true, nil, structured),
+		"closed without a merge":    plan(after, false, nil, structured),
+		"edge merged before":        plan(before, true, []string{"t1"}, mention),
+		"blocker without open time": plan(after, true, nil, openPrereq{ID: "blk", Owned: true, Prereqs: []string{"t1"}}),
+		// fix-redispatch round 2: the tracker clock has whole seconds, so a
+		// close in the blocker's own second is indeterminate.
+		"closed in the blocker's second": plan(opened, true, nil, structured),
+	} {
+		if len(p.Refix) != 0 {
+			t.Errorf("%s: refix %+v, want none", name, p.Refix)
+		}
+	}
+}
+
+// fix-redispatch round 2, item 1: every recorded prerequisite must be met
+// (closed with merge evidence), at least one of them newly (after the block),
+// before the retry is spent: t1 merged while t3 is still open is not enough,
+// and neither is a named id the tree does not hold.
+func TestPlanParkingRedispatchNeedsEveryRecordedPrerequisite(t *testing.T) {
+	round := codeRoundOut{Completed: []string{"t1"}, Escalated: []string{"t2"}}
+	const opened, before, after = "2026-11-20T10:00:00Z", "2026-11-20T09:59:00Z", "2026-11-20T10:05:00Z"
+	plan := func(t3 treeRow, merged map[string]bool, prereqs ...string) codeParkPlan {
+		tree := []treeRow{{ID: "t1", Status: "closed", Type: "task", ClosedAt: after}, {ID: "t2", Status: "open", Type: "task"}, t3}
+		return planParkingWith(round, tree, map[string][]openPrereq{"t2": {{ID: "blk", Owned: true, Opened: opened, Prereqs: prereqs}}}, merged)
+	}
+	open3 := treeRow{ID: "t3", Status: "open", Type: "task"}
+	old3 := treeRow{ID: "t3", Status: "closed", Type: "task", ClosedAt: before}
+	both := map[string]bool{"t1": true, "t3": true}
+	for name, p := range map[string]codeParkPlan{
+		"t3 still open":      plan(open3, map[string]bool{"t1": true}, "t1", "t3"),
+		"t3 closed unmerged": plan(old3, map[string]bool{"t1": true}, "t1", "t3"),
+		"an unknown id":      plan(open3, map[string]bool{"t1": true}, "t1", "t9"),
+		"none newly met":     plan(old3, map[string]bool{"t1": true, "t3": true}, "t3"),
+	} {
+		if len(p.Refix) != 0 {
+			t.Errorf("%s: refix %+v, want none", name, p.Refix)
+		}
+	}
+	if p := plan(old3, both, "t1", "t3"); len(p.Refix) != 1 || p.Refix[0].ID != "t2" {
+		t.Errorf("both met, t1 newly: refix %+v, want t2", p.Refix)
+	}
+}
+
+// The refix facts carry each owned blocker's structured prerequisites and
+// when it opened, and the tree read each bead's close time, on a real tracker.
+func TestRefixFactsCarryRecordedPrerequisites(t *testing.T) {
+	s := newScratchBD(t)
+	create := func(title, desc string, labels ...string) string {
+		args := []string{"create", "--title", title, "--description", desc, "--json"}
+		for _, l := range labels {
+			args = append(args, "--labels", l)
+		}
+		var b struct{ ID string }
+		if err := json.Unmarshal([]byte(s.run(nil, "bd", args...)), &b); err != nil {
+			t.Fatal(err)
+		}
+		return b.ID
+	}
+	t1 := create("tty adapter", "x", "sp:E1")
+	t2 := create("glyphs", "y", "sp:E1")
+	key := strings.NewReplacer("{id}", t2, "{run}", "run1").Replace(blockerKeyLabel())
+	blk := create("blocker: "+t2, "Blocked task: "+t2+"\nCause: task "+t2+": stage Implement blocked: BLOCKED: display.go is "+t1+"'s\nprerequisite: "+t1+"\n\nWhat to do: ...", "blocker", key)
+	s.run(nil, "bd", "dep", "add", t2, blk)
+	s.run(nil, "bd", "close", t1)
+	sh := func(script string, args ...string) string {
+		t.Helper()
+		cmd := exec.Command("bash", append([]string{"-c", script}, args...)...)
+		cmd.Dir = s.dir
+		cmd.Env = append(os.Environ(), "BEADS_ACTOR=")
+		out, err := cmd.Output()
+		if err != nil {
+			t.Fatalf("%s: %v", args[0], err)
+		}
+		return string(out)
+	}
+	before, after, _ := strings.Cut(blockerKeyLabel(), "{id}")
+	facts, err := parsePrereqs(shell.Result{Stdout: sh(refixFactsScript, "refix-facts", "E1", before, strings.ReplaceAll(after, "{run}", "run1"))})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ps := facts[t2]; len(ps) != 1 || !slices.Equal(ps[0].Prereqs, []string{t1}) || ps[0].Opened == "" {
+		t.Errorf("%s facts %+v, want its blocker with prerequisite %s and its open time", t2, ps, t1)
+	}
+	tree, err := parseTree(shell.Result{Stdout: sh(externalTreeScript, "external-tree", "E1")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range tree {
+		if r.ID == t1 && r.ClosedAt == "" {
+			t.Errorf("%s: no close time in the tree read", t1)
+		}
+	}
+}
+
+// r3-sonnet r1s-ixz: a task that closes retires the run's own blockers of it.
+// Every integrated exit's close carries the retire effect, and the script
+// closes exactly the open beads with the task's blocker key label.
+func TestAClosedTaskRetiresItsBlockers(t *testing.T) {
+	for _, st := range wf.Inspect(taskChild().Def()).States {
+		for _, e := range st.Edges {
+			closes := slices.ContainsFunc(e.Effects, func(ef string) bool { return strings.HasPrefix(ef, "bd.close key=close/") })
+			retires := slices.ContainsFunc(e.Effects, func(ef string) bool { return strings.HasPrefix(ef, "shell.run key=blocker-retire/") })
+			if closes && !retires {
+				t.Errorf("%s -> %s closes the task without retiring its blockers: %v", st.Name, e.To, e.Effects)
+			}
+		}
+	}
+	s := newScratchBD(t)
+	create := func(title, desc string, labels ...string) string {
+		args := []string{"create", "--title", title, "--description", desc, "--json"}
+		for _, l := range labels {
+			args = append(args, "--labels", l)
+		}
+		var b struct{ ID string }
+		if err := json.Unmarshal([]byte(s.run(nil, "bd", args...)), &b); err != nil {
+			t.Fatal(err)
+		}
+		return b.ID
+	}
+	key := strings.NewReplacer("{id}", "T14", "{run}", "run1").Replace(blockerKeyLabel())
+	own := create("blocker: T14", "Blocked task: T14\nCause: x", "blocker", key)
+	other := create("blocker: T15", "Blocked task: T15\nCause: x", "blocker", strings.NewReplacer("{id}", "T15", "{run}", "run1").Replace(blockerKeyLabel()))
+	for range 2 {
+		cmd := exec.Command("bash", "-c", blockerRetireScript, "blocker-retire", "T14", key)
+		cmd.Dir = s.dir
+		cmd.Env = append(os.Environ(), "BEADS_ACTOR=")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("blocker-retire: %v: %s", err, out)
+		}
+	}
+	var shown []struct{ Status string }
+	for id, want := range map[string]string{own: "closed", other: "open"} {
+		if err := json.Unmarshal([]byte(s.run(nil, "bd", "show", id, "--json")), &shown); err != nil || len(shown) != 1 || shown[0].Status != want {
+			t.Errorf("%s: %+v, want %s", id, shown, want)
+		}
+	}
+}
+
+// Review round 1, item 2: a match that is not exactly the task's blocker makes
+// the cleanup close nothing (fail closed), and it never fails the landing.
+func TestBlockerRetireFailsClosedOnAnAmbiguousMatch(t *testing.T) {
+	s := newScratchBD(t)
+	create := func(title, desc string, labels ...string) string {
+		args := []string{"create", "--title", title, "--description", desc, "--json"}
+		for _, l := range labels {
+			args = append(args, "--labels", l)
+		}
+		var b struct{ ID string }
+		if err := json.Unmarshal([]byte(s.run(nil, "bd", args...)), &b); err != nil {
+			t.Fatal(err)
+		}
+		return b.ID
+	}
+	key := strings.NewReplacer("{id}", "T14", "{run}", "run1").Replace(blockerKeyLabel())
+	for name, odd := range map[string][]string{
+		"wrong title":      {"blocker: T99", "Blocked task: T14", "blocker"},
+		"wrong task line":  {"blocker: T14", "Blocked task: T99", "blocker"},
+		"no blocker label": {"blocker: T14", "Blocked task: T14"},
+		// The reviewer's probe: an open task of another epic carrying the key.
+		"another epic's task": {"worker", "a task of another epic", "sp:E2"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			own := create("blocker: T14", "Blocked task: T14\nCause: x", "blocker", key)
+			bad := create(odd[0], odd[1], append(odd[2:], key)...)
+			cmd := exec.Command("bash", "-c", blockerRetireScript, "blocker-retire", "T14", key)
+			cmd.Dir = s.dir
+			cmd.Env = append(os.Environ(), "BEADS_ACTOR=")
+			if out, err := cmd.CombinedOutput(); err != nil {
+				t.Fatalf("blocker-retire failed the landing: %v: %s", err, out)
+			}
+			var shown []struct{ Status string }
+			for _, id := range []string{own, bad} {
+				if err := json.Unmarshal([]byte(s.run(nil, "bd", "show", id, "--json")), &shown); err != nil || len(shown) != 1 || shown[0].Status != "open" {
+					t.Errorf("%s: %+v, want open (an ambiguous match closes nothing)", id, shown)
+				}
+				s.run(nil, "bd", "close", id)
+			}
+		})
 	}
 }
