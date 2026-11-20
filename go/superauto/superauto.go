@@ -530,6 +530,9 @@ const (
 	// capLocalRouteBack: a local answer to a route-back's forced step-back
 	// files the route-back items (review round 1 of fix-loop-depth 5a).
 	capLocalRouteBack topCap = "local-route-back"
+	// capLocalForced: a forced step-back answered local was the cycle's
+	// step-back (7da97693 review): its edge raises codeStepBackCycle.
+	capLocalForced topCap = "local-forced"
 
 	redesignTake  topRedesign = "redesign"
 	redesignLocal topRedesign = "local"
@@ -856,7 +859,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	resumes := wf.NewEnum(d, "resume-key", resumeKeys...)
 	landed := wf.NewEnum(d, "code-landed", true, false)
 	verdicts := wf.NewEnum(d, "converged-verdict", verdictConverged, verdictRegression, verdictOpen, verdictBad, verdictUnavailable)
-	caps := wf.NewEnum(d, "cap-branch", capThrash, capLocal, capRedesign, capGapBlocked, capSpent, capLocalRouteBack)
+	caps := wf.NewEnum(d, "cap-branch", capThrash, capLocal, capRedesign, capGapBlocked, capSpent, capLocalRouteBack, capLocalForced)
 	redesigns := wf.NewEnum(d, "redesign-answer", redesignTake, redesignLocal)
 
 	drifts := wf.NewEnum(d, "base-drift", true, false)
@@ -1323,8 +1326,13 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		done, last := codeSchedule(c)
 		k := capOf(freshStepOut(stepOutOf(wf.OutputOf(c, stepAgent)), c.Count(stepBackWritten), c.Count(stepBackValid)), c.Count(collectionGaps),
 			fixDepthOf(c, depthP).StepBackAllowed(done, last))
-		if k == capLocal && routeBackStepping(c) {
+		switch {
+		case k == capLocal && routeBackStepping(c):
 			return capLocalRouteBack, nil
+		// Only a validated record is a step-back taken (4d4ff9ba post-cap):
+		// a failed or rejected one falls back to local and spends nothing.
+		case k == capLocal && c.Count(stepBackValid) > 0 && fixDepthOf(c, depthP).StepBackForced(done, last):
+			return capLocalForced, nil
 		}
 		return k, nil
 	})
@@ -1989,9 +1997,17 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	codeCrossCheck := wf.NewAgent[CodeFixCrossCheck, crossCheckOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	codePlanLedger := ledgerObservation()
 	codeConflictRoutes := wf.NewEnum(d, "code-fix-conflicts", conflictApply, conflictStepBack, conflictImpasse)
+	var codeImpasse *wf.Compute[CodeFixImpasse, fixImpasseOut]
 	codeConflicts := wf.NewCompute[CodeFixConflicts, conflictRoute](d, func(c wf.Ctx) (conflictRoute, error) {
-		if len(wf.OutputOf(c, codeCrossCheck).Conflicts) == 0 {
+		cur := wf.OutputOf(c, codeCrossCheck).Conflicts
+		if len(cur) == 0 {
 			return conflictApply, nil
+		}
+		// A qualifying repeat is an impasse before any step-back is
+		// considered (7da97693 review).
+		prev := wf.ComputedOf(c, codeImpasse)
+		if _, last := codeSchedule(c); len(impasseRepeats(cur, prev.Refused, prev.Round, codeRoundBase(c)+c.Count(roastCodeRound), last > 0)) > 0 {
+			return conflictImpasse, nil
 		}
 		// An early step-back counts as the cycle's (codeStepBackCycle), so it
 		// is taken only while the cycle has one left; otherwise an impasse.
@@ -2001,7 +2017,6 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		return conflictImpasse, nil
 	})
 	codeImpasseLedger := ledgerObservation()
-	var codeImpasse *wf.Compute[CodeFixImpasse, fixImpasseOut]
 	codeImpasse = wf.NewCompute[CodeFixImpasse, fixImpasseOut](d, func(c wf.Ctx) (fixImpasseOut, error) {
 		// The round's ledger as FileFixBeads will write it: the own round's
 		// copy with its attempts, else (a route-back, whose attempts the exit
@@ -2596,11 +2611,33 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			topSetField("roastCodeExit", "capped"), setRunFieldPath(wf.KeyOf("run-field", "{slug}", "roastCodeCapped", "capped-round-{round} · {reportPath}"), "roastCodeCapped", "capped-round-{round} · ", "{reportPath}"))
 	}
 	wf.MaxVisits(wf.Const(maxFixRounds+1), capped("round cap reached: past the deepest depth schedule"))
+	capRouteBackLocal := capTest.To(fixLoop.LedgerItems, "local fix: the route-back items")
+	capForcedLocal := capTest.To(scopeAgent, "local fix: the cycle's forced step-back")
+	// cycleTaken raises codeStepBackCycle to the cycle of the fix round about
+	// to run.
+	cycleTaken := func(c wf.Ctx) []wf.Effect {
+		done, _ := codeSchedule(c)
+		var incs []wf.Effect
+		for range max(0, cycleOf(done+1)-c.Count(codeStepBackCycle)) {
+			incs = append(incs, codeStepBackCycle.Inc())
+		}
+		return incs
+	}
 	capTest.RouteCases(wf.Cases[CapThrashTest, topCap](func(k topCap) topCap { return k }, caps,
 		wf.On(capSpent, capped("depth schedule spent: park the open findings")),
 		wf.On(capThrash, capTest.To(codeExit.Check, "thrash: no further round").Optional().With(topSetField("roastCodeExit", "thrash"))),
 		wf.On(capLocal, capTest.To(scopeAgent, "local fix")),
-		wf.On(capLocalRouteBack, capTest.To(fixLoop.LedgerItems, "local fix: the route-back items")),
+		// A route-back steps back only on a forced round: either way the
+		// cycle's step-back was taken.
+		wf.OnRoute(capLocalRouteBack, func(c wf.Ctx) wf.Edge[CapThrashTest] {
+			if c.Count(stepBackValid) == 0 {
+				return capRouteBackLocal // no validated record: no step-back taken
+			}
+			return capRouteBackLocal.With(cycleTaken(c)...)
+		},
+			capRouteBackLocal, capRouteBackLocal.With(codeStepBackCycle.Inc())),
+		wf.OnRoute(capLocalForced, func(c wf.Ctx) wf.Edge[CapThrashTest] { return capForcedLocal.With(cycleTaken(c)...) },
+			capForcedLocal, capForcedLocal.With(codeStepBackCycle.Inc())),
 		wf.On(capRedesign, capTest.To(redesignGate, "redesign recommended, budget left")),
 		wf.On(capGapBlocked, capTest.To(codeExit.Check, "collection gap retained: re-entry blocked, the loop exits").Optional().With(topSetField("roastCodeExit", "collection-gap"))),
 	))
@@ -2618,12 +2655,18 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			}
 			return redesignEdge.With(incs...)
 		}, redesignEdge, redesignEdge.With(codeStepBackCycle.Inc())),
+		// A declined redesign on a forced round still was the cycle's
+		// step-back.
 		wf.OnRoute(redesignLocal, func(c wf.Ctx) wf.Edge[RedesignGate] {
+			e := declinedScope
 			if routeBackStepping(c) {
-				return declinedRouteBack
+				e = declinedRouteBack
 			}
-			return declinedScope
-		}, declinedScope, declinedRouteBack),
+			if done, last := codeSchedule(c); c.Count(stepBackValid) > 0 && fixDepthOf(c, depthP).StepBackForced(done, last) {
+				return e.With(cycleTaken(c)...)
+			}
+			return e
+		}, declinedScope, declinedRouteBack, declinedScope.With(codeStepBackCycle.Inc()), declinedRouteBack.With(codeStepBackCycle.Inc())),
 	)
 
 	// ------------------------------------------------ edges: S5.3, S5.4

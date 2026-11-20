@@ -1317,6 +1317,7 @@ var runFiles = []runFile{
 	// (fix-loop-depth §2): the proposal edge writes the plan, the impasse edge rewrites it.
 	{path: runDir + "design-fix-plan.json", producer: design + "FixPropose", via: "effect"},
 	{path: runDir + "design-fix-conflicts.md", producer: design + "FixConflicts", via: "effect"},
+	{path: runDir + "design-fix-refusals.md", producer: design + "FixImpasse", via: "effect"},
 	{path: runDir + "design-fix-cross-check-round-{round}-degraded.md", producer: design + "FixCrossCheck", via: "effect"},
 	// The code fix round's work items, plan, conflicts and degraded notes (fix-loop-depth §2, commit 5b):
 	// the proposal edge writes the plan, the impasse edge rewrites it.

@@ -91,6 +91,18 @@ func crossCheckWorld(t *testing.T) (*wftest.World, *Ledger, Finding, Finding) {
 	return w, &l, f, h
 }
 
+// h0 is the applied finding of crossCheckWorld's ledger.
+func h0(t *testing.T, l *Ledger) Finding {
+	t.Helper()
+	for _, e := range l.Entries {
+		if e.Status == StatusApplied {
+			return Finding{ID: e.ID}
+		}
+	}
+	t.Fatal("no applied entry")
+	return Finding{}
+}
+
 func conflictSteps(f, h Finding) []wftest.Step {
 	return []wftest.Step{
 		wftest.SubmitAt("FixPropose", fixPlan{Fixes: []plannedFix{{Entry: f.ID, Change: "drop the guard to order the rollback", Files: []string{}}, {Entry: crossCheckOther.ID, Change: "state the retry budget", Files: []string{}}}}),
@@ -151,50 +163,36 @@ func TestCrossCheckConflictIsAnEarlyStepBack(t *testing.T) {
 	}
 }
 
-// With no step-back left (quick depth), a conflict is an impasse: the
-// conflicting fix leaves the plan, its finding is escalated "conflicts with
-// <entry>: <reason>", the rest applies, and the escalation is a real one:
-// set aside by the policy in an autonomous run, asked at FindingDecision
-// otherwise.
-func TestCrossCheckConflictWithNoStepBackIsAnImpasse(t *testing.T) {
-	for _, o := range []Options{{Autonomous: true}, {}} {
-		w, l, f, h := crossCheckWorld(t)
-		g := crossCheckOther
-		pre := designThroughCoverage()
-		if !o.Autonomous {
-			pre = append(append(append([]wftest.Step{}, pre[:4]...), wftest.AnswerAt("TopSplit", "apply")), pre[4:]...)
-		}
-		steps := append(pre, roastRound(NotConverged, 1, "/records/demo-roast-design-1.md"), wftest.SubmitAt("Step1", stepBackLocal()))
-		steps = append(append(steps, conflictSteps(f, h)...), wftest.SubmitAt("Fix", fixOut{Fixed: true}),
-			roastRound(Converged, 0, "/records/demo-roast-design-2.md"))
-		tr := runDesignWithParams(t, "", o, w, map[string]string{DepthParam: DepthQuick}, steps...)
-		if visitsOf(tr, "FixImpasse") != 1 || visitsOf(tr, "ConflictStepBack") != 0 || visitsOf(tr, "Fix") != 1 {
-			t.Fatalf("autonomous %v: route %v", o.Autonomous, tr.Route())
-		}
-		e := mustEntry(t, *l, f.ID)
-		if e.Status != StatusEscalated || !strings.HasPrefix(e.Reason, "conflicts with "+h.ID+": ") {
-			t.Errorf("autonomous %v: entry %+v", o.Autonomous, e)
-		}
-		// The plan file as the impasse rewrote it: decoded, it holds exactly
-		// the surviving fix (g's), not the conflicting one (f's).
-		plans := appliedKeys(w, "fix-plan/")
-		if len(plans) != 2 {
-			t.Fatalf("autonomous %v: %d plan writes, want the proposal's and the impasse's", o.Autonomous, len(plans))
-		}
-		var ids []string
-		for _, fx := range planWritten(t, plans[len(plans)-1]).Fixes {
-			ids = append(ids, fx.Entry)
-		}
-		if !slices.Equal(ids, []string{g.ID}) {
-			t.Errorf("autonomous %v: the applied plan holds %v, want only %s", o.Autonomous, ids, g.ID)
-		}
-		gate := visitsOf(tr, "FindingDecision") > 0
-		auto := slices.Contains(autoAnswered(t, tr), string(findingKeepAndFile))
-		if o.Autonomous && (!e.Parked || !gate || !auto) {
-			t.Errorf("autonomous: the impasse was not set aside by the policy (parked %v, gate %v, auto-answered %v)", e.Parked, gate, auto)
-		}
-		if !o.Autonomous && (!gate || auto || tr.Terminal() != "") {
-			t.Errorf("attended: the impasse was not raised to the person (gate %v, auto-answered %v, terminal %q)", gate, auto, tr.Terminal())
+// With no step-back left (quick depth) and none taken, a first design
+// conflict is set aside (fix-loop-depth §5, as the code loop): the
+// conflicting fix leaves the round's plan, its finding stays open with no
+// escalation, and the plan the fix applies holds only the other fix. An
+// impasse is the same refusal repeated after a step-back (impasseSplit).
+func TestDesignFirstConflictIsSetAside(t *testing.T) {
+	w, l, f, _ := crossCheckWorld(t)
+	g := crossCheckOther
+	steps := append(designThroughCoverage(), roastRound(NotConverged, 1, "/records/demo-roast-design-1.md"), wftest.SubmitAt("Step1", stepBackLocal()))
+	steps = append(append(steps, conflictSteps(f, h0(t, l))...), wftest.SubmitAt("Fix", fixOut{Fixed: true}),
+		roastRound(Converged, 0, "/records/demo-roast-design-2.md"))
+	tr := runDesignWithParams(t, "", Options{Autonomous: true}, w, map[string]string{DepthParam: DepthQuick}, steps...)
+	if visitsOf(tr, "FixImpasse") != 1 || visitsOf(tr, "ConflictStepBack") != 0 || visitsOf(tr, "Fix") != 1 {
+		t.Fatalf("route %v", tr.Route())
+	}
+	plans := appliedKeys(w, "fix-plan/")
+	var ids []string
+	for _, fx := range planWritten(t, plans[len(plans)-1]).Fixes {
+		ids = append(ids, fx.Entry)
+	}
+	if !slices.Equal(ids, []string{g.ID}) {
+		t.Errorf("the applied plan holds %v, want only %s", ids, g.ID)
+	}
+	for _, e := range appliedKeys(w, "ledger/fix-impasse/") {
+		raw, _ := e.Args["stdin"].(string)
+		b, _ := base64.StdEncoding.DecodeString(raw)
+		if got, err := Parse(string(b)); err == nil {
+			if en := mustEntry(t, got, f.ID); en.Status == StatusEscalated {
+				t.Errorf("a first conflict was escalated: %+v", en)
+			}
 		}
 	}
 }
@@ -333,5 +331,122 @@ func TestCrossCheckRefusalsInTheRun(t *testing.T) {
 	}
 	if visitsOf(tr, "FixImpasse") != 1 || visitsOf(tr, "DesignFixClaims") != 1 {
 		t.Errorf("the corrected submissions did not go on: route %v", tr.Route())
+	}
+}
+
+// The same refusal in consecutive design fix rounds after a step-back is an
+// impasse (fix-loop-depth §5): round 1's conflict takes the cycle's early
+// step-back, answered local (designStepBackCycle rises), and is set aside;
+// round 2's cross-check marks the same refusal a repeat and it is escalated.
+func TestDesignRepeatedConflictAfterAStepBackIsAnImpasse(t *testing.T) {
+	w, l, f, _ := crossCheckWorld(t)
+	h := h0(t, l)
+	again := wftest.SubmitAt("FixCrossCheck", crossCheckOut{Conflicts: []planConflict{{Fix: f.ID, Reopens: h.ID, Reason: "the guard goes away again", Repeats: true}}})
+	steps := append(designThroughCoverage(), roastRound(NotConverged, 1, "/records/demo-roast-design-1.md"), wftest.SubmitAt("Step1", stepBackLocal()))
+	steps = append(append(steps, conflictSteps(f, h)...), wftest.SubmitAt("ConflictStepBack", stepBackLocal()), wftest.SubmitAt("Fix", fixOut{Fixed: true}),
+		roastRound(NotConverged, 1, "/records/demo-roast-design-2.md"), wftest.SubmitAt("Step1", stepBackLocal()), conflictSteps(f, h)[0], again,
+		wftest.SubmitAt("Fix", fixOut{Fixed: true}))
+	tr := runDesignAt(t, realStepBackRoot(t), Options{Autonomous: true}, w, map[string]string{DepthParam: DepthStandard}, steps...)
+	if visitsOf(tr, "ConflictStepBack") != 1 || visitsOf(tr, "FixImpasse") != 2 {
+		t.Fatalf("route %v", tr.Route())
+	}
+	if e := mustEntry(t, *l, f.ID); e.Status != StatusEscalated || !strings.HasPrefix(e.Reason, "conflicts with "+h.ID+": ") {
+		t.Errorf("entry %+v, want escalated: conflicts with %s", e, h.ID)
+	}
+}
+
+// 7da97693 review round 1, finding 1: at standard depth, round 3's forced
+// Step1 answered local is the cycle's step-back. Rounds 4 and 5 then refuse
+// the same fix for the same cause (repeats): round 5's is an impasse.
+func TestDesignForcedLocalStepBackMakesARepeatAnImpasse(t *testing.T) {
+	w, l, f, _ := crossCheckWorld(t)
+	h := h0(t, l)
+	clean := func(k int) []wftest.Step {
+		return []wftest.Step{roastRound(NotConverged, 1, fmt.Sprintf("/records/demo-roast-design-%d.md", k)), wftest.SubmitAt("Step1", stepBackLocal()),
+			wftest.SubmitAt("FixPropose", fixPlan{Fixes: []plannedFix{{Entry: f.ID, Change: "c", Files: []string{}}, {Entry: crossCheckOther.ID, Change: "c", Files: []string{}}}}),
+			crossCheckClean(), wftest.SubmitAt("Fix", fixOut{Fixed: true})}
+	}
+	conflict := func(k int, repeats bool) []wftest.Step {
+		return []wftest.Step{roastRound(NotConverged, 1, fmt.Sprintf("/records/demo-roast-design-%d.md", k)), wftest.SubmitAt("Step1", stepBackLocal()),
+			conflictSteps(f, h)[0], wftest.SubmitAt("FixCrossCheck", crossCheckOut{Conflicts: []planConflict{{Fix: f.ID, Reopens: h.ID, Reason: "the guard goes", Repeats: repeats}}}),
+			wftest.SubmitAt("Fix", fixOut{Fixed: true})}
+	}
+	steps := designThroughCoverage()
+	for k := 1; k <= 3; k++ {
+		steps = append(steps, clean(k)...)
+	}
+	steps = append(append(steps, conflict(4, false)...), conflict(5, true)...)
+	tr := runDesignAt(t, realStepBackRoot(t), Options{Autonomous: true}, w, map[string]string{DepthParam: DepthStandard}, steps...)
+	if visitsOf(tr, "FixImpasse") != 2 {
+		t.Fatalf("route %v", tr.Route())
+	}
+	if e := mustEntry(t, *l, f.ID); e.Status != StatusEscalated || !strings.HasPrefix(e.Reason, "conflicts with "+h.ID+": ") {
+		t.Errorf("entry %+v, want escalated at round 5 (round 3's forced local step-back counts)", e)
+	}
+}
+
+// 7da97693 review round 1, finding 2: a qualifying repeat is classified
+// before the router decides on a step-back. Deep depth: round 1's conflict
+// step-back answers local, round 2 is clean, round 3 sets a refusal aside,
+// and round 4 (cycle 2, a step-back available) repeats it: an impasse, not a
+// new step-back.
+func TestDesignRepeatIsAnImpasseBeforeANewCyclesStepBack(t *testing.T) {
+	w, l, f, _ := crossCheckWorld(t)
+	h := h0(t, l)
+	round := func(k int) []wftest.Step {
+		return []wftest.Step{roastRound(NotConverged, 1, fmt.Sprintf("/records/demo-roast-design-%d.md", k)), wftest.SubmitAt("Step1", stepBackLocal()), conflictSteps(f, h)[0]}
+	}
+	cc := func(repeats bool) wftest.Step {
+		return wftest.SubmitAt("FixCrossCheck", crossCheckOut{Conflicts: []planConflict{{Fix: f.ID, Reopens: h.ID, Reason: "the guard goes", Repeats: repeats}}})
+	}
+	fix := wftest.SubmitAt("Fix", fixOut{Fixed: true})
+	steps := designThroughCoverage()
+	steps = append(append(steps, round(1)...), cc(false), wftest.SubmitAt("ConflictStepBack", stepBackLocal()), fix)
+	steps = append(append(steps, round(2)...), crossCheckClean(), fix)
+	steps = append(append(steps, round(3)...), cc(false), fix)
+	steps = append(append(steps, round(4)...), cc(true), fix)
+	tr := runDesignAt(t, realStepBackRoot(t), Options{Autonomous: true}, w, map[string]string{DepthParam: DepthDeep}, steps...)
+	if visitsOf(tr, "ConflictStepBack") != 1 || visitsOf(tr, "FixImpasse") != 3 {
+		t.Fatalf("route %v", tr.Route())
+	}
+	if e := mustEntry(t, *l, f.ID); e.Status != StatusEscalated || !strings.HasPrefix(e.Reason, "conflicts with "+h.ID+": ") {
+		t.Errorf("entry %+v, want escalated at round 4", e)
+	}
+}
+
+// 4d4ff9ba post-cap, the design loop: round 3's forced step-back record is
+// rejected twice (StepBranch falls back to local without a record): no
+// step-back has run, so round 5's repeat is set aside, not escalated.
+func TestDesignForcedRoundWithoutAValidStepBackSpendsNothing(t *testing.T) {
+	w, l, f, _ := crossCheckWorld(t)
+	h := h0(t, l)
+	root := realStepBackRoot(t)
+	check := []string{"bash", root + "/super-design/scripts/step-back-check"}
+	// Matched newest first: rounds 1 and 2 pass, round 3's record and its
+	// re-dispatch are rejected; later rounds take the default (exit 0).
+	wftest.ExitOnce(w, int(StepBackRejected), check...)
+	wftest.ExitOnce(w, int(StepBackRejected), check...)
+	wftest.ExitOnce(w, int(StepBackOK), check...)
+	wftest.ExitOnce(w, int(StepBackOK), check...)
+	round := func(k int, extra ...wftest.Step) []wftest.Step {
+		out := []wftest.Step{roastRound(NotConverged, 1, fmt.Sprintf("/records/demo-roast-design-%d.md", k)), wftest.SubmitAt("Step1", stepBackLocal())}
+		return append(append(out, extra...), conflictSteps(f, h)[0])
+	}
+	cc := func(c []planConflict) wftest.Step {
+		return wftest.SubmitAt("FixCrossCheck", crossCheckOut{Conflicts: c})
+	}
+	fix := wftest.SubmitAt("Fix", fixOut{Fixed: true})
+	steps := designThroughCoverage()
+	steps = append(append(steps, round(1)...), crossCheckClean(), fix)
+	steps = append(append(steps, round(2)...), crossCheckClean(), fix)
+	steps = append(append(steps, round(3, wftest.SubmitAt("Step1", stepBackLocal()))...), crossCheckClean(), fix)
+	steps = append(append(steps, round(4)...), cc([]planConflict{{Fix: f.ID, Reopens: h.ID, Reason: "the guard goes"}}), fix)
+	steps = append(append(steps, round(5)...), cc([]planConflict{{Fix: f.ID, Reopens: h.ID, Reason: "the guard goes again", Repeats: true}}), fix)
+	tr := runDesignAt(t, root, Options{Autonomous: true}, w, map[string]string{DepthParam: DepthStandard}, steps...)
+	if visitsOf(tr, "FixImpasse") != 2 {
+		t.Fatalf("route %v", tr.Route())
+	}
+	if e := mustEntry(t, *l, f.ID); e.Status == StatusEscalated {
+		t.Errorf("entry %+v escalated: round 3's step-back record was rejected, so no step-back has run", e)
 	}
 }

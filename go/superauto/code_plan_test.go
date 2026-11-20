@@ -436,3 +436,112 @@ func TestTwoEntriesAtOneLocationGetDistinctFixBeads(t *testing.T) {
 		}
 	}
 }
+
+// 7da97693 review, the code loop's counterpart of finding 1: round 3's
+// forced step-back answered local is the cycle's step-back, so round 5's
+// repeat of round 4's refusal is an impasse.
+func TestCodeForcedLocalStepBackMakesARepeatAnImpasse(t *testing.T) {
+	r, ledger, f, g, h := codePlanWorld(t, DepthStandard)
+	codeRoundsNeverConverge(r, 5, roastFinding("Blocking", "a.go:1"), roastFinding("Blocking", "a.go:2"))
+	cc := func(c []planConflict) wftest.Step {
+		return wftest.SubmitAt("CodeFixCrossCheck", crossCheckOut{Conflicts: c})
+	}
+	steps := []wftest.Step{designDone(), codeDrained()}
+	for k := 1; k <= 5; k++ {
+		steps = append(steps, roastRound(NotConverged, 2, fmt.Sprintf("/records/demo-roast-pr-%d.md", k)), wftest.SubmitAt("StepBackAgent", stepBackLocal()), r.scopeStep(),
+			wftest.SubmitAt("CodeFixPropose", planOf(f.ID, g.ID)))
+		switch k {
+		case 4:
+			steps = append(steps, cc([]planConflict{{Fix: f.ID, Reopens: h.ID, Reason: "the guard goes"}}))
+		case 5:
+			steps = append(steps, cc([]planConflict{{Fix: f.ID, Reopens: h.ID, Reason: "the guard goes again", Repeats: true}}))
+		default:
+			steps = append(steps, cc([]planConflict{}))
+		}
+		steps = append(steps, codeDrained())
+	}
+	tr := r.run(t, Options{Autonomous: true}, steps...)
+	if routeVisits(tr, "CodeFixImpasse") != 2 {
+		t.Fatalf("route %v", tr.Route())
+	}
+	l, err := Parse(*ledger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e := mustEntry(t, l, f.ID); e.Status != StatusEscalated || !strings.HasPrefix(e.Reason, "conflicts with "+h.ID+": ") {
+		t.Errorf("entry %+v, want escalated at round 5", e)
+	}
+}
+
+// The code loop's counterpart of finding 2: deep depth, round 1's conflict
+// step-back answers local, round 2 is clean, round 3 sets a refusal aside,
+// and round 4 (cycle 2) repeats it: an impasse, not a new step-back.
+func TestCodeRepeatIsAnImpasseBeforeANewCyclesStepBack(t *testing.T) {
+	r, ledger, f, g, h := codePlanWorld(t, DepthDeep)
+	codeRoundsNeverConverge(r, 4, roastFinding("Blocking", "a.go:1"), roastFinding("Blocking", "a.go:2"))
+	cc := func(repeats bool) wftest.Step {
+		return wftest.SubmitAt("CodeFixCrossCheck", crossCheckOut{Conflicts: []planConflict{{Fix: f.ID, Reopens: h.ID, Reason: "the guard goes", Repeats: repeats}}})
+	}
+	round := func(k int) []wftest.Step {
+		return []wftest.Step{roastRound(NotConverged, 2, fmt.Sprintf("/records/demo-roast-pr-%d.md", k)), wftest.SubmitAt("StepBackAgent", stepBackLocal()), r.scopeStep(),
+			wftest.SubmitAt("CodeFixPropose", planOf(f.ID, g.ID))}
+	}
+	steps := []wftest.Step{designDone(), codeDrained()}
+	steps = append(append(steps, round(1)...), cc(false), wftest.SubmitAt("CodeConflictStepBack", stepBackLocal()), codeDrained())
+	steps = append(append(steps, round(2)...), wftest.SubmitAt("CodeFixCrossCheck", crossCheckOut{Conflicts: []planConflict{}}), codeDrained())
+	steps = append(append(steps, round(3)...), cc(false), codeDrained())
+	steps = append(append(steps, round(4)...), cc(true), codeDrained())
+	tr := r.run(t, Options{Autonomous: true}, steps...)
+	if routeVisits(tr, "CodeConflictStepBack") != 1 || routeVisits(tr, "CodeFixImpasse") != 3 {
+		t.Fatalf("route %v", tr.Route())
+	}
+	l, err := Parse(*ledger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e := mustEntry(t, l, f.ID); e.Status != StatusEscalated || !strings.HasPrefix(e.Reason, "conflicts with "+h.ID+": ") {
+		t.Errorf("entry %+v, want escalated at round 4", e)
+	}
+}
+
+// 4d4ff9ba post-cap: a forced round whose step-back produced no validated
+// record (StepBackAgent blocked; CapThrashTest falls back to local) did not
+// take the cycle's step-back: round 5's repeat of round 4's refusal is set
+// aside, not escalated.
+func TestCodeForcedRoundWithoutAValidStepBackSpendsNothing(t *testing.T) {
+	type StepBackAgent struct{}
+	r, ledger, f, g, h := codePlanWorld(t, DepthStandard)
+	codeRoundsNeverConverge(r, 5, roastFinding("Blocking", "a.go:1"), roastFinding("Blocking", "a.go:2"))
+	cc := func(c []planConflict) wftest.Step {
+		return wftest.SubmitAt("CodeFixCrossCheck", crossCheckOut{Conflicts: c})
+	}
+	steps := []wftest.Step{designDone(), codeDrained()}
+	for k := 1; k <= 5; k++ {
+		step := wftest.SubmitAt("StepBackAgent", stepBackLocal())
+		if k == 3 {
+			step = wftest.Fail[StepBackAgent, StepBackResult](nil, wf.FailBlocked, "the step-back cannot read the ledger")
+		}
+		steps = append(steps, roastRound(NotConverged, 2, fmt.Sprintf("/records/demo-roast-pr-%d.md", k)), step, r.scopeStep(),
+			wftest.SubmitAt("CodeFixPropose", planOf(f.ID, g.ID)))
+		switch k {
+		case 4:
+			steps = append(steps, cc([]planConflict{{Fix: f.ID, Reopens: h.ID, Reason: "the guard goes"}}))
+		case 5:
+			steps = append(steps, cc([]planConflict{{Fix: f.ID, Reopens: h.ID, Reason: "the guard goes again", Repeats: true}}))
+		default:
+			steps = append(steps, cc([]planConflict{}))
+		}
+		steps = append(steps, codeDrained())
+	}
+	tr := r.run(t, Options{Autonomous: true}, steps...)
+	if routeVisits(tr, "CodeFixImpasse") != 2 {
+		t.Fatalf("route %v", tr.Route())
+	}
+	l, err := Parse(*ledger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e := mustEntry(t, l, f.ID); e.Status == StatusEscalated {
+		t.Errorf("entry %+v escalated: round 3's step-back was never validated, so no step-back has run", e)
+	}
+}

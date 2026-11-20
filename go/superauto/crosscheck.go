@@ -21,6 +21,7 @@ import (
 const (
 	designFixPlanPath       = "design-fix-plan.json"
 	designFixConflictsPath  = "design-fix-conflicts.md"
+	designFixRefusalsPath   = "design-fix-refusals.md"
 	designCrossCheckOffPath = "design-fix-cross-check-round-{round}" + degradedNoteSuffix
 )
 
@@ -60,6 +61,14 @@ func impasseSplit(cur, prev []planConflict, prevRound, round int, steppedBack bo
 		}
 	}
 	return escalate, setAside
+}
+
+// impasseRepeats is the conflicts of cur that are impasses (impasseSplit's
+// escalated part): the conflict router sends a round with any to the
+// impasse before it considers a step-back.
+func impasseRepeats(cur, prev []planConflict, prevRound, round int, steppedBack bool) []planConflict {
+	esc, _ := impasseSplit(cur, prev, prevRound, round, steppedBack)
+	return esc
 }
 
 // dropFixes is p without the fixes cs name.

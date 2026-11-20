@@ -1,6 +1,6 @@
 {
  "definition": "superauto",
- "hash": "sha256:a3cf2fcad4e0dbcf",
+ "hash": "sha256:990d56c46b5d69aa",
  "agents": {
   "total": 112,
   "noStub": 53,
@@ -9999,7 +9999,7 @@
     },
     {
      "state": "superauto/CapThrashTest",
-     "edge": "superauto/CapThrashTest/edge[3]",
+     "edge": "superauto/CapThrashTest/edge[5]",
      "world": "needs-stub",
      "step": {
       "op": "compute",

@@ -10,6 +10,8 @@ it builds on. You are read-only: read the files named below and change nothing.
   The findings already fixed are the `applied` entries; the dissolved ones are the `deferred`
   entries.
 - `[SPEC_FILE_PATH]`: the root spec, as it stands with the earlier fixes in place.
+- `[PREVIOUS_REFUSALS_PATH]`: when it exists, the fixes an earlier round refused, headed with
+  that round's number, each with the finding it would have reopened and why.
 
 ## The question
 
@@ -25,3 +27,6 @@ a conflict.
   - `fix`: the planned fix's `entry`, verbatim
   - `reopens`: the id of the earlier finding it would bring back
   - `reason`: one or two sentences: how
+  - `repeats`: `true` only when the refusals file lists this same fix reopening this same finding
+    for the same cause, however it was worded then; a different way of bringing the finding back
+    is a new conflict (`false`, or leave it out)
