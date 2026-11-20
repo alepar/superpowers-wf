@@ -56,6 +56,17 @@ func TestConfigurationSmoke(t *testing.T) {
 	evalenv.Isolate(t)
 	t.Setenv("GOCACHE", strings.TrimSpace(string(cache)))
 	tmp := t.TempDir()
+	// evalenv.Isolate's root can hold a read-only Go module cache that the
+	// build populates; make the whole test temp tree removable before the
+	// TempDir cleanups run (they were registered earlier, so run later).
+	t.Cleanup(func() {
+		filepath.WalkDir(filepath.Dir(tmp), func(p string, d os.DirEntry, err error) error {
+			if err == nil && d.IsDir() {
+				os.Chmod(p, 0o755)
+			}
+			return nil
+		})
+	})
 	home := filepath.Join(tmp, "home")
 	if err := os.MkdirAll(home, 0o755); err != nil {
 		t.Fatal(err)
