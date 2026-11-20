@@ -168,6 +168,15 @@ func collectScopeFacts(root, raw string) (scopeFacts, error) {
 				row.Parent = dep.DependsOn
 			}
 		}
+		// A blocker or verify-elsewhere follow-up is filed with no parent,
+		// off the tree; it can still carry the root's sp label and so be
+		// listed. That shape is no scope. Only that shape, judged on the
+		// effective parent (the field or a parent-child dependency): a
+		// labelled bead that has a parent, or one that is not a task, is
+		// read like any other row, so a misfiled one stays visible.
+		if row.ID != root && offTreeBead(row) {
+			continue
+		}
 		byID[row.ID] = row
 		if row.Status != "closed" {
 			children[row.Parent]++
@@ -180,8 +189,8 @@ func collectScopeFacts(root, raw string) (scopeFacts, error) {
 	depths := map[int]scopeDepthCount{}
 	subtrees := map[string]int{}
 	for _, row := range rows {
-		row = byID[row.ID]
-		if row.Status == "closed" {
+		row, listed := byID[row.ID]
+		if !listed || row.Status == "closed" {
 			continue
 		}
 		depth := 0
@@ -211,7 +220,10 @@ func collectScopeFacts(root, raw string) (scopeFacts, error) {
 			d.Tasks++
 		}
 		depths[depth] = d
-		if row.ID == root || children[row.ID] > 0 || structuralKind(gateBead{Title: row.Title, Labels: row.Labels}) != "" {
+		// The off-tree beads are gone by here: a row still carrying the
+		// blocker or verify-elsewhere label sits in the tree and is material.
+		kind := structuralKind(gateBead{Title: row.Title, Labels: row.Labels})
+		if row.ID == root || children[row.ID] > 0 || (kind != "" && kind != kindBlocker && kind != kindVerifyElsewhere) {
 			continue
 		}
 		if row.IssueType == "epic" && !slices.Contains(row.Labels, "sp:needs-design") {
@@ -284,4 +296,12 @@ func scopeSizeFiles(v json.RawMessage) (files []string, declared bool, err error
 		return nil, false, err
 	}
 	return size.Files, size.Files != nil, nil
+}
+
+// offTreeBead reports whether row is a bead the workflow files off the tree:
+// a blocker or a verify-elsewhere follow-up, a task with no parent (call it
+// after the parent-child dependency has been folded into Parent). The label
+// alone does not make it so.
+func offTreeBead(row bdDumpIssue) bool {
+	return !(gateBead{Labels: row.Labels}).task() && row.Parent == "" && row.IssueType == "task"
 }

@@ -201,14 +201,7 @@
    "blocker"
   ],
   "description": "",
-  "dependencies": [
-   {
-    "issue_id": "r.6",
-    "depends_on_id": "r",
-    "type": "parent-child"
-   }
-  ],
-  "parent": "r"
+  "dependencies": []
  },
  {
   "id": "r.7",

@@ -273,5 +273,49 @@ for phrase in '[LEAF_MAX_FILES]' '[LEAF_MAX_CRITERIA]' '[LEAF_MAX_INTERFACES]' '
 done
 if has "$PR" "~5+"; then fail "promotion prompt has no ~5+ number"; else pass "promotion prompt has no ~5+ number"; fi
 
+# r3-hermes-flash finding 30: a verify-elsewhere follow-up (or a blocker bead) is filed with no
+# parent, off the tree, but can carry the root's sp label and so appear in the listing. The
+# deterministic readers project the tree without it; a material orphan stays visible.
+echo "off-tree follow-up"
+offdir=$(mktemp -d)
+row_root='{"id":"o","title":"root","status":"open","issue_type":"epic","labels":["sp:o"],"description":"root"}'
+row_task='{"id":"o.1","title":"build it","status":"open","issue_type":"task","parent":"o","labels":["sp:o"],"description":"Build it. owns: a.go","acceptance_criteria":"- [ ] builds"}'
+row_follow='{"id":"v","title":"not verified: no host: the Windows smoke test","status":"open","issue_type":"task","labels":["sp:o","verify-elsewhere","verify-for:o"],"description":"Follow-up.","acceptance_criteria":"- [ ] Smoke test (needs: os:windows)"}'
+row_blocker='{"id":"b","title":"blocker: o.1","status":"open","issue_type":"task","labels":["sp:o","blocker"],"description":"Blocked task: o.1"}'
+row_orphan='{"id":"x","title":"lost task","status":"open","issue_type":"task","parent":"gone","labels":["sp:o"],"description":"Lost."}'
+printf '[%s,%s]\n' "$row_root" "$row_task" > "$offdir/plain.json"
+printf '[%s,%s,%s,%s]\n' "$row_root" "$row_task" "$row_follow" "$row_blocker" > "$offdir/off.json"
+printf '[%s,%s,%s]\n' "$row_root" "$row_task" "$row_orphan" > "$offdir/orphan.json"
+printf '# Coverage ledger\n' > "$offdir/ledger.md"
+printf '# Root\n\n## Goal\ng\n' > "$offdir/root.md"
+run bash "$S/coverage-precheck" --from "$offdir/plain.json" o "$offdir/ledger.md"; plain_pre=$out
+run bash "$S/coverage-precheck" --from "$offdir/off.json" o "$offdir/ledger.md"
+assert_eq "$out" "$plain_pre" "coverage-precheck reads the tree without the follow-up and the blocker"
+run bash "$S/graph-shape" --from "$offdir/plain.json" o; plain_shape=$out
+run bash "$S/graph-shape" --from "$offdir/off.json" o
+assert_eq "$out" "$plain_shape" "graph-shape counts neither as a leaf"
+run bash "$S/coverage-inputs" --from "$offdir/plain.json" o "$offdir/root.md"; plain_cov=$out
+run bash "$S/coverage-inputs" --from "$offdir/off.json" o "$offdir/root.md"
+assert_eq "$out" "$plain_cov" "coverage-inputs lists neither in the reviewer task tree"
+run bash "$S/coverage-inputs" --from "$offdir/orphan.json" o "$offdir/root.md"
+if printf '%s\n' "$out" | grep -q '(outside the root) - x'; then pass "a material orphan stays visible to the reviewers"; else fail "a material orphan stays visible to the reviewers"; fi
+# Final review: only a parentless TASK with the label is off the tree. A labelled bug stays
+# visible, and a blocker-labelled task that has a parent is material work everywhere.
+row_bug='{"id":"g","title":"labelled bug","status":"open","issue_type":"bug","labels":["sp:o","blocker"],"description":"A bug."}'
+row_attached='{"id":"o.2","title":"attached and labelled","status":"open","issue_type":"task","parent":"o","labels":["sp:o","blocker"],"description":"Attached. owns: b.go","acceptance_criteria":"- [ ] builds"}'
+row_dep='{"id":"d","title":"parent by dependency","status":"open","issue_type":"task","labels":["sp:o","verify-elsewhere"],"dependencies":[{"type":"parent-child","depends_on_id":"o"}],"description":"Under the root by dependency."}'
+printf '[%s,%s,%s]\n' "$row_root" "$row_task" "$row_bug" > "$offdir/bug.json"
+printf '[%s,%s,%s]\n' "$row_root" "$row_task" "$row_attached" > "$offdir/attached.json"
+printf '[%s,%s,%s]\n' "$row_root" "$row_task" "$row_dep" > "$offdir/dep.json"
+run bash "$S/coverage-inputs" --from "$offdir/bug.json" o "$offdir/root.md"
+if printf '%s\n' "$out" | grep -q '(outside the root) - g'; then pass "a labelled parentless bug stays visible"; else fail "a labelled parentless bug stays visible"; fi
+run bash "$S/graph-shape" --from "$offdir/attached.json" o
+assert_eq "$(printf '%s\n' "$out" | head -1 | cut -d'·' -f1)" "shape: leaves 2 " "graph-shape counts an attached blocker-labelled task as a leaf"
+run bash "$S/coverage-inputs" --from "$offdir/attached.json" o "$offdir/root.md"
+if printf '%s\n' "$out" | grep -q -- '- o.2 · attached and labelled'; then pass "coverage-inputs lists an attached labelled task"; else fail "coverage-inputs lists an attached labelled task"; fi
+run bash "$S/graph-shape" --from "$offdir/dep.json" o
+assert_eq "$(printf '%s\n' "$out" | head -1 | cut -d'·' -f1)" "shape: leaves 2 " "graph-shape keeps a labelled task whose parent is a dependency"
+rm -rf "$offdir"
+
 echo
 if [ "$FAILURES" -eq 0 ]; then echo "All super-design script tests passed"; else echo "$FAILURES failure(s)"; exit 1; fi

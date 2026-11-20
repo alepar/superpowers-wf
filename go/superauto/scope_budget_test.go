@@ -1,6 +1,8 @@
 package superauto
 
 import (
+	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -176,5 +178,70 @@ func TestFrozenScopeCannotRevivePromotionOrReclassifyRows(t *testing.T) {
 	safe := `[{"id":"r","issue_type":"epic"},{"id":"p","parent":"r","issue_type":"task"},{"id":"s","parent":"r","issue_type":"task","labels":["sp-kind:sweep"]}]`
 	if err := checkFrozenScope(before, safe); err != nil {
 		t.Fatalf("pending promotion safely demoted: %v", err)
+	}
+}
+
+// r3-hermes-flash finding 30: Decompose filed a verify-elsewhere follow-up
+// with no parent, as its prompt says, and the bead carried the root's sp
+// label, so the scope tree listing returned it. The scope facts walked it to
+// the root, failed on its ancestry and ScopeAdmission stopped the design. A
+// follow-up or blocker bead is off the tree: the facts read the tree as if
+// it were not listed, as the graph gate does.
+func TestScopeFactsSkipOffTreeBeads(t *testing.T) {
+	size := `{"sp_size":{"files":["a.go"],"criteria":1,"interfaces":[],"open_questions":[]}}`
+	tree := func(extra string) string {
+		return `[{"id":"e1","title":"root","status":"open","issue_type":"epic","labels":["sp:e1"]},` +
+			`{"id":"e1.1","title":"build it","status":"open","issue_type":"task","parent":"e1","labels":["sp:e1"],"metadata":` + size + `}` + extra + `]`
+	}
+	want, err := collectScopeFacts("e1", tree(""))
+	if err != nil {
+		t.Fatal(err)
+	}
+	offTree := `,{"id":"v-89o","title":"not verified: no host: the Windows smoke test","status":"open","issue_type":"task","labels":["sp:e1","verify-elsewhere","verify-for:e1"]}` +
+		`,{"id":"b-1","title":"blocker: e1.1","status":"open","issue_type":"task","labels":["sp:e1","blocker"]}`
+	got, err := collectScopeFacts("e1", tree(offTree))
+	if err != nil {
+		t.Fatalf("a parentless follow-up and a blocker carrying the root label: %v", err)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("off-tree beads changed the scope facts:\n got %+v\nwant %+v", got, want)
+	}
+	// Only the off-tree shape is skipped. A labelled bead that sits in the
+	// tree (an epic, or a bead with a parent) counts like any other row.
+	attached := `,{"id":"e1.2","title":"wrongly labelled epic","status":"open","issue_type":"epic","parent":"e1","labels":["sp:e1","blocker"]}` +
+		`,{"id":"e1.3","title":"wrongly labelled task","status":"open","issue_type":"task","parent":"e1","labels":["sp:e1","verify-elsewhere"]}`
+	in, err := collectScopeFacts("e1", tree(attached))
+	if err != nil {
+		t.Fatal(err)
+	}
+	onlyEpic, err := collectScopeFacts("e1", tree(`,{"id":"e1.2","title":"wrongly labelled epic","status":"open","issue_type":"epic","parent":"e1","labels":["sp:e1","blocker"]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if in.Counts.Epics != want.Counts.Epics+1 || reflect.DeepEqual(in, onlyEpic) {
+		t.Errorf("labelled beads inside the tree were excluded: epics %d (want %d); the labelled task changed nothing: %v", in.Counts.Epics, want.Counts.Epics+1, reflect.DeepEqual(in, onlyEpic))
+	}
+	// Final review: the parent may be recorded only as a parent-child
+	// dependency; a labelled task whose such parent is missing is a material
+	// orphan, not an off-tree bead.
+	depOrphan := `,{"id":"d1","title":"labelled, parent by dependency","status":"open","issue_type":"task","labels":["sp:e1","verify-elsewhere"],"dependencies":[{"type":"parent-child","depends_on_id":"gone"}]}`
+	if _, err := collectScopeFacts("e1", tree(depOrphan)); err == nil || !strings.Contains(err.Error(), "invalid ancestry for d1") {
+		t.Errorf("a labelled task whose parent is a missing dependency: %v, want the ancestry error", err)
+	}
+	// Only a task is an off-tree bead: a labelled parentless bug is not skipped.
+	bug := `,{"id":"g1","title":"labelled bug","status":"open","issue_type":"bug","labels":["sp:e1","blocker"]}`
+	if _, err := collectScopeFacts("e1", tree(bug)); err == nil || !strings.Contains(err.Error(), "invalid ancestry for g1") {
+		t.Errorf("a labelled parentless bug: %v, want it kept in the walk (the ancestry error)", err)
+	}
+	// An attached blocker-labelled task is material: its missing size shows.
+	unsized := `,{"id":"e1.4","title":"attached, labelled, unsized","status":"open","issue_type":"task","parent":"e1","labels":["sp:e1","blocker"]}`
+	u, err := collectScopeFacts("e1", tree(unsized))
+	if err != nil || !slices.Contains(u.MissingSize, "e1.4") {
+		t.Errorf("an attached blocker-labelled task: missing sizes %v, err %v; want e1.4 listed", u.MissingSize, err)
+	}
+	// A material task with a broken parent chain is still an error.
+	orphan := `,{"id":"x1","title":"lost task","status":"open","issue_type":"task","parent":"gone","labels":["sp:e1"]}`
+	if _, err := collectScopeFacts("e1", tree(orphan)); err == nil || !strings.Contains(err.Error(), "invalid ancestry for x1") {
+		t.Errorf("an orphaned material task: %v, want the ancestry error", err)
 	}
 }

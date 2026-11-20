@@ -47,6 +47,16 @@ else
   dump=$(bd list --label "sp:${root}" --all --json --limit 0)
 fi
 
+# A verify-elsewhere follow-up or a blocker bead is filed with no parent, off the tree; it can
+# still carry the root's sp label and so be listed. Read the tree without it (the graph gate
+# and the scope facts do the same). Only that shape is skipped: a labelled bead that is not a
+# task, or that has a parent (the field or a parent-child dependency), stays in the projection.
+dump=$(printf '%s' "$dump" | jq -c '[.[] | select((
+    (((.labels // []) | index("verify-elsewhere")) != null or ((.labels // []) | index("blocker")) != null)
+    and (.issue_type == "task") and ((.parent // "") == "")
+    and (((.dependencies // []) | map(select(.type == "parent-child")) | length) == 0)) | not)]') \
+  || { echo "could not parse the bd list dump" >&2; exit 2; }
+
 # Rows: N id | P child parent | B dependent blocker stated(1/0) | F id flag | C id cited
 rows=$(printf '%s' "$dump" | jq -r '
   .[] | .id as $id | (.description // "") as $desc |
