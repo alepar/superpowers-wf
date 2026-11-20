@@ -521,6 +521,12 @@ const (
 	capRedesign topCap = "redesign"
 	// capGapBlocked: a retained collection gap blocks re-entry (lane A S3).
 	capGapBlocked topCap = "collection-gap"
+	// capSpent: the depth schedule's fix rounds are spent; the loop exits and
+	// its open findings are parked (fix-loop-depth §5).
+	capSpent topCap = "spent"
+	// capLocalRouteBack: a local answer to a route-back's forced step-back
+	// files the route-back items (review round 1 of fix-loop-depth 5a).
+	capLocalRouteBack topCap = "local-route-back"
 
 	redesignTake  topRedesign = "redesign"
 	redesignLocal topRedesign = "local"
@@ -625,37 +631,60 @@ func stepOutOf(r StepBackResult) topStepOut {
 	}
 }
 
-// capOf is CapThrashTest's branch: thrash first, then a retained collection
-// gap (re-entry blocked, lane A S3), then a redesign while the budget is
-// below two, else local. The route follows the step-back decision, not the
-// mechanical trigger: a trigger reaches the step-back agent, which decides.
-func capOf(out topStepOut, collectionGaps, redesignCycles int) topCap {
+// capOf is CapThrashTest's branch once a fix round is left in the depth
+// schedule (a spent schedule is capSpent, tested first): thrash first, then a
+// retained collection gap (re-entry blocked, lane A S3), then a redesign
+// while the schedule allows this round's cycle a step-back
+// (FixDepth.StepBackAllowed: one per cycle, none in the finishing rounds),
+// else local. The route follows the step-back decision, not the mechanical
+// trigger: a trigger reaches the step-back agent, which decides.
+func capOf(out topStepOut, collectionGaps int, stepBackAllowed bool) topCap {
 	switch {
 	case out.Thrash:
 		return capThrash
 	case reentryBlocked(collectionGaps):
 		return capGapBlocked
-	case out.Decision == "redesign" && redesignCycles < 2:
+	case out.Decision == "redesign" && stepBackAllowed:
 		return capRedesign
 	}
 	return capLocal
+}
+
+// codeScheduleOf is the code loop's fix rounds done and the cycle of its
+// latest step-back, from its counters: roastRounds roast rounds ran, the
+// latest step-back journaled at stepBackCycle (0 for none), and redesigns
+// redesign cycles taken. Redesigns taken before stepBackCycle was journaled
+// (an adopted run's) are read as cycle 1's step-back, whatever their number:
+// the counters cannot say which cycle they fell in (the old cap allowed two
+// in rounds 1 and 2), and the reading must not move as rounds pass (review
+// rounds 1 and 2). Reading them early can only give a later cycle a
+// step-back it may already have used, which adds no rounds and is still one
+// per cycle; reading them late suppresses a forced step-back.
+func codeScheduleOf(roastRounds, stepBackCycle, redesigns int) (done, lastCycle int) {
+	done = max(0, roastRounds-1)
+	lastCycle = stepBackCycle
+	if lastCycle == 0 && redesigns > 0 {
+		lastCycle = 1
+	}
+	return done, lastCycle
 }
 
 // reentryBlocked reports whether a retained collection gap blocks a further
 // super-code launch (re-entry or the regression pass).
 func reentryBlocked(collectionGaps int) bool { return collectionGaps > 0 }
 
-// codeExitBudget is the site-3 route-back budget, FixRoundCap +
-// redesignCycles.code, and 0 (escalate-only) when the loop may not run
-// another round: a retained collection gap (S3), a thrash ("no further
-// round"), or the run's round cap spent (roastCodeRound has reached 3 +
-// redesignCycles.code, the CapThrashTest bound), so a route-back never runs a
-// roast round past the cap.
-func codeExitBudget(collectionGaps int, thrash bool, rounds, redesignCycles int) int {
-	if reentryBlocked(collectionGaps) || thrash || rounds >= FixRoundCap+1+redesignCycles {
+// codeExitBudget is the site-3 route-back budget: every route-back is a fix
+// round of the depth schedule, so the budget is the deepest schedule's
+// (maxFixRounds) while the schedule has a fix round left, and 0
+// (escalate-only) when the loop may not run another round: a retained
+// collection gap (S3), a thrash ("no further round"), or the schedule spent
+// (its open findings are then parked by the exit's Spent, never offered for a
+// decision).
+func codeExitBudget(collectionGaps int, thrash, spent bool) int {
+	if reentryBlocked(collectionGaps) || thrash || spent {
 		return 0
 	}
-	return FixRoundCap + redesignCycles
+	return maxFixRounds
 }
 
 // onceLeft reports whether a once-per-scope allowance is unused: the scoped
@@ -752,7 +781,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	goal := d.Param("goal")
 	runTag := d.Param("runTag")
 	tools := d.Param("tools")
-	d.Param(DepthParam)
+	depthP := d.Param(DepthParam)
 	loaded := d.Param("skillVersion")
 	// Run params the caller passes: the repository, the base branch the run is
 	// cut from, the plugin the skill version is read from, the upstream repo
@@ -770,6 +799,31 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 
 	roastCodeRound := d.Counter(roastCodeRoundName)
 	redesignCyclesCode := d.Counter(redesignCyclesCodeName)
+	// codeStepBackCycle is the cycle of the code loop's latest step-back taken
+	// (0 for none): the redesign edge raises it to that cycle, so a cycle that
+	// took none banks nothing (FixDepth.StepBackAllowed).
+	codeStepBackCycle := d.Counter("codeStepBackCycle")
+	// codeRouteBackStepRound is raised to the round on the edge that sends a
+	// route-back through its forced step-back (CodeRouteBack);
+	// routeBackStepping reports that this round's step-back came from one.
+	codeRouteBackStepRound := d.Counter("codeRouteBackStepRound")
+	routeBackStepping := func(c wf.Ctx) bool {
+		return c.Count(codeRouteBackStepRound) > 0 && c.Count(codeRouteBackStepRound) == c.Count(roastCodeRound)
+	}
+	// codeSchedule is the code loop's fix rounds done and the cycle of its
+	// latest step-back (fix-loop-depth §4). Every roast round after the first
+	// follows exactly one fix round (a local fix, a route-back or a redesign
+	// cycle, each re-entering code), so the rounds done are roastCodeRound - 1,
+	// and a run adopted from before the schedule needs no backfill of them. Its
+	// redesigns, taken before codeStepBackCycle existed, are read as cycle 1's
+	// (codeScheduleOf).
+	codeSchedule := func(c wf.Ctx) (done, lastCycle int) {
+		return codeScheduleOf(c.Count(roastCodeRound), c.Count(codeStepBackCycle), c.Count(redesignCyclesCode))
+	}
+	codeStep := func(c wf.Ctx) fixStep {
+		done, _ := codeSchedule(c)
+		return fixDepthOf(c, depthP).Step(done)
+	}
 	// The code loop's amend design roasts spend the design cap (lane A S5.D).
 	// super-design counts the design phase in its own instance, which runs once
 	// per run: no edge from the fix loop or later re-enters Design, so the two
@@ -799,7 +853,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	resumes := wf.NewEnum(d, "resume-key", resumeKeys...)
 	landed := wf.NewEnum(d, "code-landed", true, false)
 	verdicts := wf.NewEnum(d, "converged-verdict", verdictConverged, verdictRegression, verdictOpen, verdictBad, verdictUnavailable)
-	caps := wf.NewEnum(d, "cap-branch", capThrash, capLocal, capRedesign, capGapBlocked)
+	caps := wf.NewEnum(d, "cap-branch", capThrash, capLocal, capRedesign, capGapBlocked, capSpent, capLocalRouteBack)
 	redesigns := wf.NewEnum(d, "redesign-answer", redesignTake, redesignLocal)
 
 	drifts := wf.NewEnum(d, "base-drift", true, false)
@@ -1136,9 +1190,9 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			Target: wf.RefOf(c, specArt),
 			Head:   head,
 			EpicID: epicOf(c),
-			// Rounds are numbered after the carried ones (RoundBase), cap and
-			// iteration together; the run's own round budget is its counter.
-			Cap:       codeRoundBase(c) + 3 + c.Count(redesignCyclesCode),
+			// Rounds are numbered after the carried ones (RoundBase); the round
+			// after the depth schedule's last fix round is the capped one.
+			Cap:       designRoastCap(iteration, fixDepthOf(c, depthP), func() int { done, _ := codeSchedule(c); return done }()),
 			Iteration: iteration,
 			Prior:     codePrior(c),
 			PunchList: wf.RefOf(c, punchArt),
@@ -1163,7 +1217,11 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	roundArg = wf.NewCompute[RoundArg, reportsOut](d, func(c wf.Ctx) (reportsOut, error) {
 		round := codeRoundBase(c) + c.Count(roastCodeRound)
 		path := wf.ChildResult(c, roastCode).Report.Path
-		out := reportsOut{Round: round, Mode: string(ModePR), ReportPath: wf.PathTemplate(path), ReportJSONPath: wf.PathTemplate(roastReportJSONPathOf(path))}
+		out := reportsOut{Round: round, Mode: string(ModePR), ReportPath: wf.PathTemplate(path), ReportJSONPath: wf.PathTemplate(roastReportJSONPathOf(path)),
+			RoundKind: roundKindOrdinary}
+		if done, last := codeSchedule(c); fixDepthOf(c, depthP).StepBackForced(done, last) {
+			out.RoundKind = roundKindForced
+		}
 		prefix := fmt.Sprintf("%d=", round)
 		for _, p := range wf.ComputedOf(c, roundArg).Pairs {
 			if !strings.HasPrefix(p, prefix) {
@@ -1245,7 +1303,16 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	stepBack := Invoke[StepBack](d, StepBackCheck,
 		"--step-back", inRecords(StepBackPath), "--keys", inRecords(topKeysPath), "--ledger", inRecords(topLedgerPath))
 	capTest := wf.NewCompute[CapThrashTest, topCap](d, func(c wf.Ctx) (topCap, error) {
-		return capOf(freshStepOut(stepOutOf(wf.OutputOf(c, stepAgent)), c.Count(stepBackWritten), c.Count(stepBackValid)), c.Count(collectionGaps), c.Count(redesignCyclesCode)), nil
+		if codeStep(c) == fixPark {
+			return capSpent, nil
+		}
+		done, last := codeSchedule(c)
+		k := capOf(freshStepOut(stepOutOf(wf.OutputOf(c, stepAgent)), c.Count(stepBackWritten), c.Count(stepBackValid)), c.Count(collectionGaps),
+			fixDepthOf(c, depthP).StepBackAllowed(done, last))
+		if k == capLocal && routeBackStepping(c) {
+			return capLocalRouteBack, nil
+		}
+		return k, nil
 	})
 	redesignGate := wf.NewGate[RedesignGate, topRedesign](d,
 		"The step-back recommends a redesign cycle: take it, or fix locally?", redesigns, wf.PolicyAnswerable)
@@ -1809,17 +1876,36 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// a collection gap or a thrash. (The route-back closes a cycle through the
 	// whole code-roast loop; the engine's hand-out depth is linear on cycles
 	// since spw-7rj.)
-	codeRouteBack := wf.NewCompute[CodeRouteBack, bool](d, func(wf.Ctx) (bool, error) { return true, nil })
+	// CodeRouteBack is true when the route-back's fix round is a forced
+	// step-back the round has not taken yet (fix-loop-depth §3, §4; review
+	// round 1): it goes through the step-back like a round that did not
+	// converge, and the step-back's local answer comes back to the route-back
+	// items.
+	// A round whose report result cannot be read files the route-back items
+	// directly: its step-back would only degrade into the exit again.
+	codeRouteBack := wf.NewCompute[CodeRouteBack, bool](d, func(c wf.Ctx) (bool, error) {
+		done, last := codeSchedule(c)
+		if !fixDepthOf(c, depthP).StepBackForced(done, last) || c.Count(stepBackWritten) > 0 {
+			return false, nil
+		}
+		_, err := readRoast(c)
+		return err == nil, nil
+	}).Observes(roastJSON)
 	codeExit := ledgerExit(d, LedgerExitInputs{
 		Owner: OwnerCode,
 		Site:  func(wf.Ctx) string { return "code-roast" },
 		Budget: func(c wf.Ctx) int {
 			thrash := wf.ComputedOf(c, capTest) == capThrash || wf.ChildResult(c, redesignCode).Outcome == Thrash
-			return codeExitBudget(c.Count(collectionGaps), thrash, c.Count(roastCodeRound), c.Count(redesignCyclesCode))
+			return codeExitBudget(c.Count(collectionGaps), thrash, codeStep(c) == fixPark)
+		},
+		// With the schedule spent the open code findings are parked, never
+		// offered to FindingDecision (fix-loop-depth §5), in every mode.
+		Spent: func(c wf.Ctx) (int, bool) {
+			return codeRoundBase(c) + c.Count(roastCodeRound), codeStep(c) == fixPark
 		},
 		Fixer: codeRouteBack, Onward: drift, Restart: stopRestart,
-		// codeExitBudget's ceiling: FixRoundCap + redesignCycles.code.
-		FixerVisits: ptr(wf.Const(FixRoundCap).Plus(wf.Count(redesignCyclesCode))),
+		// Budget's ceiling: every route-back is a fix round of the schedule.
+		FixerVisits: ptr(wf.Const(maxFixRounds)),
 		EpicBeads:   gateBeads, Head: git.RevParse("{integrationWorktree}", "HEAD"),
 		Epic:       epicOf,
 		Autonomous: wf.Field(opts, func(o *Options) *bool { return &o.Autonomous }).Is(true),
@@ -1845,7 +1931,18 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		LedgerSite:    "code-roast",
 		RouteBack:     func(c wf.Ctx) []string { return wf.ComputedOf(c, codeExit.Check).RouteBack },
 	})
-	codeRouteBack.RouteCases(topNext[CodeRouteBack, bool](codeRouteBack.To(fixLoop.LedgerItems, "route-back: the fix loop")))
+	routeBackStep := codeRouteBack.To(keys, "route-back at a forced step-back round: step back first")
+	codeRouteBack.Retry(wf.Retry[CodeRouteBack](wf.Const(1), codeRouteBack.To(fixLoop.LedgerItems, "report result unreadable: the fix loop")).
+		OnClass(wf.Unavailable, codeRouteBack.To(fixLoop.LedgerItems, "report result unavailable: the fix loop")))
+	codeRouteBack.RouteCases(wf.Cases[CodeRouteBack, bool](func(b bool) bool { return b }, landed,
+		wf.On(false, codeRouteBack.To(fixLoop.LedgerItems, "route-back: the fix loop")),
+		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[CodeRouteBack] {
+			var incs []wf.Effect
+			for range max(0, c.Count(roastCodeRound)-c.Count(codeRouteBackStepRound)) {
+				incs = append(incs, codeRouteBackStepRound.Inc())
+			}
+			return routeBackStep.With(incs...)
+		}, routeBackStep, routeBackStep.With(codeRouteBackStepRound.Inc()))))
 	punchRead, fixBeads, fixWire, reenter := fixLoop.PunchItems, fixLoop.FileFixBeads, fixLoop.FixWire, fixLoop.ReenterCode
 	fixLatest = fixLoop.Latest
 
@@ -2150,8 +2247,17 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	}, keysWritten.With(keysFile(""), unlandedFile("")), keysUnreadable)
 
 	// findings-ledger exit 2: drop the named input and retry once, else degrade.
+	// The spent round (fix-loop-depth §5) still rebuilds the ledger the report
+	// reads, but takes no step-back: no fix round follows it.
+	toStepBack := ledger.To(stepAgent, "ledger rebuilt").Optional().With(ledgerRebuilt.Inc())
+	spentNoStep := ledger.To(capTest, "ledger rebuilt, depth schedule spent: no step-back").Optional().With(ledgerRebuilt.Inc())
 	ledger.Route(
-		wf.On(LedgerOK, ledger.To(stepAgent, "ledger rebuilt").Optional().With(ledgerRebuilt.Inc())),
+		wf.OnRoute(LedgerOK, func(c wf.Ctx) wf.Edge[StepLedger] {
+			if codeStep(c) == fixPark {
+				return spentNoStep
+			}
+			return toStepBack
+		}, toStepBack, spentNoStep),
 		wf.On(LedgerBadInput, ledger.To(ledger.Cmd, "bad input: drop the named report and retry")),
 	)
 	// Once per run, growing with rounds: one arrival per round, so cap = roastCodeRound + 1
@@ -2159,7 +2265,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	wf.MaxVisits(wf.Count(roastCodeRound).Plus(wf.Const(1)), ledger.To(stepAgent, "ledger degraded: step-back without it"))
 
 	stepAgent.Spec(tieredPromptFile(stateOf(d, "StepBackAgent"), SkillPrompt("super-design/step-back-prompt.md"), ledgerArt,
-		wf.Bound("MODE", "code"), wf.Bound("ROUND_KIND", roundKindOrdinary), wf.Bound("CONFLICTS_PATH", "none"),
+		wf.Bound("MODE", "code"), wf.Bound("ROUND_KIND", "{roundKind}"), wf.Bound("CONFLICTS_PATH", "none"),
 		wf.Bound("ARTIFACT", inWorktree(SpecPath)+", branch "+topSkillBranchPrefix+"{slug} against base {base} (review with git diff {base}...) and epic {epicId}"),
 		wf.Bound("LEDGER_PATH", inRecords(topLedgerPath)), wf.Bound("KEYS_FILE", inRecords(topKeysPath)),
 		wf.Bound("ROOT_SPEC_PATH", inWorktree(SpecPath)), wf.Bound("ROOT_TOPIC", "{slug}"), wf.Bound("N", "{round}"),
@@ -2193,25 +2299,44 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		stepBack.To(capTest, "step-back call never repaired: cap and thrash test"))
 
 	// ------------------------------------------------ edges: S5.2
-	// One arrival per round (every path to a re-entry crosses CapThrashTest once),
-	// so arrival k is round k. Lane A exits when roastCodeRound >= 3 +
-	// redesignCycles.code: with cap 2 + redesignCycles.code, arrivals 1 and 2 enter
-	// and arrival 3 (round 3, no redesign) takes the cap edge, so no fourth roast
-	// round runs; each redesign cycle adds one round. Thrash exits; redesign needs
-	// a recommendation and a budget below two.
-	wf.MaxVisits(wf.Const(FixRoundCap).Plus(wf.Count(redesignCyclesCode)),
-		capTest.To(codeExit.Check, fmt.Sprintf("round cap reached: roastCodeRound >= %d + redesignCycles.code", FixRoundCap+1)).Optional().With(
-			topSetField("roastCodeExit", "capped"), setRunFieldPath(wf.KeyOf("run-field", "{slug}", "roastCodeCapped", "capped-round-{round} · {reportPath}"), "roastCodeCapped", "capped-round-{round} · ", "{reportPath}")))
+	// One arrival per round that did not converge, so arrival k is at most round
+	// k. The depth schedule decides (fix-loop-depth §4): the round after its
+	// last fix round is spent and exits, its open findings parked by the ledger
+	// exit; a redesign needs a recommendation and the cycle's step-back unused.
+	// Thrash exits. The visit cap is a backstop past the deepest schedule.
+	capped := func(label string) wf.Edge[CapThrashTest] {
+		return capTest.To(codeExit.Check, label).Optional().With(
+			topSetField("roastCodeExit", "capped"), setRunFieldPath(wf.KeyOf("run-field", "{slug}", "roastCodeCapped", "capped-round-{round} · {reportPath}"), "roastCodeCapped", "capped-round-{round} · ", "{reportPath}"))
+	}
+	wf.MaxVisits(wf.Const(maxFixRounds+1), capped("round cap reached: past the deepest depth schedule"))
 	capTest.RouteCases(wf.Cases[CapThrashTest, topCap](func(k topCap) topCap { return k }, caps,
+		wf.On(capSpent, capped("depth schedule spent: park the open findings")),
 		wf.On(capThrash, capTest.To(codeExit.Check, "thrash: no further round").Optional().With(topSetField("roastCodeExit", "thrash"))),
 		wf.On(capLocal, capTest.To(scopeAgent, "local fix")),
+		wf.On(capLocalRouteBack, capTest.To(fixLoop.LedgerItems, "local fix: the route-back items")),
 		wf.On(capRedesign, capTest.To(redesignGate, "redesign recommended, budget left")),
 		wf.On(capGapBlocked, capTest.To(codeExit.Check, "collection gap retained: re-entry blocked, the loop exits").Optional().With(topSetField("roastCodeExit", "collection-gap"))),
 	))
+	// The step-back taken is this cycle's: codeStepBackCycle rises to it.
+	redesignEdge := redesignGate.To(redesignCode, "redesign cycle").Optional().With(redesignCyclesCode.Inc(),
+		treeDumpEffect(wf.KeyOf("tree-dump", "amend-code", "{epicId}", "{round}"), "{epicId}"))
+	declinedScope := redesignGate.To(scopeAgent, "declined: local fix, parked")
+	declinedRouteBack := redesignGate.To(fixLoop.LedgerItems, "declined: local fix, the route-back items")
 	redesignGate.Answers(
-		wf.On(redesignTake, redesignGate.To(redesignCode, "redesign cycle").Optional().With(redesignCyclesCode.Inc(),
-			treeDumpEffect(wf.KeyOf("tree-dump", "amend-code", "{epicId}", "{round}"), "{epicId}"))),
-		wf.On(redesignLocal, redesignGate.To(scopeAgent, "declined: local fix, parked")),
+		wf.OnRoute(redesignTake, func(c wf.Ctx) wf.Edge[RedesignGate] {
+			done, _ := codeSchedule(c)
+			var incs []wf.Effect
+			for range max(0, cycleOf(done+1)-c.Count(codeStepBackCycle)) {
+				incs = append(incs, codeStepBackCycle.Inc())
+			}
+			return redesignEdge.With(incs...)
+		}, redesignEdge, redesignEdge.With(codeStepBackCycle.Inc())),
+		wf.OnRoute(redesignLocal, func(c wf.Ctx) wf.Edge[RedesignGate] {
+			if routeBackStepping(c) {
+				return declinedRouteBack
+			}
+			return declinedScope
+		}, declinedScope, declinedRouteBack),
 	)
 
 	// ------------------------------------------------ edges: S5.3, S5.4
@@ -2278,9 +2403,9 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		wf.OnExit[RedesignThrash](redesignCode.To(codeExit.Check, "thrash: the loop exits").Optional().With(topSetField("roastCodeExit", "thrash"))),
 		wf.OnExit[RedesignUnfiled](redesignCode.To(codeExit.Check, "specs committed, beads not filed: the loop exits, redesign recorded").Optional().With(topSetField("roastCodeExit", "redesign-unfiled"))),
 	)
-	// Arrivals 1 and 2 are the two redesign cycles; the third parks as a local fix
-	// (CapThrashTest's redesignCycles < 2 keeps this edge a backstop).
-	wf.MaxVisits(wf.Const(2), redesignCode.To(scopeAgent, "redesign budget spent: park, local fix"))
+	// One redesign per cycle of the depth schedule, at most MaxFixDepthCycles
+	// (CapThrashTest's StepBackAllowed keeps this edge a backstop).
+	wf.MaxVisits(wf.Const(MaxFixDepthCycles), redesignCode.To(scopeAgent, "redesign budget spent: park, local fix"))
 
 	regression.Exits(
 		wf.OnExit[CodeDrained](regression.To(codeExit.Check, "regression pass done").Optional().With(setCodeBuckets(false))),

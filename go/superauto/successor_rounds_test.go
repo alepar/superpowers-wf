@@ -50,9 +50,8 @@ func TestCarriedRoundsScript(t *testing.T) {
 
 // Two successive re-roasts across a successor chain: a run whose records
 // carry its predecessor's code-roast rounds 1 and 2 numbers its own first round
-// 3 (iteration and cap move together, so the roast's cap check is unchanged),
-// while its own round budget (the CapThrashTest MaxVisits over roastCodeRound)
-// is spent from zero.
+// 3, while its own depth schedule (over roastCodeRound) is spent from zero: its
+// first round has fix rounds left, so it is not capped.
 func TestSuccessorNumbersRoundsAfterCarriedOnes(t *testing.T) {
 	r := newTopRun(t)
 	wftest.Set(r.world, shell.Observe(shell.Run("bash", "-c", carriedRoundsScript, "carried-rounds", "/records", "demo", "pr")), shell.Result{Stdout: "2 /records/demo-roast-pr-2.md\n"})
@@ -73,8 +72,8 @@ func TestSuccessorNumbersRoundsAfterCarriedOnes(t *testing.T) {
 	}
 	// Its first round's prior is the carried round's report: a round past 1
 	// always has one (assemble-args refuses one without).
-	if in.Iteration != 3 || in.Cap != 2+3 || externalFixturePath(t, in.Prior.Path) != "/records/demo-roast-pr-2.md" {
-		t.Errorf("code roast input iteration %d cap %d prior %q, want 3, 5 and the carried round-2 report", in.Iteration, in.Cap, in.Prior.Path)
+	if in.Iteration != 3 || in.Cap != 0 || externalFixturePath(t, in.Prior.Path) != "/records/demo-roast-pr-2.md" {
+		t.Errorf("code roast input iteration %d cap %d prior %q, want 3, no cap and the carried round-2 report", in.Iteration, in.Cap, in.Prior.Path)
 	}
 	for _, j := range tr.Journal() {
 		if j.Kind == wf.JournalAccepted && j.State == "RoundArg" {
@@ -87,8 +86,8 @@ func TestSuccessorNumbersRoundsAfterCarriedOnes(t *testing.T) {
 			}
 		}
 	}
-	// The per-run round cap (CapThrashTest MaxVisits over roastCodeRound) is
-	// untouched by the base: TestCapDispatchCounts pins it.
+	// The depth schedule counts this run's rounds only (codeScheduleOf over
+	// roastCodeRound), untouched by the base.
 }
 
 // spw-666: a design-stalled successor re-enters design and re-roasts after

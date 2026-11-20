@@ -212,6 +212,58 @@ assert_eq "$(rs_status "$RF/design-capped-unparseable.md")" "status: not ready: 
 run bash "$RS" "$RF/design-capped-stopped.md"
 assert_eq "$out" "status: stalled at phase capped-blocking" "phase capped-blocking is a stall; no codeBuckets before phase report adds no qualifier"
 assert_eq "$(rs_status "$RF/code-stalled.md")" "status: stalled at phase code" "codeBuckets.stalled true is a stall at code"
+# A finding the spent schedule parked (findings.json beside run.md) keeps a
+# clean-roast run not ready (fix-loop-depth §5, review round 1: calc.go:7,
+# spent at round 6, read "status: clean").
+mkdir -p "$T/parked-finding"
+cp "$RF/clean.md" "$T/parked-finding/run.md"
+# pf_ledger writes findings.json as Ledger.Render does (indented JSON).
+pf_ledger() {
+  cat > "$T/parked-finding/findings.json" <<PF
+{
+  "version": 1,
+  "seq": 9,
+  "entries": [
+    {
+      "id": "0123456789ab",
+      "severity": "Should-fix",
+      "anchor": "calc.go:7",
+      "text": "Div by zero panics",
+      "keys": [
+        "[Should-fix] calc.go:7"
+      ],
+      "source": "code-roast",
+      "owner": "code",
+      "status": "$1",
+      "reason": "fix budget spent (round 6)",
+      "parked": $2,
+      "history": []
+    }
+  ],
+  "rounds": [],
+  "counts": {}
+}
+PF
+}
+pf_ledger escalated true
+assert_eq "$(rs_status "$T/parked-finding/run.md" --tip 3f9c2e1)" "status: not ready: 1 findings parked" "a live parked Should-fix in findings.json is outstanding"
+pf_ledger applied false
+assert_eq "$(rs_status "$T/parked-finding/run.md" --tip 3f9c2e1)" "status: clean" "a parked finding later fixed is not outstanding"
+# Review round 2 (post-cap): the parked count needs no node, never reads an
+# unreadable findings.json as zero, counts a key once, and a capped-round
+# marker is not a finding.
+pf_ledger escalated true
+mkdir -p "$T/nonode"; printf '#!/bin/sh\nexit 127\n' > "$T/nonode/node"; chmod +x "$T/nonode/node"
+assert_eq "$(PATH="$T/nonode:$PATH" rs_status "$T/parked-finding/run.md" --tip 3f9c2e1)" "status: not ready: 1 findings parked" "the parked count does not depend on node"
+printf '{ not json\n' > "$T/parked-finding/findings.json"
+assert_eq "$(rs_status "$T/parked-finding/run.md" --tip 3f9c2e1)" "status: not ready: findings.json unreadable" "an unreadable findings.json is not ready, never zero parked"
+pf_ledger escalated true
+printf '# Findings ledger\n\n- [Should-fix] calc.go:7 · raised r1 · open (fix not landed)\n' > "$T/parked-finding/findings-ledger-code.md"
+assert_eq "$(rs_status "$T/parked-finding/run.md" --tip 3f9c2e1)" "status: not ready: 1 Should-fix fixes not landed" "a parked finding already counted as not landed is counted once"
+rm -f "$T/parked-finding/findings-ledger-code.md"
+printf 'roastCodeCapped: capped-round-6 · sample.md\n' >> "$T/parked-finding/run.md"
+assert_eq "$(rs_status "$T/parked-finding/run.md" --tip 3f9c2e1)" "status: not ready: 1 findings parked" "the producer's capped-round marker invents no Blocking finding"
+cp "$RF/clean.md" "$T/parked-finding/run.md"
 assert_eq "$(rs_status "$RF/pending-retry.md")" "status: not ready: 1 tasks pending retry, final review not ready [degraded: tasks pending retry, final review: Blocking (2 confirmed)]" "pendingRetry and a non-CLEAN review are outstanding; each is also a qualifier"
 assert_eq "$(rs_status "$RF/no-buckets.md")" "status: clean [degraded: final review: none recorded, sweep: none recorded]" "no codeBuckets block at phase report gives the none-recorded qualifiers"
 assert_eq "$(rs_status "$RF/buckets-partial.md" --tip 3f9c2e1)" "status: clean [degraded: escalated bucket: none recorded, pendingRetry bucket: none recorded, parked bucket: none recorded, stalled bucket: none recorded]" "a bucket line missing from codeBuckets is a qualifier"

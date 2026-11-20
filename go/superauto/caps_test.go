@@ -137,7 +137,7 @@ var topCapOver = map[string]string{
 	"ReportCollect":  "collection call never repaired",
 	"StepLedger":     "ledger degraded: step-back without it",
 	"StepBack":       "step-back call never repaired: cap and thrash test",
-	"CapThrashTest":  "round cap reached: roastCodeRound >= 3 + redesignCycles.code",
+	"CapThrashTest":  "round cap reached: past the deepest depth schedule",
 	"ReenterCode":    "relaunch bound spent: collect with the stalled status",
 	"AmendDesign":    "redesign budget spent: park, local fix",
 	"RegressionPass": "relaunch bound spent",
@@ -179,13 +179,15 @@ func TestCapDispatchCounts(t *testing.T) {
 	// including an unchanged failure and both outcomes of the third suite.
 	t.Run("reviewed sweep repair bounds", TestReportSweepRegressionBound)
 
-	t.Run("CapThrashTest: round 3 exits, a redesign adds a round", func(t *testing.T) {
+	// The depth schedule (a closure on the run's depth param) routes the loop's
+	// exit well inside this backstop; the walk pins the backstop alone.
+	t.Run("CapThrashTest: the backstop past the deepest schedule", func(t *testing.T) {
 		local := follow(fixLoop, func(state string, _ int, _ map[string]int) (string, bool) {
 			return "", state == "FinalSHAGate"
 		})
 		entries, end := capWalk(t, top, "CodeLanded", topCapOver, local, map[string]int{})
 		assertWalk(t, entries, end, "FinalSHAGate", map[string]int{
-			"RoastCode": 3, "CapThrashTest": 2, "over:CapThrashTest": 1, "ReenterCode": 2, "AmendDesign": 0})
+			"RoastCode": maxFixRounds + 2, "CapThrashTest": maxFixRounds + 1, "over:CapThrashTest": 1, "ReenterCode": maxFixRounds + 1, "AmendDesign": 0})
 
 		oneRedesign := follow(fixLoop, func(state string, entry int, _ map[string]int) (string, bool) {
 			if state == "CapThrashTest" && entry == 1 {
@@ -195,7 +197,7 @@ func TestCapDispatchCounts(t *testing.T) {
 		})
 		entries, end = capWalk(t, top, "CodeLanded", topCapOver, oneRedesign, map[string]int{})
 		assertWalk(t, entries, end, "FinalSHAGate", map[string]int{
-			"RoastCode": 4, "CapThrashTest": 3, "over:CapThrashTest": 1, "AmendDesign": 1, "ReenterCode": 3})
+			"RoastCode": maxFixRounds + 2, "CapThrashTest": maxFixRounds + 1, "over:CapThrashTest": 1, "AmendDesign": 1, "ReenterCode": maxFixRounds + 1})
 	})
 
 	t.Run("StepBack: one re-dispatch per round, one repair per run", func(t *testing.T) {
@@ -285,7 +287,7 @@ func TestCapDispatchCounts(t *testing.T) {
 		assertWalk(t, entries, end, "LedgerCheck", map[string]int{"RegressionPass": 3, "over:RegressionPass": 1}) // the code-roast ledger exit
 	})
 
-	t.Run("AmendDesign forced past its budget: two cycles, then local", func(t *testing.T) {
+	t.Run("AmendDesign forced past its budget: one per cycle of the deepest schedule, then local", func(t *testing.T) {
 		redesign := follow(fixLoop, func(state string, _ int, _ map[string]int) (string, bool) {
 			switch state {
 			case "CapThrashTest":
@@ -296,7 +298,7 @@ func TestCapDispatchCounts(t *testing.T) {
 			return "", false
 		})
 		entries, end := capWalk(t, top, "AmendDesign", topCapOver, redesign, map[string]int{roastCodeRoundName: 1})
-		assertWalk(t, entries, end, "ScopeAgent", map[string]int{"AmendDesign": 2, "over:AmendDesign": 1})
+		assertWalk(t, entries, end, "ScopeAgent", map[string]int{"AmendDesign": MaxFixDepthCycles, "over:AmendDesign": 1})
 	})
 
 	t.Run("one-repair sites: a bad call is fixed once, a second takes the over edge", func(t *testing.T) {

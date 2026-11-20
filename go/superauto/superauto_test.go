@@ -282,11 +282,11 @@ func TestRoastCodeIsPRSub(t *testing.T) {
 		t.Error("ReenterCode is not a Sub over super-code")
 	}
 	cap := topState(t, "CapThrashTest")
-	if !strings.Contains(cap.MaxVisits, "redesignCycles.code") {
-		t.Errorf("CapThrashTest max visits %q lacks redesignCycles.code", cap.MaxVisits)
+	if want := strconv.Itoa(maxFixRounds + 1); cap.MaxVisits != want {
+		t.Errorf("CapThrashTest max visits %q, want %s (a backstop past the deepest depth schedule)", cap.MaxVisits, want)
 	}
-	if !strings.Contains(topState(t, "AmendDesign").MaxVisits, "2") {
-		t.Errorf("AmendDesign max visits %q, want 2", topState(t, "AmendDesign").MaxVisits)
+	if want := strconv.Itoa(MaxFixDepthCycles); topState(t, "AmendDesign").MaxVisits != want {
+		t.Errorf("AmendDesign max visits %q, want %s (one redesign per cycle)", topState(t, "AmendDesign").MaxVisits, want)
 	}
 }
 

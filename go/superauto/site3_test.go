@@ -3,6 +3,7 @@ package superauto
 import (
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -15,12 +16,15 @@ import (
 // spw-9i7, site 3 restored: an open code-roast entry at the loop's exit routes
 // back to FixLoop's ledger item source, which files its bead (carrying the
 // attempt Seq in title and entry line) and re-enters code; the next round's
-// exit routes it back again, and once the site's route-back visits reach the
-// budget (FixRoundCap + redesignCycles.code) it is escalated and kept.
+// exit routes it back again. Every route-back is a fix round of the depth
+// schedule (fix-loop-depth §4): the route-back of a cycle's third fix round
+// steps back first (review round 1: a route-back skipped the forced
+// step-back), and the round after the last one is spent, the entry parked as
+// "fix budget spent (round N)".
 func TestSiteThreeRoutesBackToFixLoop(t *testing.T) {
 	f := roastIn("calc.go:7", "Div by zero panics", "Should-fix")
 	ledger := NewLedger().Merge(SourceCodeRoast, 1, []Finding{f}).Render()
-	r := newTopRun(t)
+	r := newTopRunRealStepBack(t)
 	r.verdictClean(topReport1)
 	var created []bd.Issue
 	rInvalidReads[r.world] = func(d wf.ObservationDesc) (json.RawMessage, bool) {
@@ -51,8 +55,15 @@ func TestSiteThreeRoutesBackToFixLoop(t *testing.T) {
 	t.Cleanup(func() { delete(rInvalidReads, r.world); delete(rInvalidFiles, r.world) })
 
 	steps := []wftest.Step{designDone(), codeDrained(), roastRound(Converged, 0, topReport1)}
-	for range FixRoundCap { // each route-back re-enters code and roasts again
-		steps = append(steps, codeDrained(), roastRound(Converged, 0, topReport1))
+	fixes := FixDepth{Cycles: 1}.FixRounds() // the standard depth
+	// Each route-back re-enters code and roasts again.
+	for i := range fixes {
+		if i == 2 { // fix round 3: the cycle's forced step-back, taken local
+			steps = append(steps, wftest.SubmitAt("StepBackAgent", stepBackLocal()))
+		}
+		report := fmt.Sprintf("/records/demo-roast-pr-%d.md", i+2)
+		r.verdictClean(report)
+		steps = append(steps, codeDrained(), roastRound(Converged, 0, report))
 	}
 	tr := r.run(t, Options{Autonomous: true}, append(steps, reportSteps()...)...)
 	if tr.Terminal() != "Done" {
@@ -61,8 +72,19 @@ func TestSiteThreeRoutesBackToFixLoop(t *testing.T) {
 	if testing.Verbose() {
 		t.Logf("ROUTE %v", tr.Route())
 	}
-	if n := routeVisits(tr, "ReenterCode"); n != FixRoundCap {
-		t.Errorf("ReenterCode ran %d times, want %d (one per route-back)", n, FixRoundCap)
+	var kinds []string
+	for _, j := range tr.Journal() {
+		if j.Kind == wf.JournalInstructionIssued && j.State == "StepBackAgent" {
+			var d struct{ Prompt string }
+			_ = json.Unmarshal(j.Data, &d)
+			kinds = append(kinds, map[bool]string{true: roundKindForced, false: "other"}[strings.Contains(d.Prompt, "This round is: "+roundKindForced)])
+		}
+	}
+	if len(kinds) != 1 || kinds[0] != roundKindForced {
+		t.Errorf("step-backs %v, want exactly one, forced (fix round 3's route-back)", kinds)
+	}
+	if n := routeVisits(tr, "ReenterCode"); n != fixes {
+		t.Errorf("ReenterCode ran %d times, want %d (one per route-back)", n, fixes)
 	}
 	var routeBeads []bd.Issue
 	for _, is := range created {
@@ -70,15 +92,15 @@ func TestSiteThreeRoutesBackToFixLoop(t *testing.T) {
 			routeBeads = append(routeBeads, is)
 		}
 	}
-	if len(routeBeads) != FixRoundCap || routeBeads[0].Title == routeBeads[1].Title {
-		t.Errorf("route-back beads %+v, want %d with distinct titles", routeBeads, FixRoundCap)
+	if len(routeBeads) != fixes || routeBeads[0].Title == routeBeads[1].Title {
+		t.Errorf("route-back beads %+v, want %d with distinct titles", routeBeads, fixes)
 	}
 	l, err := Parse(ledger)
 	if err != nil {
 		t.Fatal(err)
 	}
 	e := mustEntry(t, l, f.ID)
-	if l.RouteBacks["code-roast"] != FixRoundCap || e.Status != StatusEscalated || e.Reason != "cap reached" {
+	if l.RouteBacks["code-roast"] != fixes || e.Status != StatusEscalated || !e.Parked || e.Reason != SpentCause(fixes+1) {
 		t.Errorf("visits %d, entry %+v", l.RouteBacks["code-roast"], e)
 	}
 }

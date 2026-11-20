@@ -462,11 +462,11 @@ func TestInvariant06MonotoneCounters(t *testing.T) {
 			t.Errorf("counter %s is never incremented anywhere in the tree", name)
 		}
 	}
-	if got := topState(t, "CapThrashTest").MaxVisits; got != "2 + redesignCycles.code" {
-		t.Errorf("CapThrashTest Budget %q, want 2 + redesignCycles.code (round cap at roastCodeRound >= 3 + redesignCycles.code)", got)
+	if got, want := topState(t, "CapThrashTest").MaxVisits, strconv.Itoa(maxFixRounds+1); got != want {
+		t.Errorf("CapThrashTest Budget %q, want %s (a backstop past the deepest depth schedule)", got, want)
 	}
-	if got := topState(t, "AmendDesign").MaxVisits; got != "2" {
-		t.Errorf("AmendDesign Budget %q, want 2 (redesign budget at most two)", got)
+	if got, want := topState(t, "AmendDesign").MaxVisits, strconv.Itoa(MaxFixDepthCycles); got != want {
+		t.Errorf("AmendDesign Budget %q, want %s (one redesign per cycle)", got, want)
 	}
 	// The design loop follows the depth schedule (StepBackAllowed bounds the
 	// redesigns, designRoastCap the rounds); its caps are backstops.
@@ -571,14 +571,14 @@ func TestInvariant08ValidatedRouting(t *testing.T) {
 		// keyed file (the round's keys, the step-back record, the dispositions)
 		// and branch on nothing but whether the typed result was readable; the
 		// files they write are checked by the edge check that follows each.
-		// LedgerCheck, LedgerKeep and LedgerDecide (the code-roast ledger exit)
+		// LedgerCheck, LedgerKeep, LedgerSpentKeep and LedgerDecide (the code-roast ledger exit)
 		// route on ledgerCheckOut.Route, a closed enum computed from the parsed
 		// typed ledger, and write that ledger on the chosen edge: no text.
 		// A graph gate's repair (*GateRepair) has one edge: its output passes
 		// the graph gate or is refused in place, and routes on nothing.
 		if s.Cases == nil && !strings.HasSuffix(s.Name, "GateRepair") && s.Name != "RegressionItems" && s.Name != "ReportSweep" &&
 			s.Name != "StepKeys" && s.Name != "StepBackAgent" && s.Name != "ScopeFilter" &&
-			s.Name != "LedgerCheck" && s.Name != "LedgerKeep" && s.Name != "LedgerDecide" {
+			s.Name != "LedgerCheck" && s.Name != "LedgerKeep" && s.Name != "LedgerSpentKeep" && s.Name != "LedgerDecide" {
 			t.Errorf("%s (%s) has no Cases table: a Route closure would route on text the walk cannot see", s.Name, s.Kind)
 		}
 		// ConflictAgent and SweepFix route on the one boolean their output
@@ -1259,8 +1259,8 @@ func TestReentryCrossesGuards(t *testing.T) {
 		{"ReenterCode", "RoastCode", "ReportCollect"},
 	} {
 		// The code-roast ledger exit's route-back (CodeRouteBack) is the one other
-		// way back to code; its bound is the ledger's per-entry attempt budget
-		// (FixRoundCap + redesignCycles.code), not the round cap.
+		// way back to code; its bound is the depth schedule (codeExitBudget and
+		// the exit's Spent), not CapThrashTest.
 		if invReachesAvoiding(withoutState(v.States, "CodeRouteBack"), c.src, c.dst, c.avoid) {
 			t.Errorf("%s reaches %s without crossing %s", c.src, c.dst, c.avoid)
 		}
@@ -1300,24 +1300,24 @@ func TestReentryCrossesGuards(t *testing.T) {
 // TestCapOfBlocksReentryOnGap pins CapThrashTest's branch order.
 func TestCapOfBlocksReentryOnGap(t *testing.T) {
 	for _, c := range []struct {
-		name     string
-		out      topStepOut
-		gaps     int
-		redesign int
-		want     topCap
+		name    string
+		out     topStepOut
+		gaps    int
+		allowed bool
+		want    topCap
 	}{
-		{"zero output is local", topStepOut{}, 0, 0, capLocal},
-		{"redesign recommended, budget left", topStepOut{Decision: "redesign"}, 0, 1, capRedesign},
-		{"mechanical trigger with a local decision is local", topStepOut{Decision: "local", Trigger: true}, 0, 0, capLocal},
-		{"mechanical trigger alone is local", topStepOut{Trigger: true}, 0, 0, capLocal},
-		{"redesign with the budget spent is local", topStepOut{Decision: "redesign"}, 0, 2, capLocal},
-		{"gap blocks a local round", topStepOut{Decision: "local"}, 1, 0, capGapBlocked},
-		{"gap beats a redesign recommendation", topStepOut{Decision: "redesign", Trigger: true}, 2, 0, capGapBlocked},
-		{"thrash beats the gap", topStepOut{Thrash: true, Decision: "redesign"}, 1, 0, capThrash},
-		{"thrash alone", topStepOut{Thrash: true}, 0, 0, capThrash},
+		{"zero output is local", topStepOut{}, 0, true, capLocal},
+		{"redesign recommended, step-back left", topStepOut{Decision: "redesign"}, 0, true, capRedesign},
+		{"mechanical trigger with a local decision is local", topStepOut{Decision: "local", Trigger: true}, 0, true, capLocal},
+		{"mechanical trigger alone is local", topStepOut{Trigger: true}, 0, true, capLocal},
+		{"redesign with the cycle's step-back spent is local", topStepOut{Decision: "redesign"}, 0, false, capLocal},
+		{"gap blocks a local round", topStepOut{Decision: "local"}, 1, true, capGapBlocked},
+		{"gap beats a redesign recommendation", topStepOut{Decision: "redesign", Trigger: true}, 2, true, capGapBlocked},
+		{"thrash beats the gap", topStepOut{Thrash: true, Decision: "redesign"}, 1, true, capThrash},
+		{"thrash alone", topStepOut{Thrash: true}, 0, true, capThrash},
 	} {
-		if got := capOf(c.out, c.gaps, c.redesign); got != c.want {
-			t.Errorf("%s: capOf(%+v, gaps %d, cycles %d) = %q, want %q", c.name, c.out, c.gaps, c.redesign, got, c.want)
+		if got := capOf(c.out, c.gaps, c.allowed); got != c.want {
+			t.Errorf("%s: capOf(%+v, gaps %d, allowed %v) = %q, want %q", c.name, c.out, c.gaps, c.allowed, got, c.want)
 		}
 	}
 	if reentryBlocked(0) || !reentryBlocked(1) {
@@ -1389,8 +1389,8 @@ func TestExhaustedEdgesAudited(t *testing.T) {
 		{"superauto", "StepLedger", "ledger degraded: step-back without it", "StepBackAgent"},
 		{"superauto", "StepBack", "rejected twice: forced redesign only on a trigger, else local", "CapThrashTest"},
 		{"superauto", "StepBack", "step-back call never repaired: cap and thrash test", "CapThrashTest"},
-		{"superauto", "CapThrashTest", "round cap reached: roastCodeRound >= 3 + redesignCycles.code", "LedgerCheck"}, // the code-roast ledger exit, then FinalSHAGate
-		{"superauto", "ScopeAgent", "scope filter failed twice: no routes, a gap", "LedgerCheck"},                     // the code-roast ledger exit, then FinalSHAGate
+		{"superauto", "CapThrashTest", "round cap reached: past the deepest depth schedule", "LedgerCheck"}, // the code-roast ledger exit, then FinalSHAGate
+		{"superauto", "ScopeAgent", "scope filter failed twice: no routes, a gap", "LedgerCheck"},           // the code-roast ledger exit, then FinalSHAGate
 		{"superauto", "AmendDesign", "aborted: local fix", "ScopeAgent"},
 		{"superauto", "AmendDesign", "redesign budget spent: park, local fix", "ScopeAgent"},
 		{"superauto", "SweepFix", "diagnosis unavailable", "ReportStalled"},
@@ -1446,7 +1446,7 @@ func TestCapOfFreshRecord(t *testing.T) {
 		{"stale record from an earlier round", stale, 0, 0, 0, 0, capLocal},
 		{"stale record with a collection gap", stale, 0, 0, 1, 0, capGapBlocked},
 	} {
-		if got := capOf(freshStepOut(c.out, c.written, c.ok), c.gaps, c.cycles); got != c.want {
+		if got := capOf(freshStepOut(c.out, c.written, c.ok), c.gaps, c.cycles < 2); got != c.want {
 			t.Errorf("%s: capOf(freshStepOut(%+v, %d, %d), %d, %d) = %q, want %q", c.name, c.out, c.written, c.ok, c.gaps, c.cycles, got, c.want)
 		}
 	}
@@ -1626,7 +1626,7 @@ func TestNoAgentSelfEdge(t *testing.T) {
 // TestLocalDecisionWithTriggerSkipsAmendDesign: a local step-back decision
 // with a mechanical trigger routes to ScopeAgent and never enters AmendDesign.
 func TestLocalDecisionWithTriggerSkipsAmendDesign(t *testing.T) {
-	got := capOf(freshStepOut(topStepOut{Decision: "local", Trigger: true}, 1, 1), 0, 0)
+	got := capOf(freshStepOut(topStepOut{Decision: "local", Trigger: true}, 1, 1), 0, true)
 	if got != capLocal {
 		t.Fatalf("capOf(local decision, mechanical trigger) = %q, want %q", got, capLocal)
 	}
@@ -1675,15 +1675,15 @@ func TestNothingBypassesTheCodeRoastLedgerExit(t *testing.T) {
 // thrash, so the exit never re-enters code where S3 forbids it (this is what
 // TestReentryCrossesGuards leaves to CodeRouteBack).
 func TestCodeExitBudget(t *testing.T) {
-	if codeExitBudget(1, false, 1, 0) != 0 || codeExitBudget(0, true, 1, 1) != 0 {
+	if codeExitBudget(1, false, false) != 0 || codeExitBudget(0, true, false) != 0 {
 		t.Error("a gap or a thrash leaves the code-roast exit a route-back budget")
 	}
-	// The round cap spent (3 + redesignCycles.code rounds): no route-back.
-	if codeExitBudget(0, false, 3, 0) != 0 || codeExitBudget(0, false, 4, 1) != 0 {
-		t.Error("a capped loop leaves the code-roast exit a route-back budget")
+	// The depth schedule spent: no route-back (the exit parks instead).
+	if codeExitBudget(0, false, true) != 0 {
+		t.Error("a spent schedule leaves the code-roast exit a route-back budget")
 	}
-	if got := codeExitBudget(0, false, 1, 1); got != FixRoundCap+1 {
-		t.Errorf("budget %d, want FixRoundCap + redesignCycles.code", got)
+	if got := codeExitBudget(0, false, false); got != maxFixRounds {
+		t.Errorf("budget %d, want maxFixRounds (the schedule bounds the route-backs)", got)
 	}
 }
 

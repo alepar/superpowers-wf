@@ -706,6 +706,18 @@ func EscalateSpent(l Ledger, owner Owner, round int) Ledger {
 	return out
 }
 
+// anySpent reports whether any entry awaiting a decision was escalated
+// because its loop's schedule was spent: such entries are parked without a
+// gate (LedgerSpentKeep), and only the rest are offered to FindingDecision.
+func anySpent(es []LedgerEntry) bool {
+	for _, e := range es {
+		if spentOnly([]LedgerEntry{e}) {
+			return true
+		}
+	}
+	return false
+}
+
 // spentOnly reports whether every entry awaiting a decision was escalated
 // only because its loop's schedule was spent: such a set is kept and parked
 // without a gate; any other escalation (a finding that needs a design

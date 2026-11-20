@@ -22,7 +22,10 @@
 #     U Should-fix fixes not landed,
 #     partial: L of T tasks landed
 #     when parked.json beside RUN_MD holds parked work tasks; fix-loop-depth §7-§8: a run
-#     whose work is done reaches the finish menu saying what is outstanding)
+#     whose work is done reaches the finish menu saying what is outstanding),
+#     P findings parked
+#     when findings.json beside RUN_MD holds escalated, parked Blocking or Should-fix
+#     entries (a spent fix-loop schedule parks them; a clean roast does not resolve them)
 #   an unrecovered loss in status.json      -> status: degraded
 #   otherwise                               -> status: clean
 # The non-stalled forms take ` [degraded: q1, q2, ...]` when any qualifier applies; `status:
@@ -724,7 +727,8 @@ RS_CONTINUITY=$continuity RS_UNRECOVERED=$unrecovered RS_RUNDIR=$rundir RS_PARKE
   function addkeys(v,   s, k, n, ids, j) {
     v = trim(v)
     if (isempty(v)) return
-    if (index(v, "[") == 0) { n = split(v, ids, ","); for (j = 1; j <= n; j++) if (trim(ids[j]) != "") unres["id:" trim(ids[j])] = 1; return }
+    # The capped-round-N marker the engine writes in place of ids names a round, not a finding.
+    if (index(v, "[") == 0) { n = split(v, ids, ","); for (j = 1; j <= n; j++) if (trim(ids[j]) != "" && trim(ids[j]) !~ /^capped-round-[0-9]+$/) unres["id:" trim(ids[j])] = 1; return }
     s = v
     sub(/^(r[0-9]+ )?/, "", s)
     while (match(s, /,[ \t]*(r[0-9]+ )?\[/)) {
@@ -753,6 +757,41 @@ RS_CONTINUITY=$continuity RS_UNRECOVERED=$unrecovered RS_RUNDIR=$rundir RS_PARKE
       else if (line ~ /^- \[Should-fix\] / && st == "open (fix not landed)") unlanded[trim(key)] = 1
     } while ((getline line < f) > 0)
     close(f)
+  }
+  # Counts the live parked Blocking and Should-fix entries of findings.json, as
+  # Ledger.Render writes it (indented JSON: an entry is an object at four spaces,
+  # its fields at six, its keys one per line at eight). An entry whose id or key
+  # is already unresolved or not landed is not counted again. Returns 0 when the
+  # file is absent and -1 when it holds no entries array (unreadable: not ready,
+  # never zero). No interpreter beyond awk is needed.
+  function readparked(f,   line, n, seen, inent, inkeys, st, pk, sev, id, nk, ks, k, i, dup) {
+    if ((getline line < f) < 0) return 0
+    n = 0; seen = 0; inent = 0; inkeys = 0
+    do {
+      sub(/\r$/, "", line)
+      if (line ~ /^  "entries": /) { seen = 1; continue }
+      if (line ~ /^    \{/) { inent = 1; inkeys = 0; st = ""; pk = 0; sev = ""; id = ""; nk = 0; continue }
+      if (!inent) continue
+      if (inkeys) {
+        if (line ~ /^      \]/) { inkeys = 0; continue }
+        if (line ~ /^        "/) { k = line; sub(/^        "/, "", k); sub(/",?$/, "", k); gsub(/\\"/, "\"", k); ks[++nk] = trim(k) }
+        continue
+      }
+      if (line ~ /^      "keys": \[/) { if (line !~ /\],?$/) inkeys = 1; continue }
+      if (line ~ /^      "status": "escalated"/) st = "escalated"
+      if (line ~ /^      "parked": true/) pk = 1
+      if (line ~ /^      "severity": "(Blocking|Should-fix)"/) sev = "y"
+      if (line ~ /^      "id": "/) { id = line; sub(/^      "id": "/, "", id); sub(/",?$/, "", id) }
+      if (line ~ /^    \}/) {
+        inent = 0
+        if (st != "escalated" || !pk || sev == "") continue
+        dup = ("id:" id) in unres
+        for (i = 1; i <= nk; i++) if ((ks[i] in unres) || (ks[i] in unlanded)) dup = 1
+        if (!dup) n++
+      }
+    } while ((getline line < f) > 0)
+    close(f)
+    return seen ? n : -1
   }
   function addq(q) { q = trim(q); if (q != "" && !(q in seenq)) { seenq[q] = 1; qs[++nq] = q } }
   # The qualifier sits in the part before ` — `; the free-text tail may hold brackets of its own.
@@ -823,6 +862,7 @@ RS_CONTINUITY=$continuity RS_UNRECOVERED=$unrecovered RS_RUNDIR=$rundir RS_PARKE
     if (ledd != "") readledger(ledd)
     blocking = 0; for (k in unres) blocking++
     notlanded = 0; for (k in unlanded) notlanded++
+    parkedf = readparked(ENVIRON["RS_RUNDIR"] "/findings.json"); badfj = parkedf < 0; if (badfj) parkedf = 0
     sweepok = tip != "" && havecb && trim(cb["sweep"]) != "" && sweepq(trim(cb["sweep"])) == ""
     for (i = 1; i <= ndv; i++) if (!(dvsweep[i] && sweepok)) addq(dv[i])
     if (truthy(flag["skipPlanRoast"])) addq("plan roast skipped")
@@ -859,7 +899,7 @@ RS_CONTINUITY=$continuity RS_UNRECOVERED=$unrecovered RS_RUNDIR=$rundir RS_PARKE
     if (stalled != "") print "status: stalled at phase " stalled
     else if (phase == "capped-blocking") print "status: stalled at phase capped-blocking"
     else if (codestalled) print "status: stalled at phase code"
-    else if (blocking || notlanded || esc || pending || reviewbad || sweepbad != "" || parkedn) {
+    else if (blocking || notlanded || esc || pending || reviewbad || sweepbad != "" || parkedn || parkedf || badfj) {
       out = ""
       if (blocking) out = out ", " blocking " Blocking unresolved"
       if (esc) out = out ", " esc " escalations"
@@ -868,6 +908,8 @@ RS_CONTINUITY=$continuity RS_UNRECOVERED=$unrecovered RS_RUNDIR=$rundir RS_PARKE
       if (reviewbad) out = out ", final review not ready"
       if (sweepbad != "") out = out ", " sweepbad
       if (parkedn) out = out ", partial: " landed " of " (landed + parkedn) " tasks landed"
+      if (parkedf) out = out ", " parkedf " findings parked"
+      if (badfj) out = out ", findings.json unreadable"
       print "status: not ready: " substr(out, 3) suffix
     }
     else if (nu) print "status: degraded" suffix

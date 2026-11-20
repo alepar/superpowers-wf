@@ -95,9 +95,9 @@ func TestSoundnessLintCatchesAGateWiredToAStop(t *testing.T) {
 var knownUnrepaired = []string{
 	"finish/LedgerDecide", "finish/LedgerKeep", "finish/RootAcceptance",
 	"redesign-cycle/LedgerDecide", "redesign-cycle/LedgerKeep",
-	"super-design/LedgerDecide", "super-design/LedgerKeep",
+	"super-design/LedgerDecide", "super-design/LedgerKeep", "super-design/LedgerSpentKeep",
 	"superauto/FileFixBeads", "superauto/FinalSHAGate", "superauto/FixWire", "superauto/LedgerDecide",
-	"superauto/LedgerKeep", "superauto/RegressionItems", "superauto/SweepDiagnosis",
+	"superauto/LedgerKeep", "superauto/LedgerSpentKeep", "superauto/RegressionItems", "superauto/SweepDiagnosis",
 	"supercode/FileFixBeads", "supercode/FixWire", "supercode/LedgerDecide", "supercode/LedgerKeep",
 }
 

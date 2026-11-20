@@ -22,6 +22,10 @@ type (
 	LedgerCheck     struct{}
 	FindingDecision struct{}
 	LedgerKeep      struct{}
+	// LedgerSpentKeep keeps, parks and files only the findings whose loop
+	// spent its depth schedule; anything else still undecided goes on to
+	// FindingDecision (fix-loop-depth §5).
+	LedgerSpentKeep struct{}
 	LedgerDecide    struct{}
 	// The graph gate states every way out passes (graphgate_wire.go).
 	LedgerFixerGated    struct{}
@@ -711,7 +715,7 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 			out.RouteBack = append(out.RouteBack, e.ID)
 		}
 		switch {
-		case spentOnly(w.Decide):
+		case in.Spent != nil && anySpent(w.Decide):
 			out.Route = ledgerRouteKeep
 		case len(out.Decide) > 0:
 			out.Route = ledgerRouteDecide
@@ -734,7 +738,11 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 		answers, wf.PolicyAnswerable)
 
 	decideRead := shell.Observe(shell.Run("bash", "-c", receiptReadScript, "finding-decisions", inRecords(FindingDecisionsPath)))
-	decided := func(useLines bool) func(c wf.Ctx) (ledgerDecidedOut, error) {
+	// decided is a decision state's step: useLines applies the person's
+	// per-entry lines; otherwise every undecided entry is kept, or with
+	// spentOnlyKeep only those escalated because the schedule was spent (the
+	// rest stay undecided for FindingDecision).
+	decided := func(useLines, spentOnlyKeep bool) func(c wf.Ctx) (ledgerDecidedOut, error) {
 		return func(c wf.Ctx) (ledgerDecidedOut, error) {
 			lr, err := wf.Observed(c, ledgerRead)
 			if err != nil {
@@ -762,7 +770,7 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 					parked = parked || spent
 				}
 				for _, e := range l.Entries {
-					if (in.Owner == OwnerAll || e.Owner == in.Owner) && NeedsDecision(e) {
+					if (in.Owner == OwnerAll || e.Owner == in.Owner) && NeedsDecision(e) && (!spentOnlyKeep || spentOnly([]LedgerEntry{e})) {
 						k, err := KeepEntry(e, parked)
 						if err == nil {
 							l = l.Update(k)
@@ -797,9 +805,17 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 			return out, nil
 		}
 	}
-	keep := wf.NewCompute[LedgerKeep, ledgerDecidedOut](d, decided(false))
+	keep := wf.NewCompute[LedgerKeep, ledgerDecidedOut](d, decided(false, false))
 	keep.Observes(ledgerRead, in.EpicBeads)
-	decide := wf.NewCompute[LedgerDecide, ledgerDecidedOut](d, decided(true))
+	var spentKeep *wf.Compute[LedgerSpentKeep, ledgerDecidedOut]
+	if in.Spent != nil {
+		spentKeep = wf.NewCompute[LedgerSpentKeep, ledgerDecidedOut](d, decided(false, true))
+		spentKeep.Observes(ledgerRead, in.EpicBeads)
+		spentKeep.Retry(wf.Retry[LedgerSpentKeep](wf.Const(1), spentKeep.To(in.Restart, "LedgerSpentKeep failed x1")).
+			OnClass(wf.Unavailable, spentKeep.To(in.Restart, "ledger or beads unavailable: restart")).
+			OnClass(wf.Blocked, spentKeep.To(in.Restart, "kept beads or ledger write failed: restart").Ends(endsTrackerUnrepaired)))
+	}
+	decide := wf.NewCompute[LedgerDecide, ledgerDecidedOut](d, decided(true, false))
 	decide.Observes(ledgerRead, in.EpicBeads, decideRead)
 	keep.Retry(wf.Retry[LedgerKeep](wf.Const(1), keep.To(in.Restart, "LedgerKeep failed x1")).
 		OnClass(wf.Unavailable, keep.To(in.Restart, "ledger or beads unavailable: restart")).
@@ -823,7 +839,7 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 	decideBase := check.To(toDecision, "undecided escalations: FindingDecision")
 	var keepBase wf.Edge[LedgerCheck]
 	if in.Spent != nil {
-		keepBase = check.To(keep, "fix budget spent: keep, park and file the open findings")
+		keepBase = check.To(spentKeep, "fix budget spent: keep, park and file the open findings")
 	}
 	onwardBase := check.To(toOnward, "no open work: onward")
 	declaredWrite := ledgerWriteEffect(ledgerWriteKey("exit-{site}", "{seq}", "{hash}"), NewLedger())
@@ -880,6 +896,12 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 	// goes on as the check would have: to the fixer with the route-back items,
 	// onward, or (decide) back to the gate for the entries still undecided.
 	decisionRoutes(keep, "kept", in, toFixer, toOnward, nil, declaredWrite)
+	if spentKeep != nil {
+		// The spent findings are parked; another escalation in the same set
+		// still goes to the person (FindingDecision), with only its entries
+		// listed.
+		decisionRoutes(spentKeep, "spent kept", in, toFixer, toOnward, toDecision, declaredWrite)
+	}
 	decisionRoutes(decide, "decided", in, toFixer, toOnward, toDecision, declaredWrite)
 
 	auto := wf.PolicyAnswer(gate, findingKeepAndFile, in.Autonomous).Park("escalated findings kept and filed; see " + inRecords(FindingDecisionPath))
