@@ -1318,6 +1318,14 @@ var runFiles = []runFile{
 	{path: runDir + "design-fix-plan.json", producer: design + "FixPropose", via: "effect"},
 	{path: runDir + "design-fix-conflicts.md", producer: design + "FixConflicts", via: "effect"},
 	{path: runDir + "design-fix-cross-check-round-{round}-degraded.md", producer: design + "FixCrossCheck", via: "effect"},
+	// The code fix round's work items, plan, conflicts and degraded notes (fix-loop-depth §2, commit 5b):
+	// the proposal edge writes the plan, the impasse edge rewrites it.
+	{path: runDir + "code-fix-work-items.md", producer: top + "CodeFixWorkItems", via: "effect"},
+	{path: runDir + "code-fix-plan.json", producer: top + "CodeFixPropose", via: "effect"},
+	{path: runDir + "code-fix-conflicts.md", producer: top + "CodeFixConflicts", via: "effect"},
+	{path: runDir + "code-fix-refusals.md", producer: top + "CodeFixImpasse", via: "effect"},
+	{path: runDir + "code-fix-plan-round-{round}-degraded.md", producer: top + "CodeFixPropose", via: "effect"},
+	{path: runDir + "code-fix-cross-check-round-{round}-degraded.md", producer: top + "CodeFixCrossCheck", via: "effect"},
 	// A degraded design coverage round's note: the report's records read lists it as untested scope.
 	{path: runDir + "{epicId}-round-{round}-coverage-degraded.md", producer: design + "CoverageSettled", via: "effect"},
 	{path: runDir + "collection.json", producer: top + "ReportCollect", via: "argv", evidence: "--receipt"},

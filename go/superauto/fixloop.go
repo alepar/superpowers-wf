@@ -81,6 +81,20 @@ type FixLoopInputs struct {
 	// site's ledgerExit: RouteBack names the entries of its latest route-back.
 	LedgerSite string
 	RouteBack  func(c wf.Ctx) []string
+	// Plan, when set, is where a round whose items name ledger entries goes
+	// before its beads are filed (fix-loop-depth §2: propose, cross-check,
+	// then apply); the caller routes it on to FileFixBeads. A round with no
+	// such item files directly.
+	Plan wf.State
+	// Planned is the round's effective plan, when one was made this round:
+	// FileFixBeads then files only the entry items the plan holds (an impasse
+	// dropped the others) and writes each one's planned change into its bead.
+	// A non-nil ledger replaces the round's ledger write (it carries the
+	// round's attempts and the impasse's escalations). Items with no entry
+	// are filed as always.
+	// checked says whether a fresh reviewer cross-checked the plan; the bead
+	// says which.
+	Planned func(c wf.Ctx) (plan fixPlan, ledger *Ledger, checked, ok bool)
 }
 
 // FixLoopStates are the handles FixLoop returns. ReenterCode's exits are left
@@ -124,6 +138,10 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 		return c.Count(in.Round)
 	}
 	ledgerOn := in.LedgerSite != ""
+	var haveEntries wf.Enum[bool]
+	if in.Plan != nil {
+		haveEntries = wf.NewEnum(d, "fix-items-planned", true, false)
+	}
 	ledgerRead := ledgerObservation()
 	readLedger := func(c wf.Ctx) (Ledger, error) {
 		lr, err := wf.Observed(c, ledgerRead)
@@ -231,8 +249,50 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 		}
 		return topFixBeads{SweepID: beadIDByTitle(beads, topSweepPrefix)}, nil
 	})
-	fixBeads := wf.NewCompute[FileFixBeads, bool](d, func(c wf.Ctx) (bool, error) {
+	// planned is the round's items as FileFixBeads files them: with a plan,
+	// only the entry items it holds, each carrying its planned change, and
+	// the ledger the plan's impasse wrote, if any.
+	planned := func(c wf.Ctx) topFixBeads {
 		out := latest(c)
+		if in.Planned == nil {
+			return out
+		}
+		p, l, checked, ok := in.Planned(c)
+		if !ok {
+			return out
+		}
+		change := map[string]plannedFix{}
+		for _, f := range p.Fixes {
+			change[f.Entry] = f
+		}
+		items := []topPunchItem{}
+		for _, it := range out.Items {
+			if it.Entry == "" {
+				items = append(items, it)
+				continue
+			}
+			f, ok := change[it.Entry]
+			if !ok {
+				continue
+			}
+			label := "Planned fix (cross-checked against the findings already fixed): "
+			if !checked {
+				label = "Planned fix (not cross-checked: the cross-check was unavailable): "
+			}
+			it.Description += "\n" + label + strings.Join(strings.Fields(f.Change), " ")
+			if len(f.Files) > 0 {
+				it.Description += "\nFiles: " + strings.Join(f.Files, ", ")
+			}
+			items = append(items, it)
+		}
+		out.Items = items
+		if l != nil {
+			out.Ledger = l
+		}
+		return out
+	}
+	fixBeads := wf.NewCompute[FileFixBeads, bool](d, func(c wf.Ctx) (bool, error) {
+		out := planned(c)
 		return len(out.Items) > 0 || out.OpenWork > 0, nil
 	})
 	reenter := wf.NewSub[ReenterCode](d, in.Code, in.CodeInput(func(c wf.Ctx) string {
@@ -254,7 +314,13 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 		ledgerItems.Observes(ledgerRead, in.EpicBeads)
 		ledgerItems.Retry(wf.Retry[LedgerItems](wf.Const(1), ledgerItems.To(in.Restart, "LedgerItems failed x1")).
 			OnClass(wf.Unavailable, ledgerItems.To(in.Restart, "ledger or beads unreadable: restart")))
-		ledgerItems.RouteCases(topNext[LedgerItems, topFixBeads](ledgerItems.To(fixBeads, "route-back items read")))
+		if in.Plan != nil {
+			ledgerItems.RouteCases(wf.Cases[LedgerItems, topFixBeads](func(o topFixBeads) bool { return hasEntryItems(o.Items) }, haveEntries,
+				wf.On(true, ledgerItems.To(in.Plan, "route-back items read: plan their fixes")),
+				wf.On(false, ledgerItems.To(fixBeads, "route-back items read"))))
+		} else {
+			ledgerItems.RouteCases(topNext[LedgerItems, topFixBeads](ledgerItems.To(fixBeads, "route-back items read")))
+		}
 	}
 	punchRead.Retry(wf.Retry[PunchItems](wf.Const(1), punchRead.To(in.Restart, "PunchItems failed x1")).
 		OnClass(wf.Unavailable, punchRead.To(in.Restart, "punch list unreadable: restart")))
@@ -283,10 +349,16 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 			"{sweep.id}", "{fix.id}", fmt.Sprintf(topFixDepReason, "{fix.id}", "{finding.location}")))
 	noWork := fixBeads.To(in.NoWork, "no in-scope work: the loop exits").Optional().With(in.NoWorkEffects...)
 	haveWork := wf.NewEnum(d, "in-scope-work", true, false)
-	punchRead.RouteCases(topNext[PunchItems, topFixBeads](punchRead.To(fixBeads, "punch list and beads read")))
+	if in.Plan != nil {
+		punchRead.RouteCases(wf.Cases[PunchItems, topFixBeads](func(o topFixBeads) bool { return hasEntryItems(o.Items) }, haveEntries,
+			wf.On(true, punchRead.To(in.Plan, "punch list and beads read: plan the fixes")),
+			wf.On(false, punchRead.To(fixBeads, "punch list and beads read"))))
+	} else {
+		punchRead.RouteCases(topNext[PunchItems, topFixBeads](punchRead.To(fixBeads, "punch list and beads read")))
+	}
 	fixBeads.RouteCases(wf.Cases[FileFixBeads, bool](func(b bool) bool { return b }, haveWork,
 		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[FileFixBeads] {
-			out := latest(c)
+			out := planned(c)
 			round, epic := roundOf(c), in.Epic(c)
 			effs := []wf.Effect{bd.UpdateStatus(wf.KeyOf("fix", "reopen", epic, fmt.Sprint(round)), epic, bd.Open)}
 			for _, it := range out.Items {
@@ -303,7 +375,14 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 			}
 			return fixBase.With(effs...)
 		}, fixDeclared),
-		wf.On(false, noWork),
+		// A plan whose impasse dropped every item still writes the round's
+		// ledger (its escalations) on the way out.
+		wf.OnRoute(false, func(c wf.Ctx) wf.Edge[FileFixBeads] {
+			if out := planned(c); out.Ledger != nil && in.Plan != nil {
+				return noWork.With(ledgerWriteEffect(ledgerWriteKey("fixloop-"+in.LedgerSite, fmt.Sprint(roundOf(c)), fmt.Sprint(out.Ledger.Seq)), *out.Ledger))
+			}
+			return noWork
+		}, noWork),
 	))
 	fixBeads.Retry(wf.Retry[FileFixBeads](wf.Const(1), fixBeads.To(in.Restart, "FileFixBeads failed x1")).
 		OnClass(wf.Blocked, fixBeads.To(in.Restart, "fix bead filing failed: restart").Ends(endsTrackerUnrepaired)))
@@ -318,7 +397,7 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 			}
 			round, sweepID := roundOf(c), beadIDByTitle(beads, topSweepPrefix)
 			var effs []wf.Effect
-			for _, it := range latest(c).Items {
+			for _, it := range planned(c).Items {
 				fixID := beadIDByExactTitle(beads, title(c, round, it))
 				if sweepID == "" || fixID == "" {
 					continue
@@ -331,6 +410,17 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 
 	return FixLoopStates{PunchItems: punchRead, LedgerItems: ledgerItems, FileFixBeads: fixBeads,
 		FixWire: fixWire, ReenterCode: reenter, Latest: latest}
+}
+
+// hasEntryItems reports whether any of a round's items names a ledger entry:
+// only such a round is planned and cross-checked.
+func hasEntryItems(items []topPunchItem) bool {
+	for _, it := range items {
+		if it.Entry != "" {
+			return true
+		}
+	}
+	return false
 }
 
 // fixTitleTemplate renders the declared template title: the format's %d and %s

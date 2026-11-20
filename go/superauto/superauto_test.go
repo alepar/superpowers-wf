@@ -479,6 +479,7 @@ func TestFixLoopCountersAndMarkers(t *testing.T) {
 var sixEightModels = map[string]string{
 	"super-design/ScopeReason": "haiku", "super-design/ScopeSizeRepair": "opus",
 	"superauto/StepBackAgent": "opus", "superauto/ScopeAgent": "opus",
+	"superauto/CodeFixPropose": "opus", "superauto/CodeFixCrossCheck": "opus", "superauto/CodeConflictStepBack": "opus",
 	"superauto/ConflictAgent": "sonnet", "superauto/SweepFix": "sonnet",
 	"super-design/RootBrainstorm": "opus", "super-design/KeyAbs": "opus", "super-design/Decompose": "opus",
 	"super-design/PromoReview": "opus", "super-design/PromoRepair": "opus", "super-design/PromoStepBack": "opus", "super-design/CoverageReview": "opus",

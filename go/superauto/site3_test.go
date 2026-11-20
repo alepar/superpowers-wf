@@ -56,14 +56,14 @@ func TestSiteThreeRoutesBackToFixLoop(t *testing.T) {
 
 	steps := []wftest.Step{designDone(), codeDrained(), roastRound(Converged, 0, topReport1)}
 	fixes := FixDepth{Cycles: 1}.FixRounds() // the standard depth
-	// Each route-back re-enters code and roasts again.
+	// Each route-back plans its fix, re-enters code and roasts again.
 	for i := range fixes {
 		if i == 2 { // fix round 3: the cycle's forced step-back, taken local
 			steps = append(steps, wftest.SubmitAt("StepBackAgent", stepBackLocal()))
 		}
 		report := fmt.Sprintf("/records/demo-roast-pr-%d.md", i+2)
 		r.verdictClean(report)
-		steps = append(steps, codeDrained(), roastRound(Converged, 0, report))
+		steps = append(append(steps, codePlanned(f.ID)...), codeDrained(), roastRound(Converged, 0, report))
 	}
 	tr := r.run(t, Options{Autonomous: true}, append(steps, reportSteps()...)...)
 	if tr.Terminal() != "Done" {

@@ -112,6 +112,9 @@ func TestConvergedRoastStillFilesOpenFinalReviewFindings(t *testing.T) {
 		roastRound(Converged, 0, topReport1),
 		wftest.SubmitAt("StepBackAgent", stepBackLocal()),
 		r.scopeStep(),
+		// The round's item names the final review's entry: it is planned.
+		wftest.SubmitAt("CodeFixPropose", planOf(entry.ID)),
+		wftest.SubmitAt("CodeFixCrossCheck", crossCheckOut{Conflicts: []planConflict{}}),
 		wftest.SubmitAt("fakeCodeRun", drainedCodeResult()),
 		roastRound(Converged, 0, topReport2),
 	}, reportSteps()...)

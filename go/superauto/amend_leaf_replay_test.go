@@ -337,11 +337,14 @@ func TestAmendFixAdoptsRecordedB3Shape(t *testing.T) {
 	// states, the task's Closed* states and TaskLeftClosed), and the scope
 	// size repair with its gate and hold (sizing fix b), and the promotion
 	// loop's step-back and local park (fix-loop-depth 2), and the ledger
-	// exits' spent park (fix-loop-depth 5a, review round 1).
+	// exits' spent park (fix-loop-depth 5a, review round 1), and the code
+	// loop's propose, cross-check and impasse (fix-loop-depth 5b).
 	slices.Sort(added)
 	if !slices.Equal(added, []string{"design-local-s1/LocalPromoPark", "design-local-s1/LocalPromoRoundOpen", "design-local-s1/LocalStepBack", "finish/CoordinatorCheck", "finish/FinishHandedOff", "finish/HandOff", "finish/HandOffCheck", "finish/HandedOff", "redesign-cycle/AmendRoastSettled", "redesign-cycle/AmendRoastSettledHold", "redesign-cycle/BeadsFiledHold",
 		"super-code/ExternalChange", "super-code/ExternalRecord", "super-code/ExternalReopen", "super-code/ExternalRepair", "super-code/FinishBuild", "super-code/FinishBuildGate", "super-code/ParkGate", "super-code/ParkTasks", "super-code/RefixPlan",
-		"super-design/ConflictBranch", "super-design/ConflictStepBack", "super-design/ConflictStepCheck", "super-design/FixConflicts", "super-design/FixCrossCheck", "super-design/FixImpasse", "super-design/FixPropose", "super-design/LedgerSpentKeep", "super-design/PromoRoundOpen", "super-design/PromoStepBack", "super-design/ScopeBriefClose", "super-design/ScopeBriefHold", "super-design/ScopeBriefPark", "super-design/ScopeRepairFailed", "super-design/ScopeSizeGateRepair", "super-design/ScopeSizeGated", "super-design/ScopeSizeHold", "super-design/ScopeSizeRepair", "superauto/LedgerSpentKeep",
+		"super-design/ConflictBranch", "super-design/ConflictStepBack", "super-design/ConflictStepCheck", "super-design/FixConflicts", "super-design/FixCrossCheck", "super-design/FixImpasse", "super-design/FixPropose", "super-design/LedgerSpentKeep", "super-design/PromoRoundOpen", "super-design/PromoStepBack", "super-design/ScopeBriefClose", "super-design/ScopeBriefHold", "super-design/ScopeBriefPark", "super-design/ScopeRepairFailed", "super-design/ScopeSizeGateRepair", "super-design/ScopeSizeGated", "super-design/ScopeSizeHold", "super-design/ScopeSizeRepair",
+		"superauto/CodeConflictBranch", "superauto/CodeConflictStepBack", "superauto/CodeConflictStepCheck", "superauto/CodeFixConflicts", "superauto/CodeFixCrossCheck",
+		"superauto/CodeFixImpasse", "superauto/CodeFixPropose", "superauto/CodeFixWorkItems", "superauto/LedgerSpentKeep",
 		"task/ClosedCheck", "task/ClosedReopen", "task/ClosedUnmerged", "task/RebaseCleanup", "task/RebaseReset", "task/ReviewPackage", "task/TaskLeftClosed"}) {
 		t.Errorf("shape entries added since B3: %v", added)
 	}

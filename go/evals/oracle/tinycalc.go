@@ -47,6 +47,8 @@ func TinyCalc(exp verify.Expectation) Table {
 		"super-code/Sweep":             a.sweep, // supercode only: superauto defers the sweep
 		"StepBackAgent":                a.stepBack,
 		"ScopeAgent":                   a.scope,
+		"CodeFixPropose":               a.fixed(map[string]any{"fixes": []any{}}),
+		"CodeFixCrossCheck":            a.fixed(map[string]any{"conflicts": []any{}}),
 		"finish/UpstreamFeedback":      a.fixed(map[string]any{"draft-title": "tinycalc eval: no feedback", "draft-body": "The offline eval found nothing to report."}),
 	}
 	a.roast(ans, "super-design/super-roast", true)

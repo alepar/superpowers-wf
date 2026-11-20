@@ -576,9 +576,15 @@ func TestInvariant08ValidatedRouting(t *testing.T) {
 		// typed ledger, and write that ledger on the chosen edge: no text.
 		// A graph gate's repair (*GateRepair) has one edge: its output passes
 		// the graph gate or is refused in place, and routes on nothing.
+		// The code fix round's plan states (fix-loop-depth §2) transport a
+		// typed result to one keyed file (the work items, the plan, the
+		// impasse's plan, the conflict step-back record) or hand it on
+		// (CodeFixCrossCheck to CodeFixConflicts, which branches on a closed
+		// enum): none routes on text.
+		codePlan := map[string]bool{"CodeFixWorkItems": true, "CodeFixPropose": true, "CodeFixCrossCheck": true, "CodeFixImpasse": true, "CodeConflictStepBack": true}
 		if s.Cases == nil && !strings.HasSuffix(s.Name, "GateRepair") && s.Name != "RegressionItems" && s.Name != "ReportSweep" &&
 			s.Name != "StepKeys" && s.Name != "StepBackAgent" && s.Name != "ScopeFilter" &&
-			s.Name != "LedgerCheck" && s.Name != "LedgerKeep" && s.Name != "LedgerSpentKeep" && s.Name != "LedgerDecide" {
+			s.Name != "LedgerCheck" && s.Name != "LedgerKeep" && s.Name != "LedgerSpentKeep" && s.Name != "LedgerDecide" && !codePlan[s.Name] {
 			t.Errorf("%s (%s) has no Cases table: a Route closure would route on text the walk cannot see", s.Name, s.Kind)
 		}
 		// ConflictAgent and SweepFix route on the one boolean their output
@@ -616,7 +622,11 @@ func TestInvariant09BlockingInScope(t *testing.T) {
 	// closure can only see as an earlier state's output.
 	// LedgerItems is the code-roast exit's route-back: its items are ledger
 	// entries, not the agent's answer.
-	invOnlyFrom(t, "FileFixBeads", v.States, "FileFixBeads", "PunchItems", "LedgerItems")
+	// The code fix round's plan states (fix-loop-depth §2) carry the same
+	// items on: Planned only drops an impassed entry's item and adds its
+	// planned change to the rest, it never adds an item.
+	invOnlyFrom(t, "FileFixBeads", v.States, "FileFixBeads", "PunchItems", "LedgerItems",
+		"CodeFixWorkItems", "CodeFixPropose", "CodeFixCrossCheck", "CodeFixConflicts", "CodeFixImpasse")
 	invOnlyFrom(t, "PunchItems", v.States, "PunchItems", "PunchProject")
 	invOnlyFrom(t, "PunchProject", v.States, "PunchProject", "ScopeFilter")
 	// The dispositions edge writes the scope record; it is not Optional, so a

@@ -38,6 +38,39 @@ const (
 type fixImpasseOut struct {
 	Ledger Ledger  `json:"ledger"`
 	Plan   fixPlan `json:"plan"`
+	// Round and Refused are the code loop's memory of the round's refused
+	// fixes, read by the next refusal (impasseSplit).
+	Round   int            `json:"round,omitempty"`
+	Refused []planConflict `json:"refused,omitempty"`
+}
+
+// impasseSplit splits a code round's conflicts (fix-loop-depth §5): an
+// impasse, escalated for a decision, is the same refusal in two consecutive
+// rounds after a step-back has run: the same fix reopening the same finding
+// for the same cause, which the cross-check judges against the previous
+// round's refusals (Repeats; equivalent wording counts, 5b post-cap). Every other conflict is set aside for the round: its fix is not filed
+// and its finding stays open, for the next round or the schedule's end.
+func impasseSplit(cur, prev []planConflict, prevRound, round int, steppedBack bool) (escalate, setAside []planConflict) {
+	for _, c := range cur {
+		repeated := c.Repeats && prevRound == round-1 && slices.ContainsFunc(prev, func(p planConflict) bool { return p.Fix == c.Fix && p.Reopens == c.Reopens })
+		if steppedBack && repeated {
+			escalate = append(escalate, c)
+		} else {
+			setAside = append(setAside, c)
+		}
+	}
+	return escalate, setAside
+}
+
+// dropFixes is p without the fixes cs name.
+func dropFixes(p fixPlan, cs []planConflict) fixPlan {
+	out := fixPlan{Fixes: []plannedFix{}}
+	for _, f := range p.Fixes {
+		if !slices.ContainsFunc(cs, func(c planConflict) bool { return c.Fix == f.Entry }) {
+			out.Fixes = append(out.Fixes, f)
+		}
+	}
+	return out
 }
 
 // fixPlan is FixPropose's output: one planned fix per open finding it
@@ -66,6 +99,10 @@ type planConflict struct {
 	Fix     string `json:"fix"`
 	Reopens string `json:"reopens"`
 	Reason  string `json:"reason"`
+	// Repeats is the code cross-check's judgment that this conflict has the
+	// same cause as one the previous round refused (equivalent wording
+	// counts): only a repeat can be an impasse (fix-loop-depth §5).
+	Repeats bool `json:"repeats,omitempty"`
 }
 
 // checkFixPlan holds a plan to one fix per entry, each naming its entry and
@@ -135,6 +172,17 @@ func fixImpasse(l Ledger, p fixPlan, cs []planConflict) (Ledger, fixPlan) {
 	return l, out
 }
 
+// renderRefusals is the refusals file: a round's refused fixes, for the
+// next round's cross-check.
+func renderRefusals(round int, cs []planConflict) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "# Refused fixes of code fix round %d\n\n", round)
+	for _, c := range cs {
+		fmt.Fprintf(&b, "- fix for %s would reopen %s: %s\n", c.Fix, c.Reopens, strings.Join(strings.Fields(c.Reason), " "))
+	}
+	return b.String()
+}
+
 // renderConflicts is the conflicts file the early step-back reads.
 func renderConflicts(cs []planConflict) string {
 	var b strings.Builder
@@ -172,6 +220,53 @@ func planCoverage(p fixPlan, l Ledger) error {
 	switch {
 	case len(unknown) > 0:
 		return fmt.Errorf("the plan names %s, which is not an open work item of this round", strings.Join(unknown, ", "))
+	case len(missing) > 0:
+		return fmt.Errorf("the plan has no fix for work item %s: plan one fix for every work item in the work items file", strings.Join(missing, ", "))
+	}
+	return nil
+}
+
+// The code loop's plan records (fix-loop-depth §2, commit 5b); each round
+// overwrites them.
+const (
+	codeFixWorkItemsPath = "code-fix-work-items.md"
+	codeFixPlanPath      = "code-fix-plan.json"
+	codeFixConflictsPath = "code-fix-conflicts.md"
+	// codeFixRefusalsPath is the latest impasse round's refused fixes, which
+	// the next cross-check reads to judge a repeat.
+	codeFixRefusalsPath   = "code-fix-refusals.md"
+	codeFixPlanOffPath    = "code-fix-plan-round-{round}" + degradedNoteSuffix
+	codeCrossCheckOffPath = "code-fix-cross-check-round-{round}" + degradedNoteSuffix
+)
+
+// planCoversItems holds a code plan to the round's items: every item that
+// names a ledger entry gets a fix, and the plan names no other entry.
+func planCoversItems(p fixPlan, items []topPunchItem, l Ledger) error {
+	work := map[string]bool{}
+	for _, it := range items {
+		if it.Entry != "" {
+			if _, ok := l.Entry(it.Entry); ok {
+				work[it.Entry] = true
+			}
+		}
+	}
+	planned := map[string]bool{}
+	var unknown, missing []string
+	for _, f := range p.Fixes {
+		planned[f.Entry] = true
+		if !work[f.Entry] {
+			unknown = append(unknown, f.Entry)
+		}
+	}
+	for id := range work {
+		if !planned[id] {
+			missing = append(missing, id)
+		}
+	}
+	slices.Sort(missing)
+	switch {
+	case len(unknown) > 0:
+		return fmt.Errorf("the plan names %s, which is not a work item of this round", strings.Join(unknown, ", "))
 	case len(missing) > 0:
 		return fmt.Errorf("the plan has no fix for work item %s: plan one fix for every work item in the work items file", strings.Join(missing, ", "))
 	}
