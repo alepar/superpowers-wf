@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Prints the Go packages (import paths, one per line) a diff against BASE (default
+# main) affects: each changed package plus everything importing it, tests included.
+# Prints the single word ALL when unsure: a changed file that is not a .go file in a
+# known package (skills, prompts, docs, testdata, go.mod: tests read them at runtime),
+# a package that moved or was deleted, or a go list failure. Prints nothing for an
+# empty diff. Exits non-zero when git cannot produce the diff.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+# The linked engine checkout is an input the fork diff does not show. Its fingerprint is
+# HEAD, the uncommitted diff, and every non-ignored untracked file with its content. A green
+# gate run publishes the fingerprint it captured BEFORE building and testing (--publish), and
+# only if the engine still has it; a differing, missing or unobtainable stamp means ALL.
+engine_stamp() {
+  local eng
+  eng=$(cd "${ENGINE_DIR:-.engine}" 2>/dev/null && pwd -P) || { echo unknown-engine; return; }
+  git -C "$eng" rev-parse HEAD >/dev/null 2>&1 || { echo unknown-engine; return; }
+  local head diff untracked
+  head=$(git -C "$eng" rev-parse HEAD) || { echo unknown-engine; return; }
+  diff=$(git -C "$eng" diff HEAD | sha1sum | cut -c1-16)
+  untracked=$(git -C "$eng" ls-files --others --exclude-standard -z | (cd "$eng" && xargs -0 -r sha1sum) | sort | sha1sum | cut -c1-16)
+  echo "$head $diff $untracked"
+}
+stampfile="$(git rev-parse --absolute-git-dir)/test-engine-stamp"
+case "${1:-}" in
+  --stamp) engine_stamp; exit 0 ;;
+  --publish) # $2 is the fingerprint captured before the run
+    now=$(engine_stamp)
+    if [ "$now" = unknown-engine ] || [ "$now" != "${2:-}" ]; then rm -f "$stampfile"; echo "affected-packages: engine changed or unobtainable during the run; next run revalidates" >&2; exit 1; fi
+    printf '%s\n' "$now" >"$stampfile.tmp" && mv "$stampfile.tmp" "$stampfile"; exit 0 ;;
+esac
+if [ "$(cat "$stampfile" 2>/dev/null)" != "$(engine_stamp)" ] || [ "$(engine_stamp)" = unknown-engine ]; then echo ALL; exit 0; fi
+base=$(git merge-base "${BASE:-main}" HEAD) || { echo "affected-packages: cannot resolve BASE=${BASE:-main}" >&2; exit 1; }
+top=$(git rev-parse --show-toplevel)
+# --no-renames: a move lists the old path too, so the source side is seeded.
+tracked=$(git -C "$top" diff --no-renames --name-only "$base" --) || { echo "affected-packages: git diff failed" >&2; exit 1; }
+untracked=$(git -C "$top" ls-files --others --exclude-standard) || { echo "affected-packages: git ls-files failed" >&2; exit 1; }
+changed=$(printf '%s\n%s\n' "$tracked" "$untracked" | sed '/^$/d' | sort -u)
+[ -n "$changed" ] || exit 0
+graph=$(go list -f '{{.ImportPath}}|{{.Dir}}|{{join .Imports " "}} {{join .TestImports " "}} {{join .XTestImports " "}}' ./... 2>/dev/null) || { echo ALL; exit 0; }
+printf '%s\n' "$changed" | TOP="$top" GRAPH="$graph" awk '
+  BEGIN {
+    n = split(ENVIRON["GRAPH"], lines, "\n")
+    top = ENVIRON["TOP"] "/"
+    for (i = 1; i <= n; i++) {
+      split(lines[i], f, "|")
+      pk[i] = f[1]; imp[f[1]] = f[3]; bydir[f[2]] = f[1]
+    }
+    np = n
+  }
+  {
+    if ($0 !~ /\.go$/) { all = 1; next }
+    d = top $0; sub(/\/[^\/]*$/, "", d)
+    if (d in bydir) want[bydir[d]] = 1; else all = 1
+  }
+  END {
+    if (all) { print "ALL"; exit }
+    # Runtime edges the import graph does not show: superauto reads cmd/super sources and
+    # evals/... build and drive the CLI, so a cmd/super change selects both.
+    for (i = 1; i <= np; i++) if (pk[i] ~ /\/cmd\/super$/ && pk[i] in want) rt = 1
+    if (rt) for (i = 1; i <= np; i++) if (pk[i] ~ /\/go\/superauto$/ || pk[i] ~ /\/go\/evals(\/|$)/) want[pk[i]] = 1
+    do {
+      grew = 0
+      for (i = 1; i <= np; i++) {
+        p = pk[i]
+        if (p in want) continue
+        m = split(imp[p], deps, " ")
+        for (j = 1; j <= m; j++) if (deps[j] in want) { want[p] = 1; grew = 1; break }
+      }
+    } while (grew)
+    for (p in want) print p
+  }' | sort -u

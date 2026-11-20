@@ -21,6 +21,9 @@ import (
 // historical depth-five promotion never completed; this synthetic seed does.
 // Removing only no-progress must let real local S1 passes descend repeatedly.
 func TestFuzzDescentNoProgressMutation(t *testing.T) {
+	if testing.Short() {
+		t.Skip("long scenario; the pin gate runs it without -short")
+	}
 	config := descentFuzzConfig(t)
 	fixed := wftest.Fuzz(descentFuzzFactory(t, false), config)
 	if fixed.Finding != nil {

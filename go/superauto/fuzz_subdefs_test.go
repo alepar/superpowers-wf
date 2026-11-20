@@ -245,6 +245,9 @@ func TestFuzzLocalDesign(t *testing.T) {
 }
 
 func TestFuzzCodeTasks(t *testing.T) {
+	if testing.Short() {
+		t.Skip("long scenario; the pin gate runs it without -short")
+	}
 	assetsRoot := skillsRootDir(t)
 	params := harnessParams(t)
 	writeRepairPrompt(t, assetsRoot)
@@ -309,6 +312,9 @@ func TestFuzzFinish(t *testing.T) {
 }
 
 func TestFuzzDesign(t *testing.T) {
+	if testing.Short() {
+		t.Skip("long scenario; the pin gate runs it without -short")
+	}
 	params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "workdir": "/wt"}
 	fuzzSuite{
 		factoryFor: func(seed int64) func() *wftest.Sim {

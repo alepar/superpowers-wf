@@ -269,6 +269,9 @@ func TestReplayCode2ClosedElsewhereUnintegratedMerges(t *testing.T) {
 // it from a correct close. TestReplayCode2ClosedElsewhereUnintegratedMerges
 // asserts the merge instead.
 func TestCheckerChildWritesTrackerDirectly(t *testing.T) {
+	if testing.Short() {
+		t.Skip("long scenario; the pin gate runs it without -short")
+	}
 	var code wf.Registration
 	for _, r := range Registrations() {
 		if r.Def.Name() == EntrySuperCode {

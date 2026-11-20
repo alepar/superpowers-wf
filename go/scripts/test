@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
-# Go green: link-engine, build, vet, gofmt -l empty, go test -count=1.
-# -count=1 because the real-root eval tier reads skills/ outside the module,
-# which the Go test cache does not track. -v only so skips can be listed: a
-# passing run prints the package lines and the skipped tests with their reasons
-# and a count; a failing run prints the whole output.
+# Go green: link-engine, build, vet, gofmt -l empty, go test.
+# Default: the packages the diff against main affects, -short (long scenarios
+# skipped). FULL=1 (what scripts/test-suite sets) runs every package, long scenarios
+# included, with -count=1. See the comments below for what stays uncached and why.
+# -v only so skips can be listed: a passing run prints the package lines and the
+# skipped tests with their reasons and a count; a failing run prints the whole output.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 bash scripts/link-engine
+# The engine fingerprint is captured before anything builds or tests; a green run publishes it only if unchanged.
+engine_before=$(bash scripts/affected-packages --stamp)
 bash scripts/test-link-engine.sh
 go build ./...
 go vet ./...
@@ -19,12 +22,53 @@ if [ -n "$unformatted" ]; then
 fi
 out=$(mktemp)
 trap 'rm -f "$out"' EXIT
-# cmd/super and evals/tinycalc take 5-7 minutes alone and exceed go test's 10m
-# default package timeout when every package runs at once on a loaded host.
-if ! go test -count=1 -timeout "${GO_TEST_TIMEOUT:-25m}" -v ./... >"$out" 2>&1; then
+# Default (the working gate): only the packages the diff against main affects, and
+# -short, which skips the long scenarios. FULL=1 (the pin candidate / landing gate)
+# runs every package, long scenarios included. Packages that read skills/ or run the
+# built binary (cmd/super, evals/..., superauto) always get -count=1: the Go test
+# cache tracks neither a child process's reads nor files outside the module. The
+# rest of the module comes from the test cache when unchanged.
+export GOMAXPROCS="${GOMAXPROCS:-4}"
+mod=$(go list -m)
+timeout_flag=(-timeout "${GO_TEST_TIMEOUT:-25m}")
+if [ "${FULL:-}" = 1 ]; then
+  short=()
+  pkgs=("./...")
+else
+  short=(-short)
+  affected=$(bash scripts/affected-packages)
+  if [ -z "$affected" ]; then
+    echo "go test: no changes against main; nothing to run (FULL=1 runs everything)"
+    exit 0
+  fi
+  if [ "$affected" = ALL ]; then
+    pkgs=("./...")
+    echo "go test: running every package (-short, uncached): a non-Go file, a moved package or the linked engine changed"
+  else
+    mapfile -t pkgs <<<"$affected"
+    echo "go test: ${#pkgs[@]} affected package(s) (FULL=1 runs everything, long scenarios included)"
+  fi
+fi
+# cmd/super and evals/tinycalc take 5-7 minutes alone in FULL mode and exceed go test's
+# 10m default package timeout when every package runs at once on a loaded host.
+fail=0
+if [ "${FULL:-}" = 1 ]; then
+  go test -count=1 "${timeout_flag[@]}" -v ./... >"$out" 2>&1 || fail=1
+else
+  # Volatile packages uncached, the rest cacheable; each only when selected.
+  vol=() cached=()
+  for p in "${pkgs[@]}"; do
+    case "$p" in ./...) vol=(./...); cached=(); break ;; esac
+    case "$p" in "$mod/cmd/super"|"$mod/superauto"|"$mod/evals"|"$mod/evals/"*) vol+=("$p") ;; *) cached+=("$p") ;; esac
+  done
+  if [ "${#vol[@]}" -gt 0 ]; then go test -count=1 -short "${timeout_flag[@]}" -v "${vol[@]}" >"$out" 2>&1 || fail=1; fi
+  if [ "${#cached[@]}" -gt 0 ] && [ "$fail" = 0 ]; then go test -short "${timeout_flag[@]}" -v "${cached[@]}" >>"$out" 2>&1 || fail=1; fi
+fi
+if [ "$fail" = 1 ]; then
   cat "$out"
   exit 1
 fi
+bash scripts/affected-packages --publish "$engine_before" || true
 grep -E '^(ok|\?|FAIL)[[:space:]]' "$out"
 awk '/^[[:space:]]*--- SKIP/ { print "SKIP " $3; getline; sub(/^[[:space:]]+/, ""); print "     " $0 }' "$out"
 echo "go test: $(grep -cE '^[[:space:]]*--- SKIP' "$out") skipped"

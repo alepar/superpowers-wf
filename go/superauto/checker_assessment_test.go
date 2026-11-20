@@ -21,6 +21,9 @@ import (
 // WF_CHECKER_EXHAUSTIVE=1 removes the search budget and requires full coverage.
 // The default gate retains real findings and a deliberately maintained edge ratchet.
 func TestRegisteredWorkflowCheck(t *testing.T) {
+	if testing.Short() {
+		t.Skip("long scenario; the pin gate runs it without -short")
+	}
 	corpora := checkerCorpora(t)
 	known := checkerKnownFindings(t)
 	raw, err := os.ReadFile("testdata/checker/covered-edges.json")

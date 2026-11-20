@@ -188,6 +188,9 @@ func TestKeptCreateAgainstRealBd(t *testing.T) {
 // and a leaf moved under another epic, a closed leaf and a leaf that gained a
 // child are not written.
 func TestScopeSizeWriteAgainstRealBd(t *testing.T) {
+	if testing.Short() {
+		t.Skip("long scenario; the pin gate runs it without -short")
+	}
 	for _, tool := range []string{"bd", "git", "jq"} {
 		if _, err := exec.LookPath(tool); err != nil {
 			t.Skipf("%s not on PATH", tool)

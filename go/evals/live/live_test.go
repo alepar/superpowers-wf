@@ -749,6 +749,9 @@ func offlineEnv(p preparedRun) oracle.Env {
 }
 
 func TestCLITierOfflineRun(t *testing.T) {
+	if testing.Short() {
+		t.Skip("long scenario; the pin gate runs it without -short")
+	}
 	bin, root := setup(t)
 	p := prepare(t, bin, root)
 	x := newPaged(t, p, "coord-1")
@@ -801,6 +804,9 @@ func claimedLive(state string) bool {
 // TestKillAndResumeScenarioOffline is the offline twin of live.KillAndResume:
 // the same steps with the oracle standing in for the subagents.
 func TestKillAndResumeScenarioOffline(t *testing.T) {
+	if testing.Short() {
+		t.Skip("long scenario; the pin gate runs it without -short")
+	}
 	sc := live.KillAndResume
 	if sc.KillAt == "" || len(sc.Steps) == 0 || sc.Name != "kill-and-resume" {
 		t.Fatalf("scenario %+v lacks a kill point or steps", sc)
@@ -908,6 +914,9 @@ func snapshot(t *testing.T, roots ...string) map[string]string {
 // a coordinator environment that holds a session id, a GIT_DIR and a HOME and
 // XDG_STATE_HOME of the user: none of them may be read or written by the run.
 func TestLiveRunTouchesOnlyPrintedDirs(t *testing.T) {
+	if testing.Short() {
+		t.Skip("long scenario; the pin gate runs it without -short")
+	}
 	bin, root := setup(t)
 	canary := t.TempDir()
 	canaryGit := filepath.Join(canary, "repo", ".git")

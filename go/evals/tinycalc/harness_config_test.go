@@ -126,6 +126,9 @@ func rowModels(harness string) map[string]string {
 }
 
 func TestHarnessConfigurationPerEntry(t *testing.T) {
+	if testing.Short() {
+		t.Skip("long scenario; the pin gate runs it without -short")
+	}
 	for _, harness := range []string{"claude", "codex"} {
 		t.Run(harness, func(t *testing.T) {
 			models := rowModels(harness)
@@ -177,6 +180,9 @@ func TestHarnessConfigurationPerEntry(t *testing.T) {
 // A generic harness has no row: a --model-map naming every tier is the only way
 // to run, and every dispatch.model then comes from the map.
 func TestGenericHarnessWithFullModelMap(t *testing.T) {
+	if testing.Short() {
+		t.Skip("long scenario; the pin gate runs it without -short")
+	}
 	mm := map[string]string{"light": "m-light", "standard": "m-standard", "strong": "m-strong", "top": "m-top"}
 	runs := entryRuns(t, "generic", mm)
 	for entry, r := range runs {

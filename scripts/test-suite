@@ -37,6 +37,10 @@
 # conditional manual step in COORDINATOR.md.
 set -uo pipefail
 
+# The suite is the pin gate: the go suite runs every package and the long scenarios
+# unless FULL=0 asks for the affected-only quick run (go/scripts/test).
+export FULL="${FULL:-1}"
+
 # name|command, in run order. Name is the test file's basename (go for the Go module);
 # the two test-scripts.sh files carry their skill directory to stay unique.
 SUITES=(

@@ -13,6 +13,9 @@ import (
 )
 
 func TestPrepareMeasurementExecutableBinding(t *testing.T) {
+	if testing.Short() {
+		t.Skip("long scenario; the pin gate runs it without -short")
+	}
 	bin, root := setup(t)
 	p := prepare(t, bin, root)
 	records, err := wf.ReadJournal(p.stateDir, wf.RunID(p.run))

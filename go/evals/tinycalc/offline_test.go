@@ -343,6 +343,9 @@ func checkRoastJudgesSawClaims(t *testing.T, r evalRun) {
 }
 
 func TestOfflineSuperAuto(t *testing.T) {
+	if testing.Short() {
+		t.Skip("long scenario; the pin gate runs it without -short")
+	}
 	r := runEval(t, oracle.TinyCalc(tinycalc.Expectation))
 	if r.err != nil {
 		t.Fatalf("driving the run: %v", r.err)
@@ -428,6 +431,9 @@ func TestOfflineSuperAuto(t *testing.T) {
 }
 
 func TestOfflineDeterministic(t *testing.T) {
+	if testing.Short() {
+		t.Skip("long scenario; the pin gate runs it without -short")
+	}
 	a := kinds(t, runEval(t, oracle.TinyCalc(tinycalc.Expectation)))
 	b := kinds(t, runEval(t, oracle.TinyCalc(tinycalc.Expectation)))
 	if !slices.Equal(a, b) {
@@ -452,6 +458,9 @@ func TestUnansweredInstructionFailsNamingState(t *testing.T) {
 // run in the integration worktree (the run branch), not the workspace root, and
 // no agent after the Workspace state is told to work in the root.
 func TestSweepMeasuresTheRunBranch(t *testing.T) {
+	if testing.Short() {
+		t.Skip("long scenario; the pin gate runs it without -short")
+	}
 	r := runEval(t, oracle.TinyCalc(tinycalc.Expectation))
 	if r.err != nil {
 		t.Fatalf("driving the run: %v", r.err)
@@ -521,6 +530,9 @@ func TestSweepMeasuresTheRunBranch(t *testing.T) {
 // aborted by the git runtime and the task takes its Rebase route, and the
 // finished tree still verifies clean with all three functions merged.
 func TestOfflinePrescribedTreeLandsWithoutScaffold(t *testing.T) {
+	if testing.Short() {
+		t.Skip("long scenario; the pin gate runs it without -short")
+	}
 	r := runEval(t, oracle.TinyCalc(tinycalc.Expectation))
 	if r.err != nil {
 		t.Fatalf("driving the run: %v", r.err)
@@ -615,6 +627,9 @@ func TestOfflinePrescribedTreeLandsWithoutScaffold(t *testing.T) {
 // TestOfflineSpecCarriesKeyAbstractions: the design spec, as committed on the
 // run branch, holds the Key abstractions section the KeyAbs agent returned.
 func TestOfflineSpecCarriesKeyAbstractions(t *testing.T) {
+	if testing.Short() {
+		t.Skip("long scenario; the pin gate runs it without -short")
+	}
 	r := runEval(t, oracle.TinyCalc(tinycalc.Expectation))
 	if r.err != nil {
 		t.Fatalf("driving the run: %v", r.err)
@@ -638,6 +653,9 @@ func TestOfflineSpecCarriesKeyAbstractions(t *testing.T) {
 // branch, and no run.md write fails (the phase and field writes and the
 // create).
 func TestOfflineRunMDLivesInRecords(t *testing.T) {
+	if testing.Short() {
+		t.Skip("long scenario; the pin gate runs it without -short")
+	}
 	r := runEval(t, oracle.TinyCalc(tinycalc.Expectation))
 	if r.err != nil {
 		t.Fatalf("driving the run: %v", r.err)
@@ -757,6 +775,9 @@ func snapshotTree(t *testing.T, root string) []string {
 // not merely at some terminal: a missing producer or an unfilled parameter
 // stops the run at a Stopped terminal, and that is what this test exists to find.
 func TestOfflineSuperAutoRealRoot(t *testing.T) {
+	if testing.Short() {
+		t.Skip("long scenario; the pin gate runs it without -short")
+	}
 	root := testroot.Resolve(t, buildSkillsDir())
 	for _, tool := range []string{"node", "jq"} {
 		if _, err := exec.LookPath(tool); err != nil {

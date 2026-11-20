@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -126,6 +127,46 @@ func raw(v any) json.RawMessage {
 	return b
 }
 
+var (
+	templateOnce sync.Once
+	templateDir  string
+)
+
+// templateRepo is a git repo with an initialised bd tracker, made once per
+// package run (bd init costs seconds of CPU) and copied by every build.
+// TestMain removes it.
+func templateRepo(t *testing.T) string {
+	t.Helper()
+	templateOnce.Do(func() {
+		dir, err := os.MkdirTemp("", "verify-template-")
+		if err != nil {
+			t.Fatal(err)
+		}
+		templateDir = dir
+		home := t.TempDir()
+		for _, c := range [][]string{{"git", "init", "-q"}, {"bd", "init", "--quiet", "--prefix", "tc"}} {
+			cmd := exec.Command(c[0], c[1:]...)
+			cmd.Dir = dir
+			cmd.Env = append(os.Environ(), "HOME="+home)
+			if out, err := cmd.CombinedOutput(); err != nil {
+				t.Fatalf("%v failed (%v): %s", c, err, out)
+			}
+		}
+	})
+	if templateDir == "" {
+		t.Fatal("template repo was not built")
+	}
+	return templateDir
+}
+
+func TestMain(m *testing.M) {
+	code := m.Run()
+	if templateDir != "" {
+		os.RemoveAll(templateDir)
+	}
+	os.Exit(code)
+}
+
 // build makes the repo, the tracker and the journal for s.
 func build(t *testing.T, s spec) world {
 	t.Helper()
@@ -135,8 +176,7 @@ func build(t *testing.T, s spec) world {
 	evalenv.Isolate(t)
 	t.Setenv("GOCACHE", cache)
 	repo := t.TempDir()
-	sh(t, repo, "git", "init", "-q")
-	sh(t, repo, "bd", "init", "--quiet", "--prefix", "tc")
+	sh(t, ".", "cp", "-a", "--reflink=auto", templateRepo(t)+"/.", repo)
 	sh(t, repo, "git", "checkout", "-q", "-b", "run/demo")
 	files := map[string]string{"go.mod": "module calc\n\ngo 1.26\n", "calc.go": s.calc, "calc_test.go": s.calcTest}
 	for name, body := range files {

@@ -293,6 +293,9 @@ func offlineJournal(t *testing.T) []wf.JournalRecord {
 }
 
 func TestOfflineJournalHasNoUnresolvedPlaceholderAndCarriesEveryModelHint(t *testing.T) {
+	if testing.Short() {
+		t.Skip("long scenario; the pin gate runs it without -short")
+	}
 	recs := offlineJournal(t)
 
 	// Every placeholder has a binding: no record, of any kind, reports one unresolved.
