@@ -1,10 +1,10 @@
 {
  "definition": "superauto",
- "hash": "sha256:6d5fd6bf9b73ea3c",
+ "hash": "sha256:222d563cfadc4f5d",
  "agents": {
   "total": 109,
-  "noStub": 47,
-  "withStubs": 62
+  "noStub": 55,
+  "withStubs": 54
  },
  "ranking": [
   {
@@ -113,21 +113,6 @@
    ]
   },
   {
-   "edge": "superauto/super-design/DesignFixItems/edge[2]",
-   "from": "superauto/super-design/DesignFixItems",
-   "to": "FixPropose",
-   "label": "work items written",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 4,
-   "agents": [
-    "superauto/super-design/ConflictStepBack",
-    "superauto/super-design/Fix",
-    "superauto/super-design/FixCrossCheck",
-    "superauto/super-design/FixPropose"
-   ]
-  },
-  {
    "edge": "superauto/redesign-cycle/AmendGiveUp/edge[1]",
    "from": "superauto/redesign-cycle/AmendGiveUp",
    "to": "LedgerCheck",
@@ -153,20 +138,6 @@
     "superauto/redesign-cycle/LedgerDecisionGateRepair",
     "superauto/redesign-cycle/LedgerFixerGateRepair",
     "superauto/redesign-cycle/LedgerOnwardGateRepair"
-   ]
-  },
-  {
-   "edge": "superauto/super-code/task/ReviewPackage/edge[0]",
-   "from": "superauto/super-code/task/ReviewPackage",
-   "to": "Review",
-   "label": "verification-only: reviewed without a package",
-   "driver": "command-exit",
-   "world": "needs-stub",
-   "unblocks": 3,
-   "agents": [
-    "superauto/super-code/task/Fix",
-    "superauto/super-code/task/Rebase",
-    "superauto/super-code/task/Review"
    ]
   },
   {
@@ -785,18 +756,6 @@
    ]
   },
   {
-   "edge": "superauto/super-design/PromoRoundOpen/edge[0]",
-   "from": "superauto/super-design/PromoRoundOpen",
-   "to": "PromoRepair",
-   "label": "ISSUES: repair before fresh review",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-design/PromoRepair"
-   ]
-  },
-  {
    "edge": "superauto/super-design/PromoRoundOpen/edge[1]",
    "from": "superauto/super-design/PromoRoundOpen",
    "to": "PromoStepBack",
@@ -902,18 +861,6 @@
    "unblocks": 1,
    "agents": [
     "superauto/super-design/design-local-s1/LocalClearTrackerRepair"
-   ]
-  },
-  {
-   "edge": "superauto/super-design/design-local-s1/LocalPromoRoundOpen/edge[0]",
-   "from": "superauto/super-design/design-local-s1/LocalPromoRoundOpen",
-   "to": "LocalRepair",
-   "label": "ISSUES: repair before fresh review",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-design/design-local-s1/LocalRepair"
    ]
   },
   {
@@ -1514,7 +1461,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "marker": "CodeDrained"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
      }
     },
     {
@@ -1535,8 +1482,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "value": "true",
-      "partial": true
+      "output": true
      }
     },
     {
@@ -2016,7 +1962,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "marker": "CodeDrained"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
      }
     },
     {
@@ -2037,8 +1983,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "value": "true",
-      "partial": true
+      "output": true
      }
     },
     {
@@ -2706,7 +2651,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "marker": "CodeDrained"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
      }
     },
     {
@@ -2727,8 +2672,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "value": "true",
-      "partial": true
+      "output": true
      }
     },
     {
@@ -3300,7 +3244,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "marker": "CodeDrained"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
      }
     },
     {
@@ -3321,8 +3265,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "value": "true",
-      "partial": true
+      "output": true
      }
     },
     {
@@ -3901,7 +3844,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "marker": "CodeDrained"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
      }
     },
     {
@@ -3922,8 +3865,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "value": "true",
-      "partial": true
+      "output": true
      }
     },
     {
@@ -4500,7 +4442,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "marker": "CodeDrained"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
      }
     },
     {
@@ -4521,8 +4463,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "value": "true",
-      "partial": true
+      "output": true
      }
     },
     {
@@ -5050,7 +4991,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "marker": "CodeDrained"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
      }
     },
     {
@@ -5071,8 +5012,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "value": "true",
-      "partial": true
+      "output": true
      }
     },
     {
@@ -5600,7 +5540,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "marker": "CodeDrained"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
      }
     },
     {
@@ -5621,7 +5561,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "output": false
+      "value": "false",
+      "partial": true
      }
     },
     {
@@ -6081,7 +6022,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "marker": "CodeDrained"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
      }
     },
     {
@@ -6102,7 +6043,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "output": false
+      "value": "false",
+      "partial": true
      }
     },
     {
@@ -6595,7 +6537,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "marker": "CodeDrained"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
      }
     },
     {
@@ -6616,7 +6558,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "output": false
+      "value": "false",
+      "partial": true
      }
     },
     {
@@ -6752,8 +6695,15 @@
      "step": {
       "op": "compute",
       "state": "superauto/finish/FinishReady",
-      "value": "true",
-      "partial": true
+      "path": "Finish#1",
+      "output": {
+       "reportExists": true,
+       "phase": "report",
+       "status": "clean [degraded: final review: not ready (Should-fix finding unresolved: stdin from /dev/null still plays the film on a real terminal (main.go)), outstanding findings: 16]",
+       "ready": true,
+       "reviewReady": false,
+       "reviewAcceptance": "pending"
+      }
      }
     },
     {
@@ -7221,7 +7171,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "marker": "CodeDrained"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
      }
     },
     {
@@ -7242,7 +7192,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "output": false
+      "value": "false",
+      "partial": true
      }
     },
     {
@@ -7378,8 +7329,15 @@
      "step": {
       "op": "compute",
       "state": "superauto/finish/FinishReady",
-      "value": "true",
-      "partial": true
+      "path": "Finish#1",
+      "output": {
+       "reportExists": true,
+       "phase": "report",
+       "status": "clean [degraded: final review: not ready (Should-fix finding unresolved: stdin from /dev/null still plays the film on a real terminal (main.go)), outstanding findings: 16]",
+       "ready": true,
+       "reviewReady": false,
+       "reviewAcceptance": "pending"
+      }
      }
     },
     {
@@ -7415,7 +7373,7 @@
       "op": "compute",
       "state": "superauto/finish/LedgerCheck",
       "path": "Finish#1",
-      "outputRef": "r1-terra/rewind2/state/runs/superauto-158eea91b436/journal.jsonl@7291 (18999 bytes, sha256:80942e5d1d66f2ec)"
+      "outputRef": "r1-sonnet/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@11245 (24386 bytes, sha256:10662d940e9eaa84)"
      }
     },
     {
@@ -7841,7 +7799,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "marker": "CodeDrained"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
      }
     },
     {
@@ -7862,8 +7820,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "value": "true",
-      "partial": true
+      "output": true
      }
     },
     {
@@ -8403,7 +8360,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "marker": "CodeDrained"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
      }
     },
     {
@@ -8424,8 +8381,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "value": "true",
-      "partial": true
+      "output": true
      }
     },
     {
@@ -8945,7 +8901,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "marker": "CodeDrained"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
      }
     },
     {
@@ -8966,7 +8922,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "output": false
+      "value": "false",
+      "partial": true
      }
     },
     {
@@ -9102,8 +9059,15 @@
      "step": {
       "op": "compute",
       "state": "superauto/finish/FinishReady",
-      "value": "true",
-      "partial": true
+      "path": "Finish#1",
+      "output": {
+       "reportExists": true,
+       "phase": "report",
+       "status": "clean [degraded: final review: not ready (Should-fix finding unresolved: stdin from /dev/null still plays the film on a real terminal (main.go)), outstanding findings: 16]",
+       "ready": true,
+       "reviewReady": false,
+       "reviewAcceptance": "pending"
+      }
      }
     },
     {
@@ -9139,7 +9103,7 @@
       "op": "compute",
       "state": "superauto/finish/LedgerCheck",
       "path": "Finish#1",
-      "outputRef": "r1-terra/rewind2/state/runs/superauto-158eea91b436/journal.jsonl@7291 (18999 bytes, sha256:80942e5d1d66f2ec)"
+      "outputRef": "r1-sonnet/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@11245 (24386 bytes, sha256:10662d940e9eaa84)"
      }
     },
     {

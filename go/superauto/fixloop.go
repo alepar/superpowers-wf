@@ -91,6 +91,8 @@ type FixLoopStates struct {
 	FileFixBeads *wf.Compute[FileFixBeads, bool]
 	FixWire      *wf.Compute[FixWire, topFixBeads]
 	ReenterCode  *wf.Sub[ReenterCode, CodeInput, CodeResult]
+	// Latest is the round's items: the later of PunchItems and LedgerItems.
+	Latest func(wf.Ctx) topFixBeads
 }
 
 // FixLoop declares one fix round's trigger-independent core into the caller's
@@ -328,7 +330,7 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 		}, wireDeclared)).Otherwise(wireBase))
 
 	return FixLoopStates{PunchItems: punchRead, LedgerItems: ledgerItems, FileFixBeads: fixBeads,
-		FixWire: fixWire, ReenterCode: reenter}
+		FixWire: fixWire, ReenterCode: reenter, Latest: latest}
 }
 
 // fixTitleTemplate renders the declared template title: the format's %d and %s

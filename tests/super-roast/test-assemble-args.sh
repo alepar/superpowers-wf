@@ -36,6 +36,7 @@ assert_eq "$(q "$T/pr2.json" "Object.values(d.prompts.scouts).every(p => p.inclu
 assert_eq "$(q "$T/pr2.json" "Object.keys(d.prompts.seatsSafe).join(',')")" "reproduce,refute,ground" "seatsSafe for all three seats"
 assert_eq "$(q "$T/pr2.json" "JSON.stringify(d.punchListed)")" '"[Should-fix] c.js:1\n[Nit] d.js:2; e.js:3"' "--punch-listed keys reach args.punchListed, blank lines dropped"
 assert_eq "$(q "$T/pr2.json" "d.prompts.reporter.includes('<punch_listed>\\n{{PUNCH_LISTED}}\\n</punch_listed>')")" "true" "reporter prompt keeps the {{PUNCH_LISTED}} slot for the engine"
+assert_eq "$(q "$T/pr2.json" "d.prompts.reporter.includes('<unlanded>\\n{{UNLANDED}}\\n</unlanded>')")" "true" "reporter prompt keeps the {{UNLANDED}} slot for the engine (spw-dcs)"
 assert_eq "$(q "$T/pr1.json" "d.punchListed")" "" "no --punch-listed: empty punchListed"
 assert_eq "$(q "$T/pr1.json" "d.independence")" "same-family (Claude) — seat-differentiated panel · rung: manual fan-out" "independence names the manual fan-out rung"
 

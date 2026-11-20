@@ -118,8 +118,11 @@ const (
 	topFixDepReason = "blocked-by %s: consumes %s"
 	// topGateTitle is the title of the bead whose closing releases the final-SHA
 	// tasks; topSweepPrefix starts the title of the integration sweep bead.
-	topGateTitle   = "Gate: fix loop exited"
-	topSweepPrefix = "Integration sweep:"
+	topGateTitle = "Gate: fix loop exited"
+	// topFixTitleFormat titles a code-roast fix bead: the round and the
+	// finding's title (its key).
+	topFixTitleFormat = "fix-code-%d: %s"
+	topSweepPrefix    = "Integration sweep:"
 )
 
 // punchKeyRE is one line of the punch-list file, `[SEV] <location>`.
@@ -137,19 +140,134 @@ func parsePunchList(out string) []string {
 	return keys
 }
 
-// codeFixSettlement is what a code fix pass settled, from its typed results:
-// the punch list's keys are deferred (the punch list is the deferral record),
-// and the keys of the fix beads it filed are applied once the code launch that
-// ran them drained (every bead closed). Each fix bead covers one key exactly as
-// the roast report shows it ("Covers: <key>").
-func codeFixSettlement(fb topFixBeads, latest CodeOutcome) FindingDisposition {
+// landingEvidence is what codeFixSettlement may count as a landed fix: the
+// code ledger (its entries and attempts), the epic's beads, and the tasks the
+// progress ledger records as merged ("Merge: <id> — complete [code-merge]":
+// merged, already merged or superseded onto the integration branch, or closed
+// elsewhere with the head integrated; one file across every launch of the run).
+// A read that failed is no evidence.
+type landingEvidence struct {
+	Ledger   Ledger
+	Beads    []bd.Issue
+	BeadsOK  bool
+	Merged   map[string]bool
+	LedgerOK bool
+}
+
+// reProgressMerge is a progress-ledger merge record.
+var reProgressMerge = regexp.MustCompile(`(?m)^Merge: (\S+) — complete \[code-merge\]$`)
+
+// mergedTasks is the set of task ids the progress ledger records as merged.
+func mergedTasks(progress string) map[string]bool {
+	out := map[string]bool{}
+	for _, m := range reProgressMerge.FindAllStringSubmatch(progress, -1) {
+		out[m[1]] = true
+	}
+	return out
+}
+
+// codeFixSettlement is what the code fix passes settled, recomputed every
+// round from durable evidence (spw-dcs). A fix is applied only with positive
+// evidence that it landed: every bead of its latest fix is closed and
+// recorded merged. Anything less (a parked, open or cancelled bead, no bead
+// found, an unreadable tracker) leaves its keys Unlanded: the finding stays
+// open, whatever a later round's panel finds.
+//
+//   - Each code entry of the ledger with a fix filed after its latest
+//     confirmation is judged by that latest fix's beads (latestFix): this
+//     covers the round's punch items, route-back items and adopted open beads
+//     alike, and corrects an earlier round's record (an adopted run's Applied
+//     is taken back when its fix did not land, a bead or not in view).
+//   - A round item no entry judged (an older run without the ledger) is judged
+//     by the bead titled as round fixRound filed it.
+//
+// The punch list's keys are deferred (the punch list is the deferral record).
+func codeFixSettlement(fb topFixBeads, latest CodeOutcome, ev landingEvidence, fixRound int) FindingDisposition {
 	d := FindingDisposition{Deferred: fb.DeferredKeys}
-	if latest == CodeDrainedOutcome {
-		for _, it := range fb.Items {
-			d.Applied = append(d.Applied, it.Key)
+	if latest != CodeDrainedOutcome {
+		return d
+	}
+	landed := func(bs []bd.Issue) bool {
+		if !ev.BeadsOK || len(bs) == 0 {
+			return false
+		}
+		for _, b := range bs {
+			if b.Status != bd.Closed || !ev.Merged[b.ID] {
+				return false
+			}
+		}
+		return true
+	}
+	settle := func(ok bool, keys ...string) {
+		for _, k := range keys {
+			if ok && !slices.Contains(d.Applied, k) {
+				d.Applied = append(d.Applied, k)
+			} else if !ok && !slices.Contains(d.Unlanded, k) {
+				d.Unlanded = append(d.Unlanded, k)
+			}
 		}
 	}
+	judged := map[string]bool{}
+	if ev.LedgerOK && ev.BeadsOK {
+		byID := entryBeads(ev.Beads)
+		for _, e := range ev.Ledger.Entries {
+			if e.Owner != OwnerCode {
+				continue
+			}
+			if bs, filed := latestFix(e, byID[e.ID]); filed {
+				judged[e.ID] = true
+				settle(landed(bs), e.Keys...)
+			}
+		}
+	}
+	for _, it := range fb.Items {
+		if it.Entry != "" && judged[it.Entry] {
+			continue
+		}
+		var bs []bd.Issue
+		for _, b := range ev.Beads {
+			if it.Entry == "" && b.Title == fmt.Sprintf(topFixTitleFormat, fixRound, it.Title) ||
+				it.Entry != "" && slices.ContainsFunc(strings.Split(b.Description, "\n"), func(l string) bool { return strings.TrimSpace(l) == entryLine(it.Entry, it.Seq) }) {
+				bs = append(bs, b)
+			}
+		}
+		settle(landed(bs), it.Key)
+	}
+	// A key judged both ways (two entries holding it) is not proven landed.
+	d.Applied = slices.DeleteFunc(d.Applied, func(k string) bool { return slices.Contains(d.Unlanded, k) })
 	return d
+}
+
+// latestFix is the beads of the entry's latest fix: its last attempt, kept or
+// hand-off event after its latest confirmation, in ledger history order, and
+// the qualifying beads filed under it (an attempt or kept event's Seq, or the
+// hand-off's recorded bead). filed is false when the entry has no such event;
+// a filed fix with no bead in view is not landed. Every bead must land.
+func latestFix(e LedgerEntry, bs []entryBead) (beads []bd.Issue, filed bool) {
+	last := 0
+	for _, ev := range e.History {
+		if confirmation(ev.Event) {
+			last = ev.Seq
+		}
+	}
+	var fix *LedgerEvent
+	for i, ev := range e.History {
+		if ev.Seq > last && (ev.Event == EventAttempt || ev.Event == EventKept || ev.Event == EventHandedOff) {
+			fix = &e.History[i]
+		}
+	}
+	if fix == nil {
+		return nil, false
+	}
+	for _, b := range bs {
+		if !qualifies(e, b) {
+			continue
+		}
+		if fix.Event == EventHandedOff && b.Seq == 0 || fix.Event != EventHandedOff && b.Seq == fix.Seq {
+			beads = append(beads, b.Issue)
+		}
+	}
+	return beads, true
 }
 
 // beadIDByExactTitle is the id of the first bead titled exactly title: a fix
@@ -471,7 +589,12 @@ var topLedgerPath = strings.ReplaceAll(FindingsLedgerPath, "{loop}", "code")
 // argv alone cannot say, so it runs through bash -c like the design loop's.
 var topLedgerScript = withArgv(FindingsLedgerScript,
 	"bash", "-c", ledgerCallScript("code"), "ledger",
-	"{assets}/super-design/scripts/findings-ledger", inRecords(topLedgerPath), inRecords("findings-overrides.md"), inRecords(""))
+	"{assets}/super-design/scripts/findings-ledger", inRecords(topLedgerPath), inRecords("findings-overrides.md"), inRecords(""), inRecords(topUnlandedPath), inRecords(ParkedPath), inRecords(FindingsPath))
+
+// topUnlandedPath holds the keys whose fix bead was filed but never closed
+// (FindingDisposition.Unlanded), written with the keys file each round: the
+// ledger keeps them open (fix not landed) rather than resolved (spw-dcs).
+const topUnlandedPath = "fix-unlanded-keys.txt"
 
 // topPunchScript writes the punch-list file: the stdout of the projection with
 // --roast-keys, which 6.8 names `…-roast-pr-N-punch-list.txt`. The last command's
@@ -763,6 +886,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		redesignCode                                            *wf.Sub[AmendDesign, RedesignInput, RedesignResult]
 		stepAgent                                               *wf.Agent[StepBackAgent, StepBackResult]
 		punchRead                                               *wf.Compute[PunchItems, topFixBeads]
+		fixLatest                                               func(wf.Ctx) topFixBeads
 		latestCode                                              func(c wf.Ctx) CodeOutcome
 		codeResultsLatestFirst                                  func(c wf.Ctx) []CodeResult
 		_/* keeps the var block aligned when an artifact is added */ struct{}
@@ -980,11 +1104,29 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 
 	// ------------------------------------------------ S4: code roast
 	roastHead := git.Head("{integrationWorktree}")
+	// The epic's beads: the integration sweep the fix beads block and the gate
+	// bead the loop exit closes are found here by title, and a fix bead's
+	// status says whether its fix landed.
+	gateBeads := bd.ListByLabel("sp:{epicId}")
+	// The settlement's other evidence: the code ledger, and the progress
+	// ledger's merge records (codeFixSettlement).
+	roastLedgerRead := ledgerObservation()
+	progressRead := shell.Observe(shell.Run("bash", "-c", receiptReadScript, "progress", inRecords(strings.ReplaceAll(ProgressLedgerPath, "{epic}", "{epicId}"))))
 	roastCode = wf.NewSub[RoastCode](d, roastChild, func(c wf.Ctx) RoastInput {
 		// An unavailable head leaves Head empty: the Sub's declared retry route
 		// takes over before the closure runs (the Engine reads declared
 		// observations first).
 		head, _ := wf.Observed(c, roastHead)
+		iteration := codeRoundBase(c) + c.Count(roastCodeRound)
+		var ev landingEvidence
+		var err error
+		ev.Beads, err = wf.Observed(c, gateBeads)
+		ev.BeadsOK = err == nil
+		ev.Ledger, err = observedLedger(c, roastLedgerRead)
+		ev.LedgerOK = err == nil
+		if pr, err := wf.Observed(c, progressRead); err == nil {
+			ev.Merged = mergedTasks(pr.Stdout)
+		}
 		return RoastInput{
 			Mode:   ModePR,
 			Source: SourceCodeRoast,
@@ -994,18 +1136,18 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			// Rounds are numbered after the carried ones (RoundBase), cap and
 			// iteration together; the run's own round budget is its counter.
 			Cap:       codeRoundBase(c) + 3 + c.Count(redesignCyclesCode),
-			Iteration: codeRoundBase(c) + c.Count(roastCodeRound),
+			Iteration: iteration,
 			Prior:     codePrior(c),
 			PunchList: wf.RefOf(c, punchArt),
 			Run:       wf.RefOf(c, rmLanded),
 			Options:   wf.OptionsOf(c, opts),
 			// A roast round is entered only after the latest code launch
-			// drained, so the latest fix pass's beads were all closed.
+			// drained; a fix bead it parked did not land (codeFixSettlement).
 			// An applied redesign since the last roast settles the carried findings:
 			// roastDesignRound rises only on RedesignApplied, so an aborted redesign
 			// (redesignCycles.code rises on entry) keeps them.
 			Disposition: wf.ChildResult(c, roastCode).Disposition.resetForRedesign(c.Count(roastDesignRound)).merge(
-				codeFixSettlement(wf.ComputedOf(c, punchRead), latestCode(c))),
+				codeFixSettlement(fixLatest(c), latestCode(c), ev, iteration-1)),
 		}
 	})
 
@@ -1131,9 +1273,6 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		return res, nil
 	}).Observes(roastJSON, scopeLedger)
 	punch := Invoke[PunchProject](d, topPunchScript)
-	// The epic's beads: the integration sweep the fix beads block and the gate
-	// bead the loop exit closes are found here by title.
-	gateBeads := bd.ListByLabel("sp:{epicId}")
 	punchFile := shell.Observe(shell.Run("cat", inRecords(PunchListPath)))
 	// The fix round's item source: the round's in-scope decisions minus the
 	// deferred keys in the punch-list file. An in-scope key that is also deferred
@@ -1686,12 +1825,13 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		Items:         scopeItems,
 		Observes:      []wf.Reader{punchFile, gateBeads},
 		EpicBeads:     gateBeads,
-		TitleFormat:   "fix-code-%d: %s",
+		TitleFormat:   topFixTitleFormat,
 		LedgerSite:    "code-roast",
 		RouteBack:     func(c wf.Ctx) []string { return wf.ComputedOf(c, codeExit.Check).RouteBack },
 	})
 	codeRouteBack.RouteCases(topNext[CodeRouteBack, bool](codeRouteBack.To(fixLoop.LedgerItems, "route-back: the fix loop")))
 	punchRead, fixBeads, fixWire, reenter := fixLoop.PunchItems, fixLoop.FileFixBeads, fixLoop.FixWire, fixLoop.ReenterCode
+	fixLatest = fixLoop.Latest
 
 	// ------------------------------------------------ artifacts
 	// run.md is rewritten at each phase boundary, by the last state of the phase.
@@ -1793,7 +1933,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	workspace.Retry(wf.Retry[Workspace](wf.Const(1), workspace.To(stopHard, "Workspace failed x1")).
 		OnClass(wf.Unavailable, workspace.To(stopHard, "base read unavailable: stop (hard)")).
 		OnClass(wf.Blocked, workspace.To(stopHard, "integration worktree not added: stop (hard)")))
-	roastCode.Observes(roastHead)
+	roastCode.Observes(roastHead, gateBeads, roastLedgerRead, progressRead)
 	roastCode.Retry(wf.Retry[RoastCode](wf.Const(1), roastCode.To(stopHard, "RoastCode failed x1")).
 		OnClass(wf.Unavailable, roastCode.To(stopHard, "branch head unreadable: stop (hard)")))
 	drift.Observes(git.MergeBase("{integrationWorktree}", "{base}", "HEAD"), git.RevParse("{integrationWorktree}", "{base}"), gateBeads)
@@ -1979,12 +2119,19 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	keysFile := func(text string) wf.Effect {
 		return coverageFileEffect(wf.KeyOf("keys-file", "{slug}", "{round}"), inRecords(topKeysPath), text)
 	}
+	unlandedFile := func(text string) wf.Effect {
+		return coverageFileEffect(wf.KeyOf("unlanded-file", "{slug}", "{round}"), inRecords(topUnlandedPath), text)
+	}
 	keys.Route(func(o topKeysOut, c wf.Ctx) wf.Edge[StepKeys] {
 		if !o.Readable {
 			return keysUnreadable
 		}
-		return keysWritten.With(keysFile(o.Text))
-	}, keysWritten.With(keysFile("")), keysUnreadable)
+		var unlanded string
+		for _, k := range wf.ChildResult(c, roastCode).Disposition.Unlanded {
+			unlanded += k + "\n"
+		}
+		return keysWritten.With(keysFile(o.Text), unlandedFile(unlanded))
+	}, keysWritten.With(keysFile(""), unlandedFile("")), keysUnreadable)
 
 	// findings-ledger exit 2: drop the named input and retry once, else degrade.
 	ledger.Route(

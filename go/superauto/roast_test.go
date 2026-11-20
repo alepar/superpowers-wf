@@ -328,7 +328,7 @@ func TestRoastFixedFindingAcrossRounds(t *testing.T) {
 				if applied {
 					outcome = CodeDrainedOutcome
 				}
-				return codeFixSettlement(topFixBeads{Items: []topPunchItem{{Key: key}}}, outcome)
+				return codeFixSettlement(topFixBeads{Items: []topPunchItem{{Key: key, Title: key}}}, outcome, landedEvidence(key), 1)
 			}},
 		{"design", "premortem", designInput, designRound,
 			designRoundWith(reject, okReport), ReportFinding{Severity: "Should-fix", Location: "a.go:1", Claim: "claim a", Evidence: "evidence a"},
@@ -560,7 +560,7 @@ func roastFixtureArgs(in RoastInput, roster []string, ready map[string]any) map[
 		"triage": "TRIAGE PROMPT", "scouts": scouts, "seats": seats,
 		"dedupe": "DEDUPE PROMPT {{FINDINGS_JSON}}",
 		"reporter": "REPORTER {{PACKETS_JSON}} | {{PROFILE}} | mode {{MODE}} | iteration {{ITERATION}} | inputs {{INPUTS}} | " +
-			"{{COVERAGE_JSON}} | {{PRIOR_REPORT}} | {{PUNCH_LISTED}} | {{COVERAGE_LINE}} | {{SEAT_AGREEMENT}} | " +
+			"{{COVERAGE_JSON}} | {{PRIOR_REPORT}} | {{PUNCH_LISTED}} | unlanded [{{UNLANDED}}] | {{COVERAGE_LINE}} | {{SEAT_AGREEMENT}} | " +
 			"the literal text {{INDEPENDENCE}}",
 	}
 	if in.Mode == ModeDesign { // real assemble-args emits the domain template in design mode only
@@ -813,9 +813,9 @@ func settledByFix(in RoastInput, keys ...string) RoastInput {
 	}
 	var fb topFixBeads
 	for _, k := range keys {
-		fb.Items = append(fb.Items, topPunchItem{Key: k})
+		fb.Items = append(fb.Items, topPunchItem{Key: k, Title: k})
 	}
-	in.Disposition = in.Disposition.merge(codeFixSettlement(fb, CodeDrainedOutcome))
+	in.Disposition = in.Disposition.merge(codeFixSettlement(fb, CodeDrainedOutcome, landedEvidence(keys...), 1))
 	return in
 }
 
@@ -1231,7 +1231,9 @@ func TestRoastUnreadySourceBlocksConvergence(t *testing.T) {
 }
 
 func TestRoastFindingsFlowIntoDedupeAndVerdict(t *testing.T) {
-	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
+	in := prInput(2)
+	in.Disposition.Unlanded = []string{"[Blocking] x.go:7", "[Nit] y.go:1"}
+	r := newRoastRun(t, in, []string{"correctness"}, readyOK, false)
 	tr := r.run(prRound(panelSteps(true, false, true), okReport)...)
 
 	// Each scout got its own lane's prompt, with the prior report bound.
@@ -1273,7 +1275,7 @@ func TestRoastFindingsFlowIntoDedupeAndVerdict(t *testing.T) {
 	mustContain(t, "reporter prompt", rep[0].Prompt,
 		`"defaultRoute":"confirmed"`, `"valid":3`, "seat agreement: f1 2/3", "coverage: 1 confirmed, 0 rejected, 0 not verified",
 		"PROFILE-TEXT", "mode pr", "iteration 2", "inputs headsha vs basesha", "PRIOR-REPORT-TEXT", `"confirmedFindings":1`,
-		"the literal text {{INDEPENDENCE}}")
+		"unlanded [[Blocking] x.go:7\n[Nit] y.go:1]", "the literal text {{INDEPENDENCE}}")
 	if strings.Contains(rep[0].Prompt, "{{PACKETS_JSON}}") || strings.Contains(rep[0].Prompt, "{{COVERAGE_LINE}}") {
 		t.Errorf("reporter placeholders left unbound:\n%s", rep[0].Prompt)
 	}

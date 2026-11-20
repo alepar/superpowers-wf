@@ -205,7 +205,7 @@ func (e LedgerExit) String() string {
 var FindingsLedgerScript = Script[LedgerExit]{
 	Name: "findings-ledger", Source: design + "findings-ledger", Exit: "LedgerExit",
 	Argv:  argv("super-design", "findings-ledger"),
-	Usage: "--loop code|design --out LEDGER --report ROUND=PATH... [--final-review ROUND=FILE...] [--punch-list FILE] [--overrides FILE]",
+	Usage: "--loop code|design --out LEDGER --report ROUND=PATH... [--final-review ROUND=FILE...] [--punch-list FILE] [--unlanded FILE] [--overrides FILE]",
 	Codes: []LedgerExit{LedgerOK, LedgerBadInput},
 }
 

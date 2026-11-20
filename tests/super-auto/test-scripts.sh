@@ -183,6 +183,20 @@ assert_eq "$(rs_status "$RF/disputed-design-capped-proceeded.md" --tip 9e8d7c6)"
 assert_eq "$(rs_status "$RF/disputed-design-capped-stopped.md" --tip 9e8d7c6)" "status: not ready: 1 Blocking unresolved" "a disputed Blocking design-ledger row counts though the stopped roastDesignCapped holding its key does not"
 run bash "$RS" "$RF/disputed-uncapped.md" --tip 9e8d7c6
 assert_eq "$code:$out" "0:status: not ready: 1 Blocking unresolved" "a disputed Blocking ledger row counts as unresolved with no cap line (the roast no longer confirms it); disputed Should-fix, resolved and dissolved Blocking rows do not"
+# spw-dcs: a ledger row whose fix bead was filed and never merged is outstanding. The Go workflow
+# writes no findingsLedger pointer, so the code ledger beside run.md is read by default.
+UL="$T/unlanded-status"; mkdir -p "$UL"; cp "$RF/clean.md" "$UL/run.md"
+printf '%s\n' '# findings ledger — code — through r3' 'triggers: none' \
+  '- [Blocking] src/a.go:77 · raised r2@- · open (fix not landed) · source roast · text r2.md' > "$UL/findings-ledger-code.md"
+assert_eq "$(rs_status "$UL/run.md" --tip 3f9c2e1)" "status: not ready: 1 Blocking unresolved" "an unlanded Blocking row in the default code ledger is unresolved"
+printf '%s\n' '- [Should-fix] src/b.go:15 · raised r2@- · open (fix not landed) · source roast · text r2.md' \
+  '- [Should-fix] src/c.go:1 · raised r1@- · resolved@r2 · source roast · text r1.md' \
+  '- [Nit] src/d.go:1 · raised r2@- · open (fix not landed) · source roast · text r2.md' >> "$UL/findings-ledger-code.md"
+assert_eq "$(rs_status "$UL/run.md" --tip 3f9c2e1)" "status: not ready: 1 Blocking unresolved, 1 Should-fix fixes not landed" "an unlanded Should-fix row is outstanding; resolved rows and Nits are not"
+sed -i '/src\/a.go:77/d' "$UL/findings-ledger-code.md"
+assert_eq "$(rs_status "$UL/run.md" --tip 3f9c2e1)" "status: not ready: 1 Should-fix fixes not landed" "an unlanded Should-fix alone makes the run not ready"
+rm "$UL/findings-ledger-code.md"
+assert_eq "$(rs_status "$UL/run.md" --tip 3f9c2e1)" "status: clean" "no ledger beside run.md and no pointer: nothing"
 sed "s/^findingsLedger: .*/findingsLedger: no-such-ledger.md/" "$RF/disputed-uncapped.md" > "$T/ledger-missing.md"
 assert_eq "$(rs_status "$T/ledger-missing.md" --tip 9e8d7c6)" "status: clean [degraded: findings ledger not found: no-such-ledger.md]" "a findings-ledger pointer to a missing file is a qualifier"
 run bash "$RS" "$RF/degraded-redesign-parks.md" --tip 3f9c2e1

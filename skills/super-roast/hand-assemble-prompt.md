@@ -103,7 +103,7 @@ pass, so an inserted value is never re-scanned for later tokens. The tokens, by 
 | `prompts.scoutDomainTemplate` | DOMAIN, PRIOR_REPORT |
 | `prompts.dedupe` | FINDINGS_JSON |
 | `prompts.seats.<seat>` | FINDING_JSON |
-| `prompts.reporter` | PACKETS_JSON, PROFILE, PRIOR_REPORT, PUNCH_LISTED, COVERAGE_JSON, COVERAGE_LINE, SEAT_AGREEMENT, MODE, ITERATION, INPUTS (INDEPENDENCE is the one you render, as in step 7) |
+| `prompts.reporter` | PACKETS_JSON, PROFILE, PRIOR_REPORT, PUNCH_LISTED, UNLANDED, COVERAGE_JSON, COVERAGE_LINE, SEAT_AGREEMENT, MODE, ITERATION, INPUTS (INDEPENDENCE is the one you render, as in step 7) |
 
 `prompts.triage` carries no token. A function anywhere in the args makes the pipeline unrunnable.
 

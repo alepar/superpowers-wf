@@ -408,6 +408,9 @@ type RoastFacts struct {
 	Profile     string `json:"PROFILE"`
 	PriorReport string `json:"PRIOR_REPORT"`
 	PunchListed string `json:"PUNCH_LISTED"`
+	// Unlanded is the reporter's {{UNLANDED}}: the caller's record of findings
+	// whose fix was filed but never landed, one key per line (spw-dcs).
+	Unlanded string `json:"UNLANDED"`
 	// ReviewSections is the design scouts' {{REVIEW_SECTIONS}}: the whole spec,
 	// or only the delta sections of a delta amend roast.
 	ReviewSections string `json:"REVIEW_SECTIONS"`
@@ -1350,7 +1353,8 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	promptSet := fsx.ReadJSON[roastPromptSet](inRecords(roastArgsPath), "/prompts")
 	facts := wf.NewCompute[RoastRunFacts, RoastFacts](d, func(c wf.Ctx) (RoastFacts, error) {
 		f := RoastFacts{Iteration: strconv.Itoa(wf.InputOf[RoastInput](c).Iteration), Inputs: wf.ComputedOf(c, pre).InputsText,
-			ReviewSections: reviewSections(deltaOf(wf.InputOf[RoastInput](c)))}
+			ReviewSections: reviewSections(deltaOf(wf.InputOf[RoastInput](c))),
+			Unlanded:       strings.Join(wf.InputOf[RoastInput](c).Disposition.Unlanded, "\n")}
 		var err error
 		if f.Profile, err = wf.Observed(c, profile); err != nil {
 			return RoastFacts{}, err

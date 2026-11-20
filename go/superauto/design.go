@@ -111,14 +111,50 @@ var (
 // ledger, $3 the overrides file, $4 the records directory; the round's --report flags arrive on stdin
 // (the reports value) and are split into words, never globbed or evaluated
 // (reference workflow S3a: a value is never shell text).
+// An optional fifth argument names the unlanded-keys file (the code loop's),
+// a sixth the parked-tasks record and a seventh the typed ledger. A run
+// adopted after its last keys file was written has no unlanded file: then
+// unlandedFromParked derives it from every fix bead still parked, since a
+// parked fix is never proven landed.
 func ledgerCallScript(loop string) string {
 	return `read -r -a reports || true
 for ((i=1; i<${#reports[@]}; i+=2)); do
  pair=${reports[i]}
  reports[i]="${pair%%=*}=$4/${pair#*=}"
 done
-: >> "$3"; bash "$1" --loop ` + loop + ` --out "$2" "${reports[@]}" --overrides "$3"`
+unlanded=()
+if [ -n "${5:-}" ]; then
+ if [ ! -f "$5" ] && [ -f "${6:-}" ]; then
+  node -e '` + unlandedFromParked + `' "$6" "${7:-}" > "$5" || { rm -f "$5"; exit 1; }
+ fi
+ if [ -f "$5" ]; then unlanded=(--unlanded "$5"); fi
+fi
+: >> "$3"; bash "$1" --loop ` + loop + ` --out "$2" "${reports[@]}" "${unlanded[@]}" --overrides "$3"`
 }
+
+// unlandedFromParked (node, argv: parked.json, findings.json) prints one key
+// per line for each record still parked (parked: true) whose bead is a fix:
+// a punch-item fix ("fix-code-N: <key>") gives its key; a route-back or kept
+// fix ("fix-code-N: [aS] <entry> [SEV] <anchor>", "ledger-kept: [kS] <entry>
+// ...") gives its entry's keys from the typed ledger. A parked record that
+// cannot be decoded fails the call: an unread parked fix is not proven landed.
+const unlandedFromParked = `const fs = require("node:fs");
+const [parkedPath, ledgerPath] = process.argv.slice(1);
+const recs = JSON.parse(fs.readFileSync(parkedPath, "utf8"));
+if (!Array.isArray(recs)) throw new Error("parked record is not a list");
+let entries = [];
+try { entries = JSON.parse(fs.readFileSync(ledgerPath, "utf8")).entries || []; } catch (e) {}
+const keys = new Set();
+for (const r of recs) {
+  if (!r || r.parked !== true || typeof r.title !== "string") continue;
+  const m = /^(?:fix-code-[0-9]+|ledger-kept): (.*)$/.exec(r.title);
+  if (!m) continue;
+  const ref = /^\[[ak][0-9]+\] ([0-9a-f]{12}) \[/.exec(m[1]);
+  if (!ref) { keys.add(m[1]); continue; }
+  const e = entries.find(x => x.id === ref[1]);
+  for (const k of (e && e.keys) || []) keys.add(k);
+}
+for (const k of keys) console.log(k);`
 
 // The step script below runs through bash -c because its argv cannot say what
 // the plain script does not: findings-ledger takes one --report flag per round

@@ -49,7 +49,7 @@ case_run() {
   cp "$F/$spec" "$d/docs/spec.md"
   for pair in ${EXTRA_WT:-}; do cp "$F/${pair#*=}" "$d/${pair%%=*}"; done
   set +e
-  out=$(cd "$d" && bash "$S/amend-check" --loop "$loop" --amend "$F/$record" --ledger "$F/ledger.md" --specs ${SPECS:-docs/spec.md} "$@" 2>&1)
+  out=$(cd "$d" && bash "$S/amend-check" --loop "$loop" --amend "$F/$record" --ledger "$F/${LEDGER:-ledger.md}" --specs ${SPECS:-docs/spec.md} "$@" 2>&1)
   code=$?
   set -e
 }
@@ -104,6 +104,9 @@ assert_has "$out" "reject: owners: open item missing from owners: [Nit] a | b" "
 case_run mr code missing-returned.md spec-edit-ok.md
 assert_eq "$code" 3 "missing 'open (returned rN)' key: exit 3"
 assert_has "$out" "owners: open item missing from owners: [Should-fix] src/d.sh:3" "returned key named"
+LEDGER=ledger-unlanded.md case_run mu code missing-returned.md spec-edit-ok.md
+assert_eq "$code" 3 "missing 'open (fix not landed)' key: exit 3"
+assert_has "$out" "owners: open item missing from owners: [Should-fix] src/d.sh:3" "a key whose fix never landed is open (spw-dcs)"
 
 case_run mf code missing-final-review.md spec-edit-ok.md
 assert_eq "$code" 3 "missing final-review row: exit 3"
@@ -201,11 +204,11 @@ case_run gf code ok-code.md spec-edit-ok.md --base no-such-rev
 assert_eq "$code" 2 "unknown --base: exit 2, never a reject"
 case_run nf code ok-code.md spec-edit-ok.md
 set +e
-(cd "$TMPROOT/nf" && bash "$S/amend-check" --loop code --amend "$F/nope.md" --ledger "$F/ledger.md" --specs docs/spec.md >/dev/null 2>&1)
+(cd "$TMPROOT/nf" && bash "$S/amend-check" --loop code --amend "$F/nope.md" --ledger "$F/${LEDGER:-ledger.md}" --specs docs/spec.md >/dev/null 2>&1)
 code=$?
-(cd "$TMPROOT/nf" && bash "$S/amend-check" --loop sideways --amend "$F/ok-code.md" --ledger "$F/ledger.md" --specs docs/spec.md >/dev/null 2>&1)
+(cd "$TMPROOT/nf" && bash "$S/amend-check" --loop sideways --amend "$F/ok-code.md" --ledger "$F/${LEDGER:-ledger.md}" --specs docs/spec.md >/dev/null 2>&1)
 code2=$?
-(cd "$TMPROOT" && bash "$S/amend-check" --loop code --amend "$F/ok-code.md" --ledger "$F/ledger.md" --specs "$TMPROOT/nf/docs/spec.md" >/dev/null 2>&1)
+(cd "$TMPROOT" && bash "$S/amend-check" --loop code --amend "$F/ok-code.md" --ledger "$F/${LEDGER:-ledger.md}" --specs "$TMPROOT/nf/docs/spec.md" >/dev/null 2>&1)
 code3=$?
 set -e
 assert_eq "$code" 2 "missing amend file: exit 2"

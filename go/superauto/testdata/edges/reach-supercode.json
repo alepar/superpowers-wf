@@ -1,26 +1,12 @@
 {
  "definition": "supercode",
- "hash": "sha256:1c2035b6cc3b5d08",
+ "hash": "sha256:1b826fce7fe1f5b9",
  "agents": {
   "total": 15,
-  "noStub": 5,
-  "withStubs": 10
+  "noStub": 8,
+  "withStubs": 7
  },
  "ranking": [
-  {
-   "edge": "supercode/super-code/task/ReviewPackage/edge[0]",
-   "from": "supercode/super-code/task/ReviewPackage",
-   "to": "Review",
-   "label": "verification-only: reviewed without a package",
-   "driver": "command-exit",
-   "world": "needs-stub",
-   "unblocks": 3,
-   "agents": [
-    "supercode/super-code/task/Fix",
-    "supercode/super-code/task/Rebase",
-    "supercode/super-code/task/Review"
-   ]
-  },
   {
    "edge": "supercode/FixGateCheck/edge[3]",
    "from": "supercode/FixGateCheck",

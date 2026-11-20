@@ -1268,6 +1268,7 @@ var runFiles = []runFile{
 	{path: runDir + superauto.RoastReportJSONPath, producer: roast + "RoastWriteReport", via: "argv"},
 	{path: runDir + "{slug}-roast-design-{round}.report.json", producer: roast + "RoastWriteReport", via: "argv", evidence: "report.json"},
 	{path: runDir + "keys-{round}.txt", producer: top + "StepKeys", via: "effect"},
+	{path: runDir + "fix-unlanded-keys.txt", producer: top + "StepKeys", via: "effect"},
 	{path: runDir + superauto.ParkedPath, producer: code + "ParkTasks", via: "effect"}, // parkBeadEffect; the reports read it absent as nothing parked
 	{path: runDir + "findings-ledger-code.md", producer: top + "StepLedger", via: "argv"},
 	{path: runDir + "findings-ledger-design.md", producer: design + "StepLedger", via: "argv"},
@@ -1350,6 +1351,8 @@ var runFiles = []runFile{
 	{path: runDir + "suite-receipt.json", producer: top + "ReportSweep", via: "artifact", artifact: "suite-receipt"},
 	{path: runDir + "sweep-repair.json", producer: top + "SweepMeasurementRead", via: "artifact", artifact: "sweep-repair"},
 	{path: sddDir + "progress.md", producer: code + "DrainedSnapshot", via: "effect", evidence: "{codeProgressPath}"},
+	// The same ledger as superauto spells it (the code-roast settlement reads its merge records).
+	{path: "{records}/sdd/{epicId}-plan/progress.md", producer: code + "DrainedSnapshot", via: "effect", evidence: "{codeProgressPath}"},
 	// The code ledger as the definitions name it: the records-relative {codeProgressPath} param under {records}.
 	{path: runDir + "{codeProgressPath}", producer: code + "DrainedSnapshot", via: "effect", evidence: "{codeProgressPath}"},
 	// The plan workspace directory itself (report-status --collect --workspace): the snapshot writers create it.

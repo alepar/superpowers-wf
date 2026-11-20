@@ -111,6 +111,11 @@ type FindingDisposition struct {
 	Confirmed []ReportFinding `json:"confirmed,omitempty"`
 	Applied   []string        `json:"applied,omitempty"`
 	Deferred  []string        `json:"deferred,omitempty"`
+	// Unlanded is the keys whose fix bead was filed but never closed (parked,
+	// or left open by a launch that carried on without it): the fix never
+	// landed, so the finding is not settled, whatever a later round's panel
+	// finds (spw-dcs).
+	Unlanded []string `json:"unlanded,omitempty"`
 	// Redesigns is the applied-redesign count (roastDesignRound) when the record was last stamped:
 	// the roast input resets the record once a later redesign has applied, because
 	// the redesign addressed the carried findings (see resetForRedesign).
@@ -130,7 +135,7 @@ func (d FindingDisposition) resetForRedesign(cycles int) FindingDisposition {
 }
 
 func (d FindingDisposition) settles(key string) bool {
-	return slices.Contains(d.Applied, key) || slices.Contains(d.Deferred, key)
+	return !slices.Contains(d.Unlanded, key) && (slices.Contains(d.Applied, key) || slices.Contains(d.Deferred, key))
 }
 
 // merge is the union of two records: findings by key (first kept), keys by value.
@@ -146,6 +151,14 @@ func (d FindingDisposition) merge(o FindingDisposition) FindingDisposition {
 			out.Deferred = append(out.Deferred, k)
 		}
 	}
+	// o is the later record: a fix that landed since takes its key out of
+	// Unlanded, and one that did not land since takes it out of Applied.
+	for _, k := range append(slices.Clone(d.Unlanded), o.Unlanded...) {
+		if !slices.Contains(out.Unlanded, k) && !slices.Contains(o.Applied, k) {
+			out.Unlanded = append(out.Unlanded, k)
+		}
+	}
+	out.Applied = slices.DeleteFunc(out.Applied, func(k string) bool { return slices.Contains(o.Unlanded, k) })
 	return out
 }
 

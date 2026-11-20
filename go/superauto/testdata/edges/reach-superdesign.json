@@ -1,27 +1,12 @@
 {
  "definition": "superdesign",
- "hash": "sha256:bf0326bebba24d21",
+ "hash": "sha256:051291b106e46786",
  "agents": {
   "total": 64,
-  "noStub": 33,
-  "withStubs": 31
+  "noStub": 38,
+  "withStubs": 26
  },
  "ranking": [
-  {
-   "edge": "superdesign/super-design/DesignFixItems/edge[2]",
-   "from": "superdesign/super-design/DesignFixItems",
-   "to": "FixPropose",
-   "label": "work items written",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 4,
-   "agents": [
-    "superdesign/super-design/ConflictStepBack",
-    "superdesign/super-design/Fix",
-    "superdesign/super-design/FixCrossCheck",
-    "superdesign/super-design/FixPropose"
-   ]
-  },
   {
    "edge": "superdesign/super-design/ApplyPromo/edge[2]",
    "from": "superdesign/super-design/ApplyPromo",
@@ -191,18 +176,6 @@
    ]
   },
   {
-   "edge": "superdesign/super-design/PromoRoundOpen/edge[0]",
-   "from": "superdesign/super-design/PromoRoundOpen",
-   "to": "PromoRepair",
-   "label": "ISSUES: repair before fresh review",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superdesign/super-design/PromoRepair"
-   ]
-  },
-  {
    "edge": "superdesign/super-design/PromoRoundOpen/edge[1]",
    "from": "superdesign/super-design/PromoRoundOpen",
    "to": "PromoStepBack",
@@ -308,18 +281,6 @@
    "unblocks": 1,
    "agents": [
     "superdesign/super-design/design-local-s1/LocalClearTrackerRepair"
-   ]
-  },
-  {
-   "edge": "superdesign/super-design/design-local-s1/LocalPromoRoundOpen/edge[0]",
-   "from": "superdesign/super-design/design-local-s1/LocalPromoRoundOpen",
-   "to": "LocalRepair",
-   "label": "ISSUES: repair before fresh review",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superdesign/super-design/design-local-s1/LocalRepair"
    ]
   },
   {
