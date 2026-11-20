@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The open part of one epic's tree in super-design's graph-shape format, for the edge audit.
 # Membership is structural (epic-tree); review beads (`sp:review`, a task already implemented)
-# are dropped, then super-design's scripts/graph-shape computes the numbers and candidate edges
+# and blocker beads (`blocker`, wherever they sit in the tree: a blocker is no work of the run)
+# are dropped here, then super-design's scripts/graph-shape computes the numbers and candidate edges
 # over that dump — one graph model for design time and execution time.
 #
 # Usage: bash tree-shape EPIC_ID
@@ -30,6 +31,7 @@ bd list --all --json --limit 0 > "$tmp/dump.json"
 bash "$here/epic-tree" --from "$tmp/dump.json" "$epic" > "$tmp/members"
 jq --rawfile m "$tmp/members" '
   ($m | split("\n") | map(select(. != ""))) as $ids
-  | map(select(.id as $i | ($ids | index($i)) and (((.labels // []) | index("sp:review")) | not)))
+  | map(select(.id as $i | ($ids | index($i)) and (((.labels // []) | index("sp:review")) | not)
+      and (((.labels // []) | index("blocker")) | not)))
 ' "$tmp/dump.json" > "$tmp/tree.json" || { echo "could not parse the bd list dump" >&2; exit 2; }
 bash "$shape" --from "$tmp/tree.json" "$epic"
