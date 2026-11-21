@@ -95,6 +95,8 @@ func ComputeReadiness(s ReadinessSources) FinalReview {
 			parkedUnreadable = []string{`the findings ledger has no entries array in the layout report-status reads (a line starting two spaces, then "entries": )`}
 		}
 	}
+	// A dropped Nit fix is listed (open issues, at Nit), never a reason.
+	review.Findings = append(review.Findings, droppedNits(s.Parked)...)
 	return Readiness(review, ReadinessFacts{
 		SuiteGreen:     s.Suite,
 		Collection:     collection,
@@ -292,6 +294,26 @@ func InvokeCollect[S any](d *wf.Def, args ...string) Call[S, CollectExit] {
 // is text, on stdin (--verdict -).
 func InvokeCollectVerdict[S any](d *wf.Def, verdict string, args ...string) Call[S, CollectExit] {
 	return InvokeStdin[S](d, ReportStatusCollect, verdict, append(args, "--verdict", "-", "--receipt", inRecords(CollectionPath))...)
+}
+
+// droppedNits are parked.json's dropped Nit fix beads (ParkNitDropped) as
+// Nit findings, the report's and the handback's open issues: listed, never a
+// readiness reason.
+func droppedNits(text string) []ReviewFinding {
+	if strings.TrimSpace(text) == "" {
+		return nil
+	}
+	es, err := readParked(shell.Result{Stdout: text})
+	if err != nil {
+		return nil // parkedWork reports the unreadable record
+	}
+	var out []ReviewFinding
+	for _, e := range es {
+		if e.Kind == ParkNitDropped {
+			out = append(out, ReviewFinding{Severity: "Nit", Path: e.ID, Title: "dropped: nit: " + e.Title + " (" + e.ID + ")", Detail: e.Reason})
+		}
+	}
+	return out
 }
 
 // parkedWork is one line per work task parked.json still holds parked: id,

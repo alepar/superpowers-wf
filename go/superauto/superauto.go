@@ -1418,11 +1418,21 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			clusters = ScopeClustersOf(wf.OutputOf(c, stepAgent), round)
 		}
 		out := ComputeScope(round, roastKeys(rep), wf.OutputOf(c, scopeAgent), clusters)
-		res := topScopeOut{Out: out, Lines: out.Lines(), Record: out.ScopeRecord()}
 		l, err := observedLedger(c, scopeLedger)
 		if err != nil {
 			return topScopeOut{}, err
 		}
+		// In a run's last fix rounds a Nit gets no fix bead, only a report
+		// line (vision's rule after r4-sonnet). A row whose key resolves to a
+		// Blocking or Should-fix code entry is that entry's, whatever the key
+		// says (r2-terra: "[FYI] go.mod:1" on a Blocking entry): it stays.
+		if done, _ := codeSchedule(c); fixDepthOf(c, depthP).Finishing(done + 1) {
+			out = out.NitsReportOnly(func(key string) bool {
+				_, e, r := l.Resolve(OwnerCode, key)
+				return r == Resolved && (e.Severity == SeverityBlocking || e.Severity == SeverityShouldFix)
+			})
+		}
+		res := topScopeOut{Out: out, Lines: out.Lines(), Record: out.ScopeRecord()}
 		if next := scopeLedgerRows(l, round, out.Rows); next.Seq != l.Seq {
 			res.Ledger = &next
 		}

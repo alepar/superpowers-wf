@@ -251,11 +251,11 @@ func TestPlanParkingDispatchReadsOutsidePrerequisites(t *testing.T) {
 	round := codeRoundOut{Completed: []string{"x"}, Escalated: []string{"s"}}
 	tree := []treeRow{row("x", "closed"), row("s", "open", "own-blk", "shared-blk"), row("d", "open", "s")}
 	own := map[string][]openPrereq{"s": {{ID: "own-blk", Owned: true}}}
-	if p := planParkingWith(round, tree, own, nil); len(p.Refix) != 1 || p.Refix[0].ID != "s" {
+	if p := planParkingWith("", round, tree, own, nil); len(p.Refix) != 1 || p.Refix[0].ID != "s" {
 		t.Errorf("own blocker only: refix %+v, want s", p.Refix)
 	}
 	held := map[string][]openPrereq{"s": {{ID: "own-blk", Owned: true}, {ID: "shared-blk"}}}
-	p := planParkingWith(round, tree, held, nil)
+	p := planParkingWith("", round, tree, held, nil)
 	if len(p.Refix) != 0 {
 		t.Fatalf("refix %+v: s is also held by shared-blk, which the run does not own", p.Refix)
 	}
@@ -270,7 +270,7 @@ func TestPlanParkingDispatchReadsOutsidePrerequisites(t *testing.T) {
 // outside the run with no merge does not count.
 func TestPlanParkingEpicLandedNeedsMergeEvidence(t *testing.T) {
 	tree := []treeRow{{ID: "merged", Status: "closed", Type: "task"}, {ID: "cancelled", Status: "closed", Type: "task"}, {ID: "b", Status: "open", Type: "task"}}
-	p := planParkingWith(codeRoundOut{Escalated: []string{"b"}}, tree, nil, map[string]bool{"merged": true})
+	p := planParkingWith("", codeRoundOut{Escalated: []string{"b"}}, tree, nil, map[string]bool{"merged": true})
 	if p.EpicLanded != 1 {
 		t.Errorf("EpicLanded %d, want 1 (the cancelled task has no merge)", p.EpicLanded)
 	}
@@ -483,7 +483,7 @@ func TestPlanParkingUnlandedNeedsFixLoopProvenance(t *testing.T) {
 	round := codeRoundOut{Completed: []string{"x"}, Escalated: []string{"b"}}
 	plan := func(title string, labels []string, prereqs ...openPrereq) codeParkPlan {
 		tree := []treeRow{{ID: "x", Status: "closed", Type: "task"}, {ID: "b", Status: "open", Type: "task", Title: title, Entry: "e7", Labels: labels}}
-		return planParkingWith(round, tree, map[string][]openPrereq{"b": append([]openPrereq{{ID: "blk", Owned: true, Cause: "needs a transport"}}, prereqs...)}, map[string]bool{"x": true})
+		return planParkingWith("", round, tree, map[string][]openPrereq{"b": append([]openPrereq{{ID: "blk", Owned: true, Cause: "needs a transport"}}, prereqs...)}, map[string]bool{"x": true})
 	}
 	keyed := func(title string) []string {
 		return []string{"sp:E1", keptKeyLabel(issueKeyID("sp:E1", title))}
@@ -641,7 +641,7 @@ func TestPlanParkingRedispatchesOnARecordedPrerequisiteMerge(t *testing.T) {
 	const opened, before, after = "2026-11-20T10:00:00Z", "2026-11-20T09:59:00Z", "2026-11-20T10:05:00Z"
 	plan := func(t1Closed string, merged bool, deps []string, blk openPrereq) codeParkPlan {
 		tree := []treeRow{{ID: "t1", Status: "closed", Type: "task", ClosedAt: t1Closed}, {ID: "t2", Status: "open", Type: "task", Deps: deps}}
-		return planParkingWith(round, tree, map[string][]openPrereq{"t2": {blk}}, map[string]bool{"t1": merged})
+		return planParkingWith("", round, tree, map[string][]openPrereq{"t2": {blk}}, map[string]bool{"t1": merged})
 	}
 	structured := openPrereq{ID: "blk", Owned: true, Opened: opened, Prereqs: []string{"t1"}, Cause: "task t2: blocked: display.go is t1's"}
 	mention := openPrereq{ID: "blk", Owned: true, Opened: opened, Cause: "log: previous test t1 passed. Needed: a display device"}
@@ -678,7 +678,7 @@ func TestPlanParkingRedispatchNeedsEveryRecordedPrerequisite(t *testing.T) {
 	const opened, before, after = "2026-11-20T10:00:00Z", "2026-11-20T09:59:00Z", "2026-11-20T10:05:00Z"
 	plan := func(t3 treeRow, merged map[string]bool, prereqs ...string) codeParkPlan {
 		tree := []treeRow{{ID: "t1", Status: "closed", Type: "task", ClosedAt: after}, {ID: "t2", Status: "open", Type: "task"}, t3}
-		return planParkingWith(round, tree, map[string][]openPrereq{"t2": {{ID: "blk", Owned: true, Opened: opened, Prereqs: prereqs}}}, merged)
+		return planParkingWith("", round, tree, map[string][]openPrereq{"t2": {{ID: "blk", Owned: true, Opened: opened, Prereqs: prereqs}}}, merged)
 	}
 	open3 := treeRow{ID: "t3", Status: "open", Type: "task"}
 	old3 := treeRow{ID: "t3", Status: "closed", Type: "task", ClosedAt: before}
@@ -1115,7 +1115,7 @@ func TestRefixAdvancesPastAClosedForeignKeyedRow(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return planParkingWith(codeRoundOut{Escalated: []string{task}}, tree, facts, nil)
+		return planParkingWith("", codeRoundOut{Escalated: []string{task}}, tree, facts, nil)
 	}
 	for attempt := 1; attempt <= 2; attempt++ {
 		blk := create("blocker: "+task, "Blocked task: "+task+"\nCause: red build", "blocker", key)

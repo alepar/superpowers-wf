@@ -124,6 +124,10 @@ func (d FixDepth) Step(done int) fixStep {
 	return fixRepair
 }
 
+// Finishing reports whether fix round r (1-based) is one of the schedule's
+// finishing rounds, after its N cycles: a run's last fix rounds.
+func (d FixDepth) Finishing(r int) bool { return r > 3*d.Cycles }
+
 // cycleOf is the 1-based cycle fix round r falls in; the finishing rounds
 // after the N cycles fall past N.
 func cycleOf(r int) int { return (r + 2) / 3 }

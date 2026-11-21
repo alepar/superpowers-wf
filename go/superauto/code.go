@@ -807,7 +807,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		if err != nil {
 			return codeParkPlan{}, err
 		}
-		return planParkingWith(wf.ComputedOf(c, roundEnd), tree, prereqs, mergedTasks(progress.Stdout)), nil
+		return planParkingWith(wf.InputOf[CodeInput](c).EpicID, wf.ComputedOf(c, roundEnd), tree, prereqs, mergedTasks(progress.Stdout)), nil
 	}
 	parkFacts, parkProgress := refixFacts(), progressRead()
 	parkTasks := wf.NewCompute[ParkTasks, codeParkPlan](d, func(c wf.Ctx) (codeParkPlan, error) {

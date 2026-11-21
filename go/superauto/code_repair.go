@@ -39,6 +39,9 @@ type treeRow struct {
 	// Entry is the ledger entry a fix-loop fix bead covers, from its
 	// description's entry line (FixLoop writes it); "" for any other bead.
 	Entry string `json:"entry,omitempty"`
+	// Covers are the keys the filing's Covers: lines name: what the run's
+	// work items filed the bead for (a Nit drop's evidence).
+	Covers []string `json:"covers,omitempty"`
 }
 
 // externalChanges lists the unsettled tasks whose bead left the ready set
@@ -91,7 +94,7 @@ func workTask(r treeRow) bool {
 // which bd.ListByLabel does not carry.
 const externalTreeScript = `set -o pipefail
 bd list --label "sp:$1" --all --limit 0 --json |
-  jq -ce '[.[] | { id, title: (.title // ""), closedAt: (.closed_at // ""), status, assignee: (.assignee // ""), type: (.issue_type // ""), labels: (.labels // []), deps: [(.dependencies // [])[] | select(.type == "blocks") | .depends_on_id], entry: ([(.description // "") | match("(?m)^entry: (\\S+) seq: [0-9]+$") | .captures[0].string] | first // "") }]'`
+  jq -ce '[.[] | { id, title: (.title // ""), closedAt: (.closed_at // ""), status, assignee: (.assignee // ""), type: (.issue_type // ""), labels: (.labels // []), deps: [(.dependencies // [])[] | select(.type == "blocks") | .depends_on_id], entry: ([(.description // "") | match("(?m)^entry: (\\S+) seq: [0-9]+$") | .captures[0].string] | first // ""), covers: [(.description // "") | match("(?m)^Covers: (.+)$"; "g") | .captures[0].string] }]'`
 
 // externalTree is ExternalRepair's tree read.
 func externalTree() wf.Observation[shell.Result] {

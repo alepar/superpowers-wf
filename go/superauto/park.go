@@ -21,11 +21,19 @@ const ParkedPath = "parked.json"
 
 // The kinds of parked bead.
 const (
-	ParkTaskBlocked   = "task-blocked"   // a task that stayed blocked after its repair attempt
-	ParkTaskStranded  = "task-stranded"  // a task left behind a blocked one
-	ParkTaskRedesign  = "task-redesign"  // a blocked task with open dependents its re-fix rounds did not clear
-	ParkKeptUnbriefed = "kept-unbriefed" // a kept finding no brief could be written for
-	ParkKeptUnsized   = "kept-unsized"   // a kept finding briefed whose size stayed unusable
+	ParkTaskBlocked  = "task-blocked"  // a task that stayed blocked after its repair attempt
+	ParkTaskStranded = "task-stranded" // a task left behind a blocked one
+	ParkTaskRedesign = "task-redesign" // a blocked task with open dependents its re-fix rounds did not clear
+	// ParkNitDropped is a Nit or FYI fix bead that cannot land: closed as
+	// "dropped: nit" and recorded not parked (vision's rule after r4-sonnet),
+	// never a parked task.
+	ParkNitDropped = "nit-dropped"
+	// ParkNitDropConflict is a Nit drop that did not happen: the bead failed
+	// revalidation (not the run's Nit fix bead any more) or a guard (status,
+	// assignee). It is left as it is, on its normal path; no drop is listed.
+	ParkNitDropConflict = "nit-drop-conflict"
+	ParkKeptUnbriefed   = "kept-unbriefed" // a kept finding no brief could be written for
+	ParkKeptUnsized     = "kept-unsized"   // a kept finding briefed whose size stayed unusable
 )
 
 // ParkSpec is one bead to park. ID, Kind and Step are tokens (argv); Reason is
@@ -35,6 +43,9 @@ const (
 type ParkSpec struct {
 	ID, Kind, Step, Reason string
 	Unclaimed              bool
+	// Key and Epic are a Nit drop's creation key label and active epic,
+	// revalidated on the bead before closing.
+	Key, Epic string
 }
 
 // ParkedEntry is one record of parked.json.
@@ -83,23 +94,49 @@ punlock() { if [ -n "${_held:-}" ]; then rmdir "$_held" 2>/dev/null; _held=; fi;
 // forced, unless it is already deferred, which is an earlier attempt of this
 // park. The record is written whole, through a temp file and a rename.
 const parkScript = parkedLockSH + `set -o pipefail
-id=$1 kind=$2 step=$3 unclaimed=$4 rec=$5 mark=$6
+id=$1 kind=$2 step=$3 unclaimed=$4 rec=$5 mark=$6 fixkey=${7:-} epic=${8:-}
 tmp=$(mktemp -d) || exit 1
 trap 'rm -rf "$tmp"; punlock' EXIT
 cat > "$tmp/reason" || exit 1
 reason=$(cat "$tmp/reason")
 show() { bd show "$id" --json 2>/dev/null | jq --arg m "$mark" -r "(if type == \"array\" then .[0] else . end) | $1"; }
 title=$(show '.title // ""') || { echo "park: cannot read $id" >&2; exit 1; }
-set -- --status deferred --if-status open
-[ "$unclaimed" = true ] && set -- "$@" --if-assignee ''
-rc=0
-bd update "$id" "$@" --add-label "$mark" --append-notes "parked ($kind): $reason" >/dev/null || rc=$?
+target=deferred note="parked ($kind): $reason"
+[ "$kind" = ` + ParkNitDropped + ` ] && target=closed note="dropped: nit: $reason"
 parked=true why=
+# A Nit drop revalidates the bead first: still the active epic's fix bead
+# (filed under it, its run label and the creation key derived from it),
+# linked to no ledger entry, and every Covers line Nit or FYI. Otherwise it is
+# a drop conflict and the bead is left as it is.
+if [ "$target" = closed ]; then
+  ok=$(bd show "$id" --json 2>/dev/null | jq -r --arg k "$fixkey" --arg e "$epic" '(if type == "array" then .[0] else . end) as $r
+    | ($r.description // "") as $d
+    | [($r.parent // "") == $e, (($r.labels // []) | index("sp:" + $e)) != null,
+       (($r.labels // []) | index($k)) != null, ($d | test("(?m)^entry: ") | not),
+       ([$d | match("(?m)^Covers: (.+)$"; "g") | .captures[0].string] | length > 0 and all(startswith("[Nit]") or startswith("[FYI]")))]
+    | all') || { echo "park: cannot read $id" >&2; exit 1; }
+  { [ -n "$fixkey" ] && [ -n "$epic" ] && [ "$ok" = true ]; } || { parked=false why="not the run's Nit fix bead any more: left as it is"; }
+fi
+rc=0
+if [ -z "$why" ]; then
+  set -- --status "$target" --if-status open
+  [ "$unclaimed" = true ] && set -- "$@" --if-assignee ''
+  bd update "$id" "$@" --add-label "$mark" --append-notes "$note" >/dev/null || rc=$?
+else
+  rc=skip
+fi
 case $rc in
+  skip) ;;
   0|13) now=$(show '"\(.status)/\([.labels // [] | .[] | select(. == $m)] | length)/\(.assignee // "")"') || { echo "park: cannot read $id" >&2; exit 1; }
-      case $now in deferred/1/*) ;; *) parked=false why="changed meanwhile: $now" ;; esac ;;
+      case $now in "$target"/1/*) ;; *) parked=false why="changed meanwhile: $now" ;; esac ;;
   *) echo "park: bd update $id exited $rc" >&2; exit 1 ;;
 esac
+# A dropped Nit is closed, never parked; a drop that did not happen
+# (revalidation, or a guard) is a drop conflict and changes nothing.
+if [ "$target" = closed ]; then
+  [ -z "$why" ] || kind=` + ParkNitDropConflict + `
+  parked=false
+fi
 mkdir -p "$(dirname "$rec")" || exit 1
 plock "$rec" || exit 1
 old='[]'
@@ -172,7 +209,7 @@ func parkBeadEffect(key wf.Key, p ParkSpec) wf.Effect {
 	if p.Unclaimed {
 		unclaimed = "true"
 	}
-	return shell.Effect(key, shell.Run("bash", "-c", parkScript, "park", p.ID, p.Kind, p.Step, unclaimed, inRecords(ParkedPath), parkMarker).WithStdin(p.Reason))
+	return shell.Effect(key, shell.Run("bash", "-c", parkScript, "park", p.ID, p.Kind, p.Step, unclaimed, inRecords(ParkedPath), parkMarker, p.Key, p.Epic).WithStdin(p.Reason))
 }
 
 // parkMarker is the run-specific label a park adds in its guarded update: a

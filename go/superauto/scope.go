@@ -3,6 +3,7 @@ package superauto
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -139,6 +140,21 @@ func ComputeScope(round int, keys []string, filter ScopeFilterResult, clusters [
 		}
 		if seen && !in {
 			out.Dropped = append(out.Dropped, fmt.Sprintf("cluster dropped: %s — %s", oneLine(c.ID), oneLine(c.Rule)))
+		}
+	}
+	return out
+}
+
+// NitsReportOnly sends the round's in-scope Nit and FYI rows to the punch
+// list (vision's rule after r4-sonnet): in a run's last fix rounds a Nit gets
+// no fix bead, only a report line. A row keep names (one a severe entry
+// holds) stays as it is.
+func (o ScopeOut) NitsReportOnly(keep func(key string) bool) ScopeOut {
+	out := o
+	out.Rows = slices.Clone(o.Rows)
+	for i, r := range out.Rows {
+		if r.Disposition == "in-scope" && (strings.HasPrefix(r.Key, "[Nit]") || strings.HasPrefix(r.Key, "[FYI]")) && !keep(r.Key) {
+			out.Rows[i].Disposition, out.Rows[i].Reason = "punch-list", "Nit in the run's last fix rounds: report only, no fix bead"
 		}
 	}
 	return out

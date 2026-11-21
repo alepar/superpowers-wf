@@ -29,6 +29,9 @@ type codeParkItem struct {
 	// Unclaimed parks the task only while it is unassigned (every task
 	// ParkTasks parks: one assigned after planning is left alone).
 	Unclaimed bool `json:"unclaimed,omitempty"`
+	// Key is a Nit drop's creation key label, which the drop revalidates on
+	// the bead before closing it.
+	Key string `json:"key,omitempty"`
 }
 
 // codeRefixItem is one blocked task that goes back to the fix loop instead of
@@ -88,6 +91,13 @@ type codeParkPlan struct {
 	// closed unlanded with its blocker's cause, and its finding goes back to
 	// the fix loop for a re-plan (never parked).
 	Unlanded []codeUnlandedItem `json:"unlanded,omitempty"`
+	// Dropped are the Nit or FYI fix beads that cannot land (blocked, or
+	// stranded behind a stuck task): closed as "dropped: nit" and listed in
+	// the report, never parked (vision's rule after r4-sonnet).
+	Dropped []codeParkItem `json:"dropped,omitempty"`
+	// Epic is the active epic a drop revalidates against (its parent, its
+	// run label and its creation key).
+	Epic string `json:"dropEpic,omitempty"`
 }
 
 // codeUnlandedItem is one fix bead RefixPlan closes unlanded: the ledger
@@ -123,18 +133,19 @@ func (p codeParkPlan) parkable() bool {
 // cannot dispatch waits while what it waits on is re-fixed, and otherwise
 // parks as task-blocked with what it waits on.
 func planParking(round codeRoundOut, tree []treeRow) codeParkPlan {
-	return planParkingWith(round, tree, nil, nil)
+	return planParkingWith("", round, tree, nil, nil)
 }
 
 // planParkingWith is planParking over the run's facts: prereqs maps each open
 // task to its open prerequisites with ownership (refixFactsScript), and merged
 // is the set of tasks the progress ledger records as merged. A nil prereqs
 // judges dispatch by the tree alone; EpicLanded counts only merged tasks.
-func planParkingWith(round codeRoundOut, tree []treeRow, prereqs map[string][]openPrereq, merged map[string]bool) codeParkPlan {
+func planParkingWith(epic string, round codeRoundOut, tree []treeRow, prereqs map[string][]openPrereq, merged map[string]bool) codeParkPlan {
 	blocked := append(slices.Clone(round.Escalated), round.Parked...)
 	slices.Sort(blocked)
 	blocked = slices.Compact(blocked)
 	plan := codeParkPlan{Items: []codeParkItem{}, Landed: len(round.Completed), Ready: []string{}}
+	plan.Epic = epic
 	byID := map[string]treeRow{}
 	for _, r := range tree {
 		byID[r.ID] = r
@@ -236,6 +247,18 @@ func planParkingWith(round codeRoundOut, tree []treeRow, prereqs map[string][]op
 		}
 		if r.Assignee != "" {
 			continue // someone's: never parked by the run, blocked or not
+		}
+		if key := nitOnlyFixBead(r, epic); key != "" {
+			switch {
+			case slices.Contains(blocked, r.ID):
+				plan.Dropped = append(plan.Dropped, codeParkItem{ID: r.ID, Kind: ParkNitDropped, Unclaimed: true, Key: key,
+					Reason: "its Nit or FYI fix could not land (blocked; its blocker bead, bd dep list " + r.ID + ", names the cause)"})
+				continue
+			case len(behind(r.ID)) > 0:
+				plan.Dropped = append(plan.Dropped, codeParkItem{ID: r.ID, Kind: ParkNitDropped, Unclaimed: true, Key: key,
+					Reason: "its Nit or FYI fix could not land (stranded behind " + strings.Join(behind(r.ID), ", ") + ")"})
+				continue
+			}
 		}
 		if refix[r.ID] {
 			reason := "blocked on " + prereqMerged(r, prereqs[r.ID], merged, byID) + ", which has merged since: back to the fix loop with its blocker's cause"
@@ -379,20 +402,51 @@ func blockerRetire() wf.Effect {
 // own epic label and title (keptKeyLabel: the CSV escaping and the sha256
 // form past 200 bytes). A plain task or a kept-finding bead may carry an
 // entry line too; neither has that key.
-func fixLoopBead(r treeRow) bool {
-	if r.Entry == "" || !slices.ContainsFunc(structuralFixPrefixes, func(p string) bool { return strings.HasPrefix(r.Title, p) }) {
-		return false
+// nitOnlyFixBead is the creation key label of a Nit or FYI fix bead the run
+// filed under the active epic, "" for any other bead: the one permitted key,
+// derived from that epic and the bead's title (never another sp: label's: a
+// bead filed under one epic can carry another's run label), carried with
+// the epic's run label, no ledger-entry link (entry-linked work is severe by
+// definition), and Covers lines the filing wrote from its work items, every
+// one Nit or FYI. The title is no evidence. No active epic: no drop.
+func nitOnlyFixBead(r treeRow, epic string) string {
+	if epic == "" || r.Entry != "" || len(r.Covers) == 0 ||
+		!slices.ContainsFunc(structuralFixPrefixes, func(p string) bool { return strings.HasPrefix(r.Title, p) }) {
+		return ""
+	}
+	key := keptKeyLabel(issueKeyID("sp:"+epic, r.Title))
+	if !slices.Contains(r.Labels, "sp:"+epic) || !slices.Contains(r.Labels, key) {
+		return ""
+	}
+	for _, c := range r.Covers {
+		if !strings.HasPrefix(c, "[Nit]") && !strings.HasPrefix(c, "[FYI]") {
+			return ""
+		}
+	}
+	return key
+}
+
+// runFixKey is the creation key label of a fix bead the run's fix loop filed
+// (a structural fix prefix, and the key label bd.IssueKey stamps for its
+// title under its epic), "" for any other bead.
+func runFixKey(r treeRow) string {
+	if !slices.ContainsFunc(structuralFixPrefixes, func(p string) bool { return strings.HasPrefix(r.Title, p) }) {
+		return ""
 	}
 	for _, l := range r.Labels {
 		epic, ok := strings.CutPrefix(l, "sp:")
 		if !ok || strings.Contains(epic, ":") {
 			continue
 		}
-		if slices.Contains(r.Labels, keptKeyLabel(issueKeyID("sp:"+epic, r.Title))) {
-			return true
+		if k := keptKeyLabel(issueKeyID("sp:"+epic, r.Title)); slices.Contains(r.Labels, k) {
+			return k
 		}
 	}
-	return false
+	return ""
+}
+
+func fixLoopBead(r treeRow) bool {
+	return r.Entry != "" && runFixKey(r) != ""
 }
 
 // issueKeyID is the ID of bd.IssueKey(label, title): its parts joined, as
@@ -425,8 +479,8 @@ func depsClosed(r treeRow, byID map[string]treeRow) bool {
 // only while unassigned.
 func parkTaskEffects(p codeParkPlan) []wf.Effect {
 	var effs []wf.Effect
-	for _, it := range p.Items {
-		effs = append(effs, parkBeadEffect(wf.KeyOf("park", it.Kind, it.ID), ParkSpec{ID: it.ID, Kind: it.Kind, Step: "ParkTasks", Reason: it.Reason, Unclaimed: it.Unclaimed}))
+	for _, it := range append(slices.Clone(p.Items), p.Dropped...) {
+		effs = append(effs, parkBeadEffect(wf.KeyOf("park", it.Kind, it.ID), ParkSpec{ID: it.ID, Kind: it.Kind, Step: "ParkTasks", Reason: it.Reason, Unclaimed: it.Unclaimed, Key: it.Key, Epic: p.Epic}))
 	}
 	return effs
 }
