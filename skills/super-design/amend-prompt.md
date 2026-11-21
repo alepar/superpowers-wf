@@ -97,6 +97,14 @@ Task tool (general-purpose), model tier: strong:
     record it as a limitation. State it in the spec with how it will be reported, as
     `not verified: no host: <what, and why it needs that host>`, not as acceptance.
 
+    Give each feasibility spike or evidence task a usable negative outcome in the spec and
+    its `work:` lines. Specify what the evidence task delivers if the capability is absent and
+    what the consumer can build and test with that result. Keep the original requirement in the
+    baseline, build the feasible observable behavior, and record the unsupported condition in
+    an evidence-backed coverage entry as `changed` or `unmet`. Keep the criterion's original
+    wording and mark it unsatisfied. Check what the feasible path actually delivers. Gate a consumer only on an artifact it actually needs to proceed.
+    A negative result never makes the consumer wait for proof of the unsupported condition.
+
     Select `parent:` from the existing task-tree dump: use the ID of the subepic that owns the
     item's spec section and implementation boundary. If no existing subepic owns that boundary,
     use the run's root epic ID. Each work line states its parent explicitly; the caller keeps

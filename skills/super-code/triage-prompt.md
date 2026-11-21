@@ -62,6 +62,11 @@ Task tool (general-purpose), model tier: strong:
         platform as a stated deviation where the required one does not exist there. Never ask
         for it to be omitted, and never forbid recording a limitation: the task completes with
         everything this host can build and run;
+      - a completed spike contradicts a design-authored gate: RESOLVE within the run's delegated
+        scope. In the clarification, name the feasible path and its checks, the original
+        requirement and the evidence-backed `changed` or `unmet` coverage disposition. Keep the
+        dependency edges and any checks the feasible path can meet. ESCALATE only the concrete
+        choice the user owns if proceeding would require that decision.
       - the block is a command refused earlier: say whether the re-dispatch still needs its
         effect. Where it does not (a fresh worktree has nothing to clean up, say), the task
         proceeds, and your clarification says so. Only where the refusal itself says it
