@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -143,5 +144,111 @@ func TestImplementerPromptTeachesUnverified(t *testing.T) {
 		if !strings.Contains(string(raw), want) || !strings.Contains(string(raw), "not verified: no host: ") {
 			t.Errorf("%s lacks %q or the exact prefix", name, want)
 		}
+	}
+}
+
+// r4-terra r1x-su0.7, commit A review round 1: a refusal stands and its
+// effect is never reissued, with one exception: a refusal that itself says it
+// rejected the command's form (Codex's rm -f rule) lets the same effect be
+// made in a precise safer form, on the same files, inside the worktree. An
+// earlier attempt's refusal or note is context: a fresh worktree re-checks
+// whether the effect is needed, and never re-opens a permission denial.
+// Triage says the same, and never names an alternative for any other refusal.
+func TestRefusalAndPlatformCodeGuidance(t *testing.T) {
+	read := func(name string) string {
+		raw, err := os.ReadFile(filepath.Join("..", "..", "skills", "super-code", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strings.Join(strings.Fields(string(raw)), " ")
+	}
+	for _, name := range []string{"implementer-prompt.md", "rebase-prompt.md"} {
+		p := read(name)
+		for _, want := range []string{
+			// Denial cases: they stand, and the effect is not reissued.
+			"a person, a permission mode, an approvals reviewer or the sandbox declined it",
+			"A refusal stands: do not reissue its effect by any tool, wrapper or script, and do not run it again.",
+			"If the task no longer needs the effect, skip it and say so in your report",
+			"BLOCKED_AUTH: <the refusal, verbatim>",
+			// The shape-only exception, and only it.
+			"Only when the refusal itself says it rejected the command's form, not its effect",
+			"and the effect itself is still authorized",
+			"A run that ran and failed (below) and a check this host cannot make (`unverified`) keep their own routes.",
+			"`rm -f style commands are not permitted. Use a safer approach`",
+			"on the same files, inside",
+			"`rm` without `-f` on exactly the files this attempt created, `git restore <paths>`, or `git clean` on exactly those paths",
+			"Never a broader command.",
+			"Any other or unclear refusal is the case above.",
+			// An earlier attempt's refusal or note.
+			"A refusal or triage note recorded for an earlier attempt is context, never a standing instruction",
+			"It never re-opens a permission denial",
+		} {
+			if !strings.Contains(p, want) {
+				t.Errorf("%s lacks %q", name, want)
+			}
+		}
+		if strings.Contains(p, "git clean -fd") {
+			t.Errorf("%s names git clean -fd as a substitute", name)
+		}
+	}
+	tri := read("triage-prompt.md")
+	if strings.Contains(tri, "every other refusal is") {
+		t.Error("triage-prompt.md declares every other refusal a permission the user must grant")
+	}
+	for _, want := range []string{
+		"platform code this host cannot run",
+		"cross-compile",
+		"Never ask for it to be omitted, and never forbid recording a limitation",
+		"say whether the re-dispatch still needs its effect",
+		"Only where the refusal itself says it rejected the command's form, not its effect",
+		"and the effect itself is still authorized",
+		"Any other refusal (a person's, a permission mode's, a reviewer's, a path or network denial, or an unclear one) stands",
+		"never suggest another way to reach it",
+		"Your note is context for the next attempt, never a standing instruction",
+		"Never write that user authorization is needed",
+		"A refusal of a command's form only (above) is not a permission the user must grant.",
+		"Any other refusal stands and is reported verbatim; while its effect is still needed, ESCALATE with it, without naming user authorization as the remedy.",
+	} {
+		if !strings.Contains(tri, want) {
+			t.Errorf("triage-prompt.md lacks %q", want)
+		}
+	}
+	if strings.Contains(tri, "git clean -fd") {
+		t.Error("triage-prompt.md names git clean -fd as a substitute")
+	}
+	// No skill text hands an agent an rm -f to run (Codex refuses it under
+	// approval never). Only these exact phrases may name it; everything else in
+	// the file is still scanned. A walk or read error fails.
+	// The explanatory contexts that name it (this commit's prompts, and
+	// codex-tools.md's list of what Codex rejects) are allowed exactly.
+	allowed := []string{"rm -f style commands are not permitted. Use a safer approach", "`rm` without `-f`", "such as `rm -f` in a script", "`/bin/rm -rf`", "the `rm -f` one"}
+	re := regexp.MustCompile(`\brm -[a-zA-Z]*f`)
+	root := filepath.Join("..", "..", "skills")
+	scanned := 0
+	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() || filepath.Ext(path) != ".md" {
+			return nil
+		}
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		scanned++
+		// Whitespace collapsed, so an allowed phrase wrapped over two lines
+		// is still the phrase.
+		text := strings.Join(strings.Fields(string(raw)), " ")
+		for _, a := range allowed {
+			text = strings.ReplaceAll(text, a, "")
+		}
+		for _, m := range re.FindAllStringIndex(text, -1) {
+			t.Errorf("%s hands an agent an rm -f: ...%s...", path, text[max(0, m[0]-60):min(len(text), m[1]+60)])
+		}
+		return nil
+	})
+	if err != nil || scanned < 50 {
+		t.Fatalf("skill scan incomplete: %d files, %v", scanned, err)
 	}
 }

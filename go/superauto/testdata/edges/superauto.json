@@ -2080,7 +2080,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 15
      }
     },
     {
@@ -2414,7 +2414,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 12
+      "recorded": 13
      }
     },
     {
@@ -2654,7 +2654,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 15
      }
     }
    ]
@@ -2880,7 +2880,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 4
+      "recorded": 5
      }
     },
     {
@@ -2945,7 +2945,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 14
      }
     },
     {
@@ -3194,7 +3194,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 15
      }
     }
    ]
@@ -3308,7 +3308,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 14
      }
     },
     {
@@ -3606,7 +3606,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 12
+      "recorded": 13
      }
     },
     {
@@ -3708,7 +3708,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 14
      }
     },
     {
@@ -3958,7 +3958,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 11
+      "recorded": 12
      }
     }
    ]
@@ -4091,7 +4091,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 12
+      "recorded": 13
      }
     },
     {
@@ -4331,7 +4331,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 11
+      "recorded": 12
      }
     },
     {
@@ -4735,7 +4735,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 11
+      "recorded": 12
      }
     }
    ]
@@ -4889,7 +4889,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 10
+      "recorded": 11
      }
     }
    ]
@@ -4937,7 +4937,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 11
+      "recorded": 12
      }
     },
     {
@@ -11761,7 +11761,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 10
+      "recorded": 11
      }
     }
    ]
@@ -11816,7 +11816,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 10
+      "recorded": 11
      }
     },
     {
@@ -11959,7 +11959,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 10
+      "recorded": 12
      }
     },
     {
@@ -12211,7 +12211,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 10
+      "recorded": 11
      }
     },
     {
@@ -51535,7 +51535,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 21
+      "recorded": 22
      }
     },
     {
@@ -52026,7 +52026,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 23
+      "recorded": 24
      }
     },
     {
@@ -52667,7 +52667,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 15
      }
     },
     {
@@ -52999,7 +52999,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 12
+      "recorded": 13
      }
     }
    ]
@@ -53073,7 +53073,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 15
      }
     },
     {
@@ -53567,7 +53567,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 15
      }
     }
    ]
@@ -53676,7 +53676,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 15
      }
     }
    ]
@@ -54333,7 +54333,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 15
      }
     }
    ]
@@ -54442,7 +54442,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 15
      }
     }
    ]
@@ -54532,7 +54532,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 15
+      "recorded": 16
      }
     },
     {
@@ -54659,7 +54659,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 4
+      "recorded": 5
      }
     },
     {
@@ -55166,7 +55166,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 15
+      "recorded": 16
      }
     },
     {
@@ -56098,7 +56098,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 15
+      "recorded": 16
      }
     },
     {
@@ -56202,7 +56202,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 12
+      "recorded": 13
      }
     },
     {
@@ -56975,7 +56975,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 12
+      "recorded": 13
      }
     }
    ]
@@ -57571,7 +57571,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 4
+      "recorded": 6
      }
     },
     {
@@ -58618,7 +58618,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     }
    ]
@@ -59874,7 +59874,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 24
+      "recorded": 25
      }
     },
     {
@@ -59978,12 +59978,12 @@
    "default": {
     "op": "submit",
     "state": "superauto/super-code/task/Triage",
-    "path": "Code#1/Round[blu-a6n.10]",
+    "path": "Code#1/Round[bls-zg4.24]",
     "output": {
-     "verdict": "ESCALATE"
+     "verdict": "RESOLVE"
     }
    },
-   "defaultEdge": "superauto/super-code/task/Triage/edge[3]",
+   "defaultEdge": "superauto/super-code/task/Triage/edge[2]",
    "defaultSource": "recorded",
    "outcomes": [
     {
@@ -60155,7 +60155,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 16
+      "recorded": 17
      }
     },
     {
@@ -60708,7 +60708,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 15
      }
     },
     {
@@ -60803,7 +60803,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 14
      }
     },
     {
@@ -60960,7 +60960,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 15
      }
     },
     {
@@ -61245,7 +61245,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 14
      }
     },
     {
@@ -61543,7 +61543,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 15
      }
     }
    ]
@@ -61832,7 +61832,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 14
      }
     }
    ]
@@ -62052,7 +62052,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 14
      }
     }
    ]
@@ -62188,7 +62188,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 14
      }
     },
     {
@@ -62419,7 +62419,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 14
      }
     }
    ]
@@ -62489,7 +62489,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 14
      }
     },
     {
@@ -62584,7 +62584,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 14
      }
     }
    ]
@@ -62789,7 +62789,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 14
      }
     }
    ]
@@ -62919,7 +62919,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 14
      }
     }
    ]
@@ -63015,7 +63015,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 14
      }
     },
     {
@@ -63108,7 +63108,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 14
      }
     },
     {
@@ -63302,7 +63302,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 14
      }
     }
    ]
@@ -63372,7 +63372,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 14
      }
     }
    ]
@@ -63542,7 +63542,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 14
      }
     }
    ]
@@ -63648,7 +63648,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 14
      }
     }
    ]
@@ -63744,7 +63744,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 12
+      "recorded": 13
      }
     },
     {
@@ -63910,7 +63910,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 12
+      "recorded": 13
      }
     }
    ]
@@ -63961,7 +63961,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 4
+      "recorded": 5
      }
     },
     {
@@ -63997,7 +63997,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 14
      }
     },
     {
@@ -64194,7 +64194,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 14
      }
     },
     {
@@ -64368,7 +64368,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 14
      }
     },
     {
@@ -64537,7 +64537,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 12
+      "recorded": 13
      }
     }
    ]
@@ -64715,7 +64715,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 14
      }
     },
     {
@@ -64770,7 +64770,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 12
+      "recorded": 13
      }
     }
    ]
@@ -64823,7 +64823,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 11
+      "recorded": 12
      }
     },
     {
@@ -64862,7 +64862,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 12
+      "recorded": 13
      }
     }
    ]
@@ -64932,7 +64932,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 12
+      "recorded": 13
      }
     }
    ]
@@ -65045,7 +65045,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 9
+      "recorded": 10
      }
     },
     {
@@ -65142,7 +65142,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 9
+      "recorded": 10
      }
     }
    ]
@@ -65290,7 +65290,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 14
      }
     },
     {
@@ -65367,7 +65367,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 10
+      "recorded": 11
      }
     },
     {

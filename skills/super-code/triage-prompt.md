@@ -54,14 +54,38 @@ Task tool (general-purpose), model tier: strong:
       - the block is only that a check needs a host, device, account, service or person this
         run does not have: say the check is to be recorded in `unverified` as
         `not verified: no host: <what, and why>`, and that the task completes with everything
-        else done.
+        else done;
+      - the block is platform code this host cannot run (another operating system, an
+        architecture, a device): say it is to be written behind its build constraint,
+        cross-compiled where the toolchain can, and recorded in `unverified` as
+        `not verified: no host: <what, and why>`, preferring the library's own path for that
+        platform as a stated deviation where the required one does not exist there. Never ask
+        for it to be omitted, and never forbid recording a limitation: the task completes with
+        everything this host can build and run;
+      - the block is a command refused earlier: say whether the re-dispatch still needs its
+        effect. Where it does not (a fresh worktree has nothing to clean up, say), the task
+        proceeds, and your clarification says so. Only where the refusal itself says it
+        rejected the command's form, not its effect (Codex: `rm -f style commands are not
+        permitted. Use a safer approach`) and the effect itself is still authorized, name the safer
+        form on the same files inside the task worktree: `rm` without `-f` on exactly those files, `git restore <paths>`, or
+        `git clean` on exactly those paths. Any other refusal (a person's, a permission mode's,
+        a reviewer's, a path or network denial, or an unclear one) stands: never suggest
+        another way to reach it; while its effect is still needed, ESCALATE with the concrete
+        refused command. Your note is context for the next attempt, never a standing
+        instruction: it names the refused command and the condition, and the next attempt
+        re-checks it. Never write that user authorization is needed without the concrete
+        refused command it is for.
       Provide the specific clarification to inject into a re-dispatch. The run re-dispatches at
       once, so RESOLVE only when the task can proceed now. When it needs another in-tree bead to
       land first (a dependency the graph does not record) and cannot supply the missing piece
       itself, ESCALATE and name that bead.
 
     - **ESCALATE** — the blocker needs the user: a decision the user owns, a new requirement,
-      a dependency outside this tree, or a permission the run lacks. An unavailable
+      a dependency outside this tree, or a permission the run lacks while the task still needs
+      it. A refusal of a command's form only (above) is not a permission the user must grant.
+      Any other refusal stands and is reported verbatim; while its effect is still needed,
+      ESCALATE with it, without naming user authorization as the remedy. A command that ran and
+      failed, and a check this host cannot make, keep their own routes. An unavailable
       environment is never a reason to escalate.
 
     Bias: prefer RESOLVE when a reasonable reading of the plan and spec lets the task proceed,

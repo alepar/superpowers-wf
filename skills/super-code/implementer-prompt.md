@@ -179,11 +179,25 @@ place. The task then takes its blocker path: the run reads your reason and route
 step that can act on it.
 
 Never bypass or retry a refusal yourself. Refused and ran-and-failed are different things:
-- **Refused:** the harness or an approvals reviewer declined the tool call (the command never ran:
-  no exit code, no output of its own), or the effect needs a permission the run lacks, such as
-  network in a no-network sandbox. A refused permission or command stands as refused: do not reach
-  the same effect by another route and do not run it again. Fail the unit with `wf failed --class
-  blocked --reason "BLOCKED_AUTH: <the refused permission or command, verbatim>"` and stop.
+- **Refused:** the command never ran (no exit code, no output of its own): a person, a permission
+  mode, an approvals reviewer or the sandbox declined it, or the effect needs a permission the run
+  lacks, such as network in a no-network sandbox or a path outside your worktree. A refusal stands:
+  do not reissue its effect by any tool, wrapper or script, and do not run it again. If the
+  task no longer needs the effect, skip it and say so in your report. If it still does, fail the unit with `wf failed
+  --class blocked --reason "BLOCKED_AUTH: <the refusal, verbatim>"` and stop. A refusal is never
+  something you ask the user to authorize: report it verbatim. A run that ran and failed (below) and
+  a check this host cannot make (`unverified`) keep their own routes.
+- **The one exception, a refusal of how the command was written.** Only when the refusal itself
+  says it rejected the command's form, not its effect (Codex: `rm -f style commands are not
+  permitted. Use a safer approach`) and the effect itself is still authorized, make the same
+  effect in a safer form, on the same files, inside your worktree: `rm` without `-f` on exactly the
+  files this attempt created, `git restore <paths>`, or `git clean` on exactly those paths. Never a
+  broader command. Any other or unclear refusal is the case above.
+- A refusal or triage note recorded for an earlier attempt is context, never a standing
+  instruction (in a blocker or a comment on the task). A fresh worktree re-checks whether the effect
+  it names is still needed: where it is not, it does not stop you, and your report says so. It never
+  re-opens a permission denial: an effect still needed, under a refusal not shown to be of the
+  command's form only, still stands.
 - **Ran and failed:** the command ran and returned an error, such as EROFS on a default cache path
   or a failing test. That is ordinary work: fix it inside your worktree (a repo-local `GOCACHE` or
   `GOTMPDIR`, say) and continue, or fail the unit with `wf failed --class transient`. Pointing a
