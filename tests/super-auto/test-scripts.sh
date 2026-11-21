@@ -226,16 +226,16 @@ pf_ledger() {
   "entries": [
     {
       "id": "0123456789ab",
-      "severity": "Should-fix",
+      "severity": "${3:-Should-fix}",
       "anchor": "calc.go:7",
       "text": "Div by zero panics",
       "keys": [
-        "[Should-fix] calc.go:7"
+        "[${3:-Should-fix}] calc.go:7"
       ],
       "source": "code-roast",
       "owner": "code",
       "status": "$1",
-      "reason": "fix budget spent (round 6)",
+      "reason": "${4:-fix budget spent (round 6)}",
       "parked": $2,
       "history": []
     }
@@ -257,6 +257,78 @@ mkdir -p "$T/nonode"; printf '#!/bin/sh\nexit 127\n' > "$T/nonode/node"; chmod +
 assert_eq "$(PATH="$T/nonode:$PATH" rs_status "$T/parked-finding/run.md" --tip 3f9c2e1)" "status: not ready: 1 findings parked" "the parked count does not depend on node"
 printf '{ not json\n' > "$T/parked-finding/findings.json"
 assert_eq "$(rs_status "$T/parked-finding/run.md" --tip 3f9c2e1)" "status: not ready: findings.json unreadable" "an unreadable findings.json is not ready, never zero parked"
+# Vision's readiness ruling (2026-11-20): a Should-fix tried through its
+# schedule and not landed is a documented limitation: listed, never
+# outstanding, even beside its not-landed row. A Blocking in the same shape
+# is parked and keeps the run not ready.
+LIM='limitation (tried 2, not landed: fix budget spent (round 6))'
+pf_ledger escalated true Should-fix "$LIM"
+run bash "$RS" "$T/parked-finding/run.md" --tip 3f9c2e1
+assert_eq "$(printf '%s\n' "$out" | head -1)" "status: clean" "a limitation Should-fix leaves the run clean"
+assert_has "$out" "limitation: [Should-fix] calc.go:7 (0123456789ab): tried 2, not landed: fix budget spent (round 6)" "the limitation is listed with its attempts and cause"
+printf '# Findings ledger\n\n- [Should-fix] calc.go:7 · raised r1 · open (fix not landed)\n' > "$T/parked-finding/findings-ledger-code.md"
+assert_eq "$(rs_status "$T/parked-finding/run.md" --tip 3f9c2e1)" "status: clean" "a limitation's not-landed row is not outstanding"
+# Round 2: a second finding at the same anchor, open, shares the
+# limitation's key: the not-landed row is outstanding, never suppressed by
+# the limitation beside it.
+cat > "$T/parked-finding/findings.json" <<PF2
+{
+  "version": 1,
+  "seq": 9,
+  "entries": [
+    {
+      "id": "0123456789ab",
+      "severity": "Should-fix",
+      "anchor": "calc.go:7",
+      "text": "Div by zero panics",
+      "keys": [
+        "[Should-fix] calc.go:7"
+      ],
+      "source": "code-roast",
+      "owner": "code",
+      "status": "escalated",
+      "reason": "$LIM",
+      "parked": true,
+      "history": []
+    },
+    {
+      "id": "fedcba987654",
+      "severity": "Should-fix",
+      "anchor": "calc.go:7",
+      "text": "Mod by zero panics",
+      "keys": [
+        "[Should-fix] calc.go:7"
+      ],
+      "source": "code-roast",
+      "owner": "code",
+      "status": "open",
+      "reason": "",
+      "parked": false,
+      "history": []
+    }
+  ],
+  "rounds": [],
+  "counts": {}
+}
+PF2
+assert_eq "$(rs_status "$T/parked-finding/run.md" --tip 3f9c2e1)" "status: not ready: 1 Should-fix fixes not landed" "an open finding sharing a limitation's key keeps the run not ready"
+rm -f "$T/parked-finding/findings-ledger-code.md"
+assert_eq "$(rs_status "$T/parked-finding/run.md" --tip 3f9c2e1)" "status: not ready: 1 findings open" "an open finding beside a limitation is outstanding"
+# Round 3: Code records the limitation's own verified fix (F9) as escalated
+# too; that escalation is the limitation, not a second outstanding item. An
+# independent escalation still counts.
+pf_ledger escalated true Should-fix "$LIM"
+python3 - "$T/parked-finding/findings.json" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p)); d["entries"][0]["limited"] = ["F9"]; open(p, "w").write(json.dumps(d, indent=2) + "\n")
+PY
+sed 's/^  escalated:.*/  escalated: F9/' "$RF/clean.md" > "$T/parked-finding/run.md"
+assert_eq "$(rs_status "$T/parked-finding/run.md" --tip 3f9c2e1)" "status: clean" "a limitation's own escalated fix bead is the limitation, not an escalation"
+sed 's/^  escalated:.*/  escalated: F9, F8/' "$RF/clean.md" > "$T/parked-finding/run.md"
+assert_eq "$(rs_status "$T/parked-finding/run.md" --tip 3f9c2e1)" "status: not ready: 1 escalations" "an independent escalation beside a limitation still counts"
+cp "$RF/clean.md" "$T/parked-finding/run.md"
+pf_ledger escalated true Blocking
+assert_eq "$(rs_status "$T/parked-finding/run.md" --tip 3f9c2e1)" "status: not ready: 1 findings parked" "a Blocking tried through its schedule stays not ready"
 pf_ledger escalated true
 printf '# Findings ledger\n\n- [Should-fix] calc.go:7 · raised r1 · open (fix not landed)\n' > "$T/parked-finding/findings-ledger-code.md"
 assert_eq "$(rs_status "$T/parked-finding/run.md" --tip 3f9c2e1)" "status: not ready: 1 Should-fix fixes not landed" "a parked finding already counted as not landed is counted once"

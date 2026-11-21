@@ -196,7 +196,15 @@ func renderReport(in ReportInput) string {
 // renderHandback renders the handback to the coordinator: sections 1, 2, 5, 6.
 func renderHandback(in ReportInput) string {
 	s := reportSections(in)
-	return joinSections([]reportSection{s[0], s[1], s[4], s[5]})
+	hb := []reportSection{s[0], s[1], s[4], s[5]}
+	// The limitations are part of what the person is told (vision's
+	// readiness ruling): the run may end success with them.
+	for _, sec := range s {
+		if sec.heading == "Limitations" {
+			hb = append(hb, sec)
+		}
+	}
+	return joinSections(hb)
 }
 
 func joinSections(ss []reportSection) string {
@@ -230,6 +238,11 @@ func reportSections(in ReportInput) []reportSection {
 		gateSection(in),
 		issueSection(issues, in),
 		decisionSection(append(slices.Clone(in.Escalations), ledgerDecisionLines(in.Ledger)...), in.Resume, rec),
+	}
+	// Limitations (vision's readiness ruling): Should-fix fixes tried
+	// through their schedule that never landed; listed, never outstanding.
+	if lines := ledgerLimitationLines(in.Ledger); len(lines) > 0 {
+		secs = append(secs, reportSection{heading: "Limitations", lines: lines})
 	}
 	if len(in.Friction) > 0 {
 		var lines []string

@@ -100,7 +100,7 @@ func TestSiteThreeRoutesBackToFixLoop(t *testing.T) {
 		t.Fatal(err)
 	}
 	e := mustEntry(t, l, f.ID)
-	if l.RouteBacks["code-roast"] != fixes || e.Status != StatusEscalated || !e.Parked || e.Reason != SpentCause(fixes+1) {
+	if l.RouteBacks["code-roast"] != fixes || e.Status != StatusEscalated || !e.Parked || e.Reason != SpentCause(fixes+1) { // its fake Code child ran no fix: parked, not a limitation
 		t.Errorf("visits %d, entry %+v", l.RouteBacks["code-roast"], e)
 	}
 }

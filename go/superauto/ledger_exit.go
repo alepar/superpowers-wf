@@ -93,6 +93,10 @@ type LedgerExitInputs struct {
 	// with SpentCause and kept Parked with their beads filed (LedgerKeep),
 	// never offered to FindingDecision. Nil is never spent.
 	Spent func(c wf.Ctx) (round int, spent bool)
+	// Progress is the code progress ledger: its task-state records are the
+	// evidence that an entry's fix ran (Limit). Nil: the site makes no
+	// limitations.
+	Progress *wf.Observation[shell.Result]
 }
 
 // LedgerExitStates are the handles ledgerExit returns. The caller routes into
@@ -142,6 +146,16 @@ type ledgerDecidedOut struct {
 	Site      string          `json:"site"`
 	RouteBack []string        `json:"routeBack,omitempty"`
 	Decide    []string        `json:"decide,omitempty"`
+	// Limit are the open fix beads of entries kept as documented limitations
+	// (vision's readiness ruling): closed as limitations, never left parked.
+	Limit []limitClose `json:"limit,omitempty"`
+}
+
+// limitClose is one fix bead a limitation closes, with the limitation's
+// reason.
+type limitClose struct {
+	Bead   string `json:"bead"`
+	Reason string `json:"reason"`
 }
 
 var reEntryLine = regexp.MustCompile(`(?m)^entry: ([0-9a-f]{12})(?: seq: ([0-9]+))?[ \t]*$`)
@@ -199,6 +213,38 @@ func entryBeads(beads []bd.Issue) map[string][]entryBead {
 			seq, _ := strconv.Atoi(m[2])
 			out[m[1]] = append(out[m[1]], entryBead{b, seq})
 		}
+	}
+	return out
+}
+
+// attemptedFixBeads are e's fix beads: fix-code beads of the epic filed under
+// one of e's fix attempts, at any time. Unlike qualifies (which proves a fix
+// landed), a later confirmation does not cut an attempt off, and a kept event
+// is never an attempt. A bead of another epic, or a kept bead, is never one,
+// whatever entry line it carries.
+func attemptedFixBeads(e LedgerEntry, beads []bd.Issue, epic string) []bd.Issue {
+	var out []bd.Issue
+	for _, b := range entryBeads(beads)[e.ID] {
+		if b.Parent != epic || !strings.HasPrefix(b.Title, "fix-code-") || b.Seq == 0 {
+			continue
+		}
+		if slices.ContainsFunc(e.History, func(ev LedgerEvent) bool { return ev.Event == EventAttempt && ev.Seq == b.Seq }) {
+			out = append(out, b.Issue)
+		}
+	}
+	return out
+}
+
+// reTaskEnded is a progress-ledger record of a task whose child instance
+// ended with a result: merged, or blocked (escalated). A pending retry or a
+// parked task never ran to a result.
+var reTaskEnded = regexp.MustCompile(`(?m)^Task [0-9]+ \((\S+)\): (?:complete|BLOCKED) \[code-state\]$`)
+
+// endedTasks is the set of tasks the progress ledger records as ended.
+func endedTasks(progress string) map[string]bool {
+	out := map[string]bool{}
+	for _, m := range reTaskEnded.FindAllStringSubmatch(progress, -1) {
+		out[m[1]] = true
 	}
 	return out
 }
@@ -742,6 +788,22 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 		if in.Spent != nil {
 			if round, spent := in.Spent(c); spent {
 				l = EscalateSpent(l, in.Owner, round)
+				if in.Progress != nil {
+					pr, err := wf.Observed(c, *in.Progress)
+					if err != nil {
+						return ledgerCheckOut{}, err
+					}
+					ran, epic := endedTasks(pr.Stdout), in.Epic(c)
+					l = Limit(l, func(e LedgerEntry) []string {
+						var ids []string
+						for _, b := range attemptedFixBeads(e, beads, epic) {
+							if ran[b.ID] {
+								ids = append(ids, b.ID)
+							}
+						}
+						return ids
+					})
+				}
 			}
 		}
 		l, w := l.WorkSet(in.Owner, site, budget(c))
@@ -764,7 +826,11 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 		out.Ledger = l
 		return out, nil
 	})
-	check.Observes(ledgerRead, in.EpicBeads, in.Head)
+	if in.Progress != nil {
+		check.Observes(ledgerRead, in.EpicBeads, in.Head, *in.Progress)
+	} else {
+		check.Observes(ledgerRead, in.EpicBeads, in.Head)
+	}
 	check.Retry(wf.Retry[LedgerCheck](wf.Const(1), check.To(in.Restart, "LedgerCheck failed x1: ledger unreadable")).
 		OnClass(wf.Unavailable, check.To(in.Restart, "ledger, beads or HEAD unavailable: restart")).
 		OnClass(wf.Blocked, check.To(in.Restart, "ledger write failed: restart")))
@@ -821,7 +887,22 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 			// neither adopted (it would suppress filing the in-epic bead) nor
 			// sized.
 			keptBeads := keptInEpic(beads, in.Epic(c))
-			out := ledgerDecidedOut{File: needsBead(l, kept, keptBeads), Reconcile: adoptedKeptBeads(l, kept, keptBeads, in.Epic(c)), Route: ledgerRouteOnward, Site: wf.ComputedOf(c, check).Site}
+			// A limitation files no kept bead; its own open fix beads close as
+			// limitations instead.
+			var limits []limitClose
+			kept = slices.DeleteFunc(kept, func(id string) bool {
+				e, ok := l.Entry(id)
+				if !ok || !isLimitation(e) {
+					return false
+				}
+				for _, b := range beads {
+					if slices.Contains(e.Limited, b.ID) && b.Parent == in.Epic(c) && b.Status != bd.Closed && !slices.ContainsFunc(limits, func(x limitClose) bool { return x.Bead == b.ID }) {
+						limits = append(limits, limitClose{Bead: b.ID, Reason: e.Reason})
+					}
+				}
+				return true
+			})
+			out := ledgerDecidedOut{File: needsBead(l, kept, keptBeads), Reconcile: adoptedKeptBeads(l, kept, keptBeads, in.Epic(c)), Route: ledgerRouteOnward, Site: wf.ComputedOf(c, check).Site, Limit: limits}
 			for _, e := range l.Entries {
 				if (in.Owner == OwnerAll || e.Owner == in.Owner) && NeedsDecision(e) {
 					out.Decide = append(out.Decide, e.ID)
@@ -950,15 +1031,15 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 func decisionRoutes[S any](st *wf.Compute[S, ledgerDecidedOut], verb string, in LedgerExitInputs,
 	toFixer, toOnward, toDecision wf.State, declaredWrite wf.Effect) {
 	onward := st.To(toOnward, verb+": onward")
-	decl := []wf.Edge[S]{onward.With(keptBeadDeclared(), keptReconcileDeclared(), declaredWrite)}
+	decl := []wf.Edge[S]{onward.With(keptBeadDeclared(), keptReconcileDeclared(), limitationCloseDeclared(), declaredWrite)}
 	var fix, again wf.Edge[S]
 	if toFixer != nil {
 		fix = st.To(toFixer, verb+": route-back: the fixer")
-		decl = append(decl, fix.With(keptBeadDeclared(), keptReconcileDeclared(), declaredWrite, coverageFileEffect(wf.KeyOf("ledger-work", "{site}", "{seq}"), inRecords(LedgerWorkItemsPath), "{items}")))
+		decl = append(decl, fix.With(keptBeadDeclared(), keptReconcileDeclared(), limitationCloseDeclared(), declaredWrite, coverageFileEffect(wf.KeyOf("ledger-work", "{site}", "{seq}"), inRecords(LedgerWorkItemsPath), "{items}")))
 	}
 	if toDecision != nil {
 		again = st.To(toDecision, verb+": undecided entries: ask again")
-		decl = append(decl, again.With(keptBeadDeclared(), keptReconcileDeclared(), declaredWrite, coverageFileEffect(wf.KeyOf("finding-decision", "{site}", "{seq}"), inRecords(FindingDecisionPath), "{decision}")))
+		decl = append(decl, again.With(keptBeadDeclared(), keptReconcileDeclared(), limitationCloseDeclared(), declaredWrite, coverageFileEffect(wf.KeyOf("finding-decision", "{site}", "{seq}"), inRecords(FindingDecisionPath), "{decision}")))
 	}
 	st.Route(func(out ledgerDecidedOut, c wf.Ctx) wf.Edge[S] {
 		effs := decisionEffects(c, in, verb, out)
@@ -992,7 +1073,16 @@ func decisionEffects(c wf.Ctx, in LedgerExitInputs, how string, out ledgerDecide
 	for _, r := range out.Reconcile {
 		effs = append(effs, keptReconcileEffect(r))
 	}
+	for _, x := range out.Limit {
+		effs = append(effs, bd.Close(wf.KeyOf("ledger-limitation", x.Bead), x.Bead, x.Reason))
+	}
 	return append(effs, ledgerExitWrite(in.Site(c)+"-"+how, out.Ledger))
+}
+
+// limitationCloseDeclared is a limitation's fix-bead close as the definition
+// declares it.
+func limitationCloseDeclared() wf.Effect {
+	return bd.Close(wf.KeyOf("ledger-limitation", "{bead.id}"), "{bead.id}", "{limitation.reason}")
 }
 
 // keptReconcileDeclared is keptReconcileEffect as the definition declares it.

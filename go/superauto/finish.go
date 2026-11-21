@@ -973,7 +973,7 @@ func handoffPlanOf(in FinishInput, coordinator, command string, st shell.Result)
 	p.Send = true
 	status = handoffStatus(status)
 	p.Status, p.ReportLines = status, strings.Join(statusLines(status), "\n")
-	p.Message = strings.Join([]string{
+	lines := []string{
 		"Branch for merging (this run did not merge or push; the status line says whether it is ready):",
 		"branch: " + in.Branch,
 		"base: " + in.BaseBranch,
@@ -981,8 +981,16 @@ func handoffPlanOf(in FinishInput, coordinator, command string, st shell.Result)
 		"report: " + in.Report.Path,
 		status,
 		outcomeLine(status),
-		"epic " + in.EpicID + " stays open: bd close " + in.EpicID + " accepts it once the branch has landed.",
-	}, "\n") + "\n"
+	}
+	// The documented limitations report-status lists (vision's readiness
+	// ruling): fixes tried through their schedule that never landed.
+	for _, l := range strings.Split(st.Stdout, "\n") {
+		if strings.HasPrefix(l, "limitation: ") {
+			lines = append(lines, l)
+		}
+	}
+	p.Message = strings.Join(append(lines,
+		"epic "+in.EpicID+" stays open: bd close "+in.EpicID+" accepts it once the branch has landed."), "\n") + "\n"
 	return p
 }
 

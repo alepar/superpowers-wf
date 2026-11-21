@@ -149,19 +149,23 @@ type RoundMark struct {
 // Handoff, Reopen, Narrow, CapEscalate); no caller sets Status, Owner, Parked
 // or History directly.
 type LedgerEntry struct {
-	ID       string        `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
-	Severity string        `json:"severity"`
-	Anchor   string        `json:"anchor"`
-	Text     string        `json:"text"`
-	Keys     []string      `json:"keys"`
-	Source   Source        `json:"source"`
-	Owner    Owner         `json:"owner"`
-	Status   Status        `json:"status"`
-	Reason   string        `json:"reason,omitempty"`
-	Bead     string        `json:"bead,omitempty"`
-	FixSHA   string        `json:"fixSha,omitempty"`
-	Parked   bool          `json:"parked,omitempty"`
-	History  []LedgerEvent `json:"history"`
+	ID       string   `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
+	Severity string   `json:"severity"`
+	Anchor   string   `json:"anchor"`
+	Text     string   `json:"text"`
+	Keys     []string `json:"keys"`
+	Source   Source   `json:"source"`
+	Owner    Owner    `json:"owner"`
+	Status   Status   `json:"status"`
+	Reason   string   `json:"reason,omitempty"`
+	Bead     string   `json:"bead,omitempty"`
+	FixSHA   string   `json:"fixSha,omitempty"`
+	Parked   bool     `json:"parked,omitempty"`
+	// Limited are a limitation's verified fix beads: the in-epic fix beads of
+	// its attempts that ran to a recorded result. Its close and report-status's
+	// escalation count read exactly these.
+	Limited []string      `json:"limited,omitempty"`
+	History []LedgerEvent `json:"history"`
 }
 
 // Ledger is the run's typed findings ledger: an immutable value type plus
@@ -630,6 +634,11 @@ func (l Ledger) Merge(source Source, round int, confirmed []Finding) Ledger {
 		}
 		switch old, now := ledgerSeverityRank(e.Severity), ledgerSeverityRank(f.Severity); {
 		case now > old:
+			// A Blocking is never a limitation (vision's readiness ruling):
+			// a raised limitation is parked for its cause again.
+			if isLimitation(e) {
+				e.Reason, e.Limited = limitationOf(e.Reason), nil
+			}
 			e.Severity = f.Severity
 		case now < old && live(e):
 			e.Status = StatusEscalated
@@ -699,12 +708,57 @@ func EscalateSpent(l Ledger, owner Owner, round int) Ledger {
 	out := l.copied()
 	for i, e := range out.Entries {
 		if e.Status == StatusOpen && (owner == OwnerAll || e.Owner == owner) {
-			esc, _ := Escalate(e, SpentCause(round))
+			cause := SpentCause(round)
+			esc, _ := Escalate(e, cause)
 			out.put(i, esc)
 		}
 	}
 	return out
 }
+
+// Limit makes each code-owned Should-fix escalated at a spent schedule a
+// documented limitation when tried names at least one fix bead of it that
+// ran; the beads are recorded on the entry (Limited)
+// (vision's readiness ruling, 2026-11-20). Route-back attempts are not
+// evidence: tried reads what Code recorded. A Blocking, a design finding (it
+// is kept and filed for Code) and a finding no fix of which ran stay parked.
+func Limit(l Ledger, tried func(LedgerEntry) []string) Ledger {
+	out := l.copied()
+	for i, e := range out.Entries {
+		if e.Status != StatusEscalated || e.Owner != OwnerCode || e.Severity != "Should-fix" || !strings.HasPrefix(e.Reason, "fix budget spent (round ") {
+			continue
+		}
+		if ran := tried(e); len(ran) > 0 {
+			e = clone(e)
+			e.Reason, e.Limited = LimitationCause(len(ran), e.Reason), slices.Clone(ran)
+			out.put(i, e)
+		}
+	}
+	return out
+}
+
+// LimitationCause is a limitation's reason: the fix attempts the ledger
+// recorded and why none landed. A limitation is listed in the report and the
+// hand-off and never keeps the run from ending ready.
+func LimitationCause(tried int, cause string) string {
+	return fmt.Sprintf("limitation (tried %d, not landed: %s)", tried, cause)
+}
+
+// isLimitation reports whether e is a documented limitation.
+func isLimitation(e LedgerEntry) bool {
+	return e.Status == StatusEscalated && e.Parked && e.Severity == "Should-fix" && strings.HasPrefix(e.Reason, "limitation (")
+}
+
+// limitationOf is the cause a limitation's reason wraps: a limitation raised
+// to Blocking is parked for that cause again.
+func limitationOf(reason string) string {
+	if m := reLimitation.FindStringSubmatch(reason); m != nil {
+		return m[1]
+	}
+	return reason
+}
+
+var reLimitation = regexp.MustCompile(`^limitation \(tried [0-9]+, not landed: (.*)\)$`)
 
 // anySpent reports whether any entry awaiting a decision was escalated
 // because its loop's schedule was spent: such entries are parked without a
@@ -724,7 +778,7 @@ func anySpent(es []LedgerEntry) bool {
 // decision) brings the whole set to FindingDecision.
 func spentOnly(es []LedgerEntry) bool {
 	for _, e := range es {
-		if !strings.HasPrefix(e.Reason, "fix budget spent (round ") {
+		if !strings.HasPrefix(e.Reason, "fix budget spent (round ") && !strings.HasPrefix(e.Reason, "limitation (") {
 			return false
 		}
 	}
@@ -1109,7 +1163,7 @@ func RenderOpenIssues(l Ledger) []string {
 func RenderNeedsDecision(l Ledger) []string {
 	var out []string
 	for _, e := range l.Entries {
-		if e.Status == StatusEscalated && e.Parked {
+		if e.Status == StatusEscalated && e.Parked && !isLimitation(e) {
 			// A finding parked because its loop's schedule ran out was never
 			// escalated for a decision: it says so.
 			verb := "escalated"
@@ -1117,6 +1171,21 @@ func RenderNeedsDecision(l Ledger) []string {
 				verb = "parked"
 			}
 			out = append(out, fmt.Sprintf("%s [%s] %s: %s (%s: %s)", e.ID, e.Severity, e.Anchor, oneLineText(e.Text), verb, e.Reason))
+		}
+	}
+	return out
+}
+
+// RenderLimitations is the report's Limitations lines: Should-fix findings
+// whose fix was tried through its schedule and never landed (vision's
+// readiness ruling), each with its attempts and cause. They never keep the
+// run from ending ready.
+func RenderLimitations(l Ledger) []string {
+	var out []string
+	for _, e := range l.Entries {
+		if isLimitation(e) {
+			why := strings.TrimSuffix(strings.TrimPrefix(e.Reason, "limitation ("), ")")
+			out = append(out, fmt.Sprintf("%s [%s] %s: %s (%s)", e.ID, e.Severity, e.Anchor, oneLineText(e.Text), why))
 		}
 	}
 	return out

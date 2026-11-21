@@ -229,7 +229,8 @@ func ledgerOpenIssues(l *Ledger, listed map[string]bool, records string) []openI
 	}
 	var out []openIssue
 	for _, e := range l.OpenSet(OwnerAll) {
-		if slices.ContainsFunc(e.Keys, func(k string) bool { return listed[k] }) {
+		// A limitation is listed under Limitations, never as an open issue.
+		if isLimitation(e) || slices.ContainsFunc(e.Keys, func(k string) bool { return listed[k] }) {
 			continue
 		}
 		summary := e.Text + " (" + e.Anchor + "; ledger " + e.ID + ")"
@@ -251,6 +252,18 @@ func ledgerDecisionLines(l *Ledger) []string {
 		return nil
 	}
 	return RenderNeedsDecision(*l)
+}
+
+// ledgerLimitationLines are the ledger's documented limitations.
+func ledgerLimitationLines(l *Ledger) []string {
+	if l == nil {
+		return nil
+	}
+	var out []string
+	for _, line := range RenderLimitations(*l) {
+		out = append(out, "- "+oneLine(line))
+	}
+	return out
 }
 
 // ledgerDeferredLines are the ledger's deferred entries with their reasons.

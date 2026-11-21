@@ -1943,6 +1943,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		// Budget's ceiling: every route-back is a fix round of the schedule.
 		FixerVisits: ptr(wf.Const(maxFixRounds)),
 		EpicBeads:   gateBeads, Head: git.RevParse("{integrationWorktree}", "HEAD"),
+		Progress:   &progressRead,
 		Epic:       epicOf,
 		Autonomous: wf.Field(opts, func(o *Options) *bool { return &o.Autonomous }).Is(true),
 		Parked:     func(c wf.Ctx) bool { return wf.OptionsOf(c, opts).Autonomous },

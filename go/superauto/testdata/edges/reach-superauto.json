@@ -2382,33 +2382,39 @@
    "stubs": 1,
    "script": [
     {
-     "state": "superauto/PreflightTracker",
-     "edge": "superauto/PreflightTracker/edge[2]",
+     "state": "superauto/super-code/Preflight",
+     "edge": "superauto/super-code/Preflight/edge[0]",
      "world": "needs-stub",
      "step": {
-      "op": "compute",
-      "state": "superauto/PreflightTracker",
-      "output": true
+      "op": "settle",
+      "state": "superauto/super-code/Preflight",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
      }
     },
     {
-     "state": "superauto/PreflightCapability",
-     "edge": "superauto/PreflightCapability/edge[1]",
+     "state": "superauto/super-code/LedgerRead",
+     "edge": "superauto/super-code/LedgerRead/edge[0]",
      "world": "needs-stub",
      "step": {
-      "op": "compute",
-      "state": "superauto/PreflightCapability",
-      "output": "subagents"
+      "op": "settle",
+      "state": "superauto/super-code/LedgerRead",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "# ledger-status: missing\n"
      }
     },
     {
-     "state": "superauto/SkillVersion",
-     "edge": "superauto/SkillVersion/edge[2]",
+     "state": "superauto/super-code/Launch",
+     "edge": "superauto/super-code/Launch/edge[0]",
      "world": "needs-stub",
      "step": {
-      "op": "compute",
-      "state": "superauto/SkillVersion",
-      "output": "current"
+      "op": "settle",
+      "state": "superauto/super-code/Launch",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "run-marker: registered 9da7ea75-9266-4beb-b043-e7b8b37c43de\n"
      }
     },
     {
@@ -2595,7 +2601,19 @@
       "state": "superauto/RoastCode",
       "marker": "RoastDegraded"
      }
-    },
+    }
+   ],
+   "targetEdges": [
+    "superauto/LedgerOnwardGateRepair/edge[0]",
+    "superauto/LedgerOnwardGateRepair/edge[1]",
+    "superauto/LedgerOnwardGateRepair/edge[2]"
+   ]
+  },
+  {
+   "target": "superauto/RegressionBlockedGateRepair",
+   "recorded": false,
+   "stubs": 3,
+   "script": [
     {
      "state": "superauto/RoundArg",
      "edge": "superauto/RoundArg/edge[0]",
@@ -2922,12 +2940,13 @@
     },
     {
      "state": "superauto/ConvergedTest",
-     "edge": "superauto/ConvergedTest/edge[0]",
+     "edge": "superauto/ConvergedTest/edge[1]",
+     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/ConvergedTest",
-      "value": "converged",
+      "value": "converged-with-regression",
       "partial": true
      }
     },
@@ -4442,7 +4461,7 @@
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/PreflightTracker",
+      "state": "superauto/ReportMeasurementGate",
       "output": true
      }
     },
@@ -4606,7 +4625,19 @@
       "state": "superauto/CodeLanded",
       "output": false
      }
-    },
+    }
+   ],
+   "targetEdges": [
+    "superauto/finish/LedgerDecisionGateRepair/edge[0]",
+    "superauto/finish/LedgerDecisionGateRepair/edge[1]",
+    "superauto/finish/LedgerDecisionGateRepair/edge[2]"
+   ]
+  },
+  {
+   "target": "superauto/finish/LedgerOnwardGateRepair",
+   "recorded": false,
+   "stubs": 1,
+   "script": [
     {
      "state": "superauto/SweepPrepare",
      "edge": "superauto/SweepPrepare/edge[3]",
@@ -5207,7 +5238,19 @@
       "state": "superauto/PreflightTracker",
       "output": true
      }
-    },
+    }
+   ],
+   "targetEdges": [
+    "superauto/CodeFixCrossCheck/edge[0]",
+    "superauto/CodeFixCrossCheck/edge[1]",
+    "superauto/CodeFixCrossCheck/edge[2]"
+   ]
+  },
+  {
+   "target": "superauto/CodeFixPropose",
+   "recorded": true,
+   "stubs": 0,
+   "script": [
     {
      "state": "superauto/PreflightCapability",
      "edge": "superauto/PreflightCapability/edge[1]",
