@@ -57588,18 +57588,31 @@
       "inc failed-Review/resolves"
      ],
      "trigger": {
-      "status": "unknown",
-      "reason": "case value is derived; the closure that picks among its candidates is opaque",
+      "status": "recorded",
+      "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at r4-sonnet/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@8820",
       "source": "go/superauto/code.go:1696",
       "step": {
        "op": "settle",
        "state": "superauto/super-code/task/ReviewPackage",
-       "value": "empty-range",
-       "partial": true
+       "path": "ReenterCode#2/Round[r1s-5j5.31]",
+       "exit": 3
       }
      },
+     "examples": [
+      {
+       "source": "r4-sonnet/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 8820,
+       "step": {
+        "op": "settle",
+        "state": "superauto/super-code/task/ReviewPackage",
+        "path": "ReenterCode#2/Round[r1s-5j5.31]",
+        "exit": 3
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -59914,11 +59927,24 @@
          "reason": "task r1h-76u.6: stage Build failed (the integration build was red after the rebase, or the tip moved under the merge lock); a red merge was reset where its first parent allowed"
         }
        }
+      },
+      {
+       "source": "r4-sonnet/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 8964,
+       "step": {
+        "op": "compute",
+        "state": "superauto/super-code/task/Blocker",
+        "path": "ReenterCode#2/Round[r1s-5j5.31]",
+        "output": {
+         "known": "r1s-672",
+         "reason": "task r1s-5j5.31: stage Review failed (attempts spent or refused, or the merge did not land); the stage's refusal and failure records in the run's journal say why"
+        }
+       }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 1
+      "recorded": 2
      }
     },
     {
@@ -60260,7 +60286,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 12
+      "recorded": 13
      }
     }
    ]
@@ -60477,7 +60503,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 12
+      "recorded": 13
      }
     },
     {

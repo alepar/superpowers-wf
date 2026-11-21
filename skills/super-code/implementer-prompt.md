@@ -29,6 +29,18 @@ to block. Do everything else, run every check that can run here, and record each
 `unverified` as `not verified: no host: <what was not verified, and why it needs that host>`.
 Then complete as usual.
 
+Platform code this host cannot run is never a reason to block. When the task needs code for an
+operating system, architecture or device this host does not have, write it behind its build
+constraint, cross-compile it where the toolchain can (`GOOS=windows go build ./...`, say), test
+everything this host can run, and record what only that platform can show in `unverified`. When
+the library the task names lacks the required capability on that platform, an alternate API it
+offers is acceptable only if it preserves every observable criterion of the task (where output
+goes, what input is read, what is restored): use it, and say so in your report as a deviation,
+with why. When no path the library offers preserves a criterion (it writes to the default console
+where the task names a handle the caller supplies, say), keep the requirement, build everything
+else, and name the unsupported behaviour in your report as a concern: never count it done and
+never rewrite the criterion to fit what you built.
+
 Before starting each implementation or fix attempt, read `bd show [TASK_ID] --json` (description
 and acceptance criteria) and `bd comments [TASK_ID]`. The frozen brief supplies the task's ordinal,
 scope and implementation context. Explicit amendments in the current bead override older conflicting

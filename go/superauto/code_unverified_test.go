@@ -252,3 +252,54 @@ func TestRefusalAndPlatformCodeGuidance(t *testing.T) {
 		t.Fatalf("skill scan incomplete: %d files, %v", scanned, err)
 	}
 }
+
+// r4-terra commit B: platform code this host cannot run is written,
+// cross-compiled and listed unverified, on the library's own path where the
+// named capability is missing (a stated deviation); and decompose checks a
+// per-platform library capability before it becomes acceptance, splitting
+// what cannot be built or tested here into a verify-elsewhere follow-up.
+func TestPlatformCodeAndLibraryCapabilityGuidance(t *testing.T) {
+	read := func(rel string) string {
+		raw, err := os.ReadFile(filepath.Join("..", "..", "skills", rel))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strings.Join(strings.Fields(string(raw)), " ")
+	}
+	for rel, wants := range map[string][]string{
+		"super-code/implementer-prompt.md": {
+			"Platform code this host cannot run is never a reason to block.",
+			"write it behind its build constraint, cross-compile it where the toolchain can",
+			"an alternate API it offers is acceptable only if it preserves every observable criterion of the task",
+			"as a deviation, with why",
+			"keep the requirement, build everything else, and name the unsupported behaviour in your report as a concern",
+			"never count it done and never rewrite the criterion to fit what you built",
+		},
+		"super-design/decompose-prompt.md": {
+			"A requirement that names a library capability holds only where the library has it.",
+			"check what the library offers on each platform the spec targets",
+			"The acceptance keeps the criterion itself.",
+			"only when it preserves that criterion",
+			"never rewrite the acceptance to fit a fallback",
+			"a testable task plus a `verify-elsewhere` follow-up",
+		},
+	} {
+		p := read(rel)
+		for _, want := range wants {
+			if !strings.Contains(p, want) {
+				t.Errorf("%s lacks %q", rel, want)
+			}
+		}
+	}
+	// Commit B review round 1: a fallback that changes an observable
+	// criterion (a caller-supplied console handle swapped for the default
+	// console) is never "done", and never rewrites the acceptance.
+	for rel, banned := range map[string]string{
+		"super-code/implementer-prompt.md": "that is the task done as well as the library allows",
+		"super-design/decompose-prompt.md": "write the acceptance for the library's own path there",
+	} {
+		if strings.Contains(read(rel), banned) {
+			t.Errorf("%s still says %q", rel, banned)
+		}
+	}
+}
