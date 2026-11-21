@@ -314,3 +314,68 @@ func TestOpenLedgerFindings(t *testing.T) {
 		t.Errorf("open findings %v", got)
 	}
 }
+
+func TestAcceptedFinishRechecksRootAfterDeferredNitDrops(t *testing.T) {
+	for _, tc := range []struct {
+		name, reason string
+	}{
+		{name: "Nit closed"},
+		{name: "Nit still blocked", reason: "dropped Nit E1.1 is still blocked by B1 ({epic})"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			finishWorldSetup = func(w *wftest.World) {
+				var finalized bool
+				var closeReason string
+				gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+					switch {
+					case d.Adapter == "bd" && d.Op == "epic_close_eligible":
+						ids := []string{}
+						if finalized && tc.reason == "" {
+							ids = append(ids, "E1")
+						}
+						raw, _ := json.Marshal(ids)
+						return raw, true
+					case d.Adapter == "shell":
+						a, _ := json.Marshal(d.Args["argv"])
+						var result shell.Result
+						switch {
+						case strings.Contains(string(a), `"parked-read"`):
+							result.Stdout = `[{"id":"E1.1","kind":"nit-dropped","parked":false}]`
+						case strings.Contains(string(a), `"dropped-nit-close"`):
+							result.Stdout = closeReason
+						default:
+							return nil, false
+						}
+						raw, _ := json.Marshal(result)
+						return raw, true
+					}
+					return nil, false
+				})
+				wftest.Stdout(w, tc.reason, "bash", "-c", finalizeDroppedNitsScript, "finalize-dropped-nits")
+				wftest.OnApply(w, func(e wf.ExternalEffect) {
+					if e.KeyID() == "dropped-nit-close/E1" {
+						finalized = true
+						payload, _ := e.Args["stdin"].(string)
+						raw, err := base64.StdEncoding.DecodeString(payload)
+						if err != nil {
+							t.Errorf("decode dropped Nit close reason: %v", err)
+						}
+						closeReason = string(raw)
+					}
+				})
+			}
+			t.Cleanup(func() { finishWorldSetup = nil })
+			tr, w := runRootFinish(t, readyReview, nil, wftest.AnswerAt("finish/Menu", "merge"))
+			if tr.Terminal() != "finishHMerged" {
+				t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
+			}
+			assertRouteOrder(t, tr.Route(), "finish/RootAcceptance", "finish/FinalizeDroppedNits", "finish/RootAcceptance", "finish/ClearMarker")
+			if rootCloseApplied(w) != (tc.reason == "") {
+				t.Errorf("root close = %v for reason %q", rootCloseApplied(w), tc.reason)
+			}
+			if lines := rootLines(w); tc.reason != "" && (len(lines) == 0 || !strings.Contains(lines[len(lines)-1], tc.reason)) {
+				t.Errorf("run.md root lines %q, want %q", lines, tc.reason)
+			}
+		})
+	}
+}

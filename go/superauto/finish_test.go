@@ -208,6 +208,8 @@ func finishWorld(sk string) *wftest.World {
 	wftest.Set(w, git.Status("/wt"), git.StatusResult{Clean: true})
 	wftest.Set(w, shell.Observe(shell.Run("bash", sk+"/super-code/scripts/stop-run-processes", "--check", "/wt").In(".")), shell.Result{})
 	wftest.Set(w, bd.CloseEligible("E1"), []string{"E1"})
+	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", parkedReadScript, "parked-read", rec(ParkedPath))), shell.Result{})
+	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", receiptReadScript, "dropped-nit-close", rec("dropped-nit-close.txt"))), shell.Result{})
 	suiteReceiptIs(w, 0)
 	return w
 }

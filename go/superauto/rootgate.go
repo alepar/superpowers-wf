@@ -46,6 +46,8 @@ type RootGate struct {
 	Line string `json:"rootLine"`
 }
 
+const rootOpenChildren = "epic not close-eligible: open children"
+
 // RootGateOf is the one root-close gate: Finish's RootAcceptance, for
 // super-auto and standalone supercode alike, each with its own finish menu
 // answer. Autonomy never supplies acceptance: only a human menu
@@ -71,7 +73,7 @@ func RootGateOf(f RootFacts) RootGate {
 		why = append(why, "open findings: "+oneLineJoin(f.OpenFindings))
 	}
 	if !f.CloseEligible {
-		why = append(why, "epic not close-eligible: open children")
+		why = append(why, rootOpenChildren)
 	}
 	g := RootGate{Ready: len(why) == 0, Acceptance: rootAcceptanceOf(f.Outcome)}
 	if g.Acceptance == RootPending {

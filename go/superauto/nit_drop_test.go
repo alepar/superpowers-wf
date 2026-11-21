@@ -327,3 +327,220 @@ func TestParkScriptKeepsAnotherEpicsBeadOnARealBd(t *testing.T) {
 		}
 	}
 }
+
+func TestParkScriptDropsBlockedNitWithoutChangingBlockers(t *testing.T) {
+	r := newRealBd(t)
+	epic := r.create("E", "", "", "")
+	const title = "fix-code-2: [Nit] internal/termio/keys.go:19-55 (readKeys keyEsc state, lines 36-53); internal/termio/session_test.go:293"
+	key := keptKeyLabel(issueKeyID("sp:"+epic, title))
+	for _, tc := range []struct {
+		name                              string
+		foreign, shared, assigned, nested bool
+		ambiguous, wrongIdentity          bool
+	}{
+		{name: "r5-sonnet"},
+		{name: "also held by a third party", foreign: true},
+		{name: "blocker shared with another task", shared: true},
+		{name: "blocker assigned to a person", assigned: true},
+		{name: "run blocker itself blocked", nested: true},
+		{name: "two blockers with the same identity", ambiguous: true},
+		{name: "key matches but the blocker description differs", wrongIdentity: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := &realBd{t, r.dir}
+			id := r.create(title, epic, "sp:"+epic+","+key, "Covers: "+strings.TrimPrefix(title, "fix-code-2: "))
+			blockKeyID := strings.NewReplacer("{id}", id, "{run}", "reenter-2").Replace(blockerKeyID())
+			desc := "Blocked task: " + id + "\n\nReview attempts spent."
+			if tc.wrongIdentity {
+				desc = "This belongs to someone else."
+			}
+			labels := "blocker," + keptKeyLabel(blockKeyID)
+			blocker := r.create("blocker: "+id, "", labels, desc)
+			r.run("bd", "dep", "add", id, blocker)
+			prereqs := []string{blocker}
+			if tc.foreign {
+				foreign := r.create("external prerequisite", "", "", "")
+				r.run("bd", "dep", "add", id, foreign)
+				prereqs = append(prereqs, foreign)
+			}
+			if tc.nested {
+				foreign := r.create("external prerequisite", "", "", "")
+				r.run("bd", "dep", "add", blocker, foreign)
+				prereqs = append(prereqs, foreign)
+			}
+			if tc.shared {
+				sibling := r.create("other task", epic, "", "")
+				r.run("bd", "dep", "add", sibling, blocker)
+			}
+			if tc.assigned {
+				r.run("bd", "update", blocker, "--assignee", "alice")
+			}
+			if tc.ambiguous {
+				duplicate := r.create("blocker: "+id, "", labels, desc)
+				r.run("bd", "dep", "add", id, duplicate)
+				prereqs = append(prereqs, duplicate)
+			}
+			rec := filepath.Join(t.TempDir(), ParkedPath)
+			args := []string{"park", id, ParkNitDropped, "ParkTasks", "true", rec, "sp:parked:t1", key, epic, blockKeyID}
+			r.script("the Nit could not land", parkScript, args...)
+			// A replay preserves the drop record and leaves all blockers alone.
+			r.script("the Nit could not land", parkScript, args...)
+			assertNitDropState(t, r, id, "deferred", ParkNitDropped, rec)
+			for _, bead := range prereqs {
+				shown := r.run("bd", "show", bead, "--json")
+				if strings.Contains(shown, `"status": "closed"`) {
+					t.Errorf("blocker %s was closed: %s", bead, shown)
+				}
+			}
+		})
+	}
+}
+
+// Run a real tracker edit immediately before the old blocker write or the
+// new guarded defer. The shim only places the edit inside the race window.
+func TestParkScriptBlockedNitInterleavings(t *testing.T) {
+	r := newRealBd(t)
+	epic := r.create("E", "", "", "")
+	realBdPath, _ := exec.LookPath("bd")
+	for _, tc := range []struct {
+		name, edit, wantStatus, wantKind string
+	}{
+		{"changed blocker identity", `"$NIT_REAL_BD" update "$NIT_BLOCKER" --title unrelated --remove-label blocker`, "deferred", ParkNitDropped},
+		{"claimed Nit", `"$NIT_REAL_BD" update "$NIT_TASK" --assignee alice`, "open", ParkNitDropConflict},
+		{"new dependent", `"$NIT_REAL_BD" dep add "$NIT_SIBLING" "$NIT_BLOCKER"`, "deferred", ParkNitDropped},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := &realBd{t, r.dir}
+			title := "fix-code-2: [Nit] keys.go:41"
+			key := keptKeyLabel(issueKeyID("sp:"+epic, title))
+			id := r.create(title, epic, "sp:"+epic+","+key, "Covers: [Nit] keys.go:41")
+			blockKeyID := strings.NewReplacer("{id}", id, "{run}", "reenter-2").Replace(blockerKeyID())
+			blocker := r.create("blocker: "+id, "", "blocker,"+keptKeyLabel(blockKeyID), "Blocked task: "+id)
+			sibling := r.create("other task", epic, "", "")
+			r.run("bd", "dep", "add", id, blocker)
+
+			shim := t.TempDir()
+			rec := filepath.Join(t.TempDir(), ParkedPath)
+			marker := filepath.Join(shim, "edit-applied")
+			script := `#!/usr/bin/env bash
+if [ "$1" = update ] && { [ "$2" = "$NIT_BLOCKER" ] || { [ "$2" = "$NIT_TASK" ] && [ "$4" = deferred ]; }; }; then
+  ` + tc.edit + ` >/dev/null || exit 1
+  touch "$NIT_MARKER" || exit 1
+fi
+exec "$NIT_REAL_BD" "$@"
+`
+			if err := os.WriteFile(filepath.Join(shim, "bd"), []byte(script), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			cmd := exec.Command("bash", "-c", parkScript, "park", id, ParkNitDropped, "ParkTasks", "true", rec, "sp:parked:t1", key, epic, blockKeyID)
+			cmd.Dir = r.dir
+			cmd.Stdin = strings.NewReader("the Nit could not land")
+			cmd.Env = append(os.Environ(), "PATH="+shim+":"+os.Getenv("PATH"), "NIT_REAL_BD="+realBdPath,
+				"NIT_BLOCKER="+blocker, "NIT_TASK="+id, "NIT_SIBLING="+sibling, "NIT_MARKER="+marker)
+			if out, err := cmd.CombinedOutput(); err != nil {
+				t.Fatalf("park script: %v: %s", err, out)
+			}
+			if _, err := os.Stat(marker); err != nil {
+				t.Fatalf("concurrent edit was not applied: %v", err)
+			}
+			assertNitDropState(t, r, id, tc.wantStatus, tc.wantKind, rec)
+			shown := r.run("bd", "show", blocker, "--json")
+			if !strings.Contains(shown, `"status": "open"`) {
+				t.Errorf("blocker no longer open: %s", shown)
+			}
+			if tc.name == "new dependent" {
+				ready := r.run("bd", "ready", "--json")
+				if strings.Contains(ready, sibling) {
+					t.Errorf("sibling %s is now ready: %s", sibling, ready)
+				}
+			}
+		})
+	}
+}
+
+func assertNitDropState(t *testing.T, r *realBd, id, wantStatus, wantKind, rec string) {
+	t.Helper()
+	var rows []struct {
+		Status string `json:"status"`
+		Notes  string `json:"notes"`
+	}
+	if err := json.Unmarshal([]byte(r.run("bd", "show", id, "--json")), &rows); err != nil || len(rows) != 1 || rows[0].Status != wantStatus {
+		t.Errorf("bead %s: got %+v (%v), want %s", id, rows, err, wantStatus)
+	} else if wantKind == ParkNitDropped && strings.Count(rows[0].Notes, "dropped: nit") != 1 {
+		t.Errorf("bead %s: want one drop note, got %q", id, rows[0].Notes)
+	}
+	raw, err := os.ReadFile(rec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var entries []ParkedEntry
+	if err := json.Unmarshal(raw, &entries); err != nil || len(entries) != 1 || entries[0].Kind != wantKind || entries[0].Parked || (entries[0].NotParked != "") != (wantKind == ParkNitDropConflict) {
+		t.Errorf("parked.json %s: want %s", raw, wantKind)
+	}
+}
+
+func TestFinalizeDroppedNitsOnRealBd(t *testing.T) {
+	r := newRealBd(t)
+	for _, tc := range []struct {
+		name, otherStatus string
+		blocked, wrongKey bool
+	}{
+		{name: "only dropped Nit"},
+		{name: "Nit still blocked", blocked: true},
+		{name: "ordinary open child", otherStatus: "open"},
+		{name: "ordinary deferred child", otherStatus: "deferred"},
+		{name: "record without creation key", wrongKey: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := &realBd{t, r.dir}
+			epic := r.create("E", "", "", "")
+			r.run("bd", "update", epic, "--type", "epic")
+			title := "fix-code-2: [Nit] a.go:1"
+			labels := "sp:" + epic
+			if !tc.wrongKey {
+				labels += "," + keptKeyLabel(issueKeyID("sp:"+epic, title))
+			}
+			id := r.create(title, epic, labels, "Covers: [Nit] a.go:1")
+			r.run("bd", "update", id, "--status", "deferred")
+			drop := ParkedEntry{ID: id, Title: title, Kind: ParkNitDropped, Prior: "open"}
+			raw, err := json.Marshal([]ParkedEntry{drop})
+			if err != nil {
+				t.Fatal(err)
+			}
+			rec := filepath.Join(t.TempDir(), ParkedPath)
+			if err := os.WriteFile(rec, raw, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if tc.otherStatus != "" {
+				other := r.create("unrelated work", epic, "", "")
+				r.run("bd", "update", other, "--status", tc.otherStatus)
+			}
+			var blocker string
+			if tc.blocked {
+				blocker = r.create("external blocker", "", "", "")
+				r.run("bd", "dep", "add", id, blocker)
+			}
+			why := strings.TrimSpace(r.script("", finalizeDroppedNitsScript, "finalize-dropped-nits", epic, rec))
+			if tc.blocked && !strings.Contains(why, "dropped Nit "+id+" is still blocked by "+blocker) {
+				t.Errorf("root open reason: %q", why)
+			}
+			if tc.blocked && !strings.Contains(r.run("bd", "show", blocker, "--json"), `"status": "open"`) {
+				t.Errorf("blocker %s changed", blocker)
+			}
+			closeEpic := exec.Command("bd", "close", epic, "--reason", "ready and accepted")
+			closeEpic.Dir = r.dir
+			out, err := closeEpic.CombinedOutput()
+			canClose := !tc.blocked && !tc.wrongKey && tc.otherStatus == ""
+			if (err == nil) != canClose {
+				t.Errorf("plain root close: %v: %s, want success=%v", err, out, canClose)
+			}
+			want := "deferred"
+			if canClose {
+				want = "closed"
+			}
+			if got := r.run("bd", "show", id, "--json"); !strings.Contains(got, `"status": "`+want+`"`) {
+				t.Errorf("Nit %s status: %s, want %s", id, got, want)
+			}
+		})
+	}
+}

@@ -109,7 +109,7 @@ func TestReplayCode2ShapeAdopts(t *testing.T) {
 	for _, p := range problems {
 		t.Error(p)
 	}
-	if !slices.Equal(added, []string{"finish/CoordinatorCheck", "finish/FinishHandedOff", "finish/HandOff", "finish/HandOffCheck", "finish/HandedOff", "super-code/ExternalChange", "super-code/ExternalRecord", "super-code/ExternalReopen", "super-code/ExternalRepair", "super-code/FinishBuild", "super-code/FinishBuildGate", "super-code/FinishSmoke", "super-code/ParkGate", "super-code/ParkTasks", "super-code/ParkedOnlyCheck", "super-code/RefixPlan", "task/ClosedCheck", "task/ClosedReopen", "task/ClosedUnmerged", "task/RebaseCleanup", "task/RebaseReset", "task/ReviewPackage", "task/TaskLeftClosed"}) {
+	if !slices.Equal(added, []string{"finish/CoordinatorCheck", "finish/FinalizeDroppedNits", "finish/FinishHandedOff", "finish/HandOff", "finish/HandOffCheck", "finish/HandedOff", "super-code/ExternalChange", "super-code/ExternalRecord", "super-code/ExternalReopen", "super-code/ExternalRepair", "super-code/FinishBuild", "super-code/FinishBuildGate", "super-code/FinishSmoke", "super-code/ParkGate", "super-code/ParkTasks", "super-code/ParkedOnlyCheck", "super-code/RefixPlan", "task/ClosedCheck", "task/ClosedReopen", "task/ClosedUnmerged", "task/RebaseCleanup", "task/RebaseReset", "task/ReviewPackage", "task/TaskLeftClosed"}) {
 		t.Errorf("shape entries added since Code2: %v", added)
 	}
 }

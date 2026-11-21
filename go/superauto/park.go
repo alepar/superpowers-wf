@@ -24,9 +24,8 @@ const (
 	ParkTaskBlocked  = "task-blocked"  // a task that stayed blocked after its repair attempt
 	ParkTaskStranded = "task-stranded" // a task left behind a blocked one
 	ParkTaskRedesign = "task-redesign" // a blocked task with open dependents its re-fix rounds did not clear
-	// ParkNitDropped is a Nit or FYI fix bead that cannot land: closed as
-	// "dropped: nit" and recorded not parked (vision's rule after r4-sonnet),
-	// never a parked task.
+	// ParkNitDropped records a Nit or FYI fix that cannot land. Its bead is
+	// closed or, if blocked, deferred without changing its blockers.
 	ParkNitDropped = "nit-dropped"
 	// ParkNitDropConflict is a Nit drop that did not happen: the bead failed
 	// revalidation (not the run's Nit fix bead any more) or a guard (status,
@@ -87,6 +86,14 @@ const parkedLockSH = `plock() {
 punlock() { if [ -n "${_held:-}" ]; then rmdir "$_held" 2>/dev/null; _held=; fi; exec 9>&- 2>/dev/null; :; }
 `
 
+// nitIdentityJQ validates a Nit-only fix bead under the named epic.
+const nitIdentityJQ = `. as $r
+    | ($r.description // "") as $d
+    | [($r.parent // "") == $e, (($r.labels // []) | index("sp:" + $e)) != null,
+       (($r.labels // []) | index($k)) != null, ($d | test("(?m)^entry: ") | not),
+       ([$d | match("(?m)^Covers: (.+)$"; "g") | .captures[0].string] | length > 0 and all(startswith("[Nit]") or startswith("[FYI]")))]
+    | all`
+
 // parkScript parks bead $1 (kind $2, parking step $3, $4 true for the
 // unclaimed guard) and upserts its parked.json entry at $5; the reason is
 // stdin. The update is guarded by --if-status open (and --if-assignee ”): a
@@ -108,32 +115,52 @@ parked=true why=
 # (filed under it, its run label and the creation key derived from it),
 # linked to no ledger entry, and every Covers line Nit or FYI. Otherwise it is
 # a drop conflict and the bead is left as it is.
+nit_identity() {
+  bd show "$id" --json | jq -r --arg k "$fixkey" --arg e "$epic" '(if type == "array" then .[0] else . end) | (` + nitIdentityJQ + `)'
+}
 if [ "$target" = closed ]; then
-  ok=$(bd show "$id" --json 2>/dev/null | jq -r --arg k "$fixkey" --arg e "$epic" '(if type == "array" then .[0] else . end) as $r
-    | ($r.description // "") as $d
-    | [($r.parent // "") == $e, (($r.labels // []) | index("sp:" + $e)) != null,
-       (($r.labels // []) | index($k)) != null, ($d | test("(?m)^entry: ") | not),
-       ([$d | match("(?m)^Covers: (.+)$"; "g") | .captures[0].string] | length > 0 and all(startswith("[Nit]") or startswith("[FYI]")))]
-    | all') || { echo "park: cannot read $id" >&2; exit 1; }
+  ok=$(nit_identity) || { echo "park: cannot read $id" >&2; exit 1; }
   { [ -n "$fixkey" ] && [ -n "$epic" ] && [ "$ok" = true ]; } || { parked=false why="not the run's Nit fix bead any more: left as it is"; }
 fi
+update_task() {
+  bd update "$id" "$@" --add-label "$mark" --append-notes "$note" >/dev/null 2>"$tmp/update-error"
+}
+close_blocked() { grep -qF "cannot close blocked issue: $1 is blocked by [" "$2"; }
 rc=0
 if [ -z "$why" ]; then
   set -- --status "$target" --if-status open
   [ "$unclaimed" = true ] && set -- "$@" --if-assignee ''
-  bd update "$id" "$@" --add-label "$mark" --append-notes "$note" >/dev/null || rc=$?
+  update_task "$@" || rc=$?
+  if [ "$kind" = ` + ParkNitDropped + ` ] && [ "$rc" = 1 ] && close_blocked "$id" "$tmp/update-error"; then
+    # Leave the blocker in place. A guarded defer removes the Nit from ready.
+    ok=$(nit_identity) || exit 1
+    rc=skip
+    if [ "$ok" = true ]; then
+      target=deferred
+      rc=0
+      update_task --status deferred --if-status open --if-assignee '' || rc=$?
+      if [ "$rc" != 0 ] && [ "$rc" != 13 ]; then
+        why="tracker refused to defer the blocked Nit: $(head -n 1 "$tmp/update-error")"
+        rc=skip
+      fi
+    else
+      why="Nit fix changed before it could be deferred"
+    fi
+  fi
 else
   rc=skip
 fi
 case $rc in
   skip) ;;
   0|13) now=$(show '"\(.status)/\([.labels // [] | .[] | select(. == $m)] | length)/\(.assignee // "")"') || { echo "park: cannot read $id" >&2; exit 1; }
-      case $now in "$target"/1/*) ;; *) parked=false why="changed meanwhile: $now" ;; esac ;;
-  *) echo "park: bd update $id exited $rc" >&2; exit 1 ;;
+      case $kind:$now in
+        *:"$target"/1/*|` + ParkNitDropped + `:deferred/1/*) ;;
+        *) parked=false why="changed meanwhile: $now" ;;
+      esac ;;
+  *) cat "$tmp/update-error" >&2; echo "park: bd update $id exited $rc" >&2; exit 1 ;;
 esac
-# A dropped Nit is closed, never parked; a drop that did not happen
-# (revalidation, or a guard) is a drop conflict and changes nothing.
-if [ "$target" = closed ]; then
+# A successful Nit drop is recorded independently of the tracker status.
+if [ "$kind" = ` + ParkNitDropped + ` ]; then
   [ -z "$why" ] || kind=` + ParkNitDropConflict + `
   parked=false
 fi

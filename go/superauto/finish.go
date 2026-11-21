@@ -59,6 +59,9 @@ type (
 	Conclude        struct{} // compute: route the chosen outcome to its terminal
 )
 
+// FinalizeDroppedNits attempts to close deferred Nit drops after acceptance.
+type FinalizeDroppedNits struct{}
+
 // VerifyOutcome is the suite's exit as its receipt recorded it. Exit is -1 when
 // the receipt did not apply or could not be read back, which stalls like a red
 // suite.
@@ -272,6 +275,12 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	// Before the menu, close-eligible is not read (it is checked at the close),
 	// so a bd outage cannot hold the run short of the human's menu.
 	rootLedger := ledgerObservation()
+	finalizeNits := wf.NewCommand[FinalizeDroppedNits](d, "bash", "-c", finalizeDroppedNitsScript,
+		"finalize-dropped-nits", "{epic}", inRecords(ParkedPath))
+	nitFinalizations := d.Counter("nitFinalizations")
+	nitFinalizationFailures := d.Counter("nitFinalizationFailures")
+	nitCloseReason := inRecords("dropped-nit-close.txt")
+	nitCloseRead := shell.Observe(shell.Run("bash", "-c", receiptReadScript, "dropped-nit-close", nitCloseReason))
 	pending := wf.NewCompute[RootPendingLine, rootPendingOut](d, func(c wf.Ctx) (rootPendingOut, error) {
 		in := wf.InputOf[FinishInput](c)
 		g := RootGateOf(RootFacts{Epic: in.EpicID, Review: in.Review, SuiteGreen: true,
@@ -300,8 +309,19 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 				g = g.landedTip(in.Tip, wf.ComputedOf(c, openPR).Tip)
 			}
 		}
+		if !g.Close && c.Count(nitFinalizations) > 0 {
+			result, err := wf.Observed(c, nitCloseRead)
+			why := strings.TrimSpace(result.Stdout)
+			if err != nil || result.Exit != 0 || c.Count(nitFinalizationFailures) > 0 {
+				why = "could not check or finalize dropped Nits"
+			}
+			if why != "" {
+				g.Why = append(g.Why, why)
+				g.Line = "open: " + oneLineJoin(g.Why)
+			}
+		}
 		return g, nil
-	}).Observes(bd.CloseEligible("{epic}"), rootLedger)
+	}).Observes(bd.CloseEligible("{epic}"), rootLedger, parkedObs, nitCloseRead)
 	// rootDecision is the gate's run.md root line once it ran; an unreadable
 	// close-eligible leaves no gate value and the root open.
 	rootDecision := func(c wf.Ctx) string {
@@ -632,12 +652,35 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	closeRoot := root.To(clear.Cmd, "close-root").With(
 		bd.Close(wf.KeyOf("close-root", "{epic}"), "{epic}", "ready and accepted"), rootLine("{rootLine}"))
 	keepOpen := root.To(clear.Cmd, "keep-root-open").Optional().With(rootLine("{rootLine}"))
-	root.Route(func(g RootGate, _ wf.Ctx) wf.Edge[RootAcceptance] {
+	withDrops := root.To(finalizeNits, "finalize deferred Nit drops")
+	root.Route(func(g RootGate, c wf.Ctx) wf.Edge[RootAcceptance] {
 		if g.Close {
 			return closeRoot
 		}
+		if g.Acceptance == RootAccepted && len(g.Why) == 1 && g.Why[0] == rootOpenChildren && c.Count(nitFinalizations) == 0 {
+			if p, err := wf.Observed(c, parkedObs); err == nil && p.Exit == 0 && len(droppedNits(p.Stdout)) > 0 {
+				return withDrops
+			}
+		}
 		return keepOpen
-	}, closeRoot, keepOpen)
+	}, closeRoot, keepOpen, withDrops)
+	rootAfterDrops := finalizeNits.To(root, "recheck root eligibility").Optional().With(nitFinalizations.Inc())
+	dropReason := func(why string) wf.Effect {
+		return coverageFileEffect(wf.KeyWith("dropped-nit-close", wf.Template("{epic}")), nitCloseReason, why)
+	}
+	failedDrops := finalizeNits.To(root, "dropped Nit finalization unavailable: recheck root eligibility").
+		With(nitFinalizations.Inc(), nitFinalizationFailures.Inc())
+	finalizeNits.Route(func(r wf.RunResult, _ wf.Ctx) wf.Edge[FinalizeDroppedNits] {
+		if r.Exit != 0 {
+			return failedDrops
+		}
+		return rootAfterDrops.With(dropReason(r.Stdout))
+	}, rootAfterDrops.With(dropReason("{reason}")), failedDrops)
+	finalizeNits.Retry(wf.Retry[FinalizeDroppedNits](wf.Const(1), failedDrops).
+		OnClass(wf.Blocked, failedDrops).
+		OnClass(wf.Unavailable, failedDrops))
+	wf.MaxVisits(wf.Const(1), finalizeNits.To(clear.Cmd, "dropped Nit finalization already attempted: keep root open").
+		Optional().With(rootLine("{rootLine}")))
 	root.Retry(wf.Retry[RootAcceptance](wf.Const(1), root.To(clear.Cmd, "root facts unavailable: keep-root-open").Optional().
 		With(rootLine(rootUnreadableLine))).
 		OnClass(wf.Blocked, root.To(tStalled, "root close failed: stalled").Ends(endsTrackerUnrepaired)))

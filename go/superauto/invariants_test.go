@@ -1012,7 +1012,7 @@ func TestInvariant16RootAcceptanceGate(t *testing.T) {
 			}
 			continue
 		}
-		if has != (e.Label == "close-root") || (!has && e.To != "ClearMarker") {
+		if has != (e.Label == "close-root") || (!has && e.To != "ClearMarker" && e.To != "FinalizeDroppedNits") {
 			t.Errorf("RootAcceptance -%s-> %s %v: only the close-root edge may close the root", e.Label, e.To, e.Effects)
 		}
 		if has && e.Optional {
