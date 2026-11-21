@@ -709,7 +709,7 @@ func TestSuiteParamOldNamesStillBind(t *testing.T) {
 func suiteLaunches(fr *wftest.FakeRunner) int {
 	n := 0
 	for _, req := range fr.Started() {
-		if !slices.Contains(req.Argv, statusSnapshotScript) {
+		if !slices.Equal(req.Argv, []string{"true"}) { // the status snapshot step's no-op
 			n++
 		}
 	}

@@ -1516,12 +1516,16 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	sweepFix := wf.NewAgent[SweepFix, topSweepFixOut](d).Dispatch(wf.ModelTier(wf.TierStandard)).GitAuthority(GitAuthorityFor())
 	// A run that skips the code roast (or stalls before it) has no report and
 	// never bound {mode} or {round}; the report's roast pointer is computed here.
-	// The Command writes wf status --json to {records}/status.json before the
-	// Compute below reads it; the client never reads the journal itself. It is
-	// Detached because the status verb takes the run's lock, which an inline
-	// command would wait on. Its failure does not stall the report: the gap
-	// line then says the context modes are unverified.
-	statusSnapshot := shell.Command[ReportStatusSnapshot](d, shell.Run("bash", "-c", statusSnapshotScript, "status-snapshot", measurementExecutable, "{run}", wf.PathTemplate("{records}"), "{assets}")).
+	// The engine writes this run's status, with its predecessor chain, to
+	// {records}/status.json on the step's success edge (wf.StatusSnapshot,
+	// F4) before the Compute below reads it; the client never reads the
+	// journal itself. The step stays the detached Command it was, now running
+	// only true, so recorded runs adopt with its shape unchanged. A run
+	// adopted mid-step can write the file twice, by the old detached writer
+	// and again on this edge: both are this run's status, and the later,
+	// more current one stands (accepted, F4). Its failure does not stall the
+	// report: the gap line then says the context modes are unverified.
+	statusSnapshot := shell.Command[ReportStatusSnapshot](d, shell.Run("true")).
 		Key("status-snapshot", "{run}").Idempotent().Detached(5 * time.Minute)
 	statusFile := shell.Observe(shell.Run("cat", inRecords(statusFileName)).In("{workdir}"))
 	var sweepRead *wf.Compute[SweepMeasurementRead, sweepSuiteRead]
@@ -3048,7 +3052,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 
 	statusSnapshot.Retry(wf.Retry[ReportStatusSnapshot](wf.Const(2), statusSnapshot.To(reportInputs, "status snapshot failed twice: context modes unverified")).
 		OnClass(wf.Blocked, statusSnapshot.To(reportInputs, "status snapshot blocked: context modes unverified")))
-	statusSnapshot.RouteCases(wf.CasesOpen[ReportStatusSnapshot, wf.RunResult](func(r wf.RunResult) bool { return r.Exit == 0 }, wf.On(true, statusSnapshot.To(reportInputs, "status snapshot written"))).Otherwise(statusSnapshot.To(reportInputs, "status snapshot unavailable: context modes unverified")))
+	statusSnapshot.RouteCases(wf.CasesOpen[ReportStatusSnapshot, wf.RunResult](func(r wf.RunResult) bool { return r.Exit == 0 }, wf.On(true, statusSnapshot.To(reportInputs, "status snapshot written").With(wf.StatusSnapshot(wf.KeyOf("status-snapshot", "{run}"), inRecords(statusFileName), true)))).Otherwise(statusSnapshot.To(reportInputs, "status snapshot unavailable: context modes unverified")))
 	toDraft := reportInputs.To(head, "report inputs computed")
 	reportInputs.RouteCases(wf.CasesOpen[ReportInputs, topReportInputs](func(topReportInputs) bool { return true },
 		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[ReportInputs] {

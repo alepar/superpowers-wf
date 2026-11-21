@@ -99,7 +99,7 @@ func claimedOrSettled(state string) bool {
 // runSnapshot is what the report and the upstream-feedback packet read from a
 // `wf status --json` document: the degraded records (the friction) and the
 // run's metrics. Predecessors are the documents of the runs this one succeeds,
-// newest first, which statusSnapshotScript adds so a successor's records carry
+// newest first, which wf.StatusSnapshot adds so a successor's records carry
 // its predecessors' friction and metrics; Unreadable marks one whose status
 // could not be read.
 type runSnapshot struct {
@@ -202,45 +202,3 @@ func contextGapsText(statusJSON string, readErr error) string {
 	}
 	return strings.Join(gaps, "; ")
 }
-
-// statusSnapshotScript writes `wf status --json` of this run to {records}/status.json.
-// Arguments: the super executable, run id, records directory, and asset root. The
-// records directory is <state dir>/runs/<run>/records, so the state dir is
-// three levels up. The run is named with --run-id: under `wf` a positional
-// argument is an extra one, never the run. A carried status.json (a
-// predecessor's) is removed first, so a failed snapshot never reads as this
-// run's. A successor follows each document's Predecessor field (the engine's
-// RunStatus.Predecessor) and adds the predecessors' documents under
-// "Predecessors", newest first; one whose status cannot be read is
-// { Run, Unreadable: true } and ends the walk (its own predecessor is
-// unknown). Its records then carry the chain's friction and metrics. No brace
-// pair appears that reads as a {placeholder}.
-const statusSnapshotScript = `set -e
-sd=$(cd "$3/../../.." && pwd)
-rm -f "$3/status.json"
-t=$(mktemp "$3/status.json.XXXXXX")
-trap 'rm -f "$t" "$t".p*' EXIT
-"$1" wf status --run-id "$2" --state-dir "$sd" --assets "$4" --json > "$t"
-cur=$t; i=0
-while :; do
- run=$(node -e 'process.stdout.write(JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).Predecessor || "")' "$cur")
- [ -n "$run" ] || break
- i=$((i + 1))
- printf '%s\n' "$run" >> "$t.pruns"
- "$1" wf status --run-id "$run" --state-dir "$sd" --assets "$4" --json > "$t.p$i" || { rm -f "$t.p$i"; break; }
- cur=$t.p$i
-done
-if [ "$i" -gt 0 ]; then
- node -e '
-const fs = require("node:fs");
-const own = process.argv[1];
-const doc = JSON.parse(fs.readFileSync(own, "utf8"));
-doc.Predecessors = fs.readFileSync(own + ".pruns", "utf8").split("\n").filter(Boolean).map((run, i) => {
- try { return JSON.parse(fs.readFileSync(own + ".p" + (i + 1), "utf8")); } catch (e) { return { Run: run, Unreadable: true }; }
-});
-fs.writeFileSync(own, JSON.stringify(doc, null, 2) + "\n");
-' "$t"
-fi
-rm -f "$t".p*
-mv "$t" "$3/status.json"
-trap - EXIT`

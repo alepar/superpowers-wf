@@ -189,7 +189,6 @@ func SuperDesign() *wf.Def { return buildSuperDesign(Design()) }
 func buildSuperDesign(designChild wf.Child[DesignInput, DesignResult]) *wf.Def {
 	d := wf.New(EntrySuperDesign).Version(1).Assets(buildAssets()).Describe(describeDesign)
 	ps := declareEntryParams(d)
-	d.Param(measurementExecutableParam).Path(wf.WorkspaceRelative)
 	goal := d.Param("goal")
 	p := newEntryPrelude(d, ps.slug, ps.base, "super-design", PhaseDesign, "")
 	wf.Typed[EntryInput, EntryResult](d)
@@ -553,7 +552,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 	reviewRouteBackNext := reviewRouteBack.To(fixLoop.LedgerItems, "route-back: the fix loop")
 	reviewRouteBack.RouteCases(topNext[ReviewRouteBack, bool](reviewRouteBackNext))
 	reenter = fixLoop.ReenterCode
-	statusSnapshot := shell.Command[ReportStatusSnapshot](d, shell.Run("bash", "-c", statusSnapshotScript, "status-snapshot", measurementExecutable, "{run}", wf.PathTemplate("{records}"), "{assets}")).
+	statusSnapshot := shell.Command[ReportStatusSnapshot](d, shell.Run("true")).
 		Key("status-snapshot", "{run}").Idempotent().Detached(5 * time.Minute)
 	statusFile := shell.Observe(shell.Run("cat", inRecords(statusFileName)).In("{workdir}"))
 	inputsValue := func(c wf.Ctx) (topReportInputs, error) {
@@ -710,7 +709,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 		OnClass(wf.Blocked, reportEntry.To(reportStalled.Cmd, "report entry facts not written: stalled")))
 	statusSnapshot.Retry(wf.Retry[ReportStatusSnapshot](wf.Const(2), statusSnapshot.To(reportInputs, "status snapshot failed twice: context modes unverified")).
 		OnClass(wf.Blocked, statusSnapshot.To(reportInputs, "status snapshot blocked: context modes unverified")))
-	statusSnapshot.RouteCases(wf.CasesOpen[ReportStatusSnapshot, wf.RunResult](func(r wf.RunResult) bool { return r.Exit == 0 }, wf.On(true, statusSnapshot.To(reportInputs, "status snapshot written"))).Otherwise(statusSnapshot.To(reportInputs, "status snapshot unavailable: context modes unverified")))
+	statusSnapshot.RouteCases(wf.CasesOpen[ReportStatusSnapshot, wf.RunResult](func(r wf.RunResult) bool { return r.Exit == 0 }, wf.On(true, statusSnapshot.To(reportInputs, "status snapshot written").With(wf.StatusSnapshot(wf.KeyOf("status-snapshot", "{run}"), inRecords(statusFileName), true)))).Otherwise(statusSnapshot.To(reportInputs, "status snapshot unavailable: context modes unverified")))
 	toDraft := reportInputs.To(head, "report inputs computed")
 	reportInputs.RouteCases(wf.CasesOpen[ReportInputs, topReportInputs](func(topReportInputs) bool { return true },
 		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[ReportInputs] {

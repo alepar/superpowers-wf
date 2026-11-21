@@ -2,9 +2,6 @@ package superauto
 
 import (
 	"encoding/json"
-	"os"
-	"os/exec"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -203,95 +200,6 @@ func TestSuperAutoReportCarriesFriction(t *testing.T) {
 	p := renderedReport(t, r)
 	if !strings.Contains(p, "## Friction\n") || !strings.Contains(p, degradedReportLine) {
 		t.Errorf("report lacks the Friction section and its line:\n%s", p)
-	}
-}
-
-// The status snapshot names its run with --run-id: under `wf` a positional
-// run id is an extra argument, and every report's snapshot failed with
-// `status: unexpected argument "<run>"` (sw-2ku item 101, seen on the
-// successor superauto-158eea91b436.2). A successor follows each document's
-// Predecessor field and adds the predecessors' documents, newest first, a
-// stub for one that cannot be read, and a carried status.json never survives
-// a snapshot, not even a failed one. The fake super keeps the CLI's contract:
-// exactly `wf status --run-id <id> --state-dir <dir> --assets <root> --json`.
-func TestStatusSnapshotScriptCarriesPredecessors(t *testing.T) {
-	needBash(t)
-	if _, err := exec.LookPath("node"); err != nil {
-		t.Fatal("node is not on PATH: the snapshot merges predecessor documents with node")
-	}
-	state := t.TempDir()
-	for _, r := range []string{"r", "r.2", "r.3"} {
-		if err := os.MkdirAll(filepath.Join(state, "runs", r, "records"), 0o755); err != nil {
-			t.Fatal(err)
-		}
-	}
-	records := filepath.Join(state, "runs", "r.3", "records")
-	if err := os.WriteFile(filepath.Join(records, statusFileName), []byte(`{"Run":"carried"}`), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	super := filepath.Join(t.TempDir(), "super")
-	fake := `#!/bin/bash
-if [ $# -ne 9 ] || [ "$1 $2 $3" != "wf status --run-id" ] || [ "$5" != --state-dir ] || [ "$6" != "` + state + `" ] || [ "$7" != --assets ] || [ "$8" != "assets with spaces" ] || [ "$9" != --json ]; then
-  echo "status: unexpected argument \"$3\"" >&2; exit 2
-fi
-case "$4" in x|broken) echo "journal unreadable" >&2; exit 4 ;; r.3) p=r.2 ;; r.2|q.2) p=r ;; q.3) p=x ;; *) p= ;; esac
-printf '{"Run":"%s","Predecessor":"%s","Outcome":"stalled","Terminal":"StopStalled","Tokens":7,"Progress":{"Done":3,"Total":4},"Degraded":[{"Unit":"U#1","Kind":"escalated","Cause":"go test: no network","Action":"ran"}]}\n' "$4" "$p"
-`
-	if err := os.WriteFile(super, []byte(fake), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	snap := func(run, dir string) string {
-		t.Helper()
-		out, err := exec.Command("bash", "-c", statusSnapshotScript, "status-snapshot", super, run, dir, "assets with spaces").CombinedOutput()
-		if err != nil {
-			t.Fatalf("snapshot of %s: %v\n%s", run, err, out)
-		}
-		raw, err := os.ReadFile(filepath.Join(dir, statusFileName))
-		if err != nil {
-			t.Fatal(err)
-		}
-		return string(raw)
-	}
-	doc := snap("r.3", records)
-	st, ok := parseRunSnapshot(doc)
-	if !ok || st.Run != "r.3" || len(st.Predecessors) != 2 || st.Predecessors[0].Run != "r.2" ||
-		st.Predecessors[1].Run != "r" || st.Predecessors[1].Tokens != 7 {
-		t.Fatalf("snapshot %s, want r.3 with predecessors r.2 then r", doc)
-	}
-	if entries, _ := os.ReadDir(records); len(entries) != 1 {
-		t.Errorf("records hold %v, want status.json alone (no temp files)", entries)
-	}
-	want := []string{"r: U#1: escalated: go test: no network -> ran", "r.2: U#1: escalated: go test: no network -> ran", "U#1: escalated: go test: no network -> ran"}
-	if got := frictionLines(doc); !slices.Equal(got, want) {
-		t.Errorf("friction %q, want %q", got, want)
-	}
-	// A run that is no successor adds no predecessors.
-	if st, _ := parseRunSnapshot(snap("r", filepath.Join(state, "runs", "r", "records"))); st.Run != "r" || len(st.Predecessors) != 0 {
-		t.Errorf("first run's snapshot %+v, want no predecessors", st)
-	}
-	// The chain is the documents' Predecessor field, not the id's shape: q.2
-	// succeeds r.
-	if st, _ := parseRunSnapshot(snap("q.2", records)); len(st.Predecessors) != 1 || st.Predecessors[0].Run != "r" {
-		t.Errorf("q.2's snapshot carries %+v, want r", st.Predecessors)
-	}
-	// A predecessor whose status cannot be read is a stub that ends the walk.
-	unread := snap("q.3", records)
-	if st, _ := parseRunSnapshot(unread); len(st.Predecessors) != 1 || st.Predecessors[0].Run != "x" || !st.Predecessors[0].Unreadable {
-		t.Errorf("q.3's snapshot carries %+v, want x unreadable", st.Predecessors)
-	}
-	if got := frictionLines(unread); len(got) == 0 || got[0] != "x: status unreadable: its friction and metrics were not carried" {
-		t.Errorf("friction %q, want the unreadable predecessor first", got)
-	}
-	// The run's own status fails: the script fails and no status.json is
-	// left, so the carried one is never read as this run's.
-	if err := os.WriteFile(filepath.Join(records, statusFileName), []byte(`{"Run":"carried"}`), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if out, err := exec.Command("bash", "-c", statusSnapshotScript, "status-snapshot", super, "broken", records, "assets with spaces").CombinedOutput(); err == nil {
-		t.Errorf("a failed own status exited 0:\n%s", out)
-	}
-	if entries, _ := os.ReadDir(records); len(entries) != 0 {
-		t.Errorf("a failed snapshot left %v, want nothing (the carried status.json removed, no temp files)", entries)
 	}
 }
 

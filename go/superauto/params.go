@@ -87,13 +87,14 @@ func deriveBase(rc wf.RunContext) (string, error) { return currentBranch(rc.Work
 
 // measurementExecutableParam is persisted at run start, outside the definition
 // hash and slug run key: a typed path to the running super binary, which
-// the status snapshot runs `wf status` with. Direct engine embeddings supply it
+// the finish smoke runs (the status snapshots are the engine's own
+// wf.StatusSnapshot effect now, F4). Direct engine embeddings supply it
 // explicitly. Keep that executable available for the lifetime of the run,
 // including resume. Owned paths are stored relative and resolve in the current
 // workspace/run; external drivers retain their pinned location.
 const measurementExecutableParam = "measurementExecutable"
 
-const measurementExecutable = "{" + measurementExecutableParam + "}"
+const measurementExecutable = "{measurementExecutable}" // "{" + measurementExecutableParam + "}"
 
 func deriveMeasurementExecutable(wf.RunContext) (string, error) {
 	executable, err := os.Executable()
@@ -172,7 +173,7 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 		{Name: "skillVersion", Value: "<version>", Source: "plugin.json of the effective asset root's checkout", Derive: deriveSkillVersion},
 		depthParamSpec, judgeCapParamSpec,
 	}, deriveBase)
-	design := commonParams("goal", []wf.ParamSpec{goalParam, measurementExecutableSpec()}, deriveBase)
+	design := commonParams("goal", []wf.ParamSpec{goalParam}, deriveBase)
 	design = append(design, leafSizeParamSpecs()...)
 	design = append(design, depthParamSpec, judgeCapParamSpec, designRoundsParamSpec)
 	auto = append(auto, scopeParamSpecs()...)

@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"reflect"
 	"strings"
 	"testing"
 
@@ -37,10 +36,10 @@ func TestMeasurementExecutableBinding(t *testing.T) {
 	}
 }
 
-// The one producer that runs the super binary, the status snapshot, binds the
-// explicit embedding param in the integration worktree. (The suite measurement
-// is printed by the suite script itself: no verb of the binary produces it.)
-func TestMeasurementExecutableRepairBinding(t *testing.T) {
+// The report's status snapshot runs no binary (F4): its step journals the
+// engine's own wf.status_snapshot effect, writing {records}/status.json with
+// the predecessor chain, and no effect of the step names the embedding param.
+func TestReportStatusSnapshotIsTheEnginesEffect(t *testing.T) {
 	r := newTopRun(t)
 	r.params["measurementExecutable"] = "/external driver/super"
 	repairWorld(t, r, "fail", "pass")
@@ -50,32 +49,22 @@ func TestMeasurementExecutableRepairBinding(t *testing.T) {
 		if record.Kind != wf.JournalEffectIntent || record.State != "ReportStatusSnapshot" {
 			continue
 		}
+		if strings.Contains(string(record.Data), measurementExecutableParam) {
+			t.Fatalf("the status snapshot step names the embedding param: %s", record.Data)
+		}
 		var intent wf.EffectIntentData
 		if err := json.Unmarshal(record.Data, &intent); err != nil {
 			t.Fatal(err)
 		}
-		argv, ok := intent.Effect.Args["argv"].([]any)
-		if !ok || len(argv) < 5 || !reflect.DeepEqual(argv[4], map[string]any{"$wf.pathParam": measurementExecutableParam}) || intent.Effect.Args["dir"] != topWT {
-			t.Fatalf("snapshot binding: %s", record.Data)
+		if intent.Effect.Adapter == "wf" && intent.Effect.Op == "status_snapshot" {
+			if intent.Effect.Args["predecessors"] != true || !strings.Contains(string(record.Data), statusFileName) {
+				t.Fatalf("status snapshot effect: %s", record.Data)
+			}
+			seen = true
 		}
-		seen = true
 	}
 	if !seen {
-		t.Fatalf("status snapshot never ran: %v", tr.Route())
-	}
-	applied := false
-	for _, effect := range wftest.Applied(r.world) {
-		argv, ok := effect.Args["argv"].([]any)
-		if !ok || len(argv) < 5 || argv[3] != "status-snapshot" {
-			continue
-		}
-		if argv[4] != "/external driver/super" {
-			t.Fatalf("applied executable = %v", argv[4])
-		}
-		applied = true
-	}
-	if !applied {
-		t.Fatal("status snapshot never reached adapter")
+		t.Fatalf("no wf.status_snapshot intent at ReportStatusSnapshot: %v", tr.Route())
 	}
 }
 

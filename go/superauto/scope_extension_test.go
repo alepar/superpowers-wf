@@ -87,7 +87,6 @@ func flatScopeWorld(t *testing.T, files int) *wftest.World { return flatScopeWor
 func flatScopeWorldGrowing(t *testing.T, files, finalFiles int) *wftest.World {
 	t.Helper()
 	w := designWorld()
-	wftest.Stdout(w, `{"Tokens":1234,"Started":"2026-11-17T00:00:00Z","Now":"2026-11-17T00:02:00Z"}`, "bash", "-c", scopeUsageScript)
 	rawTree := func() string {
 		names := []string{}
 		for i := 0; i < files; i++ {
@@ -542,7 +541,7 @@ func TestScopeLateDescentUsesSecondCoverageRound(t *testing.T) {
 
 func TestScopeUsageFailureStillWaitsForPerson(t *testing.T) {
 	w := flatScopeWorld(t, 81)
-	wftest.Exit(w, 1, "bash", "-c", scopeUsageScript)
+	wftest.FailApply(w, "wf", "status_snapshot", "status unavailable")
 	wftest.WrapRead(w, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
 		return func(d wf.ObservationDesc) (json.RawMessage, bool) {
 			args, _ := json.Marshal(d.Args["argv"])

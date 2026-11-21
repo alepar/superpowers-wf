@@ -57,8 +57,10 @@ func TestScopeRunParameters(t *testing.T) {
 				t.Errorf("%s %s=%q want %q", r.Def.Name(), name, found[name], want)
 			}
 		}
-		if found[measurementExecutableParam] == "" {
-			t.Errorf("%s cannot measure scope usage", r.Def.Name())
+		// Scope usage is the engine's own wf.StatusSnapshot effect (F4): no
+		// entry needs its binary to measure it.
+		if r.Def.Name() == EntrySuperDesign && found[measurementExecutableParam] != "" {
+			t.Errorf("%s still declares %s, which nothing of it reads", r.Def.Name(), measurementExecutableParam)
 		}
 	}
 }

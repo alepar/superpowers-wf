@@ -110,7 +110,7 @@ func repairWorldWithWriteFailure(t *testing.T, r *topRun, failure sweepWriteFail
 		if len(argv) > 3 && argv[3] == "suite" {
 			visits++
 		}
-		if len(argv) > 3 && argv[3] == "status-snapshot" {
+		if e.Adapter == "wf" && e.Op == "status_snapshot" { // the engine's own effect (F4)
 			snapshotted = true
 		}
 		if len(argv) > 3 && argv[3] == failure.producer {
@@ -1295,7 +1295,7 @@ func TestPhaseOneFinalPairAcceptance(t *testing.T) {
 								suiteRuns++
 							}
 						}
-						if len(argv) > 3 && argv[3] == "status-snapshot" {
+						if e.Adapter == "wf" && e.Op == "status_snapshot" { // the engine's own effect (F4)
 							snapshotted = true
 						}
 						if len(argv) > 5 && (argv[3] == "sweep-facts" && strings.HasPrefix(argv[5], "INVALID measurement") || argv[3] == "run-field" && argv[4] == "sweepFix" && strings.HasPrefix(argv[5], "INVALID post-draft")) || len(argv) > 3 && argv[3] == "sweep-dirty-facts" {

@@ -1341,7 +1341,7 @@ var runFiles = []runFile{
 	{path: runDir + "{epicId}-round-{round}-coverage-degraded.md", producer: design + "CoverageSettled", via: "effect"},
 	{path: runDir + "collection.json", producer: top + "ReportCollect", via: "argv", evidence: "--receipt"},
 	{path: runDir + "final-readiness.json", producer: top + "ReportInputs", via: "effect"},
-	{path: runDir + "status.json", producer: top + "ReportStatusSnapshot", via: "argv", evidence: "status.json"},
+	{path: runDir + "status.json", producer: top + "ReportStatusSnapshot", via: "effect", evidence: "status.json"},
 	{path: runDir + "coverage-round-{round}-requirements.md", producer: design + "CoverageUnion", via: "effect"},
 	{path: runDir + "coverage-round-1-requirements.md", producer: design + "CoverageUnion", via: "effect", evidence: "coverage-round-{round}-requirements.md"},
 	{path: runDir + "coverage-round-{round}-review-1.md", producer: design + "CoverageUnion", via: "effect"},
@@ -1350,7 +1350,7 @@ var runFiles = []runFile{
 	{path: runDir + "coverage-findings-round-{prevRound}.md", producer: design + "CoverageUnion", via: "effect", evidence: "coverage-findings-round-{round}.md"},
 	// coverage-precheck documents an absent ledger in round 1 (its header: "an absent file is no history").
 	{path: runDir + "coverage-ledger.md", optional: true},
-	{path: runDir + "design-scope-usage-{run}-{checkpoint}.json", producer: design + "ScopeUsage", via: "argv"},
+	{path: runDir + "design-scope-usage-{run}-{checkpoint}.json", producer: design + "ScopeUsage", via: "effect"},
 	{path: runDir + "design-scope-proposal.json", producer: design + "ScopeReason", via: "effect"},
 	{path: runDir + "kept-brief-declined.json", producer: design + "ScopeSizeRepair", via: "effect"},
 	{path: runDir + "parked.json", producer: design + "ScopeBriefPark", via: "effect"},

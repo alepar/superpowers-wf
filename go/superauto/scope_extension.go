@@ -69,14 +69,7 @@ func (s *scopeCheckpoint) usage(raw string) {
 
 const scopeHistoryReadScript = `set -e; if [ -e "$1" ]; then cat "$1"; fi`
 
-// Detached command: status takes the run lock. Each checkpoint owns its snapshot.
+// Each checkpoint owns its snapshot (wf.StatusSnapshot writes it).
 const scopeUsagePath = "design-scope-usage-{run}-{checkpoint}.json"
-const scopeUsageScript = `set -e
-mkdir -p "$(dirname "$5")"
-t=$(mktemp "$5.XXXXXX")
-trap 'rm -f "$t"' EXIT
-sd=$(cd "$3/../../.." && pwd)
-"$1" wf status --run-id "$2" --state-dir "$sd" --assets "$4" --json > "$t"
-mv -f "$t" "$5"`
 
 const scopeExtensionQuestion = `Read the scope checkpoint and proposal. It shows epics, depth and declared files against all three limits, pending promotions, largest subtrees and token/time usage. Only a person may answer. extend accepts the proposal for the dimension that fired, or use --value extend --number N for your own limit. freeze stops further decomposition, keeps pending childless promotions as tasks and continues coverage, roast and code with Degraded counts. stop ends this run. Extend and freeze resume this same run. An autonomous run is not asked: it records freeze at admission and reports it.`

@@ -659,7 +659,6 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	scopeEpics := d.Param("scope-epics")
 	scopeDepth := d.Param("scope-depth")
 	scopeFiles := d.Param("scope-files")
-	d.Param(measurementExecutableParam)
 	scopeIndex := d.Counter("coverageScopeIndex", wf.ScopedTo(coverageRound))
 	scopeChanges := d.Counter("coverageScopeChanges", wf.ScopedTo(coverageRound))
 	// stepBackRecords rises on each step-back record written; it stays run-wide
@@ -924,9 +923,13 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		}
 		return o, nil
 	}).Observes(scopeRawTree, scopeHistory, briefDeclined, briefGates, cursorExcluded)
-	// Status takes the run lock. Collect it outside the active engine cycle,
-	// only when a person needs a budget checkpoint.
-	scopeUsage := shell.Command[ScopeUsage](d, shell.Run("bash", "-c", scopeUsageScript, "scope-usage", measurementExecutable, "{run}", wf.PathTemplate("{records}"), "{assets}", inRecords(scopeUsagePath)).In("{workdir}")).
+	// The engine writes this run's status to the checkpoint's usage file on
+	// the success edge (wf.StatusSnapshot, F4), only when a person needs a
+	// budget checkpoint. The step stays the detached Command it was, now
+	// running only true, so recorded runs adopt with its shape unchanged. A
+	// run adopted mid-step can write the file twice (the old detached writer,
+	// then this edge); the later, more current status stands (accepted, F4).
+	scopeUsage := shell.Command[ScopeUsage](d, shell.Run("true").In("{workdir}")).
 		Key("scope-usage", "{run}", "{checkpoint}").Idempotent().Detached(5 * time.Minute)
 	scopeUsageRead := shell.Observe(shell.Run("bash", "-c", scopeHistoryReadScript, "scope-usage", inRecords(scopeUsagePath)).In("{workdir}"))
 	measured := wf.NewCompute[ScopeMeasured, scopeCheckpoint](d, func(c wf.Ctx) (scopeCheckpoint, error) {
@@ -1828,7 +1831,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	admission.Retry(wf.Retry[ScopeAdmission](wf.Const(2), admission.To(tStopped, "scope facts or declarations unavailable")))
 	scopeUsage.Retry(wf.Retry[ScopeUsage](wf.Const(1), scopeUsage.To(measured, "scope usage unavailable")).
 		OnClass(wf.Blocked, scopeUsage.To(measured, "scope usage blocked: disclose unavailable")))
-	scopeUsage.RouteCases(wf.CasesOpen[ScopeUsage, wf.RunResult](func(r wf.RunResult) bool { return r.Exit == 0 }, wf.On(true, scopeUsage.To(measured, "scope usage captured"))).Otherwise(scopeUsage.To(measured, "scope usage failed: disclose unavailable")))
+	scopeUsage.RouteCases(wf.CasesOpen[ScopeUsage, wf.RunResult](func(r wf.RunResult) bool { return r.Exit == 0 }, wf.On(true, scopeUsage.To(measured, "scope usage captured").With(wf.StatusSnapshot(wf.KeyOf("scope-usage", "{run}", "{checkpoint}"), inRecords(scopeUsagePath), false)))).Otherwise(scopeUsage.To(measured, "scope usage failed: disclose unavailable")))
 	measuredNext := measured.To(scopeReason, "scope checkpoint ready: explain extension")
 	measured.Route(func(o scopeCheckpoint, _ wf.Ctx) wf.Edge[ScopeMeasured] { return measuredNext.With(writeCheckpoint(o)) }, measuredNext.With(writeCheckpoint(scopeCheckpoint{})))
 	measured.Retry(wf.Retry[ScopeMeasured](wf.Const(1), measured.To(tStopped, "scope checkpoint could not be presented").Ends(endsEnvironment)))
