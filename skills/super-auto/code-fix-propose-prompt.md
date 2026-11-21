@@ -29,6 +29,11 @@ follow your plan.
 3. Prefer the fix that keeps every earlier fix in place. If the only fix you see would undo an
    earlier one, plan it anyway and say so in `change`; the reviewer decides.
 
+When [WORK_ITEMS_PATH] has a "Fixer disputes to adjudicate" heading, each item includes the
+fixer's reason for disagreeing. Give a candidate fix for each item in case the cross-check
+upholds it. Keep the patch conditional and based on the current code. The cross-check decides
+whether the finding stands.
+
 ## Output contract (one JSON object, no prose outside it)
 
 - `fixes`: array, one per work item:

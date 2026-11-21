@@ -99,7 +99,8 @@ type plannedFix struct {
 // crossCheckOut is FixCrossCheck's output: every planned fix that would
 // reopen an earlier fixed or dissolved finding.
 type crossCheckOut struct {
-	Conflicts []planConflict `json:"conflicts"`
+	Conflicts []planConflict      `json:"conflicts"`
+	Disputes  []fixDisputeVerdict `json:"disputes,omitempty"`
 }
 
 // planConflict pairs a planned fix (its entry id) with the earlier entry it

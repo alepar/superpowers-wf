@@ -276,10 +276,14 @@ the code. The task gets one fix pass before merge.
 - A fix that only resolves findings in the report keeps the reviewed head. List those findings in
   `evidenceOnly`.
 - When you disagree that a finding is valid, explain why. For a workflow dispatch with
-  `wf done`, put one `{finding, reason}` per such finding in `disputes`.
+  `wf done`, put one `{finding, reason}` per such finding in `disputes`. Quote the original
+  finding line from the review so the workflow can match the reviewer's severity. For a finding
+  already adjudicated, use the original wording from the fix-task brief instead.
 - If a finding is valid and your attempted fix did not land, explain what remains and why in the
   report. In a workflow dispatch, include a `{finding, reason}` entry in `unfinished`.
   When the unfinished work prevents the task from landing, use the Blocked procedure above.
+  When an already-adjudicated finding remains unfinished, quote its original wording from the
+  fix-task brief.
 - Prefer the smallest change that resolves each finding. Change what the fix needs, tests and
   adjacent code included, and say what and why in the report. Minor findings are deferred to the
   ledger by default.

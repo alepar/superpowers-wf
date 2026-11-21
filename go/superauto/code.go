@@ -238,14 +238,31 @@ func mergeTaskDisputes(l Ledger, round int, j wf.MapResult[string, TaskResult]) 
 	slices.Sort(ids)
 	var found []Finding
 	reports := map[string]codeDispute{}
+	changed := false
 	for _, id := range ids {
 		result := j.Items[id].Result
 		for _, report := range result.Disputes {
+			if updated, ok := l.recordUnlandedDispute(report); ok {
+				l, changed = updated, true
+				continue
+			}
+			// Keep later reviewer evidence on the adjudicated entry. The
+			// same task cannot resubmit its claim for a judge or fix attempt.
+			if prior, ok := l.adjudicatedTaskDispute(id, report.Finding); ok {
+				if e, revised := retainDisputeReview(prior, report); revised {
+					l, changed = l.Update(e), true
+				}
+				continue
+			}
 			// A task that could not land already has its blocker route.
 			if report.Unfinished && (result.Status == TaskBlockedStatus || result.Status == TaskQuarantinedStatus) {
 				continue
 			}
-			f := DisputeInput(id, report.Finding, "Should-fix")
+			severity := "Should-fix"
+			if !report.Unfinished {
+				severity = reviewedDisputeSeverity(report.ReviewReason, report.Finding)
+			}
+			f := DisputeInput(id, report.Finding, severity)
 			if _, alreadyReported := reports[f.ID]; alreadyReported {
 				continue
 			}
@@ -254,7 +271,7 @@ func mergeTaskDisputes(l Ledger, round int, j wf.MapResult[string, TaskResult]) 
 		}
 	}
 	if len(found) == 0 {
-		return l, false
+		return l, changed
 	}
 	l = l.Merge(SourceTaskFix, round, found)
 	for _, f := range found {
@@ -265,7 +282,8 @@ func mergeTaskDisputes(l Ledger, round int, j wf.MapResult[string, TaskResult]) 
 			continue
 		}
 		if e, ok := l.Entry(f.ID); ok {
-			if esc, err := Escalate(e, "disputed by fixer: "+reason); err == nil {
+			if esc, err := Escalate(e, fixerDisputeCause+": "+reason); err == nil {
+				esc.ReviewReason = report.ReviewReason
 				l = l.Update(esc)
 			}
 		}
@@ -1309,8 +1327,14 @@ type (
 	codeDispute struct {
 		Finding string `json:"finding"`
 		Reason  string `json:"reason"`
+		// Severity is accepted for compatibility with earlier Fix submissions.
+		// Dispute severity is computed from ReviewReason.
+		Severity string `json:"severity,omitempty"`
 		// Assigned by taskFixFindings from the fixer's choice of output array.
-		Unfinished bool `json:"unfinished,omitempty"`
+		Unfinished   bool   `json:"unfinished,omitempty"`
+		FixEntry     string `json:"fixEntry,omitempty"`
+		FixSeq       int    `json:"fixSeq,omitempty"`
+		ReviewReason string `json:"reviewReason,omitempty"`
 	}
 	// codeRebaseOut is the Rebase agent's answer: the task branch's new head
 	// after rebasing onto the integration branch, and Onto, the integration
@@ -1497,7 +1521,7 @@ const blockerDescription = "Blocked task: {id}\n" +
 // class to the blocker path (Triage straight to BlockerEdge: held).
 // taskFixFindings packs both lists into the historical task result field.
 // A result from before the marker defaults to the original dispute route.
-func (o codeFixOut) taskFixFindings() []codeDispute {
+func (o codeFixOut) taskFixFindings(brief codeBriefOut, review codeReviewVerdict) []codeDispute {
 	findings := slices.Clone(o.Disputes)
 	for i := range findings {
 		findings[i].Unfinished = false
@@ -1505,6 +1529,21 @@ func (o codeFixOut) taskFixFindings() []codeDispute {
 	for _, report := range o.Unfinished {
 		report.Unfinished = true
 		findings = append(findings, report)
+	}
+	var entry string
+	var seq int
+	if strings.HasPrefix(brief.Title, "fix-code-") {
+		if links := reEntryLine.FindAllStringSubmatch(brief.Description, -1); len(links) == 1 {
+			entry = links[0][1]
+			seq, _ = strconv.Atoi(links[0][2])
+		}
+	}
+	for i := range findings {
+		findings[i].FixEntry, findings[i].FixSeq = entry, seq
+		findings[i].ReviewReason = ""
+		if review.Verdict == verdictNeedsFix {
+			findings[i].ReviewReason = review.Reason
+		}
 	}
 	return findings
 }
@@ -1647,7 +1686,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		closedAnswers, wf.PolicyAnswerable)
 	leftClosed := wf.NewTerminal[TaskLeftClosed](d, wf.Stopped)
 	wf.Yield(leftClosed, func(c wf.Ctx) TaskResult {
-		return TaskResult{Status: TaskQuarantinedStatus, Head: wf.OutputOf(c, impl).Head, Disputes: wf.OutputOf(c, fix).taskFixFindings()}
+		return TaskResult{Status: TaskQuarantinedStatus, Head: wf.OutputOf(c, impl).Head, Disputes: wf.OutputOf(c, fix).taskFixFindings(wf.ComputedOf(c, brief), wf.OutputOf(c, review))}
 	})
 	wf.Hold(merge, mergeLock)
 	// The containment check below owns the outcome of the git.Merge on the edges
@@ -1731,23 +1770,23 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		case wf.OutputOf(c, review).Verdict == verdictNeedsFix:
 			head = wf.OutputOf(c, fix).Head
 		}
-		return TaskResult{Status: TaskMergedStatus, Head: head, Disputes: wf.OutputOf(c, fix).taskFixFindings()}
+		return TaskResult{Status: TaskMergedStatus, Head: head, Disputes: wf.OutputOf(c, fix).taskFixFindings(wf.ComputedOf(c, brief), wf.OutputOf(c, review))}
 	})
 	already := wf.NewTerminal[TaskAlready](d, wf.Success)
 	wf.Yield(already, func(c wf.Ctx) TaskResult {
-		return TaskResult{Status: TaskAlreadyMergedStatus, Head: wf.OutputOf(c, impl).Head, Disputes: wf.OutputOf(c, fix).taskFixFindings()}
+		return TaskResult{Status: TaskAlreadyMergedStatus, Head: wf.OutputOf(c, impl).Head, Disputes: wf.OutputOf(c, fix).taskFixFindings(wf.ComputedOf(c, brief), wf.OutputOf(c, review))}
 	})
 	blockedT := wf.NewTerminal[TaskBlocked](d, wf.Stopped)
 	wf.Yield(blockedT, func(c wf.Ctx) TaskResult {
-		return TaskResult{Status: TaskBlockedStatus, Head: wf.OutputOf(c, impl).Head, Disputes: wf.OutputOf(c, fix).taskFixFindings()}
+		return TaskResult{Status: TaskBlockedStatus, Head: wf.OutputOf(c, impl).Head, Disputes: wf.OutputOf(c, fix).taskFixFindings(wf.ComputedOf(c, brief), wf.OutputOf(c, review))}
 	})
 	closedElsewhere := wf.NewTerminal[TaskClosedElsewhere](d, wf.Success)
 	wf.Yield(closedElsewhere, func(c wf.Ctx) TaskResult {
-		return TaskResult{Status: TaskClosedElsewhereStatus, Head: wf.OutputOf(c, impl).Head, Disputes: wf.OutputOf(c, fix).taskFixFindings()}
+		return TaskResult{Status: TaskClosedElsewhereStatus, Head: wf.OutputOf(c, impl).Head, Disputes: wf.OutputOf(c, fix).taskFixFindings(wf.ComputedOf(c, brief), wf.OutputOf(c, review))}
 	})
 	quarantined := wf.NewTerminal[TaskQuarantined](d, wf.Stopped)
 	wf.Yield(quarantined, func(c wf.Ctx) TaskResult {
-		return TaskResult{Status: TaskQuarantinedStatus, Head: wf.OutputOf(c, impl).Head, Disputes: wf.OutputOf(c, fix).taskFixFindings()}
+		return TaskResult{Status: TaskQuarantinedStatus, Head: wf.OutputOf(c, impl).Head, Disputes: wf.OutputOf(c, fix).taskFixFindings(wf.ComputedOf(c, brief), wf.OutputOf(c, review))}
 	})
 
 	// A failed external effect on these edges stops the edge, and the source

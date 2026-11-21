@@ -105,6 +105,10 @@ type LedgerExitInputs struct {
 	// written. Grace reads that record, so it is granted once per run chain.
 	// Nil: none.
 	Grace func(c wf.Ctx, l Ledger) []string
+	// DisputeReview is the autonomous code-roast adjudicator. TryDispute
+	// protects its one extra fix pass with the caller's re-entry checks.
+	DisputeReview wf.State
+	TryDispute    func(wf.Ctx) bool
 }
 
 // LedgerExitStates are the handles ledgerExit returns. The caller routes into
@@ -118,9 +122,10 @@ type LedgerExitStates struct {
 type ledgerRoute string
 
 const (
-	ledgerRouteDecide ledgerRoute = "decide"
-	ledgerRouteFix    ledgerRoute = "fix"
-	ledgerRouteOnward ledgerRoute = "onward"
+	ledgerRouteDecide   ledgerRoute = "decide"
+	ledgerRouteFix      ledgerRoute = "fix"
+	ledgerRouteOnward   ledgerRoute = "onward"
+	ledgerRouteDisputes ledgerRoute = "disputes"
 	// ledgerRouteKeep keeps and files, parked, a decide set that is all
 	// schedule-spent escalations: no gate, in any mode.
 	ledgerRouteKeep ledgerRoute = "keep"
@@ -135,7 +140,10 @@ type ledgerCheckOut struct {
 	RouteBack []string    `json:"routeBack"`
 	Ledger    Ledger      `json:"ledger"`
 	// Grace is a parked loop's one extra route-back (LedgerExitInputs.Grace).
-	Grace bool `json:"grace,omitempty"`
+	Grace        bool     `json:"grace,omitempty"`
+	Disputes     []string `json:"disputes,omitempty"`
+	DisputeFix   bool     `json:"disputeFix,omitempty"`
+	DisputeRound int      `json:"disputeRound,omitempty"`
 }
 
 // ledgerDecidedOut is a decision's ledger and the kept entries that need a
@@ -234,8 +242,9 @@ func entryBeads(beads []bd.Issue) map[string][]entryBead {
 // whatever entry line it carries.
 func attemptedFixBeads(e LedgerEntry, beads []bd.Issue, epic string) []bd.Issue {
 	var out []bd.Issue
+	judgment, _ := upheldDispute(e)
 	for _, b := range entryBeads(beads)[e.ID] {
-		if b.Parent != epic || !strings.HasPrefix(b.Title, "fix-code-") || b.Seq == 0 {
+		if b.Parent != epic || !strings.HasPrefix(b.Title, "fix-code-") || b.Seq <= judgment.Seq {
 			continue
 		}
 		if slices.ContainsFunc(e.History, func(ev LedgerEvent) bool { return ev.Event == EventAttempt && ev.Seq == b.Seq }) {
@@ -919,32 +928,62 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 				}
 			}
 		}
+		if in.DisputeReview != nil {
+			l = l.disputeSeverityFloor()
+		}
 		l = l.Settle(in.Owner, func(e LedgerEntry) (string, string, bool) { return landed(c, e, beads, head) })
 		site := in.Site(c)
-		var grace []string
+		round, spent := 0, false
 		if in.Spent != nil {
-			if round, spent := in.Spent(c); spent {
-				if in.Grace != nil {
-					grace = in.Grace(c, l)
-				}
-				l = escalateSpentExcept(l, in.Owner, round, grace)
-				if in.Progress != nil {
-					pr, err := wf.Observed(c, *in.Progress)
-					if err != nil {
-						return ledgerCheckOut{}, err
-					}
-					ran, epic := endedTasks(pr.Stdout), in.Epic(c)
-					l = Limit(l, func(e LedgerEntry) []string {
-						var ids []string
-						for _, b := range attemptedFixBeads(e, beads, epic) {
-							if ran[b.ID] {
-								ids = append(ids, b.ID)
-							}
-						}
-						return ids
-					})
-				}
+			round, spent = in.Spent(c)
+		}
+		var uphold []string
+		var ran map[string]bool
+		disputeSpent := false
+		if in.DisputeReview != nil && in.Parked(c) {
+			if ids := pendingFixerDisputes(l); len(ids) > 0 {
+				return ledgerCheckOut{Site: site, Route: ledgerRouteDisputes, Disputes: ids, Ledger: l}, nil
 			}
+			if slices.ContainsFunc(l.Entries, func(e LedgerEntry) bool {
+				_, upheld := upheldDispute(e)
+				return e.Status == StatusOpen && upheld
+			}) {
+				pr, err := wf.Observed(c, *in.Progress)
+				if err != nil {
+					return ledgerCheckOut{}, err
+				}
+				ran = endedTasks(pr.Stdout)
+				l, uphold, disputeSpent = finishDisputeAttempts(l, site, round, in.TryDispute(c), beads, in.Epic(c), ran)
+			}
+		}
+		var grace []string
+		if spent && len(uphold) == 0 {
+			if in.Grace != nil {
+				grace = in.Grace(c, l)
+			}
+			l = escalateSpentExcept(l, in.Owner, round, grace)
+		}
+		if (spent || disputeSpent) && in.Progress != nil {
+			if ran == nil {
+				pr, err := wf.Observed(c, *in.Progress)
+				if err != nil {
+					return ledgerCheckOut{}, err
+				}
+				ran = endedTasks(pr.Stdout)
+			}
+			epic := in.Epic(c)
+			l = Limit(l, func(e LedgerEntry) []string {
+				var ids []string
+				for _, b := range attemptedFixBeads(e, beads, epic) {
+					if ran[b.ID] {
+						ids = append(ids, b.ID)
+					}
+				}
+				return ids
+			})
+		}
+		if len(uphold) > 0 {
+			return ledgerCheckOut{Site: site, Route: ledgerRouteFix, RouteBack: uphold, DisputeFix: true, DisputeRound: round, Ledger: l}, nil
 		}
 		b := budget(c)
 		if len(grace) > 0 { // the graced entries alone are open: one route-back
@@ -1133,6 +1172,11 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 	if in.Spent != nil {
 		decl = append(decl, keepBase.With(declaredWrite))
 	}
+	var disputeBase wf.Edge[LedgerCheck]
+	if in.DisputeReview != nil {
+		disputeBase = check.To(in.DisputeReview, "autonomous fixer disputes: propose and cross-check")
+		decl = append(decl, disputeBase.With(declaredWrite))
+	}
 	var fixBase wf.Edge[LedgerCheck]
 	if toFixer != nil {
 		fixBase = check.To(toFixer, "route-back: the fixer")
@@ -1141,6 +1185,8 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 	check.Route(func(out ledgerCheckOut, c wf.Ctx) wf.Edge[LedgerCheck] {
 		write := ledgerExitWrite(out.Site, out.Ledger)
 		switch out.Route {
+		case ledgerRouteDisputes:
+			return disputeBase.With(write)
 		case ledgerRouteKeep:
 			if in.Spent != nil {
 				return keepBase.With(write)

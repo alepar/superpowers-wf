@@ -466,7 +466,16 @@
    "workflow-checker/fanout2/repeat2/fixed-fanout/probes/0019/state/runs/superauto-158eea91b436/journal.jsonl",
    "workflow-checker/fanout2/repeat2/run-b/journal.jsonl",
    "workflow-checker/fanout2/run-a3/journal.jsonl",
-   "workflow-checker/fanout2/run-b/journal.jsonl"
+   "workflow-checker/fanout2/run-b/journal.jsonl",
+   "r5-sonnet/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "r5-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "r6-pi-v41/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "r6-pi-v41/rewind1/state/runs/superauto-158eea91b436/journal.jsonl",
+   "r6-pi-v41/rewind2/state/runs/superauto-158eea91b436/journal.jsonl",
+   "r6-pi-v41/rewind3/state/runs/superauto-158eea91b436/journal.jsonl",
+   "r6-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "r7-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "r8-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl"
   ],
   "journalRoots": [
    "runs",
@@ -502,7 +511,7 @@
   "covered": {
    "any": 481,
    "checker": 118,
-   "recorded": 461,
+   "recorded": 462,
    "replay": 41
   },
   "tiers": {
@@ -8593,6 +8602,130 @@
    "kind": "terminal"
   },
   {
+   "path": "superauto/CodeFixWorkItems",
+   "kind": "compute",
+   "output": "string",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superauto/CodeFixWorkItems",
+    "output": "a36b6bc4a447 [Blocking] cmd/lanternfall/main.go:55\n  The command passes an empty renderer to playback without registering scenes, so the entire film renders blank frames.\n\n96a0ed7e7727 [Blocking] internal/film/frame.go:78\n  The renderer exposes a scene registration protocol that leaves the production film entirely blank when its caller constructs the renderer without registering every scene.\n\n8780f303795d [Should-fix] internal/film/frame.go:103\n  An unusually large reported terminal size can exhaust memory during frame allocation and terminate playback.\n\nf3b08493db53 [Blocking] cmd/lanternfall/main.go:56\n  The tests never verify the frames produced by the command's actual renderer, allowing the entire film to play as blank frames.\n\nf5ed59e86434 [Blocking] cmd/lanternfall/main.go\n  Production playback uses an empty scene registry\n\n110978134fda [Blocking] internal/film/crawl.go\n  Crawl starts partway through the story and presents lines in reverse order\n"
+   },
+   "defaultEdge": "superauto/CodeFixWorkItems/edge[0]",
+   "defaultSource": "recorded",
+   "edges": [
+    {
+     "id": "superauto/CodeFixWorkItems/edge[0]",
+     "from": "superauto/CodeFixWorkItems",
+     "to": "CodeFixPropose",
+     "label": "work items written: plan the fixes",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "effects": [
+      "inc codeFixPlanEntered",
+      "shell.run key=code-fix-work-items/{slug}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/code-fix-work-items.md\"] dir=\"{workdir}\" stdin=\"e2l0ZW1zfQ==\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/code-fix-work-items.md\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"code-fix-work-items\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{round}\",\"Expand\":true}]",
+      "inc codeFixPlanRound"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superauto/CodeFixWorkItems",
+       "partial": true
+      }
+     },
+     "examples": [
+      {
+       "source": "r3-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 4065,
+       "step": {
+        "op": "compute",
+        "state": "superauto/CodeFixWorkItems",
+        "output": "a36b6bc4a447 [Blocking] cmd/lanternfall/main.go:55\n  The command passes an empty renderer to playback without registering scenes, so the entire film renders blank frames.\n\n96a0ed7e7727 [Blocking] internal/film/frame.go:78\n  The renderer exposes a scene registration protocol that leaves the production film entirely blank when its caller constructs the renderer without registering every scene.\n\n8780f303795d [Should-fix] internal/film/frame.go:103\n  An unusually large reported terminal size can exhaust memory during frame allocation and terminate playback.\n\nf3b08493db53 [Blocking] cmd/lanternfall/main.go:56\n  The tests never verify the frames produced by the command's actual renderer, allowing the entire film to play as blank frames.\n\nf5ed59e86434 [Blocking] cmd/lanternfall/main.go\n  Production playback uses an empty scene registry\n\n110978134fda [Blocking] internal/film/crawl.go\n  Crawl starts partway through the story and presents lines in reverse order\n"
+       }
+      },
+      {
+       "source": "r3-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 5393,
+       "step": {
+        "op": "compute",
+        "state": "superauto/CodeFixWorkItems",
+        "output": "09afb35cc6b8 [Should-fix] internal/playback/playback_test.go:149\n  The playback timing test no longer verifies the film times passed to the renderer because all three expected frames are identical.\n\nf5ed59e86434 [Blocking] cmd/lanternfall/main.go\n  Production playback uses an empty scene registry\n\n110978134fda [Blocking] internal/film/crawl.go\n  Crawl starts partway through the story and presents lines in reverse order\n\nf74bf3b52dcd [Blocking] internal/terminal/terminal.go\n  Dumb-terminal fallback cannot respond to q\n\nf4189d9890ef [Blocking] internal/playback/playback.go\n  Synchronous presentation can extend playback beyond the deadline\n"
+       }
+      },
+      {
+       "source": "r3-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 6737,
+       "step": {
+        "op": "compute",
+        "state": "superauto/CodeFixWorkItems",
+        "output": "0038644f5d37 [Should-fix] cmd/lanternfall/main_test.go:137\n  The signal-routing test fails on Windows because it tries to send unsupported process signals.\n\nf5ed59e86434 [Blocking] cmd/lanternfall/main.go\n  Production playback uses an empty scene registry\n\n110978134fda [Blocking] internal/film/crawl.go\n  Crawl starts partway through the story and presents lines in reverse order\n\nf74bf3b52dcd [Blocking] internal/terminal/terminal.go\n  Dumb-terminal fallback cannot respond to q\n\nf4189d9890ef [Blocking] internal/playback/playback.go\n  Synchronous presentation can extend playback beyond the deadline\n"
+       }
+      }
+     ],
+     "coverage": {
+      "checker": false,
+      "recorded": 3
+     }
+    },
+    {
+     "id": "superauto/CodeFixWorkItems/edge[1]",
+     "from": "superauto/CodeFixWorkItems",
+     "to": "CodeFixUnavailable",
+     "label": "work items unreadable: select fallback",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc codeFixPlanEntered"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/CodeFixWorkItems",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/CodeFixWorkItems/edge[2]",
+     "from": "superauto/CodeFixWorkItems",
+     "to": "CodeFixUnavailable",
+     "label": "work items not written: select fallback",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc codeFixPlanEntered"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/CodeFixWorkItems",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "superauto/CodeRouteBack",
    "kind": "compute",
    "output": "bool",
@@ -8687,15 +8820,19 @@
      "index": 3,
      "driver": "observation",
      "tier": "engine",
-     "guard": "case code-landed = false",
+     "guard": "case code-landed = false, then a route closure picks this candidate",
      "world": "needs-stub",
+     "effects": [
+      "inc codeDisputePasses"
+     ],
      "trigger": {
-      "status": "derived",
+      "status": "recorded",
+      "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at preview-guard-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@4535",
+      "source": "go/superauto/entries.go:552",
       "step": {
        "op": "compute",
        "state": "superauto/CodeRouteBack",
-       "value": "false",
-       "partial": true
+       "output": true
       }
      },
      "examples": [
@@ -8707,11 +8844,45 @@
         "state": "superauto/CodeRouteBack",
         "output": true
        }
+      },
+      {
+       "source": "r5-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 4124,
+       "step": {
+        "op": "compute",
+        "state": "superauto/CodeRouteBack",
+        "output": false
+       }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 4
+     }
+    },
+    {
+     "id": "superauto/CodeRouteBack/edge[4]",
+     "from": "superauto/CodeRouteBack",
+     "to": "CodeFixWorkItems",
+     "label": "plan candidate fixes for the disputed findings",
+     "index": 4,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case code-landed = false, then a route closure picks this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "case value is derived; the closure that picks among its candidates is opaque",
+      "source": "go/superauto/superauto.go:2246",
+      "step": {
+       "op": "compute",
+       "state": "superauto/CodeRouteBack",
+       "value": "false",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
      }
     }
    ]
@@ -8932,9 +9103,31 @@
     {
      "id": "superauto/LedgerCheck/edge[6]",
      "from": "superauto/LedgerCheck",
+     "to": "CodeRouteBack",
+     "label": "autonomous fixer disputes: propose and cross-check",
+     "index": 6,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/findings.json\",\"Path\":true}]}]"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/ledger_exit.go:1174"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/LedgerCheck/edge[7]",
+     "from": "superauto/LedgerCheck",
      "to": "LedgerFixerGated",
      "label": "route-back: the fixer",
-     "index": 6,
+     "index": 7,
      "driver": "observation",
      "tier": "engine",
      "guard": "route = fix: open route-back entries at a site with a fixer",
@@ -8977,11 +9170,20 @@
         "state": "superauto/LedgerCheck",
         "outputRef": "r2-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@3190 (3199 bytes, sha256:aaa360b443f2d64a)"
        }
+      },
+      {
+       "source": "r5-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 4112,
+       "step": {
+        "op": "compute",
+        "state": "superauto/LedgerCheck",
+        "outputRef": "r5-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@4112 (4745 bytes, sha256:2e6398caa739b297)"
+       }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     }
    ]
@@ -10127,7 +10329,7 @@
    "kind": "compute",
    "output": "gateOut",
    "retry": "1",
-   "maxVisits": "62",
+   "maxVisits": "124",
    "default": {
     "op": "compute",
     "state": "superauto/LedgerFixerGated",
@@ -10255,13 +10457,13 @@
      "index": 4,
      "driver": "budget",
      "tier": "engine",
-     "guard": "MaxVisits 62 spent",
+     "guard": "MaxVisits 124 spent",
      "trigger": {
       "status": "derived",
       "step": {
        "op": "visit",
        "state": "superauto/LedgerFixerGated",
-       "times": 62
+       "times": 124
       }
      },
      "coverage": {
@@ -10398,130 +10600,6 @@
    ]
   },
   {
-   "path": "superauto/CodeFixWorkItems",
-   "kind": "compute",
-   "output": "string",
-   "retry": "1",
-   "default": {
-    "op": "compute",
-    "state": "superauto/CodeFixWorkItems",
-    "output": "a36b6bc4a447 [Blocking] cmd/lanternfall/main.go:55\n  The command passes an empty renderer to playback without registering scenes, so the entire film renders blank frames.\n\n96a0ed7e7727 [Blocking] internal/film/frame.go:78\n  The renderer exposes a scene registration protocol that leaves the production film entirely blank when its caller constructs the renderer without registering every scene.\n\n8780f303795d [Should-fix] internal/film/frame.go:103\n  An unusually large reported terminal size can exhaust memory during frame allocation and terminate playback.\n\nf3b08493db53 [Blocking] cmd/lanternfall/main.go:56\n  The tests never verify the frames produced by the command's actual renderer, allowing the entire film to play as blank frames.\n\nf5ed59e86434 [Blocking] cmd/lanternfall/main.go\n  Production playback uses an empty scene registry\n\n110978134fda [Blocking] internal/film/crawl.go\n  Crawl starts partway through the story and presents lines in reverse order\n"
-   },
-   "defaultEdge": "superauto/CodeFixWorkItems/edge[0]",
-   "defaultSource": "recorded",
-   "edges": [
-    {
-     "id": "superauto/CodeFixWorkItems/edge[0]",
-     "from": "superauto/CodeFixWorkItems",
-     "to": "CodeFixPropose",
-     "label": "work items written: plan the fixes",
-     "index": 0,
-     "driver": "observation",
-     "tier": "engine",
-     "guard": "route closure's only candidate: any accepted result",
-     "world": "needs-stub",
-     "effects": [
-      "inc codeFixPlanEntered",
-      "shell.run key=code-fix-work-items/{slug}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/code-fix-work-items.md\"] dir=\"{workdir}\" stdin=\"e2l0ZW1zfQ==\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/code-fix-work-items.md\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"code-fix-work-items\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{round}\",\"Expand\":true}]",
-      "inc codeFixPlanRound"
-     ],
-     "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "compute",
-       "state": "superauto/CodeFixWorkItems",
-       "partial": true
-      }
-     },
-     "examples": [
-      {
-       "source": "r3-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-       "seq": 4065,
-       "step": {
-        "op": "compute",
-        "state": "superauto/CodeFixWorkItems",
-        "output": "a36b6bc4a447 [Blocking] cmd/lanternfall/main.go:55\n  The command passes an empty renderer to playback without registering scenes, so the entire film renders blank frames.\n\n96a0ed7e7727 [Blocking] internal/film/frame.go:78\n  The renderer exposes a scene registration protocol that leaves the production film entirely blank when its caller constructs the renderer without registering every scene.\n\n8780f303795d [Should-fix] internal/film/frame.go:103\n  An unusually large reported terminal size can exhaust memory during frame allocation and terminate playback.\n\nf3b08493db53 [Blocking] cmd/lanternfall/main.go:56\n  The tests never verify the frames produced by the command's actual renderer, allowing the entire film to play as blank frames.\n\nf5ed59e86434 [Blocking] cmd/lanternfall/main.go\n  Production playback uses an empty scene registry\n\n110978134fda [Blocking] internal/film/crawl.go\n  Crawl starts partway through the story and presents lines in reverse order\n"
-       }
-      },
-      {
-       "source": "r3-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-       "seq": 5393,
-       "step": {
-        "op": "compute",
-        "state": "superauto/CodeFixWorkItems",
-        "output": "09afb35cc6b8 [Should-fix] internal/playback/playback_test.go:149\n  The playback timing test no longer verifies the film times passed to the renderer because all three expected frames are identical.\n\nf5ed59e86434 [Blocking] cmd/lanternfall/main.go\n  Production playback uses an empty scene registry\n\n110978134fda [Blocking] internal/film/crawl.go\n  Crawl starts partway through the story and presents lines in reverse order\n\nf74bf3b52dcd [Blocking] internal/terminal/terminal.go\n  Dumb-terminal fallback cannot respond to q\n\nf4189d9890ef [Blocking] internal/playback/playback.go\n  Synchronous presentation can extend playback beyond the deadline\n"
-       }
-      },
-      {
-       "source": "r3-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-       "seq": 6737,
-       "step": {
-        "op": "compute",
-        "state": "superauto/CodeFixWorkItems",
-        "output": "0038644f5d37 [Should-fix] cmd/lanternfall/main_test.go:137\n  The signal-routing test fails on Windows because it tries to send unsupported process signals.\n\nf5ed59e86434 [Blocking] cmd/lanternfall/main.go\n  Production playback uses an empty scene registry\n\n110978134fda [Blocking] internal/film/crawl.go\n  Crawl starts partway through the story and presents lines in reverse order\n\nf74bf3b52dcd [Blocking] internal/terminal/terminal.go\n  Dumb-terminal fallback cannot respond to q\n\nf4189d9890ef [Blocking] internal/playback/playback.go\n  Synchronous presentation can extend playback beyond the deadline\n"
-       }
-      }
-     ],
-     "coverage": {
-      "checker": false,
-      "recorded": 3
-     }
-    },
-    {
-     "id": "superauto/CodeFixWorkItems/edge[1]",
-     "from": "superauto/CodeFixWorkItems",
-     "to": "FileFixBeads",
-     "label": "ledger unreadable: file the items unplanned",
-     "index": 1,
-     "driver": "retry-exhausted",
-     "tier": "engine",
-     "guard": "retry exhausted",
-     "world": "needs-fault-stub",
-     "effects": [
-      "inc codeFixPlanEntered"
-     ],
-     "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "fail",
-       "state": "superauto/CodeFixWorkItems",
-       "class": "transient",
-       "times": 1
-      }
-     },
-     "coverage": {
-      "checker": false
-     }
-    },
-    {
-     "id": "superauto/CodeFixWorkItems/edge[2]",
-     "from": "superauto/CodeFixWorkItems",
-     "to": "FileFixBeads",
-     "label": "work items not written: file the items unplanned",
-     "index": 2,
-     "driver": "failure-class",
-     "tier": "engine",
-     "guard": "attempt fails with class blocked",
-     "world": "needs-fault-stub",
-     "effects": [
-      "inc codeFixPlanEntered"
-     ],
-     "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "fail",
-       "state": "superauto/CodeFixWorkItems",
-       "class": "blocked",
-       "times": 1
-      }
-     },
-     "coverage": {
-      "checker": false
-     }
-    }
-   ]
-  },
-  {
    "path": "superauto/CodeFixPropose",
    "kind": "agent",
    "output": "fixPlan",
@@ -10587,15 +10665,12 @@
     {
      "id": "superauto/CodeFixPropose/edge[0]",
      "from": "superauto/CodeFixPropose",
-     "to": "FileFixBeads",
-     "label": "plan failed twice: file the items unplanned",
+     "to": "CodeFixUnavailable",
+     "label": "plan unavailable: select fallback",
      "index": 0,
      "driver": "retry-exhausted",
      "tier": "model",
      "guard": "retry exhausted",
-     "effects": [
-      "shell.run key=code-fix-plan-off/{slug}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/code-fix-plan-round-{round}-degraded.md\"] dir=\"{workdir}\" stdin=\"LSBbZGVncmFkZWRdIGEgY29kZSBmaXggcm91bmQncyBwbGFuIGNvdWxkIG5vdCBiZSBwcm9wb3NlZCwgc28gdGhhdCByb3VuZCdzIGZpeCB0YXNrcyB3ZXJlIGZpbGVkIHVucGxhbm5lZCBhbmQgdW5jaGVja2VkCg==\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/code-fix-plan-round-{round}-degraded.md\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"code-fix-plan-off\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{round}\",\"Expand\":true}]"
-     ],
      "trigger": {
       "status": "derived",
       "step": {
@@ -10612,15 +10687,12 @@
     {
      "id": "superauto/CodeFixPropose/edge[1]",
      "from": "superauto/CodeFixPropose",
-     "to": "FileFixBeads",
-     "label": "plan blocked: file the items unplanned",
+     "to": "CodeFixUnavailable",
+     "label": "plan blocked: select fallback",
      "index": 1,
      "driver": "failure-class",
      "tier": "model",
      "guard": "attempt fails with class blocked",
-     "effects": [
-      "shell.run key=code-fix-plan-off/{slug}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/code-fix-plan-round-{round}-degraded.md\"] dir=\"{workdir}\" stdin=\"LSBbZGVncmFkZWRdIGEgY29kZSBmaXggcm91bmQncyBwbGFuIGNvdWxkIG5vdCBiZSBwcm9wb3NlZCwgc28gdGhhdCByb3VuZCdzIGZpeCB0YXNrcyB3ZXJlIGZpbGVkIHVucGxhbm5lZCBhbmQgdW5jaGVja2VkCg==\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/code-fix-plan-round-{round}-degraded.md\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"code-fix-plan-off\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{round}\",\"Expand\":true}]"
-     ],
      "trigger": {
       "status": "derived",
       "step": {
@@ -10703,7 +10775,7 @@
      "conflicts": []
     }
    },
-   "defaultEdge": "superauto/CodeFixCrossCheck/edge[2]",
+   "defaultEdge": "superauto/CodeFixCrossCheck/edge[3]",
    "defaultSource": "recorded",
    "outcomes": [
     {
@@ -10759,15 +10831,12 @@
     {
      "id": "superauto/CodeFixCrossCheck/edge[0]",
      "from": "superauto/CodeFixCrossCheck",
-     "to": "FileFixBeads",
-     "label": "cross-check failed twice: unavailable, apply the plan",
+     "to": "CodeFixUnavailable",
+     "label": "cross-check unavailable: select fallback",
      "index": 0,
      "driver": "retry-exhausted",
      "tier": "model",
      "guard": "retry exhausted",
-     "effects": [
-      "shell.run key=code-fix-cross-check-off/{slug}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/code-fix-cross-check-round-{round}-degraded.md\"] dir=\"{workdir}\" stdin=\"LSBbZGVncmFkZWRdIGEgY29kZSBmaXggcm91bmQncyBwbGFuIGNyb3NzLWNoZWNrIHdhcyB1bmF2YWlsYWJsZSwgc28gdGhhdCByb3VuZCdzIHBsYW4gd2FzIGFwcGxpZWQgdW5jaGVja2VkCg==\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/code-fix-cross-check-round-{round}-degraded.md\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"code-fix-cross-check-off\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{round}\",\"Expand\":true}]"
-     ],
      "trigger": {
       "status": "derived",
       "step": {
@@ -10784,15 +10853,12 @@
     {
      "id": "superauto/CodeFixCrossCheck/edge[1]",
      "from": "superauto/CodeFixCrossCheck",
-     "to": "FileFixBeads",
-     "label": "cross-check blocked: unavailable, apply the plan",
+     "to": "CodeFixUnavailable",
+     "label": "cross-check blocked: select fallback",
      "index": 1,
      "driver": "failure-class",
      "tier": "model",
      "guard": "attempt fails with class blocked",
-     "effects": [
-      "shell.run key=code-fix-cross-check-off/{slug}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/code-fix-cross-check-round-{round}-degraded.md\"] dir=\"{workdir}\" stdin=\"LSBbZGVncmFkZWRdIGEgY29kZSBmaXggcm91bmQncyBwbGFuIGNyb3NzLWNoZWNrIHdhcyB1bmF2YWlsYWJsZSwgc28gdGhhdCByb3VuZCdzIHBsYW4gd2FzIGFwcGxpZWQgdW5jaGVja2VkCg==\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/code-fix-cross-check-round-{round}-degraded.md\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"code-fix-cross-check-off\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{round}\",\"Expand\":true}]"
-     ],
      "trigger": {
       "status": "derived",
       "step": {
@@ -10809,21 +10875,43 @@
     {
      "id": "superauto/CodeFixCrossCheck/edge[2]",
      "from": "superauto/CodeFixCrossCheck",
-     "to": "CodeFixConflicts",
-     "label": "plan cross-checked",
+     "to": "CodeDisputesSettled",
+     "label": "fixer disputes cross-checked",
      "index": 2,
      "driver": "unit-result",
      "tier": "model",
-     "guard": "route closure's only candidate: any accepted result",
+     "guard": "route closure returns this candidate",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/superauto.go:2397"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/CodeFixCrossCheck/edge[3]",
+     "from": "superauto/CodeFixCrossCheck",
+     "to": "CodeFixConflicts",
+     "label": "plan cross-checked",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure returns this candidate",
      "effects": [
       "inc codeFixChecked"
      ],
      "trigger": {
-      "status": "derived",
+      "status": "recorded",
+      "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at r3-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@4091",
+      "source": "go/superauto/design.go:2606",
       "step": {
        "op": "submit",
        "state": "superauto/CodeFixCrossCheck",
-       "partial": true
+       "output": {
+        "conflicts": []
+       }
       }
      },
      "examples": [
@@ -10837,11 +10925,28 @@
          "conflicts": []
         }
        }
+      },
+      {
+       "source": "r6-pi-v41/rewind3/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 8199,
+       "step": {
+        "op": "submit",
+        "state": "superauto/CodeFixCrossCheck",
+        "output": {
+         "conflicts": [
+          {
+           "fix": "d2d8f98bfce6",
+           "reopens": "d13ce6901bf9",
+           "reason": "The earlier fix for d13ce6901bf9 bounded per-frame cost with the FrameBudget constant and a TestFrameCostBudget in the normal suite that fails rather than merely reporting. The planned fix makes TestFrameCostBudget skip unless an opt-in flag is set, so the default go test ./... suite no longer measures or enforces any per-frame cost budget, recreating the finding's condition."
+          }
+         ]
+        }
+       }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 3
+      "recorded": 9
      }
     }
    ]
@@ -11596,15 +11701,23 @@
     "op": "compute",
     "state": "superauto/LedgerItems",
     "output": {
-     "at": 33,
+     "at": 23,
      "deferred": 0,
-     "items": null,
-     "openWork": 1,
-     "routeSeq": 33,
-     "sweepId": "r1x-qxt.13"
+     "items": [
+      {
+       "description": "4237e05c812e [Should-fix] internal/display/plain.go:32\n  Every frame clears and retransmits the entire viewport, imposing substantial terminal I/O even when only a few cells change.\n",
+       "entry": "4237e05c812e",
+       "key": "4237e05c812e",
+       "location": "internal/display/plain.go:32",
+       "seq": 23,
+       "title": "[a23] 4237e05c812e [Should-fix] internal/display/plain.go:32"
+      }
+     ],
+     "routeSeq": 23,
+     "sweepId": "r1x-5cj.7"
     }
    },
-   "defaultEdge": "superauto/LedgerItems/edge[3]",
+   "defaultEdge": "superauto/LedgerItems/edge[2]",
    "defaultSource": "recorded",
    "edges": [
     {
@@ -11661,19 +11774,94 @@
      "index": 2,
      "driver": "observation",
      "tier": "engine",
-     "guard": "case fix-items-planned = true",
+     "guard": "case fix-items-planned = true, then a route closure picks this candidate",
      "world": "needs-stub",
      "trigger": {
-      "status": "derived",
+      "status": "recorded",
+      "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at r5-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@4129",
+      "source": "go/superauto/fixloop.go:320",
       "step": {
        "op": "compute",
        "state": "superauto/LedgerItems",
-       "value": "true",
-       "partial": true
+       "output": {
+        "at": 23,
+        "deferred": 0,
+        "items": [
+         {
+          "description": "4237e05c812e [Should-fix] internal/display/plain.go:32\n  Every frame clears and retransmits the entire viewport, imposing substantial terminal I/O even when only a few cells change.\n",
+          "entry": "4237e05c812e",
+          "key": "4237e05c812e",
+          "location": "internal/display/plain.go:32",
+          "seq": 23,
+          "title": "[a23] 4237e05c812e [Should-fix] internal/display/plain.go:32"
+         }
+        ],
+        "routeSeq": 23,
+        "sweepId": "r1x-5cj.7"
+       }
       }
      },
+     "examples": [
+      {
+       "source": "r5-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 4129,
+       "step": {
+        "op": "compute",
+        "state": "superauto/LedgerItems",
+        "output": {
+         "at": 23,
+         "deferred": 0,
+         "items": [
+          {
+           "description": "4237e05c812e [Should-fix] internal/display/plain.go:32\n  Every frame clears and retransmits the entire viewport, imposing substantial terminal I/O even when only a few cells change.\n",
+           "entry": "4237e05c812e",
+           "key": "4237e05c812e",
+           "location": "internal/display/plain.go:32",
+           "seq": 23,
+           "title": "[a23] 4237e05c812e [Should-fix] internal/display/plain.go:32"
+          }
+         ],
+         "routeSeq": 23,
+         "sweepId": "r1x-5cj.7"
+        }
+       }
+      },
+      {
+       "source": "r6-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 13631,
+       "step": {
+        "op": "compute",
+        "state": "superauto/LedgerItems",
+        "output": {
+         "at": 154,
+         "deferred": 0,
+         "items": [
+          {
+           "description": "a4e30fa81453 [Should-fix] internal/output/dumb_darwin.go:5\n  On macOS, TERM=dumb selects the terminfo screen, which cannot initialize for a dumb terminal, so the film cannot play in the required fallback mode.\n",
+           "entry": "a4e30fa81453",
+           "key": "a4e30fa81453",
+           "location": "internal/output/dumb_darwin.go:5",
+           "seq": 153,
+           "title": "[a153] a4e30fa81453 [Should-fix] internal/output/dumb_darwin.go:5"
+          },
+          {
+           "description": "7ad91e172245 [Should-fix] internal/playback/loop_test.go:112\n  The quit-interruption test can hang before reaching its timeout when playback stops receiving events during a blocked presentation.\n",
+           "entry": "7ad91e172245",
+           "key": "7ad91e172245",
+           "location": "internal/playback/loop_test.go:112",
+           "seq": 154,
+           "title": "[a154] 7ad91e172245 [Should-fix] internal/playback/loop_test.go:112"
+          }
+         ],
+         "routeSeq": 154,
+         "sweepId": "r1x-wko.13"
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 2
      }
     },
     {
@@ -12537,6 +12725,259 @@
       "step": {
        "op": "submit",
        "state": "superauto/FixGateRepair",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/CodeFixUnavailable",
+   "kind": "compute",
+   "output": "Ledger",
+   "retry": "1",
+   "defaultEdge": "superauto/CodeFixUnavailable/edge[0]",
+   "edges": [
+    {
+     "id": "superauto/CodeFixUnavailable/edge[0]",
+     "from": "superauto/CodeFixUnavailable",
+     "to": "FileFixBeads",
+     "label": "file the items unplanned",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=code-fix-plan-off/{slug}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/code-fix-plan-round-{round}-degraded.md\"] dir=\"{workdir}\" stdin=\"LSBbZGVncmFkZWRdIGEgY29kZSBmaXggcm91bmQncyBwbGFuIGNvdWxkIG5vdCBiZSBwcm9wb3NlZCwgc28gdGhhdCByb3VuZCdzIGZpeCB0YXNrcyB3ZXJlIGZpbGVkIHVucGxhbm5lZCBhbmQgdW5jaGVja2VkCg==\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/code-fix-plan-round-{round}-degraded.md\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"code-fix-plan-off\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{round}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/superauto.go:2339"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/CodeFixUnavailable/edge[1]",
+     "from": "superauto/CodeFixUnavailable",
+     "to": "FileFixBeads",
+     "label": "apply the plan unchecked",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=code-fix-cross-check-off/{slug}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/code-fix-cross-check-round-{round}-degraded.md\"] dir=\"{workdir}\" stdin=\"LSBbZGVncmFkZWRdIGEgY29kZSBmaXggcm91bmQncyBwbGFuIGNyb3NzLWNoZWNrIHdhcyB1bmF2YWlsYWJsZSwgc28gdGhhdCByb3VuZCdzIHBsYW4gd2FzIGFwcGxpZWQgdW5jaGVja2VkCg==\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/code-fix-cross-check-round-{round}-degraded.md\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"code-fix-cross-check-off\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{round}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/superauto.go:2340"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/CodeFixUnavailable/edge[2]",
+     "from": "superauto/CodeFixUnavailable",
+     "to": "LedgerCheck",
+     "label": "retain unanswered fixer disputes",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=ledger/exit-code-dispute-unavailable/0/69de35671703 argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/findings.json\",\"Path\":true}]}]"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/superauto.go:2341"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/CodeFixUnavailable/edge[3]",
+     "from": "superauto/CodeFixUnavailable",
+     "to": "StopRestart",
+     "label": "dispute fallback could not be recorded",
+     "index": 3,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/CodeFixUnavailable",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/CodeFixUnavailable/edge[4]",
+     "from": "superauto/CodeFixUnavailable",
+     "to": "StopRestart",
+     "label": "dispute fallback ledger unavailable",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/CodeFixUnavailable",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/CodeFixUnavailable/edge[5]",
+     "from": "superauto/CodeFixUnavailable",
+     "to": "StopRestart",
+     "label": "dispute fallback write failed",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/CodeFixUnavailable",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/CodeDisputesSettled",
+   "kind": "compute",
+   "output": "Ledger",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superauto/CodeDisputesSettled",
+    "partial": true
+   },
+   "defaultEdge": "superauto/CodeDisputesSettled/edge[3]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superauto/CodeDisputesSettled/edge[0]",
+     "from": "superauto/CodeDisputesSettled",
+     "to": "StopRestart",
+     "label": "dispute decisions could not be recorded",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/CodeDisputesSettled",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/CodeDisputesSettled/edge[1]",
+     "from": "superauto/CodeDisputesSettled",
+     "to": "StopRestart",
+     "label": "dispute ledger unavailable",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/CodeDisputesSettled",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/CodeDisputesSettled/edge[2]",
+     "from": "superauto/CodeDisputesSettled",
+     "to": "StopRestart",
+     "label": "dispute ledger write failed",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/CodeDisputesSettled",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/CodeDisputesSettled/edge[3]",
+     "from": "superauto/CodeDisputesSettled",
+     "to": "LedgerCheck",
+     "label": "dispute decisions recorded",
+     "index": 3,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=ledger/exit-code-dispute/0/69de35671703 argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/findings.json\",\"Path\":true}]}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superauto/CodeDisputesSettled",
        "partial": true
       }
      },

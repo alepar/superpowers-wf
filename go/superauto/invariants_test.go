@@ -603,7 +603,7 @@ func TestInvariant08ValidatedRouting(t *testing.T) {
 		// enum): none routes on text.
 		// StepTriggers reads the ledger's `triggers:` line into two typed
 		// booleans and has one result edge: it routes on nothing.
-		codePlan := map[string]bool{"CodeFixWorkItems": true, "CodeFixPropose": true, "CodeFixCrossCheck": true, "CodeFixImpasse": true, "CodeConflictStepBack": true}
+		codePlan := map[string]bool{"CodeFixWorkItems": true, "CodeFixPropose": true, "CodeFixCrossCheck": true, "CodeFixImpasse": true, "CodeConflictStepBack": true, "CodeDisputesSettled": true, "CodeFixUnavailable": true}
 		if s.Cases == nil && !strings.HasSuffix(s.Name, "GateRepair") && s.Name != "RegressionItems" && s.Name != "ReportSweep" &&
 			s.Name != "StepKeys" && s.Name != "StepTriggers" && s.Name != "StepBackAgent" && s.Name != "ScopeFilter" &&
 			s.Name != "LedgerCheck" && s.Name != "LedgerKeep" && s.Name != "LedgerSpentKeep" && s.Name != "LedgerDecide" && !codePlan[s.Name] {
@@ -648,7 +648,7 @@ func TestInvariant09BlockingInScope(t *testing.T) {
 	// items on: Planned only drops an impassed entry's item and adds its
 	// planned change to the rest, it never adds an item.
 	invOnlyFrom(t, "FileFixBeads", v.States, "FileFixBeads", "PunchItems", "LedgerItems",
-		"CodeFixWorkItems", "CodeFixPropose", "CodeFixCrossCheck", "CodeFixConflicts", "CodeFixImpasse")
+		"CodeFixWorkItems", "CodeFixPropose", "CodeFixCrossCheck", "CodeFixConflicts", "CodeFixImpasse", "CodeFixUnavailable")
 	invOnlyFrom(t, "PunchItems", v.States, "PunchItems", "PunchProject")
 	invOnlyFrom(t, "PunchProject", v.States, "PunchProject", "ScopeFilter")
 	// The dispositions edge writes the scope record; it is not Optional, so a

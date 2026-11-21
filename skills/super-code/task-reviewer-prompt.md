@@ -182,8 +182,9 @@ Then return:
   INVALID per the package rules above.
 - `head`: the commit you reviewed, as the full commit SHA `git rev-parse [HEAD]` prints. A CLEAN
   verdict merges exactly this commit.
-- `reason`: when NEEDS_FIX, every ❌ item and every Critical or Important issue, one per line, each
-  with file:line. The fix pass works from this text and [REVIEW_FILE]. When INVALID, required: what
+- `reason`: when NEEDS_FIX, every ❌ item and every Critical or Important issue, one per line.
+  Start each issue line with its severity, `Critical:` or `Important:`, before file:line and the
+  finding. The fix pass works from this text and [REVIEW_FILE]. When INVALID, required: what
   could not be reviewed, the command or file that failed and its output, and what the review needs.
 - `minors`: every Minor issue and every ⚠️ item, one line each, each starting with a `[class]` tag —
   two to four lowercase words, joined by hyphens, naming the kind of issue in words another task's

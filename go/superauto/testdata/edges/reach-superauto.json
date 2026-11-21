@@ -3,252 +3,10 @@
  "hash": "sha256:6cc28e6f6d8ae47d",
  "agents": {
   "total": 115,
-  "noStub": 36,
-  "withStubs": 79
+  "noStub": 64,
+  "withStubs": 51
  },
  "ranking": [
-  {
-   "edge": "superauto/super-design/StepLedger/edge[0]",
-   "from": "superauto/super-design/StepLedger",
-   "to": "StepTriggers",
-   "label": "ledger rebuilt",
-   "driver": "command-exit",
-   "world": "needs-stub",
-   "unblocks": 21,
-   "agents": [
-    "superauto/super-design/ConflictStepBack",
-    "superauto/super-design/Fix",
-    "superauto/super-design/FixCrossCheck",
-    "superauto/super-design/FixPropose",
-    "superauto/super-design/Step1",
-    "superauto/super-design/redesign-cycle/BeadsFiledRepair",
-    "superauto/super-design/redesign-cycle/BeadsFiledTrackerRepair",
-    "superauto/super-design/redesign-cycle/BeadsWireTrackerRepair",
-    "superauto/super-design/redesign-cycle/LedgerDecisionGateRepair",
-    "superauto/super-design/redesign-cycle/LedgerFixerGateRepair",
-    "superauto/super-design/redesign-cycle/LedgerOnwardGateRepair",
-    "superauto/super-design/redesign-cycle/RedesignGateRepair",
-    "superauto/super-design/redesign-cycle/Started",
-    "superauto/super-design/redesign-cycle/super-roast/RoastAssembler",
-    "superauto/super-design/redesign-cycle/super-roast/RoastDedupe",
-    "superauto/super-design/redesign-cycle/super-roast/RoastHandAssemble",
-    "superauto/super-design/redesign-cycle/super-roast/RoastReporter",
-    "superauto/super-design/redesign-cycle/super-roast/RoastTriage",
-    "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
-    "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "superauto/super-design/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "superauto/super-design/StepTriggers/edge[2]",
-   "from": "superauto/super-design/StepTriggers",
-   "to": "Step1",
-   "label": "ledger triggers read",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 21,
-   "agents": [
-    "superauto/super-design/ConflictStepBack",
-    "superauto/super-design/Fix",
-    "superauto/super-design/FixCrossCheck",
-    "superauto/super-design/FixPropose",
-    "superauto/super-design/Step1",
-    "superauto/super-design/redesign-cycle/BeadsFiledRepair",
-    "superauto/super-design/redesign-cycle/BeadsFiledTrackerRepair",
-    "superauto/super-design/redesign-cycle/BeadsWireTrackerRepair",
-    "superauto/super-design/redesign-cycle/LedgerDecisionGateRepair",
-    "superauto/super-design/redesign-cycle/LedgerFixerGateRepair",
-    "superauto/super-design/redesign-cycle/LedgerOnwardGateRepair",
-    "superauto/super-design/redesign-cycle/RedesignGateRepair",
-    "superauto/super-design/redesign-cycle/Started",
-    "superauto/super-design/redesign-cycle/super-roast/RoastAssembler",
-    "superauto/super-design/redesign-cycle/super-roast/RoastDedupe",
-    "superauto/super-design/redesign-cycle/super-roast/RoastHandAssemble",
-    "superauto/super-design/redesign-cycle/super-roast/RoastReporter",
-    "superauto/super-design/redesign-cycle/super-roast/RoastTriage",
-    "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
-    "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "superauto/super-design/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "superauto/StepLedger/edge[1]",
-   "from": "superauto/StepLedger",
-   "to": "CapThrashTest",
-   "label": "ledger rebuilt, depth schedule spent: no step-back",
-   "driver": "command-exit",
-   "world": "needs-stub",
-   "unblocks": 17,
-   "agents": [
-    "superauto/ScopeAgent",
-    "superauto/redesign-cycle/BeadsFiledRepair",
-    "superauto/redesign-cycle/BeadsFiledTrackerRepair",
-    "superauto/redesign-cycle/BeadsWireTrackerRepair",
-    "superauto/redesign-cycle/LedgerDecisionGateRepair",
-    "superauto/redesign-cycle/LedgerFixerGateRepair",
-    "superauto/redesign-cycle/LedgerOnwardGateRepair",
-    "superauto/redesign-cycle/RedesignGateRepair",
-    "superauto/redesign-cycle/Started",
-    "superauto/redesign-cycle/super-roast/RoastAssembler",
-    "superauto/redesign-cycle/super-roast/RoastDedupe",
-    "superauto/redesign-cycle/super-roast/RoastHandAssemble",
-    "superauto/redesign-cycle/super-roast/RoastReporter",
-    "superauto/redesign-cycle/super-roast/RoastTriage",
-    "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
-    "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "superauto/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "superauto/redesign-cycle/AmendItems/edge[3]",
-   "from": "superauto/redesign-cycle/AmendItems",
-   "to": "Started",
-   "label": "work items written",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 13,
-   "agents": [
-    "superauto/redesign-cycle/BeadsFiledRepair",
-    "superauto/redesign-cycle/BeadsFiledTrackerRepair",
-    "superauto/redesign-cycle/BeadsWireTrackerRepair",
-    "superauto/redesign-cycle/RedesignGateRepair",
-    "superauto/redesign-cycle/Started",
-    "superauto/redesign-cycle/super-roast/RoastAssembler",
-    "superauto/redesign-cycle/super-roast/RoastDedupe",
-    "superauto/redesign-cycle/super-roast/RoastHandAssemble",
-    "superauto/redesign-cycle/super-roast/RoastReporter",
-    "superauto/redesign-cycle/super-roast/RoastTriage",
-    "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
-    "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "superauto/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "superauto/redesign-cycle/AmendClaims/edge[3]",
-   "from": "superauto/redesign-cycle/AmendClaims",
-   "to": "BeadsFiled",
-   "label": "claims recorded",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 12,
-   "agents": [
-    "superauto/redesign-cycle/BeadsFiledRepair",
-    "superauto/redesign-cycle/BeadsFiledTrackerRepair",
-    "superauto/redesign-cycle/BeadsWireTrackerRepair",
-    "superauto/redesign-cycle/RedesignGateRepair",
-    "superauto/redesign-cycle/super-roast/RoastAssembler",
-    "superauto/redesign-cycle/super-roast/RoastDedupe",
-    "superauto/redesign-cycle/super-roast/RoastHandAssemble",
-    "superauto/redesign-cycle/super-roast/RoastReporter",
-    "superauto/redesign-cycle/super-roast/RoastTriage",
-    "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
-    "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "superauto/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "superauto/redesign-cycle/SpecsCommitted/edge[2]",
-   "from": "superauto/redesign-cycle/SpecsCommitted",
-   "to": "AmendClaims",
-   "label": "specs at HEAD",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 12,
-   "agents": [
-    "superauto/redesign-cycle/BeadsFiledRepair",
-    "superauto/redesign-cycle/BeadsFiledTrackerRepair",
-    "superauto/redesign-cycle/BeadsWireTrackerRepair",
-    "superauto/redesign-cycle/RedesignGateRepair",
-    "superauto/redesign-cycle/super-roast/RoastAssembler",
-    "superauto/redesign-cycle/super-roast/RoastDedupe",
-    "superauto/redesign-cycle/super-roast/RoastHandAssemble",
-    "superauto/redesign-cycle/super-roast/RoastReporter",
-    "superauto/redesign-cycle/super-roast/RoastTriage",
-    "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
-    "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "superauto/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "superauto/redesign-cycle/AmendDelta/edge[2]",
-   "from": "superauto/redesign-cycle/AmendDelta",
-   "to": "AmendRoast",
-   "label": "delta computed: the amend roast",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 8,
-   "agents": [
-    "superauto/redesign-cycle/super-roast/RoastAssembler",
-    "superauto/redesign-cycle/super-roast/RoastDedupe",
-    "superauto/redesign-cycle/super-roast/RoastHandAssemble",
-    "superauto/redesign-cycle/super-roast/RoastReporter",
-    "superauto/redesign-cycle/super-roast/RoastTriage",
-    "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
-    "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "superauto/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "superauto/redesign-cycle/BeadsFiled/edge[5]",
-   "from": "superauto/redesign-cycle/BeadsFiled",
-   "to": "AmendDelta",
-   "label": "no work items",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 8,
-   "agents": [
-    "superauto/redesign-cycle/super-roast/RoastAssembler",
-    "superauto/redesign-cycle/super-roast/RoastDedupe",
-    "superauto/redesign-cycle/super-roast/RoastHandAssemble",
-    "superauto/redesign-cycle/super-roast/RoastReporter",
-    "superauto/redesign-cycle/super-roast/RoastTriage",
-    "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
-    "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "superauto/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "superauto/LedgerItems/edge[2]",
-   "from": "superauto/LedgerItems",
-   "to": "CodeFixWorkItems",
-   "label": "route-back items read: plan their fixes",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 3,
-   "agents": [
-    "superauto/CodeConflictStepBack",
-    "superauto/CodeFixCrossCheck",
-    "superauto/CodeFixPropose"
-   ]
-  },
-  {
-   "edge": "superauto/redesign-cycle/AmendGiveUp/edge[1]",
-   "from": "superauto/redesign-cycle/AmendGiveUp",
-   "to": "LedgerCheck",
-   "label": "route-back attempt: no amend, back to the exit",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 3,
-   "agents": [
-    "superauto/redesign-cycle/LedgerDecisionGateRepair",
-    "superauto/redesign-cycle/LedgerFixerGateRepair",
-    "superauto/redesign-cycle/LedgerOnwardGateRepair"
-   ]
-  },
-  {
-   "edge": "superauto/redesign-cycle/AmendItems/edge[0]",
-   "from": "superauto/redesign-cycle/AmendItems",
-   "to": "AmendGiveUp",
-   "label": "AmendItems failed x1: ledger unreadable",
-   "driver": "retry-exhausted",
-   "world": "needs-fault-stub",
-   "unblocks": 3,
-   "agents": [
-    "superauto/redesign-cycle/LedgerDecisionGateRepair",
-    "superauto/redesign-cycle/LedgerFixerGateRepair",
-    "superauto/redesign-cycle/LedgerOnwardGateRepair"
-   ]
-  },
   {
    "edge": "superauto/super-design/DescendCursor/edge[0]",
    "from": "superauto/super-design/DescendCursor",
@@ -261,20 +19,6 @@
     "superauto/super-design/CursorGateRepair",
     "superauto/super-design/CursorSizeRepair",
     "superauto/super-design/CursorTrackerRepair"
-   ]
-  },
-  {
-   "edge": "superauto/super-design/RoastExitRound/edge[0]",
-   "from": "superauto/super-design/RoastExitRound",
-   "to": "RoastExit",
-   "label": "round named: the roast exit",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 3,
-   "agents": [
-    "superauto/super-design/LedgerDecisionGateRepair",
-    "superauto/super-design/LedgerFixerGateRepair",
-    "superauto/super-design/LedgerOnwardGateRepair"
    ]
   },
   {
@@ -304,32 +48,6 @@
    ]
   },
   {
-   "edge": "superauto/redesign-cycle/BeadsFiled/edge[0]",
-   "from": "superauto/redesign-cycle/BeadsFiled",
-   "to": "BeadsWire",
-   "label": "beads filed",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 2,
-   "agents": [
-    "superauto/redesign-cycle/BeadsWireTrackerRepair",
-    "superauto/redesign-cycle/RedesignGateRepair"
-   ]
-  },
-  {
-   "edge": "superauto/super-code/FinishBuild/edge[2]",
-   "from": "superauto/super-code/FinishBuild",
-   "to": "Finish",
-   "label": "integration tip still does not build after its fix rounds: Finish, not ready",
-   "driver": "retry-exhausted",
-   "world": "needs-fault-stub",
-   "unblocks": 2,
-   "agents": [
-    "superauto/super-code/FinalRev",
-    "superauto/super-code/Sweep"
-   ]
-  },
-  {
    "edge": "superauto/AbsorbChecked/edge[2]",
    "from": "superauto/AbsorbChecked",
    "to": "ConflictAgent",
@@ -339,18 +57,6 @@
    "unblocks": 1,
    "agents": [
     "superauto/ConflictAgent"
-   ]
-  },
-  {
-   "edge": "superauto/CodeFixConflicts/edge[0]",
-   "from": "superauto/CodeFixConflicts",
-   "to": "CodeConflictStepBack",
-   "label": "conflicts: an early step-back (the cycle's)",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/CodeConflictStepBack"
    ]
   },
   {
@@ -447,30 +153,6 @@
    "unblocks": 1,
    "agents": [
     "superauto/RegressionBlockedGateRepair"
-   ]
-  },
-  {
-   "edge": "superauto/StepLedger/edge[0]",
-   "from": "superauto/StepLedger",
-   "to": "StepTriggers",
-   "label": "ledger rebuilt",
-   "driver": "command-exit",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/StepBackAgent"
-   ]
-  },
-  {
-   "edge": "superauto/StepTriggers/edge[0]",
-   "from": "superauto/StepTriggers",
-   "to": "StepBackAgent",
-   "label": "ledger triggers unreadable: step-back without them",
-   "driver": "retry-exhausted",
-   "world": "needs-fault-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/StepBackAgent"
    ]
   },
   {
@@ -582,18 +264,6 @@
    ]
   },
   {
-   "edge": "superauto/redesign-cycle/BeadsWire/edge[2]",
-   "from": "superauto/redesign-cycle/BeadsWire",
-   "to": "RedesignGated",
-   "label": "beads blocked on the items they consume",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/redesign-cycle/RedesignGateRepair"
-   ]
-  },
-  {
    "edge": "superauto/redesign-cycle/BeadsWireTrackerRefused/edge[0]",
    "from": "superauto/redesign-cycle/BeadsWireTrackerRefused",
    "to": "BeadsWireTrackerRepair",
@@ -627,18 +297,6 @@
    "unblocks": 1,
    "agents": [
     "superauto/redesign-cycle/LedgerOnwardGateRepair"
-   ]
-  },
-  {
-   "edge": "superauto/redesign-cycle/LedgerCheck/edge[5]",
-   "from": "superauto/redesign-cycle/LedgerCheck",
-   "to": "LedgerFixerGated",
-   "label": "route-back: the fixer",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/redesign-cycle/LedgerFixerGateRepair"
    ]
   },
   {
@@ -723,30 +381,6 @@
    "unblocks": 1,
    "agents": [
     "superauto/redesign-cycle/super-roast/RoastAssembler"
-   ]
-  },
-  {
-   "edge": "superauto/redesign-cycle/super-roast/super-roast-judge-panel/RoastPanelRoster/edge[0]",
-   "from": "superauto/redesign-cycle/super-roast/super-roast-judge-panel/RoastPanelRoster",
-   "to": "RoastPanelLost",
-   "label": "finding file unreadable: panel lost",
-   "driver": "retry-exhausted",
-   "world": "needs-fault-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/redesign-cycle/super-roast/RoastReporter"
-   ]
-  },
-  {
-   "edge": "superauto/redesign-cycle/super-roast/super-roast-judge-panel/RoastPanelRoster/edge[2]",
-   "from": "superauto/redesign-cycle/super-roast/super-roast-judge-panel/RoastPanelRoster",
-   "to": "RoastPanelSeats",
-   "label": "initial independent seats",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
    ]
   },
   {
@@ -987,18 +621,6 @@
    "unblocks": 1,
    "agents": [
     "superauto/super-design/PromoStepBack"
-   ]
-  },
-  {
-   "edge": "superauto/super-design/ScopeAdmission/edge[7]",
-   "from": "superauto/super-design/ScopeAdmission",
-   "to": "ScopeSizeRepair",
-   "label": "leaves without a readable sp_size or kept beads without a brief: declare them",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-design/ScopeSizeRepair"
    ]
   },
   {
@@ -1304,365 +926,6 @@
  ],
  "seeds": [
   {
-   "target": "superauto/CodeConflictStepBack",
-   "recorded": false,
-   "stubs": 2,
-   "script": [
-    {
-     "state": "superauto/PreflightTracker",
-     "edge": "superauto/PreflightTracker/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/PreflightTracker",
-      "output": true
-     }
-    },
-    {
-     "state": "superauto/PreflightCapability",
-     "edge": "superauto/PreflightCapability/edge[1]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/PreflightCapability",
-      "output": "subagents"
-     }
-    },
-    {
-     "state": "superauto/SkillVersion",
-     "edge": "superauto/SkillVersion/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/SkillVersion",
-      "output": "current"
-     }
-    },
-    {
-     "state": "superauto/ResumeDiscovery",
-     "edge": "superauto/ResumeDiscovery/edge[7]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/ResumeDiscovery",
-      "value": "resume:code",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/super-code/CodePaths",
-     "edge": "superauto/super-code/CodePaths/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/CodePaths",
-      "path": "Code#1",
-      "output": {
-       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-code/Preflight",
-     "edge": "superauto/super-code/Preflight/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/super-code/Preflight",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
-     }
-    },
-    {
-     "state": "superauto/super-code/LedgerRead",
-     "edge": "superauto/super-code/LedgerRead/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/super-code/LedgerRead",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "# ledger-status: missing\n"
-     }
-    },
-    {
-     "state": "superauto/super-code/Launch",
-     "edge": "superauto/super-code/Launch/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/super-code/Launch",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "run-marker: registered 9da7ea75-9266-4beb-b043-e7b8b37c43de\n"
-     }
-    },
-    {
-     "state": "superauto/super-code/CloseReady",
-     "edge": "superauto/super-code/CloseReady/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/super-code/CloseReady",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{\"rootClosed\":false,\"closedThisRun\":[]}\n"
-     }
-    },
-    {
-     "state": "superauto/super-code/RootState",
-     "edge": "superauto/super-code/RootState/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/RootState",
-      "value": "closed",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/super-code/DrainedSnapshot",
-     "edge": "superauto/super-code/DrainedSnapshot/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/DrainedSnapshot",
-      "path": "Code#1",
-      "output": {
-       "evidence": "",
-       "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
-       "round": "",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
-     "edge": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
-      "path": "Code#1",
-      "output": {}
-     }
-    },
-    {
-     "state": "superauto/Code",
-     "edge": "superauto/Code/edge[0]",
-     "step": {
-      "op": "child",
-      "state": "superauto/Code",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
-     }
-    },
-    {
-     "state": "superauto/ReportCollect",
-     "edge": "superauto/ReportCollect/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/ReportCollect",
-      "exit": 0,
-      "stdout": "collection: complete\n"
-     }
-    },
-    {
-     "state": "superauto/CodeLanded",
-     "edge": "superauto/CodeLanded/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/CodeLanded",
-      "output": true
-     }
-    },
-    {
-     "state": "superauto/super-roast/RoastPreFlight",
-     "edge": "superauto/super-roast/RoastPreFlight/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-roast/RoastPreFlight",
-      "value": "design",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/super-roast/RoastReadinessFacts",
-     "edge": "superauto/super-roast/RoastReadinessFacts/edge[1]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-roast/RoastReadinessFacts",
-      "path": "RoastCode#1",
-      "output": {
-       "readinessJson": "{\"coverage\":\"complete\",\"provenance\":\"available\",\"basis\":\"review-inputs.json: status complete, no gaps, captured c8d3aa9c3db1bb9409e1cb02abf12c92f1fb0ca2..8939eb46ddfc06324010eceb6244eaf114ea507b\"}"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-roast/RoastAssembleArgs",
-     "edge": "superauto/super-roast/RoastAssembleArgs/edge[1]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/super-roast/RoastAssembleArgs",
-      "value": "bad-input",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/RoastCode",
-     "edge": "superauto/RoastCode/edge[6]",
-     "step": {
-      "op": "child",
-      "state": "superauto/RoastCode",
-      "marker": "RoastDegraded"
-     }
-    },
-    {
-     "state": "superauto/RoundArg",
-     "edge": "superauto/RoundArg/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/RoundArg",
-      "output": {
-       "mode": "pr",
-       "pairs": [
-        "1=idea-lanternfall-a-five-minute-space-roast-pr-1.md"
-       ],
-       "reportJsonPath": {
-        "$wf.path": {
-         "base": "run",
-         "path": "records/idea-lanternfall-a-five-minute-space-roast-pr-1.report.json"
-        }
-       },
-       "reportPath": {
-        "$wf.path": {
-         "base": "run",
-         "path": "records/idea-lanternfall-a-five-minute-space-roast-pr-1.md"
-        }
-       },
-       "reports": "--report 1=idea-lanternfall-a-five-minute-space-roast-pr-1.md",
-       "round": 1
-      }
-     }
-    },
-    {
-     "state": "superauto/ConvergedTest",
-     "edge": "superauto/ConvergedTest/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/ConvergedTest",
-      "value": "converged",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/LedgerCheck",
-     "edge": "superauto/LedgerCheck/edge[6]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/LedgerCheck",
-      "output": {
-       "route": "fix",
-       "routeBack": [
-        "\u003centry id\u003e"
-       ]
-      },
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/LedgerFixerGated",
-     "edge": "superauto/LedgerFixerGated/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/LedgerFixerGated",
-      "output": {
-       "refused": false
-      }
-     }
-    },
-    {
-     "state": "superauto/CodeRouteBack",
-     "edge": "superauto/CodeRouteBack/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/CodeRouteBack",
-      "output": true
-     }
-    },
-    {
-     "state": "superauto/LedgerItems",
-     "edge": "superauto/LedgerItems/edge[2]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/LedgerItems",
-      "value": "true",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/CodeFixWorkItems",
-     "edge": "superauto/CodeFixWorkItems/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/CodeFixWorkItems",
-      "output": "a36b6bc4a447 [Blocking] cmd/lanternfall/main.go:55\n  The command passes an empty renderer to playback without registering scenes, so the entire film renders blank frames.\n\n96a0ed7e7727 [Blocking] internal/film/frame.go:78\n  The renderer exposes a scene registration protocol that leaves the production film entirely blank when its caller constructs the renderer without registering every scene.\n\n8780f303795d [Should-fix] internal/film/frame.go:103\n  An unusually large reported terminal size can exhaust memory during frame allocation and terminate playback.\n\nf3b08493db53 [Blocking] cmd/lanternfall/main.go:56\n  The tests never verify the frames produced by the command's actual renderer, allowing the entire film to play as blank frames.\n\nf5ed59e86434 [Blocking] cmd/lanternfall/main.go\n  Production playback uses an empty scene registry\n\n110978134fda [Blocking] internal/film/crawl.go\n  Crawl starts partway through the story and presents lines in reverse order\n"
-     }
-    },
-    {
-     "state": "superauto/CodeFixPropose",
-     "edge": "superauto/CodeFixPropose/edge[2]",
-     "step": {
-      "op": "submit",
-      "state": "superauto/CodeFixPropose",
-      "outputRef": "r3-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@4078 (3421 bytes, sha256:de026e774eb41096)"
-     }
-    },
-    {
-     "state": "superauto/CodeFixCrossCheck",
-     "edge": "superauto/CodeFixCrossCheck/edge[2]",
-     "step": {
-      "op": "submit",
-      "state": "superauto/CodeFixCrossCheck",
-      "output": {
-       "conflicts": []
-      }
-     }
-    },
-    {
-     "state": "superauto/CodeFixConflicts",
-     "edge": "superauto/CodeFixConflicts/edge[0]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/CodeFixConflicts",
-      "value": "step-back",
-      "partial": true
-     }
-    }
-   ],
-   "targetEdges": [
-    "superauto/CodeConflictStepBack/edge[0]",
-    "superauto/CodeConflictStepBack/edge[1]",
-    "superauto/CodeConflictStepBack/edge[2]"
-   ]
-  },
-  {
    "target": "superauto/ConflictAgent",
    "recorded": false,
    "stubs": 1,
@@ -1830,52 +1093,40 @@
     },
     {
      "state": "superauto/CodeLanded",
-     "edge": "superauto/CodeLanded/edge[2]",
+     "edge": "superauto/CodeLanded/edge[1]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "output": true
+      "output": false
      }
     },
     {
-     "state": "superauto/super-roast/RoastPreFlight",
-     "edge": "superauto/super-roast/RoastPreFlight/edge[2]",
+     "state": "superauto/LedgerCheck",
+     "edge": "superauto/LedgerCheck/edge[5]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-roast/RoastPreFlight",
-      "value": "design",
+      "state": "superauto/LedgerCheck",
+      "output": {
+       "route": "onward",
+       "decide": [],
+       "routeBack": []
+      },
       "partial": true
      }
     },
     {
-     "state": "superauto/super-roast/RoastReadinessFacts",
-     "edge": "superauto/super-roast/RoastReadinessFacts/edge[1]",
+     "state": "superauto/LedgerOnwardGated",
+     "edge": "superauto/LedgerOnwardGated/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-roast/RoastReadinessFacts",
-      "path": "RoastCode#1",
+      "state": "superauto/LedgerOnwardGated",
       "output": {
-       "readinessJson": "{\"coverage\":\"complete\",\"provenance\":\"available\",\"basis\":\"review-inputs.json: status complete, no gaps, captured c8d3aa9c3db1bb9409e1cb02abf12c92f1fb0ca2..8939eb46ddfc06324010eceb6244eaf114ea507b\"}"
+       "refused": false
       }
      }
-    },
-    {
-     "state": "superauto/super-roast/RoastAssembleArgs",
-     "edge": "superauto/super-roast/RoastAssembleArgs/edge[1]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/super-roast/RoastAssembleArgs",
-      "value": "bad-input",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/RoastCode",
-     "edge": "superauto/RoastCode/edge[2]"
     },
     {
      "state": "superauto/FinalSHAGate",
@@ -2079,101 +1330,17 @@
     },
     {
      "state": "superauto/CodeLanded",
-     "edge": "superauto/CodeLanded/edge[2]",
+     "edge": "superauto/CodeLanded/edge[1]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "output": true
-     }
-    },
-    {
-     "state": "superauto/super-roast/RoastPreFlight",
-     "edge": "superauto/super-roast/RoastPreFlight/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-roast/RoastPreFlight",
-      "value": "design",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/super-roast/RoastReadinessFacts",
-     "edge": "superauto/super-roast/RoastReadinessFacts/edge[1]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-roast/RoastReadinessFacts",
-      "path": "RoastCode#1",
-      "output": {
-       "readinessJson": "{\"coverage\":\"complete\",\"provenance\":\"available\",\"basis\":\"review-inputs.json: status complete, no gaps, captured c8d3aa9c3db1bb9409e1cb02abf12c92f1fb0ca2..8939eb46ddfc06324010eceb6244eaf114ea507b\"}"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-roast/RoastAssembleArgs",
-     "edge": "superauto/super-roast/RoastAssembleArgs/edge[1]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/super-roast/RoastAssembleArgs",
-      "value": "bad-input",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/RoastCode",
-     "edge": "superauto/RoastCode/edge[6]",
-     "step": {
-      "op": "child",
-      "state": "superauto/RoastCode",
-      "marker": "RoastDegraded"
-     }
-    },
-    {
-     "state": "superauto/RoundArg",
-     "edge": "superauto/RoundArg/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/RoundArg",
-      "output": {
-       "mode": "pr",
-       "pairs": [
-        "1=idea-lanternfall-a-five-minute-space-roast-pr-1.md"
-       ],
-       "reportJsonPath": {
-        "$wf.path": {
-         "base": "run",
-         "path": "records/idea-lanternfall-a-five-minute-space-roast-pr-1.report.json"
-        }
-       },
-       "reportPath": {
-        "$wf.path": {
-         "base": "run",
-         "path": "records/idea-lanternfall-a-five-minute-space-roast-pr-1.md"
-        }
-       },
-       "reports": "--report 1=idea-lanternfall-a-five-minute-space-roast-pr-1.md",
-       "round": 1
-      }
-     }
-    },
-    {
-     "state": "superauto/ConvergedTest",
-     "edge": "superauto/ConvergedTest/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/ConvergedTest",
-      "value": "converged",
-      "partial": true
+      "output": false
      }
     },
     {
      "state": "superauto/LedgerCheck",
-     "edge": "superauto/LedgerCheck/edge[6]",
+     "edge": "superauto/LedgerCheck/edge[7]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
@@ -2216,14 +1383,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/LedgerItems",
-      "output": {
-       "at": 33,
-       "deferred": 0,
-       "items": null,
-       "openWork": 1,
-       "routeSeq": 33,
-       "sweepId": "r1x-qxt.13"
-      }
+      "value": "false",
+      "partial": true
      }
     },
     {
@@ -2437,96 +1598,12 @@
     },
     {
      "state": "superauto/CodeLanded",
-     "edge": "superauto/CodeLanded/edge[2]",
+     "edge": "superauto/CodeLanded/edge[1]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "output": true
-     }
-    },
-    {
-     "state": "superauto/super-roast/RoastPreFlight",
-     "edge": "superauto/super-roast/RoastPreFlight/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-roast/RoastPreFlight",
-      "value": "design",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/super-roast/RoastReadinessFacts",
-     "edge": "superauto/super-roast/RoastReadinessFacts/edge[1]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-roast/RoastReadinessFacts",
-      "path": "RoastCode#1",
-      "output": {
-       "readinessJson": "{\"coverage\":\"complete\",\"provenance\":\"available\",\"basis\":\"review-inputs.json: status complete, no gaps, captured c8d3aa9c3db1bb9409e1cb02abf12c92f1fb0ca2..8939eb46ddfc06324010eceb6244eaf114ea507b\"}"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-roast/RoastAssembleArgs",
-     "edge": "superauto/super-roast/RoastAssembleArgs/edge[1]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/super-roast/RoastAssembleArgs",
-      "value": "bad-input",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/RoastCode",
-     "edge": "superauto/RoastCode/edge[6]",
-     "step": {
-      "op": "child",
-      "state": "superauto/RoastCode",
-      "marker": "RoastDegraded"
-     }
-    },
-    {
-     "state": "superauto/RoundArg",
-     "edge": "superauto/RoundArg/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/RoundArg",
-      "output": {
-       "mode": "pr",
-       "pairs": [
-        "1=idea-lanternfall-a-five-minute-space-roast-pr-1.md"
-       ],
-       "reportJsonPath": {
-        "$wf.path": {
-         "base": "run",
-         "path": "records/idea-lanternfall-a-five-minute-space-roast-pr-1.report.json"
-        }
-       },
-       "reportPath": {
-        "$wf.path": {
-         "base": "run",
-         "path": "records/idea-lanternfall-a-five-minute-space-roast-pr-1.md"
-        }
-       },
-       "reports": "--report 1=idea-lanternfall-a-five-minute-space-roast-pr-1.md",
-       "round": 1
-      }
-     }
-    },
-    {
-     "state": "superauto/ConvergedTest",
-     "edge": "superauto/ConvergedTest/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/ConvergedTest",
-      "value": "converged",
-      "partial": true
+      "output": false
      }
     },
     {
@@ -2726,101 +1803,17 @@
     },
     {
      "state": "superauto/CodeLanded",
-     "edge": "superauto/CodeLanded/edge[2]",
+     "edge": "superauto/CodeLanded/edge[1]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "output": true
-     }
-    },
-    {
-     "state": "superauto/super-roast/RoastPreFlight",
-     "edge": "superauto/super-roast/RoastPreFlight/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-roast/RoastPreFlight",
-      "value": "design",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/super-roast/RoastReadinessFacts",
-     "edge": "superauto/super-roast/RoastReadinessFacts/edge[1]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-roast/RoastReadinessFacts",
-      "path": "RoastCode#1",
-      "output": {
-       "readinessJson": "{\"coverage\":\"complete\",\"provenance\":\"available\",\"basis\":\"review-inputs.json: status complete, no gaps, captured c8d3aa9c3db1bb9409e1cb02abf12c92f1fb0ca2..8939eb46ddfc06324010eceb6244eaf114ea507b\"}"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-roast/RoastAssembleArgs",
-     "edge": "superauto/super-roast/RoastAssembleArgs/edge[1]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/super-roast/RoastAssembleArgs",
-      "value": "bad-input",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/RoastCode",
-     "edge": "superauto/RoastCode/edge[6]",
-     "step": {
-      "op": "child",
-      "state": "superauto/RoastCode",
-      "marker": "RoastDegraded"
-     }
-    },
-    {
-     "state": "superauto/RoundArg",
-     "edge": "superauto/RoundArg/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/RoundArg",
-      "output": {
-       "mode": "pr",
-       "pairs": [
-        "1=idea-lanternfall-a-five-minute-space-roast-pr-1.md"
-       ],
-       "reportJsonPath": {
-        "$wf.path": {
-         "base": "run",
-         "path": "records/idea-lanternfall-a-five-minute-space-roast-pr-1.report.json"
-        }
-       },
-       "reportPath": {
-        "$wf.path": {
-         "base": "run",
-         "path": "records/idea-lanternfall-a-five-minute-space-roast-pr-1.md"
-        }
-       },
-       "reports": "--report 1=idea-lanternfall-a-five-minute-space-roast-pr-1.md",
-       "round": 1
-      }
-     }
-    },
-    {
-     "state": "superauto/ConvergedTest",
-     "edge": "superauto/ConvergedTest/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/ConvergedTest",
-      "value": "converged",
-      "partial": true
+      "output": false
      }
     },
     {
      "state": "superauto/LedgerCheck",
-     "edge": "superauto/LedgerCheck/edge[6]",
+     "edge": "superauto/LedgerCheck/edge[7]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
@@ -3021,96 +2014,12 @@
     },
     {
      "state": "superauto/CodeLanded",
-     "edge": "superauto/CodeLanded/edge[2]",
+     "edge": "superauto/CodeLanded/edge[1]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "output": true
-     }
-    },
-    {
-     "state": "superauto/super-roast/RoastPreFlight",
-     "edge": "superauto/super-roast/RoastPreFlight/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-roast/RoastPreFlight",
-      "value": "design",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/super-roast/RoastReadinessFacts",
-     "edge": "superauto/super-roast/RoastReadinessFacts/edge[1]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-roast/RoastReadinessFacts",
-      "path": "RoastCode#1",
-      "output": {
-       "readinessJson": "{\"coverage\":\"complete\",\"provenance\":\"available\",\"basis\":\"review-inputs.json: status complete, no gaps, captured c8d3aa9c3db1bb9409e1cb02abf12c92f1fb0ca2..8939eb46ddfc06324010eceb6244eaf114ea507b\"}"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-roast/RoastAssembleArgs",
-     "edge": "superauto/super-roast/RoastAssembleArgs/edge[1]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/super-roast/RoastAssembleArgs",
-      "value": "bad-input",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/RoastCode",
-     "edge": "superauto/RoastCode/edge[6]",
-     "step": {
-      "op": "child",
-      "state": "superauto/RoastCode",
-      "marker": "RoastDegraded"
-     }
-    },
-    {
-     "state": "superauto/RoundArg",
-     "edge": "superauto/RoundArg/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/RoundArg",
-      "output": {
-       "mode": "pr",
-       "pairs": [
-        "1=idea-lanternfall-a-five-minute-space-roast-pr-1.md"
-       ],
-       "reportJsonPath": {
-        "$wf.path": {
-         "base": "run",
-         "path": "records/idea-lanternfall-a-five-minute-space-roast-pr-1.report.json"
-        }
-       },
-       "reportPath": {
-        "$wf.path": {
-         "base": "run",
-         "path": "records/idea-lanternfall-a-five-minute-space-roast-pr-1.md"
-        }
-       },
-       "reports": "--report 1=idea-lanternfall-a-five-minute-space-roast-pr-1.md",
-       "round": 1
-      }
-     }
-    },
-    {
-     "state": "superauto/ConvergedTest",
-     "edge": "superauto/ConvergedTest/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/ConvergedTest",
-      "value": "converged",
-      "partial": true
+      "output": false
      }
     },
     {
@@ -4989,9 +3898,9 @@
    ]
   },
   {
-   "target": "superauto/CodeFixCrossCheck",
+   "target": "superauto/CodeConflictStepBack",
    "recorded": true,
-   "stubs": 1,
+   "stubs": 0,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -5156,101 +4065,17 @@
     },
     {
      "state": "superauto/CodeLanded",
-     "edge": "superauto/CodeLanded/edge[2]",
+     "edge": "superauto/CodeLanded/edge[1]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "output": true
-     }
-    },
-    {
-     "state": "superauto/super-roast/RoastPreFlight",
-     "edge": "superauto/super-roast/RoastPreFlight/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-roast/RoastPreFlight",
-      "value": "design",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/super-roast/RoastReadinessFacts",
-     "edge": "superauto/super-roast/RoastReadinessFacts/edge[1]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-roast/RoastReadinessFacts",
-      "path": "RoastCode#1",
-      "output": {
-       "readinessJson": "{\"coverage\":\"complete\",\"provenance\":\"available\",\"basis\":\"review-inputs.json: status complete, no gaps, captured c8d3aa9c3db1bb9409e1cb02abf12c92f1fb0ca2..8939eb46ddfc06324010eceb6244eaf114ea507b\"}"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-roast/RoastAssembleArgs",
-     "edge": "superauto/super-roast/RoastAssembleArgs/edge[1]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/super-roast/RoastAssembleArgs",
-      "value": "bad-input",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/RoastCode",
-     "edge": "superauto/RoastCode/edge[6]",
-     "step": {
-      "op": "child",
-      "state": "superauto/RoastCode",
-      "marker": "RoastDegraded"
-     }
-    },
-    {
-     "state": "superauto/RoundArg",
-     "edge": "superauto/RoundArg/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/RoundArg",
-      "output": {
-       "mode": "pr",
-       "pairs": [
-        "1=idea-lanternfall-a-five-minute-space-roast-pr-1.md"
-       ],
-       "reportJsonPath": {
-        "$wf.path": {
-         "base": "run",
-         "path": "records/idea-lanternfall-a-five-minute-space-roast-pr-1.report.json"
-        }
-       },
-       "reportPath": {
-        "$wf.path": {
-         "base": "run",
-         "path": "records/idea-lanternfall-a-five-minute-space-roast-pr-1.md"
-        }
-       },
-       "reports": "--report 1=idea-lanternfall-a-five-minute-space-roast-pr-1.md",
-       "round": 1
-      }
-     }
-    },
-    {
-     "state": "superauto/ConvergedTest",
-     "edge": "superauto/ConvergedTest/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/ConvergedTest",
-      "value": "converged",
-      "partial": true
+      "output": false
      }
     },
     {
      "state": "superauto/LedgerCheck",
-     "edge": "superauto/LedgerCheck/edge[6]",
+     "edge": "superauto/LedgerCheck/edge[7]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
@@ -5289,13 +4114,312 @@
     {
      "state": "superauto/LedgerItems",
      "edge": "superauto/LedgerItems/edge[2]",
-     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/LedgerItems",
-      "value": "true",
+      "output": {
+       "at": 23,
+       "deferred": 0,
+       "items": [
+        {
+         "description": "4237e05c812e [Should-fix] internal/display/plain.go:32\n  Every frame clears and retransmits the entire viewport, imposing substantial terminal I/O even when only a few cells change.\n",
+         "entry": "4237e05c812e",
+         "key": "4237e05c812e",
+         "location": "internal/display/plain.go:32",
+         "seq": 23,
+         "title": "[a23] 4237e05c812e [Should-fix] internal/display/plain.go:32"
+        }
+       ],
+       "routeSeq": 23,
+       "sweepId": "r1x-5cj.7"
+      }
+     }
+    },
+    {
+     "state": "superauto/CodeFixWorkItems",
+     "edge": "superauto/CodeFixWorkItems/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/CodeFixWorkItems",
+      "output": "a36b6bc4a447 [Blocking] cmd/lanternfall/main.go:55\n  The command passes an empty renderer to playback without registering scenes, so the entire film renders blank frames.\n\n96a0ed7e7727 [Blocking] internal/film/frame.go:78\n  The renderer exposes a scene registration protocol that leaves the production film entirely blank when its caller constructs the renderer without registering every scene.\n\n8780f303795d [Should-fix] internal/film/frame.go:103\n  An unusually large reported terminal size can exhaust memory during frame allocation and terminate playback.\n\nf3b08493db53 [Blocking] cmd/lanternfall/main.go:56\n  The tests never verify the frames produced by the command's actual renderer, allowing the entire film to play as blank frames.\n\nf5ed59e86434 [Blocking] cmd/lanternfall/main.go\n  Production playback uses an empty scene registry\n\n110978134fda [Blocking] internal/film/crawl.go\n  Crawl starts partway through the story and presents lines in reverse order\n"
+     }
+    },
+    {
+     "state": "superauto/CodeFixPropose",
+     "edge": "superauto/CodeFixPropose/edge[2]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/CodeFixPropose",
+      "outputRef": "r3-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@4078 (3421 bytes, sha256:de026e774eb41096)"
+     }
+    },
+    {
+     "state": "superauto/CodeFixCrossCheck",
+     "edge": "superauto/CodeFixCrossCheck/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/CodeFixCrossCheck",
+      "output": {
+       "conflicts": []
+      }
+     }
+    },
+    {
+     "state": "superauto/CodeFixConflicts",
+     "edge": "superauto/CodeFixConflicts/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/CodeFixConflicts",
+      "output": "step-back"
+     }
+    }
+   ],
+   "targetEdges": [
+    "superauto/CodeConflictStepBack/edge[0]",
+    "superauto/CodeConflictStepBack/edge[1]",
+    "superauto/CodeConflictStepBack/edge[2]"
+   ]
+  },
+  {
+   "target": "superauto/CodeFixCrossCheck",
+   "recorded": true,
+   "stubs": 0,
+   "script": [
+    {
+     "state": "superauto/PreflightTracker",
+     "edge": "superauto/PreflightTracker/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/PreflightTracker",
+      "output": true
+     }
+    },
+    {
+     "state": "superauto/PreflightCapability",
+     "edge": "superauto/PreflightCapability/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/PreflightCapability",
+      "output": "subagents"
+     }
+    },
+    {
+     "state": "superauto/SkillVersion",
+     "edge": "superauto/SkillVersion/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/SkillVersion",
+      "output": "current"
+     }
+    },
+    {
+     "state": "superauto/ResumeDiscovery",
+     "edge": "superauto/ResumeDiscovery/edge[7]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/ResumeDiscovery",
+      "value": "resume:code",
       "partial": true
+     }
+    },
+    {
+     "state": "superauto/super-code/CodePaths",
+     "edge": "superauto/super-code/CodePaths/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-code/CodePaths",
+      "path": "Code#1",
+      "output": {
+       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
+      }
+     }
+    },
+    {
+     "state": "superauto/super-code/Preflight",
+     "edge": "superauto/super-code/Preflight/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/super-code/Preflight",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
+     }
+    },
+    {
+     "state": "superauto/super-code/LedgerRead",
+     "edge": "superauto/super-code/LedgerRead/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/super-code/LedgerRead",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "# ledger-status: missing\n"
+     }
+    },
+    {
+     "state": "superauto/super-code/Launch",
+     "edge": "superauto/super-code/Launch/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/super-code/Launch",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "run-marker: registered 9da7ea75-9266-4beb-b043-e7b8b37c43de\n"
+     }
+    },
+    {
+     "state": "superauto/super-code/CloseReady",
+     "edge": "superauto/super-code/CloseReady/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/super-code/CloseReady",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "{\"rootClosed\":false,\"closedThisRun\":[]}\n"
+     }
+    },
+    {
+     "state": "superauto/super-code/RootState",
+     "edge": "superauto/super-code/RootState/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-code/RootState",
+      "value": "closed",
+      "partial": true
+     }
+    },
+    {
+     "state": "superauto/super-code/DrainedSnapshot",
+     "edge": "superauto/super-code/DrainedSnapshot/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-code/DrainedSnapshot",
+      "path": "Code#1",
+      "output": {
+       "evidence": "",
+       "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
+       "round": "",
+       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
+      }
+     }
+    },
+    {
+     "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
+     "edge": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
+      "path": "Code#1",
+      "output": {}
+     }
+    },
+    {
+     "state": "superauto/Code",
+     "edge": "superauto/Code/edge[0]",
+     "step": {
+      "op": "child",
+      "state": "superauto/Code",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
+     }
+    },
+    {
+     "state": "superauto/ReportCollect",
+     "edge": "superauto/ReportCollect/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/ReportCollect",
+      "exit": 0,
+      "stdout": "collection: complete\n"
+     }
+    },
+    {
+     "state": "superauto/CodeLanded",
+     "edge": "superauto/CodeLanded/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/CodeLanded",
+      "output": false
+     }
+    },
+    {
+     "state": "superauto/LedgerCheck",
+     "edge": "superauto/LedgerCheck/edge[7]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/LedgerCheck",
+      "output": {
+       "route": "fix",
+       "routeBack": [
+        "\u003centry id\u003e"
+       ]
+      },
+      "partial": true
+     }
+    },
+    {
+     "state": "superauto/LedgerFixerGated",
+     "edge": "superauto/LedgerFixerGated/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/LedgerFixerGated",
+      "output": {
+       "refused": false
+      }
+     }
+    },
+    {
+     "state": "superauto/CodeRouteBack",
+     "edge": "superauto/CodeRouteBack/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/CodeRouteBack",
+      "output": true
+     }
+    },
+    {
+     "state": "superauto/LedgerItems",
+     "edge": "superauto/LedgerItems/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/LedgerItems",
+      "output": {
+       "at": 23,
+       "deferred": 0,
+       "items": [
+        {
+         "description": "4237e05c812e [Should-fix] internal/display/plain.go:32\n  Every frame clears and retransmits the entire viewport, imposing substantial terminal I/O even when only a few cells change.\n",
+         "entry": "4237e05c812e",
+         "key": "4237e05c812e",
+         "location": "internal/display/plain.go:32",
+         "seq": 23,
+         "title": "[a23] 4237e05c812e [Should-fix] internal/display/plain.go:32"
+        }
+       ],
+       "routeSeq": 23,
+       "sweepId": "r1x-5cj.7"
+      }
      }
     },
     {
@@ -5321,13 +4445,14 @@
    "targetEdges": [
     "superauto/CodeFixCrossCheck/edge[0]",
     "superauto/CodeFixCrossCheck/edge[1]",
-    "superauto/CodeFixCrossCheck/edge[2]"
+    "superauto/CodeFixCrossCheck/edge[2]",
+    "superauto/CodeFixCrossCheck/edge[3]"
    ]
   },
   {
    "target": "superauto/CodeFixPropose",
    "recorded": true,
-   "stubs": 1,
+   "stubs": 0,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -5492,101 +4617,17 @@
     },
     {
      "state": "superauto/CodeLanded",
-     "edge": "superauto/CodeLanded/edge[2]",
+     "edge": "superauto/CodeLanded/edge[1]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "output": true
-     }
-    },
-    {
-     "state": "superauto/super-roast/RoastPreFlight",
-     "edge": "superauto/super-roast/RoastPreFlight/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-roast/RoastPreFlight",
-      "value": "design",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/super-roast/RoastReadinessFacts",
-     "edge": "superauto/super-roast/RoastReadinessFacts/edge[1]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-roast/RoastReadinessFacts",
-      "path": "RoastCode#1",
-      "output": {
-       "readinessJson": "{\"coverage\":\"complete\",\"provenance\":\"available\",\"basis\":\"review-inputs.json: status complete, no gaps, captured c8d3aa9c3db1bb9409e1cb02abf12c92f1fb0ca2..8939eb46ddfc06324010eceb6244eaf114ea507b\"}"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-roast/RoastAssembleArgs",
-     "edge": "superauto/super-roast/RoastAssembleArgs/edge[1]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/super-roast/RoastAssembleArgs",
-      "value": "bad-input",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/RoastCode",
-     "edge": "superauto/RoastCode/edge[6]",
-     "step": {
-      "op": "child",
-      "state": "superauto/RoastCode",
-      "marker": "RoastDegraded"
-     }
-    },
-    {
-     "state": "superauto/RoundArg",
-     "edge": "superauto/RoundArg/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/RoundArg",
-      "output": {
-       "mode": "pr",
-       "pairs": [
-        "1=idea-lanternfall-a-five-minute-space-roast-pr-1.md"
-       ],
-       "reportJsonPath": {
-        "$wf.path": {
-         "base": "run",
-         "path": "records/idea-lanternfall-a-five-minute-space-roast-pr-1.report.json"
-        }
-       },
-       "reportPath": {
-        "$wf.path": {
-         "base": "run",
-         "path": "records/idea-lanternfall-a-five-minute-space-roast-pr-1.md"
-        }
-       },
-       "reports": "--report 1=idea-lanternfall-a-five-minute-space-roast-pr-1.md",
-       "round": 1
-      }
-     }
-    },
-    {
-     "state": "superauto/ConvergedTest",
-     "edge": "superauto/ConvergedTest/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/ConvergedTest",
-      "value": "converged",
-      "partial": true
+      "output": false
      }
     },
     {
      "state": "superauto/LedgerCheck",
-     "edge": "superauto/LedgerCheck/edge[6]",
+     "edge": "superauto/LedgerCheck/edge[7]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
@@ -5625,13 +4666,26 @@
     {
      "state": "superauto/LedgerItems",
      "edge": "superauto/LedgerItems/edge[2]",
-     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/LedgerItems",
-      "value": "true",
-      "partial": true
+      "output": {
+       "at": 23,
+       "deferred": 0,
+       "items": [
+        {
+         "description": "4237e05c812e [Should-fix] internal/display/plain.go:32\n  Every frame clears and retransmits the entire viewport, imposing substantial terminal I/O even when only a few cells change.\n",
+         "entry": "4237e05c812e",
+         "key": "4237e05c812e",
+         "location": "internal/display/plain.go:32",
+         "seq": 23,
+         "title": "[a23] 4237e05c812e [Should-fix] internal/display/plain.go:32"
+        }
+       ],
+       "routeSeq": 23,
+       "sweepId": "r1x-5cj.7"
+      }
      }
     },
     {
@@ -5654,7 +4708,7 @@
   {
    "target": "superauto/ScopeAgent",
    "recorded": true,
-   "stubs": 1,
+   "stubs": 0,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -5926,13 +4980,11 @@
     {
      "state": "superauto/StepLedger",
      "edge": "superauto/StepLedger/edge[1]",
-     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "settle",
       "state": "superauto/StepLedger",
-      "value": "ok",
-      "partial": true
+      "exit": 0
      }
     },
     {
@@ -5955,7 +5007,7 @@
   {
    "target": "superauto/StepBackAgent",
    "recorded": true,
-   "stubs": 2,
+   "stubs": 0,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -6227,25 +5279,25 @@
     {
      "state": "superauto/StepLedger",
      "edge": "superauto/StepLedger/edge[0]",
-     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "settle",
       "state": "superauto/StepLedger",
-      "value": "ok",
-      "partial": true
+      "exit": 0
      }
     },
     {
      "state": "superauto/StepTriggers",
-     "edge": "superauto/StepTriggers/edge[0]",
-     "stub": true,
-     "world": "needs-fault-stub",
+     "edge": "superauto/StepTriggers/edge[2]",
+     "world": "needs-stub",
      "step": {
-      "op": "fail",
+      "op": "compute",
       "state": "superauto/StepTriggers",
-      "class": "transient",
-      "times": 1
+      "output": {
+       "noProgress": false,
+       "recurrence": false,
+       "triggersRound": 2
+      }
      }
     }
    ],
@@ -6258,7 +5310,7 @@
   {
    "target": "superauto/super-code/FinalRev",
    "recorded": true,
-   "stubs": 1,
+   "stubs": 0,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -6526,14 +5578,25 @@
     },
     {
      "state": "superauto/super-code/FinishBuild",
-     "edge": "superauto/super-code/FinishBuild/edge[2]",
-     "stub": true,
-     "world": "needs-fault-stub",
+     "edge": "superauto/super-code/FinishBuild/edge[0]",
+     "world": "needs-stub",
      "step": {
-      "op": "fail",
+      "op": "settle",
       "state": "superauto/super-code/FinishBuild",
-      "class": "transient",
-      "times": 2
+      "path": "Code#1",
+      "exit": 0
+     }
+    },
+    {
+     "state": "superauto/super-code/FinishSmoke",
+     "edge": "superauto/super-code/FinishSmoke/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/super-code/FinishSmoke",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "smoke: go run . --duration\n05:00\n"
      }
     },
     {

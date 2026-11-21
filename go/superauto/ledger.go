@@ -98,15 +98,17 @@ const (
 	// EventClaimed is a design fixer's claim (writers 3 and 4), EventAttempt a
 	// code fix attempt or a route-back (writers 6 and 7, tagged with the site
 	// key). Both are history only, never a status change: settlement decides.
-	EventClaimed      EventKind = "claimed"
-	EventAttempt      EventKind = "attempt"
-	EventKeyAmbiguous EventKind = "key-ambiguous"
+	EventClaimed         EventKind = "claimed"
+	EventAttempt         EventKind = "attempt"
+	EventKeyAmbiguous    EventKind = "key-ambiguous"
+	EventDisputeUpheld   EventKind = "dispute-upheld"
+	EventDisputeUnlanded EventKind = "dispute-unlanded"
 )
 
 func (e EventKind) valid() bool {
 	switch e {
 	case EventMerged, EventEscalated, EventKept, EventDeferred, EventApplied, EventReopened, EventHandedOff,
-		EventClaimed, EventAttempt, EventKeyAmbiguous:
+		EventClaimed, EventAttempt, EventKeyAmbiguous, EventDisputeUpheld, EventDisputeUnlanded:
 		return true
 	}
 	return false
@@ -162,9 +164,11 @@ type LedgerEntry struct {
 	Owner    Owner    `json:"owner"`
 	Status   Status   `json:"status"`
 	Reason   string   `json:"reason,omitempty"`
-	Bead     string   `json:"bead,omitempty"`
-	FixSHA   string   `json:"fixSha,omitempty"`
-	Parked   bool     `json:"parked,omitempty"`
+	// ReviewReason is the original task review input for a fixer dispute.
+	ReviewReason string `json:"reviewReason,omitempty"`
+	Bead         string `json:"bead,omitempty"`
+	FixSHA       string `json:"fixSha,omitempty"`
+	Parked       bool   `json:"parked,omitempty"`
 	// Limited are a limitation's verified fix beads: the in-epic fix beads of
 	// its attempts that ran to a recorded result. Its close and report-status's
 	// escalation count read exactly these.
@@ -778,8 +782,9 @@ func Limit(l Ledger, tried func(LedgerEntry) []string) Ledger {
 		}
 		ran := tried(e)
 		count, cause := len(ran), e.Reason
+		_, adjudicated := upheldDispute(e)
 		for _, attempt := range e.History {
-			if attempt.Event == EventAttempt && attempt.Site == string(SourceTaskFix) && attempt.Reason != "" {
+			if !adjudicated && attempt.Event == EventAttempt && attempt.Site == string(SourceTaskFix) && attempt.Reason != "" {
 				count++
 				cause = e.Reason + "; " + strings.Join(strings.Fields(attempt.Reason), " ")
 			}
@@ -1093,6 +1098,16 @@ func WorkItems(entries []LedgerEntry) string {
 		fmt.Fprintf(&b, "%s [%s] %s\n", e.ID, e.Severity, e.Anchor)
 		for _, line := range strings.Split(strings.TrimSpace(e.Text), "\n") {
 			b.WriteString("  " + line + "\n")
+		}
+
+		if isFixerDispute(e) || e.Status == StatusOpen && e.Reason != "" {
+			fmt.Fprintf(&b, "  %s\n", strings.Join(strings.Fields(e.Reason), " "))
+		}
+		if isFixerDispute(e) && e.ReviewReason != "" {
+			b.WriteString("  Original task review:\n")
+			for _, line := range strings.Split(e.ReviewReason, "\n") {
+				fmt.Fprintf(&b, "    %s\n", line)
+			}
 		}
 	}
 	return b.String()

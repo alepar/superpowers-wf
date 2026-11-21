@@ -86,6 +86,8 @@ type FixLoopInputs struct {
 	// then apply); the caller routes it on to FileFixBeads. A round with no
 	// such item files directly.
 	Plan wf.State
+	// Preplanned bypasses planning for a route-back already cross-checked.
+	Preplanned func(wf.Ctx) bool
 	// Planned is the round's effective plan, when one was made this round:
 	// FileFixBeads then files only the entry items the plan holds (an impasse
 	// dropped the others) and writes each one's planned change into its bead.
@@ -315,9 +317,16 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 		ledgerItems.Retry(wf.Retry[LedgerItems](wf.Const(1), ledgerItems.To(in.Restart, "LedgerItems failed x1")).
 			OnClass(wf.Unavailable, ledgerItems.To(in.Restart, "ledger or beads unreadable: restart")))
 		if in.Plan != nil {
+			toPlan := ledgerItems.To(in.Plan, "route-back items read: plan their fixes")
+			toFile := ledgerItems.To(fixBeads, "route-back items read")
 			ledgerItems.RouteCases(wf.Cases[LedgerItems, topFixBeads](func(o topFixBeads) bool { return hasEntryItems(o.Items) }, haveEntries,
-				wf.On(true, ledgerItems.To(in.Plan, "route-back items read: plan their fixes")),
-				wf.On(false, ledgerItems.To(fixBeads, "route-back items read"))))
+				wf.OnRoute(true, func(c wf.Ctx) wf.Edge[LedgerItems] {
+					if in.Preplanned != nil && in.Preplanned(c) {
+						return toFile
+					}
+					return toPlan
+				}, toPlan, toFile),
+				wf.On(false, toFile)))
 		} else {
 			ledgerItems.RouteCases(topNext[LedgerItems, topFixBeads](ledgerItems.To(fixBeads, "route-back items read")))
 		}

@@ -5,6 +5,8 @@ fixes it builds on. You are read-only: read the files named below and change not
 
 ## Inputs
 
+- `[WORK_ITEMS_PATH]`: the findings given to the proposer. A "Fixer disputes to adjudicate"
+  heading identifies a dispute review and lists the fixer's reason for each finding.
 - `[PLAN_PATH]`: this round's fix plan (JSON: `fixes`, each with `entry`, `change`, `files`).
 - `[LEDGER_PATH]`: the run's findings ledger (JSON): every finding of every round, with its
   status. The findings already fixed are the `applied` entries; the dissolved ones are the
@@ -22,7 +24,23 @@ it, or recreates the condition the finding described. Name a conflict only when 
 which planned fix and which earlier finding, and how. An unrelated weakness in the plan is not
 a conflict.
 
+## Fixer disputes
+
+When the work items have that heading, check each disputed finding against the code and the
+fixer's explanation. Read the original review quoted with the item. Give one judgment for
+each listed entry. Use `not-a-defect` when the
+fixer's explanation holds and `upheld` when the defect is real. Cite the code or evidence that
+made the difference. If an upheld finding's proposed change would reintroduce a settled
+finding, say how the fix should avoid that regression in your reason. The reason accompanies
+the one fix attempt. Keep the workflow's severity floor, which uses the original review and
+treats an unknown severity as Blocking. You can raise a Should-fix to Blocking if the code
+supports it.
+
 ## Output contract (one JSON object, no prose outside it)
+
+For a dispute review, return `conflicts: []` and `disputes`, an array of
+`{entry, verdict, reason, severity}` with the judgments above. Use `Blocking` or `Should-fix`
+for `severity` when confirming or raising it. For an ordinary plan review, return:
 
 - `conflicts`: array, `[]` when the plan reopens nothing:
   - `fix`: the planned fix's `entry`, verbatim
