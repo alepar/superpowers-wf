@@ -204,6 +204,9 @@ func parkLanded() wf.Effect {
 }
 
 // parkBeadEffect parks p.ID (see parkScript), keyed so a retry applies it once.
+// It has a second caller outside the code phase: the design set-aside parks
+// the children filed under a level it sets aside (levelChildPark,
+// design_setaside.go).
 func parkBeadEffect(key wf.Key, p ParkSpec) wf.Effect {
 	unclaimed := "false"
 	if p.Unclaimed {

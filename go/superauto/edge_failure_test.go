@@ -56,10 +56,10 @@ func externals(e wf.EdgeView) []string {
 // A new effect edge, or a route that moved, fails TestEdgeFailureRoutes until
 // this table says so.
 var wantFailureRoutes = []string{
-	"design-local-s1/LocalBrainstorm: local spec committed => LocalKeyAbs | blocked -> LocalDesignStopped",
+	"design-local-s1/LocalBrainstorm: local spec committed => LocalKeyAbs | blocked -> LocalAgentBlocked",
 	"design-local-s1/LocalClear: clear completed local marker last => LocalDesignComplete | blocked -> LocalClearTrackerRefused",
-	"design-local-s1/LocalDecompose: local tree filed => LocalPromoReview | blocked -> LocalDesignStopped",
-	"design-local-s1/LocalKeyAbs: local abstractions applied synced and committed => LocalDecompose | blocked -> LocalDesignStopped",
+	"design-local-s1/LocalDecompose: local tree filed => LocalPromoReview | blocked -> LocalAgentBlocked",
+	"design-local-s1/LocalKeyAbs: local abstractions applied synced and committed => LocalDecompose | blocked -> LocalAgentBlocked",
 	"design-local-s1/LocalPromoPark: local promotion ISSUES parked after the depth's fix rounds: apply the settled verdicts => LocalPromote | blocked -> LocalDesignStopped",
 	"design-local-s1/LocalPromoReviewSpent: local promotion review unavailable: nothing promoted, the gap recorded in the level's ledger => LocalClear | blocked -> LocalDesignStopped",
 	"design-local-s1/LocalPromoRoundOpen: ISSUES at the cycle's step-back round: regenerate the decomposition => LocalStepBack | blocked -> LocalDesignStopped",
@@ -144,7 +144,7 @@ var wantFailureRoutes = []string{
 	"super-design/CursorSizeRepair: selected task sized: check tree => CursorRepairGated | blocked -> CursorSizeDefault",
 	"super-design/CursorTrackerSpent: tracker still refuses: the write is skipped, the gap recorded in the design ledger => CursorSetAside | blocked -> DesignStopped",
 	"super-design/Decompose: tree filed => PromoReview | blocked -> DesignStopped",
-	"super-design/DescendSpent: local design unfinished: the level is excluded from this run's descent, the gap recorded => DescendCursor | blocked -> DesignStopped",
+	"super-design/DescendSpent: local design unfinished: the level is excluded from this run's descent, its filed children parked, the gap recorded => DescendCursor | blocked -> DesignStopped",
 	"super-design/DesignFixClaims: fixed: re-roast => DesignRoast | blocked -> DesignStopped",
 	"super-design/DesignFixItems: work items written => FixPropose | blocked -> DesignStopped",
 	"super-design/Fix: fixed: record the claims => DesignFixClaims | blocked -> FixSpent",

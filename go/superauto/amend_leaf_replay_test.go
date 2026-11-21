@@ -344,14 +344,16 @@ func TestAmendFixAdoptsRecordedB3Shape(t *testing.T) {
 	// states that route a gate or tracker repair instead of stopping, and the
 	// freeze's read-back (ScopeFreezeChecked) and the round named on the way
 	// to the roast exit (RoastExitRound), and the terminal of a local level
-	// whose agent spent its attempts (LocalDesignUnfinished).
+	// whose agent spent its attempts (LocalDesignUnfinished), and the state
+	// that tells a local agent's blocked report from a write that did not
+	// land (LocalAgentBlocked).
 	slices.Sort(added)
 	added = slices.DeleteFunc(added, func(key string) bool {
 		name := key[strings.LastIndex(key, "/")+1:]
 		return strings.HasSuffix(name, "Spent") || strings.HasPrefix(name, "gateSpentOf[")
 	})
-	if !slices.Equal(added, []string{"design-local-s1/LocalDesignUnfinished", "design-local-s1/LocalPromoPark", "design-local-s1/LocalPromoRoundOpen", "design-local-s1/LocalStepBack", "finish/CoordinatorCheck", "finish/FinishHandedOff", "finish/HandOff", "finish/HandOffCheck", "finish/HandedOff", "redesign-cycle/AmendRoastSettled", "redesign-cycle/AmendRoastSettledHold", "redesign-cycle/BeadsFiledHold", "redesign-cycle/BeadsFiledRepair",
-		"super-code/ExternalChange", "super-code/ExternalRecord", "super-code/ExternalReopen", "super-code/ExternalRepair", "super-code/FinishBuild", "super-code/FinishBuildGate", "super-code/FinishSmoke", "super-code/ParkGate", "super-code/ParkTasks", "super-code/RefixPlan",
+	if !slices.Equal(added, []string{"design-local-s1/LocalAgentBlocked", "design-local-s1/LocalDesignUnfinished", "design-local-s1/LocalPromoPark", "design-local-s1/LocalPromoRoundOpen", "design-local-s1/LocalStepBack", "finish/CoordinatorCheck", "finish/FinishHandedOff", "finish/HandOff", "finish/HandOffCheck", "finish/HandedOff", "redesign-cycle/AmendRoastSettled", "redesign-cycle/AmendRoastSettledHold", "redesign-cycle/BeadsFiledHold", "redesign-cycle/BeadsFiledRepair",
+		"super-code/ExternalChange", "super-code/ExternalRecord", "super-code/ExternalReopen", "super-code/ExternalRepair", "super-code/FinishBuild", "super-code/FinishBuildGate", "super-code/FinishSmoke", "super-code/ParkGate", "super-code/ParkTasks", "super-code/ParkedOnlyCheck", "super-code/RefixPlan",
 		"super-design/ConflictBranch", "super-design/ConflictStepBack", "super-design/ConflictStepBackBlocked", "super-design/ConflictStepCheck", "super-design/CursorSetAside", "super-design/CursorSizeDefault", "super-design/CursorSizeFacts", "super-design/CursorSizeRepair", "super-design/CursorTrackerRefused", "super-design/CursorTrackerRepair", "super-design/FixConflicts", "super-design/FixCrossCheck", "super-design/FixImpasse", "super-design/FixPropose", "super-design/LedgerSpentKeep", "super-design/PromoRoundOpen", "super-design/PromoStepBack", "super-design/RoastExitRound", "super-design/ScopeBriefClose", "super-design/ScopeBriefHold", "super-design/ScopeBriefPark", "super-design/ScopeFreezeChecked", "super-design/ScopeRepairFailed", "super-design/ScopeSizeDefault", "super-design/ScopeSizeGateRepair", "super-design/ScopeSizeGated", "super-design/ScopeSizeHold", "super-design/ScopeSizeRepair",
 		"superauto/CodeConflictBranch", "superauto/CodeConflictStepBack", "superauto/CodeConflictStepCheck", "superauto/CodeFixConflicts", "superauto/CodeFixCrossCheck",
 		"superauto/CodeFixImpasse", "superauto/CodeFixPropose", "superauto/CodeFixWorkItems", "superauto/LedgerSpentKeep",

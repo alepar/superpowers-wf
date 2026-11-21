@@ -1311,6 +1311,13 @@ var runFiles = []runFile{
 	// The run's own list of beads its descent skips (a bead carrying the root's label that is not under the
 	// root): CursorSetAside appends to it, and the cursor reads it, absent until the first exclusion.
 	{path: runDir + "cursor-excluded.txt", producer: design + "CursorSetAside", via: "effect"},
+	// The spec a set-aside level's agent left uncommitted: DescendSpent moves it here, out of the specs
+	// directory a fix round's commit stages whole. Nothing reads it; it is kept for the person.
+	{path: runDir + "{id}-design.unfinished.md", producer: design + "DescendSpent", via: "effect"},
+	// The same level's staged spec text, when it differs from the committed text and from the worktree's.
+	{path: runDir + "{id}-design.unfinished.staged.md", producer: design + "DescendSpent", via: "effect"},
+	// A directory its agent left at the spec path, moved whole.
+	{path: runDir + "{id}-design.unfinished.md.dir", producer: design + "DescendSpent", via: "effect"},
 	{path: runDir + "promotion-ledger.md", producer: design + "PromoRoundOpen", via: "effect"},
 	{path: runDir + "{localEpicId}-promotion-ledger.md", producer: design + "design-local-s1/LocalPromoRoundOpen", via: "effect"},
 	// A step-back round's plan record, written before any of its guarded closes.

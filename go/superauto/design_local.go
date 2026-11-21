@@ -39,10 +39,24 @@ type LocalDesignComplete struct{}
 type LocalDesignStopped struct{}
 
 // LocalDesignUnfinished ends a level whose spec, abstractions or decomposition
-// agent spent its attempts: nothing of the level can be built on, but nothing
+// agent spent its attempts or, in an autonomous run, reported blocked
+// (LocalAgentBlocked): nothing of the level can be built on, but nothing
 // in the environment failed. The parent sets the level aside in an autonomous
 // run (DescendSpent) and stops for the person in an attended one.
 type LocalDesignUnfinished struct{}
+
+// LocalAgentBlocked tells what a Blocked failure at one of the level's three
+// agents (LocalBrainstorm, LocalKeyAbs, LocalDecompose) was: the agent's own
+// blocked report, or a write on the agent's edge that did not land. The
+// class is shared with the edge's git commit, sync and dump.
+type LocalAgentBlocked struct{}
+
+// The routes out of LocalAgentBlocked.
+const (
+	localBlockedFault      = "write-fault"
+	localBlockedUnfinished = "unfinished"
+	localBlockedAttended   = "attended"
+)
 
 // Cursor selection and scope admission stay in the parent. This is the typed
 // boundary the tripwire policy can gate before entering the local S1 Sub.
@@ -238,16 +252,38 @@ func buildLocalDesign(gate func(gateTree) []gateFinding) wf.Child[LocalDesignInp
 	wf.Yield(unfinished, func(c wf.Ctx) LocalDesignResult {
 		return LocalDesignResult{EpicID: wf.InputOf[LocalDesignInput](c).LocalEpicID}
 	})
+	// A Blocked failure at one of the level's three agents. A write on the
+	// agent's own edge that did not land (effectFault, either engine wording)
+	// is the environment's: the level stops and nothing is recorded. The
+	// agent's own blocked report leaves the level unfinished, as its spent
+	// attempts do, and the parent sets it aside in an autonomous run; with a
+	// person present the level stops as it did.
+	agentBlocked := wf.NewCompute[LocalAgentBlocked, string](d, func(c wf.Ctx) (string, error) {
+		switch {
+		case effectFault(c) != "":
+			return localBlockedFault, nil
+		case wf.InputOf[LocalDesignInput](c).Options.Autonomous:
+			return localBlockedUnfinished, nil
+		}
+		return localBlockedAttended, nil
+	})
+	agentBlocked.RouteCases(wf.Cases[LocalAgentBlocked, string](func(r string) string { return r }, wf.NewEnum(d, "local-agent-blocked", localBlockedFault, localBlockedUnfinished, localBlockedAttended),
+		wf.On(localBlockedFault, agentBlocked.To(stopped, "a local design agent's edge: "+effectFaultLabel).Ends(endsEnvironment)),
+		wf.On(localBlockedUnfinished, agentBlocked.To(unfinished, "a local design agent reported blocked: the level is unfinished")),
+		wf.On(localBlockedAttended, agentBlocked.To(stopped, "a local design agent reported blocked and a person is present: stop for the person").Ends(wf.Stopped, endsHuman))))
+	const agentBlockedLabel = "blocked, or a write on its edge did not land"
 	// A promotion review that cannot be had promotes nothing, as at the root.
 	promoSpent := newStepSpent[LocalPromoReviewSpent](d, "LocalPromoReview", localGateRoute,
 		func(c wf.Ctx) bool { return wf.InputOf[LocalDesignInput](c).Options.Autonomous }, handBackSpent, func(c wf.Ctx) string {
 			return "the children of " + wf.InputOf[LocalDesignInput](c).LocalEpicID + " were not reviewed for promotion, so none was promoted and the level goes on as decomposed"
 		})
-	brainstorm.Spec(tieredPromptFile(stateOf(d, "LocalBrainstorm"), SkillPrompt("super-design/descend-prompt.md"), wf.ChildInput(), wf.Bound("SPEC_FILE_PATH", inWorktree("{localSpecPath}")), wf.Bound("REPO_ROOT", "{workdir}"), networkInput), wf.Retry[LocalBrainstorm](wf.Const(2), brainstorm.To(unfinished, "local brainstorm failed")))
+	brainstorm.Spec(tieredPromptFile(stateOf(d, "LocalBrainstorm"), SkillPrompt("super-design/descend-prompt.md"), wf.ChildInput(), wf.Bound("SPEC_FILE_PATH", inWorktree("{localSpecPath}")), wf.Bound("REPO_ROOT", "{workdir}"), networkInput), wf.Retry[LocalBrainstorm](wf.Const(2), brainstorm.To(unfinished, "local brainstorm failed")).
+		OnClass(wf.Blocked, brainstorm.To(agentBlocked, "local brainstorm "+agentBlockedLabel)))
 	brainNext := brainstorm.To(keyabs, "local spec committed").With(git.Commit(wf.KeyOf("local-spec", "{localEpicId}"), "{integrationWorktree}", "{localEpicId}: local design", "{localSpecPath}"))
 	brainstorm.Then(brainNext)
 	keyabs.Spec(tieredPromptFile(stateOf(d, "LocalKeyAbs"), SkillPrompt("super-design/key-abstractions-prompt.md"), wf.ChildInput(), spec,
-		wf.Bound("SPEC_FILE_PATH", inWorktree("{localSpecPath}")), wf.Bound("DISTILLATE_PATH", "{assets}/super-design/design-distillate.md"), wf.Bound("REPO_ROOT", "{workdir}"), wf.Bound("KEY_ABSTRACTIONS_SO_FAR", "Read rootSpec, ancestorSpecs and siblingSpecs from the local input; ancestors are the frame."), wf.Bound("spec name", "{localEpicId}")), wf.Retry[LocalKeyAbs](wf.Const(2), keyabs.To(unfinished, "local abstractions failed")), wf.Checkf("section-heading", func(o keyAbsOut, _ wf.Ctx) error {
+		wf.Bound("SPEC_FILE_PATH", inWorktree("{localSpecPath}")), wf.Bound("DISTILLATE_PATH", "{assets}/super-design/design-distillate.md"), wf.Bound("REPO_ROOT", "{workdir}"), wf.Bound("KEY_ABSTRACTIONS_SO_FAR", "Read rootSpec, ancestorSpecs and siblingSpecs from the local input; ancestors are the frame."), wf.Bound("spec name", "{localEpicId}")), wf.Retry[LocalKeyAbs](wf.Const(2), keyabs.To(unfinished, "local abstractions failed")).
+		OnClass(wf.Blocked, keyabs.To(agentBlocked, "local abstractions "+agentBlockedLabel)), wf.Checkf("section-heading", func(o keyAbsOut, _ wf.Ctx) error {
 		if !strings.HasPrefix(strings.TrimSpace(o.Section), keyAbsHeading) {
 			return fmt.Errorf("missing key abstractions heading")
 		}
@@ -264,7 +300,8 @@ func buildLocalDesign(gate func(gateTree) []gateFinding) wf.Child[LocalDesignInp
 	// The graph gate over the whole tree (graphgate.go): a local level is
 	// where a promoted task re-decomposes into a copy of itself (hermes-ds 2b).
 	localGate := graphGateCheckWith(gate, func(designPlan) string { return "{treeRootId}" }, func(p designPlan, _ wf.Ctx) []WorkItem { return p.Items }, designPlan{EpicID: "example-root"})
-	decompose.Spec(tieredPromptFile(stateOf(d, "LocalDecompose"), SkillPrompt("super-design/decompose-prompt.md"), inputs()...), wf.Retry[LocalDecompose](wf.Const(2), decompose.To(unfinished, "local decomposition failed")), decompositionSizeCheck(func(designPlan) string { return "{treeRootId}" }, "{localEpicId}"), localGate)
+	decompose.Spec(tieredPromptFile(stateOf(d, "LocalDecompose"), SkillPrompt("super-design/decompose-prompt.md"), inputs()...), wf.Retry[LocalDecompose](wf.Const(2), decompose.To(unfinished, "local decomposition failed")).
+		OnClass(wf.Blocked, decompose.To(agentBlocked, "local decomposition "+agentBlockedLabel)), decompositionSizeCheck(func(designPlan) string { return "{treeRootId}" }, "{localEpicId}"), localGate)
 	localTreePath := inRecords("{localEpicId}-tree.json")
 	dump := func(key wf.Key) wf.Effect {
 		return shell.Effect(key, shell.Run("bash", "-c", treeDumpScript, "local-tree-dump", "sp:{treeRootId}", localTreePath).In("{workdir}"))

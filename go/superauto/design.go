@@ -1920,20 +1920,49 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	freezeChecked.Retry(wf.Retry[ScopeFreezeChecked](wf.Const(1), freezeChecked.To(tStopped, "the task tree could not be read back after the scope freeze: repair the tracker read, then resume").Ends(endsEnvironment)).
 		OnClass(wf.Blocked, freezeChecked.To(tStopped, "the scope freeze's outcome could not be recorded: make the run's records dir writable, then resume").Ends(endsEnvironment)))
 
-	// A level whose spec, abstractions or decomposition agent spent its
-	// attempts is set aside in an autonomous run: its id goes into the run's
-	// exclusion list, which the cursor reads (as CursorSetAside's does), the
-	// gap into the design ledger, and the descent goes on. Nothing is written
-	// to the bead.
+	// A level whose spec, abstractions or decomposition agent reported
+	// blocked or spent its attempts is set aside in an autonomous run: its id
+	// goes into the run's exclusion list, which the cursor reads (as
+	// CursorSetAside's does), the gap into the design ledger, and the descent
+	// goes on. Nothing is written to the level's own bead. Its spec path is
+	// put back as HEAD has it and whatever its agent left there uncommitted
+	// is kept in the records (levelSpecQuarantine). The children its
+	// decomposition agent had already filed are parked (levelChildrenLeft):
+	// the code phase reads its work from bd ready, which would offer them
+	// from a decomposition nobody finished or reviewed.
 	selectedLocal := func(c wf.Ctx) string { return wf.ComputedOf(c, cursor).Local.LocalEpicID }
-	descendSpent := newStepSpent[DescendSpent](d, "Descend", rootGate, auto, "an agent of the level's local design spent its attempts", func(c wf.Ctx) string {
-		return selectedLocal(c) + " has no finished local design: it stays an epic marked sp:needs-design and is excluded from this run's descent; the code phase builds no epic, so its work is not scheduled"
+	// The labelled tree does not list a parent that lost the root's label;
+	// levelAncestors reads those from bd, so a child epic without the label
+	// does not hide the beads under it.
+	levelAncestors := shell.Observe(shell.Run("bash", "-c", levelAncestorsScript, "level-ancestors", "{epicId}").In("{workdir}"))
+	descendSpent := newStepSpentParking[DescendSpent](d, "Descend", rootGate, auto, "an agent of the level's local design reported blocked or spent its attempts", func(c wf.Ctx) (string, []string, error) {
+		raw, err := readRawTree(c)
+		if err != nil {
+			return "", nil, err
+		}
+		anc, err := wf.Observed(c, levelAncestors)
+		if err != nil {
+			return "", nil, err
+		}
+		if anc.Exit != 0 {
+			return "", nil, fmt.Errorf("the parents of the task tree: exit %d: %s", anc.Exit, anc.Stderr)
+		}
+		left, err := levelChildrenLeft(raw, anc.Stdout, selectedLocal(c))
+		if err != nil {
+			return "", nil, err
+		}
+		return selectedLocal(c) + " has no finished local design: it stays an epic marked sp:needs-design and is excluded from this run's descent; a spec it left uncommitted is kept in the run's records as " + unfinishedSpecPath(selectedLocal(c)) + ", out of the specs; " + left.String(), left.Park, nil
 	})
+	descendSpent.s.Observes(scopeRawTree, levelAncestors)
+	descendSpent.park = func(c wf.Ctx, id string) wf.Effect { return levelChildPark(id, selectedLocal(c)) }
 	cursorExclude := func(id string) wf.Effect {
 		return shell.Effect(wf.KeyOf("cursor-exclude", id), shell.Run("bash", "-c", cursorExcludeScript, "cursor-exclude", inRecords(cursorExcludedPath), id).In("{workdir}"))
 	}
-	descendSpent.goesOn(cursor, "local design unfinished: the level is excluded from this run's descent, the gap recorded",
-		func(c wf.Ctx) []wf.Effect { return []wf.Effect{cursorExclude(selectedLocal(c))} }, cursorExclude("{id}"))
+	descendSpent.goesOn(cursor, "local design unfinished: the level is excluded from this run's descent, its filed children parked, the gap recorded",
+		func(c wf.Ctx) []wf.Effect {
+			local := wf.ComputedOf(c, cursor).Local
+			return []wf.Effect{cursorExclude(local.LocalEpicID), levelSpecQuarantine(local.LocalEpicID, local.LocalSpecPath)}
+		}, cursorExclude("{id}"), levelSpecQuarantine("{id}", "{localSpecPath}"), levelChildPark("{id}", "{level}"))
 	wf.Measure(descendSpent.State(), "open beads marked sp:needs-design that the cursor still selects: each visit excludes the selected one, and the cursor skips an excluded bead")
 	descend.Exits(
 		wf.OnExit[LocalDesignComplete](descend.To(cursor, "local complete: cursor re-query")),

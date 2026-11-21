@@ -322,6 +322,10 @@ func designScriptReads(d wf.ObservationDesc) (json.RawMessage, bool) {
 		out, _ := json.Marshal(shell.Result{Stdout: `[{"id":"e1","issue_type":"epic","status":"open"}]`})
 		return out, true
 	}
+	if strings.Contains(string(argv), `"level-ancestors"`) { // every parent is in the labelled tree
+		out, _ := json.Marshal(shell.Result{Stdout: "[]"})
+		return out, true
+	}
 	if strings.Contains(string(argv), `"scope-decisions"`) { // the identity line, no history yet
 		var a []string
 		_ = json.Unmarshal(argv, &a)

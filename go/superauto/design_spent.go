@@ -95,6 +95,9 @@ type stepSpentOut struct {
 	// Fault is the failed effect of the step's own edge that entered the
 	// state (effectFault): the environment's, never recorded as a gap.
 	Fault string `json:"fault,omitempty"`
+	// Park lists the beads the state's edge parks on its way on (a level set
+	// aside parks the children filed under it, levelChildrenLeft).
+	Park []string `json:"park,omitempty"`
 }
 
 // stepSpent is one step's Spent state and what its routing needs.
@@ -102,6 +105,9 @@ type stepSpent[G any] struct {
 	s    *wf.Compute[G, stepSpentOut]
 	step string
 	r    gateRoute
+	// park, when set, is the park of one bead of the state's output
+	// (stepSpentOut.Park), applied on the way on before the entry.
+	park func(c wf.Ctx, id string) wf.Effect
 }
 
 // State is the Spent state, the target of the step's exhausted and Blocked
@@ -120,12 +126,29 @@ const handBackSpent = "its hand-back failed or was refused twice"
 // Spec (its retry names it); goesOn wires its edges once the onward state
 // exists.
 func newStepSpent[G any](d *wf.Def, step string, r gateRoute, auto func(wf.Ctx) bool, failed string, lost func(wf.Ctx) string) stepSpent[G] {
+	return newStepSpentParking[G](d, step, r, auto, failed, func(c wf.Ctx) (string, []string, error) { return lost(c), nil, nil })
+}
+
+// newStepSpentParking is newStepSpent for a step whose way on parks beads:
+// found also returns their ids (stepSpentOut.Park), read by the state itself
+// so the entry names them. found is asked only in a run that goes on.
+func newStepSpentParking[G any](d *wf.Def, step string, r gateRoute, auto func(wf.Ctx) bool, failed string, found func(wf.Ctx) (lost string, park []string, err error)) stepSpent[G] {
 	s := wf.NewCompute[G, stepSpentOut](d, func(c wf.Ctx) (stepSpentOut, error) {
 		cause := failed
 		if why := wf.BlockedCause(c); why != "" {
 			cause = "blocked: " + why
 		}
-		return stepSpentOut{Cause: cause + "; " + lost(c), Proceed: auto(c), Fault: effectFault(c)}, nil
+		o := stepSpentOut{Proceed: auto(c), Fault: effectFault(c)}
+		if !o.Proceed || o.Fault != "" {
+			o.Cause = cause
+			return o, nil
+		}
+		lost, park, err := found(c)
+		if err != nil {
+			return stepSpentOut{}, err
+		}
+		o.Cause, o.Park = cause+"; "+lost, park
+		return o, nil
 	})
 	return stepSpent[G]{s: s, step: step, r: r}
 }
@@ -153,6 +176,9 @@ func (sp stepSpent[G]) goesOn(onward wf.State, label string, effects func(wf.Ctx
 		var effs []wf.Effect
 		if effects != nil {
 			effs = effects(c)
+		}
+		for _, id := range o.Park {
+			effs = append(effs, sp.park(c, id))
 		}
 		return on.With(append(effs, gateLedgerEffect(r, sp.step, fmt.Sprint(c.Count(r.Entries)+1), gateGap, gateSpentOut{Cause: o.Cause}), r.Entries.Inc())...)
 	}, on.With(append(append([]wf.Effect{}, declared...), gateLedgerDeclared(r, sp.step, gateGap), r.Entries.Inc())...), stop, fault)

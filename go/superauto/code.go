@@ -171,6 +171,42 @@ func reduceRound(j wf.MapResult[string, TaskResult], rootEligible bool, nullRoun
 	return roundNoProgress
 }
 
+// ParkedOnlyCheck is the state between a RefixPlan that would stop blocked
+// after a launch that dispatched nothing, and that stop: it tells work held
+// on a blocker from work the run itself parked. It is declared at package
+// level: Code's local state types are numbered in declaration order, and a
+// new local one would renumber the recorded names of those after it.
+type ParkedOnlyCheck struct{}
+
+// onlyParkedWorkLeft reports whether what is left under the epic waits on
+// no blocker: at least one work task is deferred and recorded as parked in
+// parked.json, and no work task is left open and unassigned (or in bd's
+// blocked status). After a launch that dispatched nothing, an open,
+// unassigned task is one a blocker holds, and the blocked stop is its. A
+// task someone else holds or deferred is neither the run's to move nor on a
+// blocker: the set-aside leaves such a child of its level as it is and names
+// it in the gap.
+func onlyParkedWorkLeft(tree []treeRow, parked []ParkedEntry) bool {
+	byRun := map[string]bool{}
+	for _, e := range parked {
+		if e.Parked {
+			byRun[e.ID] = true
+		}
+	}
+	left := 0
+	for _, r := range tree {
+		switch {
+		case !workTask(r) || r.Status == "closed":
+		case r.Status == "deferred" && byRun[r.ID]:
+			left++
+		case r.Status == "deferred", r.Status == "in_progress", r.Assignee != "" && r.Status == "open":
+		default:
+			return false
+		}
+	}
+	return left > 0
+}
+
 // codeRoundOut is RoundEnd's output: the round's stop reason and the task
 // tallies accumulated over the launch's rounds (the codeBuckets ledger facts).
 type codeRoundOut struct {
@@ -858,8 +894,57 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	// re-entry, or a red build's fix, that blocks parks and hands off. With
 	// nothing landed and no red finish build it stops blocked as before.
 	nothingLanded := refixPlan.To(blocked, "blocked with nothing landed in the epic").Ends(endsBlocked)
+	// The retry edges are declared before toParkedOnly so every edge
+	// RefixPlan had keeps its index.
+	readFailed := refixPlan.To(blocked, "tree read failed x3: nothing parked").Ends(endsEnvironment)
+	readUnavailable := refixPlan.To(blocked, "tree read unavailable after backoff: nothing parked").Ends(endsEnvironment)
+	refixFailed := refixPlan.To(blocked, "re-fix failed: the blocked tasks left as they are").Ends(endsEnvironment)
+	// A launch that dispatched nothing and would stop blocked may hold
+	// nothing on a blocker bead at all: the work left under the epic is work
+	// the run already parked (a design level set aside parks the children
+	// filed under it, design_setaside.go), beside at most tasks someone else
+	// holds (onlyParkedWorkLeft). A blocked stop would then
+	// wait on a person for nothing, and standalone super-code ends
+	// CodeBlocked as a stop for one. ParkedOnlyCheck reads the tree and
+	// parked.json: such a launch is the partial hand-off ParkTasks ends in,
+	// with the parking already done, and goes on to Finish, where the review
+	// and the report read parked.json and the run ends not ready naming the
+	// parked tasks. Anything else stops blocked as before.
+	parkedOnlyTree := externalTree()
+	parkedOnly := wf.NewCompute[ParkedOnlyCheck, bool](d, func(c wf.Ctx) (bool, error) {
+		seen, err := wf.Observed(c, parkedOnlyTree)
+		if err != nil {
+			return false, err
+		}
+		tree, err := parseTree(seen)
+		if err != nil {
+			return false, err
+		}
+		r, err := wf.Observed(c, parkedObs)
+		if err != nil {
+			return false, err
+		}
+		parked, err := readParked(r)
+		if err != nil {
+			return false, err
+		}
+		return onlyParkedWorkLeft(tree, parked), nil
+	})
+	parkedOnly.Observes(parkedOnlyTree, parkedObs)
+	handOff := parkedOnly.To(finishBuild, "the work left is the run's parked work, none of it held on a blocker: carry on to Finish")
+	held := parkedOnly.To(blocked, "blocked with nothing landed in the epic").Ends(endsBlocked)
+	parkedOnly.Route(func(only bool, _ wf.Ctx) wf.Edge[ParkedOnlyCheck] {
+		if only {
+			return handOff
+		}
+		return held
+	}, handOff, held)
+	parkedOnly.Retry(wf.Retry[ParkedOnlyCheck](wf.Const(3), parkedOnly.To(blocked, "tree or parked.json read failed x3: stop blocked").Ends(endsEnvironment)).
+		OnClassBackoff(wf.Unavailable, parkedOnly.To(blocked, "tree or parked.json read unavailable after backoff: stop blocked").Ends(endsEnvironment), 30*time.Second, 2*time.Minute))
+	toParkedOnly := refixPlan.To(parkedOnly, "nothing dispatched and nothing landed: is the work left the run's own parked work?")
 	refixPlan.Route(func(o codeParkPlan, c wf.Ctx) wf.Edge[RefixPlan] {
-		switch refixStep(o, wf.ComputedOf(c, roundEnd).Round, c.Count(finishBuildReds)) {
+		round := wf.ComputedOf(c, roundEnd)
+		switch refixStep(o, round.Round, c.Count(finishBuildReds)) {
 		case refixReadyAgain:
 			return refixReady
 		case refixAgain:
@@ -867,13 +952,16 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		case refixUnland:
 			return toUnland.With(unlandedEffects(o)...)
 		case refixStop:
+			if len(round.Completed)+len(round.Escalated)+len(round.PendingRetry)+len(round.Parked) == 0 {
+				return toParkedOnly
+			}
 			return nothingLanded
 		}
 		return toParkGate
-	}, nothingLanded, refixReady, toRefix.With(refixEffect(wf.KeyOf("refix", "{id}", "{attempt}"), "{id}", "{attempt}")), toUnland.With(unlandedEffect("{id}", "{cause}")), toParkGate)
-	refixPlan.Retry(wf.Retry[RefixPlan](wf.Const(3), refixPlan.To(blocked, "tree read failed x3: nothing parked").Ends(endsEnvironment)).
-		OnClassBackoff(wf.Unavailable, refixPlan.To(blocked, "tree read unavailable after backoff: nothing parked").Ends(endsEnvironment), 30*time.Second, 2*time.Minute).
-		OnClass(wf.Blocked, refixPlan.To(blocked, "re-fix failed: the blocked tasks left as they are").Ends(endsEnvironment)))
+	}, nothingLanded, toParkedOnly, refixReady, toRefix.With(refixEffect(wf.KeyOf("refix", "{id}", "{attempt}"), "{id}", "{attempt}")), toUnland.With(unlandedEffect("{id}", "{cause}")), toParkGate)
+	refixPlan.Retry(wf.Retry[RefixPlan](wf.Const(3), readFailed).
+		OnClassBackoff(wf.Unavailable, readUnavailable, 30*time.Second, 2*time.Minute).
+		OnClass(wf.Blocked, refixFailed))
 	parkGate.Answers(
 		wf.On(parkSetAside, parkGate.To(parkTasks, "set aside: park the rest")),
 		wf.On(parkDirection, parkGate.To(blocked, "a person gives direction: stop blocked").Ends(endsBlocked)),
