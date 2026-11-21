@@ -282,7 +282,7 @@ trap 'rm -f "$in" "$desc" "$meta" "$old"' EXIT
 in=$(mktemp) desc=$(mktemp) meta=$(mktemp) old=$(mktemp)
 cat > "$in"
 skip() { printf 'skip %s: %s\n' "$id" "$1"; exit 0; }
-` + keptBriefCloseSH + `
+` + keptBriefCloseSH + keptOwnerDepsSH + `
 row=$(bd show "$id" --json | jq -c 'if type == "array" then .[0] else . end')
 [ "$(printf '%s' "$row" | jq --arg l "sp:$epic" '(.labels // []) | index($l) != null')" = true ] || skip "not in $epic"
 if [ "$(printf '%s' "$row" | jq '(.labels // []) | index("` + labelNeedsBrief + `") != null')" = true ]; then
@@ -302,7 +302,11 @@ if [ "$(printf '%s' "$row" | jq '(.labels // []) | index("` + labelNeedsBrief + 
   bd update "$id" --if-status open --if-assignee '' --body-file "$desc" --metadata "@$meta" --remove-label "` + labelNeedsBrief + `" >/dev/null || rc=$?
   [ "$rc" != 13 ] || skip "status or claim changed at the write"
   [ "$rc" = 0 ] || exit "$rc"
+  own_deps "$id" "$epic"
   close_gate "$id" "$epic"
+else
+  # A retry after the gate came off: the edges are reconciled on every pass.
+  own_deps "$id" "$epic"
 fi
 printf '%s\n' "$id"`
 
@@ -319,7 +323,7 @@ in=''
 trap 'rm -f "$in"' EXIT
 in=$(mktemp)
 cat > "$in"
-` + keptBriefCloseSH + `
+` + keptBriefCloseSH + keptOwnerDepsSH + `
 row=$(bd show "$id" --json | jq -c 'if type == "array" then .[0] else . end')
 skip() { printf 'skip %s: %s\n' "$id" "$1"; exit 0; }
 [ "$(printf '%s' "$row" | jq '(.labels // []) | index("` + labelNeedsBrief + `") == null')" = true ] || skip "labelled needs-brief again"
@@ -327,6 +331,7 @@ live=$(printf '%s' "$row" | jq -S -c '(.metadata // {}).sp_size // null')
 want=$(jq -S -c '.sp_size // null' "$in")
 [ "$live" = "$want" ] || skip "size changed since admission"
 if [ "$finished" = true ]; then
+  own_deps "$id" "$epic"
   close_gate "$id" "$epic"
 else
   [ "$(printf '%s' "$row" | jq -r '.status // ""')" = open ] || skip "not open"

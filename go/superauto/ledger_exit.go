@@ -435,7 +435,7 @@ in=$(mktemp) desc=$(mktemp) meta=$(mktemp)
 cat > "$in"
 head -n 1 "$in" | jq -c '{sp_size: .}' > "$meta"
 tail -n +2 "$in" > "$desc"
-` + keptGateSH + `
+` + keptGateSH + keptOwnerDepsSH + `
 esc=${kid//,/%2C}; esc=${esc//\"/%22}; esc=${esc//$'\r'/%0D}; esc=${esc//$'\n'/%0A}
 key="key:$esc"
 if [ "$(printf %s "$key" | LC_ALL=C wc -c)" -gt 200 ]; then key="key:sha256-$(printf %s "$kid" | sha256sum | cut -d' ' -f1)"; fi
@@ -457,7 +457,84 @@ elif [ "$n" = 1 ]; then
 else
   echo "ledger-kept: more than one bead carries $key" >&2; exit 1
 fi
+own_deps "$id" "$epic"
 printf '%s\n' "$id"`
+
+// keptPathNormJQ is the jq path normaliser own_deps compares sp_size files
+// with: empty and "." components drop out ("./a", ".//a" and "a" are one
+// path); nothing else changes, and no rename mapping is consulted.
+const keptPathNormJQ = `def norm: split("/") | map(select(. != "" and . != ".")) | join("/");`
+
+// keptOwnerDepsSH is own_deps ID EPIC, which the kept-bead scripts share. It
+// blocks kept bead ID on each open planned task in EPIC's tree whose sp_size
+// files share one with ID's stored sp_size. A file the change has not
+// created yet is listed by its creating task, so the bead waits for it
+// (r3-sonnet: kept beads on a file a later-merging task created were
+// dispatched first and deferred).
+//
+// Both ends must be in EPIC's tree, walked through bd parent by parent
+// (in_tree): a run label alone places neither, and an unlabelled intermediate
+// parent hides neither. A kept bead outside the tree gets no edges. Skipped
+// owners: closed tasks, epics, the bead itself, kept and fix beads (an entry
+// line: two kept beads never block each other), and owners ID already has a
+// blocks edge on. An existing related edge gives way to the blocks edge (bd
+// keeps one edge per pair); any other type is left alone and the blocks edge
+// skipped. An edge bd refuses as a cycle is already ordered the other way.
+// Each of those is a note on stderr, which the journal keeps with the
+// effect's result. It reads what the bead stores, so running it on every
+// pass is idempotent and a retry whose gate is already gone still reconciles.
+const keptOwnerDepsSH = `in_tree() {
+  local cur=$1 n=0 p
+  while [ "$n" -lt 64 ]; do
+    p=$(bd show "$cur" --json | jq -r 'if type == "array" then .[0] else . end | .parent // ""')
+    [ -n "$p" ] || return 1
+    [ "$p" != "$2" ] || return 0
+    cur=$p n=$((n + 1))
+  done
+  return 1
+}
+own_deps() {
+  local id=$1 epic=$2 ff hf rf ef t rc old
+  ff=$(mktemp) hf=$(mktemp) rf=$(mktemp) ef=$(mktemp)
+  bd show "$id" --json | jq -c 'if type == "array" then .[0] else . end | [(.metadata // {}).sp_size | if type == "string" then (fromjson? // {}) else . end | objects | .files // [] | .[] | strings]' > "$ff"
+  [ -s "$ff" ] || echo '[]' > "$ff"
+  if [ "$(jq length "$ff")" = 0 ]; then rm -f "$ff" "$hf" "$rf" "$ef"; return 0; fi
+  if ! in_tree "$id" "$epic"; then
+    echo "ledger-kept: $id is not in the tree of $epic: no owner edges" >&2
+    rm -f "$ff" "$hf" "$rf" "$ef"; return 0
+  fi
+  bd dep list "$id" --json | jq -c '[.[]? | {id, type: (.dependency_type // "")}]' > "$hf"
+  bd list --label "sp:$epic" --all --limit 0 --json > "$rf"
+  for t in $(jq -n -r --arg id "$id" --slurpfile f "$ff" --slurpfile have "$hf" --slurpfile rows "$rf" '` + keptPathNormJQ + `
+    ($f[0] | map(norm)) as $want
+    | $rows[0][]
+    | select(.id != $id and (.status // "") != "closed" and (.issue_type // "") != "epic")
+    | select((.description // "") | split("\n") | any(test("^entry: [0-9a-f]{12}")) | not)
+    | select([(.metadata // {}).sp_size | if type == "string" then (fromjson? // {}) else . end | objects | .files // [] | .[] | strings | norm] as $tf | any($want[]; . as $x | $tf | index($x) != null))
+    | select(.id as $x | [($have[0] // [])[] | select(.id == $x and .type == "blocks")] | length == 0)
+    | .id'); do
+    in_tree "$t" "$epic" || continue
+    old=$(jq -r --arg t "$t" '[.[] | select(.id == $t) | .type] | first // ""' "$hf")
+    if [ -n "$old" ] && [ "$old" != related ]; then
+      echo "ledger-kept: $id -> $t already has a $old edge: left alone, no blocks edge" >&2
+      continue
+    fi
+    [ -z "$old" ] || bd dep remove "$id" "$t" >/dev/null
+    rc=0
+    bd dep add "$id" "$t" >/dev/null 2>"$ef" || rc=$?
+    if [ "$rc" = 0 ]; then
+      [ -z "$old" ] || echo "ledger-kept: $id -> $t: its related edge was replaced by a blocks edge" >&2
+    elif grep -qi cycle "$ef"; then
+      [ -z "$old" ] || bd dep add "$id" "$t" --type related >/dev/null
+      echo "ledger-kept: $t is already ordered after $id (bd refused the edge as a cycle); no edge added" >&2
+    else
+      [ -z "$old" ] || bd dep add "$id" "$t" --type related >/dev/null || true
+      cat "$ef" >&2; rm -f "$ff" "$hf" "$rf" "$ef"; return "$rc"
+    fi
+  done
+  rm -f "$ff" "$hf" "$rf" "$ef"
+}
+`
 
 // keptGateSH is the shell the kept-bead scripts share (keptCreateScript,
 // keptReconcileScript) to gate an unsized kept bead until it is briefed.
@@ -575,11 +652,12 @@ meta=''
 trap 'rm -f "$meta"' EXIT
 meta=$(mktemp)
 jq -c '{sp_size: .}' > "$meta"
-` + keptGateSH + `
+` + keptGateSH + keptOwnerDepsSH + `
 row=$(bd show "$1" --json | jq -c 'if type == "array" then .[0] else . end')
 parent=$(printf '%s' "$row" | jq -r '.parent // ""')
 [ "$parent" = "$2" ] || { echo "ledger-kept: $1 is under $parent, not $2: not sized" >&2; exit 1; }
 reconcile_kept "$1" "$row" "$meta" "key:needs-brief/$1" "$2"
+own_deps "$1" "$2"
 printf '%s\n' "$1"`
 
 // keptReconcileEffect sizes an adopted kept bead by id, keyed by id and size.

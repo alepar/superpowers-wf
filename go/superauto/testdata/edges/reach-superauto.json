@@ -2592,7 +2592,19 @@
       "value": "bad-input",
       "partial": true
      }
-    },
+    }
+   ],
+   "targetEdges": [
+    "superauto/LedgerOnwardGateRepair/edge[0]",
+    "superauto/LedgerOnwardGateRepair/edge[1]",
+    "superauto/LedgerOnwardGateRepair/edge[2]"
+   ]
+  },
+  {
+   "target": "superauto/RegressionBlockedGateRepair",
+   "recorded": false,
+   "stubs": 3,
+   "script": [
     {
      "state": "superauto/RoastCode",
      "edge": "superauto/RoastCode/edge[6]",
@@ -5596,7 +5608,19 @@
       "value": "true",
       "partial": true
      }
-    },
+    }
+   ],
+   "targetEdges": [
+    "superauto/CodeFixPropose/edge[0]",
+    "superauto/CodeFixPropose/edge[1]",
+    "superauto/CodeFixPropose/edge[2]"
+   ]
+  },
+  {
+   "target": "superauto/ScopeAgent",
+   "recorded": true,
+   "stubs": 0,
+   "script": [
     {
      "state": "superauto/CodeFixWorkItems",
      "edge": "superauto/CodeFixWorkItems/edge[0]",
