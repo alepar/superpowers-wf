@@ -1,6 +1,6 @@
 {
  "definition": "superauto",
- "hash": "sha256:9db6d377e388eb80",
+ "hash": "sha256:1478f75c06b8f2ae",
  "sources": {
   "journals": [
    "bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
@@ -2080,7 +2080,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 15
+      "recorded": 14
      }
     },
     {
@@ -2414,7 +2414,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 13
+      "recorded": 12
      }
     },
     {
@@ -2654,7 +2654,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 15
+      "recorded": 14
      }
     }
    ]
@@ -2880,7 +2880,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 5
+      "recorded": 4
      }
     },
     {
@@ -2945,7 +2945,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 13
      }
     },
     {
@@ -3194,7 +3194,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 15
+      "recorded": 14
      }
     }
    ]
@@ -3308,7 +3308,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 13
      }
     },
     {
@@ -3606,7 +3606,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 12
      }
     },
     {
@@ -3708,7 +3708,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 13
      }
     },
     {
@@ -3958,7 +3958,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 12
+      "recorded": 11
      }
     }
    ]
@@ -4091,7 +4091,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 12
      }
     },
     {
@@ -4331,7 +4331,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 12
+      "recorded": 11
      }
     },
     {
@@ -4735,7 +4735,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 12
+      "recorded": 11
      }
     }
    ]
@@ -4889,7 +4889,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 11
+      "recorded": 10
      }
     }
    ]
@@ -4937,7 +4937,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 12
+      "recorded": 11
      }
     },
     {
@@ -11761,7 +11761,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 11
+      "recorded": 10
      }
     }
    ]
@@ -11816,7 +11816,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 11
+      "recorded": 10
      }
     },
     {
@@ -11959,7 +11959,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 12
+      "recorded": 10
      }
     },
     {
@@ -12211,7 +12211,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 11
+      "recorded": 10
      }
     },
     {
@@ -51535,7 +51535,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 22
+      "recorded": 21
      }
     },
     {
@@ -52026,7 +52026,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 24
+      "recorded": 23
      }
     },
     {
@@ -52667,7 +52667,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 15
+      "recorded": 14
      }
     },
     {
@@ -52999,7 +52999,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 12
      }
     }
    ]
@@ -53073,7 +53073,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 15
+      "recorded": 14
      }
     },
     {
@@ -53567,7 +53567,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 15
+      "recorded": 14
      }
     }
    ]
@@ -53676,7 +53676,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 15
+      "recorded": 14
      }
     }
    ]
@@ -54333,7 +54333,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 15
+      "recorded": 14
      }
     }
    ]
@@ -54442,7 +54442,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 15
+      "recorded": 14
      }
     }
    ]
@@ -54532,7 +54532,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 16
+      "recorded": 15
      }
     },
     {
@@ -54659,7 +54659,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 5
+      "recorded": 4
      }
     },
     {
@@ -55166,7 +55166,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 16
+      "recorded": 15
      }
     },
     {
@@ -56098,7 +56098,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 16
+      "recorded": 15
      }
     },
     {
@@ -56202,7 +56202,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 12
      }
     },
     {
@@ -56975,7 +56975,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 12
      }
     }
    ]
@@ -57571,7 +57571,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 6
+      "recorded": 4
      }
     },
     {
@@ -57588,31 +57588,18 @@
       "inc failed-Review/resolves"
      ],
      "trigger": {
-      "status": "recorded",
-      "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at r4-sonnet/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@8820",
+      "status": "unknown",
+      "reason": "case value is derived; the closure that picks among its candidates is opaque",
       "source": "go/superauto/code.go:1696",
       "step": {
        "op": "settle",
        "state": "superauto/super-code/task/ReviewPackage",
-       "path": "ReenterCode#2/Round[r1s-5j5.31]",
-       "exit": 3
+       "value": "empty-range",
+       "partial": true
       }
      },
-     "examples": [
-      {
-       "source": "r4-sonnet/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-       "seq": 8820,
-       "step": {
-        "op": "settle",
-        "state": "superauto/super-code/task/ReviewPackage",
-        "path": "ReenterCode#2/Round[r1s-5j5.31]",
-        "exit": 3
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
      }
     },
     {
@@ -58631,7 +58618,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 3
+      "recorded": 2
      }
     }
    ]
@@ -59887,7 +59874,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 25
+      "recorded": 24
      }
     },
     {
@@ -59927,24 +59914,11 @@
          "reason": "task r1h-76u.6: stage Build failed (the integration build was red after the rebase, or the tip moved under the merge lock); a red merge was reset where its first parent allowed"
         }
        }
-      },
-      {
-       "source": "r4-sonnet/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-       "seq": 8964,
-       "step": {
-        "op": "compute",
-        "state": "superauto/super-code/task/Blocker",
-        "path": "ReenterCode#2/Round[r1s-5j5.31]",
-        "output": {
-         "known": "r1s-672",
-         "reason": "task r1s-5j5.31: stage Review failed (attempts spent or refused, or the merge did not land); the stage's refusal and failure records in the run's journal say why"
-        }
-       }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 1
      }
     },
     {
@@ -60004,12 +59978,12 @@
    "default": {
     "op": "submit",
     "state": "superauto/super-code/task/Triage",
-    "path": "Code#1/Round[bls-zg4.24]",
+    "path": "Code#1/Round[blu-a6n.10]",
     "output": {
-     "verdict": "RESOLVE"
+     "verdict": "ESCALATE"
     }
    },
-   "defaultEdge": "superauto/super-code/task/Triage/edge[2]",
+   "defaultEdge": "superauto/super-code/task/Triage/edge[3]",
    "defaultSource": "recorded",
    "outcomes": [
     {
@@ -60181,7 +60155,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 17
+      "recorded": 16
      }
     },
     {
@@ -60286,7 +60260,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 12
      }
     }
    ]
@@ -60503,7 +60477,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 12
      }
     },
     {
@@ -60734,7 +60708,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 15
+      "recorded": 14
      }
     },
     {
@@ -60829,7 +60803,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 13
      }
     },
     {
@@ -60986,7 +60960,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 15
+      "recorded": 14
      }
     },
     {
@@ -61271,7 +61245,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 13
      }
     },
     {
@@ -61569,7 +61543,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 15
+      "recorded": 14
      }
     }
    ]
@@ -61858,7 +61832,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 13
      }
     }
    ]
@@ -62078,7 +62052,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 13
      }
     }
    ]
@@ -62214,7 +62188,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 13
      }
     },
     {
@@ -62445,7 +62419,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 13
      }
     }
    ]
@@ -62515,7 +62489,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 13
      }
     },
     {
@@ -62610,7 +62584,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 13
      }
     }
    ]
@@ -62815,7 +62789,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 13
      }
     }
    ]
@@ -62945,7 +62919,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 13
      }
     }
    ]
@@ -63041,7 +63015,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 13
      }
     },
     {
@@ -63134,7 +63108,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 13
      }
     },
     {
@@ -63328,7 +63302,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 13
      }
     }
    ]
@@ -63398,7 +63372,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 13
      }
     }
    ]
@@ -63568,7 +63542,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 13
      }
     }
    ]
@@ -63674,7 +63648,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 13
      }
     }
    ]
@@ -63770,7 +63744,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 12
      }
     },
     {
@@ -63936,7 +63910,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 12
      }
     }
    ]
@@ -63987,7 +63961,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 5
+      "recorded": 4
      }
     },
     {
@@ -64023,7 +63997,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 13
      }
     },
     {
@@ -64220,7 +64194,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 13
      }
     },
     {
@@ -64394,7 +64368,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 13
      }
     },
     {
@@ -64563,7 +64537,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 12
      }
     }
    ]
@@ -64741,7 +64715,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 13
      }
     },
     {
@@ -64796,7 +64770,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 12
      }
     }
    ]
@@ -64849,7 +64823,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 12
+      "recorded": 11
      }
     },
     {
@@ -64888,7 +64862,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 12
      }
     }
    ]
@@ -64958,7 +64932,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 12
      }
     }
    ]
@@ -65071,7 +65045,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 10
+      "recorded": 9
      }
     },
     {
@@ -65168,7 +65142,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 10
+      "recorded": 9
      }
     }
    ]
@@ -65316,7 +65290,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 13
      }
     },
     {
@@ -65393,7 +65367,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 11
+      "recorded": 10
      }
     },
     {
