@@ -18,7 +18,8 @@ func TestFinishBuildRedGoesBackToTheRound(t *testing.T) {
 	w := newGateWorld()
 	newTracker(w)
 	wftest.ExitOnce(w, 1, "bash", "-c", "make build")
-	wftest.Stdout(w, "main.go:1: undefined: Player\n", "bash", "-c", "make build")
+	const output = "main.go:17: unknown value {os.Interrupt}"
+	wftest.Stdout(w, output+"\n", "bash", "-c", "make build")
 	tr := wftest.New(codeHarness(false), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(buildParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(finishScript()...)
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
@@ -30,6 +31,11 @@ func TestFinishBuildRedGoesBackToTheRound(t *testing.T) {
 	for _, e := range wftest.Applied(w) {
 		if e.Adapter == "bd" && e.Op == "create" && strings.Contains(e.KeyID(), finishBuildTitle) {
 			filed = append(filed, e.KeyID())
+			issue, _ := e.Args["issue"].(map[string]any)
+			description, _ := issue["Description"].(string)
+			if !strings.Contains(description, output) {
+				t.Errorf("fix bead description lost literal build output: %q", description)
+			}
 		}
 	}
 	if len(filed) != 1 || !strings.HasSuffix(filed[0], finishBuildTitle+" (1)") {

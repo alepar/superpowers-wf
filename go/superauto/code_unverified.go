@@ -69,7 +69,7 @@ func normaliseUnverified(line string) string {
 func unverifiedBeads(lists ...[]string) []wf.Effect {
 	var effs []wf.Effect
 	for _, l := range unverifiedOf(lists...) {
-		effs = append(effs, unverifiedBead(strings.ReplaceAll(l, "{", "{ ")))
+		effs = append(effs, unverifiedBead(l))
 	}
 	return effs
 }
@@ -97,16 +97,24 @@ func unverifiedTitle(line string) string {
 // parent, so the run never executes it; labelled for the report's Not
 // verified section.
 func unverifiedBead(line string) wf.Effect {
-	title := unverifiedTitle(line)
-	// The title and the line are the agent's text: they ride stdin (the
-	// title's line, then the check), never argv.
-	return shell.Effect(wf.KeyOf("verify-elsewhere", "{epic}", title),
-		shell.Run("bash", "-c", unverifiedCreateScript, "unverified-create", "{epic}", "{id}").WithStdin(title+"\n"+line).In("{integrationWorktree}"))
+	title, input := unverifiedFilingText(line)
+	return shell.Effect(wf.KeyWith("verify-elsewhere", wf.Template("{epic}"), title),
+		shell.RunWith("bash", "-c", unverifiedCreateScript, "unverified-create", wf.Template("{epic}"), wf.Template("{id}")).
+			WithStdinTemplate(input).InTemplate(wf.Template("{integrationWorktree}")))
+}
+
+func unverifiedFilingText(line string) (title, input wf.Text) {
+	title = wf.TextOf(wf.Template("{id}"), strings.TrimPrefix(unverifiedTitle(line), "{id}"))
+	// Older runs inserted a space after each opening brace before deriving
+	// the title and key. This title is used only to look up those beads.
+	legacy := strings.ReplaceAll(line, "{", "{ ")
+	legacyTitle := wf.TextOf(wf.Template("{id}"), strings.TrimPrefix(unverifiedTitle(legacy), "{id}"))
+	return title, wf.TextOf(title, "\n", legacyTitle, "\n", line)
 }
 
 // unverifiedCreateScript files task $2's verify-elsewhere follow-up for one
-// check under epic $1. Stdin is its title's line, then the check (already
-// normalised). It files as bd.Create would under bd.IssueKey("verify-for:
+// check under epic $1. Stdin is the current title, the legacy spaced title,
+// then the normalised check. It files as bd.Create would under bd.IssueKey("verify-for:
 // <epic>", title): stamped with the bd runtime's key label for that key and
 // found again by that label alone, in every status, whatever else changed on
 // the bead. It first looks for the same follow-up an earlier run
@@ -119,10 +127,15 @@ epic=$1 id=$2
 tmp=$(mktemp -d) || exit 1
 trap 'rm -r "$tmp"' EXIT
 IFS= read -r title || exit 1
+IFS= read -r legacy_title || exit 1
 cat > "$tmp/line" || exit 1
 k=$(keylabel "bd/verify-for:$epic/$title")
 # The exact key, on its own and in every status, as bd.Create's lookup.
 found=$(bd list --label "$k" --all --limit 0 --json | jq -r 'first | .id // empty') || exit 1
+if [ -z "$found" ] && [ "$legacy_title" != "$title" ]; then
+  old_key=$(keylabel "bd/verify-for:$epic/$legacy_title")
+  found=$(bd list --label "$old_key" --all --limit 0 --json | jq -r 'first | .id // empty') || exit 1
+fi
 if [ -z "$found" ]; then
   # A follow-up an earlier run filed under another key: the epic's
   # verify-elsewhere beads, for this task, with the same check.
@@ -130,7 +143,8 @@ if [ -z "$found" ]; then
   found=$(printf '%s' "$rows" | jq -r --arg id "$id" --rawfile line "$tmp/line" '
     def norm: gsub("\\s+"; " ") | sub("^ +"; "") | sub("[ .,;:!?]+$"; "");
     [.[] | select(((((.description // "") | capture("^Task (?<t>\\S+) completed without this check: (?<l>[\\s\\S]*?)\\n\\nThe evidence is still owed")) // null) as $m
-      | $m != null and $m.t == $id and ($m.l | norm) == ($line | norm)))] | first | .id // empty') || exit 1
+      | $m != null and $m.t == $id and (($m.l | norm) == ($line | norm)
+        or ($m.l | norm) == ($line | gsub("\\{"; "{ ") | norm))))] | first | .id // empty') || exit 1
 fi
 if [ -n "$found" ]; then echo "unverified: $found already records this check of $id"; exit 0; fi
 { printf 'Task %s completed without this check: ' "$id"; cat "$tmp/line"; printf '\n\nThe evidence is still owed from a host or service that has what this run lacked.\n'; } > "$tmp/desc" || exit 1

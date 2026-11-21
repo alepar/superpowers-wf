@@ -141,7 +141,7 @@ set -- predecessor "$pred" "$p"
 // entry prelude's run.md edge).
 func setPredecessor() wf.Effect {
 	return shell.Effect(wf.KeyOf("run-field", "{slug}", "predecessor", "{run}"),
-		shell.Run("bash", "-c", runPredecessorScript, "run-predecessor", inRecords(RunMDPath), "{run}"))
+		shell.RunWith("bash", "-c", runPredecessorScript, "run-predecessor", effectRecordPath(RunMDPath), "{run}"))
 }
 
 // carriedRoundsScript prints the highest roast round of mode $3 (pr for the

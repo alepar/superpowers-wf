@@ -1,6 +1,6 @@
 {
  "definition": "superroast",
- "hash": "sha256:7d766f2b4c562ce8",
+ "hash": "sha256:ca1c45f4e4aa727e",
  "sources": {
   "journals": [
    "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
@@ -3764,7 +3764,7 @@
      "guard": "route closure's only candidate: any accepted result",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=ledger/{source}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\""
+      "shell.run key=ledger/{source}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/findings.json\",\"Path\":true}]}]"
      ],
      "trigger": {
       "status": "derived",

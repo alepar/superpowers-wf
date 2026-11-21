@@ -304,7 +304,7 @@ func TestGateLedgerEffectWritesTheLevelsLedger(t *testing.T) {
 	if heading, want := argv[len(argv)-2], "## Graph gate at LocalPromoteGateSpent (3): "+gateGap; heading != want {
 		t.Errorf("heading %q, want %q", heading, want)
 	}
-	if !slices.Contains(argv, inRecords(localPromoLedgerPath)) || fmt.Sprint(e.Key) != "gate-ledger/{localEpicId}/LocalPromoteGateSpent/3" {
+	if !slices.Contains(argv, effectRecordPath(localPromoLedgerPath).Raw()) || fmt.Sprint(e.Key) != "gate-ledger/{localEpicId}/LocalPromoteGateSpent/3" {
 		t.Errorf("effect %v key %v, want the level's ledger and a key per entry", argv, e.Key)
 	}
 }

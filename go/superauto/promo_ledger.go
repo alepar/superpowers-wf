@@ -59,14 +59,14 @@ func promoLedgerEffect(level, path string, review int, disposition string, issue
 	}
 	heading := fmt.Sprintf("## Review %d: %s", review, disposition)
 	return shell.Effect(wf.KeyOf("promo-ledger", level, fmt.Sprint(review)),
-		shell.Run("bash", "-c", promoLedgerScript, "promo-ledger", inRecords(path), heading, base64.StdEncoding.EncodeToString([]byte(body.String()))).In("{workdir}"))
+		shell.RunWith("bash", "-c", promoLedgerScript, "promo-ledger", effectRecordPath(path), heading, base64.StdEncoding.EncodeToString([]byte(body.String()))).In("{workdir}"))
 }
 
 // promoLedgerDeclared is the template candidate the ledger edge is rendered
 // and hashed with.
 func promoLedgerDeclared(level, path string) wf.Effect {
 	return shell.Effect(wf.KeyOf("promo-ledger", level, "{review}"),
-		shell.Run("bash", "-c", promoLedgerScript, "promo-ledger", inRecords(path), "## Review {review}: {disposition}", "{entry}").In("{workdir}"))
+		shell.RunWith("bash", "-c", promoLedgerScript, "promo-ledger", effectRecordPath(path), "## Review {review}: {disposition}", "{entry}").In("{workdir}"))
 }
 
 // promoLedgerRead is the REPAIR_MODE sentence that hands a fix round the
@@ -120,12 +120,12 @@ func promoWithheldEffect(level, path string, review int, withheld []promoWithhel
 	}
 	heading := fmt.Sprintf("## Review %d: promotions withheld", review)
 	return shell.Effect(wf.KeyOf("promo-ledger", level, fmt.Sprint(review), "withheld"),
-		shell.Run("bash", "-c", promoLedgerScript, "promo-ledger", inRecords(path), heading, base64.StdEncoding.EncodeToString([]byte(body.String()))).In("{workdir}"))
+		shell.RunWith("bash", "-c", promoLedgerScript, "promo-ledger", effectRecordPath(path), heading, base64.StdEncoding.EncodeToString([]byte(body.String()))).In("{workdir}"))
 }
 
 func promoWithheldDeclared(level, path string) wf.Effect {
 	return shell.Effect(wf.KeyOf("promo-ledger", level, "{review}", "withheld"),
-		shell.Run("bash", "-c", promoLedgerScript, "promo-ledger", inRecords(path), "## Review {review}: promotions withheld", "{entry}").In("{workdir}"))
+		shell.RunWith("bash", "-c", promoLedgerScript, "promo-ledger", effectRecordPath(path), "## Review {review}: promotions withheld", "{entry}").In("{workdir}"))
 }
 
 // parkedPromotionFindings is the binding that hands a later phase the

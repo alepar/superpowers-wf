@@ -292,7 +292,7 @@ func scopeSizeEffects(o scopeSizeRepairOut, missing []string, epic string) []wf.
 
 func scopeSizeWrite(id, epic, size string) wf.Effect {
 	return shell.Effect(wf.KeyOf("scope-size", id, size),
-		shell.Run("bash", "-c", scopeSizeWriteScript, "scope-size", id, epic).WithStdin(size).In("{workdir}"))
+		shell.Run("bash", "-c", scopeSizeWriteScript, "scope-size", id, epic).WithStdin(size).InTemplate(wf.Template("{workdir}")))
 }
 
 // undeclaredSize is the default the run writes on a leaf no step could
@@ -306,7 +306,7 @@ const undeclaredSize = `{"files":[],"criteria":1,"interfaces":[],"open_questions
 // from the next for the same bead.
 func scopeSizeDefault(id, epic, pass string) wf.Effect {
 	return shell.Effect(wf.KeyOf("scope-size-default", id, pass),
-		shell.Run("bash", "-c", scopeSizeWriteScript, "scope-size", id, epic, "undeclared").WithStdin(undeclaredSize).In("{workdir}"))
+		shell.Run("bash", "-c", scopeSizeWriteScript, "scope-size", id, epic, "undeclared").WithStdin(undeclaredSize).InTemplate(wf.Template("{workdir}")))
 }
 
 // scopeSizeReplace writes size on the descent cursor's selected task, whose
@@ -316,9 +316,9 @@ func scopeSizeDefault(id, epic, pass string) wf.Effect {
 // write: it replaces a size that is missing, unreadable or incomplete, and
 // never a complete one (a person may have written it meanwhile). flag
 // "undeclared" marks a default.
-func scopeSizeReplace(id, epic, size, flag string) wf.Effect {
+func scopeSizeReplace(id string, epic any, size, flag string) wf.Effect {
 	return shell.Effect(wf.KeyOf("scope-size-replace", id, size, flag),
-		shell.Run("bash", "-c", scopeSizeWriteScript, "scope-size", id, epic, flag, "replace-incomplete").WithStdin(size).In("{workdir}"))
+		shell.RunWith("bash", "-c", scopeSizeWriteScript, "scope-size", id, epic, flag, "replace-incomplete").WithStdin(size).InTemplate(wf.Template("{workdir}")))
 }
 
 // sizeNeeded is the leaves admission sends to the size repair: those with no

@@ -469,6 +469,8 @@ type gateRoute struct {
 	// the same step would be dropped. "" for a level whose ledger and
 	// numbering are its own.
 	Instance string
+	// runtimeIdentity supplies the concrete level and instance for a ledger write.
+	runtimeIdentity func(wf.Ctx) (level, instance string)
 	// Stop takes an unreadable tree or an unwritable ledger: environment
 	// faults nothing in the run can repair.
 	Stop wf.State
@@ -493,6 +495,14 @@ func newGateRoute(d *wf.Def, level, ledger, entries string, stop wf.State) gateR
 // withBack is r with a step to return to.
 func (r gateRoute) withBack(back wf.State, left func(wf.Ctx) bool, effects ...wf.Effect) gateRoute {
 	r.Back, r.Left, r.BackEffects = back, left, effects
+	return r
+}
+
+// at supplies the runtime identity while leaving the declaration unchanged.
+func (r gateRoute) at(c wf.Ctx) gateRoute {
+	if r.runtimeIdentity != nil {
+		r.Level, r.Instance = r.runtimeIdentity(c)
+	}
 	return r
 }
 
@@ -531,7 +541,7 @@ func gateLedgerEffect(r gateRoute, state, n, disposition string, o gateSpentOut)
 	}
 	heading := fmt.Sprintf("## Graph gate at %s (%s): %s", state, r.entryNumber(n), disposition)
 	return shell.Effect(wf.KeyOf("gate-ledger", r.Level, state, n),
-		shell.Run("bash", "-c", promoLedgerScript, "promo-ledger", inRecords(r.Ledger), heading, base64.StdEncoding.EncodeToString([]byte(body.String()))).In("{workdir}"))
+		shell.RunWith("bash", "-c", promoLedgerScript, "promo-ledger", effectRecordPath(r.Ledger), heading, base64.StdEncoding.EncodeToString([]byte(body.String()))).InTemplate(wf.Template("{workdir}")))
 }
 
 // entryNumber is entry n as its heading shows it: n, after the instance's
@@ -547,7 +557,7 @@ func (r gateRoute) entryNumber(n string) string {
 // rendered and hashed with.
 func gateLedgerDeclared(r gateRoute, state, disposition string) wf.Effect {
 	return shell.Effect(wf.KeyOf("gate-ledger", r.Level, state, "{review}"),
-		shell.Run("bash", "-c", promoLedgerScript, "promo-ledger", inRecords(r.Ledger), "## Graph gate at "+state+" ("+r.entryNumber("{review}")+"): "+disposition, "{entry}").In("{workdir}"))
+		shell.RunWith("bash", "-c", promoLedgerScript, "promo-ledger", effectRecordPath(r.Ledger), "## Graph gate at "+state+" ("+r.entryNumber("{review}")+"): "+disposition, "{entry}").In("{workdir}"))
 }
 
 // gateSpentState builds G, the state a repair's exhausted and Blocked edges
@@ -584,9 +594,9 @@ func gateSpentState[G any](gate func(gateTree) []gateFinding, d *wf.Def, epic st
 	s.Route(func(o gateSpentOut, c wf.Ctx) wf.Edge[G] {
 		n := fmt.Sprint(c.Count(r.Entries) + 1)
 		if o.Back {
-			return backEdge.With(append([]wf.Effect{gateLedgerEffect(r, name, n, gateReturned, o), r.Entries.Inc(), returns.Inc()}, r.BackEffects...)...)
+			return backEdge.With(append([]wf.Effect{gateLedgerEffect(r.at(c), name, n, gateReturned, o), r.Entries.Inc(), returns.Inc()}, r.BackEffects...)...)
 		}
-		return gapEdge.With(gateLedgerEffect(r, name, n, gateGap, o), r.Entries.Inc())
+		return gapEdge.With(gateLedgerEffect(r.at(c), name, n, gateGap, o), r.Entries.Inc())
 	}, candidates...)
 	s.Retry(wf.Retry[G](wf.Const(1), s.To(r.Stop, "blocked: the task tree is unreadable for the graph gate")).
 		OnClass(wf.Unavailable, s.To(r.Stop, "blocked: the task tree is unreadable for the graph gate")).
@@ -645,7 +655,7 @@ func trackerRepairRouted[S, R, G any](d *wf.Def, epic string, writer, onward wf.
 		if o.Back {
 			return again
 		}
-		return skip.With(gateLedgerEffect(r, name, fmt.Sprint(c.Count(r.Entries)+1), gateGap, o), r.Entries.Inc())
+		return skip.With(gateLedgerEffect(r.at(c), name, fmt.Sprint(c.Count(r.Entries)+1), gateGap, o), r.Entries.Inc())
 	}, again, skip.With(gateLedgerDeclared(r, name, gateGap), r.Entries.Inc()))
 	wf.Measure(spent, "1 - "+name+"Retried: the edge back to the writer raises the counter, and the next arrival skips the write")
 	spent.Retry(wf.Retry[G](wf.Const(1), spent.To(r.Stop, "the refused write could not be read back")).
@@ -771,7 +781,7 @@ const gateLinesRead = " A `Graph gate at ...` entry of that ledger lists gate li
 // sound, so a later stop does not report a refusal that was repaired.
 func gateClearEffect(state string) wf.Effect {
 	return shell.Effect(wf.KeyOf("graph-gate-clear", "{slug}", state),
-		shell.Run("rm", "-f", inRecords(GraphGateStopPath)))
+		shell.RunWith("rm", "-f", effectRecordPath(GraphGateStopPath)))
 }
 
 // gateStopEffect records the gate's refusal (the findings ride stdin: they
@@ -781,8 +791,8 @@ func gateStopEffect(state string, lines []string) wf.Effect {
 		lines = []string{}
 	}
 	b, _ := json.Marshal(lines)
-	return shell.Effect(wf.KeyOf("graph-gate-stop", "{slug}", state),
-		shell.Run("bash", "-c", promoStopScript, "graph-gate-stop", inRecords(GraphGateStopPath), GraphGateRefusedLabel).
+	return shell.Effect(wf.KeyWith("graph-gate-stop", wf.Template("{slug}"), state),
+		shell.RunWith("bash", "-c", promoStopScript, "graph-gate-stop", effectRecordPath(GraphGateStopPath), GraphGateRefusedLabel).
 			WithStdin(base64.StdEncoding.EncodeToString(b)))
 }
 

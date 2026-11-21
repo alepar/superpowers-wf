@@ -1,25 +1,12 @@
 {
  "definition": "supercode",
- "hash": "sha256:bbca251d24657234",
+ "hash": "sha256:755fe77bf8d321aa",
  "agents": {
-  "total": 15,
-  "noStub": 6,
-  "withStubs": 9
+  "total": 14,
+  "noStub": 7,
+  "withStubs": 7
  },
  "ranking": [
-  {
-   "edge": "supercode/super-code/FinishBuild/edge[2]",
-   "from": "supercode/super-code/FinishBuild",
-   "to": "Finish",
-   "label": "integration tip still does not build after its fix rounds: Finish, not ready",
-   "driver": "retry-exhausted",
-   "world": "needs-fault-stub",
-   "unblocks": 2,
-   "agents": [
-    "supercode/super-code/FinalRev",
-    "supercode/super-code/Sweep"
-   ]
-  },
   {
    "edge": "supercode/FixGateCheck/edge[3]",
    "from": "supercode/FixGateCheck",
@@ -1905,7 +1892,7 @@
   {
    "target": "supercode/super-code/FinalRev",
    "recorded": false,
-   "stubs": 1,
+   "stubs": 0,
    "script": [
     {
      "state": "supercode/PreflightTracker",
@@ -2154,14 +2141,25 @@
     },
     {
      "state": "supercode/super-code/FinishBuild",
-     "edge": "supercode/super-code/FinishBuild/edge[2]",
-     "stub": true,
-     "world": "needs-fault-stub",
+     "edge": "supercode/super-code/FinishBuild/edge[0]",
+     "world": "needs-stub",
      "step": {
-      "op": "fail",
+      "op": "settle",
       "state": "supercode/super-code/FinishBuild",
-      "class": "transient",
-      "times": 2
+      "path": "Code#1",
+      "exit": 0
+     }
+    },
+    {
+     "state": "supercode/super-code/FinishSmoke",
+     "edge": "supercode/super-code/FinishSmoke/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "supercode/super-code/FinishSmoke",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "smoke: go run . --duration\n05:00\n"
      }
     },
     {
@@ -2198,467 +2196,6 @@
     "supercode/super-code/FinalRev/edge[0]",
     "supercode/super-code/FinalRev/edge[1]",
     "supercode/super-code/FinalRev/edge[2]"
-   ]
-  },
-  {
-   "target": "supercode/finish/UpstreamFeedback",
-   "recorded": true,
-   "stubs": 0,
-   "script": [
-    {
-     "state": "supercode/PreflightTracker",
-     "edge": "supercode/PreflightTracker/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/PreflightTracker",
-      "output": true
-     }
-    },
-    {
-     "state": "supercode/Flags",
-     "edge": "supercode/Flags/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/Flags",
-      "output": {
-       "autonomous": true,
-       "planOneShot": false,
-       "skipCodeRoast": false,
-       "skipPlanRoast": false
-      }
-     }
-    },
-    {
-     "state": "supercode/Workspace",
-     "edge": "supercode/Workspace/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/Workspace",
-      "output": {
-       "base": "main",
-       "commit": "e12c95f494d4b3b503d77eb18eb27dbb6341c0bc",
-       "integrationWorktree": ".worktrees/super-auto/lf2-eoe",
-       "workdir": ".worktrees/super-auto/lf2-eoe"
-      }
-     }
-    },
-    {
-     "state": "supercode/WriteRunMD",
-     "edge": "supercode/WriteRunMD/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/WriteRunMD",
-      "exit": 0
-     }
-    },
-    {
-     "state": "supercode/CreateRunMD",
-     "edge": "supercode/CreateRunMD/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/CreateRunMD",
-      "exit": 0,
-      "stdout": "run-marker: no session id — skipped\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/CodePaths",
-     "edge": "supercode/super-code/CodePaths/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/CodePaths",
-      "path": "Code#1",
-      "output": {
-       "codeProgressPath": "sdd/lf2-eoe-plan/progress.md"
-      }
-     }
-    },
-    {
-     "state": "supercode/super-code/Preflight",
-     "edge": "supercode/super-code/Preflight/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/Preflight",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{}\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/LedgerRead",
-     "edge": "supercode/super-code/LedgerRead/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/LedgerRead",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "# ledger-status: missing\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/Launch",
-     "edge": "supercode/super-code/Launch/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/Launch",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "run-marker: no session id — skipped\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/CloseReady",
-     "edge": "supercode/super-code/CloseReady/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/CloseReady",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{\"rootClosed\":false,\"closedThisRun\":[]}\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/RootState",
-     "edge": "supercode/super-code/RootState/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/RootState",
-      "value": "closed",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/super-code/DrainedSnapshot",
-     "edge": "supercode/super-code/DrainedSnapshot/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/DrainedSnapshot",
-      "path": "Code#1",
-      "outputRef": "p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl@765 (2814 bytes, sha256:a816d5b7085314ef)"
-     }
-    },
-    {
-     "state": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
-     "edge": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
-      "path": "Code#1",
-      "output": {
-       "failed": false
-      }
-     }
-    },
-    {
-     "state": "supercode/Code",
-     "edge": "supercode/Code/edge[0]",
-     "step": {
-      "op": "child",
-      "state": "supercode/Code",
-      "outputRef": "p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl@774 (7264 bytes, sha256:b9e0a29397b6d28b)"
-     }
-    },
-    {
-     "state": "supercode/FixGateCheck",
-     "edge": "supercode/FixGateCheck/edge[1]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/FixGateCheck",
-      "output": "nothing-to-file"
-     }
-    },
-    {
-     "state": "supercode/LedgerCheck",
-     "edge": "supercode/LedgerCheck/edge[4]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/LedgerCheck",
-      "output": {
-       "decide": null,
-       "ledger": {
-        "counts": {},
-        "entries": [],
-        "rounds": [],
-        "seq": 0,
-        "version": 2
-       },
-       "route": "onward",
-       "routeBack": null,
-       "site": "final-review"
-      }
-     }
-    },
-    {
-     "state": "supercode/LedgerOnwardGated",
-     "edge": "supercode/LedgerOnwardGated/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/LedgerOnwardGated",
-      "output": {
-       "refused": false
-      }
-     }
-    },
-    {
-     "state": "supercode/ReportEntry",
-     "edge": "supercode/ReportEntry/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/ReportEntry",
-      "output": {
-       "measurement": {
-        "after": {
-         "artifactDirectory": "",
-         "available": false,
-         "client": {
-          "clean": false,
-          "revision": "",
-          "root": ""
-         },
-         "engine": {
-          "clean": false,
-          "revision": "",
-          "root": ""
-         },
-         "engineTarget": ""
-        },
-        "before": {
-         "artifactDirectory": "",
-         "available": false,
-         "client": {
-          "clean": false,
-          "revision": "",
-          "root": ""
-         },
-         "engine": {
-          "clean": false,
-          "revision": "",
-          "root": ""
-         },
-         "engineTarget": ""
-        },
-        "command": "",
-        "durationMs": 0,
-        "exit": 0,
-        "status": "unavailable",
-        "tip": ""
-       }
-      }
-     }
-    },
-    {
-     "state": "supercode/ReportStatusSnapshot",
-     "edge": "supercode/ReportStatusSnapshot/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/ReportStatusSnapshot",
-      "exit": 0
-     }
-    },
-    {
-     "state": "supercode/ReportInputs",
-     "edge": "supercode/ReportInputs/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/ReportInputs",
-      "output": {
-       "contextGaps": "Code/Round/lf2-eoe.12/Review#1 (unrecorded); Code/Round/lf2-eoe.14/Review#1 (unrecorded); Code/Round/lf2-eoe.11/Review#1 (unrecorded); Code/Round/lf2-eoe.10/Review#1 (unrecorded); Code/Round/lf2-eoe.7/Review#1 (unrecorded); Code/Round/lf2-eoe.6/Review#1 (unrecorded); Code/Round/lf2-eoe.5/Review#1 (unrecorded); Code/Round/lf2-eoe.4/Review#1 (unrecorded); Code/Round/lf2-eoe.3/Review#1 (unrecorded); Code/Round/lf2-eoe.9/Review#1 (unrecorded); Code/Round/lf2-eoe.8/Review#1 (unrecorded); Code/Round/lf2-eoe.2/Review#1 (unrecorded); Code/Round/lf2-eoe.13/Review#1 (unrecorded); Code/Round/lf2-eoe.1/Review#1 (unrecorded)",
-       "contextSnapshot": true,
-       "friction": [
-        ": tiers: harness \"generic\" has no model for tier(s) standard, strong -\u003e not applied: those children run on the session's model; --model-map \u003ctier\u003e=\u003cmodel\u003e names one"
-       ],
-       "lastRoastReport": "none: no code roast ran",
-       "lastRoundUnwritten": false,
-       "readiness": {
-        "acceptance": {
-         "reason": "",
-         "state": ""
-        },
-        "checks": null,
-        "findings": null,
-        "notes": "",
-        "ready": false,
-        "readyReasons": [
-         "no final review ran"
-        ]
-       },
-       "roastResultPath": ""
-      }
-     }
-    },
-    {
-     "state": "supercode/ReportHead",
-     "edge": "supercode/ReportHead/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/ReportHead",
-      "output": {
-       "tip": "95c48fd6e6315a612dd52ef78460cb9520d04368"
-      }
-     }
-    },
-    {
-     "state": "supercode/ReportRender",
-     "edge": "supercode/ReportRender/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/ReportRender",
-      "outputRef": "fanout-sweep/models/hp-smoke/hermes/supercode-finish-UpstreamFeedback/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl@1285 (3084 bytes, sha256:6b636c5a103d67a9)"
-     }
-    },
-    {
-     "state": "supercode/Report",
-     "edge": "supercode/Report/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/Report",
-      "exit": 0,
-      "stdout": "status: clean\n"
-     }
-    },
-    {
-     "state": "supercode/finish/FinishReady",
-     "edge": "supercode/finish/FinishReady/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/finish/FinishReady",
-      "path": "Finish#1",
-      "output": {
-       "reportExists": true,
-       "phase": "report",
-       "status": "clean",
-       "ready": true,
-       "reviewReady": true,
-       "reviewAcceptance": "pending"
-      }
-     }
-    },
-    {
-     "state": "supercode/finish/VerifyTests",
-     "edge": "supercode/finish/VerifyTests/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/finish/VerifyTests",
-      "path": "Finish#1",
-      "exit": 10,
-      "stdout": "skipped: green at 95c48fd6e6315a612dd52ef78460cb9520d04368\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.worktrees/super-auto/idea-harbor-notes-a-small-website\",\"revision\":\"95c48fd6e6315a612dd52ef78460cb9520d04368\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.worktrees/super-auto/idea-harbor-notes-a-small-website\",\"revision\":\"95c48fd6e6315a612dd52ef78460cb9520d04368\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/records\"},\"command\":\"go test ./...\",\"exit\":0,\"status\":\"pass\",\"durationMs\":318,\"tip\":\"95c48fd6e6315a612dd52ef78460cb9520d04368\"}\n"
-     }
-    },
-    {
-     "state": "supercode/finish/VerifyRecorded",
-     "edge": "supercode/finish/VerifyRecorded/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/finish/VerifyRecorded",
-      "value": "10",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/finish/LedgerCheck",
-     "edge": "supercode/finish/LedgerCheck/edge[4]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/finish/LedgerCheck",
-      "path": "Finish#1",
-      "output": {
-       "decide": null,
-       "ledger": {
-        "counts": {},
-        "entries": [],
-        "rounds": [],
-        "seq": 0,
-        "version": 2
-       },
-       "route": "onward",
-       "routeBack": null,
-       "site": "finish"
-      }
-     }
-    },
-    {
-     "state": "supercode/finish/LedgerOnwardGated",
-     "edge": "supercode/finish/LedgerOnwardGated/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/finish/LedgerOnwardGated",
-      "path": "Finish#1",
-      "output": {
-       "refused": false
-      }
-     }
-    },
-    {
-     "state": "supercode/finish/RootPendingLine",
-     "edge": "supercode/finish/RootPendingLine/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/finish/RootPendingLine",
-      "path": "Finish#1",
-      "output": {
-       "rootPendingLine": "open: acceptance pending: answer the finish menu (merge or pr accepts), or bd close hb5-jme"
-      }
-     }
-    },
-    {
-     "state": "supercode/finish/FeedbackScope",
-     "edge": "supercode/finish/FeedbackScope/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/finish/FeedbackScope",
-      "path": "Finish#1",
-      "output": true
-     }
-    },
-    {
-     "state": "supercode/finish/FeedbackFacts",
-     "edge": "supercode/finish/FeedbackFacts/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/finish/FeedbackFacts",
-      "path": "Finish#1",
-      "output": {
-       "runMdText": "# super-code run — idea-harbor-notes-a-small-website\n\nflags: planOneShot=f skipPlanRoast=f skipCodeRoast=f autonomous=t\nphase: finish\nepic: hb5-jme\ncodeMechanism: ordinary-subagents\nrunTag: idea-harbor-notes-a-small-website-20261113T032647\ncontext: Context: claude · planner=200K/167K · implementer=200K/167K · reviewer=200K/167K · finalReview=200K/167K · assembler=200K/167K · warn: 2 context-window warning(s) → run super-code/scripts/context-preflight for detail\n\nidea: Execute epic hb5-jme\nbranch: super-auto/idea-harbor-notes-a-small-website\nbase: main\ncodeBuckets:\n  sweep: unified suite command: 1 passed, 0 failed, 0 errors @ 95c48fd6e6315a612dd52ef78460cb9520d04368\n  completed: hb5-jme.1, hb5-jme.10, hb5-jme.11, hb5-jme.2, hb5-jme.3, hb5-jme.4, hb5-jme.5, hb5-jme.6, hb5-jme.7, hb5-jme.8, hb5-jme.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: ready\nroot: open: acceptance pending: answer the finish menu (merge or pr accepts), or bd close hb5-jme\n",
-       "absent": "not recorded",
-       "missingSources": "friction log, ledger, detector lines, roast lines, graph summary, run metrics (not recorded)"
-      }
-     }
-    }
-   ],
-   "targetEdges": [
-    "supercode/finish/UpstreamFeedback/edge[0]",
-    "supercode/finish/UpstreamFeedback/edge[1]",
-    "supercode/finish/UpstreamFeedback/edge[2]"
    ]
   }
  ]

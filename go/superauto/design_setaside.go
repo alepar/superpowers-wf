@@ -306,5 +306,5 @@ fi`
 // (levelSpecQuarantineScript); spec is its path in the integration worktree.
 func levelSpecQuarantine(level, spec string) wf.Effect {
 	return shell.Effect(wf.KeyOf("level-spec-quarantine", level),
-		shell.Run("bash", "-c", levelSpecQuarantineScript, "level-spec-quarantine", spec, inRecords(unfinishedSpecPath(level)), inRecords(unfinishedStagedSpecPath(level)), inRecords(unfinishedSpecDirPath(level))).In("{integrationWorktree}"))
+		shell.RunWith("bash", "-c", levelSpecQuarantineScript, "level-spec-quarantine", spec, effectRecordPath(unfinishedSpecPath(level)), effectRecordPath(unfinishedStagedSpecPath(level)), effectRecordPath(unfinishedSpecDirPath(level))).InTemplate(wf.Template("{integrationWorktree}")))
 }

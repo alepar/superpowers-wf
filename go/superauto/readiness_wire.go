@@ -205,17 +205,17 @@ node -e 'process.stdout.write(Buffer.from(require("node:fs").readFileSync(0, "ut
 // review; no agent writes it.
 func writeFinalReviewMD(r FinalReview) wf.Effect {
 	text := renderFinalReview(archiveReview(r))
-	return shell.Effect(wf.KeyOf("final-review", "{run}", "{epic}", "{invocationId}"),
-		shell.Run("bash", "-c", receiptWriteScript, "final-review", inRecords(FinalReviewPath)).
-			WithStdin(base64.StdEncoding.EncodeToString([]byte(text))).In("{integrationWorktree}"))
+	return shell.Effect(wf.KeyWith("final-review", wf.Template("{run}"), wf.Template("{epic}"), wf.Template("{invocationId}")),
+		shell.RunWith("bash", "-c", receiptWriteScript, "final-review", effectRecordPath(FinalReviewPath)).
+			WithStdin(base64.StdEncoding.EncodeToString([]byte(text))).InTemplate(wf.Template("{integrationWorktree}")))
 }
 
 // writeReadiness records the computed review at ReadinessPath.
 func writeReadiness(r FinalReview) wf.Effect {
 	b, _ := json.Marshal(r)
-	return shell.Effect(wf.KeyOf("final-readiness", "{run}"),
-		shell.Run("bash", "-c", receiptWriteScript, "final-readiness", inRecords(ReadinessPath)).
-			WithStdin(base64.StdEncoding.EncodeToString(b)).In("{workdir}"))
+	return shell.Effect(wf.KeyWith("final-readiness", wf.Template("{run}")),
+		shell.RunWith("bash", "-c", receiptWriteScript, "final-readiness", effectRecordPath(ReadinessPath)).
+			WithStdin(base64.StdEncoding.EncodeToString(b)).InTemplate(wf.Template("{workdir}")))
 }
 
 // scopeRoundsScript prints the scope-filter rounds of the run directory $1 as

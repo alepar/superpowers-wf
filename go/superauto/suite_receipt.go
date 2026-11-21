@@ -69,8 +69,8 @@ node -e 'process.stdout.write(Buffer.from(require("node:fs").readFileSync(0, "ut
 // hands the effect its own RunResult.
 func persistSuiteReceipt(receipt wf.RunResult) wf.Effect {
 	b, _ := json.Marshal(receipt)
-	return shell.Effect(wf.KeyOf("suite-receipt", "{run}", fmt.Sprintf("%x", sha256.Sum256(b))),
-		shell.Run("bash", "-c", suiteReceiptScript, "suite-receipt", wf.PathTemplate(SuiteReceiptPath)).WithStdin(base64.StdEncoding.EncodeToString(b)).In("{workdir}"))
+	return shell.Effect(wf.KeyWith("suite-receipt", wf.Template("{run}"), fmt.Sprintf("%x", sha256.Sum256(b))),
+		shell.RunWith("bash", "-c", suiteReceiptScript, "suite-receipt", wf.PathText(SuiteReceiptPath)).WithStdin(base64.StdEncoding.EncodeToString(b)).InTemplate(wf.Template("{workdir}")))
 }
 
 // ObserveSuiteReceipt reads the receipt file.

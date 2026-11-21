@@ -62,7 +62,7 @@ func scopeRecordEffectAt(path, marker, key, identity string, value any) wf.Effec
 		ID     string `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 		Record any    `json:"record"`
 	}{identity, value})
-	return shell.Effect(wf.KeyOf("design-scope", key), shell.Run("bash", "-c", scopeRecordScript, marker, inRecords(path), identity).WithStdin(base64.StdEncoding.EncodeToString(b)).In("{workdir}"))
+	return shell.Effect(wf.KeyOf("design-scope", key), shell.RunWith("bash", "-c", scopeRecordScript, marker, effectRecordPath(path), identity).WithStdin(base64.StdEncoding.EncodeToString(b)).InTemplate(wf.Template("{workdir}")))
 }
 
 // Guard every demotion against the current tracker, including restart after a

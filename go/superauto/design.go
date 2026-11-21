@@ -455,8 +455,8 @@ const (
 // {resolvedModels} binding), so run.md names the models the run is using as of
 // its latest phase, a resume with a new --model-map included.
 func setPhase(token string) wf.Effect {
-	return shell.Effect(wf.KeyOf("run-phase", "{slug}", token),
-		shell.Run("bash", "-c", runPhaseScript, "run-field", "phase", token, inRecords(RunMDPath)).WithStdin("{resolvedModels}").In("{workdir}"))
+	return shell.Effect(wf.KeyWith("run-phase", wf.Template("{slug}"), token),
+		shell.RunWith("bash", "-c", runPhaseScript, "run-field", "phase", token, effectRecordPath(RunMDPath)).WithStdinTemplate(wf.Template("{resolvedModels}")).InTemplate(wf.Template("{workdir}")))
 }
 
 // sweepTitlePrefix starts the title of the Integration sweep bead.
@@ -1373,8 +1373,8 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		OnClass(wf.Unavailable, fixItems.To(tStopped, "ledger unavailable: stop")))
 	fixItemsBase := fixItems.To(propose, "work items written")
 	fixItems.Route(func(items string, _ wf.Ctx) wf.Edge[DesignFixItems] {
-		return fixItemsBase.With(coverageFileEffect(wf.KeyOf("ledger-work", "design-fix", "{round}"), inRecords(LedgerWorkItemsPath), items))
-	}, fixItemsBase.With(coverageFileEffect(wf.KeyOf("ledger-work", "design-fix", "{round}"), inRecords(LedgerWorkItemsPath), "{items}")))
+		return fixItemsBase.With(coverageFileEffect(wf.KeyWith("ledger-work", "design-fix", wf.Template("{round}")), inRecords(LedgerWorkItemsPath), items))
+	}, fixItemsBase.With(coverageFileEffect(wf.KeyWith("ledger-work", "design-fix", wf.Template("{round}")), inRecords(LedgerWorkItemsPath), "{items}")))
 	fixClaims := wf.NewCompute[DesignFixClaims, Ledger](d, func(c wf.Ctx) (Ledger, error) {
 		lr, err := wf.Observed(c, designLedger)
 		if err != nil {
@@ -1515,7 +1515,8 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 			if disposition == ledgerSteppedBak {
 				effs = stepBackEffects("root", epicIDOf(c), c.Count(promoRepairRound)+1, o)
 			}
-			return append(effs, treeDumpEffect(wf.KeyOf("tree-dump", "promo-repair", "{epicId}", fmt.Sprint(c.Count(promoRepairRound))), "{epicId}"))
+			epic := epicIDOf(c)
+			return append(effs, treeDumpEffect(wf.KeyOf("tree-dump", "promo-repair", epic, fmt.Sprint(c.Count(promoRepairRound))), epic))
 		}, append(stepBackDeclared(disposition, "root", "{epicId}"), treeDumpEffect(wf.KeyOf("tree-dump", "promo-repair", "{epicId}", "{round}"), "{epicId}"))
 	}
 	// The gate reads the whole tree, so a repair that reports only the
@@ -1662,7 +1663,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	fire := admission.To(scopeUsage, "scope budget exceeded: collect usage")
 	writeCheckpoint := func(o scopeCheckpoint) wf.Effect {
 		b, _ := json.Marshal(o)
-		return shell.Effect(wf.KeyOf("scope-checkpoint", fmt.Sprint(o.Checkpoint)), shell.Run("bash", "-c", scopePresentScript, "checkpoint", inRecords(scopeCheckpointPath)).WithStdin(base64.StdEncoding.EncodeToString(b)).In("{workdir}"))
+		return shell.Effect(wf.KeyOf("scope-checkpoint", fmt.Sprint(o.Checkpoint)), shell.RunWith("bash", "-c", scopePresentScript, "checkpoint", effectRecordPath(scopeCheckpointPath)).WithStdin(base64.StdEncoding.EncodeToString(b)).InTemplate(wf.Template("{workdir}")))
 	}
 	startNext := scopeStart.To(cursor, "initial scope limits recorded")
 	scopeStart.Route(func(o scopeLimits, _ wf.Ctx) wf.Edge[ScopeStart] {
@@ -1842,7 +1843,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	proposalEdge := scopeReason.To(scopeGate, "person decides scope")
 	writeProposal := func(o scopeProposal) wf.Effect {
 		b, _ := json.Marshal(o)
-		return shell.Effect(wf.KeyOf("scope-proposal", "{checkpoint}"), shell.Run("bash", "-c", scopePresentScript, "scope-proposal", inRecords("design-scope-proposal.json")).WithStdin(base64.StdEncoding.EncodeToString(b)).In("{workdir}"))
+		return shell.Effect(wf.KeyWith("scope-proposal", wf.Template("{checkpoint}")), shell.RunWith("bash", "-c", scopePresentScript, "scope-proposal", effectRecordPath("design-scope-proposal.json")).WithStdin(base64.StdEncoding.EncodeToString(b)).InTemplate(wf.Template("{workdir}")))
 	}
 	scopeReason.Route(func(o scopeProposal, _ wf.Ctx) wf.Edge[ScopeReason] { return proposalEdge.With(writeProposal(o)) }, proposalEdge.With(writeProposal(scopeProposal{})))
 	scopeRecord := func(c wf.Ctx, answer scopeExtensionAnswer) wf.Effect {
@@ -1898,7 +1899,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		return o, nil
 	}).Observes(freezeRead)
 	freezeEffect := func(pass, unmark string) wf.Effect {
-		return shell.Effect(wf.KeyOf("scope-freeze", "{epicId}", pass), shell.Run("bash", "-c", freezePromotionsScript, "freeze", "{epicId}", unmark).In("{workdir}"))
+		return shell.Effect(wf.KeyWith("scope-freeze", wf.Template("{epicId}"), pass), shell.RunWith("bash", "-c", freezePromotionsScript, "freeze", wf.Template("{epicId}"), unmark).InTemplate(wf.Template("{workdir}")))
 	}
 	toChecked := frozen.To(freezeChecked, "pending childless promotions frozen: read the tree back")
 	frozen.Route(func(_ bool, c wf.Ctx) wf.Edge[ScopeFrozen] {
@@ -1959,7 +1960,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	descendSpent.s.Observes(scopeRawTree, levelAncestors)
 	descendSpent.park = func(c wf.Ctx, id string) wf.Effect { return levelChildPark(id, selectedLocal(c)) }
 	cursorExclude := func(id string) wf.Effect {
-		return shell.Effect(wf.KeyOf("cursor-exclude", id), shell.Run("bash", "-c", cursorExcludeScript, "cursor-exclude", inRecords(cursorExcludedPath), id).In("{workdir}"))
+		return shell.Effect(wf.KeyOf("cursor-exclude", id), shell.RunWith("bash", "-c", cursorExcludeScript, "cursor-exclude", effectRecordPath(cursorExcludedPath), id).InTemplate(wf.Template("{workdir}")))
 	}
 	descendSpent.goesOn(cursor, "local design unfinished: the level is excluded from this run's descent, its filed children parked, the gap recorded",
 		func(c wf.Ctx) []wf.Effect {
@@ -2045,10 +2046,10 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	covUnionNext := covUnion.To(covTally.Cmd, "two reviews unioned (a degraded round is advisory)")
 	renderRound := func(canon CoverageCanonResult, r1, r2 CoverageReviewResult, u CoverageUnionResult) []wf.Effect {
 		return []wf.Effect{
-			coverageFileEffect(wf.KeyOf("coverage-file", "canon", "{round}"), canonArt.Path(), renderCoverageCanon(canon)),
-			coverageFileEffect(wf.KeyOf("coverage-file", "review-1", "{round}"), review1Art.Path(), renderCoverageReview(r1)),
-			coverageFileEffect(wf.KeyOf("coverage-file", "review-2", "{round}"), review2Art.Path(), renderCoverageReview(r2)),
-			coverageFileEffect(wf.KeyOf("coverage-file", "findings", "{round}"), findingsArt.Path(), renderCoverageUnion(u)),
+			coverageFileEffect(wf.KeyWith("coverage-file", "canon", wf.Template("{round}")), canonArt.Path(), renderCoverageCanon(canon)),
+			coverageFileEffect(wf.KeyWith("coverage-file", "review-1", wf.Template("{round}")), review1Art.Path(), renderCoverageReview(r1)),
+			coverageFileEffect(wf.KeyWith("coverage-file", "review-2", wf.Template("{round}")), review2Art.Path(), renderCoverageReview(r2)),
+			coverageFileEffect(wf.KeyWith("coverage-file", "findings", wf.Template("{round}")), findingsArt.Path(), renderCoverageUnion(u)),
 		}
 	}
 	covUnion.Route(func(u CoverageUnionResult, c wf.Ctx) wf.Edge[CoverageUnion] {
@@ -2090,7 +2091,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	scopeGap := covScope.To(requestChecked, "unsafe baseline GAP requires scope decision").Optional()
 	writeRequest := func(o coverageScopeSelection) wf.Effect {
 		b, _ := json.Marshal(o)
-		return shell.Effect(wf.KeyOf("scope-request", o.Identity), shell.Run("bash", "-c", scopePresentScript, "request", scopeArt.Path()).WithStdin(base64.StdEncoding.EncodeToString(b)).In("{workdir}"))
+		return shell.Effect(wf.KeyOf("scope-request", o.Identity), shell.RunWith("bash", "-c", scopePresentScript, "request", wf.PathText(scopeArt.Path())).WithStdin(base64.StdEncoding.EncodeToString(b)).InTemplate(wf.Template("{workdir}")))
 	}
 	covScope.Route(func(o coverageScopeSelection, _ wf.Ctx) wf.Edge[CoverageScope] {
 		if o.Done {
@@ -2172,7 +2173,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// report lists as untested scope (degradedCoverageLines).
 	degradedNote := func(c wf.Ctx) wf.Effect {
 		round := strconv.Itoa(c.Count(coverageRound) + 1)
-		return coverageFileEffect(wf.KeyOf("coverage-degraded", "{epicId}", round), inRecords(coverageDegradedPath("{epicId}", round)), coverageDegradedNote(epicIDOf(c), round))
+		return coverageFileEffect(wf.KeyWith("coverage-degraded", wf.Template("{epicId}"), round), inRecords(coverageDegradedPath("{epicId}", round)), coverageDegradedNote(epicIDOf(c), round))
 	}
 	degradedDeclared := coverageFileEffect(wf.KeyOf("coverage-degraded", "{epicId}", "{round}"), inRecords(coverageDegradedPath("{epicId}", "{round}")), "{note}")
 	covSettled.Route(func(o coverageApplied, c wf.Ctx) wf.Edge[CoverageSettled] {
@@ -2208,7 +2209,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 			if err == nil && slices.ContainsFunc(all, func(i bd.Issue) bool { return isSweep(i) && i.Status != bd.Closed }) {
 				return sweepBase
 			}
-			return sweepBase.With(sweepCreate("{slug}"))
+			return sweepDeclared
 		}, sweepDeclared),
 		wf.On(false, sweep.To(offer, "fewer than two leaves: no sweep")),
 	))
@@ -2282,7 +2283,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	keysUnreadable := keysCall.To(keysSpent.State(), "the roast report result is unreadable or degraded")
 	keysCall.Retry(wf.Retry[StepKeys](wf.Const(1), keysUnreadable))
 	keysFile := func(text string) wf.Effect {
-		return coverageFileEffect(wf.KeyOf("keys-file", "{slug}", "{round}"), inRecords(topKeysPath), text)
+		return coverageFileEffect(wf.KeyWith("keys-file", wf.Template("{slug}"), wf.Template("{round}")), inRecords(topKeysPath), text)
 	}
 	keysCall.Route(func(o topKeysOut, _ wf.Ctx) wf.Edge[StepKeys] {
 		if !o.Readable {
@@ -2292,7 +2293,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	}, keysWritten.With(keysFile("")), keysUnreadable)
 	ledgerCall.Route(
 		wf.On(LedgerOK, ledgerCall.To(step1, "ledger rebuilt").Optional().With(
-			treeDumpEffect(wf.KeyOf("tree-dump", "step1", "{epicId}", "{round}"), "{epicId}"))),
+			treeDumpEffect(wf.KeyWith("tree-dump", "step1", wf.Template("{epicId}"), wf.Template("{round}")), "{epicId}"))),
 		wf.On(LedgerBadInput, ledgerCall.To(ledgerCall.Cmd, "bad input: drop the named report and retry")),
 	)
 	// One arrival per design round, so cap = roastDesignRound + 1 leaves one
@@ -2326,7 +2327,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		OnClass(wf.Blocked, step1Filed.To(branch, "step-back file not written: local without a record")))
 	step1Next := step1Filed.To(stepCheck.Cmd, "step-back written").With(stepBackRecords.Inc())
 	step1File := func(r StepBackResult) wf.Effect {
-		return coverageFileEffect(wf.KeyOf("step-back-file", "{slug}", "{round}"), inRecords(designStepBackPath), renderStepBack(r))
+		return coverageFileEffect(wf.KeyWith("step-back-file", wf.Template("{slug}"), wf.Template("{round}")), inRecords(designStepBackPath), renderStepBack(r))
 	}
 	step1Filed.Route(func(r StepBackResult, _ wf.Ctx) wf.Edge[Step1File] { return step1Next.With(step1File(r)) }, step1Next.With(step1File(StepBackResult{})))
 
@@ -2404,7 +2405,9 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	proposeSpent.goesOn(designRoast, "fix round spent without a plan: re-roast", spentRound, roastDesignRound.Inc(), designFixRound.Inc())
 	// What the fixer left in the specs is committed, as an accepted fix's
 	// edits are.
-	fixSpecs := git.Commit(wf.KeyOf("design-fix-specs", "{slug}", "{round}"), "{integrationWorktree}", "{slug}: design fix, round {round}", SpecDirPath)
+	fixSpecs := git.Commit(wf.KeyWith("design-fix-specs", wf.Template("{slug}"), wf.Template("{round}")), "{integrationWorktree}", "{slug}: design fix, round {round}", SpecDirPath).
+		WithTemplateArg(wf.Template("{integrationWorktree}"), "worktree").
+		WithTemplateArg(wf.Template("{slug}: design fix, round {round}"), "message")
 	fixSpent.goesOn(designRoast, "fix round spent without a hand-back: commit what it left, re-roast",
 		func(c wf.Ctx) []wf.Effect { return append([]wf.Effect{fixSpecs}, spentRound(c)...) }, fixSpecs, roastDesignRound.Inc(), designFixRound.Inc())
 	for _, s := range []wf.State{proposeSpent.State(), fixSpent.State()} {
@@ -2471,16 +2474,16 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 			Refuses(fixPlan{Fixes: []plannedFix{{Entry: "0000000000a1"}}}, "fix for 0000000000a1 states no change", wf.ExampleObserved(planLedger, shell.Result{Stdout: ""})))
 	planFile := func(p fixPlan) wf.Effect {
 		b, _ := json.Marshal(p)
-		return coverageFileEffect(wf.KeyOf("fix-plan", "{slug}", "{round}"), inRecords(designFixPlanPath), string(b))
+		return coverageFileEffect(wf.KeyWith("fix-plan", wf.Template("{slug}"), wf.Template("{round}")), inRecords(designFixPlanPath), string(b))
 	}
-	planDeclared := coverageFileEffect(wf.KeyOf("fix-plan", "{slug}", "{round}"), inRecords(designFixPlanPath), "{plan}")
+	planDeclared := coverageFileEffect(wf.KeyWith("fix-plan", wf.Template("{slug}"), wf.Template("{round}")), inRecords(designFixPlanPath), "{plan}")
 	proposed := propose.To(crossCheck, "plan written: cross-check it").With(fixPlanned.Inc())
 	propose.Route(func(p fixPlan, _ wf.Ctx) wf.Edge[FixPropose] { return proposed.With(planFile(p)) }, proposed.With(planDeclared))
 
 	// CROSS-CHECK: a fresh reviewer reads the plan and the ledger by path. A
 	// cross-check that fails is recorded as unavailable and the plan applies;
 	// it never stops the run.
-	unavailableNote := coverageFileEffect(wf.KeyOf("fix-cross-check-off", "{slug}", "{round}"), inRecords(designCrossCheckOffPath),
+	unavailableNote := coverageFileEffect(wf.KeyWith("fix-cross-check-off", wf.Template("{slug}"), wf.Template("{round}")), inRecords(designCrossCheckOffPath),
 		"- [degraded] a design fix round's plan cross-check was unavailable, so that round's plan was applied unchecked\n")
 	crossCheck.Spec(tieredPromptFile(stateOf(d, "FixCrossCheck"), SkillPrompt("super-design/fix-cross-check-prompt.md"), wf.ChildInput(),
 		wf.Bound("PLAN_PATH", inRecords(designFixPlanPath)), wf.Bound("LEDGER_PATH", inRecords(designLedgerPath)),
@@ -2504,13 +2507,13 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// No conflict applies the plan; a conflict is an early step-back while the
 	// cycle has one, else an impasse.
 	conflictsFile := func(c wf.Ctx) wf.Effect {
-		return coverageFileEffect(wf.KeyOf("fix-conflicts", "{slug}", "{round}"), inRecords(designFixConflictsPath), renderConflicts(wf.OutputOf(c, crossCheck).Conflicts))
+		return coverageFileEffect(wf.KeyWith("fix-conflicts", wf.Template("{slug}"), wf.Template("{round}")), inRecords(designFixConflictsPath), renderConflicts(wf.OutputOf(c, crossCheck).Conflicts))
 	}
 	toConflictSB := conflicts.To(conflictSB, "conflicts: an early step-back (the cycle's)")
 	conflicts.RouteCases(wf.Cases[FixConflicts, conflictRoute](func(r conflictRoute) conflictRoute { return r }, conflictRoutes,
 		wf.On(conflictApply, conflicts.To(fix, "no conflicts: apply the plan")),
 		wf.OnRoute(conflictStepBack, func(c wf.Ctx) wf.Edge[FixConflicts] { return toConflictSB.With(conflictsFile(c)) },
-			toConflictSB.With(coverageFileEffect(wf.KeyOf("fix-conflicts", "{slug}", "{round}"), inRecords(designFixConflictsPath), "{conflicts}"))),
+			toConflictSB.With(coverageFileEffect(wf.KeyWith("fix-conflicts", wf.Template("{slug}"), wf.Template("{round}")), inRecords(designFixConflictsPath), "{conflicts}"))),
 		wf.On(conflictImpasse, conflicts.To(impasse, "conflicts with no step-back left: an impasse"))))
 
 	// IMPASSE: the conflicting fixes leave the plan and their findings are
@@ -2521,14 +2524,14 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		OnClass(wf.Unavailable, impasse.To(tStopped, "ledger unavailable: stop")).
 		OnClass(wf.Blocked, impasse.To(tStopped, "ledger or plan write failed: make the run's records dir writable, then resume").Ends(endsEnvironment)))
 	impasse.Route(func(o fixImpasseOut, c wf.Ctx) wf.Edge[FixImpasse] {
-		effs := []wf.Effect{ledgerWriteEffect(ledgerWriteKey("fix-impasse", "{round}", strconv.Itoa(o.Ledger.Seq)), o.Ledger), planFile(o.Plan),
-			coverageFileEffect(wf.KeyOf("fix-refusals", "{slug}", "{round}"), inRecords(designFixRefusalsPath), renderRefusals(o.Round, o.Refused))}
+		effs := []wf.Effect{ledgerWriteEffect(wf.KeyWith("ledger", "fix-impasse", wf.Template("{round}"), strconv.Itoa(o.Ledger.Seq)), o.Ledger), planFile(o.Plan),
+			coverageFileEffect(wf.KeyWith("fix-refusals", wf.Template("{slug}"), wf.Template("{round}")), inRecords(designFixRefusalsPath), renderRefusals(o.Round, o.Refused))}
 		for range max(0, c.Count(fixPlanned)-c.Count(fixImpassedAt)) {
 			effs = append(effs, fixImpassedAt.Inc())
 		}
 		return impasseBase.With(effs...)
-	}, impasseBase.With(ledgerWriteEffect(ledgerWriteKey("fix-impasse", "{round}", "{seq}"), NewLedger()), planDeclared,
-		coverageFileEffect(wf.KeyOf("fix-refusals", "{slug}", "{round}"), inRecords(designFixRefusalsPath), "{refusals}"), fixImpassedAt.Inc()))
+	}, impasseBase.With(ledgerWriteEffect(wf.KeyWith("ledger", "fix-impasse", wf.Template("{round}"), wf.Template("{seq}")), NewLedger()), planDeclared,
+		coverageFileEffect(wf.KeyWith("fix-refusals", wf.Template("{slug}"), wf.Template("{round}")), inRecords(designFixRefusalsPath), "{refusals}"), fixImpassedAt.Inc()))
 
 	// THE EARLY STEP-BACK: the step-back prompt with the conflicts; a valid
 	// redesign is the cycle's step-back (the Amend edge raises
@@ -2550,8 +2553,8 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 			OnClass(wf.Blocked, conflictSB.To(conflictBlocked, "conflict step-back blocked, or its record not written")), StepBackResultCheck)
 	conflictWritten := conflictSB.To(conflictCheck.Cmd, "conflict step-back written")
 	conflictSB.Route(func(r StepBackResult, _ wf.Ctx) wf.Edge[ConflictStepBack] {
-		return conflictWritten.With(coverageFileEffect(wf.KeyOf("conflict-step-back-file", "{slug}", "{round}"), inRecords(designStepBackPath), renderStepBack(r)))
-	}, conflictWritten.With(coverageFileEffect(wf.KeyOf("conflict-step-back-file", "{slug}", "{round}"), inRecords(designStepBackPath), "{record}")))
+		return conflictWritten.With(coverageFileEffect(wf.KeyWith("conflict-step-back-file", wf.Template("{slug}"), wf.Template("{round}")), inRecords(designStepBackPath), renderStepBack(r)))
+	}, conflictWritten.With(coverageFileEffect(wf.KeyWith("conflict-step-back-file", wf.Template("{slug}"), wf.Template("{round}")), inRecords(designStepBackPath), "{record}")))
 	conflictCheck.Route(
 		wf.On(StepBackOK, conflictCheck.To(conflictBranch, "conflict step-back valid")),
 		wf.On(StepBackRejected, conflictCheck.To(impasse, "conflict step-back rejected: an impasse")),
@@ -2593,11 +2596,11 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	fix.Then(fixNext)
 	claimsBase := fixClaims.To(designRoast, "fixed: re-roast")
 	fixClaims.Route(func(l Ledger, c wf.Ctx) wf.Edge[DesignFixClaims] {
-		return claimsBase.With(append(scheduleBackfill(c), ledgerWriteEffect(ledgerWriteKey("design-fix", "{round}", strconv.Itoa(l.Seq)), l), roastDesignRound.Inc(), designFixRound.Inc())...)
+		return claimsBase.With(append(scheduleBackfill(c), ledgerWriteEffect(wf.KeyWith("ledger", "design-fix", wf.Template("{round}"), strconv.Itoa(l.Seq)), l), roastDesignRound.Inc(), designFixRound.Inc())...)
 	}, claimsBase.With(
-		bd.Create(bd.IssueKey("sp:{epicId}", "fix-design-{round}: {finding.title}"),
+		bd.Create(wf.KeyWith("bd", wf.Template("sp:{epicId}"), wf.Template("fix-design-{round}: {finding.title}")),
 			designIssueIn("{epicId}", "fix-design-{round}: {finding.title}", "{finding.description}", "sp:{epicId}")),
-		ledgerWriteEffect(ledgerWriteKey("design-fix", "{round}", "{seq}"), NewLedger()), roastDesignRound.Inc(), designFixRound.Inc()))
+		ledgerWriteEffect(wf.KeyWith("ledger", "design-fix", wf.Template("{round}"), wf.Template("{seq}")), NewLedger()), roastDesignRound.Inc(), designFixRound.Inc()))
 
 	// AMEND: the redesign cycle's exits. Applied re-roasts; an aborted cycle
 	// falls back to a local fix; a thrash ends the loop; a cycle whose specs

@@ -441,12 +441,10 @@ func TestLedgerExitDecisionRoundsCapKeepsAndParks(t *testing.T) {
 	}
 }
 
-// Review round 3: wf binds placeholders inside an effect's key, and bd
-// hashes the bound key into the key label. Through the normal keep path, an
-// anchor long enough for the sha256 label and ending in a literal {workdir}
-// gives a kept create whose bound argv key ID equals its bound effect key,
-// and the real script stamps the label bd derives from that bound key.
-func TestKeptCreateLabelFromTheBoundKey(t *testing.T) {
+// A kept finding's anchor is literal text. The create effect, its argv, and
+// the Beads key label must agree on the same identity even when the anchor
+// contains template syntax and is long enough to require a sha256 label.
+func TestKeptCreateLabelFromTheLiteralKey(t *testing.T) {
 	f := roastIn("a.go:1", "leaks the handle", "Should-fix")
 	l := codeEntryLedger(f)
 	l.Entries[0].Anchor = "a.go:1 " + strings.Repeat("x", 220) + " {workdir}"
@@ -466,21 +464,16 @@ func TestKeptCreateLabelFromTheBoundKey(t *testing.T) {
 		t.Fatalf("%d kept creates applied", n)
 	}
 	argv := argvOf(e)
-	if argv[4] != e.KeyID() || strings.Contains(e.KeyID(), "{workdir}") {
-		t.Fatalf("argv key ID %q, bound effect key %q", argv[4], e.KeyID())
+	if !strings.HasSuffix(argv[5], " {workdir}") {
+		t.Fatalf("title %q lost the literal {workdir} in the anchor", argv[5])
 	}
-	want := keptKeyLabel(e.KeyID())
+	key := bd.Create(bd.IssueKey("sp:e1", argv[5]), bd.Issue{}).KeyID()
+	if argv[4] != key || e.KeyID() != key {
+		t.Fatalf("argv key %q and effect key %q, want %q", argv[4], e.KeyID(), key)
+	}
+	want := keptKeyLabel(key)
 	if !strings.HasPrefix(want, "key:sha256-") {
 		t.Fatalf("label %q: the case needs the sha256 form", want)
-	}
-	// The case discriminates: the label derived before binding is another.
-	if !strings.HasSuffix(argv[5], " .") {
-		t.Fatalf("bound title %q: {workdir} did not bind to .", argv[5])
-	}
-	unboundTitle := strings.TrimSuffix(argv[5], " .") + " {workdir}"
-	unbound := keptKeyLabel(bd.Create(bd.IssueKey("sp:e1", unboundTitle), bd.Issue{}).KeyID())
-	if unbound == want {
-		t.Fatalf("the unbound key gives the same label %q: the case does not test binding", want)
 	}
 	dir := t.TempDir()
 	log := filepath.Join(dir, "writes")
@@ -495,7 +488,7 @@ func TestKeptCreateLabelFromTheBoundKey(t *testing.T) {
 	}
 	b, _ := os.ReadFile(log)
 	if !strings.Contains(string(b), "--labels sp:e1,"+want+" ") {
-		t.Errorf("created with %q, want the label %q bd derives from the bound key", b, want)
+		t.Errorf("created with %q, want the label %q bd derives from the literal key", b, want)
 	}
 }
 

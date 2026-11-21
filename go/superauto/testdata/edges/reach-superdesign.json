@@ -1,10 +1,10 @@
 {
  "definition": "superdesign",
- "hash": "sha256:c23284edaca0f25b",
+ "hash": "sha256:d8ac30f7053a81f1",
  "agents": {
   "total": 67,
-  "noStub": 37,
-  "withStubs": 30
+  "noStub": 38,
+  "withStubs": 29
  },
  "ranking": [
   {
@@ -235,18 +235,6 @@
    "unblocks": 1,
    "agents": [
     "superdesign/super-design/PromoStepBack"
-   ]
-  },
-  {
-   "edge": "superdesign/super-design/ScopeAdmission/edge[7]",
-   "from": "superdesign/super-design/ScopeAdmission",
-   "to": "ScopeSizeRepair",
-   "label": "leaves without a readable sp_size or kept beads without a brief: declare them",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superdesign/super-design/ScopeSizeRepair"
    ]
   },
   {

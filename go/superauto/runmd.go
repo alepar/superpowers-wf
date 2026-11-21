@@ -86,8 +86,8 @@ func setCodeBuckets(stalled bool) wf.Effect {
 	if stalled {
 		v = "true"
 	}
-	return shell.Effect(wf.KeyOf("run-buckets", "{invocationId}", v), shell.Run("bash", "-c", runBucketsScript, "run-buckets",
-		inRecords(RunMDPath), v, inRecords(FinalReviewPath), inRecords(worktreesKeptPath)).In("{workdir}"))
+	return shell.Effect(wf.KeyOf("run-buckets", "{invocationId}", v), shell.RunWith("bash", "-c", runBucketsScript, "run-buckets",
+		effectRecordPath(RunMDPath), v, effectRecordPath(FinalReviewPath), effectRecordPath(worktreesKeptPath)).In("{workdir}"))
 }
 
 // treeDumpScript writes the task-tree dump ($2) of the tracker's sp:<epic>
@@ -98,7 +98,7 @@ bd list --label "$1" --all --json --limit 0 > "$t" && chmod 644 "$t" && mv "$t" 
 // treeDumpEffect is the keyed dump of the epic's tree, on the edges into the
 // states whose prompts name it; bd finds the shared tracker from the worktree.
 func treeDumpEffect(key wf.Key, epic string) wf.Effect {
-	return shell.Effect(key, shell.Run("bash", "-c", treeDumpScript, "tree-dump", "sp:"+epic, inRecords(treeDumpPath)).In("{workdir}"))
+	return shell.Effect(key, shell.RunWith("bash", "-c", treeDumpScript, "tree-dump", "sp:"+epic, effectRecordPath(treeDumpPath)).InTemplate(wf.Template("{workdir}")))
 }
 
 // progressLaunchScript appends the `Launch:` line of the code ledger
@@ -109,8 +109,8 @@ const progressLaunchScript = `mkdir -p "$(dirname "$1")" && printf 'Launch: mech
 
 // launchLedgerEffect appends the Launch line when a launch of super-code starts.
 func launchLedgerEffect() wf.Effect {
-	return shell.Effect(wf.KeyOf("progress-launch", "{epic}", "{invocationId}"), shell.Run("bash", "-c", progressLaunchScript, "progress-launch",
-		inRecords("{codeProgressPath}"), "{epic}", topSkillBranchPrefix+"{slug}", wf.PathTemplate("{worktree}"), "{runTag}", "{invocationId}"))
+	return shell.Effect(wf.KeyOf("progress-launch", "{epic}", "{invocationId}"), shell.RunWith("bash", "-c", progressLaunchScript, "progress-launch",
+		effectRecordPath("{codeProgressPath}"), "{epic}", topSkillBranchPrefix+"{slug}", wf.PathText("{worktree}"), "{runTag}", "{invocationId}"))
 }
 
 // runFieldReadScript prints the value of the first `field:` line of run.md:
@@ -161,7 +161,7 @@ END { if (!done) print f ": " v }' "$2" > "$t" && chmod 644 "$t" && mv "$t" "$2"
 
 // setRunFieldText is setRunField for a text value, which rides stdin.
 func setRunFieldText(key wf.Key, field, value string) wf.Effect {
-	return shell.Effect(key, shell.Run("bash", "-c", runFieldTextScript, "run-field", field, inRecords(RunMDPath)).WithStdin(value).In("{workdir}"))
+	return shell.Effect(key, shell.RunWith("bash", "-c", runFieldTextScript, "run-field", field, effectRecordPath(RunMDPath)).WithStdin(value).InTemplate(wf.Template("{workdir}")))
 }
 
 // runFieldPathScript is runFieldScript for a value that ends in a path: the
@@ -176,11 +176,11 @@ END { if (!done) print f ": " v }' "$3" > "$t" && chmod 644 "$t" && mv "$t" "$3"
 // setRunFieldPath writes field as prefix followed by path, where path is a
 // whole placeholder bound to a typed path (a PathTemplate output field).
 func setRunFieldPath(key wf.Key, field, prefix, path string) wf.Effect {
-	return shell.Effect(key, shell.Run("bash", "-c", runFieldPathScript, "run-field", field, prefix, inRecords(RunMDPath), path).In("{workdir}"))
+	return shell.Effect(key, shell.RunWith("bash", "-c", runFieldPathScript, "run-field", field, prefix, effectRecordPath(RunMDPath), path).InTemplate(wf.Template("{workdir}")))
 }
 
 func setRunField(key wf.Key, field, value string) wf.Effect {
-	return shell.Effect(key, shell.Run("bash", "-c", runFieldScript, "run-field", field, value, inRecords(RunMDPath)).In("{workdir}"))
+	return shell.Effect(key, shell.RunWith("bash", "-c", runFieldScript, "run-field", field, value, effectRecordPath(RunMDPath)).InTemplate(wf.Template("{workdir}")))
 }
 
 // parsePhase reads the value of a `phase:` line: the token, with a trailing

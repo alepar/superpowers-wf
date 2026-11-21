@@ -36,6 +36,8 @@ func inWorktree(p string) string { return wf.PathTemplate("{integrationWorktree}
 // spec or a product path, which live in the worktree and use inWorktree.
 func inRecords(p string) string { return wf.PathTemplate("{records}/" + p) }
 
+func effectRecordPath(p string) wf.Text { return wf.PathText("{records}/" + p) }
+
 // treeDumpPath is the task-tree dump the design and fix prompts read: the output of
 // `bd list --label sp:<epic> --all --json --limit 0`, written by treeDumpEffect.
 const treeDumpPath = "tree-dump.json"

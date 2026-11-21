@@ -241,6 +241,9 @@ func buildLocalDesign(gate func(gateTree) []gateFinding) wf.Child[LocalDesignInp
 	// As at the root: no gate of this level stops it on a refusal. The gap is
 	// recorded in the level's promotion ledger.
 	localGateRoute := newGateRoute(d, "{localEpicId}", localPromoLedgerPath, "localGateLedgerEntries", stopped)
+	localGateRoute.runtimeIdentity = func(c wf.Ctx) (level, instance string) {
+		return wf.InputOf[LocalDesignInput](c).LocalEpicID, ""
+	}
 	wf.Consumes(done, spec)
 	wf.Yield(done, func(c wf.Ctx) LocalDesignResult {
 		return LocalDesignResult{EpicID: wf.InputOf[LocalDesignInput](c).LocalEpicID, Spec: wf.RefOf(c, spec), Complete: true}
@@ -304,9 +307,9 @@ func buildLocalDesign(gate func(gateTree) []gateFinding) wf.Child[LocalDesignInp
 		OnClass(wf.Blocked, decompose.To(agentBlocked, "local decomposition "+agentBlockedLabel)), decompositionSizeCheck(func(designPlan) string { return "{treeRootId}" }, "{localEpicId}"), localGate)
 	localTreePath := inRecords("{localEpicId}-tree.json")
 	dump := func(key wf.Key) wf.Effect {
-		return shell.Effect(key, shell.Run("bash", "-c", treeDumpScript, "local-tree-dump", "sp:{treeRootId}", localTreePath).In("{workdir}"))
+		return shell.Effect(key, shell.RunWith("bash", "-c", treeDumpScript, "local-tree-dump", wf.Template("sp:{treeRootId}"), localTreePath).InTemplate(wf.Template("{workdir}")))
 	}
-	treeNext := decompose.To(promo, "local tree filed").With(dump(wf.KeyOf("local-tree", "{localEpicId}", "initial")))
+	treeNext := decompose.To(promo, "local tree filed").With(dump(wf.KeyWith("local-tree", wf.Template("{localEpicId}"), "initial")))
 	localIssue := designIssueIn("{localEpicId}", "{work.title}", "{work.description}", "sp:{treeRootId}")
 	localIssue.RootLabel = "sp:{treeRootId}"
 	decompose.Route(func(designPlan, wf.Ctx) wf.Edge[LocalDecompose] { return treeNext }, treeNext.With(bd.Create(bd.IssueKey("sp:{treeRootId}", "{work.title}"), localIssue)))
@@ -388,7 +391,7 @@ func buildLocalDesign(gate func(gateTree) []gateFinding) wf.Child[LocalDesignInp
 		OnClass(wf.Blocked, clear.To(trackerRepair[LocalClearTrackerRefused, LocalClearTrackerRepair](d, "{treeRootId}", clear, stopped), TrackerRefusedLabel)))
 	promoteBase := promote.To(promoteChecked, "local promotions applied")
 	promotion := func(id string, depth, order int) wf.Effect {
-		return shell.Effect(wf.KeyOf("local-promote", "{localEpicId}", id), shell.Run("bd", "update", id, "-t", "epic", "--set-metadata", fmt.Sprintf("sp_depth=%d", depth), "--set-metadata", fmt.Sprintf("sp_order=%d", order), "--add-label", "sp:needs-design").In("{workdir}"))
+		return shell.Effect(wf.KeyWith("local-promote", wf.Template("{localEpicId}"), id), shell.Run("bd", "update", id, "-t", "epic", "--set-metadata", fmt.Sprintf("sp_depth=%d", depth), "--set-metadata", fmt.Sprintf("sp_order=%d", order), "--add-label", "sp:needs-design").InTemplate(wf.Template("{workdir}")))
 	}
 	promote.Route(func(o applyOut, c wf.Ctx) wf.Edge[LocalPromote] {
 		effects := sizeCorrectionEffects(o)

@@ -666,13 +666,9 @@ func unlandedEffects(p codeParkPlan) []wf.Effect {
 	return effs
 }
 
-// unlandedEffect runs unlandedScript for fix bead id with its cause; the
-// cause's braces are spaced so nothing in it binds as a placeholder.
+// unlandedEffect runs unlandedScript for fix bead id with its cause.
 func unlandedEffect(id, cause string) wf.Effect {
-	if id != "{id}" {
-		cause = strings.ReplaceAll(cause, "{", "{ ")
-	}
-	return shell.Effect(wf.KeyOf("unlanded", id), shell.Run("bash", "-c", unlandedScript, "unlanded", id, strings.ReplaceAll(blockerKeyID(), "{id}", id)).WithStdin(cause).In("{integrationWorktree}"))
+	return shell.Effect(wf.KeyOf("unlanded", id), shell.RunWith("bash", "-c", unlandedScript, "unlanded", id, blockerKeyText(id)).WithStdin(cause).InTemplate(wf.Template("{integrationWorktree}")))
 }
 
 // refixEffects sends each Refix task of p back to the fix loop, keyed by the
@@ -690,5 +686,10 @@ func refixEffects(p codeParkPlan) []wf.Effect {
 // key ID for it (blockerKeyID with the task's id; {run} binds the run): the
 // script computes the label.
 func refixEffect(key wf.Key, id, n string) wf.Effect {
-	return shell.Effect(key, shell.Run("bash", "-c", refixScript, "refix", id, n, strings.ReplaceAll(blockerKeyID(), "{id}", id)).In("{integrationWorktree}"))
+	return shell.Effect(key, shell.RunWith("bash", "-c", refixScript, "refix", id, n, blockerKeyText(id)).InTemplate(wf.Template("{integrationWorktree}")))
+}
+
+func blockerKeyText(id string) wf.Text {
+	prefix, suffix, _ := strings.Cut(blockerKeyID(), "{id}/{run}")
+	return wf.TextOf(prefix, id, "/", wf.Template("{run}"), suffix)
 }

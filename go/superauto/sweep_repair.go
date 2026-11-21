@@ -121,7 +121,7 @@ node -e 'process.stdout.write(Buffer.from(require("node:fs").readFileSync(0, "ut
 
 func persistSweepRepair(record sweepRepairRecord) wf.Effect {
 	b, _ := json.Marshal(record)
-	return shell.Effect(wf.KeyOf("sweep-record", fmt.Sprintf("%x", sha256.Sum256(b))), shell.Run("bash", "-c", sweepRecordScript, "sweep-record", inRecords("")).WithStdin(base64.StdEncoding.EncodeToString(b)).In("{workdir}"))
+	return shell.Effect(wf.KeyOf("sweep-record", fmt.Sprintf("%x", sha256.Sum256(b))), shell.RunWith("bash", "-c", sweepRecordScript, "sweep-record", effectRecordPath("")).WithStdin(base64.StdEncoding.EncodeToString(b)).InTemplate(wf.Template("{workdir}")))
 }
 
 // sweepRecordResetScript removes a sweep record carried from a predecessor:
@@ -132,7 +132,7 @@ const sweepRecordResetScript = `rm -f "$1/sweep-repair.json"`
 // resetCarriedSweepRepair is the fresh path's keyed removal of a carried sweep
 // record (sweepRecordResetScript).
 func resetCarriedSweepRepair() wf.Effect {
-	return shell.Effect(wf.KeyOf("sweep-reset", "{run}"), shell.Run("bash", "-c", sweepRecordResetScript, "sweep-reset", inRecords("")).In("{workdir}"))
+	return shell.Effect(wf.KeyOf("sweep-reset", "{run}"), shell.RunWith("bash", "-c", sweepRecordResetScript, "sweep-reset", effectRecordPath("")).In("{workdir}"))
 }
 
 // Only the sweep field changes. Latest Code buckets and cleanup facts retain
@@ -162,7 +162,7 @@ func sweepFacts(m SuiteMeasurement) wf.Effect {
 	if m.Status == "fail" {
 		fact = "FAIL unified suite @ " + m.Before.Client.Revision
 	}
-	return shell.Effect(wf.KeyOf("sweep-facts", fact), shell.Run("bash", "-c", sweepFactsScript, "sweep-facts", inRecords(RunMDPath), fact).In("{workdir}"))
+	return shell.Effect(wf.KeyOf("sweep-facts", fact), shell.RunWith("bash", "-c", sweepFactsScript, "sweep-facts", effectRecordPath(RunMDPath), fact).InTemplate(wf.Template("{workdir}")))
 }
 
 // sweepDirtyNoteCap bounds, in bytes, the dirty-tree note the sweep's run.md
@@ -239,7 +239,7 @@ func sweepDirtyFacts(fact, fix string, ids ...SuiteIdentity) []wf.Effect {
 		return nil
 	}
 	return []wf.Effect{shell.Effect(wf.KeyOf("sweep-dirty-facts", "{run}", fmt.Sprintf("%x", h.Sum(nil))),
-		shell.Run("bash", "-c", sweepDirtyFactsScript, "sweep-dirty-facts", inRecords(""), inRecords(RunMDPath), fact, fix).In("{workdir}"))}
+		shell.RunWith("bash", "-c", sweepDirtyFactsScript, "sweep-dirty-facts", effectRecordPath(""), effectRecordPath(RunMDPath), fact, fix).In("{workdir}"))}
 }
 
 // Collection intent uses the existing collection schema and history validator,

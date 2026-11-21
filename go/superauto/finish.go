@@ -860,8 +860,8 @@ NR == 2 && /^outcome: / { next }
 // syncReportStatus brings report.md's status and outcome lines in line with
 // the status the hand-off sent.
 func syncReportStatus() wf.Effect {
-	return shell.Effect(wf.KeyOf("report-status-sync", "{slug}", "{run}"),
-		shell.Run("bash", "-c", reportStatusSyncScript, "report-status-sync", inRecords(ReportPath)).WithStdin("{handoffReportLines}").In("{workdir}"))
+	return shell.Effect(wf.KeyWith("report-status-sync", wf.Template("{slug}"), wf.Template("{run}")),
+		shell.RunWith("bash", "-c", reportStatusSyncScript, "report-status-sync", effectRecordPath(ReportPath)).WithStdinTemplate(wf.Template("{handoffReportLines}")).InTemplate(wf.Template("{workdir}")))
 }
 
 // HandoffScript delivers stdin through the handoff command (its first
@@ -885,7 +885,7 @@ const handoffResumeLine = "no coordinator recorded: the branch is kept; to hand 
 
 // handoffLine writes run.md's handoff line: why the hand-off went or did not.
 func handoffLine(value string) wf.Effect {
-	return setRunFieldText(wf.KeyOf("run-field", "{slug}", "handoff", value), "handoff", value)
+	return setRunFieldText(wf.KeyWith("run-field", wf.Template("{slug}"), "handoff", value), "handoff", value)
 }
 
 // RetiredFeedbackStates are the finish's upstream-feedback states the user's

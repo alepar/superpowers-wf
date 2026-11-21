@@ -435,7 +435,7 @@ func keptBeadEffect(epic string, e LedgerEntry) wf.Effect {
 // so the label is computed on the same bound text the adapter hashes.
 func keptCreate(key wf.Key, epic, title, desc, size string) wf.Effect {
 	keyID := bd.Create(key, bd.Issue{Title: title}).KeyID()
-	return shell.Effect(key, shell.Run("bash", "-c", keptCreateScript, "ledger-kept", keyID, title, epic).WithStdin(keptStdin(size, desc)).In("{workdir}"))
+	return shell.Effect(key, shell.Run("bash", "-c", keptCreateScript, "ledger-kept", keyID, title, epic).WithStdin(keptStdin(size, desc)).InTemplate(wf.Template("{workdir}")))
 }
 
 // keptStdin is what keptCreateScript reads on stdin: the size object, compact
@@ -713,7 +713,7 @@ printf '%s\n' "$1"`
 func keptReconcileEffect(r keptReconcile) wf.Effect {
 	raw, _ := json.Marshal(r.Size)
 	return shell.Effect(wf.KeyOf("ledger-kept-size", r.ID, string(raw)),
-		shell.Run("bash", "-c", keptReconcileScript, "ledger-kept-size", r.ID, r.Epic).WithStdin(string(raw)).In("{workdir}"))
+		shell.Run("bash", "-c", keptReconcileScript, "ledger-kept-size", r.ID, r.Epic).WithStdin(string(raw)).InTemplate(wf.Template("{workdir}")))
 }
 
 // keptInEpic is beads without the ledger-kept beads whose parent is not epic.

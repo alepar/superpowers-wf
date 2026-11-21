@@ -93,7 +93,7 @@ func stepBackEffects(level, epic string, round int, o designPlan) []wf.Effect {
 }
 
 func stepBackCloseEffect(level, epic, round, id string) wf.Effect {
-	return shell.Effect(wf.KeyOf("stepback-close", level, round, id), shell.Run("bash", "-c", stepBackCloseScript, "stepback-close", id, epic).In("{workdir}"))
+	return shell.Effect(wf.KeyOf("stepback-close", level, round, id), shell.Run("bash", "-c", stepBackCloseScript, "stepback-close", id, epic).InTemplate(wf.Template("{workdir}")))
 }
 
 // stepBackDeclared is the template candidates of a step-back round's plan

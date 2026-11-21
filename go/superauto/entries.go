@@ -321,8 +321,8 @@ jq -n --arg epic "$2" --arg outcome "$3" --slurpfile decisions "$decisions" '
 func designEpicRecord(outcome string) []wf.Effect {
 	return []wf.Effect{
 		topSetField("epic", "{epicId}"),
-		shell.Effect(wf.KeyOf("design-status", "{slug}"), shell.Run("bash", "-c", designStatusScript, "design-status",
-			inRecords(DesignStatusPath), "{epicId}", outcome, inRecords(PromoStopPath), inRecords(GraphGateStopPath), inRecords(scopeBudgetHistoryPath))),
+		shell.Effect(wf.KeyOf("design-status", "{slug}"), shell.RunWith("bash", "-c", designStatusScript, "design-status",
+			effectRecordPath(DesignStatusPath), "{epicId}", outcome, effectRecordPath(PromoStopPath), effectRecordPath(GraphGateStopPath), effectRecordPath(scopeBudgetHistoryPath))),
 	}
 }
 

@@ -126,9 +126,7 @@ func readRoundSuiteRed(c wf.Ctx, receipt wf.Observation[shell.Result], tree wf.O
 // of measured round measured, the epic's beads and the previous red decision.
 func decideRoundSuiteRed(r wf.RunResult, issues []bd.Issue, prev roundSuiteRedOut, measured int) roundSuiteRedOut {
 	m, _ := ParseSuiteReceipt(r)
-	// The suite's output goes into effect arguments, where {name} binds: a
-	// space after each brace keeps the text and never binds.
-	out := roundSuiteRedOut{Action: roundSuiteFile, Measured: measured, Tip: m.Tip, Summary: strings.ReplaceAll(suiteGateResult(m.Status, r), "{", "{ ")}
+	out := roundSuiteRedOut{Action: roundSuiteFile, Measured: measured, Tip: m.Tip, Summary: suiteGateResult(m.Status, r)}
 	if len(out.Tip) > 7 {
 		out.Tip = out.Tip[:7]
 	}
@@ -149,11 +147,12 @@ func decideRoundSuiteRed(r wf.RunResult, issues []bd.Issue, prev roundSuiteRedOu
 // fileFixBead files the round's fix bead under the epic: keyed by the round,
 // so a crash re-run of the round files it once.
 func fileFixBead(tip, summary string) wf.Effect {
-	title := roundSuiteTitle + " after round {ledgerRound}"
-	return bd.Create(bd.IssueKey("sp:{epic}", title), bd.Issue{
-		Title: title, Type: "task", Labels: []string{"sp:{epic}", kindLabel(kindFix)},
+	title := wf.TextOf(roundSuiteTitle, wf.Template(" after round {ledgerRound}"))
+	description := wf.TextOf("The full suite (", wf.Template("{"+SuiteParam+"}"), ") failed at ", tip, wf.Template(" after round {ledgerRound}: "), summary,
+		"\n\nFix the failures on the integration branch. If a test is the defect, change it and say why. This bead is the round's suite gate (loud-failures B6); the suite runs again after the next round.")
+	return codeFixIssue(wf.KeyWith("bd", wf.Template("sp:{epic}"), title), bd.Issue{
+		Title: title.Raw(), Type: "task", Labels: []string{"sp:{epic}", kindLabel(kindFix)},
 		Parent: "{epic}", RootLabel: "sp:{epic}", NoInheritLabels: true,
-		Description: "The full suite ({" + SuiteParam + "}) failed at " + tip + " after round {ledgerRound}: " + summary +
-			"\n\nFix the failures on the integration branch. If a test is the defect, change it and say why. This bead is the round's suite gate (loud-failures B6); the suite runs again after the next round.",
-	})
+		Description: description.Raw(),
+	}).WithTemplateArg(title, "issue", "Title").WithTemplateArg(description, "issue", "Description")
 }

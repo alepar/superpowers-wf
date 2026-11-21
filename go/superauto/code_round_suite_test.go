@@ -136,7 +136,7 @@ func TestRoundSuiteRedFilesAFixBead(t *testing.T) {
 	}
 	b := beads[0]
 	if b.Title != "Round suite red after round 1" || b.Parent != "E1" || !slices.Contains(b.Labels, "sp:E1") ||
-		!strings.Contains(b.Description, "abcdef0") || !strings.Contains(b.Description, "FAIL TestParser { not_a_binding}") {
+		!strings.Contains(b.Description, "abcdef0") || !strings.Contains(b.Description, "FAIL TestParser {not_a_binding}") {
 		t.Fatalf("fix bead %+v", b)
 	}
 }

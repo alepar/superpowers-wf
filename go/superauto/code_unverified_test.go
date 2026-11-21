@@ -35,7 +35,7 @@ func TestUnverifiedCheckCompletesAndIsFiledForTheReport(t *testing.T) {
 	}
 	filed := 0
 	for _, f := range unverifiedFilings(w) {
-		if strings.HasPrefix(f.stdin, "t1: "+unverifiedExample+"\n") {
+		if f.stdin == "t1: "+unverifiedExample+"\nt1: "+unverifiedExample+"\n"+unverifiedExample {
 			filed++
 			if f.epic != "E1" || f.task != "t1" {
 				t.Errorf("the follow-up is filed for epic %q task %q, want E1 and t1", f.epic, f.task)
@@ -347,12 +347,13 @@ func TestUnverifiedFilingMatchesALegacyFollowUp(t *testing.T) {
 	short := UnverifiedPrefix + "five-minute wall-clock playback needs a responsive interactive terminal"
 	long := UnverifiedPrefix + strings.Repeat("physical terminal combinations and Windows/macOS interactive resize, Ctrl-C, and restoration ", 3) + "need those hosts"
 	for _, c := range []struct {
-		name, legacy string
-		closed       bool
+		name, legacy, current string
+		closed                bool
 	}{
-		{"punctuated, open", short + ".", false},
-		{"punctuated, closed", short + ".", true},
-		{"long, hashed key", long + ".", false},
+		{"punctuated, open", short + ".", short, false},
+		{"punctuated, closed", short + ".", short, true},
+		{"long, hashed key", long + ".", long, false},
+		{"legacy spaced braces", short + " and { os.Interrupt}.", short + " and {os.Interrupt}", false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			dir := t.TempDir()
@@ -386,8 +387,8 @@ func TestUnverifiedFilingMatchesALegacyFollowUp(t *testing.T) {
 			file := func(id, line string) {
 				t.Helper()
 				n := normaliseUnverified(line)
-				title := strings.ReplaceAll(unverifiedTitle(n), "{id}", id)
-				run(title+"\n"+n, "bash", "-c", unverifiedCreateScript, "unverified-create", "E1", id)
+				_, input := unverifiedFilingText(n)
+				run(strings.ReplaceAll(input.Raw(), "{id}", id), "bash", "-c", unverifiedCreateScript, "unverified-create", "E1", id)
 			}
 			count := func() int {
 				var rows []json.RawMessage
@@ -396,14 +397,13 @@ func TestUnverifiedFilingMatchesALegacyFollowUp(t *testing.T) {
 				}
 				return len(rows)
 			}
-			strip := strings.TrimSuffix(c.legacy, ".")
-			file("T1", strip)
-			file("T1", strip+".")
+			file("T1", c.current)
+			file("T1", c.current+".")
 			if n := count(); n != 1 {
 				t.Errorf("%d follow-ups after refiling T1's check, want the legacy one only", n)
 			}
-			file("T2", strip)
-			file("T2", strip)
+			file("T2", c.current)
+			file("T2", c.current)
 			if n := count(); n != 2 {
 				t.Errorf("%d follow-ups after filing T2's twice, want 2", n)
 			}
@@ -430,19 +430,16 @@ func unverifiedFilings(w *wftest.World) []unverifiedFiling {
 	return out
 }
 
-// verify-key review round 2: the exact-key lookup stands on its own, as
-// bd.Create's does: a follow-up that still carries the key label is found
-// whatever else changed on it (its verify-elsewhere label removed), open or
-// closed, and no second bead with that key is filed.
+// A legacy follow-up with a spaced-brace key is still found by its key
+// alone after its verify-elsewhere label is removed, open or closed.
 func TestUnverifiedFilingFindsTheExactKeyAlone(t *testing.T) {
 	for _, tool := range []string{"bd", "jq", "git"} {
 		if _, err := exec.LookPath(tool); err != nil {
 			t.Skipf("%s not on PATH", tool)
 		}
 	}
-	line := UnverifiedPrefix + "five-minute wall-clock playback needs a responsive interactive terminal"
-	title := strings.ReplaceAll(unverifiedTitle(line), "{id}", "T1")
-	key := keptKeyLabel("bd/verify-for:E1/" + title)
+	line := UnverifiedPrefix + "checking {os.Interrupt} needs a responsive interactive terminal"
+	legacy := strings.ReplaceAll(line, "{", "{ ")
 	for _, closed := range []bool{false, true} {
 		dir := t.TempDir()
 		run := func(stdin string, name string, args ...string) string {
@@ -461,21 +458,22 @@ func TestUnverifiedFilingFindsTheExactKeyAlone(t *testing.T) {
 		}
 		run("", "git", "init", "-q")
 		run("", "bd", "init", "--prefix", "tt")
-		file := func() string {
-			return strings.TrimSpace(run(title+"\n"+line, "bash", "-c", unverifiedCreateScript, "unverified-create", "E1", "T1"))
+		file := func(line string) string {
+			_, input := unverifiedFilingText(line)
+			return strings.TrimSpace(run(strings.ReplaceAll(input.Raw(), "{id}", "T1"), "bash", "-c", unverifiedCreateScript, "unverified-create", "E1", "T1"))
 		}
-		id := file()
+		id := file(legacy)
 		run("", "bd", "update", id, "--remove-label", labelVerifyElsewhere)
 		if closed {
 			run("", "bd", "close", id)
 		}
-		file()
+		file(line)
 		var rows []json.RawMessage
-		if err := json.Unmarshal([]byte(run("", "bd", "list", "--label", key, "--all", "--limit", "0", "--json")), &rows); err != nil {
+		if err := json.Unmarshal([]byte(run("", "bd", "list", "--all", "--limit", "0", "--json")), &rows); err != nil {
 			t.Fatal(err)
 		}
 		if len(rows) != 1 {
-			t.Errorf("closed %v: %d beads carry the key %q after refiling, want 1", closed, len(rows), key)
+			t.Errorf("closed %v: %d beads after refiling, want the legacy bead only", closed, len(rows))
 		}
 	}
 }

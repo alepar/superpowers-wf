@@ -810,6 +810,11 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	// The ledger is the root's, shared with the design and every other
 	// cycle: each entry's heading names this cycle.
 	cycleGate.Instance = cycleGate.Level
+	cycleGate.runtimeIdentity = func(c wf.Ctx) (level, instance string) {
+		in := wf.InputOf[RedesignInput](c)
+		name := fmt.Sprintf("amend-%s-%d", in.Loop, in.Cycle)
+		return name, name
+	}
 	routeGates(d, cycleGate)
 
 	amend := wf.NewArtifact[AmendRecord](started, "amend", inRecords(AmendPath))
@@ -887,10 +892,10 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	// replacing the cycle's earlier one; the designer and amend-check both
 	// read it. The code loop writes none (its check reads the Markdown ledger).
 	openFile := func(attempt, content string) wf.Effect {
-		return coverageFileEffect(wf.KeyOf("amend-open", "amend-{loop}-{cycle}", attempt), inRecords(amendOpenPath), content)
+		return coverageFileEffect(wf.KeyWith("amend-open", wf.Template("amend-{loop}-{cycle}"), attempt), inRecords(amendOpenPath), content)
 	}
 	workFile := func(attempt, content string) wf.Effect {
-		return coverageFileEffect(wf.KeyOf("ledger-work", "amend-{loop}-{cycle}", attempt), inRecords(LedgerWorkItemsPath), content)
+		return coverageFileEffect(wf.KeyWith("ledger-work", wf.Template("amend-{loop}-{cycle}"), attempt), inRecords(LedgerWorkItemsPath), content)
 	}
 	items.Route(func(o amendItemsOut, c wf.Ctx) wf.Edge[AmendItems] {
 		var effs []wf.Effect
@@ -975,8 +980,8 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		OnClass(wf.Blocked, claims.To(unfiled, "claims not recorded: unfiled")))
 	claimsBase := claims.To(filed, "claims recorded")
 	claims.Route(func(l Ledger, _ wf.Ctx) wf.Edge[AmendClaims] {
-		return claimsBase.With(ledgerWriteEffect(ledgerWriteKey("amend-{loop}-{cycle}", "{lastGood}", strconv.Itoa(l.Seq)), l))
-	}, claimsBase.With(ledgerWriteEffect(ledgerWriteKey("amend-{loop}-{cycle}", "{lastGood}", "{seq}"), NewLedger())))
+		return claimsBase.With(ledgerWriteEffect(wf.KeyWith("ledger", wf.Template("amend-{loop}-{cycle}"), wf.Template("{lastGood}"), strconv.Itoa(l.Seq)), l))
+	}, claimsBase.With(ledgerWriteEffect(wf.KeyWith("ledger", wf.Template("amend-{loop}-{cycle}"), wf.Template("{lastGood}"), wf.Template("{seq}")), NewLedger())))
 
 	// beads-filed
 	// The declared candidate keeps the template bead for render and hash; the
@@ -1052,7 +1057,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		if len(p.Dropped) == 0 {
 			return nil
 		}
-		return []wf.Effect{gateLedgerEffect(cycleGate, "BeadsFiled", fmt.Sprint(c.Count(cycleGate.Entries)+1), gateGap,
+		return []wf.Effect{gateLedgerEffect(cycleGate.at(c), "BeadsFiled", fmt.Sprint(c.Count(cycleGate.Entries)+1), gateGap,
 			gateSpentOut{Cause: "the amendment named tracker identities no step could resolve: " + strings.Join(p.Dropped, "; ")}), cycleGate.Entries.Inc()}
 	}
 	droppedDeclared := []wf.Effect{gateLedgerDeclared(cycleGate, "BeadsFiled", gateGap), cycleGate.Entries.Inc()}
@@ -1781,7 +1786,7 @@ bd dep remove "$1" "$2"`
 
 // unblockEffect drops a stale blocked-by edge (staleBlockers).
 func unblockEffect(key wf.Key, dependent, blocker string) wf.Effect {
-	return shell.Effect(key, shell.Run("bash", "-c", unblockScript, "unblock", dependent, blocker).In("{workdir}"))
+	return shell.Effect(key, shell.Run("bash", "-c", unblockScript, "unblock", dependent, blocker).InTemplate(wf.Template("{workdir}")))
 }
 
 // completeWiring adds, over the gate's tree read, the repoints of each

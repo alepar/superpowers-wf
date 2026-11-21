@@ -184,9 +184,9 @@ node -e 'const records = process.argv[1]; const text = Buffer.from(require("node
 // directory, keyed on name and the computed text's hash.
 func writeResolvedText(name, path, text string) wf.Effect {
 	sum := sha256.Sum256([]byte(text))
-	return shell.Effect(wf.KeyOf(name, "{run}", hex.EncodeToString(sum[:8])),
-		shell.Run("bash", "-c", reportWriteScript, name, inRecords(path), wf.PathTemplate("{records}")).
-			WithStdin(base64.StdEncoding.EncodeToString([]byte(text))).In("{workdir}"))
+	return shell.Effect(wf.KeyWith(name, wf.Template("{run}"), hex.EncodeToString(sum[:8])),
+		shell.RunWith("bash", "-c", reportWriteScript, name, effectRecordPath(path), wf.PathText("{records}")).
+			WithStdin(base64.StdEncoding.EncodeToString([]byte(text))).InTemplate(wf.Template("{workdir}")))
 }
 
 // writeReport writes report.md at ReportPath from the renderer's computed

@@ -200,7 +200,7 @@ exit 0`
 
 // parkLanded clears the landed task's park record (parkLandedScript).
 func parkLanded() wf.Effect {
-	return shell.Effect(wf.KeyOf("park-landed", "{id}"), shell.Run("bash", "-c", parkLandedScript, "park-landed", "{id}", inRecords(ParkedPath)).In("{integrationWorktree}"))
+	return shell.Effect(wf.KeyOf("park-landed", "{id}"), shell.RunWith("bash", "-c", parkLandedScript, "park-landed", "{id}", effectRecordPath(ParkedPath)).In("{integrationWorktree}"))
 }
 
 // parkBeadEffect parks p.ID (see parkScript), keyed so a retry applies it once.
@@ -212,7 +212,7 @@ func parkBeadEffect(key wf.Key, p ParkSpec) wf.Effect {
 	if p.Unclaimed {
 		unclaimed = "true"
 	}
-	return shell.Effect(key, shell.Run("bash", "-c", parkScript, "park", p.ID, p.Kind, p.Step, unclaimed, inRecords(ParkedPath), parkMarker, p.Key, p.Epic).WithStdin(p.Reason))
+	return shell.Effect(key, shell.RunWith("bash", "-c", parkScript, "park", p.ID, p.Kind, p.Step, unclaimed, effectRecordPath(ParkedPath), wf.Template(parkMarker), p.Key, p.Epic).WithStdin(p.Reason))
 }
 
 // parkMarker is the run-specific label a park adds in its guarded update: a
@@ -222,7 +222,7 @@ const parkMarker = "sp:parked:{runTag}"
 
 // unparkBeadEffect brings id back to open (see unparkScript); why rides stdin.
 func unparkBeadEffect(key wf.Key, id, why string) wf.Effect {
-	return shell.Effect(key, shell.Run("bash", "-c", unparkScript, "unpark", id, inRecords(ParkedPath), parkMarker).WithStdin(why))
+	return shell.Effect(key, shell.RunWith("bash", "-c", unparkScript, "unpark", id, effectRecordPath(ParkedPath), parkMarker).WithStdin(why))
 }
 
 // parkedReadScript prints parked.json ($1), or nothing when it is absent; a

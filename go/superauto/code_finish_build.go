@@ -165,60 +165,61 @@ func finishOutput(what string, r wf.RunResult) string {
 // keyed by its content, so each build of the gate is recorded.
 func finishBuildFact(r wf.RunResult) wf.Effect {
 	text := finishBuildOutput(r)
-	return shell.Effect(wf.KeyOf("finish-build", "{epic}", "{invocationId}", fmt.Sprintf("%x", sha256.Sum256([]byte(text)))[:12]),
-		shell.Run("bash", "-c", suiteReceiptScript, "finish-build", inRecords(FinishBuildPath)).
-			WithStdin(base64.StdEncoding.EncodeToString([]byte(text))).In("{integrationWorktree}"))
+	return shell.Effect(wf.KeyWith("finish-build", wf.Template("{epic}"), wf.Template("{invocationId}"), fmt.Sprintf("%x", sha256.Sum256([]byte(text)))[:12]),
+		shell.RunWith("bash", "-c", suiteReceiptScript, "finish-build", effectRecordPath(FinishBuildPath)).
+			WithStdin(base64.StdEncoding.EncodeToString([]byte(text))).InTemplate(wf.Template("{integrationWorktree}")))
 }
 
 // finishSmokeFact records the smoke's exit and output tail at FinishBuildPath,
 // after the build's: the last check's fact is the one readiness reads.
 func finishSmokeFact(r wf.RunResult) wf.Effect {
 	text := finishOutput("smoke", r)
-	return shell.Effect(wf.KeyOf("finish-smoke", "{epic}", "{invocationId}", fmt.Sprintf("%x", sha256.Sum256([]byte(text)))[:12]),
-		shell.Run("bash", "-c", suiteReceiptScript, "finish-smoke", inRecords(FinishBuildPath)).
-			WithStdin(base64.StdEncoding.EncodeToString([]byte(text))).In("{integrationWorktree}"))
+	return shell.Effect(wf.KeyWith("finish-smoke", wf.Template("{epic}"), wf.Template("{invocationId}"), fmt.Sprintf("%x", sha256.Sum256([]byte(text)))[:12]),
+		shell.RunWith("bash", "-c", suiteReceiptScript, "finish-smoke", effectRecordPath(FinishBuildPath)).
+			WithStdin(base64.StdEncoding.EncodeToString([]byte(text))).InTemplate(wf.Template("{integrationWorktree}")))
 }
 
 // finishSmokeUnchecked records at FinishBuildPath that a configured smoke
 // was not checked, and why; readiness reads it as not ready.
 func finishSmokeUnchecked(why string) wf.Effect {
 	text := "smoke unchecked: " + why
-	return shell.Effect(wf.KeyOf("finish-smoke", "{epic}", "{invocationId}", fmt.Sprintf("%x", sha256.Sum256([]byte(text)))[:12]),
-		shell.Run("bash", "-c", suiteReceiptScript, "finish-smoke", inRecords(FinishBuildPath)).
-			WithStdin(base64.StdEncoding.EncodeToString([]byte(text))).In("{integrationWorktree}"))
+	return shell.Effect(wf.KeyWith("finish-smoke", wf.Template("{epic}"), wf.Template("{invocationId}"), fmt.Sprintf("%x", sha256.Sum256([]byte(text)))[:12]),
+		shell.RunWith("bash", "-c", suiteReceiptScript, "finish-smoke", effectRecordPath(FinishBuildPath)).
+			WithStdin(base64.StdEncoding.EncodeToString([]byte(text))).InTemplate(wf.Template("{integrationWorktree}")))
 }
 
 // finishSmokeFixBead files the n-th red finish check's fix bead for the smoke
 // command, as finishBuildFixBead does for the build.
 func finishSmokeFixBead(n, output string) wf.Effect {
 	title := finishSmokeTitle + " (" + n + ")"
-	out := output
-	if n != "{n}" {
-		out = strings.ReplaceAll(output, "{", "{ ")
-	}
-	return bd.Create(bd.IssueKey("sp:{epic}", title), bd.Issue{
+	return codeFixIssue(wf.KeyWith("bd", wf.Template("sp:{epic}"), title), bd.Issue{
 		Title: title, Type: "task", Labels: []string{"sp:{epic}", kindLabel(kindFix)},
 		Parent: "{epic}", RootLabel: "sp:{epic}", NoInheritLabels: true,
-		Description: "The design's smoke command (the epic's " + SmokeMetadata + " metadata) failed on the integration branch before Finish:\n\n" + out +
+		Description: "The design's smoke command (the epic's " + SmokeMetadata + " metadata) failed on the integration branch before Finish:\n\n" + output +
 			"\n\nMake the product's entry point start as the smoke command expects. When the command itself is wrong for the product as built, correct the epic's " + SmokeMetadata + " instead and say why. This bead is the finish check (spw-m2j): the build and the smoke run again once it lands.",
 	})
 }
 
 // finishBuildFixBead files the n-th red finish build's fix bead under the
-// epic, keyed so a crash re-run files it once. The output's braces are spaced
-// so nothing in it binds as a placeholder.
+// epic, keyed so a crash re-run files it once.
 func finishBuildFixBead(n, output string) wf.Effect {
 	title := finishBuildTitle + " (" + n + ")"
-	out := output
-	if n != "{n}" {
-		out = strings.ReplaceAll(output, "{", "{ ")
-	}
-	return bd.Create(bd.IssueKey("sp:{epic}", title), bd.Issue{
+	description := wf.TextOf("The build command (", wf.Template("{"+BuildParam+"}"), ") failed on the integration branch before Finish:\n\n", output,
+		"\n\nMake the integration branch build. This bead is the finish build gate (spw-x5r): the build runs again once it lands.")
+	return codeFixIssue(wf.KeyWith("bd", wf.Template("sp:{epic}"), title), bd.Issue{
 		Title: title, Type: "task", Labels: []string{"sp:{epic}", kindLabel(kindFix)},
 		Parent: "{epic}", RootLabel: "sp:{epic}", NoInheritLabels: true,
-		Description: "The build command ({" + BuildParam + "}) failed on the integration branch before Finish:\n\n" + out +
-			"\n\nMake the integration branch build. This bead is the finish build gate (spw-x5r): the build runs again once it lands.",
-	})
+		Description: description.Raw(),
+	}).WithTemplateArg(description, "issue", "Description")
+}
+
+// codeFixIssue files a fix under the current epic. The first label is the
+// epic label, carried alongside the explicit parent and root label.
+func codeFixIssue(key wf.Key, issue bd.Issue) wf.ExternalEffect {
+	return bd.Create(key, issue).
+		WithTemplateArg(wf.Template("{epic}"), "issue", "Parent").
+		WithTemplateArg(wf.Template("sp:{epic}"), "issue", "RootLabel").
+		WithTemplateArg(wf.Template("sp:{epic}"), "issue", "Labels", "0")
 }
 
 // FinishBuildRed reads the finish build fact (FinishBuildPath's text): the

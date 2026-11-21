@@ -180,7 +180,7 @@ func (sp stepSpent[G]) goesOn(onward wf.State, label string, effects func(wf.Ctx
 		for _, id := range o.Park {
 			effs = append(effs, sp.park(c, id))
 		}
-		return on.With(append(effs, gateLedgerEffect(r, sp.step, fmt.Sprint(c.Count(r.Entries)+1), gateGap, gateSpentOut{Cause: o.Cause}), r.Entries.Inc())...)
+		return on.With(append(effs, gateLedgerEffect(r.at(c), sp.step, fmt.Sprint(c.Count(r.Entries)+1), gateGap, gateSpentOut{Cause: o.Cause}), r.Entries.Inc())...)
 	}, on.With(append(append([]wf.Effect{}, declared...), gateLedgerDeclared(r, sp.step, gateGap), r.Entries.Inc())...), stop, fault)
 	s.Retry(wf.Retry[G](wf.Const(1), s.To(r.Stop, sp.step+" spent: its entry could not be recorded").Ends(endsEnvironment)).
 		OnClass(wf.Blocked, s.To(r.Stop, sp.step+" spent and a write on its way on failed (the design ledger, the records or the specs commit): make the run's records dir and the integration worktree writable, then resume").Ends(endsEnvironment)))

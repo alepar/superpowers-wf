@@ -50,7 +50,7 @@ func ledgerWriteKey(writer, round string, discriminators ...string) wf.Key {
 // names no working directory: the records path is the run's own, and the
 // writers include child definitions (super-code's FinalRev) that bind none.
 func ledgerWriteEffect(key wf.Key, l Ledger) wf.Effect {
-	return shell.Effect(key, shell.Run("bash", "-c", scopePresentScript, "coverage-file", inRecords(FindingsPath)).
+	return shell.Effect(key, shell.RunWith("bash", "-c", scopePresentScript, "coverage-file", effectRecordPath(FindingsPath)).
 		WithStdin(base64.StdEncoding.EncodeToString([]byte(l.Render()))))
 }
 
@@ -64,5 +64,5 @@ if [ -n "$in" ]; then printf '%s' "$in" | bash -c "$2" coverage-file "$1"; fi`
 // task disputed anything, which writes nothing). No task child writes the
 // ledger (spec I1).
 func roundEndLedgerEffect() wf.Effect {
-	return shell.Effect(ledgerWriteKey("round-end", "{ledgerRound}"), shell.Run("bash", "-c", ledgerIfAnyScript, "ledger-round", inRecords(FindingsPath), scopePresentScript).WithStdin("{ledgerWrite}"))
+	return shell.Effect(ledgerWriteKey("round-end", "{ledgerRound}"), shell.RunWith("bash", "-c", ledgerIfAnyScript, "ledger-round", effectRecordPath(FindingsPath), scopePresentScript).WithStdin("{ledgerWrite}"))
 }

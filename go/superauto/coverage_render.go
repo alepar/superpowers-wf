@@ -65,6 +65,6 @@ func renderCoverageUnion(r CoverageUnionResult) string { return renderCoverageFi
 
 // coverageFileEffect writes a rendered coverage file atomically at path.
 func coverageFileEffect(key wf.Key, path, content string) wf.Effect {
-	return shell.Effect(key, shell.Run("bash", "-c", scopePresentScript, "coverage-file", path).
-		WithStdin(base64.StdEncoding.EncodeToString([]byte(content))).In("{workdir}"))
+	return shell.Effect(key, shell.RunWith("bash", "-c", scopePresentScript, "coverage-file", wf.PathText(path)).
+		WithStdin(base64.StdEncoding.EncodeToString([]byte(content))).InTemplate(wf.Template("{workdir}")))
 }

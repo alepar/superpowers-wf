@@ -192,7 +192,7 @@ func keptBriefWrite(b keptBrief, epic string, admitted briefAdmitted) wf.Effect 
 	in, _ := json.Marshal(map[string]any{"admitted": admitted, "description": b.Description, "size": b.Size})
 	sum := sha256.Sum256(in)
 	return shell.Effect(wf.KeyOf("kept-brief", b.ID, hex.EncodeToString(sum[:8])),
-		shell.Run("bash", "-c", keptBriefWriteScript, "kept-brief", b.ID, epic).WithStdin(string(in)).In("{workdir}"))
+		shell.Run("bash", "-c", keptBriefWriteScript, "kept-brief", b.ID, epic).WithStdin(string(in)).InTemplate(wf.Template("{workdir}")))
 }
 
 // keptBriefFinish ends the brief gate of a kept bead without the
@@ -207,7 +207,7 @@ func keptBriefFinish(id, epic string, finished bool, size, tree string) wf.Effec
 	}
 	in, _ := json.Marshal(map[string]any{"sp_size": raw})
 	return shell.Effect(wf.KeyOf("kept-brief-finish", id, tree),
-		shell.Run("bash", "-c", keptBriefFinishScript, "kept-brief-finish", id, epic, strconv.FormatBool(finished)).WithStdin(string(in)).In("{workdir}"))
+		shell.Run("bash", "-c", keptBriefFinishScript, "kept-brief-finish", id, epic, strconv.FormatBool(finished)).WithStdin(string(in)).InTemplate(wf.Template("{workdir}")))
 }
 
 // keptBriefFinishOf decides each stale bead of the admitted tree: finished
@@ -238,7 +238,7 @@ type keptBriefEnd struct {
 
 func keptBriefDecline(id, reason string) wf.Effect {
 	return shell.Effect(wf.KeyOf("kept-brief-declined", id),
-		shell.Run("bash", "-c", keptBriefDeclineScript, "kept-brief-declined", id, inRecords(keptBriefDeclinedPath)).WithStdin(reason).In("{workdir}"))
+		shell.RunWith("bash", "-c", keptBriefDeclineScript, "kept-brief-declined", id, effectRecordPath(keptBriefDeclinedPath)).WithStdin(reason).InTemplate(wf.Template("{workdir}")))
 }
 
 // keptBriefCloseSH defines close_gate ID EPIC: close every open brief gate
@@ -384,7 +384,7 @@ const keptBriefParkStep = "ScopeBriefPark"
 func keptBriefParkEffect(id, reason string, admitted briefAdmitted) wf.Effect {
 	in, _ := json.Marshal(map[string]any{"reason": "the size repair could not brief it: " + reason, "admitted": admitted})
 	return shell.Effect(wf.KeyOf("park", ParkKeptUnbriefed, id),
-		shell.Run("bash", "-c", keptParkGuardSH+parkScript, "park", id, ParkKeptUnbriefed, keptBriefParkStep, "true", inRecords(ParkedPath), parkMarker).WithStdin(string(in)))
+		shell.RunWith("bash", "-c", keptParkGuardSH+parkScript, "park", id, ParkKeptUnbriefed, keptBriefParkStep, "true", effectRecordPath(ParkedPath), wf.Template(parkMarker)).WithStdin(string(in)))
 }
 
 func keptBriefParkEffects(ps []keptUnbriefed, raw string) []wf.Effect {

@@ -380,7 +380,7 @@ func wireCursorRecovery[S any](d *wf.Def, cursor *wf.Compute[S, localDesignSelec
 		for _, sz := range o.Sizes {
 			if sz.ID == id {
 				raw, _ := json.Marshal(sz.Size)
-				effs = append(effs, scopeSizeReplace(id, "{epicId}", string(raw), ""))
+				effs = append(effs, scopeSizeReplace(id, wf.Template("{epicId}"), string(raw), ""))
 			}
 		}
 		return sized.With(effs...)
@@ -388,7 +388,7 @@ func wireCursorRecovery[S any](d *wf.Def, cursor *wf.Compute[S, localDesignSelec
 	wf.Measure(sizeRepair, "pending tasks without a valid sp_size: the forced write gives the selected one a valid size, and CursorRepair then removes its marker or promotes it")
 	defaulted := sizeDefault.To(gated, "default size written, marked undeclared, and recorded as a gap: check tree")
 	sizeDefault.Route(func(id string, c wf.Ctx) wf.Edge[CursorSizeDefault] {
-		return defaulted.With(scopeSizeReplace(id, "{epicId}", undeclaredSize, "undeclared"),
+		return defaulted.With(scopeSizeReplace(id, wf.Template("{epicId}"), undeclaredSize, "undeclared"),
 			gateLedgerEffect(route, "CursorSizeDefault", fmt.Sprint(c.Count(route.Entries)+1), gateGap,
 				gateSpentOut{Cause: "no step could declare a size for " + id + " (" + wf.ComputedOf(c, repair).Reason + "); it was given the default size and marked sp_size_undeclared"}), route.Entries.Inc())
 	}, defaulted.With(scopeSizeReplace("{id}", "{epicId}", undeclaredSize, "undeclared"), gateLedgerDeclared(route, "CursorSizeDefault", gateGap), route.Entries.Inc()))
@@ -407,7 +407,7 @@ func wireCursorRecovery[S any](d *wf.Def, cursor *wf.Compute[S, localDesignSelec
 		return cursorExclusion{ID: o.ID, Why: "the tracker refused the cursor's correction of it (" + o.Reason + ") and its repair could not clear that; no further write was made to it"}, nil
 	})
 	exclude := func(id string) wf.Effect {
-		return shell.Effect(wf.KeyOf("cursor-exclude", id), shell.Run("bash", "-c", cursorExcludeScript, "cursor-exclude", inRecords(cursorExcludedPath), id).In("{workdir}"))
+		return shell.Effect(wf.KeyOf("cursor-exclude", id), shell.RunWith("bash", "-c", cursorExcludeScript, "cursor-exclude", effectRecordPath(cursorExcludedPath), id).InTemplate(wf.Template("{workdir}")))
 	}
 	aside := setAside.To(cursor, "selected bead excluded from this run's descent in the run's records: retry descent")
 	setAside.Route(func(o cursorExclusion, c wf.Ctx) wf.Edge[CursorSetAside] {
@@ -435,7 +435,7 @@ func wireCursorRecovery[S any](d *wf.Def, cursor *wf.Compute[S, localDesignSelec
 			argv = []string{"bd", "update", o.ID, "-t", "epic", "--add-label", "sp:needs-design"}
 		}
 		// New epics use the cursor's existing ancestry-derived depth/order fallback.
-		return shell.Effect(wf.KeyOf("cursor-correction", o.ID, round), shell.Run(argv...).In("{workdir}"))
+		return shell.Effect(wf.KeyOf("cursor-correction", o.ID, round), shell.Run(argv...).InTemplate(wf.Template("{workdir}")))
 	}
 	repair.Route(func(o cursorCorrection, c wf.Ctx) wf.Edge[CursorRepair] {
 		switch {

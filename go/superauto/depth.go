@@ -199,7 +199,7 @@ func fixDepthOf(c wf.Ctx, p wf.Param) FixDepth {
 // nor the promotion ledger entries of the reviews it ran before; it reads the
 // depth as standard from here on.
 func depthRecord(c wf.Ctx, p wf.Param) wf.Effect {
-	return setRunField(wf.KeyOf("run-depth", "{slug}"), "depth", fixDepthOf(c, p).Describe())
+	return setRunField(wf.KeyWith("run-depth", wf.Template("{slug}")), "depth", fixDepthOf(c, p).Describe())
 }
 
 // depthPreflight refuses a malformed depth before the run starts.

@@ -1382,7 +1382,7 @@ fi`
 // workspace.
 func taskLeftovers() wf.Effect {
 	return shell.Effect(wf.KeyOf("task-leftovers", "{id}", "{run}"),
-		shell.Run("bash", "-c", taskLeftoversScript, "task-leftovers", wf.PathTemplate("{taskWorktree}"), "task-{id}", "{taskBase}", "task-{id}-prev-{run}", wf.PathTemplate("{workspace}")).In("{integrationWorktree}"))
+		shell.RunWith("bash", "-c", taskLeftoversScript, "task-leftovers", wf.PathText("{taskWorktree}"), "task-{id}", "{taskBase}", "task-{id}-prev-{run}", wf.PathText("{workspace}")).In("{integrationWorktree}"))
 }
 
 // blockerKey is the idempotency key of a task's blocker bead in this run; the
@@ -1759,8 +1759,8 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		taskWorktreeMark(),
 		git.WorktreeAddOrRecut(wf.KeyOf("task-worktree", "{id}"), "{taskWorktree}", "task-{id}", "{taskBase}"),
 		// The title and description are text: the brief rides stdin (S3a).
-		shell.Effect(wf.KeyOf("task-brief", "{id}"), shell.Run("bash", "-c", `mkdir -p "$(dirname "$1")" && cat > "$1"`,
-			"_", inRecords(taskFile("brief.md"))).WithStdin("# {id}: {title}\n\n{description}\n")))
+		shell.Effect(wf.KeyOf("task-brief", "{id}"), shell.RunWith("bash", "-c", `mkdir -p "$(dirname "$1")" && cat > "$1"`,
+			"_", effectRecordPath(taskFile("brief.md"))).WithStdin("# {id}: {title}\n\n{description}\n")))
 	prepare.Then(toImpl)
 
 	// Implement: ALREADY_MERGED is close-only. The prompt carries the task item
@@ -1922,7 +1922,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// a person; an autonomous run leaves it closed and parks it.
 	reopenClosed := closedCheck.To(closedUnmerged, "closed elsewhere, not integrated: record it and ask").With(
 		shell.Effect(wf.KeyOf("closed-unmerged", "{id}", "{head}"),
-			shell.Run("bash", "-c", externalRepairScript, "external-repair", "record", inRecords(RunMDPath), "{id}=closed").In("{integrationWorktree}")))
+			shell.RunWith("bash", "-c", externalRepairScript, "external-repair", "record", effectRecordPath(RunMDPath), "{id}=closed").In("{integrationWorktree}")))
 	checkFailed := closedCheck.To(blocker, "closed-elsewhere ancestry check failed").With(failedAt["Merge"].Inc())
 	closedCheck.Route(func(r wf.RunResult, c wf.Ctx) wf.Edge[ClosedCheck] {
 		switch r.Exit {
@@ -2080,7 +2080,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// is, and Finish's sweep records it as kept. A bead that does not close
 	// still goes to the Blocker.
 	removeTaskWorktree := shell.Effect(wf.KeyOf("task-worktree-rm", "{id}"),
-		shell.Run("bash", "-c", taskWorktreeRemoveScript, "task-worktree-rm", wf.PathTemplate("{taskWorktree}"), wf.PathTemplate("{workspace}"), taskWorktreeMarkValue).In("{integrationWorktree}"))
+		shell.RunWith("bash", "-c", taskWorktreeRemoveScript, "task-worktree-rm", wf.PathText("{taskWorktree}"), wf.PathText("{workspace}"), taskWorktreeMarkValue).In("{integrationWorktree}"))
 	// A closed task retires its own blockers (r3-sonnet r1s-ixz: a RESOLVEd
 	// Merge blocker stayed open after its task landed).
 	closedMerged := closeBead.To(merged, "closed").With(bd.Close(wf.KeyOf("close", "{id}"), "{id}", "merged"), removeTaskWorktree, blockerRetire(), parkLanded())
@@ -2284,7 +2284,7 @@ echo "task-worktree-mark: cut $wt on $br and marked it $mark"`
 // edge stops there and the adapter never touches the path.
 func taskWorktreeMark() wf.Effect {
 	return shell.Effect(wf.KeyOf("task-worktree-mark", "{id}"),
-		shell.Run("bash", "-c", taskWorktreeMarkScript, "task-worktree-mark", wf.PathTemplate("{taskWorktree}"), wf.PathTemplate("{workspace}"), "task-{id}", "{taskBase}", taskWorktreeMarkValue).In("{integrationWorktree}"))
+		shell.RunWith("bash", "-c", taskWorktreeMarkScript, "task-worktree-mark", wf.PathText("{taskWorktree}"), wf.PathText("{workspace}"), "task-{id}", "{taskBase}", taskWorktreeMarkValue).In("{integrationWorktree}"))
 }
 
 // taskWorktreeRemoveScript is Close's removal of the task worktree $1
@@ -2362,9 +2362,9 @@ exit $fail`
 // taskWorktreeSweep is the keyed sweep effect of Finish and of the blocked and
 // stalled stops.
 func taskWorktreeSweep() wf.Effect {
-	return shell.Effect(wf.KeyOf("task-worktree-sweep", "{epic}", "{invocationId}"), shell.Run("bash", "-c", taskSweepScript, "task-sweep",
-		wf.PathTemplate("{workspace}"), "{slug}", topSkillBranchPrefix+"{slug}", "{assets}/super-code/scripts/remove-task-worktree",
-		inRecords(worktreesKeptPath)).In("{integrationWorktree}"))
+	return shell.Effect(wf.KeyOf("task-worktree-sweep", "{epic}", "{invocationId}"), shell.RunWith("bash", "-c", taskSweepScript, "task-sweep",
+		wf.PathText("{workspace}"), "{slug}", topSkillBranchPrefix+"{slug}", "{assets}/super-code/scripts/remove-task-worktree",
+		effectRecordPath(worktreesKeptPath)).In("{integrationWorktree}"))
 }
 
 // taskFile is a per-task file of the run's plan workspace, relative to the
@@ -2550,9 +2550,9 @@ func persistBuildOutput(r wf.RunResult) wf.Effect {
 		out = "...\n" + out[len(out)-buildOutputTail:]
 	}
 	text := fmt.Sprintf("build-command exit %d\n\n%s", r.Exit, out)
-	return shell.Effect(wf.KeyOf("build-output", "{id}", "{head}", fmt.Sprintf("%x", sha256.Sum256([]byte(text)))[:12]),
-		shell.Run("bash", "-c", suiteReceiptScript, "build-output", inRecords(taskFile("build-{head}.log"))).
-			WithStdin(base64.StdEncoding.EncodeToString([]byte(text))).In("{workdir}"))
+	return shell.Effect(wf.KeyWith("build-output", wf.Template("{id}"), wf.Template("{head}"), fmt.Sprintf("%x", sha256.Sum256([]byte(text)))[:12]),
+		shell.RunWith("bash", "-c", suiteReceiptScript, "build-output", effectRecordPath(taskFile("build-{head}.log"))).
+			WithStdin(base64.StdEncoding.EncodeToString([]byte(text))).InTemplate(wf.Template("{workdir}")))
 }
 
 const (

@@ -756,7 +756,7 @@ var reportSuite = SuiteFlags{OnRed: SuiteFixOnce}
 // topSetField is the keyed run.md write of one single-valued field, replaced,
 // never appended (the loop-exit marker is written this way, invariant 7).
 func topSetField(field, value string) wf.Effect {
-	return setRunField(wf.KeyOf("run-field", "{slug}", field, value), field, value)
+	return setRunField(wf.KeyWith("run-field", wf.Template("{slug}"), field, value), field, value)
 }
 
 // phaseNeedsEpic reports whether a resume at p reads the root epic: every
@@ -2206,7 +2206,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// plan never stops the run.
 	fileBeads := fixLoop.FileFixBeads
 	codeWorkItemsFile := func(text string) wf.Effect {
-		return coverageFileEffect(wf.KeyOf("code-fix-work-items", "{slug}", "{round}"), inRecords(codeFixWorkItemsPath), text)
+		return coverageFileEffect(wf.KeyWith("code-fix-work-items", wf.Template("{slug}"), wf.Template("{round}")), inRecords(codeFixWorkItemsPath), text)
 	}
 	toPropose := codeWorkItems.To(codePropose, "work items written: plan the fixes").With(codeFixPlanEntered.Inc())
 	enteredThisRound := func(c wf.Ctx) []wf.Effect { return raiseTo(c, codeFixPlanRound, c.Count(roastCodeRound)) }
@@ -2216,7 +2216,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		return toPropose.With(append([]wf.Effect{codeWorkItemsFile(text)}, enteredThisRound(c)...)...)
 	}, toPropose.With(codeWorkItemsFile("{items}"), codeFixPlanRound.Inc()))
 	codeArtifact := wf.Bound("ARTIFACT", inWorktree(SpecPath)+", branch "+topSkillBranchPrefix+"{slug} against base {base} (review with git diff {base}...) and epic {epicId}")
-	unplannedNote := coverageFileEffect(wf.KeyOf("code-fix-plan-off", "{slug}", "{round}"), inRecords(codeFixPlanOffPath),
+	unplannedNote := coverageFileEffect(wf.KeyWith("code-fix-plan-off", wf.Template("{slug}"), wf.Template("{round}")), inRecords(codeFixPlanOffPath),
 		"- [degraded] a code fix round's plan could not be proposed, so that round's fix tasks were filed unplanned and unchecked\n")
 	codePropose.Spec(tieredPromptFile(stateOf(d, "CodeFixPropose"), SkillPrompt("super-auto/code-fix-propose-prompt.md"),
 		codeArtifact, wf.Bound("WORK_ITEMS_PATH", inRecords(codeFixWorkItemsPath)), wf.Bound("LEDGER_PATH", inRecords(FindingsPath)),
@@ -2237,9 +2237,9 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			Refuses(fixPlan{Fixes: []plannedFix{{Entry: "0000000000a1"}}}, "fix for 0000000000a1 states no change", wf.ExampleObserved(codePlanLedger, shell.Result{Stdout: ""})))
 	codePlanFile := func(p fixPlan) wf.Effect {
 		b, _ := json.Marshal(p)
-		return coverageFileEffect(wf.KeyOf("code-fix-plan", "{slug}", "{round}"), inRecords(codeFixPlanPath), string(b))
+		return coverageFileEffect(wf.KeyWith("code-fix-plan", wf.Template("{slug}"), wf.Template("{round}")), inRecords(codeFixPlanPath), string(b))
 	}
-	codePlanDeclared := coverageFileEffect(wf.KeyOf("code-fix-plan", "{slug}", "{round}"), inRecords(codeFixPlanPath), "{plan}")
+	codePlanDeclared := coverageFileEffect(wf.KeyWith("code-fix-plan", wf.Template("{slug}"), wf.Template("{round}")), inRecords(codeFixPlanPath), "{plan}")
 	codeProposed := codePropose.To(codeCrossCheck, "plan written: cross-check it")
 	codePropose.Route(func(p fixPlan, c wf.Ctx) wf.Edge[CodeFixPropose] {
 		return codeProposed.With(append([]wf.Effect{codePlanFile(p)}, raiseTo(c, codeFixPlanned, c.Count(codeFixPlanEntered))...)...)
@@ -2247,7 +2247,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 
 	// A cross-check that fails is recorded as unavailable and the plan
 	// applies; it never stops the run.
-	uncheckedNote := coverageFileEffect(wf.KeyOf("code-fix-cross-check-off", "{slug}", "{round}"), inRecords(codeCrossCheckOffPath),
+	uncheckedNote := coverageFileEffect(wf.KeyWith("code-fix-cross-check-off", wf.Template("{slug}"), wf.Template("{round}")), inRecords(codeCrossCheckOffPath),
 		"- [degraded] a code fix round's plan cross-check was unavailable, so that round's plan was applied unchecked\n")
 	codeCrossCheck.Spec(tieredPromptFile(stateOf(d, "CodeFixCrossCheck"), SkillPrompt("super-auto/code-fix-cross-check-prompt.md"),
 		codeArtifact, wf.Bound("PLAN_PATH", inRecords(codeFixPlanPath)), wf.Bound("LEDGER_PATH", inRecords(FindingsPath)),
@@ -2272,7 +2272,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	}, codeChecked.With(codeFixChecked.Inc()))
 
 	codeConflictsFile := func(c wf.Ctx) wf.Effect {
-		return coverageFileEffect(wf.KeyOf("code-fix-conflicts", "{slug}", "{round}"), inRecords(codeFixConflictsPath), renderConflicts(wf.OutputOf(c, codeCrossCheck).Conflicts))
+		return coverageFileEffect(wf.KeyWith("code-fix-conflicts", wf.Template("{slug}"), wf.Template("{round}")), inRecords(codeFixConflictsPath), renderConflicts(wf.OutputOf(c, codeCrossCheck).Conflicts))
 	}
 	toCodeConflictSB := codeConflicts.To(codeConflictSB, "conflicts: an early step-back (the cycle's)")
 	codeConflicts.Retry(wf.Retry[CodeFixConflicts](wf.Const(1), codeConflicts.To(codeImpasse, "conflicts unreadable: an impasse")).
@@ -2280,7 +2280,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	codeConflicts.RouteCases(wf.Cases[CodeFixConflicts, conflictRoute](func(r conflictRoute) conflictRoute { return r }, codeConflictRoutes,
 		wf.On(conflictApply, codeConflicts.To(fileBeads, "no conflicts: apply the plan")),
 		wf.OnRoute(conflictStepBack, func(c wf.Ctx) wf.Edge[CodeFixConflicts] { return toCodeConflictSB.With(codeConflictsFile(c)) },
-			toCodeConflictSB.With(coverageFileEffect(wf.KeyOf("code-fix-conflicts", "{slug}", "{round}"), inRecords(codeFixConflictsPath), "{conflicts}"))),
+			toCodeConflictSB.With(coverageFileEffect(wf.KeyWith("code-fix-conflicts", wf.Template("{slug}"), wf.Template("{round}")), inRecords(codeFixConflictsPath), "{conflicts}"))),
 		wf.On(conflictImpasse, codeConflicts.To(codeImpasse, "conflicts with no step-back left: an impasse"))))
 
 	// IMPASSE: the conflicting fixes leave the plan and their findings are
@@ -2291,17 +2291,17 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	codeImpasse.Retry(wf.Retry[CodeFixImpasse](wf.Const(1), codeImpasse.To(fileBeads, "impasse failed: ledger unreadable, apply the plan")).
 		OnClass(wf.Blocked, codeImpasse.To(stopRestart, "plan write failed: make the run's records dir writable, then resume").Ends(endsEnvironment)))
 	codeImpasse.Route(func(o fixImpasseOut, c wf.Ctx) wf.Edge[CodeFixImpasse] {
-		refusals := coverageFileEffect(wf.KeyOf("code-fix-refusals", "{slug}", "{round}"), inRecords(codeFixRefusalsPath), renderRefusals(o.Round, o.Refused))
+		refusals := coverageFileEffect(wf.KeyWith("code-fix-refusals", wf.Template("{slug}"), wf.Template("{round}")), inRecords(codeFixRefusalsPath), renderRefusals(o.Round, o.Refused))
 		return codeImpasseBase.With(append([]wf.Effect{codePlanFile(o.Plan), refusals}, raiseTo(c, codeFixImpassedAt, c.Count(codeFixPlanned))...)...)
-	}, codeImpasseBase.With(codePlanDeclared, coverageFileEffect(wf.KeyOf("code-fix-refusals", "{slug}", "{round}"), inRecords(codeFixRefusalsPath), "{refusals}"), codeFixImpassedAt.Inc()))
+	}, codeImpasseBase.With(codePlanDeclared, coverageFileEffect(wf.KeyWith("code-fix-refusals", wf.Template("{slug}"), wf.Template("{round}")), inRecords(codeFixRefusalsPath), "{refusals}"), codeFixImpassedAt.Inc()))
 
 	// THE EARLY STEP-BACK: the step-back prompt with the conflicts; a valid
 	// redesign is the cycle's step-back (codeStepBackCycle rises to it),
 	// anything else an impasse.
 	codeConflictWritten := codeConflictSB.To(codeConflictCheck.Cmd, "conflict step-back written")
 	codeConflictSB.Route(func(r StepBackResult, _ wf.Ctx) wf.Edge[CodeConflictStepBack] {
-		return codeConflictWritten.With(coverageFileEffect(wf.KeyOf("code-conflict-step-back-file", "{slug}", "{round}"), inRecords(StepBackPath), renderStepBack(r)))
-	}, codeConflictWritten.With(coverageFileEffect(wf.KeyOf("code-conflict-step-back-file", "{slug}", "{round}"), inRecords(StepBackPath), "{record}")))
+		return codeConflictWritten.With(coverageFileEffect(wf.KeyWith("code-conflict-step-back-file", wf.Template("{slug}"), wf.Template("{round}")), inRecords(StepBackPath), renderStepBack(r)))
+	}, codeConflictWritten.With(coverageFileEffect(wf.KeyWith("code-conflict-step-back-file", wf.Template("{slug}"), wf.Template("{round}")), inRecords(StepBackPath), "{record}")))
 	codeConflictCheck.Route(
 		wf.On(StepBackOK, codeConflictCheck.To(codeConflictBranch, "conflict step-back valid")),
 		wf.On(StepBackRejected, codeConflictCheck.To(codeImpasse, "conflict step-back rejected: an impasse")),
@@ -2630,10 +2630,10 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	keys.Retry(wf.Retry[StepKeys](wf.Const(1), keysUnreadable).
 		OnClass(wf.Blocked, keys.To(stopRestart, "keys file not written: restart")))
 	keysFile := func(text string) wf.Effect {
-		return coverageFileEffect(wf.KeyOf("keys-file", "{slug}", "{round}"), inRecords(topKeysPath), text)
+		return coverageFileEffect(wf.KeyWith("keys-file", wf.Template("{slug}"), wf.Template("{round}")), inRecords(topKeysPath), text)
 	}
 	unlandedFile := func(text string) wf.Effect {
-		return coverageFileEffect(wf.KeyOf("unlanded-file", "{slug}", "{round}"), inRecords(topUnlandedPath), text)
+		return coverageFileEffect(wf.KeyWith("unlanded-file", wf.Template("{slug}"), wf.Template("{round}")), inRecords(topUnlandedPath), text)
 	}
 	keys.Route(func(o topKeysOut, c wf.Ctx) wf.Edge[StepKeys] {
 		if !o.Readable {
@@ -2687,7 +2687,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// it to the round's keys and ledger.
 	stepWritten := stepAgent.To(stepBack.Cmd, "step-back written").With(stepBackRecords.Inc(), stepBackWritten.Inc())
 	stepFile := func(r StepBackResult) wf.Effect {
-		return coverageFileEffect(wf.KeyOf("step-back-file", "{slug}", "{round}"), inRecords(StepBackPath), renderStepBack(r))
+		return coverageFileEffect(wf.KeyWith("step-back-file", wf.Template("{slug}"), wf.Template("{round}")), inRecords(StepBackPath), renderStepBack(r))
 	}
 	stepAgent.Route(func(r StepBackResult, _ wf.Ctx) wf.Edge[StepBackAgent] { return stepWritten.With(stepFile(r)) }, stepWritten.With(stepFile(StepBackResult{})))
 
@@ -2795,14 +2795,14 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	scopeDone := scope.To(punch.Cmd, "dispositions computed")
 	scopeFiles := func(o topScopeOut) []wf.Effect {
 		return []wf.Effect{
-			coverageFileEffect(wf.KeyOf("scope-record", "{slug}", "{round}"), inRecords(ScopeFilterPath), o.Record),
-			coverageFileEffect(wf.KeyOf("scope-lines", "{slug}", "{round}"), inRecords(ScopeOutPath), o.Lines),
+			coverageFileEffect(wf.KeyWith("scope-record", wf.Template("{slug}"), wf.Template("{round}")), inRecords(ScopeFilterPath), o.Record),
+			coverageFileEffect(wf.KeyWith("scope-lines", wf.Template("{slug}"), wf.Template("{round}")), inRecords(ScopeOutPath), o.Lines),
 		}
 	}
 	scope.Route(func(o topScopeOut, _ wf.Ctx) wf.Edge[ScopeFilter] {
 		effs := scopeFiles(o)
 		if o.Ledger != nil {
-			effs = append(effs, ledgerWriteEffect(ledgerWriteKey("scope", "{round}", strconv.Itoa(o.Ledger.Seq)), *o.Ledger))
+			effs = append(effs, ledgerWriteEffect(wf.KeyWith("ledger", "scope", wf.Template("{round}"), strconv.Itoa(o.Ledger.Seq)), *o.Ledger))
 		}
 		return scopeDone.With(effs...)
 	}, scopeDone.With(append(scopeFiles(topScopeOut{}), ledgerWriteEffect(ledgerWriteKey("scope", "{round}", "{seq}"), NewLedger()))...))
@@ -2863,7 +2863,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// Nothing files the gate bead, so the close runs only when the epic has one:
 	// a close with an empty id fails, and Skip would drop the edge's other effects.
 	// The declared candidates carry the close for render and hash.
-	closeGate := bd.Close(wf.KeyOf("gate", "fix-loop-exited", "{slug}"), "{gateBead}", topGateTitle)
+	closeGate := bd.Close(wf.KeyWith("gate", "fix-loop-exited", wf.Template("{slug}")), "{gateBead}", topGateTitle).
+		WithTemplateArg(wf.Template("{gateBead}"), "id")
 	// A failed gate close or phase write: nothing can move (stalled). On the
 	// moved path AbsorbChecked reads the edge's outcome: a failed gate close
 	// stalls, a failed absorb merge goes to the bounded conflict agent, and a clean
@@ -2874,7 +2875,9 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	toSweep := drift.To(sweepPrepare, "base unmoved")
 	toConflict := drift.To(absorbChk, "base moved: absorb it").Optional()
 	reportPhase := setPhase(string(PhaseReport))
-	absorb := git.Merge(wf.KeyOf("base-absorb", "{slug}", "{baseTip}"), "{integrationWorktree}", "{base}", "", true)
+	absorb := git.Merge(wf.KeyWith("base-absorb", wf.Template("{slug}"), wf.Template("{baseTip}")), "{integrationWorktree}", "{base}", "", true).
+		WithTemplateArg(wf.Template("{integrationWorktree}"), "worktree").
+		WithTemplateArg(wf.Template("{base}"), "commit")
 	gateClose := func(c wf.Ctx) []wf.Effect {
 		beads, err := wf.Observed(c, gateBeads)
 		if err != nil || beadIDByTitle(beads, topGateTitle) == "" {

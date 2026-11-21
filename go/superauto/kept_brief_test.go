@@ -523,6 +523,51 @@ func TestScopeKeptBriefRepairAdmits(t *testing.T) {
 	}
 }
 
+func TestScopeKeptBriefPreservesBraceLiterals(t *testing.T) {
+	const admitted = "watchedSignals() = {os.Interrupt}"
+	const description = "Use []int{1}, keep {os.Interrupt} and quote {run} literally."
+	w, _ := keptBriefWorld(t)
+	wftest.WrapRead(w, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
+		return func(d wf.ObservationDesc) (json.RawMessage, bool) {
+			raw, ok := next(d)
+			var result shell.Result
+			if ok && json.Unmarshal(raw, &result) == nil && strings.Contains(result.Stdout, `"id":"k1"`) {
+				result.Stdout = strings.Replace(result.Stdout, `"id":"k1"`, `"id":"k1","description":"`+admitted+`"`, 1)
+				raw, _ = json.Marshal(result)
+			}
+			return raw, ok
+		}
+	})
+	var written struct {
+		Description string
+		Admitted    briefAdmitted
+	}
+	size := TaskSize{Files: []string{"worker.go"}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}}
+	repair := scopeSizeRepairOut{Briefs: []keptBrief{{ID: "k1", Description: description, Size: size}}}
+	tr := runDesign(t, Options{Autonomous: true}, w, append(designThroughCoverage()[:4], wftest.SubmitAt("ScopeSizeRepair", repair))...)
+	for _, r := range tr.Journal() {
+		if r.Kind != wf.JournalEffectIntent || r.State != "ScopeSizeRepair" {
+			continue
+		}
+		var intent wf.EffectIntentData
+		if err := json.Unmarshal(r.Data, &intent); err != nil {
+			t.Fatal(err)
+		}
+		args, _ := intent.Effect.Args["argv"].([]any)
+		if len(args) >= 5 && args[3] == "kept-brief" {
+			if err := json.Unmarshal([]byte(intent.Effect.Args["stdin"].(string)), &written); err != nil {
+				t.Fatalf("brief stdin is not JSON: %v", err)
+			}
+			if dir := intent.Effect.Args["dir"]; dir == "{workdir}" {
+				t.Fatalf("definition-authored directory stayed literal: %v", dir)
+			}
+		}
+	}
+	if written.Description != description || written.Admitted.Description != admitted || visitsOf(tr, "CoverageRound") == 0 {
+		t.Fatalf("brief = %q, admitted = %q, route = %v", written.Description, written.Admitted.Description, tr.Route())
+	}
+}
+
 // An autonomous run parks a kept finding the repair declined, with the
 // repair's reason, and carries on to coverage; it is not offered to the repair
 // again, and no person is asked.
@@ -712,7 +757,7 @@ func bindRecords(argv []string, records string) []string {
 		switch {
 		case a == parkMarker:
 			out[i] = testParkMark
-		case strings.HasPrefix(a, inRecords("")):
+		case strings.HasPrefix(a, effectRecordPath("").Raw()):
 			out[i] = records
 		}
 	}
