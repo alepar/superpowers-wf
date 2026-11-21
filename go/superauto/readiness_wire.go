@@ -65,6 +65,8 @@ type ReadinessSources struct {
 	// is not a clean one.
 	Findings           string
 	FindingsUnreadable string
+	Coverage           string
+	CoverageUnreadable string
 }
 
 // ComputeReadiness drops findings on excluded paths, assembles the facts from
@@ -97,6 +99,10 @@ func ComputeReadiness(s ReadinessSources) FinalReview {
 	}
 	// A dropped Nit fix is listed (open issues, at Nit), never a reason.
 	review.Findings = append(review.Findings, droppedNits(s.Parked)...)
+	coverageReasons := unmetCoverage(s.Coverage)
+	if s.CoverageUnreadable != "" {
+		coverageReasons = append(coverageReasons, "coverage dispositions unreadable: "+s.CoverageUnreadable)
+	}
 	return Readiness(review, ReadinessFacts{
 		SuiteGreen:     s.Suite,
 		Collection:     collection,
@@ -106,7 +112,8 @@ func ComputeReadiness(s ReadinessSources) FinalReview {
 		ParkedWork:     parkedWork(s.Parked),
 		FinishBuildRed: FinishBuildRed(s.FinishBuild),
 		ParkedFindings: parked, OpenFindings: open, ParkedFindingsUnreadable: parkedUnreadable,
-		DesignGaps: designGaps(s.Gaps),
+		CoverageReasons: coverageReasons,
+		DesignGaps:      designGaps(s.Gaps),
 		DesignGapsUnreadable: func() []string {
 			var why []string
 			if s.GapsUnreadable != "" {

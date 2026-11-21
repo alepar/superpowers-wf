@@ -1,6 +1,7 @@
 package superauto
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -514,6 +515,9 @@ type AmendChecked struct{}
 // Replay: see redesignReplay["specs-committed"].
 type SpecsCommitted struct{}
 
+type AmendCoverageProposed struct{}
+type AmendCoverageApproval struct{}
+
 // BeadsFiled is state `beads-filed`: amend-file-beads parses the record's work: items into the bead list; the
 // edge out of it files each bead with bd.Create, keyed by label+title so replay
 // files only missing beads; BeadsWire then adds each bead's bd.DepAdd edges.
@@ -595,10 +599,10 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	})
 	started := wf.NewAgent[Started, AmendDraft](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	chk := Invoke[AmendChecked](d, amendCheckOverSpecs,
-		"--loop", "{loop}", "--amend", inRecords(AmendPath), "--ledger", inRecords(FindingsLedgerPath), "--open", inRecords(amendOpenPath), "--sweeps", "{amendSweeps}", "--closed", "{amendClosed}")
+		inRecords(AmendPath), "--loop", "{loop}", "--ledger", inRecords(FindingsLedgerPath), "--open", inRecords(amendOpenPath), "--sweeps", "{amendSweeps}", "--closed", "{amendClosed}")
 	committed := wf.NewCompute[SpecsCommitted, bool](d, func(c wf.Ctx) (bool, error) {
 		if r := wf.EdgeOutcome(c); r.Failed() {
-			return false, errors.New("the specs commit on the edge into this state failed")
+			return false, errors.New("the specs commit or its coverage publication failed")
 		}
 		head, err := wf.Observed(c, git.Head("{integrationWorktree}"))
 		if err != nil {
@@ -1017,29 +1021,107 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		wf.On(AmendWritten, toCheck), wf.On(LastGoodBreach, startThrash)))
 
 	// amend-checked
-	toCommit := chk.To(committed, "ok").Optional().With(
-		git.Commit(wf.KeyOf("redesign", "{loop}", "{cycle}", "specs", "{lastGood}"), "{integrationWorktree}",
-			"redesign {loop}-{cycle}: amend specs", amendSpecPathspec))
+	commitEdge := chk.To(committed, "ok").Optional()
+	specCommit := func(coverage string) wf.Effect {
+		return git.Commit(wf.KeyOf(amendSpecCommitKey), "{integrationWorktree}",
+			"redesign {loop}-{cycle}: amend specs"+coverage, amendSpecPathspec)
+	}
+	toCommit := commitEdge.With(specCommit(""))
+	withCoverage := func(checked string, entries []coverageDisposition) wf.Edge[AmendChecked] {
+		digest := amendCoverageDigest(checked)
+		return commitEdge.With(specCommit("\n\nCoverage-SHA256: "+digest), amendReviewCoverageEffect(digest, publishAmendedCoverage(entries, ""), ""))
+	}
+	proposalRead := shell.Observe(shell.Run("bash", "-c", amendCoverageCommitRead, "amend-coverage-proposal", amendSpecCommitKey).In("{integrationWorktree}"))
+	proposal := wf.NewCompute[AmendCoverageProposed, amendCoverageProposal](d, func(c wf.Ctx) (amendCoverageProposal, error) {
+		if wf.EdgeOutcome(c).Failed() {
+			return amendCoverageProposal{}, errors.New("the spec commit failed before coverage approval")
+		}
+		r, err := wf.Observed(c, proposalRead)
+		if err != nil {
+			return amendCoverageProposal{}, err
+		}
+		if r.Exit != 0 {
+			return amendCoverageProposal{}, fmt.Errorf("read coverage proposal from spec commit: %s", strings.TrimSpace(r.Stderr))
+		}
+		return readAmendCoverageProposal(r.Stdout, amendCoverageSource(c))
+	})
+	proposal.Observes(proposalRead)
+	proposalStop := proposal.To(unfiled, "coverage proposal unavailable")
+	proposal.Retry(wf.Retry[AmendCoverageProposed](wf.Const(1), proposalStop).
+		OnClass(wf.Blocked, proposal.To(unfiled, "coverage proposal could not be presented")).
+		OnClass(wf.Unavailable, proposal.To(unfiled, "coverage proposal read unavailable")))
+	answers := wf.NewEnum(d, "amend-coverage-approval", "accept", "keep-unmet")
+	approval := wf.NewGate[AmendCoverageApproval](d,
+		"Only a person may answer. Read the coverage proposal from this spec commit. Accept the exact rows marked changed, with their platform or trigger, allowed behavior and guarantees, or keep them unmet. The other rows stay unmet.",
+		answers, wf.Reserved)
+	preview := wf.NewArtifact[amendCoverageProposal](proposal, "coverage proposal", inRecords(amendCoverageProposalPath))
+	approval.Presents(preview)
+	offer := proposal.To(approval, "ask a person about proposed coverage changes")
+	noProposal := proposal.To(committed, "no committed coverage proposal")
+	show := func(p amendCoverageProposal) wf.Edge[AmendCoverageProposed] {
+		return offer.With(coverageFileEffect(wf.KeyWith("amend-coverage-proposal", wf.Template("{loop}"), wf.Template("{cycle}"), wf.Template("{lastGood}")), preview.Path(), p.preview()))
+	}
+	proposal.Route(func(p amendCoverageProposal, _ wf.Ctx) wf.Edge[AmendCoverageProposed] {
+		if len(p.Entries) == 0 {
+			return noProposal
+		}
+		return show(p)
+	}, noProposal, show(amendCoverageProposal{}))
+	approve := approval.To(committed, "person accepted exact coverage proposal").Optional()
+	keep := approval.To(committed, "person kept coverage unmet").Optional()
+	publish := func(edge wf.Edge[AmendCoverageApproval], p amendCoverageProposal, accepted bool) wf.Edge[AmendCoverageApproval] {
+		decision := ""
+		if accepted {
+			decision = "AmendCoverageApproval accept for " + p.Digest
+		}
+		return edge.With(amendReviewCoverageEffect(p.Digest, publishAmendedCoverage(p.Entries, decision), amendCoverageDigest(p.preview())))
+	}
+	approval.Answers(wf.OnRoute("accept", func(c wf.Ctx) wf.Edge[AmendCoverageApproval] {
+		return publish(approve, wf.ComputedOf(c, proposal), true)
+	}, publish(approve, amendCoverageProposal{}, true)), wf.OnRoute("keep-unmet", func(c wf.Ctx) wf.Edge[AmendCoverageApproval] {
+		return publish(keep, wf.ComputedOf(c, proposal), false)
+	}, publish(keep, amendCoverageProposal{}, false)))
 	redispatch := chk.To(started, "rejected: restore specs, re-dispatch Amend Mode once").Optional().With(rejects.Inc(), restoreSpecs("reject"))
 	rejectedTwice := chk.To(giveUp, "aborted — amend rejected twice").Optional().With(restoreSpecs("rejected-twice"))
 	fixCall := chk.To(chk.Cmd, "bad invocation: fix the call and re-run, no restore")
 	badCall := chk.To(giveUp, "aborted — amend-check bad invocation not fixed").Optional().With(restoreSpecs("bad-call"))
+	toProposal := chk.To(proposal, "spec committed: present coverage proposal").Optional()
+	withProposal := func(checked string) wf.Edge[AmendChecked] {
+		trailers := "\n\nCoverage-SHA256: " + amendCoverageDigest(checked) +
+			"\nCoverage-Proposal: " + base64.StdEncoding.EncodeToString([]byte(checked))
+		return toProposal.With(specCommit(trailers))
+	}
 	// Arrivals = 1 + re-dispatches (rejects) + bad-invocation repairs, so cap =
 	// 2 + rejects leaves one repair of a wrong call: arrival 1 is the check,
 	// arrival 2 the repaired call, the third takes the over edge. Each site-2
 	// route-back is one more attempt with its own check.
 	wf.MaxVisits(wf.Const(2).Plus(wf.Count(rejects)).Plus(wf.Count(routeBacks)), badCall)
-	chk.Route(
-		wf.On(AmendOK, toCommit),
-		wf.OnRoute(AmendRejected, func(c wf.Ctx) wf.Edge[AmendChecked] {
+	chk.Cmd.Route(func(r wf.RunResult, c wf.Ctx) wf.Edge[AmendChecked] {
+		switch AmendExit(r.Exit) {
+		case AmendOK:
+			if r.Output != "" && strings.HasPrefix(r.Stdout, "... <") {
+				return fixCall
+			}
+			_, checked, _ := strings.Cut(r.Stdout, "\nvalidated-amend:\n")
+			if entries := amendedCoverage(checked, amendCoverageSource(c)); len(entries) > 0 {
+				if !wf.InputOf[RedesignInput](c).Options.Autonomous &&
+					slices.ContainsFunc(entries, func(d coverageDisposition) bool { return d.Status == "changed" && d.bounded() }) {
+					return withProposal(checked)
+				}
+				return withCoverage(checked, entries)
+			}
+			return toCommit
+		case AmendRejected:
 			// One re-dispatch per attempt: attempt k (k-1 route-backs) may
 			// re-dispatch while the rejects so far stay under k.
 			if c.Count(rejects) >= 1+c.Count(routeBacks) {
 				return rejectedTwice
 			}
 			return redispatch
-		}, rejectedTwice, redispatch),
-		wf.On(AmendBadInput, fixCall))
+		default:
+			return fixCall
+		}
+	}, toCommit, rejectedTwice, redispatch, fixCall, withCoverage("", nil), withProposal(""))
 
 	// specs-committed
 	// SpecsCommitted reads git: past the specs commit an unreachable read stops
@@ -1246,8 +1328,9 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 // only definition; SPEC_PATHS, amend-check --specs, the specs commit and the
 // restore all derive from it.
 const (
-	amendSpecGlob     = "*-design.md" // relative to SpecDirPath
-	amendSpecPathspec = SpecDirPath + "/" + amendSpecGlob
+	amendSpecGlob      = "*-design.md" // relative to SpecDirPath
+	amendSpecPathspec  = SpecDirPath + "/" + amendSpecGlob
+	amendSpecCommitKey = "redesign/{loop}/{cycle}/specs/{lastGood}"
 	// amendRejectsPath holds the reject: lines of the latest amend-check run,
 	// truncated on every run, so the re-dispatch's REJECTS reads the failed run.
 	amendRejectsPath = "amend-{loop}-{cycle}-rejects.txt"
@@ -1257,19 +1340,30 @@ const (
 )
 
 // amendCheckSpecsScript runs amend-check over the spec set. $1 amend-check,
-// $2 the spec glob, $3 the root spec, $4 the rejects file, the rest amend-check's
-// own flags. The root is always first; no root is bad input (exit 2). The
-// reject: lines of stdout are kept in $4 and stdout and the exit pass through.
+// $2 the spec glob, $3 the root spec, $4 the rejects file, $5 the amend record,
+// then amend-check's other flags. Validate a private copy and return the
+// exact requirements rows on success so publication cannot see later edits.
 // No braces: the engine reads {name} in an argv element as a placeholder.
-const amendCheckSpecsScript = `check=$1; pat=$2; root=$3; rej=$4; shift 4
+const amendCheckSpecsScript = `check=$1; pat=$2; root=$3; rej=$4; amend=$5; shift 5
 : > "$rej"
 [ -f "$root" ] || { echo "amend specs: root spec not found: $root" >&2; exit 2; }
+checked=$(mktemp) || exit 2
+trap 'rm -f "$checked"' EXIT
+cat -- "$amend" > "$checked" || exit 2
 shopt -s nullglob
-set -- "$@" --specs "$root"
+set -- --amend "$checked" "$@" --specs "$root"
 for s in $pat; do [ "$s" = "$root" ] || set -- "$@" "$s"; done
 out=$(bash "$check" "$@"); rc=$?
 printf '%s\n' "$out"
 printf '%s\n' "$out" | grep '^reject:' > "$rej"
+if [ "$rc" = 0 ]; then
+  rows=$(awk '
+    /^requirements:/ { print; active = 1; next }
+    /^[A-Za-z][A-Za-z_-]*:/ { active = 0 }
+    active && /^[ \t]*- / { print }
+  ' "$checked") || exit 2
+  printf 'validated-amend:\n%s\n' "$rows"
+fi
 exit $rc`
 
 // amendCheckOverSpecs is AmendCheck run through amendCheckSpecsScript: same

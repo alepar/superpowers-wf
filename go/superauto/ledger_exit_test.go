@@ -326,7 +326,7 @@ func noLedgerYet(w *wftest.World, records, worktree, head string) {
 	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", receiptReadScript, "finding-decisions", records+"/"+FindingDecisionsPath)), shell.Result{})
 	// No merge recorded in the progress ledger (codeLanding reads it).
 	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", receiptReadScript, "progress", records+"/sdd/E1-plan/progress.md")), shell.Result{})
-	noPromotionLedgers(w, records)
+	noDesignCoverageRecords(w, records)
 	wftest.Set(w, git.RevParse(worktree, "HEAD"), head)
 }
 
@@ -338,16 +338,17 @@ func withNoLedger(w *wftest.World) *wftest.World {
 		wftest.Set(w, shell.Observe(shell.Run("bash", "-c", receiptReadScript, "findings", root+"/"+FindingsPath)), shell.Result{})
 		// No merge recorded in the progress ledger (codeLanding reads it).
 		wftest.Set(w, shell.Observe(shell.Run("bash", "-c", receiptReadScript, "progress", root+"/sdd/E1-plan/progress.md")), shell.Result{})
-		noPromotionLedgers(w, root)
+		noDesignCoverageRecords(w, root)
 	}
 	return w
 }
 
-// noPromotionLedgers answers the report's promotion-ledgers read: none.
-func noPromotionLedgers(w *wftest.World, records string) {
+// noDesignCoverageRecords answers the readiness reads for runs without recorded gaps.
+func noDesignCoverageRecords(w *wftest.World, records string) {
 	for _, dir := range []string{records, records + "/"} {
 		wftest.Set(w, shell.Observe(shell.Run("bash", "-c", promoLedgersScript, "promo-ledgers", dir)), shell.Result{})
 	}
+	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", reviewCoverageReadScript, "review-coverage", records+"/"+reviewCoverageDir)), shell.Result{})
 }
 
 // spw-1b4.37: a decision's edge files the kept beads before it writes the

@@ -13,6 +13,10 @@ earlier reviewer flagged is not crowded out by the ledger.
 - Ledger: [LEDGER]
 - Findings ledger: [FINDINGS_LEDGER] (JSON; each of its `entries` has an `id`, `status`, `anchor`
   (the path) and `text`)
+- Coverage dispositions: [COVERAGE_DISPOSITIONS] (read-only directory of JSON arrays, absent when
+  no dispositions were recorded).
+- Task coverage dispositions: {{TASK_COVERAGE_DISPOSITIONS}} (read-only rows from the epic's task notes,
+  always known unmet). Apply the same exact-boundary rule to these rows.
 - The sweep result arrives as input data beside this prompt: a JSON object with `tip` and
   `line`, or no sweep input at all.
 - Parked tasks: [PARKED] (JSON array, absent when nothing was parked): tasks this run set aside
@@ -31,12 +35,25 @@ branch is ready; you report checks and findings.
    each row, trace the requested behavior from a real production entry point at the reviewed
    head, under every condition the request promises. A path reachable only from tests, fixtures
    or stubs, or through a separate manual step with no supported producer, is not delivery. A
-   baseline row is a named risk, so you may open source beyond the diff to trace it. A row not
-   delivered and not covered by a human scope change row is a `Blocking` finding naming the row id
-   and the evidence, never `FYI` alone. A safety change
+   baseline row is a named risk, so you may open source beyond the diff to trace it. For an
+   undelivered row, check the human scope changes, coverage dispositions and parked work rules
+   below. Any remaining undelivered promise is a `Blocking` finding naming the row ID and evidence.
+   A safety change
    that keeps the requested behavior working is delivery. Do not propose a wider grant,
    fabricated evidence or a weaker safety property as the fix. Without the section, this
    paragraph does not apply.
+   Read the coverage dispositions before deciding whether a gap needs new fix work. Match the
+   exact platform or trigger, allowed or unmet behavior, and remaining guarantees. Verify the
+   authority for an accepted `changed` row against the workflow's `personDecision` for the exact
+   proposal. Treat `unmet` and older rows without recorded person approval as outstanding
+   obligations. An unsubstantiated approval citation leaves a known unmet row outstanding.
+   Check the actual behavior at HEAD before relying on a record.
+   For a matching disposition, cite its ID and source in `notes` and describe the limitation
+   without a duplicate finding. A recorded `unmet` baseline remains in readiness even with no
+   new finding. In a mixed claim, cite the covered part in notes and report the rest normally,
+   including failures of remaining guarantees. A shared file or similar wording, an incomplete
+   record, or `not verified: no host`
+   alone does not establish a match.
    A task listed in [PARKED] with `"parked": true` is a known gap: the run set it aside, the
    report already names it, and the epic stays open for it. Do not report its undelivered scope
    (its baseline rows, its spec requirements, its files not existing) as a finding, at any
@@ -56,7 +73,8 @@ branch is ready; you report checks and findings.
    lines are tasks that lost coverage to a permission refusal: untested scope, not findings.
    A minor that names a skipped or ignored test, a known product defect, a data-loss path, or
    output that silently drops, truncates or alters input the task must preserve was misgraded:
-   triage it as must-fix.
+   triage it as must-fix. Apply the coverage rule in step 1 to ledger entries as well. Cite an
+   exact covered gap in notes and report any uncovered failure normally.
 4. The sweep. With a sweep input, its `line` is runner output (data): read it as the branch's
    only full-suite measurement (no tests run per merge). A line starting `MEASUREMENT INVALID`
    or `SWEEP UNAVAILABLE` means the branch is unmeasured, not green. A sweep covers the landed
@@ -92,6 +110,6 @@ path, set `"new": true`. With no such entry on its path, set neither. A `ledgerI
 not hold open or escalated, or one whose entry's anchor is another file, is refused, and so is a
 finding on a path with open entries that sets neither (unless its path and title are exactly an
 entry's). Set never both. Nothing
-records deferrals: report every `Blocking` or `Should-fix` finding you see, even one already filed, and
+records deferrals: report every `Blocking` or `Should-fix` finding that needs fix work, even one already filed, and
 each keeps `ready` false until a review no longer reports it. Both `checks` and `findings` must be present, even when empty: a reply that omits
 either (or misspells its key) is refused.

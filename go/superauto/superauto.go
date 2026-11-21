@@ -1206,6 +1206,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// bead the loop exit closes are found here by title, and a fix bead's
 	// status says whether its fix landed.
 	gateBeads := bd.ListByLabel("sp:{epicId}")
+	taskCoverage := taskCoverageRead("{epicId}")
 	// The settlement's other evidence: the code ledger, and the progress
 	// ledger's merge records (codeFixSettlement).
 	roastLedgerRead := ledgerObservation()
@@ -1612,9 +1613,11 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		gaps, gapsErr := wf.Observed(c, promoLedgersObs)
 		// The same holds for the findings ledger and its parked findings.
 		findings, findingsBad := findingsSource(wf.Observed(c, readinessLedgerObs))
+		coverage, coverageBad := readinessCoverage(c, taskCoverage)
 		out.Readiness = ComputeReadiness(ReadinessSources{Review: *review, Suite: green, Findings: findings, FindingsUnreadable: findingsBad,
 			Collection: collection.Stdout, Deferrals: deferrals.Stdout, ScopeRounds: rounds.Stdout, LatestRoast: latestRoast.Stdout,
-			RoastDegraded: roast.Verdict == Degraded, FinishFollows: true, Parked: parked.Stdout, FinishBuild: finishBuildFact.Stdout, Gaps: gaps.Stdout, GapsUnreadable: gapsUnreadable(gaps, gapsErr)})
+			RoastDegraded: roast.Verdict == Degraded, FinishFollows: true, Parked: parked.Stdout, FinishBuild: finishBuildFact.Stdout, Gaps: gaps.Stdout, GapsUnreadable: gapsUnreadable(gaps, gapsErr),
+			Coverage: coverage, CoverageUnreadable: coverageBad})
 		if reviewOf(c) == nil {
 			out.Readiness.Ready = false
 			out.Readiness.ReadyReasons = append([]string{"no final review ran"}, out.Readiness.ReadyReasons...)
@@ -1622,7 +1625,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		return out, nil
 	}
 	reportInputs := wf.NewCompute[ReportInputs, topReportInputs](d, reportInputsValue)
-	reportInputs.Observes(statusFile, collectionFile, deferralsFile, scopeRoundsFile, latestRoastFile, parkedObs, finishBuildFile, promoLedgersObs, readinessLedgerObs)
+	reportInputs.Observes(statusFile, collectionFile, deferralsFile, scopeRoundsFile, latestRoastFile, parkedObs, finishBuildFile, promoLedgersObs, readinessLedgerObs, reviewCoverageRead, taskCoverage)
 	report := Invoke[Report](d, ReportStatus, inRecords(RunMDPath), "--tip", "{tip}")
 	stalled := Invoke[ReportStalled](d, ReportStatusStalled, inRecords(RunMDPath), "--stalled", "report")
 	// The command boundary invokes the producer and retains its proof. Pure
@@ -1814,6 +1817,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			in.SuiteReceiptPath = resolveRecords(records, SuiteReceiptPath)
 		}
 		reportLedger(c, &in)
+		in.UnbriefedCapBlockers = capUnbriefedBlockers(in.Ledger, beads, epicOf(c))
 		reportScope(c, &in)
 		results := codeResultsLatestFirst(c)
 		for _, r := range results {

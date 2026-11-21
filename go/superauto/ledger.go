@@ -124,12 +124,13 @@ const (
 // LedgerEvent is one history entry of a ledger entry. Seq is the ledger-wide
 // order (see Ledger.Seq); Site is set on attempt events only.
 type LedgerEvent struct {
-	Seq      int       `json:"seq"`
-	Round    int       `json:"round"`
-	Source   Source    `json:"source"`
-	Event    EventKind `json:"event"`
-	Severity string    `json:"severity"`
-	Site     string    `json:"site,omitempty"`
+	Seq       int       `json:"seq"`
+	Round     int       `json:"round"`
+	Source    Source    `json:"source"`
+	Event     EventKind `json:"event"`
+	Severity  string    `json:"severity"`
+	Site      string    `json:"site,omitempty"`
+	KeptAtCap bool      `json:"keptAtCap,omitempty"`
 }
 
 // RoundMark records that a judging round ran: one per roast round exit and per
@@ -500,8 +501,14 @@ func KeepEntry(e LedgerEntry, parked bool) (LedgerEntry, error) {
 	}
 	e = clone(e)
 	e.Parked = e.Parked || parked
-	e.History = append(e.History, stand(e, EventKept))
+	kept := stand(e, EventKept)
+	kept.KeptAtCap = capKeepReason(e.Reason)
+	e.History = append(e.History, kept)
 	return e, nil
+}
+
+func capKeepReason(reason string) bool {
+	return reason == "cap reached" || strings.HasPrefix(reason, "fix budget spent (round ")
 }
 
 // Handoff records the fix bead on an open design-owned entry and moves its

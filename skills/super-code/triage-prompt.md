@@ -64,7 +64,7 @@ Task tool (general-purpose), model tier: strong:
         everything this host can build and run;
       - a completed spike contradicts a design-authored gate: RESOLVE within the run's delegated
         scope. In the clarification, name the feasible path and its checks, the original
-        requirement and the evidence-backed `changed` or `unmet` coverage disposition. Keep the
+        requirement and the evidence-backed `unmet` coverage disposition. Keep the
         dependency edges and any checks the feasible path can meet. ESCALATE only the concrete
         choice the user owns if proceeding would require that decision.
       - the block is a command refused earlier: say whether the re-dispatch still needs its
@@ -105,7 +105,7 @@ Task tool (general-purpose), model tier: strong:
 
     ## Output Contract (exact)
 
-    Return structured output with `verdict` and `detail`:
+    Return structured output with `verdict`, `detail`, and optionally `coverageDisposition`:
 
     - `verdict`: `RESOLVE` or `ESCALATE`.
     - `detail`:
@@ -114,4 +114,14 @@ Task tool (general-purpose), model tier: strong:
         the implementer reads before it starts.
       - when `verdict` is `ESCALATE`: a one-paragraph summary for the user + the specific
         decision needed, and the root cause in a short phrase.
+    - `coverageDisposition`: include only on RESOLVE when you explicitly settle a bounded
+      coverage limitation for downstream review. Supply `id` (the governing baseline row when
+      there is one, otherwise a stable task decision ID), `status` (`unmet`), `authority` (the governing
+      decision, spec clause or feasibility evidence), `condition` (exact platform or trigger),
+      `behavior` (what is allowed or remains unmet), and `guarantees` (what still must hold).
+      The workflow records the task source and publishes triage dispositions as known unmet
+      coverage. A missing test host alone is never a coverage disposition. A changed coverage
+      disposition is made in a design amendment. Escalate a request to waive a human baseline.
+      For a supervisor or coordinator recording a decision outside this Triage reply, use the
+      task description's `coverage-decision:` line documented in super-code's skill.
 ```

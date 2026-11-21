@@ -1,6 +1,6 @@
 {
  "definition": "superroast",
- "hash": "sha256:ca1c45f4e4aa727e",
+ "hash": "sha256:9f307ca55dd8c28f",
  "sources": {
   "journals": [
    "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
@@ -1688,7 +1688,7 @@
      ]
     }
    },
-   "defaultEdge": "superroast/super-roast/RoastRunFacts/edge[2]",
+   "defaultEdge": "superroast/super-roast/RoastRunFacts/edge[3]",
    "defaultSource": "recorded",
    "edges": [
     {
@@ -1718,8 +1718,31 @@
      "id": "superroast/super-roast/RoastRunFacts/edge[1]",
      "from": "superroast/super-roast/RoastRunFacts",
      "to": "RoastDegraded",
-     "label": "args unreadable: degraded",
+     "label": "task coverage snapshot not written: degraded",
      "index": 1,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastRunFacts",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastRunFacts/edge[2]",
+     "from": "superroast/super-roast/RoastRunFacts",
+     "to": "RoastDegraded",
+     "label": "args unreadable: degraded",
+     "index": 2,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class unavailable",
@@ -1734,19 +1757,22 @@
       }
      },
      "coverage": {
-      "checker": false
+      "checker": true
      }
     },
     {
-     "id": "superroast/super-roast/RoastRunFacts/edge[2]",
+     "id": "superroast/super-roast/RoastRunFacts/edge[3]",
      "from": "superroast/super-roast/RoastRunFacts",
      "to": "RoastTriage",
      "label": "prompt facts read",
-     "index": 2,
+     "index": 3,
      "driver": "observation",
      "tier": "engine",
      "guard": "route closure's only candidate: any accepted result",
      "world": "needs-stub",
+     "effects": [
+      "shell.run key=task-coverage/{run}/{mode}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/epic-task-coverage-{run}-{mode}-{round}.txt\"] dir=\"{workdir}\" stdin=\"W10K\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/epic-task-coverage-{run}-{mode}-{round}.txt\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"task-coverage\"},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{mode}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{round}\",\"Expand\":true}]"
+     ],
      "trigger": {
       "status": "derived",
       "step": {
@@ -1847,7 +1873,7 @@
       }
      ],
      "coverage": {
-      "checker": true,
+      "checker": false,
       "recorded": 22
      }
     }

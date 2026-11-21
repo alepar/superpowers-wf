@@ -531,6 +531,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		return out, nil
 	})
 	source.Observes(receiptFile, identityNow, stamp)
+	taskCoverage := taskCoverageRead("{epic}")
 	acceptance := wf.NewCompute[StandaloneAcceptance, codeAcceptance](d, func(c wf.Ctx) (codeAcceptance, error) {
 		in := wf.InputOf[CodeInput](c)
 		if !standaloneCodeOwner(in.RootAcceptance) || in.DeferSweep {
@@ -570,8 +571,10 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		gaps, gapsErr := wf.Observed(c, promoLedgersObs)
 		// The same holds for the findings ledger and its parked findings.
 		findings, findingsBad := findingsSource(wf.Observed(c, readinessLedgerObs))
+		coverage, coverageBad := readinessCoverage(c, taskCoverage)
 		computed := ComputeReadiness(ReadinessSources{Review: wf.ComputedOf(c, shape).Review, Suite: SuiteGreenFrom(evidence), Findings: findings, FindingsUnreadable: findingsBad,
-			NoCollection: true, FinishFollows: true, Deferrals: deferrals.Stdout, Parked: parked.Stdout, FinishBuild: finishBuildFact.Stdout, Gaps: gaps.Stdout, GapsUnreadable: gapsUnreadable(gaps, gapsErr)})
+			NoCollection: true, FinishFollows: true, Deferrals: deferrals.Stdout, Parked: parked.Stdout, FinishBuild: finishBuildFact.Stdout, Gaps: gaps.Stdout, GapsUnreadable: gapsUnreadable(gaps, gapsErr),
+			Coverage: coverage, CoverageUnreadable: coverageBad})
 		out := codeAcceptance{Review: &computed}
 		latest, err := wf.Observed(c, stamp)
 		if err != nil {
@@ -598,7 +601,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		out.Case = acceptAccepted
 		return out, nil
 	})
-	acceptance.Observes(bd.CloseEligible("{epic}"), receiptFile, identityNow, stamp, deferralsFile, parkedObs, standaloneFinishBuild, promoLedgersObs, readinessLedgerObs)
+	acceptance.Observes(bd.CloseEligible("{epic}"), receiptFile, identityNow, stamp, deferralsFile, parkedObs, standaloneFinishBuild, promoLedgersObs, readinessLedgerObs, reviewCoverageRead, taskCoverage)
 
 	// Terminals follow the path/preflight states; each success requires a durable snapshot.
 	// Every yield carries the same facts: the ledger ref and the tallies from
@@ -1064,7 +1067,10 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		wf.Bound("INTEGRATION_BRANCH", topSkillBranchPrefix+"{slug}"),
 		wf.Bound("BASE", "{base}"),
 		wf.Bound("LEDGER", inRecords("{codeProgressPath}")),
-		wf.Bound("FINDINGS_LEDGER", inRecords(FindingsPath))),
+		wf.Bound("FINDINGS_LEDGER", inRecords(FindingsPath)), coveragePromptInput(),
+		wf.ObservedAs(taskCoverageInput, taskCoverage, func(notes shell.Result) (string, error) {
+			return taskCoveragePrompt(notes), nil
+		})),
 		wf.Retry[FinalRev](wf.Const(2), final.To(blocked, "review failed")).
 			OnClass(wf.Blocked, final.To(blocked, "review blocked: needs a human")),
 		FinalReviewCheck(), citedLedgerIDs)
@@ -1306,8 +1312,9 @@ type (
 	// starts. It is always serialized ("" when the agent gave none), so the
 	// edge's {detail} binds; an empty one records nothing.
 	codeTriageOut struct {
-		Verdict codeTriage `json:"verdict"`
-		Detail  string     `json:"detail"`
+		Verdict             codeTriage           `json:"verdict" enum:"RESOLVE,ESCALATE"`
+		Detail              string               `json:"detail"`
+		CoverageDisposition *coverageDisposition `json:"coverageDisposition,omitempty"`
 	}
 	// codeBriefOut is the bead the implementer works from.
 	codeBriefOut struct {
@@ -1476,7 +1483,6 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	verdicts := wf.NewEnum(d, "review-verdict", verdictClean, verdictNeedsFix, verdictInvalid)
 	fixes := wf.NewEnum(d, "fix-status", fixDone, fixDisputed)
 	rebasesE := wf.NewEnum(d, "rebase-status", rebaseDone, rebaseSuperseded)
-	triages := wf.NewEnum(d, "triage-verdict", triageResolve, triageEscalate)
 	closes := wf.NewEnum(d, "close-kind", closeMerged, closeAlready, closeSuperseded)
 	mergeLock := d.Lock("merge", wf.LockRunKey)
 	// resolves rises on the Triage RESOLVE edge, the entry edge of each later
@@ -2167,17 +2173,39 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		// re-dispatched with. Without one the task's single resolve would be
 		// spent on the brief that already blocked. An ESCALATE may say anything.
 		wf.Checkf("triage-resolve-has-detail", func(o codeTriageOut, _ wf.Ctx) error {
+			if o.Verdict != triageResolve && o.Verdict != triageEscalate {
+				return fmt.Errorf("triage verdict must be RESOLVE or ESCALATE")
+			}
 			if o.Verdict == triageResolve && strings.TrimSpace(o.Detail) == "" {
 				return fmt.Errorf("RESOLVE needs a detail: the clarification the implementer is re-dispatched with (what to do differently, and which reading of the task it rests on); when there is none to give, the verdict is ESCALATE")
+			}
+			if d := o.CoverageDisposition; o.Verdict == triageResolve && d != nil &&
+				(strings.TrimSpace(d.ID) == "" || !d.bounded() || d.Status != "changed" && d.Status != "unmet") {
+				return fmt.Errorf("coverageDisposition needs an ID, changed or unmet status, authority, condition, behavior and guarantees")
 			}
 			return nil
 		}).Accepts(codeTriageOut{Verdict: triageResolve, Detail: "the test pins the old rounding: change it"}).
 			Accepts(codeTriageOut{Verdict: triageEscalate}).
 			Refuses(codeTriageOut{Verdict: triageResolve, Detail: " "}, "RESOLVE needs a detail: the clarification the implementer is re-dispatched with (what to do differently, and which reading of the task it rests on); when there is none to give, the verdict is ESCALATE"))
-	triage.RouteCases(wf.Cases[Triage, codeTriageOut](func(o codeTriageOut) codeTriage { return o.Verdict }, triages,
-		wf.On(triageResolve, triage.To(impl, "RESOLVE: re-implement").With(resolves.Inc(), triageDetail())),
-		wf.On(triageEscalate, triage.To(blockerEdge, "ESCALATE").With(triageEscalation())),
-	))
+	toResolve := triage.To(impl, "RESOLVE: re-implement").With(resolves.Inc(), triageDetail())
+	triageCoverageWrite := func(entries []coverageDisposition) wf.Effect {
+		return reviewCoverageEffect(wf.KeyWith("review-coverage", "triage", wf.Template("{id}"), wf.Template("{run}")),
+			"triage-{id}-{run}", entries)
+	}
+	toEscalate := triage.To(blockerEdge, "ESCALATE").With(triageEscalation())
+	triage.Route(func(o codeTriageOut, c wf.Ctx) wf.Edge[Triage] {
+		if o.Verdict == triageEscalate {
+			return toEscalate
+		}
+		if o.CoverageDisposition == nil {
+			return toResolve
+		}
+		entry := *o.CoverageDisposition
+		entry.Source = "triage clarification on task " + wf.InputOf[TaskItem](c).ID
+		entry.Status = "unmet"
+		entry.PersonDecision = ""
+		return toResolve.With(triageCoverageWrite([]coverageDisposition{entry}))
+	}, toResolve, toEscalate, toResolve.With(triageCoverageWrite(nil)))
 	wf.MaxVisits(wf.Const(1), triage.To(blockerEdge, "RESOLVE already used: quarantine").With(quarantines.Inc()))
 
 	return wf.Typed[TaskItem, TaskResult](d)

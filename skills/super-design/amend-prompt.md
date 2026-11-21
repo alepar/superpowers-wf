@@ -125,6 +125,14 @@ Task tool (general-purpose), model tier: strong:
     - `changed` — the delivered outcome differs from the human's words; say how;
     - `unmet` — the amendment leaves the outcome undelivered; say why.
     A human scope change row (`S<n>`) that covers the difference may be cited in the reason.
+    For `changed` and `unmet`, write the reason as
+    `authority | exact platform or trigger | behavior allowed or left unmet | remaining guarantees`.
+    Cite the decision or feasibility evidence, including any prior human scope change ID.
+    Use `unmet` to record an undelivered baseline, and `changed` to propose a bounded exception.
+    State which guarantees still hold in the same condition, and keep the original baseline row.
+    A `changed` entry proposes the exact difference for a reserved person decision. Your citation
+    is supporting evidence. The workflow records the row as unmet until the person accepts the
+    proposal. Autonomous runs record it as unmet and continue.
 
     `[LOOP]` = `design` only: list each open bead in the task-tree dump whose decision your
     amendment replaces, with the `work:` title that replaces it, in `supersedes:`. List open

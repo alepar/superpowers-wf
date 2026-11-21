@@ -1260,6 +1260,7 @@ var runFiles = []runFile{
 	{path: runDir + "run.md", producer: top + "WriteRunMD", via: "argv"},
 	{path: superauto.SpecPath, producer: design + "RootBrainstorm", via: "agent", artifact: "spec"},
 	{path: runDir + "{slug}-roast-{mode}-{round}-args.json", producer: roast + "RoastAssembleArgs", via: "argv"},
+	{path: runDir + "epic-task-coverage-{run}-{mode}-{round}.txt", producer: roast + "RoastRunFacts", via: "effect"},
 	{path: runDir + "{slug}-roast-{mode}-{round}-assemble.md", producer: roast + "RoastAssembleText", via: "argv"},
 	{path: runDir + "{slug}-roast-{mode}-{round}/findings", producer: roast + "RoastWriteFindings", via: "argv"},
 	{path: runDir + "{slug}-roast-{mode}-{round}/findings/{name}", producer: roast + "RoastWriteFindings", via: "argv", evidence: "{slug}-roast-{mode}-{round}/findings"},
@@ -1285,6 +1286,11 @@ var runFiles = []runFile{
 	{path: runDir + "scopeFilter-round-{round}.txt", producer: top + "ScopeFilter", via: "effect"},
 	{path: runDir + "{slug}-roast-{mode}-{round}-punch-list.txt", producer: top + "PunchProject", via: "argv"},
 	{path: runDir + "amend-{loop}-{cycle}.md", producer: design + "redesign-cycle/Started", via: "agent"},
+	{path: runDir + "review-coverage", optional: true},
+	{path: runDir + "review-coverage/amend-{loop}-{cycle}-{lastGood}.json", producer: design + "redesign-cycle/AmendChecked", via: "effect"},
+	{path: runDir + "review-coverage/amend-{loop}-{cycle}-{lastGood}.json", producer: design + "redesign-cycle/AmendCoverageApproval", via: "effect"},
+	{path: runDir + "amend-{loop}-{cycle}-{lastGood}-coverage-proposal.json", producer: design + "redesign-cycle/AmendCoverageProposed", via: "effect"},
+	{path: runDir + "review-coverage/triage-{id}-{run}.json", producer: code + "task/Triage", via: "effect"},
 	// The amend-check wrapper writes the reject: lines the re-dispatch reads, and expands the spec glob (the path
 	// prefix before its `*`) into the root and nested specs it checks.
 	{path: runDir + "amend-{loop}-{cycle}-rejects.txt", producer: design + "redesign-cycle/AmendChecked", via: "argv"},

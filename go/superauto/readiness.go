@@ -207,6 +207,8 @@ type ReadinessFacts struct {
 	// ParkedFindingsUnreadable says why the findings ledger could not be
 	// read, one entry each: an unknown count is not zero.
 	ParkedFindingsUnreadable []string `json:"parkedFindingsUnreadable,omitempty"`
+	// CoverageReasons names unmet coverage and failed reads of its records.
+	CoverageReasons []string `json:"coverageReasons,omitempty"`
 }
 
 // Readiness returns review with Ready, ReadyReasons and Acceptance filled.
@@ -267,6 +269,7 @@ func Readiness(review FinalReview, f ReadinessFacts) FinalReview {
 	for _, why := range f.ParkedFindingsUnreadable {
 		reasons = append(reasons, "findings ledger unreadable: "+why)
 	}
+	reasons = append(reasons, f.CoverageReasons...)
 	review.Ready = len(reasons) == 0
 	review.ReadyReasons = reasons
 	if f.FinishFollows {

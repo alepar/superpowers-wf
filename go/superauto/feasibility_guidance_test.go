@@ -52,7 +52,7 @@ func TestTriageResolvesContradictedFeasibilityGate(t *testing.T) {
 		"a completed spike contradicts a design-authored gate",
 		"RESOLVE within the run's delegated scope",
 		"name the feasible path and its checks",
-		"the original requirement and the evidence-backed `changed` or `unmet` coverage disposition",
+		"the original requirement and the evidence-backed `unmet` coverage disposition",
 		"Keep the dependency edges",
 		"ESCALATE only the concrete choice the user owns",
 	} {

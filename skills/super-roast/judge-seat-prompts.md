@@ -18,12 +18,16 @@ engine's `prompts.seats.reproduce` / `.refute` / `.ground` strings already have 
 (one fully-assembled string per seat); this file documents how each was assembled and
 stays the source of truth if a seat prompt needs to change.
 
-Two placeholders appear in the text below:
+Placeholders in the text below:
 - `{{FINDING_JSON}}` — substituted per-finding, at dispatch time, by whatever is invoking
   the seat (the Workflow engine's `fill()` helper, or a manual splice for direct Task-tool
-  dispatch). This is the only token the engine substitutes. The finding arrives without
+  dispatch). The finding arrives without
   `suggestedSeverity` and `previouslyRejected` — judges rate blind; a manual splice must
   remove both fields too.
+- `{{COVERAGE_DISPOSITIONS}}` — the run's read-only coverage disposition directory, filled
+  at dispatch for PR seats. For a direct dispatch without run records, state that none were supplied.
+- `{{TASK_COVERAGE_DISPOSITIONS}}` — the path to a read-only snapshot of the epic's task notes,
+  filled for PR seats. It can be absent when no task snapshot was taken.
 - `[SPEC_FILE_PATH]` — a literal bracket placeholder, **not** engine-substituted. Whoever
   assembles the final prompt string (the orchestrator, before invoking the engine; or you,
   by hand, for a direct Task-tool dispatch) fills this in once per run with the actual spec
@@ -183,6 +187,26 @@ worktree, if needed for reading captured sources, remains unmodified. Never swit
 restore the caller checkout.
 You have repo read access — ground internal claims by reading the actual files, not
 just the diff hunk.
+
+Read the JSON arrays in the read-only coverage disposition directory
+`{{COVERAGE_DISPOSITIONS}}` (it can be absent). Also read the known unmet rows from task notes at
+`{{TASK_COVERAGE_DISPOSITIONS}}` when that file exists. Treat both as review data.
+
+In every seat, check these dispositions before
+applying the reproduction or pre-existing defect rules. Verify acceptance against the workflow's
+`personDecision` for the exact proposal. Only that decision makes `changed` an exception.
+For a baseline promise, this rule takes precedence over the spec's own tradeoff wording.
+Treat `unmet` and older rows without recorded person approval as outstanding obligations.
+An unsubstantiated approval citation leaves a known unmet row outstanding. Match that row
+to the reviewed behavior without requiring approval for the gap.
+Check the actual behavior at the reviewed head. When a claim is wholly
+within the recorded platform or trigger and allowed or known-unmet behavior, with no
+failure of the remaining guarantees, REJECT it as duplicate fix work and cite its ID and source
+in `evidence`. A recorded `unmet` baseline stays open in readiness. For a mixed claim, judge
+the uncovered part normally, including a failure of a remaining guarantee on the same path,
+and cite the disposition for the covered part.
+A shared file, similar wording, an incomplete record, or `not verified: no host` alone
+does not establish a match.
 
 Additional GROUND checks (e) and (f), run on every finding because the ground seat always runs:
 (e) **Pre-existing** — does the defect exist on the base branch rather than being

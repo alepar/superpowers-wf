@@ -827,6 +827,9 @@ func TestInvariant12WriteFences(t *testing.T) {
 			for _, ef := range invEffects(s) {
 				// A task's private scratch (its worktree, brief and diff file) is not the
 				// integration branch: only the keyed merge writes that.
+				triageCoverage := dv.Name == "task" && s.Name == "Triage" &&
+					strings.HasPrefix(ef, "shell.run key=review-coverage/triage/{id}/{run} ") &&
+					strings.Contains(ef, "{records}/review-coverage/triage-{id}-{run}.json")
 				ok := strings.HasPrefix(ef, "bd.") || strings.HasPrefix(ef, "inc ") || strings.HasPrefix(ef, "git.merge key=") ||
 					strings.HasPrefix(ef, "git.worktree_add key=task-worktree/") || strings.HasPrefix(ef, "shell.run key=task-worktree-rm/") || strings.HasPrefix(ef, "shell.run key=task-worktree-mark/") ||
 					strings.HasPrefix(ef, "shell.run key=task-brief/") || strings.HasPrefix(ef, "shell.run key=task-diff/") ||
@@ -840,6 +843,7 @@ func TestInvariant12WriteFences(t *testing.T) {
 					strings.HasPrefix(ef, "shell.run key=progress-launch/") || // the code ledger's Launch line, written before any task runs
 					strings.HasPrefix(ef, "shell.run key=park/") || // parking: a bd deferral and the run records' parked.json (fix-loop-depth §7)
 					strings.HasPrefix(ef, "shell.run key=triage-detail/") || // Triage's RESOLVE clarification, a bd comment on the task bead
+					triageCoverage || // one known-unmet coverage record for this task and run
 					strings.HasPrefix(ef, "shell.run key=finish-build/") || // the finish build gate's fact in the run records (spw-x5r C)
 					strings.HasPrefix(ef, "shell.run key=finish-smoke/") || // the design's smoke command's fact in the run records (spw-m2j)
 					strings.HasPrefix(ef, "shell.run key=refix/") || // RefixPlan's re-fix: a bd comment with the blocker's cause and the blocker's bd close (spw-x5r)
@@ -850,7 +854,7 @@ func TestInvariant12WriteFences(t *testing.T) {
 					strings.HasPrefix(ef, "shell.run key=closed-unmerged/") || // ClosedCheck's externalChange note in run.md for a task closed outside the run with its work unmerged
 					strings.HasPrefix(ef, "shell.run key=task-worktree-sweep/") // Finish's removal of task worktrees and its kept file in the plan workspace
 				if !ok {
-					t.Errorf("%s/%s: effect %q writes inside the Code window; only bd, counters, the keyed merge, bounded run.md/progress snapshots, a task's own worktree, brief and diff, and the Finish task-worktree sweep are allowed", dv.Name, s.Name, ef)
+					t.Errorf("%s/%s: unexpected Code-window write %q", dv.Name, s.Name, ef)
 				}
 			}
 		}

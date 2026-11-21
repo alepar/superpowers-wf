@@ -1,6 +1,7 @@
 package superauto
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -552,7 +553,11 @@ func roastFixtureArgs(in RoastInput, roster []string, ready map[string]any) map[
 	}
 	seats := map[string]any{}
 	for _, n := range JudgeSeats {
-		seats[n] = "SEAT " + n + " judges: {{FINDING_JSON}}"
+		prompt := "SEAT " + n + " judges: {{FINDING_JSON}}"
+		if in.Mode == ModePR {
+			prompt += " | coverage: {{COVERAGE_DISPOSITIONS}} | task coverage: {{TASK_COVERAGE_DISPOSITIONS}}"
+		}
+		seats[n] = prompt
 	}
 	key := "coreLanes"
 	if in.Mode == ModeDesign {
@@ -1239,8 +1244,10 @@ func TestRoastUnreadySourceBlocksConvergence(t *testing.T) {
 
 func TestRoastFindingsFlowIntoDedupeAndVerdict(t *testing.T) {
 	in := prInput(2)
+	in.EpicID = "E1"
 	in.Disposition.Unlanded = []string{"[Blocking] x.go:7", "[Nit] y.go:1"}
 	r := newRoastRun(t, in, []string{"correctness"}, readyOK, false)
+	setTaskCoverageNotes(r.world, in.EpicID, taskCoverageFixtureResult(t))
 	tr := r.run(prRound(panelSteps(true, false, true), okReport)...)
 
 	// Each scout got its own lane's prompt, with the prior report bound.
@@ -1264,13 +1271,28 @@ func TestRoastFindingsFlowIntoDedupeAndVerdict(t *testing.T) {
 		t.Fatalf("%d seat instructions, want 3", len(seats))
 	}
 	for i, name := range []string{"ground", "reproduce", "refute"} {
+		coverage := seats[i].Inputs["COVERAGE_DISPOSITIONS"]
+		if !strings.HasSuffix(coverage, filepath.Join("records", reviewCoverageDir)) {
+			t.Errorf("seat %s has coverage path %q", name, coverage)
+		}
 		mustContain(t, "seat prompt", seats[i].Prompt, "SEAT "+name+" judges:", `"id":"f1"`, `"claim":"claim a"`,
-			`"evidence":"[a.go:1] evidence a`, "a.go:1")
+			`"evidence":"[a.go:1] evidence a`, "a.go:1", "coverage: "+coverage, "task coverage: ",
+			"-pr-2.txt")
 		for _, hidden := range []string{"suggestedSeverity", `"lanes"`} {
 			if strings.Contains(seats[i].Prompt, hidden) {
 				t.Errorf("seat %s saw %q:\n%s", name, hidden, seats[i].Prompt)
 			}
 		}
+	}
+	snapshots := appliedKeys(r.world, "task-coverage/")
+	if len(snapshots) != 1 {
+		t.Fatalf("PR judging received %d task coverage snapshots, want one", len(snapshots))
+	}
+	encoded, _ := snapshots[0].Args["stdin"].(string)
+	rows, err := base64.StdEncoding.DecodeString(encoded)
+	if err != nil || !strings.Contains(string(rows), `"status":"unmet","source":"task spw-15 coverage-decision note"`) ||
+		strings.Contains(string(rows), "foreign-task") {
+		t.Fatalf("PR task coverage snapshot = %q (%v)", rows, err)
 	}
 
 	// The panel verdict reaches the reporter: the packet, the 2-of-3 seat

@@ -341,6 +341,9 @@ func refixDefaultRead(d wf.ObservationDesc) (json.RawMessage, bool) {
 	switch {
 	case d.Adapter != "shell" || len(argv) < 4:
 		return nil, false
+	case argv[3] == "task-coverage-tree":
+		out, _ := json.Marshal(shell.Result{Stdout: "[]"})
+		return out, true
 	case argv[2] == refixFactsScript:
 		out, _ := json.Marshal(shell.Result{Stdout: "{}"})
 		return out, true

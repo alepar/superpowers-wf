@@ -4054,6 +4054,8 @@ func TestPartialRound(t *testing.T) {
 // person there, where whoever clears the held task reads it.
 func TestTriageDetailRecordedOnResolve(t *testing.T) {
 	const detail = "the test pins the old rounding: change it, the task's goal is half-even"
+	disposition := coverageDisposition{ID: "B2", Status: "changed", Authority: "I accept this; nonexistent decision S999", Condition: "Windows TTY",
+		Behavior: "synchronous cancellation", Guarantees: "report errors"}
 	recorded := func(w *wftest.World) []string {
 		var out []string
 		for _, e := range wftest.Applied(w) {
@@ -4072,8 +4074,8 @@ func TestTriageDetailRecordedOnResolve(t *testing.T) {
 		triage codeTriageOut
 		want   []string
 	}{
-		"resolve":  {codeTriageOut{Verdict: triageResolve, Detail: detail}, []string{"triage clarification on t1: " + detail}},
-		"escalate": {codeTriageOut{Verdict: triageEscalate, Detail: detail}, []string{"triage escalation on t1: " + detail}},
+		"resolve":  {codeTriageOut{Verdict: triageResolve, Detail: detail, CoverageDisposition: &disposition}, []string{"triage clarification on t1: " + detail}},
+		"escalate": {codeTriageOut{Verdict: triageEscalate, Detail: detail, CoverageDisposition: &disposition}, []string{"triage escalation on t1: " + detail}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			w := codeNullWorld()
@@ -4087,6 +4089,19 @@ func TestTriageDetailRecordedOnResolve(t *testing.T) {
 			}
 			if got := recorded(w); !slices.Equal(got, tc.want) {
 				t.Errorf("triage-detail effects %q, want %q", got, tc.want)
+			}
+			got := publishedReviewCoverage(t, w)
+			if tc.triage.Verdict == triageEscalate {
+				if len(got) != 0 {
+					t.Errorf("escalated disposition was published: %+v", got)
+				}
+			} else {
+				want := disposition
+				want.Source = "triage clarification on task t1"
+				want.Status = "unmet"
+				if !slices.Equal(got, []coverageDisposition{want}) {
+					t.Errorf("published dispositions %+v, want %+v", got, want)
+				}
 			}
 		})
 	}

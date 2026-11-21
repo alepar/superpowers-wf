@@ -378,13 +378,17 @@ func settledCode(l Ledger, beads []bd.Issue, merged map[string]bool, head string
 
 // keptSeq is the Seq of the entry's latest kept event.
 func keptSeq(e LedgerEntry) int {
-	seq := 0
+	return lastKeptEvent(e).Seq
+}
+
+func lastKeptEvent(e LedgerEntry) LedgerEvent {
+	var kept LedgerEvent
 	for _, ev := range e.History {
 		if ev.Event == EventKept {
-			seq = ev.Seq
+			kept = ev
 		}
 	}
-	return seq
+	return kept
 }
 
 // keptBeadTitle is the title of an entry's keep-and-file bead. It carries the
@@ -514,6 +518,21 @@ printf '%s\n' "$id"`
 // path); nothing else changes, and no rename mapping is consulted.
 const keptPathNormJQ = `def norm: split("/") | map(select(. != "" and . != ".")) | join("/");`
 
+// beadInTreeSH returns 0 for membership, 1 for a chain ending outside the
+// epic, or 2 when ancestry could not be verified.
+const beadInTreeSH = `in_tree() {
+  local cur=$1 n=0 row p
+  while [ "$n" -lt 64 ]; do
+    row=$(bd show "$cur" --json) || return 2
+    p=$(jq -r 'if type == "array" then .[0] else . end | if type == "object" then .parent // "" else error("bd show returned no bead") end' <<< "$row") || return 2
+    [ -n "$p" ] || return 1
+    [ "$p" != "$2" ] || return 0
+    cur=$p n=$((n + 1))
+  done
+  return 2
+}
+`
+
 // keptOwnerDepsSH is own_deps ID EPIC, which the kept-bead scripts share. It
 // blocks kept bead ID on each open planned task in EPIC's tree whose sp_size
 // files share one with ID's stored sp_size. A file the change has not
@@ -532,17 +551,7 @@ const keptPathNormJQ = `def norm: split("/") | map(select(. != "" and . != "."))
 // Each of those is a note on stderr, which the journal keeps with the
 // effect's result. It reads what the bead stores, so running it on every
 // pass is idempotent and a retry whose gate is already gone still reconciles.
-const keptOwnerDepsSH = `in_tree() {
-  local cur=$1 n=0 p
-  while [ "$n" -lt 64 ]; do
-    p=$(bd show "$cur" --json | jq -r 'if type == "array" then .[0] else . end | .parent // ""')
-    [ -n "$p" ] || return 1
-    [ "$p" != "$2" ] || return 0
-    cur=$p n=$((n + 1))
-  done
-  return 1
-}
-own_deps() {
+const keptOwnerDepsSH = beadInTreeSH + `own_deps() {
   local id=$1 epic=$2 ff hf rf ef t rc old
   ff=$(mktemp) hf=$(mktemp) rf=$(mktemp) ef=$(mktemp)
   bd show "$id" --json | jq -c 'if type == "array" then .[0] else . end | [(.metadata // {}).sp_size | if type == "string" then (fromjson? // {}) else . end | objects | .files // [] | .[] | strings]' > "$ff"

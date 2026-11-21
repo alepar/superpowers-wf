@@ -283,11 +283,15 @@ func planOut(t *testing.T, plan BeadPlan) shell.Result {
 
 // runRedesign runs the cycle; filed is what amend-file-beads returns at beads-filed.
 func runRedesign(t *testing.T, w *wftest.World, filed shell.Result, steps ...wftest.Step) *wftest.Trace {
+	return runRedesignWithOptions(t, w, filed, Options{}, steps...)
+}
+
+func runRedesignWithOptions(t *testing.T, w *wftest.World, filed shell.Result, options Options, steps ...wftest.Step) *wftest.Trace {
 	t.Helper()
 	root := skillsRootFor(t)
 	wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.md").In("/wt")), filed)
 	params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}
-	return wftest.New(redesignHarness(), wftest.WithAssets(root), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	return wftest.New(redesignHarness(), wftest.WithAssets(root), wftest.WithParams(params), wftest.WithOptions(options), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 }
 
 func TestRedesignExits(t *testing.T) {
@@ -638,9 +642,10 @@ func TestAmendCheckSpecsScript(t *testing.T) {
 		writeFile(t, filepath.Join(dir, run, f), "x\n")
 	}
 	check := filepath.Join(dir, "fake-check")
-	writeFile(t, check, "#!/usr/bin/env bash\nprintf '%s\\n' \"$@\" > args.txt\ncat verdict.txt\nexit \"$(cat code.txt)\"\n")
+	writeFile(t, check, "#!/usr/bin/env bash\nprintf '%s\\n' \"$@\" > args.txt\nif [ -f mutate ]; then printf 'new coverage\\n' > amend.md; fi\ncat verdict.txt\nexit \"$(cat code.txt)\"\n")
+	writeFile(t, filepath.Join(dir, "amend.md"), "summary:\n"+strings.Repeat("a", wf.OutputTail)+"\nrequirements:\n- B1: unmet — validated coverage\n")
 	call := func() (string, int) {
-		return shellIn(t, dir, "bash", "-c", amendCheckSpecsScript, "w", check, run+"*-design.md", run+"demo-design.md", run+"rejects.txt", "--loop", "design")
+		return shellIn(t, dir, "bash", "-c", amendCheckSpecsScript, "w", check, run+"*-design.md", run+"demo-design.md", run+"rejects.txt", "amend.md", "--loop", "design")
 	}
 
 	writeFile(t, filepath.Join(dir, "verdict.txt"), "reject: owners: a\nreject: work: b\n")
@@ -651,7 +656,8 @@ func TestAmendCheckSpecsScript(t *testing.T) {
 	}
 	args, _ := os.ReadFile(filepath.Join(dir, "args.txt"))
 	want := "--loop\ndesign\n--specs\n" + run + "demo-design.md\n" + run + "demo--a-design.md\n" + run + "demo--b-design.md\n"
-	if string(args) != want {
+	flags := strings.SplitN(string(args), "\n", 3)
+	if len(flags) != 3 || flags[0] != "--amend" || flags[1] == "amend.md" || flags[2] != want {
 		t.Errorf("amend-check argv %q, want %q", args, want)
 	}
 	if rej, _ := os.ReadFile(filepath.Join(dir, run, "rejects.txt")); string(rej) != "reject: owners: a\nreject: work: b\n" {
@@ -660,8 +666,9 @@ func TestAmendCheckSpecsScript(t *testing.T) {
 
 	writeFile(t, filepath.Join(dir, "verdict.txt"), "ok\n")
 	writeFile(t, filepath.Join(dir, "code.txt"), "0")
-	if _, code := call(); code != 0 {
-		t.Errorf("ok run exits %d, want 0", code)
+	writeFile(t, filepath.Join(dir, "mutate"), "")
+	if out, code := call(); code != 0 || out != "ok\nvalidated-amend:\nrequirements:\n- B1: unmet — validated coverage\n" {
+		t.Errorf("ok run exit %d output %q, want the exact validated snapshot", code, out)
 	}
 	if rej, _ := os.ReadFile(filepath.Join(dir, run, "rejects.txt")); len(rej) != 0 {
 		t.Errorf("rejects file %q after an ok run, want empty", rej)

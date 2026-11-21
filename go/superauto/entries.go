@@ -639,6 +639,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 			in.SuiteReceiptPath = resolveRecords(records, SuiteReceiptPath)
 		}
 		reportLedger(c, &in)
+		in.UnbriefedCapBlockers = capUnbriefedBlockers(in.Ledger, beads, c.Param(epic))
 		reportScope(c, &in)
 		if err := reportParkedPromotions(c, &in); err != nil {
 			return topReportOut{}, err

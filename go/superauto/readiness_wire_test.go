@@ -301,6 +301,59 @@ func TestScriptedRunComputesReadyAndAcceptancePending(t *testing.T) {
 	}
 }
 
+func TestScriptedRunKeepsUnmetCoverageInReadiness(t *testing.T) {
+	r := newTopRun(t)
+	wftest.Set(r.world, shell.Observe(shell.Run("bash", "-c", reviewCoverageReadScript, "review-coverage", "/records/"+reviewCoverageDir)),
+		shell.Result{Stdout: `[{"id":"B2","status":"unmet","source":"amend-code-2.md","condition":"Windows TTY","behavior":"synchronous cancellation"}]` + "\n"})
+	tr := r.run(t, Options{Autonomous: true, SkipCodeRoast: true},
+		append([]wftest.Step{designDone(), codeDrained()}, reportSteps()...)...)
+	got := finalReadiness(t, r, tr)
+	if got.Ready || !strings.Contains(reasons(got), "coverage B2 unmet (amend-code-2.md, Windows TTY)") || len(got.Findings) != 0 {
+		t.Fatalf("readiness = %+v, want an unmet baseline with no duplicate finding", got)
+	}
+}
+
+func TestScriptedRunKeepsClosedTaskDecisionInReadiness(t *testing.T) {
+	r := newTopRun(t)
+	setTaskCoverageNotes(r.world, "E1", taskCoverageFixtureResult(t))
+	tr := r.run(t, Options{Autonomous: true, SkipCodeRoast: true},
+		append([]wftest.Step{designDone(), codeDrained()}, reportSteps()...)...)
+	got := finalReadiness(t, r, tr)
+	if got.Ready || !strings.Contains(reasons(got), "coverage B2 unmet (task spw-15 coverage-decision note, Windows TTY)") ||
+		strings.Contains(reasons(got), "foreign-task") {
+		t.Fatalf("readiness = %+v, want the closed task's known unmet disposition", got)
+	}
+}
+
+func TestScriptedRunIgnoresClosedTaskDecisionFromForeignParent(t *testing.T) {
+	r := newTopRun(t)
+	foreign := taskCoverageFixture()
+	foreign.Parent = "OTHER"
+	foreign.Labels = []string{"sp:E1"}
+	wftest.Set(r.world, bd.ListByLabel("sp:E1"), []bd.Issue{foreign})
+	setTaskCoverageNotes(r.world, "E1", readTaskCoverageThroughTracker(t, foreign))
+	tr := r.run(t, Options{Autonomous: true, SkipCodeRoast: true},
+		append([]wftest.Step{designDone(), codeDrained()}, reportSteps()...)...)
+	if got := finalReadiness(t, r, tr); !got.Ready {
+		t.Fatalf("foreign task blocked readiness: %s", reasons(got))
+	}
+}
+
+func TestScriptedRunIsNotReadyWhenTaskAncestryIsUnreadable(t *testing.T) {
+	r := newTopRun(t)
+	task := taskCoverageFixture()
+	task.Parent = "UNAVAILABLE"
+	task.Labels = []string{"sp:E1"}
+	probe := readTaskCoverageThroughTracker(t, task)
+	setTaskCoverageNotes(r.world, "E1", probe)
+	tr := r.run(t, Options{Autonomous: true, SkipCodeRoast: true},
+		append([]wftest.Step{designDone(), codeDrained()}, reportSteps()...)...)
+	got := finalReadiness(t, r, tr)
+	if probe.Exit == 0 || got.Ready || !strings.Contains(reasons(got), "tracker unavailable") {
+		t.Fatalf("tracker probe = %+v, readiness = %+v, want an unreadable ancestry reason", probe, got)
+	}
+}
+
 // A blocking finding in the typed review makes the run not ready, whatever the
 // agent's notes claim.
 func TestScriptedRunWithBlockingFindingIsNotReady(t *testing.T) {
@@ -343,8 +396,23 @@ func TestFinalRevRejectsInvalidReview(t *testing.T) {
 	}
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
+	setTaskCoverageNotes(w, "E1", taskCoverageFixtureResult(t))
 	steps := append(taskScript(headH1), wftest.SubmitAt("Sweep", codeSweepOut{Tip: "h1", Line: "sweep @ h1"}), wftest.SubmitAt("FinalRev", bad))
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	root := skillsRootDir(t)
+	prompt, err := os.ReadFile(filepath.Join("..", "..", "skills", "super-code", "final-review-prompt.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(root, "super-code", "final-review-prompt.md"), string(prompt))
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(root), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	if got := issued(t, tr, "FinalRev"); len(got) == 0 || got[0].Inputs["COVERAGE_DISPOSITIONS"] != "/records/"+reviewCoverageDir {
+		t.Errorf("FinalRev lacks the shared coverage disposition path")
+	} else if !strings.Contains(got[0].Inputs[taskCoverageInput], `"status":"unmet","source":"task spw-15 coverage-decision note"`) ||
+		strings.Contains(got[0].Inputs[taskCoverageInput], "foreign-task") {
+		t.Errorf("FinalRev lacks the task coverage decision: %s", got[0].Inputs[taskCoverageInput])
+	} else if !strings.Contains(got[0].Prompt, "Task coverage dispositions: "+got[0].Inputs[taskCoverageInput]) {
+		t.Errorf("FinalRev did not render the task coverage input inline")
+	}
 	if tr.Terminal() == "harnessDrained" || routeHas(tr, "super-code/ReviewShape") {
 		t.Errorf("invalid review accepted: %v", tr.Route())
 	}

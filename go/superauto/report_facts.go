@@ -442,6 +442,32 @@ func reportLedger(c wf.Ctx, in *ReportInput) {
 	}
 }
 
+// Cap blockers are only listed here while their actual kept bead still needs
+// a brief. Match the kept event, including its sequence, to exclude fix beads.
+func capUnbriefedBlockers(l *Ledger, beads []bd.Issue, epic string) []string {
+	if l == nil {
+		return nil
+	}
+	byEntry := entryBeads(beads)
+	var lines []string
+	for _, e := range l.Entries {
+		kept := lastKeptEvent(e)
+		if !live(e) || e.Severity != SeverityBlocking || kept.Seq == 0 ||
+			(!kept.KeptAtCap && !(e.Parked && capKeepReason(e.Reason))) {
+			continue
+		}
+		for _, b := range byEntry[e.ID] {
+			if b.Seq == kept.Seq && b.Parent == epic && b.Status != bd.Closed &&
+				strings.HasPrefix(b.Title, "ledger-kept:") && slices.Contains(b.Labels, labelNeedsBrief) {
+				title := oneLineText(firstLine(strings.TrimSpace(e.Text)))
+				lines = append(lines, fmt.Sprintf("- %s (%s)", title, b.ID))
+				break
+			}
+		}
+	}
+	return lines
+}
+
 // reportLedgerObs is the report's ledger read (the ledger I/O pair's).
 var reportLedgerObs = ledgerObservation()
 

@@ -403,11 +403,12 @@ type RoastHandArgs struct{}
 // supply. Their JSON names are the {{NAME}} tokens of the scout and reporter
 // prompts, which the Engine binds by name from the computed output.
 type RoastFacts struct {
-	Iteration   string `json:"ITERATION"`
-	Inputs      string `json:"INPUTS"`
-	Profile     string `json:"PROFILE"`
-	PriorReport string `json:"PRIOR_REPORT"`
-	PunchListed string `json:"PUNCH_LISTED"`
+	TaskCoverage string `json:"taskCoverageDispositions,omitempty"`
+	Iteration    string `json:"ITERATION"`
+	Inputs       string `json:"INPUTS"`
+	Profile      string `json:"PROFILE"`
+	PriorReport  string `json:"PRIOR_REPORT"`
+	PunchListed  string `json:"PUNCH_LISTED"`
 	// Unlanded is the reporter's {{UNLANDED}}: the caller's record of findings
 	// whose fix was filed but never landed, one key per line (spw-dcs).
 	Unlanded string `json:"UNLANDED"`
@@ -421,6 +422,9 @@ type RoastFacts struct {
 	Scouts         []string `json:"scoutPrompts"`
 	DomainTemplate bool     `json:"domainTemplate"`
 }
+
+// Keep ancestry-checked snapshots separate from older label-only snapshots.
+const roastTaskCoveragePath = "epic-task-coverage-{run}-{mode}-{round}.txt"
 
 // roastPromptSet is the part of the assembled args' prompts object that names
 // which scout prompts the round has.
@@ -903,7 +907,8 @@ func seatChild() wf.Child[RoastSeat, RoastSeatVote] {
 	toRefuted := judge.To(refuted, "refute").Ends("seat refuted the finding; the yielded REJECT vote carries its evidence")
 	toUnverified := judge.To(unverified, "unverified")
 	judge.Dispatch(wf.ModelTier(wf.TierStandard))
-	judge.Spec(tieredPromptFor(stateOf(d, "RoastSeatJudge")+"-{mode}-{round}-{finding.id}-{name}", seatRef, roastSeatRefs(), wf.As("FINDING_JSON", wf.ChildInput())),
+	judge.Spec(tieredPromptFor(stateOf(d, "RoastSeatJudge")+"-{mode}-{round}-{finding.id}-{name}", seatRef, roastSeatRefs(), wf.As("FINDING_JSON", wf.ChildInput()), coveragePromptInput(),
+		wf.Bound(taskCoverageInput, inRecords(roastTaskCoveragePath))),
 		wf.Retry[RoastSeatJudge](wf.Const(2), judge.To(dead, "seat dead twice: judge lost")).
 			OnClass(wf.Blocked, judge.To(dead, "seat blocked: judge lost")),
 		wf.Checkf("vote-schema", func(v RoastSeatVote, c wf.Ctx) error { return checkSeatEvidence(v, wf.InputOf[RoastSeat](c)) }).
@@ -1433,10 +1438,18 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	profile, priorReport, punchListed := fsx.ReadJSON[string](inRecords(roastArgsPath), "/profile"),
 		fsx.ReadJSON[string](inRecords(roastArgsPath), "/priorReport"), fsx.ReadJSON[string](inRecords(roastArgsPath), "/punchListed")
 	promptSet := fsx.ReadJSON[roastPromptSet](inRecords(roastArgsPath), "/prompts")
+	taskCoverage := taskCoverageRead("{epic}")
 	facts := wf.NewCompute[RoastRunFacts, RoastFacts](d, func(c wf.Ctx) (RoastFacts, error) {
 		f := RoastFacts{Iteration: strconv.Itoa(wf.InputOf[RoastInput](c).Iteration), Inputs: wf.ComputedOf(c, pre).InputsText,
 			ReviewSections: reviewSections(deltaOf(wf.InputOf[RoastInput](c))),
 			Unlanded:       strings.Join(wf.InputOf[RoastInput](c).Disposition.Unlanded, "\n")}
+		if in := wf.InputOf[RoastInput](c); in.Mode == ModePR && in.EpicID != "" {
+			notes, err := wf.Observed(c, taskCoverage)
+			if err != nil {
+				return RoastFacts{}, err
+			}
+			f.TaskCoverage = taskCoveragePrompt(notes)
+		}
 		var err error
 		if f.Profile, err = wf.Observed(c, profile); err != nil {
 			return RoastFacts{}, err
@@ -1461,7 +1474,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		f.DomainTemplate = set.DomainTemplate != nil
 		return f, nil
 	})
-	facts.Observes(profile, priorReport, punchListed, promptSet)
+	facts.Observes(profile, priorReport, punchListed, promptSet, taskCoverage)
 	triage := wf.NewAgent[RoastTriage, RoastTriageResult](d)
 	core := wf.NewMap[RoastCoreScouts, RoastLane, string, RoastScoutResult](d,
 		wf.FromObservation(fsx.ReadJSON[[]RoastLane](inRecords(roastArgsPath), "/config/{rosterKey}")),
@@ -1808,9 +1821,19 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	handNext := hand.To(facts, "args assembled by hand")
 	hand.Then(handNext)
 	facts.Retry(wf.Retry[RoastRunFacts](wf.Const(1), facts.To(degraded, "RoastRunFacts failed x1")).
+		OnClass(wf.Blocked, facts.To(degraded, "task coverage snapshot not written: degraded")).
 		OnClass(wf.Unavailable, facts.To(degraded, "args unreadable: degraded")))
 	factsNext := facts.To(triage, "prompt facts read")
-	facts.Then(factsNext)
+	withTaskCoverage := func(text string) wf.Edge[RoastRunFacts] {
+		return factsNext.With(coverageFileEffect(wf.KeyWith("task-coverage", wf.Template("{run}"), wf.Template("{mode}"), wf.Template("{round}")),
+			inRecords(roastTaskCoveragePath), text+"\n"))
+	}
+	facts.Route(func(f RoastFacts, _ wf.Ctx) wf.Edge[RoastRunFacts] {
+		if f.TaskCoverage == "" {
+			return factsNext
+		}
+		return withTaskCoverage(f.TaskCoverage)
+	}, factsNext, withTaskCoverage("[]"))
 
 	// S3: triage (sonnet) and the core scouts (opus) do not depend on each
 	// other and may run in parallel; triage is declared first

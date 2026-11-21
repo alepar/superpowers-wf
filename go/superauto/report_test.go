@@ -30,6 +30,58 @@ func loadReportFixture(t *testing.T) ReportInput {
 	return in
 }
 
+func TestCapUnbriefedBlockingTitlesInReportAndHandback(t *testing.T) {
+	var findings []Finding
+	for _, title := range []string{"Windows cancellation", "Feasibility gate", "Dumb terminal frames", "Opening scroll", "Already briefed", "An ordinary kept finding", "A should-fix finding", "Closed kept bead", "Foreign kept bead"} {
+		severity := SeverityBlocking
+		if title == "A should-fix finding" {
+			severity = SeverityShouldFix
+		}
+		findings = append(findings, roastIn(title+".go", title, severity))
+	}
+	l := NewLedger().Merge(SourceCodeRoast, 1, findings)
+	var beads []bd.Issue
+	for i, f := range findings {
+		e := mustEntry(t, l, f.ID)
+		reason := SpentCause(6)
+		if i == 5 {
+			reason = "disputed"
+		}
+		e, _ = Escalate(e, reason)
+		e, _ = KeepEntry(e, true)
+		l = l.Update(e)
+		e = mustEntry(t, l, f.ID)
+		b := bd.Issue{ID: fmt.Sprintf("spw-%d", i), Parent: "E1", Status: bd.Open, Title: keptBeadTitle(e), Description: entryLine(e.ID, keptSeq(e))}
+		if i != 4 {
+			b.Labels = []string{labelNeedsBrief}
+		}
+		if i == 7 {
+			b.Status = bd.Closed
+		}
+		if i == 8 {
+			b.Parent = "other-epic"
+		}
+		beads = append(beads, b)
+	}
+	contested := findings[0]
+	contested.Severity = SeverityShouldFix
+	l = l.Merge(SourceCodeRoast, 2, []Finding{contested})
+	in := ReportInput{Ledger: &l, UnbriefedCapBlockers: capUnbriefedBlockers(&l, beads, "E1")}
+	for name, out := range map[string]string{"report": renderReport(in), "handback": renderHandback(in)} {
+		_, section, ok := strings.Cut(out, "## Unbriefed Blocking findings")
+		if !ok {
+			t.Errorf("%s lacks the unbriefed section", name)
+			continue
+		}
+		section, _, _ = strings.Cut(section, "\n## ")
+		for i, f := range findings {
+			if strings.Contains(section, f.Text) != (i < 4) {
+				t.Errorf("%s lists wrong cap blockers, checking %q: %s", name, f.Text, section)
+			}
+		}
+	}
+}
+
 // The files the fixture's run wrote, resolved from the contract constants the
 // way their writers resolve them (the fixture's records root is /rec).
 var (

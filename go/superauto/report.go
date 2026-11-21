@@ -86,13 +86,14 @@ type ReportGate struct {
 // Records is the records directory token or path used in pointers; empty means
 // "{records}".
 type ReportInput struct {
-	StatusLine  string              `json:"statusLine"`
-	Records     string              `json:"records"`
-	Review      FinalReview         `json:"review"`
-	Gates       []ReportGate        `json:"gates"`
-	Changes     ChangeFacts         `json:"changes"`
-	Roasts      []RoastReportResult `json:"roasts"`
-	Escalations []string            `json:"escalations"` // parked escalations
+	StatusLine           string              `json:"statusLine"`
+	Records              string              `json:"records"`
+	Review               FinalReview         `json:"review"`
+	Gates                []ReportGate        `json:"gates"`
+	Changes              ChangeFacts         `json:"changes"`
+	Roasts               []RoastReportResult `json:"roasts"`
+	Escalations          []string            `json:"escalations"` // parked escalations
+	UnbriefedCapBlockers []string            `json:"unbriefedCapBlockers,omitempty"`
 	// Friction is what degraded on the way: the run's degraded records, such
 	// as each sandbox escalation (frictionLines). Its section, after Needs
 	// your decision and outside the body cap, shows only when it has lines.
@@ -204,7 +205,7 @@ func renderHandback(in ReportInput) string {
 	// The limitations are part of what the person is told (vision's
 	// readiness ruling): the run may end success with them.
 	for _, sec := range s {
-		if sec.heading == "Limitations" {
+		if sec.heading == "Limitations" || sec.heading == "Unbriefed Blocking findings" {
 			hb = append(hb, sec)
 		}
 	}
@@ -242,6 +243,9 @@ func reportSections(in ReportInput) []reportSection {
 		gateSection(in),
 		issueSection(issues, in),
 		decisionSection(slices.Concat(in.ScopeFrozen, in.Escalations, ledgerDecisionLines(in.Ledger)), in.Resume, rec),
+	}
+	if len(in.UnbriefedCapBlockers) > 0 {
+		secs = append(secs, reportSection{heading: "Unbriefed Blocking findings", lines: in.UnbriefedCapBlockers})
 	}
 	// Limitations (vision's readiness ruling): Should-fix fixes tried
 	// through their schedule that never landed; listed, never outstanding.
