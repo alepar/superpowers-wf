@@ -2665,7 +2665,19 @@
       "value": "converged",
       "partial": true
      }
-    },
+    }
+   ],
+   "targetEdges": [
+    "superauto/LedgerOnwardGateRepair/edge[0]",
+    "superauto/LedgerOnwardGateRepair/edge[1]",
+    "superauto/LedgerOnwardGateRepair/edge[2]"
+   ]
+  },
+  {
+   "target": "superauto/RegressionBlockedGateRepair",
+   "recorded": false,
+   "stubs": 3,
+   "script": [
     {
      "state": "superauto/LedgerCheck",
      "edge": "superauto/LedgerCheck/edge[6]",

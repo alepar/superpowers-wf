@@ -491,10 +491,11 @@ for(let i=0;i<args.length;i++){
 }
 let text;try{text=fs.readFileSync(run,'utf8')}catch(e){console.error(e.message);process.exit(2)}
 const dir=path.dirname(path.resolve(run));
-function append(type,data){const line='- '+type+' · '+JSON.stringify(data);const prior=text.split('\n');if(type==='review-collection'){const previous=prior.filter(l=>{try{return l.startsWith('- review-collection · ')&&JSON.parse(l.slice('- review-collection · '.length)).invocationId===data.invocationId}catch{return false}}).at(-1);if(previous===line)return}else if(prior.includes(line))return;const lines=text.trimEnd().split('\n');let start=lines.indexOf('approvals:');if(start<0){lines.push('approvals:');start=lines.length-1}let end=start+1;while(end<lines.length&&!/^[A-Za-z][A-Za-z0-9-]*:/.test(lines[end]))end++;lines.splice(end,0,line);text=lines.join('\n')+'\n';const pending=run+'.collection-tmp-'+process.pid;fs.writeFileSync(pending,text);fs.renameSync(pending,run);}
-const {validCollection,recordHash,sameBundle,sameResult,collectionHistory,clusterNeedsResult,clusterStateGaps}=require(path.join(scriptDir,'collection-records.cjs'));
+function append(type,data){if(type==='review-collection'&&scope&&!data.run)data={...data,run:scope.run};const line='- '+type+' · '+JSON.stringify(data);const prior=text.split('\n');if(type==='review-collection'){const previous=prior.filter(l=>{try{if(!l.startsWith('- review-collection · '))return false;const p=JSON.parse(l.slice('- review-collection · '.length));return p.invocationId===data.invocationId&&ownRecord(p,scope)}catch{return false}}).at(-1);if(previous===line)return}else if(prior.includes(line))return;const lines=text.trimEnd().split('\n');let start=lines.indexOf('approvals:');if(start<0){lines.push('approvals:');start=lines.length-1}let end=start+1;while(end<lines.length&&!/^[A-Za-z][A-Za-z0-9-]*:/.test(lines[end]))end++;lines.splice(end,0,line);text=lines.join('\n')+'\n';const pending=run+'.collection-tmp-'+process.pid;fs.writeFileSync(pending,text);fs.renameSync(pending,run);}
+const {runScope,ownRecord,evidenceId,archiveOf,sourcePrefix,validCollection,recordHash,sameBundle,sameResult,collectionHistory,clusterNeedsResult,clusterStateGaps}=require(path.join(scriptDir,'collection-records.cjs'));
 const {TYPE,validateFailedAssembly}=require(path.resolve(scriptDir,'../../super-code/scripts/assembly-archive.cjs'));
-const {latest,completed,errors}=collectionHistory(text),malformed=errors>0;
+const scope=runScope(run);
+const {latest,completed,errors}=collectionHistory(text,scope),malformed=errors>0;
 // Reject every source symlink component before reading a recovered report or bundle.
 function sourcePath(workspace,relative){
  if(typeof relative!=='string'||relative===''||path.isAbsolute(relative)||relative.split(/[\\/]/).includes('..'))throw Error('unsafe bundle path');
@@ -508,11 +509,17 @@ if(args.length){
  if(Object.keys(o).length!==4||!/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(o['--invocation']))usage();
  const verdict=o['--verdict']==='-'?(process.env.REPORT_STATUS_VERDICT||'').replace(/\n+$/,''):o['--verdict'];
  const r={invocationId:o['--invocation'],workspace:path.resolve(o['--workspace']),reviewPath:o['--review']==='none'?null:path.resolve(o['--review']),review:verdict,required,settled:true};
+ if(scope)r.run=scope.run; // every row this run writes carries its run
+ r.archive='reviews/'+evidenceId(r,scope); // and its evidence's identity
  if(!validCollection(r))usage();
- const old=latest.get(r.invocationId),deny=message=>{console.error('COLLECTION_GAP: '+message);process.exit(3)};
+ // A denied collect writes its cause to the receipt: the pessimistic receipt
+ // written before it ran would name the wrong one ("did not finish").
+ const old=latest.get(r.invocationId),deny=message=>{if(receiptPath){const tmp=receiptPath+'.tmp-'+process.pid;fs.writeFileSync(tmp,JSON.stringify({complete:false,missing:[message]})+'\n');fs.renameSync(tmp,receiptPath)}console.error('COLLECTION_GAP: '+message);process.exit(3)};
  if(recoverNull){
   // Caller-confirmed recovery is the sole supported settled-null transition. Its
   // digest links the exact retained null event; replay cannot relabel another source.
+  // A recovery replaces the retained row: it keeps that row's evidence identity.
+  if(old&&old.archive!==undefined)r.archive=old.archive;else delete r.archive;
   const expected=path.join(r.workspace,'final-review-'+r.invocationId+'.md');
   if(malformed||!old||!old.settled||!sameBundle(old,r)||r.reviewPath!==expected)deny('null recovery identity or required bundle changed; retain original result');
   if(old.reviewPath!==null){
@@ -520,7 +527,7 @@ if(args.length){
   }else{
    try{
     const report=sourcePath(r.workspace,'final-review-'+r.invocationId+'.md');if(!fs.lstatSync(report).isFile())throw Error();
-    const result=spawn('bash',[path.resolve(scriptDir,'../../super-code/scripts/report-verdict'),'--complete','--source',r.invocationId+'/final',report],{encoding:'utf8'});
+    const result=spawn('bash',[path.resolve(scriptDir,'../../super-code/scripts/report-verdict'),'--complete','--source',sourcePrefix(old)+'/final',report],{encoding:'utf8'});
     if(result.status!==0)throw Error();const extracted=JSON.parse(result.stdout);
     if(extracted.kind!=='final-review'||extracted.verdict!==r.review)throw Error();
    }catch{deny('null recovery report unavailable, unsafe, incomplete or verdict mismatch; retain original result')}
@@ -537,7 +544,9 @@ const hash=f=>crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex
 const hasBundle=(r,id)=>{const p='final-review-'+id;try{return fs.readdirSync(r.workspace).some(n=>n===p+'.md'||n===p+'.md.diff'||n.startsWith(p+'.cluster-'))||fs.existsSync(path.join(r.workspace,'assembled',p+'-final'))}catch{return false}};
 let gaps=malformed?1:0;const missing=[];if(malformed){missing.push('malformed collection record');console.error('COLLECTION_GAP: malformed collection record; retain sources')}
 for(const previous of latest.values()){
- const r={...previous},id=r.invocationId,prefix='final-review-'+id,archive=path.join(dir,'reviews',id), problems=[];
+ // The archive and the finding sources take the evidence identity: a
+ // successor never writes into, or names, the archive it inherited.
+ const r={...previous},id=r.invocationId,eid=sourcePrefix(r),prefix='final-review-'+id,archive=path.join(dir,archiveOf(r)), problems=[];
  const basis=completed.get(id),priorComplete=basis&&sameResult(basis,r)?basis:null;
  const completedFiles=new Map((priorComplete?.files||[]).map(f=>[f.path,f.sha256]));
  const gap=m=>{if(!problems.includes(m))problems.push(m)};
@@ -550,7 +559,7 @@ for(const previous of latest.values()){
  // leaf through a symlink, even if the outside bytes happen to match the source.
  function destination(relative){
   const full=path.join(archive,relative);let current=dir;
-  for(const component of ['reviews',id,...relative.split(path.sep)]){
+  for(const component of [...archiveOf(r).split('/'),...relative.split(path.sep)]){
    current=path.join(current,component);
    try{if(fs.lstatSync(current).isSymbolicLink())throw Error('unsafe archive path')}
    catch(e){if(e.code==='ENOENT')continue;gap('unsafe archive path: '+relative);throw e}
@@ -588,7 +597,7 @@ for(const previous of latest.values()){
    try{if(!fs.lstatSync(dst).isFile()||fs.lstatSync(dst).isSymbolicLink())throw Error();dstHash=hash(dst)}catch{}
    if((rel===prefix+'.md'||clusters.includes(rel)||/^final-review-.*\.cluster-\d+\.md$/.test(rel))&&srcHash){
     const logical=rel===prefix+'.md'?'final':rel.slice(prefix.length+1,-3);
-    const result=spawn('bash',[path.resolve(scriptDir,'../../super-code/scripts/report-verdict'),'--complete','--source',id+'/'+logical,src],{encoding:'utf8'});
+    const result=spawn('bash',[path.resolve(scriptDir,'../../super-code/scripts/report-verdict'),'--complete','--source',eid+'/'+logical,src],{encoding:'utf8'});
     try{if(result.status!==0)throw Error();const source=JSON.parse(result.stdout);source.artifact=path.relative(dir,dst);append('finding-source',source)}catch{gap('complete extraction unavailable: '+rel)}
    }
    if(srcHash&&dstHash&&srcHash!==dstHash){gap('archive conflict: '+rel);continue}
@@ -669,15 +678,16 @@ const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_pro
 // Children get no stdin pipe (a sandbox may refuse closing one); a spawn failure is reported, never silent.
 const spawn=(cmd,args,opts)=>{const r=cp.spawnSync(cmd,args,{...opts,stdio:['ignore','pipe','pipe']});if(r.error)console.error('report-status: cannot run '+cmd+': '+r.error.code+': '+r.error.message);return r};
 const [scripts,run]=process.argv.slice(2),text=fs.readFileSync(run,'utf8');
-const {collectionHistory}=require(path.join(scripts,'collection-records.cjs'));
-const history=collectionHistory(text),latest=history.latest;let errors=history.errors;
+const {collectionHistory,runScope,archiveOf}=require(path.join(scripts,'collection-records.cjs'));
+const scope=runScope(run);
+const history=collectionHistory(text,scope),latest=history.latest;let errors=history.errors;
 // Collection metadata describes the last preservation attempt. Recheck retained bytes
 // on every read; status and acceptance must never repair or recollect an archive.
 let pending=0;const integrityGaps=[];
 for(const r of latest.values()){
  let invalid=false;
  for(const f of r.files||[]){
-  const file=path.join(path.dirname(path.resolve(run)),'reviews',r.invocationId,f.path);
+  const file=path.join(path.dirname(path.resolve(run)),archiveOf(r),f.path);
   let actual;
   try{if(!fs.lstatSync(file).isFile())throw Error();actual=crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')}
   catch{integrityGaps.push(r.invocationId+': archive unavailable: '+f.path);invalid=true;continue}

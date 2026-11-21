@@ -111,6 +111,18 @@ for (const entry of entries.filter(e => e.type === 'finding-source')) {
 }
 const parent = new Map([...occurrences.keys()].map(k => [k,k]));
 function root(k) { while (parent.get(k) !== k) k = parent.get(k); return k; }
+// The same finding collected again by a successor (its evidence identity is
+// <invocation>@<run>/..., collection-records.cjs evidenceId) is one finding:
+// occurrences whose sources differ only by that qualifier, with the same
+// section, key and text, join one group with each source kept.
+const baseSource = src => src.replace(/^([^/@]+)@[^/]+\//, '$1/');
+const sameFinding = new Map();
+for (const [k, o] of occurrences) {
+  const v = o.value, f = JSON.stringify([baseSource(v.source), v.section, v.key, v.text]);
+  const first = sameFinding.get(f);
+  if (first === undefined) { sameFinding.set(f, k); continue; }
+  if (occurrences.get(first).value.source !== v.source) parent.set(root(k), root(first));
+}
 function known(r, origin) {
   if (!validRef(r) || !occurrences.has(id(r))) { gap(origin, 'unknown or malformed occurrence reference'); return false; }
   return true;

@@ -767,6 +767,131 @@ cp "$RF/clean.md" "$T/malformed-collection.md"
 printf 'approvals:\n- review-collection · {"invocationId":"bad","reviewPath":null,"complete":true,"gaps":[]}\n' >> "$T/malformed-collection.md"
 run bash "$RS" "$T/malformed-collection.md"
 [[ "$out" == *'review collection gaps:'* ]] && pass "malformed new collection cannot appear clean" || fail "malformed new collection cannot appear clean"
+# r3-sonnet .2 (review round 2): the engine names a successor <run>.<N> and
+# copies the predecessor's whole records tree into it (wf/engine.go
+# copyTree): run.md with its review-collection rows, and reviews/ with their
+# archives. The successor's first code collect is its own run's: it neither
+# compares the inherited row, nor writes into or names the inherited archive.
+SUCC="$T/succ/runs"
+rs_review() { printf '## Verdict\nready\n## Must-fix\nnone\n## Deferred OK\nnone\n## Untested scope\nnone\n' > "$1"; }
+rs_collect() { run bash "$RS" --collect "$1/records/run.md" --invocation code --workspace "$2" --review "$2/final-review-code.md" --verdict ready --receipt "$1/records/collection.json"; }
+mkdir -p "$SUCC/sa-1/records/sdd/E-plan"
+cp "$RF/clean.md" "$SUCC/sa-1/records/run.md"
+rs_review "$SUCC/sa-1/records/sdd/E-plan/final-review-code.md"
+rs_collect "$SUCC/sa-1" "$SUCC/sa-1/records/sdd/E-plan"
+assert_eq "$code" 0 "the predecessor collects its code review"
+cp -R "$SUCC/sa-1" "$SUCC/sa-1.2"
+# The engine's own record of the run: the run_started record that opens its
+# journal beside records/ (kind 1, Run, Predecessor).
+rs_scope() { printf '{"Kind":1,"Run":"%s","Data":{"Predecessor":%s}}\n{"Kind":2}\n' "$2" "$3" > "$1/journal.jsonl"; }
+rs_scope "$SUCC/sa-1.2" sa-1.2 '"sa-1"'
+printf '\n' >> "$SUCC/sa-1.2/records/sdd/E-plan/final-review-code.md"
+rs_collect "$SUCC/sa-1.2" "$SUCC/sa-1.2/records/sdd/E-plan"
+assert_eq "$code" 0 "a successor's first code collect beside the inherited records tree is its own"
+assert_eq "$(cat "$SUCC/sa-1.2/records/collection.json")" '{"complete":true,"missing":[]}' "the successor's collection is complete"
+cmp -s "$SUCC/sa-1/records/reviews/code/final-review-code.md" "$SUCC/sa-1.2/records/reviews/code/final-review-code.md" && pass "the inherited archive is kept as it was copied" || fail "the inherited archive is kept as it was copied"
+cmp -s "$SUCC/sa-1.2/records/sdd/E-plan/final-review-code.md" "$SUCC/sa-1.2/records/reviews/code@sa-1.2/final-review-code.md" && pass "the successor's evidence has its own archive" || fail "the successor's evidence has its own archive"
+assert_has "$(grep '^- finding-source' "$SUCC/sa-1.2/records/run.md")" '"source":"code@sa-1.2/final"' "the successor's finding sources have their own id"
+run bash "$RS" "$SUCC/sa-1.2/records/run.md"
+case "$out" in *'review collection'*) fail "the successor's status counts no inherited collection"; printf '%s\n' "$out" | grep 'review collection' ;; *) pass "the successor's status counts no inherited collection" ;; esac
+# A true same-run conflict is still a gap, and its receipt names it.
+mkdir -p "$SUCC/sa-1.2/records/sdd/other"
+rs_review "$SUCC/sa-1.2/records/sdd/other/final-review-code.md"
+rs_collect "$SUCC/sa-1.2" "$SUCC/sa-1.2/records/sdd/other"
+assert_eq "$code" 3 "a changed bundle within one run is still a gap"
+assert_eq "$(cat "$SUCC/sa-1.2/records/collection.json")" '{"complete":false,"missing":["invocation identity or required bundle changed; retain both sources"]}' "a denied collect writes its real cause to the receipt"
+# An inherited row whose owner is unknown (a workspace outside any records/)
+# is a predecessor's in a successor: it never blocks. In a run that is not a
+# successor it is counted, as before.
+mkdir -p "$SUCC/sb/records/sdd/E-plan" "$T/succ/outside"
+cp "$RF/clean.md" "$SUCC/sb/records/run.md"
+node - "$SUCC/sb/records/run.md" "$T/succ/outside" <<'ROW'
+const fs=require('fs'),[p,ws]=process.argv.slice(2);const lines=fs.readFileSync(p,'utf8').trimEnd().split('\n');let i=lines.indexOf('approvals:');if(i<0){lines.push('approvals:');i=lines.length-1}lines.splice(i+1,0,'- review-collection · '+JSON.stringify({invocationId:'code',workspace:ws,reviewPath:null,review:'pending',required:[],settled:false}));fs.writeFileSync(p,lines.join('\n')+'\n');
+ROW
+run bash "$RS" "$SUCC/sb/records/run.md"
+assert_has "$out" "review collections pending: 1" "an unknown-owner pending row counts in a run that is not a successor"
+cp -R "$SUCC/sb" "$SUCC/sb.2"
+rs_scope "$SUCC/sb.2" sb.2 '"sb"' 
+rs_review "$SUCC/sb.2/records/sdd/E-plan/final-review-code.md"
+rs_collect "$SUCC/sb.2" "$SUCC/sb.2/records/sdd/E-plan"
+assert_eq "$code" 0 "an inherited unknown-owner pending row never blocks a successor's collect"
+# Ownership is the run's own records prefix, never the last "records"
+# component: a pending row under records/sdd/records/ is the run's own.
+mkdir -p "$SUCC/sc.2/records/sdd/records/task"
+rs_scope "$SUCC/sc.2" sc.2 '"sc"' 
+cp "$RF/clean.md" "$SUCC/sc.2/records/run.md"
+node - "$SUCC/sc.2/records/run.md" "$SUCC/sc.2/records/sdd/records/task" <<'ROW'
+const fs=require('fs'),[p,ws]=process.argv.slice(2);const lines=fs.readFileSync(p,'utf8').trimEnd().split('\n');let i=lines.indexOf('approvals:');if(i<0){lines.push('approvals:');i=lines.length-1}lines.splice(i+1,0,'- review-collection · '+JSON.stringify({invocationId:'code',workspace:ws,reviewPath:null,review:'pending',required:[],settled:false}));fs.writeFileSync(p,lines.join('\n')+'\n');
+ROW
+run bash "$RS" "$SUCC/sc.2/records/run.md"
+assert_has "$out" "review collections pending: 1" "a pending row under a nested records/ directory is the run's own"
+# Collect final round. (1) Successor provenance is the engine's record, never
+# the name: a run named release.2 with no predecessor counts an untagged
+# external pending row, as any run that is not a successor does.
+mkdir -p "$SUCC/release.2/records" "$T/succ/outside-r"
+cp "$RF/clean.md" "$SUCC/release.2/records/run.md"
+rs_scope "$SUCC/release.2" release.2 null
+node - "$SUCC/release.2/records/run.md" "$T/succ/outside-r" <<'ROW'
+const fs=require('fs'),[p,ws]=process.argv.slice(2);const lines=fs.readFileSync(p,'utf8').trimEnd().split('\n');let i=lines.indexOf('approvals:');if(i<0){lines.push('approvals:');i=lines.length-1}lines.splice(i+1,0,'- review-collection · '+JSON.stringify({invocationId:'code',workspace:ws,reviewPath:null,review:'pending',required:[],settled:false}));fs.writeFileSync(p,lines.join('\n')+'\n');
+ROW
+run bash "$RS" "$SUCC/release.2/records/run.md"
+assert_has "$out" "review collections pending: 1" "a run named like a successor, with no predecessor, counts an unknown-owner pending row"
+# (2) A row an earlier collector completed, tagged with its run but with no
+# recorded archive identity, is read at the legacy path it was archived to.
+mkdir -p "$SUCC/up.2/records/sdd/E-plan" "$SUCC/up.2/records/reviews/code"
+cp "$RF/clean.md" "$SUCC/up.2/records/run.md"
+rs_scope "$SUCC/up.2" up.2 '"up"'
+rs_review "$SUCC/up.2/records/sdd/E-plan/final-review-code.md"
+cp "$SUCC/up.2/records/sdd/E-plan/final-review-code.md" "$SUCC/up.2/records/reviews/code/final-review-code.md"
+node - "$SUCC/up.2/records/run.md" "$SUCC/up.2/records/sdd/E-plan" <<'ROW'
+const fs=require('fs'),c=require('crypto'),path=require('path'),[p,ws]=process.argv.slice(2);const sha=c.createHash('sha256').update(fs.readFileSync(path.join(ws,'final-review-code.md'))).digest('hex');const lines=fs.readFileSync(p,'utf8').trimEnd().split('\n');let i=lines.indexOf('approvals:');if(i<0){lines.push('approvals:');i=lines.length-1}lines.splice(i+1,0,'- review-collection · '+JSON.stringify({invocationId:'code',workspace:ws,reviewPath:path.join(ws,'final-review-code.md'),review:'ready',required:[],settled:true,run:'up.2',files:[{path:'final-review-code.md',sha256:sha}],complete:true,gaps:[]}));fs.writeFileSync(p,lines.join('\n')+'\n');
+ROW
+run bash "$RS" "$SUCC/up.2/records/run.md"
+case "$out" in *'review collection'*) fail "an upgraded complete row is read at its legacy archive"; printf '%s\n' "$out" | grep 'review collection' ;; *) pass "an upgraded complete row is read at its legacy archive" ;; esac
+assert_has "$(grep '^- review-collection' "$SUCC/sa-1.2/records/run.md" | tail -1)" '"archive":"reviews/code@sa-1.2"' "a new row records its archive identity"
+# (3) The same finding collected in sa-1 and again in its copy sa-1.2 is one
+# projected finding with two sources.
+cp "$SUCC/sa-1/records/run.md" "$T/succ/proj-pred.md"
+printf '## Verdict\nnot ready\n## Must-fix\n- repair the auth guard\n## Deferred OK\nnone\n## Untested scope\nnone\n' > "$T/succ/mf.md"
+mkdir -p "$SUCC/pj/records/sdd/E-plan"
+cp "$RF/clean.md" "$SUCC/pj/records/run.md"
+cp "$T/succ/mf.md" "$SUCC/pj/records/sdd/E-plan/final-review-code.md"
+run bash "$RS" --collect "$SUCC/pj/records/run.md" --invocation code --workspace "$SUCC/pj/records/sdd/E-plan" --review "$SUCC/pj/records/sdd/E-plan/final-review-code.md" --verdict 'not ready'
+cp -R "$SUCC/pj" "$SUCC/pj.2"
+rs_scope "$SUCC/pj.2" pj.2 '"pj"'
+run bash "$RS" --collect "$SUCC/pj.2/records/run.md" --invocation code --workspace "$SUCC/pj.2/records/sdd/E-plan" --review "$SUCC/pj.2/records/sdd/E-plan/final-review-code.md" --verdict 'not ready'
+assert_eq "$code" 0 "the copied successor collects the same review"
+run bash "$S" --project "$SUCC/pj.2/records/run.md"
+assert_eq "$(printf '%s' "$out" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const d=JSON.parse(s);const f=d.findings.filter(f=>f.occurrences.some(o=>/must/i.test(o.section)));console.log(d.metrics.outstanding+" "+(f[0]?new Set(f[0].occurrences.map(o=>o.source)).size:0))})')" "1 2" "the same finding from a run and its successor is one projected finding with two sources"
+# The scope as dispatch-text applies it, to a repository-relative run.md: a
+# row is placed by the run's "/<run>/records/" segment, never by the last
+# "records" component; a tagged row by its run.
+if node - "$(dirname "$RS")/collection-records.cjs" <<'SCOPE'
+const h=require(process.argv[2]),a=require('node:assert/strict');
+const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+// Repository-relative (dispatch-text's git tree): placed by the run's own
+// records segment; no journal there, so no provenance: not a successor.
+const s=h.runScope('state/runs/X.2/records/run.md',{records:'state/runs/X.2/records'});
+a.deepEqual(s,{run:'X.2',records:null,successor:false,predecessor:null});
+a.equal(h.ownRecord({workspace:'/w/state/runs/X.2/records/sdd/records/task'},s),true);
+a.equal(h.ownRecord({run:'X',workspace:'/w/state/runs/X.2/records/sdd'},s),false);
+a.equal(h.ownRecord({run:'X.2',workspace:'/elsewhere'},s),true);
+a.equal(h.ownRecord({workspace:'/elsewhere'},s),true);
+a.equal(h.evidenceId({invocationId:'code'},s),'code');
+// Absolute: the run_started record decides, never the name.
+const root=fs.mkdtempSync(path.join(os.tmpdir(),'scope-'));
+const scopeOf=(run,head)=>{const d=path.join(root,run,'records');fs.mkdirSync(d,{recursive:true});if(head!==undefined)fs.writeFileSync(path.join(root,run,'journal.jsonl'),head+'\n{"Kind":2}\n');return h.runScope(path.join(d,'run.md'))};
+const succ=scopeOf('X.2',JSON.stringify({Kind:1,Run:'X.2',Data:{Predecessor:'X'}}));
+a.equal(succ.successor,true);a.equal(succ.predecessor,'X');a.equal(h.evidenceId({invocationId:'code'},succ),'code@X.2');
+a.equal(h.ownRecord({workspace:'/elsewhere'},succ),false);
+for (const [run,head] of [['Y.2',undefined],['Z.2',JSON.stringify({Kind:1,Run:'X',Data:{Predecessor:'W'}})],['V.2',JSON.stringify({Kind:1,Run:'V.2',Data:{}})],['U.2','not json']]) {
+ const n=scopeOf(run,head);a.equal(n.successor,false,run);a.equal(h.ownRecord({workspace:'/elsewhere'},n),true,run);a.equal(h.evidenceId({invocationId:'code'},n),'code',run);
+}
+a.equal(h.archiveOf({invocationId:'code'}),'reviews/code');
+a.equal(h.archiveOf({invocationId:'code',archive:'reviews/code@X.2'}),'reviews/code@X.2');
+a.equal(h.sourcePrefix({invocationId:'code',archive:'reviews/code@X.2'}),'code@X.2');
+SCOPE
+then pass "the run scope places rows by the run's own records and takes provenance from the engine's run_started record"; else fail "the run scope places rows by the run's own records and takes provenance from the engine's run_started record"; fi
 mkdir -p "$T/collect/work/assembled/final-review-inv-one-final/slices" "$T/collect/run/reviews/inv-one"
 CW="$T/collect/work"
 CR="$T/collect/run/run.md"

@@ -242,19 +242,22 @@ func sweepDirtyFacts(fact, fix string, ids ...SuiteIdentity) []wf.Effect {
 		shell.Run("bash", "-c", sweepDirtyFactsScript, "sweep-dirty-facts", inRecords(""), inRecords(RunMDPath), fact, fix).In("{workdir}"))}
 }
 
-// Collection intent uses the existing collection schema and history validator.
+// Collection intent uses the existing collection schema and history validator,
+// scoped to this run (collection-records.cjs runScope): a successor's
+// inherited rows never block it, and the row it writes carries its run.
 // A prior incomplete invocation blocks a different launch; replay of this same
 // unsettled intent is idempotent. Only Code's actual settled exit collects it.
 const sweepCollectionIntentScript = `const fs=require('node:fs'),path=require('node:path');
 const [run,id,workspace,helper]=process.argv.slice(1);
 const h=require(path.resolve(helper));
 let text=fs.readFileSync(run,'utf8');
-const history=h.collectionHistory(text);
+const scope=h.runScope(run);
+const history=h.collectionHistory(text,scope);
 if(history.errors)process.exit(3);
 for(const [key,record] of history.latest)if(key!==id&&(!record.settled||!record.complete))process.exit(3);
 const previous=history.latest.get(id);
 if(previous)process.exit(previous.settled?3:0);
-const record=Object.fromEntries([['invocationId',id],['workspace',path.resolve(workspace)],['reviewPath',null],['review','pending'],['required',[]],['settled',false]]);
+const record=Object.fromEntries([['invocationId',id],['workspace',path.resolve(workspace)],['reviewPath',null],['review','pending'],['required',[]],['settled',false],...(scope?[['run',scope.run]]:[])]);
 if(!h.validCollection(record))process.exit(2);
 const lines=text.trimEnd().split('\n');let start=lines.indexOf('approvals:');if(start<0){lines.push('approvals:');start=lines.length-1;}
 let end=start+1;while(end<lines.length&&!/^[A-Za-z][A-Za-z0-9-]*:/.test(lines[end]))end++;

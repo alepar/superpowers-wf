@@ -57097,8 +57097,21 @@
        "times": 1
       }
      },
+     "examples": [
+      {
+       "source": "r4-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 4755,
+       "step": {
+        "op": "fail",
+        "state": "superauto/super-code/task/Fix",
+        "path": "ReenterCode#1/Round[r1x-su0.11]",
+        "class": "blocked"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -57415,7 +57428,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 13
+      "recorded": 14
      }
     },
     {
@@ -57570,7 +57583,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 5
+      "recorded": 6
      }
     },
     {
@@ -58438,7 +58451,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 5
+      "recorded": 6
      }
     },
     {

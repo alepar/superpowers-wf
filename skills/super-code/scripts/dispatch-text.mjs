@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url'
 import assemblyArchive from './assembly-archive.cjs'
 const { validateFailedAssembly, boundedReport } = assemblyArchive
 import collectionRecords from '../../super-auto/scripts/collection-records.cjs'
-const { clusterStateGaps } = collectionRecords
+const { clusterStateGaps, runScope, ownRecord, archiveOf } = collectionRecords
 
 const OUT_OF_RANGE_SAMPLE = 20
 const here = dirname(fileURLToPath(import.meta.url))
@@ -184,6 +184,9 @@ function reviewInputs(repo, base, head, out, current = null) {
       let text
       try { text = blob(run).toString() } catch (e) { snapshotGap(run, revision + ': ' + e.message); continue }
       const latest = new Map(), identities = new Map(), savedHashes = new Map(), history = new Map()
+      // A successor's run.md carries its predecessor's rows: only this run's
+      // count (collection-records.cjs runScope; repository-relative here).
+      const scope = runScope(run, { records: posix.dirname(run) })
       let approvals = false
       for (const [lineNumber, line] of text.split('\n').entries()) {
         if (/^[A-Za-z][A-Za-z0-9-]*:/.test(line)) approvals = line === 'approvals:'
@@ -200,6 +203,7 @@ function reviewInputs(repo, base, head, out, current = null) {
               !(r.files === undefined || (Array.isArray(r.files) && r.files.every(f => f && safe(f.path) && /^[a-f0-9]{64}$/.test(f.sha256))))) throw Error('invalid collection fields')
           if (r.complete && (!r.settled || !Array.isArray(r.gaps) || r.gaps.length ||
               (r.reviewPath === null ? r.review !== 'no work landed' : !r.files?.some(f => f.path === 'final-review-' + r.invocationId + '.md')))) throw Error('invalid complete collection fields')
+          if (!ownRecord(r, scope)) continue
           const identity = JSON.stringify([r.workspace, r.required])
           const old = identities.get(r.invocationId), previous = latest.get(r.invocationId)?.record
           let recovered = false
@@ -225,7 +229,7 @@ function reviewInputs(repo, base, head, out, current = null) {
           history.set(hash(JSON.stringify(r)), r)
         } catch (e) { snapshotGap(run, revision + ':' + run + ':' + (lineNumber + 1) + ': malformed collection record: ' + e.message) }
       }
-      collections.push({ run, latest, savedHashes, collectionLines: text.split('\n').filter(line => line.startsWith('- review-collection')) })
+      collections.push({ run, scope, latest, savedHashes, collectionLines: text.split('\n').filter(line => line.startsWith('- review-collection')) })
       if (onlyRun === null && current && run === current.run) for (const r of history.values()) {
         if (r.invocationId !== current.invocationId) continue
         const identity = JSON.stringify([r.workspace, r.required])
@@ -240,10 +244,10 @@ function reviewInputs(repo, base, head, out, current = null) {
     let valid = true
     const collectionGap = (run, text) => { valid = false; runGap(run, text) }
     const { tree, blob, archives, claims, saved } = snapshot
-    for (const { run, latest, savedHashes } of snapshot.collections) {
+    for (const { run, scope, latest, savedHashes } of snapshot.collections) {
       for (const r of latest.values()) {
         const prefix = 'final-review-' + r.invocationId, assembled = 'assembled/' + prefix + '-final/'
-        const archive = posix.join(posix.dirname(run), 'reviews', r.invocationId)
+        const archive = posix.join(posix.dirname(run), archiveOf(r))
         const files = new Map((r.files || []).map(f => [f.path, f.sha256]))
         const context = revision + ':' + run + ':' + r.line + ' ' + r.invocationId
         // A caller-bound prelaunch intent promises future artifacts; it grants no
