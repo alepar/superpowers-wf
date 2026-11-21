@@ -1,6 +1,6 @@
 {
  "definition": "superroast",
- "hash": "sha256:8eeafc499b77a2b7",
+ "hash": "sha256:a9bfce43adda1e1a",
  "sources": {
   "journals": [
    "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
@@ -34,34 +34,34 @@
   "checker": "wftest.Check MaxRuns=16 Seeds=4 MaxSteps=32 (TestRegisteredWorkflowCheck)"
  },
  "summary": {
-  "states": 58,
-  "edges": 105,
-  "denominator": 105,
+  "states": 64,
+  "edges": 114,
+  "denominator": 114,
   "triggers": {
-   "derived": 105
+   "derived": 114
   },
   "drivers": {
-   "child-exit": 14,
+   "child-exit": 16,
    "command-exit": 14,
-   "failure-class": 19,
-   "observation": 27,
-   "retry-exhausted": 20,
-   "unit-result": 11
+   "failure-class": 21,
+   "observation": 29,
+   "retry-exhausted": 22,
+   "unit-result": 12
   },
   "covered": {
-   "any": 44,
-   "checker": 27,
-   "recorded": 41
+   "any": 46,
+   "checker": 30,
+   "recorded": 39
   },
   "tiers": {
    "engine": {
-    "edges": 78,
-    "known": 78,
-    "covered": 36
+    "edges": 84,
+    "known": 84,
+    "covered": 38
    },
    "model": {
-    "edges": 27,
-    "known": 27,
+    "edges": 30,
+    "known": 30,
     "covered": 8
    }
   }
@@ -1757,7 +1757,7 @@
       }
      },
      "coverage": {
-      "checker": true
+      "checker": false
      }
     },
     {
@@ -1873,7 +1873,7 @@
       }
      ],
      "coverage": {
-      "checker": false,
+      "checker": true,
       "recorded": 22
      }
     }
@@ -2434,16 +2434,15 @@
    "default": {
     "op": "compute",
     "state": "superroast/super-roast/RoastRawFindings",
-    "path": "Roast#1",
-    "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@166 (37568 bytes, sha256:427f215fb64e729a)"
+    "partial": true
    },
    "defaultEdge": "superroast/super-roast/RoastRawFindings/edge[0]",
-   "defaultSource": "recorded",
+   "defaultSource": "derived",
    "edges": [
     {
      "id": "superroast/super-roast/RoastRawFindings/edge[0]",
      "from": "superroast/super-roast/RoastRawFindings",
-     "to": "RoastDedupe",
+     "to": "RoastDedupeCandidates",
      "label": "findings pooled",
      "index": 0,
      "driver": "observation",
@@ -2458,41 +2457,97 @@
        "partial": true
       }
      },
-     "examples": [
-      {
-       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
-       "seq": 166,
-       "step": {
-        "op": "compute",
-        "state": "superroast/super-roast/RoastRawFindings",
-        "path": "Roast#1",
-        "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@166 (37568 bytes, sha256:427f215fb64e729a)"
-       }
-      },
-      {
-       "source": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl",
-       "seq": 179,
-       "step": {
-        "op": "compute",
-        "state": "superroast/super-roast/RoastRawFindings",
-        "path": "Roast#1",
-        "outputRef": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl@179 (52069 bytes, sha256:eb1cf078268f3a8f)"
-       }
-      },
-      {
-       "source": "p1-roast-claude/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
-       "seq": 122,
-       "step": {
-        "op": "compute",
-        "state": "superroast/super-roast/RoastRawFindings",
-        "path": "Roast#1",
-        "outputRef": "p1-roast-claude/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl@122 (108723 bytes, sha256:6340df69c971791a)"
-       }
-      }
-     ],
      "coverage": {
-      "checker": true,
-      "recorded": 15
+      "checker": true
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/RoastDedupeCandidates",
+   "kind": "compute",
+   "output": "RoastLedgerCandidate",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast/RoastDedupeCandidates",
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast/RoastDedupeCandidates/edge[2]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superroast/super-roast/RoastDedupeCandidates/edge[0]",
+     "from": "superroast/super-roast/RoastDedupeCandidates",
+     "to": "RoastDedupeFallback",
+     "label": "ledger shortlist failed: raw findings, not-verified",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc lowCoverage"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastDedupeCandidates",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastDedupeCandidates/edge[1]",
+     "from": "superroast/super-roast/RoastDedupeCandidates",
+     "to": "RoastDedupeFallback",
+     "label": "ledger shortlist unavailable: raw findings, not-verified",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc lowCoverage"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastDedupeCandidates",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastDedupeCandidates/edge[2]",
+     "from": "superroast/super-roast/RoastDedupeCandidates",
+     "to": "RoastDedupe",
+     "label": "prior findings shortlisted",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast/RoastDedupeCandidates",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": true
      }
     }
    ]
@@ -2917,16 +2972,15 @@
    "default": {
     "op": "child",
     "state": "superroast/super-roast/RoastJudges",
-    "path": "Roast#1",
-    "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@576 (41691 bytes, sha256:eeff1d876ad40388)"
+    "marker": "join"
    },
    "defaultEdge": "superroast/super-roast/RoastJudges/edge[0]",
-   "defaultSource": "recorded",
+   "defaultSource": "derived",
    "edges": [
     {
      "id": "superroast/super-roast/RoastJudges/edge[0]",
      "from": "superroast/super-roast/RoastJudges",
-     "to": "RoastRouteCoverage",
+     "to": "RoastIdentityPairs",
      "label": "panels settled",
      "index": 0,
      "driver": "child-exit",
@@ -2941,47 +2995,14 @@
        "marker": "join"
       }
      },
-     "examples": [
-      {
-       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
-       "seq": 576,
-       "step": {
-        "op": "child",
-        "state": "superroast/super-roast/RoastJudges",
-        "path": "Roast#1",
-        "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@576 (41691 bytes, sha256:eeff1d876ad40388)"
-       }
-      },
-      {
-       "source": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl",
-       "seq": 411,
-       "step": {
-        "op": "child",
-        "state": "superroast/super-roast/RoastJudges",
-        "path": "Roast#1",
-        "outputRef": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl@411 (33115 bytes, sha256:7f742493eac8430a)"
-       }
-      },
-      {
-       "source": "p1r3-roast-codex/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
-       "seq": 557,
-       "step": {
-        "op": "child",
-        "state": "superroast/super-roast/RoastJudges",
-        "path": "Roast#1",
-        "outputRef": "p1r3-roast-codex/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl@557 (33215 bytes, sha256:b458489f3f5ce5df)"
-       }
-      }
-     ],
      "coverage": {
-      "checker": true,
-      "recorded": 10
+      "checker": true
      }
     },
     {
      "id": "superroast/super-roast/RoastJudges/edge[1]",
      "from": "superroast/super-roast/RoastJudges",
-     "to": "RoastRouteCoverage",
+     "to": "RoastIdentityPairs",
      "label": "a panel was lost: not-verified, low coverage",
      "index": 1,
      "driver": "child-exit",
@@ -2996,6 +3017,100 @@
       "step": {
        "op": "child",
        "state": "superroast/super-roast/RoastJudges",
+       "marker": "join"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/RoastIdentityPairs",
+   "kind": "compute",
+   "output": "RoastIdentityPair",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast/RoastIdentityPairs",
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast/RoastIdentityPairs/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superroast/super-roast/RoastIdentityPairs/edge[0]",
+     "from": "superroast/super-roast/RoastIdentityPairs",
+     "to": "RoastIdentityJudges",
+     "label": "confirmed findings with a proposed ledger match",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast/RoastIdentityPairs",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": true
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/RoastIdentityJudges",
+   "kind": "map",
+   "child": "super-roast-identity",
+   "default": {
+    "op": "child",
+    "state": "superroast/super-roast/RoastIdentityJudges",
+    "marker": "join"
+   },
+   "defaultEdge": "superroast/super-roast/RoastIdentityJudges/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superroast/super-roast/RoastIdentityJudges/edge[0]",
+     "from": "superroast/super-roast/RoastIdentityJudges",
+     "to": "RoastRouteCoverage",
+     "label": "identity checks settled",
+     "index": 0,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "map join all_settled",
+     "trigger": {
+      "status": "derived",
+      "reason": "the map's join policy settles over its children's ends",
+      "step": {
+       "op": "child",
+       "state": "superroast/super-roast/RoastIdentityJudges",
+       "marker": "join"
+      }
+     },
+     "coverage": {
+      "checker": true
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastIdentityJudges/edge[1]",
+     "from": "superroast/super-roast/RoastIdentityJudges",
+     "to": "RoastRouteCoverage",
+     "label": "identity check lost: separate finding",
+     "index": 1,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "map join all_settled",
+     "trigger": {
+      "status": "derived",
+      "reason": "the map's join policy settles over its children's ends",
+      "step": {
+       "op": "child",
+       "state": "superroast/super-roast/RoastIdentityJudges",
        "marker": "join"
       }
      },
@@ -5376,6 +5491,138 @@
   },
   {
    "path": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatDead",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast/super-roast-identity/RoastIdentityJudge",
+   "kind": "agent",
+   "output": "RoastIdentityVote",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superroast/super-roast/super-roast-identity/RoastIdentityJudge",
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast/super-roast-identity/RoastIdentityJudge/edge[2]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superroast/super-roast/super-roast-identity/RoastIdentityJudge",
+      "output": {
+       "sameDefect": ""
+      },
+      "refusal": "sameDefect must be yes, no or uncertain"
+     },
+     "note": "check same-defect refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/super-roast-identity/RoastIdentityJudge",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/super-roast-identity/RoastIdentityJudge",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superroast/super-roast/super-roast-identity/RoastIdentityJudge/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/super-roast-identity/RoastIdentityJudge",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superroast/super-roast/super-roast-identity/RoastIdentityJudge/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superroast/super-roast/super-roast-identity/RoastIdentityJudge/edge[0]",
+     "from": "superroast/super-roast/super-roast-identity/RoastIdentityJudge",
+     "to": "RoastIdentityLost",
+     "label": "identity judge lost: separate finding",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/super-roast-identity/RoastIdentityJudge",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-identity/RoastIdentityJudge/edge[1]",
+     "from": "superroast/super-roast/super-roast-identity/RoastIdentityJudge",
+     "to": "RoastIdentityLost",
+     "label": "identity judge blocked: separate finding",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/super-roast-identity/RoastIdentityJudge",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-identity/RoastIdentityJudge/edge[2]",
+     "from": "superroast/super-roast/super-roast-identity/RoastIdentityJudge",
+     "to": "RoastIdentitySettled",
+     "label": "identity vote returned",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast/super-roast-identity/RoastIdentityJudge",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/super-roast-identity/RoastIdentitySettled",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast/super-roast-identity/RoastIdentityLost",
    "kind": "terminal"
   }
  ]

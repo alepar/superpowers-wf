@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
@@ -197,6 +198,117 @@ func openConfirmed(current []ReportFinding, d FindingDisposition) []ReportFindin
 	return out
 }
 
+// roastLedgerID uses the ledger entry selected by dedupe, or derives an ID
+// from the current anchor and claim for an unmatched finding.
+func roastLedgerID(existing, location, claim string) string {
+	if existing != "" {
+		return existing
+	}
+	return RoastID(location, claim)
+}
+
+// freshLedgerID keeps an uncorroborated proposal separate even when the usual
+// hash of the current wording equals the cited ID.
+func (f RoastFinding) freshLedgerID() string {
+	id := RoastID(f.Location, f.Claim)
+	if id == f.LedgerID {
+		return separateRoastID(id)
+	}
+	return id
+}
+
+func (f RoastFinding) resolvedLedgerID() string {
+	if f.allocatedLedgerID != "" {
+		return f.allocatedLedgerID
+	}
+	return f.freshLedgerID()
+}
+
+func identityEligible(panel wf.Instance[RoastPanelVerdict]) bool {
+	v := panel.Result
+	return !panel.BudgetStopped && panel.Class != wf.Unavailable && v.Confirmed && !v.NotVerified && mustFixSeverity(v.Severity)
+}
+
+// allocateRoastLedgerIDs reserves approved links before assigning any fallback.
+// An implicit re-report can keep its usual ID if another group has yet to
+// claim it this round. An unapproved proposal gets its own ID.
+func allocateRoastLedgerIDs(l Ledger, items RoastDeduped, panels wf.MapResult[string, RoastPanelVerdict], votes wf.MapResult[string, RoastIdentityVote]) RoastDeduped {
+	items.Findings = slices.Clone(items.Findings)
+	items.Unjudged = slices.Clone(items.Unjudged)
+	items.Overflowed = slices.Clone(items.Overflowed)
+	groups := [][]RoastFinding{items.Findings, items.Unjudged, items.Overflowed}
+
+	occupied := make(map[string]bool, len(l.Entries))
+	for _, e := range l.Entries {
+		occupied[e.ID] = true
+	}
+	assigned := map[string]bool{}
+	for i := range items.Findings {
+		f := &items.Findings[i]
+		key := findingKey(i)
+		vote := votes.Items[key]
+		if f.LedgerID != "" && identityEligible(panels.Items[key]) &&
+			!vote.BudgetStopped && vote.Class != wf.Unavailable && vote.Result.SameDefect == "yes" {
+			f.allocatedLedgerID = f.LedgerID
+			assigned[f.LedgerID], occupied[f.LedgerID] = true, true
+		}
+	}
+	for _, fs := range groups {
+		for i := range fs {
+			f := &fs[i]
+			if f.LedgerID == "" {
+				id := f.freshLedgerID()
+				if !assigned[id] {
+					f.allocatedLedgerID = id
+					assigned[id], occupied[id] = true, true
+				}
+			}
+		}
+	}
+	for _, fs := range groups {
+		for i := range fs {
+			f := &fs[i]
+			if f.allocatedLedgerID != "" {
+				continue
+			}
+			base := RoastID(f.Location, f.Claim)
+			id := base
+			for attempt := 0; id == f.LedgerID || occupied[id]; attempt++ {
+				id = separateRoastID(base, f.ID, strconv.Itoa(attempt))
+			}
+			f.allocatedLedgerID = id
+			occupied[id] = true
+		}
+	}
+	return items
+}
+
+func roastDedupeCandidates(raw []RoastRawFinding, l Ledger) []RoastLedgerCandidate {
+	files := map[string]bool{}
+	for _, f := range raw {
+		for _, location := range reFileLocation.FindAllString(f.Location, -1) {
+			file, _, _ := strings.Cut(location, ":")
+			files[file] = true
+		}
+	}
+	hasFile := func(location string) bool {
+		for _, match := range reFileLocation.FindAllString(location, -1) {
+			file, _, _ := strings.Cut(match, ":")
+			if files[file] {
+				return true
+			}
+		}
+		return false
+	}
+	out := []RoastLedgerCandidate{}
+	for _, e := range l.Entries {
+		if live(e) && (hasFile(e.Anchor) || slices.ContainsFunc(e.Keys, hasFile)) {
+			out = append(out, RoastLedgerCandidate{ID: e.ID, Anchor: e.Anchor, Claim: e.Text})
+		}
+	}
+	return out
+}
+
 // judgedConfirmed is the round's findings the panel confirmed, in the report's
 // finding shape, so convergence reads them before the reporter has run.
 func judgedConfirmed(items []RoastFinding, j wf.MapResult[string, RoastPanelVerdict]) []ReportFinding {
@@ -206,7 +318,7 @@ func judgedConfirmed(items []RoastFinding, j wf.MapResult[string, RoastPanelVerd
 		if in.BudgetStopped || in.Class == wf.Unavailable || !in.Result.Confirmed {
 			continue
 		}
-		out = append(out, ReportFinding{Severity: in.Result.Severity, Location: f.Location, Claim: f.Claim, Evidence: f.Evidence})
+		out = append(out, ReportFinding{Severity: in.Result.Severity, Location: f.Location, Claim: f.Claim, Evidence: f.Evidence, ledgerID: f.allocatedLedgerID})
 	}
 	return out
 }
@@ -245,13 +357,16 @@ func reviewSections(delta []string) string {
 // each deduped group whose ledger id is deferred and, with a delta, each group
 // neither anchored in the delta nor new to the ledger; it returns the kept
 // groups and how many it dropped. A group matching an applied entry is never
-// dropped: the judges re-confirm it and the round exit's Merge reopens it. The
-// id is RoastID over the judge-stage Location and Claim, as the round exit's
-// Merge computes it.
+// dropped: the judges re-confirm it and the round exit's Merge reopens it.
+// A proposal remains independent until its identity check.
 func judgeFilter(groups []RoastFinding, l Ledger, spec string, delta []string) ([]RoastFinding, int) {
 	kept := make([]RoastFinding, 0, len(groups))
 	for _, g := range groups {
-		id := RoastID(g.Location, g.Claim)
+		if g.LedgerID != "" {
+			kept = append(kept, g)
+			continue
+		}
+		id := g.freshLedgerID()
 		// A Blocking re-report of a finding the drift rule deferred reaches
 		// the judges, so the round's merge can reopen it.
 		if e, ok := l.Entry(id); l.Known(id) && !(ok && g.SuggestedSeverity == "Blocking" && strings.HasPrefix(e.Reason, downgradedReason)) {
@@ -274,7 +389,7 @@ func judgeFilter(groups []RoastFinding, l Ledger, spec string, delta []string) (
 func roastLedgerMerge(l Ledger, source Source, round int, judged, reported []ReportFinding, unjudged ...string) Ledger {
 	fs := make([]Finding, 0, len(judged))
 	for _, j := range judged {
-		f := RoastFindingInput(j.Location, j.Claim, j.Severity)
+		f := roastFindingInput(j.ledgerID, j.Location, j.Claim, j.Severity)
 		for _, r := range reported {
 			if ledgerAnchor(r.Location) == f.Anchor {
 				f.Keys = dedupeKeys(f.Keys, []string{"[" + r.Severity + "] " + strings.TrimSpace(r.Location)})
@@ -291,7 +406,7 @@ func nitReports(unjudged []RoastFinding) []string {
 	var ids []string
 	for _, f := range unjudged {
 		if f.SuggestedSeverity == "Nit" || f.SuggestedSeverity == "FYI" {
-			ids = append(ids, RoastID(f.Location, f.Claim))
+			ids = append(ids, f.resolvedLedgerID())
 		}
 	}
 	return ids
@@ -309,7 +424,7 @@ func downgradeIDs(unjudged []RoastFinding, synthesized []string, judged []Report
 	severe := map[string]bool{}
 	for _, f := range judged {
 		if f.Severity == "Blocking" || f.Severity == "Should-fix" {
-			severe[RoastID(f.Location, f.Claim)] = true
+			severe[roastLedgerID(f.ledgerID, f.Location, f.Claim)] = true
 		}
 	}
 	var ids []string
@@ -325,7 +440,7 @@ func downgradeIDs(unjudged []RoastFinding, synthesized []string, judged []Report
 	}
 	for _, f := range judged {
 		if f.Severity == "Nit" || f.Severity == "FYI" {
-			add(RoastID(f.Location, f.Claim))
+			add(roastLedgerID(f.ledgerID, f.Location, f.Claim))
 		}
 	}
 	return ids
@@ -339,7 +454,7 @@ func unjudgedIDs(items []RoastFinding, j wf.MapResult[string, RoastPanelVerdict]
 	for i, f := range items {
 		in, ok := j.Items[findingKey(i)]
 		if !ok || in.BudgetStopped || in.Class == wf.Unavailable || in.Result.NotVerified {
-			out = append(out, RoastID(f.Location, f.Claim))
+			out = append(out, f.resolvedLedgerID())
 		}
 	}
 	return out

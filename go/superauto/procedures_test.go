@@ -287,6 +287,7 @@ func TestOwnedPromptContracts(t *testing.T) {
 		{"super-roast/reporter-prompt.md", reflect.TypeOf(RoastReportResult{}), []string{"Blocking", "Should-fix", "clean"}},
 		{"super-roast/triage-prompt.md", reflect.TypeOf(RoastTriageResult{}), nil},
 		{"super-roast/dedupe-prompt.md", reflect.TypeOf(RoastDedupeGroups{}), []string{"Blocking", "Should-fix", "Nit", "FYI"}},
+		{"super-roast/identity-judge-prompt.md", reflect.TypeOf(RoastIdentityVote{}), []string{"yes", "no", "uncertain"}},
 	}
 	for _, row := range table {
 		raw, err := os.ReadFile(filepath.Join(skills, row.file))

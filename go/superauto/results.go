@@ -95,6 +95,7 @@ type ReportFinding struct {
 	Evidence string `json:"evidence"`
 	Votes    string `json:"votes,omitempty"`
 	FixShape string `json:"fixShape,omitempty"`
+	ledgerID string // judge-stage ledger match, omitted from the report contract
 }
 
 // RoastReportResult is the roast reporter's return: the headline verdict, the

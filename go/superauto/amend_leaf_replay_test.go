@@ -294,9 +294,7 @@ func redesignCheckerHarness(root string) *wf.Def {
 // name as the adoption carries it over (adoptableShape: the engine renames
 // super-code's legacy-named snapshot states, DrainedSnapshot·19], to
 // codeSnapshotWritten[DrainedSnapshot]): states, terminal yields, entry
-// states and seams alike; BeadsFiledHold, AmendRoastSettled,
-// AmendRoastSettledHold, super-code's External* states and the task's
-// Closed* states and TaskLeftClosed are the only additions.
+// states and seams alike. The test lists the expected additive shape below.
 //
 // The held baseline runs bl-opus and bl-codex (super-workflow-e2e/runs, run
 // superauto-158eea91b436) recorded the same definition hash and a
@@ -349,6 +347,7 @@ func TestAmendFixAdoptsRecordedB3Shape(t *testing.T) {
 	// land (LocalAgentBlocked), and the fix loops' read of the ledger's
 	// mechanical triggers (StepTriggers), and the reserved coverage proposal
 	// and approval states, which only run for new coverage amendments.
+	// Roast ledger shortlisting and identity judging add states after B3.
 	slices.Sort(added)
 	added = slices.DeleteFunc(added, func(key string) bool {
 		name := key[strings.LastIndex(key, "/")+1:]
@@ -357,6 +356,8 @@ func TestAmendFixAdoptsRecordedB3Shape(t *testing.T) {
 	if !slices.Equal(added, []string{"design-local-s1/LocalAgentBlocked", "design-local-s1/LocalDesignUnfinished", "design-local-s1/LocalPromoPark", "design-local-s1/LocalPromoRoundOpen", "design-local-s1/LocalStepBack", "finish/CoordinatorCheck", "finish/FinalizeDroppedNits", "finish/FinishHandedOff", "finish/HandOff", "finish/HandOffCheck", "finish/HandedOff", "redesign-cycle/AmendCoverageApproval", "redesign-cycle/AmendCoverageProposed", "redesign-cycle/AmendRoastSettled", "redesign-cycle/AmendRoastSettledHold", "redesign-cycle/BeadsFiledHold", "redesign-cycle/BeadsFiledRepair",
 		"super-code/ExternalChange", "super-code/ExternalRecord", "super-code/ExternalReopen", "super-code/ExternalRepair", "super-code/FinishBuild", "super-code/FinishBuildGate", "super-code/FinishSmoke", "super-code/ParkGate", "super-code/ParkTasks", "super-code/ParkedOnlyCheck", "super-code/RefixPlan",
 		"super-design/ConflictBranch", "super-design/ConflictStepBack", "super-design/ConflictStepBackBlocked", "super-design/ConflictStepCheck", "super-design/CursorSetAside", "super-design/CursorSizeDefault", "super-design/CursorSizeFacts", "super-design/CursorSizeRepair", "super-design/CursorTrackerRefused", "super-design/CursorTrackerRepair", "super-design/FixConflicts", "super-design/FixCrossCheck", "super-design/FixImpasse", "super-design/FixPropose", "super-design/LedgerSpentKeep", "super-design/PromoRoundOpen", "super-design/PromoStepBack", "super-design/RoastExitRound", "super-design/ScopeBriefClose", "super-design/ScopeBriefHold", "super-design/ScopeBriefPark", "super-design/ScopeFreezeChecked", "super-design/ScopeRepairFailed", "super-design/ScopeSizeDefault", "super-design/ScopeSizeGateRepair", "super-design/ScopeSizeGated", "super-design/ScopeSizeHold", "super-design/ScopeSizeRepair", "super-design/StepTriggers",
+		"super-roast-identity/", "super-roast-identity/:seam", "super-roast-identity/RoastIdentityJudge", "super-roast-identity/RoastIdentityLost", "super-roast-identity/RoastIdentitySettled",
+		"super-roast/RoastDedupeCandidates", "super-roast/RoastIdentityJudges", "super-roast/RoastIdentityPairs",
 		"superauto/CodeConflictBranch", "superauto/CodeConflictStepBack", "superauto/CodeConflictStepCheck", "superauto/CodeDisputesSettled", "superauto/CodeFixConflicts", "superauto/CodeFixCrossCheck",
 		"superauto/CodeFixImpasse", "superauto/CodeFixPropose", "superauto/CodeFixUnavailable", "superauto/CodeFixWorkItems", "superauto/LedgerSpentKeep", "superauto/StepTriggers",
 		"task/ClosedCheck", "task/ClosedReopen", "task/ClosedUnmerged", "task/RebaseCleanup", "task/RebaseReset", "task/ReviewPackage", "task/TaskLeftClosed"}) {

@@ -283,7 +283,9 @@ if (mode === 'pr') {
   assertClean(prompts.triage, 'triage')
 }
 prompts.dedupe = firstFence(read('dedupe-prompt.md'))
-if (!prompts.dedupe.includes('{{FINDINGS_JSON}}')) drift('dedupe-prompt.md: {{FINDINGS_JSON}} missing')
+for (const token of ['{{FINDINGS_JSON}}', '{{LEDGER_CANDIDATES_JSON}}']) {
+  if (!prompts.dedupe.includes(token)) drift(`dedupe-prompt.md: ${token} missing`)
+}
 
 // ---- judge seats ----
 {

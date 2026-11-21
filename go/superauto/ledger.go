@@ -255,10 +255,16 @@ func shapeID(location, text string) (anchor, id string) {
 	return anchor, hex.EncodeToString(sum[:])[:12]
 }
 
-// RoastID is the id of a roast finding in its judge-stage form: the deduper's
-// RoastFinding and judgedConfirmed pass the same Location and Claim. The
-// reporter's ReportFinding text is never hashed.
+// RoastID derives an unmatched roast finding's ledger ID from its judge-stage
+// Location and Claim. The reporter's text is never hashed.
 func RoastID(location, claim string) string { _, id := shapeID(location, claim); return id }
+
+// separateRoastID derives a fallback ID for a ledger collision. Its input
+// domain is separate from shapeID's.
+func separateRoastID(id string, salt ...string) string {
+	sum := sha256.Sum256([]byte("separate roast finding\n\n" + strings.Join(append([]string{id}, salt...), "\n")))
+	return hex.EncodeToString(sum[:])[:12]
+}
 
 // ReviewID is the id of a review finding: the Path and Title FindingKey uses.
 func ReviewID(path, title string) string { _, id := shapeID(path, title); return id }
@@ -284,7 +290,14 @@ func newFinding(id, anchor, severity, text string, keys ...string) Finding {
 // panel severity). Keys holds "[SEV] <location>" for the panel severity and
 // for each reporter severity of the same Location.
 func RoastFindingInput(location, claim, panelSeverity string, reporterSeverities ...string) Finding {
+	return roastFindingInput("", location, claim, panelSeverity, reporterSeverities...)
+}
+
+func roastFindingInput(ledgerID, location, claim, panelSeverity string, reporterSeverities ...string) Finding {
 	anchor, id := shapeID(location, claim)
+	if ledgerID != "" {
+		id = ledgerID
+	}
 	loc := strings.TrimSpace(location)
 	keys := []string{"[" + panelSeverity + "] " + loc}
 	for _, s := range reporterSeverities {

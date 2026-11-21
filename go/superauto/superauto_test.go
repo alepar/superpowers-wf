@@ -493,10 +493,11 @@ var sixEightModels = map[string]string{
 	"super-roast/RoastHandAssemble":    "haiku", "super-roast/RoastAssembler": "haiku", "super-roast/RoastTriage": "sonnet",
 	"super-roast/RoastDedupe": "fable", "super-roast/RoastReporter": "fable",
 	"super-roast-core-scout/RoastScoutRun": "opus", "super-roast-extra-scout/RoastScoutRun": "opus",
-	"super-roast-judge-seat/RoastSeatJudge": "sonnet",
-	"redesign-cycle/Started":                "opus",
-	"redesign-cycle/BeadsFiledRepair":       "opus",
-	"super-code/Sweep":                      "sonnet", "super-code/FinalRev": "opus",
+	"super-roast-judge-seat/RoastSeatJudge":   "sonnet",
+	"super-roast-identity/RoastIdentityJudge": "sonnet",
+	"redesign-cycle/Started":                  "opus",
+	"redesign-cycle/BeadsFiledRepair":         "opus",
+	"super-code/Sweep":                        "sonnet", "super-code/FinalRev": "opus",
 	"task/Implement": "sonnet", "task/Review": "sonnet", "task/Fix": "sonnet", "task/Rebase": "sonnet", "task/Triage": "opus",
 }
 

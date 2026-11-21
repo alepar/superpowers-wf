@@ -1341,8 +1341,8 @@ var runFiles = []runFile{
 	{path: runDir + "code-fix-plan.json", producer: top + "CodeFixPropose", via: "effect"},
 	{path: runDir + "code-fix-conflicts.md", producer: top + "CodeFixConflicts", via: "effect"},
 	{path: runDir + "code-fix-refusals.md", producer: top + "CodeFixImpasse", via: "effect"},
-	{path: runDir + "code-fix-plan-round-{round}-degraded.md", producer: top + "CodeFixPropose", via: "effect"},
-	{path: runDir + "code-fix-cross-check-round-{round}-degraded.md", producer: top + "CodeFixCrossCheck", via: "effect"},
+	{path: runDir + "code-fix-plan-round-{round}-degraded.md", producer: top + "CodeFixUnavailable", via: "effect"},
+	{path: runDir + "code-fix-cross-check-round-{round}-degraded.md", producer: top + "CodeFixUnavailable", via: "effect"},
 	// A degraded design coverage round's note: the report's records read lists it as untested scope.
 	{path: runDir + "{epicId}-round-{round}-coverage-degraded.md", producer: design + "CoverageSettled", via: "effect"},
 	{path: runDir + "collection.json", producer: top + "ReportCollect", via: "argv", evidence: "--receipt"},

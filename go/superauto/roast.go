@@ -219,12 +219,30 @@ type RoastDedupeGroups struct {
 
 // RoastDedupeGroup is one group: its raw ids, the severity the deduper
 // suggests (it routes verification depth; judges never see it), its rank
-// (1 = most important) and an optional shared claim.
+// (1 = most important), an optional shared claim, and an optional ledger match.
 type RoastDedupeGroup struct {
-	IDs               []int  `json:"ids"`
-	SuggestedSeverity string `json:"suggestedSeverity"`
-	Rank              int    `json:"rank"`
-	MergedClaim       string `json:"mergedClaim,omitempty"`
+	IDs               []int   `json:"ids"`
+	SuggestedSeverity string  `json:"suggestedSeverity"`
+	Rank              int     `json:"rank"`
+	MergedClaim       string  `json:"mergedClaim,omitempty"`
+	LedgerID          *string `json:"ledgerId,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
+}
+
+// RoastLedgerCandidate is an unresolved ledger entry on a file in the raw pool.
+type RoastLedgerCandidate struct {
+	ID     string `json:"id"`
+	Anchor string `json:"anchor"`
+	Claim  string `json:"claim"`
+}
+
+type RoastIdentityPair struct {
+	Key     string               `json:"key"`
+	Current RoastBlindFinding    `json:"current"`
+	Prior   RoastLedgerCandidate `json:"prior"`
+}
+
+type RoastIdentityVote struct {
+	SameDefect string `json:"sameDefect"`
 }
 
 // RoastFinding is one finding after dedupe, assembled from its group's raw
@@ -232,6 +250,7 @@ type RoastDedupeGroup struct {
 // finding's panel: "f" and its 1-based position in rank order.
 type RoastFinding struct {
 	ID                 string   `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
+	LedgerID           string   `json:"ledgerId,omitempty"` // proposal from dedupe
 	Claim              string   `json:"claim"`
 	Location           string   `json:"location"`
 	Category           string   `json:"category"`
@@ -242,6 +261,7 @@ type RoastFinding struct {
 	Spike              string   `json:"spike,omitempty"`
 	PreviouslyRejected bool     `json:"previouslyRejected,omitempty"`
 	SuggestedSeverity  string   `json:"suggestedSeverity,omitempty"`
+	allocatedLedgerID  string   // assigned after identity votes, at ledger merge
 }
 
 // RoastBlindFinding is a finding as a judge seat sees it (6.8 blind()):
@@ -713,11 +733,14 @@ type (
 	RoastExtraLanes          struct{} // S4, the activated lanes (none after a dead triage)
 	RoastExtraScouts         struct{} // S4
 	RoastRawFindings         struct{} // S4, pools both fan-outs for dedupe
+	RoastDedupeCandidates    struct{} // S5, shortlists ledger entries for dedupe
 	RoastDedupe              struct{} // S5
 	RoastDedupeFallback      struct{} // S5, dedupe dead twice
 	RoastJudgeItems          struct{} // S6, the findings the panels judge
 	RoastWriteFindings       struct{} // S6, writes one findings file per judged finding
 	RoastJudges              struct{} // S6
+	RoastIdentityPairs       struct{} // S6, confirmed severe findings with proposed links
+	RoastIdentityJudges      struct{} // S6, independently compare proposed identities
 	RoastRouteCoverage       struct{} // S7
 	RoastReporterInputs      struct{} // S8, reporter placeholders
 	RoastReporter            struct{} // S8
@@ -745,6 +768,9 @@ type (
 	RoastSeatRefuted       struct{}
 	RoastSeatUnverified    struct{}
 	RoastSeatDead          struct{}
+	RoastIdentityJudge     struct{}
+	RoastIdentitySettled   struct{}
+	RoastIdentityLost      struct{}
 )
 
 // ---------------------------------------------------------------- prompt tables
@@ -790,13 +816,14 @@ func laneRef(l RoastLane) string {
 func seatRef(s RoastSeat) string { return RoastArgsRef(SeatPointer(s.Name)) }
 
 // checkDedupeGroups is the dedupe answer's rule: at least one group when
-// there are raw findings, every group names an id, and every suggested
-// severity is a 6.8 severity. Out-of-range or repeated ids are not refused:
-// mergeGroups drops them and keeps the unclaimed raw findings, as 6.8 does.
+// there are raw findings, every group names a raw ID and a severity, and
+// explicit ledger IDs are unique. Merge drops invalid or repeated raw IDs
+// and preserves the unclaimed raw findings.
 func checkDedupeGroups(gs []RoastDedupeGroup, nRaw int) error {
 	if len(gs) == 0 && nRaw > 0 {
 		return fmt.Errorf("dedupe returned no groups for %d raw findings", nRaw)
 	}
+	referenced := map[string]bool{}
 	for i, g := range gs {
 		switch {
 		case len(g.IDs) == 0:
@@ -804,6 +831,44 @@ func checkDedupeGroups(gs []RoastDedupeGroup, nRaw int) error {
 		case !slices.Contains(roastSeverities, g.SuggestedSeverity):
 			return fmt.Errorf("group %d: suggestedSeverity %q is not one of %v", i, g.SuggestedSeverity, roastSeverities)
 		}
+		if g.LedgerID != nil {
+			id := *g.LedgerID
+			if id == "" || referenced[id] {
+				return fmt.Errorf("group %d: ledgerId %q must be nonempty and used by only one group", i, id)
+			}
+			referenced[id] = true
+		}
+	}
+	return nil
+}
+
+// checkDedupeLedger checks explicit links against the dispatched shortlist.
+// A retained explicit link may not share an identity with another retained
+// group, even when that group derives the ID from its anchor and claim.
+func checkDedupeLedger(groups []RoastDedupeGroup, raw []RoastRawFinding, candidates []RoastLedgerCandidate) error {
+	hasLinks := false
+	for i, g := range groups {
+		if g.LedgerID == nil {
+			continue
+		}
+		hasLinks = true
+		if !slices.ContainsFunc(candidates, func(c RoastLedgerCandidate) bool { return c.ID == *g.LedgerID }) {
+			return fmt.Errorf("group %d: ledgerId %q is not a candidate", i, *g.LedgerID)
+		}
+	}
+	if !hasLinks {
+		return nil
+	}
+	retained, _ := retainedDedupeGroups(groups, len(raw))
+	seen := map[string]bool{}
+	for _, g := range retained {
+		f := mergeGroup(raw, g)
+		linked := g.LedgerID != nil
+		id := roastLedgerID(f.LedgerID, f.Location, f.Claim)
+		if priorLinked, exists := seen[id]; exists && (priorLinked || linked) {
+			return fmt.Errorf("ledgerId %q identifies more than one group", id)
+		}
+		seen[id] = linked
 	}
 	return nil
 }
@@ -997,6 +1062,30 @@ func judgePanelChild() wf.Child[fsx.File, RoastPanelVerdict] {
 	return wf.Typed[fsx.File, RoastPanelVerdict](d)
 }
 
+// identityChild checks only the proposed link after the ordinary panel finishes.
+func identityChild() wf.Child[RoastIdentityPair, RoastIdentityVote] {
+	d := wf.New("super-roast-identity")
+	judge := wf.NewAgent[RoastIdentityJudge, RoastIdentityVote](d)
+	settled := wf.NewTerminal[RoastIdentitySettled](d, wf.Success)
+	lost := wf.NewTerminal[RoastIdentityLost](d, wf.Stopped)
+	judge.Dispatch(wf.ModelTier(wf.TierStandard))
+	judge.Spec(tieredPromptFile(stateOf(d, "RoastIdentityJudge")+"-{mode}-{round}-{key}",
+		SkillPrompt("super-roast/identity-judge-prompt.md"), wf.As("IDENTITY_JSON", wf.ChildInput())),
+		wf.Retry[RoastIdentityJudge](wf.Const(1), judge.To(lost, "identity judge lost: separate finding")).
+			OnClass(wf.Blocked, judge.To(lost, "identity judge blocked: separate finding")),
+		wf.Checkf("same-defect", func(v RoastIdentityVote, _ wf.Ctx) error {
+			switch v.SameDefect {
+			case "yes", "no", "uncertain":
+				return nil
+			}
+			return fmt.Errorf("sameDefect must be yes, no or uncertain")
+		}).Accepts(RoastIdentityVote{SameDefect: "yes"}).Refuses(RoastIdentityVote{}, "sameDefect must be yes, no or uncertain"))
+	judge.Then(judge.To(settled, "identity vote returned"))
+	wf.Yield(settled, func(c wf.Ctx) RoastIdentityVote { return wf.OutputOf(c, judge) })
+	wf.Yield(lost, func(wf.Ctx) RoastIdentityVote { return RoastIdentityVote{SameDefect: "uncertain"} })
+	return wf.Typed[RoastIdentityPair, RoastIdentityVote](d)
+}
+
 // absent is a panel none of whose seats answered (each retried once and
 // lost): recorded unjudged, it holds nothing up. It is read from the
 // verdict's own fields, so the recorded result type is unchanged (adoption).
@@ -1185,17 +1274,14 @@ func mergeGroups(raw []RoastRawFinding, groups []RoastDedupeGroup) []RoastFindin
 	return fs
 }
 
-// mergeGroupsSynth is mergeGroups and the ledger ids of the findings it
-// synthesized (at Nit) for raw findings the deduper left out: no panel
-// evidence that they are Nits (the drift rule never downgrades on them).
-func mergeGroupsSynth(raw []RoastRawFinding, groups []RoastDedupeGroup) ([]RoastFinding, []string) {
-	claimed := map[int]bool{}
+// retainedDedupeGroups applies the same raw ID ownership in merge and validation.
+func retainedDedupeGroups(groups []RoastDedupeGroup, nRaw int) ([]RoastDedupeGroup, []bool) {
+	claimed := make([]bool, nRaw)
 	var kept []RoastDedupeGroup
-	maxRank := 0
 	for _, g := range groups {
 		var ids []int
 		for _, i := range g.IDs {
-			if i >= 0 && i < len(raw) && !claimed[i] {
+			if i >= 0 && i < nRaw && !claimed[i] {
 				claimed[i] = true
 				ids = append(ids, i)
 			}
@@ -1203,8 +1289,19 @@ func mergeGroupsSynth(raw []RoastRawFinding, groups []RoastDedupeGroup) ([]Roast
 		if len(ids) > 0 {
 			g.IDs = ids
 			kept = append(kept, g)
-			maxRank = max(maxRank, g.Rank)
 		}
+	}
+	return kept, claimed
+}
+
+// mergeGroupsSynth is mergeGroups and the ledger ids of the findings it
+// synthesized (at Nit) for raw findings the deduper left out: no panel
+// evidence that they are Nits (the drift rule never downgrades on them).
+func mergeGroupsSynth(raw []RoastRawFinding, groups []RoastDedupeGroup) ([]RoastFinding, []string) {
+	kept, claimed := retainedDedupeGroups(groups, len(raw))
+	maxRank := 0
+	for _, g := range kept {
+		maxRank = max(maxRank, g.Rank)
 	}
 	var synth []string
 	for i := range raw {
@@ -1247,6 +1344,9 @@ func mergeGroup(raw []RoastRawFinding, g RoastDedupeGroup) RoastFinding {
 		Evidence:          ms[0].Evidence,
 		Spike:             strings.Join(uniq(func(m RoastRawFinding) string { return m.Spike }), "\n"),
 		SuggestedSeverity: g.SuggestedSeverity,
+	}
+	if g.LedgerID != nil {
+		f.LedgerID = *g.LedgerID
 	}
 	if kinds := uniq(func(m RoastRawFinding) string { return m.Kind }); len(kinds) > 0 {
 		f.Kind = kinds[0]
@@ -1492,6 +1592,15 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		pooled := pooledFindings([]RoastRawFinding{}, wf.Joined(c, core))
 		return pooledFindings(pooled, wf.Joined(c, extra)), nil
 	})
+	dedupeLedger := ledgerObservation()
+	candidates := wf.NewCompute[RoastDedupeCandidates, []RoastLedgerCandidate](d, func(c wf.Ctx) ([]RoastLedgerCandidate, error) {
+		l, err := observedLedger(c, dedupeLedger)
+		if err != nil {
+			return nil, err
+		}
+		return roastDedupeCandidates(wf.ComputedOf(c, raw), l), nil
+	})
+	candidates.Observes(dedupeLedger)
 	dedupe := wf.NewAgent[RoastDedupe, RoastDedupeGroups](d)
 	dedupeFallback := wf.NewCompute[RoastDedupeFallback, RoastDeduped](d, func(c wf.Ctx) (RoastDeduped, error) {
 		// No stage suggested a severity, so it stays empty. The "dedupe-failed"
@@ -1514,7 +1623,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		out := wf.ComputedOf(c, dedupeFallback)
 		out.Synthesized = nil
 		for _, f := range out.Findings { // the fallback: no deduper suggestion
-			out.Synthesized = append(out.Synthesized, RoastID(f.Location, f.Claim))
+			out.Synthesized = append(out.Synthesized, f.freshLedgerID())
 		}
 		if g := wf.OutputOf(c, dedupe); len(g.Groups) > 0 {
 			fs, synth := mergeGroupsSynth(wf.ComputedOf(c, raw), g.Groups)
@@ -1551,6 +1660,24 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		wf.FromObservation(fsx.Glob(inRecords(roastFindingsDir), "f*.json")).
 			Project("judge-name", func(f fsx.File) fsx.File { return fsx.File{Name: f.Name} }),
 		func(f fsx.File) string { return strings.TrimSuffix(f.Name, ".json") }, judgePanelChild())
+	identityPairs := wf.NewCompute[RoastIdentityPairs, []RoastIdentityPair](d, func(c wf.Ctx) ([]RoastIdentityPair, error) {
+		items, panels := wf.ComputedOf(c, judgeItems).Findings, wf.Joined(c, judges)
+		shortlist := wf.ComputedOf(c, candidates)
+		pairs := []RoastIdentityPair{}
+		for i, f := range items {
+			key := findingKey(i)
+			if f.LedgerID == "" || !identityEligible(panels.Items[key]) {
+				continue
+			}
+			if j := slices.IndexFunc(shortlist, func(p RoastLedgerCandidate) bool { return p.ID == f.LedgerID }); j >= 0 {
+				pairs = append(pairs, RoastIdentityPair{Key: key, Current: f.blind(), Prior: shortlist[j]})
+			}
+		}
+		return pairs, nil
+	})
+	identityJudges := wf.NewMap[RoastIdentityJudges, RoastIdentityPair, string, RoastIdentityVote](d,
+		wf.FromCompute(identityPairs, func(p []RoastIdentityPair) []RoastIdentityPair { return p }),
+		func(p RoastIdentityPair) string { return p.Key }, identityChild())
 	readinessArg := fsx.ReadJSON[RoastReadiness](inRecords(roastArgsPath), "/reviewReadiness")
 	coverage := wf.NewCompute[RoastRouteCoverage, RoastCoverage](d, func(c wf.Ctx) (RoastCoverage, error) {
 		cov := RoastCoverage{LowCoverage: c.Count(lowCoverage) > 0}
@@ -1616,12 +1743,15 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			if v.Votes == nil {
 				v.Votes = []RoastSeatVote{}
 			}
+			f.LedgerID = ""
 			packets = append(packets, packet{f, v.Votes, "panel", len(v.Votes), v.Severity, roastPacketRoute(v)})
 		}
 		for _, f := range deduped.Unjudged {
+			f.LedgerID = ""
 			packets = append(packets, packet{f, []RoastSeatVote{}, "unjudged", 0, "", "unjudged"})
 		}
 		for _, f := range deduped.Overflowed {
+			f.LedgerID = ""
 			packets = append(packets, packet{f, []RoastSeatVote{}, "overflow", 0, f.SuggestedSeverity, "overflow"})
 		}
 		pj, err := json.Marshal(packets)
@@ -1726,19 +1856,20 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		if err != nil {
 			return Ledger{}, err
 		}
-		ji, joined := wf.ComputedOf(c, judgeItems), wf.Joined(c, judges)
+		joined := wf.Joined(c, judges)
+		ji := allocateRoastLedgerIDs(l, wf.ComputedOf(c, judgeItems), joined, wf.Joined(c, identityJudges))
 		judged := judgedConfirmed(ji.Findings, joined)
 		// A group no judge saw is unjudged this round: a lost or unverified
 		// panel, and a group dropped below the judges for its suggested
 		// severity (a re-report at Nit never settles a claim).
 		unjudged := unjudgedIDs(ji.Findings, joined)
 		for _, f := range ji.Unjudged {
-			unjudged = append(unjudged, RoastID(f.Location, f.Claim))
+			unjudged = append(unjudged, f.resolvedLedgerID())
 		}
 		// A severe candidate the judge cap left unjudged is held open at its
 		// suggested severity, so readiness and the fix loop see it.
 		for _, f := range ji.Overflowed {
-			judged = append(judged, ReportFinding{Location: f.Location, Claim: f.Claim, Severity: f.SuggestedSeverity})
+			judged = append(judged, ReportFinding{Location: f.Location, Claim: f.Claim, Severity: f.SuggestedSeverity, ledgerID: f.resolvedLedgerID()})
 		}
 		merged := roastLedgerMerge(l, in.Source, in.Iteration, judged, wf.ComputedOf(c, enforce).Confirmed, unjudged...)
 		// A Should-fix re-reported at Nit or FYI counts as Nit (vision's
@@ -1873,20 +2004,33 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	extra.OnSiblingFailure(wf.ContinueSiblings).
 		Join(wf.AllSettled(), extra.To(raw, "extra scouts settled"),
 			extra.To(raw, "an extra scout died: low coverage").With(lowCoverage.Inc()))
-	rawNext := raw.To(dedupe, "findings pooled")
+	rawNext := raw.To(candidates, "findings pooled")
 	raw.Then(rawNext)
+	candidates.Retry(wf.Retry[RoastDedupeCandidates](wf.Const(1), candidates.To(dedupeFallback, "ledger shortlist failed: raw findings, not-verified").With(lowCoverage.Inc())).
+		OnClass(wf.Unavailable, candidates.To(dedupeFallback, "ledger shortlist unavailable: raw findings, not-verified").With(lowCoverage.Inc())))
+	candidatesNext := candidates.To(dedupe, "prior findings shortlisted")
+	candidates.Then(candidatesNext)
 
 	// S5: dedupe retried once; dead twice -> every raw finding goes on as
 	// dedupe-failed (not-verified), skipping nothing silently (invariant 7).
 	dedupe.Dispatch(wf.ModelTier(wf.TierTop))
-	dedupe.Spec(tieredPromptFile(stateOf(d, "RoastDedupe"), RoastArgsRef("/prompts/dedupe"), wf.As("FINDINGS_JSON", wf.Out(raw))),
+	dedupe.Spec(tieredPromptFile(stateOf(d, "RoastDedupe"), RoastArgsRef("/prompts/dedupe"),
+		wf.As("FINDINGS_JSON", wf.Out(raw)), wf.As("LEDGER_CANDIDATES_JSON", wf.Out(candidates))),
 		wf.Retry[RoastDedupe](wf.Const(2), dedupe.To(dedupeFallback, "dedupe-failed: raw findings, not-verified").With(lowCoverage.Inc())).
 			OnClass(wf.Blocked, dedupe.To(dedupeFallback, "dedupe blocked: raw findings, not-verified").With(lowCoverage.Inc())),
 		RoastDedupeGroupsCheck,
 		wf.Checkf("groups-nonempty", func(o RoastDedupeGroups, c wf.Ctx) error {
 			return checkDedupeGroups(o.Groups, len(wf.ComputedOf(c, raw)))
 		}).Accepts(RoastDedupeGroups{Groups: []RoastDedupeGroup{}}, wf.ExampleComputedOf(raw, []RoastRawFinding{})).
-			Refuses(RoastDedupeGroups{Groups: []RoastDedupeGroup{}}, "dedupe returned no groups for 1 raw findings", wf.ExampleComputedOf(raw, []RoastRawFinding{{ID: 0, RoastScoutFinding: RoastScoutFinding{Claim: "missing guard", Location: "worker.go:12", Evidence: "nil reaches dereference"}}})))
+			Refuses(RoastDedupeGroups{Groups: []RoastDedupeGroup{}}, "dedupe returned no groups for 1 raw findings", wf.ExampleComputedOf(raw, []RoastRawFinding{{ID: 0, RoastScoutFinding: RoastScoutFinding{Claim: "missing guard", Location: "worker.go:12", Evidence: "nil reaches dereference"}}})),
+		wf.Checkf("ledger-candidate", func(o RoastDedupeGroups, c wf.Ctx) error {
+			return checkDedupeLedger(o.Groups, wf.ComputedOf(c, raw), wf.ComputedOf(c, candidates))
+		}).Accepts(RoastDedupeGroups{Groups: []RoastDedupeGroup{{IDs: []int{0}, Rank: 1, SuggestedSeverity: "Blocking", LedgerID: new("aaaaaaaaaaaa")}}},
+			wf.ExampleComputedOf(raw, []RoastRawFinding{{ID: 0, RoastScoutFinding: RoastScoutFinding{Location: "worker.go:12", Claim: "a guard is missing"}}}),
+			wf.ExampleComputedOf(candidates, []RoastLedgerCandidate{{ID: "aaaaaaaaaaaa", Anchor: "worker.go:12", Claim: "missing guard"}})).
+			Refuses(RoastDedupeGroups{Groups: []RoastDedupeGroup{{IDs: []int{0}, Rank: 1, SuggestedSeverity: "Blocking", LedgerID: new("aaaaaaaaaaaa")}}},
+				`group 0: ledgerId "aaaaaaaaaaaa" is not a candidate`, wf.ExampleComputedOf(raw, []RoastRawFinding{}),
+				wf.ExampleComputedOf(candidates, []RoastLedgerCandidate{})))
 	dedupeNext := dedupe.To(judgeItems, "findings deduped")
 	dedupe.Then(dedupeNext)
 	fallbackNext0 := dedupeFallback.To(judgeItems, "raw findings stand in for the groups")
@@ -1907,8 +2051,12 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	// wrote, so a coordinator that dies after the writer loses no judge. A lost
 	// panel is not-verified and lowers coverage.
 	judges.Requery().OnSiblingFailure(wf.ContinueSiblings).
-		Join(wf.AllSettled(), judges.To(coverage, "panels settled"),
-			judges.To(coverage, "a panel was lost: not-verified, low coverage").With(lowCoverage.Inc()))
+		Join(wf.AllSettled(), judges.To(identityPairs, "panels settled"),
+			judges.To(identityPairs, "a panel was lost: not-verified, low coverage").With(lowCoverage.Inc()))
+	identityPairs.Then(identityPairs.To(identityJudges, "confirmed findings with a proposed ledger match"))
+	identityJudges.OnSiblingFailure(wf.ContinueSiblings).Join(wf.AllSettled(),
+		identityJudges.To(coverage, "identity checks settled"),
+		identityJudges.To(coverage, "identity check lost: separate finding"))
 
 	// S7: qualifiers and the converged rule (roastConverged).
 	coverage.Retry(wf.Retry[RoastRouteCoverage](wf.Const(1), coverage.To(degraded, "RoastRouteCoverage failed x1")).

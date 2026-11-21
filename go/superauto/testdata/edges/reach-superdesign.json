@@ -1,25 +1,28 @@
 {
  "definition": "superdesign",
- "hash": "sha256:1114833ed3cb94b9",
+ "hash": "sha256:e6c336fa73e9b959",
  "agents": {
-  "total": 67,
-  "noStub": 24,
-  "withStubs": 43
+  "total": 69,
+  "noStub": 22,
+  "withStubs": 47
  },
  "ranking": [
   {
-   "edge": "superdesign/super-design/StepLedger/edge[0]",
-   "from": "superdesign/super-design/StepLedger",
-   "to": "StepTriggers",
-   "label": "ledger rebuilt",
-   "driver": "command-exit",
-   "world": "needs-stub",
-   "unblocks": 21,
+   "edge": "superdesign/super-design/super-roast/RoastPreFlight/edge[0]",
+   "from": "superdesign/super-design/super-roast/RoastPreFlight",
+   "to": "RoastDegraded",
+   "label": "RoastPreFlight failed x1",
+   "driver": "retry-exhausted",
+   "world": "needs-fault-stub",
+   "unblocks": 25,
    "agents": [
     "superdesign/super-design/ConflictStepBack",
     "superdesign/super-design/Fix",
     "superdesign/super-design/FixCrossCheck",
     "superdesign/super-design/FixPropose",
+    "superdesign/super-design/LedgerDecisionGateRepair",
+    "superdesign/super-design/LedgerFixerGateRepair",
+    "superdesign/super-design/LedgerOnwardGateRepair",
     "superdesign/super-design/Step1",
     "superdesign/super-design/redesign-cycle/BeadsFiledRepair",
     "superdesign/super-design/redesign-cycle/BeadsFiledTrackerRepair",
@@ -36,39 +39,68 @@
     "superdesign/super-design/redesign-cycle/super-roast/RoastTriage",
     "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
     "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+    "superdesign/super-design/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
     "superdesign/super-design/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
    ]
   },
   {
-   "edge": "superdesign/super-design/StepTriggers/edge[2]",
-   "from": "superdesign/super-design/StepTriggers",
-   "to": "Step1",
-   "label": "ledger triggers read",
+   "edge": "superdesign/super-design/redesign-cycle/super-roast/RoastDedupeCandidates/edge[2]",
+   "from": "superdesign/super-design/redesign-cycle/super-roast/RoastDedupeCandidates",
+   "to": "RoastDedupe",
+   "label": "prior findings shortlisted",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 21,
+   "unblocks": 4,
    "agents": [
-    "superdesign/super-design/ConflictStepBack",
-    "superdesign/super-design/Fix",
-    "superdesign/super-design/FixCrossCheck",
-    "superdesign/super-design/FixPropose",
-    "superdesign/super-design/Step1",
-    "superdesign/super-design/redesign-cycle/BeadsFiledRepair",
-    "superdesign/super-design/redesign-cycle/BeadsFiledTrackerRepair",
-    "superdesign/super-design/redesign-cycle/BeadsWireTrackerRepair",
-    "superdesign/super-design/redesign-cycle/LedgerDecisionGateRepair",
-    "superdesign/super-design/redesign-cycle/LedgerFixerGateRepair",
-    "superdesign/super-design/redesign-cycle/LedgerOnwardGateRepair",
-    "superdesign/super-design/redesign-cycle/RedesignGateRepair",
-    "superdesign/super-design/redesign-cycle/Started",
-    "superdesign/super-design/redesign-cycle/super-roast/RoastAssembler",
     "superdesign/super-design/redesign-cycle/super-roast/RoastDedupe",
-    "superdesign/super-design/redesign-cycle/super-roast/RoastHandAssemble",
     "superdesign/super-design/redesign-cycle/super-roast/RoastReporter",
-    "superdesign/super-design/redesign-cycle/super-roast/RoastTriage",
-    "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
-    "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+    "superdesign/super-design/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
     "superdesign/super-design/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/redesign-cycle/super-roast/RoastRawFindings/edge[0]",
+   "from": "superdesign/super-design/redesign-cycle/super-roast/RoastRawFindings",
+   "to": "RoastDedupeCandidates",
+   "label": "findings pooled",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 4,
+   "agents": [
+    "superdesign/super-design/redesign-cycle/super-roast/RoastDedupe",
+    "superdesign/super-design/redesign-cycle/super-roast/RoastReporter",
+    "superdesign/super-design/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
+    "superdesign/super-design/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/super-roast/RoastDedupeCandidates/edge[2]",
+   "from": "superdesign/super-design/super-roast/RoastDedupeCandidates",
+   "to": "RoastDedupe",
+   "label": "prior findings shortlisted",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 4,
+   "agents": [
+    "superdesign/super-design/super-roast/RoastDedupe",
+    "superdesign/super-design/super-roast/RoastReporter",
+    "superdesign/super-design/super-roast/super-roast-identity/RoastIdentityJudge",
+    "superdesign/super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/super-roast/RoastRawFindings/edge[0]",
+   "from": "superdesign/super-design/super-roast/RoastRawFindings",
+   "to": "RoastDedupeCandidates",
+   "label": "findings pooled",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 4,
+   "agents": [
+    "superdesign/super-design/super-roast/RoastDedupe",
+    "superdesign/super-design/super-roast/RoastReporter",
+    "superdesign/super-design/super-roast/super-roast-identity/RoastIdentityJudge",
+    "superdesign/super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
    ]
   },
   {
@@ -86,17 +118,29 @@
    ]
   },
   {
-   "edge": "superdesign/super-design/RoastExitRound/edge[0]",
-   "from": "superdesign/super-design/RoastExitRound",
-   "to": "RoastExit",
-   "label": "round named: the roast exit",
+   "edge": "superdesign/super-design/redesign-cycle/super-roast/RoastIdentityPairs/edge[0]",
+   "from": "superdesign/super-design/redesign-cycle/super-roast/RoastIdentityPairs",
+   "to": "RoastIdentityJudges",
+   "label": "confirmed findings with a proposed ledger match",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 3,
+   "unblocks": 2,
    "agents": [
-    "superdesign/super-design/LedgerDecisionGateRepair",
-    "superdesign/super-design/LedgerFixerGateRepair",
-    "superdesign/super-design/LedgerOnwardGateRepair"
+    "superdesign/super-design/redesign-cycle/super-roast/RoastReporter",
+    "superdesign/super-design/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/super-roast/RoastIdentityPairs/edge[0]",
+   "from": "superdesign/super-design/super-roast/RoastIdentityPairs",
+   "to": "RoastIdentityJudges",
+   "label": "confirmed findings with a proposed ledger match",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 2,
+   "agents": [
+    "superdesign/super-design/super-roast/RoastReporter",
+    "superdesign/super-design/super-roast/super-roast-identity/RoastIdentityJudge"
    ]
   },
   {
@@ -313,18 +357,6 @@
    "unblocks": 1,
    "agents": [
     "superdesign/super-design/PromoStepBack"
-   ]
-  },
-  {
-   "edge": "superdesign/super-design/ScopeAdmission/edge[7]",
-   "from": "superdesign/super-design/ScopeAdmission",
-   "to": "ScopeSizeRepair",
-   "label": "leaves without a readable sp_size or kept beads without a brief: declare them",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superdesign/super-design/ScopeSizeRepair"
    ]
   },
   {

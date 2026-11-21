@@ -101,7 +101,7 @@ pass, so an inserted value is never re-scanned for later tokens. The tokens, by 
 |---|---|
 | `prompts.scouts.<name>` | PRIOR_REPORT |
 | `prompts.scoutDomainTemplate` | DOMAIN, PRIOR_REPORT |
-| `prompts.dedupe` | FINDINGS_JSON |
+| `prompts.dedupe` | FINDINGS_JSON, LEDGER_CANDIDATES_JSON |
 | `prompts.seats.<seat>` | FINDING_JSON, COVERAGE_DISPOSITIONS and TASK_COVERAGE_DISPOSITIONS (PR mode) |
 | `prompts.reporter` | PACKETS_JSON, PROFILE, PRIOR_REPORT, PUNCH_LISTED, UNLANDED, COVERAGE_JSON, COVERAGE_LINE, SEAT_AGREEMENT, MODE, ITERATION, INPUTS (INDEPENDENCE is the one you render, as in step 7) |
 

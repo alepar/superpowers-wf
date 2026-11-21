@@ -449,11 +449,20 @@ func TestFuzzRoast(t *testing.T) {
 		}
 		return dirs[seed]
 	}
+	prior := RoastFindingInput(sfA.Location, "the earlier wording for claim a", "Should-fix")
+	linked := group("Should-fix", 1, 0)
+	linked.LedgerID = &prior.ID
 	run := func(seed int64) *roastRun {
+		in, lane := settledByFix(prInput(2), prRoundKey), "correctness"
 		if seed%2 == 1 {
-			return newRoastRunIn(t, dirOf(seed), settledByFix(designInput(2), designRoundKey), []string{"premortem"}, readyOK, false)
+			in, lane = settledByFix(designInput(2), designRoundKey), "premortem"
 		}
-		return newRoastRunIn(t, dirOf(seed), settledByFix(prInput(2), prRoundKey), []string{"correctness"}, readyOK, false)
+		r := newRoastRunIn(t, dirOf(seed), in, []string{lane}, readyOK, false)
+		l := NewLedger().Merge(in.Source, 1, []Finding{prior})
+		if err := os.WriteFile(filepath.Join("records", FindingsPath), []byte(l.Render()), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return r
 	}
 	fuzzSuite{
 		validFor: func(seed int64) map[string][]any {
@@ -468,10 +477,12 @@ func TestFuzzRoast(t *testing.T) {
 		valid: map[string][]any{
 			"RoastTriage":   {RoastTriageResult{Lanes: []string{"security"}, Domains: []string{}}, RoastTriageResult{Lanes: []string{}, Domains: []string{"queueing"}}},
 			"RoastScoutRun": {RoastScoutResult{Findings: []RoastScoutFinding{sfA}}, RoastScoutResult{Findings: []RoastScoutFinding{sfB}}, RoastScoutResult{}},
-			"RoastDedupe":   {groupOf(group("Should-fix", 1, 0, 1)), groupOf(group("Should-fix", 1, 0), group("Nit", 2, 1)), RoastDedupeGroups{Groups: []RoastDedupeGroup{}}},
-			"RoastSeatJudge": {RoastSeatVote{Verdict: "CONFIRM", Severity: "Should-fix", Evidence: "seat evidence"}, RoastSeatVote{Verdict: "REJECT", Severity: "FYI", Evidence: "seat evidence"},
+			"RoastDedupe":   {groupOf(group("Should-fix", 1, 0, 1)), groupOf(group("Should-fix", 1, 0), group("Nit", 2, 1)), groupOf(linked), RoastDedupeGroups{Groups: []RoastDedupeGroup{}}},
+			"RoastSeatJudge": {RoastSeatVote{Verdict: "CONFIRM", Severity: "Should-fix", Evidence: "seat evidence",
+				Command: "go test ./...", Output: "guard accepts a nil value", Scenario: "A nil reaches the guard and is accepted."}, RoastSeatVote{Verdict: "REJECT", Severity: "FYI", Evidence: "seat evidence"},
 				RoastSeatVote{Verdict: "UNVERIFIED", Severity: "FYI", Evidence: "e"}},
-			"RoastReporter": {okReport},
+			"RoastIdentityJudge": {RoastIdentityVote{SameDefect: "yes"}, RoastIdentityVote{SameDefect: "no"}},
+			"RoastReporter":      {okReport},
 		},
 		unreachable: map[string]string{
 			"super-roast/RoastHandAssemble": "not by design: entered when assemble-args exits 4, and the hand agent must write the args file itself (a side effect the driver does not emulate); covered by the scripted standalone scenario in roast_test.go",

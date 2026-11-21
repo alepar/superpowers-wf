@@ -565,7 +565,7 @@ func roastFixtureArgs(in RoastInput, roster []string, ready map[string]any) map[
 	}
 	prompts := map[string]any{
 		"triage": "TRIAGE PROMPT", "scouts": scouts, "seats": seats,
-		"dedupe": "DEDUPE PROMPT {{FINDINGS_JSON}}",
+		"dedupe": "DEDUPE PROMPT {{FINDINGS_JSON}} | candidates {{LEDGER_CANDIDATES_JSON}}",
 		"reporter": "REPORTER {{PACKETS_JSON}} | {{PROFILE}} | mode {{MODE}} | iteration {{ITERATION}} | inputs {{INPUTS}} | " +
 			"{{COVERAGE_JSON}} | {{PRIOR_REPORT}} | {{PUNCH_LISTED}} | unlanded [{{UNLANDED}}] | {{COVERAGE_LINE}} | {{SEAT_AGREEMENT}} | " +
 			"the literal text {{INDEPENDENCE}}",
