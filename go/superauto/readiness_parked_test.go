@@ -227,6 +227,17 @@ func TestReadinessAndReportStatusAgreeOverTheFindingsLedger(t *testing.T) {
 	b := roastIn("§ Naming", "the name misleads", "Should-fix")
 	c := roastIn("§ Style", "a nicer name exists", "Consider")
 	parked := park(NewLedger().Merge(SourceDesignRoast, 3, []Finding{a}), a)
+	// A documented limitation: a Should-fix tried through its schedule and not
+	// landed, parked with the limitation reason and its verified fix bead. It
+	// is listed, never outstanding.
+	limit := func(l Ledger, f Finding) Ledger {
+		e := mustEntry(t, park(l, f), f.ID)
+		e.Reason, e.Limited = LimitationCause(2, e.Reason), []string{"F9"}
+		return park(l, f).Update(e)
+	}
+	limitation := limit(NewLedger().Merge(SourceDesignRoast, 3, []Finding{b}), b)
+	mixed := limit(NewLedger().Merge(SourceDesignRoast, 3, []Finding{a, b}), b)
+	mixed = park(mixed, a)
 	text := func(body string) func(string) { return ledgerText(t, body) }
 	openA := NewLedger().Merge(SourceDesignRoast, 1, []Finding{a}).Render()
 	for _, want := range []string{`"status": "open"`, `"severity": "Blocking"`, "      \"severity\": \"Blocking\",\n", `"version": 2`, `      "keys"`, "\n  ]"} {
@@ -257,6 +268,8 @@ func TestReadinessAndReportStatusAgreeOverTheFindingsLedger(t *testing.T) {
 		{"open only", text(NewLedger().Merge(SourceDesignRoast, 1, []Finding{a, b, c}).Render()), "status: not ready: 2 findings open"},
 		{"parked only", text(parked.Render()), "status: not ready: 1 findings parked"},
 		{"both", text(parked.Merge(SourceDesignRoast, 4, []Finding{b}).Render()), "status: not ready: 1 findings parked, 1 findings open"},
+		{"limitation only", text(limitation.Render()), "status: clean"},
+		{"limitation and a parked finding", text(mixed.Render()), "status: not ready: 1 findings parked"},
 		// Every shape below is held to the real script's answer, whatever a JSON
 		// parser would make of it: the script reads the ledger as Ledger.Render
 		// lays it out, line by line.

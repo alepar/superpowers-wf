@@ -315,7 +315,9 @@ func ledgerDeferredLines(l *Ledger) []string {
 // six), not as JSON. It returns one line per parked finding (status
 // escalated, parked, severity Blocking or Should-fix: its anchor and text,
 // then why it was parked) and one per live open finding (status open, the
-// same severities: its anchor and text), whatever the entry's owner. seen is
+// same severities: its anchor and text), whatever the entry's owner. A
+// documented limitation (a parked Should-fix whose reason starts
+// "limitation (") is neither. seen is
 // false when the text has no entries line at two spaces: report-status then
 // prints "findings.json unreadable", for a compact or truncated ledger too.
 // What the script ignores is ignored here: the version, an unknown status or
@@ -376,6 +378,9 @@ func scanFindingsLedger(text string) (parked, open []string, seen bool) {
 		case severity == "":
 		case status == "open":
 			open = append(open, fmt.Sprintf("%s: %s", anchor, oneLineText(body)))
+		case status == "escalated" && isParked && severity == "Should-fix" && strings.HasPrefix(reason, "limitation ("):
+			// A documented limitation (isLimitation): listed, never
+			// outstanding, and report-status does not count it either.
 		case status == "escalated" && isParked:
 			parked = append(parked, fmt.Sprintf("%s: %s (%s)", anchor, oneLineText(body), reason))
 		}
