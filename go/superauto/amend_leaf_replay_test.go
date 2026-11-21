@@ -327,7 +327,7 @@ func TestAmendFixAdoptsRecordedB3Shape(t *testing.T) {
 	if len(now) == 0 {
 		t.Fatal("the engine recorded no run_started shape")
 	}
-	added, problems := adoptableShape(rec.Shape, now)
+	added, problems := adoptableShape(withoutRetiredFeedback(rec.Shape), now)
 	for _, p := range problems {
 		t.Error(p)
 	}

@@ -498,7 +498,6 @@ var sixEightModels = map[string]string{
 	"redesign-cycle/BeadsFiledRepair":       "opus",
 	"super-code/Sweep":                      "sonnet", "super-code/FinalRev": "opus",
 	"task/Implement": "sonnet", "task/Review": "sonnet", "task/Fix": "sonnet", "task/Rebase": "sonnet", "task/Triage": "opus",
-	"finish/UpstreamFeedback": "sonnet",
 }
 
 // agentStates lists every agent state reachable from the top-level Def, Subs
@@ -656,8 +655,7 @@ func topSkillsRoot(t *testing.T) string {
 	t.Helper()
 	root := fixtureAssets(t)
 	for _, f := range []string{"super-design/step-back-prompt.md", "super-auto/scope-filter-prompt.md",
-		"super-auto/conflict-agent-prompt.md", "super-auto/sweep-fix-prompt.md", "super-design/graph-repair-prompt.md", "super-design/tracker-repair-prompt.md",
-		"upstream-feedback/analyst-prompt.md"} {
+		"super-auto/conflict-agent-prompt.md", "super-auto/sweep-fix-prompt.md", "super-design/graph-repair-prompt.md", "super-design/tracker-repair-prompt.md"} {
 		p := filepath.Join(root, f)
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 			t.Fatal(err)
@@ -704,7 +702,7 @@ func newTopRunWithRecords(t *testing.T, sk, root string) *topRun {
 		measurementExecutableParam: "/fixture/super", // wftest owns the shell command result
 		"slug":                     "demo", "goal": "demo goal", "runTag": "t1", "coordinatorSource": "none: test run", "tools": "subagents", "skillVersion": "6.8",
 		"records": root, "repo": "/repo", "base": "main", "pluginRepo": "o/p", "pluginRef": "v6.8",
-		"upstream-repo": "o/r", SuiteParam: "go test ./...", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "",
+		SuiteParam: "go test ./...", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "",
 	}}
 	w := newGateWorld()
 	wftest.Set(w, bd.Ready(""), []bd.Issue{})
@@ -727,7 +725,6 @@ func newTopRunWithRecords(t *testing.T, sk, root string) *topRun {
 	wftest.Set(w, fsx.Exists(topWT), true)
 	wftest.Set(w, shell.Observe(shell.Run("bash", sk+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "tip1").In(topWT)), shell.Result{Stdout: "status: clean\n"})
 	wftest.Set(w, shell.Observe(shell.Run("cat", rec(RunMDPath))), shell.Result{Stdout: "phase: finish\n"})
-	feedbackSourcesAre(w, topWT, root, nil)
 	// The report's observations: the records root, the commits and changed
 	// paths of main..tip1, and the epic's beads (bd.ListByLabel above).
 	setReportFacts(w, "tip1", "", "")
@@ -831,7 +828,6 @@ func codeDrained() wftest.Step {
 // reportSteps scripts the report and the finish of a run that keeps its branch.
 func reportSteps() []wftest.Step {
 	return []wftest.Step{
-		wftest.SubmitAt("UpstreamFeedback", FeedbackDraft{Title: "t", Body: "b"}),
 		wftest.AnswerAt("finish/Menu", "coordinator"),
 	}
 }

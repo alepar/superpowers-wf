@@ -177,7 +177,7 @@ func TestEntryParamDerivation(t *testing.T) {
 		{name: "superauto defaults", entry: EntrySuperAuto, params: []string{"goal=Add a calculator", "suite-command=go test ./..."},
 			want: map[string]string{"slug": "add-a-calculator", "repo": ".", "base": "trunk", "tools": "subagents",
 				"skillVersion": buildVersion(t), "pluginRepo": DefaultPluginRepo, "pluginRef": "v" + buildVersion(t),
-				"upstream-repo": DefaultUpstreamRepo, SuiteParam: "go test ./..."}},
+				SuiteParam: "go test ./..."}},
 		{name: "superauto overrides", entry: EntrySuperAuto, params: []string{"goal=g", "suite-command=c", "slug=mine", "base=main", "runTag=t1", "tools=workflow"},
 			want: map[string]string{"slug": "mine", "base": "main", "runTag": "t1", "tools": "workflow"}},
 		{name: "superauto alias", entry: EntrySuperAuto, params: []string{"goal=g", "sweepCommand=c"}, want: map[string]string{SuiteParam: "c"}},
@@ -687,15 +687,8 @@ const (
 func newSuperCodeReportWorld(t *testing.T, result CodeResult) *superCodeReportWorld {
 	t.Helper()
 	r := &superCodeReportWorld{world: newGateWorld(), params: standaloneEntryParams(t)}
-	r.params["skillVersion"], r.params["upstream-repo"] = "6.8", "o/r"
+	r.params["skillVersion"] = "6.8"
 	r.skills = skillsRootDir(t)
-	prompt := filepath.Join(r.skills, "upstream-feedback", "analyst-prompt.md")
-	if err := os.MkdirAll(filepath.Dir(prompt), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(prompt, []byte("prompt"), 0o644); err != nil {
-		t.Fatal(err)
-	}
 	w := r.world
 	wftest.Set(w, bd.Ready(""), []bd.Issue{})
 	noLedgerYet(w, "/records", scReportWT, scReportTip)
@@ -718,7 +711,6 @@ func newSuperCodeReportWorld(t *testing.T, result CodeResult) *superCodeReportWo
 	wftest.Set(w, fsx.Exists(scReportWT), true)
 	wftest.Set(w, git.Status(scReportWT), git.StatusResult{Clean: true})
 	wftest.Set(w, shell.Observe(shell.Run("cat", "/records/run.md")), shell.Result{Stdout: "phase: report\n"})
-	feedbackSourcesAre(w, scReportWT, "/records", nil)
 	wftest.Set(w, shell.Observe(shell.Run("bash", r.skills+"/super-code/scripts/stop-run-processes", "--check", scReportWT).In(".")), shell.Result{})
 	id := testIdentity("abc")
 	b, _ := json.Marshal(wf.RunResult{Stdout: greenMeasurement(id)})
@@ -850,7 +842,7 @@ func atMenu(tr *wftest.Trace) bool {
 func TestSuperCodeCleanRunEndsAtFinishMenu(t *testing.T) {
 	result := scResult(cleanReview(), scReportTip)
 	r := newSuperCodeReportWorld(t, result)
-	tr := r.run(t, Options{Autonomous: true}, result, wftest.SubmitAt("UpstreamFeedback", FeedbackDraft{Title: "t", Body: "b"}))
+	tr := r.run(t, Options{Autonomous: true}, result, wftest.Resume())
 	if !atMenu(tr) {
 		t.Fatalf("clean autonomous run did not hand back at the finish menu: terminal %q route %v", tr.Terminal(), tr.Route())
 	}
@@ -954,7 +946,7 @@ func TestSuperCodeRootClosesOnlyOnAcceptedMenuAnswer(t *testing.T) {
 			if adapter, op, ok := strings.Cut(c.fail, "."); ok {
 				wftest.FailApply(r.world, adapter, op, c.fail+" unavailable")
 			}
-			steps := []wftest.Step{wftest.SubmitAt("UpstreamFeedback", FeedbackDraft{Title: "t", Body: "b"}), wftest.AnswerAt("finish/Menu", c.answer)}
+			steps := []wftest.Step{wftest.AnswerAt("finish/Menu", c.answer)}
 			if c.answer == "discard" {
 				steps = append(steps, wftest.AnswerAt("finish/ConfirmDiscard", "discard"))
 			}
@@ -982,7 +974,7 @@ func TestSuperCodeRootClosesOnlyOnAcceptedMenuAnswer(t *testing.T) {
 func TestSuperCodeInteractiveCleanRunAlsoStopsAtMenu(t *testing.T) {
 	result := scResult(cleanReview(), scReportTip)
 	r := newSuperCodeReportWorld(t, result)
-	tr := r.run(t, Options{}, result, wftest.SubmitAt("UpstreamFeedback", FeedbackDraft{Title: "t", Body: "b"}), wftest.AnswerAt("finish/FeedbackGate", "skip"))
+	tr := r.run(t, Options{}, result, wftest.Resume())
 	if !atMenu(tr) {
 		t.Fatalf("interactive run: terminal %q route %v", tr.Terminal(), tr.Route())
 	}
@@ -1003,7 +995,7 @@ func TestSuperCodeNotReadyReport(t *testing.T) {
 		t.Fatalf("fixture readiness: %+v", result.ReviewResult)
 	}
 	r := newSuperCodeReportWorld(t, result)
-	tr := r.run(t, Options{Autonomous: true}, result, wftest.SubmitAt("UpstreamFeedback", FeedbackDraft{Title: "t", Body: "b"}))
+	tr := r.run(t, Options{Autonomous: true}, result, wftest.Resume())
 	if !atMenu(tr) {
 		t.Fatalf("not-ready run did not hand back at the finish menu: terminal %q route %v", tr.Terminal(), tr.Route())
 	}
@@ -1058,7 +1050,7 @@ func TestSuperCodeNotReadyReport(t *testing.T) {
 func TestSuperCodeStaleSuiteNotReadyStatusLine(t *testing.T) {
 	result := scResult(cleanReview(), "3f9c2e0")
 	r := newSuperCodeReportWorld(t, result)
-	tr := r.run(t, Options{Autonomous: true}, result, wftest.SubmitAt("UpstreamFeedback", FeedbackDraft{Title: "t", Body: "b"}))
+	tr := r.run(t, Options{Autonomous: true}, result, wftest.Resume())
 	if !atMenu(tr) {
 		t.Fatalf("terminal %q route %v", tr.Terminal(), tr.Route())
 	}
@@ -1100,7 +1092,7 @@ func TestSuperCodeReportCarriesFriction(t *testing.T) {
 	result := scResult(cleanReview(), scReportTip)
 	r := newSuperCodeReportWorld(t, result)
 	wftest.Set(r.world, shell.Observe(shell.Run("cat", "/records/"+statusFileName).In(scReportWT)), shell.Result{Stdout: degradedStatusDoc()})
-	r.run(t, Options{Autonomous: true}, result, wftest.SubmitAt("UpstreamFeedback", FeedbackDraft{Title: "t", Body: "b"}))
+	r.run(t, Options{Autonomous: true}, result, wftest.Resume())
 	if text := scReportText(t, r); !strings.Contains(text, "## Friction\n") || !strings.Contains(text, degradedReportLine) {
 		t.Errorf("report lacks the Friction section and its line:\n%s", text)
 	}

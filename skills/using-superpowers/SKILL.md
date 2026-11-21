@@ -16,7 +16,7 @@ For substantial work combining design and implementation, consider `super-auto` 
 - **Quality:** `test-driven-development` for a test-first approach; `systematic-debugging` for root-cause investigation; `verification-before-completion` for checking completion claims.
 - **Review:** `requesting-code-review` and `receiving-code-review` for review and feedback; `super-roast` for adversarial review of a design or code change.
 - **Workspace and delivery:** `using-git-worktrees` for isolated work; `dispatching-parallel-agents` for independent tasks; `finishing-a-development-branch` for integration and cleanup.
-- **Skill maintenance:** `writing-skills` for developing and evaluating skills; `upstream-feedback` for explicitly requested upstream skill feedback or a selected workflow's finish hook.
+- **Skill maintenance:** `writing-skills` for developing and evaluating skills; `upstream-feedback` for explicitly requested upstream skill feedback.
 
 When the user explicitly requests a skill, or a selected workflow calls another skill, load it through the harness's skill mechanism and follow that workflow. Its own checkpoints still apply, subject to the user's instructions. The catalog alone does not select a workflow.
 

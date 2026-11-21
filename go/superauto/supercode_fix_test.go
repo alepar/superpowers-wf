@@ -68,7 +68,7 @@ func scAutoAnswers(t *testing.T, tr *wftest.Trace) []wf.AutoAnsweredData {
 		if err := json.Unmarshal(rec.Data, &a); err != nil {
 			t.Fatal(err)
 		}
-		if a.Park == scFixPark { // the finish hook's parked draft is not ours
+		if a.Park == scFixPark { // only the fix gate's parks
 			out = append(out, a)
 		}
 	}
@@ -102,12 +102,10 @@ func scSection(text, heading string) string {
 	return body
 }
 
-func scMenuSteps(opts Options) []wftest.Step {
-	steps := []wftest.Step{wftest.SubmitAt("UpstreamFeedback", FeedbackDraft{Title: "t", Body: "b"})}
-	if !opts.Autonomous {
-		steps = append(steps, wftest.AnswerAt("finish/FeedbackGate", "skip"))
-	}
-	return steps
+func scMenuSteps(Options) []wftest.Step {
+	// The finish reaches its menu with no answer of its own (it drafts no
+	// upstream feedback); Resume drives a run that has no other step.
+	return []wftest.Step{wftest.Resume()}
 }
 
 // ---------------------------------------------------------------- graph

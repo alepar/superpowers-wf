@@ -49,7 +49,6 @@ func TinyCalc(exp verify.Expectation) Table {
 		"ScopeAgent":                   a.scope,
 		"CodeFixPropose":               a.fixed(map[string]any{"fixes": []any{}}),
 		"CodeFixCrossCheck":            a.fixed(map[string]any{"conflicts": []any{}}),
-		"finish/UpstreamFeedback":      a.fixed(map[string]any{"draft-title": "tinycalc eval: no feedback", "draft-body": "The offline eval found nothing to report."}),
 	}
 	a.roast(ans, "super-design/super-roast", true)
 	a.roast(ans, "super-roast", false)

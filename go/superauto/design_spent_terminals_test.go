@@ -89,8 +89,7 @@ func TestStandaloneCodeOverADesignGapEndsPartial(t *testing.T) {
 				}
 			})
 			tr := wftest.New(SuperCode(), wftest.WithAssets(assets), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(
-				wftest.SubmitAt("FinalRev", cleanReview()), wftest.SubmitAt("UpstreamFeedback", FeedbackDraft{Title: "t", Body: "b"}),
-				wftest.AnswerAt("finish/FeedbackGate", "skip"), wftest.AnswerAt("finish/Menu", tc.answer))
+				wftest.SubmitAt("FinalRev", cleanReview()), wftest.AnswerAt("finish/Menu", tc.answer))
 			if tr.Terminal() != "Drained" {
 				t.Fatalf("terminal %q, want Drained: %v", tr.Terminal(), tr.Route())
 			}

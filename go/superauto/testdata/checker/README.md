@@ -72,7 +72,8 @@ IDs. The required gate rejects new real findings and stale listed findings;
 remove an entry when its follow-up resolves it. The list is never rewritten by
 tests. Exhaustive mode still fails on all real findings and coverage gaps.
 
-The selected baselines are auto 111, code 80, design 74, and Roast 27.
+The selected baselines are auto 111, code 72, design 74, and Roast 27. Code was 80 until the
+finish lost its upstream-feedback states (2026-11-19): the eight covered edges it dropped went with them.
 Auto uses a smaller budget because completing the nested fixture world exposed
 longer paths: 64x128 took 643 seconds before all fixture gaps were resolved;
 8x16 takes about 29 seconds and covers more edges than the former 98-edge gate.

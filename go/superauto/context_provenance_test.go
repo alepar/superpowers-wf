@@ -295,45 +295,6 @@ printf '{"Run":"%s","Predecessor":"%s","Outcome":"stalled","Terminal":"StopStall
 	}
 }
 
-// The upstream-feedback packet's friction log and run metrics carry the
-// snapshot's lines, predecessors first, after the records file's text; with no
-// file they are the snapshot's alone and nothing is missing; with neither both
-// are not recorded and listed as missing (sw-2ku item 102).
-func TestFeedbackFactsCarryFrictionAndMetrics(t *testing.T) {
-	pred, _ := json.Marshal(wf.RunStatus{Run: "r", Outcome: wf.Stalled, Terminal: "StopStalled", Cause: "stalled status written", Tokens: 9,
-		Progress: wf.Progress{Done: 111, Total: 111}, Degraded: []wf.DegradedData{{Unit: "U#1", Kind: wf.DegradedEscalated, Cause: "c", Action: "ran"}}})
-	snapshot := func(doc string) func(*wftest.World) {
-		return func(w *wftest.World) {
-			wftest.Set(w, shell.Observe(shell.Run("cat", "/records/"+statusFileName)), shell.Result{Stdout: doc})
-		}
-	}
-	doc := `{"Run":"r.2","Progress":{"Done":2,"Total":5},"Predecessors":[` + string(pred) + `]}`
-	got := feedbackFactsOf(t, map[string]bool{"friction": true, "metrics": true}, snapshot(doc))
-	if got.Friction != "r: U#1: escalated: c -> ran" {
-		t.Errorf("friction log %q", got.Friction)
-	}
-	if !strings.HasPrefix(got.Metrics, "r: stalled at StopStalled (stalled status written); units 111/111; tokens 9; started ") ||
-		!strings.Contains(got.Metrics, "\nr.2: running; units 2/5; tokens not recorded; started ") {
-		t.Errorf("run metrics %q", got.Metrics)
-	}
-	if got.MissingSources != "detector lines (not recorded)" {
-		t.Errorf("missing sources %q", got.MissingSources)
-	}
-	// The records files come first, the snapshot's lines after them.
-	if both := feedbackFactsOf(t, nil, snapshot(doc)); both.Friction != "friction text\nr: U#1: escalated: c -> ran" ||
-		!strings.HasPrefix(both.Metrics, "metrics text\nr: stalled at StopStalled") {
-		t.Errorf("file and snapshot: friction %q, metrics %q", both.Friction, both.Metrics)
-	}
-	if got := feedbackFactsOf(t, map[string]bool{"friction": true}, snapshot(`{"Run":"r"}`)); got.Friction != "none recorded" {
-		t.Errorf("an empty snapshot's friction log %q, want none recorded", got.Friction)
-	}
-	none := feedbackFactsOf(t, map[string]bool{"friction": true, "metrics": true, "status": true})
-	if none.Friction != "not recorded" || none.Metrics != "not recorded" ||
-		none.MissingSources != "detector lines, friction log, run metrics (not recorded)" {
-		t.Errorf("no snapshot: %+v", none)
-	}
-}
-
 // A successor's report lists its predecessors' friction too, each line
 // prefixed with that run's id.
 func TestSuccessorReportCarriesPredecessorFriction(t *testing.T) {
@@ -342,32 +303,6 @@ func TestSuccessorReportCarriesPredecessorFriction(t *testing.T) {
 	wftest.Set(r.world, shell.Observe(shell.Run("cat", "/records/status.json").In(topWT)), shell.Result{Stdout: `{"Run":"r0.2","Predecessors":[` + string(pred) + `]}`})
 	if p := renderedReport(t, r); !strings.Contains(p, "## Friction\n") || !strings.Contains(p, "- r0: Review#3: escalated: git fetch: refused -> refused") {
 		t.Errorf("report lacks the predecessor's friction line:\n%s", p)
-	}
-}
-
-// The Finish's upstream-feedback dispatch carries the friction log and the run
-// metrics its FeedbackFacts read from status.json, a predecessor's first
-// (sw-2ku item 102): never the absent value when the snapshot is there, even
-// with no friction.md or metrics.md in the records.
-func TestUpstreamFeedbackPromptCarriesFrictionAndMetrics(t *testing.T) {
-	result := scResult(cleanReview(), scReportTip)
-	r := newSuperCodeReportWorld(t, result)
-	pred, _ := json.Marshal(wf.RunStatus{Run: "r0", Outcome: wf.Stalled, Terminal: "StopStalled", Tokens: 9, Progress: wf.Progress{Done: 4, Total: 4},
-		Degraded: []wf.DegradedData{{Unit: "Review#3", Kind: wf.DegradedEscalated, Cause: "git fetch: refused", Action: "refused"}}})
-	feedbackSourcesAre(r.world, scReportWT, "/records", map[string]bool{"friction": true, "metrics": true})
-	wftest.Set(r.world, shell.Observe(shell.Run("cat", "/records/"+statusFileName)), shell.Result{Stdout: `{"Run":"r0.2","Predecessors":[` + string(pred) + `]}`})
-	tr := r.run(t, Options{Autonomous: true}, result, wftest.SubmitAt("UpstreamFeedback", FeedbackDraft{Title: "t", Body: "b"}))
-	ins, ok := firstIssued(t, tr)["UpstreamFeedback"]
-	if !ok {
-		t.Fatalf("no UpstreamFeedback dispatch: %v", tr.Route())
-	}
-	for _, want := range []string{"r0: Review#3: escalated: git fetch: refused -> refused", "r0: stalled at StopStalled; units 4/4; tokens 9; started ", "r0.2: running; units 0/0"} {
-		if !strings.Contains(ins.Prompt, want) {
-			t.Errorf("the UpstreamFeedback prompt lacks %q:\n%s", want, ins.Prompt)
-		}
-	}
-	if !strings.Contains(ins.Prompt, "detector lines (not recorded)") {
-		t.Errorf("the UpstreamFeedback prompt lists the friction log or the run metrics as missing:\n%s", ins.Prompt)
 	}
 }
 

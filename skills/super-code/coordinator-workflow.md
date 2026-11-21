@@ -1674,10 +1674,8 @@ its own `Detector: round N — …` line to the ledger (issue #3 defect 6), so t
 reads them from the worktree. **Enumerate what should be there, not only what is:** a ledger
 with `complete` lines for round N but no `Detector: round N` line means the round's parallelism
 is *unmeasured*, and the friction log should say so — "absent" reads as clean, "missing" does not.
-When that same invoking session owns the finish (§Finish above, "when the caller owns the finish"
-does not apply — this is the default-finish case), it runs `superpowers:upstream-feedback` **before**
-merging and deleting the integration worktree, since the worktree's ledger and per-task reports are
-inputs the analysis pass needs and cannot recover once they are gone.
+The finish drafts no upstream feedback (the user's ruling, 2026-11-19); `superpowers:upstream-feedback`
+runs only when the user asks for it.
 Context compaction handles long runs: keep watching until the Workflow returns rather than wrapping
 up as context fills. Friction entries already written to the log survive compaction.
 

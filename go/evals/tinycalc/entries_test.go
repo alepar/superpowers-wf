@@ -28,7 +28,7 @@ func entryParams(kv ...string) map[string]string {
 	p := map[string]string{"slug": "tinycalc", "runTag": "t1", "tools": "subagents",
 		"repo": ".", "base": "main",
 		// Finish's upstream-feedback hook reads these two.
-		"skillVersion": "6.8", "upstream-repo": "offline/none"}
+		"skillVersion": "6.8"}
 	for i := 0; i+1 < len(kv); i += 2 {
 		p[kv[i]] = kv[i+1]
 	}

@@ -1,6 +1,6 @@
 ---
 name: upstream-feedback
-description: Use when a super-* run finishes (its finish hook invokes this), or when the user asks to file feedback, defect reports, or improvement reports about skill behavior with the upstream skill repository. Not for filing issues about the project under development — that belongs in the project's own tracker.
+description: Use when the user asks to file feedback, defect reports, or improvement reports about skill behavior with the upstream skill repository. Not for filing issues about the project under development — that belongs in the project's own tracker.
 ---
 
 # upstream-feedback

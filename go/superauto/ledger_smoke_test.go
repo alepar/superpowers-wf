@@ -66,7 +66,7 @@ func TestLedgerSmokeConfigurations(t *testing.T) {
 			r := newSuperCodeReportWorld(t, result)
 			seedLedger(t, r.world, scReportWT, settled)
 			tr := r.run(t, Options{Autonomous: true}, result,
-				wftest.SubmitAt("UpstreamFeedback", FeedbackDraft{Title: "t", Body: "b"}), wftest.AnswerAt("finish/Menu", "coordinator"))
+				wftest.AnswerAt("finish/Menu", "coordinator"))
 			if tr.Terminal() != "Drained" {
 				t.Fatalf("terminal %q, want Drained; route %v", tr.Terminal(), tr.Route())
 			}

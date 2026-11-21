@@ -126,7 +126,7 @@ func TestStandaloneCodeOverASetAsideLevelHandsOffPartial(t *testing.T) {
 		}
 	})
 	tr := wftest.New(SuperCode(), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(assets), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(
-		wftest.SubmitAt("FinalRev", cleanReview()), wftest.SubmitAt("UpstreamFeedback", FeedbackDraft{Title: "t", Body: "b"}), wftest.AnswerAt("finish/Menu", "coordinator"))
+		wftest.SubmitAt("FinalRev", cleanReview()), wftest.AnswerAt("finish/Menu", "coordinator"))
 	endsPartialOverTheSetAside(t, tr, "Drained", status, deliveredText(t, wftest.Applied(w), "report", "/records/"+ReportPath))
 }
 

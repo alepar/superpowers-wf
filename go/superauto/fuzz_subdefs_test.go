@@ -289,13 +289,6 @@ func TestFuzzFinish(t *testing.T) {
 				assetsRoot := skillsRootDir(t)
 				params := finishParams(t)
 				writeRepairPrompt(t, assetsRoot)
-				p := filepath.Join(assetsRoot, "upstream-feedback", "analyst-prompt.md")
-				if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-					t.Fatal(err)
-				}
-				if err := os.WriteFile(p, []byte("Analyse the run.\n"), 0o644); err != nil {
-					t.Fatal(err)
-				}
 				params["skillVersion"] = "test"
 				w := finishWorld(assetsRoot)
 				// The landed branch tip is the reported tip, as in the root-gate
@@ -305,9 +298,6 @@ func TestFuzzFinish(t *testing.T) {
 			}
 		},
 		unreachable: map[string]string{"finish/LedgerDecisionGateRepair": ledgerRepairs("finish/")["finish/LedgerDecisionGateRepair"]},
-		valid: map[string][]any{
-			"UpstreamFeedback": {FeedbackDraft{Title: "t", Body: "b"}},
-		},
 	}.run(t)
 }
 

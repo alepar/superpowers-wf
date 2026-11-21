@@ -17,14 +17,14 @@ import (
 )
 
 // commandShapeDirs are the skill directories whose files the binary's runs
-// hand to agents or that a unit reaches from them: the driver skills, the
-// finish hook's analyst, brainstorming (RootBrainstorm invokes it, even
+// hand to agents or that a unit reaches from them: the driver skills,
+// brainstorming (RootBrainstorm invokes it, even
 // autonomously) and the skills brainstorming calls on, using-git-worktrees and
 // finishing-a-development-branch. No run prompt points a unit at the other
 // plugin skills, which serve interactive sessions.
 var commandShapeDirs = []string{
 	"skills/super-auto", "skills/super-code", "skills/super-design",
-	"skills/super-roast", "skills/upstream-feedback",
+	"skills/super-roast",
 	"skills/brainstorming", "skills/using-git-worktrees", "skills/finishing-a-development-branch",
 }
 

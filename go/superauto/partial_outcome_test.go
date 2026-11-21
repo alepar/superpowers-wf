@@ -167,7 +167,7 @@ func TestTheHandedOffStatusDecidesTheOutcome(t *testing.T) {
 			r.params[CoordinatorParam], r.params[HandoffParam] = "seatC", "deliver --to {coordinator}"
 			reportStatusSequence(r, c.rendered, c.handed)
 			// A recorded coordinator gets the hand-off: no menu answer.
-			steps := []wftest.Step{designDone(), codeDrained(), reportSteps()[0]}
+			steps := []wftest.Step{designDone(), codeDrained(), wftest.Resume()}
 			tr := r.run(t, Options{Autonomous: true, SkipCodeRoast: true}, steps...)
 			if tr.Terminal() != "Done" {
 				t.Fatalf("terminal %q, route %v", tr.Terminal(), tr.Route())
@@ -222,7 +222,7 @@ func handOffRun(t *testing.T, rendered, handed string, mut ...func(*topRun)) (*t
 	for _, m := range mut {
 		m(r)
 	}
-	steps := []wftest.Step{designDone(), codeDrained(), reportSteps()[0]}
+	steps := []wftest.Step{designDone(), codeDrained(), wftest.Resume()}
 	return r, r.run(t, Options{Autonomous: true, SkipCodeRoast: true}, steps...)
 }
 

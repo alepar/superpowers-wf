@@ -397,10 +397,8 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 	d.Param("goal")
 	d.Param(SuiteParam).Alias("sweepCommand", "test-command")
 	buildCommand := d.Param(BuildParam)
-	// Finish's upstream-feedback hook reads the first two; the report step's
-	// status snapshot runs the measurement executable.
+	// The report step's status snapshot runs the measurement executable.
 	d.Param("skillVersion")
-	d.Param("upstream-repo")
 	d.Param(measurementExecutableParam).Path(wf.WorkspaceRelative)
 	p := newEntryPrelude(d, ps.slug, ps.base, "super-code", PhaseCode, "{epic}")
 	wf.Typed[EntryInput, EntryResult](d)

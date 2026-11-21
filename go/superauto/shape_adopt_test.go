@@ -2,6 +2,7 @@ package superauto
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -50,6 +51,19 @@ func adoptableShape(was, now map[string]string) (added, problems []string) {
 	slices.Sort(added)
 	slices.Sort(problems)
 	return added, problems
+}
+
+// withoutRetiredFeedback is a recorded shape less the finish's
+// upstream-feedback states, removed by the user's ruling (2026-11-19: runs
+// draft no upstream feedback). The engine's adoption requires only the states
+// a run is at or visited, and the recorded journals these checks adopt never
+// reached the finish, so they still adopt; the literal shape check drops them.
+func withoutRetiredFeedback(shape map[string]string) map[string]string {
+	out := maps.Clone(shape)
+	for _, k := range RetiredFeedbackStates {
+		delete(out, k)
+	}
+	return out
 }
 
 // legacyRename is the state a recorded legacy-named key is adopted as: the

@@ -117,7 +117,7 @@ func TestReplayPartialCodeReachesRoastAndFinish(t *testing.T) {
 			if tr.Terminal() == "StopStalled" || slices.Contains(tr.Route(), "finish/StallStatus") {
 				t.Fatalf("stalled: %v", tr.Route())
 			}
-			for _, s := range []string{"RoastCode", "ReportRender", "Finish", "finish/RootPendingLine", "finish/FeedbackScope"} {
+			for _, s := range []string{"RoastCode", "ReportRender", "Finish", "finish/RootPendingLine", "finish/Menu"} {
 				if !slices.Contains(tr.Route(), s) {
 					t.Fatalf("never reached %s: %v", s, tr.Route())
 				}

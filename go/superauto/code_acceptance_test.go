@@ -378,15 +378,7 @@ func standaloneWorld(t *testing.T, defect string, snapshots ...*standaloneSnapsh
 	})
 	assetsRoot := skillsRootDir(t)
 	params := standaloneEntryParams(t)
-	// The finish step's upstream-feedback analyst needs its repo, version and prompt file.
-	params["skillVersion"], params["upstream-repo"] = "6.8", "o/r"
-	prompt := filepath.Join(assetsRoot, "upstream-feedback", "analyst-prompt.md")
-	if err := os.MkdirAll(filepath.Dir(prompt), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(prompt, []byte("prompt"), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	params["skillVersion"] = "6.8"
 	return w, params, assetsRoot
 }
 
@@ -427,14 +419,13 @@ func standaloneScenario(t *testing.T, defect string, entry bool, snapshots ...*s
 	if entry && len(snapshots) == 0 && (defect == "" || defect == "historical-root" || defect == "resume-unchanged" || defect == "review-not-ready" || defect == "review-must-fix") {
 		// A drained run is reported and handed to the finish step. A not-ready review
 		// first asks fix round or menu: the scenario answers menu. The finish step
-		// then asks for upstream feedback and stops at its reserved menu.
+		// then stops at its reserved menu.
 		if defect == "review-not-ready" || defect == "review-must-fix" {
 			steps = append(steps, wftest.AnswerAt("FixGate", "menu"))
 			// The review's finding is in the ledger (FinalRev's merge): Finish's
 			// ledger exit escalates it, and the human keeps and files it.
 			steps = append(steps, wftest.AnswerAt("finish/FindingDecision", string(findingKeepAndFile)))
 		}
-		steps = append(steps, wftest.SubmitAt("UpstreamFeedback", FeedbackDraft{Title: "t", Body: "b"}), wftest.AnswerAt("finish/FeedbackGate", "skip"))
 	}
 	tr := wftest.New(def, wftest.WithAssets(assetsRoot), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	return tr, w

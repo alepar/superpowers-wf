@@ -3,8 +3,6 @@ package superauto
 import (
 	"encoding/base64"
 	"encoding/json"
-	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -96,14 +94,6 @@ func runRootFinishAt(t *testing.T, outermost bool, review FinalReview, opts any,
 	t.Helper()
 	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
-	// The feedback analyst's prompt, for an outermost finish.
-	p := filepath.Join(assetsRoot, "upstream-feedback", "analyst-prompt.md")
-	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(p, []byte("Analyse the run.\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
 	params["skillVersion"] = "test"
 	w := finishWorld(assetsRoot)
 	if finishWorldSetup != nil {
@@ -164,8 +154,7 @@ func TestRootStaysOpenWhenNotReady(t *testing.T) {
 // the feedback draft but never answers the menu, the root stays open, and
 // run.md says acceptance is pending.
 func TestAutonomousRunLeavesAcceptancePending(t *testing.T) {
-	tr, w := runRootFinishAt(t, true, readyReview, Options{Autonomous: true},
-		wftest.SubmitAt("UpstreamFeedback", FeedbackDraft{Title: "t", Body: "b"}))
+	tr, w := runRootFinishAt(t, true, readyReview, Options{Autonomous: true}, wftest.Resume())
 	if tr.Terminal() != "" {
 		t.Fatalf("an autonomous finish ended at %q without the human's menu answer; route %v", tr.Terminal(), tr.Route())
 	}
@@ -184,8 +173,7 @@ func TestAutonomousRunLeavesAcceptancePending(t *testing.T) {
 // acceptance is pending: a merge answer would not close the root.
 func TestAutonomousNotReadyNamesTheOpenEntries(t *testing.T) {
 	review := FinalReview{ReadyReasons: []string{"Should-fix finding unresolved:\n  stdin from /dev/null"}}
-	_, w := runRootFinishAt(t, true, review, Options{Autonomous: true},
-		wftest.SubmitAt("UpstreamFeedback", FeedbackDraft{Title: "t", Body: "b"}))
+	_, w := runRootFinishAt(t, true, review, Options{Autonomous: true}, wftest.Resume())
 	want := "open: final review not ready: Should-fix finding unresolved: stdin from /dev/null; " +
 		"acceptance pending: answer the finish menu (merge or pr accepts), or bd close E1"
 	if got := rootLines(w); !slices.Equal(got, []string{want}) {

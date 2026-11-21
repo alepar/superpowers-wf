@@ -21,13 +21,12 @@ import (
 // the suite command (a project's test command is the caller's to state).
 // Extend by: a new param is a ParamSpec in the entry's table.
 
-// Defaults of the plugin and upstream params: the Superpowers fork the skills
-// and the feedback belong to. The skill version and its release ref are
-// derived from the skills root's checkout (BuildCheckout).
+// Defaults of the plugin params: the Superpowers fork the skills belong to.
+// The skill version and its release ref are derived from the skills root's
+// checkout (BuildCheckout).
 const (
-	DefaultPluginRepo   = "alepar/superpowers-wf"
-	DefaultUpstreamRepo = "alepar/superpowers-wf"
-	DefaultTools        = "subagents"
+	DefaultPluginRepo = "alepar/superpowers-wf"
+	DefaultTools      = "subagents"
 )
 
 // slugMax bounds a derived slug; a longer one is cut at a word boundary.
@@ -162,7 +161,6 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 		wf.ParamSpec{Name: "skillVersion", Value: "<version>", Source: "plugin.json of the effective asset root's checkout", Derive: deriveSkillVersion},
 		wf.ParamSpec{Name: "pluginRepo", Value: DefaultPluginRepo, Source: "the Superpowers fork the skill version is checked against"},
 		wf.ParamSpec{Name: "pluginRef", Value: "v<version>", Source: "the release tag of that version", Derive: derivePluginRef},
-		wf.ParamSpec{Name: "upstream-repo", Value: DefaultUpstreamRepo, Source: "where approved skill feedback is filed"},
 	)
 	auto = append(auto, leafSizeParamSpecs()...)
 	auto = append(auto, depthParamSpec, judgeCapParamSpec, designRoundsParamSpec)
@@ -172,7 +170,6 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 		{Name: "goal", Value: "<text>", Source: `"Execute epic <epic>", run.md's idea line`,
 			Derive: func(rc wf.RunContext) (string, error) { return "Execute epic " + rc.Params["epic"], nil }},
 		{Name: "skillVersion", Value: "<version>", Source: "plugin.json of the effective asset root's checkout", Derive: deriveSkillVersion},
-		{Name: "upstream-repo", Value: DefaultUpstreamRepo, Source: "where approved skill feedback is filed"},
 		depthParamSpec, judgeCapParamSpec,
 	}, deriveBase)
 	design := commonParams("goal", []wf.ParamSpec{goalParam, measurementExecutableSpec()}, deriveBase)

@@ -118,8 +118,7 @@ func TestCodeRoastFollowsTheDepthSchedule(t *testing.T) {
 				steps = append(append(steps, codePlanned(f.ID)...), codeDrained())
 			}
 			steps = append(steps, roastRound(Capped, 1, fmt.Sprintf("/records/demo-roast-pr-%d.md", last)))
-			tr := r.run(t, Options{}, append(steps, wftest.SubmitAt("UpstreamFeedback", FeedbackDraft{Title: "t", Body: "b"}),
-				wftest.AnswerAt("finish/FeedbackGate", "skip"), wftest.AnswerAt("finish/Menu", "coordinator"))...)
+			tr := r.run(t, Options{}, append(steps, wftest.AnswerAt("finish/Menu", "coordinator"))...)
 			if tr.Terminal() != "Done" {
 				t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
 			}
@@ -330,7 +329,7 @@ func TestSpentFindingsParkBesideARealEscalation(t *testing.T) {
 		steps = append(append(steps, codePlanned(f.ID)...), codeDrained())
 	}
 	steps = append(steps, roastRound(Capped, 1, "/records/demo-roast-pr-3.md"), wftest.AnswerAt("FindingDecision", string(findingKeepAndFile)),
-		wftest.SubmitAt("UpstreamFeedback", FeedbackDraft{Title: "t", Body: "b"}), wftest.AnswerAt("finish/FeedbackGate", "skip"), wftest.AnswerAt("finish/Menu", "coordinator"))
+		wftest.AnswerAt("finish/Menu", "coordinator"))
 	tr := r.run(t, Options{}, steps...)
 	if tr.Terminal() != "Done" {
 		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())

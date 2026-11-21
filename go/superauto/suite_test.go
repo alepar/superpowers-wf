@@ -686,7 +686,7 @@ func TestSuiteParamOldNamesStillBind(t *testing.T) {
 	delete(r.params, SuiteParam)
 	r.params["sweepCommand"], r.params["test-command"] = "make check", "make check"
 	tr := sweepRun(t, r, nil,
-		wftest.SubmitAt("UpstreamFeedback", FeedbackDraft{Title: "t", Body: "b"}), wftest.AnswerAt("finish/Menu", "coordinator"))
+		wftest.AnswerAt("finish/Menu", "coordinator"))
 	if tr.Terminal() != "Done" {
 		t.Fatalf("terminal %q, want Done; route %v", tr.Terminal(), tr.Route())
 	}

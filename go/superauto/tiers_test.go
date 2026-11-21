@@ -48,7 +48,7 @@ func TestModelSitesMapToTiers(t *testing.T) {
 			counts[m[1]]++
 		}
 	}
-	want := map[string]int{"TierLight": 3, "TierStandard": 10, "TierStrong": 35, "TierTop": 2}
+	want := map[string]int{"TierLight": 3, "TierStandard": 9, "TierStrong": 35, "TierTop": 2}
 	total := 0
 	for k, n := range counts {
 		total += n
@@ -56,8 +56,8 @@ func TestModelSitesMapToTiers(t *testing.T) {
 			t.Errorf("%s sites = %d, want %d", k, n, want[k])
 		}
 	}
-	if total != 50 {
-		t.Errorf("tiered sites = %d, want 50", total)
+	if total != 49 {
+		t.Errorf("tiered sites = %d, want 49", total)
 	}
 	for k := range want {
 		if counts[k] == 0 {
@@ -117,7 +117,7 @@ func TestReachedPromptsNameNoLiteralClaudeModel(t *testing.T) {
 	for _, f := range []string{"super-code/sweep", "super-auto/scope-filter", "super-code/rebase", "super-design/step-back",
 		"super-design/amend", "super-design/key-abstractions", "super-code/final-review", "super-roast/format-repair",
 		"super-roast/hand-assemble", "super-design/graph-pass", "super-design/coverage-reviewer", "super-code/triage",
-		"super-roast/dedupe", "upstream-feedback/analyst"} {
+		"super-roast/dedupe"} {
 		b, err := os.ReadFile(filepath.Join("..", "..", "skills", f+"-prompt.md"))
 		if err != nil {
 			t.Fatal(err)

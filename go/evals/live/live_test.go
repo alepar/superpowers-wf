@@ -528,6 +528,11 @@ func (c *pagedExecutor) HandOut(_ wf.RunID, n int) ([]wf.Instruction, error) {
 			return nil, fmt.Errorf("wf next %d stopped without instructions", n)
 		}
 		for _, in := range ins {
+			// A run can end inside next (the finish's hand-off is a command next
+			// runs): exit 7 then carries the ended instruction.
+			if in.Kind == wf.InstructionEnded {
+				continue
+			}
 			if in.Kind != wf.InstructionStopped || in.Question == "" {
 				return nil, fmt.Errorf("wf next %d: exit %d: %s", n, code, out)
 			}

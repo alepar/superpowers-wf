@@ -23,7 +23,7 @@ func superautoParams(slug string) []string {
 	kv := map[string]string{
 		"slug": slug, "goal": "g", "runTag": "t1", "tools": "workflow", "skillVersion": "v",
 		"repo": ".", "base": "main", "pluginRepo": "p",
-		"pluginRef": "r", "upstream-repo": "u", "test-command": "go test ./...",
+		"pluginRef": "r", "test-command": "go test ./...",
 	}
 	keys := make([]string, 0, len(kv))
 	for k := range kv {

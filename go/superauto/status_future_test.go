@@ -23,7 +23,7 @@ func TestSuperautoStatusListsFutureSteps(t *testing.T) {
 	run := h.run(d, map[string]string{
 		"slug": "s1", "goal": "g", "runTag": "t1", "coordinatorSource": "none: test run", "tools": "workflow", "skillVersion": "v", "records": "/records",
 		NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "",
-		"repo": ".", "base": "main", "pluginRepo": "p", "pluginRef": "r", "upstream-repo": "u", "test-command": "go test ./..."})
+		"repo": ".", "base": "main", "pluginRepo": "p", "pluginRef": "r", "test-command": "go test ./..."})
 	if ins := h.next(run); len(ins) == 0 {
 		t.Fatalf("no instruction: the run did not reach its first agent: %+v", h.status(run))
 	}

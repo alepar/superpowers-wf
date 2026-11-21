@@ -34,7 +34,7 @@ The schema home for `run.md`: every field's name and line format. The numbered i
 | `models` | `models: <tier>=<model> …`, lightest tier first, the tiers the run's definition uses as the engine resolved them (harness table, then `--model-map`); `models: harness defaults` when none resolved; placed after `phase:` | 2 | super-* binary, with every `phase` write: a snapshot labelled `(as of phase <token>; wf status shows the current map)`. A stop and resume with a new `--model-map` shows at the next phase write; standalone super-code first writes it at report. `wf status` always shows the current segment's map |
 | `context` | `context: <the context-preflight line, verbatim>` | 3 | super-auto, at pre-flight |
 | `migrated` | `migrated: <recorded field or ledger line> → <what it maps to now, or dropped>`, beside `skillSource` | 3 | super-auto |
-| `feedback` | `feedback: <issue-url>`, optional: present only when upstream-feedback filed an issue | 3 | super-auto, from `superpowers:upstream-feedback` |
+| `feedback` | `feedback: <issue-url>`, legacy: only a run from before 2026-11-19 has it, when its finish filed upstream feedback; current runs draft no upstream feedback and never write it | 3 | super-auto before 2026-11-19 (`superpowers:upstream-feedback`) |
 | `friction` | `friction: <N> events \| none recorded` | 3 | super-auto (SKILL.md §Phase 6 — report step 4) |
 | `parked` | `parked:` then one `- <source report> · <kind> · "<text>"` line per item, a `degraded-verdict` line optionally ending ` · resolves-on: sweep`; kind one of `escalation \| beyond-cap \| degraded-verdict \| graph-change` (source `graph-pass` for a graph change) | 4 | super-design (phases 1–2); super-auto (phase 3 on) |
 | `graph-pass` | owned by `super-design` §Parallelism Pass (root only) | 4 | super-design |
@@ -101,7 +101,7 @@ The schema home for `run.md`: every field's name and line format. The numbered i
 
    Record the filename the producing skill actually wrote: `brainstorming` writes `YYYY-MM-DD-<topic>-design.md` and `super-roast` writes `YYYY-MM-DD-<topic>-roast-<mode>-N.md`, wherever the directory is redirected. An invented name is a dangling pointer, and the report sections sourced through it come back empty.
 
-   `feedback` is written via `superpowers:upstream-feedback` when phase 6's analysis files an issue; absent is the normal outcome when nothing was filed, not a sign of an interrupted run.
+   `feedback` is legacy: runs no longer draft or file upstream feedback (the user's ruling, 2026-11-19), so it is absent from every current run.md; an older run.md may still carry it.
 
    `friction` is written at phase 6, before the report: the count of event lines in `<run-dir>/friction.md`, or `none recorded` when the file holds only its header. Pre-flight creates that file with its header, so a missing file means the log was never kept, which upstream-feedback reports as `not recorded`.
 

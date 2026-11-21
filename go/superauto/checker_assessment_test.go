@@ -85,11 +85,10 @@ func TestRegisteredWorkflowCheck(t *testing.T) {
 // harvested output pool. Each world uses the same heads and tracker IDs.
 func checkerProgress(entry string) map[string][]json.RawMessage {
 	progress := map[string][]json.RawMessage{
-		"RoastTriage":      {json.RawMessage(`{"lanes":[],"domains":[]}`)},
-		"RoastScoutRun":    {json.RawMessage(`{"findings":[]}`)},
-		"RoastDedupe":      {json.RawMessage(`{"groups":[]}`)},
-		"RoastReporter":    {marshalCheckerExample(okReport)},
-		"UpstreamFeedback": {marshalCheckerExample(FeedbackDraft{Title: "Fixture feedback", Body: "No behavior changes."})},
+		"RoastTriage":   {json.RawMessage(`{"lanes":[],"domains":[]}`)},
+		"RoastScoutRun": {json.RawMessage(`{"findings":[]}`)},
+		"RoastDedupe":   {json.RawMessage(`{"groups":[]}`)},
+		"RoastReporter": {marshalCheckerExample(okReport)},
 	}
 	if entry == EntrySuperAuto || entry == EntrySuperDesign {
 		for name, value := range map[string]any{
@@ -168,7 +167,6 @@ func registeredCheckerFactory(t *testing.T, registration wf.Registration, codeBe
 	assets := fixtureAssets(t)
 	params := entryParamsFor(t)
 	params["skillVersion"], params["pluginRepo"], params["pluginRef"] = "6.8", "o/p", "v6.8"
-	params["upstream-repo"] = "o/r"
 	params["tools"] = "subagents"
 	if registration.Def.Name() == EntrySuperRoast {
 		params["mode"], params["target"], params["profile"] = "pr", "main..HEAD", ""
@@ -329,5 +327,4 @@ func checkerCodeReportFacts(w *wftest.World, p map[string]string, assets string)
 	wftest.Set(w, bd.CloseEligible("E1"), []string{"E1"})
 	wftest.Set(w, shell.Observe(shell.Run("bash", filepath.Join(assets, "super-code/scripts/stop-run-processes"), "--check", wt).In(".")), shell.Result{})
 	wftest.Set(w, shell.Observe(shell.Run("cat", filepath.Join(records, RunMDPath))), shell.Result{Stdout: "phase: finish\n"})
-	feedbackSourcesAre(w, wt, records, nil)
 }

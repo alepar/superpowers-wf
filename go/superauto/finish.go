@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/fsx"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/gh"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
@@ -15,7 +14,9 @@ import (
 )
 
 // Phase-7 finish and cleanup (lane A §3 rows S7 and S8; invariants 3, 4, 16, 17;
-// dossier D5 §B finisher and upstream-feedback tables).
+// dossier D5 §B finisher table). The run drafts no upstream feedback: the
+// user ruled it out (2026-11-19); the upstream-feedback skill stays for an
+// explicit request.
 //
 // The path, in the order the states are declared:
 //
@@ -23,9 +24,6 @@ import (
 //	VerifyTests     the suite; a failing suite records "--stalled finish"
 //	VerifyRecorded  the suite receipt written; its exit read back and routed
 //	RootPendingLine run.md's root line before the menu: acceptance pending, plus any readiness failure
-//	FeedbackScope   upstream-feedback runs in the outermost run only
-//	FeedbackFacts   run.md's text and the records files of the analyst's sources (status.json's friction and metrics too), the absent value for a missing source
-//	UpstreamFeedback, FeedbackGate   draft, then file/park/skip (parked when autonomous)
 //	Menu            reserved: merge, pr, keep or discard; the base merge is human-owned
 //	Merge, OpenPR, Keep, ConfirmDiscard, Discard   the chosen disposition
 //	CleanupStop, CleanupRemove, DiscardRemove, RecordCleanup   fail-closed cleanup
@@ -40,136 +38,26 @@ import (
 
 // The finish states' marker types; each name is its state name.
 type (
-	FinishReady      struct{} // compute: gate I2
-	VerifyTests      struct{} // command: the project's test suite
-	VerifyRecorded   struct{} // compute: the suite receipt written, its exit read back
-	StallStatus      struct{} // command: report-status --stalled finish
-	FeedbackScope    struct{} // compute: is this the outermost run
-	FeedbackFacts    struct{} // compute: the analyst prompt's run.md text and source-file values
-	UpstreamFeedback struct{} // agent: draft the upstream-feedback report
-	FeedbackGate     struct{} // gate (policy-answerable): file, park or skip the draft
-	Menu             struct{} // gate (reserved): coordinator, pr, merge or discard
-	Merge            struct{} // compute: merge chosen
-	OpenPR           struct{} // compute: pr chosen
-	Keep             struct{} // compute: the branch kept (menu option 1, no coordinator recorded)
-	ConfirmDiscard   struct{} // gate (reserved): typed discard confirmation
-	Discard          struct{} // compute: discard confirmed
-	CleanupStop      struct{} // command: stop-run-processes
-	CleanupRemove    struct{} // command: remove-task-worktree (merged branch)
-	DiscardRemove    struct{} // command: remove-task-worktree --discard
-	RecordCleanup    struct{} // compute: the CleanupFacts artifact
-	Disposition      struct{} // compute: route by chosen outcome to acceptance or marker
-	RootPendingLine  struct{} // compute: the root line before the menu (RootGateOf, no answer yet)
-	RootAcceptance   struct{} // compute: the root gate (RootGateOf)
-	ClearMarker      struct{} // command: run-marker clear
-	Conclude         struct{} // compute: route the chosen outcome to its terminal
+	FinishReady     struct{} // compute: gate I2
+	VerifyTests     struct{} // command: the project's test suite
+	VerifyRecorded  struct{} // compute: the suite receipt written, its exit read back
+	StallStatus     struct{} // command: report-status --stalled finish
+	Menu            struct{} // gate (reserved): coordinator, pr, merge or discard
+	Merge           struct{} // compute: merge chosen
+	OpenPR          struct{} // compute: pr chosen
+	Keep            struct{} // compute: the branch kept (menu option 1, no coordinator recorded)
+	ConfirmDiscard  struct{} // gate (reserved): typed discard confirmation
+	Discard         struct{} // compute: discard confirmed
+	CleanupStop     struct{} // command: stop-run-processes
+	CleanupRemove   struct{} // command: remove-task-worktree (merged branch)
+	DiscardRemove   struct{} // command: remove-task-worktree --discard
+	RecordCleanup   struct{} // compute: the CleanupFacts artifact
+	Disposition     struct{} // compute: route by chosen outcome to acceptance or marker
+	RootPendingLine struct{} // compute: the root line before the menu (RootGateOf, no answer yet)
+	RootAcceptance  struct{} // compute: the root gate (RootGateOf)
+	ClearMarker     struct{} // command: run-marker clear
+	Conclude        struct{} // compute: route the chosen outcome to its terminal
 )
-
-// FeedbackFactsOut are the values of the analyst prompt's tokens that no state
-// produces: run.md's text, the text of each source file the run keeps in
-// {records} (the friction log and the run metrics also carry status.json's,
-// a successor's with its predecessors'), and the documented absent value for
-// each missing source. The prompt's agent calls no tools, so every value is
-// inline.
-type FeedbackFactsOut struct {
-	RunMD          string `json:"runMdText"`
-	Absent         string `json:"absent"`
-	MissingSources string `json:"missingSources"`
-	Friction       string `json:"friction"`
-	Ledger         string `json:"ledger"`
-	Metrics        string `json:"metrics"`
-	RoastLines     string `json:"roastLines"`
-	Graph          string `json:"graph"`
-}
-
-// The {records} files the analyst's sources come from. A source is absent only
-// when its file is missing; a present file that holds nothing is a recorded
-// source with nothing in it. The detector lines live in the markdown ledger,
-// which keeps no records file of its own, so they are always absent.
-const (
-	feedbackFrictionPath = "friction.md"
-	feedbackMetricsPath  = "metrics.md"
-	feedbackAbsentValue  = "not recorded"
-	// feedbackSourceMax bounds each source's inline text: the analyst's prompt is
-	// its whole window, and a graph dump or a metrics file can be arbitrarily long.
-	feedbackSourceMax = 2000
-)
-
-// feedbackRoastScript prints the roast reports' verdict, delta, seat-agreement
-// and independence lines, and exits 3 when no roast report exists.
-const feedbackRoastScript = `set -- "$1"/*-roast-*.md
-[ -e "$1" ] || exit 3
-grep -h -E '^(super-roast verdict|delta vs prior|seat-agreement|independence):' "$@" || true`
-
-// feedbackSource is one analyst source: the observation of its records file and
-// the name the missing-sources line gives it.
-type feedbackSource struct {
-	name string
-	obs  wf.Observation[shell.Result]
-}
-
-// feedbackCarried is what the report's status snapshot (status.json, written
-// by statusSnapshotScript) holds for a source: ok when the snapshot was read,
-// lines its lines for the source, a successor's predecessors first.
-type feedbackCarried struct {
-	ok    bool
-	lines []string
-}
-
-// feedbackSourceValue is the source's text: its records file's, then the
-// lines the status snapshot carries for it (only the friction log and the run
-// metrics carry any). It is absent (and named on the missing list) only when
-// the file is missing and the snapshot was not read; a read snapshot that
-// carries nothing, with no file, is "none recorded".
-func feedbackSourceValue(c wf.Ctx, s feedbackSource, carried feedbackCarried, missing *[]string) (string, error) {
-	r, err := wf.Observed(c, s.obs)
-	if err != nil {
-		return "", err
-	}
-	if r.Exit != 0 && !carried.ok {
-		*missing = append(*missing, s.name)
-		return feedbackAbsentValue, nil
-	}
-	text := r.Stdout // the file alone, as written
-	if r.Exit != 0 || len(carried.lines) > 0 {
-		var parts []string
-		if t := strings.TrimRight(r.Stdout, "\n"); r.Exit == 0 && t != "" {
-			parts = append(parts, t)
-		}
-		parts = append(parts, carried.lines...)
-		if len(parts) == 0 {
-			return "none recorded", nil
-		}
-		text = strings.Join(parts, "\n")
-	}
-	if len(text) > feedbackSourceMax {
-		return strings.ToValidUTF8(text[:feedbackSourceMax], "") + fmt.Sprintf("\n[truncated: first %d of %d bytes]", feedbackSourceMax, len(text)), nil
-	}
-	return text, nil
-}
-
-// feedbackSnapshotCarried reads the status snapshot's friction and metrics
-// lines (frictionLines, runMetricsLines). An unreadable or unparsable
-// status.json carries nothing; it never skips feedback.
-func feedbackSnapshotCarried(c wf.Ctx, status wf.Observation[shell.Result]) (friction, metrics feedbackCarried) {
-	r, err := wf.Observed(c, status)
-	if err != nil || r.Exit != 0 {
-		return
-	}
-	st, ok := parseRunSnapshot(r.Stdout)
-	if !ok {
-		return
-	}
-	return feedbackCarried{true, frictionLines(r.Stdout)}, feedbackCarried{true, runMetricsLines(st)}
-}
-
-// feedbackMissingLine is the analyst prompt's missing-sources value.
-func feedbackMissingLine(missing []string) string {
-	if len(missing) == 0 {
-		return "none"
-	}
-	return strings.Join(missing, ", ") + " (" + feedbackAbsentValue + ")"
-}
 
 // VerifyOutcome is the suite's exit as its receipt recorded it. Exit is -1 when
 // the receipt did not apply or could not be read back, which stalls like a red
@@ -189,12 +77,6 @@ type ReadyFacts struct {
 	// whatever they say.
 	ReviewReady      bool   `json:"reviewReady"`
 	ReviewAcceptance string `json:"reviewAcceptance"`
-}
-
-// FeedbackDraft is the upstream-feedback draft the agent produces.
-type FeedbackDraft struct {
-	Title string `json:"draft-title"` // binds {draft-title} in the filing effect
-	Body  string `json:"draft-body"`  // binds {draft-body}
 }
 
 // MenuAnswer is the finish menu's answer set.
@@ -223,20 +105,9 @@ const (
 	ConfirmOther ConfirmAnswer = "other"
 )
 
-// FeedbackAnswer is the upstream-feedback gate's answer set.
-type FeedbackAnswer string
-
-// The upstream-feedback gate answers.
-const (
-	FeedbackFile FeedbackAnswer = "file"
-	FeedbackPark FeedbackAnswer = "park"
-	FeedbackSkip FeedbackAnswer = "skip"
-)
-
 // Finish is the phase-7 finish sub-definition (lane A S7, S8).
 //
-// Owns: gate I2, the test verification, the outermost-only upstream-feedback
-// hook, the reserved finish menu with its typed discard confirmation, the
+// Owns: gate I2, the test verification, the reserved finish menu with its typed discard confirmation, the
 // fail-closed cleanup, the root-acceptance close and the marker clear.
 // Does not: decide the base merge on the human's behalf (Menu is Reserved and
 // carries no policy rule) or remove anything after an unknown fact.
@@ -248,10 +119,8 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	// gate I2's status line is report-status's own computed line, never a file read.
 	readyStatus := shell.Observe(shell.Run("bash", "{assets}/super-auto/scripts/report-status", inRecords(RunMDPath), "--tip", "{tip}").In("{workdir}"))
 	readyEnum := wf.NewEnum(d, "finish-ready", true, false)
-	scopeEnum := wf.NewEnum(d, "outermost", true, false)
 	menuEnum := wf.NewEnum(d, "menu-answer", MenuAnswers...)
 	confirmEnum := wf.NewEnum(d, "confirm-discard", ConfirmTyped, ConfirmOther)
-	feedbackEnum := wf.NewEnum(d, "feedback-answer", FeedbackFile, FeedbackPark, FeedbackSkip)
 	outcomeEnum := finishOutcomes(d)
 
 	// ------------------------------------------------ states, in flow order
@@ -275,40 +144,6 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	})
 	verify := SuiteStep[VerifyTests](d, SuiteFlags{OnRed: SuiteStall, SkipIfGreen: true})
 	stall := Invoke[StallStatus](d, ReportStatusStalled, inRecords(RunMDPath), "--stalled", "finish")
-	scope := wf.NewCompute[FeedbackScope, bool](d, func(c wf.Ctx) (bool, error) {
-		return wf.InputOf[FinishInput](c).Outermost, nil
-	})
-	runMDText := shell.Observe(shell.Run("cat", inRecords(RunMDPath)))
-	friction := feedbackSource{"friction log", shell.Observe(shell.Run("cat", inRecords(feedbackFrictionPath)))}
-	ledger := feedbackSource{FindingsPath, shell.Observe(shell.Run("cat", inRecords(FindingsPath)))}
-	metrics := feedbackSource{"run metrics", shell.Observe(shell.Run("cat", inRecords(feedbackMetricsPath)))}
-	roastLines := feedbackSource{"roast lines", shell.Observe(shell.Run("bash", "-c", feedbackRoastScript, "feedback-roast", wf.PathTemplate("{records}")).In("{workdir}"))}
-	graph := feedbackSource{"graph dump", shell.Observe(shell.Run("cat", inRecords(treeDumpPath)))}
-	statusText := shell.Observe(shell.Run("cat", inRecords(statusFileName)))
-	feedbackFacts := wf.NewCompute[FeedbackFacts, FeedbackFactsOut](d, func(c wf.Ctx) (FeedbackFactsOut, error) {
-		r, err := wf.Observed(c, runMDText)
-		if err != nil {
-			return FeedbackFactsOut{}, err
-		}
-		out := FeedbackFactsOut{RunMD: r.Stdout, Absent: feedbackAbsentValue}
-		missing := []string{"detector lines"}
-		carriedFriction, carriedMetrics := feedbackSnapshotCarried(c, statusText)
-		for _, f := range []struct {
-			src     feedbackSource
-			carried feedbackCarried
-			dst     *string
-		}{{friction, carriedFriction, &out.Friction}, {ledger, feedbackCarried{}, &out.Ledger}, {metrics, carriedMetrics, &out.Metrics},
-			{roastLines, feedbackCarried{}, &out.RoastLines}, {graph, feedbackCarried{}, &out.Graph}} {
-			if *f.dst, err = feedbackSourceValue(c, f.src, f.carried, &missing); err != nil {
-				return FeedbackFactsOut{}, err
-			}
-		}
-		out.MissingSources = feedbackMissingLine(missing)
-		return out, nil
-	}).Observes(runMDText, friction.obs, ledger.obs, metrics.obs, roastLines.obs, graph.obs, statusText)
-	feedback := wf.NewAgent[UpstreamFeedback, FeedbackDraft](d).Dispatch(wf.ModelTier(wf.TierStandard))
-	gate := wf.NewGate[FeedbackGate, FeedbackAnswer](d,
-		"File the upstream-feedback draft, park it, or skip it?", feedbackEnum, wf.PolicyAnswerable)
 	menu := wf.NewGate[Menu, MenuAnswer](d,
 		"Send to the project coordinator for merging (the default), push and open a PR, merge back to the base branch locally, or discard? "+
 			"run.md's handoff line says why the hand-off did not go automatically.", menuEnum, wf.Reserved)
@@ -628,49 +463,13 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 
 	pending.Retry(wf.Retry[RootPendingLine](wf.Const(1), pending.To(stall.Cmd, "RootPendingLine failed x1")).
 		OnClass(wf.Unavailable, pending.To(stall.Cmd, "findings ledger unavailable: stalled, the root stays open")))
-	pendingNext := pending.To(scope, "root pending").Optional().With(rootLine("{rootPendingLine}"))
+	pendingNext := pending.To(handoffCheck, "root pending").Optional().With(rootLine("{rootPendingLine}"))
 	pending.Then(pendingNext)
 
 	stalled := stall.To(tStalled, "stalled-recorded")
 	stall.Route(wf.On(StatusOK, stalled), wf.On(StatusBadInput, stalled))
 
-	// ------------------------------------------------ upstream-feedback hook
-	// Outermost run only (D5 U1: only the outermost super-* invocation runs
-	// feedback analysis). Outermost is an input field, not an option, so the
-	// branch is a Cases table over a bool Enum, not an Edge.When guard. An
-	// autonomous run parks the draft through the policy-answerable gate; no
-	// gh write happens without the gate's approval (D5 U5).
-	scope.RouteCases(wf.Cases[FeedbackScope, bool](func(outermost bool) bool { return outermost }, scopeEnum,
-		wf.On(true, scope.To(feedbackFacts, "outermost")),
-		wf.On(false, scope.To(handoffCheck, "nested: skip feedback")),
-	))
-	// The analyst's prompt is its whole window: run.md's text and the text of
-	// each source file in {records} are bound in, the absent value for a file
-	// that is missing.
-	factsNext := feedbackFacts.To(feedback, "run.md read")
-	feedbackFacts.Then(factsNext)
-	feedbackFacts.Retry(wf.Retry[FeedbackFacts](wf.Const(1), feedbackFacts.To(handoffCheck, "feedback-skipped")))
-	feedback.Spec(
-		tieredPromptFile(stateOf(d, "UpstreamFeedback"), SkillPrompt("upstream-feedback/analyst-prompt.md"), wf.ChildInput(),
-			wf.Bound("VERSION", "{skillVersion}"), wf.Bound("RUN_MD", "{runMdText}"),
-			wf.Bound("FRICTION_LOG", "{friction}"), wf.Bound("LEDGER", "{ledger}"), wf.Bound("DETECTOR_LINES", "{absent}"),
-			wf.Bound("ROAST_LINES", "{roastLines}"), wf.Bound("GRAPH_SUMMARY", "{graph}"), wf.Bound("RUN_METRICS", "{metrics}"),
-			wf.Bound("MISSING_SOURCES", "{missingSources}")),
-		// feedback never blocks the finish: exhausted attempts skip it.
-		wf.Retry[UpstreamFeedback](wf.Const(2), feedback.To(handoffCheck, "feedback-skipped")).
-			OnClass(wf.Blocked, feedback.To(handoffCheck, "feedback blocked: skipped")),
-	)
-	drafted := feedback.To(gate, "drafted")
-	feedback.Then(drafted)
-
-	gate.EquivalentAnswers("Parking and skipping both retain the draft without filing it and continue to the finish menu; the recorded answer preserves the choice.").Answers(
-		wf.On(FeedbackFile, gate.To(handoffCheck, "file").Optional().With(
-			gh.IssueCreate(wf.KeyOf("upstream-feedback", "{runTag}"), "{upstream-repo}", "{draft-title}", "{draft-body}"))),
-		wf.On(FeedbackPark, gate.To(handoffCheck, "park")),
-		wf.On(FeedbackSkip, gate.To(handoffCheck, "skip")),
-	)
 	d.SetPolicy(wf.Policy(
-		wf.PolicyAnswer(gate, FeedbackPark, wf.Field(opts, func(o *Options) *bool { return &o.Autonomous }).Is(true)).Park("upstream-feedback draft parked"),
 		exit.Policy,
 	))
 
@@ -1087,4 +886,30 @@ const handoffResumeLine = "no coordinator recorded: the branch is kept; to hand 
 // handoffLine writes run.md's handoff line: why the hand-off went or did not.
 func handoffLine(value string) wf.Effect {
 	return setRunFieldText(wf.KeyOf("run-field", "{slug}", "handoff", value), "handoff", value)
+}
+
+// RetiredFeedbackStates are the finish's upstream-feedback states the user's
+// ruling removed (2026-11-19: runs draft no upstream feedback). A run that
+// stopped inside one of them cannot be adopted onto this definition: the
+// engine refuses a live state that no longer exists, and no Migration can
+// cover every definition hash that recorded them.
+var RetiredFeedbackStates = []string{"finish/FeedbackScope", "finish/FeedbackFacts", "finish/UpstreamFeedback", "finish/FeedbackGate"}
+
+// RetiredFeedbackRecovery is what the person who started such a run can do,
+// printed after the engine's refusal names state. bin, stateDir and run are
+// the binary and the refused run's state dir and id, so the commands printed
+// on their own lines run as they are once <seq> and <new dir> are chosen.
+// No path closes the epic by hand: landing stays the coordinator's, behind
+// its own gate (readiness, a green suite, no open findings, close
+// eligibility).
+func RetiredFeedbackRecovery(state, bin, stateDir, run string) string {
+	return "super: this run stopped in the finish's upstream-feedback step (" + state + "), which this binary no longer has: " +
+		"super-* runs draft no upstream feedback (2026-11-19), so the run cannot be adopted as it is. Recover it in one of these ways:\n" +
+		"  1. Fork it at a checkpoint from before that step, with <seq> the journal seq of a world snapshot recorded before the run reached " +
+		"finish/FeedbackScope (a seq that is no checkpoint is refused, naming the nearest ones), then adopt the fork:\n" +
+		"     " + bin + " wf dev rewind --state-dir " + stateDir + " --run-id " + run + " --to <seq> --out <new dir>\n" +
+		"     " + bin + " wf next --adopt --state-dir <new dir>/state --workspace <new dir>/workspace\n" +
+		"  2. With no such snapshot, drive the run past that step with the binary that started it (answer its feedback unit, or skip its feedback gate) " +
+		"until it stops at the finish menu or ends; a run at the finish menu adopts onto this binary.\n" +
+		"  3. Or hand the branch to the coordinator as it stands: the coordinator lands it through its own gate.\n"
 }

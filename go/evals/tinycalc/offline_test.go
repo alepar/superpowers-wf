@@ -419,8 +419,15 @@ func TestOfflineSuperAuto(t *testing.T) {
 		t.Errorf("computed readiness (%d records): ready=%v acceptance=%q reasons=%q, want one record, ready with acceptance pending",
 			readinessRecords, computed.Ready, computed.Acceptance.State, computed.ReadyReasons)
 	}
-	if !slices.Contains(answers, "park") {
-		t.Errorf("auto-answered gates %v: the upstream-feedback gate must be parked, never filed", answers)
+	// The finish drafts no upstream feedback (the user's ruling, 2026-11-19):
+	// no state of the run is a feedback step, and no gate parks or files a draft.
+	for _, rec := range recs {
+		if strings.Contains(rec.State, "Feedback") {
+			t.Errorf("journal seq %d is at %s: the finish drafts no upstream feedback", rec.Seq, rec.State)
+		}
+	}
+	if slices.Contains(answers, "park") || slices.Contains(answers, "file") {
+		t.Errorf("auto-answered gates %v: no upstream-feedback draft is parked or filed", answers)
 	}
 	if auto == 0 {
 		t.Error("the journal has no auto_answered record; the run is autonomous")

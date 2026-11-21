@@ -812,14 +812,13 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	depthP := d.Param(DepthParam)
 	loaded := d.Param("skillVersion")
 	// Run params the caller passes: the repository, the base branch the run is
-	// cut from, the plugin the skill version is read from, the upstream repo
-	// feedback is filed against and the project's test commands (the sweep at
+	// cut from, the plugin the skill version is read from and the project's
+	// test commands (the sweep at
 	// the report, the suite at the finish; `go test ./...` in tinycalc).
 	d.Param("repo")
 	base := d.Param("base")
 	d.Param("pluginRepo")
 	d.Param("pluginRef")
-	d.Param("upstream-repo")
 	suiteCommand := d.Param(SuiteParam).Alias("sweepCommand", "test-command")
 	buildCommand := d.Param(BuildParam)
 	d.Param(measurementExecutableParam).Path(wf.WorkspaceRelative)

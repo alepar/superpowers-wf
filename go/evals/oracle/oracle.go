@@ -106,6 +106,9 @@ func (t Table) answer(x wf.Executor, run wf.RunID, env Env, in wf.Instruction) e
 		if err != nil {
 			return fmt.Errorf("gate answer for state %q: %w", in.State, err)
 		}
+	case wf.InstructionEnded:
+		// The run ended while next ran it; Drive's next Status sees that.
+		return nil
 	case wf.InstructionWait:
 		if env.Advance == nil {
 			return fmt.Errorf("state %q waits and the oracle has no clock to advance", in.State)
