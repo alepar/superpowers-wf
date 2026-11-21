@@ -266,6 +266,26 @@ func testAmendCoverageAnswer(t *testing.T, answer, status string) {
 	w := coverageApprovalWorld()
 	tr := runRedesign(t, w, planOut(t, BeadPlan{Items: []WorkItem{{Title: "t1"}}}), amendDraft(AmendWritten, "last-good"),
 		wftest.AnswerAt("AmendCoverageApproval", answer), roastRound(Converged, 0, "r.md"))
+	const commitKey = "redesign/design/1/specs/last-good"
+	var commits []wf.ExternalEffect
+	for _, effect := range appliedKeys(w, "redesign/") {
+		if effect.Adapter == "git" && effect.Op == "commit" {
+			commits = append(commits, effect)
+		}
+	}
+	if len(commits) != 1 {
+		t.Fatalf("applied %d redesign spec commits, want 1", len(commits))
+	}
+	commit := commits[0]
+	if got := commit.KeyID(); got != commitKey {
+		t.Errorf("amend spec commit key = %q, want %q", got, commitKey)
+	}
+	if got := commit.Args["worktree"]; got != "/wt" {
+		t.Errorf("amend spec commit worktree = %q, want /wt", got)
+	}
+	if message, _ := commit.Args["message"].(string); !strings.HasPrefix(message, "redesign design-1: amend specs\n\nCoverage-SHA256: ") {
+		t.Errorf("amend spec commit message = %q", message)
+	}
 	if len(records(tr, wf.JournalGateAnswered)) != 1 {
 		t.Fatal("the coverage approval was not journaled")
 	}

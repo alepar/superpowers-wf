@@ -1023,8 +1023,10 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	// amend-checked
 	commitEdge := chk.To(committed, "ok").Optional()
 	specCommit := func(coverage string) wf.Effect {
-		return git.Commit(wf.KeyOf(amendSpecCommitKey), "{integrationWorktree}",
-			"redesign {loop}-{cycle}: amend specs"+coverage, amendSpecPathspec)
+		message := wf.TextOf(wf.Template("redesign {loop}-{cycle}: amend specs"), coverage)
+		return git.Commit(wf.KeyWith(wf.Template(amendSpecCommitKey)), "{integrationWorktree}", message.Raw(), amendSpecPathspec).
+			WithTemplateArg(wf.Template("{integrationWorktree}"), "worktree").
+			WithTemplateArg(message, "message")
 	}
 	toCommit := commitEdge.With(specCommit(""))
 	withCoverage := func(checked string, entries []coverageDisposition) wf.Edge[AmendChecked] {
