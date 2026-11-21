@@ -2011,8 +2011,11 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		// Budget's ceiling: every route-back is a fix round of the schedule.
 		FixerVisits: ptr(wf.Const(maxFixRounds)),
 		EpicBeads:   gateBeads, Head: git.RevParse("{integrationWorktree}", "HEAD"),
-		Progress:   &progressRead,
-		Landed:     codeLanding(progressRead),
+		Progress: &progressRead,
+		Landed:   codeLanding(progressRead),
+		// Main's rule (3) with vision's (a): a Should-fix first raised in the
+		// round the loop exits on gets one extra fix round, once per run chain (the ledger records it).
+		Grace:      func(_ wf.Ctx, l Ledger) []string { return lastRoundGrace(l, "code-roast") },
 		Epic:       epicOf,
 		Autonomous: wf.Field(opts, func(o *Options) *bool { return &o.Autonomous }).Is(true),
 		Parked:     func(c wf.Ctx) bool { return wf.OptionsOf(c, opts).Autonomous },

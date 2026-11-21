@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -192,6 +193,10 @@ type Ledger struct {
 	// RouteBack), independent of entry ids: a finding whose id drifts between
 	// rounds still spends the site's budget (spw-1b4.34).
 	RouteBacks map[string]int `json:"routeBacks,omitempty"`
+	// Graces counts each site's last-round grace (main's rule 3), recorded
+	// when the exit grants it, so a successor that carries the ledger never
+	// grants it again: once per run chain.
+	Graces map[string]int `json:"graces,omitempty"`
 }
 
 // NewLedger is the empty ledger: no finding confirmed yet.
@@ -561,6 +566,9 @@ func (l Ledger) copied() Ledger {
 	for k, v := range l.Counts {
 		out.Counts[k] = v
 	}
+	if len(l.Graces) > 0 {
+		out.Graces = maps.Clone(l.Graces)
+	}
 	if len(l.RouteBacks) > 0 {
 		out.RouteBacks = map[string]int{}
 		for k, v := range l.RouteBacks {
@@ -705,9 +713,14 @@ func SpentCause(round int) string { return fmt.Sprintf("fix budget spent (round 
 // and files their beads without asking anyone (spentOnly): exhaustion needs
 // no decision in any mode, and report.md and the finish menu show them.
 func EscalateSpent(l Ledger, owner Owner, round int) Ledger {
+	return escalateSpentExcept(l, owner, round, nil)
+}
+
+// escalateSpentExcept is EscalateSpent leaving the entries keep names open.
+func escalateSpentExcept(l Ledger, owner Owner, round int, keep []string) Ledger {
 	out := l.copied()
 	for i, e := range out.Entries {
-		if e.Status == StatusOpen && (owner == OwnerAll || e.Owner == owner) {
+		if e.Status == StatusOpen && (owner == OwnerAll || e.Owner == owner) && !slices.Contains(keep, e.ID) {
 			cause := SpentCause(round)
 			esc, _ := Escalate(e, cause)
 			out.put(i, esc)
@@ -1202,6 +1215,71 @@ func RenderDeferred(l Ledger) []string {
 	return out
 }
 
+// lastRoundGrace is lastRoundShouldFix while the site's grace is unused in
+// the ledger (Graces): the exit's one extra route-back, once per run chain.
+func lastRoundGrace(l Ledger, site string) []string {
+	if l.Graces[site] > 0 {
+		return nil
+	}
+	return lastRoundShouldFix(l)
+}
+
+// WithGrace records that the site's last-round grace was granted.
+func (l Ledger) WithGrace(site string) Ledger {
+	out := l.copied()
+	if out.Graces == nil {
+		out.Graces = map[string]int{}
+	}
+	out.Graces[site]++
+	return out
+}
+
+// codeRoundEnds is the Seq of each code-roast round's last RoundMark, in
+// order: one window per round, not per mark, since a round can leave more
+// than one (a narrowing row's Merge adds one).
+func codeRoundEnds(l Ledger) []int {
+	var ends []int
+	last := -1
+	for _, m := range l.Rounds {
+		if m.Source != SourceCodeRoast {
+			continue
+		}
+		if len(ends) > 0 && m.Round == last {
+			ends[len(ends)-1] = m.Seq
+			continue
+		}
+		ends, last = append(ends, m.Seq), m.Round
+	}
+	return ends
+}
+
+// lastRoundShouldFix are the code ledger's open Should-fix entries the latest
+// code-roast round raised first (their first merge after the round before's
+// RoundMark) and no fix has attempted: main's rule (3), with vision's (a),
+// gives them one extra fix round when the loop exits on that round.
+func lastRoundShouldFix(l Ledger) []string {
+	marks := codeRoundEnds(l)
+	if len(marks) == 0 {
+		return nil
+	}
+	lo, hi := 0, marks[len(marks)-1]
+	if len(marks) > 1 {
+		lo = marks[len(marks)-2]
+	}
+	var out []string
+	for _, e := range l.Entries {
+		// No prior attempt at any site (a final-review fix included).
+		if e.Owner != OwnerCode || e.Status != StatusOpen || e.Severity != SeverityShouldFix || len(e.History) == 0 ||
+			slices.ContainsFunc(e.History, func(ev LedgerEvent) bool { return ev.Event == EventAttempt }) {
+			continue
+		}
+		if first := e.History[0]; first.Event == EventMerged && first.Source == SourceCodeRoast && first.Seq > lo && first.Seq <= hi {
+			out = append(out, e.ID)
+		}
+	}
+	return out
+}
+
 // shouldFixRoundUsed reports whether the code loop has given its Should-fix
 // findings their one fix round past the first code-roast round that raised no
 // Blocking (vision's rule, 2026-11-20, after r3-terra): the latest code-roast
@@ -1213,21 +1291,7 @@ func RenderDeferred(l Ledger) []string {
 // schedule allows. The loop then proceeds as with a spent schedule: open
 // Should-fix findings take the limitation path.
 func shouldFixRoundUsed(l Ledger) bool {
-	// One window per round, not per mark: a round can leave more than one
-	// RoundMark (a narrowing row's Merge adds one), and its window ends at
-	// its last.
-	var marks []int
-	last := -1
-	for _, m := range l.Rounds {
-		if m.Source != SourceCodeRoast {
-			continue
-		}
-		if len(marks) > 0 && m.Round == last {
-			marks[len(marks)-1] = m.Seq
-			continue
-		}
-		marks, last = append(marks, m.Seq), m.Round
-	}
+	marks := codeRoundEnds(l)
 	if len(marks) < 2 {
 		return false
 	}

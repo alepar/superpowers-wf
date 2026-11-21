@@ -70,51 +70,58 @@ func TestShouldFixRoundUsed(t *testing.T) {
 	}
 }
 
-// The rule in the real code loop (r3-terra's shape). Each round's report
-// confirms one new finding; the roast exit's merge (roastLedgerMerge) records
-// it at the round's report read; every fix lands (closed, merged). R1 raises a
-// Blocking, R2 only a Should-fix (its round: fix round 2), R3 another
-// Should-fix: the loop proceeds after R3 instead of running the schedule out.
-// A Blocking R3 raises instead gets its fix round; the loop proceeds after R4.
-func TestCodeLoopProceedsAfterTheShouldFixRound(t *testing.T) {
+// Vision's (a) in the real code loop (r3-terra's shape), with main's rule
+// (3): after the first round that raises no Blocking, Should-fix findings get
+// one more fix round and the loop exits on the next round (terra ran on to
+// R6); a later Blocking gets its round first. A Should-fix first raised in the
+// round the code loop exits on (the capped round of a spent schedule, or the round
+// that triggers (a)'s exit) gets one extra fix round, once per run; the next
+// exit settles it (here it lands). Each round's report confirms one new
+// finding; every fix lands.
+func TestLastRoundShouldFixGetsOneExtraRound(t *testing.T) {
 	for _, tc := range []struct {
-		name   string
-		sevs   []string
-		rounds int
+		name  string
+		depth string
+		sevs  []string // per roast round, the extra round's last
+		exit  int      // the round the loop would exit on without the extra round
+		// unlanded: the extra round's fix ends but never merges, so the next
+		// exit makes the finding a limitation.
+		unlanded bool
+		// finalReview: an open final-review Should-fix joins the exit round,
+		// so the grace is granted through LedgerSpentKeep (a mixed exit).
+		finalReview bool
+		// failKept: the mixed exit's kept-bead filing fails, so no route-back
+		// is taken: the grace is not consumed (rule 3 final round).
+		failKept bool
 	}{
-		{"Should-fix after the first Blocking-free round", []string{"Blocking", "Should-fix", "Should-fix"}, 3},
-		{"a later Blocking gets its round", []string{"Blocking", "Should-fix", "Blocking", "Should-fix"}, 4},
+		{"the capped round", DepthQuick, []string{"Blocking", "Blocking", "Should-fix", "Should-fix"}, 3, false, false, false},
+		{"the capped round, its extra fix not landed", DepthQuick, []string{"Blocking", "Blocking", "Should-fix", "Should-fix"}, 3, true, false, false},
+		{"the capped round, a mixed exit", DepthQuick, []string{"Blocking", "Blocking", "Should-fix", "Should-fix"}, 3, false, true, false},
+		{"the capped round, a mixed exit whose filing fails", DepthQuick, []string{"Blocking", "Blocking", "Should-fix", "Should-fix"}, 3, false, true, true},
+		{"the round of (a)'s exit", "", []string{"Blocking", "Should-fix", "Should-fix", "Should-fix"}, 3, false, false, false},
+		// (a) with the Blocking carve-out: R3's Blocking gets its round, the
+		// loop exits on R4, and R4's Should-fix gets the extra round.
+		{"a later Blocking, then (a)'s exit", "", []string{"Blocking", "Should-fix", "Blocking", "Should-fix", "Should-fix"}, 4, false, false, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var rfs []ReportFinding
 			var ids []string
 			for k, sev := range tc.sevs {
-				rf := roastFinding(sev, fmt.Sprintf("f%d.go:%d", k+1, k+1))
+				rf := roastFinding(sev, fmt.Sprintf("g%d.go:%d", k+1, k+1))
 				rfs = append(rfs, rf)
 				ids = append(ids, roastIn(rf.Location, rf.Claim, sev).ID)
 			}
 			ledger := NewLedger().Render()
 			r := newTopRun(t)
+			if tc.depth != "" {
+				r.params[DepthParam] = tc.depth
+			}
 			codeLedgerWorld(t, r, &ledger)
 			for k := range tc.sevs {
 				r.setRoast(fmt.Sprintf("/records/demo-roast-pr-%d.md", k+1), roastResult("Blocking", nil, rfs[k]))
 				wftest.Set(r.world, shell.Observe(shell.Run("cat", rec(strings.NewReplacer("{mode}", "pr", "{round}", fmt.Sprint(k+1)).Replace(PunchListPath)))), shell.Result{})
 			}
 			merged := map[string]bool{}
-			beadsOf := func(l Ledger) ([]bd.Issue, string) {
-				out := []bd.Issue{{ID: "S1", Title: "Integration sweep: demo"}, {ID: "G1", Title: "Gate: fix loop exited"}}
-				var progress strings.Builder
-				for _, e := range l.Entries {
-					for _, ev := range e.History {
-						if ev.Event == EventAttempt {
-							id := fmt.Sprintf("B%d", ev.Seq)
-							out = append(out, bd.Issue{ID: id, Title: "fix-code-" + id, Status: bd.Closed, Parent: "E1", Description: fmt.Sprintf("fix\nentry: %s seq: %d", e.ID, ev.Seq)})
-							fmt.Fprintf(&progress, "Merge: %s — complete [code-merge]\n", id)
-						}
-					}
-				}
-				return out, progress.String()
-			}
 			wftest.WrapRead(r.world, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
 				return func(d wf.ObservationDesc) (json.RawMessage, bool) {
 					argv, _ := json.Marshal(d.Args["argv"])
@@ -122,46 +129,107 @@ func TestCodeLoopProceedsAfterTheShouldFixRound(t *testing.T) {
 						merged[m[1]] = true
 						if l, err := Parse(ledger); err == nil {
 							n, _ := strconv.Atoi(m[1])
-							ledger = roastLedgerMerge(l, SourceCodeRoast, n, []ReportFinding{rfs[n-1]}, nil).Render()
+							l = roastLedgerMerge(l, SourceCodeRoast, n, []ReportFinding{rfs[n-1]}, nil)
+							if tc.finalReview && n == tc.exit {
+								l = l.Merge(SourceFinalReview, 1, []Finding{roastIn("fr.go:9", "the final review's Should-fix", "Should-fix")})
+							}
+							ledger = l.Render()
 						}
 					}
 					l, err := Parse(ledger)
 					if err != nil {
 						return next(d)
 					}
-					beads, progress := beadsOf(l)
+					beads := []bd.Issue{{ID: "S1", Title: "Integration sweep: demo"}, {ID: "G1", Title: "Gate: fix loop exited"}}
+					var progress strings.Builder
+					for _, e := range l.Entries {
+						for _, ev := range e.History {
+							if ev.Event == EventAttempt {
+								id := fmt.Sprintf("B%d", ev.Seq)
+								beads = append(beads, bd.Issue{ID: id, Title: "fix-code-" + id, Status: bd.Closed, Parent: "E1", Description: fmt.Sprintf("fix\nentry: %s seq: %d", e.ID, ev.Seq)})
+								fmt.Fprintf(&progress, "Task 1 (%s): complete [code-state]\n", id)
+								if !tc.unlanded || e.ID != ids[tc.exit-1] {
+									fmt.Fprintf(&progress, "Merge: %s — complete [code-merge]\n", id)
+								}
+							}
+						}
+					}
 					switch {
 					case d.Adapter == "bd" && d.Op == "list" && d.Args["label"] == "sp:E1":
 						raw, _ := json.Marshal(beads)
 						return raw, true
 					case d.Adapter == "shell" && strings.Contains(string(argv), `"progress"`):
-						raw, _ := json.Marshal(shell.Result{Stdout: progress})
+						raw, _ := json.Marshal(shell.Result{Stdout: progress.String()})
 						return raw, true
 					}
 					return next(d)
 				}
 			})
-			steps := []wftest.Step{designDone(), codeDrained()}
-			for k := 1; k <= tc.rounds; k++ {
-				steps = append(steps, roastRound(NotConverged, 1, fmt.Sprintf("/records/demo-roast-pr-%d.md", k)), wftest.SubmitAt("StepBackAgent", stepBackLocal()))
-				if k < tc.rounds {
-					steps = append(append(append(steps, r.scopeStep()), codePlanned(ids[k-1])...), codeDrained())
+			// Rounds before the exit: step back, scope, plan, fix. A spent
+			// round (quick's capped R3) takes no step-back.
+			round := func(k int) []wftest.Step {
+				st := []wftest.Step{roastRound(NotConverged, 1, fmt.Sprintf("/records/demo-roast-pr-%d.md", k))}
+				if tc.depth == "" || k < tc.exit {
+					st = append(st, wftest.SubmitAt("StepBackAgent", stepBackLocal()))
 				}
+				return st
+			}
+			steps := []wftest.Step{designDone(), codeDrained()}
+			for k := 1; k < tc.exit; k++ {
+				steps = append(append(append(append(steps, round(k)...), r.scopeStep()), codePlanned(ids[k-1])...), codeDrained())
+			}
+			if tc.failKept {
+				wftest.FailApplyIf(r.world, func(e wf.ExternalEffect) string {
+					if raw, _ := json.Marshal(e); strings.Contains(string(raw), `"ledger-kept"`) {
+						return "bd create failed"
+					}
+					return ""
+				})
+				steps = append(steps, round(tc.exit)...)
+				tr := r.run(t, Options{Autonomous: true}, steps...)
+				if tr.Terminal() == "Done" {
+					t.Fatalf("the run went on past a failed filing: route %v", tr.Route())
+				}
+				if n := routeVisits(tr, "LedgerFixerGated"); n != 0 {
+					t.Errorf("%d route-backs past a failed filing, want 0", n)
+				}
+				l, err := Parse(ledger)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if l.Graces["code-roast"] != 0 {
+					t.Errorf("the grace was recorded with no route-back taken: graces %v", l.Graces)
+				}
+				return
+			}
+			// The exit round: its new Should-fix routes back once (the
+			// ledger exit's route-back: plan and fix), then one more round.
+			steps = append(append(append(steps, round(tc.exit)...), codePlanned(ids[tc.exit-1])...), codeDrained())
+			steps = append(steps, roastRound(NotConverged, 1, fmt.Sprintf("/records/demo-roast-pr-%d.md", tc.exit+1)))
+			if tc.depth == "" {
+				steps = append(steps, wftest.SubmitAt("StepBackAgent", stepBackLocal()))
 			}
 			tr := r.run(t, Options{Autonomous: true}, append(steps, reportSteps()...)...)
 			if tr.Terminal() != "Done" {
 				t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
 			}
-			if n := routeVisits(tr, "RoastCode"); n != tc.rounds {
-				t.Errorf("%d code roast rounds, want %d", n, tc.rounds)
+			if n := routeVisits(tr, "RoastCode"); n != tc.exit+1 {
+				t.Errorf("%d code roast rounds, want %d (one extra round)", n, tc.exit+1)
 			}
 			l, err := Parse(ledger)
 			if err != nil {
 				t.Fatal(err)
 			}
-			last := mustEntry(t, l, ids[tc.rounds-1])
-			if last.Status != StatusEscalated || !last.Parked || last.Reason != SpentCause(tc.rounds) {
-				t.Errorf("the last round's untried Should-fix %+v, want parked %q", last, SpentCause(tc.rounds))
+			e := mustEntry(t, l, ids[tc.exit-1])
+			switch {
+			case tc.unlanded && !isLimitation(e):
+				t.Errorf("the exit round's Should-fix %+v, want a limitation: its extra fix ran and did not land", e)
+			case !tc.unlanded && e.Status != StatusApplied:
+				t.Errorf("the exit round's Should-fix %+v, want applied after its extra round", e)
+			}
+			// The extra round is once per run: what it raises is parked.
+			if e := mustEntry(t, l, ids[tc.exit]); e.Status != StatusEscalated || !e.Parked {
+				t.Errorf("the extra round's own Should-fix %+v, want parked", e)
 			}
 		})
 	}
@@ -312,5 +380,41 @@ func TestFindingsReadScriptTellsAbsentFromUnreadable(t *testing.T) {
 	}
 	if _, bad := findingsSource(read(sub)); bad == "" {
 		t.Error("a directory in place of findings.json read as usable")
+	}
+}
+
+// Rule 3's latest round is a round, not a RoundMark: a Should-fix the round
+// raised before a second mark of the same round (a narrowing re-merge) is
+// still that round's.
+func TestLastRoundShouldFixCountsRounds(t *testing.T) {
+	b1, s3 := roastIn("a.go:1", "a Blocking at a.go:1", "Blocking"), roastIn("c.go:3", "a Should-fix at c.go:3", "Should-fix")
+	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{b1}).Merge(SourceCodeRoast, 2, nil).
+		Merge(SourceCodeRoast, 3, []Finding{s3}).Merge(SourceCodeRoast, 3, nil) // marks [1, 2, 3, 3]
+	if got := lastRoundShouldFix(l); !slices.Equal(got, []string{s3.ID}) {
+		t.Errorf("last round's new Should-fix %v, want [%s]", got, s3.ID)
+	}
+	if got := lastRoundShouldFix(l.Merge(SourceCodeRoast, 4, nil)); len(got) != 0 {
+		t.Errorf("round 4 raised nothing: %v", got)
+	}
+}
+
+// Rule 3 review round 2: the grace is recorded in the ledger, which a
+// successor carries, so it is once per run chain; and an attempt at any site
+// (a final-review fix included) is a prior attempt.
+func TestLastRoundGraceIsRecordedInTheLedger(t *testing.T) {
+	s3 := roastIn("c.go:3", "a Should-fix at c.go:3", "Should-fix")
+	l := NewLedger().Merge(SourceCodeRoast, 1, nil).Merge(SourceCodeRoast, 2, []Finding{s3})
+	if got := lastRoundGrace(l, "code-roast"); !slices.Equal(got, []string{s3.ID}) {
+		t.Fatalf("grace %v, want [%s]", got, s3.ID)
+	}
+	used, err := Parse(l.WithGrace("code-roast").Render()) // a successor's copy
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := lastRoundGrace(used, "code-roast"); len(got) != 0 {
+		t.Errorf("a ledger whose grace was used grants again: %v", got)
+	}
+	if got := lastRoundShouldFix(l.Attempt("final-review", []string{s3.ID})); len(got) != 0 {
+		t.Errorf("an entry attempted at final-review is eligible: %v", got)
 	}
 }

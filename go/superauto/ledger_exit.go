@@ -97,6 +97,14 @@ type LedgerExitInputs struct {
 	// evidence that an entry's fix ran (Limit). Nil: the site makes no
 	// limitations.
 	Progress *wf.Observation[shell.Result]
+	// Grace names, when the loop is parked (Spent), the open entries that
+	// get one more route-back instead of being parked. Eligibility rides the
+	// check's output (Grace) through a preliminary decision; the grant is
+	// recorded in the ledger (WithGrace) only by the route-back that takes it,
+	// as its last effect, after the kept beads are filed and the work items
+	// written. Grace reads that record, so it is granted once per run chain.
+	// Nil: none.
+	Grace func(c wf.Ctx, l Ledger) []string
 }
 
 // LedgerExitStates are the handles ledgerExit returns. The caller routes into
@@ -126,6 +134,8 @@ type ledgerCheckOut struct {
 	Decide    []string    `json:"decide"`
 	RouteBack []string    `json:"routeBack"`
 	Ledger    Ledger      `json:"ledger"`
+	// Grace is a parked loop's one extra route-back (LedgerExitInputs.Grace).
+	Grace bool `json:"grace,omitempty"`
 }
 
 // ledgerDecidedOut is a decision's ledger and the kept entries that need a
@@ -902,9 +912,13 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 		}
 		l = l.Settle(in.Owner, func(e LedgerEntry) (string, string, bool) { return landed(c, e, beads, head) })
 		site := in.Site(c)
+		var grace []string
 		if in.Spent != nil {
 			if round, spent := in.Spent(c); spent {
-				l = EscalateSpent(l, in.Owner, round)
+				if in.Grace != nil {
+					grace = in.Grace(c, l)
+				}
+				l = escalateSpentExcept(l, in.Owner, round, grace)
 				if in.Progress != nil {
 					pr, err := wf.Observed(c, *in.Progress)
 					if err != nil {
@@ -923,8 +937,14 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 				}
 			}
 		}
-		l, w := l.WorkSet(in.Owner, site, budget(c))
-		out := ledgerCheckOut{Site: site, Route: ledgerRouteOnward}
+		b := budget(c)
+		if len(grace) > 0 { // the graced entries alone are open: one route-back
+			// The grace is recorded only on the route-back that takes it
+			// (graceWrite), never on a preliminary decision's write.
+			b = l.RouteBacks[site] + 1
+		}
+		l, w := l.WorkSet(in.Owner, site, b)
+		out := ledgerCheckOut{Site: site, Route: ledgerRouteOnward, Grace: len(grace) > 0}
 		for _, e := range w.Decide {
 			out.Decide = append(out.Decide, e.ID)
 		}
@@ -1036,6 +1056,12 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 			case len(out.RouteBack) > 0 && in.Fixer != nil:
 				out.Route = ledgerRouteFix
 				l = l.RouteBack(out.Site, out.RouteBack)
+				// The check's grace, carried through this decision: recorded
+				// with the route-back that takes it (its write is the edge's
+				// last effect, after the kept beads are filed).
+				if wf.ComputedOf(c, check).Grace {
+					l = l.WithGrace(out.Site)
+				}
 			}
 			out.Ledger = l
 			return out, nil
@@ -1101,7 +1127,7 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 	var fixBase wf.Edge[LedgerCheck]
 	if toFixer != nil {
 		fixBase = check.To(toFixer, "route-back: the fixer")
-		decl = append(decl, fixBase.With(declaredWrite, coverageFileEffect(wf.KeyOf("ledger-work", "{site}", "{seq}"), inRecords(LedgerWorkItemsPath), "{items}")))
+		decl = append(decl, fixBase.With(coverageFileEffect(wf.KeyOf("ledger-work", "{site}", "{seq}"), inRecords(LedgerWorkItemsPath), "{items}"), declaredWrite))
 	}
 	check.Route(func(out ledgerCheckOut, c wf.Ctx) wf.Edge[LedgerCheck] {
 		write := ledgerExitWrite(out.Site, out.Ledger)
@@ -1122,8 +1148,12 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 					items = append(items, e)
 				}
 			}
-			return fixBase.With(write,
-				coverageFileEffect(wf.KeyOf("ledger-work", out.Site, strconv.Itoa(out.Ledger.Seq)), inRecords(LedgerWorkItemsPath), WorkItems(items)))
+			if out.Grace {
+				write = ledgerExitWrite(out.Site, out.Ledger.WithGrace(out.Site))
+			}
+			// The work items first and the ledger last: a route-back whose
+			// effects fail records no grace (and no route-back).
+			return fixBase.With(coverageFileEffect(wf.KeyOf("ledger-work", out.Site, strconv.Itoa(out.Ledger.Seq)), inRecords(LedgerWorkItemsPath), WorkItems(items)), write)
 		}
 		return onwardBase.With(write)
 	}, decl...)
@@ -1152,7 +1182,7 @@ func decisionRoutes[S any](st *wf.Compute[S, ledgerDecidedOut], verb string, in 
 	var fix, again wf.Edge[S]
 	if toFixer != nil {
 		fix = st.To(toFixer, verb+": route-back: the fixer")
-		decl = append(decl, fix.With(keptBeadDeclared(), keptReconcileDeclared(), limitationCloseDeclared(), declaredWrite, coverageFileEffect(wf.KeyOf("ledger-work", "{site}", "{seq}"), inRecords(LedgerWorkItemsPath), "{items}")))
+		decl = append(decl, fix.With(keptBeadDeclared(), keptReconcileDeclared(), limitationCloseDeclared(), coverageFileEffect(wf.KeyOf("ledger-work", "{site}", "{seq}"), inRecords(LedgerWorkItemsPath), "{items}"), declaredWrite))
 	}
 	if toDecision != nil {
 		again = st.To(toDecision, verb+": undecided entries: ask again")
@@ -1170,7 +1200,10 @@ func decisionRoutes[S any](st *wf.Compute[S, ledgerDecidedOut], verb string, in 
 					items = append(items, e)
 				}
 			}
-			return fix.With(append(effs, coverageFileEffect(wf.KeyOf("ledger-work", out.Site, strconv.Itoa(out.Ledger.Seq)), inRecords(LedgerWorkItemsPath), WorkItems(items)))...)
+			// The ledger write (effs' last) after the work items: a route-back
+			// whose effects fail records nothing.
+			n := len(effs) - 1
+			return fix.With(append(append(slices.Clone(effs[:n]), coverageFileEffect(wf.KeyOf("ledger-work", out.Site, strconv.Itoa(out.Ledger.Seq)), inRecords(LedgerWorkItemsPath), WorkItems(items))), effs[n])...)
 		}
 		return onward.With(effs...)
 	}, decl...)
