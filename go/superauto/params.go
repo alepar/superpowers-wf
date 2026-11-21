@@ -188,9 +188,9 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 	}, deriveRoastBase)
 	opts := DefaultOptions()
 	registrations := []wf.Registration{
-		{Def: Definition(), Params: auto, DefaultOptions: opts, Preflight: []wf.PreflightCheck{leafSizePreflight(), depthPreflight(), judgeCapPreflight(), designRoundsPreflight(), GitWritableCheck(), GitAuthorityCheck()}},
-		{Def: SuperCode(), Params: code, DefaultOptions: opts, Preflight: []wf.PreflightCheck{depthPreflight(), judgeCapPreflight(), GitWritableCheck(), GitAuthorityCheck()}},
-		{Def: SuperDesign(), Params: design, DefaultOptions: opts, Preflight: []wf.PreflightCheck{leafSizePreflight(), depthPreflight(), judgeCapPreflight(), designRoundsPreflight(), GitWritableCheck(), GitAuthorityCheck()}},
+		{Def: Definition(), Params: auto, DefaultOptions: opts, Preflight: []wf.PreflightCheck{leafSizePreflight(), depthPreflight(), judgeCapPreflight(), designRoundsPreflight(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
+		{Def: SuperCode(), Params: code, DefaultOptions: opts, Preflight: []wf.PreflightCheck{depthPreflight(), judgeCapPreflight(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
+		{Def: SuperDesign(), Params: design, DefaultOptions: opts, Preflight: []wf.PreflightCheck{leafSizePreflight(), depthPreflight(), judgeCapPreflight(), designRoundsPreflight(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
 		{Def: SuperRoast(), Params: roast, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight()}},
 	}
 	for i := range registrations {

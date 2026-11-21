@@ -39,6 +39,82 @@ disagree.
   spawn allowlist — V2 accepts only V2-capable presets and hard-errors
   on the rest.
 
+## Approval and sandbox in unattended runs
+
+Children run under their coordinator's approval policy and sandbox.
+Codex copies the spawning turn's live `approval_policy` and sandbox onto
+every `spawn_agent` child, after any role file is applied. A role file
+(`[agents.<role>] config_file`), a spawn argument or a profile cannot
+set them per child (Codex 0.169). A child's approval prompt is shown in
+the child's thread only: the coordinator never sees it, so in a run
+nobody is watching, one prompt hangs the run.
+
+So launch the coordinator of an unattended run (super-auto, super-code,
+an eval) with no approvals inside a write-limited sandbox:
+
+```toml
+approval_policy = "never"
+sandbox_mode = "workspace-write"
+
+[sandbox_workspace_write]
+writable_roots = ["<each resolved root below>"]
+```
+
+Every child inherits it. A command outside the writable roots then
+fails, and the model sees the failure: a visible error beats an
+invisible prompt. The writable roots must cover every place the run
+writes routinely, resolved from the repo, not guessed: in a linked
+worktree `.git` is a pointer file, and the writes land elsewhere.
+
+- the run's worktree, its task worktrees and the workflow state dir
+  (`.superpowers/state/`);
+- `git rev-parse --path-format=absolute --git-common-dir` (objects,
+  refs and `worktrees/`), and for a linked worktree
+  `git rev-parse --absolute-git-dir` (its index and HEAD);
+- the bd store: the first line of `bd where`;
+- in a Go repo, `go env GOCACHE GOMODCACHE`;
+- `TMPDIR` (else `/tmp`).
+
+Add each as a root, or point it inside the run's roots before launch
+(`GOCACHE`, `GOMODCACHE` and `TMPDIR` under the run dir). Interactive
+`codex` did not apply `writable_roots` from the config in one run, so
+pass each root as `--add-dir <path>` as well (and `-a never -s
+workspace-write`). `super run` checks the layout before the run starts:
+its `write-roots` preflight probes each of these targets and refuses
+the run, naming the ones it cannot write, instead of letting a child
+fail on one mid-run. An unwritable Go cache only warns: a populated
+read-only cache still builds, and a build that must fill it fails
+visibly in the child. With approvals off, a child cannot escalate: a
+command the sandbox blocks is a blocked failure, reported as such.
+Sessions a person drives and answers stay on `on-request`.
+
+### Commands Codex refuses with approvals off
+
+Codex's own dangerous-command check runs before the sandbox and ignores
+paths. With `approval_policy = "never"` it refuses outright a command
+that `on-request` would have asked about (Codex 0.169):
+
+- `rm` with a force option before `--`: `--force`, or any short cluster
+  holding `f` (`-f`, `-rf`, `-fr`, `-r -f`, `rm x -f`, `/bin/rm -rf`).
+  Codex answers:
+  `` `<command>` rejected: rm -f style commands are not permitted. Use a safer approach ``.
+  One such line anywhere in a
+  `bash -c` / `-lc` script (a newline, `&&`, an `if` body, `$(...)`)
+  refuses the whole script, as does one reached through `sudo`, `env`
+  or `trap`.
+- A command nested more than eight wrappers deep:
+  `` rejected: blocked by policy ``.
+
+Everything else runs inside the sandbox, `git` included. To clean up a
+task worktree use `git restore <paths>`, `git clean -fd`, or `rm`
+without `-f` (`rm`, `rm -r`, `rmdir`). The refusal is about the form of
+the command, not the cleanup: use the equivalent and carry on. A
+refused command is never a request for user authorization, since
+nobody is there to grant one; when no equivalent works, report the
+refusal verbatim as the blocker cause. In r4-terra a child read this
+rejection as a refused escalation and blocked its unit as
+`BLOCKED_AUTH`.
+
 ## Waiting on children
 
 `wait_agent` is an event subscription, not a poll: a long wait wakes
