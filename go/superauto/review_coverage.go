@@ -39,7 +39,7 @@ done <<< "$rows" | jq -sc .
 `
 
 func taskCoverageRead(epic string) wf.Observation[shell.Result] {
-	return shell.Observe(shell.Run("bash", "-c", taskCoverageTreeScript, "task-coverage-tree", epic))
+	return shell.Observe(shell.Run("bash", "-c", taskCoverageTreeScript, "task-coverage-tree", epic).In("{integrationWorktree}"))
 }
 
 // Task notes project into the same coverage rows as amend and triage. The

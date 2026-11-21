@@ -545,8 +545,28 @@ func TestInvariant08ValidatedRouting(t *testing.T) {
 		t.Errorf("ConvergedTest: kind %q cases %v, want a compute routed by the five converged-verdict cases", s.Kind, s.Cases)
 	}
 	amend := findState(t, findDef(t, v, "redesign-cycle"), "AmendChecked")
-	if amend.Kind != "command" || amend.Cases == nil || !strings.Contains(strings.Join(amend.Argv, " "), "amend-check") {
-		t.Errorf("redesign-cycle/AmendChecked: kind %q argv %v, want the amend-check command routed by Cases", amend.Kind, amend.Argv)
+	if amend.Kind != "command" || !strings.Contains(strings.Join(amend.Argv, " "), "amend-check") {
+		t.Errorf("redesign-cycle/AmendChecked: kind %q argv %v, want the amend-check validator command", amend.Kind, amend.Argv)
+	}
+	// AmendChecked needs its typed command result so the successful route can
+	// bind the exact validated coverage bytes to the commit. Cases would pass
+	// only the exit case and context. TestAmendPublishesOnlyValidatedCoverage
+	// verifies that a non-success exit cannot commit or publish even if it
+	// prints a coverage receipt.
+	wantAmendRoutes := map[string]string{
+		"ok": "SpecsCommitted",
+		"spec committed: present coverage proposal":            "AmendCoverageProposed",
+		"rejected: restore specs, re-dispatch Amend Mode once": "Started",
+		"aborted — amend rejected twice":                       "AmendGiveUp",
+		"bad invocation: fix the call and re-run, no restore":  "AmendChecked",
+	}
+	if routes := slices.Compact(slices.Sorted(slices.Values(amend.Route))); len(routes) != len(wantAmendRoutes) {
+		t.Errorf("AmendChecked routes = %v, want only the validator outcomes", routes)
+	}
+	for label, target := range wantAmendRoutes {
+		if edge := invEdge(t, amend, label); edge.To != target {
+			t.Errorf("AmendChecked %q -> %s, want %s", label, edge.To, target)
+		}
 	}
 	for _, s := range v.States {
 		switch s.Kind {

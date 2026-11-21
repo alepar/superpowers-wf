@@ -293,8 +293,9 @@ func standaloneWorld(t *testing.T, defect string, snapshots ...*standaloneSnapsh
 		if raw, ok := files.read(d); ok {
 			return raw, true
 		}
-		if argv, _ := json.Marshal(d.Args["argv"]); strings.Contains(string(argv), `"findings-ledger"`) {
-			return refixDefaultRead(d) // readiness's ledger read: no ledger
+		if argv, _ := json.Marshal(d.Args["argv"]); strings.Contains(string(argv), `"findings-ledger"`) ||
+			strings.Contains(string(argv), `"task-coverage-tree"`) {
+			return refixDefaultRead(d) // the standalone fixture has neither a ledger nor task coverage notes
 		}
 		var value any
 		switch {

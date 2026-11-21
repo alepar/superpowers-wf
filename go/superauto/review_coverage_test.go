@@ -192,37 +192,38 @@ func TestReviewCoveragePromptBoundaries(t *testing.T) {
 }
 
 func TestAmendPublishesOnlyValidatedCoverage(t *testing.T) {
-	for _, rejected := range []bool{false, true} {
-		w := redesignWorld()
-		wftest.Stdout(w, "ok\nvalidated-amend:\nrequirements:\n- B1: changed - human scope change S999 | Windows TTY | omit cancellation | preserve error reporting\n",
-			"bash", "-c", amendCheckSpecsScript)
-		wftest.WrapRead(w, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
-			return func(d wf.ObservationDesc) (json.RawMessage, bool) {
-				argv, _ := json.Marshal(d.Args["argv"])
-				if d.Adapter == "shell" && string(argv) == `["cat","--","/records/amend-design-1.md"]` {
-					r, _ := json.Marshal(shell.Result{Stdout: "requirements: none affected\n"})
-					return r, true
+	for _, exit := range []AmendExit{AmendOK, AmendRejected, AmendBadInput, 9} {
+		t.Run(exit.String(), func(t *testing.T) {
+			w := redesignWorld()
+			wftest.Stdout(w, "ok\nvalidated-amend:\nrequirements:\n- B1: changed - human scope change S999 | Windows TTY | omit cancellation | preserve error reporting\n",
+				"bash", "-c", amendCheckSpecsScript)
+			wftest.WrapRead(w, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
+				return func(d wf.ObservationDesc) (json.RawMessage, bool) {
+					argv, _ := json.Marshal(d.Args["argv"])
+					if d.Adapter == "shell" && string(argv) == `["cat","--","/records/amend-design-1.md"]` {
+						r, _ := json.Marshal(shell.Result{Stdout: "requirements: none affected\n"})
+						return r, true
+					}
+					return next(d)
 				}
-				return next(d)
+			})
+			steps := []wftest.Step{amendDraft(AmendWritten, "last-good")}
+			wftest.Exit(w, int(exit), "bash", "-c", amendCheckSpecsScript)
+			switch exit {
+			case AmendRejected:
+				steps = append(steps, amendDraft(AmendWritten, "last-good"))
+			case AmendOK:
+				steps = append(steps, roastRound(Converged, 0, "r.md"))
+			}
+			runRedesignWithOptions(t, w, planOut(t, BeadPlan{Items: []WorkItem{{Title: "t1"}}}), Options{Autonomous: true}, steps...)
+			got := publishedReviewCoverage(t, w)
+			if exit != AmendOK && (len(got) != 0 || len(appliedKeys(w, "redesign/design/1/specs/")) != 0) {
+				t.Fatalf("amendment failed validation with %s but committed or published %+v", exit, got)
+			}
+			if exit == AmendOK && (len(got) != 1 || got[0].ID != "B1" || got[0].Source != "amend-design-1.md" || got[0].Status != "unmet") {
+				t.Fatalf("committed amendment published %+v", got)
 			}
 		})
-		steps := []wftest.Step{amendDraft(AmendWritten, "last-good")}
-		if rejected {
-			for range 2 {
-				wftest.ExitOnce(w, int(AmendRejected), "bash", "-c", amendCheckSpecsScript)
-			}
-			steps = append(steps, amendDraft(AmendWritten, "last-good"))
-		} else {
-			steps = append(steps, roastRound(Converged, 0, "r.md"))
-		}
-		runRedesignWithOptions(t, w, planOut(t, BeadPlan{Items: []WorkItem{{Title: "t1"}}}), Options{Autonomous: true}, steps...)
-		got := publishedReviewCoverage(t, w)
-		if rejected && len(got) != 0 {
-			t.Fatalf("rejected amendment published %+v", got)
-		}
-		if !rejected && (len(got) != 1 || got[0].ID != "B1" || got[0].Source != "amend-design-1.md" || got[0].Status != "unmet") {
-			t.Fatalf("committed amendment published %+v", got)
-		}
 	}
 }
 
@@ -231,11 +232,11 @@ func TestAmendPublishesChangedAfterPersonAnswer(t *testing.T) {
 	t.Run("keep unmet", func(t *testing.T) { testAmendCoverageAnswer(t, "keep-unmet", "unmet") })
 }
 
-func testAmendCoverageAnswer(t *testing.T, answer, status string) {
-	t.Helper()
+const checkedCoverageFixture = "requirements:\n- B1: changed - spike | Windows TTY | omit cancellation | preserve error reporting\n"
+
+func coverageApprovalWorld() *wftest.World {
 	w := redesignWorld()
-	const checked = "requirements:\n- B1: changed - spike | Windows TTY | omit cancellation | preserve error reporting\n"
-	wftest.Stdout(w, "ok\nvalidated-amend:\n"+checked, "bash", "-c", amendCheckSpecsScript)
+	wftest.Stdout(w, "ok\nvalidated-amend:\n"+checkedCoverageFixture, "bash", "-c", amendCheckSpecsScript)
 	var message string
 	var created bool
 	wftest.OnApply(w, func(effect wf.ExternalEffect) {
@@ -257,6 +258,12 @@ func testAmendCoverageAnswer(t *testing.T, answer, status string) {
 			return next(d)
 		}
 	})
+	return w
+}
+
+func testAmendCoverageAnswer(t *testing.T, answer, status string) {
+	t.Helper()
+	w := coverageApprovalWorld()
 	tr := runRedesign(t, w, planOut(t, BeadPlan{Items: []WorkItem{{Title: "t1"}}}), amendDraft(AmendWritten, "last-good"),
 		wftest.AnswerAt("AmendCoverageApproval", answer), roastRound(Converged, 0, "r.md"))
 	if len(records(tr, wf.JournalGateAnswered)) != 1 {
@@ -265,7 +272,7 @@ func testAmendCoverageAnswer(t *testing.T, answer, status string) {
 	got := publishedReviewCoverage(t, w)
 	decision := ""
 	if answer == "accept" {
-		decision = "AmendCoverageApproval accept for " + amendCoverageDigest(checked)
+		decision = "AmendCoverageApproval accept for " + amendCoverageDigest(checkedCoverageFixture)
 	}
 	if len(got) != 1 || got[0].Status != status || got[0].PersonDecision != decision {
 		t.Fatalf("after %s got %+v, want %s with decision %q", answer, got, status, decision)

@@ -59,6 +59,7 @@ func TestEveryRegisteredReservedGateHasDeliveryScenario(t *testing.T) {
 	}
 	tested["ScopeExtension"] = designState(t, "ScopeExtension")
 	tested["CursorRepairHold"] = designState(t, "CursorRepairHold")
+	tested["AmendCoverageApproval"] = redesignState(t, "AmendCoverageApproval")
 	for _, entry := range Registrations() {
 		var walk func(wf.DefView)
 		walk = func(def wf.DefView) {
@@ -77,6 +78,16 @@ func TestEveryRegisteredReservedGateHasDeliveryScenario(t *testing.T) {
 			}
 		}
 		walk(wf.Inspect(entry.Def))
+	}
+}
+
+func TestReservedAmendCoverageGateDelivery(t *testing.T) {
+	factory := func() *wftest.Sim {
+		return redesignSim(t, coverageApprovalWorld(), planOut(t, BeadPlan{Items: []WorkItem{{Title: "t1"}}}), Options{})
+	}
+	report := wftest.CheckReservedGateDelivery(factory, "redesign-cycle/AmendCoverageApproval", "accept", amendDraft(AmendWritten, "last-good"))
+	if report.PositiveControls != 8 || len(report.FixtureGaps) > 0 || len(report.Problems) > 0 {
+		t.Fatal(report)
 	}
 }
 

@@ -287,11 +287,15 @@ func runRedesign(t *testing.T, w *wftest.World, filed shell.Result, steps ...wft
 }
 
 func runRedesignWithOptions(t *testing.T, w *wftest.World, filed shell.Result, options Options, steps ...wftest.Step) *wftest.Trace {
+	return redesignSim(t, w, filed, options).Run(steps...)
+}
+
+func redesignSim(t *testing.T, w *wftest.World, filed shell.Result, options Options) *wftest.Sim {
 	t.Helper()
 	root := skillsRootFor(t)
 	wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.md").In("/wt")), filed)
 	params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}
-	return wftest.New(redesignHarness(), wftest.WithAssets(root), wftest.WithParams(params), wftest.WithOptions(options), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	return wftest.New(redesignHarness(), wftest.WithAssets(root), wftest.WithParams(params), wftest.WithOptions(options), wftest.WithWorld(w), wftest.WithTB(t))
 }
 
 func TestRedesignExits(t *testing.T) {
