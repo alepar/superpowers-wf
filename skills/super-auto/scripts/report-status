@@ -934,6 +934,9 @@ RS_CONTINUITY=$continuity RS_UNRECOVERED=$unrecovered RS_RUNDIR=$rundir RS_PARKE
     # A not-landed key is a limitation only when no outstanding finding
     # holds it too.
     notlanded = 0; for (k in unlanded) if (!(k in limkey) || (k in livekey)) notlanded++
+    # A findings.json that exists and cannot be read is unreadable, not absent
+    # (getline fails the same way for both).
+    if (!badfj && system("[ -e \"$RS_RUNDIR/findings.json\" ] && [ ! -r \"$RS_RUNDIR/findings.json\" ]") == 0) badfj = 1
     sweepok = tip != "" && havecb && trim(cb["sweep"]) != "" && sweepq(trim(cb["sweep"])) == ""
     for (i = 1; i <= ndv; i++) if (!(dvsweep[i] && sweepok)) addq(dv[i])
     if (truthy(flag["skipPlanRoast"])) addq("plan roast skipped")

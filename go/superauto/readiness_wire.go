@@ -58,6 +58,13 @@ type ReadinessSources struct {
 	// GapsUnreadable is why that read failed (gapsUnreadable), "" when it
 	// did not: the run is then not ready, with this reason.
 	GapsUnreadable string
+	// Findings is the findings ledger's text (the ledger I/O pair's read):
+	// a Blocking or Should-fix finding the ledger exit parked, or one still
+	// open, is unfinished work, so the run is not ready. FindingsUnreadable is why that read
+	// is unusable (findingsSource), "" when it is not: an unreadable ledger
+	// is not a clean one.
+	Findings           string
+	FindingsUnreadable string
 }
 
 // ComputeReadiness drops findings on excluded paths, assembles the facts from
@@ -74,6 +81,20 @@ func ComputeReadiness(s ReadinessSources) FinalReview {
 	if s.RoastDegraded && roast.Cause == "" {
 		roast = LatestRoast{Cause: "degraded: the latest code roast exited degraded and left no readable result of its own"}
 	}
+	// The ledger is read as report-status reads it (scanFindingsLedger), not
+	// through Parse: the Verdict follows the status line for every shape of
+	// file. No text is no ledger.
+	var parked, open, parkedUnreadable []string
+	switch {
+	case s.FindingsUnreadable != "":
+		parkedUnreadable = []string{s.FindingsUnreadable}
+	case s.Findings != "":
+		var seen bool
+		if parked, open, seen = scanFindingsLedger(s.Findings); !seen {
+			parked, open = nil, nil
+			parkedUnreadable = []string{`the findings ledger has no entries array in the layout report-status reads (a line starting two spaces, then "entries": )`}
+		}
+	}
 	return Readiness(review, ReadinessFacts{
 		SuiteGreen:     s.Suite,
 		Collection:     collection,
@@ -82,7 +103,8 @@ func ComputeReadiness(s ReadinessSources) FinalReview {
 		FinishFollows:  s.FinishFollows,
 		ParkedWork:     parkedWork(s.Parked),
 		FinishBuildRed: FinishBuildRed(s.FinishBuild),
-		DesignGaps:     designGaps(s.Gaps),
+		ParkedFindings: parked, OpenFindings: open, ParkedFindingsUnreadable: parkedUnreadable,
+		DesignGaps: designGaps(s.Gaps),
 		DesignGapsUnreadable: func() []string {
 			var why []string
 			if s.GapsUnreadable != "" {

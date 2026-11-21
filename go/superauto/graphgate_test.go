@@ -332,6 +332,9 @@ func refixDefaultRead(d wf.ObservationDesc) (json.RawMessage, bool) {
 	case argv[2] == refixFactsScript:
 		out, _ := json.Marshal(shell.Result{Stdout: "{}"})
 		return out, true
+	case argv[2] == findingsReadScript: // readiness's ledger read: no ledger
+		out, _ := json.Marshal(shell.Result{Stdout: findingsLedgerRead})
+		return out, true
 	case argv[2] == receiptReadScript && argv[3] == "finish-build",
 		// Code's progress read runs in the integration worktree; the
 		// top level's (no dir) is the test's to script.
@@ -341,6 +344,10 @@ func refixDefaultRead(d wf.ObservationDesc) (json.RawMessage, bool) {
 	}
 	return nil, false
 }
+
+// findingsLedgerRead is what readiness's ledger read prints in a world that
+// does not script it: no ledger. A test that needs one sets it and restores it.
+var findingsLedgerRead = "absent\n"
 
 // emptyTree answers ExternalRepair's tree read: no bead claimed or closed
 // outside the run.

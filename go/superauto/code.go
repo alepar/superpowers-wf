@@ -532,7 +532,9 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		// A ledger read that fails is not "no gap": the run is not ready,
 		// with the reason.
 		gaps, gapsErr := wf.Observed(c, promoLedgersObs)
-		computed := ComputeReadiness(ReadinessSources{Review: wf.ComputedOf(c, shape).Review, Suite: SuiteGreenFrom(evidence),
+		// The same holds for the findings ledger and its parked findings.
+		findings, findingsBad := findingsSource(wf.Observed(c, readinessLedgerObs))
+		computed := ComputeReadiness(ReadinessSources{Review: wf.ComputedOf(c, shape).Review, Suite: SuiteGreenFrom(evidence), Findings: findings, FindingsUnreadable: findingsBad,
 			NoCollection: true, FinishFollows: true, Deferrals: deferrals.Stdout, Parked: parked.Stdout, FinishBuild: finishBuildFact.Stdout, Gaps: gaps.Stdout, GapsUnreadable: gapsUnreadable(gaps, gapsErr)})
 		out := codeAcceptance{Review: &computed}
 		latest, err := wf.Observed(c, stamp)
@@ -560,7 +562,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		out.Case = acceptAccepted
 		return out, nil
 	})
-	acceptance.Observes(bd.CloseEligible("{epic}"), receiptFile, identityNow, stamp, deferralsFile, parkedObs, standaloneFinishBuild, promoLedgersObs)
+	acceptance.Observes(bd.CloseEligible("{epic}"), receiptFile, identityNow, stamp, deferralsFile, parkedObs, standaloneFinishBuild, promoLedgersObs, readinessLedgerObs)
 
 	// Terminals follow the path/preflight states; each success requires a durable snapshot.
 	// Every yield carries the same facts: the ledger ref and the tallies from

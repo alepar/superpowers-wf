@@ -293,6 +293,9 @@ func standaloneWorld(t *testing.T, defect string, snapshots ...*standaloneSnapsh
 		if raw, ok := files.read(d); ok {
 			return raw, true
 		}
+		if argv, _ := json.Marshal(d.Args["argv"]); strings.Contains(string(argv), `"findings-ledger"`) {
+			return refixDefaultRead(d) // readiness's ledger read: no ledger
+		}
 		var value any
 		switch {
 		case d.Adapter == "bd" && d.Op == "show":

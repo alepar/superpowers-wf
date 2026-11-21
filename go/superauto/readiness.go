@@ -196,6 +196,17 @@ type ReadinessFacts struct {
 	// listing, a ledger that cannot be read), one entry each: an unknown
 	// count is not zero.
 	DesignGapsUnreadable []string `json:"designGapsUnreadable,omitempty"`
+	// ParkedFindings lists the Blocking and Should-fix findings the ledger
+	// exit parked (scanFindingsLedger), each with its park reason: unfinished
+	// work report-status counts too.
+	ParkedFindings []string `json:"parkedFindings,omitempty"`
+	// OpenFindings lists the live open Blocking and Should-fix findings of
+	// the ledger (scanFindingsLedger): outstanding as well, and counted by
+	// report-status as "findings open".
+	OpenFindings []string `json:"openFindings,omitempty"`
+	// ParkedFindingsUnreadable says why the findings ledger could not be
+	// read, one entry each: an unknown count is not zero.
+	ParkedFindingsUnreadable []string `json:"parkedFindingsUnreadable,omitempty"`
 }
 
 // Readiness returns review with Ready, ReadyReasons and Acceptance filled.
@@ -204,7 +215,8 @@ type ReadinessFacts struct {
 // checkable facts: the suite green at the current identity, every
 // Blocking/Should-fix finding of the latest review deferred with a bd issue
 // (no deferral writer yet; see FindingDeferral),
-// the collection complete, and every scope gate met. Ready is true exactly when
+// the collection complete, every scope gate met, no work task parked, the
+// finish build green, no design gap and no parked or open ledger finding. Ready is true exactly when
 // no gate is unmet; each unmet gate adds one reason string.
 // Hides: the gate list. A new gate is one clause in this function.
 // Does not: read the agent's opinion, Acceptance or the checks (a pending
@@ -245,6 +257,15 @@ func Readiness(review FinalReview, f ReadinessFacts) FinalReview {
 	}
 	for _, why := range f.DesignGapsUnreadable {
 		reasons = append(reasons, "task-tree gaps unreadable: "+why)
+	}
+	for _, p := range f.ParkedFindings {
+		reasons = append(reasons, "finding parked: "+p)
+	}
+	for _, o := range f.OpenFindings {
+		reasons = append(reasons, "finding open: "+o)
+	}
+	for _, why := range f.ParkedFindingsUnreadable {
+		reasons = append(reasons, "findings ledger unreadable: "+why)
 	}
 	review.Ready = len(reasons) == 0
 	review.ReadyReasons = reasons

@@ -4,6 +4,8 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
+	"fmt"
 	"slices"
 	"sort"
 	"strconv"
@@ -305,6 +307,116 @@ func ledgerDeferredLines(l *Ledger) []string {
 		out = append(out, "- "+oneLine(line))
 	}
 	return out
+}
+
+// scanFindingsLedger reads the findings ledger's text as report-status reads
+// it (readparked), so the two cannot disagree: line by line, in the layout
+// Ledger.Render writes (an entry is an object at four spaces, its fields at
+// six), not as JSON. It returns one line per parked finding (status
+// escalated, parked, severity Blocking or Should-fix: its anchor and text,
+// then why it was parked) and one per live open finding (status open, the
+// same severities: its anchor and text), whatever the entry's owner. seen is
+// false when the text has no entries line at two spaces: report-status then
+// prints "findings.json unreadable", for a compact or truncated ledger too.
+// What the script ignores is ignored here: the version, an unknown status or
+// severity, text around the layout.
+func scanFindingsLedger(text string) (parked, open []string, seen bool) {
+	var inEntry, inKeys, isParked bool
+	var status, severity, anchor, body, reason string
+	value := func(line, field string) string {
+		raw := strings.TrimSuffix(strings.TrimPrefix(line, `      "`+field+`": `), ",")
+		var s string
+		if json.Unmarshal([]byte(raw), &s) != nil {
+			return strings.Trim(raw, `"`)
+		}
+		return s
+	}
+	for _, line := range strings.Split(text, "\n") {
+		line = strings.TrimSuffix(line, "\r")
+		switch {
+		case strings.HasPrefix(line, `  "entries": `):
+			seen = true
+			continue
+		case strings.HasPrefix(line, "    {"):
+			inEntry, inKeys, isParked = true, false, false
+			status, severity, anchor, body, reason = "", "", "", "", ""
+			continue
+		case !inEntry:
+			continue
+		case inKeys:
+			inKeys = !strings.HasPrefix(line, "      ]")
+			continue
+		case strings.HasPrefix(line, `      "keys": [`):
+			inKeys = !strings.HasSuffix(strings.TrimSuffix(line, ","), "]")
+			continue
+		}
+		switch {
+		case strings.HasPrefix(line, `      "status": "escalated"`):
+			status = "escalated"
+		case strings.HasPrefix(line, `      "status": "open"`):
+			status = "open"
+		case strings.HasPrefix(line, `      "parked": true`):
+			isParked = true
+		case strings.HasPrefix(line, `      "severity": "Blocking"`):
+			severity = "Blocking"
+		case strings.HasPrefix(line, `      "severity": "Should-fix"`):
+			severity = "Should-fix"
+		case strings.HasPrefix(line, `      "anchor": "`):
+			anchor = value(line, "anchor")
+		case strings.HasPrefix(line, `      "text": "`):
+			body = value(line, "text")
+		case strings.HasPrefix(line, `      "reason": "`):
+			reason = value(line, "reason")
+		}
+		if !strings.HasPrefix(line, "    }") {
+			continue
+		}
+		inEntry = false
+		switch {
+		case severity == "":
+		case status == "open":
+			open = append(open, fmt.Sprintf("%s: %s", anchor, oneLineText(body)))
+		case status == "escalated" && isParked:
+			parked = append(parked, fmt.Sprintf("%s: %s (%s)", anchor, oneLineText(body), reason))
+		}
+	}
+	return parked, open, seen
+}
+
+// findingsReadScript is readiness's read of the findings ledger $1. Unlike
+// receiptReadScript it tells no ledger from an unusable one: it prints
+// "absent" for a file that does not exist, and "present" then the file's
+// text for one that does; a file that exists and cannot be read fails the
+// read.
+const findingsReadScript = `[ -e "$1" ] || { echo absent; exit 0; }
+echo present
+cat -- "$1"`
+
+// readinessLedgerObs is the readiness sites' read of the findings ledger.
+var readinessLedgerObs = shell.Observe(shell.Run("bash", "-c", findingsReadScript, "findings-ledger", inRecords(FindingsPath)))
+
+// findingsSource is the ledger text of a findingsReadScript read, and why it
+// is unusable ("" when it is not). No file is no ledger: "", "". A file that
+// is blank, and a read that failed, are unusable, as report-status prints
+// "findings.json unreadable" for a ledger with no entries array: an
+// unreadable ledger is not a clean one.
+func findingsSource(r shell.Result, err error) (text, unreadable string) {
+	if err != nil {
+		return "", "the findings ledger read failed: " + err.Error()
+	}
+	if r.Exit != 0 {
+		return "", fmt.Sprintf("the findings ledger read exited %d: %s", r.Exit, strings.TrimSpace(r.Stderr))
+	}
+	marker, text, _ := strings.Cut(r.Stdout, "\n")
+	switch {
+	case marker == "absent":
+		return "", ""
+	case marker != "present":
+		return "", fmt.Sprintf("the findings ledger read printed no presence line (%q)", marker)
+	case strings.TrimSpace(text) == "":
+		return "", "the findings ledger file is blank"
+	}
+	return text, ""
 }
 
 // reportLedger reads the ledger for a report: nil and an Untested line when it
