@@ -237,6 +237,8 @@ func registeredCheckerFactory(t *testing.T, registration wf.Registration, codeBe
 			runParams["records"] = t.TempDir()
 			world = designWorld(bd.Issue{ID: "l1"})
 			wftest.OnApply(world, nested.apply)
+			// The synthetic design has no promotion or degraded-coverage ledgers.
+			wftest.Set(world, shell.Observe(shell.Run("bash", "-c", promoLedgersScript, "promo-ledgers", runParams["records"])), shell.Result{})
 			wftest.Set(world, git.Status(runParams["integrationWorktree"]), git.StatusResult{Clean: true})
 			// This retained recording names hb5-jme; give its synthetic probe a matching tree.
 			for _, epic := range []string{"hb5-jme", "hbc-2ym"} {
