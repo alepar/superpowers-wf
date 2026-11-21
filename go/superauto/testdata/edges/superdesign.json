@@ -1,6 +1,6 @@
 {
  "definition": "superdesign",
- "hash": "sha256:12402880f4090a73",
+ "hash": "sha256:1114833ed3cb94b9",
  "sources": {
   "journals": [
    "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
@@ -179,40 +179,40 @@
   "checker": "wftest.Check MaxRuns=16 Seeds=4 MaxSteps=16 (TestRegisteredWorkflowCheck)"
  },
  "summary": {
-  "states": 329,
-  "edges": 1024,
-  "denominator": 1017,
+  "states": 331,
+  "edges": 1034,
+  "denominator": 1027,
   "triggers": {
-   "derived": 884,
+   "derived": 887,
    "n/a": 3,
    "recorded": 11,
-   "unknown": 122,
+   "unknown": 129,
    "unreachable": 4
   },
   "drivers": {
    "budget": 29,
    "child-exit": 39,
-   "command-exit": 55,
-   "failure-class": 284,
-   "observation": 306,
-   "person-gate": 25,
-   "retry-exhausted": 200,
+   "command-exit": 56,
+   "failure-class": 288,
+   "observation": 308,
+   "person-gate": 27,
+   "retry-exhausted": 201,
    "unit-result": 79
   },
   "covered": {
-   "any": 111,
+   "any": 112,
    "checker": 83,
    "recorded": 78,
    "replay": 32
   },
   "tiers": {
    "engine": {
-    "edges": 762,
-    "known": 647,
-    "covered": 81
+    "edges": 770,
+    "known": 650,
+    "covered": 82
    },
    "model": {
-    "edges": 255,
+    "edges": 257,
     "known": 248,
     "covered": 30
    }
@@ -10076,7 +10076,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/ledger_exit.go:1104"
+      "source": "go/superauto/ledger_exit.go:1113"
      },
      "coverage": {
       "checker": false
@@ -20375,7 +20375,7 @@
      "tier": "model",
      "guard": "route closure's only candidate: any accepted result",
      "effects": [
-      "shell.run key=local-tree/{localEpicId}/initial argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nbd list --label \\\"$1\\\" --all --json --limit 0 \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"local-tree-dump\", \"sp:{treeRootId}\", \"\\x1ewf.path:{records}/{localEpicId}-tree.json\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"sp:{treeRootId}\",\"Expand\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"local-tree\"},{\"Text\":\"/\"},{\"Text\":\"{localEpicId}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"initial\"}]",
+      "shell.run key=local-tree/{localEpicId}/initial argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nbd list --label \\\"$1\\\" --all --json --limit 0 \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"local-tree-dump\", \"sp:{treeRootId}\", \"{records}/{localEpicId}-tree.json\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"sp:{treeRootId}\",\"Expand\":true}]},{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{records}/{localEpicId}-tree.json\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"local-tree\"},{\"Text\":\"/\"},{\"Text\":\"{localEpicId}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"initial\"}]",
       "bd.create key=bd/sp:{treeRootId}/{work.title} issue=bd.Issue{ID: \"\", Title: \"{work.title}\", Description: \"{work.description}\", Type: \"\", Status: \"\", Priority: 0, Labels: [\"sp:{treeRootId}\"], Parent: \"{localEpicId}\", NoInheritLabels: true, RootLabel: \"sp:{treeRootId}\"}"
      ],
      "trigger": {
@@ -21443,7 +21443,7 @@
      "guard": "route closure's only candidate: any accepted result",
      "effects": [
       "inc localRepairRound",
-      "shell.run key=local-tree-repair/{localEpicId}/{round} argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nbd list --label \\\"$1\\\" --all --json --limit 0 \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"local-tree-dump\", \"sp:{treeRootId}\", \"\\x1ewf.path:{records}/{localEpicId}-tree.json\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"sp:{treeRootId}\",\"Expand\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]"
+      "shell.run key=local-tree-repair/{localEpicId}/{round} argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nbd list --label \\\"$1\\\" --all --json --limit 0 \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"local-tree-dump\", \"sp:{treeRootId}\", \"{records}/{localEpicId}-tree.json\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"sp:{treeRootId}\",\"Expand\":true}]},{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{records}/{localEpicId}-tree.json\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]"
      ],
      "trigger": {
       "status": "derived",
@@ -21605,7 +21605,7 @@
       "inc localRepairRound",
       "shell.run key=stepback-plan/{localEpicId}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/promo-stepback-{localEpicId}-r{round}.json\"] dir=\"{workdir}\" stdin=\"e3BsYW59\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/promo-stepback-{localEpicId}-r{round}.json\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
       "shell.run key=stepback-close/{localEpicId}/{round}/{id} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nid=$1 epic=$2\\none() { jq -c 'if type == \\\"array\\\" then .[0] else . end'; }\\nkeep() { printf 'kept %s: %s\\\\n' \\\"$id\\\" \\\"$1\\\"; exit 0; }\\nrow=$(bd show \\\"$id\\\" --json 2\u003e/dev/null | one) || keep \\\"not found\\\"\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\\" = \\\"$epic\\\" ] || keep \\\"not a child of $epic\\\"\\nst=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n[ \\\"$st\\\" = open ] || keep \\\"status $st\\\"\\n# An assignee is null (unclaimed) or a string; any other value is no proof.\\nas=$(printf '%s' \\\"$row\\\" | jq -er 'if .assignee == null then \\\"\\\" elif (.assignee | type) == \\\"string\\\" then .assignee else error(\\\"assignee\\\") end' 2\u003e/dev/null) || keep \\\"assignee unreadable\\\"\\n[ -z \\\"$as\\\" ] || keep \\\"claimed\\\"\\nqueue=$id n=0\\nwhile [ -n \\\"$queue\\\" ]; do\\n  set -- $queue; at=$1; shift; queue=\\\"$*\\\"; n=$((n + 1)); [ \\\"$n\\\" -le 500 ] || keep \\\"descendants unreadable\\\"\\n  # The whole listing, read and parsed before any of it is used: a failed\\n  # read or parse at any level keeps the bead (its unread work may be\\n  # started, merged or claimed).\\n  raw=$(bd children \\\"$at\\\" --json) || keep \\\"descendants of $at unreadable\\\"\\n  # Exactly one JSON array, every element a child with a non-empty string id\\n  # and status, and an assignee that is null or a string (false, 0 or an\\n  # array is no proof of unclaimed); jq -s fails on any parse\\n  # error, and only a verified empty array means no children.\\n  rows=$(printf '%s' \\\"$raw\\\" | jq -sr 'if length == 1 and (.[0] | type) == \\\"array\\\" and all(.[0][]; type == \\\"object\\\" and (.id | type) == \\\"string\\\" and .id != \\\"\\\" and (.status | type) == \\\"string\\\" and .status != \\\"\\\" and (.assignee == null or (.assignee | type) == \\\"string\\\"))\\n    then .[0][] | [.id, .status, (.assignee // \\\"\\\")] | @tsv else error(\\\"not one array of children\\\") end' 2\u003e/dev/null) || keep \\\"descendants of $at unparsable\\\"\\n  while IFS=$'\\\\t' read -r kid kst kas; do\\n    [ -n \\\"$kid\\\" ] || continue\\n    { [ \\\"$kst\\\" = open ] \u0026\u0026 [ -z \\\"$kas\\\" ]; } || keep \\\"descendant $kid is $kst${kas:+, claimed}\\\"\\n    queue=\\\"$queue $kid\\\"\\n  done \u003c\u003c\u003c \\\"$rows\\\"\\ndone\\nrc=0\\nbd update \\\"$id\\\" --status closed --if-status open --if-assignee '' --append-notes \\\"superseded by a step-back\\\" \u003e/dev/null || rc=$?\\n[ \\\"$rc\\\" != 13 ] || keep \\\"status or claim changed at the close\\\"\\n[ \\\"$rc\\\" = 0 ] || exit \\\"$rc\\\"\\nprintf 'closed %s\\\\n' \\\"$id\\\"\", \"stepback-close\", \"{id}\", \"{localEpicId}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
-      "shell.run key=local-tree-repair/{localEpicId}/{round} argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nbd list --label \\\"$1\\\" --all --json --limit 0 \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"local-tree-dump\", \"sp:{treeRootId}\", \"\\x1ewf.path:{records}/{localEpicId}-tree.json\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"sp:{treeRootId}\",\"Expand\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]"
+      "shell.run key=local-tree-repair/{localEpicId}/{round} argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nbd list --label \\\"$1\\\" --all --json --limit 0 \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"local-tree-dump\", \"sp:{treeRootId}\", \"{records}/{localEpicId}-tree.json\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"sp:{treeRootId}\",\"Expand\":true}]},{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{records}/{localEpicId}-tree.json\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]"
      ],
      "trigger": {
       "status": "derived",
@@ -27440,14 +27440,14 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
-      "git.commit key=redesign/{loop}/{cycle}/specs/{lastGood} message=\"redesign {loop}-{cycle}: amend specs\" paths=[\"docs/superpowers/specs/{slug}/*-design.md\"] worktree=\"{integrationWorktree}\"",
-      "git.commit key=redesign/{loop}/{cycle}/specs/{lastGood} message=\"redesign {loop}-{cycle}: amend specs\\n\\nCoverage-SHA256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\" paths=[\"docs/superpowers/specs/{slug}/*-design.md\"] worktree=\"{integrationWorktree}\"",
+      "git.commit key=redesign/{loop}/{cycle}/specs/{lastGood} message=\"redesign {loop}-{cycle}: amend specs\" paths=[\"docs/superpowers/specs/{slug}/*-design.md\"] worktree=\"{integrationWorktree}\" argTemplates=[{\"Path\":[\"worktree\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]},{\"Path\":[\"message\"],\"Spans\":[{\"Text\":\"redesign {loop}-{cycle}: amend specs\",\"Expand\":true},{\"Text\":\"\"}]}] keyTemplate=[{\"Text\":\"redesign/{loop}/{cycle}/specs/{lastGood}\",\"Expand\":true}]",
+      "git.commit key=redesign/{loop}/{cycle}/specs/{lastGood} message=\"redesign {loop}-{cycle}: amend specs\\n\\nCoverage-SHA256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\" paths=[\"docs/superpowers/specs/{slug}/*-design.md\"] worktree=\"{integrationWorktree}\" argTemplates=[{\"Path\":[\"worktree\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]},{\"Path\":[\"message\"],\"Spans\":[{\"Text\":\"redesign {loop}-{cycle}: amend specs\",\"Expand\":true},{\"Text\":\"\\n\\nCoverage-SHA256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}]}] keyTemplate=[{\"Text\":\"redesign/{loop}/{cycle}/specs/{lastGood}\",\"Expand\":true}]",
       "shell.run key=review-coverage/amend/{loop}/{cycle}/{lastGood} argv=[\"bash\", \"-c\", \"set -e\\ncommit=$(git log --format=%B -n 1 --fixed-strings --grep=\\\"Effect-Key: $2\\\")\\nif ! grep -Fqx -- \\\"Effect-Key: $2\\\" \u003c\u003c\u003c \\\"$commit\\\"; then\\n  [ -z \\\"$5\\\" ] \u0026\u0026 exit 0\\n  echo \\\"the spec commit for this coverage proposal is missing\\\" \u003e\u00262\\n  exit 1\\nfi\\ngrep -Fqx -- \\\"Coverage-SHA256: $3\\\" \u003c\u003c\u003c \\\"$commit\\\" || {\\n  echo \\\"the spec commit has a different validated coverage digest\\\" \u003e\u00262\\n  exit 1\\n}\\nif [ -n \\\"$5\\\" ]; then\\n  sum=$(sha256sum -- \\\"$4\\\")\\n  [ \\\"${sum%% *}\\\" = \\\"$5\\\" ] || { echo \\\"the presented coverage proposal changed\\\" \u003e\u00262; exit 1; }\\nfi\\nset -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"review-coverage\", \"{records}/review-coverage/amend-{loop}-{cycle}-{lastGood}.json\", \"redesign/{loop}/{cycle}/specs/{lastGood}\", \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\", \"{records}/amend-{loop}-{cycle}-{lastGood}-coverage-proposal.json\", \"\"] dir=\"{integrationWorktree}\" stdin=\"W10K\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/review-coverage/amend-{loop}-{cycle}-{lastGood}.json\",\"Path\":true}]},{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"redesign/{loop}/{cycle}/specs/{lastGood}\",\"Expand\":true}]},{\"Path\":[\"argv\",\"7\"],\"Spans\":[{\"Text\":\"{records}/amend-{loop}-{cycle}-{lastGood}-coverage-proposal.json\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"review-coverage\"},{\"Text\":\"/\"},{\"Text\":\"amend\"},{\"Text\":\"/\"},{\"Text\":\"{loop}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{cycle}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{lastGood}\",\"Expand\":true}]"
      ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:728"
+      "source": "go/superauto/code.go:743"
      },
      "coverage": {
       "checker": false
@@ -27470,7 +27470,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1084"
+      "source": "go/superauto/redesign.go:1086"
      },
      "coverage": {
       "checker": false
@@ -27492,7 +27492,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1085"
+      "source": "go/superauto/redesign.go:1087"
      },
      "coverage": {
       "checker": false
@@ -27511,7 +27511,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1086"
+      "source": "go/superauto/redesign.go:1088"
      },
      "coverage": {
       "checker": false
@@ -27553,12 +27553,12 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
-      "git.commit key=redesign/{loop}/{cycle}/specs/{lastGood} message=\"redesign {loop}-{cycle}: amend specs\\n\\nCoverage-SHA256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\\nCoverage-Proposal: \" paths=[\"docs/superpowers/specs/{slug}/*-design.md\"] worktree=\"{integrationWorktree}\""
+      "git.commit key=redesign/{loop}/{cycle}/specs/{lastGood} message=\"redesign {loop}-{cycle}: amend specs\\n\\nCoverage-SHA256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\\nCoverage-Proposal: \" paths=[\"docs/superpowers/specs/{slug}/*-design.md\"] worktree=\"{integrationWorktree}\" argTemplates=[{\"Path\":[\"worktree\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]},{\"Path\":[\"message\"],\"Spans\":[{\"Text\":\"redesign {loop}-{cycle}: amend specs\",\"Expand\":true},{\"Text\":\"\\n\\nCoverage-SHA256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\\nCoverage-Proposal: \"}]}] keyTemplate=[{\"Text\":\"redesign/{loop}/{cycle}/specs/{lastGood}\",\"Expand\":true}]"
      ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1088"
+      "source": "go/superauto/redesign.go:1090"
      },
      "coverage": {
       "checker": false
@@ -27774,7 +27774,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1133"
+      "source": "go/superauto/redesign.go:1217"
      },
      "coverage": {
       "checker": false
@@ -30327,7 +30327,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1059"
+      "source": "go/superauto/redesign.go:1061"
      },
      "coverage": {
       "checker": false
@@ -30346,7 +30346,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1060"
+      "source": "go/superauto/redesign.go:1062"
      },
      "coverage": {
       "checker": false
@@ -30380,7 +30380,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/redesign.go:1070",
+      "source": "go/superauto/redesign.go:1072",
       "step": {
        "op": "answer",
        "state": "superdesign/super-design/redesign-cycle/AmendCoverageApproval",
@@ -30406,7 +30406,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/redesign.go:1071",
+      "source": "go/superauto/redesign.go:1073",
       "step": {
        "op": "answer",
        "state": "superdesign/super-design/redesign-cycle/AmendCoverageApproval",

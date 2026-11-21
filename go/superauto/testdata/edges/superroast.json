@@ -35,29 +35,29 @@
  },
  "summary": {
   "states": 58,
-  "edges": 104,
-  "denominator": 104,
+  "edges": 105,
+  "denominator": 105,
   "triggers": {
-   "derived": 104
+   "derived": 105
   },
   "drivers": {
    "child-exit": 14,
    "command-exit": 14,
-   "failure-class": 18,
+   "failure-class": 19,
    "observation": 27,
    "retry-exhausted": 20,
    "unit-result": 11
   },
   "covered": {
-   "any": 43,
+   "any": 44,
    "checker": 27,
    "recorded": 41
   },
   "tiers": {
    "engine": {
-    "edges": 77,
-    "known": 77,
-    "covered": 35
+    "edges": 78,
+    "known": 78,
+    "covered": 36
    },
    "model": {
     "edges": 27,
