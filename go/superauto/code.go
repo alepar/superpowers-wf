@@ -1768,7 +1768,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// an unknown object) is a failed check and goes to Blocker. One visit per
 	// implementation pass: a bead closed again after its reopen goes to
 	// Blocker instead of being reopened twice.
-	integrated := closedCheck.To(closedElsewhere, "closed elsewhere and integrated: done").With(blockerRetire())
+	integrated := closedCheck.To(closedElsewhere, "closed elsewhere and integrated: done").With(blockerRetire(), parkLanded())
 	// Not integrated: nothing shows whether a child closed it by mistake or a
 	// person cancelled it, so a deliberate cancel is never merged over. The
 	// task is recorded under externalChange in run.md and ClosedUnmerged asks
@@ -1936,9 +1936,9 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		shell.Run("bash", "-c", taskWorktreeRemoveScript, "task-worktree-rm", wf.PathTemplate("{taskWorktree}"), wf.PathTemplate("{workspace}"), taskWorktreeMarkValue).In("{integrationWorktree}"))
 	// A closed task retires its own blockers (r3-sonnet r1s-ixz: a RESOLVEd
 	// Merge blocker stayed open after its task landed).
-	closedMerged := closeBead.To(merged, "closed").With(bd.Close(wf.KeyOf("close", "{id}"), "{id}", "merged"), removeTaskWorktree, blockerRetire())
-	closedSuperseded := closeBead.To(already, "closed (superseded)").With(bd.Close(wf.KeyOf("close", "{id}"), "{id}", "superseded by {by}"), removeTaskWorktree, blockerRetire())
-	closedAlready := closeBead.To(already, "closed (already merged)").With(bd.Close(wf.KeyOf("close", "{id}"), "{id}", "already merged"), removeTaskWorktree, blockerRetire())
+	closedMerged := closeBead.To(merged, "closed").With(bd.Close(wf.KeyOf("close", "{id}"), "{id}", "merged"), removeTaskWorktree, blockerRetire(), parkLanded())
+	closedSuperseded := closeBead.To(already, "closed (superseded)").With(bd.Close(wf.KeyOf("close", "{id}"), "{id}", "superseded by {by}"), removeTaskWorktree, blockerRetire(), parkLanded())
+	closedAlready := closeBead.To(already, "closed (already merged)").With(bd.Close(wf.KeyOf("close", "{id}"), "{id}", "already merged"), removeTaskWorktree, blockerRetire(), parkLanded())
 	closeBead.RouteCases(wf.Cases[Close, codeCloseKind](func(k codeCloseKind) codeCloseKind { return k }, closes,
 		// A merged task's stated limitations (vision A1) are filed as
 		// verify-elsewhere beads, which the report lists under Not verified.

@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
@@ -826,5 +827,153 @@ func TestBlockerRetireFailsClosedOnAnAmbiguousMatch(t *testing.T) {
 				s.run(nil, "bd", "close", id)
 			}
 		})
+	}
+}
+
+// r3-sonnet successor .2: the predecessor parked t (task-blocked); the
+// successor carried parked.json over, landed t, and its report still listed
+// t as parked. A park record is current only while its task has not landed:
+// every integrated exit of a task clears the task's record (parked false,
+// why), so readiness, the parked count, report-status and the hand-off read
+// t as landed, not parked.
+func TestALandedTaskClearsItsParkRecord(t *testing.T) {
+	for _, st := range wf.Inspect(taskChild().Def()).States {
+		for _, e := range st.Edges {
+			closes := slices.ContainsFunc(e.Effects, func(ef string) bool { return strings.HasPrefix(ef, "bd.close key=close/") })
+			if (closes || st.Name == "ClosedCheck" && e.To == "TaskClosedElsewhere") &&
+				!slices.ContainsFunc(e.Effects, func(ef string) bool { return strings.HasPrefix(ef, "shell.run key=park-landed/") }) {
+				t.Errorf("%s -> %s lands the task without clearing its park record: %v", st.Name, e.To, e.Effects)
+			}
+		}
+	}
+	rec := filepath.Join(t.TempDir(), "records", ParkedPath)
+	if err := os.MkdirAll(filepath.Dir(rec), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	before := `[{"id":"t","title":"glyphs","kind":"task-blocked","step":"ParkTasks","reason":"blocked","parked":true,"prior":"open"},
+{"id":"u","title":"size","kind":"task-blocked","step":"ParkTasks","reason":"blocked","parked":true,"prior":"open"}]`
+	if err := os.WriteFile(rec, []byte(before), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if es, _ := readParked(shell.Result{Stdout: before}); parkedTasks(es) != 2 {
+		t.Fatalf("fixture: %d parked", parkedTasks(es))
+	}
+	for range 2 {
+		if out, err := exec.Command("bash", "-c", parkLandedScript, "park-landed", "t", rec).CombinedOutput(); err != nil {
+			t.Fatalf("park-landed: %v: %s", err, out)
+		}
+	}
+	// No record at all is nothing to clear.
+	if out, err := exec.Command("bash", "-c", parkLandedScript, "park-landed", "t", filepath.Join(t.TempDir(), ParkedPath)).CombinedOutput(); err != nil {
+		t.Fatalf("park-landed with no parked.json: %v: %s", err, out)
+	}
+	raw, err := os.ReadFile(rec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	es, err := readParked(shell.Result{Stdout: string(raw)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := parkedTasks(es); n != 1 {
+		t.Errorf("parked count %d after t landed, want 1 (u only)", n)
+	}
+	for _, line := range parkedWork(string(raw)) {
+		if strings.Contains(line, "t (") {
+			t.Errorf("readiness still lists t parked: %q", line)
+		}
+	}
+	for _, e := range es {
+		if e.ID == "t" && (e.Parked || !strings.Contains(e.Unparked, "landed")) {
+			t.Errorf("t's record %+v, want parked false with the landing as why", e)
+		}
+	}
+}
+
+// fix-stale-park review round 1, item 1: parked.json has one writer at a
+// time. A landing's clear is paused just before its rename while a park of B
+// runs; without a shared lock the clear's stale copy replaced the file and B
+// vanished. Every writer (park, unpark, landed) takes the lock from its last
+// read through its rename, so B's park waits and both changes survive, with
+// flock and with the mkdir fallback.
+func TestParkedJSONWritersShareALock(t *testing.T) {
+	for _, mode := range []string{"flock", "mkdir"} {
+		t.Run(mode, func(t *testing.T) {
+			s := newScratchBD(t)
+			var b struct{ ID string }
+			if err := json.Unmarshal([]byte(s.run(nil, "bd", "create", "--title", "size", "--json")), &b); err != nil {
+				t.Fatal(err)
+			}
+			rec := filepath.Join(s.dir, "records", ParkedPath)
+			if err := os.MkdirAll(filepath.Dir(rec), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(rec, []byte(`[{"id":"A","title":"glyphs","kind":"task-blocked","step":"ParkTasks","reason":"r","parked":true,"prior":"open"}]`), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			// The stand-in mv: on the landing's rename it starts B's park, an
+			// independent writer (it does not inherit the landing's lock fd),
+			// and gives it a second to reach parked.json before the rename.
+			bin := t.TempDir()
+			realMv, _ := exec.LookPath("mv")
+			parkB := filepath.Join(bin, "park-b")
+			if err := os.WriteFile(parkB, []byte("#!/bin/bash\ncd "+s.dir+"\nexport PATH="+os.Getenv("PATH")+"\necho reason | bash -c \"$PARK_SCRIPT\" park "+b.ID+" task-blocked ParkTasks false "+rec+" sp:parked:run1 > "+bin+"/park-b.out 2>&1\n"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(bin, "mv"), []byte("#!/bin/bash\nif [ -z \"$RACED\" ]; then export RACED=1; ( exec 9>&-; exec "+parkB+" ) & sleep 1; fi\nexec "+realMv+" \"$@\"\n"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			cmd := exec.Command("bash", "-c", parkLandedScript, "park-landed", "A", rec)
+			cmd.Dir = s.dir
+			cmd.Env = append(os.Environ(), "PATH="+bin+":"+os.Getenv("PATH"), "PARK_SCRIPT="+parkScript, "BEADS_ACTOR=", "SP_PARKED_LOCK="+mode)
+			if out, err := cmd.CombinedOutput(); err != nil {
+				t.Fatalf("park-landed: %v: %s", err, out)
+			}
+			// Wait for B's park to finish.
+			for i := 0; i < 200; i++ {
+				raw, _ := os.ReadFile(filepath.Join(bin, "park-b.out"))
+				if strings.Contains(string(raw), b.ID) {
+					break
+				}
+				time.Sleep(50 * time.Millisecond)
+			}
+			raw, err := os.ReadFile(rec)
+			if err != nil {
+				t.Fatal(err)
+			}
+			es, err := readParked(shell.Result{Stdout: string(raw)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := map[string]bool{}
+			for _, e := range es {
+				got[e.ID] = e.Parked
+			}
+			if p, ok := got["A"]; !ok || p {
+				t.Errorf("A %v (present %v), want cleared: %s", p, ok, raw)
+			}
+			if !got[b.ID] {
+				out, _ := os.ReadFile(filepath.Join(bin, "park-b.out"))
+				t.Errorf("B's park vanished: %s (park: %s)", raw, out)
+			}
+		})
+	}
+}
+
+// fix-stale-park review round 1, item 2: an unreadable parked.json keeps the
+// landing (exit 0) but says so on stderr, which the effect result records.
+func TestParkLandedReportsAnUnreadableRecord(t *testing.T) {
+	rec := filepath.Join(t.TempDir(), ParkedPath)
+	if err := os.WriteFile(rec, []byte(`[{"id": "t", "parked": tru`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command("bash", "-c", parkLandedScript, "park-landed", "t", rec)
+	var stderr strings.Builder
+	cmd.Stderr = &stderr
+	if err := cmd.Run(); err != nil {
+		t.Fatalf("park-landed failed the landing: %v", err)
+	}
+	if !strings.Contains(stderr.String(), "park-landed") || !strings.Contains(stderr.String(), rec) {
+		t.Errorf("stderr %q, want the unreadable record named", stderr.String())
 	}
 }

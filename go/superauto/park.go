@@ -53,16 +53,39 @@ type ParkedEntry struct {
 	Prior     string `json:"prior"` // the status it was parked from
 }
 
+// parkedLockSH is the one lock every parked.json writer (park, unpark, a
+// landing's clear) holds from its last read of the file through its rename:
+// a writer that read before another's rename would otherwise replace the
+// file with its stale copy. flock on <file>.lock where flock(1) exists, else
+// an atomic mkdir of <file>.lock.d (SP_PARKED_LOCK=mkdir forces it, for the
+// tests); either waits up to a minute. punlock releases it.
+const parkedLockSH = `plock() {
+  _lk="$1.lock"
+  if [ "${SP_PARKED_LOCK:-}" != mkdir ] && command -v flock >/dev/null 2>&1; then
+    exec 9>"$_lk" || return 1
+    flock -w 60 9 || { echo "parked.json lock: timed out on $_lk" >&2; return 1; }
+    return 0
+  fi
+  _n=0
+  until mkdir "$_lk.d" 2>/dev/null; do
+    _n=$((_n+1)); [ "$_n" -ge 600 ] && { echo "parked.json lock: timed out on $_lk.d" >&2; return 1; }
+    sleep 0.1
+  done
+  _held=$_lk.d
+}
+punlock() { if [ -n "${_held:-}" ]; then rmdir "$_held" 2>/dev/null; _held=; fi; exec 9>&- 2>/dev/null; :; }
+`
+
 // parkScript parks bead $1 (kind $2, parking step $3, $4 true for the
 // unclaimed guard) and upserts its parked.json entry at $5; the reason is
 // stdin. The update is guarded by --if-status open (and --if-assignee ”): a
 // bead that changed meanwhile (exit 13) is recorded as not parked, never
 // forced, unless it is already deferred, which is an earlier attempt of this
 // park. The record is written whole, through a temp file and a rename.
-const parkScript = `set -o pipefail
+const parkScript = parkedLockSH + `set -o pipefail
 id=$1 kind=$2 step=$3 unclaimed=$4 rec=$5 mark=$6
 tmp=$(mktemp -d) || exit 1
-trap 'rm -rf "$tmp"' EXIT
+trap 'rm -rf "$tmp"; punlock' EXIT
 cat > "$tmp/reason" || exit 1
 reason=$(cat "$tmp/reason")
 show() { bd show "$id" --json 2>/dev/null | jq --arg m "$mark" -r "(if type == \"array\" then .[0] else . end) | $1"; }
@@ -78,6 +101,7 @@ case $rc in
   *) echo "park: bd update $id exited $rc" >&2; exit 1 ;;
 esac
 mkdir -p "$(dirname "$rec")" || exit 1
+plock "$rec" || exit 1
 old='[]'
 if [ -s "$rec" ]; then old=$(cat "$rec") || exit 1; fi
 t=$(mktemp "$rec.XXXXXX") || exit 1
@@ -85,6 +109,7 @@ printf '%s' "$title" > "$tmp/title" && printf '%s' "$why" > "$tmp/why" || exit 1
 printf '%s' "$old" | jq --arg id "$id" --rawfile title "$tmp/title" --arg kind "$kind" --arg step "$step" --rawfile reason "$tmp/reason" --argjson parked "$parked" --rawfile why "$tmp/why" \
   '[.[] | select(.id != $id)] + [{id: $id, title: $title, kind: $kind, step: $step, reason: $reason, parked: $parked, prior: "open"} + (if $why == "" then {} else {notParked: $why} end)]' > "$t" &&
   chmod 644 "$t" && mv "$t" "$rec" || { rm -f "$t"; exit 1; }
+punlock
 echo "$([ "$parked" = true ] && echo parked || echo "not parked ($why)") $id ($kind)"`
 
 // unparkScript brings parked bead $1 back to open, guarded by --if-status
@@ -93,10 +118,10 @@ echo "$([ "$parked" = true ] && echo parked || echo "not parked ($why)") $id ($k
 // cause included, stay. Only a bead carrying the marker is the run's park to
 // undo: one deferred without it (a person's) is refused. A bead already open
 // without the marker is an earlier attempt of this un-park.
-const unparkScript = `set -o pipefail
+const unparkScript = parkedLockSH + `set -o pipefail
 id=$1 rec=$2 mark=$3
 tmp=$(mktemp -d) || exit 1
-trap 'rm -rf "$tmp"' EXIT
+trap 'rm -rf "$tmp"; punlock' EXIT
 cat > "$tmp/why" || exit 1
 why=$(cat "$tmp/why")
 state() { bd show "$id" --json 2>/dev/null | jq --arg m "$mark" -r '(if type == "array" then .[0] else . end) | "\(.status)/\([.labels // [] | .[] | select(. == $m)] | length)"'; }
@@ -110,10 +135,36 @@ case $now in
   *) echo "unpark: $id is $now (status/run marker): not this run's park" >&2; exit 1 ;;
 esac
 [ -s "$rec" ] || exit 0
+plock "$rec" || exit 1
 t=$(mktemp "$rec.XXXXXX") || exit 1
 jq --arg id "$id" --rawfile why "$tmp/why" 'map(if .id == $id then .parked = false | .unparked = $why else . end)' "$rec" > "$t" &&
   chmod 644 "$t" && mv "$t" "$rec" || { rm -f "$t"; exit 1; }
+punlock
 echo "unparked $id"`
+
+// parkLandedScript clears task $1's record in parked.json ($2) once the task
+// has landed: a park record is current only while its task has not (r3-sonnet
+// successor .2 carried its predecessor's parks of two tasks it then landed).
+// The record stays, parked false, with the landing as why. It is report
+// bookkeeping: a failure is reported and never fails the landing.
+const parkLandedScript = parkedLockSH + `id=$1 rec=$2
+[ -s "$rec" ] || exit 0
+trap punlock EXIT
+plock "$rec" || { echo "park-landed: $id's record in $rec not cleared: no lock" >&2; exit 0; }
+has=$(jq --arg id "$id" 'any(.[]; .id == $id and .parked == true)' "$rec" 2>&1) || { echo "park-landed: cannot read $rec: $has" >&2; exit 0; }
+[ "$has" = true ] || exit 0
+t=$(mktemp "$rec.XXXXXX") || { echo "park-landed: cannot write beside $rec" >&2; exit 0; }
+if jq --arg id "$id" 'map(if .id == $id and .parked == true then .parked = false | .unparked = "landed: the task closed with its work integrated" else . end)' "$rec" > "$t" && chmod 644 "$t" && mv "$t" "$rec"; then
+  echo "park-landed: $id"
+else
+  rm -f "$t"; echo "park-landed: could not clear $id in $rec" >&2
+fi
+exit 0`
+
+// parkLanded clears the landed task's park record (parkLandedScript).
+func parkLanded() wf.Effect {
+	return shell.Effect(wf.KeyOf("park-landed", "{id}"), shell.Run("bash", "-c", parkLandedScript, "park-landed", "{id}", inRecords(ParkedPath)).In("{integrationWorktree}"))
+}
 
 // parkBeadEffect parks p.ID (see parkScript), keyed so a retry applies it once.
 func parkBeadEffect(key wf.Key, p ParkSpec) wf.Effect {
