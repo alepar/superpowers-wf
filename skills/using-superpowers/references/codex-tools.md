@@ -24,9 +24,14 @@ disagree.
 - **Fix rounds (super-code and super-auto):** every fix pass, seam fix,
   check fix, re-review and re-assessment is a new
   `spawn_agent {fork_turns: "none"}` handed paths, never a resumed
-  agent. `followup_task` only chases or clarifies a report the same job
-  still owes; never use it for new work, a new round, or steering that
-  changes scope. `subagent-driven-development` keeps its own bounded
+  agent. Use `followup_task` for work or a report the same unit still owes.
+  On a workflow recovery offer, make the printed `collaboration.followup_task`
+  call. Its target is the thread ID recorded when the child fetched its prompt.
+  If the call is refused, use the open offer's `restart` command. After
+  successful dispatch, record `resume` and keep running `next`. If the
+  child stays silent, follow `next`'s stall question. If you confirm in Codex
+  that it exited without `done` or `failed`, use the printed `heartbeat died`
+  command for a fresh attempt. `subagent-driven-development` keeps its own bounded
   design: it resumes the implementer with `followup_task` for fix
   rounds 1–3 and dispatches a fresh one from round 4.
 - **Lifecycle:** V2 has no `close_agent`. Finished children are
