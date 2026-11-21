@@ -3,8 +3,8 @@
  "hash": "sha256:9150f30d157eb409",
  "agents": {
   "total": 116,
-  "noStub": 54,
-  "withStubs": 62
+  "noStub": 56,
+  "withStubs": 60
  },
  "ranking": [
   {
@@ -194,19 +194,6 @@
    "agents": [
     "superauto/redesign-cycle/BeadsWireTrackerRepair",
     "superauto/redesign-cycle/RedesignGateRepair"
-   ]
-  },
-  {
-   "edge": "superauto/super-code/FinishBuild/edge[2]",
-   "from": "superauto/super-code/FinishBuild",
-   "to": "Finish",
-   "label": "integration tip still does not build after its fix rounds: Finish, not ready",
-   "driver": "retry-exhausted",
-   "world": "needs-fault-stub",
-   "unblocks": 2,
-   "agents": [
-    "superauto/super-code/FinalRev",
-    "superauto/super-code/Sweep"
    ]
   },
   {
@@ -1410,21 +1397,22 @@
     },
     {
      "state": "superauto/ConvergedTest",
-     "edge": "superauto/ConvergedTest/edge[2]",
+     "edge": "superauto/ConvergedTest/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/ConvergedTest",
-      "output": "not-converged"
+      "value": "converged",
+      "partial": true
      }
     },
     {
-     "state": "superauto/StepKeys",
-     "edge": "superauto/StepKeys/edge[0]",
+     "state": "superauto/LedgerCheck",
+     "edge": "superauto/LedgerCheck/edge[6]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/StepKeys",
+      "state": "superauto/LedgerCheck",
       "output": {
        "readable": true,
        "text": "[Nit] main.go:87; internal/tty/tty.go:117-122\n[Nit] internal/player/player.go:63-70,185-193; main.go:94-96\n[Nit] internal/scene/scene_test.go:47-53\n[Nit] internal/tty/tty.go:129; internal/tty/lifecycle_test.go:73-75\n[Nit] internal/player/fake_test.go (Size, Restore); internal/player/player.go:78-80,103-105 and restore()\n"
@@ -1447,75 +1435,29 @@
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/CapThrashTest",
-      "output": "local-forced"
-     }
-    },
-    {
-     "state": "superauto/ScopeAgent",
-     "edge": "superauto/ScopeAgent/edge[2]",
-     "step": {
-      "op": "submit",
-      "state": "superauto/ScopeAgent",
+      "state": "superauto/LedgerFixerGated",
       "output": {
-       "findings": [
-        {
-         "key": "[Nit] main.go:87; internal/tty/tty.go:117-122",
-         "disposition": "punch-list",
-         "reason": "Error-message quality for redirected stdin; spec only documents the actionable message for non-TTY stdout, and no goal-named behavior (playback, resize, quit, restore) is incorrect."
-        },
-        {
-         "key": "[Nit] internal/player/player.go:63-70,185-193; main.go:94-96",
-         "disposition": "in-scope",
-         "reason": "Goal B11 and spec section 6 / acceptance 7 name 'every user-requested quit exits 0'; a failed teardown write or Restore on the quit path turns into exit 1, so the goal-named quit path returns the wrong result."
-        },
-        {
-         "key": "[Nit] internal/scene/scene_test.go:47-53",
-         "disposition": "punch-list",
-         "reason": "Dead, vacuous test and unused helper; each real scene has its own purity test, so no goal-named behavior loses coverage (test hygiene only)."
-        },
-        {
-         "key": "[Nit] internal/tty/tty.go:129; internal/tty/lifecycle_test.go:73-75",
-         "disposition": "in-scope",
-         "reason": "Missing test for a goal-named behavior: the `q`/Ctrl-C key quit (B11, acceptance 7) is never exercised through the real Terminal, so deleting the readKeys wiring leaves the suite green."
-        },
-        {
-         "key": "[Nit] internal/player/fake_test.go (Size, Restore); internal/player/player.go:78-80,103-105 and restore()",
-         "disposition": "punch-list",
-         "reason": "Untested trivial error-propagation branches that read as correct; extra test hardening, not a defect in a goal-named behavior (restore ordering and idempotence are already tested)."
-        }
-       ],
-       "notes": "No clusters in the ledger (all five are singletons). No Blocking findings."
+       "refused": false
       }
      }
     },
     {
-     "state": "superauto/ScopeFilter",
-     "edge": "superauto/ScopeFilter/edge[2]",
+     "state": "superauto/CodeRouteBack",
+     "edge": "superauto/CodeRouteBack/edge[3]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/ScopeFilter",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@6407 (4061 bytes, sha256:eda870ffac44b098)"
+      "state": "superauto/CodeRouteBack",
+      "output": true
      }
     },
     {
-     "state": "superauto/PunchProject",
-     "edge": "superauto/PunchProject/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/PunchProject",
-      "exit": 0
-     }
-    },
-    {
-     "state": "superauto/PunchItems",
-     "edge": "superauto/PunchItems/edge[2]",
+     "state": "superauto/LedgerItems",
+     "edge": "superauto/LedgerItems/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/PunchItems",
+      "state": "superauto/LedgerItems",
       "value": "true",
       "partial": true
      }
@@ -5146,21 +5088,22 @@
     },
     {
      "state": "superauto/ConvergedTest",
-     "edge": "superauto/ConvergedTest/edge[2]",
+     "edge": "superauto/ConvergedTest/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/ConvergedTest",
-      "output": "not-converged"
+      "value": "converged",
+      "partial": true
      }
     },
     {
-     "state": "superauto/StepKeys",
-     "edge": "superauto/StepKeys/edge[0]",
+     "state": "superauto/LedgerCheck",
+     "edge": "superauto/LedgerCheck/edge[6]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/StepKeys",
+      "state": "superauto/LedgerCheck",
       "output": {
        "readable": true,
        "text": "[Nit] main.go:87; internal/tty/tty.go:117-122\n[Nit] internal/player/player.go:63-70,185-193; main.go:94-96\n[Nit] internal/scene/scene_test.go:47-53\n[Nit] internal/tty/tty.go:129; internal/tty/lifecycle_test.go:73-75\n[Nit] internal/player/fake_test.go (Size, Restore); internal/player/player.go:78-80,103-105 and restore()\n"
@@ -5183,75 +5126,29 @@
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/CapThrashTest",
-      "output": "local-forced"
-     }
-    },
-    {
-     "state": "superauto/ScopeAgent",
-     "edge": "superauto/ScopeAgent/edge[2]",
-     "step": {
-      "op": "submit",
-      "state": "superauto/ScopeAgent",
+      "state": "superauto/LedgerFixerGated",
       "output": {
-       "findings": [
-        {
-         "key": "[Nit] main.go:87; internal/tty/tty.go:117-122",
-         "disposition": "punch-list",
-         "reason": "Error-message quality for redirected stdin; spec only documents the actionable message for non-TTY stdout, and no goal-named behavior (playback, resize, quit, restore) is incorrect."
-        },
-        {
-         "key": "[Nit] internal/player/player.go:63-70,185-193; main.go:94-96",
-         "disposition": "in-scope",
-         "reason": "Goal B11 and spec section 6 / acceptance 7 name 'every user-requested quit exits 0'; a failed teardown write or Restore on the quit path turns into exit 1, so the goal-named quit path returns the wrong result."
-        },
-        {
-         "key": "[Nit] internal/scene/scene_test.go:47-53",
-         "disposition": "punch-list",
-         "reason": "Dead, vacuous test and unused helper; each real scene has its own purity test, so no goal-named behavior loses coverage (test hygiene only)."
-        },
-        {
-         "key": "[Nit] internal/tty/tty.go:129; internal/tty/lifecycle_test.go:73-75",
-         "disposition": "in-scope",
-         "reason": "Missing test for a goal-named behavior: the `q`/Ctrl-C key quit (B11, acceptance 7) is never exercised through the real Terminal, so deleting the readKeys wiring leaves the suite green."
-        },
-        {
-         "key": "[Nit] internal/player/fake_test.go (Size, Restore); internal/player/player.go:78-80,103-105 and restore()",
-         "disposition": "punch-list",
-         "reason": "Untested trivial error-propagation branches that read as correct; extra test hardening, not a defect in a goal-named behavior (restore ordering and idempotence are already tested)."
-        }
-       ],
-       "notes": "No clusters in the ledger (all five are singletons). No Blocking findings."
+       "refused": false
       }
      }
     },
     {
-     "state": "superauto/ScopeFilter",
-     "edge": "superauto/ScopeFilter/edge[2]",
+     "state": "superauto/CodeRouteBack",
+     "edge": "superauto/CodeRouteBack/edge[3]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/ScopeFilter",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@6407 (4061 bytes, sha256:eda870ffac44b098)"
+      "state": "superauto/CodeRouteBack",
+      "output": true
      }
     },
     {
-     "state": "superauto/PunchProject",
-     "edge": "superauto/PunchProject/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/PunchProject",
-      "exit": 0
-     }
-    },
-    {
-     "state": "superauto/PunchItems",
-     "edge": "superauto/PunchItems/edge[2]",
+     "state": "superauto/LedgerItems",
+     "edge": "superauto/LedgerItems/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/PunchItems",
+      "state": "superauto/LedgerItems",
       "value": "true",
       "partial": true
      }
@@ -5533,21 +5430,22 @@
     },
     {
      "state": "superauto/ConvergedTest",
-     "edge": "superauto/ConvergedTest/edge[2]",
+     "edge": "superauto/ConvergedTest/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/ConvergedTest",
-      "output": "not-converged"
+      "value": "converged",
+      "partial": true
      }
     },
     {
-     "state": "superauto/StepKeys",
-     "edge": "superauto/StepKeys/edge[0]",
+     "state": "superauto/LedgerCheck",
+     "edge": "superauto/LedgerCheck/edge[6]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/StepKeys",
+      "state": "superauto/LedgerCheck",
       "output": {
        "readable": true,
        "text": "[Nit] main.go:87; internal/tty/tty.go:117-122\n[Nit] internal/player/player.go:63-70,185-193; main.go:94-96\n[Nit] internal/scene/scene_test.go:47-53\n[Nit] internal/tty/tty.go:129; internal/tty/lifecycle_test.go:73-75\n[Nit] internal/player/fake_test.go (Size, Restore); internal/player/player.go:78-80,103-105 and restore()\n"
@@ -5570,75 +5468,29 @@
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/CapThrashTest",
-      "output": "local-forced"
-     }
-    },
-    {
-     "state": "superauto/ScopeAgent",
-     "edge": "superauto/ScopeAgent/edge[2]",
-     "step": {
-      "op": "submit",
-      "state": "superauto/ScopeAgent",
+      "state": "superauto/LedgerFixerGated",
       "output": {
-       "findings": [
-        {
-         "key": "[Nit] main.go:87; internal/tty/tty.go:117-122",
-         "disposition": "punch-list",
-         "reason": "Error-message quality for redirected stdin; spec only documents the actionable message for non-TTY stdout, and no goal-named behavior (playback, resize, quit, restore) is incorrect."
-        },
-        {
-         "key": "[Nit] internal/player/player.go:63-70,185-193; main.go:94-96",
-         "disposition": "in-scope",
-         "reason": "Goal B11 and spec section 6 / acceptance 7 name 'every user-requested quit exits 0'; a failed teardown write or Restore on the quit path turns into exit 1, so the goal-named quit path returns the wrong result."
-        },
-        {
-         "key": "[Nit] internal/scene/scene_test.go:47-53",
-         "disposition": "punch-list",
-         "reason": "Dead, vacuous test and unused helper; each real scene has its own purity test, so no goal-named behavior loses coverage (test hygiene only)."
-        },
-        {
-         "key": "[Nit] internal/tty/tty.go:129; internal/tty/lifecycle_test.go:73-75",
-         "disposition": "in-scope",
-         "reason": "Missing test for a goal-named behavior: the `q`/Ctrl-C key quit (B11, acceptance 7) is never exercised through the real Terminal, so deleting the readKeys wiring leaves the suite green."
-        },
-        {
-         "key": "[Nit] internal/player/fake_test.go (Size, Restore); internal/player/player.go:78-80,103-105 and restore()",
-         "disposition": "punch-list",
-         "reason": "Untested trivial error-propagation branches that read as correct; extra test hardening, not a defect in a goal-named behavior (restore ordering and idempotence are already tested)."
-        }
-       ],
-       "notes": "No clusters in the ledger (all five are singletons). No Blocking findings."
+       "refused": false
       }
      }
     },
     {
-     "state": "superauto/ScopeFilter",
-     "edge": "superauto/ScopeFilter/edge[2]",
+     "state": "superauto/CodeRouteBack",
+     "edge": "superauto/CodeRouteBack/edge[3]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/ScopeFilter",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@6407 (4061 bytes, sha256:eda870ffac44b098)"
+      "state": "superauto/CodeRouteBack",
+      "output": true
      }
     },
     {
-     "state": "superauto/PunchProject",
-     "edge": "superauto/PunchProject/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/PunchProject",
-      "exit": 0
-     }
-    },
-    {
-     "state": "superauto/PunchItems",
-     "edge": "superauto/PunchItems/edge[2]",
+     "state": "superauto/LedgerItems",
+     "edge": "superauto/LedgerItems/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/PunchItems",
+      "state": "superauto/LedgerItems",
       "value": "true",
       "partial": true
      }
@@ -6662,7 +6514,7 @@
   {
    "target": "superauto/super-code/FinalRev",
    "recorded": true,
-   "stubs": 1,
+   "stubs": 0,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -6930,14 +6782,25 @@
     },
     {
      "state": "superauto/super-code/FinishBuild",
-     "edge": "superauto/super-code/FinishBuild/edge[2]",
-     "stub": true,
-     "world": "needs-fault-stub",
+     "edge": "superauto/super-code/FinishBuild/edge[0]",
+     "world": "needs-stub",
      "step": {
-      "op": "fail",
+      "op": "settle",
       "state": "superauto/super-code/FinishBuild",
-      "class": "transient",
-      "times": 2
+      "path": "Code#1",
+      "exit": 0
+     }
+    },
+    {
+     "state": "superauto/super-code/FinishSmoke",
+     "edge": "superauto/super-code/FinishSmoke/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/super-code/FinishSmoke",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "smoke: go run . --duration\n05:00\n"
      }
     },
     {

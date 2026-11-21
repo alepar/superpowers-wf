@@ -63,6 +63,7 @@ var argvScalars = map[string]string{
 	"go/superauto/code_park.go:key":                              "a bd key label (keylabel), at most 200 bytes: hashed past that",
 	"go/superauto/code_park.go:k":                                "a bd key label (keylabel), at most 200 bytes: hashed past that",
 	"go/superauto/ledger_exit.go:id":                             "one bead id (own_deps)",
+	"go/superauto/code_unverified.go:k":                          "a bd key label (keylabel), at most 200 bytes: hashed past that",
 }
 
 // guardArgvDocuments returns one line per jq argument that may carry a

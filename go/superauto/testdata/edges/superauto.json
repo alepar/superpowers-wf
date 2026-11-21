@@ -994,7 +994,7 @@
       }
      },
      "coverage": {
-      "checker": false
+      "checker": true
      }
     },
     {
@@ -4349,7 +4349,8 @@
       }
      },
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 3
      }
     },
     {
@@ -8655,11 +8656,20 @@
         "state": "superauto/CodeRouteBack",
         "output": true
        }
+      },
+      {
+       "source": "r5-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 4124,
+       "step": {
+        "op": "compute",
+        "state": "superauto/CodeRouteBack",
+        "output": false
+       }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     }
    ]
@@ -8969,11 +8979,20 @@
         "state": "superauto/LedgerCheck",
         "outputRef": "r2-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@3190 (3199 bytes, sha256:aaa360b443f2d64a)"
        }
+      },
+      {
+       "source": "r5-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 4112,
+       "step": {
+        "op": "compute",
+        "state": "superauto/LedgerCheck",
+        "outputRef": "r5-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@4112 (4745 bytes, sha256:2e6398caa739b297)"
+       }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     }
    ]
@@ -10204,7 +10223,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     },
     {
@@ -10496,7 +10515,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 3
+      "recorded": 4
      }
     },
     {
@@ -10718,7 +10737,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 3
+      "recorded": 4
      }
     }
    ]
@@ -10873,7 +10892,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 3
+      "recorded": 4
      }
     }
    ]
@@ -10997,7 +11016,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 3
+      "recorded": 4
      }
     },
     {
@@ -11533,7 +11552,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 3
+      "recorded": 4
      }
     },
     {
@@ -11704,8 +11723,35 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "r5-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 4129,
+       "step": {
+        "op": "compute",
+        "state": "superauto/LedgerItems",
+        "output": {
+         "at": 23,
+         "deferred": 0,
+         "items": [
+          {
+           "description": "4237e05c812e [Should-fix] internal/display/plain.go:32\n  Every frame clears and retransmits the entire viewport, imposing substantial terminal I/O even when only a few cells change.\n",
+           "entry": "4237e05c812e",
+           "key": "4237e05c812e",
+           "location": "internal/display/plain.go:32",
+           "seq": 23,
+           "title": "[a23] 4237e05c812e [Should-fix] internal/display/plain.go:32"
+          }
+         ],
+         "routeSeq": 23,
+         "sweepId": "r1x-5cj.7"
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -54892,7 +54938,14 @@
    "path": "superauto/super-code/FinishBuild",
    "kind": "command",
    "retry": "2",
+   "default": {
+    "op": "settle",
+    "state": "superauto/super-code/FinishBuild",
+    "path": "Code#1",
+    "exit": 0
+   },
    "defaultEdge": "superauto/super-code/FinishBuild/edge[0]",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "superauto/super-code/FinishBuild/edge[0]",
@@ -54908,12 +54961,31 @@
       "shell.run key=finish-build/{epic}/{invocationId}/a2bb20d937fd argv=[\"bash\", \"-c\", \"mkdir -p \\\"$(dirname -- \\\"$1\\\")\\\" || exit 1\\nt=$(mktemp \\\"$1.XXXXXX\\\") || exit 1\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || exit 1\", \"finish-build\", \"\\x1ewf.path:{records}/finish-build.log\"] dir=\"{integrationWorktree}\" stdin=\"YnVpbGQtY29tbWFuZCBleGl0IDAKCg==\""
      ],
      "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code_finish_build.go:109"
+      "status": "recorded",
+      "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at r5-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@2351",
+      "source": "go/superauto/code_finish_build.go:109",
+      "step": {
+       "op": "settle",
+       "state": "superauto/super-code/FinishBuild",
+       "path": "Code#1",
+       "exit": 0
+      }
      },
+     "examples": [
+      {
+       "source": "r5-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 2351,
+       "step": {
+        "op": "settle",
+        "state": "superauto/super-code/FinishBuild",
+        "path": "Code#1",
+        "exit": 0
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -54974,7 +55046,15 @@
    "path": "superauto/super-code/FinishSmoke",
    "kind": "command",
    "retry": "1",
-   "defaultEdge": "superauto/super-code/FinishSmoke/edge[0]",
+   "default": {
+    "op": "settle",
+    "state": "superauto/super-code/FinishSmoke",
+    "path": "Code#1",
+    "exit": 0,
+    "stdout": "smoke: go run . --duration\n05:00\n"
+   },
+   "defaultEdge": "superauto/super-code/FinishSmoke/edge[2]",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "superauto/super-code/FinishSmoke/edge[0]",
@@ -55037,12 +55117,33 @@
       "shell.run key=finish-smoke/{epic}/{invocationId}/1a7f25a4e02d argv=[\"bash\", \"-c\", \"mkdir -p \\\"$(dirname -- \\\"$1\\\")\\\" || exit 1\\nt=$(mktemp \\\"$1.XXXXXX\\\") || exit 1\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || exit 1\", \"finish-smoke\", \"\\x1ewf.path:{records}/finish-build.log\"] dir=\"{integrationWorktree}\" stdin=\"c21va2UgZXhpdCAwCgo=\""
      ],
      "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code_finish_build.go:129"
+      "status": "recorded",
+      "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at r5-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@2358",
+      "source": "go/superauto/code_finish_build.go:129",
+      "step": {
+       "op": "settle",
+       "state": "superauto/super-code/FinishSmoke",
+       "path": "Code#1",
+       "exit": 0,
+       "stdout": "smoke: go run . --duration\n05:00\n"
+      }
      },
+     "examples": [
+      {
+       "source": "r5-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 2358,
+       "step": {
+        "op": "settle",
+        "state": "superauto/super-code/FinishSmoke",
+        "path": "Code#1",
+        "exit": 0,
+        "stdout": "smoke: go run . --duration\n05:00\n"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -57607,7 +57708,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 19
+      "recorded": 20
      }
     },
     {
@@ -58390,7 +58491,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 14
+      "recorded": 15
      }
     },
     {
@@ -59042,7 +59143,7 @@
      "effects": [
       "shell.run key=blocker-retire/{id} argv=[\"bash\", \"-c\", \"keylabel() {\\n  local e=${1//,/%2C}; e=${e//\\\\\\\"/%22}; e=${e//$'\\\\r'/%0D}; e=${e//$'\\\\n'/%0A}\\n  local l=\\\"key:$e\\\"\\n  if [ \\\"$(printf %s \\\"$l\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then l=\\\"key:sha256-$(printf %s \\\"$1\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\n  printf %s \\\"$l\\\"\\n}\\nk=$(keylabel \\\"$2\\\")\\nrows=$(bd list --label \\\"$k\\\" --status open --json 2\u003e/dev/null) || { echo \\\"blocker-retire: cannot list $1's blockers\\\" \u003e\u00262; exit 0; }\\nodd=$(printf '%s' \\\"$rows\\\" | jq -r --arg id \\\"$1\\\" --arg k \\\"$k\\\" 'def runblocker($id; $k): ((.labels // []) | index(\\\"blocker\\\")) != null and ((.labels // []) | index($k)) != null and .title == \\\"blocker: \\\\($id)\\\" and (((.description // \\\"\\\") | split(\\\"\\\\n\\\") | first) == \\\"Blocked task: \\\\($id)\\\"); [.[] | select(runblocker($id; $k) | not) | .id] | join(\\\" \\\")' 2\u003e/dev/null) || { echo \\\"blocker-retire: unreadable list for $1\\\" \u003e\u00262; exit 0; }\\n[ -z \\\"$odd\\\" ] || { echo \\\"blocker-retire: $odd carry $1's key but are not its blocker; nothing closed\\\" \u003e\u00262; exit 0; }\\nfor b in $(printf '%s' \\\"$rows\\\" | jq -r '.[].id'); do\\n  bd close \\\"$b\\\" --reason \\\"its task $1 closed\\\" \u003e/dev/null 2\u003e\u00261 || echo \\\"blocker-retire: could not close $b\\\" \u003e\u00262\\ndone\\nexit 0\", \"blocker-retire\", \"{id}\", \"bd/blocker/{id}/{run}\"] dir=\"{integrationWorktree}\"",
       "shell.run key=park-landed/{id} argv=[\"bash\", \"-c\", \"plock() {\\n  _lk=\\\"$1.lock\\\"\\n  if [ \\\"${SP_PARKED_LOCK:-}\\\" != mkdir ] \u0026\u0026 command -v flock \u003e/dev/null 2\u003e\u00261; then\\n    exec 9\u003e\\\"$_lk\\\" || return 1\\n    flock -w 60 9 || { echo \\\"parked.json lock: timed out on $_lk\\\" \u003e\u00262; return 1; }\\n    return 0\\n  fi\\n  _n=0\\n  until mkdir \\\"$_lk.d\\\" 2\u003e/dev/null; do\\n    _n=$((_n+1)); [ \\\"$_n\\\" -ge 600 ] \u0026\u0026 { echo \\\"parked.json lock: timed out on $_lk.d\\\" \u003e\u00262; return 1; }\\n    sleep 0.1\\n  done\\n  _held=$_lk.d\\n}\\npunlock() { if [ -n \\\"${_held:-}\\\" ]; then rmdir \\\"$_held\\\" 2\u003e/dev/null; _held=; fi; exec 9\u003e\u0026- 2\u003e/dev/null; :; }\\nid=$1 rec=$2\\n[ -s \\\"$rec\\\" ] || exit 0\\ntrap punlock EXIT\\nplock \\\"$rec\\\" || { echo \\\"park-landed: $id's record in $rec not cleared: no lock\\\" \u003e\u00262; exit 0; }\\nhas=$(jq --arg id \\\"$id\\\" 'any(.[]; .id == $id and .parked == true)' \\\"$rec\\\" 2\u003e\u00261) || { echo \\\"park-landed: cannot read $rec: $has\\\" \u003e\u00262; exit 0; }\\n[ \\\"$has\\\" = true ] || exit 0\\nt=$(mktemp \\\"$rec.XXXXXX\\\") || { echo \\\"park-landed: cannot write beside $rec\\\" \u003e\u00262; exit 0; }\\nif jq --arg id \\\"$id\\\" 'map(if .id == $id and .parked == true then .parked = false | .unparked = \\\"landed: the task closed with its work integrated\\\" else . end)' \\\"$rec\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$rec\\\"; then\\n  echo \\\"park-landed: $id\\\"\\nelse\\n  rm -f \\\"$t\\\"; echo \\\"park-landed: could not clear $id in $rec\\\" \u003e\u00262\\nfi\\nexit 0\", \"park-landed\", \"{id}\", \"\\x1ewf.path:{records}/parked.json\"] dir=\"{integrationWorktree}\"",
-      "bd.create key=bd/verify-for:{epic}/{id}: {line} issue=bd.Issue{ID: \"\", Title: \"{id}: {line}\", Description: \"Task {id} completed without this check: {line}\\n\\nThe evidence is still owed from a host or service that has what this run lacked.\", Type: \"task\", Status: \"\", Priority: 0, Labels: [\"verify-elsewhere\", \"verify-for:{epic}\"], Parent: \"\", NoInheritLabels: true, RootLabel: \"\"}"
+      "shell.run key=verify-elsewhere/{epic}/{id}: {line} argv=[\"bash\", \"-c\", \"keylabel() {\\n  local e=${1//,/%2C}; e=${e//\\\\\\\"/%22}; e=${e//$'\\\\r'/%0D}; e=${e//$'\\\\n'/%0A}\\n  local l=\\\"key:$e\\\"\\n  if [ \\\"$(printf %s \\\"$l\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then l=\\\"key:sha256-$(printf %s \\\"$1\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\n  printf %s \\\"$l\\\"\\n}\\nset -o pipefail\\nepic=$1 id=$2\\ntmp=$(mktemp -d) || exit 1\\ntrap 'rm -r \\\"$tmp\\\"' EXIT\\nIFS= read -r title || exit 1\\ncat \u003e \\\"$tmp/line\\\" || exit 1\\nk=$(keylabel \\\"bd/verify-for:$epic/$title\\\")\\n# The exact key, on its own and in every status, as bd.Create's lookup.\\nfound=$(bd list --label \\\"$k\\\" --all --limit 0 --json | jq -r 'first | .id // empty') || exit 1\\nif [ -z \\\"$found\\\" ]; then\\n  # A follow-up an earlier run filed under another key: the epic's\\n  # verify-elsewhere beads, for this task, with the same check.\\n  rows=$(bd list --label verify-elsewhere --label \\\"verify-for:$epic\\\" --all --limit 0 --json) || exit 1\\n  found=$(printf '%s' \\\"$rows\\\" | jq -r --arg id \\\"$id\\\" --rawfile line \\\"$tmp/line\\\" '\\n    def norm: gsub(\\\"\\\\\\\\s+\\\"; \\\" \\\") | sub(\\\"^ +\\\"; \\\"\\\") | sub(\\\"[ .,;:!?]+$\\\"; \\\"\\\");\\n    [.[] | select(((((.description // \\\"\\\") | capture(\\\"^Task (?\u003ct\u003e\\\\\\\\S+) completed without this check: (?\u003cl\u003e[\\\\\\\\s\\\\\\\\S]*?)\\\\\\\\n\\\\\\\\nThe evidence is still owed\\\")) // null) as $m\\n      | $m != null and $m.t == $id and ($m.l | norm) == ($line | norm)))] | first | .id // empty') || exit 1\\nfi\\nif [ -n \\\"$found\\\" ]; then echo \\\"unverified: $found already records this check of $id\\\"; exit 0; fi\\n{ printf 'Task %s completed without this check: ' \\\"$id\\\"; cat \\\"$tmp/line\\\"; printf '\\\\n\\\\nThe evidence is still owed from a host or service that has what this run lacked.\\\\n'; } \u003e \\\"$tmp/desc\\\" || exit 1\\nbd create --title \\\"$title\\\" --type task --labels \\\"verify-elsewhere,verify-for:$epic,$k\\\" --body-file \\\"$tmp/desc\\\" --json | jq -er .id\", \"unverified-create\", \"{epic}\", \"{id}\"] dir=\"{integrationWorktree}\" stdin=\"{id}: {line}\\n{line}\""
      ],
      "trigger": {
       "status": "derived",
@@ -59837,7 +59938,7 @@
       "shell.run key=task-worktree-rm/{id} argv=[\"bash\", \"-c\", \"wt=$1 ws=$2 mark=$3\\ncase $wt in /*) ;; *) wt=$ws/$wt ;; esac\\ngd=$(git -C \\\"$wt\\\" rev-parse --absolute-git-dir 2\u003e/dev/null) || { echo \\\"task-worktree-rm: kept $wt: not a git worktree, or already gone\\\"; exit 0; }\\nif [ -z \\\"$mark\\\" ] || [ \\\"$(cat \\\"$gd/superauto-task\\\" 2\u003e/dev/null)\\\" != \\\"$mark\\\" ]; then\\n  echo \\\"task-worktree-rm: kept $wt: it is not the worktree this run cut for the task (its registration $gd does not carry the mark $mark)\\\"\\n  exit 0\\nfi\\nif out=$(git worktree remove \\\"$wt\\\" 2\u003e\u00261); then echo \\\"task-worktree-rm: removed $wt\\\"\\nelse echo \\\"task-worktree-rm: kept $wt: $out\\\"; fi\\nexit 0\", \"task-worktree-rm\", \"\\x1ewf.path:{taskWorktree}\", \"\\x1ewf.path:{workspace}\", \"{run}/{id}\"] dir=\"{integrationWorktree}\"",
       "shell.run key=blocker-retire/{id} argv=[\"bash\", \"-c\", \"keylabel() {\\n  local e=${1//,/%2C}; e=${e//\\\\\\\"/%22}; e=${e//$'\\\\r'/%0D}; e=${e//$'\\\\n'/%0A}\\n  local l=\\\"key:$e\\\"\\n  if [ \\\"$(printf %s \\\"$l\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then l=\\\"key:sha256-$(printf %s \\\"$1\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\n  printf %s \\\"$l\\\"\\n}\\nk=$(keylabel \\\"$2\\\")\\nrows=$(bd list --label \\\"$k\\\" --status open --json 2\u003e/dev/null) || { echo \\\"blocker-retire: cannot list $1's blockers\\\" \u003e\u00262; exit 0; }\\nodd=$(printf '%s' \\\"$rows\\\" | jq -r --arg id \\\"$1\\\" --arg k \\\"$k\\\" 'def runblocker($id; $k): ((.labels // []) | index(\\\"blocker\\\")) != null and ((.labels // []) | index($k)) != null and .title == \\\"blocker: \\\\($id)\\\" and (((.description // \\\"\\\") | split(\\\"\\\\n\\\") | first) == \\\"Blocked task: \\\\($id)\\\"); [.[] | select(runblocker($id; $k) | not) | .id] | join(\\\" \\\")' 2\u003e/dev/null) || { echo \\\"blocker-retire: unreadable list for $1\\\" \u003e\u00262; exit 0; }\\n[ -z \\\"$odd\\\" ] || { echo \\\"blocker-retire: $odd carry $1's key but are not its blocker; nothing closed\\\" \u003e\u00262; exit 0; }\\nfor b in $(printf '%s' \\\"$rows\\\" | jq -r '.[].id'); do\\n  bd close \\\"$b\\\" --reason \\\"its task $1 closed\\\" \u003e/dev/null 2\u003e\u00261 || echo \\\"blocker-retire: could not close $b\\\" \u003e\u00262\\ndone\\nexit 0\", \"blocker-retire\", \"{id}\", \"bd/blocker/{id}/{run}\"] dir=\"{integrationWorktree}\"",
       "shell.run key=park-landed/{id} argv=[\"bash\", \"-c\", \"plock() {\\n  _lk=\\\"$1.lock\\\"\\n  if [ \\\"${SP_PARKED_LOCK:-}\\\" != mkdir ] \u0026\u0026 command -v flock \u003e/dev/null 2\u003e\u00261; then\\n    exec 9\u003e\\\"$_lk\\\" || return 1\\n    flock -w 60 9 || { echo \\\"parked.json lock: timed out on $_lk\\\" \u003e\u00262; return 1; }\\n    return 0\\n  fi\\n  _n=0\\n  until mkdir \\\"$_lk.d\\\" 2\u003e/dev/null; do\\n    _n=$((_n+1)); [ \\\"$_n\\\" -ge 600 ] \u0026\u0026 { echo \\\"parked.json lock: timed out on $_lk.d\\\" \u003e\u00262; return 1; }\\n    sleep 0.1\\n  done\\n  _held=$_lk.d\\n}\\npunlock() { if [ -n \\\"${_held:-}\\\" ]; then rmdir \\\"$_held\\\" 2\u003e/dev/null; _held=; fi; exec 9\u003e\u0026- 2\u003e/dev/null; :; }\\nid=$1 rec=$2\\n[ -s \\\"$rec\\\" ] || exit 0\\ntrap punlock EXIT\\nplock \\\"$rec\\\" || { echo \\\"park-landed: $id's record in $rec not cleared: no lock\\\" \u003e\u00262; exit 0; }\\nhas=$(jq --arg id \\\"$id\\\" 'any(.[]; .id == $id and .parked == true)' \\\"$rec\\\" 2\u003e\u00261) || { echo \\\"park-landed: cannot read $rec: $has\\\" \u003e\u00262; exit 0; }\\n[ \\\"$has\\\" = true ] || exit 0\\nt=$(mktemp \\\"$rec.XXXXXX\\\") || { echo \\\"park-landed: cannot write beside $rec\\\" \u003e\u00262; exit 0; }\\nif jq --arg id \\\"$id\\\" 'map(if .id == $id and .parked == true then .parked = false | .unparked = \\\"landed: the task closed with its work integrated\\\" else . end)' \\\"$rec\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$rec\\\"; then\\n  echo \\\"park-landed: $id\\\"\\nelse\\n  rm -f \\\"$t\\\"; echo \\\"park-landed: could not clear $id in $rec\\\" \u003e\u00262\\nfi\\nexit 0\", \"park-landed\", \"{id}\", \"\\x1ewf.path:{records}/parked.json\"] dir=\"{integrationWorktree}\"",
-      "bd.create key=bd/verify-for:{epic}/{id}: {line} issue=bd.Issue{ID: \"\", Title: \"{id}: {line}\", Description: \"Task {id} completed without this check: {line}\\n\\nThe evidence is still owed from a host or service that has what this run lacked.\", Type: \"task\", Status: \"\", Priority: 0, Labels: [\"verify-elsewhere\", \"verify-for:{epic}\"], Parent: \"\", NoInheritLabels: true, RootLabel: \"\"}"
+      "shell.run key=verify-elsewhere/{epic}/{id}: {line} argv=[\"bash\", \"-c\", \"keylabel() {\\n  local e=${1//,/%2C}; e=${e//\\\\\\\"/%22}; e=${e//$'\\\\r'/%0D}; e=${e//$'\\\\n'/%0A}\\n  local l=\\\"key:$e\\\"\\n  if [ \\\"$(printf %s \\\"$l\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then l=\\\"key:sha256-$(printf %s \\\"$1\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\n  printf %s \\\"$l\\\"\\n}\\nset -o pipefail\\nepic=$1 id=$2\\ntmp=$(mktemp -d) || exit 1\\ntrap 'rm -r \\\"$tmp\\\"' EXIT\\nIFS= read -r title || exit 1\\ncat \u003e \\\"$tmp/line\\\" || exit 1\\nk=$(keylabel \\\"bd/verify-for:$epic/$title\\\")\\n# The exact key, on its own and in every status, as bd.Create's lookup.\\nfound=$(bd list --label \\\"$k\\\" --all --limit 0 --json | jq -r 'first | .id // empty') || exit 1\\nif [ -z \\\"$found\\\" ]; then\\n  # A follow-up an earlier run filed under another key: the epic's\\n  # verify-elsewhere beads, for this task, with the same check.\\n  rows=$(bd list --label verify-elsewhere --label \\\"verify-for:$epic\\\" --all --limit 0 --json) || exit 1\\n  found=$(printf '%s' \\\"$rows\\\" | jq -r --arg id \\\"$id\\\" --rawfile line \\\"$tmp/line\\\" '\\n    def norm: gsub(\\\"\\\\\\\\s+\\\"; \\\" \\\") | sub(\\\"^ +\\\"; \\\"\\\") | sub(\\\"[ .,;:!?]+$\\\"; \\\"\\\");\\n    [.[] | select(((((.description // \\\"\\\") | capture(\\\"^Task (?\u003ct\u003e\\\\\\\\S+) completed without this check: (?\u003cl\u003e[\\\\\\\\s\\\\\\\\S]*?)\\\\\\\\n\\\\\\\\nThe evidence is still owed\\\")) // null) as $m\\n      | $m != null and $m.t == $id and ($m.l | norm) == ($line | norm)))] | first | .id // empty') || exit 1\\nfi\\nif [ -n \\\"$found\\\" ]; then echo \\\"unverified: $found already records this check of $id\\\"; exit 0; fi\\n{ printf 'Task %s completed without this check: ' \\\"$id\\\"; cat \\\"$tmp/line\\\"; printf '\\\\n\\\\nThe evidence is still owed from a host or service that has what this run lacked.\\\\n'; } \u003e \\\"$tmp/desc\\\" || exit 1\\nbd create --title \\\"$title\\\" --type task --labels \\\"verify-elsewhere,verify-for:$epic,$k\\\" --body-file \\\"$tmp/desc\\\" --json | jq -er .id\", \"unverified-create\", \"{epic}\", \"{id}\"] dir=\"{integrationWorktree}\" stdin=\"{id}: {line}\\n{line}\""
      ],
      "trigger": {
       "status": "recorded",
@@ -59882,7 +59983,7 @@
       "shell.run key=task-worktree-rm/{id} argv=[\"bash\", \"-c\", \"wt=$1 ws=$2 mark=$3\\ncase $wt in /*) ;; *) wt=$ws/$wt ;; esac\\ngd=$(git -C \\\"$wt\\\" rev-parse --absolute-git-dir 2\u003e/dev/null) || { echo \\\"task-worktree-rm: kept $wt: not a git worktree, or already gone\\\"; exit 0; }\\nif [ -z \\\"$mark\\\" ] || [ \\\"$(cat \\\"$gd/superauto-task\\\" 2\u003e/dev/null)\\\" != \\\"$mark\\\" ]; then\\n  echo \\\"task-worktree-rm: kept $wt: it is not the worktree this run cut for the task (its registration $gd does not carry the mark $mark)\\\"\\n  exit 0\\nfi\\nif out=$(git worktree remove \\\"$wt\\\" 2\u003e\u00261); then echo \\\"task-worktree-rm: removed $wt\\\"\\nelse echo \\\"task-worktree-rm: kept $wt: $out\\\"; fi\\nexit 0\", \"task-worktree-rm\", \"\\x1ewf.path:{taskWorktree}\", \"\\x1ewf.path:{workspace}\", \"{run}/{id}\"] dir=\"{integrationWorktree}\"",
       "shell.run key=blocker-retire/{id} argv=[\"bash\", \"-c\", \"keylabel() {\\n  local e=${1//,/%2C}; e=${e//\\\\\\\"/%22}; e=${e//$'\\\\r'/%0D}; e=${e//$'\\\\n'/%0A}\\n  local l=\\\"key:$e\\\"\\n  if [ \\\"$(printf %s \\\"$l\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then l=\\\"key:sha256-$(printf %s \\\"$1\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\n  printf %s \\\"$l\\\"\\n}\\nk=$(keylabel \\\"$2\\\")\\nrows=$(bd list --label \\\"$k\\\" --status open --json 2\u003e/dev/null) || { echo \\\"blocker-retire: cannot list $1's blockers\\\" \u003e\u00262; exit 0; }\\nodd=$(printf '%s' \\\"$rows\\\" | jq -r --arg id \\\"$1\\\" --arg k \\\"$k\\\" 'def runblocker($id; $k): ((.labels // []) | index(\\\"blocker\\\")) != null and ((.labels // []) | index($k)) != null and .title == \\\"blocker: \\\\($id)\\\" and (((.description // \\\"\\\") | split(\\\"\\\\n\\\") | first) == \\\"Blocked task: \\\\($id)\\\"); [.[] | select(runblocker($id; $k) | not) | .id] | join(\\\" \\\")' 2\u003e/dev/null) || { echo \\\"blocker-retire: unreadable list for $1\\\" \u003e\u00262; exit 0; }\\n[ -z \\\"$odd\\\" ] || { echo \\\"blocker-retire: $odd carry $1's key but are not its blocker; nothing closed\\\" \u003e\u00262; exit 0; }\\nfor b in $(printf '%s' \\\"$rows\\\" | jq -r '.[].id'); do\\n  bd close \\\"$b\\\" --reason \\\"its task $1 closed\\\" \u003e/dev/null 2\u003e\u00261 || echo \\\"blocker-retire: could not close $b\\\" \u003e\u00262\\ndone\\nexit 0\", \"blocker-retire\", \"{id}\", \"bd/blocker/{id}/{run}\"] dir=\"{integrationWorktree}\"",
       "shell.run key=park-landed/{id} argv=[\"bash\", \"-c\", \"plock() {\\n  _lk=\\\"$1.lock\\\"\\n  if [ \\\"${SP_PARKED_LOCK:-}\\\" != mkdir ] \u0026\u0026 command -v flock \u003e/dev/null 2\u003e\u00261; then\\n    exec 9\u003e\\\"$_lk\\\" || return 1\\n    flock -w 60 9 || { echo \\\"parked.json lock: timed out on $_lk\\\" \u003e\u00262; return 1; }\\n    return 0\\n  fi\\n  _n=0\\n  until mkdir \\\"$_lk.d\\\" 2\u003e/dev/null; do\\n    _n=$((_n+1)); [ \\\"$_n\\\" -ge 600 ] \u0026\u0026 { echo \\\"parked.json lock: timed out on $_lk.d\\\" \u003e\u00262; return 1; }\\n    sleep 0.1\\n  done\\n  _held=$_lk.d\\n}\\npunlock() { if [ -n \\\"${_held:-}\\\" ]; then rmdir \\\"$_held\\\" 2\u003e/dev/null; _held=; fi; exec 9\u003e\u0026- 2\u003e/dev/null; :; }\\nid=$1 rec=$2\\n[ -s \\\"$rec\\\" ] || exit 0\\ntrap punlock EXIT\\nplock \\\"$rec\\\" || { echo \\\"park-landed: $id's record in $rec not cleared: no lock\\\" \u003e\u00262; exit 0; }\\nhas=$(jq --arg id \\\"$id\\\" 'any(.[]; .id == $id and .parked == true)' \\\"$rec\\\" 2\u003e\u00261) || { echo \\\"park-landed: cannot read $rec: $has\\\" \u003e\u00262; exit 0; }\\n[ \\\"$has\\\" = true ] || exit 0\\nt=$(mktemp \\\"$rec.XXXXXX\\\") || { echo \\\"park-landed: cannot write beside $rec\\\" \u003e\u00262; exit 0; }\\nif jq --arg id \\\"$id\\\" 'map(if .id == $id and .parked == true then .parked = false | .unparked = \\\"landed: the task closed with its work integrated\\\" else . end)' \\\"$rec\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$rec\\\"; then\\n  echo \\\"park-landed: $id\\\"\\nelse\\n  rm -f \\\"$t\\\"; echo \\\"park-landed: could not clear $id in $rec\\\" \u003e\u00262\\nfi\\nexit 0\", \"park-landed\", \"{id}\", \"\\x1ewf.path:{records}/parked.json\"] dir=\"{integrationWorktree}\"",
-      "bd.create key=bd/verify-for:{epic}/{id}: {line} issue=bd.Issue{ID: \"\", Title: \"{id}: {line}\", Description: \"Task {id} completed without this check: {line}\\n\\nThe evidence is still owed from a host or service that has what this run lacked.\", Type: \"task\", Status: \"\", Priority: 0, Labels: [\"verify-elsewhere\", \"verify-for:{epic}\"], Parent: \"\", NoInheritLabels: true, RootLabel: \"\"}"
+      "shell.run key=verify-elsewhere/{epic}/{id}: {line} argv=[\"bash\", \"-c\", \"keylabel() {\\n  local e=${1//,/%2C}; e=${e//\\\\\\\"/%22}; e=${e//$'\\\\r'/%0D}; e=${e//$'\\\\n'/%0A}\\n  local l=\\\"key:$e\\\"\\n  if [ \\\"$(printf %s \\\"$l\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then l=\\\"key:sha256-$(printf %s \\\"$1\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\n  printf %s \\\"$l\\\"\\n}\\nset -o pipefail\\nepic=$1 id=$2\\ntmp=$(mktemp -d) || exit 1\\ntrap 'rm -r \\\"$tmp\\\"' EXIT\\nIFS= read -r title || exit 1\\ncat \u003e \\\"$tmp/line\\\" || exit 1\\nk=$(keylabel \\\"bd/verify-for:$epic/$title\\\")\\n# The exact key, on its own and in every status, as bd.Create's lookup.\\nfound=$(bd list --label \\\"$k\\\" --all --limit 0 --json | jq -r 'first | .id // empty') || exit 1\\nif [ -z \\\"$found\\\" ]; then\\n  # A follow-up an earlier run filed under another key: the epic's\\n  # verify-elsewhere beads, for this task, with the same check.\\n  rows=$(bd list --label verify-elsewhere --label \\\"verify-for:$epic\\\" --all --limit 0 --json) || exit 1\\n  found=$(printf '%s' \\\"$rows\\\" | jq -r --arg id \\\"$id\\\" --rawfile line \\\"$tmp/line\\\" '\\n    def norm: gsub(\\\"\\\\\\\\s+\\\"; \\\" \\\") | sub(\\\"^ +\\\"; \\\"\\\") | sub(\\\"[ .,;:!?]+$\\\"; \\\"\\\");\\n    [.[] | select(((((.description // \\\"\\\") | capture(\\\"^Task (?\u003ct\u003e\\\\\\\\S+) completed without this check: (?\u003cl\u003e[\\\\\\\\s\\\\\\\\S]*?)\\\\\\\\n\\\\\\\\nThe evidence is still owed\\\")) // null) as $m\\n      | $m != null and $m.t == $id and ($m.l | norm) == ($line | norm)))] | first | .id // empty') || exit 1\\nfi\\nif [ -n \\\"$found\\\" ]; then echo \\\"unverified: $found already records this check of $id\\\"; exit 0; fi\\n{ printf 'Task %s completed without this check: ' \\\"$id\\\"; cat \\\"$tmp/line\\\"; printf '\\\\n\\\\nThe evidence is still owed from a host or service that has what this run lacked.\\\\n'; } \u003e \\\"$tmp/desc\\\" || exit 1\\nbd create --title \\\"$title\\\" --type task --labels \\\"verify-elsewhere,verify-for:$epic,$k\\\" --body-file \\\"$tmp/desc\\\" --json | jq -er .id\", \"unverified-create\", \"{epic}\", \"{id}\"] dir=\"{integrationWorktree}\" stdin=\"{id}: {line}\\n{line}\""
      ],
      "trigger": {
       "status": "recorded",
@@ -59927,7 +60028,7 @@
       "shell.run key=task-worktree-rm/{id} argv=[\"bash\", \"-c\", \"wt=$1 ws=$2 mark=$3\\ncase $wt in /*) ;; *) wt=$ws/$wt ;; esac\\ngd=$(git -C \\\"$wt\\\" rev-parse --absolute-git-dir 2\u003e/dev/null) || { echo \\\"task-worktree-rm: kept $wt: not a git worktree, or already gone\\\"; exit 0; }\\nif [ -z \\\"$mark\\\" ] || [ \\\"$(cat \\\"$gd/superauto-task\\\" 2\u003e/dev/null)\\\" != \\\"$mark\\\" ]; then\\n  echo \\\"task-worktree-rm: kept $wt: it is not the worktree this run cut for the task (its registration $gd does not carry the mark $mark)\\\"\\n  exit 0\\nfi\\nif out=$(git worktree remove \\\"$wt\\\" 2\u003e\u00261); then echo \\\"task-worktree-rm: removed $wt\\\"\\nelse echo \\\"task-worktree-rm: kept $wt: $out\\\"; fi\\nexit 0\", \"task-worktree-rm\", \"\\x1ewf.path:{taskWorktree}\", \"\\x1ewf.path:{workspace}\", \"{run}/{id}\"] dir=\"{integrationWorktree}\"",
       "shell.run key=blocker-retire/{id} argv=[\"bash\", \"-c\", \"keylabel() {\\n  local e=${1//,/%2C}; e=${e//\\\\\\\"/%22}; e=${e//$'\\\\r'/%0D}; e=${e//$'\\\\n'/%0A}\\n  local l=\\\"key:$e\\\"\\n  if [ \\\"$(printf %s \\\"$l\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then l=\\\"key:sha256-$(printf %s \\\"$1\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\n  printf %s \\\"$l\\\"\\n}\\nk=$(keylabel \\\"$2\\\")\\nrows=$(bd list --label \\\"$k\\\" --status open --json 2\u003e/dev/null) || { echo \\\"blocker-retire: cannot list $1's blockers\\\" \u003e\u00262; exit 0; }\\nodd=$(printf '%s' \\\"$rows\\\" | jq -r --arg id \\\"$1\\\" --arg k \\\"$k\\\" 'def runblocker($id; $k): ((.labels // []) | index(\\\"blocker\\\")) != null and ((.labels // []) | index($k)) != null and .title == \\\"blocker: \\\\($id)\\\" and (((.description // \\\"\\\") | split(\\\"\\\\n\\\") | first) == \\\"Blocked task: \\\\($id)\\\"); [.[] | select(runblocker($id; $k) | not) | .id] | join(\\\" \\\")' 2\u003e/dev/null) || { echo \\\"blocker-retire: unreadable list for $1\\\" \u003e\u00262; exit 0; }\\n[ -z \\\"$odd\\\" ] || { echo \\\"blocker-retire: $odd carry $1's key but are not its blocker; nothing closed\\\" \u003e\u00262; exit 0; }\\nfor b in $(printf '%s' \\\"$rows\\\" | jq -r '.[].id'); do\\n  bd close \\\"$b\\\" --reason \\\"its task $1 closed\\\" \u003e/dev/null 2\u003e\u00261 || echo \\\"blocker-retire: could not close $b\\\" \u003e\u00262\\ndone\\nexit 0\", \"blocker-retire\", \"{id}\", \"bd/blocker/{id}/{run}\"] dir=\"{integrationWorktree}\"",
       "shell.run key=park-landed/{id} argv=[\"bash\", \"-c\", \"plock() {\\n  _lk=\\\"$1.lock\\\"\\n  if [ \\\"${SP_PARKED_LOCK:-}\\\" != mkdir ] \u0026\u0026 command -v flock \u003e/dev/null 2\u003e\u00261; then\\n    exec 9\u003e\\\"$_lk\\\" || return 1\\n    flock -w 60 9 || { echo \\\"parked.json lock: timed out on $_lk\\\" \u003e\u00262; return 1; }\\n    return 0\\n  fi\\n  _n=0\\n  until mkdir \\\"$_lk.d\\\" 2\u003e/dev/null; do\\n    _n=$((_n+1)); [ \\\"$_n\\\" -ge 600 ] \u0026\u0026 { echo \\\"parked.json lock: timed out on $_lk.d\\\" \u003e\u00262; return 1; }\\n    sleep 0.1\\n  done\\n  _held=$_lk.d\\n}\\npunlock() { if [ -n \\\"${_held:-}\\\" ]; then rmdir \\\"$_held\\\" 2\u003e/dev/null; _held=; fi; exec 9\u003e\u0026- 2\u003e/dev/null; :; }\\nid=$1 rec=$2\\n[ -s \\\"$rec\\\" ] || exit 0\\ntrap punlock EXIT\\nplock \\\"$rec\\\" || { echo \\\"park-landed: $id's record in $rec not cleared: no lock\\\" \u003e\u00262; exit 0; }\\nhas=$(jq --arg id \\\"$id\\\" 'any(.[]; .id == $id and .parked == true)' \\\"$rec\\\" 2\u003e\u00261) || { echo \\\"park-landed: cannot read $rec: $has\\\" \u003e\u00262; exit 0; }\\n[ \\\"$has\\\" = true ] || exit 0\\nt=$(mktemp \\\"$rec.XXXXXX\\\") || { echo \\\"park-landed: cannot write beside $rec\\\" \u003e\u00262; exit 0; }\\nif jq --arg id \\\"$id\\\" 'map(if .id == $id and .parked == true then .parked = false | .unparked = \\\"landed: the task closed with its work integrated\\\" else . end)' \\\"$rec\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$rec\\\"; then\\n  echo \\\"park-landed: $id\\\"\\nelse\\n  rm -f \\\"$t\\\"; echo \\\"park-landed: could not clear $id in $rec\\\" \u003e\u00262\\nfi\\nexit 0\", \"park-landed\", \"{id}\", \"\\x1ewf.path:{records}/parked.json\"] dir=\"{integrationWorktree}\"",
-      "bd.create key=bd/verify-for:{epic}/{id}: {line} issue=bd.Issue{ID: \"\", Title: \"{id}: {line}\", Description: \"Task {id} completed without this check: {line}\\n\\nThe evidence is still owed from a host or service that has what this run lacked.\", Type: \"task\", Status: \"\", Priority: 0, Labels: [\"verify-elsewhere\", \"verify-for:{epic}\"], Parent: \"\", NoInheritLabels: true, RootLabel: \"\"}"
+      "shell.run key=verify-elsewhere/{epic}/{id}: {line} argv=[\"bash\", \"-c\", \"keylabel() {\\n  local e=${1//,/%2C}; e=${e//\\\\\\\"/%22}; e=${e//$'\\\\r'/%0D}; e=${e//$'\\\\n'/%0A}\\n  local l=\\\"key:$e\\\"\\n  if [ \\\"$(printf %s \\\"$l\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then l=\\\"key:sha256-$(printf %s \\\"$1\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\n  printf %s \\\"$l\\\"\\n}\\nset -o pipefail\\nepic=$1 id=$2\\ntmp=$(mktemp -d) || exit 1\\ntrap 'rm -r \\\"$tmp\\\"' EXIT\\nIFS= read -r title || exit 1\\ncat \u003e \\\"$tmp/line\\\" || exit 1\\nk=$(keylabel \\\"bd/verify-for:$epic/$title\\\")\\n# The exact key, on its own and in every status, as bd.Create's lookup.\\nfound=$(bd list --label \\\"$k\\\" --all --limit 0 --json | jq -r 'first | .id // empty') || exit 1\\nif [ -z \\\"$found\\\" ]; then\\n  # A follow-up an earlier run filed under another key: the epic's\\n  # verify-elsewhere beads, for this task, with the same check.\\n  rows=$(bd list --label verify-elsewhere --label \\\"verify-for:$epic\\\" --all --limit 0 --json) || exit 1\\n  found=$(printf '%s' \\\"$rows\\\" | jq -r --arg id \\\"$id\\\" --rawfile line \\\"$tmp/line\\\" '\\n    def norm: gsub(\\\"\\\\\\\\s+\\\"; \\\" \\\") | sub(\\\"^ +\\\"; \\\"\\\") | sub(\\\"[ .,;:!?]+$\\\"; \\\"\\\");\\n    [.[] | select(((((.description // \\\"\\\") | capture(\\\"^Task (?\u003ct\u003e\\\\\\\\S+) completed without this check: (?\u003cl\u003e[\\\\\\\\s\\\\\\\\S]*?)\\\\\\\\n\\\\\\\\nThe evidence is still owed\\\")) // null) as $m\\n      | $m != null and $m.t == $id and ($m.l | norm) == ($line | norm)))] | first | .id // empty') || exit 1\\nfi\\nif [ -n \\\"$found\\\" ]; then echo \\\"unverified: $found already records this check of $id\\\"; exit 0; fi\\n{ printf 'Task %s completed without this check: ' \\\"$id\\\"; cat \\\"$tmp/line\\\"; printf '\\\\n\\\\nThe evidence is still owed from a host or service that has what this run lacked.\\\\n'; } \u003e \\\"$tmp/desc\\\" || exit 1\\nbd create --title \\\"$title\\\" --type task --labels \\\"verify-elsewhere,verify-for:$epic,$k\\\" --body-file \\\"$tmp/desc\\\" --json | jq -er .id\", \"unverified-create\", \"{epic}\", \"{id}\"] dir=\"{integrationWorktree}\" stdin=\"{id}: {line}\\n{line}\""
      ],
      "trigger": {
       "status": "unknown",

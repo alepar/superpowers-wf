@@ -843,7 +843,8 @@ func TestInvariant12WriteFences(t *testing.T) {
 					strings.HasPrefix(ef, "shell.run key=refix/") || // RefixPlan's re-fix: a bd comment with the blocker's cause and the blocker's bd close (spw-x5r)
 					strings.HasPrefix(ef, "shell.run key=unlanded/") || // RefixPlan's unlanded close: a fix bead's not-landed line, its blocker's and its own bd close (r3-terra)
 					strings.HasPrefix(ef, "shell.run key=blocker-retire/") || // a closed task's bd close of its own run blockers (r3-sonnet)
-					strings.HasPrefix(ef, "shell.run key=park-landed/") || // a landed task's parked.json record cleared in the run records (r3-sonnet .2)
+					strings.HasPrefix(ef, "shell.run key=park-landed/") ||
+					strings.HasPrefix(ef, "shell.run key=verify-elsewhere/") || // a merged task's verify-elsewhere follow-up, found again or filed (vision A1, r4-terra) // a landed task's parked.json record cleared in the run records (r3-sonnet .2)
 					strings.HasPrefix(ef, "shell.run key=closed-unmerged/") || // ClosedCheck's externalChange note in run.md for a task closed outside the run with its work unmerged
 					strings.HasPrefix(ef, "shell.run key=task-worktree-sweep/") // Finish's removal of task worktrees and its kept file in the plan workspace
 				if !ok {

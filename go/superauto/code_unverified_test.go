@@ -1,14 +1,17 @@
 package superauto
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
 	"unicode/utf8"
 
+	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
 )
@@ -31,14 +34,11 @@ func TestUnverifiedCheckCompletesAndIsFiledForTheReport(t *testing.T) {
 		t.Fatalf("terminal %q closed %v: want both tasks landed (route %v)", tr.Terminal(), tk.closed, tr.Route())
 	}
 	filed := 0
-	for _, e := range wftest.Applied(w) {
-		if e.Adapter != "bd" || e.Op != "create" {
-			continue
-		}
-		if args := fmt.Sprint(e.Args); strings.Contains(args, "t1: "+unverifiedExample) {
+	for _, f := range unverifiedFilings(w) {
+		if strings.HasPrefix(f.stdin, "t1: "+unverifiedExample+"\n") {
 			filed++
-			if !strings.Contains(args, labelVerifyElsewhere) || !strings.Contains(args, "verify-for:E1") {
-				t.Errorf("the unverified bead lacks its labels: %s", args)
+			if f.epic != "E1" || f.task != "t1" {
+				t.Errorf("the follow-up is filed for epic %q task %q, want E1 and t1", f.epic, f.task)
 			}
 		}
 	}
@@ -71,7 +71,7 @@ func TestUnverifiedIsFiledOnEveryIntegratedExit(t *testing.T) {
 	filed := func(w *wftest.World) int {
 		n := 0
 		for _, e := range wftest.Applied(w) {
-			if e.Adapter == "bd" && e.Op == "create" && strings.Contains(fmt.Sprint(e.Args), "t1: "+unverifiedExample) {
+			if e.Adapter == "shell" && strings.Contains(fmt.Sprint(e.Args["argv"]), "unverified-create") && strings.Contains(fmt.Sprint(e.Args["stdin"]), "t1: "+unverifiedExample) {
 				n++
 			}
 		}
@@ -276,7 +276,7 @@ func TestPlatformCodeAndLibraryCapabilityGuidance(t *testing.T) {
 			"never count it done and never rewrite the criterion to fit what you built",
 		},
 		"super-design/decompose-prompt.md": {
-			"A requirement that names a library capability holds only where the library has it.",
+			"A requirement that names a library capability is checked against what the library offers on each platform.",
 			"check what the library offers on each platform the spec targets",
 			"The acceptance keeps the criterion itself.",
 			"only when it preserves that criterion",
@@ -300,6 +300,182 @@ func TestPlatformCodeAndLibraryCapabilityGuidance(t *testing.T) {
 	} {
 		if strings.Contains(read(rel), banned) {
 			t.Errorf("%s still says %q", rel, banned)
+		}
+	}
+}
+
+// r4-terra: verify-elsewhere follow-ups that differed only by a trailing full
+// stop were filed twice (r1x-7hr vs r1x-6tv). A reported line is normalised
+// before its title and key: trimmed, whitespace collapsed, trailing
+// punctuation stripped. Normalising is idempotent, and a line that is
+// already normal keeps the exact title and key it had, so a bead filed from
+// one is found again.
+func TestUnverifiedLinesNormaliseBeforeTheirKey(t *testing.T) {
+	base := UnverifiedPrefix + "five-minute wall-clock playback needs a responsive interactive terminal"
+	variants := []string{base, base + ".", "  " + base + " . ", strings.Replace(base, "wall-clock playback", "wall-clock\n  playback", 1) + ";", base + "..."}
+	keys := map[string]bool{}
+	for _, eff := range unverifiedBeads(variants, []string{base + "."}) {
+		keys[eff.(wf.ExternalEffect).KeyID()] = true // a shell.run per follow-up
+	}
+	want := wf.KeyOf("verify-elsewhere", "{epic}", unverifiedTitle(base))
+	if len(keys) != 1 || !keys[shell.Effect(want, shell.Run("true")).KeyID()] {
+		t.Errorf("keys %v, want the one key of the normal line", keys)
+	}
+	for _, v := range variants {
+		n := normaliseUnverified(v)
+		if n != base || normaliseUnverified(n) != n {
+			t.Errorf("normaliseUnverified(%q) = %q, want %q and idempotent", v, n, base)
+		}
+	}
+	// Commas, quotes and inner punctuation stay: only the end is trimmed.
+	inner := UnverifiedPrefix + "Windows/macOS resize, Ctrl-C, and restoration need those hosts"
+	if normaliseUnverified(inner+".") != inner {
+		t.Errorf("inner punctuation changed: %q", normaliseUnverified(inner+"."))
+	}
+}
+
+// verify-key review round 1: a follow-up an earlier run filed for the same
+// task and check, keyed on its punctuated line (or a long line's digest), is
+// found by the normalised check text in its description, open or closed, and
+// no second follow-up is filed. Another task's identical check still files.
+func TestUnverifiedFilingMatchesALegacyFollowUp(t *testing.T) {
+	for _, tool := range []string{"bd", "jq", "git"} {
+		if _, err := exec.LookPath(tool); err != nil {
+			t.Skipf("%s not on PATH", tool)
+		}
+	}
+	short := UnverifiedPrefix + "five-minute wall-clock playback needs a responsive interactive terminal"
+	long := UnverifiedPrefix + strings.Repeat("physical terminal combinations and Windows/macOS interactive resize, Ctrl-C, and restoration ", 3) + "need those hosts"
+	for _, c := range []struct {
+		name, legacy string
+		closed       bool
+	}{
+		{"punctuated, open", short + ".", false},
+		{"punctuated, closed", short + ".", true},
+		{"long, hashed key", long + ".", false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			dir := t.TempDir()
+			run := func(stdin string, name string, args ...string) string {
+				t.Helper()
+				cmd := exec.Command(name, args...)
+				cmd.Dir = dir
+				cmd.Env = append(os.Environ(), "BEADS_ACTOR=")
+				cmd.Stdin = strings.NewReader(stdin)
+				var stderr strings.Builder
+				cmd.Stderr = &stderr
+				out, err := cmd.Output()
+				if err != nil {
+					t.Fatalf("%s %v: %v: %s%s", name, args, err, out, stderr.String())
+				}
+				return string(out)
+			}
+			run("", "git", "init", "-q")
+			run("", "bd", "init", "--prefix", "tt")
+			// The legacy bead, as the bd adapter filed it from the old title.
+			title := strings.ReplaceAll(unverifiedTitle(c.legacy), "{id}", "T1")
+			kid := "bd/verify-for:E1/" + title
+			var made struct{ ID string }
+			if err := json.Unmarshal([]byte(run("", "bd", "create", "--title", title, "--type", "task", "--labels", strings.Join([]string{labelVerifyElsewhere, "verify-for:E1", keptKeyLabel(kid)}, ","),
+				"--description", "Task T1 completed without this check: "+c.legacy+"\n\nThe evidence is still owed from a host or service that has what this run lacked.", "--json")), &made); err != nil {
+				t.Fatal(err)
+			}
+			if c.closed {
+				run("", "bd", "close", made.ID)
+			}
+			file := func(id, line string) {
+				t.Helper()
+				n := normaliseUnverified(line)
+				title := strings.ReplaceAll(unverifiedTitle(n), "{id}", id)
+				run(title+"\n"+n, "bash", "-c", unverifiedCreateScript, "unverified-create", "E1", id)
+			}
+			count := func() int {
+				var rows []json.RawMessage
+				if err := json.Unmarshal([]byte(run("", "bd", "list", "--label", labelVerifyElsewhere, "--all", "--limit", "0", "--json")), &rows); err != nil {
+					t.Fatal(err)
+				}
+				return len(rows)
+			}
+			strip := strings.TrimSuffix(c.legacy, ".")
+			file("T1", strip)
+			file("T1", strip+".")
+			if n := count(); n != 1 {
+				t.Errorf("%d follow-ups after refiling T1's check, want the legacy one only", n)
+			}
+			file("T2", strip)
+			file("T2", strip)
+			if n := count(); n != 2 {
+				t.Errorf("%d follow-ups after filing T2's twice, want 2", n)
+			}
+		})
+	}
+}
+
+// unverifiedFiling is one verify-elsewhere filing the run applied: the epic
+// and task it is filed for, and its stdin (title line, then the check).
+type unverifiedFiling struct{ epic, task, stdin string }
+
+func unverifiedFilings(w *wftest.World) []unverifiedFiling {
+	var out []unverifiedFiling
+	for _, e := range wftest.Applied(w) {
+		var argv []string
+		raw, _ := json.Marshal(e.Args["argv"])
+		_ = json.Unmarshal(raw, &argv)
+		if e.Adapter != "shell" || len(argv) < 6 || argv[2] != unverifiedCreateScript {
+			continue
+		}
+		in, _ := e.Args["stdin"].(string)
+		out = append(out, unverifiedFiling{epic: argv[4], task: argv[5], stdin: in})
+	}
+	return out
+}
+
+// verify-key review round 2: the exact-key lookup stands on its own, as
+// bd.Create's does: a follow-up that still carries the key label is found
+// whatever else changed on it (its verify-elsewhere label removed), open or
+// closed, and no second bead with that key is filed.
+func TestUnverifiedFilingFindsTheExactKeyAlone(t *testing.T) {
+	for _, tool := range []string{"bd", "jq", "git"} {
+		if _, err := exec.LookPath(tool); err != nil {
+			t.Skipf("%s not on PATH", tool)
+		}
+	}
+	line := UnverifiedPrefix + "five-minute wall-clock playback needs a responsive interactive terminal"
+	title := strings.ReplaceAll(unverifiedTitle(line), "{id}", "T1")
+	key := keptKeyLabel("bd/verify-for:E1/" + title)
+	for _, closed := range []bool{false, true} {
+		dir := t.TempDir()
+		run := func(stdin string, name string, args ...string) string {
+			t.Helper()
+			cmd := exec.Command(name, args...)
+			cmd.Dir = dir
+			cmd.Env = append(os.Environ(), "BEADS_ACTOR=")
+			cmd.Stdin = strings.NewReader(stdin)
+			var stderr strings.Builder
+			cmd.Stderr = &stderr
+			out, err := cmd.Output()
+			if err != nil {
+				t.Fatalf("%s %v: %v: %s%s", name, args, err, out, stderr.String())
+			}
+			return string(out)
+		}
+		run("", "git", "init", "-q")
+		run("", "bd", "init", "--prefix", "tt")
+		file := func() string {
+			return strings.TrimSpace(run(title+"\n"+line, "bash", "-c", unverifiedCreateScript, "unverified-create", "E1", "T1"))
+		}
+		id := file()
+		run("", "bd", "update", id, "--remove-label", labelVerifyElsewhere)
+		if closed {
+			run("", "bd", "close", id)
+		}
+		file()
+		var rows []json.RawMessage
+		if err := json.Unmarshal([]byte(run("", "bd", "list", "--label", key, "--all", "--limit", "0", "--json")), &rows); err != nil {
+			t.Fatal(err)
+		}
+		if len(rows) != 1 {
+			t.Errorf("closed %v: %d beads carry the key %q after refiling, want 1", closed, len(rows), key)
 		}
 	}
 }

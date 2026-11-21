@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
 
@@ -47,12 +47,21 @@ func unverifiedOf(lists ...[]string) []string {
 	var out []string
 	for _, l := range lists {
 		for _, u := range l {
-			if !slices.Contains(out, u) {
-				out = append(out, u)
+			if n := normaliseUnverified(u); n != "" && !slices.Contains(out, n) {
+				out = append(out, n)
 			}
 		}
 	}
 	return out
+}
+
+// normaliseUnverified is a reported line as its follow-up is keyed: trimmed,
+// whitespace collapsed, trailing punctuation stripped (r4-terra filed
+// r1x-7hr and r1x-6tv for one check, with and without a full stop). It is
+// idempotent, and a line that is already normal is unchanged, so a bead
+// filed from one keeps its key.
+func normaliseUnverified(line string) string {
+	return strings.TrimRight(strings.Join(strings.Fields(line), " "), " .,;:!?")
 }
 
 // unverifiedBeads files one verify-elsewhere bead per stated limitation of a
@@ -89,8 +98,40 @@ func unverifiedTitle(line string) string {
 // verified section.
 func unverifiedBead(line string) wf.Effect {
 	title := unverifiedTitle(line)
-	return bd.Create(bd.IssueKey("verify-for:{epic}", title), bd.Issue{
-		Title: title, Type: "task", Labels: []string{labelVerifyElsewhere, "verify-for:{epic}"}, NoInheritLabels: true,
-		Description: "Task {id} completed without this check: " + line + "\n\nThe evidence is still owed from a host or service that has what this run lacked.",
-	})
+	// The title and the line are the agent's text: they ride stdin (the
+	// title's line, then the check), never argv.
+	return shell.Effect(wf.KeyOf("verify-elsewhere", "{epic}", title),
+		shell.Run("bash", "-c", unverifiedCreateScript, "unverified-create", "{epic}", "{id}").WithStdin(title+"\n"+line).In("{integrationWorktree}"))
 }
+
+// unverifiedCreateScript files task $2's verify-elsewhere follow-up for one
+// check under epic $1. Stdin is its title's line, then the check (already
+// normalised). It files as bd.Create would under bd.IssueKey("verify-for:
+// <epic>", title): stamped with the bd runtime's key label for that key and
+// found again by that label alone, in every status, whatever else changed on
+// the bead. It first looks for the same follow-up an earlier run
+// filed under another key (a punctuated line, or a long line's digest title):
+// among the epic's verify-elsewhere beads, open or closed, one for the same
+// task whose description holds the same check once normalised. Either match
+// files nothing.
+const unverifiedCreateScript = keyLabelSH + `set -o pipefail
+epic=$1 id=$2
+tmp=$(mktemp -d) || exit 1
+trap 'rm -r "$tmp"' EXIT
+IFS= read -r title || exit 1
+cat > "$tmp/line" || exit 1
+k=$(keylabel "bd/verify-for:$epic/$title")
+# The exact key, on its own and in every status, as bd.Create's lookup.
+found=$(bd list --label "$k" --all --limit 0 --json | jq -r 'first | .id // empty') || exit 1
+if [ -z "$found" ]; then
+  # A follow-up an earlier run filed under another key: the epic's
+  # verify-elsewhere beads, for this task, with the same check.
+  rows=$(bd list --label ` + labelVerifyElsewhere + ` --label "verify-for:$epic" --all --limit 0 --json) || exit 1
+  found=$(printf '%s' "$rows" | jq -r --arg id "$id" --rawfile line "$tmp/line" '
+    def norm: gsub("\\s+"; " ") | sub("^ +"; "") | sub("[ .,;:!?]+$"; "");
+    [.[] | select(((((.description // "") | capture("^Task (?<t>\\S+) completed without this check: (?<l>[\\s\\S]*?)\\n\\nThe evidence is still owed")) // null) as $m
+      | $m != null and $m.t == $id and ($m.l | norm) == ($line | norm)))] | first | .id // empty') || exit 1
+fi
+if [ -n "$found" ]; then echo "unverified: $found already records this check of $id"; exit 0; fi
+{ printf 'Task %s completed without this check: ' "$id"; cat "$tmp/line"; printf '\n\nThe evidence is still owed from a host or service that has what this run lacked.\n'; } > "$tmp/desc" || exit 1
+bd create --title "$title" --type task --labels "` + labelVerifyElsewhere + `,verify-for:$epic,$k" --body-file "$tmp/desc" --json | jq -er .id`
