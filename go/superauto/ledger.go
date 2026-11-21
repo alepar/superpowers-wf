@@ -1202,6 +1202,74 @@ func RenderDeferred(l Ledger) []string {
 	return out
 }
 
+// shouldFixRoundUsed reports whether the code loop has given its Should-fix
+// findings their one fix round past the first code-roast round that raised no
+// Blocking (vision's rule, 2026-11-20, after r3-terra): the latest code-roast
+// round and an earlier one raised none, and no code Blocking is open. A round
+// raised a Blocking when, between the previous round's last code-roast
+// RoundMark and its own last, a code-roast or final-review event merged or
+// reopened one; a Blocking
+// a later round or a final review raises keeps the loop going while the
+// schedule allows. The loop then proceeds as with a spent schedule: open
+// Should-fix findings take the limitation path.
+func shouldFixRoundUsed(l Ledger) bool {
+	// One window per round, not per mark: a round can leave more than one
+	// RoundMark (a narrowing row's Merge adds one), and its window ends at
+	// its last.
+	var marks []int
+	last := -1
+	for _, m := range l.Rounds {
+		if m.Source != SourceCodeRoast {
+			continue
+		}
+		if len(marks) > 0 && m.Round == last {
+			marks[len(marks)-1] = m.Seq
+			continue
+		}
+		marks, last = append(marks, m.Seq), m.Round
+	}
+	if len(marks) < 2 {
+		return false
+	}
+	raised := func(lo, hi int) bool {
+		for _, e := range l.Entries {
+			for _, ev := range e.History {
+				if ev.Seq > lo && ev.Seq <= hi && (ev.Event == EventMerged || ev.Event == EventReopened) &&
+					ev.Severity == SeverityBlocking && (ev.Source == SourceCodeRoast || ev.Source == SourceFinalReview) {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	free := func(i int) bool {
+		lo := 0
+		if i > 0 {
+			lo = marks[i-1]
+		}
+		return !raised(lo, marks[i])
+	}
+	n := len(marks) - 1
+	if !free(n) {
+		return false
+	}
+	earlier := false
+	for i := range n {
+		earlier = earlier || free(i)
+	}
+	if !earlier {
+		return false
+	}
+	// Every live code Blocking holds the loop, an escalated one whose fix has
+	// not landed included; one parked on its own disposition does not.
+	for _, e := range l.Entries {
+		if e.Owner == OwnerCode && e.Severity == SeverityBlocking && live(e) && !e.Parked {
+			return false
+		}
+	}
+	return true
+}
+
 // openFinalReviewEntries are the code ledger's open Blocking and Should-fix
 // findings of a final review, in ledger order: confirmed findings for the
 // code fix loop whether or not a roast re-found them.

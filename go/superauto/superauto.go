@@ -2,6 +2,7 @@ package superauto
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"regexp"
@@ -543,6 +544,11 @@ const (
 	// capSpent: the depth schedule's fix rounds are spent; the loop exits and
 	// its open findings are parked (fix-loop-depth §5).
 	capSpent topCap = "spent"
+	// capShouldFixDone: no Blocking after the Should-fix round (vision's rule:
+	// after the first code-roast round that raises no Blocking, Should-fix
+	// findings get one more fix round, then the loop proceeds); the loop
+	// exits as with a spent schedule.
+	capShouldFixDone topCap = "should-fix-round-used"
 	// capLocalRouteBack: a local answer to a route-back's forced step-back
 	// files the route-back items (review round 1 of fix-loop-depth 5a).
 	capLocalRouteBack topCap = "local-route-back"
@@ -875,7 +881,11 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	resumes := wf.NewEnum(d, "resume-key", resumeKeys...)
 	landed := wf.NewEnum(d, "code-landed", true, false)
 	verdicts := wf.NewEnum(d, "converged-verdict", verdictConverged, verdictRegression, verdictOpen, verdictBad, verdictUnavailable)
-	caps := wf.NewEnum(d, "cap-branch", capThrash, capLocal, capRedesign, capGapBlocked, capSpent, capLocalRouteBack, capLocalForced)
+	caps := wf.NewEnum(d, "cap-branch", capThrash, capLocal, capRedesign, capGapBlocked, capSpent, capLocalRouteBack, capLocalForced, capShouldFixDone)
+	// shouldFixRoundUsed rises on the capShouldFixDone exit: the code exit
+	// then parks as with a spent schedule (codeParked).
+	shouldFixDone := d.Counter("shouldFixRoundUsed")
+	codeParked := func(c wf.Ctx) bool { return codeStep(c) == fixPark || c.Count(shouldFixDone) > 0 }
 	redesigns := wf.NewEnum(d, "redesign-answer", redesignTake, redesignLocal)
 
 	drifts := wf.NewEnum(d, "base-drift", true, false)
@@ -1360,6 +1370,22 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	capTest := wf.NewCompute[CapThrashTest, topCap](d, func(c wf.Ctx) (topCap, error) {
 		if codeStep(c) == fixPark {
 			return capSpent, nil
+		}
+		// Vision's rule, by the settled ledger. A ledger it cannot read or
+		// parse is this state's failure (its retry, then the ledger exit),
+		// never a local fix round.
+		// findingsReadScript: a missing ledger is none, one that exists and
+		// cannot be read is an error (receiptReadScript would make it empty).
+		text, bad := findingsSource(wf.Observed(c, readinessLedgerObs))
+		if bad != "" {
+			return "", errors.New(bad)
+		}
+		l, err := Parse(text)
+		if err != nil {
+			return "", err
+		}
+		if shouldFixRoundUsed(settledMidLoop(c, l)) {
+			return capShouldFixDone, nil
 		}
 		done, last := codeSchedule(c)
 		k := capOf(freshStepOut(stepOutOf(wf.OutputOf(c, stepAgent)), c.Count(stepBackWritten), c.Count(stepBackValid)), c.Count(collectionGaps),
@@ -1974,12 +2000,12 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			// could not land (spw-033): its findings are escalated, parked when
 			// autonomous.
 			stuck := roasted(c) && latestCode(c) != CodeDrainedOutcome
-			return codeExitBudget(c.Count(collectionGaps), thrash || stuck, codeStep(c) == fixPark)
+			return codeExitBudget(c.Count(collectionGaps), thrash || stuck, codeParked(c))
 		},
 		// With the schedule spent the open code findings are parked, never
 		// offered to FindingDecision (fix-loop-depth §5), in every mode.
 		Spent: func(c wf.Ctx) (int, bool) {
-			return codeRoundBase(c) + c.Count(roastCodeRound), codeStep(c) == fixPark
+			return codeRoundBase(c) + c.Count(roastCodeRound), codeParked(c)
 		},
 		Fixer: codeRouteBack, Onward: drift, Restart: stopRestart,
 		// Budget's ceiling: every route-back is a fix round of the schedule.
@@ -2331,6 +2357,12 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	wf.Consumes(stepAgent, ledgerArt)
 	wf.Consumes(stepBack.Cmd, ledgerArt, stepArt, keysArt)
 	wf.Consumes(capTest, stepArt)
+	capTest.Observes(readinessLedgerObs, gateBeads, progressRead, roastHead)
+	// Its reads (the Should-fix rule's evidence) unavailable after a backoff:
+	// the ledger exit decides from its own reads, never an extra round.
+	capUnread := capTest.To(codeExit.Check, "cap test evidence unavailable after backoff: the ledger exit decides").Optional().With(topSetField("roastCodeExit", "degraded (cap test evidence unavailable)"))
+	capTest.Retry(wf.Retry[CapThrashTest](wf.Const(1), capUnread).
+		OnClassBackoff(wf.Unavailable, capUnread, 30*time.Second, time.Minute, 2*time.Minute))
 	wf.Consumes(redesignGate, stepArt)
 	wf.Consumes(redesignCode, ledgerArt, specArt, rmFix)
 	wf.Consumes(scopeAgent, ledgerArt, keysArt)
@@ -2685,6 +2717,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	}
 	capTest.RouteCases(wf.Cases[CapThrashTest, topCap](func(k topCap) topCap { return k }, caps,
 		wf.On(capSpent, capped("depth schedule spent: park the open findings")),
+		wf.On(capShouldFixDone, capped("no Blocking after the Should-fix round: park the open findings").With(shouldFixDone.Inc())),
 		wf.On(capThrash, capTest.To(codeExit.Check, "thrash: no further round").Optional().With(topSetField("roastCodeExit", "thrash"))),
 		wf.On(capLocal, capTest.To(scopeAgent, "local fix")),
 		// A route-back steps back only on a forced round: either way the

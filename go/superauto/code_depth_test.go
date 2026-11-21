@@ -23,7 +23,16 @@ import (
 func codeLedgerWorld(t *testing.T, r *topRun, ledger *string) {
 	t.Helper()
 	rInvalidReads[r.world] = func(d wf.ObservationDesc) (json.RawMessage, bool) {
-		if argv, _ := json.Marshal(d.Args["argv"]); d.Adapter == "shell" && strings.Contains(string(argv), `"findings"`) {
+		argv, _ := json.Marshal(d.Args["argv"])
+		if d.Adapter == "shell" && strings.Contains(string(argv), `"findings-ledger"`) { // findingsReadScript
+			out := "absent\n"
+			if strings.TrimSpace(*ledger) != "" {
+				out = "present\n" + *ledger
+			}
+			raw, _ := json.Marshal(shell.Result{Stdout: out})
+			return raw, true
+		}
+		if d.Adapter == "shell" && strings.Contains(string(argv), `"findings"`) {
 			raw, _ := json.Marshal(shell.Result{Stdout: *ledger})
 			return raw, true
 		}
