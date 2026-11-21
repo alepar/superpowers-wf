@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:755fe77bf8d321aa",
+ "hash": "sha256:7bd58bb54a7e8222",
  "sources": {
   "journals": [
    "flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
@@ -107,22 +107,22 @@
   "checker": "wftest.Check MaxRuns=64 Seeds=4 MaxSteps=128 (TestRegisteredWorkflowCheck)"
  },
  "summary": {
-  "states": 154,
-  "edges": 463,
-  "denominator": 463,
+  "states": 155,
+  "edges": 467,
+  "denominator": 467,
   "triggers": {
-   "derived": 390,
+   "derived": 393,
    "recorded": 14,
-   "unknown": 59
+   "unknown": 60
   },
   "drivers": {
-   "budget": 9,
+   "budget": 10,
    "child-exit": 18,
-   "command-exit": 75,
+   "command-exit": 76,
    "failure-class": 91,
-   "observation": 153,
+   "observation": 154,
    "person-gate": 18,
-   "retry-exhausted": 79,
+   "retry-exhausted": 80,
    "unit-result": 20
   },
   "covered": {
@@ -133,8 +133,8 @@
   },
   "tiers": {
    "engine": {
-    "edges": 394,
-    "known": 335,
+    "edges": 398,
+    "known": 338,
     "covered": 96
    },
    "model": {
@@ -8167,14 +8167,7 @@
    "path": "supercode/super-code/FinishBuild",
    "kind": "command",
    "retry": "2",
-   "default": {
-    "op": "settle",
-    "state": "supercode/super-code/FinishBuild",
-    "path": "Code#1",
-    "exit": 0
-   },
    "defaultEdge": "supercode/super-code/FinishBuild/edge[0]",
-   "defaultSource": "recorded via superauto/super-code/FinishBuild",
    "edges": [
     {
      "id": "supercode/super-code/FinishBuild/edge[0]",
@@ -8256,15 +8249,7 @@
    "path": "supercode/super-code/FinishSmoke",
    "kind": "command",
    "retry": "1",
-   "default": {
-    "op": "settle",
-    "state": "supercode/super-code/FinishSmoke",
-    "path": "Code#1",
-    "exit": 0,
-    "stdout": "smoke: go run . --duration\n05:00\n"
-   },
    "defaultEdge": "supercode/super-code/FinishSmoke/edge[2]",
-   "defaultSource": "recorded via superauto/super-code/FinishSmoke",
    "edges": [
     {
      "id": "supercode/super-code/FinishSmoke/edge[0]",
@@ -8890,24 +8875,18 @@
    "default": {
     "op": "compute",
     "state": "supercode/super-code/ParkTasks",
-    "path": "Code#1",
+    "path": "ReenterCode#2",
     "output": {
      "epicLanded": 20,
      "items": [
       {
-       "id": "r1s-0ji.21",
+       "id": "r1x-h8t.21",
        "kind": "task-blocked",
-       "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1s-0ji.21) names the cause",
-       "unclaimed": true
-      },
-      {
-       "id": "r1s-0ji.22",
-       "kind": "task-blocked",
-       "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1s-0ji.22) names the cause",
+       "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1x-h8t.21) names the cause",
        "unclaimed": true
       }
      ],
-     "landed": 20,
+     "landed": 4,
      "ready": []
     }
    },
@@ -8925,7 +8904,7 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=park/{kind}/{id} argv=[\"bash\", \"-c\", \"plock() {\\n  _lk=\\\"$1.lock\\\"\\n  if [ \\\"${SP_PARKED_LOCK:-}\\\" != mkdir ] \u0026\u0026 command -v flock \u003e/dev/null 2\u003e\u00261; then\\n    exec 9\u003e\\\"$_lk\\\" || return 1\\n    flock -w 60 9 || { echo \\\"parked.json lock: timed out on $_lk\\\" \u003e\u00262; return 1; }\\n    return 0\\n  fi\\n  _n=0\\n  until mkdir \\\"$_lk.d\\\" 2\u003e/dev/null; do\\n    _n=$((_n+1)); [ \\\"$_n\\\" -ge 600 ] \u0026\u0026 { echo \\\"parked.json lock: timed out on $_lk.d\\\" \u003e\u00262; return 1; }\\n    sleep 0.1\\n  done\\n  _held=$_lk.d\\n}\\npunlock() { if [ -n \\\"${_held:-}\\\" ]; then rmdir \\\"$_held\\\" 2\u003e/dev/null; _held=; fi; exec 9\u003e\u0026- 2\u003e/dev/null; :; }\\nset -o pipefail\\nid=$1 kind=$2 step=$3 unclaimed=$4 rec=$5 mark=$6 fixkey=${7:-} epic=${8:-}\\ntmp=$(mktemp -d) || exit 1\\ntrap 'rm -rf \\\"$tmp\\\"; punlock' EXIT\\ncat \u003e \\\"$tmp/reason\\\" || exit 1\\nreason=$(cat \\\"$tmp/reason\\\")\\nshow() { bd show \\\"$id\\\" --json 2\u003e/dev/null | jq --arg m \\\"$mark\\\" -r \\\"(if type == \\\\\\\"array\\\\\\\" then .[0] else . end) | $1\\\"; }\\ntitle=$(show '.title // \\\"\\\"') || { echo \\\"park: cannot read $id\\\" \u003e\u00262; exit 1; }\\ntarget=deferred note=\\\"parked ($kind): $reason\\\"\\n[ \\\"$kind\\\" = nit-dropped ] \u0026\u0026 target=closed note=\\\"dropped: nit: $reason\\\"\\nparked=true why=\\n# A Nit drop revalidates the bead first: still the active epic's fix bead\\n# (filed under it, its run label and the creation key derived from it),\\n# linked to no ledger entry, and every Covers line Nit or FYI. Otherwise it is\\n# a drop conflict and the bead is left as it is.\\nif [ \\\"$target\\\" = closed ]; then\\n  ok=$(bd show \\\"$id\\\" --json 2\u003e/dev/null | jq -r --arg k \\\"$fixkey\\\" --arg e \\\"$epic\\\" '(if type == \\\"array\\\" then .[0] else . end) as $r\\n    | ($r.description // \\\"\\\") as $d\\n    | [($r.parent // \\\"\\\") == $e, (($r.labels // []) | index(\\\"sp:\\\" + $e)) != null,\\n       (($r.labels // []) | index($k)) != null, ($d | test(\\\"(?m)^entry: \\\") | not),\\n       ([$d | match(\\\"(?m)^Covers: (.+)$\\\"; \\\"g\\\") | .captures[0].string] | length \u003e 0 and all(startswith(\\\"[Nit]\\\") or startswith(\\\"[FYI]\\\")))]\\n    | all') || { echo \\\"park: cannot read $id\\\" \u003e\u00262; exit 1; }\\n  { [ -n \\\"$fixkey\\\" ] \u0026\u0026 [ -n \\\"$epic\\\" ] \u0026\u0026 [ \\\"$ok\\\" = true ]; } || { parked=false why=\\\"not the run's Nit fix bead any more: left as it is\\\"; }\\nfi\\nrc=0\\nif [ -z \\\"$why\\\" ]; then\\n  set -- --status \\\"$target\\\" --if-status open\\n  [ \\\"$unclaimed\\\" = true ] \u0026\u0026 set -- \\\"$@\\\" --if-assignee ''\\n  bd update \\\"$id\\\" \\\"$@\\\" --add-label \\\"$mark\\\" --append-notes \\\"$note\\\" \u003e/dev/null || rc=$?\\nelse\\n  rc=skip\\nfi\\ncase $rc in\\n  skip) ;;\\n  0|13) now=$(show '\\\"\\\\(.status)/\\\\([.labels // [] | .[] | select(. == $m)] | length)/\\\\(.assignee // \\\"\\\")\\\"') || { echo \\\"park: cannot read $id\\\" \u003e\u00262; exit 1; }\\n      case $now in \\\"$target\\\"/1/*) ;; *) parked=false why=\\\"changed meanwhile: $now\\\" ;; esac ;;\\n  *) echo \\\"park: bd update $id exited $rc\\\" \u003e\u00262; exit 1 ;;\\nesac\\n# A dropped Nit is closed, never parked; a drop that did not happen\\n# (revalidation, or a guard) is a drop conflict and changes nothing.\\nif [ \\\"$target\\\" = closed ]; then\\n  [ -z \\\"$why\\\" ] || kind=nit-drop-conflict\\n  parked=false\\nfi\\nmkdir -p \\\"$(dirname \\\"$rec\\\")\\\" || exit 1\\nplock \\\"$rec\\\" || exit 1\\nold='[]'\\nif [ -s \\\"$rec\\\" ]; then old=$(cat \\\"$rec\\\") || exit 1; fi\\nt=$(mktemp \\\"$rec.XXXXXX\\\") || exit 1\\nprintf '%s' \\\"$title\\\" \u003e \\\"$tmp/title\\\" \u0026\u0026 printf '%s' \\\"$why\\\" \u003e \\\"$tmp/why\\\" || exit 1\\nprintf '%s' \\\"$old\\\" | jq --arg id \\\"$id\\\" --rawfile title \\\"$tmp/title\\\" --arg kind \\\"$kind\\\" --arg step \\\"$step\\\" --rawfile reason \\\"$tmp/reason\\\" --argjson parked \\\"$parked\\\" --rawfile why \\\"$tmp/why\\\" \\\\\\n  '[.[] | select(.id != $id)] + [{id: $id, title: $title, kind: $kind, step: $step, reason: $reason, parked: $parked, prior: \\\"open\\\"} + (if $why == \\\"\\\" then {} else {notParked: $why} end)]' \u003e \\\"$t\\\" \u0026\u0026\\n  chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$rec\\\" || { rm -f \\\"$t\\\"; exit 1; }\\npunlock\\necho \\\"$([ \\\"$parked\\\" = true ] \u0026\u0026 echo parked || echo \\\"not parked ($why)\\\") $id ($kind)\\\"\", \"park\", \"{id}\", \"{kind}\", \"ParkTasks\", \"false\", \"{records}/parked.json\", \"sp:parked:{runTag}\", \"\", \"\"] dir=\"\" stdin=\"{reason}\" argTemplates=[{\"Path\":[\"argv\",\"8\"],\"Spans\":[{\"Text\":\"{records}/parked.json\",\"Path\":true}]},{\"Path\":[\"argv\",\"9\"],\"Spans\":[{\"Text\":\"sp:parked:{runTag}\",\"Expand\":true}]}]"
+      "shell.run key=park/{kind}/{id} argv=[\"bash\", \"-c\", \"plock() {\\n  _lk=\\\"$1.lock\\\"\\n  if [ \\\"${SP_PARKED_LOCK:-}\\\" != mkdir ] \u0026\u0026 command -v flock \u003e/dev/null 2\u003e\u00261; then\\n    exec 9\u003e\\\"$_lk\\\" || return 1\\n    flock -w 60 9 || { echo \\\"parked.json lock: timed out on $_lk\\\" \u003e\u00262; return 1; }\\n    return 0\\n  fi\\n  _n=0\\n  until mkdir \\\"$_lk.d\\\" 2\u003e/dev/null; do\\n    _n=$((_n+1)); [ \\\"$_n\\\" -ge 600 ] \u0026\u0026 { echo \\\"parked.json lock: timed out on $_lk.d\\\" \u003e\u00262; return 1; }\\n    sleep 0.1\\n  done\\n  _held=$_lk.d\\n}\\npunlock() { if [ -n \\\"${_held:-}\\\" ]; then rmdir \\\"$_held\\\" 2\u003e/dev/null; _held=; fi; exec 9\u003e\u0026- 2\u003e/dev/null; :; }\\nset -o pipefail\\nid=$1 kind=$2 step=$3 unclaimed=$4 rec=$5 mark=$6 fixkey=${7:-} epic=${8:-}\\ntmp=$(mktemp -d) || exit 1\\ntrap 'rm -rf \\\"$tmp\\\"; punlock' EXIT\\ncat \u003e \\\"$tmp/reason\\\" || exit 1\\nreason=$(cat \\\"$tmp/reason\\\")\\nshow() { bd show \\\"$id\\\" --json 2\u003e/dev/null | jq --arg m \\\"$mark\\\" -r \\\"(if type == \\\\\\\"array\\\\\\\" then .[0] else . end) | $1\\\"; }\\ntitle=$(show '.title // \\\"\\\"') || { echo \\\"park: cannot read $id\\\" \u003e\u00262; exit 1; }\\ntarget=deferred note=\\\"parked ($kind): $reason\\\"\\n[ \\\"$kind\\\" = nit-dropped ] \u0026\u0026 target=closed note=\\\"dropped: nit: $reason\\\"\\nparked=true why=\\n# A Nit drop revalidates the bead first: still the active epic's fix bead\\n# (filed under it, its run label and the creation key derived from it),\\n# linked to no ledger entry, and every Covers line Nit or FYI. Otherwise it is\\n# a drop conflict and the bead is left as it is.\\nnit_identity() {\\n  bd show \\\"$id\\\" --json | jq -r --arg k \\\"$fixkey\\\" --arg e \\\"$epic\\\" '(if type == \\\"array\\\" then .[0] else . end) | (. as $r\\n    | ($r.description // \\\"\\\") as $d\\n    | [($r.parent // \\\"\\\") == $e, (($r.labels // []) | index(\\\"sp:\\\" + $e)) != null,\\n       (($r.labels // []) | index($k)) != null, ($d | test(\\\"(?m)^entry: \\\") | not),\\n       ([$d | match(\\\"(?m)^Covers: (.+)$\\\"; \\\"g\\\") | .captures[0].string] | length \u003e 0 and all(startswith(\\\"[Nit]\\\") or startswith(\\\"[FYI]\\\")))]\\n    | all)'\\n}\\nif [ \\\"$target\\\" = closed ]; then\\n  ok=$(nit_identity) || { echo \\\"park: cannot read $id\\\" \u003e\u00262; exit 1; }\\n  { [ -n \\\"$fixkey\\\" ] \u0026\u0026 [ -n \\\"$epic\\\" ] \u0026\u0026 [ \\\"$ok\\\" = true ]; } || { parked=false why=\\\"not the run's Nit fix bead any more: left as it is\\\"; }\\nfi\\nupdate_task() {\\n  bd update \\\"$id\\\" \\\"$@\\\" --add-label \\\"$mark\\\" --append-notes \\\"$note\\\" \u003e/dev/null 2\u003e\\\"$tmp/update-error\\\"\\n}\\nclose_blocked() { grep -qF \\\"cannot close blocked issue: $1 is blocked by [\\\" \\\"$2\\\"; }\\nrc=0\\nif [ -z \\\"$why\\\" ]; then\\n  set -- --status \\\"$target\\\" --if-status open\\n  [ \\\"$unclaimed\\\" = true ] \u0026\u0026 set -- \\\"$@\\\" --if-assignee ''\\n  update_task \\\"$@\\\" || rc=$?\\n  if [ \\\"$kind\\\" = nit-dropped ] \u0026\u0026 [ \\\"$rc\\\" = 1 ] \u0026\u0026 close_blocked \\\"$id\\\" \\\"$tmp/update-error\\\"; then\\n    # Leave the blocker in place. A guarded defer removes the Nit from ready.\\n    ok=$(nit_identity) || exit 1\\n    rc=skip\\n    if [ \\\"$ok\\\" = true ]; then\\n      target=deferred\\n      rc=0\\n      update_task --status deferred --if-status open --if-assignee '' || rc=$?\\n      if [ \\\"$rc\\\" != 0 ] \u0026\u0026 [ \\\"$rc\\\" != 13 ]; then\\n        why=\\\"tracker refused to defer the blocked Nit: $(head -n 1 \\\"$tmp/update-error\\\")\\\"\\n        rc=skip\\n      fi\\n    else\\n      why=\\\"Nit fix changed before it could be deferred\\\"\\n    fi\\n  fi\\nelse\\n  rc=skip\\nfi\\ncase $rc in\\n  skip) ;;\\n  0|13) now=$(show '\\\"\\\\(.status)/\\\\([.labels // [] | .[] | select(. == $m)] | length)/\\\\(.assignee // \\\"\\\")\\\"') || { echo \\\"park: cannot read $id\\\" \u003e\u00262; exit 1; }\\n      case $kind:$now in\\n        *:\\\"$target\\\"/1/*|nit-dropped:deferred/1/*) ;;\\n        *) parked=false why=\\\"changed meanwhile: $now\\\" ;;\\n      esac ;;\\n  *) cat \\\"$tmp/update-error\\\" \u003e\u00262; echo \\\"park: bd update $id exited $rc\\\" \u003e\u00262; exit 1 ;;\\nesac\\n# A successful Nit drop is recorded independently of the tracker status.\\nif [ \\\"$kind\\\" = nit-dropped ]; then\\n  [ -z \\\"$why\\\" ] || kind=nit-drop-conflict\\n  parked=false\\nfi\\nmkdir -p \\\"$(dirname \\\"$rec\\\")\\\" || exit 1\\nplock \\\"$rec\\\" || exit 1\\nold='[]'\\nif [ -s \\\"$rec\\\" ]; then old=$(cat \\\"$rec\\\") || exit 1; fi\\nt=$(mktemp \\\"$rec.XXXXXX\\\") || exit 1\\nprintf '%s' \\\"$title\\\" \u003e \\\"$tmp/title\\\" \u0026\u0026 printf '%s' \\\"$why\\\" \u003e \\\"$tmp/why\\\" || exit 1\\nprintf '%s' \\\"$old\\\" | jq --arg id \\\"$id\\\" --rawfile title \\\"$tmp/title\\\" --arg kind \\\"$kind\\\" --arg step \\\"$step\\\" --rawfile reason \\\"$tmp/reason\\\" --argjson parked \\\"$parked\\\" --rawfile why \\\"$tmp/why\\\" \\\\\\n  '[.[] | select(.id != $id)] + [{id: $id, title: $title, kind: $kind, step: $step, reason: $reason, parked: $parked, prior: \\\"open\\\"} + (if $why == \\\"\\\" then {} else {notParked: $why} end)]' \u003e \\\"$t\\\" \u0026\u0026\\n  chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$rec\\\" || { rm -f \\\"$t\\\"; exit 1; }\\npunlock\\necho \\\"$([ \\\"$parked\\\" = true ] \u0026\u0026 echo parked || echo \\\"not parked ($why)\\\") $id ($kind)\\\"\", \"park\", \"{id}\", \"{kind}\", \"ParkTasks\", \"false\", \"{records}/parked.json\", \"sp:parked:{runTag}\", \"\", \"\"] dir=\"\" stdin=\"{reason}\" argTemplates=[{\"Path\":[\"argv\",\"8\"],\"Spans\":[{\"Text\":\"{records}/parked.json\",\"Path\":true}]},{\"Path\":[\"argv\",\"9\"],\"Spans\":[{\"Text\":\"sp:parked:{runTag}\",\"Expand\":true}]}]"
      ],
      "trigger": {
       "status": "unknown",
@@ -9034,24 +9013,18 @@
    "default": {
     "op": "compute",
     "state": "supercode/super-code/RefixPlan",
-    "path": "Code#1",
+    "path": "ReenterCode#2",
     "output": {
      "epicLanded": 20,
      "items": [
       {
-       "id": "r1s-0ji.21",
+       "id": "r1x-h8t.21",
        "kind": "task-blocked",
-       "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1s-0ji.21) names the cause",
-       "unclaimed": true
-      },
-      {
-       "id": "r1s-0ji.22",
-       "kind": "task-blocked",
-       "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1s-0ji.22) names the cause",
+       "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1x-h8t.21) names the cause",
        "unclaimed": true
       }
      ],
-     "landed": 20,
+     "landed": 4,
      "ready": []
     }
    },
@@ -13965,7 +13938,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:490"
+      "source": "go/superauto/finish.go:510"
      },
      "coverage": {
       "checker": false
@@ -13989,7 +13962,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:491"
+      "source": "go/superauto/finish.go:511"
      },
      "coverage": {
       "checker": true
@@ -14031,7 +14004,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:498"
+      "source": "go/superauto/finish.go:518"
      },
      "coverage": {
       "checker": false
@@ -14085,7 +14058,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:490"
+      "source": "go/superauto/finish.go:510"
      },
      "coverage": {
       "checker": false
@@ -14108,7 +14081,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:516"
+      "source": "go/superauto/finish.go:536"
      },
      "coverage": {
       "checker": false
@@ -14150,7 +14123,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:498"
+      "source": "go/superauto/finish.go:518"
      },
      "coverage": {
       "checker": false
@@ -14210,7 +14183,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:537"
+      "source": "go/superauto/finish.go:557"
      },
      "coverage": {
       "checker": false
@@ -14229,7 +14202,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:538"
+      "source": "go/superauto/finish.go:558"
      },
      "coverage": {
       "checker": false
@@ -14347,7 +14320,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:597",
+      "source": "go/superauto/finish.go:617",
       "step": {
        "op": "settle",
        "state": "supercode/finish/CleanupStop",
@@ -14372,7 +14345,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:598",
+      "source": "go/superauto/finish.go:618",
       "step": {
        "op": "settle",
        "state": "supercode/finish/CleanupStop",
@@ -14480,7 +14453,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:689",
+      "source": "go/superauto/finish.go:732",
       "step": {
        "op": "settle",
        "state": "supercode/finish/CleanupRemove",
@@ -14505,7 +14478,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:690",
+      "source": "go/superauto/finish.go:733",
       "step": {
        "op": "settle",
        "state": "supercode/finish/CleanupRemove",
@@ -14590,7 +14563,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:689",
+      "source": "go/superauto/finish.go:732",
       "step": {
        "op": "settle",
        "state": "supercode/finish/DiscardRemove",
@@ -14615,7 +14588,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:690",
+      "source": "go/superauto/finish.go:733",
       "step": {
        "op": "settle",
        "state": "supercode/finish/DiscardRemove",
@@ -14902,6 +14875,98 @@
    ]
   },
   {
+   "path": "supercode/finish/FinalizeDroppedNits",
+   "kind": "command",
+   "retry": "1",
+   "maxVisits": "1",
+   "default": {
+    "op": "settle",
+    "state": "supercode/finish/FinalizeDroppedNits",
+    "partial": true
+   },
+   "defaultEdge": "supercode/finish/FinalizeDroppedNits/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/finish/FinalizeDroppedNits/edge[0]",
+     "from": "supercode/finish/FinalizeDroppedNits",
+     "to": "RootAcceptance",
+     "label": "recheck root eligibility",
+     "index": 0,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "effects": [
+      "inc nitFinalizations",
+      "shell.run key=dropped-nit-close/{epic} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/dropped-nit-close.txt\"] dir=\"{workdir}\" stdin=\"e3JlYXNvbn0=\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/dropped-nit-close.txt\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"dropped-nit-close\"},{\"Text\":\"/\"},{\"Text\":\"{epic}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "settle",
+       "state": "supercode/finish/FinalizeDroppedNits",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/finish/FinalizeDroppedNits/edge[1]",
+     "from": "supercode/finish/FinalizeDroppedNits",
+     "to": "RootAcceptance",
+     "label": "dropped Nit finalization unavailable: recheck root eligibility",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc nitFinalizations",
+      "inc nitFinalizationFailures"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/finish/FinalizeDroppedNits",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/finish/FinalizeDroppedNits/edge[2]",
+     "from": "supercode/finish/FinalizeDroppedNits",
+     "to": "ClearMarker",
+     "label": "dropped Nit finalization already attempted: keep root open",
+     "index": 2,
+     "driver": "budget",
+     "tier": "engine",
+     "guard": "MaxVisits 1 spent",
+     "effects": [
+      "shell.run key=run-field/{slug}/root/{rootLine} argv=[\"bash\", \"-c\", \"v=$(cat) || exit 1\\nt=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$v\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$2\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"root\", \"{records}/run.md\"] dir=\"{workdir}\" stdin=\"{rootLine}\" argTemplates=[{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{records}/run.md\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "visit",
+       "state": "supercode/finish/FinalizeDroppedNits",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "supercode/finish/RootPendingLine",
    "kind": "compute",
    "output": "rootPendingOut",
@@ -15026,7 +15091,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:632"
+      "source": "go/superauto/finish.go:652"
      },
      "coverage": {
       "checker": true
@@ -15048,7 +15113,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl@860",
-      "source": "go/superauto/finish.go:634",
+      "source": "go/superauto/finish.go:654",
       "step": {
        "op": "compute",
        "state": "supercode/finish/RootAcceptance",
@@ -15092,9 +15157,28 @@
     {
      "id": "supercode/finish/RootAcceptance/edge[2]",
      "from": "supercode/finish/RootAcceptance",
+     "to": "FinalizeDroppedNits",
+     "label": "finalize deferred Nit drops",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/finish.go:655"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/finish/RootAcceptance/edge[3]",
+     "from": "supercode/finish/RootAcceptance",
      "to": "ClearMarker",
      "label": "root facts unavailable: keep-root-open",
-     "index": 2,
+     "index": 3,
      "driver": "retry-exhausted",
      "tier": "engine",
      "guard": "retry exhausted",
@@ -15116,11 +15200,11 @@
      }
     },
     {
-     "id": "supercode/finish/RootAcceptance/edge[3]",
+     "id": "supercode/finish/RootAcceptance/edge[4]",
      "from": "supercode/finish/RootAcceptance",
      "to": "FinishStalled",
      "label": "root close failed: stalled",
-     "index": 3,
+     "index": 4,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class blocked",
