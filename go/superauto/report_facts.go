@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
@@ -246,12 +247,40 @@ func ledgerOpenIssues(l *Ledger, listed map[string]bool, records string) []openI
 }
 
 // ledgerDecisionLines are the ledger's parked escalations (Needs your
-// decision).
+// decision). When the design roast reached its cap they open with one line
+// saying so: the run went on past the cap, and the lines after it are what
+// the roast left open.
 func ledgerDecisionLines(l *Ledger) []string {
 	if l == nil {
 		return nil
 	}
-	return RenderNeedsDecision(*l)
+	lines := RenderNeedsDecision(*l)
+	if capped := designCapLine(*l); capped != "" {
+		lines = append([]string{capped}, lines...)
+	}
+	return lines
+}
+
+// designCapLine says that the design roast ended at its cap with findings
+// still open, and how many: the design entries parked because the fix
+// schedule was spent. "" when there are none.
+func designCapLine(l Ledger) string {
+	n, blocking, cause := 0, 0, ""
+	for _, e := range l.Entries {
+		if e.Owner != OwnerDesign || e.Status != StatusEscalated || !e.Parked || !spentOnly([]LedgerEntry{e}) {
+			continue
+		}
+		n++
+		if e.Severity == "Blocking" {
+			blocking++
+		}
+		cause = e.Reason
+	}
+	if n == 0 {
+		return ""
+	}
+	return "the design roast reached its cap (" + cause + ") with findings still open: " + strconv.Itoa(n) + ", Blocking among them: " + strconv.Itoa(blocking) +
+		". The run went on with the design as it stood; the findings follow"
 }
 
 // ledgerLimitationLines are the ledger's documented limitations.

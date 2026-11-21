@@ -442,8 +442,8 @@ type roastRoundOut struct {
 
 type cappedAnswer string
 
-// The capped-blocking decision (D2 §4: interactive and one-shot stop,
-// autonomous parks and proceeds).
+// The capped-blocking decision: an autonomous run parks and proceeds; an
+// attended run asks the person, who may stop.
 const (
 	cappedStop    cappedAnswer = "stop"
 	cappedProceed cappedAnswer = "proceed"
@@ -1245,8 +1245,11 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	})
 
 	exit := wf.NewCompute[RoastExit, roastExitKind](d, func(c wf.Ctx) (roastExitKind, error) {
+		// The redesign's result outlives its round: a thrash is this exit's
+		// cause only until a later roast round is capped. The capped round is
+		// the spent schedule, which parks in every mode and asks nobody.
 		switch {
-		case wf.ChildResult(c, amend).Outcome == Thrash:
+		case wf.ChildResult(c, amend).Outcome == Thrash && wf.ChildResult(c, designRoast).Verdict != Capped:
 			return exitThrash, nil
 		case wf.ChildResult(c, designRoast).Verdict == Converged, wf.ChildResult(c, designRoast).Blocking == 0:
 			return exitClear, nil
@@ -1620,8 +1623,9 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.PolicyAnswer(gapGate, scopePark, autonomous).Park("requirement unmet: exact baseline row in design-scope-decisions.jsonl"),
 		wf.PolicyAnswer(split, splitApply, autonomous).Park("top split applied without asking"),
 		wf.PolicyAnswer(split, splitApply, planOneShot),
+		// Only a person stops a design at the CappedGate: an autonomous run
+		// proceeds, and an attended run is asked. No rule answers stop.
 		wf.PolicyAnswer(capped, cappedProceed, autonomous).Park("design roast thrashing; proceeding"),
-		wf.PolicyAnswer(capped, cappedStop, wf.Not(autonomous)),
 		designExit.Policy,
 	))
 
@@ -2497,7 +2501,8 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// open design finding ("fix budget spent (round N)") in every mode, and
 	// report.md and the finish menu show them. thrash -> the CappedGate
 	// (another round cannot help): autonomous parks and proceeds; otherwise
-	// the person may stop the run.
+	// the person is asked and may stop the run. The gate's stop answer is the
+	// only way to DesignCappedBlocking, and no policy rule gives it.
 	parkSpent := exit.To(designExit.Check, "fix budget spent: the ledger exit parks the open findings")
 	thrashGate := exit.To(capped, "thrash: no further round").Optional()
 	exit.RouteCases(wf.Cases[RoastExit, roastExitKind](func(k roastExitKind) roastExitKind { return k }, exits,
