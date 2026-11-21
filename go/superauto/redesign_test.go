@@ -249,6 +249,9 @@ func redesignLedgerReads(d wf.ObservationDesc) (json.RawMessage, bool) {
 		case strings.Contains(string(argv), `"findings"`), strings.Contains(string(argv), `"finding-decisions"`):
 			out, _ := json.Marshal(shell.Result{})
 			return out, true
+		case strings.Contains(string(argv), `"amend-record-sum"`):
+			out, _ := json.Marshal(shell.Result{Stdout: "0123abcd\n"}) // the record's checksum, unchanged
+			return out, true
 		case strings.Contains(string(argv), `"design-reports"`):
 			out, _ := json.Marshal(shell.Result{}) // no design report files
 			return out, true
@@ -1041,22 +1044,35 @@ func TestAmendRejectsForeignTrackerIdentities(t *testing.T) {
 			}
 			steps := []wftest.Step{amendDraft(AmendWritten, "last-good"), wftest.Resume(), wftest.Resume(), wftest.Resume()}
 			if !tc.unavailable {
-				steps = []wftest.Step{amendDraft(AmendWritten, "last-good"), wftest.AnswerAt("redesign-cycle/BeadsFiledHold", string(beadsFiledStop))}
+				// The designer's one repair changes nothing here: the identity
+				// stays unresolvable and is given up, not held for a person.
+				steps = []wftest.Step{amendDraft(AmendWritten, "last-good"),
+					wftest.SubmitAt("BeadsFiledRepair", identityRepairOut{Parents: []identityParent{}, DropSupersedes: []string{}, Summary: "could not find the bead"}), roastRound(Converged, 0, "r.md")}
 			}
 			tr := runRedesign(t, w, planOut(t, plan), steps...)
 			for _, e := range wftest.Applied(w) {
-				if e.Adapter == "bd" {
+				b, _ := json.Marshal(e.Args)
+				if e.Adapter == "bd" && (tc.unavailable || e.Op == "supersede" || strings.Contains(string(b), tc.name) ||
+					tc.parent != "" && strings.Contains(string(b), `"Parent":"`+tc.parent+`"`)) {
 					t.Errorf("invalid identity escaped as %s: %v", e.Op, e.Args)
 				}
 			}
 			if tc.unavailable {
 				return
 			}
-			if tr.Terminal() != "RedesignUnfiled" || slices.Index(tr.Route(), "redesign-cycle/BeadsFiledHold") < 0 {
-				t.Errorf("terminal %q, want RedesignUnfiled through BeadsFiledHold; route %v", tr.Terminal(), tr.Route())
+			if tr.Terminal() != "RedesignApplied" || countRoute(tr.Route(), "redesign-cycle/BeadsFiledHold") != 0 {
+				t.Errorf("terminal %q, want RedesignApplied with no hold; route %v", tr.Terminal(), tr.Route())
 			}
-			if n := countRoute(tr.Route(), "redesign-cycle/BeadsFiled"); n != 1 {
-				t.Errorf("BeadsFiled entered %d times before the hold, want 1: the fault is deterministic; route %v", n, tr.Route())
+			if n := countRoute(tr.Route(), "redesign-cycle/BeadsFiled"); n != 2 {
+				t.Errorf("BeadsFiled entered %d times, want 2 (before and after the one repair): the fault is deterministic; route %v", n, tr.Route())
+			}
+			entries := gateLedgerEntries(w)
+			want := "filed under e1"
+			if tc.old != "" {
+				want = "supersedes " + tc.old + ": not a descendant of e1; line dropped"
+			}
+			if len(entries) != 1 || !strings.Contains(entries[0], "- [gap] BeadsFiled could not act:") || !strings.Contains(entries[0], want) {
+				t.Errorf("gate ledger %q, want one gap entry saying %q", entries, want)
 			}
 		})
 	}
@@ -1443,7 +1459,7 @@ func TestRedesignTrackerRefusalPastItsRepairIsEscalatedNotStalled(t *testing.T) 
 	}
 	var skipped bool
 	for _, e := range gateLedgerEntries(w) {
-		skipped = skipped || strings.Contains(e, "BeadsWireTrackerSpent") && strings.Contains(e, "- [gap] BeadsWireTrackerSpent could not act: the tracker refused a write:") && strings.Contains(e, "e1.20 is pinned")
+		skipped = skipped || strings.Contains(e, "BeadsWireTrackerSpent") && strings.Contains(e, "- [gap] BeadsWireTrackerSpent could not act: edge effect") && strings.Contains(e, "e1.20 is pinned")
 	}
 	if !skipped {
 		t.Fatalf("gate ledger entries %q, want the refused supersede escalated as a gap", gateLedgerEntries(w))

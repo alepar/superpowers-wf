@@ -540,40 +540,28 @@ func TestScopeKeptBriefDeclinedIsParkedAutonomously(t *testing.T) {
 	}
 }
 
-// An attended run asks the person: set-aside parks the finding and carries
-// on; briefed re-checks the tree, and a finding still unbriefed asks again.
-func TestScopeKeptBriefDeclinedAsksAnAttendedPerson(t *testing.T) {
-	base := append(append([]wftest.Step{}, designThroughCoverage()[:4]...), wftest.AnswerAt("TopSplit", "apply"),
+// An attended run parks an unbriefable kept finding as an autonomous one
+// does (guard-audit ruling 8): no person is asked, the finding is deferred
+// and listed in the report, and the design carries on.
+func TestScopeKeptBriefDeclinedParksInAnAttendedRunToo(t *testing.T) {
+	steps := append(append([]wftest.Step{}, designThroughCoverage()[:4]...), wftest.AnswerAt("TopSplit", "apply"),
 		wftest.SubmitAt("ScopeSizeRepair", scopeSizeRepairOut{Unbriefed: []keptUnbriefed{{ID: "k1", Reason: "unclear"}}}))
-
 	w, applied := keptBriefWorld(t)
-	tr := runDesign(t, Options{}, w, append(base, wftest.AnswerAt("ScopeBriefHold", string(keptBriefSetAside)))...)
-	if visitsOf(tr, "ScopeBriefHold") != 1 || visitsOf(tr, "ScopeBriefPark") != 1 || len(*applied) != 2 || !strings.HasPrefix((*applied)[1], "park k1") || visitsOf(tr, "CoverageRound") == 0 {
-		t.Fatalf("set-aside: applied %v: %v", *applied, tr.Route())
-	}
-	for _, a := range autoAnswered(t, tr) {
-		if a == string(keptBriefSetAside) || a == string(keptBriefDone) {
-			t.Fatalf("the brief hold was answered automatically: %s", a)
-		}
-	}
-
-	w, applied = keptBriefWorld(t)
-	tr = runDesign(t, Options{}, w, append(base, wftest.AnswerAt("ScopeBriefHold", string(keptBriefDone)))...)
-	if visitsOf(tr, "ScopeBriefHold") != 2 || visitsOf(tr, "ScopeBriefPark") != 0 || !slices.Equal(*applied, []string{"declined k1"}) || tr.Terminal() != "" {
-		t.Fatalf("briefed without a brief: applied %v: %v", *applied, tr.Route())
+	tr := runDesign(t, Options{}, w, steps...)
+	if visitsOf(tr, "ScopeBriefHold") != 0 || visitsOf(tr, "ScopeBriefPark") != 1 || len(*applied) != 2 || !strings.HasPrefix((*applied)[1], "park k1") || visitsOf(tr, "CoverageRound") == 0 {
+		t.Fatalf("applied %v: %v", *applied, tr.Route())
 	}
 }
 
-// A person's brief in an attended run (label removed, gate left open) is
-// finished by the run: briefed re-checks, admission finds the open gate of a
-// bead without the label, and ScopeBriefClose closes it before coverage.
+// A person's brief of a kept finding (label removed, gate left open) is
+// finished by the run: admission finds the open gate of a bead without the
+// label, and ScopeBriefClose closes it before coverage.
 func TestScopeKeptBriefPersonBriefClosesTheGate(t *testing.T) {
 	w, applied := keptBriefWorldWith(t, true)
 	steps := append(append([]wftest.Step{}, designThroughCoverage()[:4]...), wftest.AnswerAt("TopSplit", "apply"),
-		wftest.SubmitAt("ScopeSizeRepair", scopeSizeRepairOut{Unbriefed: []keptUnbriefed{{ID: "k1", Reason: "unclear"}}}),
-		wftest.AnswerAt("ScopeBriefHold", string(keptBriefDone)))
+		wftest.SubmitAt("ScopeSizeRepair", scopeSizeRepairOut{Unbriefed: []keptUnbriefed{{ID: "k1", Reason: "unclear"}}}))
 	tr := runDesign(t, Options{}, w, steps...)
-	if visitsOf(tr, "ScopeBriefHold") != 1 || visitsOf(tr, "ScopeBriefClose") != 1 || visitsOf(tr, "ScopeBriefPark") != 0 || visitsOf(tr, "CoverageRound") == 0 || !slices.Equal(*applied, []string{"declined k1", "close k1"}) {
+	if visitsOf(tr, "ScopeBriefHold") != 0 || visitsOf(tr, "ScopeBriefClose") != 1 || visitsOf(tr, "CoverageRound") == 0 || !slices.Contains(*applied, "close k1") {
 		t.Fatalf("applied %v: %v", *applied, tr.Route())
 	}
 }

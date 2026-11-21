@@ -162,7 +162,7 @@ func TestDesignLocalFailuresRetainMarker(t *testing.T) {
 			}
 			if point == "promotion" {
 				entries := gateLedgerEntries(w)
-				if repairs != 2 || len(entries) != 1 || !strings.Contains(entries[0], "LocalPromoteTrackerSpent could not act: the tracker refused a write:") {
+				if repairs != 2 || len(entries) != 1 || !strings.Contains(entries[0], "- [gap] LocalPromoteTrackerSpent could not act: edge effect") {
 					t.Errorf("route %v, gate ledger %q: want two tracker repairs, then the refused promotion recorded as a gap", tr.Route(), entries)
 				}
 				return

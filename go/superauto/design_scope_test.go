@@ -655,11 +655,11 @@ func TestCoverageWritersAcceptedWithStrayMarkerAndFreeLedgerWording(t *testing.T
 	}
 }
 
-// The markers CursorRepair could only hand to a person are the coverage
-// writer's to fix: every such bead is listed in one refusal with what to
-// write, a self-correcting marker beside them is not, and the same hand-back
-// is accepted once the beads are fixed.
-func TestCoverageWriterRefusedForMarkersOnlyAPersonCouldSettle(t *testing.T) {
+// The markers the cursor's own correction cannot settle from the bead's data
+// are the coverage writer's to fix first: every such bead is listed in one
+// refusal with what to write, a self-correcting marker beside them is not,
+// and the same hand-back is accepted once the beads are fixed.
+func TestCoverageWriterRefusedForMarkersTheCursorCannotCorrect(t *testing.T) {
 	var tree []map[string]any
 	h, run := coverageWriterRun(t, &tree)
 	noSize := func(b map[string]any) { delete(b["metadata"].(map[string]any), metaSize) }
@@ -670,13 +670,18 @@ func TestCoverageWriterRefusedForMarkersOnlyAPersonCouldSettle(t *testing.T) {
 		dumpBead("e1.4", "defect", pendingMarker, func(b map[string]any) { b["issue_type"] = "bug" }),
 	}
 	out := coverageApplied{Requests: []coverageScopeRequest{{Kind: "GAP", Subject: "B7", Evidence: "row text", Proposal: "no safe task"}}}
-	in := refuseOpenAt(t, h, run, "CoverageApply", out, "cursor-hold-repairable", "without a person",
-		`e1.2 "unsized": missing sp_size declaration`, "bd update e1.2 --set-metadata 'sp_size=",
-		`e1.3 "orphan": its parent chain does not reach the root epic e1`, "bd update e1.3 --parent",
-		`e1.4 "defect": it is not a material task`, "bd update e1.4 --remove-label sp:needs-design")
+	// e1.4 is not a material task: the cursor's own correction removes its
+	// marker now, so the writer is no longer asked to.
+	// e1.3's parent chain does not reach the root: it may be another epic's
+	// bead with a stale label, so the writer is told nothing about it (post-cap
+	// review, finding 2). The cursor excludes it in the run's own records.
+	in := refuseOpenAt(t, h, run, "CoverageApply", out, "cursor-hold-repairable", "You have the tree in hand",
+		`e1.2 "unsized": missing sp_size declaration`, "bd update e1.2 --set-metadata 'sp_size=")
 	res, err := h.e.Validate(run, in.Name, wf.Submission{Output: json.RawMessage(`{"treeChanged":false,"degraded":false,"requests":[]}`)})
-	if err != nil || strings.Contains(strings.Join(res.Refusal, "\n"), "e1.1") {
-		t.Fatalf("the self-correcting marker e1.1 was listed: %+v, %v", res, err)
+	if refusal := strings.Join(res.Refusal, "\n"); err != nil || strings.Contains(refusal, "e1.1") || strings.Contains(refusal, "e1.4") {
+		t.Fatalf("a marker the cursor corrects itself (e1.1, e1.4) was listed: %+v, %v", res, err)
+	} else if strings.Contains(refusal, "its parent chain does not reach") || strings.Contains(refusal, "bd update e1.3") {
+		t.Fatalf("a write to a bead that is not under the root was suggested:\n%s", refusal)
 	}
 	tree = []map[string]any{
 		dumpBead("e1.1", "sized", pendingMarker),
@@ -692,9 +697,9 @@ func TestCoverageWriterRefusedForMarkersOnlyAPersonCouldSettle(t *testing.T) {
 	acceptAt(t, h, run, "CoverageDisposition", coverageApplied{})
 }
 
-// Review F5a-2: the cursor also selects a marked root, and a marked epic whose
-// parent chain does not reach the root; neither can be designed and
-// CursorRepair can only hold for a person. The writer is given the command.
+// Review F5a-2: the cursor also selects a marked root, which cannot be
+// designed: the writer is given the command. A marked epic whose parent chain
+// does not reach the root is not the writer's: the cursor excludes it.
 func TestCoverageWriterRefusedForMarkedEpicsTheCursorCannotDesign(t *testing.T) {
 	var tree []map[string]any
 	h, run := coverageWriterRun(t, &tree)
@@ -705,11 +710,14 @@ func TestCoverageWriterRefusedForMarkedEpicsTheCursorCannotDesign(t *testing.T) 
 		dumpBead("e1.6", "pending subepic", pendingMarker, epic),
 	}
 	in := refuseOpenAt(t, h, run, "CoverageApply", coverageApplied{}, "cursor-hold-repairable",
-		`e1 "root"`, "bd update e1 --remove-label sp:needs-design",
-		`e1.5 "adrift": its parent chain does not reach the root epic e1`, "bd update e1.5 --parent")
+		`e1 "root"`, "bd update e1 --remove-label sp:needs-design")
 	res, err := h.e.Validate(run, in.Name, wf.Submission{Output: json.RawMessage(`{"treeChanged":false,"degraded":false,"requests":[]}`)})
 	if err != nil || strings.Contains(strings.Join(res.Refusal, "\n"), "e1.6") {
 		t.Fatalf("a pending subepic the cursor can design was listed: %+v, %v", res, err)
+	}
+	// e1.5 is not under the root: no write to it is suggested.
+	if refusal := strings.Join(res.Refusal, "\n"); strings.Contains(refusal, "its parent chain does not reach") || strings.Contains(refusal, "bd update e1.5") {
+		t.Fatalf("a write to a bead that is not under the root was suggested:\n%s", refusal)
 	}
 }
 

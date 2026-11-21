@@ -616,7 +616,7 @@ func trackerRepairRouted[S, R, G any](d *wf.Def, epic string, writer, onward wf.
 	retried, repaired := d.Counter(name+"Retried"), d.Counter(name+"Repaired")
 	var refusal *wf.Compute[S, gateOut]
 	spent := wf.NewCompute[G, gateSpentOut](d, func(c wf.Ctx) (gateSpentOut, error) {
-		cause := "the tracker refused a write: " + wf.ComputedOf(c, refusal).Refusal
+		cause := wf.ComputedOf(c, refusal).Refusal
 		if why := wf.BlockedCause(c); why != "" {
 			cause += "; its repair reported: " + why
 		}
@@ -739,6 +739,12 @@ type (
 	BeadsFiledTrackerSpent   struct{}
 	BeadsWireTrackerSpent    struct{}
 )
+
+// legacyHoldReason marks the one edge kept into a person hold the workflow
+// once invented (guard-audit ruling 8: such a hold is a route now). The gate
+// and its answers stay so a run adopted while it was held there still finds
+// its state.
+const legacyHoldReason = "no route of this definition enters this hold any more; the edge keeps the gate for a run adopted while it was held there"
 
 // gateLinesRead is the REPAIR_MODE sentence that hands a fix round the gate
 // lines an earlier repair could not clear.

@@ -132,27 +132,35 @@ func TestAmendExtensionLeafDrift(t *testing.T) {
 	}
 }
 
-// Review of spw-yqz, should-fix 3: BeadsFiledHold's retry skips amend-check,
-// so the retried record may change only identities. Repairing the parent
-// files the work; dropping the work row (and with it the only coverage of an
-// open finding) holds again instead of reaching AmendDelta with no work.
-func TestAmendHoldRetryAcceptsOnlyIdentityEdits(t *testing.T) {
-	held := BeadPlan{Items: []WorkItem{{Title: "t1", Description: "d | parent: missing | covers: k1", Parent: "missing"}}}
+// An unresolvable tracker identity goes to BeadsFiledRepair once (guard-audit
+// ruling 8: no person hold). The unit returns its identity edits as data and
+// the engine applies them to the plan as first parsed, so nothing else in
+// the record can change with them (review round 1, finding 4): the record's
+// bytes are checked unchanged, and a record edited all the same is not what
+// gets filed. A supersedes line the unit gives up validates cleanly, so it
+// is recorded as a gap by comparing what the record asked for with what was
+// filed (finding 3). The work is never lost and the cycle never stalls.
+func TestAmendIdentityRepairAppliesStructuredEditsOnly(t *testing.T) {
+	held := BeadPlan{Items: []WorkItem{{Title: "t1", Description: "d | parent: missing | covers: k1", Parent: "missing"}},
+		Supersedes: []beadReplacement{{Old: "foreign", Replacement: "t1"}}}
+	none := identityRepairOut{Parents: []identityParent{}, DropSupersedes: []string{}}
 	for _, tc := range []struct {
-		name     string
-		retried  BeadPlan
-		terminal string
-		holds    int
-		badParse bool
+		name    string
+		edits   identityRepairOut
+		reread  *BeadPlan // what the record parses as after the unit ran, when it changed it
+		dropped []string  // what the ledger's gap entry says; none when the repair resolved everything
 	}{
-		// Re-review, should-fix 2: a retried record that does not parse holds
-		// again on the held baseline instead of exhausting into unfiled.
-		{name: "retry does not parse", terminal: "RedesignUnfiled", holds: 2, badParse: true},
-		{"parent repaired", BeadPlan{Items: []WorkItem{{Title: "t1", Description: "d | parent: e1 | covers: k1", Parent: "e1"}}}, "RedesignApplied", 1, false},
-		{"work row dropped", BeadPlan{}, "RedesignUnfiled", 2, false},
-		{"coverage edited", BeadPlan{Items: []WorkItem{{Title: "t1", Description: "d | parent: e1 | covers: other", Parent: "e1"}}}, "RedesignUnfiled", 2, false},
-		// amend-check reads the whole tail after covers: as keys ("k1 | parent: e1").
-		{"parent moved after covers", BeadPlan{Items: []WorkItem{{Title: "t1", Description: "d | covers: k1 | parent: e1", Parent: "e1"}}}, "RedesignUnfiled", 2, false},
+		{name: "parent set, supersedes given up", edits: identityRepairOut{Parents: []identityParent{{Title: "t1", Parent: "e1"}}, DropSupersedes: []string{"foreign"}},
+			dropped: []string{"supersedes foreign: line dropped by the identity repair"}},
+		{name: "nothing repaired", edits: none,
+			dropped: []string{`work "t1": parent missing is not an epic in e1; filed under e1`, "supersedes foreign: not a descendant of e1; line dropped"}},
+		{name: "edit names no work item", edits: identityRepairOut{Parents: []identityParent{{Title: "ghost", Parent: "e1"}}, DropSupersedes: []string{"foreign"}},
+			dropped: []string{`work "t1": parent missing is not an epic in e1; filed under e1`, "supersedes foreign: line dropped by the identity repair"}},
+		// The unit edited the record against its instructions (its checksum
+		// could not be compared here): the work row it removed is filed all
+		// the same, from the plan as first parsed.
+		{name: "record rewritten", edits: identityRepairOut{Parents: []identityParent{{Title: "t1", Parent: "e1"}}, DropSupersedes: []string{"foreign"}},
+			reread: &BeadPlan{}, dropped: []string{"supersedes foreign: line dropped by the identity repair"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := skillsRootFor(t)
@@ -163,33 +171,88 @@ func TestAmendHoldRetryAcceptsOnlyIdentityEdits(t *testing.T) {
 				if argv, _ := json.Marshal(d.Args["argv"]); d.Adapter == "shell" && strings.Contains(string(argv), "amend-file-beads") {
 					reads++
 					plan := held
-					if reads > 1 {
-						plan = tc.retried
-					}
-					if reads > 1 && tc.badParse {
-						b, _ := json.Marshal(shell.Result{Exit: int(AmendFileBeadsBadInput), Stderr: "amend-file-beads: work item 1 has an empty title\n"})
-						return b, true
+					if reads > 1 && tc.reread != nil {
+						plan = *tc.reread
 					}
 					b, _ := json.Marshal(planOut(t, plan))
 					return b, true
 				}
 				return redesignLedgerReads(d)
 			})
-			steps := []wftest.Step{amendDraft(AmendWritten, "last-good"), wftest.AnswerAt("redesign-cycle/BeadsFiledHold", string(beadsFiledRetry))}
-			if tc.holds > 1 {
-				steps = append(steps, wftest.AnswerAt("redesign-cycle/BeadsFiledHold", string(beadsFiledStop)))
-			} else {
-				steps = append(steps, roastRound(Converged, 0, "r.md"))
-			}
+			steps := []wftest.Step{amendDraft(AmendWritten, "last-good"), wftest.SubmitAt("BeadsFiledRepair", tc.edits), roastRound(Converged, 0, "r.md")}
 			params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}
 			tr := wftest.New(redesignHarness(), wftest.WithAssets(root), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
-			if tr.Terminal() != tc.terminal || countRoute(tr.Route(), "redesign-cycle/BeadsFiledHold") != tc.holds {
-				t.Fatalf("terminal %q, holds %d; want %s after %d; route %v", tr.Terminal(), countRoute(tr.Route(), "redesign-cycle/BeadsFiledHold"), tc.terminal, tc.holds, tr.Route())
+			if tr.Terminal() != "RedesignApplied" || countRoute(tr.Route(), "redesign-cycle/BeadsFiledHold") != 0 || countRoute(tr.Route(), "redesign-cycle/BeadsFiledRepair") != 1 {
+				t.Fatalf("terminal %q; want RedesignApplied through one BeadsFiledRepair and no hold; route %v", tr.Terminal(), tr.Route())
 			}
-			if slices.Contains(tr.Route(), "redesign-cycle/AmendDelta") && tc.holds > 1 {
-				t.Errorf("a record that lost its work reached AmendDelta: %v", tr.Route())
+			var last beadFiling
+			for _, r := range tr.Journal() {
+				if r.State == "BeadsFiled" && r.Kind == wf.JournalAccepted {
+					var d struct{ Output beadFiling }
+					_ = json.Unmarshal(r.Data, &d)
+					last = d.Output
+				}
+			}
+			if len(last.Plan.Items) != 1 || last.Plan.Items[0].Title != "t1" || workParent(last.Plan.Items[0], RedesignInput{EpicID: "e1"}) != "e1" || len(last.Plan.Supersedes) != 0 || last.Hold != "" {
+				t.Errorf("filed plan %+v, want t1 kept under e1 with no supersedes line and no hold", last.Plan)
+			}
+			for _, e := range wftest.Applied(w) {
+				if e.Op == "supersede" {
+					t.Errorf("a supersede was applied: %v", e.Args)
+				}
+			}
+			entries := gateLedgerEntries(w)
+			if len(entries) != 1 || !strings.Contains(entries[0], "- [gap] BeadsFiled could not act:") {
+				t.Fatalf("gate ledger %q, want one gap entry", entries)
+			}
+			for _, want := range tc.dropped {
+				if !strings.Contains(entries[0], want) {
+					t.Errorf("gap entry %q lacks %q", entries[0], want)
+				}
 			}
 		})
+	}
+}
+
+// The unit's hand-back is refused in place while the amend record's bytes
+// differ from the record that was filed from (an edit to owners: or
+// amended:, which the parsed plan does not show), and accepted once the
+// record is restored.
+func TestAmendIdentityRepairRefusesAChangedRecord(t *testing.T) {
+	root := skillsRootFor(t)
+	w := redesignWorld()
+	wftest.Set(w, bd.ListByLabel("sp:e1"), []bd.Issue{})
+	wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.md").In("/wt")),
+		planOut(t, BeadPlan{Items: []WorkItem{{Title: "t1", Parent: "missing"}}}))
+	sum, unreadable := "abc", false
+	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		if argv, _ := json.Marshal(d.Args["argv"]); strings.Contains(string(argv), `"amend-record-sum"`) {
+			b, _ := json.Marshal(shell.Result{Stdout: sum + "\n"})
+			if unreadable {
+				b, _ = json.Marshal(shell.Result{Exit: 1, Stderr: "sha256sum: /records/amend-design-1.md: Permission denied\n"})
+			}
+			return b, true
+		}
+		return redesignLedgerReads(d)
+	})
+	d := redesignHarness()
+	h := newHarness(t, d, root, w)
+	run, err := h.e.Run(d, map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	acceptAt(t, h, run, "Started", AmendDraft{Status: AmendWritten, LastGood: "last-good", Amend: AmendRecord{Loop: LoopDesign, Cycle: 1}})
+	edits := identityRepairOut{Parents: []identityParent{{Title: "t1", Parent: "e1"}}, DropSupersedes: []string{}, Summary: "t1 belongs under the root"}
+	sum = "def" // the unit also rewrote the record
+	first := refuseOpenAt(t, h, run, "BeadsFiledRepair", edits, "amend-record-unchanged", "the amend record changed (checksum def, was abc)")
+	// Post-cap review, finding 3: a checksum that cannot be read is not a
+	// pass. The hand-back is refused, saying what failed and that the record
+	// could not be verified.
+	unreadable = true
+	refuseOpenAt(t, h, run, "BeadsFiledRepair", edits, "amend-record-unchanged", "the amend record's checksum could not be read", "Permission denied", "could not be verified unchanged")
+	sum, unreadable = "abc", false
+	if got := acceptAt(t, h, run, "BeadsFiledRepair", edits); got.Token != first.Token {
+		t.Errorf("accepted on token %q, want the refused attempt's %q", got.Token, first.Token)
 	}
 }
 

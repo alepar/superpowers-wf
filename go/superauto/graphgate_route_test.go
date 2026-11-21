@@ -269,7 +269,7 @@ func TestRoutedTrackerRepairSkipsAWriteTheTrackerKeepsRefusing(t *testing.T) {
 		t.Errorf("the writer ran %d times, want it tried again after the spent repair", refusals)
 	}
 	entries := gateLedgerEntries(world)
-	if len(entries) != 1 || !strings.Contains(entries[0], gateGap) || !strings.Contains(entries[0], "- [gap] tSpent could not act: the tracker refused a write:") ||
+	if len(entries) != 1 || !strings.Contains(entries[0], gateGap) || !strings.Contains(entries[0], "- [gap] tSpent could not act: edge effect") ||
 		!strings.Contains(entries[0], "cannot be blocked by its descendant l2") {
 		t.Fatalf("gate ledger entries %q, want the refused write recorded as a gap", entries)
 	}

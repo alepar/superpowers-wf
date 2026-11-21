@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -441,11 +442,11 @@ func TestScopeUsageFailureStillWaitsForPerson(t *testing.T) {
 	t.Fatal("no checkpoint presented")
 }
 
-// Sizing fix b, final delta: an unreadable size (malformed text, false, an
-// empty file path) is data. Admission lists it with its raw value and holds
-// for a person; it never retries into DesignStopped, and the repair does not
-// overwrite it.
-func TestScopeMalformedSizeHoldsForAPerson(t *testing.T) {
+// An unreadable size (malformed text, false, an empty file path) is data.
+// Admission lists it with its raw value and sends it to the size repair,
+// whose declared size the run writes over it (guard-audit ruling 8: not a
+// person's hold); it never retries into DesignStopped.
+func TestScopeMalformedSizeGoesToTheSizeRepair(t *testing.T) {
 	for _, raw := range []string{`"{not json"`, `false`, `{"files":[""]}`} {
 		w := flatScopeWorld(t, 1)
 		tree := `[{"id":"e1","issue_type":"epic","status":"open"},{"id":"t1","parent":"e1","issue_type":"task","status":"open","metadata":{"sp_size":` + raw + `}}]`
@@ -459,15 +460,23 @@ func TestScopeMalformedSizeHoldsForAPerson(t *testing.T) {
 				return next(d)
 			}
 		})
-		tr := runDesign(t, Options{Autonomous: true}, w, designThroughCoverage()[:4]...)
+		var written []string
+		wftest.OnApply(w, func(e wf.ExternalEffect) {
+			if id, _, ok := scopeSizeWritten(e); ok {
+				written = append(written, id)
+				tree = strings.Replace(tree, `"sp_size":`+raw, `"sp_size":{"files":["t1.go"],"criteria":1,"interfaces":[],"open_questions":[]}`, 1)
+			}
+		})
+		repair := scopeSizeRepairOut{Sizes: []sizeCorrection{{ID: "t1", Size: TaskSize{Files: []string{"t1.go"}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}}}}}
+		tr := runDesign(t, Options{Autonomous: true}, w, append(designThroughCoverage()[:4], wftest.SubmitAt("ScopeSizeRepair", repair))...)
 		found := false
 		for _, r := range tr.Journal() {
 			if r.State == "ScopeAdmission" && strings.Contains(string(r.Data), `"malformedSize":[{"id":"t1","raw":`) {
 				found = true
 			}
 		}
-		if !found || visitsOf(tr, "ScopeSizeHold") != 1 || visitsOf(tr, "ScopeSizeRepair") != 0 || tr.Terminal() != "" || visitsOf(tr, "CoverageRound") != 0 {
-			t.Errorf("sp_size %s: found %v, terminal %q: %v", raw, found, tr.Terminal(), tr.Route())
+		if !found || visitsOf(tr, "ScopeSizeHold") != 0 || visitsOf(tr, "ScopeSizeRepair") != 1 || !slices.Equal(written, []string{"t1"}) || tr.Terminal() == "DesignStopped" || visitsOf(tr, "CoverageRound") == 0 {
+			t.Errorf("sp_size %s: found %v, written %v, terminal %q: %v", raw, found, written, tr.Terminal(), tr.Route())
 		}
 	}
 }

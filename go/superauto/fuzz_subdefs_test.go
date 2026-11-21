@@ -384,6 +384,9 @@ func TestFuzzDesign(t *testing.T) {
 		unreachable: map[string]string{
 			"super-design/ConflictStepBack":                          "fixture limit: the fuzz world's ledger holds no fixed or dissolved finding, so no cross-check conflict validates (conflictsAgainst); the early step-back is exercised by TestCrossCheckConflictIsAnEarlyStepBack",
 			"super-design/CursorGateRepair":                          "fixture limit: this world has no pending task for cursor correction; graph refusal after correction is exercised by TestCursorAutomaticSizeRepair/graph_refusal",
+			"super-design/CursorSizeRepair":                          "fixture limit: this world has no pending task for cursor correction; the size route is exercised by TestCursorMissingSizeGoesToTheSizeRepair",
+			"super-design/CursorTrackerRepair":                       "fixture limit: this world has no pending task for cursor correction; the tracker route is exercised by TestCursorRefusedCorrectionGoesToTheTrackerRepairThenIsExcluded",
+			"super-design/redesign-cycle/BeadsFiledRepair":           "as redesign-cycle/Started",
 			"super-design/ScopeSizeGateRepair":                       "fixture limit: the sound fixture tree never refuses after a size repair; that refusal is exercised by TestScopeSizeRepairGraphRefusal",
 			"super-design/ScopeReason":                               "the small fixed tree stays within scope budgets; exceeded-budget routes are exercised by TestScopeFlatTreeWaitsForPersonInEveryMode and TestReservedScopeGateDelivery",
 			"super-design/design-local-s1/LocalBrainstorm":           "the plain design world has no needs-design epic to descend into; fuzzed by TestFuzzLocalDesign",
@@ -431,8 +434,10 @@ func TestFuzzRedesign(t *testing.T) {
 				return wftest.New(redesignHarness(), wftest.WithAssets(root), wftest.WithParams(params), wftest.WithWorld(w))
 			}
 		},
-		seeds:       192, // lastGood is pattern-checked now: off-pattern answers are refused, so fewer seeds pass Started
-		unreachable: ledgerRepairs("redesign-cycle/"),
+		seeds: 192, // lastGood is pattern-checked now: off-pattern answers are refused, so fewer seeds pass Started
+		unreachable: with(ledgerRepairs("redesign-cycle/"), map[string]string{
+			"redesign-cycle/BeadsFiledRepair": "fixture limit, not by design: the fuzz world's amend record names only identities of the tree; the repair is exercised by TestAmendIdentityRepairAcceptsOnlyIdentityEdits",
+		}),
 		valid: map[string][]any{
 			"Started": {draft(AmendWritten, "last-good"), draft(LastGoodBreach, "last-good")},
 			"fakeRoastRound": {RoastResult{Verdict: Converged, Report: wf.Ref[RoastReport]{Path: "r.md"}},

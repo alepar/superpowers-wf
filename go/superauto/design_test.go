@@ -324,7 +324,7 @@ func designScriptReads(d wf.ObservationDesc) (json.RawMessage, bool) {
 		out, _ := json.Marshal(shell.Result{Stdout: a[len(a)-1] + "\n"})
 		return out, true
 	}
-	if strings.Contains(string(argv), `"scope-history"`) || strings.Contains(string(argv), `"scope-usage"`) || strings.Contains(string(argv), `"kept-brief-declined"`) || strings.Contains(string(argv), `"brief-gates"`) || strings.Contains(string(argv), `"fix-plan"`) {
+	if strings.Contains(string(argv), `"scope-history"`) || strings.Contains(string(argv), `"scope-usage"`) || strings.Contains(string(argv), `"kept-brief-declined"`) || strings.Contains(string(argv), `"brief-gates"`) || strings.Contains(string(argv), `"fix-plan"`) || strings.Contains(string(argv), `"cursor-excluded"`) {
 		out, _ := json.Marshal(shell.Result{})
 		return out, true
 	}

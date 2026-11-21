@@ -477,7 +477,7 @@ func TestFixLoopCountersAndMarkers(t *testing.T) {
 // agents of super-design and super-auto run on opus, the mechanical fixers on
 // sonnet.
 var sixEightModels = map[string]string{
-	"super-design/ScopeReason": "haiku", "super-design/ScopeSizeRepair": "opus",
+	"super-design/ScopeReason": "haiku", "super-design/ScopeSizeRepair": "opus", "super-design/CursorSizeRepair": "opus",
 	"superauto/StepBackAgent": "opus", "superauto/ScopeAgent": "opus",
 	"superauto/CodeFixPropose": "opus", "superauto/CodeFixCrossCheck": "opus", "superauto/CodeConflictStepBack": "opus",
 	"superauto/ConflictAgent": "sonnet", "superauto/SweepFix": "sonnet",
@@ -495,6 +495,7 @@ var sixEightModels = map[string]string{
 	"super-roast-core-scout/RoastScoutRun": "opus", "super-roast-extra-scout/RoastScoutRun": "opus",
 	"super-roast-judge-seat/RoastSeatJudge": "sonnet",
 	"redesign-cycle/Started":                "opus",
+	"redesign-cycle/BeadsFiledRepair":       "opus",
 	"super-code/Sweep":                      "sonnet", "super-code/FinalRev": "opus",
 	"task/Implement": "sonnet", "task/Review": "sonnet", "task/Fix": "sonnet", "task/Rebase": "sonnet", "task/Triage": "opus",
 	"finish/UpstreamFeedback": "sonnet",

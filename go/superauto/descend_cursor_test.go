@@ -222,3 +222,48 @@ func TestDescendCursorWithoutJQ(t *testing.T) {
 		t.Errorf("stderr %q does not name jq", errb)
 	}
 }
+
+// Review round 1, finding 1: a bead the run excluded from its descent (one
+// carrying this root's label that is not under the root) is in the run's own
+// exclusion list, written by cursorExcludeScript, and the real cursor skips
+// it: it is never selected and does not hold back its siblings.
+func TestDescendCursorSkipsTheRunsExcludedBeads(t *testing.T) {
+	bash, err := exec.LookPath("bash")
+	if err != nil {
+		t.Skip("bash is not installed")
+	}
+	jq, err := exec.LookPath("jq")
+	if err != nil {
+		t.Skip("jq is not installed")
+	}
+	tree := []cursorIssue{
+		epic("r", "", 0, 0, "sp:r"),
+		epic("x.1", "x", 1, 1, "sp:r", "sp:needs-design"), // another epic's bead with a stale label
+		epic("r.2", "r", 1, 2, "sp:r", "sp:needs-design"),
+	}
+	binDir, dataDir := cursorStubBD(t, "r", tree)
+	list := filepath.Join(t.TempDir(), "records", cursorExcludedPath)
+	run := func() string {
+		cmd := exec.Command(bash, cursorScript, "r")
+		cmd.Env = []string{"PATH=" + binDir + string(os.PathListSeparator) + filepath.Dir(jq), "STUB_BD_DIR=" + dataDir, "STUB_BD_ROOT=r", "HOME=" + t.TempDir(), "DESCEND_CURSOR_EXCLUDE=" + list}
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("descend-cursor: %v: %s", err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	if got := run(); !strings.HasPrefix(got, "next: x.1 ") {
+		t.Fatalf("with no exclusion list: %q, want the stale bead selected first", got)
+	}
+	for range 2 { // a replay appends nothing
+		if out, err := exec.Command(bash, "-c", cursorExcludeScript, "cursor-exclude", list, "x.1").CombinedOutput(); err != nil {
+			t.Fatalf("exclude: %v: %s", err, out)
+		}
+	}
+	if raw, _ := os.ReadFile(list); string(raw) != "x.1\n" {
+		t.Fatalf("exclusion list %q, want x.1 once", raw)
+	}
+	if got := run(); !strings.HasPrefix(got, "next: r.2 ") {
+		t.Fatalf("with x.1 excluded: %q, want the run's own subepic r.2 selected", got)
+	}
+}

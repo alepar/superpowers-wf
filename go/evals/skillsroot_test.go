@@ -1308,6 +1308,9 @@ var runFiles = []runFile{
 	// ISSUES park instead). DesignStatus folds it in when a run adopted from then left one.
 	{path: runDir + superauto.PromoStopPath, optional: true},
 	// The promotion ledgers: every fix round's review is appended on the way into the round (fix-loop depth §1).
+	// The run's own list of beads its descent skips (a bead carrying the root's label that is not under the
+	// root): CursorSetAside appends to it, and the cursor reads it, absent until the first exclusion.
+	{path: runDir + "cursor-excluded.txt", producer: design + "CursorSetAside", via: "effect"},
 	{path: runDir + "promotion-ledger.md", producer: design + "PromoRoundOpen", via: "effect"},
 	{path: runDir + "{localEpicId}-promotion-ledger.md", producer: design + "design-local-s1/LocalPromoRoundOpen", via: "effect"},
 	// A step-back round's plan record, written before any of its guarded closes.

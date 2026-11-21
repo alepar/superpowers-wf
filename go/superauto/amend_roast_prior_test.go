@@ -267,8 +267,8 @@ func TestAmendRoastSettledAfterMidRoastAdoption(t *testing.T) {
 		// Re-review 5: right after adoption no mark is trustworthy, so a
 		// failed or unavailable listing holds for a person instead of
 		// reissuing round 1 over report 1.
-		{"failed listing holds", "amend-roast-midflight-f501735b.json", 0, RoastResult{Verdict: Degraded, Findings: wf.Ref[FindingsLedger]{Path: "/records/demo-roast-design-2-findings.json"}}, "", "", nil, "failed"},
-		{"unavailable listing holds", "amend-roast-midflight-f501735b.json", 0, RoastResult{Verdict: Degraded, Findings: wf.Ref[FindingsLedger]{Path: "/records/demo-roast-design-2-findings.json"}}, "", "", nil, "unavailable"},
+		{"failed listing stops forward", "amend-roast-midflight-f501735b.json", 0, RoastResult{Verdict: Degraded, Findings: wf.Ref[FindingsLedger]{Path: "/records/demo-roast-design-2-findings.json"}}, "", "", nil, "failed"},
+		{"unavailable listing stops forward", "amend-roast-midflight-f501735b.json", 0, RoastResult{Verdict: Degraded, Findings: wf.Ref[FindingsLedger]{Path: "/records/demo-roast-design-2-findings.json"}}, "", "", nil, "unavailable"},
 		{"gap: reportless roast 3 after a no-op amend", "amend-roast-gap-4b2016fa.json", 1,
 			RoastResult{Verdict: Degraded, Findings: wf.Ref[FindingsLedger]{Path: "/records/demo-roast-design-3-findings.json"}}, `"round":2`, "demo-roast-design-1.md", []string{"demo-roast-design-1.md"}, ""},
 		{"in-flight roast emits report 2", "amend-roast-midflight-f501735b.json", 0, RoastResult{Verdict: NotConverged, Report: wf.Ref[RoastReport]{Path: "/records/demo-roast-design-2.md"}}, `"round":3`, "demo-roast-design-2.md", []string{"demo-roast-design-1.md", "demo-roast-design-2.md"}, ""},
@@ -345,7 +345,9 @@ func TestAmendRoastSettledAfterMidRoastAdoption(t *testing.T) {
 							continue // the roast after the route-back: inspect its input
 						}
 						out = tc.result
-					case strings.HasSuffix(in.State, "AmendRoastSettledHold"):
+					case in.Kind == wf.InstructionEnded && strings.HasSuffix(in.State, "RedesignUnfiled"):
+						// No mark to fall back on: the cycle stops forward on
+						// the unreadable records directory, never guessing a round.
 						held = true
 						continue
 					case strings.HasSuffix(in.State, "Started"):
@@ -386,7 +388,7 @@ func TestAmendRoastSettledAfterMidRoastAdoption(t *testing.T) {
 			}
 			if tc.listing != "" {
 				if !adopted || !held || len(spawns) != before {
-					t.Fatalf("adopted %v held %v, amend roasts spawned %d (recorded %d): a failed listing with no trustworthy mark must hold", adopted, held, len(spawns), before)
+					t.Fatalf("adopted %v held %v, amend roasts spawned %d (recorded %d): a failed listing with no trustworthy mark must stop forward as unfiled, never guess a round", adopted, held, len(spawns), before)
 				}
 				return
 			}

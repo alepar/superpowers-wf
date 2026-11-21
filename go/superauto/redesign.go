@@ -333,11 +333,81 @@ type beadFiling struct {
 	Existing []bd.Issue `json:"existing"`
 	// Repairs lists the deterministic corrections applied to the parsed plan.
 	Repairs []string `json:"repairs,omitempty"`
-	// Hold is the invalid tracker identity no repair can resolve. It is data,
-	// not an error: retrying the same record against the same tree cannot change
-	// it (spw-8qw), so the cycle waits at BeadsFiledHold instead of retrying.
+	// Hold is the invalid tracker identity no deterministic repair resolves.
+	// It is data, not an error: retrying the same record against the same
+	// tree cannot change it (spw-8qw). The cycle hands it to
+	// BeadsFiledRepair, once.
 	Hold string `json:"hold,omitempty"`
+	// Dropped lists what the filing gave up on after that repair: each
+	// identity still unresolvable and what was done with its line, and each
+	// supersedes line the record asked for that the filing does not carry.
+	Dropped []string `json:"dropped,omitempty"`
+	// RecordSum is the amend record's checksum as it was filed from, ""
+	// when it could not be read: BeadsFiledRepair may not change the record.
+	RecordSum string `json:"recordSum,omitempty"`
+	// Asked is the plan as parsed when the filing first held, carried by
+	// every later filing of the cycle: the identity repair's edits are
+	// applied to it, never to a later parse of the record.
+	Asked *BeadPlan `json:"asked,omitempty"`
 }
+
+// identityRepairOut is BeadsFiledRepair's answer: the identity edits, as
+// data. The unit does not edit the amend record; the engine applies these to
+// the plan parsed from it, so no other field of the record changes.
+type identityRepairOut struct {
+	// Parents gives a work item (by its title) the epic to file it under.
+	Parents []identityParent `json:"parents"`
+	// DropSupersedes lists the old bead ids whose supersedes line is given up.
+	DropSupersedes []string `json:"dropSupersedes"`
+	Summary        string   `json:"summary"`
+}
+
+type identityParent struct {
+	Title  string `json:"title"`
+	Parent string `json:"parent" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
+}
+
+// amendRecordSumScript prints the checksum of the amend record $1.
+const amendRecordSumScript = `set -euo pipefail
+sha256sum "$1" | cut -d' ' -f1`
+
+// applyIdentityEdits applies the repair unit's identity edits to plan and
+// returns it with one note per edit applied or not applicable.
+func applyIdentityEdits(plan BeadPlan, edits identityRepairOut) (BeadPlan, []string) {
+	out := plan
+	out.Items = slices.Clone(plan.Items)
+	var notes []string
+	for _, e := range edits.Parents {
+		i := slices.IndexFunc(out.Items, func(it WorkItem) bool { return it.Title == e.Title })
+		if i < 0 {
+			notes = append(notes, fmt.Sprintf("identity repair: no work item titled %q; edit ignored", e.Title))
+			continue
+		}
+		if out.Items[i].Parent != e.Parent {
+			notes = append(notes, fmt.Sprintf("identity repair: work %q parent %s -> %s", e.Title, out.Items[i].Parent, e.Parent))
+			out.Items[i].Parent = e.Parent
+		}
+	}
+	out.Supersedes = slices.DeleteFunc(slices.Clone(plan.Supersedes), func(r beadReplacement) bool { return slices.Contains(edits.DropSupersedes, r.Old) })
+	return out, notes
+}
+
+// droppedSupersedes is one note for each supersedes line of asked that
+// accepted does not carry and no note of noted already names.
+func droppedSupersedes(asked, accepted BeadPlan, noted []string) []string {
+	var out []string
+	for _, r := range asked.Supersedes {
+		if slices.Contains(accepted.Supersedes, r) || slices.ContainsFunc(noted, func(n string) bool { return strings.HasPrefix(n, "supersedes "+r.Old+":") }) {
+			continue
+		}
+		out = append(out, fmt.Sprintf("supersedes %s: line dropped by the identity repair; %s is not superseded", r.Old, r.Old))
+	}
+	return out
+}
+
+// BeadsFiledRepair is the amend designer's one repair of the record's tracker
+// identities (its parent: fields and supersedes: lines).
+type BeadsFiledRepair struct{}
 
 type beadWiring struct {
 	Deps       []beadDep         `json:"deps"`
@@ -481,19 +551,27 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	// The compute reads its own previous output (a held record), so the
 	// variable is declared before the state it holds.
 	var filed *wf.Compute[BeadsFiled, beadFiling]
+	var identityRepair *wf.Agent[BeadsFiledRepair, identityRepairOut]
+	recordSum := shell.Observe(shell.Run("bash", "-c", amendRecordSumScript, "amend-record-sum", inRecords(AmendPath)).In("{workdir}"))
+	// identityRedo counts the identity repairs of the cycle: one, after which
+	// BeadsFiled drops what it still cannot resolve.
+	identityRedo := d.Counter("beadsFiledRedo")
 	filed = wf.NewCompute[BeadsFiled, beadFiling](d, func(c wf.Ctx) (beadFiling, error) {
 		res, err := wf.Observed(c, amendFileBeads)
 		if err != nil {
 			return beadFiling{}, err
 		}
 		prev := wf.ComputedOf(c, filed)
-		if prev.Hold != "" && res.Exit == int(AmendFileBeadsBadInput) {
-			// The person's retried record does not parse: a repeat would fail
-			// the same way, so hold again on the held baseline. An adapter
-			// failure (no jq) keeps the retry policy.
-			return beadFiling{Plan: prev.Plan, Hold: "the retried amend record does not parse: " + strings.TrimSpace(res.Stderr)}, nil
-		}
+		// The identity repair ran once: its edits are applied to the plan as
+		// parsed, and what is still unresolvable is dropped.
+		redone := c.Count(identityRedo) > 0
 		if res.Exit != 0 {
+			if prev.Hold != "" && !redone && res.Exit == int(AmendFileBeadsBadInput) {
+				// A person's retry of an adopted hold left a record that
+				// does not parse: hold again on the held baseline. An
+				// adapter failure (no jq) keeps the retry policy.
+				return beadFiling{Plan: prev.Plan, RecordSum: prev.RecordSum, Asked: prev.Asked, Hold: "the retried amend record does not parse: " + strings.TrimSpace(res.Stderr)}, nil
+			}
 			return beadFiling{}, fmt.Errorf("amend-file-beads exited %s: %s", AmendFileBeadsExit(res.Exit), strings.TrimSpace(res.Stderr))
 		}
 		var plan BeadPlan
@@ -504,15 +582,32 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		if err != nil {
 			return beadFiling{}, err
 		}
-		// A retry from BeadsFiledHold skips amend-check, whose coverage the
-		// claims already recorded rely on: the person may change only the
-		// identities the hold names (each item's parent:, the supersedes:).
-		if prev.Hold != "" {
+		// The record's bytes as filed: BeadsFiledRepair may not change them.
+		sum := ""
+		if r, err := wf.Observed(c, recordSum); err == nil && r.Exit == 0 {
+			sum = strings.TrimSpace(r.Stdout)
+		}
+		// A person's retry of an adopted hold skips amend-check, whose
+		// coverage the claims already recorded rely on: it may change only
+		// the identities the hold names (each item's parent:, the
+		// supersedes:).
+		if prev.Hold != "" && !redone {
 			if why := identityOnlyEdit(prev.Plan, plan); why != "" {
-				return beadFiling{Plan: prev.Plan, Existing: existing, Hold: why}, nil
+				return beadFiling{Plan: prev.Plan, Existing: existing, RecordSum: prev.RecordSum, Asked: prev.Asked, Hold: why}, nil
 			}
 		}
-		if len(plan.Items) != 0 || len(plan.Supersedes) != 0 {
+		// The repair returns its identity edits as data and the engine
+		// applies them here, to the plan parsed from the unchanged record:
+		// no other field of the record can change with them.
+		var repairs, dropped []string
+		if redone && prev.Asked != nil {
+			plan = *prev.Asked // the plan the repair was shown, whatever the record holds now
+		}
+		original := plan
+		if redone {
+			plan, repairs = applyIdentityEdits(plan, wf.OutputOf(c, identityRepair))
+		}
+		if len(original.Items) != 0 || len(original.Supersedes) != 0 {
 			in := wf.InputOf[RedesignInput](c)
 			root, err := wf.Observed(c, bd.Show("{epic}"))
 			if err != nil {
@@ -526,21 +621,34 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 				return beadFiling{}, err
 			}
 			isFinding := func(string) bool { return false }
-			if len(plan.Supersedes) != 0 {
+			if len(original.Supersedes) != 0 {
 				l, err := observedLedger(c, ledgerRead)
 				if err != nil {
 					return beadFiling{}, err
 				}
 				isFinding = func(id string) bool { _, ok := l.Entry(id); return ok }
 			}
-			repaired, repairs := repairAmendTrackerIdentities(plan, tree, isFinding, in)
+			repaired, fixed := repairAmendTrackerIdentities(plan, tree, isFinding, in)
+			repairs = append(repairs, fixed...)
 			if err := errors.Join(validateAmendTrackerIdentities(repaired, tree, in), closedSupersedes(repaired, tree, existing)); err != nil {
-				return beadFiling{Plan: plan, Existing: existing, Repairs: repairs, Hold: err.Error()}, nil
+				if !redone {
+					return beadFiling{Plan: plan, Existing: existing, Repairs: repairs, RecordSum: sum, Asked: &original, Hold: err.Error()}, nil
+				}
+				var gone []string
+				repaired, gone = dropUnresolvableIdentities(repaired, tree, existing, in)
+				dropped = append(dropped, gone...)
 			}
-			plan = repaired
-			return beadFiling{Plan: plan, Existing: existing, Repairs: repairs}, nil
+			if redone {
+				// Every supersedes line the record asked for and the filing
+				// does not carry is recorded, whoever dropped it: the repair
+				// unit's own drop validates cleanly and would otherwise
+				// leave no trace.
+				asked, _ := repairAmendTrackerIdentities(original, tree, isFinding, in)
+				dropped = append(dropped, droppedSupersedes(asked, repaired, dropped)...)
+			}
+			return beadFiling{Plan: repaired, Existing: existing, Repairs: repairs, Dropped: dropped, RecordSum: sum, Asked: prev.Asked}, nil
 		}
-		return beadFiling{Plan: plan, Existing: existing}, nil
+		return beadFiling{Plan: plan, Existing: existing, RecordSum: sum, Asked: prev.Asked}, nil
 	})
 	wireTree := gateTreeObs("{epic}")
 	wire := wf.NewCompute[BeadsWire, beadWiring](d, func(c wf.Ctx) (beadWiring, error) {
@@ -672,8 +780,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 			if prev.Known {
 				return prev, nil
 			}
-			prev.Hold = err.Error()
-			return prev, nil
+			return amendRoastMark{}, fmt.Errorf("design report listing failed with no recorded amend roast round: %w", err)
 		}
 		if ok {
 			mark.Known = true
@@ -887,21 +994,74 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	wireBase := filed.To(wire, "beads filed")
 	toWire := wireBase.With(bd.UpdateStatus(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "reopen"), "{epic}", bd.Open), bd.Create(wf.KeyOf("bd", label, "{epic}", "{work.parent}", "{work.title}"), issue))
 	filedGiveUp := filed.To(unfiled, "bead filing exhausted after the specs commit: stop, record stays specs-committed")
-	filed.Observes(amendFileBeads, bd.ListByLabel(label), bd.Show("{epic}"), bd.ListByLabel("sp:{epic}"), ledgerRead)
+	filed.Observes(amendFileBeads, bd.ListByLabel(label), bd.Show("{epic}"), bd.ListByLabel("sp:{epic}"), ledgerRead, recordSum)
 	holdAnswers := wf.NewEnum(d, "beads-filed-hold-answer", beadsFiledRetry, beadsFiledStop)
 	hold := wf.NewGate[BeadsFiledHold, beadsFiledHoldAnswer](d, "The amendment names a parent or superseded bead outside the run's task tree. Read the BeadsFiled journal hold reason, then repair the tree, or only the parent: fields and supersedes: lines of the amend record (any other change to its work is refused), and retry; stop ends the cycle unfiled. Only a person may answer.", holdAnswers, wf.Reserved)
 	hold.Answers(wf.On(beadsFiledRetry, hold.To(filed, "identities repaired: file the beads again")),
 		wf.On(beadsFiledStop, hold.To(unfiled, "person stopped bead filing").Ends(wf.Stalled, endsHuman)))
-	toHold := filed.To(hold, "unresolvable amendment tracker identity: hold for a person")
+	// No route holds for a person over an identity now (guard-audit ruling
+	// 8): BeadsFiledRepair, an amend designer unit, is given the reason once
+	// and returns identity edits (a parent for a work item, a supersedes line
+	// to give up) that the engine applies; what is still unresolvable after
+	// it, and every supersedes line given up, is recorded in the design
+	// ledger as a gap.
+	toHold := filed.To(hold, "unresolvable amendment tracker identity: hold for a person").Unreachable(legacyHoldReason)
+	identityRepair = wf.NewAgent[BeadsFiledRepair, identityRepairOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
+	identityRepair.Spec(tieredPromptFile(stateOf(d, "BeadsFiledRepair"), SkillPrompt("super-design/amend-identity-prompt.md"),
+		wf.As("FILING", wf.Out(filed)), wf.Bound("AMEND_RECORD_PATH", inRecords(AmendPath)), wf.Bound("ROOT_EPIC_ID", "{epic}")),
+		wf.Retry[BeadsFiledRepair](wf.Const(2), identityRepair.To(filed, "identity repair failed twice: file with the unresolvable identities dropped")).
+			OnClass(wf.Blocked, identityRepair.To(filed, "identity repair blocked: file with the unresolvable identities dropped")),
+		// The unit returns its edits; it does not touch the record, whose
+		// work items, owners: and amended: lines were checked and committed
+		// against. The record must be byte-identical to the one filed from.
+		wf.Checkf("amend-record-unchanged", func(_ identityRepairOut, c wf.Ctx) error {
+			want := wf.ComputedOf(c, filed).RecordSum
+			r, err := wf.Observed(c, recordSum)
+			// A checksum that cannot be read or compared is not a pass: an
+			// edit to owners: or amended: would go unnoticed.
+			const unverified = "; the record could not be verified unchanged, so this hand-back is not taken: return your identity edits in the result again once the record can be read"
+			switch {
+			case err != nil:
+				return fmt.Errorf("the amend record's checksum could not be read (%v)%s", err, unverified)
+			case r.Exit != 0:
+				return fmt.Errorf("the amend record's checksum could not be read (exit %d: %s)%s", r.Exit, strings.TrimSpace(r.Stderr), unverified)
+			case want == "":
+				return fmt.Errorf("the amend record's checksum could not be read when it was filed from, so there is nothing to compare it with%s", unverified)
+			}
+			if got := strings.TrimSpace(r.Stdout); got != want {
+				return fmt.Errorf("the amend record changed (checksum %s, was %s): restore it to the committed text and return your identity edits in the result; the record is not yours to edit here", got, want)
+			}
+			return nil
+		}).Observes(recordSum).
+			Accepts(identityRepairOut{Parents: []identityParent{}, DropSupersedes: []string{}, Summary: "no edit"},
+				wf.ExampleComputedOf(filed, beadFiling{RecordSum: "abc"}), wf.ExampleObserved(recordSum, shell.Result{Stdout: "abc\n"})).
+			Refuses(identityRepairOut{Parents: []identityParent{}, DropSupersedes: []string{}, Summary: "edited the record"},
+				"the amend record changed (checksum def, was abc): restore it to the committed text and return your identity edits in the result; the record is not yours to edit here",
+				wf.ExampleComputedOf(filed, beadFiling{RecordSum: "abc"}), wf.ExampleObserved(recordSum, shell.Result{Stdout: "def\n"})).
+			Refuses(identityRepairOut{Parents: []identityParent{}, DropSupersedes: []string{}, Summary: "the record cannot be read"},
+				"the amend record's checksum could not be read (exit 1: sha256sum: amend-design-1.md: Permission denied); the record could not be verified unchanged, so this hand-back is not taken: return your identity edits in the result again once the record can be read",
+				wf.ExampleComputedOf(filed, beadFiling{RecordSum: "abc"}), wf.ExampleObserved(recordSum, shell.Result{Exit: 1, Stderr: "sha256sum: amend-design-1.md: Permission denied\n"})))
+	identityRepair.Then(identityRepair.To(filed, "identities repaired: file the beads again"))
+	wf.MaxVisits(wf.Const(1), identityRepair.To(filed, "identity repair already ran: file with the unresolvable identities dropped"))
+	wf.Measure(identityRepair, "1 - beadsFiledRedo: the edge into the repair raises the counter, and BeadsFiled then drops what it cannot resolve instead of returning a hold")
+	toRepair := filed.To(identityRepair, "unresolvable amendment tracker identity: the designer repairs the record once").With(identityRedo.Inc())
+	droppedNote := func(p beadFiling, c wf.Ctx) []wf.Effect {
+		if len(p.Dropped) == 0 {
+			return nil
+		}
+		return []wf.Effect{gateLedgerEffect(cycleGate, "BeadsFiled", fmt.Sprint(c.Count(cycleGate.Entries)+1), gateGap,
+			gateSpentOut{Cause: "the amendment named tracker identities no step could resolve: " + strings.Join(p.Dropped, "; ")}), cycleGate.Entries.Inc()}
+	}
+	droppedDeclared := []wf.Effect{gateLedgerDeclared(cycleGate, "BeadsFiled", gateGap), cycleGate.Entries.Inc()}
 	filed.Retry(wf.Retry[BeadsFiled](wf.Const(2), filedGiveUp).
 		OnClass(wf.Blocked, filed.To(trackerRepairRouted[BeadsFiledTrackerRefused, BeadsFiledTrackerRepair, BeadsFiledTrackerSpent](d, "{epic}", filed, delta, cycleGate), TrackerRefusedLabel)))
 	noWork := filed.To(delta, "no work items")
 	filed.Route(func(p beadFiling, c wf.Ctx) wf.Edge[BeadsFiled] {
 		if p.Hold != "" {
-			return toHold
+			return toRepair
 		}
 		if len(p.Plan.Items) == 0 {
-			return noWork
+			return noWork.With(droppedNote(p, c)...)
 		}
 		in := wf.InputOf[RedesignInput](c)
 		lbl := fmt.Sprintf("sp:redesign-%s-%d", in.Loop, in.Cycle)
@@ -917,8 +1077,8 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 			effs = append(effs, bd.Create(wf.KeyOf("bd", lbl, in.EpicID, parent, it.Title), bd.Issue{Title: it.Title, Description: it.Description,
 				Labels: []string{lbl}, Parent: parent, NoInheritLabels: true, RootLabel: "sp:" + in.EpicID}))
 		}
-		return wireBase.With(effs...)
-	}, toWire, noWork, toHold)
+		return wireBase.With(append(effs, droppedNote(p, c)...)...)
+	}, toWire, noWork, toHold, toRepair, toWire.With(droppedDeclared...), noWork.With(droppedDeclared...))
 
 	// beads-wire
 	wire.Observes(bd.ListByLabel(label), bd.ListByLabel("sp:{epic}"), wireTree)
@@ -981,16 +1141,17 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	settledHold.Answers(wf.On(amendSettledRetry, settledHold.To(settled, "listing repaired: settle the amend roast again")),
 		wf.On(amendSettledStop, settledHold.To(unfiled, "person stopped after an unreadable report listing").Ends(wf.Stalled, endsHuman)))
 	toExit := settled.To(exit.Check, "the ledger exit")
-	toSettledHold := settled.To(settledHold, "report listing failed with no trustworthy mark: hold for a person")
+	toSettledHold := settled.To(settledHold, "report listing failed with no trustworthy mark: hold for a person").Unreachable(legacyHoldReason)
 	settled.Route(func(m amendRoastMark, _ wf.Ctx) wf.Edge[AmendRoastSettled] {
 		if m.Hold != "" {
 			return toSettledHold
 		}
 		return toExit
 	}, toExit, toSettledHold)
-	// An adapter failure of the listing is no evidence either: hold.
-	settled.Retry(wf.Retry[AmendRoastSettled](wf.Const(1), settled.To(settledHold, "report listing failed: hold for a person")).
-		OnClass(wf.Unavailable, settled.To(settledHold, "report listing unavailable: hold for a person")))
+	// A listing that fails with no mark to fall back on is an environment
+	// fault: the cycle stops forward, as on any unreadable record.
+	settled.Retry(wf.Retry[AmendRoastSettled](wf.Const(1), settled.To(unfiled, "design report listing failed with no recorded amend roast round: make the run's records directory listable, then resume").Ends(wf.Stalled, endsEnvironment)).
+		OnClass(wf.Unavailable, settled.To(unfiled, "design report listing unavailable: make the run's records directory listable, then resume").Ends(wf.Stalled, endsEnvironment)))
 	return wf.Typed[RedesignInput, RedesignResult](d)
 }
 
@@ -1275,6 +1436,54 @@ func repairAmendTrackerIdentities(plan BeadPlan, tree []bd.Issue, isFinding func
 		out.Supersedes = append(out.Supersedes, r)
 	}
 	return out, repairs
+}
+
+// dropUnresolvableIdentities makes a plan validateAmendTrackerIdentities and
+// closedSupersedes still refuse fileable, after the designer's one repair of
+// it: a work item whose parent is not an epic of the tree is filed under the
+// root epic (the work is kept, only its place is given up), and a supersedes
+// line whose old bead is outside the tree, already closed, or the epic's last
+// open Integration sweep is dropped. It returns the plan and one note per
+// change.
+func dropUnresolvableIdentities(plan BeadPlan, tree, existing []bd.Issue, in RedesignInput) (BeadPlan, []string) {
+	byID := make(map[string]bd.Issue, len(tree))
+	for _, b := range tree {
+		if b.ID != "" {
+			byID[b.ID] = b
+		}
+	}
+	inTree := descendsFrom(tree, in.EpicID)
+	var notes []string
+	out := plan
+	out.Items = slices.Clone(plan.Items)
+	for i, it := range out.Items {
+		if parent := workParent(it, in); !inTree(parent) || (parent != in.EpicID && byID[parent].Type != "epic") {
+			out.Items[i].Parent = ""
+			notes = append(notes, fmt.Sprintf("work %q: parent %s is not an epic in %s; filed under %s", it.Title, parent, in.EpicID, in.EpicID))
+		}
+	}
+	sweeps := openSweeps(tree, in.EpicID)
+	out.Supersedes = nil
+	for _, r := range plan.Supersedes {
+		filedAlready := slices.ContainsFunc(existing, func(b bd.Issue) bool { return b.ID != "" && b.Title == r.Replacement })
+		switch {
+		case r.Old == in.EpicID || !inTree(r.Old):
+			notes = append(notes, fmt.Sprintf("supersedes %s: not a descendant of %s; line dropped", r.Old, in.EpicID))
+		case !filedAlready && byID[r.Old].Status == bd.Closed:
+			notes = append(notes, fmt.Sprintf("supersedes %s: already closed; line dropped", r.Old))
+		default:
+			out.Supersedes = append(out.Supersedes, r)
+		}
+	}
+	superseded := func(id string) bool {
+		return slices.ContainsFunc(out.Supersedes, func(r beadReplacement) bool { return r.Old == id })
+	}
+	if len(sweeps) > 0 && !slices.ContainsFunc(sweeps, func(id string) bool { return !superseded(id) }) {
+		keep := sweeps[0]
+		out.Supersedes = slices.DeleteFunc(out.Supersedes, func(r beadReplacement) bool { return r.Old == keep })
+		notes = append(notes, fmt.Sprintf("supersedes %s: the epic's last open Integration sweep; line dropped", keep))
+	}
+	return out, notes
 }
 
 // The all-status root-label list is only a candidate set: a copied label does

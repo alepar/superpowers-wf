@@ -4,7 +4,7 @@ The run checks the design's scope budget before it descends or runs coverage, an
 
 ## Inputs
 
-- The scope facts, shown under **Scope facts** below. `missingSize` lists the ids of the leaves with no `sp_size`; declare exactly those. `briefNeeded` lists the kept findings to brief; answer exactly those.
+- The scope facts, shown under **Scope facts** below. `missingSize` lists the ids of the leaves with no `sp_size`; declare exactly those. `malformedSize` lists leaves whose `sp_size` is present but cannot be read, each with its raw value: declare a size for each of those too, and the run writes yours over the unreadable one. `briefNeeded` lists the kept findings to brief; answer exactly those.
 - `[ROOT_EPIC_ID]`: the root epic; its descendants carry the label `sp:[ROOT_EPIC_ID]`.
 
 ## Procedure

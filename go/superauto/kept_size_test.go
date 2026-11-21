@@ -412,7 +412,7 @@ func TestScopeSizeRepairGraphRefusal(t *testing.T) {
 // applies, as a test world records it; false for any other effect.
 func scopeSizeWritten(e wf.ExternalEffect) (string, string, bool) {
 	a := argvOf(e)
-	if e.Adapter != "shell" || len(a) != 6 || a[3] != "scope-size" {
+	if e.Adapter != "shell" || len(a) < 6 || a[3] != "scope-size" {
 		return "", "", false
 	}
 	size, _ := e.Args["stdin"].(string)
@@ -656,5 +656,33 @@ func TestKeptKeyLabelEscapesEveryCSVSpecialCharacter(t *testing.T) {
 		if b, _ := os.ReadFile(log); !strings.Contains(string(b), "--labels sp:e,"+keptKeyLabel(k)+" ") {
 			t.Errorf("the script created with %q, want the label %q", b, keptKeyLabel(k))
 		}
+	}
+}
+
+// Two size repairs that declare nothing do not hold for a person (guard-audit
+// ruling 8): ScopeSizeDefault writes the default size on each leaf still
+// without one, marked undeclared, records it as a gap in the design ledger,
+// and admission passes.
+func TestScopeSizeDefaultAfterTheRepairFails(t *testing.T) {
+	w := missingSizeWorld(t)
+	steps := append(designThroughCoverage()[:4], exhaust(2, wftest.SubmitAt("ScopeSizeRepair", scopeSizeRepairOut{}))...)
+	steps = append(steps, designThroughCoverage()[4:]...)
+	tr := runDesign(t, Options{Autonomous: true}, w, steps...)
+	var defaults [][]string
+	for _, e := range wftest.Applied(w) {
+		if a := argvOf(e); len(a) > 6 && a[3] == "scope-size" {
+			defaults = append(defaults, append(a[4:], e.Args["stdin"].(string)))
+		}
+	}
+	route := tr.Route()
+	if slices.Contains(route, "super-design/ScopeSizeHold") || tr.Terminal() == "DesignStopped" || visitsOf(tr, "ScopeSizeDefault") != 1 || visitsOf(tr, "CoverageRound") == 0 {
+		t.Fatalf("terminal %q: want one ScopeSizeDefault, no hold, and coverage reached: %v", tr.Terminal(), route)
+	}
+	if len(defaults) != 1 || !slices.Equal(defaults[0], []string{"t1", "e1", "undeclared", undeclaredSize}) {
+		t.Errorf("default writes %v, want t1 given the default size marked undeclared", defaults)
+	}
+	entries := gateLedgerEntries(w)
+	if len(entries) != 1 || !strings.Contains(entries[0], "- [gap] ScopeSizeDefault could not act: no step could declare a size for t1") {
+		t.Errorf("gate ledger %q, want the default recorded as a gap", entries)
 	}
 }

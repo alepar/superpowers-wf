@@ -689,6 +689,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		ScopeSizeGated         struct{}
 		ScopeSizeGateRepair    struct{}
 		ScopeSizeHold          struct{}
+		ScopeSizeDefault       struct{}
 		ScopeUsage             struct{}
 		ScopeMeasured          struct{}
 		ScopeReason            struct{}
@@ -796,7 +797,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	apply.Observes(promoTree)
 	split := wf.NewGate[TopSplit, splitAnswer](d,
 		"Apply the top split (promoted children become epics to descend into), or keep the root flat?", splits, wf.PolicyAnswerable)
-	cursorRead := shell.Observe(shell.Run("bash", "-c", localCursorScript, "local-cursor", "{assets}/super-design/scripts/descend-cursor", "{epicId}").In("{workdir}"))
+	cursorRead := shell.Observe(shell.Run("bash", "-c", localCursorScript, "local-cursor", "{assets}/super-design/scripts/descend-cursor", "{epicId}", inRecords(cursorExcludedPath)).In("{workdir}"))
 	cursorTree := bd.ListByLabel("sp:{epicId}")
 	// bd.Issue deliberately omits dependency rows and metadata. Preserve the
 	// complete scoped graph as well, so edge-only human edits count on resume.
@@ -829,6 +830,9 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	scopeHistory := shell.Observe(shell.Run("bash", "-c", scopeHistoryReadScript, "scope-history", inRecords(scopeBudgetHistoryPath)).In("{workdir}"))
 	briefGates := shell.Observe(shell.Run("bash", "-c", briefGatesScript, "brief-gates", "{epicId}").In("{workdir}"))
 	briefDeclined := shell.Observe(shell.Run("bash", "-c", scopeHistoryReadScript, "kept-brief-declined", inRecords(keptBriefDeclinedPath)).In("{workdir}"))
+	// The beads this run's descent excluded (CursorSetAside): the scope facts
+	// skip what the cursor skips.
+	cursorExcluded := shell.Observe(shell.Run("bash", "-c", scopeHistoryReadScript, "cursor-excluded", inRecords(cursorExcludedPath)).In("{workdir}"))
 	admission := wf.NewCompute[ScopeAdmission, scopeCheckpoint](d, func(c wf.Ctx) (scopeCheckpoint, error) {
 		initial, err := parseScopeLimits(c.Param(scopeEpics), c.Param(scopeDepth), c.Param(scopeFiles))
 		if err != nil {
@@ -849,16 +853,30 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		if err != nil {
 			return scopeCheckpoint{}, err
 		}
+		// A bead the cursor excluded is not under this run's root (or could
+		// not be made usable): it is not counted, walked or held to the
+		// freeze. The checkpoint keeps the snapshot as read.
+		excluded, err := wf.Observed(c, cursorExcluded)
+		if err != nil {
+			return scopeCheckpoint{}, err
+		}
+		if excluded.Exit != 0 {
+			return scopeCheckpoint{}, fmt.Errorf("cursor exclusion list unavailable: %s", excluded.Stderr)
+		}
+		scoped, err := scopeTreeWithout(raw, cursorExcludedIDs(excluded.Stdout))
+		if err != nil {
+			return scopeCheckpoint{}, err
+		}
 		if budget.Frozen {
 			baseline, freezeErr := frozenScopeBaseline(history.Stdout)
 			if freezeErr != nil {
 				return scopeCheckpoint{}, freezeErr
 			}
-			if freezeErr = checkFrozenScope(baseline, raw); freezeErr != nil {
+			if freezeErr = checkFrozenScope(baseline, scoped); freezeErr != nil {
 				return scopeCheckpoint{}, freezeErr
 			}
 		}
-		facts, err := collectScopeFacts(epicIDOf(c), raw)
+		facts, err := collectScopeFacts(epicIDOf(c), scoped)
 		if err != nil {
 			return scopeCheckpoint{}, err
 		}
@@ -879,7 +897,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		if gates.Exit != 0 {
 			return scopeCheckpoint{}, fmt.Errorf("brief gates unavailable: %s", gates.Stderr)
 		}
-		if facts.GateOpen, err = staleBriefGates(raw, gates.Stdout); err != nil {
+		if facts.GateOpen, err = staleBriefGates(scoped, gates.Stdout); err != nil {
 			return scopeCheckpoint{}, err
 		}
 		if len(facts.MissingSize) > 0 || len(facts.MalformedSize) > 0 || len(facts.BriefNeeded) > 0 || len(facts.Unbriefable) > 0 || len(facts.GateOpen) > 0 {
@@ -892,7 +910,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 			o.Dimension = scopeExceeded(facts.Counts, budget.Limits)
 		}
 		return o, nil
-	}).Observes(scopeRawTree, scopeHistory, briefDeclined, briefGates)
+	}).Observes(scopeRawTree, scopeHistory, briefDeclined, briefGates, cursorExcluded)
 	// Status takes the run lock. Collect it outside the active engine cycle,
 	// only when a person needs a budget checkpoint.
 	scopeUsage := shell.Command[ScopeUsage](d, shell.Run("bash", "-c", scopeUsageScript, "scope-usage", measurementExecutable, "{run}", wf.PathTemplate("{records}"), "{assets}", inRecords(scopeUsagePath)).In("{workdir}")).
@@ -1602,10 +1620,13 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		return startNext.With(scopeBudgetRecordEffect("scope-initial", "scope-initial", o))
 	}, startNext.With(scopeBudgetRecordEffect("scope-initial", "scope-initial", scopeLimits{})))
 	scopeStart.Retry(wf.Retry[ScopeStart](wf.Const(1), scopeStart.To(tStopped, "invalid scope limits")))
-	// A leaf without sp_size is a repair, never a stop: ScopeSizeRepair
-	// declares each missing size, the run writes them, the graph gate checks
-	// the tree and admission runs again. Two repairs that leave sizes missing,
-	// or a repair that fails, hold for a person.
+	// A leaf without a readable sp_size is a repair, never a stop and never a
+	// person's hold (guard-audit ruling 8): ScopeSizeRepair declares each
+	// size, the run writes them (over an unreadable value too), the graph
+	// gate checks the tree and admission runs again. When two repairs leave
+	// sizes missing, or the repair fails, ScopeSizeDefault writes a default
+	// marked undeclared on each such leaf, records it as a gap, and
+	// admission runs again.
 	sizeAnswers := wf.NewEnum(d, "scope-size-hold-answer", scopeSizeRetry, scopeSizeStop)
 	sizeHold := wf.NewGate[ScopeSizeHold, scopeSizeHoldAnswer](d, scopeSizeHoldQuestion, sizeAnswers, wf.Reserved)
 	sizeRepair := wf.NewAgent[ScopeSizeRepair, scopeSizeRepairOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
@@ -1617,6 +1638,28 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	sizeGated := graphGateRouted[ScopeSizeGated, ScopeSizeGateRepair, ScopeSizeGateSpent](graphGate, d, "{epicId}", admission, rootGate)
 	// A person's retry re-checks the tree first: the sizes may already be
 	// written, and a graph refusal still standing must not be admitted past.
+	// ScopeSizeDefault: every leaf admission still cannot count gets the
+	// default size.
+	sizeDefault := wf.NewCompute[ScopeSizeDefault, scopeSizeDefaultOut](d, func(c wf.Ctx) (scopeSizeDefaultOut, error) {
+		return scopeSizeDefaultOut{IDs: sizeNeeded(wf.ComputedOf(c, admission).scopeFacts)}, nil
+	})
+	sizeDefaults := d.Counter("scopeSizeDefaults")
+	defaulted := sizeDefault.To(sizeGated, "default sizes written, marked undeclared, and recorded as a gap: check the tree")
+	sizeDefault.Route(func(o scopeSizeDefaultOut, c wf.Ctx) wf.Edge[ScopeSizeDefault] {
+		pass := fmt.Sprint(c.Count(sizeDefaults) + 1)
+		effs := []wf.Effect{sizeDefaults.Inc()}
+		for _, id := range o.IDs {
+			effs = append(effs, scopeSizeDefault(id, epicIDOf(c), pass))
+		}
+		if len(o.IDs) > 0 {
+			effs = append(effs, gateLedgerEffect(rootGate, "ScopeSizeDefault", fmt.Sprint(c.Count(rootGate.Entries)+1), gateGap,
+				gateSpentOut{Cause: "no step could declare a size for " + strings.Join(o.IDs, ", ") + "; each was given the default size and marked sp_size_undeclared"}), rootGate.Entries.Inc())
+		}
+		return defaulted.With(effs...)
+	}, defaulted.With(sizeDefaults.Inc(), scopeSizeDefault("{id}", "{epicId}", "{pass}"), gateLedgerDeclared(rootGate, "ScopeSizeDefault", gateGap), rootGate.Entries.Inc()))
+	sizeDefault.Retry(wf.Retry[ScopeSizeDefault](wf.Const(1), sizeDefault.To(tStopped, "default sizes not written").Ends(endsEnvironment)).
+		OnClass(wf.Blocked, sizeDefault.To(tStopped, "the tracker or the design ledger refused the default sizes: repair bd or the run's records dir, then resume").Ends(endsEnvironment)))
+	wf.Measure(sizeDefault, "leaves whose sp_size admission cannot count: each visit writes the default on every one of them, and a written default is counted")
 	sizeHold.Answers(wf.On(scopeSizeRetry, sizeHold.To(sizeGated, "sizes declared by a person: check the tree, then admit again")),
 		wf.On(scopeSizeStop, sizeHold.To(tStopped, "person stopped on undeclared leaf sizes").Ends(wf.Stopped, endsHuman)))
 	sizeRepair.Spec(tieredPromptFile(stateOf(d, "ScopeSizeRepair"), SkillPrompt("super-design/size-repair-prompt.md"),
@@ -1626,31 +1669,31 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		scopeSizeRepairCheck(admission))
 	sizesDeclared := sizeRepair.To(sizeGated, "leaf sizes declared: check the tree")
 	sizeRepair.Route(func(o scopeSizeRepairOut, c wf.Ctx) wf.Edge[ScopeSizeRepair] {
-		return sizesDeclared.With(append(scopeSizeEffects(o, wf.ComputedOf(c, admission).MissingSize, epicIDOf(c)), keptBriefEffects(o, epicIDOf(c), wf.ComputedOf(c, admission).RawTree)...)...)
+		return sizesDeclared.With(append(scopeSizeEffects(o, sizeNeeded(wf.ComputedOf(c, admission).scopeFacts), epicIDOf(c)), keptBriefEffects(o, epicIDOf(c), wf.ComputedOf(c, admission).RawTree)...)...)
 	}, sizesDeclared.With(scopeSizeWrite("{id}", "{epicId}", "{size}"), keptBriefWrite(keptBrief{ID: "{id}", Description: "{brief}"}, "{epicId}", briefAdmitted{}), keptBriefDecline("{id}", "{reason}")))
-	// A failed repair holds for a person over missing sizes, as before; a kept
+	// A failed repair leaves its missing sizes to ScopeSizeDefault; a kept
 	// bead it was asked to brief is recorded unbriefed, so admission does not
 	// offer it to the repair again.
-	failedHold := repairFailed.To(sizeHold, "size repair failed with sizes missing: hold for a person")
+	failedHold := repairFailed.To(sizeDefault, "size repair failed with sizes missing: write the default size")
 	failedOn := repairFailed.To(sizeGated, "size repair failed on kept briefs only: check the tree")
 	repairFailed.Route(func(o keptBriefFailed, c wf.Ctx) wf.Edge[ScopeRepairFailed] {
 		effs := keptBriefFailedEffects(o.IDs)
-		if len(wf.ComputedOf(c, admission).MissingSize) > 0 {
+		if len(sizeNeeded(wf.ComputedOf(c, admission).scopeFacts)) > 0 {
 			return failedHold.With(effs...)
 		}
 		return failedOn.With(effs...)
 	}, failedHold.With(keptBriefDecline("{id}", "{reason}")), failedOn.With(keptBriefDecline("{id}", "{reason}")))
-	repairFailed.Retry(wf.Retry[ScopeRepairFailed](wf.Const(1), repairFailed.To(sizeHold, "unbriefed kept beads not recorded: hold for a person")).
-		OnClass(wf.Blocked, repairFailed.To(sizeHold, "unbriefed kept beads could not be recorded: hold for a person")))
-	toSizeRepair := admission.To(sizeRepair, "leaves without sp_size or kept beads without a brief: declare them")
-	wf.MaxVisits(wf.Const(2), sizeRepair.To(sizeHold, "leaf sizes still missing after two repairs: hold for a person"))
-	// An unreadable size is not the repair's to replace: a person reads the
-	// bead and its raw value at the hold. Missing sizes are repaired first.
-	toSizeHold := admission.To(sizeHold, "leaf sizes present but unreadable: hold for a person")
-	// A kept bead the repair could not brief is set aside, not held: an
-	// autonomous run parks it (bd status deferred, kept under the epic, listed
-	// in the report) and carries on; an attended run asks the person to brief
-	// it or set it aside.
+	repairFailed.Retry(wf.Retry[ScopeRepairFailed](wf.Const(1), repairFailed.To(tStopped, "unbriefed kept beads not recorded").Ends(endsEnvironment)).
+		OnClass(wf.Blocked, repairFailed.To(tStopped, "unbriefed kept beads could not be recorded: make the run's records dir writable, then resume").Ends(endsEnvironment)))
+	toSizeRepair := admission.To(sizeRepair, "leaves without a readable sp_size or kept beads without a brief: declare them")
+	wf.MaxVisits(wf.Const(2), sizeRepair.To(sizeDefault, "leaf sizes still missing after two repairs: write the default size"))
+	// No route holds for a person over a size now; the edge keeps the gate in
+	// the definition for a run adopted while held there.
+	toSizeHold := admission.To(sizeHold, "leaf sizes present but unreadable: hold for a person").Unreachable(legacyHoldReason)
+	// A kept bead the repair could not brief is set aside, not held, in every
+	// mode (guard-audit ruling 8): the run parks it (bd status deferred, kept
+	// under the epic, listed in the report) and carries on. A person who
+	// briefs it later lifts the park.
 	// The park re-reads the tree: a bead a person briefed or changed since
 	// admission (an attended run's hold can be long) is not parked, and
 	// admission takes it up again.
@@ -1670,8 +1713,8 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	briefPark.Route(func(o keptBriefParkOut, c wf.Ctx) wf.Edge[ScopeBriefPark] {
 		return briefParked.With(keptBriefParkEffects(o.Parks, wf.ComputedOf(c, admission).RawTree)...)
 	}, briefParked.With(keptBriefParkEffect("{id}", "{reason}", briefAdmitted{})))
-	briefPark.Retry(wf.Retry[ScopeBriefPark](wf.Const(1), briefPark.To(sizeHold, "kept findings could not be parked: hold for a person")).
-		OnClass(wf.Blocked, briefPark.To(sizeHold, "parking the kept findings failed: hold for a person")))
+	briefPark.Retry(wf.Retry[ScopeBriefPark](wf.Const(1), briefPark.To(tStopped, "kept findings could not be parked: the task tree is unreadable").Ends(endsEnvironment)).
+		OnClass(wf.Blocked, briefPark.To(tStopped, "parking the kept findings failed: repair bd, then resume").Ends(endsEnvironment)))
 	wf.Measure(briefPark, "open unclaimed kept beads still carrying the needs-brief label: each visit parks every unbriefable one (deferred, never offered again), and the repair is offered each kept bead once")
 	// A bead without the label whose brief gate is still open (a write
 	// interrupted before its last step, or a person's brief) gets the gate
@@ -1688,27 +1731,21 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		}
 		return gatesClosed.With(effs...)
 	}, gatesClosed.With(keptBriefFinish("{id}", "{epicId}", true, "{size}", "{tree}")))
-	briefClose.Retry(wf.Retry[ScopeBriefClose](wf.Const(1), briefClose.To(sizeHold, "brief gates could not be closed: hold for a person")).
-		OnClass(wf.Blocked, briefClose.To(sizeHold, "closing the brief gates failed: hold for a person")))
+	briefClose.Retry(wf.Retry[ScopeBriefClose](wf.Const(1), briefClose.To(tStopped, "brief gates could not be closed").Ends(endsEnvironment)).
+		OnClass(wf.Blocked, briefClose.To(tStopped, "closing the brief gates failed: repair bd, then resume").Ends(endsEnvironment)))
 	wf.Measure(briefClose, "open brief gates of kept beads without the needs-brief label: each visit closes every one, and a closed gate is not listed again")
 	toBriefClose := admission.To(briefClose, "briefed kept beads with an open brief gate: close the gates")
-	toBriefPark := admission.To(briefPark, "kept findings the repair could not brief: park them").When(autonomous)
-	toBriefHold := admission.To(briefHold, "kept findings the repair could not brief: ask the person").When(wf.Not(autonomous))
+	toBriefPark := admission.To(briefPark, "kept findings the repair could not brief: park them")
+	toBriefHold := admission.To(briefHold, "kept findings the repair could not brief: ask the person").Unreachable(legacyHoldReason)
 	admission.Route(func(o scopeCheckpoint, c wf.Ctx) wf.Edge[ScopeAdmission] {
 		if len(o.GateOpen) > 0 {
 			return toBriefClose
 		}
-		if len(o.MissingSize) > 0 || len(o.BriefNeeded) > 0 {
+		if len(sizeNeeded(o.scopeFacts)) > 0 || len(o.BriefNeeded) > 0 {
 			return toSizeRepair
 		}
-		if len(o.MalformedSize) > 0 {
-			return toSizeHold
-		}
 		if len(o.Unbriefable) > 0 {
-			if wf.OptionsOf(c, opts).Autonomous {
-				return toBriefPark
-			}
-			return toBriefHold
+			return toBriefPark
 		}
 		if o.Dimension != "" {
 			return fire

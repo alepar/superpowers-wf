@@ -11,6 +11,10 @@
 #   tripwire = fire when there is a next epic and its depth is 3 or more, or count is above 10;
 #              otherwise none.
 #
+# A bead listed in the file DESCEND_CURSOR_EXCLUDE names (one id per line; the run's own record of
+# beads its descent skips, such as one carrying this root's label under another epic) is never
+# selected and does not hold back its siblings. Unset, or a file that does not exist: no exclusion.
+#
 # Usage: descend-cursor ROOT_EPIC_ID [DEPTH_THRESHOLD COUNT_THRESHOLD]
 # Output (one line): next: <id|none> · depth: <N> · count: <M> · tripwire: none|fire
 # Queries: bd show ROOT_EPIC_ID --json; bd list --label sp:ROOT_EPIC_ID --all --json --limit 0
@@ -34,16 +38,25 @@ printf '%s' "$shown" | jq -e --arg root "$root" '(if type == "array" then .[0] e
 
 tree=$(bd list --label "sp:${root}" --all --json --limit 0) || { echo "descend-cursor: bd list failed for sp:${root}" >&2; exit 2; }
 
-printf '%s' "$tree" | jq -r --arg root "$root" --argjson depth_threshold "$depth_threshold" --argjson count_threshold "$count_threshold" '
+# The exclusion list reaches jq as a file, never in argv.
+excluded=/dev/null
+if [ -n "${DESCEND_CURSOR_EXCLUDE:-}" ] && [ -e "$DESCEND_CURSOR_EXCLUDE" ]; then
+  [ -r "$DESCEND_CURSOR_EXCLUDE" ] || { echo "descend-cursor: exclusion list unreadable: $DESCEND_CURSOR_EXCLUDE" >&2; exit 2; }
+  excluded=$DESCEND_CURSOR_EXCLUDE
+fi
+
+printf '%s' "$tree" | jq -r --arg root "$root" --rawfile excluded "$excluded" --argjson depth_threshold "$depth_threshold" --argjson count_threshold "$count_threshold" '
   def num($d): if . == null then $d else tonumber end;
   . as $all
+  | ($excluded | split("\n") | map(select(. != ""))) as $exclude
   | ($all | map({key: .id, value: .}) | from_entries) as $by
   | def ord: (.metadata.sp_order | num(0));
     def chain: (.id) as $id | [$id] + (if (.parent // null) != null and .parent != $root and ($by[.parent] != null)
                                        then ($by[.parent] | chain) else [] end);
     def path: (if (.parent // null) != null and .parent != $root and ($by[.parent] != null)
                then ($by[.parent] | path) else [] end) + [ord];
-    def pending: ((.labels // []) | index("sp:needs-design")) != null and .status != "closed";
+    def pending: ((.labels // []) | index("sp:needs-design")) != null and .status != "closed"
+                 and (.id as $id | $exclude | index($id)) == null;
   ($all | map(select(pending))) as $pend
   | ($pend | map(chain)) as $pendChains
   | def subtreePending($id): any($pendChains[]; index($id) != null);

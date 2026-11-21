@@ -246,9 +246,10 @@ func TestScopeSizeWriteAgainstRealBd(t *testing.T) {
 	closedKids := create("closed-children", "--parent", epic)
 	working := create("in-progress", "--parent", epic)
 	stored := create("stored-null", "--parent", epic)
-	// Present but not a complete size: never overwritten, whatever admission
-	// makes of it (final review: {"Files":...} is declared in Go, false is
-	// unreadable, files:[null] is declared).
+	// A present value: overwritten exactly when admission cannot count it
+	// (guard-audit ruling 8), never when it can. {"Files":...} is declared in
+	// Go (a case-insensitive key), false and "not json" are unreadable,
+	// files:[null] is a blank path, {} has no files list.
 	present := map[string]string{}
 	for _, raw := range []string{`{}`, `{"files":null,"criteria":1}`, `{"Files":["a.go","b.go","c.go"]}`, `false`, `{"files":[null]}`, `"not json"`, `<absent>`, `"<absent>"`} {
 		id := create("present "+raw, "--parent", epic)
@@ -305,26 +306,73 @@ func TestScopeSizeWriteAgainstRealBd(t *testing.T) {
 	for id := range present {
 		before[id] = rawOf(id)
 	}
+	readable := 0
 	for id, raw := range present {
-		if got := write(id); !strings.HasPrefix(got, "skip "+id+": present but not a complete size: ") {
-			t.Errorf("sp_size %s: printed %q, want a present-size skip", raw, got)
+		// Admission's own reading of the stored value decides.
+		files, declared, err := scopeSizeFiles(json.RawMessage(before[id]))
+		counted := err == nil && declared && !slices.ContainsFunc(files, func(f string) bool { return strings.TrimSpace(f) == "" })
+		got := write(id)
+		if counted {
+			readable++
+			if !strings.HasPrefix(got, "skip "+id+": holds a size admission can read") || rawOf(id) != before[id] {
+				t.Errorf("sp_size %s: printed %q, now %s; want a size admission can read left alone", raw, got, rawOf(id))
+			}
+			continue
 		}
-		if after := rawOf(id); after != before[id] {
-			t.Errorf("sp_size %s was overwritten: %s", raw, after)
+		if got != id || sizeOf(id) == nil || sizeOf(id).Criteria != 1 {
+			t.Errorf("sp_size %s (stored %s): printed %q, size %+v; want the unreadable value overwritten", raw, before[id], got, sizeOf(id))
 		}
+	}
+	if readable != 1 {
+		t.Errorf("%d present values read as sizes, want only the {\"Files\":...} one", readable)
 	}
 	for _, id := range []string{leaf, nested, closedKids, working, stored} {
 		if got := write(id); got != id || sizeOf(id) == nil || sizeOf(id).Criteria != 1 {
 			t.Errorf("%s: printed %q, size %+v", id, got, sizeOf(id))
 		}
 	}
-	for _, tc := range []struct{ id, why string }{{filled, "present but not a complete size"}, {moved, "not under"}, {closed, "status closed"}, {parent, "has open children"}} {
+	for _, tc := range []struct{ id, why string }{{filled, "holds a size admission can read"}, {moved, "not under"}, {closed, "status closed"}, {parent, "has open children"}} {
 		if got := write(tc.id); !strings.HasPrefix(got, "skip "+tc.id) || !strings.Contains(got, tc.why) {
 			t.Errorf("%s: printed %q, want a skip for %s", tc.id, got, tc.why)
 		}
 	}
 	if s := sizeOf(filled); s == nil || len(s.Files) != 3 {
 		t.Errorf("the person's size was overwritten: %+v", s)
+	}
+	// The default size marks its bead undeclared; a forced write replaces
+	// even a size admission can read (the cursor's selected task).
+	undeclared := create("undeclared", "--parent", epic)
+	run := func(e wf.Effect) string {
+		t.Helper()
+		x := e.(wf.ExternalEffect)
+		argv := argvOf(x)
+		cmd := exec.Command(argv[0], argv[1:]...)
+		cmd.Dir = dir
+		cmd.Stdin = strings.NewReader(x.Args["stdin"].(string))
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("%v: %v: %s", argv[3:], err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	if got := run(scopeSizeDefault(undeclared, epic, "1")); got != undeclared || sizeOf(undeclared) == nil || len(sizeOf(undeclared).Files) != 0 ||
+		!strings.Contains(bdIn("show", undeclared, "--json"), `"sp_size_undeclared": true`) {
+		t.Errorf("default size: printed %q, size %+v, show %s", got, sizeOf(undeclared), bdIn("show", undeclared, "--json"))
+	}
+	// Review round 1, finding 2: the cursor's size write runs after its
+	// repair unit returns, so it checks the leaf's current size at the
+	// write. A complete size (a person's, written meanwhile) is never
+	// replaced; a size that reads but is not complete is.
+	if got := run(scopeSizeReplace(filled, epic, size, "")); !strings.HasPrefix(got, "skip "+filled+": holds a complete size") || len(sizeOf(filled).Files) != 3 {
+		t.Errorf("write over a complete size: printed %q, size %+v; want it left alone", got, sizeOf(filled))
+	}
+	if got := run(scopeSizeReplace(filled, epic, undeclaredSize, "undeclared")); !strings.HasPrefix(got, "skip "+filled+": holds a complete size") || len(sizeOf(filled).Files) != 3 {
+		t.Errorf("default over a complete size: printed %q, size %+v; want it left alone", got, sizeOf(filled))
+	}
+	incomplete := create("incomplete", "--parent", epic)
+	bdIn("update", incomplete, "--set-metadata", `sp_size={"files":["a.go"],"criteria":0,"interfaces":[],"open_questions":[]}`)
+	if got := run(scopeSizeReplace(incomplete, epic, size, "")); got != incomplete || sizeOf(incomplete).Criteria != 1 {
+		t.Errorf("write over a readable but incomplete size: printed %q, size %+v; want it replaced", got, sizeOf(incomplete))
 	}
 	for _, id := range []string{moved, closed, parent} {
 		if s := sizeOf(id); s != nil {

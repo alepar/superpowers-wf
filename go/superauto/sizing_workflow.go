@@ -212,6 +212,12 @@ type scopeSizeRepairOut struct {
 	Unbriefed []keptUnbriefed `json:"unbriefed,omitempty"`
 }
 
+// scopeSizeDefaultOut is ScopeSizeDefault's output: the leaves it gives the
+// default size.
+type scopeSizeDefaultOut struct {
+	IDs []string `json:"ids"`
+}
+
 type scopeSizeHoldAnswer string
 
 const (
@@ -219,6 +225,9 @@ const (
 	scopeSizeStop  scopeSizeHoldAnswer = "stop"
 )
 
+// scopeSizeHoldQuestion is the question of the ScopeSizeHold gate. No route
+// enters the gate now (see legacyHoldReason); it is kept for a run adopted
+// while held there.
 const scopeSizeHoldQuestion = "Scope admission found leaves with no sp_size or kept findings with no brief, and the size repair or the graph gate after it could not settle them. Read the ScopeAdmission output (malformedSize lists each bead whose sp_size cannot be read, with its raw value) and the ScopeSizeRepair journal reasons (a repair line \"skip <id>: present but not a complete size: <raw>\" names a bead whose existing sp_size the repair will not overwrite) and, when the graph gate refused the tree, its findings in " + GraphGateStopPath + " in the run records. A kept finding listed under unbriefable could not be briefed (its reason is given); brief it yourself (replace its description, set its sp_size, remove the sp:needs-brief label) or close it. Set each listed bead's sp_size (bd update <id> --set-metadata 'sp_size={...}') and fix any refused graph rule, then retry: the tree is checked again before admission. Stop ends design. Only a person may answer."
 
 // scopeSizeRepairCheck refuses a repair that leaves a missing leaf without a
@@ -230,7 +239,7 @@ func scopeSizeRepairCheck[S any](admission *wf.Compute[S, scopeCheckpoint]) wf.C
 	kept := scopeCheckpoint{scopeFacts: scopeFacts{BriefNeeded: []string{"k"}}}
 	return wf.Checkf("scope-size-repair", func(o scopeSizeRepairOut, c wf.Ctx) error {
 		a := wf.ComputedOf(c, admission)
-		if err := checkScopeSizes(o, a.MissingSize); err != nil {
+		if err := checkScopeSizes(o, sizeNeeded(a.scopeFacts)); err != nil {
 			return err
 		}
 		return checkKeptBriefs(o, a.BriefNeeded)
@@ -286,16 +295,56 @@ func scopeSizeWrite(id, epic, size string) wf.Effect {
 		shell.Run("bash", "-c", scopeSizeWriteScript, "scope-size", id, epic).WithStdin(size).In("{workdir}"))
 }
 
-// scopeSizeWriteScript writes the size on stdin on bead $1 only while that is still
-// what ScopeAdmission would count, and never over anything a person or tool
-// wrote: the bead is in run $2 (its parent chain reaches the epic), not
-// closed, not a structural record, a leaf (no open children, as admission
-// counts them), and its raw sp_size is absent, JSON null or exactly the
-// "null" string bd stores. Any other present value, complete or not ({},
-// files:null, malformed), is left untouched and reported as "present but not
-// a complete size: <raw>"; admission's own classification then keeps it
-// missing, the repair skips it again, and ScopeSizeHold names it for a
-// person. It prints the bead id after a write.
+// undeclaredSize is the default the run writes on a leaf no step could
+// declare a size for: the smallest valid size, so the leaf stays a leaf and
+// adds nothing to the scope budget's file count. It is a placeholder, not an
+// estimate: the bead is marked sp_size_undeclared and the ledger records it.
+const undeclaredSize = `{"files":[],"criteria":1,"interfaces":[],"open_questions":[]}`
+
+// scopeSizeDefault writes undeclaredSize on bead id, marked undeclared, under
+// scopeSizeWriteScript's conditions. pass tells one default round's write
+// from the next for the same bead.
+func scopeSizeDefault(id, epic, pass string) wf.Effect {
+	return shell.Effect(wf.KeyOf("scope-size-default", id, pass),
+		shell.Run("bash", "-c", scopeSizeWriteScript, "scope-size", id, epic, "undeclared").WithStdin(undeclaredSize).In("{workdir}"))
+}
+
+// scopeSizeReplace writes size on the descent cursor's selected task, whose
+// present size is invalid by the leaf rules even where admission can read it
+// (a criteria count of 0, a missing list). The write runs after the repair
+// unit returns, so the script checks the leaf's current size again at the
+// write: it replaces a size that is missing, unreadable or incomplete, and
+// never a complete one (a person may have written it meanwhile). flag
+// "undeclared" marks a default.
+func scopeSizeReplace(id, epic, size, flag string) wf.Effect {
+	return shell.Effect(wf.KeyOf("scope-size-replace", id, size, flag),
+		shell.Run("bash", "-c", scopeSizeWriteScript, "scope-size", id, epic, flag, "replace-incomplete").WithStdin(size).In("{workdir}"))
+}
+
+// sizeNeeded is the leaves admission sends to the size repair: those with no
+// size and those whose size cannot be read.
+func sizeNeeded(f scopeFacts) []string {
+	ids := slices.Clone(f.MissingSize)
+	for _, m := range f.MalformedSize {
+		ids = append(ids, m.ID)
+	}
+	return ids
+}
+
+// scopeSizeWriteScript writes the size on stdin on bead $1 only while that is
+// still what ScopeAdmission would send to the repair: the bead is in run $2
+// (its parent chain reaches the epic), not closed, not a structural record, a
+// leaf (no open children, as admission counts them), and its sp_size is one
+// admission cannot count: absent, null, the "null" string bd stores, an
+// object without a files list, or a value that does not read as a size
+// (malformed text, a non-object, a blank file path). Such a present value is
+// overwritten (guard-audit ruling 8: an unreadable size is the repair's to
+// replace, not a person's hold); a size admission can read is never touched.
+// With $3 set the bead is also marked sp_size_undeclared: the run wrote a
+// default because no step could declare its size. With $4
+// "replace-incomplete" (scopeSizeReplace) a size admission can read is
+// replaced too unless it is complete, checked here at the write. It prints
+// the bead id after a write.
 //
 // Known residual race: bd has no compare-and-set for metadata, so a size a
 // person writes between the final bd show and the bd update is overwritten.
@@ -328,10 +377,25 @@ case $(printf '%s' "$row" | jq -r '.title // ""') in "` + sweepTitlePrefix + `"*
 if [ "$(printf '%s' "$row" | jq -r '.issue_type // ""')" = epic ]; then
   printf '%s' "$row" | jq -e '(.labels // []) | index("sp:needs-design")' >/dev/null || skip "an epic not pending design"
 fi
-raw=$(printf '%s' "$row" | jq -c '.metadata.sp_size')
-case $raw in null|'"null"') ;; *) skip "present but not a complete size: $raw" ;; esac
+sized='(.metadata.sp_size | if type == "string" then (try fromjson catch null) else . end) as $o
+  | if ($o | type) != "object" then false else ($o | with_entries(.key |= ascii_downcase)) as $s | '
+if [ "${4:-}" = replace-incomplete ]; then
+  # A complete size as validateTaskSize reads it: concrete clean relative
+  # paths without repeats, a criteria count of at least 1, and both lists.
+  printf '%s' "$row" | jq -e "$sized"'
+      ($s.files | type) == "array" and all($s.files[]; type == "string" and (test("^\\s*$") | not) and (test("[*?{}\\\\]") | not)
+        and (startswith("/") | not) and (test("(^|/)\\.\\.?(/|$)") | not) and (test("//") | not) and (endswith("/") | not))
+      and ($s.files | length) == ($s.files | unique | length)
+      and ($s.criteria | type) == "number" and $s.criteria >= 1 and $s.criteria == ($s.criteria | floor)
+      and ($s.interfaces | type) == "array" and all($s.interfaces[]; type == "string" and (test("^\\s*$") | not))
+      and ($s.interfaces | length) == ($s.interfaces | unique | length)
+      and ($s.open_questions | type) == "array" and all($s.open_questions[]; type == "string" and (test("^\\s*$") | not)) end' >/dev/null && skip "holds a complete size"
+elif printf '%s' "$row" | jq -e "$sized"'
+      ($s.files | type) == "array" and all($s.files[]; type == "string" and (test("^\\s*$") | not)) end' >/dev/null; then
+  skip "holds a size admission can read"
+fi
 rc=0
-printf '%s' "$row" | jq -c --slurpfile s "$in" '(.metadata // {}) + {sp_size: $s[0]}' > "$meta"
+printf '%s' "$row" | jq -c --slurpfile s "$in" --arg flag "${3:-}" '(.metadata // {}) + {sp_size: $s[0]} + (if $flag == "" then {} else {sp_size_undeclared: true} end)' > "$meta"
 bd update "$id" --if-status "$status" --metadata "@$meta" >/dev/null || rc=$?
 [ "$rc" != 13 ] || skip "status changed at the write"
 [ "$rc" = 0 ] || exit "$rc"

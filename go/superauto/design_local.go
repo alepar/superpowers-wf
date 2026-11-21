@@ -52,7 +52,7 @@ type localDesignSelection struct {
 // Keep the cursor as the durable traversal owner, then read the selected bead's
 // payload and the complete root-scoped tree for ancestry/sibling references.
 const localCursorScript = `set -e
-line=$(bash "$1" "$2")
+line=$(DESCEND_CURSOR_EXCLUDE="${3:-}" bash "$1" "$2")
 printf '%s\n' "$line"
 next=$(printf '%s\n' "$line" | awk '{print $2}')
 if [ "$next" != none ]; then
