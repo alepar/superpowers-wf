@@ -3455,8 +3455,55 @@ func TestDisputedFixEscalatesAndTaskMerges(t *testing.T) {
 		t.Fatalf("ledger %+v, want one entry", l.Entries)
 	}
 	e := l.Entries[0]
-	if e.Source != SourceTaskFix || e.Status != StatusEscalated || e.Reason != "disputed by fixer" || e.Text != "the cache is unbounded" {
+	if e.Source != SourceTaskFix || e.Status != StatusEscalated || e.Reason != "disputed by fixer: the bound lives in the caller" || e.Text != "the cache is unbounded" {
 		t.Errorf("entry %+v, want a task-fix entry escalated: disputed by fixer", e)
+	}
+}
+
+func TestPartialFixRecordsUnfinishedFindingAsAnAttempt(t *testing.T) {
+	const finding = "TERM=dumb unconditionally substitutes xterm capabilities without checking terminal support"
+	const reason = "The finding is valid and remains unresolved: TERM=dumb alone cannot identify the underlying terminal's capabilities, and a reliable portable capability probe was not implemented in this fix pass. This requires follow-up before release."
+	task := "r1x-2fc.3"
+	_, w, tk, l := disputeRun(t, false, []string{task}, append(needsFix(headH1),
+		wftest.SubmitAt("Fix", codeFixOut{
+			Status: fixDone, Head: headH2,
+			Unfinished: []codeDispute{{Finding: finding, Reason: reason}},
+		}))...)
+	if got := mergeCommits(w); !slices.Equal(got, []string{headH2}) || !tk.closed[task] {
+		t.Fatalf("merged commits %v, closed %v", got, tk.closed)
+	}
+	id := DisputeID(task, finding)
+	e := mustEntry(t, l, id)
+	if e.Status != StatusOpen || NeedsDecision(e) || Attempts(e, "task-fix") != 1 {
+		t.Fatalf("unfinished finding: %+v, want an open finding with one task fix attempt", e)
+	}
+	_, remaining := l.WorkSet(OwnerCode, "code-roast", 5)
+	if len(remaining.RouteBack) != 1 || remaining.RouteBack[0].ID != id || len(remaining.Decide) != 0 {
+		t.Fatalf("with rounds remaining: %+v, want the finding to route back to the fixer", remaining)
+	}
+	l = Limit(EscalateSpent(l, OwnerCode, 5), func(LedgerEntry) []string { return nil })
+	e = mustEntry(t, l, id)
+	if !spentOnly([]LedgerEntry{e}) {
+		t.Fatalf("spent finding: %+v, want it to bypass FindingDecision", e)
+	}
+	kept, err := KeepEntry(e, true)
+	if err != nil || !isLimitation(kept) || !strings.Contains(kept.Reason, reason) {
+		t.Fatalf("parked finding: %+v (%v), want a limitation retaining the fixer reason", kept, err)
+	}
+}
+
+func TestBlockedTaskKeepsTheExistingBlockerForUnfinishedWork(t *testing.T) {
+	const task = "t1"
+	joined := wf.MapResult[string, TaskResult]{Items: map[string]wf.Instance[TaskResult]{
+		task: {Result: TaskResult{Status: TaskBlockedStatus, Disputes: []codeDispute{
+			{Finding: "playback still stalls", Reason: "attempted fix would not build", Unfinished: true},
+			{Finding: "uncapped cache", Reason: "the cap is enforced by the caller"},
+		}}},
+	}}
+	l, _ := mergeTaskDisputes(NewLedger(), 1, joined)
+	dispute := mustEntry(t, l, DisputeID(task, "uncapped cache"))
+	if len(l.Entries) != 1 || !NeedsDecision(dispute) {
+		t.Fatalf("blocked task entries: %+v, want only the genuine dispute", l.Entries)
 	}
 }
 
@@ -3467,7 +3514,7 @@ func TestPartialFixMergesMovedHeadAndEscalatesDispute(t *testing.T) {
 	if got := mergeCommits(w); !slices.Equal(got, []string{headH2}) {
 		t.Errorf("merged commits %v, want the fix's moved head h2", got)
 	}
-	if len(l.Entries) != 1 || l.Entries[0].Status != StatusEscalated || l.Entries[0].Reason != "disputed by fixer" {
+	if len(l.Entries) != 1 || l.Entries[0].Status != StatusEscalated || l.Entries[0].Reason != "disputed by fixer: the flag is a public name" {
 		t.Errorf("ledger %+v, want the dispute escalated", l.Entries)
 	}
 }

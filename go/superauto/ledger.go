@@ -122,7 +122,8 @@ const (
 )
 
 // LedgerEvent is one history entry of a ledger entry. Seq is the ledger-wide
-// order (see Ledger.Seq); Site is set on attempt events only.
+// order (see Ledger.Seq). Site is set on attempt events and Reason records
+// why a task fix attempt did not land.
 type LedgerEvent struct {
 	Seq       int       `json:"seq"`
 	Round     int       `json:"round"`
@@ -130,6 +131,7 @@ type LedgerEvent struct {
 	Event     EventKind `json:"event"`
 	Severity  string    `json:"severity"`
 	Site      string    `json:"site,omitempty"`
+	Reason    string    `json:"reason,omitempty"`
 	KeptAtCap bool      `json:"keptAtCap,omitempty"`
 }
 
@@ -764,21 +766,27 @@ func escalateSpentExcept(l Ledger, owner Owner, round int, keep []string) Ledger
 	return out
 }
 
-// Limit makes each code-owned Should-fix escalated at a spent schedule a
-// documented limitation when tried names at least one fix bead of it that
-// ran; the beads are recorded on the entry (Limited)
-// (vision's readiness ruling, 2026-11-20). Route-back attempts are not
-// evidence: tried reads what Code recorded. A Blocking, a design finding (it
-// is kept and filed for Code) and a finding no fix of which ran stay parked.
+// Limit documents code-owned Should-fix findings whose fixes ran and whose
+// schedule is spent. Evidence is an accepted task Fix result or a fix bead
+// that tried confirms ran (recorded in Limited). Route-back events alone do
+// not prove a fix ran. Blocking, design, and untried findings stay parked.
 func Limit(l Ledger, tried func(LedgerEntry) []string) Ledger {
 	out := l.copied()
 	for i, e := range out.Entries {
 		if e.Status != StatusEscalated || e.Owner != OwnerCode || e.Severity != "Should-fix" || !strings.HasPrefix(e.Reason, "fix budget spent (round ") {
 			continue
 		}
-		if ran := tried(e); len(ran) > 0 {
+		ran := tried(e)
+		count, cause := len(ran), e.Reason
+		for _, attempt := range e.History {
+			if attempt.Event == EventAttempt && attempt.Site == string(SourceTaskFix) && attempt.Reason != "" {
+				count++
+				cause = e.Reason + "; " + strings.Join(strings.Fields(attempt.Reason), " ")
+			}
+		}
+		if count > 0 {
 			e = clone(e)
-			e.Reason, e.Limited = LimitationCause(len(ran), e.Reason), slices.Clone(ran)
+			e.Reason, e.Limited = LimitationCause(count, cause), slices.Clone(ran)
 			out.put(i, e)
 		}
 	}
@@ -872,12 +880,16 @@ func (l Ledger) Claim(ids []string) Ledger {
 // Attempt records one attempt event tagged with the site key on each id that
 // names an open entry (writers 6 and 7); any other id is ignored.
 func (l Ledger) Attempt(site string, ids []string) Ledger {
+	return l.attempt(site, ids, "")
+}
+
+func (l Ledger) attempt(site string, ids []string, reason string) Ledger {
 	out := l.copied()
 	for _, id := range ids {
 		if i := out.index(id); i >= 0 && out.Entries[i].Status == StatusOpen {
 			e := clone(out.Entries[i])
 			ev := stand(e, EventAttempt)
-			ev.Site = site
+			ev.Site, ev.Reason = site, reason
 			e.History = append(e.History, ev)
 			out.put(i, e)
 		}

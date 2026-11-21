@@ -233,7 +233,7 @@ again; never re-run a command that was accepted.
 Write your full report to [REPORT_FILE]. It is an absolute path in the integration worktree's
 workspace, which is where the reviewer reads it; don't write a copy anywhere else.
 
-- What you implemented (or attempted, if blocked)
+- What you implemented, what remains unfinished and why, or what you attempted if blocked
 - Tests: the exact command of your final run and its output (the relevant excerpt, including the
   summary line). The reviewer does not re-run tests, so this is the task's only test evidence.
 - `evidence`: retain source-bound check records in the report and return the same array in the
@@ -269,24 +269,23 @@ check you could have run.
 You are a fresh agent; whoever implemented the task is gone. Read the brief at [BRIEF_FILE], the
 implementer's report at [REPORT_FILE], and the review at [REVIEW_FILE] before changing anything. The
 findings to fix are quoted in your dispatch message inside `<finding>` tags. Check each against
-the code, and dispute the ones that are wrong. This is the only fix pass the task gets; it merges
-after you, without another review.
+the code. The task gets one fix pass before merge.
 
 - Before returning, stop every background process you started, as your dispatch says.
-- When a fix changes code or tests: run the final test, then commit, then call `wf done`; nothing
-  after `wf done` lands. Return `fixed` with the new head.
-- A fix that only resolves findings in the report, or declines them, commits nothing: return `fixed`
-  with the reviewed head unchanged, and list those findings in `evidenceOnly` or `declined`.
-- If you dispute every finding, return status `disputed`. If you fix some findings and dispute
-  others, return `fixed`. Either way list each dispute in `disputes`, one `{finding, reason}` per
-  disputed finding; each dispute carries a reason. Disputes are escalated to the ledger; the task
-  still merges your head.
+- When a fix changes code or tests, run the final test and commit before submitting the new head.
+- A fix that only resolves findings in the report keeps the reviewed head. List those findings in
+  `evidenceOnly`.
+- When you disagree that a finding is valid, explain why. For a workflow dispatch with
+  `wf done`, put one `{finding, reason}` per such finding in `disputes`.
+- If a finding is valid and your attempted fix did not land, explain what remains and why in the
+  report. In a workflow dispatch, include a `{finding, reason}` entry in `unfinished`.
+  When the unfinished work prevents the task from landing, use the Blocked procedure above.
 - Prefer the smallest change that resolves each finding. Change what the fix needs, tests and
   adjacent code included, and say what and why in the report. Minor findings are deferred to the
   ledger by default.
-- If a finding is wrong, or fixing it would contradict the plan (a plan-mandated item), don't fix
-  it. List it under "Declined" with a technical reason. Declined findings go to the ledger and the
-  final whole-epic review.
+- If a finding is invalid under the actual plan or contract, explain why under "Declined" in the
+  report and in the dispatch's disputed or declined field. If the finding is valid and fixing it
+  requires a decision about the plan, use the Blocked procedure above.
 - If a finding is only about the report's evidence (test output missing from [REPORT_FILE], say)
   and the code is right, resolve it in the report alone and list it in `evidenceOnly`. Any finding
   about code or tests needs a commit.
@@ -294,8 +293,8 @@ after you, without another review.
   whose behavior or signature you changed (grep its call sites), and keep the command and output.
   The PROCESSES AND TEMP STATE rule and leak check in your dispatch apply to these runs too.
 - Append a section to [REPORT_FILE], headed "## Fix pass", or the heading your dispatch names
-  ("## Seam fix", "## Merge-check fix"): what you changed for each finding, declined findings with their
-  reasons, and the test command and output.
+  ("## Seam fix", "## Merge-check fix"): record what you changed, the reasons for declined or
+  unfinished findings, and the test command and output.
 - If a finding is about a commit message already on the branch, reword only this task's own unmerged commits in BASE..HEAD
   (never a `stack:` merge or anything already on the integration branch), changing messages only, with each commit's
   tree unchanged. Avoid other history rewrites unless a fix needs one, and say so.
@@ -305,19 +304,23 @@ after you, without another review.
 The "Unattended run", "Scope", "Tests and verification", and "Blocked" sections apply to this pass
 too.
 
-Return: `id`, `status` FIXED, or DISPUTED when you changed nothing and disputed every finding (a BLOCKED or BLOCKED_AUTH outcome is not returned: it goes to
-`wf failed --class blocked`, see "Blocked"), `head` (required: the full commit SHA
+Return: `id` and `head` (required: the full commit SHA
 `git rev-parse HEAD` prints in [WORKTREE] after your last fix commit, or the reviewed head when you
-committed nothing; the engine merges exactly this commit), `completionKind: "verification-only"` when
-the task's implementation was verification-only (its head is the task base and you committed nothing),
-`declined`: one line per
-declined finding with its reason (omit it when you declined nothing), and `evidenceOnly`: one line
-per finding resolved in the report alone (omit it when there is none), plus the fix report's
-optional `evidence` and `requiredLiveChecks` arrays, and `unverified`: one line per check this run
-could not perform for lack of a host, each starting exactly `not verified: no host: `; omit it when
-there is none. Never list a check you could have run.
+committed nothing; the engine merges exactly this commit). Carry forward `completionKind:
+"verification-only"` for a verification-only task whose head is still its base. Include
+`evidenceOnly` for findings resolved in the report alone and the optional `evidence`,
+`requiredLiveChecks`, and `unverified` records described above.
+
+- For `wf done`, return `status: "disputed"` if you changed nothing and dispute every finding.
+  Otherwise return `status: "fixed"` with the head you can land. Include the `disputes` and
+  `unfinished` arrays when they contain entries. A BLOCKED or BLOCKED_AUTH outcome is not returned: it goes
+  to `wf failed --class blocked`.
+- If the dispatch asks for a structured final result, use its stated statuses and fields. Include
+  disputed and unfinished findings in its `declined` summary and say which findings remain valid.
 
 ## Last action
+
+This section applies when your dispatch uses `wf`.
 
 In both jobs, `wf done` (or, for a `BLOCKED_*` outcome, the `wf failed --class blocked` that
 replaces it) is your last action. Commit, report and write the result first; after `wf done`, run
