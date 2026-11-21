@@ -596,6 +596,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	// open entry is escalated cap reached and, with the undecided ones, goes to
 	// FindingDecision; keep-and-file files their beads. A ledger it cannot read
 	// stalls the finish, so the root stays open.
+	finishProgress := shell.Observe(shell.Run("bash", "-c", receiptReadScript, "progress", inRecords(ProgressLedgerPath)))
 	exit := ledgerExit(d, LedgerExitInputs{
 		Owner: OwnerAll, Site: func(wf.Ctx) string { return "finish" },
 		Onward: pending, Restart: stall.Cmd,
@@ -603,6 +604,9 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		Epic:       func(c wf.Ctx) string { return wf.InputOf[FinishInput](c).EpicID },
 		Autonomous: wf.Field(opts, func(o *Options) *bool { return &o.Autonomous }).Is(true),
 		Parked:     func(c wf.Ctx) bool { return wf.InputOf[FinishInput](c).Options.Autonomous },
+		// Code entries land by the loop's own evidence (codeLanding).
+		Progress: &finishProgress,
+		Landed:   codeLanding(finishProgress),
 	})
 	// A suite that cannot run twice, or runs red, is not verified, and the
 	// finish menu says so (finishSuite in run.md): the run's work is done, so

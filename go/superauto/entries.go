@@ -495,6 +495,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 	// fix-loop exit, before the report. Its fixer is FixLoop's ledger item
 	// source (through ReviewRouteBack), budget FixRoundCap.
 	reviewRouteBack := wf.NewCompute[ReviewRouteBack, bool](d, func(wf.Ctx) (bool, error) { return true, nil })
+	reviewProgress := shell.Observe(shell.Run("bash", "-c", receiptReadScript, "progress", inRecords(ProgressLedgerPath)))
 	reviewExit := ledgerExit(d, LedgerExitInputs{
 		Owner:  OwnerCode,
 		Site:   func(wf.Ctx) string { return "final-review" },
@@ -506,6 +507,9 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 		Epic:       epicOf,
 		Autonomous: wf.Field(p.opts, func(o *Options) *bool { return &o.Autonomous }).Is(true),
 		Parked:     func(c wf.Ctx) bool { return wf.OptionsOf(c, p.opts).Autonomous },
+		// Code entries land by the loop's own evidence (codeLanding).
+		Progress: &reviewProgress,
+		Landed:   codeLanding(reviewProgress),
 	})
 	itemsLedger := ledgerObservation()
 	fixLoop := FixLoop(d, FixLoopInputs{

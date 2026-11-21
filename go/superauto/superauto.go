@@ -190,17 +190,7 @@ func codeFixSettlement(fb topFixBeads, latest CodeOutcome, ev landingEvidence, f
 	if latest != CodeDrainedOutcome {
 		return d
 	}
-	landed := func(bs []bd.Issue) bool {
-		if !ev.BeadsOK || len(bs) == 0 {
-			return false
-		}
-		for _, b := range bs {
-			if b.Status != bd.Closed || !ev.Merged[b.ID] || unlandedBead(b) {
-				return false
-			}
-		}
-		return true
-	}
+	landed := func(bs []bd.Issue) bool { return ev.BeadsOK && fixBeadsLanded(bs, ev.Merged) }
 	settle := func(ok bool, keys ...string) {
 		for _, k := range keys {
 			if ok && !slices.Contains(d.Applied, k) {
@@ -239,6 +229,32 @@ func codeFixSettlement(fb topFixBeads, latest CodeOutcome, ev landingEvidence, f
 	// A key judged both ways (two entries holding it) is not proven landed.
 	d.Applied = slices.DeleteFunc(d.Applied, func(k string) bool { return slices.Contains(d.Unlanded, k) })
 	return d
+}
+
+// fixBeadsLanded is the landing evidence for one fix: it has beads, and every
+// one is closed, recorded merged in the progress ledger, and not marked
+// closed unlanded (fix-replan's unlandedBead).
+func fixBeadsLanded(bs []bd.Issue, merged map[string]bool) bool {
+	if len(bs) == 0 {
+		return false
+	}
+	for _, b := range bs {
+		if b.Status != bd.Closed || !merged[b.ID] || unlandedBead(b) {
+			return false
+		}
+	}
+	return true
+}
+
+// latestFixLanded is codeFixSettlement's landing rule for one entry: its
+// latest fix (latestFix) was filed and all of its beads landed. The bead is
+// the latest fix's last.
+func latestFixLanded(e LedgerEntry, beads []bd.Issue, merged map[string]bool) (string, bool) {
+	bs, filed := latestFix(e, entryBeads(beads)[e.ID])
+	if !filed || !fixBeadsLanded(bs, merged) {
+		return "", false
+	}
+	return bs[len(bs)-1].ID, true
 }
 
 // latestFix is the beads of the entry's latest fix: its last attempt, kept or
@@ -1186,6 +1202,25 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// ledger's merge records (codeFixSettlement).
 	roastLedgerRead := ledgerObservation()
 	progressRead := shell.Observe(shell.Run("bash", "-c", receiptReadScript, "progress", inRecords(strings.ReplaceAll(ProgressLedgerPath, "{epic}", "{epicId}"))))
+	// settledMidLoop is the ledger as the loop's exit would settle it now
+	// (settledCode). Its evidence (the epic's beads, the progress ledger's
+	// merge records, the head) must all read; otherwise the ledger is left as
+	// it is, which keeps the loop open, as the exit's own read error would.
+	settledMidLoop := func(c wf.Ctx, l Ledger) Ledger {
+		beads, err := wf.Observed(c, gateBeads)
+		if err != nil {
+			return l
+		}
+		pr, err := wf.Observed(c, progressRead)
+		if err != nil {
+			return l
+		}
+		head, err := wf.Observed(c, roastHead)
+		if err != nil {
+			return l
+		}
+		return settledCode(l, beads, mergedTasks(pr.Stdout), head)
+	}
 	roastCode = wf.NewSub[RoastCode](d, roastChild, func(c wf.Ctx) RoastInput {
 		// An unavailable head leaves Head empty: the Sub's declared retry route
 		// takes over before the closure runs (the Engine reads declared
@@ -1294,11 +1329,14 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		if err != nil {
 			return verdictBad, nil
 		}
+		// A landed fix is settled first: only a finding still open holds the
+		// loop open. Unreadable evidence leaves the ledger as it is (held open).
+		l = settledMidLoop(c, l)
 		if len(openFinalReviewEntries(l)) > 0 {
 			return verdictOpen, nil
 		}
 		return v, nil
-	}).Observes(roastJSON, convLedger)
+	}).Observes(roastJSON, convLedger, gateBeads, roastHead, progressRead)
 	// RegressionItems reads the tagged findings of the round's report; the
 	// regression beads cannot be built before the report is read.
 	regItems := wf.NewCompute[RegressionItems, []regressionItem](d, func(c wf.Ctx) ([]regressionItem, error) {
@@ -1379,6 +1417,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		if err != nil {
 			return nil, nil, err
 		}
+		// A landed fix is settled first, so it is never filed again.
+		l = settledMidLoop(c, l)
 		var items []topPunchItem
 		for _, r := range wf.ComputedOf(c, scope).Out.Rows {
 			if r.Disposition != "in-scope" || slices.Contains(deferred, r.Key) {
@@ -1944,6 +1984,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		FixerVisits: ptr(wf.Const(maxFixRounds)),
 		EpicBeads:   gateBeads, Head: git.RevParse("{integrationWorktree}", "HEAD"),
 		Progress:   &progressRead,
+		Landed:     codeLanding(progressRead),
 		Epic:       epicOf,
 		Autonomous: wf.Field(opts, func(o *Options) *bool { return &o.Autonomous }).Is(true),
 		Parked:     func(c wf.Ctx) bool { return wf.OptionsOf(c, opts).Autonomous },
@@ -2093,7 +2134,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		NoWork:        codeExit.Check,
 		NoWorkEffects: []wf.Effect{topSetField("roastCodeExit", "no-in-scope")},
 		Items:         scopeItems,
-		Observes:      []wf.Reader{punchFile, gateBeads},
+		Observes:      []wf.Reader{punchFile, gateBeads, roastHead, progressRead},
 		EpicBeads:     gateBeads,
 		TitleFormat:   topFixTitleFormat,
 		LedgerSite:    "code-roast",

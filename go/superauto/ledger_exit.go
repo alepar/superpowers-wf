@@ -327,6 +327,45 @@ func defaultLanding(_ wf.Ctx, e LedgerEntry, beads []bd.Issue, head string) (str
 	return "", "", false
 }
 
+// codeLanding is the code exits' Landed: a code entry lands by the same
+// evidence the loop settles it by mid-loop (latestFixLanded, the progress
+// ledger's merge records); an unreadable progress ledger lands nothing. A
+// design entry keeps the design rule (defaultLanding). The code loop's exit,
+// supercode's final-review exit and the finish's escalate-only exit all
+// settle code entries through it, so no exit applies an entry by an older
+// bead while its latest fix is open.
+func codeLanding(progress wf.Observation[shell.Result]) LedgerLanding {
+	return func(c wf.Ctx, e LedgerEntry, beads []bd.Issue, head string) (string, string, bool) {
+		if e.Owner == OwnerDesign {
+			return defaultLanding(c, e, beads, head)
+		}
+		pr, err := wf.Observed(c, progress)
+		if err != nil {
+			return "", "", false
+		}
+		bead, ok := latestFixLanded(e, beads, mergedTasks(pr.Stdout))
+		return bead, head, ok
+	}
+}
+
+// settledCode is the ledger with its code entries whose fix landed settled, by
+// the landing evidence codeFixSettlement holds the exit to: the entry's latest
+// fix filed, and every bead of it closed and recorded merged (latestFixLanded).
+// An older closed bead never settles an entry whose latest fix is open. The
+// loop reads it where it decides on open entries mid-loop, ConvergedTest and
+// the round's items: on the local fix path the exit runs only once the loop
+// ends, so without it every final-review finding ever raised read as open,
+// held the loop open and was filed again every round (r3-terra: f5ed59e86434
+// attempted five times, applied only at the end). Nothing is written here: the
+// exit's own settlement records it. A reverted landing does not reopen its
+// finding, here as at the exit (head is only the fix's recorded sha; spw-w8y).
+func settledCode(l Ledger, beads []bd.Issue, merged map[string]bool, head string) Ledger {
+	return l.Settle(OwnerCode, func(e LedgerEntry) (string, string, bool) {
+		bead, ok := latestFixLanded(e, beads, merged)
+		return bead, head, ok
+	})
+}
+
 // keptSeq is the Seq of the entry's latest kept event.
 func keptSeq(e LedgerEntry) int {
 	seq := 0
