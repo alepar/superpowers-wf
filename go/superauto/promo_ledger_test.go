@@ -36,7 +36,11 @@ func ledgerBeforeRepair(t *testing.T, tr *wftest.Trace, w *wftest.World, repairS
 	if i < 0 {
 		t.Fatal("no promotion ledger write was applied")
 	}
-	argv := argvStrings(wftest.Applied(w)[i].Args["argv"])
+	effect := wftest.Applied(w)[i]
+	if got := effect.Args["dir"]; got != "/wt" {
+		t.Errorf("promotion ledger working directory = %q, want /wt", got)
+	}
+	argv := argvStrings(effect.Args["argv"])
 	path := filepath.Join(t.TempDir(), "records", promoLedgerPath)
 	argv[4] = path
 	if out, err := exec.Command(argv[0], argv[1:]...).CombinedOutput(); err != nil {

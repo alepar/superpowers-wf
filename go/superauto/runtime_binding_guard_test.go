@@ -46,6 +46,9 @@ func TestRuntimeEffectBindings(t *testing.T) {
 		}
 
 		gap := oneBindingEffect(t, w, "gate-ledger/")
+		if got := gap.Args["dir"]; got != "/wt" {
+			t.Errorf("graph gate ledger working directory = %q, want /wt", got)
+		}
 		if want := "gate-ledger/amend-design-1/RedesignGateSpent/1"; gap.KeyID() != want {
 			t.Errorf("gate key %q, want %q", gap.KeyID(), want)
 		}

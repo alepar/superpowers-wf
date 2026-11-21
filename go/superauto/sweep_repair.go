@@ -239,7 +239,7 @@ func sweepDirtyFacts(fact, fix string, ids ...SuiteIdentity) []wf.Effect {
 		return nil
 	}
 	return []wf.Effect{shell.Effect(wf.KeyOf("sweep-dirty-facts", "{run}", fmt.Sprintf("%x", h.Sum(nil))),
-		shell.RunWith("bash", "-c", sweepDirtyFactsScript, "sweep-dirty-facts", effectRecordPath(""), effectRecordPath(RunMDPath), fact, fix).In("{workdir}"))}
+		shell.RunWith("bash", "-c", sweepDirtyFactsScript, "sweep-dirty-facts", effectRecordPath(""), effectRecordPath(RunMDPath), fact, fix).InTemplate(wf.Template("{workdir}")))}
 }
 
 // Collection intent uses the existing collection schema and history validator,

@@ -1602,6 +1602,12 @@ func TestReportSweepInvalidAppliesDirtyFacts(t *testing.T) {
 		}
 		if argv := runFieldArgv(effect); len(argv) > 3 && argv[3] == "sweep-dirty-facts" {
 			writes++
+			if got := effect.Args["dir"]; got != topWT {
+				t.Errorf("sweep dirty facts working directory = %q, want %s", got, topWT)
+			}
+			if len(argv) != 8 || argv[4] != "/records" || argv[5] != "/records/"+RunMDPath {
+				t.Errorf("sweep dirty facts arguments = %q, want the bound records and run.md paths", argv[3:])
+			}
 		}
 	}
 	if writes != 1 {
