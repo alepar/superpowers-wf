@@ -1277,13 +1277,25 @@ func RenderDeferred(l Ledger) []string {
 	return out
 }
 
-// lastRoundGrace is lastRoundShouldFix while the site's grace is unused in
-// the ledger (Graces): the exit's one extra route-back, once per run chain.
+// lastRoundGrace grants the exit one extra route-back, once per run chain.
+// A newly raised Should-fix triggers it, and every open code Should-fix
+// that has never been attempted shares that round.
 func lastRoundGrace(l Ledger, site string) []string {
-	if l.Graces[site] > 0 {
+	if l.Graces[site] > 0 || len(lastRoundShouldFix(l)) == 0 {
 		return nil
 	}
-	return lastRoundShouldFix(l)
+	var ids []string
+	for _, e := range l.Entries {
+		if unattemptedCodeShouldFix(e) {
+			ids = append(ids, e.ID)
+		}
+	}
+	return ids
+}
+
+func unattemptedCodeShouldFix(e LedgerEntry) bool {
+	return e.Owner == OwnerCode && e.Status == StatusOpen && e.Severity == SeverityShouldFix &&
+		!slices.ContainsFunc(e.History, func(ev LedgerEvent) bool { return ev.Event == EventAttempt })
 }
 
 // WithGrace records that the site's last-round grace was granted.
@@ -1296,21 +1308,20 @@ func (l Ledger) WithGrace(site string) Ledger {
 	return out
 }
 
-// codeRoundEnds is the Seq of each code-roast round's last RoundMark, in
+// codeRoundEnds is each code-roast round's last RoundMark, in
 // order: one window per round, not per mark, since a round can leave more
 // than one (a narrowing row's Merge adds one).
-func codeRoundEnds(l Ledger) []int {
-	var ends []int
-	last := -1
+func codeRoundEnds(l Ledger) []RoundMark {
+	var ends []RoundMark
 	for _, m := range l.Rounds {
 		if m.Source != SourceCodeRoast {
 			continue
 		}
-		if len(ends) > 0 && m.Round == last {
-			ends[len(ends)-1] = m.Seq
+		if len(ends) > 0 && m.Round == ends[len(ends)-1].Round {
+			ends[len(ends)-1] = m
 			continue
 		}
-		ends, last = append(ends, m.Seq), m.Round
+		ends = append(ends, m)
 	}
 	return ends
 }
@@ -1324,15 +1335,13 @@ func lastRoundShouldFix(l Ledger) []string {
 	if len(marks) == 0 {
 		return nil
 	}
-	lo, hi := 0, marks[len(marks)-1]
+	lo, hi := 0, marks[len(marks)-1].Seq
 	if len(marks) > 1 {
-		lo = marks[len(marks)-2]
+		lo = marks[len(marks)-2].Seq
 	}
 	var out []string
 	for _, e := range l.Entries {
-		// No prior attempt at any site (a final-review fix included).
-		if e.Owner != OwnerCode || e.Status != StatusOpen || e.Severity != SeverityShouldFix || len(e.History) == 0 ||
-			slices.ContainsFunc(e.History, func(ev LedgerEvent) bool { return ev.Event == EventAttempt }) {
+		if !unattemptedCodeShouldFix(e) || len(e.History) == 0 {
 			continue
 		}
 		if first := e.History[0]; first.Event == EventMerged && first.Source == SourceCodeRoast && first.Seq > lo && first.Seq <= hi {
@@ -1342,20 +1351,19 @@ func lastRoundShouldFix(l Ledger) []string {
 	return out
 }
 
-// shouldFixRoundUsed reports whether the code loop has given its Should-fix
-// findings their one fix round past the first code-roast round that raised no
-// Blocking (vision's rule, 2026-11-20, after r3-terra): the latest code-roast
-// round and an earlier one raised none, and no code Blocking is open. A round
+// shouldFixRound identifies the first Blocking-free code-roast round while
+// it is current and reports whether the grant has been used on subsequent
+// Blocking-free rounds (vision's rule, 2026-11-20, after r3-terra). A round
 // raised a Blocking when, between the previous round's last code-roast
 // RoundMark and its own last, a code-roast or final-review event merged or
 // reopened one; a Blocking
 // a later round or a final review raises keeps the loop going while the
 // schedule allows. The loop then proceeds as with a spent schedule: open
 // Should-fix findings take the limitation path.
-func shouldFixRoundUsed(l Ledger) bool {
+func shouldFixRound(l Ledger) (grantedRound int, used bool) {
 	marks := codeRoundEnds(l)
-	if len(marks) < 2 {
-		return false
+	if len(marks) == 0 {
+		return 0, false
 	}
 	raised := func(lo, hi int) bool {
 		for _, e := range l.Entries {
@@ -1371,29 +1379,32 @@ func shouldFixRoundUsed(l Ledger) bool {
 	free := func(i int) bool {
 		lo := 0
 		if i > 0 {
-			lo = marks[i-1]
+			lo = marks[i-1].Seq
 		}
-		return !raised(lo, marks[i])
+		return !raised(lo, marks[i].Seq)
 	}
 	n := len(marks) - 1
 	if !free(n) {
-		return false
-	}
-	earlier := false
-	for i := range n {
-		earlier = earlier || free(i)
-	}
-	if !earlier {
-		return false
+		return 0, false
 	}
 	// Every live code Blocking holds the loop, an escalated one whose fix has
 	// not landed included; one parked on its own disposition does not.
 	for _, e := range l.Entries {
 		if e.Owner == OwnerCode && e.Severity == SeverityBlocking && live(e) && !e.Parked {
-			return false
+			return 0, false
 		}
 	}
-	return true
+	for i := range n {
+		if free(i) {
+			return 0, true
+		}
+	}
+	return marks[n].Round, false
+}
+
+func shouldFixRoundUsed(l Ledger) bool {
+	_, used := shouldFixRound(l)
+	return used
 }
 
 // openFinalReviewEntries are the code ledger's open Blocking and Should-fix

@@ -1,6 +1,7 @@
 package superauto
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -16,6 +17,10 @@ import (
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
 )
+
+type reviewRoundPlan func() fixPlan
+
+func (p reviewRoundPlan) MarshalJSON() ([]byte, error) { return json.Marshal(p()) }
 
 // Vision's rule (2026-11-20, after r3-terra): after the first code-roast
 // round that confirms no Blocking, Should-fix findings get one more fix
@@ -93,22 +98,38 @@ func TestLastRoundShouldFixGetsOneExtraRound(t *testing.T) {
 		// failKept: the mixed exit's kept-bead filing fails, so no route-back
 		// is taken: the grace is not consumed (rule 3 final round).
 		failKept bool
+		// punchRound is the round that punch-lists the Windows console
+		// finding. wantAttemptRound is the round that must try its fix.
+		punchRound, wantAttemptRound int
+		unreadableProposalLedger     bool
 	}{
-		{"the capped round", DepthQuick, []string{"Blocking", "Blocking", "Should-fix", "Should-fix"}, 3, false, false, false},
-		{"the capped round, its extra fix not landed", DepthQuick, []string{"Blocking", "Blocking", "Should-fix", "Should-fix"}, 3, true, false, false},
-		{"the capped round, a mixed exit", DepthQuick, []string{"Blocking", "Blocking", "Should-fix", "Should-fix"}, 3, false, true, false},
-		{"the capped round, a mixed exit whose filing fails", DepthQuick, []string{"Blocking", "Blocking", "Should-fix", "Should-fix"}, 3, false, true, true},
-		{"the round of (a)'s exit", "", []string{"Blocking", "Should-fix", "Should-fix", "Should-fix"}, 3, false, false, false},
+		{"the capped round", DepthQuick, []string{"Blocking", "Blocking", "Should-fix", "Should-fix"}, 3, false, false, false, 0, 0, false},
+		{"the capped round, its extra fix not landed", DepthQuick, []string{"Blocking", "Blocking", "Should-fix", "Should-fix"}, 3, true, false, false, 0, 0, false},
+		{"the capped round, a mixed exit", DepthQuick, []string{"Blocking", "Blocking", "Should-fix", "Should-fix"}, 3, false, true, false, 0, 0, false},
+		{"the capped round, a mixed exit whose filing fails", DepthQuick, []string{"Blocking", "Blocking", "Should-fix", "Should-fix"}, 3, false, true, true, 0, 0, false},
+		{"the round of (a)'s exit", "", []string{"Blocking", "Should-fix", "Should-fix", "Should-fix"}, 3, false, false, false, 0, 0, false},
 		// (a) with the Blocking carve-out: R3's Blocking gets its round, the
 		// loop exits on R4, and R4's Should-fix gets the extra round.
-		{"a later Blocking, then (a)'s exit", "", []string{"Blocking", "Should-fix", "Blocking", "Should-fix", "Should-fix"}, 4, false, false, false},
+		{"a later Blocking, then (a)'s exit", "", []string{"Blocking", "Should-fix", "Blocking", "Should-fix", "Should-fix"}, 4, false, false, false, 0, 0, false},
+		{"first Blocking-free round includes the punch-listed Windows finding", "", []string{"Blocking", "Blocking", "Should-fix", "Should-fix", "Should-fix"}, 4, false, false, false, 3, 3, false},
+		{"first Blocking-free round includes an earlier punch-listed Windows finding", "", []string{"Blocking", "Blocking", "Should-fix", "Should-fix", "Should-fix"}, 4, false, false, false, 2, 3, false},
+		{"capped grace includes an earlier punch-listed Windows finding", DepthQuick, []string{"Blocking", "Blocking", "Should-fix", "Should-fix"}, 3, false, false, false, 2, 3, false},
+		{"first Blocking-free round with an unreadable proposal ledger", "", []string{"Blocking", "Blocking", "Should-fix", "Should-fix", "Should-fix"}, 4, false, false, false, 3, 3, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			var rfs []ReportFinding
+			var rfs [][]ReportFinding
 			var ids []string
+			windows := roastFinding("Should-fix", "console_windows_test.go:7")
+			windows.Claim = "Windows console tests share the event queue"
+			windowsID := roastIn(windows.Location, windows.Claim, windows.Severity).ID
+			windowsKey := "[Should-fix] " + windows.Location
 			for k, sev := range tc.sevs {
 				rf := roastFinding(sev, fmt.Sprintf("g%d.go:%d", k+1, k+1))
-				rfs = append(rfs, rf)
+				fs := []ReportFinding{rf}
+				if k+1 == tc.punchRound {
+					fs = append(fs, windows)
+				}
+				rfs = append(rfs, fs)
 				ids = append(ids, roastIn(rf.Location, rf.Claim, sev).ID)
 			}
 			ledger := NewLedger().Render()
@@ -118,8 +139,79 @@ func TestLastRoundShouldFixGetsOneExtraRound(t *testing.T) {
 			}
 			codeLedgerWorld(t, r, &ledger)
 			for k := range tc.sevs {
-				r.setRoast(fmt.Sprintf("/records/demo-roast-pr-%d.md", k+1), roastResult("Blocking", nil, rfs[k]))
-				wftest.Set(r.world, shell.Observe(shell.Run("cat", rec(strings.NewReplacer("{mode}", "pr", "{round}", fmt.Sprint(k+1)).Replace(PunchListPath)))), shell.Result{})
+				r.setRoast(fmt.Sprintf("/records/demo-roast-pr-%d.md", k+1), roastResult("Blocking", nil, rfs[k]...))
+				// Serve the punch-list row even if scope includes it, to
+				// exercise a carried projection as well as the filter.
+				var punched string
+				if k+1 == tc.punchRound {
+					punched = windowsKey + "\n"
+				}
+				wftest.Set(r.world, shell.Observe(shell.Run("cat", rec(strings.NewReplacer("{mode}", "pr", "{round}", fmt.Sprint(k+1)).Replace(PunchListPath)))), shell.Result{Stdout: punched})
+			}
+			var workItems []string
+			var windowsDisposition string
+			var proposalLedgerUnreadable, windowsFixFiled, unplanned bool
+			r.onApply = func(e wf.ExternalEffect) {
+				if e.Adapter == "bd" && e.Op == "create" {
+					args, _ := json.Marshal(e.Args)
+					windowsFixFiled = windowsFixFiled || strings.Contains(string(args), "entry: "+windowsID+" seq:")
+				}
+				if e.Adapter != "shell" {
+					return
+				}
+				argv, _ := json.Marshal(e.Args["argv"])
+				switch {
+				case proposalLedgerUnreadable && strings.Contains(string(argv), "/"+codeFixPlanPath):
+					proposalLedgerUnreadable = false
+				case proposalLedgerUnreadable && strings.Contains(string(argv), "/"+strings.ReplaceAll(codeFixPlanOffPath, "{round}", strconv.Itoa(tc.wantAttemptRound))):
+					proposalLedgerUnreadable = false
+					unplanned = true
+				case strings.Contains(string(argv), "/"+codeFixWorkItemsPath):
+					raw, _ := base64.StdEncoding.DecodeString(e.Args["stdin"].(string))
+					workItems = append(workItems, string(raw))
+				case tc.punchRound > 0 && strings.Contains(string(argv), "/"+strings.ReplaceAll(ScopeFilterPath, "{round}", strconv.Itoa(tc.punchRound))):
+					raw, _ := base64.StdEncoding.DecodeString(e.Args["stdin"].(string))
+					var scope struct{ Findings []scopeRecordEntry }
+					if err := json.Unmarshal(raw, &scope); err != nil {
+						t.Fatal(err)
+					}
+					for _, row := range scope.Findings {
+						if row.Key == windowsKey {
+							windowsDisposition = row.Disposition
+						}
+					}
+				}
+			}
+			plan := func(k int) []wftest.Step {
+				if tc.punchRound == 0 {
+					return codePlanned(ids[k-1])
+				}
+				if tc.unreadableProposalLedger && k == tc.wantAttemptRound {
+					omitWindows := reviewRoundPlan(func() fixPlan {
+						proposalLedgerUnreadable = true
+						return planOf(ids[k-1])
+					})
+					return []wftest.Step{
+						wftest.SubmitAt("CodeFixPropose", omitWindows),
+						wftest.SubmitAt("CodeFixPropose", omitWindows),
+					}
+				}
+				// The proposer plans every work item it actually receives,
+				// so a missing item can reach the end of the loop untried.
+				p := reviewRoundPlan(func() fixPlan {
+					work := workItems[len(workItems)-1]
+					actual := []string{ids[k-1]}
+					if strings.Contains(work, windowsID+" [Should-fix] ") {
+						actual = append(actual, windowsID)
+					}
+					return planOf(actual...)
+				})
+				var steps []wftest.Step
+				if k == tc.wantAttemptRound {
+					steps = append(steps, wftest.ValidateAt("CodeFixPropose", planOf(ids[k-1])))
+				}
+				return append(steps, wftest.SubmitAt("CodeFixPropose", p),
+					wftest.SubmitAt("CodeFixCrossCheck", crossCheckOut{Conflicts: []planConflict{}}))
 			}
 			merged := map[string]bool{}
 			wftest.WrapRead(r.world, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
@@ -129,9 +221,12 @@ func TestLastRoundShouldFixGetsOneExtraRound(t *testing.T) {
 						merged[m[1]] = true
 						if l, err := Parse(ledger); err == nil {
 							n, _ := strconv.Atoi(m[1])
-							l = roastLedgerMerge(l, SourceCodeRoast, n, []ReportFinding{rfs[n-1]}, nil)
+							l = roastLedgerMerge(l, SourceCodeRoast, n, rfs[n-1], nil)
 							if tc.finalReview && n == tc.exit {
-								l = l.Merge(SourceFinalReview, 1, []Finding{roastIn("fr.go:9", "the final review's Should-fix", "Should-fix")})
+								// This finding has already had its round: it
+								// parks while the current findings get grace.
+								f := roastIn("fr.go:9", "the final review's Should-fix", "Should-fix")
+								l = l.Merge(SourceFinalReview, 1, []Finding{f}).Attempt("final-review", []string{f.ID})
 							}
 							ledger = l.Render()
 						}
@@ -144,17 +239,20 @@ func TestLastRoundShouldFixGetsOneExtraRound(t *testing.T) {
 					var progress strings.Builder
 					for _, e := range l.Entries {
 						for _, ev := range e.History {
-							if ev.Event == EventAttempt {
+							if ev.Event == EventAttempt && ev.Site == "code-roast" {
 								id := fmt.Sprintf("B%d", ev.Seq)
 								beads = append(beads, bd.Issue{ID: id, Title: "fix-code-" + id, Status: bd.Closed, Parent: "E1", Description: fmt.Sprintf("fix\nentry: %s seq: %d", e.ID, ev.Seq)})
 								fmt.Fprintf(&progress, "Task 1 (%s): complete [code-state]\n", id)
-								if !tc.unlanded || e.ID != ids[tc.exit-1] {
+								if e.ID != windowsID && (!tc.unlanded || e.ID != ids[tc.exit-1]) {
 									fmt.Fprintf(&progress, "Merge: %s — complete [code-merge]\n", id)
 								}
 							}
 						}
 					}
 					switch {
+					case proposalLedgerUnreadable && d.Adapter == "shell" && strings.Contains(string(argv), `"findings"`):
+						raw, _ := json.Marshal(shell.Result{Stdout: "invalid ledger"})
+						return raw, true
 					case d.Adapter == "bd" && d.Op == "list" && d.Args["label"] == "sp:E1":
 						raw, _ := json.Marshal(beads)
 						return raw, true
@@ -176,7 +274,11 @@ func TestLastRoundShouldFixGetsOneExtraRound(t *testing.T) {
 			}
 			steps := []wftest.Step{designDone(), codeDrained()}
 			for k := 1; k < tc.exit; k++ {
-				steps = append(append(append(append(steps, round(k)...), r.scopeStep()), codePlanned(ids[k-1])...), codeDrained())
+				r.filter = ScopeFilterResult{}
+				if k == tc.punchRound {
+					r.filter.Findings = []ScopeFilterEntry{{Key: windowsKey, Disposition: "punch-list", Reason: "separate Windows test change"}}
+				}
+				steps = append(append(append(append(steps, round(k)...), r.scopeStep()), plan(k)...), codeDrained())
 			}
 			if tc.failKept {
 				wftest.FailApplyIf(r.world, func(e wf.ExternalEffect) string {
@@ -204,7 +306,7 @@ func TestLastRoundShouldFixGetsOneExtraRound(t *testing.T) {
 			}
 			// The exit round: its new Should-fix routes back once (the
 			// ledger exit's route-back: plan and fix), then one more round.
-			steps = append(append(append(steps, round(tc.exit)...), codePlanned(ids[tc.exit-1])...), codeDrained())
+			steps = append(append(append(steps, round(tc.exit)...), plan(tc.exit)...), codeDrained())
 			steps = append(steps, roastRound(NotConverged, 1, fmt.Sprintf("/records/demo-roast-pr-%d.md", tc.exit+1)))
 			if tc.depth == "" {
 				steps = append(steps, wftest.SubmitAt("StepBackAgent", stepBackLocal()))
@@ -230,6 +332,40 @@ func TestLastRoundShouldFixGetsOneExtraRound(t *testing.T) {
 			// The extra round is once per run: what it raises is parked.
 			if e := mustEntry(t, l, ids[tc.exit]); e.Status != StatusEscalated || !e.Parked {
 				t.Errorf("the extra round's own Should-fix %+v, want parked", e)
+			}
+			if tc.wantAttemptRound != 0 {
+				wantRefusals := 1
+				if tc.unreadableProposalLedger {
+					wantRefusals = 2
+					if !unplanned || !windowsFixFiled {
+						t.Errorf("unplanned fallback = %t, Windows fix filed = %t, want both", unplanned, windowsFixFiled)
+					}
+				}
+				got := refusals(t, tr, "CodeFixPropose")
+				if len(got) != wantRefusals {
+					t.Errorf("refusals of a plan omitting the Windows finding = %v, want %d refusals", got, wantRefusals)
+				}
+				for _, refusal := range got {
+					if !strings.Contains(refusal, windowsID) {
+						t.Errorf("refusal %q, want it to name %s", refusal, windowsID)
+					}
+				}
+				e := mustEntry(t, l, windowsID)
+				if n := Attempts(e, "code-roast"); n != 1 || !isLimitation(e) {
+					t.Errorf("Windows finding ended %s (%s), with %d attempts; want one attempted fix and a limitation", e.Status, e.Reason, n)
+				}
+				wantDisposition := "punch-list"
+				if tc.punchRound == tc.wantAttemptRound {
+					wantDisposition = "in-scope"
+				}
+				if windowsDisposition != wantDisposition {
+					t.Errorf("Windows finding scoped as %q, want %q", windowsDisposition, wantDisposition)
+				}
+				for i, work := range workItems {
+					if got := strings.Contains(work, windowsID+" [Should-fix] "); got != (i+1 == tc.wantAttemptRound) {
+						t.Errorf("Windows finding in round %d's work items = %t, want it only in round %d", i+1, got, tc.wantAttemptRound)
+					}
+				}
 			}
 		})
 	}
@@ -416,5 +552,8 @@ func TestLastRoundGraceIsRecordedInTheLedger(t *testing.T) {
 	}
 	if got := lastRoundShouldFix(l.Attempt("final-review", []string{s3.ID})); len(got) != 0 {
 		t.Errorf("an entry attempted at final-review is eligible: %v", got)
+	}
+	if got := lastRoundGrace(l.Merge(SourceCodeRoast, 3, nil), "code-roast"); len(got) != 0 {
+		t.Errorf("an older unattempted finding granted another round by itself: %v", got)
 	}
 }

@@ -249,15 +249,13 @@ const (
 	codeCrossCheckOffPath = "code-fix-cross-check-round-{round}" + degradedNoteSuffix
 )
 
-// planCoversItems holds a code plan to the round's items: every item that
-// names a ledger entry gets a fix, and the plan names no other entry.
-func planCoversItems(p fixPlan, items []topPunchItem, l Ledger) error {
+// planCoversItems holds a code plan to the frozen round items: every item
+// with a ledger ID gets a fix, and the plan names no other entry.
+func planCoversItems(p fixPlan, items []topPunchItem) error {
 	work := map[string]bool{}
 	for _, it := range items {
 		if it.Entry != "" {
-			if _, ok := l.Entry(it.Entry); ok {
-				work[it.Entry] = true
-			}
+			work[it.Entry] = true
 		}
 	}
 	planned := map[string]bool{}

@@ -1429,17 +1429,22 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		if c.Count(stepBackValid) > 0 {
 			clusters = ScopeClustersOf(wf.OutputOf(c, stepAgent), round)
 		}
-		out := ComputeScope(round, roastKeys(rep), wf.OutputOf(c, scopeAgent), clusters)
 		l, err := observedLedger(c, scopeLedger)
 		if err != nil {
 			return topScopeOut{}, err
 		}
+		required := shouldFixScope(settledMidLoop(c, l), round)
+		requiredKeys := shouldFixScopeKeys(required)
+		out := ComputeScope(round, roastKeys(rep), wf.OutputOf(c, scopeAgent), clusters, requiredKeys...)
 		// In a run's last fix rounds a Nit gets no fix bead, only a report
 		// line (vision's rule after r4-sonnet). A row whose key resolves to a
 		// Blocking or Should-fix code entry is that entry's, whatever the key
 		// says (r2-terra: "[FYI] go.mod:1" on a Blocking entry): it stays.
 		if done, _ := codeSchedule(c); fixDepthOf(c, depthP).Finishing(done + 1) {
 			out = out.NitsReportOnly(func(key string) bool {
+				if slices.Contains(requiredKeys, key) {
+					return true
+				}
 				_, e, r := l.Resolve(OwnerCode, key)
 				return r == Resolved && (e.Severity == SeverityBlocking || e.Severity == SeverityShouldFix)
 			})
@@ -1449,12 +1454,12 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			res.Ledger = &next
 		}
 		return res, nil
-	}).Observes(roastJSON, scopeLedger)
+	}).Observes(roastJSON, scopeLedger, gateBeads, progressRead, roastHead)
 	punch := Invoke[PunchProject](d, topPunchScript)
 	punchFile := shell.Observe(shell.Run("cat", inRecords(PunchListPath)))
 	// The fix round's item source: the round's in-scope decisions minus the
-	// deferred keys in the punch-list file. An in-scope key that is also deferred
-	// was routed deferred.
+	// deferred keys in the punch-list file, plus the open Should-fixes required
+	// by the grant, including entries absent from this round's report.
 	scopeItems := FixItemSource(func(c wf.Ctx) ([]topPunchItem, []string, error) {
 		punched, err := wf.Observed(c, punchFile)
 		if err != nil {
@@ -1467,8 +1472,19 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}
 		// A landed fix is settled first, so it is never filed again.
 		l = settledMidLoop(c, l)
+		scopeOut := wf.ComputedOf(c, scope).Out
+		required := shouldFixScope(l, scopeOut.Round)
+		requiredKeys := shouldFixScopeKeys(required)
+		deferred = slices.DeleteFunc(deferred, func(key string) bool { return slices.Contains(requiredKeys, key) })
+		requiredIDs := make(map[string]bool, len(required))
+		for _, e := range required {
+			requiredIDs[e.ID] = true
+		}
 		var items []topPunchItem
-		for _, r := range wf.ComputedOf(c, scope).Out.Rows {
+		hasItem := func(id string) bool {
+			return slices.ContainsFunc(items, func(it topPunchItem) bool { return it.Entry == id })
+		}
+		for _, r := range scopeOut.Rows {
 			if r.Disposition != "in-scope" || slices.Contains(deferred, r.Key) {
 				continue
 			}
@@ -1476,7 +1492,17 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			it := topPunchItem{Key: r.Key, Title: r.Key, Description: r.Reason, Location: loc}
 			// The row's entry, when exactly one code entry holds its key: FixLoop
 			// files its bead with the entry line and records the attempt.
-			if _, e, res := l.Resolve(OwnerCode, r.Key); res == Resolved {
+			_, e, res := l.Resolve(OwnerCode, r.Key)
+			switch res {
+			case Ambiguous:
+				// The required entries sharing this key are filed by ID below.
+				if slices.Contains(requiredKeys, r.Key) {
+					continue
+				}
+			case Resolved:
+				if requiredIDs[e.ID] && hasItem(e.ID) {
+					continue
+				}
 				it.Entry = e.ID
 				// The bead is titled with the entry's identity and severity: a
 				// row may carry a key an earlier round reported at another
@@ -1487,6 +1513,17 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 				it.Title = e.ID + " [" + e.Severity + "] " + loc
 			}
 			items = append(items, it)
+		}
+		for _, e := range required {
+			if hasItem(e.ID) {
+				continue
+			}
+			key := e.ID
+			if len(e.Keys) > 0 {
+				key = e.Keys[0]
+			}
+			items = append(items, topPunchItem{Key: key, Title: fmt.Sprintf("%s [%s] %s", e.ID, e.Severity, e.Anchor),
+				Description: WorkItems([]LedgerEntry{e}), Location: e.Anchor, Entry: e.ID})
 		}
 		return append(items, finalReviewPunchItems(l, items, deferred)...), deferred, nil
 	})
@@ -2099,8 +2136,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		EpicBeads:   gateBeads, Head: git.RevParse("{integrationWorktree}", "HEAD"),
 		Progress: &progressRead,
 		Landed:   codeLanding(progressRead),
-		// Main's rule (3) with vision's (a): a Should-fix first raised in the
-		// round the loop exits on gets one extra fix round, once per run chain (the ledger records it).
+		// Main's rule (3) with vision's (a): a new Should-fix at exit gives
+		// all open, unattempted Should-fixes one extra round per run chain.
 		Grace:      func(_ wf.Ctx, l Ledger) []string { return lastRoundGrace(l, "code-roast") },
 		Epic:       epicOf,
 		Autonomous: wf.Field(opts, func(o *Options) *bool { return &o.Autonomous }).Is(true),
@@ -2307,17 +2344,15 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			if err := checkFixPlan(p); err != nil {
 				return err
 			}
-			l, err := observedLedger(c, codePlanLedger)
-			if err != nil {
-				return nil // an unreadable ledger is not the proposer's to fix; the structural check stands
-			}
 			if disputeReview(c) {
-				return planCoversItems(p, disputeItems(c), l)
+				return planCoversItems(p, disputeItems(c))
 			}
-			return planCoversItems(p, fixLatest(c).Items, l)
-		}).Observes(codePlanLedger).
-			Accepts(fixPlan{Fixes: []plannedFix{}}, wf.ExampleObserved(codePlanLedger, shell.Result{Stdout: ""})).
-			Refuses(fixPlan{Fixes: []plannedFix{{Entry: "0000000000a1"}}}, "fix for 0000000000a1 states no change", wf.ExampleObserved(codePlanLedger, shell.Result{Stdout: ""})))
+			return planCoversItems(p, fixLatest(c).Items)
+		}).
+			Accepts(fixPlan{Fixes: []plannedFix{}}).
+			Refuses(fixPlan{Fixes: []plannedFix{}}, "the plan has no fix for work item 0000000000a1: plan one fix for every work item in the work items file",
+				wf.ExampleComputedOf(punchRead, topFixBeads{Items: []topPunchItem{{Entry: "0000000000a1"}}})).
+			Refuses(fixPlan{Fixes: []plannedFix{{Entry: "0000000000a1"}}}, "fix for 0000000000a1 states no change"))
 	codePlanFile := func(p fixPlan) wf.Effect {
 		b, _ := json.Marshal(p)
 		return coverageFileEffect(wf.KeyWith("code-fix-plan", wf.Template("{slug}"), wf.Template("{round}")), inRecords(codeFixPlanPath), string(b))

@@ -67,13 +67,14 @@ func ScopeClustersOf(sb StepBackResult, round int) []ScopeCluster {
 	return out
 }
 
-// ComputeScope applies the rules, in order: a `[Blocking]` key is in-scope; a
-// key with no exact filter entry is in-scope (unrouted); otherwise the filter's
-// disposition. Then each cluster with an in-scope member pulls every other
-// punch-listed member in, except a member whose entry carries clusterOverride.
+// ComputeScope applies the rules in order. Blocking and required Should-fix
+// keys are in-scope. A key with no exact filter entry is in-scope (unrouted).
+// Other keys take the filter's disposition. A cluster with an in-scope member
+// pulls every other punch-listed member in, except a member whose entry carries
+// clusterOverride.
 // Rows follow keys order. A cluster with a member among the keys and no
 // in-scope member is reported dropped.
-func ComputeScope(round int, keys []string, filter ScopeFilterResult, clusters []ScopeCluster) ScopeOut {
+func ComputeScope(round int, keys []string, filter ScopeFilterResult, clusters []ScopeCluster, requiredShouldFix ...string) ScopeOut {
 	by := map[string]ScopeFilterEntry{}
 	for _, e := range filter.Findings {
 		by[e.Key] = e
@@ -92,6 +93,8 @@ func ComputeScope(round int, keys []string, filter ScopeFilterResult, clusters [
 		switch e, ok := by[k]; {
 		case strings.HasPrefix(k, "[Blocking]"):
 			base[k] = row{d: "in-scope", reason: "Blocking, always in-scope"}
+		case slices.Contains(requiredShouldFix, k):
+			base[k] = row{d: "in-scope", reason: "open Should-fix in its granted fix round"}
 		case !ok:
 			base[k] = row{d: "in-scope", reason: "unrouted by filter — defaulted in-scope"}
 		default:
@@ -143,6 +146,30 @@ func ComputeScope(round int, keys []string, filter ScopeFilterResult, clusters [
 		}
 	}
 	return out
+}
+
+// shouldFixScope is the code ledger work required by the first Blocking-free
+// round. Earlier findings can be absent from the latest roast and its keys.
+func shouldFixScope(l Ledger, round int) []LedgerEntry {
+	grantedRound, _ := shouldFixRound(l)
+	if grantedRound == 0 || grantedRound != round {
+		return nil
+	}
+	var out []LedgerEntry
+	for _, e := range l.Entries {
+		if unattemptedCodeShouldFix(e) {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+func shouldFixScopeKeys(entries []LedgerEntry) []string {
+	var keys []string
+	for _, e := range entries {
+		keys = append(keys, e.Keys...)
+	}
+	return keys
 }
 
 // NitsReportOnly sends the round's in-scope Nit and FYI rows to the punch
