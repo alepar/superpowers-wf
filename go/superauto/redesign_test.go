@@ -1432,7 +1432,7 @@ func TestRedesignR2SolShapeCompletesWithTheGapInTheLedger(t *testing.T) {
 		t.Errorf("wiring effects %v, want e1.11 superseded, then its edge onto e1.20 dropped, then e1.20 superseded", order)
 	}
 	entries := gateLedgerEntries(w)
-	if len(entries) != 1 || !strings.Contains(entries[0], "## Graph gate at RedesignGateSpent (1): "+gateGap) ||
+	if len(entries) != 1 || !strings.Contains(entries[0], "## Graph gate at RedesignGateSpent (amend-design-1, 1): "+gateGap) ||
 		!strings.Contains(entries[0], `- [gap] graph gate: no-producer Clock · e1.10 "playback"`) {
 		t.Fatalf("gate ledger entries %q, want the Clock line recorded as a gap in the design ledger", entries)
 	}

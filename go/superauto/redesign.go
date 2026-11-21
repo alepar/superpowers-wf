@@ -807,6 +807,9 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	// The cycle's gate route (see beads-filed below); the ledger exit's gates
 	// take it too.
 	cycleGate := newGateRoute(d, "amend-{loop}-{cycle}", promoLedgerPath, "gateLedgerEntries", unfiled)
+	// The ledger is the root's, shared with the design and every other
+	// cycle: each entry's heading names this cycle.
+	cycleGate.Instance = cycleGate.Level
 	routeGates(d, cycleGate)
 
 	amend := wf.NewArtifact[AmendRecord](started, "amend", inRecords(AmendPath))

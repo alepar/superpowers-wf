@@ -990,8 +990,10 @@ func TestDesignDegradedRoastKeysAreUnreadable(t *testing.T) {
 		}
 		return designScriptReads(d)
 	})
+	// The autonomous run records the round as a gap and takes the roast exit
+	// (TestDegradedDesignRoastRoundIsAGap); it never reaches Step 1.
 	tr := runDesign(t, Options{Autonomous: true}, w, steps...)
-	if visitsOf(tr, "StepKeys") == 0 || visitsOf(tr, "Step1") != 0 || tr.Terminal() != "DesignStopped" {
+	if visitsOf(tr, "StepKeys") == 0 || visitsOf(tr, "Step1") != 0 || visitsOf(tr, "StepKeysSpent") != 1 {
 		t.Errorf("a degraded design roast was read as empty keys: terminal %q route %v", tr.Terminal(), tr.Route())
 	}
 }
@@ -1084,8 +1086,10 @@ func TestDesignPromoOffSpecStatusRefusedNotApplied(t *testing.T) {
 		if n := tr.RetriesSpent(); n < 1 {
 			t.Errorf("status %q: %d refusals spent, want the off-spec status refused", bad, n)
 		}
-		if got := tr.Terminal(); got != "DesignStopped" {
-			t.Errorf("status %q: terminal %q, want DesignStopped after the retries run out", bad, got)
+		// The retries run out at PromoReviewSpent: the autonomous run goes on
+		// with nothing promoted (design_spent_test.go).
+		if got := tr.Terminal(); got == "DesignStopped" || visitsOf(tr, "PromoReviewSpent") != 1 {
+			t.Errorf("status %q: terminal %q, want the spent review routed on after the retries run out; route %v", bad, got, tr.Route())
 		}
 	}
 }

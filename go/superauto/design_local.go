@@ -38,6 +38,12 @@ type LocalDesignResult struct {
 type LocalDesignComplete struct{}
 type LocalDesignStopped struct{}
 
+// LocalDesignUnfinished ends a level whose spec, abstractions or decomposition
+// agent spent its attempts: nothing of the level can be built on, but nothing
+// in the environment failed. The parent sets the level aside in an autonomous
+// run (DescendSpent) and stops for the person in an attended one.
+type LocalDesignUnfinished struct{}
+
 // Cursor selection and scope admission stay in the parent. This is the typed
 // boundary the tripwire policy can gate before entering the local S1 Sub.
 type localDesignSelection struct {
@@ -228,11 +234,20 @@ func buildLocalDesign(gate func(gateTree) []gateFinding) wf.Child[LocalDesignInp
 	wf.Yield(stopped, func(c wf.Ctx) LocalDesignResult {
 		return LocalDesignResult{EpicID: wf.InputOf[LocalDesignInput](c).LocalEpicID}
 	})
-	brainstorm.Spec(tieredPromptFile(stateOf(d, "LocalBrainstorm"), SkillPrompt("super-design/descend-prompt.md"), wf.ChildInput(), wf.Bound("SPEC_FILE_PATH", inWorktree("{localSpecPath}")), wf.Bound("REPO_ROOT", "{workdir}"), networkInput), wf.Retry[LocalBrainstorm](wf.Const(2), brainstorm.To(stopped, "local brainstorm failed")))
+	unfinished := wf.NewTerminal[LocalDesignUnfinished](d, wf.Stopped)
+	wf.Yield(unfinished, func(c wf.Ctx) LocalDesignResult {
+		return LocalDesignResult{EpicID: wf.InputOf[LocalDesignInput](c).LocalEpicID}
+	})
+	// A promotion review that cannot be had promotes nothing, as at the root.
+	promoSpent := newStepSpent[LocalPromoReviewSpent](d, "LocalPromoReview", localGateRoute,
+		func(c wf.Ctx) bool { return wf.InputOf[LocalDesignInput](c).Options.Autonomous }, handBackSpent, func(c wf.Ctx) string {
+			return "the children of " + wf.InputOf[LocalDesignInput](c).LocalEpicID + " were not reviewed for promotion, so none was promoted and the level goes on as decomposed"
+		})
+	brainstorm.Spec(tieredPromptFile(stateOf(d, "LocalBrainstorm"), SkillPrompt("super-design/descend-prompt.md"), wf.ChildInput(), wf.Bound("SPEC_FILE_PATH", inWorktree("{localSpecPath}")), wf.Bound("REPO_ROOT", "{workdir}"), networkInput), wf.Retry[LocalBrainstorm](wf.Const(2), brainstorm.To(unfinished, "local brainstorm failed")))
 	brainNext := brainstorm.To(keyabs, "local spec committed").With(git.Commit(wf.KeyOf("local-spec", "{localEpicId}"), "{integrationWorktree}", "{localEpicId}: local design", "{localSpecPath}"))
 	brainstorm.Then(brainNext)
 	keyabs.Spec(tieredPromptFile(stateOf(d, "LocalKeyAbs"), SkillPrompt("super-design/key-abstractions-prompt.md"), wf.ChildInput(), spec,
-		wf.Bound("SPEC_FILE_PATH", inWorktree("{localSpecPath}")), wf.Bound("DISTILLATE_PATH", "{assets}/super-design/design-distillate.md"), wf.Bound("REPO_ROOT", "{workdir}"), wf.Bound("KEY_ABSTRACTIONS_SO_FAR", "Read rootSpec, ancestorSpecs and siblingSpecs from the local input; ancestors are the frame."), wf.Bound("spec name", "{localEpicId}")), wf.Retry[LocalKeyAbs](wf.Const(2), keyabs.To(stopped, "local abstractions failed")), wf.Checkf("section-heading", func(o keyAbsOut, _ wf.Ctx) error {
+		wf.Bound("SPEC_FILE_PATH", inWorktree("{localSpecPath}")), wf.Bound("DISTILLATE_PATH", "{assets}/super-design/design-distillate.md"), wf.Bound("REPO_ROOT", "{workdir}"), wf.Bound("KEY_ABSTRACTIONS_SO_FAR", "Read rootSpec, ancestorSpecs and siblingSpecs from the local input; ancestors are the frame."), wf.Bound("spec name", "{localEpicId}")), wf.Retry[LocalKeyAbs](wf.Const(2), keyabs.To(unfinished, "local abstractions failed")), wf.Checkf("section-heading", func(o keyAbsOut, _ wf.Ctx) error {
 		if !strings.HasPrefix(strings.TrimSpace(o.Section), keyAbsHeading) {
 			return fmt.Errorf("missing key abstractions heading")
 		}
@@ -249,7 +264,7 @@ func buildLocalDesign(gate func(gateTree) []gateFinding) wf.Child[LocalDesignInp
 	// The graph gate over the whole tree (graphgate.go): a local level is
 	// where a promoted task re-decomposes into a copy of itself (hermes-ds 2b).
 	localGate := graphGateCheckWith(gate, func(designPlan) string { return "{treeRootId}" }, func(p designPlan, _ wf.Ctx) []WorkItem { return p.Items }, designPlan{EpicID: "example-root"})
-	decompose.Spec(tieredPromptFile(stateOf(d, "LocalDecompose"), SkillPrompt("super-design/decompose-prompt.md"), inputs()...), wf.Retry[LocalDecompose](wf.Const(2), decompose.To(stopped, "local decomposition failed")), decompositionSizeCheck(func(designPlan) string { return "{treeRootId}" }, "{localEpicId}"), localGate)
+	decompose.Spec(tieredPromptFile(stateOf(d, "LocalDecompose"), SkillPrompt("super-design/decompose-prompt.md"), inputs()...), wf.Retry[LocalDecompose](wf.Const(2), decompose.To(unfinished, "local decomposition failed")), decompositionSizeCheck(func(designPlan) string { return "{treeRootId}" }, "{localEpicId}"), localGate)
 	localTreePath := inRecords("{localEpicId}-tree.json")
 	dump := func(key wf.Key) wf.Effect {
 		return shell.Effect(key, shell.Run("bash", "-c", treeDumpScript, "local-tree-dump", "sp:{treeRootId}", localTreePath).In("{workdir}"))
@@ -259,7 +274,7 @@ func buildLocalDesign(gate func(gateTree) []gateFinding) wf.Child[LocalDesignInp
 	localIssue.RootLabel = "sp:{treeRootId}"
 	decompose.Route(func(designPlan, wf.Ctx) wf.Edge[LocalDecompose] { return treeNext }, treeNext.With(bd.Create(bd.IssueKey("sp:{treeRootId}", "{work.title}"), localIssue)))
 	promo.Spec(tieredPromptFile(stateOf(d, "LocalPromoReview"), SkillPrompt("super-design/promotion-reviewer-prompt.md"), wf.ChildInput(), spec, leafFilesInput, leafCriteriaInput, leafInterfacesInput,
-		wf.Bound("SPEC_FILE_PATH", inWorktree("{localSpecPath}")), wf.Bound("spec name", "{localEpicId}"), wf.Bound("for each child task", "Read "+localTreePath+"; judge only direct children of {localEpicId}, with their dependency ids"), wf.Bound("chain of ## Goal sections", "Read ancestorSpecs and rootSpec in the local input"), wf.Bound("specs of already-designed siblings", "Read siblingSpecs in the local input")), wf.Retry[LocalPromoReview](wf.Const(2), promo.To(stopped, "local promotion review failed")), promotionGateCheckWithLimits("{treeRootId}", limitsOf, "{localEpicId}"))
+		wf.Bound("SPEC_FILE_PATH", inWorktree("{localSpecPath}")), wf.Bound("spec name", "{localEpicId}"), wf.Bound("for each child task", "Read "+localTreePath+"; judge only direct children of {localEpicId}, with their dependency ids"), wf.Bound("chain of ## Goal sections", "Read ancestorSpecs and rootSpec in the local input"), wf.Bound("specs of already-designed siblings", "Read siblingSpecs in the local input")), spentRetry(promo.To, promoSpent.State(), "local promotion review failed", "local promotion review blocked: nothing is promoted, the gap recorded"), promotionGateCheckWithLimits("{treeRootId}", limitsOf, "{localEpicId}"))
 	statuses := wf.NewEnum(d, "local-promo-status", promoComplete, promoIssues)
 	// As at the root: a fix round's edge out dumps the tree; its review was
 	// written into this level's promotion ledger on the way in
@@ -329,6 +344,7 @@ func buildLocalDesign(gate func(gateTree) []gateFinding) wf.Child[LocalDesignInp
 	promoteChecked := graphGateRouted[LocalPromoteGated, LocalPromoteGateRepair, LocalPromoteGateSpent](gate, d, "{treeRootId}", clear, localGateRoute.withBack(open, func(c wf.Ctx) bool {
 		return fixDepthOf(c, depthP).Step(c.Count(repairRound)) != fixPark
 	}))
+	promoSpent.goesOn(clear, "local promotion review unavailable: nothing promoted, the gap recorded in the level's ledger", nil)
 	promote.Retry(wf.Retry[LocalPromote](wf.Const(1), promote.To(stopped, "local promotions not applied")).
 		OnClass(wf.Blocked, promote.To(trackerRepairRouted[LocalPromoteTrackerRefused, LocalPromoteTrackerRepair, LocalPromoteTrackerSpent](d, "{treeRootId}", promote, promoteChecked, localGateRoute), TrackerRefusedLabel)))
 	clear.Retry(wf.Retry[LocalClear](wf.Const(1), clear.To(stopped, "local marker not cleared")).

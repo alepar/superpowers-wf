@@ -313,6 +313,12 @@ func newGateWorld() *wftest.World {
 		if out, ok := packageOperandsRead(d); ok {
 			return out, true
 		}
+		// No promotion ledger exists unless a test writes one: the listing
+		// the standalone design entry reads is empty.
+		if b, _ := json.Marshal(d.Args["argv"]); d.Adapter == "shell" && strings.Contains(string(b), `"promo-ledgers"`) {
+			out, _ := json.Marshal(shell.Result{})
+			return out, true
+		}
 		return soundGateRead(d)
 	})
 	wftest.Set(w, bd.ListByLabel("sp:E1"), []bd.Issue{})

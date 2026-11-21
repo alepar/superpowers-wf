@@ -461,6 +461,14 @@ type gateRoute struct {
 	// Entries numbers the entries these routes write; one counter per
 	// definition.
 	Entries wf.Counter
+	// Instance, when set, names the instance in an entry's heading: a
+	// template such as "amend-{loop}-{cycle}". A redesign cycle writes the
+	// root's ledger and numbers its entries from 1, as every other cycle of
+	// the run does, and the ledger script takes an entry whose heading is
+	// already written as written: without the name a later cycle's gap at
+	// the same step would be dropped. "" for a level whose ledger and
+	// numbering are its own.
+	Instance string
 	// Stop takes an unreadable tree or an unwritable ledger: environment
 	// faults nothing in the run can repair.
 	Stop wf.State
@@ -521,16 +529,25 @@ func gateLedgerEffect(r gateRoute, state, n, disposition string, o gateSpentOut)
 	if body.Len() == 0 {
 		fmt.Fprintf(&body, "- [%s] %s: the repair's hand-back was refused twice; the tree raises no gate line now\n", status, state)
 	}
-	heading := fmt.Sprintf("## Graph gate at %s (%s): %s", state, n, disposition)
+	heading := fmt.Sprintf("## Graph gate at %s (%s): %s", state, r.entryNumber(n), disposition)
 	return shell.Effect(wf.KeyOf("gate-ledger", r.Level, state, n),
 		shell.Run("bash", "-c", promoLedgerScript, "promo-ledger", inRecords(r.Ledger), heading, base64.StdEncoding.EncodeToString([]byte(body.String()))).In("{workdir}"))
+}
+
+// entryNumber is entry n as its heading shows it: n, after the instance's
+// name when the route has one.
+func (r gateRoute) entryNumber(n string) string {
+	if r.Instance == "" {
+		return n
+	}
+	return r.Instance + ", " + n
 }
 
 // gateLedgerDeclared is the template candidate a gate entry's edge is
 // rendered and hashed with.
 func gateLedgerDeclared(r gateRoute, state, disposition string) wf.Effect {
 	return shell.Effect(wf.KeyOf("gate-ledger", r.Level, state, "{review}"),
-		shell.Run("bash", "-c", promoLedgerScript, "promo-ledger", inRecords(r.Ledger), "## Graph gate at "+state+" ({review}): "+disposition, "{entry}").In("{workdir}"))
+		shell.Run("bash", "-c", promoLedgerScript, "promo-ledger", inRecords(r.Ledger), "## Graph gate at "+state+" ("+r.entryNumber("{review}")+"): "+disposition, "{entry}").In("{workdir}"))
 }
 
 // gateSpentState builds G, the state a repair's exhausted and Blocked edges

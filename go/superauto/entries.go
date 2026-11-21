@@ -215,8 +215,19 @@ func buildSuperDesign(designChild wf.Child[DesignInput, DesignResult]) *wf.Def {
 		if err != nil {
 			return designParkedOut{}, err
 		}
-		return designParkedOut{Parked: parkedFindings(l) > 0}, nil
-	}).Observes(parkedLedger)
+		// A gap the design proceeded past (a `[gap]` line of a promotion
+		// ledger, or a ledger that cannot be read) is not ready either:
+		// the same readers super-auto's readiness uses.
+		r, err := wf.Observed(c, promoLedgersObs)
+		if err != nil {
+			return designParkedOut{}, err
+		}
+		if r.Exit != 0 {
+			return designParkedOut{}, fmt.Errorf("promotion ledgers read exited %d: %s", r.Exit, strings.TrimSpace(r.Stderr))
+		}
+		gaps := len(designGaps(r.Stdout)) + len(designGapsUnreadable(r.Stdout))
+		return designParkedOut{Parked: parkedFindings(l) > 0 || gaps > 0}, nil
+	}).Observes(parkedLedger, promoLedgersObs)
 	// An unreadable ledger is not ready: the failure edge counts it, since a
 	// failed compute leaves no output to read (26bb5927 post-cap).
 	parkedUnread := d.Counter("designParkedUnread")

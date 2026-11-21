@@ -95,7 +95,8 @@ func localDesignHarnessAt(depth int) *wf.Def {
 	})
 	done := wf.NewTerminal[LocalDesignComplete](d, wf.Success)
 	stopped := wf.NewTerminal[LocalDesignStopped](d, wf.Stopped)
-	sub.Exits(wf.OnExit[LocalDesignComplete](sub.To(done, "done")), wf.OnExit[LocalDesignStopped](sub.To(stopped, "unfinished")))
+	sub.Exits(wf.OnExit[LocalDesignComplete](sub.To(done, "done")), wf.OnExit[LocalDesignStopped](sub.To(stopped, "unfinished")),
+		wf.OnExit[LocalDesignUnfinished](sub.To(wf.NewTerminal[LocalDesignUnfinished](d, wf.Stopped), "an agent spent its attempts")))
 	return d
 }
 
