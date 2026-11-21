@@ -1,10 +1,10 @@
 {
  "definition": "superauto",
- "hash": "sha256:6566d73167be0dae",
+ "hash": "sha256:9db6d377e388eb80",
  "agents": {
-  "total": 112,
-  "noStub": 55,
-  "withStubs": 57
+  "total": 116,
+  "noStub": 54,
+  "withStubs": 62
  },
  "ranking": [
   {
@@ -14,8 +14,9 @@
    "label": "work items written",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 12,
+   "unblocks": 13,
    "agents": [
+    "superauto/redesign-cycle/BeadsFiledRepair",
     "superauto/redesign-cycle/BeadsFiledTrackerRepair",
     "superauto/redesign-cycle/BeadsWireTrackerRepair",
     "superauto/redesign-cycle/RedesignGateRepair",
@@ -37,8 +38,9 @@
    "label": "claims recorded",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 11,
+   "unblocks": 12,
    "agents": [
+    "superauto/redesign-cycle/BeadsFiledRepair",
     "superauto/redesign-cycle/BeadsFiledTrackerRepair",
     "superauto/redesign-cycle/BeadsWireTrackerRepair",
     "superauto/redesign-cycle/RedesignGateRepair",
@@ -59,8 +61,9 @@
    "label": "specs at HEAD",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 11,
+   "unblocks": 12,
    "agents": [
+    "superauto/redesign-cycle/BeadsFiledRepair",
     "superauto/redesign-cycle/BeadsFiledTrackerRepair",
     "superauto/redesign-cycle/BeadsWireTrackerRepair",
     "superauto/redesign-cycle/RedesignGateRepair",
@@ -94,7 +97,7 @@
    ]
   },
   {
-   "edge": "superauto/redesign-cycle/BeadsFiled/edge[4]",
+   "edge": "superauto/redesign-cycle/BeadsFiled/edge[5]",
    "from": "superauto/redesign-cycle/BeadsFiled",
    "to": "AmendDelta",
    "label": "no work items",
@@ -138,6 +141,20 @@
     "superauto/redesign-cycle/LedgerDecisionGateRepair",
     "superauto/redesign-cycle/LedgerFixerGateRepair",
     "superauto/redesign-cycle/LedgerOnwardGateRepair"
+   ]
+  },
+  {
+   "edge": "superauto/super-design/DescendCursor/edge[0]",
+   "from": "superauto/super-design/DescendCursor",
+   "to": "CursorRepair",
+   "label": "descent cursor inconsistent: repair",
+   "driver": "retry-exhausted",
+   "world": "needs-fault-stub",
+   "unblocks": 3,
+   "agents": [
+    "superauto/super-design/CursorGateRepair",
+    "superauto/super-design/CursorSizeRepair",
+    "superauto/super-design/CursorTrackerRepair"
    ]
   },
   {
@@ -374,6 +391,18 @@
   },
   {
    "edge": "superauto/redesign-cycle/BeadsFiled/edge[3]",
+   "from": "superauto/redesign-cycle/BeadsFiled",
+   "to": "BeadsFiledRepair",
+   "label": "unresolvable amendment tracker identity: the designer repairs the record once",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superauto/redesign-cycle/BeadsFiledRepair"
+   ]
+  },
+  {
+   "edge": "superauto/redesign-cycle/BeadsFiled/edge[4]",
    "from": "superauto/redesign-cycle/BeadsFiled",
    "to": "BeadsFiledTrackerRefused",
    "label": "tracker refused a write: repair the tree",
@@ -637,6 +666,30 @@
    ]
   },
   {
+   "edge": "superauto/super-design/CursorRepair/edge[2]",
+   "from": "superauto/super-design/CursorRepair",
+   "to": "CursorSizeFacts",
+   "label": "selected task has no valid sp_size: the size repair",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superauto/super-design/CursorSizeRepair"
+   ]
+  },
+  {
+   "edge": "superauto/super-design/CursorRepair/edge[5]",
+   "from": "superauto/super-design/CursorRepair",
+   "to": "CursorTrackerRefused",
+   "label": "cursor correction write refused: the tracker repair",
+   "driver": "failure-class",
+   "world": "needs-fault-stub",
+   "unblocks": 1,
+   "agents": [
+    "superauto/super-design/CursorTrackerRepair"
+   ]
+  },
+  {
    "edge": "superauto/super-design/CursorRepairGated/edge[1]",
    "from": "superauto/super-design/CursorRepairGated",
    "to": "CursorGateRepair",
@@ -649,15 +702,27 @@
    ]
   },
   {
-   "edge": "superauto/super-design/DescendCursor/edge[0]",
-   "from": "superauto/super-design/DescendCursor",
-   "to": "CursorRepair",
-   "label": "descent cursor inconsistent: repair",
-   "driver": "retry-exhausted",
-   "world": "needs-fault-stub",
+   "edge": "superauto/super-design/CursorSizeFacts/edge[0]",
+   "from": "superauto/super-design/CursorSizeFacts",
+   "to": "CursorSizeRepair",
+   "label": "selected task named: declare its size",
+   "driver": "observation",
+   "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "superauto/super-design/CursorGateRepair"
+    "superauto/super-design/CursorSizeRepair"
+   ]
+  },
+  {
+   "edge": "superauto/super-design/CursorTrackerRefused/edge[0]",
+   "from": "superauto/super-design/CursorTrackerRefused",
+   "to": "CursorTrackerRepair",
+   "label": "refused write recorded: repair the tree",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superauto/super-design/CursorTrackerRepair"
    ]
   },
   {
@@ -778,6 +843,18 @@
    "unblocks": 1,
    "agents": [
     "superauto/super-design/PromoStepBack"
+   ]
+  },
+  {
+   "edge": "superauto/super-design/ScopeAdmission/edge[7]",
+   "from": "superauto/super-design/ScopeAdmission",
+   "to": "ScopeSizeRepair",
+   "label": "leaves without a readable sp_size or kept beads without a brief: declare them",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superauto/super-design/ScopeSizeRepair"
    ]
   },
   {
@@ -926,6 +1003,18 @@
   },
   {
    "edge": "superauto/super-design/redesign-cycle/BeadsFiled/edge[3]",
+   "from": "superauto/super-design/redesign-cycle/BeadsFiled",
+   "to": "BeadsFiledRepair",
+   "label": "unresolvable amendment tracker identity: the designer repairs the record once",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superauto/super-design/redesign-cycle/BeadsFiledRepair"
+   ]
+  },
+  {
+   "edge": "superauto/super-design/redesign-cycle/BeadsFiled/edge[4]",
    "from": "superauto/super-design/redesign-cycle/BeadsFiled",
    "to": "BeadsFiledTrackerRefused",
    "label": "tracker refused a write: repair the tree",
@@ -1344,7 +1433,7 @@
     },
     {
      "state": "superauto/StepLedger",
-     "edge": "superauto/StepLedger/edge[1]",
+     "edge": "superauto/StepLedger/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "settle",
@@ -1353,13 +1442,23 @@
      }
     },
     {
+     "state": "superauto/StepBackAgent",
+     "edge": "superauto/StepBackAgent/edge[0]",
+     "step": {
+      "op": "fail",
+      "state": "superauto/StepBackAgent",
+      "class": "transient",
+      "times": 2
+     }
+    },
+    {
      "state": "superauto/CapThrashTest",
-     "edge": "superauto/CapThrashTest/edge[5]",
+     "edge": "superauto/CapThrashTest/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/CapThrashTest",
-      "output": "local"
+      "output": "local-forced"
      }
     },
     {
@@ -2382,39 +2481,33 @@
    "stubs": 1,
    "script": [
     {
-     "state": "superauto/super-code/Preflight",
-     "edge": "superauto/super-code/Preflight/edge[0]",
+     "state": "superauto/PreflightTracker",
+     "edge": "superauto/PreflightTracker/edge[2]",
      "world": "needs-stub",
      "step": {
-      "op": "settle",
-      "state": "superauto/super-code/Preflight",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
+      "op": "compute",
+      "state": "superauto/PreflightTracker",
+      "output": true
      }
     },
     {
-     "state": "superauto/super-code/LedgerRead",
-     "edge": "superauto/super-code/LedgerRead/edge[0]",
+     "state": "superauto/PreflightCapability",
+     "edge": "superauto/PreflightCapability/edge[1]",
      "world": "needs-stub",
      "step": {
-      "op": "settle",
-      "state": "superauto/super-code/LedgerRead",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "# ledger-status: missing\n"
+      "op": "compute",
+      "state": "superauto/PreflightCapability",
+      "output": "subagents"
      }
     },
     {
-     "state": "superauto/super-code/Launch",
-     "edge": "superauto/super-code/Launch/edge[0]",
+     "state": "superauto/SkillVersion",
+     "edge": "superauto/SkillVersion/edge[2]",
      "world": "needs-stub",
      "step": {
-      "op": "settle",
-      "state": "superauto/super-code/Launch",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "run-marker: registered 9da7ea75-9266-4beb-b043-e7b8b37c43de\n"
+      "op": "compute",
+      "state": "superauto/SkillVersion",
+      "output": "current"
      }
     },
     {
@@ -2592,19 +2685,7 @@
       "value": "bad-input",
       "partial": true
      }
-    }
-   ],
-   "targetEdges": [
-    "superauto/LedgerOnwardGateRepair/edge[0]",
-    "superauto/LedgerOnwardGateRepair/edge[1]",
-    "superauto/LedgerOnwardGateRepair/edge[2]"
-   ]
-  },
-  {
-   "target": "superauto/RegressionBlockedGateRepair",
-   "recorded": false,
-   "stubs": 3,
-   "script": [
+    },
     {
      "state": "superauto/RoastCode",
      "edge": "superauto/RoastCode/edge[6]",
@@ -2613,19 +2694,7 @@
       "state": "superauto/RoastCode",
       "marker": "RoastDegraded"
      }
-    }
-   ],
-   "targetEdges": [
-    "superauto/LedgerOnwardGateRepair/edge[0]",
-    "superauto/LedgerOnwardGateRepair/edge[1]",
-    "superauto/LedgerOnwardGateRepair/edge[2]"
-   ]
-  },
-  {
-   "target": "superauto/RegressionBlockedGateRepair",
-   "recorded": false,
-   "stubs": 3,
-   "script": [
+    },
     {
      "state": "superauto/RoundArg",
      "edge": "superauto/RoundArg/edge[0]",
@@ -2665,19 +2734,7 @@
       "value": "converged",
       "partial": true
      }
-    }
-   ],
-   "targetEdges": [
-    "superauto/LedgerOnwardGateRepair/edge[0]",
-    "superauto/LedgerOnwardGateRepair/edge[1]",
-    "superauto/LedgerOnwardGateRepair/edge[2]"
-   ]
-  },
-  {
-   "target": "superauto/RegressionBlockedGateRepair",
-   "recorded": false,
-   "stubs": 3,
-   "script": [
+    },
     {
      "state": "superauto/LedgerCheck",
      "edge": "superauto/LedgerCheck/edge[6]",
@@ -2964,13 +3021,12 @@
     },
     {
      "state": "superauto/ConvergedTest",
-     "edge": "superauto/ConvergedTest/edge[1]",
-     "stub": true,
+     "edge": "superauto/ConvergedTest/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/ConvergedTest",
-      "value": "converged-with-regression",
+      "value": "converged",
       "partial": true
      }
     },
@@ -4485,7 +4541,7 @@
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/ReportMeasurementGate",
+      "state": "superauto/PreflightTracker",
       "output": true
      }
     },
@@ -4649,19 +4705,7 @@
       "state": "superauto/CodeLanded",
       "output": false
      }
-    }
-   ],
-   "targetEdges": [
-    "superauto/finish/LedgerDecisionGateRepair/edge[0]",
-    "superauto/finish/LedgerDecisionGateRepair/edge[1]",
-    "superauto/finish/LedgerDecisionGateRepair/edge[2]"
-   ]
-  },
-  {
-   "target": "superauto/finish/LedgerOnwardGateRepair",
-   "recorded": false,
-   "stubs": 1,
-   "script": [
+    },
     {
      "state": "superauto/SweepPrepare",
      "edge": "superauto/SweepPrepare/edge[3]",
@@ -5135,7 +5179,7 @@
     },
     {
      "state": "superauto/StepLedger",
-     "edge": "superauto/StepLedger/edge[1]",
+     "edge": "superauto/StepLedger/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "settle",
@@ -5144,13 +5188,23 @@
      }
     },
     {
+     "state": "superauto/StepBackAgent",
+     "edge": "superauto/StepBackAgent/edge[0]",
+     "step": {
+      "op": "fail",
+      "state": "superauto/StepBackAgent",
+      "class": "transient",
+      "times": 2
+     }
+    },
+    {
      "state": "superauto/CapThrashTest",
-     "edge": "superauto/CapThrashTest/edge[5]",
+     "edge": "superauto/CapThrashTest/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/CapThrashTest",
-      "output": "local"
+      "output": "local-forced"
      }
     },
     {
@@ -5262,19 +5316,7 @@
       "state": "superauto/PreflightTracker",
       "output": true
      }
-    }
-   ],
-   "targetEdges": [
-    "superauto/CodeFixCrossCheck/edge[0]",
-    "superauto/CodeFixCrossCheck/edge[1]",
-    "superauto/CodeFixCrossCheck/edge[2]"
-   ]
-  },
-  {
-   "target": "superauto/CodeFixPropose",
-   "recorded": true,
-   "stubs": 0,
-   "script": [
+    },
     {
      "state": "superauto/PreflightCapability",
      "edge": "superauto/PreflightCapability/edge[1]",
@@ -5534,7 +5576,7 @@
     },
     {
      "state": "superauto/StepLedger",
-     "edge": "superauto/StepLedger/edge[1]",
+     "edge": "superauto/StepLedger/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "settle",
@@ -5543,13 +5585,23 @@
      }
     },
     {
+     "state": "superauto/StepBackAgent",
+     "edge": "superauto/StepBackAgent/edge[0]",
+     "step": {
+      "op": "fail",
+      "state": "superauto/StepBackAgent",
+      "class": "transient",
+      "times": 2
+     }
+    },
+    {
      "state": "superauto/CapThrashTest",
-     "edge": "superauto/CapThrashTest/edge[5]",
+     "edge": "superauto/CapThrashTest/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/CapThrashTest",
-      "output": "local"
+      "output": "local-forced"
      }
     },
     {
@@ -5620,19 +5672,7 @@
       "value": "true",
       "partial": true
      }
-    }
-   ],
-   "targetEdges": [
-    "superauto/CodeFixPropose/edge[0]",
-    "superauto/CodeFixPropose/edge[1]",
-    "superauto/CodeFixPropose/edge[2]"
-   ]
-  },
-  {
-   "target": "superauto/ScopeAgent",
-   "recorded": true,
-   "stubs": 0,
-   "script": [
+    },
     {
      "state": "superauto/CodeFixWorkItems",
      "edge": "superauto/CodeFixWorkItems/edge[0]",
@@ -5924,7 +5964,7 @@
     },
     {
      "state": "superauto/StepLedger",
-     "edge": "superauto/StepLedger/edge[1]",
+     "edge": "superauto/StepLedger/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "settle",
@@ -5933,13 +5973,23 @@
      }
     },
     {
+     "state": "superauto/StepBackAgent",
+     "edge": "superauto/StepBackAgent/edge[0]",
+     "step": {
+      "op": "fail",
+      "state": "superauto/StepBackAgent",
+      "class": "transient",
+      "times": 2
+     }
+    },
+    {
      "state": "superauto/CapThrashTest",
-     "edge": "superauto/CapThrashTest/edge[5]",
+     "edge": "superauto/CapThrashTest/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/CapThrashTest",
-      "output": "local"
+      "output": "local-forced"
      }
     }
    ],

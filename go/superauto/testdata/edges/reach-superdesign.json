@@ -1,12 +1,26 @@
 {
  "definition": "superdesign",
- "hash": "sha256:465a987711d3c506",
+ "hash": "sha256:68742cb9afa1f3f2",
  "agents": {
-  "total": 64,
-  "noStub": 38,
-  "withStubs": 26
+  "total": 67,
+  "noStub": 37,
+  "withStubs": 30
  },
  "ranking": [
+  {
+   "edge": "superdesign/super-design/DescendCursor/edge[0]",
+   "from": "superdesign/super-design/DescendCursor",
+   "to": "CursorRepair",
+   "label": "descent cursor inconsistent: repair",
+   "driver": "retry-exhausted",
+   "world": "needs-fault-stub",
+   "unblocks": 3,
+   "agents": [
+    "superdesign/super-design/CursorGateRepair",
+    "superdesign/super-design/CursorSizeRepair",
+    "superdesign/super-design/CursorTrackerRepair"
+   ]
+  },
   {
    "edge": "superdesign/super-design/ApplyPromo/edge[2]",
    "from": "superdesign/super-design/ApplyPromo",
@@ -44,6 +58,30 @@
    ]
   },
   {
+   "edge": "superdesign/super-design/CursorRepair/edge[2]",
+   "from": "superdesign/super-design/CursorRepair",
+   "to": "CursorSizeFacts",
+   "label": "selected task has no valid sp_size: the size repair",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/CursorSizeRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/CursorRepair/edge[5]",
+   "from": "superdesign/super-design/CursorRepair",
+   "to": "CursorTrackerRefused",
+   "label": "cursor correction write refused: the tracker repair",
+   "driver": "failure-class",
+   "world": "needs-fault-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/CursorTrackerRepair"
+   ]
+  },
+  {
    "edge": "superdesign/super-design/CursorRepairGated/edge[1]",
    "from": "superdesign/super-design/CursorRepairGated",
    "to": "CursorGateRepair",
@@ -56,15 +94,27 @@
    ]
   },
   {
-   "edge": "superdesign/super-design/DescendCursor/edge[0]",
-   "from": "superdesign/super-design/DescendCursor",
-   "to": "CursorRepair",
-   "label": "descent cursor inconsistent: repair",
-   "driver": "retry-exhausted",
-   "world": "needs-fault-stub",
+   "edge": "superdesign/super-design/CursorSizeFacts/edge[0]",
+   "from": "superdesign/super-design/CursorSizeFacts",
+   "to": "CursorSizeRepair",
+   "label": "selected task named: declare its size",
+   "driver": "observation",
+   "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "superdesign/super-design/CursorGateRepair"
+    "superdesign/super-design/CursorSizeRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/CursorTrackerRefused/edge[0]",
+   "from": "superdesign/super-design/CursorTrackerRefused",
+   "to": "CursorTrackerRepair",
+   "label": "refused write recorded: repair the tree",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/CursorTrackerRepair"
    ]
   },
   {
@@ -185,6 +235,18 @@
    "unblocks": 1,
    "agents": [
     "superdesign/super-design/PromoStepBack"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/ScopeAdmission/edge[7]",
+   "from": "superdesign/super-design/ScopeAdmission",
+   "to": "ScopeSizeRepair",
+   "label": "leaves without a readable sp_size or kept beads without a brief: declare them",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/ScopeSizeRepair"
    ]
   },
   {
@@ -333,6 +395,18 @@
   },
   {
    "edge": "superdesign/super-design/redesign-cycle/BeadsFiled/edge[3]",
+   "from": "superdesign/super-design/redesign-cycle/BeadsFiled",
+   "to": "BeadsFiledRepair",
+   "label": "unresolvable amendment tracker identity: the designer repairs the record once",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/redesign-cycle/BeadsFiledRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/redesign-cycle/BeadsFiled/edge[4]",
    "from": "superdesign/super-design/redesign-cycle/BeadsFiled",
    "to": "BeadsFiledTrackerRefused",
    "label": "tracker refused a write: repair the tree",
