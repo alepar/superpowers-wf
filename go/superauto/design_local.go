@@ -307,7 +307,7 @@ func buildLocalDesign(gate func(gateTree) []gateFinding) wf.Child[LocalDesignInp
 		OnClass(wf.Blocked, decompose.To(agentBlocked, "local decomposition "+agentBlockedLabel)), decompositionSizeCheck(func(designPlan) string { return "{treeRootId}" }, "{localEpicId}"), localGate)
 	localTreePath := inRecords("{localEpicId}-tree.json")
 	dump := func(key wf.Key) wf.Effect {
-		return shell.Effect(key, shell.RunWith("bash", "-c", treeDumpScript, "local-tree-dump", wf.Template("sp:{treeRootId}"), localTreePath).InTemplate(wf.Template("{workdir}")))
+		return shell.Effect(key, shell.RunWith("bash", "-c", treeDumpScript, "local-tree-dump", wf.Template("sp:{treeRootId}"), wf.PathText(localTreePath)).InTemplate(wf.Template("{workdir}")))
 	}
 	treeNext := decompose.To(promo, "local tree filed").With(dump(wf.KeyWith("local-tree", wf.Template("{localEpicId}"), "initial")))
 	localIssue := designIssueIn("{localEpicId}", "{work.title}", "{work.description}", "sp:{treeRootId}")

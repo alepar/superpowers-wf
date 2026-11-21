@@ -225,6 +225,16 @@ func TestDesignLocalIssuesUseBoundedFreshReviews(t *testing.T) {
 	if route := tr.Route(); tr.Terminal() != "" || route[len(route)-1] != "design-local-s1/LocalStepBack" {
 		t.Fatalf("terminal %q, route %v", tr.Terminal(), route)
 	}
+	dumps := appliedKeys(w, "local-tree-repair/")
+	for _, e := range dumps {
+		argv := argvOf(e)
+		if len(argv) != 6 || argv[4] != "sp:root" || argv[5] != "/records/child-tree.json" || e.Args["dir"] != "/wt" {
+			t.Errorf("local repair tree dump dir = %q, argv = %q", e.Args["dir"], argv)
+		}
+	}
+	if n := len(dumps); n != 2 {
+		t.Errorf("applied %d local tree dumps after repair, want 2", n)
+	}
 	if localMarkerClears(w) != 0 {
 		t.Fatal("unfinished ISSUES cleared marker")
 	}
