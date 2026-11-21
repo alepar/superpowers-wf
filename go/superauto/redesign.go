@@ -96,14 +96,15 @@ type amendItemsOut struct {
 	// check still reads the Markdown ledger.
 	Open string `json:"open,omitempty"`
 	// Sweeps are the run's open Integration sweep beads, comma-separated.
-	// amend-check --sweeps refuses a record whose supersedes: lines would
-	// leave the epic with none (r1-sol): the sweep consumes every leaf and is
-	// not amend work, so Amend Mode redoes the record.
+	// amend-check --sweeps warns on a record whose supersedes: lines would
+	// leave the epic with none (r1-sol), and BeadsFiled drops those lines
+	// (dropAbsorbedSupersedes): the sweep consumes every leaf and is
+	// not amend work.
 	Sweeps string `json:"amendSweeps" pattern:"^([A-Za-z0-9][A-Za-z0-9._:-]*(,[A-Za-z0-9][A-Za-z0-9._:-]*)*)?$"`
 	// Closed are the tree's closed beads, comma-separated, each <id> or
-	// <id>><replacement> (its supersedes link). amend-check --closed refuses
-	// a supersedes: line naming one (r1-sol rewind2: a route-back round
-	// re-listed the beads round 1 had superseded).
+	// <id>><replacement> (its supersedes link). amend-check --closed warns on
+	// a supersedes: line naming one and BeadsFiled drops it (r1-sol rewind2:
+	// a route-back round re-listed the beads round 1 had superseded).
 	Closed string `json:"amendClosed" pattern:"^([A-Za-z0-9][A-Za-z0-9._:-]*(>[A-Za-z0-9][A-Za-z0-9._:-]*)?(,[A-Za-z0-9][A-Za-z0-9._:-]*(>[A-Za-z0-9][A-Za-z0-9._:-]*)?)*)?$"`
 }
 
@@ -124,21 +125,75 @@ func amendClosedList(gt gateTree) string {
 	return strings.Join(out, ",")
 }
 
-// closedSupersedes refuses a supersedes mapping whose old bead is already
-// closed. A replay of this plan's own filing sees the beads it superseded
-// closed by design: when this cycle has already filed the mapping's
-// replacement (existing, the cycle-label list), the closure is its own and
-// passes. It runs at BeadsFiled only, not in the wiring's identity check.
-func closedSupersedes(plan BeadPlan, tree, existing []bd.Issue) error {
+// dropAbsorbedSupersedes drops the supersedes mappings the run absorbs
+// instead of refusing the record; amend-check warns on the same lines and
+// passes it. It runs at BeadsFiled only, after the identity repairs.
+//   - A mapping whose old bead is already closed supersedes nothing. A replay
+//     of this plan's own filing sees the beads it superseded closed by design:
+//     the mapping stays only when the tracker holds the actual supersedes link
+//     from the old bead (links, supersedeLinks of the gate's tree read) to the
+//     replacement this cycle filed under the work item's parent. A filed
+//     replacement of the same title proves creation, not who closed the old
+//     bead: a bead closed by anything else is dropped, or bd would write the
+//     link onto it.
+//   - Mappings that together would leave the epic with no open Integration
+//     sweep: the sweep consumes every leaf and is not amend work, so every
+//     mapping of an open sweep is dropped and the sweep stays open.
+func dropAbsorbedSupersedes(plan BeadPlan, tree, existing []bd.Issue, links map[string]string, in RedesignInput) (BeadPlan, []string) {
+	var repairs []string
+	var kept []beadReplacement
 	for _, r := range plan.Supersedes {
-		if slices.ContainsFunc(existing, func(b bd.Issue) bool { return b.ID != "" && b.Title == r.Replacement }) {
+		replacement := filedReplacementID(plan, existing, r.Replacement, in)
+		own := replacement != "" && links[r.Old] == replacement
+		if i := slices.IndexFunc(tree, func(b bd.Issue) bool { return b.ID == r.Old }); !own && i >= 0 && tree[i].Status == bd.Closed {
+			repairs = append(repairs, fmt.Sprintf("supersedes %s: already closed; dropped", r.Old))
 			continue
 		}
-		if i := slices.IndexFunc(tree, func(b bd.Issue) bool { return b.ID == r.Old }); i >= 0 && tree[i].Status == bd.Closed {
-			return fmt.Errorf("superseded issue %q is already closed: list only open beads in supersedes:; drop the line", r.Old)
+		kept = append(kept, r)
+	}
+	superseded := func(id string) bool {
+		return slices.ContainsFunc(kept, func(r beadReplacement) bool { return r.Old == id })
+	}
+	if open := openSweeps(tree, in.EpicID); len(open) > 0 && !slices.ContainsFunc(open, func(id string) bool { return !superseded(id) }) {
+		kept = slices.DeleteFunc(kept, func(r beadReplacement) bool { return slices.Contains(open, r.Old) })
+		repairs = append(repairs, fmt.Sprintf("supersedes %s: would leave %s with no open Integration sweep; dropped", strings.Join(open, ", "), in.EpicID))
+	}
+	plan.Supersedes = kept
+	return plan, repairs
+}
+
+// supersedeLinks are the tracker's supersedes links of gt: each superseded
+// bead's id to its replacement's.
+func supersedeLinks(gt gateTree) map[string]string {
+	links := map[string]string{}
+	for _, b := range gt.Beads {
+		if b.superseded() {
+			links[b.ID] = b.SupersededBy
 		}
 	}
-	return nil
+	return links
+}
+
+// closedWithFiledReplacement reports whether plan has a supersedes mapping
+// whose old bead is closed and whose replacement this cycle already filed:
+// the one case dropAbsorbedSupersedes decides on the tracker's links.
+func closedWithFiledReplacement(plan BeadPlan, tree, existing []bd.Issue, in RedesignInput) bool {
+	return slices.ContainsFunc(plan.Supersedes, func(r beadReplacement) bool {
+		return slices.ContainsFunc(tree, func(b bd.Issue) bool { return b.ID == r.Old && b.Status == bd.Closed }) &&
+			filedReplacementID(plan, existing, r.Replacement, in) != ""
+	})
+}
+
+// twoOpenSweeps refuses an epic with more than one open Integration sweep:
+// the tree was invalid before the amendment touched anything (an epic keeps
+// exactly one sweep, and the wiring cannot tell which one consumes the new
+// work), so the cycle stops at AmendItems, before the designer runs and before
+// the specs commit.
+func twoOpenSweeps(open []string, epic string) error {
+	if len(open) < 2 {
+		return nil
+	}
+	return fmt.Errorf("epic %s has %d open Integration sweeps (%s): an epic keeps exactly one, and the amendment's work cannot be wired to two; close the extra sweep, then run the redesign again", epic, len(open), strings.Join(open, ", "))
 }
 
 // openSweeps are the open Integration sweeps of epic in tree. The tree is
@@ -400,7 +455,7 @@ func droppedSupersedes(asked, accepted BeadPlan, noted []string) []string {
 		if slices.Contains(accepted.Supersedes, r) || slices.ContainsFunc(noted, func(n string) bool { return strings.HasPrefix(n, "supersedes "+r.Old+":") }) {
 			continue
 		}
-		out = append(out, fmt.Sprintf("supersedes %s: line dropped by the identity repair; %s is not superseded", r.Old, r.Old))
+		out = append(out, fmt.Sprintf("supersedes %s: line dropped by the identity repair", r.Old))
 	}
 	return out
 }
@@ -523,9 +578,14 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		if wf.InputOf[RedesignInput](c).Loop == LoopDesign {
 			out.Open = amendOpenFile(l.OpenSet(OwnerDesign))
 			// An unreadable tree passes no sweep: the attempt goes on, and
-			// validateAmendTrackerIdentities refuses the plan at filing.
+			// the filing drops a sweep supersede itself.
 			if tree, err := wf.Observed(c, bd.ListByLabel("sp:{epic}")); err == nil {
-				out.Sweeps = strings.Join(openSweeps(tree, wf.InputOf[RedesignInput](c).EpicID), ",")
+				epic := wf.InputOf[RedesignInput](c).EpicID
+				open := openSweeps(tree, epic)
+				if err := twoOpenSweeps(open, epic); err != nil {
+					return amendItemsOut{}, err
+				}
+				out.Sweeps = strings.Join(open, ",")
 			}
 			if gt, err := readGateTree(c, amendTreeObs); err == nil {
 				out.Closed = amendClosedList(gt)
@@ -630,12 +690,28 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 			}
 			repaired, fixed := repairAmendTrackerIdentities(plan, tree, isFinding, in)
 			repairs = append(repairs, fixed...)
-			if err := errors.Join(validateAmendTrackerIdentities(repaired, tree, in), closedSupersedes(repaired, tree, existing)); err != nil {
+			// A closed old bead beside a filed replacement is this cycle's own
+			// supersede only when the tracker links the two.
+			var asked BeadPlan
+			if redone {
+				asked, _ = repairAmendTrackerIdentities(original, tree, isFinding, in)
+			}
+			var links map[string]string
+			if closedWithFiledReplacement(repaired, tree, existing, in) || closedWithFiledReplacement(asked, tree, existing, in) {
+				gt, err := readGateTree(c, amendTreeObs)
+				if err != nil {
+					return beadFiling{}, err
+				}
+				links = supersedeLinks(gt)
+			}
+			repaired, absorbed := dropAbsorbedSupersedes(repaired, tree, existing, links, in)
+			repairs = append(repairs, absorbed...)
+			if err := validateAmendTrackerIdentities(repaired, tree, in); err != nil {
 				if !redone {
 					return beadFiling{Plan: plan, Existing: existing, Repairs: repairs, RecordSum: sum, Asked: &original, Hold: err.Error()}, nil
 				}
 				var gone []string
-				repaired, gone = dropUnresolvableIdentities(repaired, tree, existing, in)
+				repaired, gone = dropUnresolvableIdentities(repaired, tree, existing, links, in)
 				dropped = append(dropped, gone...)
 			}
 			if redone {
@@ -643,7 +719,9 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 				// does not carry is recorded, whoever dropped it: the repair
 				// unit's own drop validates cleanly and would otherwise
 				// leave no trace.
-				asked, _ := repairAmendTrackerIdentities(original, tree, isFinding, in)
+				// An absorbed line is in the repairs already and is no
+				// limitation.
+				asked, _ = dropAbsorbedSupersedes(asked, tree, existing, links, in)
 				dropped = append(dropped, droppedSupersedes(asked, repaired, dropped)...)
 			}
 			return beadFiling{Plan: repaired, Existing: existing, Repairs: repairs, Dropped: dropped, RecordSum: sum, Asked: prev.Asked}, nil
@@ -1002,7 +1080,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	wireBase := filed.To(wire, "beads filed")
 	toWire := wireBase.With(bd.UpdateStatus(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "reopen"), "{epic}", bd.Open), bd.Create(wf.KeyOf("bd", label, "{epic}", "{work.parent}", "{work.title}"), issue))
 	filedGiveUp := filed.To(unfiled, "bead filing exhausted after the specs commit: stop, record stays specs-committed")
-	filed.Observes(amendFileBeads, bd.ListByLabel(label), bd.Show("{epic}"), bd.ListByLabel("sp:{epic}"), ledgerRead, recordSum)
+	filed.Observes(amendFileBeads, bd.ListByLabel(label), bd.Show("{epic}"), bd.ListByLabel("sp:{epic}"), ledgerRead, recordSum, amendTreeObs)
 	holdAnswers := wf.NewEnum(d, "beads-filed-hold-answer", beadsFiledRetry, beadsFiledStop)
 	hold := wf.NewGate[BeadsFiledHold, beadsFiledHoldAnswer](d, "The amendment names a parent or superseded bead outside the run's task tree. Read the BeadsFiled journal hold reason, then repair the tree, or only the parent: fields and supersedes: lines of the amend record (any other change to its work is refused), and retry; stop ends the cycle unfiled. Only a person may answer.", holdAnswers, wf.Reserved)
 	hold.Answers(wf.On(beadsFiledRetry, hold.To(filed, "identities repaired: file the beads again")),
@@ -1226,22 +1304,41 @@ func workParent(it WorkItem, in RedesignInput) string {
 	return in.EpicID
 }
 
+// filedWorkID resolves a cycle-labelled work item by title and parent.
+func filedWorkID(beads []bd.Issue, title, parent string) (id string, ambiguous bool) {
+	for _, b := range beads {
+		if b.Title != title || b.Parent != parent || b.ID == "" {
+			continue
+		}
+		if id != "" && id != b.ID {
+			return "", true
+		}
+		id = b.ID
+	}
+	return id, false
+}
+
+func filedReplacementID(plan BeadPlan, beads []bd.Issue, title string, in RedesignInput) string {
+	for _, it := range plan.Items {
+		if it.Title == title {
+			id, _ := filedWorkID(beads, title, workParent(it, in))
+			return id
+		}
+	}
+	return ""
+}
+
 // filedIDs rejects missing or ambiguous tracker identities before any wiring
 // effect can run. A same-title bead under a different parent cannot substitute.
 func filedIDs(plan BeadPlan, beads []bd.Issue, in RedesignInput) (map[string]string, error) {
 	ids := map[string]string{}
 	for _, it := range plan.Items {
-		for _, b := range beads {
-			if b.Title != it.Title || b.Parent != workParent(it, in) {
-				continue
-			}
-			if b.ID == "" {
-				continue
-			}
-			if ids[it.Title] != "" && ids[it.Title] != b.ID {
-				return nil, fmt.Errorf("ambiguous filed bead for %q", it.Title)
-			}
-			ids[it.Title] = b.ID
+		id, ambiguous := filedWorkID(beads, it.Title, workParent(it, in))
+		if ambiguous || (id != "" && ids[it.Title] != "" && ids[it.Title] != id) {
+			return nil, fmt.Errorf("ambiguous filed bead for %q", it.Title)
+		}
+		if id != "" {
+			ids[it.Title] = id
 		}
 		if ids[it.Title] == "" {
 			return nil, fmt.Errorf("redesign %s-%d: no bead filed for %q under %s", in.Loop, in.Cycle, it.Title, workParent(it, in))
@@ -1446,14 +1543,14 @@ func repairAmendTrackerIdentities(plan BeadPlan, tree []bd.Issue, isFinding func
 	return out, repairs
 }
 
-// dropUnresolvableIdentities makes a plan validateAmendTrackerIdentities and
-// closedSupersedes still refuse fileable, after the designer's one repair of
+// dropUnresolvableIdentities makes a plan validateAmendTrackerIdentities
+// still refuses fileable, after the designer's one repair of
 // it: a work item whose parent is not an epic of the tree is filed under the
 // root epic (the work is kept, only its place is given up), and a supersedes
 // line whose old bead is outside the tree, already closed, or the epic's last
 // open Integration sweep is dropped. It returns the plan and one note per
 // change.
-func dropUnresolvableIdentities(plan BeadPlan, tree, existing []bd.Issue, in RedesignInput) (BeadPlan, []string) {
+func dropUnresolvableIdentities(plan BeadPlan, tree, existing []bd.Issue, links map[string]string, in RedesignInput) (BeadPlan, []string) {
 	byID := make(map[string]bd.Issue, len(tree))
 	for _, b := range tree {
 		if b.ID != "" {
@@ -1473,11 +1570,13 @@ func dropUnresolvableIdentities(plan BeadPlan, tree, existing []bd.Issue, in Red
 	sweeps := openSweeps(tree, in.EpicID)
 	out.Supersedes = nil
 	for _, r := range plan.Supersedes {
-		filedAlready := slices.ContainsFunc(existing, func(b bd.Issue) bool { return b.ID != "" && b.Title == r.Replacement })
+		// A fallback may have changed the parent of a linked replacement.
+		replacement := filedReplacementID(out, existing, r.Replacement, in)
+		own := replacement != "" && links[r.Old] == replacement
 		switch {
 		case r.Old == in.EpicID || !inTree(r.Old):
 			notes = append(notes, fmt.Sprintf("supersedes %s: not a descendant of %s; line dropped", r.Old, in.EpicID))
-		case !filedAlready && byID[r.Old].Status == bd.Closed:
+		case !own && byID[r.Old].Status == bd.Closed:
 			notes = append(notes, fmt.Sprintf("supersedes %s: already closed; line dropped", r.Old))
 		default:
 			out.Supersedes = append(out.Supersedes, r)
@@ -1554,16 +1653,12 @@ func resolveBeadWiring(plan BeadPlan, beads, tree []bd.Issue, in RedesignInput) 
 		}
 		out.Supersedes = append(out.Supersedes, beadReplacement{Old: r.Old, Replacement: replacement})
 	}
-	var sweep string
-	for _, b := range tree {
-		if strings.HasPrefix(b.Title, "Integration sweep:") {
-			if b.ID == "" || (sweep != "" && sweep != b.ID) {
-				return beadWiring{}, errors.New("invalid or ambiguous Integration sweep identity")
-			}
-			sweep = b.ID
-		}
+	open := openSweeps(tree, in.EpicID)
+	if err := twoOpenSweeps(open, in.EpicID); err != nil {
+		return beadWiring{}, err
 	}
-	if sweep != "" {
+	if len(open) == 1 {
+		sweep := open[0]
 		for _, it := range plan.Items {
 			if sweep == ids[it.Title] {
 				return beadWiring{}, errors.New("amendment work item is the Integration sweep")

@@ -327,11 +327,17 @@ func newGateWorld() *wftest.World {
 
 // refixDefaultRead answers spw-x5r's reads in a world that does not script
 // them: RefixPlan's and ParkTasks's (no open prerequisites, no merges) and
-// the finish build fact (no finish build ran).
+// the finish build fact (no finish build ran). It also answers the fix loops'
+// read of the ledger's `triggers:` line.
 func refixDefaultRead(d wf.ObservationDesc) (json.RawMessage, bool) {
 	var argv []string
 	raw, _ := json.Marshal(d.Args["argv"])
 	_ = json.Unmarshal(raw, &argv)
+	// StepTriggers's read of the rebuilt ledger's `triggers:` line: a world
+	// that does not script it has a ledger with no mechanical trigger.
+	if out, ok := ledgerTriggersAnswer(d, shell.Result{Stdout: "triggers: none\n"}); ok {
+		return out, true
+	}
 	switch {
 	case d.Adapter != "shell" || len(argv) < 4:
 		return nil, false

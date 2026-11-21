@@ -62,8 +62,7 @@ assert_eq "$code" 0 "round-2 ledger builds"
 note_triggers "$T/L2.md"
 assert_has "$(trig "$T/L2.md")" "no-progress" "round-2 ledger fires no-progress (A and B confirmed again)"
 run bash "$S/step-back-check" --step-back "$F/main/step-back-local.md" --keys "$F/main/keys-2.txt" --ledger "$T/L2.md"
-assert_eq "$code" 3 "step-back local is rejected under no-progress (exit)"
-assert_has "$out" "no-progress" "the reject names no-progress"
+assert_eq "$code:$out" "0:ok" "step-back local stands under no-progress: the seat decides, the check is form only"
 run bash "$S/step-back-check" --step-back "$F/main/step-back-redesign.md" --keys "$F/main/keys-2.txt" --ledger "$T/L2.md"
 assert_eq "$code:$out" "0:ok" "step-back redesign citing no-progress is accepted"
 
@@ -88,8 +87,8 @@ amend() { # loop amend-file ledger
 amend code "$F/main/amend-post-dissolve.md" "$T/L2d.md"
 assert_eq "$code:$out" "0:ok" "amend record passes amend-check against the rebuilt (post-dissolve) ledger"
 amend code "$F/main/amend-ok.md" "$T/L2d.md"
-assert_eq "$code" 3 "a stale record still owning the dissolved key is rejected"
-assert_has "$out" "owners: not an open ledger key: $A" "the reject names the dissolved key"
+assert_eq "$code" 0 "a stale record still owning the dissolved key passes: the extra owners line is ignored"
+assert_has "$out" "warning: owners: not an open ledger key: $A (line ignored)" "the warning names the dissolved key"
 
 run ledger "$T/L3.md" --report 1="$F/main/r1.md" --report 2="$F/main/r2.md" --report 3="$F/main/r3.md" --final-review 2="$F/main/fr-2.txt" --overrides "$T/ov.md"
 assert_eq "$code" 0 "round-3 ledger builds"
@@ -99,7 +98,7 @@ assert_eq "$(status "$T/L3.md" "$A")" "dissolved@r2" "A stays dissolved@r2 in ro
 assert_eq "$(status "$T/L3.md" "$C")" "open (returned r3)" "C returns in round 3"
 assert_has "$(trig "$T/L3.md")" "recurrence" "round-3 ledger fires recurrence"
 run bash "$S/step-back-check" --step-back "$F/main/step-back-local-r3.md" --keys "$F/main/keys-3.txt" --ledger "$T/L3.md"
-assert_eq "$code" 3 "step-back local is rejected under recurrence"
+assert_eq "$code:$out" "0:ok" "step-back local stands under recurrence"
 
 echo "cap round"
 run ledger "$T/C2.md" --report 1="$F/cap-round/r1.md" --report 2="$F/cap-round/r2.md"
@@ -109,7 +108,7 @@ run ledger "$T/C3.md" --report 1="$F/cap-round/r1.md" --report 2="$F/cap-round/r
 note_triggers "$T/C3.md"
 assert_has "$(trig "$T/C3.md")" "no-progress" "cap-round r3: no-progress first fires"
 run bash "$S/step-back-check" --step-back "$F/cap-round/step-back-local.md" --keys "$F/cap-round/keys-3.txt" --ledger "$T/C3.md"
-assert_eq "$code" 3 "cap-round step-back local is rejected"
+assert_eq "$code:$out" "0:ok" "cap-round step-back local stands"
 
 echo "disputed key"
 run ledger "$T/D2.md" --report 1="$F/disputed/r1.md" --report 2="$F/disputed/r2.md" --overrides "$F/disputed/overrides.md"
@@ -160,15 +159,14 @@ assert_eq "$emitted" "$mech" "findings-ledger emitted both mechanical names in t
 line=$(grep -m1 '^ *- `triggers`:' "$REPO_ROOT/skills/super-design/step-back-prompt.md")
 prompt_names=$(printf '%s\n' "$line" | sed 's/^.*strings from //; s/;.*//' | grep -oE '`[a-z-]+`' | tr -d '`' | sort -u)
 assert_eq "$prompt_names" "$both" "step-back-prompt.md lists the four canonical names"
-# (c) step-back-check: mechanical names in its header comment, semantic list in its SEMANTIC variable
+# (c) step-back-check: both name sets in its header comment. The script does not read the record's
+# triggers: field, so it holds no trigger list of its own.
 hdr=$(sed -n '1,40p' "$S/step-back-check")
 check_mech=$(printf '%s\n' "$hdr" | grep -oE '`(no-progress|recurrence)`' | tr -d '`' | sort -u)
-check_sem=$(grep -m1 'SEMANTIC = ' "$S/step-back-check" | sed 's/.*SEMANTIC = "//; s/".*//' | tr ' ' '\n' | grep -v '^$' | sort -u)
 hdr_sem=$(printf '%s\n' "$hdr" | grep -oE '`(shared-cause|defect-type)`' | tr -d '`' | sort -u)
 assert_eq "$check_mech" "$mech" "step-back-check's header lists the mechanical names"
-assert_eq "$check_sem" "$sem" "step-back-check's SEMANTIC list is the semantic names"
 assert_eq "$hdr_sem" "$sem" "step-back-check's header documents the same semantic names"
-assert_eq "$(comm -23 <(printf '%s\n' "$prompt_names") <(printf '%s\n' "$mech"))" "$check_sem" "the prompt's semantic names equal step-back-check's"
+assert_eq "$(comm -23 <(printf '%s\n' "$prompt_names") <(printf '%s\n' "$mech"))" "$hdr_sem" "the prompt's semantic names equal step-back-check's"
 # behavioural backing
 printf '%s\n' '# findings ledger — code — through r1' 'triggers: none' > "$T/none.md"
 for name in shared-cause defect-type; do

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for amend-check's `supersedes:` rules. The filing sequence itself (reopen, dedupe, supersede, sweep
+# Tests for amend-check's `supersedes:` rules: what rejects, and what warns and passes. The filing sequence itself (reopen, dedupe, supersede, sweep
 # edges) is covered by go/superauto/redesign.go and go/superauto/amend_file_beads_test.go.
 set -euo pipefail
 
@@ -71,10 +71,12 @@ case_run sn design amend-design-no-work.md
 assert_eq "$out" "ok" "design record with no work: lines passes"
 
 # r1-sol Amend#1: the record superseded the run's Integration sweep with an ordinary task, which
-# left the run with no bead consuming every leaf. amend-check refuses it so Amend Mode redoes it.
+# left the run with no bead consuming every leaf. The run absorbs it: amend-check warns and passes,
+# and the redesign cycle drops the sweep's supersedes line before it files (dropAbsorbedSupersedes).
 case_run sw design amend-design-sweep.md --sweeps r1x-8gp.14
-assert_eq "$code" 3 "supersedes: removing the only open Integration sweep: exit 3"
-assert_has "$out" "reject: supersedes: leaves the epic with no open Integration sweep (r1x-8gp.14): remove the supersedes line for at least one in-epic sweep; keep leaf replacement work separate" "sweep named, with the next step"
+assert_eq "$code" 0 "supersedes: removing the only open Integration sweep: exit 0"
+assert_has "$out" "warning: supersedes: would leave the epic with no open Integration sweep (r1x-8gp.14), sweep lines ignored: the sweep stays open" "sweep named in a warning"
+assert_eq "$(printf '%s\n' "$out" | grep -v '^warning:')" "ok" "the record passes"
 case_run sw2 design amend-design-sweep.md --sweeps r1x-8gp.14,r1x-8gp.30
 assert_eq "$out" "ok" "another open sweep remains: passes"
 case_run so design amend-design-sweep.md --sweeps r1x-8gp.2
@@ -83,17 +85,23 @@ case_run se0 design amend-design-sweep.md --sweeps ''
 assert_eq "$out" "ok" "an empty --sweeps (no sweep in the run) passes"
 
 # r1-sol rewind2: a route-back round re-listed beads round 1 had already superseded (.1, .3, .5;
-# .2 is still open). Each closed one is refused by name with its replacement; the open one passes.
+# .2 is still open). Each closed one is a warning naming its replacement and its line is ignored;
+# the record passes, and the redesign cycle drops the same lines before it files.
 case_run rr design amend-design-reround.md --closed 'r1x-8gp.1>r1x-8gp.17,r1x-8gp.5>r1x-8gp.18,r1x-8gp.3>r1x-8gp.19,r1x-8gp.9'
-assert_eq "$code" 3 "supersedes: of beads an earlier round superseded: exit 3"
-assert_has "$out" "reject: supersedes: r1x-8gp.1 is already closed (superseded by r1x-8gp.17): list only open beads; drop this line, or supersede r1x-8gp.17 if it is what the amendment replaces" ".1 named with its replacement"
-assert_has "$out" "reject: supersedes: r1x-8gp.3 is already closed (superseded by r1x-8gp.19)" ".3 named"
-assert_has "$out" "reject: supersedes: r1x-8gp.5 is already closed (superseded by r1x-8gp.18)" ".5 named"
-assert_eq "$(printf '%s\n' "$out" | grep -c '^reject:')" 3 "the open .2 is not refused"
+assert_eq "$code" 0 "supersedes: of beads an earlier round superseded: exit 0"
+assert_has "$out" "warning: supersedes: r1x-8gp.1 is already closed (superseded by r1x-8gp.17), line ignored" ".1 named with its replacement"
+assert_has "$out" "warning: supersedes: r1x-8gp.3 is already closed (superseded by r1x-8gp.19), line ignored" ".3 named"
+assert_has "$out" "warning: supersedes: r1x-8gp.5 is already closed (superseded by r1x-8gp.18), line ignored" ".5 named"
+assert_eq "$(printf '%s\n' "$out" | grep -c '^warning:')" 3 "the open .2 is not named"
+assert_eq "$(printf '%s\n' "$out" | grep -v '^warning:')" "ok" "the record passes"
 case_run rc design amend-design-reround.md --closed 'r1x-8gp.9'
 assert_eq "$out" "ok" "closed beads the record does not name: passes"
 case_run rk design amend-design-reround.md --closed 'r1x-8gp.2'
-assert_has "$out" "reject: supersedes: r1x-8gp.2 is already closed: list only open beads; drop this line" "a closed bead with no supersedes link is refused too"
+assert_has "$out" "warning: supersedes: r1x-8gp.2 is already closed, line ignored" "a closed bead with no supersedes link warns too"
+assert_eq "$code" 0 "... and passes"
+# A closed sweep line is ignored before the sweep rule counts it.
+case_run rs design amend-design-sweep.md --sweeps r1x-8gp.14 --closed r1x-8gp.14
+assert_eq "$(printf '%s\n' "$out" | grep -c 'no open Integration sweep')" 0 "an ignored closed line does not count as superseding the sweep"
 
 echo
 if [ "$FAILURES" -eq 0 ]; then echo "All redesign-cycle-filing tests passed"; else echo "$FAILURES redesign-cycle-filing test(s) failed"; exit 1; fi

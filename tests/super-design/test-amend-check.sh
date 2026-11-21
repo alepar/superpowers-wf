@@ -112,9 +112,11 @@ case_run mf code missing-final-review.md spec-edit-ok.md
 assert_eq "$code" 3 "missing final-review row: exit 3"
 assert_has "$out" "owners: open item missing from owners: [Must-fix] reviewer item, with comma" "final-review key named"
 
+# An owners: key that is not open is harmless: the line is ignored with a warning, never a reject.
 case_run no code owners-not-open.md spec-edit-ok.md
-assert_eq "$code" 3 "owners: key that is not open: exit 3"
-assert_has "$out" "reject: owners: not an open ledger key: [Blocking] src/e.sh:1" "disputed-in-ledger key is not open"
+assert_eq "$code" 0 "owners: key that is not open: exit 0"
+assert_has "$out" "warning: owners: not an open ledger key: [Blocking] src/e.sh:1 (line ignored)" "disputed-in-ledger key is not open: a warning"
+assert_eq "$(printf '%s\n' "$out" | grep -v '^warning:')" "ok" "the record passes"
 
 echo "amend-check: work lines and the reverse rule"
 case_run wn code work-no-covers.md spec-edit-ok.md
@@ -155,12 +157,24 @@ case_run odd design owner-section-dot-slash.md spec-edit-ok.md
 assert_eq "$out" "ok" "--loop design: owner ./docs/spec.md matches amended: docs/spec.md for the reverse rule"
 
 echo "amend-check: spec diff"
+# The amended: list is the designer's attestation: it is not re-verified against the diff. A
+# mismatch is a warning on stderr and the record passes.
 case_run au code amended-untouched.md spec-edit-ok.md
-assert_eq "$code" 3 "amended: section the diff does not touch: exit 3"
-assert_has "$out" "reject: amended: no changed line in section: docs/spec.md §Unchanged behavior" "untouched section named"
+assert_eq "$code" 0 "amended: section the diff does not touch: exit 0"
+assert_has "$out" "warning: amended: no changed line in section: docs/spec.md §Unchanged behavior" "untouched section named in a warning"
+assert_eq "$(printf '%s\n' "$out" | grep -v '^warning:')" "ok" "the record passes"
+set +e
+quiet=$(cd "$TMPROOT/au" && bash "$S/amend-check" --loop code --amend "$F/amended-untouched.md" --ledger "$F/ledger.md" --specs docs/spec.md 2>/dev/null)
+set -e
+assert_eq "$quiet" "ok" "warnings go to stderr: stdout is ok alone"
+case_run aw code amended-unknown.md spec-edit-ok.md
+assert_eq "$code" 0 "amended: a spec outside --specs and a section that does not exist: exit 0"
+assert_has "$out" "warning: amended: spec is not in --specs: docs/other.md §Retry policy" "unknown spec named in a warning"
+assert_has "$out" "warning: amended: section not found in docs/spec.md: §No such section" "unknown section named in a warning"
+assert_eq "$(printf '%s\n' "$out" | grep -c '^reject:')" 0 "no reject"
 
 case_run gd code ok-code.md spec-edit-goal.md
-assert_eq "$code" 3 "## Goal diff: exit 3"
+assert_eq "$code" 3 "root ## Goal diff: exit 3"
 assert_has "$out" "reject: goal: ## Goal changed in docs/spec.md" "goal change named"
 
 case_run nu code ok-code.md spec-no-unchanged.md
@@ -195,9 +209,14 @@ SPECS="docs/nested.md docs/spec.md" EXTRA_BASE="docs/nested.md=spec-nested-base.
 assert_eq "$code" 3 "multi --specs: first spec is the root"
 assert_has "$out" "reject: unchanged: root spec docs/nested.md has no ## Unchanged behavior section" "root choice follows --specs order"
 
+# Only the root Goal is the person's words. A redesign that replaces a subepic's decision may
+# restate that subepic's Goal; the root Goal still rejects beside it.
 SPECS="docs/spec.md docs/nested.md" EXTRA_BASE="docs/nested.md=spec-nested-base.md" EXTRA_WT="docs/nested.md=spec-nested-goal-edit.md" case_run mg code ok-code.md spec-edit-ok.md
-assert_eq "$code" 3 "## Goal change in the second spec: exit 3"
-assert_has "$out" "reject: goal: ## Goal changed in docs/nested.md" "nested Goal change named"
+assert_eq "$out" "ok" "## Goal change in a nested spec passes"
+assert_eq "$code" 0 "nested Goal change: exit 0"
+SPECS="docs/spec.md docs/nested.md" EXTRA_BASE="docs/nested.md=spec-nested-base.md" EXTRA_WT="docs/nested.md=spec-nested-goal-edit.md" case_run mgr code ok-code.md spec-edit-goal.md
+assert_eq "$code" 3 "root ## Goal change beside a nested one: exit 3"
+assert_eq "$(printf '%s\n' "$out" | grep '^reject:')" "reject: goal: ## Goal changed in docs/spec.md" "only the root Goal is named"
 
 echo "amend-check: bad input and git failure"
 case_run gf code ok-code.md spec-edit-ok.md --base no-such-rev
@@ -222,9 +241,11 @@ assert_eq "$out" "ok" "--open: owners by exact whole key, covers: a list of ids"
 case_run open-by-id code open-by-id.md spec-edit-ok.md --open "$F/open-ok.tsv"
 assert_eq "$out" "ok" "--open: owners and covers by id"
 case_run open-stale code open-ok.md spec-edit-ok.md --open "$F/open-stale.tsv"
-assert_has "$out" "reject: owners: not an open ledger key: [Nit] a | b" "--open decides: a ledger row it does not list is not open"
+assert_has "$out" "warning: owners: not an open ledger key: [Nit] a | b (line ignored)" "--open decides: a ledger row it does not list is not open"
+assert_eq "$code" 0 "... and naming it is a warning, not a reject"
 case_run open-quotes code open-quotes.md spec-edit-ok.md --open "$F/open-quotes.tsv"
-assert_has "$out" "reject: owners: not an open ledger key: [Blocking]" "--open: keys are not normalised; a quote variant names no item"
+assert_has "$out" "warning: owners: not an open ledger key: [Blocking]" "--open: keys are not normalised; a quote variant names no item"
+assert_has "$out" "reject: owners: open item missing from owners: " "... so the item it meant is missing from owners"
 case_run open-covers-ids code open-covers-ids.md spec-edit-ok.md --open "$F/open-ok.tsv"
 assert_eq "$out" "ok" "--open: a covers: field that is one exact whole key keeps its comma"
 case_run open-comma-id code comma-id.md spec-edit-ok.md --open "$F/open-comma-id.tsv"
@@ -245,10 +266,10 @@ case_run open-absent code ok-code.md spec-edit-ok.md --open "$TMPROOT/no-such.ts
 assert_eq "$out" "ok" "--open: an absent file falls back to the ledger"
 printf '#\tamend open set\n' > "$TMPROOT/header-only.tsv"
 case_run open-none code ok-code.md spec-edit-ok.md --open "$TMPROOT/header-only.tsv"
-assert_has "$out" "reject: owners: not an open ledger key: [Blocking] src/a.sh:10" "--open: a set with no items is authoritative, the ledger's rows stay closed"
+assert_has "$out" "warning: owners: not an open ledger key: [Blocking] src/a.sh:10" "--open: a set with no items is authoritative, the ledger's rows stay closed"
 : > "$TMPROOT/empty.tsv"
 case_run open-empty code ok-code.md spec-edit-ok.md --open "$TMPROOT/empty.tsv"
-assert_has "$out" "reject: owners: not an open ledger key: [Nit] a | b" "--open: an empty file is an empty set, not an absent one"
+assert_has "$out" "warning: owners: not an open ledger key: [Nit] a | b" "--open: an empty file is an empty set, not an absent one"
 case_run open-idonly code open-idonly.md spec-edit-ok.md --open "$F/open-idonly.tsv"
 assert_has "$out" "reject: reverse: open item not covered by a work: line: e9" "--open: an id-only item is open (owned by its id, here left uncovered)"
 case_run open-idonly-missing code open-ok.md spec-edit-ok.md --open "$F/open-idonly.tsv"

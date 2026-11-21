@@ -97,6 +97,9 @@ func capWalk(t *testing.T, states []wf.StateView, start string, over map[string]
 		if isGraphGate(s) {
 			label = GraphGateSoundLabel // and where every write left the tree sound
 		}
+		if at == "StepTriggers" {
+			label = "ledger triggers read" // a deterministic read: this walk models a readable ledger
+		}
 		if label == "" {
 			return entries, at
 		}

@@ -1151,13 +1151,29 @@ func TestAmendSupersededReplayPreservesTreeMembership(t *testing.T) {
 	for _, parent := range []string{"", "e1", "e1.2"} {
 		t.Run("parent="+parent, func(t *testing.T) {
 			w := redesignWorld()
-			gateOnRead(w, redesignLedgerReads)
-			wftest.Set(w, bd.Show("e1"), bd.Issue{ID: "e1", Type: "epic"})
-			wftest.Set(w, bd.ListByLabel("sp:e1"), []bd.Issue{{ID: "e1.2", Type: "epic", Parent: "e1"}, {ID: "old", Type: "task", Parent: "e1.2", Status: bd.Closed}})
 			selected := parent
 			if selected == "" {
 				selected = "e1"
 			}
+			// The replay this models: the cycle's own supersede already ran, so
+			// the tracker links old to its replacement. Without that link the
+			// closed bead is someone else's closure and the mapping is dropped
+			// (TestRedesignSupersedeReplayNeedsTheTrackerLink).
+			gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+				if gateReadArgs(d) != nil {
+					return gateRead(d,
+						map[string]any{"id": "e1.2", "title": "sub", "status": "open", "issue_type": "epic", "parent": "e1"},
+						map[string]any{"id": "old", "title": "old", "status": "closed", "issue_type": "task", "parent": "e1.2",
+							"dependencies": []map[string]any{{"depends_on_id": "new", "type": "supersedes"}}},
+						map[string]any{"id": "new", "title": "Replace", "status": "open", "issue_type": "task", "parent": selected},
+						// a second child, so the subepic is not a single-child epic to the gate
+						map[string]any{"id": "kept", "title": "kept", "status": "open", "issue_type": "task", "parent": "e1.2"},
+						map[string]any{"id": "kept2", "title": "kept2", "status": "open", "issue_type": "task", "parent": "e1.2"})
+				}
+				return redesignLedgerReads(d)
+			})
+			wftest.Set(w, bd.Show("e1"), bd.Issue{ID: "e1", Type: "epic"})
+			wftest.Set(w, bd.ListByLabel("sp:e1"), []bd.Issue{{ID: "e1.2", Type: "epic", Parent: "e1"}, {ID: "old", Type: "task", Parent: "e1.2", Status: bd.Closed}})
 			wftest.Set(w, bd.ListByLabel("sp:redesign-design-1"), []bd.Issue{{ID: "new", Title: "Replace", Parent: selected}})
 			plan := BeadPlan{Items: []WorkItem{{Title: "Replace", Parent: parent}}, Supersedes: []beadReplacement{{Old: "old", Replacement: "Replace"}}}
 			tr := runRedesign(t, w, planOut(t, plan), amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "r.md"))
@@ -1535,9 +1551,11 @@ func TestRedesignUnreadableTreeStillStopsUnfiled(t *testing.T) {
 
 // r1-sol Amend#1: the record superseded the Integration sweep (r1x-8gp.14)
 // with an ordinary task, leaving the run with no bead consuming every leaf.
-// amend-check refuses it (--sweep, so Amend Mode redoes the record); the
-// tracker identity check refuses it again as a backstop.
-func TestRedesignRefusesSupersedingTheSweep(t *testing.T) {
+// amend-check warns (--sweeps) and passes the record; BeadsFiled drops the
+// sweep's supersedes line, so the sweep stays open and the replacement is
+// filed as ordinary work. The tracker identity check still refuses a plan
+// that reaches it with the line, as a backstop.
+func TestRedesignDropsSupersedingTheSweep(t *testing.T) {
 	sweep := bd.Issue{ID: "r1x-8gp.14", Title: sweepTitlePrefix + " demo", Parent: "r1x-8gp"}
 	tree := []bd.Issue{{ID: "r1x-8gp", Type: "epic"}, sweep, {ID: "r1x-8gp.2", Title: "Leaf", Parent: "r1x-8gp"}}
 	if got := openSweeps(tree, "r1x-8gp"); !slices.Equal(got, []string{sweep.ID}) {
@@ -1563,10 +1581,21 @@ func TestRedesignRefusesSupersedingTheSweep(t *testing.T) {
 		!strings.Contains(err.Error(), "remove the supersedes line for at least one in-epic sweep") {
 		t.Fatalf("err = %v, want the sweep refused with the next step, despite the foreign sweep", err)
 	}
-	// Another open sweep remains: the epic keeps one.
+	// The filing absorbs it: the sweep's line is dropped, the work item stays.
+	kept, repairs := dropAbsorbedSupersedes(plan, tree, nil, nil, in)
+	if len(kept.Supersedes) != 0 || len(kept.Items) != 1 || len(repairs) != 1 || !strings.Contains(repairs[0], "no open Integration sweep; dropped") {
+		t.Fatalf("dropAbsorbedSupersedes = %+v, repairs %v, want the sweep line dropped and journaled", kept, repairs)
+	}
+	if err := validateAmendTrackerIdentities(kept, tree, in); err != nil {
+		t.Errorf("the plan without the sweep line: %v", err)
+	}
+	// Another open sweep remains: the epic keeps one, and the line stays.
 	other := bd.Issue{ID: "r1x-8gp.30", Title: sweepTitlePrefix + " demo", Parent: "r1x-8gp"}
 	if err := validateAmendTrackerIdentities(plan, append(slices.Clone(tree), other), in); err != nil {
 		t.Errorf("a second open sweep remains: %v", err)
+	}
+	if kept, repairs := dropAbsorbedSupersedes(plan, append(slices.Clone(tree), other), nil, nil, in); len(kept.Supersedes) != 1 || len(repairs) != 0 {
+		t.Errorf("a second open sweep remains: %+v, repairs %v, want the line kept", kept, repairs)
 	}
 	plan.Supersedes[0].Old = "r1x-8gp.2"
 	if err := validateAmendTrackerIdentities(plan, tree, in); err != nil {
@@ -1600,8 +1629,8 @@ func TestRedesignPassesTheSweepToAmendCheck(t *testing.T) {
 
 // r1-sol rewind2: round 1 superseded .1 -> .17 (and others); the route-back
 // round listed .1 again. AmendItems hands amend-check every closed bead with
-// its replacement (--closed), and BeadsFiled refuses the plan as a backstop.
-func TestRedesignRefusesSupersedingAClosedBead(t *testing.T) {
+// its replacement (--closed), which warns; BeadsFiled drops the line.
+func TestRedesignDropsSupersedingAClosedBead(t *testing.T) {
 	gt := linuxTree(gb("r.1", func(b *gateBead) { b.Status = "closed"; b.SupersededBy = "r.17" }),
 		gb("r.4", func(b *gateBead) { b.Status = "closed" }), gb("r.2"), gb("r.17"))
 	if got, want := amendClosedList(gt), "r.1>r.17,r.4"; got != want {
@@ -1609,17 +1638,34 @@ func TestRedesignRefusesSupersedingAClosedBead(t *testing.T) {
 	}
 	tree := []bd.Issue{{ID: "r", Type: "epic"}, {ID: "r.1", Parent: "r", Status: bd.Closed}, {ID: "r.2", Parent: "r", Status: bd.Open}}
 	plan := BeadPlan{Items: []WorkItem{{Title: "Round two"}}, Supersedes: []beadReplacement{{Old: "r.1", Replacement: "Round two"}}}
-	if err := closedSupersedes(plan, tree, nil); err == nil || !strings.Contains(err.Error(), `"r.1" is already closed`) {
-		t.Fatalf("err = %v, want r.1 refused", err)
+	in := RedesignInput{Loop: LoopDesign, EpicID: "r"}
+	if kept, repairs := dropAbsorbedSupersedes(plan, tree, nil, nil, in); len(kept.Supersedes) != 0 || len(kept.Items) != 1 ||
+		len(repairs) != 1 || !strings.Contains(repairs[0], "supersedes r.1: already closed; dropped") {
+		t.Fatalf("dropAbsorbedSupersedes = %+v, repairs %v, want r.1's line dropped and journaled", kept, repairs)
 	}
-	// A replay of this cycle's own filing: its replacement is filed, so the
-	// closure is this plan's own supersede.
-	if err := closedSupersedes(plan, tree, []bd.Issue{{ID: "r.28", Title: "Round two"}}); err != nil {
-		t.Errorf("replay of the plan's own supersede: %v", err)
+	// A replay of this cycle's own filing: its replacement is filed and the
+	// tracker links the old bead to it, so the closure is this plan's own
+	// supersede and the line stays.
+	filedReplacement := []bd.Issue{{ID: "r.28", Title: "Round two", Parent: "r"}}
+	if kept, repairs := dropAbsorbedSupersedes(plan, tree, filedReplacement, map[string]string{"r.1": "r.28"}, in); len(kept.Supersedes) != 1 || len(repairs) != 0 {
+		t.Errorf("replay of the plan's own supersede: %+v, repairs %v, want the line kept", kept, repairs)
+	}
+	// The replacement is filed but the old bead was closed by something else:
+	// no link, or a link to another bead (an earlier round's replacement).
+	for _, links := range []map[string]string{nil, {"r.1": "r.17"}} {
+		if kept, repairs := dropAbsorbedSupersedes(plan, tree, filedReplacement, links, in); len(kept.Supersedes) != 0 || len(repairs) != 1 {
+			t.Errorf("links %v: %+v, repairs %v, want r.1's line dropped: a filed replacement does not prove who closed it", links, kept, repairs)
+		}
+	}
+	if !closedWithFiledReplacement(plan, tree, filedReplacement, in) || closedWithFiledReplacement(plan, tree, nil, in) {
+		t.Errorf("closedWithFiledReplacement: want true only with the replacement filed")
+	}
+	if got := supersedeLinks(gt); len(got) != 1 || got["r.1"] != "r.17" {
+		t.Errorf("supersedeLinks = %v, want r.1 -> r.17", got)
 	}
 	plan.Supersedes[0].Old = "r.2"
-	if err := closedSupersedes(plan, tree, nil); err != nil {
-		t.Errorf("an open bead: %v", err)
+	if kept, repairs := dropAbsorbedSupersedes(plan, tree, nil, nil, in); len(kept.Supersedes) != 1 || len(repairs) != 0 {
+		t.Errorf("an open bead: %+v, repairs %v, want the line kept", kept, repairs)
 	}
 
 	w := redesignWorld()

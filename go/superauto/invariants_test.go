@@ -581,9 +581,11 @@ func TestInvariant08ValidatedRouting(t *testing.T) {
 		// impasse's plan, the conflict step-back record) or hand it on
 		// (CodeFixCrossCheck to CodeFixConflicts, which branches on a closed
 		// enum): none routes on text.
+		// StepTriggers reads the ledger's `triggers:` line into two typed
+		// booleans and has one result edge: it routes on nothing.
 		codePlan := map[string]bool{"CodeFixWorkItems": true, "CodeFixPropose": true, "CodeFixCrossCheck": true, "CodeFixImpasse": true, "CodeConflictStepBack": true}
 		if s.Cases == nil && !strings.HasSuffix(s.Name, "GateRepair") && s.Name != "RegressionItems" && s.Name != "ReportSweep" &&
-			s.Name != "StepKeys" && s.Name != "StepBackAgent" && s.Name != "ScopeFilter" &&
+			s.Name != "StepKeys" && s.Name != "StepTriggers" && s.Name != "StepBackAgent" && s.Name != "ScopeFilter" &&
 			s.Name != "LedgerCheck" && s.Name != "LedgerKeep" && s.Name != "LedgerSpentKeep" && s.Name != "LedgerDecide" && !codePlan[s.Name] {
 			t.Errorf("%s (%s) has no Cases table: a Route closure would route on text the walk cannot see", s.Name, s.Kind)
 		}

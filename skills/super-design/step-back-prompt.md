@@ -102,13 +102,15 @@ Task tool (general-purpose), model tier: strong:
     show it held.]
 
     ## Triggers
-    - `no-progress` and `recurrence`: computed by findings-ledger. Copy each name the ledger's
-      `triggers:` line lists into your `triggers:` field; never add or drop one.
+    - `no-progress` and `recurrence` are mechanical: findings-ledger computes them, and the
+      ledger's `triggers:` line names the ones that fired, with their evidence. The run reads
+      them from the ledger itself, so you do not need to copy them into your `triggers` field.
     - `shared-cause`: at least two open findings stem from one design decision.
     - `defect-type`: a finding touches an interface, a contract, shared data or externally
       observable behaviour, rather than an algorithm or internal structure.
 
-    When the ledger names a mechanical trigger, `local` is rejected by the caller's check. A
+    When the ledger names a mechanical trigger, look hard for an owning decision; if there is
+    none, answer `local` and say why in `pattern` and `summary`. A
     `redesign` must name the owning decision (in `changes:`): ask which design decision owns these
     findings, and whether it should change. Keep it targeted: change the one decision that
     generates the findings, not the whole design.
@@ -121,7 +123,7 @@ Task tool (general-purpose), model tier: strong:
     ## Output contract (exact — return one JSON object matching this shape, no prose outside it)
 
     - `decision`: `"local"` | `"redesign"` (required)
-    - `triggers`: array of strings from `no-progress`, `recurrence`, `shared-cause`, `defect-type`; `[]` for none (required)
+    - `triggers`: array of strings from `no-progress`, `recurrence`, `shared-cause`, `defect-type`: the triggers you judge to apply (the run takes the mechanical ones from the ledger, not from this list); `[]` for none (required)
     - `summary`: one line — becomes the caller's `stepBack<Design|Code>-round-<N>` record (required)
     - `pattern`: the recurrence or cluster you found, citing finding keys; `"none"` if none (required)
     - `clusters`: array, `[]` for none (required). One entry per cluster of findings that share one cause and one fix:

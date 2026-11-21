@@ -27,7 +27,11 @@ import (
 // Attempt 1 ran under the old contract (the Markdown ledger decided what
 // was open), so it tests the key comparison: the old script refused 11
 // owners keys over quote variants; normalised, only the one key the
-// designer really truncated ("...") is refused.
+// designer really truncated ("...") is named.
+//
+// Since the guard audit an owners key that is not open is a warning and the
+// line is ignored, so the lines counted here are the owners rejects (an open
+// item the record leaves out) and the owners warnings together.
 func TestAmendCheckReadsTheCanonicalOpenSetFromB3(t *testing.T) {
 	needBash(t)
 	check, err := filepath.Abs("../../skills/super-design/scripts/amend-check")
@@ -36,7 +40,7 @@ func TestAmendCheckReadsTheCanonicalOpenSetFromB3(t *testing.T) {
 	}
 	for _, tc := range []struct {
 		attempt  string
-		markdown []string // the owners rejects now, against the Markdown ledger (substrings)
+		markdown []string // the owners lines now, against the Markdown ledger (substrings)
 		openSet  bool     // the attempt owned findings.json's open items
 	}{
 		{"a1", []string{"not an open ledger key: [Should-fix] §Sub-cell rendering, Unicode detection (line 131): ..."}, false},
@@ -75,7 +79,7 @@ func TestAmendCheckReadsTheCanonicalOpenSetFromB3(t *testing.T) {
 				out, _ := cmd.CombinedOutput()
 				var rejects []string
 				for _, line := range strings.Split(string(out), "\n") {
-					if strings.HasPrefix(line, "reject: owners:") {
+					if strings.HasPrefix(line, "reject: owners:") || strings.HasPrefix(line, "warning: owners:") {
 						rejects = append(rejects, line)
 					}
 				}
@@ -84,7 +88,7 @@ func TestAmendCheckReadsTheCanonicalOpenSetFromB3(t *testing.T) {
 			got := owners()
 			if tc.openSet {
 				if len(got) != 17 {
-					t.Errorf("against the Markdown ledger: %d owners rejects, want the 17 recorded:\n%s", len(got), strings.Join(got, "\n"))
+					t.Errorf("against the Markdown ledger: %d owners lines, want the 17 recorded (7 rejects, 10 warnings):\n%s", len(got), strings.Join(got, "\n"))
 				}
 				if got := owners("--open", open); len(got) != 0 {
 					t.Errorf("against the canonical open set: owners rejects\n%s", strings.Join(got, "\n"))

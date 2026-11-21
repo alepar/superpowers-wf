@@ -370,12 +370,101 @@ func (f fixOut) settlement() FindingDisposition {
 }
 
 // stepBackOutOf is the part of the step-back result Step 1's branch acts on.
-// Thrash is recurrence with no progress, both computed by findings-ledger.
-func stepBackOutOf(r StepBackResult) stepBackOut {
-	return stepBackOut{
-		Decision: r.Decision,
-		Thrash:   slices.Contains(r.Triggers, "no-progress") && slices.Contains(r.Triggers, "recurrence"),
+// Thrash is recurrence with no progress, both computed by findings-ledger and
+// read from the ledger's own `triggers:` line (t), never from the seat's
+// `triggers` list: the seat decides local or redesign, not the breach test.
+func stepBackOutOf(r StepBackResult, t ledgerTriggers) stepBackOut {
+	return stepBackOut{Decision: r.Decision, Thrash: t.thrash()}
+}
+
+// ledgerTriggers are the mechanical triggers findings-ledger wrote on the
+// `triggers:` line of a round's Markdown ledger. Round is the round they
+// were read in, counted from 1: the zero value is "not read". Its JSON name
+// is not `round`: an output's field names bind the edge templates, and
+// {round} is the fix loop's.
+type ledgerTriggers struct {
+	Round      int  `json:"triggersRound"`
+	NoProgress bool `json:"noProgress"`
+	Recurrence bool `json:"recurrence"`
+}
+
+// thrash is the breach test: recurrence with no progress.
+func (t ledgerTriggers) thrash() bool { return t.NoProgress && t.Recurrence }
+
+// in is t when it was read in round, else no trigger. ComputedOf is not
+// scoped to a round: a round that did not read its ledger's triggers (the
+// code loop goes on without a ledger it could not rebuild or read; an adopted
+// run journaled past the read) must not act on an earlier round's.
+func (t ledgerTriggers) in(round int) ledgerTriggers {
+	if t.Round != round {
+		return ledgerTriggers{}
 	}
+	return t
+}
+
+// ledgerTriggersScript prints the `triggers:` line of the Markdown ledger $1.
+// A missing file or a ledger without the line exits non-zero.
+const ledgerTriggersScript = `grep -m1 '^triggers:' -- "$1"`
+
+// ledgerTriggersRead reads the `triggers:` line findings-ledger wrote to the
+// Markdown ledger at path (a records-relative name).
+func ledgerTriggersRead(path string) wf.Observation[shell.Result] {
+	return shell.Observe(shell.Run("bash", "-c", ledgerTriggersScript, "ledger-triggers", inRecords(path)))
+}
+
+// observedLedgerTriggers are the mechanical triggers of the ledger o reads,
+// stamped with round. A ledger that cannot be read, or has no `triggers:`
+// line, is an error: never "no triggers".
+func observedLedgerTriggers(c wf.Ctx, o wf.Observation[shell.Result], round int) (ledgerTriggers, error) {
+	r, err := wf.Observed(c, o)
+	if err != nil {
+		return ledgerTriggers{}, err
+	}
+	line := strings.TrimSpace(r.Stdout)
+	if r.Exit != 0 || !strings.HasPrefix(line, "triggers:") {
+		return ledgerTriggers{}, fmt.Errorf("the findings ledger's triggers: line is unreadable (exit %d): %s", r.Exit, strings.TrimSpace(r.Stderr))
+	}
+	names := ledgerTriggerNames(line)
+	return ledgerTriggers{Round: round, NoProgress: slices.Contains(names, "no-progress"), Recurrence: slices.Contains(names, "recurrence")}, nil
+}
+
+// ledgerTriggerNames are the trigger names of a ledger `triggers:` line:
+// `triggers: none`, or `<name>(<evidence>)` items separated by `, `. A name is
+// the text before its `(`; evidence parentheses nest and may hold commas
+// (findings-ledger's Output section).
+func ledgerTriggerNames(line string) []string {
+	s := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(line), "triggers:"))
+	if strings.EqualFold(s, "none") {
+		return nil
+	}
+	lower := func(b byte) bool { return b >= 'a' && b <= 'z' }
+	var names []string
+	for i := 0; i < len(s); {
+		if !lower(s[i]) {
+			i++
+			continue
+		}
+		j := i
+		for j < len(s) && (lower(s[j]) || s[j] == '-') {
+			j++
+		}
+		if name := s[i:j]; !slices.Contains(names, name) {
+			names = append(names, name)
+		}
+		if i = j; i < len(s) && s[i] == '(' {
+			for depth := 0; i < len(s); i++ {
+				if s[i] == '(' {
+					depth++
+				} else if s[i] == ')' {
+					if depth--; depth == 0 {
+						i++
+						break
+					}
+				}
+			}
+		}
+	}
+	return names
 }
 
 // freshStepBack is the part of Step 1's record StepBranch may act on:
@@ -736,6 +825,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		ReportsArg             struct{}
 		StepKeys               struct{}
 		StepLedger             struct{}
+		StepTriggers           struct{}
 		Step1                  struct{}
 		Step1File              struct{}
 		StepCheck              struct{}
@@ -1163,8 +1253,14 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	stepBack := wf.NewArtifact[StepBackRecord](step1, "step-back", inRecords(designStepBackPath))
 	stepCheck := Invoke[StepCheck](d, StepBackCheck,
 		"--step-back", inRecords(designStepBackPath), "--keys", inRecords(topKeysPath), "--ledger", inRecords(designLedgerPath))
+	// StepTriggers reads the mechanical triggers off the ledger the round just
+	// rebuilt, before the step-back seat runs: the breach test is the ledger's.
+	triggersRead := ledgerTriggersRead(designLedgerPath)
+	triggers := wf.NewCompute[StepTriggers, ledgerTriggers](d, func(c wf.Ctx) (ledgerTriggers, error) {
+		return observedLedgerTriggers(c, triggersRead, c.Count(roastDesignRound)+1)
+	}).Observes(triggersRead)
 	branch := wf.NewCompute[StepBranch, stepBranchKind](d, func(c wf.Ctx) (stepBranchKind, error) {
-		out := freshStepBack(stepBackOutOf(wf.OutputOf(c, step1)), c.Count(stepBackValid))
+		out := freshStepBack(stepBackOutOf(wf.OutputOf(c, step1), wf.ComputedOf(c, triggers).in(c.Count(roastDesignRound)+1)), c.Count(stepBackValid))
 		switch {
 		case out.Thrash:
 			return branchThrash, nil
@@ -2292,10 +2388,15 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		return keysWritten.With(keysFile(o.Text))
 	}, keysWritten.With(keysFile("")), keysUnreadable)
 	ledgerCall.Route(
-		wf.On(LedgerOK, ledgerCall.To(step1, "ledger rebuilt").Optional().With(
+		wf.On(LedgerOK, ledgerCall.To(triggers, "ledger rebuilt").Optional().With(
 			treeDumpEffect(wf.KeyWith("tree-dump", "step1", wf.Template("{epicId}"), wf.Template("{round}")), "{epicId}"))),
 		wf.On(LedgerBadInput, ledgerCall.To(ledgerCall.Cmd, "bad input: drop the named report and retry")),
 	)
+	// A ledger whose triggers: line cannot be read stops the loop, as the
+	// design loop's other ledger reads do: never read as "no triggers".
+	triggers.Retry(wf.Retry[StepTriggers](wf.Const(1), triggers.To(tStopped, "StepTriggers failed x1: ledger triggers unreadable")).
+		OnClass(wf.Unavailable, triggers.To(tStopped, "ledger unavailable: stop")))
+	triggers.Then(triggers.To(step1, "ledger triggers read"))
 	// One arrival per design round, so cap = roastDesignRound + 1 leaves one
 	// repair of a bad input per run (growing with rounds, as the code loop's
 	// StepLedger); the arrival past it stops.

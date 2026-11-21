@@ -37,21 +37,31 @@
 # splits its keys before each `[`. Open ledger rows are those with status `open`, `open (returned rN)` or `open (fix not landed)`, roast
 # and final-review alike. `covers:` is the last ` | ` field of a work: line, so a ` | ` inside a key
 # is safe; its keys split only on `, [`.
+# The script checks the record's form: required fields, well-formed lines, complete accounting of
+# the open items. It does not re-verify what the designer attests (the `amended:` list is not
+# compared to the diff), and what the run can absorb is a `warning:` line on stderr with the line
+# ignored, never a reject. The two content rules that remain protect the person's words: the root
+# spec's `## Goal` and `## Requirement baseline`.
 # Rules, checked in this order, each printing `reject: <rule>: <detail>`:
-#   owners    every open key is in owners:, and every owners: key is an open key, each key once
+#   owners    every open key is in owners:, each key once; an owners: key that is not an open key
+#             is ignored with a warning
 #   work      every work: line has a non-empty, pipe-free, unique title and covers at least one key
 #   reverse   every non-disputed open key is in some work: covers:; under --loop design a key that
 #             is `owner:` a section listed in amended: also passes (a `local` key still needs a work:
 #             line); under --loop code it does not, since only a bead changes code
 #   supersedes under --loop code any item rejects; under --loop design each item is `<id> -> <title>`
-#             (id a single `[A-Za-z0-9._-]+` token), its title equals a work: line title, and its id is
-#             not a CLOSED bead (closed or already superseded, as by an earlier round); the items
-#             together do not supersede every SWEEP_IDS bead: the epic keeps an open Integration sweep,
-#             which consumes every leaf and is not amend work
-#   amended   every `<spec> §<section>` in amended: has a changed line inside that section in
-#             `git diff REV -- SPECS`
-#   goal      the `## Goal` body text (fence-aware) is identical between REV and the working tree,
-#             and no diff line falls inside it; a Goal present on one side only is a change
+#             (id a single `[A-Za-z0-9._-]+` token) and its title equals a work: line title. A line
+#             whose id is a CLOSED bead (closed or already superseded, as by an earlier round) is
+#             ignored with a warning, and so are the lines that together would supersede every
+#             SWEEP_IDS bead: the epic keeps an open Integration sweep, which consumes every leaf
+#             and is not amend work. The redesign cycle drops the same lines before it files.
+#   amended   no reject. A listed `<spec> §<section>` that is not in --specs, is not found, or has no
+#             changed line in `git diff REV -- SPECS` prints a warning: the list is the designer's
+#             attestation
+#   goal      the ROOT spec's `## Goal` body text (fence-aware) is identical between REV and the
+#             working tree, and no diff line falls inside it; a Goal present on one side only is a
+#             change. A nested (subepic) spec's Goal is not checked: a redesign that replaces a
+#             subepic's decision may restate that subepic's goal
 #   unchanged the root spec has an `## Unchanged behavior` section
 #   baseline  the root spec's `## Requirement baseline` body is identical between REV and the working
 #             tree when REV has one, and is not added when REV lacks it for a tracked spec (only the
@@ -62,7 +72,7 @@
 #             reviewer's judgment, never this script's
 # Spec paths are compared normalised: `./docs/x.md` and `docs/x.md` are the same spec, in --specs and
 # in owners: and amended: alike. A spec absent from REV and untracked (one the amendment created) is diffed as
-# all-added, so its sections count as changed; its Goal is new, not edited, so the goal rule skips it.
+# all-added, so its sections count as changed; a root spec that is new has a new Goal, not an edited one, so the goal rule skips it.
 #
 # Does not: edit or restore specs, file beads, write overrides (Amend Mode does), or re-check the
 # step-back record (step-back-check does). It has no side effects, so resume re-runs it on the
@@ -71,7 +81,8 @@
 # Role: the gate Amend Mode and resume pass before acting on a record; no caller acts on an amend
 # file this script has not passed.
 #
-# Prints `ok`, or one `reject:` line per problem. Pure bash, awk and git: needs no jq.
+# Prints `ok`, or one `reject:` line per problem, on stdout; `warning:` lines go to stderr and never
+# change the exit code. Pure bash, awk and git: needs no jq.
 # Exit 0 ok, 3 rejected, 2 bad input; a git failure is exit 2, never a reject.
 set -euo pipefail
 
@@ -298,7 +309,7 @@ LC_ALL=C awk -F'\t' -v loop="$loop" -v dir="$tmp" -v canon="$canon" '
   }
   END {
     for (i = 1; i <= no; i++) if (!(order[i] in okind)) reject("owners: open item missing from owners: " disp[order[i]])
-    for (i = 1; i <= nb; i++) reject("owners: not an open ledger key: " bad[i])
+    for (i = 1; i <= nb; i++) print "warning: owners: not an open ledger key: " bad[i] " (line ignored)" > "/dev/stderr"
     for (i = 1; i <= nt; i++) if ((titles[i] in nocover) && !(titles[i] in shown)) { shown[titles[i]] = 1; reject("work: no covers: " titles[i]) }
     for (i = 1; i <= no; i++) {
       k = order[i]
@@ -309,8 +320,9 @@ LC_ALL=C awk -F'\t' -v loop="$loop" -v dir="$tmp" -v canon="$canon" '
   }
 ' "$tmp/open.txt" "$tmp/owners.norm" "$tmp/amended.norm" "$tmp/work.txt"
 
-# --- check 3b: supersedes: lines (code loop supersedes nothing; design titles match a work: line;
-# the epic keeps an open Integration sweep) ---
+# --- check 3b: supersedes: lines (code loop supersedes nothing; design titles match a work: line).
+# A closed id, and lines that would leave the epic with no open Integration sweep, are warnings:
+# the redesign cycle drops those lines before it files. ---
 awk -F'\t' -v loop="$loop" -v sweeps="$sweeps" -v closed="$closed" -v dir="$tmp" '
   BEGIN {
     n = split(closed, cl, ",")
@@ -320,7 +332,7 @@ awk -F'\t' -v loop="$loop" -v sweeps="$sweeps" -v closed="$closed" -v dir="$tmp"
   {
     if (loop == "code") { print "reject: supersedes: code loop supersedes nothing: " $1 >> (dir "/rejects"); next }
     if (!($2 in wt)) print "reject: supersedes: no work: line titled: " $2 >> (dir "/rejects")
-    if ($1 in shut) print "reject: supersedes: " $1 " is already closed" (shut[$1] != "" ? " (superseded by " shut[$1] ")" : "") ": list only open beads; drop this line" (shut[$1] != "" ? ", or supersede " shut[$1] " if it is what the amendment replaces" : "") >> (dir "/rejects")
+    if ($1 in shut) { print "warning: supersedes: " $1 " is already closed" (shut[$1] != "" ? " (superseded by " shut[$1] ")" : "") ", line ignored" > "/dev/stderr"; next }
     gone[$1] = 1
   }
   END {
@@ -331,7 +343,7 @@ awk -F'\t' -v loop="$loop" -v sweeps="$sweeps" -v closed="$closed" -v dir="$tmp"
       if (!(sw[i] in gone)) exit
       named = named (i > 1 ? ", " : "") sw[i]
     }
-    print "reject: supersedes: leaves the epic with no open Integration sweep (" named "): remove the supersedes line for at least one in-epic sweep; keep leaf replacement work separate" >> (dir "/rejects")
+    print "warning: supersedes: would leave the epic with no open Integration sweep (" named "), sweep lines ignored: the sweep stays open" > "/dev/stderr"
   }
 ' "$tmp/work.txt" "$tmp/supersedes.txt"
 
@@ -387,30 +399,29 @@ touched() {
   ' "$1"
 }
 
-# --- check 4: every amended section has a changed line inside it ---
+# --- check 4: the amended: list is the designer's attestation. A section with no changed line is a
+# warning on stderr, never a reject. ---
 while IFS=$'\t' read -r aspec asec; do
   [ -n "$aspec" ] || continue
   idx=$(spec_index "$aspec")
-  if [ -z "$idx" ]; then echo "reject: amended: spec is not in --specs: $aspec §$asec" >> "$rejects"; continue; fi
+  if [ -z "$idx" ]; then echo "warning: amended: spec is not in --specs: $aspec §$asec" >&2; continue; fi
   nr=$(ranges "${specs[$((idx - 1))]}" "$asec" | tr '\n' ' ')
   br=$(ranges "$tmp/base.$idx" "$asec" | tr '\n' ' ')
-  if [ -z "$nr$br" ]; then echo "reject: amended: section not found in $aspec: §$asec" >> "$rejects"; continue; fi
-  [ "$(touched "$tmp/diff.$idx" "$nr" "$br")" = 1 ] || echo "reject: amended: no changed line in section: $aspec §$asec" >> "$rejects"
+  if [ -z "$nr$br" ]; then echo "warning: amended: section not found in $aspec: §$asec" >&2; continue; fi
+  [ "$(touched "$tmp/diff.$idx" "$nr" "$br")" = 1 ] || echo "warning: amended: no changed line in section: $aspec §$asec" >&2
 done < <(awk '!seen[$0]++' "$tmp/amended.txt")
 
-# --- check 5: the ## Goal body is unchanged: same text, and no diff line inside it ---
-i=0
-for sp in "${specs[@]}"; do
-  i=$((i + 1))
-  [ ! -e "$tmp/new.$i" ] || continue
+# --- check 5: the root spec's ## Goal body is unchanged: same text, and no diff line inside it.
+# The root Goal is the person's words; a nested spec's Goal is the design's own and is not checked. ---
+if [ ! -e "$tmp/new.1" ]; then
+  sp=${specs[0]}
   nr=$(ranges "$sp" Goal 2 | tr '\n' ' ')
-  br=$(ranges "$tmp/base.$i" Goal 2 | tr '\n' ' ')
-  [ -n "$nr$br" ] || continue
-  if [ -z "$nr" ] || [ -z "$br" ] || [ "$(touched "$tmp/diff.$i" "$nr" "$br")" = 1 ] \
-     || [ "$(goal_body "$sp")" != "$(goal_body "$tmp/base.$i")" ]; then
+  br=$(ranges "$tmp/base.1" Goal 2 | tr '\n' ' ')
+  if [ -n "$nr$br" ] && { [ -z "$nr" ] || [ -z "$br" ] || [ "$(touched "$tmp/diff.1" "$nr" "$br")" = 1 ] \
+     || [ "$(goal_body "$sp")" != "$(goal_body "$tmp/base.1")" ]; }; then
     echo "reject: goal: ## Goal changed in $sp" >> "$rejects"
   fi
-done
+fi
 
 # --- check 5b: the root spec's ## Requirement baseline body is unchanged. Only a human scope
 # change may add to it, committed by the orchestrator before the designer runs, so it is in REV. ---

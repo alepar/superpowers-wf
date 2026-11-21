@@ -202,25 +202,40 @@ func TestStepBackClusterFieldsStaySingleLine(t *testing.T) {
 	}
 }
 
-func TestStepBackThrashAndTriggerAreDerivedFromTriggers(t *testing.T) {
+// The breach test reads the ledger's own `triggers:` line: the seat's
+// `triggers` list decides nothing mechanical, whatever it lists. Trigger is
+// any trigger, the ledger's or a semantic one of the seat's.
+func TestStepBackThrashAndTriggerAreDerivedFromTheLedgerTriggers(t *testing.T) {
 	cases := []struct {
-		triggers []string
-		want     topStepOut
+		ledger string
+		seat   []string
+		want   topStepOut
 	}{
-		{[]string{}, topStepOut{Decision: "local"}},
-		{[]string{"shared-cause"}, topStepOut{Decision: "local", Trigger: true}},
-		{[]string{"no-progress"}, topStepOut{Decision: "local", Trigger: true}},
-		{[]string{"recurrence", "no-progress"}, topStepOut{Decision: "local", Trigger: true, Thrash: true}},
+		{"triggers: none", []string{}, topStepOut{Decision: "local"}},
+		{"triggers: none", []string{"shared-cause"}, topStepOut{Decision: "local", Trigger: true}},
+		{"triggers: none", []string{"recurrence", "no-progress"}, topStepOut{Decision: "local", Trigger: true}},
+		{"triggers: no-progress(r1 Blocking keys all re-confirmed in r2: 1)", []string{}, topStepOut{Decision: "local", Trigger: true}},
+		{"triggers: recurrence([Should-fix] auth/session.ts:12, 14 in r1, r2)", []string{}, topStepOut{Decision: "local", Trigger: true}},
+		{"triggers: recurrence(regressedB=1, returned=2), no-progress(r1 keys (all), again: 1)\n", []string{}, topStepOut{Decision: "local", Trigger: true, Thrash: true}},
 	}
 	for _, c := range cases {
 		r := stepBackLocal()
-		r.Triggers = c.triggers
-		if got := stepOutOf(r); got != c.want {
-			t.Errorf("triggers %v: %+v, want %+v", c.triggers, got, c.want)
+		r.Triggers = c.seat
+		names := ledgerTriggerNames(c.ledger)
+		lt := ledgerTriggers{Round: 1, NoProgress: slices.Contains(names, "no-progress"), Recurrence: slices.Contains(names, "recurrence")}
+		if got := stepOutOf(r, lt, 1, 1); got != c.want {
+			t.Errorf("ledger %q, seat %v: %+v, want %+v", c.ledger, c.seat, got, c.want)
 		}
-		if got := stepBackOutOf(r); got.Thrash != c.want.Thrash || got.Decision != "local" {
-			t.Errorf("triggers %v: design view %+v", c.triggers, got)
+		if got := stepBackOutOf(r, lt); got.Thrash != c.want.Thrash || got.Decision != "local" {
+			t.Errorf("ledger %q, seat %v: design view %+v", c.ledger, c.seat, got)
 		}
+		// Another round's read is not this round's.
+		if got := stepOutOf(r, lt.in(2), 1, 1); got.Thrash {
+			t.Errorf("ledger %q: a round-1 read thrashes round 2", c.ledger)
+		}
+	}
+	if got := ledgerTriggerNames("triggers: no-progress(a, b (c), d), recurrence(e)"); !slices.Equal(got, []string{"no-progress", "recurrence"}) {
+		t.Errorf("ledgerTriggerNames = %v, want the two names, evidence skipped", got)
 	}
 }
 

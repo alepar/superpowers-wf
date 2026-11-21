@@ -26,8 +26,9 @@ Task tool (general-purpose), model tier: strong:
 
     Write scope. Edit the owning sections of the spec files in [SPEC_PATHS] by default; edit
     another section when the change needs it, and list it in `amended:`. Write the amend record
-    at [AMEND_RECORD_PATH]. Never edit any `## Goal` section or the root spec's
-    `## Requirement baseline`. Never file or edit
+    at [AMEND_RECORD_PATH]. Leave the root spec's `## Goal` and `## Requirement baseline`
+    unchanged. Restate a subepic spec's `## Goal` only when the changed decision requires it, and
+    say so by listing that section in `amended:`. Never file or edit
     beads: the caller files the `work:` items. Never touch run.md or any run-state file. You
     don't need to run tests or roasts; the run does. Read-only commands (`git diff`, `git log`,
     `git show`, `bd show`, `bd list`) are fine.
@@ -86,8 +87,7 @@ Task tool (general-purpose), model tier: strong:
     Edit the owning spec sections so the decision changes, concretely enough to build from. Keep
     each amendment targeted: change the one decision that generates the findings, not the whole
     design. Write or update `## Unchanged behavior` in [ROOT_SPEC_PATH]: bullets of behavior the
-    amendment must not change. List every section you edited in `amended:`, and edit every
-    section you list. Write one `work:` line per new work item, decomposition-ready, with these
+    amendment must not change. List the sections you edited in `amended:`. Write one `work:` line per new work item, decomposition-ready, with these
     fields in order: a unique title, a short description naming the boundaries it owns and
     consumes, a files hint, `parent:`, `blocked-by:`, and `covers:` last.
 
@@ -127,13 +127,13 @@ Task tool (general-purpose), model tier: strong:
     A human scope change row (`S<n>`) that covers the difference may be cited in the reason.
 
     `[LOOP]` = `design` only: list each open bead in the task-tree dump whose decision your
-    amendment replaces, with the `work:` title that replaces it, in `supersedes:`. Only open
-    beads: a closed or already-superseded bead (such as one an earlier amend round replaced) is
-    never listed. Leave an open Integration sweep in place: the sweep is not amend work. `[LOOP]` =
+    amendment replaces, with the `work:` title that replaces it, in `supersedes:`. List open
+    beads; a closed one is ignored. Leave an open Integration sweep in place: the sweep is not
+    amend work, and lines that would supersede every open sweep are ignored. `[LOOP]` =
     `code`: write `supersedes: none`.
 
     ## Coverage rule (amend-check enforces it)
-    - Every open key appears in `owners:`, and every `owners:` key is an open ledger key.
+    - Every open key appears in `owners:`, each once. An `owners:` key that is not open is ignored.
     - Every non-disputed open key appears in some `work:` line's `covers:`:
       - `[LOOP]` = `code`: always a `work:` line, since only a bead changes code. An `owner:`
         section in `amended:` does not cover a key.
@@ -142,11 +142,8 @@ Task tool (general-purpose), model tier: strong:
     - Every `work:` line covers at least one key. `covers:` is the last `|` field of the line,
       keys separated by `, `.
     - `[LOOP]` = `code`: `supersedes:` lists nothing. `[LOOP]` = `design`: each `supersedes:` item
-      is `<old bead id> → <title>` (the id one token), its title equals a `work:` line's title,
-      and the id is an open bead (not closed, not already superseded); the items leave the epic
-      at least one open Integration sweep.
-    - Every section listed in `amended:` has at least one changed line in the spec diff.
-    - No change inside any `## Goal` section or the `## Requirement baseline`; `## Unchanged behavior` exists.
+      is `<old bead id> → <title>` (the id one token) and its title equals a `work:` line's title.
+    - No change inside the root spec's `## Goal` or `## Requirement baseline`; `## Unchanged behavior` exists.
     - With a baseline: `requirements:` is present, each row id exists in the baseline and has a reason.
 
     ## Output (write exactly this to [AMEND_RECORD_PATH])

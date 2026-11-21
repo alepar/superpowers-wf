@@ -648,15 +648,13 @@ var inlinePromptStates = map[string]string{
 	"super-roast/RoastAssembler": "a pointer to the generated assembly brief whose procedure is super-code/assembler-prompt.md",
 }
 
-// stepOutOf is the part of the step-back result the cap and thrash test acts
-// on. A mechanical trigger forces a redesign; the breach test (thrash) is
-// recurrence with no progress, both computed by findings-ledger.
-func stepOutOf(r StepBackResult) topStepOut {
-	return topStepOut{
-		Decision: r.Decision,
-		Thrash:   slices.Contains(r.Triggers, "no-progress") && slices.Contains(r.Triggers, "recurrence"),
-		Trigger:  len(r.Triggers) > 0,
-	}
+// stepOutOf ages out the seat's output before applying this round's ledger
+// triggers, which stand even if the seat fails to return a record.
+func stepOutOf(r StepBackResult, t ledgerTriggers, written, valid int) topStepOut {
+	out := freshStepOut(topStepOut{Decision: r.Decision, Trigger: len(r.Triggers) > 0}, written, valid)
+	out.Thrash = t.thrash()
+	out.Trigger = out.Trigger || t.NoProgress || t.Recurrence
+	return out
 }
 
 // capOf is CapThrashTest's branch once a fix round is left in the depth
@@ -913,6 +911,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		RegressionItems       struct{}
 		StepKeys              struct{}
 		StepLedger            struct{}
+		StepTriggers          struct{}
 		StepBackAgent         struct{}
 		StepBack              struct{}
 		CapThrashTest         struct{}
@@ -1366,6 +1365,12 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	stepAgent = wf.NewAgent[StepBackAgent, StepBackResult](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	stepBack := Invoke[StepBack](d, StepBackCheck,
 		"--step-back", inRecords(StepBackPath), "--keys", inRecords(topKeysPath), "--ledger", inRecords(topLedgerPath))
+	// StepTriggers reads the mechanical triggers off the ledger the round just
+	// rebuilt, before the step-back seat runs: the breach test is the ledger's.
+	triggersRead := ledgerTriggersRead(topLedgerPath)
+	stepTriggers := wf.NewCompute[StepTriggers, ledgerTriggers](d, func(c wf.Ctx) (ledgerTriggers, error) {
+		return observedLedgerTriggers(c, triggersRead, c.Count(roastCodeRound)+1)
+	}).Observes(triggersRead)
 	capTest := wf.NewCompute[CapThrashTest, topCap](d, func(c wf.Ctx) (topCap, error) {
 		if codeStep(c) == fixPark {
 			return capSpent, nil
@@ -1387,8 +1392,9 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			return capShouldFixDone, nil
 		}
 		done, last := codeSchedule(c)
-		k := capOf(freshStepOut(stepOutOf(wf.OutputOf(c, stepAgent)), c.Count(stepBackWritten), c.Count(stepBackValid)), c.Count(collectionGaps),
-			fixDepthOf(c, depthP).StepBackAllowed(done, last))
+		triggers := wf.ComputedOf(c, stepTriggers).in(c.Count(roastCodeRound) + 1)
+		step := stepOutOf(wf.OutputOf(c, stepAgent), triggers, c.Count(stepBackWritten), c.Count(stepBackValid))
+		k := capOf(step, c.Count(collectionGaps), fixDepthOf(c, depthP).StepBackAllowed(done, last))
 		switch {
 		case k == capLocal && routeBackStepping(c):
 			return capLocalRouteBack, nil
@@ -2649,7 +2655,14 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// findings-ledger exit 2: drop the named input and retry once, else degrade.
 	// The spent round (fix-loop-depth §5) still rebuilds the ledger the report
 	// reads, but takes no step-back: no fix round follows it.
-	toStepBack := ledger.To(stepAgent, "ledger rebuilt").Optional().With(ledgerRebuilt.Inc())
+	toStepBack := ledger.To(stepTriggers, "ledger rebuilt").Optional().With(ledgerRebuilt.Inc())
+	// A ledger whose triggers: line cannot be read degrades as a ledger that
+	// could not be rebuilt does (the MaxVisits edge below): the step-back runs
+	// without it, on a journaled edge of its own, and this round's breach
+	// test has no mechanical trigger to act on.
+	stepTriggers.Retry(wf.Retry[StepTriggers](wf.Const(1), stepTriggers.To(stepAgent, "ledger triggers unreadable: step-back without them")).
+		OnClass(wf.Unavailable, stepTriggers.To(stepAgent, "ledger unavailable: step-back without its triggers")))
+	stepTriggers.Then(stepTriggers.To(stepAgent, "ledger triggers read"))
 	spentNoStep := ledger.To(capTest, "ledger rebuilt, depth schedule spent: no step-back").Optional().With(ledgerRebuilt.Inc())
 	ledger.Route(
 		wf.OnRoute(LedgerOK, func(c wf.Ctx) wf.Edge[StepLedger] {
