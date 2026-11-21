@@ -149,6 +149,9 @@ func suiteScript(marks, stateDir string) string {
 		"exec go test ./...\n"
 }
 
+// attendedOverride, as a key of prepare's overrides, starts the run attended.
+const attendedOverride = "option:attended"
+
 // prepare builds the tinycalc repo and starts the run through ./super run. It
 // is live.Prepare with the one difference that matters here: the suite step's
 // suite-command param is a script the test can hold.
@@ -190,7 +193,20 @@ func prepare(t *testing.T, bin string, overrides ...map[string]string) *smoke {
 	if err != nil {
 		t.Fatal(err)
 	}
-	opts, err := json.Marshal(live.Options())
+	// The attended override is a run option, not a param: an attended run asks
+	// the person where an autonomous one answers by policy.
+	runOptions := live.Options()
+	params := live.Params()
+	for _, values := range overrides {
+		for key, value := range values {
+			if key == attendedOverride {
+				runOptions.Autonomous = false
+				continue
+			}
+			params[key] = value
+		}
+	}
+	opts, err := json.Marshal(runOptions)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -199,12 +215,6 @@ func prepare(t *testing.T, bin string, overrides ...map[string]string) *smoke {
 		t.Fatal(err)
 	}
 	s.assets = skills
-	params := live.Params()
-	for _, values := range overrides {
-		for key, value := range values {
-			params[key] = value
-		}
-	}
 	params["suite-command"] = "sh " + script
 	params["skillVersion"] = "6.8" // the stub skills root has no plugin.json to derive it from
 	args := []string{"run", "--state-dir", s.stateDir, "--workspace", s.dir, "--options", optsFile, "--harness", "claude", "--model-map", live.ModelMap, "--assets", skills}
@@ -1409,11 +1419,14 @@ func handedClaim(t *testing.T, in wf.Instruction) string {
 // collect usage through the detached runner rather than from an observation.
 func TestScopeUsageCheckpointDoesNotLockItsRun(t *testing.T) {
 	bin := setup(t)
-	s := prepare(t, bin, map[string]string{"scope-files": "1"})
+	// Attended: only a person's checkpoint collects usage; an autonomous run
+	// over budget freezes at admission without one.
+	s := prepare(t, bin, map[string]string{"scope-files": "1", attendedOverride: ""})
 	c := newCoordinator(s, "scope-budget", "claude-code")
 	c.table.Answers["super-design/ScopeReason"] = func(wf.Instruction, oracle.Env) (json.RawMessage, error) {
 		return json.RawMessage(`{"reason":"The fixture requires its declared files.","proposed":80}`), nil
 	}
+	c.table.Gates["super-design/TopSplit"] = "apply"
 	c.table.Gates["super-design/ScopeExtension"] = "stop"
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()

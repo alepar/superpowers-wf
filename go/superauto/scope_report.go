@@ -56,6 +56,110 @@ func scopeReportLines(history string) ([]string, error) {
 		}
 		lines = append(lines, line)
 	}
+	if out, read, err := freezeOutcomes(history); err != nil {
+		return nil, err
+	} else if read {
+		line := "freeze read back from the tree"
+		if len(out.Converted) > 0 {
+			line += "; pending promotions kept as tasks: " + strings.Join(out.Converted, ", ")
+		}
+		if len(out.Failed) > 0 {
+			line += "; not converted, still undesigned epics: " + strings.Join(out.Failed, ", ")
+		}
+		if len(out.Converted)+len(out.Failed) == 0 {
+			line += "; no pending promotion to convert"
+		}
+		lines = append(lines, line)
+	}
+	return lines, nil
+}
+
+// freezeOutcomes is what the run's freezes did, from the freeze/<pass> rows
+// ScopeFreezeChecked wrote: the latest read-back (each lists everything
+// converted so far and what is still unconverted). read is false when the
+// history holds no such row: nothing is known, and nothing is claimed.
+func freezeOutcomes(history string) (out scopeFreezeOut, read bool, err error) {
+	for _, raw := range strings.Split(history, "\n") {
+		if strings.TrimSpace(raw) == "" {
+			continue
+		}
+		var row struct {
+			ID     string          `json:"id"`
+			Record json.RawMessage `json:"record"`
+		}
+		if err := json.Unmarshal([]byte(raw), &row); err != nil {
+			return scopeFreezeOut{}, false, err
+		}
+		if !strings.HasPrefix(row.ID, "freeze/") {
+			continue
+		}
+		var o scopeFreezeOut
+		if err := json.Unmarshal(row.Record, &o); err != nil {
+			return scopeFreezeOut{}, false, err
+		}
+		if !read || o.Pass >= out.Pass {
+			out, read = o, true
+		}
+	}
+	return out, read, nil
+}
+
+// policyFreezeLines is one line per freeze an autonomous run recorded
+// without asking (policyFreezeDecision). What it says of the pending
+// promotions is what the freeze did, read back from the tree
+// (freezeOutcomes): the ids kept as tasks and the ids it could not convert.
+// With everything converted the freeze left out further splitting only, so
+// the line is a note for the person and no gap. A pending epic it could not
+// convert is not built by the code phase: the line says so, and
+// ScopeFreezeChecked recorded the gap that makes the run not ready. The
+// report and the handback show the line under Needs your decision.
+func policyFreezeLines(history string) ([]string, error) {
+	out, _, err := freezeOutcomes(history)
+	if err != nil {
+		return nil, err
+	}
+	var lines []string
+	for _, raw := range strings.Split(history, "\n") {
+		if strings.TrimSpace(raw) == "" {
+			continue
+		}
+		var row struct {
+			ID     string          `json:"id"`
+			Record json.RawMessage `json:"record"`
+		}
+		if err := json.Unmarshal([]byte(raw), &row); err != nil {
+			return nil, err
+		}
+		if !strings.HasPrefix(row.ID, "scope/") {
+			continue
+		}
+		var d scopeDecision
+		if err := json.Unmarshal(row.Record, &d); err != nil {
+			return nil, err
+		}
+		if d.Answer != "freeze" || !d.Policy {
+			continue
+		}
+		count, limit := d.Counts.Epics, d.Before.Epics
+		switch d.Dimension {
+		case "depth":
+			count, limit = d.Counts.Depth, d.Before.Depth
+		case "files":
+			count, limit = d.Counts.Files, d.Before.Files
+		}
+		did := "No work was dropped: decomposition stopped and no task was split further"
+		if len(out.Failed) > 0 {
+			did = "Decomposition stopped and no task was split further"
+		}
+		if len(out.Converted) > 0 {
+			did += "; pending promotions kept as single larger tasks: " + strings.Join(out.Converted, ", ")
+		}
+		if len(out.Failed) > 0 {
+			did += "; these pending promotions could not be turned back into tasks and are still undesigned epics the code phase does not build: " + strings.Join(out.Failed, ", ") + " (recorded as a gap: the run is not ready)"
+		}
+		lines = append(lines, fmt.Sprintf("design scope frozen without asking (autonomous run): the task tree reached %s %d against a budget of %d. %s. To split further, rerun the design with a larger scope-%s.",
+			d.Dimension, count, limit, did, d.Dimension))
+	}
 	return lines, nil
 }
 
@@ -65,6 +169,9 @@ func reportScope(c wf.Ctx, in *ReportInput) {
 	r, err := wf.Observed(c, reportScopeObs)
 	if err == nil && r.Exit == 0 {
 		in.Scope, err = scopeReportLines(r.Stdout)
+	}
+	if err == nil && r.Exit == 0 {
+		in.ScopeFrozen, err = policyFreezeLines(r.Stdout)
 	}
 	if err != nil || r.Exit != 0 {
 		in.Untested = append(in.Untested, "design scope history unavailable; limits and decisions could not be reported")

@@ -129,30 +129,156 @@ func flatScopeWorldGrowing(t *testing.T, files, finalFiles int) *wftest.World {
 	return w
 }
 
-func TestScopeFlatTreeWaitsForPersonInEveryMode(t *testing.T) {
-	for _, autonomous := range []bool{false, true} {
-		steps := append([]wftest.Step{}, designThroughCoverage()[:4]...)
-		if !autonomous {
-			steps = append(steps, wftest.AnswerAt("TopSplit", "apply"))
+// attendedToScope is an attended run's steps up to the scope admission: the
+// person applies the top split, which an autonomous run applies unasked.
+func attendedToScope() []wftest.Step {
+	return append(append([]wftest.Step{}, designThroughCoverage()[:4]...), wftest.AnswerAt("TopSplit", "apply"))
+}
+
+// An attended run over its scope budget asks the person and takes no
+// automatic answer.
+func TestScopeAttendedRunWaitsForPerson(t *testing.T) {
+	steps := append(attendedToScope(), wftest.SubmitAt("ScopeReason", scopeProposal{Reason: "The goal needs 81 file scopes.", Proposed: 100}))
+	tr := runDesign(t, Options{}, flatScopeWorld(t, 81), steps...)
+	if visitsOf(tr, "ScopeExtension") != 1 || visitsOf(tr, "CoverageRound") != 0 || tr.Terminal() != "" {
+		t.Fatalf("route %v", tr.Route())
+	}
+	for _, answer := range autoAnswered(t, tr) {
+		if answer == "extend" || answer == "freeze" || answer == "stop" {
+			t.Fatalf("automatic scope answer %s", answer)
 		}
-		steps = append(steps, wftest.SubmitAt("ScopeReason", scopeProposal{Reason: "The goal needs 81 file scopes.", Proposed: 100}))
-		tr := runDesign(t, Options{Autonomous: autonomous}, flatScopeWorld(t, 81), steps...)
-		if visitsOf(tr, "ScopeExtension") != 1 || visitsOf(tr, "CoverageRound") != 0 || tr.Terminal() != "" {
-			t.Fatalf("autonomous=%v route %v", autonomous, tr.Route())
+	}
+}
+
+// scopeHistoryOf is the scope budget history the run's applied effects wrote.
+func scopeHistoryOf(t *testing.T, w *wftest.World) string {
+	t.Helper()
+	history := ""
+	for _, e := range wftest.Applied(w) {
+		if !strings.HasPrefix(e.KeyID(), "design-scope/scope-") {
+			continue
 		}
-		for _, answer := range autoAnswered(t, tr) {
-			if answer == "extend" || answer == "freeze" || answer == "stop" {
-				t.Fatalf("automatic scope answer %s", answer)
-			}
+		raw, err := base64.StdEncoding.DecodeString(fmt.Sprint(e.Args["stdin"]))
+		if err != nil {
+			t.Fatal(err)
 		}
+		history += string(raw) + "\n"
+	}
+	return history
+}
+
+// An autonomous run over its scope budget is not parked at the person's gate
+// (guard-audit, settled by vision 3): it records the gate's freeze answer
+// without asking, dispatches no extension proposal and goes on to coverage
+// and the rest of the design. The freeze leaves no work out (the tree stays
+// as designed, with larger tasks), so it records no gap and the run is not
+// made partial; the report and the handback show the same note. The
+// frozen-scope check then holds as after a person's freeze.
+func TestScopeAutonomousRunFreezesWithoutAskingAndProceeds(t *testing.T) {
+	w := flatScopeWorld(t, 81)
+	steps := append(designThroughCoverage(), wftest.SubmitAt("GraphJudge", graphProposal{}))
+	tr := runDesign(t, Options{Autonomous: true, SkipPlanRoast: true}, w, steps...)
+	if visitsOf(tr, "ScopeExtension") != 0 || visitsOf(tr, "ScopeReason") != 0 || visitsOf(tr, "ScopeUsage") != 0 {
+		t.Fatalf("autonomous run went to the person's gate: %v", tr.Route())
+	}
+	if visitsOf(tr, "ScopeFrozen") == 0 || visitsOf(tr, "CoverageRound") != 1 || visitsOf(tr, "GraphJudge") != 1 || tr.Terminal() == "DesignStopped" {
+		t.Fatalf("autonomous freeze did not proceed (terminal %q): %v", tr.Terminal(), tr.Route())
+	}
+	froze := false
+	for _, e := range wftest.Applied(w) {
+		args, _ := json.Marshal(e.Args)
+		if strings.Contains(string(args), "[gap]") {
+			t.Fatalf("a freeze that drops no work recorded a gap: %s", args)
+		}
+		if strings.HasPrefix(e.KeyID(), "scope-freeze/") {
+			froze = true
+		}
+	}
+	if !froze {
+		t.Fatal("pending promotions were not frozen")
+	}
+	history := scopeHistoryOf(t, w)
+	budget, err := readScopeBudget(history, scopeLimits{10, 3, 80})
+	if err != nil || !budget.Frozen || len(budget.Decisions) != 1 {
+		t.Fatalf("budget %+v: %v\n%s", budget, err, history)
+	}
+	d := budget.Decisions[0]
+	if d.Answer != "freeze" || !d.Policy || !d.Degraded || d.Reason != policyFreezeReason || d.Dimension != "files" || d.Counts.Files != 81 || d.Before.Files != 80 || d.RawTree == "" {
+		t.Fatalf("policy freeze record %+v", d)
+	}
+	note := "design scope frozen without asking (autonomous run): the task tree reached files 81 against a budget of 80. No work was dropped: decomposition stopped and no task was split further. To split further, rerun the design with a larger scope-files."
+	lines, err := policyFreezeLines(history)
+	if err != nil || len(lines) != 1 || lines[0] != note {
+		t.Fatalf("freeze note %q: %v", lines, err)
+	}
+	in := ReportInput{StatusLine: "ready", ScopeFrozen: lines, Review: FinalReview{Ready: true}}
+	if in.Scope, err = scopeReportLines(history); err != nil {
+		t.Fatal(err)
+	}
+	for name, text := range map[string]string{"report.md": composeReport(in), "handback": composeHandback(in)} {
+		if !strings.Contains(text, "## Needs your decision\n\n- "+note+"\n") {
+			t.Errorf("%s does not show the frozen scope:\n%s", name, text)
+		}
+		if strings.Contains(text, "not ready") {
+			t.Errorf("%s: a frozen scope made the run not ready:\n%s", name, text)
+		}
+	}
+	if !strings.Contains(composeReport(in), "- design scope: freeze; observed epics 1, depth 0, files 81; Degraded: decomposition frozen; "+policyFreezeReason) {
+		t.Errorf("report details lost the freeze decision:\n%s", composeReport(in))
+	}
+	// The policy freeze is the frozen-scope check's baseline.
+	before, err := frozenScopeBaseline(history)
+	if err != nil || before != d.RawTree {
+		t.Fatalf("baseline %q: %v", before, err)
+	}
+	if err := checkFrozenScope(before, before); err != nil {
+		t.Fatalf("unchanged tree refused: %v", err)
+	}
+	var rows []map[string]any
+	if err := json.Unmarshal([]byte(before), &rows); err != nil {
+		t.Fatal(err)
+	}
+	grown, _ := json.Marshal(append(rows, map[string]any{"id": "t2", "parent": "e1", "issue_type": "task", "status": "open"}))
+	if err := checkFrozenScope(before, string(grown)); err == nil || !strings.Contains(err.Error(), "scope frozen: t2 adds") {
+		t.Fatalf("new material work after the policy freeze: %v", err)
+	}
+}
+
+// A person's freeze is no policy freeze: it is reported with the decisions,
+// as before, and adds no note. A policy freeze names the pending promotions
+// by what the freeze did to them, read back from the tree (the freeze/<pass>
+// row), never by a count taken before it; with no read-back it claims
+// nothing about them.
+func TestScopePolicyFreezeNoteNamesWhatStaysAsTasks(t *testing.T) {
+	person := `{"id":"scope/1","record":{"answer":"freeze","dimension":"depth","counts":{"epics":5,"depth":4,"files":90},"degraded":true}}`
+	if lines, err := policyFreezeLines(person); err != nil || len(lines) != 0 {
+		t.Fatalf("person's freeze noted as a policy freeze: %q %v", lines, err)
+	}
+	cp := scopeCheckpoint{scopeFacts: scopeFacts{Counts: scopeLimits{12, 2, 40}, PendingPromotions: 3}, RawTree: "[]", Budget: scopeBudget{Limits: scopeLimits{10, 3, 80}}, Dimension: "epics", Checkpoint: 1}
+	b, _ := json.Marshal(map[string]any{"id": "scope/1", "record": policyFreezeDecision(cp)})
+	lines, err := policyFreezeLines(string(b))
+	if err != nil || len(lines) != 1 || !strings.Contains(lines[0], "reached epics 12 against a budget of 10") || strings.Contains(lines[0], "pending promotions") {
+		t.Fatalf("note %q: %v, want no claim about promotions before the freeze is read back", lines, err)
+	}
+	read, _ := json.Marshal(map[string]any{"id": "freeze/1", "record": scopeFreezeOut{Pass: 1, Converted: []string{"a", "b"}, Failed: []string{"c"}}})
+	history := `{"id":"scope-initial","record":{"epics":10,"depth":3,"files":80}}` + "\n" + string(b) + "\n" + string(read)
+	lines, err = policyFreezeLines(history)
+	if err != nil || len(lines) != 1 || !strings.Contains(lines[0], "kept as single larger tasks: a, b") || !strings.Contains(lines[0], "still undesigned epics the code phase does not build: c") || strings.Contains(lines[0], "No work was dropped") {
+		t.Fatalf("note %q: %v", lines, err)
+	}
+	scope, err := scopeReportLines(history)
+	if err != nil || !strings.Contains(strings.Join(scope, "\n"), "pending promotions kept as tasks: a, b; not converted, still undesigned epics: c") {
+		t.Fatalf("scope lines %q: %v", scope, err)
+	}
+	if _, err := policyFreezeLines("broken"); err == nil {
+		t.Fatal("malformed history silently reported")
 	}
 }
 
 func TestScopeFreezeAndExtendContinueCoverage(t *testing.T) {
 	for _, answer := range []string{"extend", "freeze"} {
-		steps := append([]wftest.Step{}, designThroughCoverage()[:4]...)
-		steps = append(steps, wftest.SubmitAt("ScopeReason", scopeProposal{Reason: "The goal needs 81 file scopes.", Proposed: 100}), wftest.AnswerAt("ScopeExtension", answer))
-		tr := runDesign(t, Options{Autonomous: true}, flatScopeWorld(t, 81), steps...)
+		steps := append(attendedToScope(), wftest.SubmitAt("ScopeReason", scopeProposal{Reason: "The goal needs 81 file scopes.", Proposed: 100}), wftest.AnswerAt("ScopeExtension", answer))
+		tr := runDesign(t, Options{}, flatScopeWorld(t, 81), steps...)
 		if visitsOf(tr, "ScopeExtension") != 1 || visitsOf(tr, "CoverageRound") != 1 || tr.Terminal() != "" {
 			for _, r := range tr.Journal() {
 				if r.Kind == wf.JournalRefused {
@@ -165,16 +291,16 @@ func TestScopeFreezeAndExtendContinueCoverage(t *testing.T) {
 }
 
 func TestScopeFinalPassCatchesGrowthAfterCoverage(t *testing.T) {
-	steps := append(designThroughCoverage(), wftest.SubmitAt("GraphJudge", graphProposal{}), wftest.SubmitAt("ScopeReason", scopeProposal{Reason: "The final tree now declares 81 files.", Proposed: 90}))
-	tr := runDesign(t, Options{Autonomous: true, SkipPlanRoast: true}, flatScopeWorldGrowing(t, 80, 81), steps...)
+	steps := append(append(attendedToScope(), designThroughCoverage()[4:]...), wftest.SubmitAt("GraphJudge", graphProposal{}), wftest.SubmitAt("ScopeReason", scopeProposal{Reason: "The final tree now declares 81 files.", Proposed: 90}))
+	tr := runDesign(t, Options{SkipPlanRoast: true}, flatScopeWorldGrowing(t, 80, 81), steps...)
 	if visitsOf(tr, "ScopeExtension") != 1 || tr.Terminal() != "" {
 		t.Fatalf("final growth bypassed budget: %v", tr.Route())
 	}
 }
 
 func TestScopeStopEndsWithoutCoverage(t *testing.T) {
-	steps := append(designThroughCoverage()[:4], wftest.SubmitAt("ScopeReason", scopeProposal{Reason: "The goal needs 81 file scopes.", Proposed: 100}), wftest.AnswerAt("ScopeExtension", "stop"))
-	tr := runDesign(t, Options{Autonomous: true}, flatScopeWorld(t, 81), steps...)
+	steps := append(attendedToScope(), wftest.SubmitAt("ScopeReason", scopeProposal{Reason: "The goal needs 81 file scopes.", Proposed: 100}), wftest.AnswerAt("ScopeExtension", "stop"))
+	tr := runDesign(t, Options{}, flatScopeWorld(t, 81), steps...)
 	if tr.Terminal() == "" || visitsOf(tr, "CoverageRound") != 0 || visitsOf(tr, "ScopeExtension") != 1 {
 		t.Fatalf("stop did not end at the person gate: %v", tr.Route())
 	}
@@ -210,8 +336,8 @@ func TestScopeMissingDeclarationRefusesAdmission(t *testing.T) {
 }
 
 func TestScopeAcceptedExtensionSurvivesRestart(t *testing.T) {
-	steps := append(designThroughCoverage()[:4], wftest.SubmitAt("ScopeReason", scopeProposal{Reason: "Need 81 files.", Proposed: 90}), wftest.CrashAt(wf.JournalGateAnswered), wftest.AnswerAt("ScopeExtension", "extend"), wftest.Resume())
-	tr := runDesign(t, Options{Autonomous: true}, flatScopeWorld(t, 81), steps...)
+	steps := append(attendedToScope(), wftest.SubmitAt("ScopeReason", scopeProposal{Reason: "Need 81 files.", Proposed: 90}), wftest.CrashAt(wf.JournalGateAnswered), wftest.AnswerAt("ScopeExtension", "extend"), wftest.Resume())
+	tr := runDesign(t, Options{}, flatScopeWorld(t, 81), steps...)
 	if visitsOf(tr, "ScopeExtension") != 1 || visitsOf(tr, "CoverageRound") != 1 {
 		t.Fatalf("restart lost accepted budget: %v", tr.Route())
 	}
@@ -222,7 +348,7 @@ func TestScopePersonNumberAndRejectedMinimum(t *testing.T) {
 	w := flatScopeWorld(t, 81)
 	h := newHarness(t, d, skillsRootFor(t), w)
 	params := map[string]string{"slug": "demo", "records": "/records", "workdir": "/wt", measurementExecutableParam: "/super", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}
-	run, err := h.e.Run(d, params, Options{Autonomous: true})
+	run, err := h.e.Run(d, params, Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -236,6 +362,16 @@ func TestScopePersonNumberAndRejectedMinimum(t *testing.T) {
 		{"PromoReview", promoOut{Status: promoComplete, Rows: []promoRow{}}},
 		{"ScopeReason", scopeProposal{Reason: "The tree needs 81 file scopes.", Proposed: 100}},
 	} {
+		if step.state == "ScopeReason" {
+			// Attended: the person applies the top split first.
+			split := h.next(run)
+			if len(split) != 1 || !strings.HasSuffix(split[0].State, "TopSplit") {
+				t.Fatalf("top split: %+v", split)
+			}
+			if err := h.e.AnswerVisit(run, wf.GateAnswer{Gate: split[0].State, Child: split[0].Child, Visit: split[0].Visit, Value: "apply"}); err != nil {
+				t.Fatal(err)
+			}
+		}
 		result, _ := submitAt(t, h, run, step.state, step.out)
 		if result.Class != wf.Accepted {
 			t.Fatalf("%s: %+v", step.state, result)
@@ -305,8 +441,8 @@ func TestScopeSixEpicsWithLimitFourShowsFacts(t *testing.T) {
 			return next(d)
 		}
 	})
-	steps := append(designThroughCoverage()[:4], wftest.SubmitAt("ScopeReason", scopeProposal{Reason: "Six epics separate the required responsibilities.", Proposed: 6}))
-	tr := runDesignWithParams(t, "", Options{Autonomous: true}, w, map[string]string{"scope-epics": "4"}, steps...)
+	steps := append(attendedToScope(), wftest.SubmitAt("ScopeReason", scopeProposal{Reason: "Six epics separate the required responsibilities.", Proposed: 6}))
+	tr := runDesignWithParams(t, "", Options{}, w, map[string]string{"scope-epics": "4"}, steps...)
 	if visitsOf(tr, "ScopeExtension") != 1 || visitsOf(tr, "CoverageRound") != 0 {
 		t.Fatal(tr.Route())
 	}
@@ -348,8 +484,8 @@ func TestScopeExtensionAdmitsPendingLocalDesign(t *testing.T) {
 			return b, true
 		}
 	})
-	steps := append(designThroughCoverage()[:4], wftest.SubmitAt("ScopeReason", scopeProposal{Reason: "The pending responsibility needs its design pass.", Proposed: 2}), wftest.AnswerAt("ScopeExtension", "extend"))
-	tr := runDesignWithParams(t, "", Options{Autonomous: true}, w, map[string]string{"scope-epics": "1"}, steps...)
+	steps := append(attendedToScope(), wftest.SubmitAt("ScopeReason", scopeProposal{Reason: "The pending responsibility needs its design pass.", Proposed: 2}), wftest.AnswerAt("ScopeExtension", "extend"))
+	tr := runDesignWithParams(t, "", Options{}, w, map[string]string{"scope-epics": "1"}, steps...)
 	if visitsOf(tr, "Descend") != 1 || visitsOf(tr, "ScopeExtension") != 1 || tr.Terminal() != "" {
 		t.Fatal(tr.Route())
 	}
@@ -417,8 +553,8 @@ func TestScopeUsageFailureStillWaitsForPerson(t *testing.T) {
 			return next(d)
 		}
 	})
-	steps := append(designThroughCoverage()[:4], wftest.SubmitAt("ScopeReason", scopeProposal{Reason: "The tree needs 81 files; usage is unavailable.", Proposed: 90}))
-	tr := runDesign(t, Options{Autonomous: true}, w, steps...)
+	steps := append(attendedToScope(), wftest.SubmitAt("ScopeReason", scopeProposal{Reason: "The tree needs 81 files; usage is unavailable.", Proposed: 90}))
+	tr := runDesign(t, Options{}, w, steps...)
 	if visitsOf(tr, "ScopeExtension") != 1 || tr.Terminal() != "" {
 		t.Fatalf("usage failure bypassed person gate: %v", tr.Route())
 	}

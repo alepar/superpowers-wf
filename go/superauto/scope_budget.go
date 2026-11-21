@@ -32,6 +32,19 @@ type scopeDecision struct {
 	Reason    string      `json:"reason,omitempty"`
 	Counts    scopeLimits `json:"counts"`
 	Degraded  bool        `json:"degraded,omitempty"`
+	// Policy marks a freeze an autonomous run recorded without asking.
+	Policy bool `json:"policy,omitempty"`
+}
+
+// policyFreezeReason is the reason recorded with an autonomous run's freeze.
+const policyFreezeReason = "autonomous run: the scope budget gate was answered freeze without asking"
+
+// policyFreezeDecision is the freeze an autonomous run records at the
+// checkpoint o instead of asking: the record a person's freeze answer writes,
+// marked Policy.
+func policyFreezeDecision(o scopeCheckpoint) scopeDecision {
+	return scopeDecision{RawTree: o.RawTree, Before: o.Budget.Limits, Answer: string(freezeScope), Dimension: o.Dimension, Reason: policyFreezeReason,
+		Counts: o.Counts, Degraded: true, Policy: true}
 }
 
 type scopeBudget struct {

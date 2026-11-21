@@ -7,6 +7,7 @@ import (
 	"io"
 	"reflect"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -65,24 +66,124 @@ func scopeRecordEffectAt(path, marker, key, identity string, value any) wf.Effec
 }
 
 // Guard every demotion against the current tracker, including restart after a
-// partially completed effect. Nonempty epics retain their pending marker, so
-// they stay first in the cursor's order and the cursor never selects a marked
-// task behind one. $2 names the marked tasks CursorRepair would correct under
-// a freeze (frozenMarkerRemovals, space separated): each loses its marker
-// here, if it is still an open marked task. The script judges no size itself.
+// partially completed effect. A pending epic is turned back into a task when
+// it has no open child: a closed child is history and does not keep it an
+// epic, as in the scope facts. Epics with an open child retain their pending
+// marker, so they stay first in the cursor's order and the cursor never
+// selects a marked task behind one. Only an epic whose parent chain reaches
+// the root $1 is touched: a labelled epic outside it may be another tree's.
+// $2 names the marked tasks CursorRepair would correct under a freeze
+// (frozenMarkerRemovals, space separated): each loses its marker here, if it
+// is still an open marked task. The script judges no size itself, and what
+// it did is read back afterwards (freezeOutcome), not taken from its exit.
 const freezePromotionsScript = `set -euo pipefail
 tree=$(bd list --label "sp:$1" --all --json --limit 0)
 while IFS= read -r id; do
  children=$(bd children "$id" --json)
- if printf '%s' "$children" | jq -e 'type == "array" and length == 0' >/dev/null; then
+ if printf '%s' "$children" | jq -e 'type == "array" and ([.[] | select(.status != "closed")] | length == 0)' >/dev/null; then
   bd update "$id" -t task --remove-label sp:needs-design --add-label sp:frozen-promotion
  fi
-done < <(printf '%s' "$tree" | jq -r '.[] | select(.issue_type == "epic" and .status != "closed" and ((.labels // []) | index("sp:needs-design")) != null) | .id')
+done < <(printf '%s' "$tree" | jq -r --arg root "$1" '
+  (map({key: .id, value: .}) | from_entries) as $by
+  | def up: (.parent // ((.dependencies // []) | map(select(.type == "parent-child") | .depends_on_id) | first)) // "";
+    def under($n): up as $p
+      | if $p == $root then true elif $p == "" or $n > 64 or $by[$p] == null then false else ($by[$p] | under($n + 1)) end;
+  .[] | select(.id != $root and .issue_type == "epic" and .status != "closed" and ((.labels // []) | index("sp:needs-design")) != null and under(0)) | .id')
 for id in ${2:-}; do
  if printf '%s' "$tree" | jq -e --arg id "$id" 'any(.[]; .id == $id and .issue_type == "task" and .status != "closed" and ((.labels // []) | index("sp:needs-design")) != null)' >/dev/null; then
   bd update "$id" --remove-label sp:needs-design
  fi
 done`
+
+// scopeFreezeOut is what a freeze did, read back from the tree after its
+// script ran (freezeOutcome). Pass numbers the freeze.
+type scopeFreezeOut struct {
+	Pass int `json:"pass"`
+	// Converted lists the open tasks carrying sp:frozen-promotion: pending
+	// epics a freeze of this run turned back into tasks.
+	Converted []string `json:"converted"`
+	// Failed lists what the freeze should have converted and did not: open
+	// epics under the root still marked sp:needs-design with no open child.
+	// The code phase builds no epic, so their work is not scheduled.
+	Failed []string `json:"failed"`
+}
+
+const labelFrozenPromotion = "sp:frozen-promotion"
+
+// freezeReadScript prints what the freeze's read-back judges: {tree, children}.
+// tree is every bead labelled sp:$1; children maps each open epic still
+// marked sp:needs-design to the ids of its open children, asked of
+// `bd children` exactly as freezePromotionsScript asks, so a child without
+// the root's label counts here as it does there.
+const freezeReadScript = `set -euo pipefail
+tree=$(bd list --label "sp:$1" --all --json --limit 0)
+kids=$(while IFS= read -r id; do
+ bd children "$id" --json | jq -c --arg id "$id" '{($id): [.[] | select(.status != "closed") | .id]}' || exit 1
+done < <(printf '%s' "$tree" | jq -r '.[] | select(.issue_type == "epic" and .status != "closed" and ((.labels // []) | index("sp:needs-design")) != null) | .id'))
+printf '%s' "$tree" | jq -c --slurpfile kids <(printf '%s\n' "$kids") '{tree: ., children: ($kids | add // {})}'`
+
+// freezeOutcome reads what the freeze left, from freezeReadScript's output
+// under epic: the beads it converted and the pending epics it should have
+// converted and did not. An open child keeps an epic an epic, whatever its
+// labels; a closed one does not. A bead whose parent chain does not reach
+// the root is not this run's and is not judged. Only the fields the outcome
+// needs are decoded (id, type, status, labels, parent), so a bead with
+// malformed metadata is still seen. A read that does not decode, a row that
+// cannot be read, and a pending epic whose children were not read are
+// errors: an unreadable read-back is never a clean outcome.
+func freezeOutcome(epic, raw string) (scopeFreezeOut, error) {
+	o := scopeFreezeOut{Converted: []string{}, Failed: []string{}}
+	var read struct {
+		Tree     []json.RawMessage   `json:"tree"`
+		Children map[string][]string `json:"children"`
+	}
+	if err := json.Unmarshal([]byte(raw), &read); err != nil {
+		return o, fmt.Errorf("scope freeze read-back: %w", err)
+	}
+	if read.Tree == nil {
+		return o, fmt.Errorf("scope freeze read-back: no tree in the read")
+	}
+	tree := gateTree{Root: epic}
+	for i, row := range read.Tree {
+		var b struct {
+			ID           string      `json:"id"`
+			Status       string      `json:"status"`
+			IssueType    string      `json:"issue_type"`
+			Parent       string      `json:"parent"`
+			Labels       []string    `json:"labels"`
+			Dependencies []bdDumpDep `json:"dependencies"`
+		}
+		if err := json.Unmarshal(row, &b); err != nil || b.ID == "" {
+			return o, fmt.Errorf("scope freeze read-back: bead %d of the tree cannot be read (%v)", i+1, err)
+		}
+		for _, dep := range b.Dependencies {
+			if b.Parent == "" && dep.Type == "parent-child" {
+				b.Parent = dep.DependsOn
+			}
+		}
+		tree.Beads = append(tree.Beads, gateBead{ID: b.ID, Status: b.Status, Type: b.IssueType, Parent: b.Parent, Labels: b.Labels})
+	}
+	for _, b := range tree.Beads {
+		if !b.open() || b.ID == tree.Root || !reachesRoot(tree, b) {
+			continue
+		}
+		switch {
+		case !b.epic() && containsLabel(b.Labels, labelFrozenPromotion):
+			o.Converted = append(o.Converted, b.ID)
+		case b.epic() && containsLabel(b.Labels, "sp:needs-design"):
+			kids, ok := read.Children[b.ID]
+			if !ok {
+				return o, fmt.Errorf("scope freeze read-back: the children of pending epic %s were not read", b.ID)
+			}
+			if len(kids) == 0 {
+				o.Failed = append(o.Failed, b.ID)
+			}
+		}
+	}
+	slices.Sort(o.Converted)
+	slices.Sort(o.Failed)
+	return o, nil
+}
 
 // frozenMarkerRemovals is the ids of the marked tasks in rawTree (the scope
 // tree as admission read it, under epic) whose cursor correction under a

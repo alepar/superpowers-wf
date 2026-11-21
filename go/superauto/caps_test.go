@@ -471,6 +471,8 @@ func TestDesignCapDispatchCounts(t *testing.T) {
 				return "step-back written", true
 			case "Fix":
 				return "fixed: record the claims", true
+			case "RoastExitRound":
+				return "round named: the roast exit", true
 			case "RoastExit":
 				return "fix budget spent: the ledger exit parks the open findings", true
 			case "LedgerCheck":
@@ -480,7 +482,7 @@ func TestDesignCapDispatchCounts(t *testing.T) {
 		})
 		entries, end := capWalk(t, design, "DesignRoast", over, pick, map[string]int{"roastDesignRound": 1})
 		assertWalk(t, entries, end, "LedgerCheck", map[string]int{
-			"DesignRoast": maxFixRounds + 1, "over:DesignRoast": 1, "RoastExit": 1, "StepLedger": maxFixRounds + 1, "over:StepLedger": 0})
+			"DesignRoast": maxFixRounds + 1, "over:DesignRoast": 1, "RoastExitRound": 1, "RoastExit": 1, "StepLedger": maxFixRounds + 1, "over:StepLedger": 0})
 	})
 
 	t.Run("StepCheck: one re-dispatch per round, one repair per run", func(t *testing.T) {

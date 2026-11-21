@@ -1427,7 +1427,7 @@ func TestExhaustedEdgesAudited(t *testing.T) {
 		{"redesign-cycle", "Started", "aborted — no amend produced", "AmendGiveUp"},
 		{"redesign-cycle", "AmendChecked", "aborted — amend-check bad invocation not fixed", "AmendGiveUp"},
 		// super-design.
-		{"super-design", "DesignRoast", "cap reached", "RoastExit"},
+		{"super-design", "DesignRoast", "cap reached", "RoastExitRound"},
 		{"super-design", "Amend", "redesign budget spent: park, local fix", "DesignFixItems"},
 	} {
 		edges := findState(t, findDef(t, v, r.def), r.state).Edges

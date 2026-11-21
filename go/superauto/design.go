@@ -432,6 +432,14 @@ const (
 	exitThrash roastExitKind = "thrash" // the redesign cycle ended in a thrash
 )
 
+// roastRoundOut is RoastExitRound's output: the round the fix loop is in, as
+// the run already binds {round} (the last roast round ReportsArg named, else
+// the last coverage round), or the next roast round when the run has
+// journaled none.
+type roastRoundOut struct {
+	Round int `json:"round"`
+}
+
 type cappedAnswer string
 
 // The capped-blocking decision (D2 §4: interactive and one-shot stop,
@@ -665,37 +673,42 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// Marker types are local so the state names (Launch, Fix, Sweep, ...) do
 	// not collide with package-level identifiers of the other sub-definitions.
 	type (
-		Launch                 struct{}
-		LaunchRoot             struct{}
-		RootBrainstorm         struct{}
-		KeyAbs                 struct{}
-		Decompose              struct{}
-		PromoReview            struct{}
-		PromoRepair            struct{}
-		PromoStepBack          struct{}
-		PromoStopWrite         struct{}
-		PromoRoundOpen         struct{}
-		ApplyPromo             struct{}
-		TopSplit               struct{}
-		Descend                struct{}
-		DescendCursor          struct{}
-		ScopeStart             struct{}
-		ScopeAdmission         struct{}
-		ScopeSizeRepair        struct{}
-		ScopeRepairFailed      struct{}
-		ScopeBriefPark         struct{}
-		ScopeBriefHold         struct{}
-		ScopeBriefClose        struct{}
-		ScopeSizeGated         struct{}
-		ScopeSizeGateRepair    struct{}
-		ScopeSizeHold          struct{}
-		ScopeSizeDefault       struct{}
-		ScopeUsage             struct{}
-		ScopeMeasured          struct{}
-		ScopeReason            struct{}
-		ScopeExtension         struct{}
-		ScopeExtended          struct{}
-		ScopeFrozen            struct{}
+		Launch              struct{}
+		LaunchRoot          struct{}
+		RootBrainstorm      struct{}
+		KeyAbs              struct{}
+		Decompose           struct{}
+		PromoReview         struct{}
+		PromoRepair         struct{}
+		PromoStepBack       struct{}
+		PromoStopWrite      struct{}
+		PromoRoundOpen      struct{}
+		ApplyPromo          struct{}
+		TopSplit            struct{}
+		Descend             struct{}
+		DescendCursor       struct{}
+		ScopeStart          struct{}
+		ScopeAdmission      struct{}
+		ScopeSizeRepair     struct{}
+		ScopeRepairFailed   struct{}
+		ScopeBriefPark      struct{}
+		ScopeBriefHold      struct{}
+		ScopeBriefClose     struct{}
+		ScopeSizeGated      struct{}
+		ScopeSizeGateRepair struct{}
+		ScopeSizeHold       struct{}
+		ScopeSizeDefault    struct{}
+		ScopeUsage          struct{}
+		ScopeMeasured       struct{}
+		ScopeReason         struct{}
+		ScopeExtension      struct{}
+		ScopeExtended       struct{}
+		ScopeFrozen         struct{}
+		// ScopeFreezeChecked reads the tree back after the freeze's script
+		// and records what it converted and what it could not.
+		ScopeFreezeChecked struct{}
+		// RoastExitRound names the fix loop\'s round on the way to RoastExit.
+		RoastExitRound         struct{}
 		CoverageRound          struct{}
 		Coverage               struct{}
 		CoveragePre            struct{}
@@ -1240,6 +1253,23 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		}
 		return exitCapped, nil
 	})
+	// RoastExitRound stands on every way from the roast to RoastExit, and so
+	// on every way into the fix steps that does not pass ReportsArg (the
+	// roast's converged, capped and visit-cap edges). It stores the {round}
+	// those steps bind, so each of them has a producer behind it on every
+	// path: the engine's adoption check requires that of a run adopted onto a
+	// changed definition before its first round (spw-v3z). For a run that
+	// has a round it repeats the value already bound.
+	exitRound := wf.NewCompute[RoastExitRound, roastRoundOut](d, func(c wf.Ctx) (roastRoundOut, error) {
+		if r := wf.ComputedOf(c, reportsArg); r.Mode != "" {
+			return roastRoundOut{Round: r.Round}, nil
+		}
+		if r := wf.ComputedOf(c, covRound); r.Round > 0 {
+			return roastRoundOut{Round: r.Round}, nil
+		}
+		return roastRoundOut{Round: wf.InputOf[DesignInput](c).RoundBase + c.Count(roastDesignRound)}, nil
+	})
+	exitRound.Then(exitRound.To(exit, "round named: the roast exit"))
 	capped := wf.NewGate[CappedGate, cappedAnswer](d,
 		"The design roast loop is thrashing (another round cannot help): stop for review, or park and proceed?", cappeds, wf.PolicyAnswerable)
 
@@ -1737,6 +1767,12 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	toBriefClose := admission.To(briefClose, "briefed kept beads with an open brief gate: close the gates")
 	toBriefPark := admission.To(briefPark, "kept findings the repair could not brief: park them")
 	toBriefHold := admission.To(briefHold, "kept findings the repair could not brief: ask the person").Unreachable(legacyHoldReason)
+	// An autonomous run does not wait at the scope gate (guard-audit, settled
+	// by vision 3): admission records the gate's freeze answer itself and goes
+	// on with the tree as designed. The gate stays Reserved for a person: the
+	// engine refuses a policy rule on a reserved gate, and extend's integer
+	// answer on any other.
+	policyFreeze := admission.To(frozen, "scope budget exceeded, autonomous: freeze recorded without asking").When(autonomous)
 	admission.Route(func(o scopeCheckpoint, c wf.Ctx) wf.Edge[ScopeAdmission] {
 		if len(o.GateOpen) > 0 {
 			return toBriefClose
@@ -1748,6 +1784,9 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 			return toBriefPark
 		}
 		if o.Dimension != "" {
+			if wf.OptionsOf(c, opts).Autonomous {
+				return policyFreeze.With(scopeBudgetRecordEffect(fmt.Sprintf("scope-%d", o.Checkpoint), fmt.Sprintf("scope/%d", o.Checkpoint), policyFreezeDecision(o)), scopeDecisions.Inc())
+			}
 			return fire
 		}
 		if c.Count(scopeFinal) > c.Count(scopeFinalInvalidated) && (o.Budget.Frozen || o.Selection.Status != descendMore || c.Count(scopeFlat) > 0) {
@@ -1769,7 +1808,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 			return admitSweep
 		}
 		return admitCoverage
-	}, admit, admit.With(scopeFinalInvalidated.Inc()), admitCoverage, admitSweep, admitFrozen, admitFinalReady, admitFinalReview, fire, toSizeRepair, toSizeHold, toBriefPark, toBriefHold, toBriefClose)
+	}, admit, admit.With(scopeFinalInvalidated.Inc()), admitCoverage, admitSweep, admitFrozen, admitFinalReady, admitFinalReview, fire, toSizeRepair, toSizeHold, toBriefPark, toBriefHold, toBriefClose, policyFreeze.With(scopeBudgetRecordEffect("scope-{checkpoint}", "scope/{checkpoint}", scopeDecision{}), scopeDecisions.Inc()))
 	admission.Retry(wf.Retry[ScopeAdmission](wf.Const(2), admission.To(tStopped, "scope facts or declarations unavailable")))
 	scopeUsage.Retry(wf.Retry[ScopeUsage](wf.Const(1), scopeUsage.To(measured, "scope usage unavailable")).
 		OnClass(wf.Blocked, scopeUsage.To(measured, "scope usage blocked: disclose unavailable")))
@@ -1813,18 +1852,57 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	extended.Retry(wf.Retry[ScopeExtended](wf.Const(1), extended.To(tStopped, "accepted scope extension unavailable")))
 
 	frozen.Retry(wf.Retry[ScopeFrozen](wf.Const(1), frozen.To(tStopped, "scope freeze failed").Ends(endsEnvironment)).OnClass(wf.Blocked, frozen.To(tStopped, "scope freeze could not be persisted").Ends(endsEnvironment)))
-	frozenFinal := frozen.To(cursor, "frozen final scope: recheck current tree")
-	frozenNext := frozen.To(covRound, "freeze pending childless promotions and continue coverage")
+	// The freeze's script is an edge effect, so nothing of it is in scope:
+	// ScopeFreezeChecked reads the tree back and records, in the scope
+	// history, what was converted and what was not (the report's line is made
+	// from that record, not from a count taken before the freeze). A pending
+	// epic the freeze should have converted and did not is a gap in the
+	// design ledger: the code phase builds no epic, so the run is not ready.
+	// The read-back asks bd for each pending epic's children as the freeze's
+	// script does, so the two judge the same child set. A read that fails or
+	// does not decode is an error (the retry, then the environment stop),
+	// never a clean outcome.
+	freezeRead := shell.Observe(shell.Run("bash", "-c", freezeReadScript, "freeze-read", "{epicId}").In("{workdir}"))
+	freezeChecked := wf.NewCompute[ScopeFreezeChecked, scopeFreezeOut](d, func(c wf.Ctx) (scopeFreezeOut, error) {
+		r, err := wf.Observed(c, freezeRead)
+		if err != nil {
+			return scopeFreezeOut{}, err
+		}
+		if r.Exit != 0 {
+			return scopeFreezeOut{}, fmt.Errorf("scope freeze read-back: exit %d: %s", r.Exit, r.Stderr)
+		}
+		o, err := freezeOutcome(epicIDOf(c), r.Stdout)
+		if err != nil {
+			return scopeFreezeOut{}, err
+		}
+		o.Pass = c.Count(scopeFreezePass)
+		return o, nil
+	}).Observes(freezeRead)
 	freezeEffect := func(pass, unmark string) wf.Effect {
 		return shell.Effect(wf.KeyOf("scope-freeze", "{epicId}", pass), shell.Run("bash", "-c", freezePromotionsScript, "freeze", "{epicId}", unmark).In("{workdir}"))
 	}
+	toChecked := frozen.To(freezeChecked, "pending childless promotions frozen: read the tree back")
 	frozen.Route(func(_ bool, c wf.Ctx) wf.Edge[ScopeFrozen] {
 		unmark := strings.Join(frozenMarkerRemovals(epicIDOf(c), wf.ComputedOf(c, admission).RawTree), " ")
-		if c.Count(scopeFinal) > c.Count(scopeFinalInvalidated) {
-			return frozenFinal.With(freezeEffect(fmt.Sprint(c.Count(scopeFreezePass)+1), unmark), scopeFreezePass.Inc())
+		return toChecked.With(freezeEffect(fmt.Sprint(c.Count(scopeFreezePass)+1), unmark), scopeFreezePass.Inc())
+	}, toChecked.With(freezeEffect("{pass}", "{unmark}"), scopeFreezePass.Inc()))
+	frozenFinal := freezeChecked.To(cursor, "frozen final scope: recheck current tree")
+	frozenNext := freezeChecked.To(covRound, "freeze read back: continue coverage")
+	freezeChecked.Route(func(o scopeFreezeOut, c wf.Ctx) wf.Edge[ScopeFreezeChecked] {
+		effs := []wf.Effect{scopeBudgetRecordEffect(fmt.Sprintf("scope-freeze-%d", o.Pass), fmt.Sprintf("freeze/%d", o.Pass), o)}
+		if len(o.Failed) > 0 {
+			effs = append(effs, gateLedgerEffect(rootGate, "ScopeFreezeChecked", fmt.Sprint(c.Count(rootGate.Entries)+1), gateGap,
+				gateSpentOut{Cause: "the scope freeze did not turn these pending epics back into tasks: " + strings.Join(o.Failed, ", ") + ". Each is still an epic marked sp:needs-design with no open child; the code phase builds no epic, so its work is not scheduled"}), rootGate.Entries.Inc())
 		}
-		return frozenNext.With(freezeEffect(fmt.Sprint(c.Count(scopeFreezePass)+1), unmark), scopeFreezePass.Inc())
-	}, frozenNext.With(freezeEffect("{pass}", "{unmark}"), scopeFreezePass.Inc()), frozenFinal.With(freezeEffect("{pass}", "{unmark}"), scopeFreezePass.Inc()))
+		if c.Count(scopeFinal) > c.Count(scopeFinalInvalidated) {
+			return frozenFinal.With(effs...)
+		}
+		return frozenNext.With(effs...)
+	}, frozenNext.With(scopeBudgetRecordEffect("scope-freeze-{pass}", "freeze/{pass}", scopeFreezeOut{})), frozenFinal.With(scopeBudgetRecordEffect("scope-freeze-{pass}", "freeze/{pass}", scopeFreezeOut{})),
+		frozenNext.With(scopeBudgetRecordEffect("scope-freeze-{pass}", "freeze/{pass}", scopeFreezeOut{}), gateLedgerDeclared(rootGate, "ScopeFreezeChecked", gateGap), rootGate.Entries.Inc()),
+		frozenFinal.With(scopeBudgetRecordEffect("scope-freeze-{pass}", "freeze/{pass}", scopeFreezeOut{}), gateLedgerDeclared(rootGate, "ScopeFreezeChecked", gateGap), rootGate.Entries.Inc()))
+	freezeChecked.Retry(wf.Retry[ScopeFreezeChecked](wf.Const(1), freezeChecked.To(tStopped, "the task tree could not be read back after the scope freeze: repair the tracker read, then resume").Ends(endsEnvironment)).
+		OnClass(wf.Blocked, freezeChecked.To(tStopped, "the scope freeze's outcome could not be recorded: make the run's records dir writable, then resume").Ends(endsEnvironment)))
 
 	descend.Exits(
 		wf.OnExit[LocalDesignComplete](descend.To(cursor, "local complete: cursor re-query")),
@@ -2095,11 +2173,11 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// The depth schedule ends the loop (designRoastCap: the round after the
 	// last fix round is the roast's capped round); this visit cap is a backstop
 	// past any depth, and its over edge hands the loop to RoastExit too.
-	wf.MaxVisits(wf.Const(maxFixRounds+1), designRoast.To(exit, "cap reached"))
+	wf.MaxVisits(wf.Const(maxFixRounds+1), designRoast.To(exitRound, "cap reached"))
 	designRoast.Exits(
-		wf.OnExit[RoastConverged](designRoast.To(exit, "converged")),
+		wf.OnExit[RoastConverged](designRoast.To(exitRound, "converged")),
 		wf.OnExit[RoastNotConverged](designRoast.To(reportsArg, "findings: Step 1")),
-		wf.OnExit[RoastCapped](designRoast.To(exit, "roast cap")),
+		wf.OnExit[RoastCapped](designRoast.To(exitRound, "roast cap")),
 		wf.OnExit[RoastDegraded](designRoast.To(reportsArg, "degraded round: Step 1")),
 	)
 

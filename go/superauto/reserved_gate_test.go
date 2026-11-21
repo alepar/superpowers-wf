@@ -35,9 +35,10 @@ func TestReservedFinishGateDelivery(t *testing.T) {
 func TestReservedScopeGateDelivery(t *testing.T) {
 	factory := func() *wftest.Sim {
 		params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", "workdir": "/wt", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}
-		return wftest.New(designHarness(""), wftest.WithAssets(skillsRootFor(t)), wftest.WithParams(params), wftest.WithOptions(Options{Autonomous: true}), wftest.WithWorld(flatScopeWorld(t, 81)))
+		return wftest.New(designHarness(""), wftest.WithAssets(skillsRootFor(t)), wftest.WithParams(params), wftest.WithOptions(Options{}), wftest.WithWorld(flatScopeWorld(t, 81)))
 	}
-	steps := append(designThroughCoverage()[:4], wftest.SubmitAt("ScopeReason", scopeProposal{Reason: "The required tree declares 81 files.", Proposed: 90}))
+	// Attended: an autonomous run freezes at admission and never reaches the gate.
+	steps := append(attendedToScope(), wftest.SubmitAt("ScopeReason", scopeProposal{Reason: "The required tree declares 81 files.", Proposed: 90}))
 	report := wftest.CheckReservedGateDelivery(factory, "super-design/ScopeExtension", "extend", steps...)
 	if report.PositiveControls != 8 || len(report.FixtureGaps) > 0 || len(report.Problems) > 0 {
 		t.Fatal(report)

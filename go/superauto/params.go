@@ -216,8 +216,8 @@ func deriveRoastBase(rc wf.RunContext) (string, error) {
 // scopeParamSpecs exposes person-owned budgets on entries that perform design.
 func scopeParamSpecs() []wf.ParamSpec {
 	return []wf.ParamSpec{
-		{Name: "scope-epics", Value: "10", Source: "maximum epic count before asking a person for extension"},
-		{Name: "scope-depth", Value: "3", Source: "maximum nested epic depth before asking a person for extension"},
-		{Name: "scope-files", Value: "80", Source: "maximum declared file scopes before asking a person for extension"},
+		{Name: "scope-epics", Value: "10", Source: "maximum epic count before asking a person for extension (an autonomous run freezes instead)"},
+		{Name: "scope-depth", Value: "3", Source: "maximum nested epic depth before asking a person for extension (an autonomous run freezes instead)"},
+		{Name: "scope-files", Value: "80", Source: "maximum declared file scopes before asking a person for extension (an autonomous run freezes instead)"},
 	}
 }

@@ -314,6 +314,10 @@ func designScriptReads(d wf.ObservationDesc) (json.RawMessage, bool) {
 	if strings.Contains(string(argv), `"amend-diff"`) || strings.Contains(string(argv), `"spec"`) {
 		return redesignLedgerReads(d)
 	}
+	if strings.Contains(string(argv), `"freeze-read"`) { // the freeze's read-back: nothing pending
+		out, _ := json.Marshal(shell.Result{Stdout: `{"tree":[{"id":"e1","issue_type":"epic","status":"open"}],"children":{}}`})
+		return out, true
+	}
 	if strings.Contains(string(argv), "scope-tree") {
 		out, _ := json.Marshal(shell.Result{Stdout: `[{"id":"e1","issue_type":"epic","status":"open"}]`})
 		return out, true

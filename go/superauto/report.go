@@ -99,6 +99,10 @@ type ReportInput struct {
 	Friction []string `json:"friction,omitempty"`
 	// Scope shows the person's initial/current budgets and recorded decisions.
 	Scope []string `json:"scope,omitempty"`
+	// ScopeFrozen is one line per scope freeze an autonomous run recorded
+	// without asking (policyFreezeLines). Needs your decision lists it, so
+	// report.md and the handback show the same text.
+	ScopeFrozen []string `json:"scopeFrozen,omitempty"`
 	// Resume is the hand-back's resume line (heldResumeLine), shown after the
 	// held items in Needs your decision and never cut; "" when nothing is held.
 	Resume string `json:"resume,omitempty"`
@@ -237,7 +241,7 @@ func reportSections(in ReportInput) []reportSection {
 		{heading: "What changed", lines: changedLines(in.Changes)},
 		gateSection(in),
 		issueSection(issues, in),
-		decisionSection(append(slices.Clone(in.Escalations), ledgerDecisionLines(in.Ledger)...), in.Resume, rec),
+		decisionSection(slices.Concat(in.ScopeFrozen, in.Escalations, ledgerDecisionLines(in.Ledger)), in.Resume, rec),
 	}
 	// Limitations (vision's readiness ruling): Should-fix fixes tried
 	// through their schedule that never landed; listed, never outstanding.

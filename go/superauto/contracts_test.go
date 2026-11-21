@@ -220,6 +220,7 @@ var wireTypes = []reflect.Type{
 	reflect.TypeFor[topVerdict](), reflect.TypeFor[topCap](), reflect.TypeFor[topRedesign](),
 	reflect.TypeFor[promoStatus](), reflect.TypeFor[descendStatus](), reflect.TypeFor[splitAnswer](),
 	reflect.TypeFor[stepBranchKind](), reflect.TypeFor[roastExitKind](), reflect.TypeFor[cappedAnswer](),
+	reflect.TypeFor[roastRoundOut](), reflect.TypeFor[scopeFreezeOut](),
 	reflect.TypeFor[RoastVerdict](), reflect.TypeFor[FinishOutcome](), reflect.TypeFor[bool](), reflect.TypeFor[string](),
 }
 

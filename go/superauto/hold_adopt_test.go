@@ -127,3 +127,100 @@ func TestRunsWaitingAtALegacyHoldAreStillAnswerable(t *testing.T) {
 		})
 	}
 }
+
+// Review round 1, B1: autonomous runs parked at ScopeExtension on an older
+// definition are the runs the policy freeze is for. The journals in
+// testdata/replay/hold-*-d81d84a3.json were recorded on d81d84a3 (the
+// definition before the policy freeze): autonomous runs waiting at a gate
+// before any coverage or roast round, one at its first ScopeExtension gate
+// and one at CursorRepairHold. The engine's adoption check used to refuse
+// both: ConflictStepCheck and FixCrossCheck bind {round}, and a path reached
+// them through no state that stores one (spw-v3z). RoastExitRound stores it
+// now.
+// Adopted onto this definition the gate is offered and answerable, and the
+// run goes on from the answer: a frozen scope goes to ScopeFrozen, then
+// coverage.
+func TestRunsWaitingBeforeTheirFirstRoundAreAdoptable(t *testing.T) {
+	for _, tc := range []struct {
+		fixture, hold, answer string
+		visits                []string
+		world                 func() *wftest.World
+	}{
+		{"scope-extension", "ScopeExtension", string(freezeScope), []string{"ScopeFrozen", "CoverageRound"}, func() *wftest.World { return flatScopeWorld(t, 81) }},
+		{"cursor-repair-early", "CursorRepairHold", string(cursorRetry), []string{"DescendCursor"}, cursorInconsistentWorld},
+	} {
+		t.Run(tc.hold, func(t *testing.T) {
+			raw, err := os.ReadFile(filepath.Join("testdata", "replay", "hold-"+tc.fixture+"-d81d84a3.json"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var old struct {
+				Assets  string
+				Records []wf.JournalRecord
+			}
+			if err := json.Unmarshal(raw, &old); err != nil {
+				t.Fatal(err)
+			}
+			for _, r := range old.Records {
+				if strings.HasSuffix(r.State, "CoverageRound") || strings.HasSuffix(r.State, "ReportsArg") {
+					t.Fatalf("the fixture journaled a round at %s: it must wait before its first", r.State)
+				}
+			}
+			j := wf.MemJournal()
+			run := old.Records[0].Run
+			unlock, err := j.Lock(run)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, r := range old.Records {
+				if err := j.Append(r); err != nil {
+					t.Fatal(err)
+				}
+			}
+			unlock()
+			reg := wf.NewAdapters()
+			if err := reg.Register(tc.world()); err != nil {
+				t.Fatal(err)
+			}
+			e := wf.NewEngine(j, reg, wf.EngineOptions{Workspace: absoluteTestPath(t, "."), Assets: skillsRootFor(t), Defs: []*wf.Def{designHarness("")}, Adopt: true, RunDir: func(wf.RunID) string { return t.TempDir() }})
+			ins, err := e.Next(run, "")
+			if err != nil {
+				t.Fatalf("next after adoption: %v", err)
+			}
+			var gate wf.Instruction
+			for _, in := range ins {
+				if in.Kind == wf.InstructionHumanGate && strings.HasSuffix(in.State, tc.hold) {
+					gate = in
+				}
+			}
+			if gate.State == "" {
+				t.Fatalf("adopted run does not offer %s: %+v", tc.hold, ins)
+			}
+			if err := e.Answer(run, gate.State, tc.answer); err != nil {
+				t.Fatalf("answer %s: %v", tc.answer, err)
+			}
+			if _, err := e.Next(run, ""); err != nil {
+				t.Fatalf("next after the answer: %v", err)
+			}
+			unlock, err = j.Lock(run)
+			if err != nil {
+				t.Fatal(err)
+			}
+			recs, err := j.Records(run)
+			unlock()
+			if err != nil {
+				t.Fatal(err)
+			}
+			adopted, visited := false, map[string]bool{}
+			for _, r := range recs[len(old.Records):] {
+				adopted = adopted || r.Kind == wf.JournalMigrated
+				visited[r.State] = true
+			}
+			for _, want := range tc.visits {
+				if !adopted || !visited[want] {
+					t.Fatalf("adopted %v, visited %v; want %v after the answer %q", adopted, visited, tc.visits, tc.answer)
+				}
+			}
+		})
+	}
+}
