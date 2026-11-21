@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:3448055ef760847e",
+ "hash": "sha256:ce073db8fa10481b",
  "sources": {
   "journals": [
    "flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
@@ -6059,7 +6059,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:943"
+      "source": "go/superauto/code.go:945"
      },
      "coverage": {
       "checker": false
@@ -6081,7 +6081,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at p1r4-code-claude/.superpowers/state/supercode/runs/supercode-d06f71492814/journal.jsonl@339",
-      "source": "go/superauto/code.go:944",
+      "source": "go/superauto/code.go:946",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/Finish",
@@ -6123,7 +6123,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:945"
+      "source": "go/superauto/code.go:947"
      },
      "coverage": {
       "checker": false
@@ -6415,7 +6415,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1008"
+      "source": "go/superauto/code.go:1010"
      },
      "coverage": {
       "checker": false
@@ -6434,7 +6434,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at p1r4-code-claude/.superpowers/state/supercode/runs/supercode-d06f71492814/journal.jsonl@378",
-      "source": "go/superauto/code.go:1009",
+      "source": "go/superauto/code.go:1011",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/ReviewShape",
@@ -8164,14 +8164,7 @@
    "path": "supercode/super-code/FinishBuild",
    "kind": "command",
    "retry": "2",
-   "default": {
-    "op": "settle",
-    "state": "supercode/super-code/FinishBuild",
-    "path": "Code#1",
-    "exit": 0
-   },
    "defaultEdge": "supercode/super-code/FinishBuild/edge[0]",
-   "defaultSource": "recorded via superauto/super-code/FinishBuild",
    "edges": [
     {
      "id": "supercode/super-code/FinishBuild/edge[0]",
@@ -8253,15 +8246,7 @@
    "path": "supercode/super-code/FinishSmoke",
    "kind": "command",
    "retry": "1",
-   "default": {
-    "op": "settle",
-    "state": "supercode/super-code/FinishSmoke",
-    "path": "Code#1",
-    "exit": 0,
-    "stdout": "smoke: go run . --duration\n05:00\n"
-   },
    "defaultEdge": "supercode/super-code/FinishSmoke/edge[2]",
-   "defaultSource": "recorded via superauto/super-code/FinishSmoke",
    "edges": [
     {
      "id": "supercode/super-code/FinishSmoke/edge[0]",
@@ -8887,24 +8872,18 @@
    "default": {
     "op": "compute",
     "state": "supercode/super-code/ParkTasks",
-    "path": "Code#1",
+    "path": "ReenterCode#2",
     "output": {
      "epicLanded": 20,
      "items": [
       {
-       "id": "r1s-0ji.21",
+       "id": "r1x-h8t.21",
        "kind": "task-blocked",
-       "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1s-0ji.21) names the cause",
-       "unclaimed": true
-      },
-      {
-       "id": "r1s-0ji.22",
-       "kind": "task-blocked",
-       "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1s-0ji.22) names the cause",
+       "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1x-h8t.21) names the cause",
        "unclaimed": true
       }
      ],
-     "landed": 20,
+     "landed": 4,
      "ready": []
     }
    },
@@ -8922,12 +8901,12 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=park/{kind}/{id} argv=[\"bash\", \"-c\", \"plock() {\\n  _lk=\\\"$1.lock\\\"\\n  if [ \\\"${SP_PARKED_LOCK:-}\\\" != mkdir ] \u0026\u0026 command -v flock \u003e/dev/null 2\u003e\u00261; then\\n    exec 9\u003e\\\"$_lk\\\" || return 1\\n    flock -w 60 9 || { echo \\\"parked.json lock: timed out on $_lk\\\" \u003e\u00262; return 1; }\\n    return 0\\n  fi\\n  _n=0\\n  until mkdir \\\"$_lk.d\\\" 2\u003e/dev/null; do\\n    _n=$((_n+1)); [ \\\"$_n\\\" -ge 600 ] \u0026\u0026 { echo \\\"parked.json lock: timed out on $_lk.d\\\" \u003e\u00262; return 1; }\\n    sleep 0.1\\n  done\\n  _held=$_lk.d\\n}\\npunlock() { if [ -n \\\"${_held:-}\\\" ]; then rmdir \\\"$_held\\\" 2\u003e/dev/null; _held=; fi; exec 9\u003e\u0026- 2\u003e/dev/null; :; }\\nset -o pipefail\\nid=$1 kind=$2 step=$3 unclaimed=$4 rec=$5 mark=$6\\ntmp=$(mktemp -d) || exit 1\\ntrap 'rm -rf \\\"$tmp\\\"; punlock' EXIT\\ncat \u003e \\\"$tmp/reason\\\" || exit 1\\nreason=$(cat \\\"$tmp/reason\\\")\\nshow() { bd show \\\"$id\\\" --json 2\u003e/dev/null | jq --arg m \\\"$mark\\\" -r \\\"(if type == \\\\\\\"array\\\\\\\" then .[0] else . end) | $1\\\"; }\\ntitle=$(show '.title // \\\"\\\"') || { echo \\\"park: cannot read $id\\\" \u003e\u00262; exit 1; }\\nset -- --status deferred --if-status open\\n[ \\\"$unclaimed\\\" = true ] \u0026\u0026 set -- \\\"$@\\\" --if-assignee ''\\nrc=0\\nbd update \\\"$id\\\" \\\"$@\\\" --add-label \\\"$mark\\\" --append-notes \\\"parked ($kind): $reason\\\" \u003e/dev/null || rc=$?\\nparked=true why=\\ncase $rc in\\n  0|13) now=$(show '\\\"\\\\(.status)/\\\\([.labels // [] | .[] | select(. == $m)] | length)/\\\\(.assignee // \\\"\\\")\\\"') || { echo \\\"park: cannot read $id\\\" \u003e\u00262; exit 1; }\\n      case $now in deferred/1/*) ;; *) parked=false why=\\\"changed meanwhile: $now\\\" ;; esac ;;\\n  *) echo \\\"park: bd update $id exited $rc\\\" \u003e\u00262; exit 1 ;;\\nesac\\nmkdir -p \\\"$(dirname \\\"$rec\\\")\\\" || exit 1\\nplock \\\"$rec\\\" || exit 1\\nold='[]'\\nif [ -s \\\"$rec\\\" ]; then old=$(cat \\\"$rec\\\") || exit 1; fi\\nt=$(mktemp \\\"$rec.XXXXXX\\\") || exit 1\\nprintf '%s' \\\"$title\\\" \u003e \\\"$tmp/title\\\" \u0026\u0026 printf '%s' \\\"$why\\\" \u003e \\\"$tmp/why\\\" || exit 1\\nprintf '%s' \\\"$old\\\" | jq --arg id \\\"$id\\\" --rawfile title \\\"$tmp/title\\\" --arg kind \\\"$kind\\\" --arg step \\\"$step\\\" --rawfile reason \\\"$tmp/reason\\\" --argjson parked \\\"$parked\\\" --rawfile why \\\"$tmp/why\\\" \\\\\\n  '[.[] | select(.id != $id)] + [{id: $id, title: $title, kind: $kind, step: $step, reason: $reason, parked: $parked, prior: \\\"open\\\"} + (if $why == \\\"\\\" then {} else {notParked: $why} end)]' \u003e \\\"$t\\\" \u0026\u0026\\n  chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$rec\\\" || { rm -f \\\"$t\\\"; exit 1; }\\npunlock\\necho \\\"$([ \\\"$parked\\\" = true ] \u0026\u0026 echo parked || echo \\\"not parked ($why)\\\") $id ($kind)\\\"\", \"park\", \"{id}\", \"{kind}\", \"ParkTasks\", \"false\", \"\\x1ewf.path:{records}/parked.json\", \"sp:parked:{runTag}\"] dir=\"\" stdin=\"{reason}\""
+      "shell.run key=park/{kind}/{id} argv=[\"bash\", \"-c\", \"plock() {\\n  _lk=\\\"$1.lock\\\"\\n  if [ \\\"${SP_PARKED_LOCK:-}\\\" != mkdir ] \u0026\u0026 command -v flock \u003e/dev/null 2\u003e\u00261; then\\n    exec 9\u003e\\\"$_lk\\\" || return 1\\n    flock -w 60 9 || { echo \\\"parked.json lock: timed out on $_lk\\\" \u003e\u00262; return 1; }\\n    return 0\\n  fi\\n  _n=0\\n  until mkdir \\\"$_lk.d\\\" 2\u003e/dev/null; do\\n    _n=$((_n+1)); [ \\\"$_n\\\" -ge 600 ] \u0026\u0026 { echo \\\"parked.json lock: timed out on $_lk.d\\\" \u003e\u00262; return 1; }\\n    sleep 0.1\\n  done\\n  _held=$_lk.d\\n}\\npunlock() { if [ -n \\\"${_held:-}\\\" ]; then rmdir \\\"$_held\\\" 2\u003e/dev/null; _held=; fi; exec 9\u003e\u0026- 2\u003e/dev/null; :; }\\nset -o pipefail\\nid=$1 kind=$2 step=$3 unclaimed=$4 rec=$5 mark=$6 fixkey=${7:-} epic=${8:-}\\ntmp=$(mktemp -d) || exit 1\\ntrap 'rm -rf \\\"$tmp\\\"; punlock' EXIT\\ncat \u003e \\\"$tmp/reason\\\" || exit 1\\nreason=$(cat \\\"$tmp/reason\\\")\\nshow() { bd show \\\"$id\\\" --json 2\u003e/dev/null | jq --arg m \\\"$mark\\\" -r \\\"(if type == \\\\\\\"array\\\\\\\" then .[0] else . end) | $1\\\"; }\\ntitle=$(show '.title // \\\"\\\"') || { echo \\\"park: cannot read $id\\\" \u003e\u00262; exit 1; }\\ntarget=deferred note=\\\"parked ($kind): $reason\\\"\\n[ \\\"$kind\\\" = nit-dropped ] \u0026\u0026 target=closed note=\\\"dropped: nit: $reason\\\"\\nparked=true why=\\n# A Nit drop revalidates the bead first: still the active epic's fix bead\\n# (filed under it, its run label and the creation key derived from it),\\n# linked to no ledger entry, and every Covers line Nit or FYI. Otherwise it is\\n# a drop conflict and the bead is left as it is.\\nif [ \\\"$target\\\" = closed ]; then\\n  ok=$(bd show \\\"$id\\\" --json 2\u003e/dev/null | jq -r --arg k \\\"$fixkey\\\" --arg e \\\"$epic\\\" '(if type == \\\"array\\\" then .[0] else . end) as $r\\n    | ($r.description // \\\"\\\") as $d\\n    | [($r.parent // \\\"\\\") == $e, (($r.labels // []) | index(\\\"sp:\\\" + $e)) != null,\\n       (($r.labels // []) | index($k)) != null, ($d | test(\\\"(?m)^entry: \\\") | not),\\n       ([$d | match(\\\"(?m)^Covers: (.+)$\\\"; \\\"g\\\") | .captures[0].string] | length \u003e 0 and all(startswith(\\\"[Nit]\\\") or startswith(\\\"[FYI]\\\")))]\\n    | all') || { echo \\\"park: cannot read $id\\\" \u003e\u00262; exit 1; }\\n  { [ -n \\\"$fixkey\\\" ] \u0026\u0026 [ -n \\\"$epic\\\" ] \u0026\u0026 [ \\\"$ok\\\" = true ]; } || { parked=false why=\\\"not the run's Nit fix bead any more: left as it is\\\"; }\\nfi\\nrc=0\\nif [ -z \\\"$why\\\" ]; then\\n  set -- --status \\\"$target\\\" --if-status open\\n  [ \\\"$unclaimed\\\" = true ] \u0026\u0026 set -- \\\"$@\\\" --if-assignee ''\\n  bd update \\\"$id\\\" \\\"$@\\\" --add-label \\\"$mark\\\" --append-notes \\\"$note\\\" \u003e/dev/null || rc=$?\\nelse\\n  rc=skip\\nfi\\ncase $rc in\\n  skip) ;;\\n  0|13) now=$(show '\\\"\\\\(.status)/\\\\([.labels // [] | .[] | select(. == $m)] | length)/\\\\(.assignee // \\\"\\\")\\\"') || { echo \\\"park: cannot read $id\\\" \u003e\u00262; exit 1; }\\n      case $now in \\\"$target\\\"/1/*) ;; *) parked=false why=\\\"changed meanwhile: $now\\\" ;; esac ;;\\n  *) echo \\\"park: bd update $id exited $rc\\\" \u003e\u00262; exit 1 ;;\\nesac\\n# A dropped Nit is closed, never parked; a drop that did not happen\\n# (revalidation, or a guard) is a drop conflict and changes nothing.\\nif [ \\\"$target\\\" = closed ]; then\\n  [ -z \\\"$why\\\" ] || kind=nit-drop-conflict\\n  parked=false\\nfi\\nmkdir -p \\\"$(dirname \\\"$rec\\\")\\\" || exit 1\\nplock \\\"$rec\\\" || exit 1\\nold='[]'\\nif [ -s \\\"$rec\\\" ]; then old=$(cat \\\"$rec\\\") || exit 1; fi\\nt=$(mktemp \\\"$rec.XXXXXX\\\") || exit 1\\nprintf '%s' \\\"$title\\\" \u003e \\\"$tmp/title\\\" \u0026\u0026 printf '%s' \\\"$why\\\" \u003e \\\"$tmp/why\\\" || exit 1\\nprintf '%s' \\\"$old\\\" | jq --arg id \\\"$id\\\" --rawfile title \\\"$tmp/title\\\" --arg kind \\\"$kind\\\" --arg step \\\"$step\\\" --rawfile reason \\\"$tmp/reason\\\" --argjson parked \\\"$parked\\\" --rawfile why \\\"$tmp/why\\\" \\\\\\n  '[.[] | select(.id != $id)] + [{id: $id, title: $title, kind: $kind, step: $step, reason: $reason, parked: $parked, prior: \\\"open\\\"} + (if $why == \\\"\\\" then {} else {notParked: $why} end)]' \u003e \\\"$t\\\" \u0026\u0026\\n  chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$rec\\\" || { rm -f \\\"$t\\\"; exit 1; }\\npunlock\\necho \\\"$([ \\\"$parked\\\" = true ] \u0026\u0026 echo parked || echo \\\"not parked ($why)\\\") $id ($kind)\\\"\", \"park\", \"{id}\", \"{kind}\", \"ParkTasks\", \"false\", \"\\x1ewf.path:{records}/parked.json\", \"sp:parked:{runTag}\", \"\", \"\"] dir=\"\" stdin=\"{reason}\""
      ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:815"
+      "source": "go/superauto/code.go:817"
      },
      "coverage": {
       "checker": false
@@ -8946,7 +8925,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:818"
+      "source": "go/superauto/code.go:820"
      },
      "coverage": {
       "checker": false
@@ -9031,24 +9010,18 @@
    "default": {
     "op": "compute",
     "state": "supercode/super-code/RefixPlan",
-    "path": "Code#1",
+    "path": "ReenterCode#2",
     "output": {
      "epicLanded": 20,
      "items": [
       {
-       "id": "r1s-0ji.21",
+       "id": "r1x-h8t.21",
        "kind": "task-blocked",
-       "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1s-0ji.21) names the cause",
-       "unclaimed": true
-      },
-      {
-       "id": "r1s-0ji.22",
-       "kind": "task-blocked",
-       "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1s-0ji.22) names the cause",
+       "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1x-h8t.21) names the cause",
        "unclaimed": true
       }
      ],
-     "landed": 20,
+     "landed": 4,
      "ready": []
     }
    },
@@ -9071,7 +9044,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:846"
+      "source": "go/superauto/code.go:848"
      },
      "coverage": {
       "checker": false
@@ -9090,7 +9063,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:847"
+      "source": "go/superauto/code.go:849"
      },
      "coverage": {
       "checker": false
@@ -9109,7 +9082,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:848"
+      "source": "go/superauto/code.go:850"
      },
      "coverage": {
       "checker": false
@@ -9131,7 +9104,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:852"
+      "source": "go/superauto/code.go:854"
      },
      "coverage": {
       "checker": false
@@ -9150,7 +9123,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:858"
+      "source": "go/superauto/code.go:860"
      },
      "coverage": {
       "checker": true
@@ -10610,7 +10583,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/code.go:1695",
+      "source": "go/superauto/code.go:1697",
       "step": {
        "op": "settle",
        "state": "supercode/super-code/task/ReviewPackage",
@@ -10638,7 +10611,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/code.go:1696",
+      "source": "go/superauto/code.go:1698",
       "step": {
        "op": "settle",
        "state": "supercode/super-code/task/ReviewPackage",
@@ -11443,7 +11416,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@132",
-      "source": "go/superauto/code.go:1887",
+      "source": "go/superauto/code.go:1889",
       "step": {
        "op": "settle",
        "state": "supercode/super-code/task/Merge",
@@ -11481,7 +11454,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1888"
+      "source": "go/superauto/code.go:1890"
      },
      "coverage": {
       "checker": true
@@ -11503,7 +11476,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1889"
+      "source": "go/superauto/code.go:1891"
      },
      "coverage": {
       "checker": false
@@ -11525,7 +11498,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1890"
+      "source": "go/superauto/code.go:1892"
      },
      "coverage": {
       "checker": false
@@ -11563,7 +11536,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@126",
-      "source": "go/superauto/code.go:1806",
+      "source": "go/superauto/code.go:1808",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/MergeGuard",
@@ -11601,7 +11574,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fanout-sweep/models/m4-ds/worlds/supercode-super-code-task-ClosedUnmerged/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@167",
-      "source": "go/superauto/code.go:1808",
+      "source": "go/superauto/code.go:1810",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/MergeGuard",
@@ -12079,7 +12052,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@136",
-      "source": "go/superauto/code.go:1906",
+      "source": "go/superauto/code.go:1908",
       "step": {
        "op": "settle",
        "state": "supercode/super-code/task/BuildCheck",
@@ -12120,7 +12093,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1907"
+      "source": "go/superauto/code.go:1909"
      },
      "coverage": {
       "checker": false
@@ -12157,7 +12130,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1921"
+      "source": "go/superauto/code.go:1923"
      },
      "coverage": {
       "checker": false
@@ -12179,7 +12152,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1922"
+      "source": "go/superauto/code.go:1924"
      },
      "coverage": {
       "checker": false
@@ -12213,7 +12186,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1942"
+      "source": "go/superauto/code.go:1944"
      },
      "coverage": {
       "checker": false
@@ -12235,7 +12208,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1943"
+      "source": "go/superauto/code.go:1945"
      },
      "coverage": {
       "checker": false
@@ -12269,7 +12242,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1950"
+      "source": "go/superauto/code.go:1952"
      },
      "coverage": {
       "checker": false
@@ -12291,7 +12264,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1951"
+      "source": "go/superauto/code.go:1953"
      },
      "coverage": {
       "checker": false
@@ -12313,7 +12286,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1952"
+      "source": "go/superauto/code.go:1954"
      },
      "coverage": {
       "checker": false
@@ -12332,7 +12305,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1953"
+      "source": "go/superauto/code.go:1955"
      },
      "coverage": {
       "checker": false
@@ -12419,7 +12392,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/code.go:1997",
+      "source": "go/superauto/code.go:1999",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/Close",
@@ -12451,7 +12424,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fanout-sweep/manufacture/r6-probe2/0084-supercode-FixGateRepair-edge-2-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@112",
-      "source": "go/superauto/code.go:1998",
+      "source": "go/superauto/code.go:2000",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/Close",
@@ -12557,7 +12530,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fanout-sweep/models/m4-ds/worlds/supercode-super-code-task-Triage/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@109",
-      "source": "go/superauto/code.go:2020",
+      "source": "go/superauto/code.go:2022",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/Blocker",
@@ -12614,7 +12587,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2029"
+      "source": "go/superauto/code.go:2031"
      },
      "coverage": {
       "checker": false
@@ -12912,7 +12885,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2045"
+      "source": "go/superauto/code.go:2047"
      },
      "coverage": {
       "checker": false
@@ -12935,7 +12908,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2046"
+      "source": "go/superauto/code.go:2048"
      },
      "coverage": {
       "checker": false
@@ -12957,7 +12930,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2047"
+      "source": "go/superauto/code.go:2049"
      },
      "coverage": {
       "checker": true
@@ -12980,7 +12953,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2048"
+      "source": "go/superauto/code.go:2050"
      },
      "coverage": {
       "checker": false
