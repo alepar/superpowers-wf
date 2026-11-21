@@ -443,6 +443,10 @@ type RoastDeduped struct {
 	Overflowed []RoastFinding `json:"overflowed,omitempty"`
 	// Known counts the groups the ledger judge filter dropped before the judges.
 	Known int `json:"known,omitempty"`
+	// Synthesized are the ledger ids of findings no deduper suggestion backs:
+	// synthesized for a raw finding the deduper left out, or every finding
+	// of the fallback. Their Nit is no panel evidence (the drift rule).
+	Synthesized []string `json:"synthesized,omitempty"`
 }
 
 // findingFiles renders the writer's input for fs. json.Marshal never emits a
@@ -1172,6 +1176,14 @@ func pooledFindings(out []RoastRawFinding, j wf.MapResult[string, RoastScoutResu
 // group claims is kept as a Nit ranked after every group, so a merge slip
 // never drops a finding. The result is in rank order, numbered f1, f2, ...
 func mergeGroups(raw []RoastRawFinding, groups []RoastDedupeGroup) []RoastFinding {
+	fs, _ := mergeGroupsSynth(raw, groups)
+	return fs
+}
+
+// mergeGroupsSynth is mergeGroups and the ledger ids of the findings it
+// synthesized (at Nit) for raw findings the deduper left out: no panel
+// evidence that they are Nits (the drift rule never downgrades on them).
+func mergeGroupsSynth(raw []RoastRawFinding, groups []RoastDedupeGroup) ([]RoastFinding, []string) {
 	claimed := map[int]bool{}
 	var kept []RoastDedupeGroup
 	maxRank := 0
@@ -1189,10 +1201,12 @@ func mergeGroups(raw []RoastRawFinding, groups []RoastDedupeGroup) []RoastFindin
 			maxRank = max(maxRank, g.Rank)
 		}
 	}
+	var synth []string
 	for i := range raw {
 		if !claimed[i] {
 			maxRank++
 			kept = append(kept, RoastDedupeGroup{IDs: []int{i}, SuggestedSeverity: "Nit", Rank: maxRank})
+			synth = append(synth, RoastID(raw[i].Location, raw[i].Claim))
 		}
 	}
 	slices.SortStableFunc(kept, func(a, b RoastDedupeGroup) int { return cmp.Compare(a.Rank, b.Rank) })
@@ -1201,7 +1215,7 @@ func mergeGroups(raw []RoastRawFinding, groups []RoastDedupeGroup) []RoastFindin
 		out[n] = mergeGroup(raw, g)
 		out[n].ID = "f" + strconv.Itoa(n+1)
 	}
-	return out
+	return out, synth
 }
 
 // mergeGroup is one merged finding from its members (6.8 mergeGroup). The
@@ -1485,8 +1499,13 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	judgeCapP := d.Param("judge-cap") // JudgeCapParam
 	judgeItems := wf.NewCompute[RoastJudgeItems, RoastDeduped](d, func(c wf.Ctx) (RoastDeduped, error) {
 		out := wf.ComputedOf(c, dedupeFallback)
+		out.Synthesized = nil
+		for _, f := range out.Findings { // the fallback: no deduper suggestion
+			out.Synthesized = append(out.Synthesized, RoastID(f.Location, f.Claim))
+		}
 		if g := wf.OutputOf(c, dedupe); len(g.Groups) > 0 {
-			out = RoastDeduped{Findings: mergeGroups(wf.ComputedOf(c, raw), g.Groups)}
+			fs, synth := mergeGroupsSynth(wf.ComputedOf(c, raw), g.Groups)
+			out = RoastDeduped{Findings: fs, Synthesized: synth}
 		}
 		in := wf.InputOf[RoastInput](c)
 		lr, err := wf.Observed(c, filterLedger)
@@ -1708,7 +1727,10 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		for _, f := range ji.Overflowed {
 			judged = append(judged, ReportFinding{Location: f.Location, Claim: f.Claim, Severity: f.SuggestedSeverity})
 		}
-		return roastLedgerMerge(l, in.Source, in.Iteration, judged, wf.ComputedOf(c, enforce).Confirmed, unjudged...), nil
+		merged := roastLedgerMerge(l, in.Source, in.Iteration, judged, wf.ComputedOf(c, enforce).Confirmed, unjudged...)
+		// A Should-fix re-reported at Nit or FYI counts as Nit (vision's
+		// drift rule): it took no judge seat, so it is recorded here.
+		return merged.DowngradeToNit(downgradeIDs(ji.Unjudged, ji.Synthesized, judged), in.Source, in.Iteration), nil
 	})
 	ledgerMerge.Observes(exitLedger)
 	route := wf.NewCompute[RoastVerdictRoute, RoastVerdict](d, func(c wf.Ctx) (RoastVerdict, error) {

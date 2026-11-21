@@ -252,7 +252,9 @@ func judgeFilter(groups []RoastFinding, l Ledger, spec string, delta []string) (
 	kept := make([]RoastFinding, 0, len(groups))
 	for _, g := range groups {
 		id := RoastID(g.Location, g.Claim)
-		if l.Known(id) {
+		// A Blocking re-report of a finding the drift rule deferred reaches
+		// the judges, so the round's merge can reopen it.
+		if e, ok := l.Entry(id); l.Known(id) && !(ok && g.SuggestedSeverity == "Blocking" && strings.HasPrefix(e.Reason, downgradedReason)) {
 			continue
 		}
 		if e, inLedger := l.Entry(id); len(delta) > 0 && inLedger && e.Status != StatusApplied && !anchorInDelta(g.Location, spec, delta) {
@@ -281,6 +283,52 @@ func roastLedgerMerge(l Ledger, source Source, round int, judged, reported []Rep
 		fs = append(fs, f)
 	}
 	return l.Merge(source, round, fs).WithUnjudged(unjudged)
+}
+
+// nitReports are the ledger ids of a round's candidates re-reported at Nit
+// or FYI (they take no judge seat): DowngradeToNit's input.
+func nitReports(unjudged []RoastFinding) []string {
+	var ids []string
+	for _, f := range unjudged {
+		if f.SuggestedSeverity == "Nit" || f.SuggestedSeverity == "FYI" {
+			ids = append(ids, RoastID(f.Location, f.Claim))
+		}
+	}
+	return ids
+}
+
+// downgradeIDs are the ledger ids the round's panel downgraded to Nit or FYI
+// (the drift rule), on its own evidence only: an unjudged candidate the
+// deduper itself suggested at Nit or FYI (never one synthesized for a raw
+// finding it left out), and a finding the judges confirmed at Nit or FYI.
+// A disputed or unjudged-for-loss finding is no downgrade.
+func downgradeIDs(unjudged []RoastFinding, synthesized []string, judged []ReportFinding) []string {
+	// The evidence is resolved per ledger id first: a judged Should-fix or
+	// stronger for an id vetoes any weaker suggestion for the same id (two raw
+	// reports of one claim can land in two groups).
+	severe := map[string]bool{}
+	for _, f := range judged {
+		if f.Severity == "Blocking" || f.Severity == "Should-fix" {
+			severe[RoastID(f.Location, f.Claim)] = true
+		}
+	}
+	var ids []string
+	add := func(id string) {
+		if !severe[id] && !slices.Contains(ids, id) {
+			ids = append(ids, id)
+		}
+	}
+	for _, id := range nitReports(unjudged) {
+		if !slices.Contains(synthesized, id) {
+			add(id)
+		}
+	}
+	for _, f := range judged {
+		if f.Severity == "Nit" || f.Severity == "FYI" {
+			add(RoastID(f.Location, f.Claim))
+		}
+	}
+	return ids
 }
 
 // unjudgedIDs are the judge-stage ids of the groups a round left with no

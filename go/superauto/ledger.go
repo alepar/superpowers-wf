@@ -641,6 +641,11 @@ func (l Ledger) Merge(source Source, round int, confirmed []Finding) Ledger {
 			e.History = append(e.History, LedgerEvent{Seq: out.next(), Round: round, Source: source, Event: EventReopened, Severity: f.Severity})
 		}
 		switch old, now := ledgerSeverityRank(e.Severity), ledgerSeverityRank(f.Severity); {
+		case now > old && e.Status == StatusDeferred && strings.HasPrefix(e.Reason, downgradedReason):
+			// A finding deferred as downgraded to Nit, re-reported above its
+			// severity: a real escalation is never hidden. It reopens.
+			e.Severity, e.Status, e.Reason = f.Severity, StatusOpen, ""
+			e.History = append(e.History, LedgerEvent{Seq: out.next(), Round: round, Source: source, Event: EventReopened, Severity: f.Severity})
 		case now > old:
 			// A Blocking is never a limitation (vision's readiness ruling):
 			// a raised limitation is parked for its cause again.
@@ -656,6 +661,29 @@ func (l Ledger) Merge(source Source, round int, confirmed []Finding) Ledger {
 		out.Entries[i] = e
 	}
 	out.Rounds = append(out.Rounds, RoundMark{Seq: out.next(), Source: source, Round: round})
+	return out
+}
+
+// downgradedReason opens the deferral DowngradeToNit records.
+const downgradedReason = "superseded: downgraded to Nit"
+
+// DowngradeToNit is vision's drift rule (2026-11-20): a live Should-fix entry
+// the round re-reported at Nit or FYI (ids) counts as Nit from then on, so
+// drift between the two never buys a fix round. A re-report below Should-fix
+// takes no judge seat (roast policy rule 1), so it reaches the ledger only
+// here: the entry is deferred as superseded by its Nit re-report. A later
+// Should-fix re-report leaves it deferred (Merge reopens only applied
+// entries); a Blocking re-report reopens it. Other entries are left alone.
+func (l Ledger) DowngradeToNit(ids []string, source Source, round int) Ledger {
+	out := l.copied()
+	for i, e := range out.Entries {
+		if !slices.Contains(ids, e.ID) || !live(e) || e.Severity != SeverityShouldFix {
+			continue
+		}
+		d := setDeferred(e, fmt.Sprintf("%s by the %s panel in round %d", downgradedReason, source, round))
+		d.History[len(d.History)-1].Round, d.History[len(d.History)-1].Source = round, source
+		out.put(i, d)
+	}
 	return out
 }
 
