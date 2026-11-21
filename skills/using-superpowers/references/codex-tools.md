@@ -105,12 +105,15 @@ that `on-request` would have asked about (Codex 0.169):
 - A command nested more than eight wrappers deep:
   `` rejected: blocked by policy ``.
 
-Everything else runs inside the sandbox, `git` included. To clean up a
-task worktree use `git restore <paths>`, `git clean -fd`, or `rm`
-without `-f` (`rm`, `rm -r`, `rmdir`). The refusal is about the form of
-the command, not the cleanup: use the equivalent and carry on. A
-refused command is never a request for user authorization, since
-nobody is there to grant one; when no equivalent works, report the
+Everything else runs inside the sandbox, `git` included. When the
+rejection is the `rm -f` one, it refuses the form of the command, not
+the cleanup: if the same effect on the same files is still authorized,
+use the equivalent on exactly those files and carry on: `rm` without
+`-f` (`rm`, `rm -r`, `rmdir`), `git restore <paths>`, or
+`git clean -f -- <paths>`. Never a bare `git clean` over the worktree,
+which deletes untracked work the cleanup was not about. Any other refusal stands.
+A refused command is never a request for user authorization, since
+nobody is there to grant one; when no equivalent applies, report the
 refusal verbatim as the blocker cause. In r4-terra a child read this
 rejection as a refused escalation and blocked its unit as
 `BLOCKED_AUTH`.
