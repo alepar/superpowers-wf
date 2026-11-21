@@ -1369,6 +1369,7 @@ var runFiles = []runFile{
 	// A legacy coordinator's plan is an external input, never a snapshot output.
 	{path: sddDir + "{epic}-plan.md", optional: true},
 	{path: runDir + "suite-receipt.json", producer: top + "ReportSweep", via: "artifact", artifact: "suite-receipt"},
+	{path: runDir + "dropped-nit-close.txt", producer: top + "finish/FinalizeDroppedNits", via: "effect"},
 	{path: runDir + "sweep-repair.json", producer: top + "SweepMeasurementRead", via: "artifact", artifact: "sweep-repair"},
 	{path: sddDir + "progress.md", producer: code + "DrainedSnapshot", via: "effect", evidence: "{codeProgressPath}"},
 	// The same ledger as superauto spells it (the code-roast settlement reads its merge records).
