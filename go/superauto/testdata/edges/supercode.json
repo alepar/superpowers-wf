@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:1ed3984300ca4285",
+ "hash": "sha256:b6048414af3fd374",
  "sources": {
   "journals": [
    "flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
@@ -6009,7 +6009,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at p1-code-claude/.superpowers/state/supercode/runs/supercode-36c52a0af864/journal.jsonl@324",
-      "source": "go/superauto/code.go:296",
+      "source": "go/superauto/code.go:297",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/Finish",
@@ -6054,7 +6054,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:942"
+      "source": "go/superauto/code.go:943"
      },
      "coverage": {
       "checker": false
@@ -6076,7 +6076,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at p1r4-code-claude/.superpowers/state/supercode/runs/supercode-d06f71492814/journal.jsonl@339",
-      "source": "go/superauto/code.go:943",
+      "source": "go/superauto/code.go:944",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/Finish",
@@ -6118,7 +6118,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:944"
+      "source": "go/superauto/code.go:945"
      },
      "coverage": {
       "checker": false
@@ -6410,7 +6410,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1007"
+      "source": "go/superauto/code.go:1008"
      },
      "coverage": {
       "checker": false
@@ -6429,7 +6429,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at p1r4-code-claude/.superpowers/state/supercode/runs/supercode-d06f71492814/journal.jsonl@378",
-      "source": "go/superauto/code.go:1008",
+      "source": "go/superauto/code.go:1009",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/ReviewShape",
@@ -8867,18 +8867,24 @@
    "default": {
     "op": "compute",
     "state": "supercode/super-code/ParkTasks",
-    "path": "ReenterCode#2",
+    "path": "Code#1",
     "output": {
      "epicLanded": 20,
      "items": [
       {
-       "id": "r1x-h8t.21",
+       "id": "r1s-0ji.21",
        "kind": "task-blocked",
-       "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1x-h8t.21) names the cause",
+       "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1s-0ji.21) names the cause",
+       "unclaimed": true
+      },
+      {
+       "id": "r1s-0ji.22",
+       "kind": "task-blocked",
+       "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1s-0ji.22) names the cause",
        "unclaimed": true
       }
      ],
-     "landed": 4,
+     "landed": 20,
      "ready": []
     }
    },
@@ -8896,12 +8902,12 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=park/{kind}/{id} argv=[\"bash\", \"-c\", \"set -o pipefail\\nid=$1 kind=$2 step=$3 unclaimed=$4 rec=$5 mark=$6\\ntmp=$(mktemp -d) || exit 1\\ntrap 'rm -rf \\\"$tmp\\\"' EXIT\\ncat \u003e \\\"$tmp/reason\\\" || exit 1\\nreason=$(cat \\\"$tmp/reason\\\")\\nshow() { bd show \\\"$id\\\" --json 2\u003e/dev/null | jq --arg m \\\"$mark\\\" -r \\\"(if type == \\\\\\\"array\\\\\\\" then .[0] else . end) | $1\\\"; }\\ntitle=$(show '.title // \\\"\\\"') || { echo \\\"park: cannot read $id\\\" \u003e\u00262; exit 1; }\\nset -- --status deferred --if-status open\\n[ \\\"$unclaimed\\\" = true ] \u0026\u0026 set -- \\\"$@\\\" --if-assignee ''\\nrc=0\\nbd update \\\"$id\\\" \\\"$@\\\" --add-label \\\"$mark\\\" --append-notes \\\"parked ($kind): $reason\\\" \u003e/dev/null || rc=$?\\nparked=true why=\\ncase $rc in\\n  0|13) now=$(show '\\\"\\\\(.status)/\\\\([.labels // [] | .[] | select(. == $m)] | length)/\\\\(.assignee // \\\"\\\")\\\"') || { echo \\\"park: cannot read $id\\\" \u003e\u00262; exit 1; }\\n      case $now in deferred/1/*) ;; *) parked=false why=\\\"changed meanwhile: $now\\\" ;; esac ;;\\n  *) echo \\\"park: bd update $id exited $rc\\\" \u003e\u00262; exit 1 ;;\\nesac\\nmkdir -p \\\"$(dirname \\\"$rec\\\")\\\" || exit 1\\nold='[]'\\nif [ -s \\\"$rec\\\" ]; then old=$(cat \\\"$rec\\\") || exit 1; fi\\nt=$(mktemp \\\"$rec.XXXXXX\\\") || exit 1\\nprintf '%s' \\\"$title\\\" \u003e \\\"$tmp/title\\\" \u0026\u0026 printf '%s' \\\"$why\\\" \u003e \\\"$tmp/why\\\" || exit 1\\nprintf '%s' \\\"$old\\\" | jq --arg id \\\"$id\\\" --rawfile title \\\"$tmp/title\\\" --arg kind \\\"$kind\\\" --arg step \\\"$step\\\" --rawfile reason \\\"$tmp/reason\\\" --argjson parked \\\"$parked\\\" --rawfile why \\\"$tmp/why\\\" \\\\\\n  '[.[] | select(.id != $id)] + [{id: $id, title: $title, kind: $kind, step: $step, reason: $reason, parked: $parked, prior: \\\"open\\\"} + (if $why == \\\"\\\" then {} else {notParked: $why} end)]' \u003e \\\"$t\\\" \u0026\u0026\\n  chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$rec\\\" || { rm -f \\\"$t\\\"; exit 1; }\\necho \\\"$([ \\\"$parked\\\" = true ] \u0026\u0026 echo parked || echo \\\"not parked ($why)\\\") $id ($kind)\\\"\", \"park\", \"{id}\", \"{kind}\", \"ParkTasks\", \"false\", \"\\x1ewf.path:{records}/parked.json\", \"sp:parked:{runTag}\"] dir=\"\" stdin=\"{reason}\""
+      "shell.run key=park/{kind}/{id} argv=[\"bash\", \"-c\", \"plock() {\\n  _lk=\\\"$1.lock\\\"\\n  if [ \\\"${SP_PARKED_LOCK:-}\\\" != mkdir ] \u0026\u0026 command -v flock \u003e/dev/null 2\u003e\u00261; then\\n    exec 9\u003e\\\"$_lk\\\" || return 1\\n    flock -w 60 9 || { echo \\\"parked.json lock: timed out on $_lk\\\" \u003e\u00262; return 1; }\\n    return 0\\n  fi\\n  _n=0\\n  until mkdir \\\"$_lk.d\\\" 2\u003e/dev/null; do\\n    _n=$((_n+1)); [ \\\"$_n\\\" -ge 600 ] \u0026\u0026 { echo \\\"parked.json lock: timed out on $_lk.d\\\" \u003e\u00262; return 1; }\\n    sleep 0.1\\n  done\\n  _held=$_lk.d\\n}\\npunlock() { if [ -n \\\"${_held:-}\\\" ]; then rmdir \\\"$_held\\\" 2\u003e/dev/null; _held=; fi; exec 9\u003e\u0026- 2\u003e/dev/null; :; }\\nset -o pipefail\\nid=$1 kind=$2 step=$3 unclaimed=$4 rec=$5 mark=$6\\ntmp=$(mktemp -d) || exit 1\\ntrap 'rm -rf \\\"$tmp\\\"; punlock' EXIT\\ncat \u003e \\\"$tmp/reason\\\" || exit 1\\nreason=$(cat \\\"$tmp/reason\\\")\\nshow() { bd show \\\"$id\\\" --json 2\u003e/dev/null | jq --arg m \\\"$mark\\\" -r \\\"(if type == \\\\\\\"array\\\\\\\" then .[0] else . end) | $1\\\"; }\\ntitle=$(show '.title // \\\"\\\"') || { echo \\\"park: cannot read $id\\\" \u003e\u00262; exit 1; }\\nset -- --status deferred --if-status open\\n[ \\\"$unclaimed\\\" = true ] \u0026\u0026 set -- \\\"$@\\\" --if-assignee ''\\nrc=0\\nbd update \\\"$id\\\" \\\"$@\\\" --add-label \\\"$mark\\\" --append-notes \\\"parked ($kind): $reason\\\" \u003e/dev/null || rc=$?\\nparked=true why=\\ncase $rc in\\n  0|13) now=$(show '\\\"\\\\(.status)/\\\\([.labels // [] | .[] | select(. == $m)] | length)/\\\\(.assignee // \\\"\\\")\\\"') || { echo \\\"park: cannot read $id\\\" \u003e\u00262; exit 1; }\\n      case $now in deferred/1/*) ;; *) parked=false why=\\\"changed meanwhile: $now\\\" ;; esac ;;\\n  *) echo \\\"park: bd update $id exited $rc\\\" \u003e\u00262; exit 1 ;;\\nesac\\nmkdir -p \\\"$(dirname \\\"$rec\\\")\\\" || exit 1\\nplock \\\"$rec\\\" || exit 1\\nold='[]'\\nif [ -s \\\"$rec\\\" ]; then old=$(cat \\\"$rec\\\") || exit 1; fi\\nt=$(mktemp \\\"$rec.XXXXXX\\\") || exit 1\\nprintf '%s' \\\"$title\\\" \u003e \\\"$tmp/title\\\" \u0026\u0026 printf '%s' \\\"$why\\\" \u003e \\\"$tmp/why\\\" || exit 1\\nprintf '%s' \\\"$old\\\" | jq --arg id \\\"$id\\\" --rawfile title \\\"$tmp/title\\\" --arg kind \\\"$kind\\\" --arg step \\\"$step\\\" --rawfile reason \\\"$tmp/reason\\\" --argjson parked \\\"$parked\\\" --rawfile why \\\"$tmp/why\\\" \\\\\\n  '[.[] | select(.id != $id)] + [{id: $id, title: $title, kind: $kind, step: $step, reason: $reason, parked: $parked, prior: \\\"open\\\"} + (if $why == \\\"\\\" then {} else {notParked: $why} end)]' \u003e \\\"$t\\\" \u0026\u0026\\n  chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$rec\\\" || { rm -f \\\"$t\\\"; exit 1; }\\npunlock\\necho \\\"$([ \\\"$parked\\\" = true ] \u0026\u0026 echo parked || echo \\\"not parked ($why)\\\") $id ($kind)\\\"\", \"park\", \"{id}\", \"{kind}\", \"ParkTasks\", \"false\", \"\\x1ewf.path:{records}/parked.json\", \"sp:parked:{runTag}\"] dir=\"\" stdin=\"{reason}\""
      ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:814"
+      "source": "go/superauto/code.go:815"
      },
      "coverage": {
       "checker": false
@@ -8920,7 +8926,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:817"
+      "source": "go/superauto/code.go:818"
      },
      "coverage": {
       "checker": false
@@ -9005,18 +9011,24 @@
    "default": {
     "op": "compute",
     "state": "supercode/super-code/RefixPlan",
-    "path": "ReenterCode#2",
+    "path": "Code#1",
     "output": {
      "epicLanded": 20,
      "items": [
       {
-       "id": "r1x-h8t.21",
+       "id": "r1s-0ji.21",
        "kind": "task-blocked",
-       "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1x-h8t.21) names the cause",
+       "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1s-0ji.21) names the cause",
+       "unclaimed": true
+      },
+      {
+       "id": "r1s-0ji.22",
+       "kind": "task-blocked",
+       "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1s-0ji.22) names the cause",
        "unclaimed": true
       }
      ],
-     "landed": 4,
+     "landed": 20,
      "ready": []
     }
    },
@@ -9034,12 +9046,12 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=refix/{id}/{attempt} argv=[\"bash\", \"-c\", \"set -o pipefail\\nid=$1 n=$2 key=$3\\ndeps=$(bd dep list \\\"$id\\\" --json) || { echo \\\"refix: cannot read $id\\\" \u003e\u00262; exit 1; }\\nmine=$(printf '%s' \\\"$deps\\\" | jq -c --arg k \\\"$key\\\" '[.[] | select(.dependency_type == \\\"blocks\\\" and ((.labels // []) | index($k)) != null)]') || exit 1\\n[ \\\"$(printf '%s' \\\"$mine\\\" | jq 'length')\\\" != 0 ] || { echo \\\"refix: $id has no blocker of this run\\\"; exit 0; }\\nopen=$(printf '%s' \\\"$mine\\\" | jq -c '[.[] | select(.status != \\\"closed\\\")]') || exit 1\\nif [ \\\"$(printf '%s' \\\"$open\\\" | jq 'length')\\\" != 0 ]; then\\n  said=$(bd comments \\\"$id\\\" --json | jq --arg p \\\"refix $n:\\\" 'any(.[]?; (.text // \\\"\\\") | startswith($p))') || { echo \\\"refix: cannot read comments of $id\\\" \u003e\u00262; exit 1; }\\n  if [ \\\"$said\\\" != true ]; then\\n    cause=$(printf '%s' \\\"$open\\\" | jq -r '.[] | \\\"\\\\(.id): \\\\(.description // \\\"\\\")\\\"')\\n    bd comments add \\\"$id\\\" \\\"refix $n: an earlier attempt of this task was blocked, and open tasks depend on it, so it is not parked: it is dispatched again. Clear the cause its blocker recorded:\\n$cause\\\" \u003e/dev/null || { echo \\\"refix: comment on $id failed\\\" \u003e\u00262; exit 1; }\\n  fi\\n  for b in $(printf '%s' \\\"$open\\\" | jq -r '.[].id'); do\\n    bd close \\\"$b\\\" --reason \\\"refix $n: $id goes back to the fix loop with this cause\\\" \u003e/dev/null || { echo \\\"refix: closing $b failed\\\" \u003e\u00262; exit 1; }\\n  done\\nfi\\nbd update \\\"$id\\\" --add-label \\\"sp:refix-$n\\\" \u003e/dev/null || { echo \\\"refix: labelling $id failed\\\" \u003e\u00262; exit 1; }\\nfor b in $(printf '%s' \\\"$mine\\\" | jq -r '.[].id'); do\\n  bd update \\\"$b\\\" --remove-label \\\"$key\\\" \u003e/dev/null || { echo \\\"refix: retiring $b failed\\\" \u003e\u00262; exit 1; }\\ndone\\necho \\\"refix $id\\\"\", \"refix\", \"{id}\", \"{attempt}\", \"key:bd/blocker/{id}/{run}\"] dir=\"{integrationWorktree}\""
+      "shell.run key=refix/{id}/{attempt} argv=[\"bash\", \"-c\", \"keylabel() {\\n  local e=${1//,/%2C}; e=${e//\\\\\\\"/%22}; e=${e//$'\\\\r'/%0D}; e=${e//$'\\\\n'/%0A}\\n  local l=\\\"key:$e\\\"\\n  if [ \\\"$(printf %s \\\"$l\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then l=\\\"key:sha256-$(printf %s \\\"$1\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\n  printf %s \\\"$l\\\"\\n}\\nset -o pipefail\\nid=$1 n=$2 key=$(keylabel \\\"$3\\\")\\ndeps=$(bd dep list \\\"$id\\\" --json) || { echo \\\"refix: cannot read $id\\\" \u003e\u00262; exit 1; }\\nkeyed=$(printf '%s' \\\"$deps\\\" | jq -c --arg k \\\"$key\\\" '[.[] | select(.dependency_type == \\\"blocks\\\" and ((.labels // []) | index($k)) != null)]') || exit 1\\nodd=$(printf '%s' \\\"$keyed\\\" | jq -r --arg id \\\"$id\\\" --arg k \\\"$key\\\" 'def runblocker($id; $k): ((.labels // []) | index(\\\"blocker\\\")) != null and ((.labels // []) | index($k)) != null and .title == \\\"blocker: \\\\($id)\\\" and (((.description // \\\"\\\") | split(\\\"\\\\n\\\") | first) == \\\"Blocked task: \\\\($id)\\\"); [.[] | select(.status != \\\"closed\\\" and (runblocker($id; $k) | not)) | .id] | join(\\\" \\\")') || exit 1\\n[ -z \\\"$odd\\\" ] || { echo \\\"refix: $id left as it is: $odd carry its key but are not its blocker\\\"; exit 0; }\\nmine=$(printf '%s' \\\"$keyed\\\" | jq -c --arg id \\\"$id\\\" --arg k \\\"$key\\\" 'def runblocker($id; $k): ((.labels // []) | index(\\\"blocker\\\")) != null and ((.labels // []) | index($k)) != null and .title == \\\"blocker: \\\\($id)\\\" and (((.description // \\\"\\\") | split(\\\"\\\\n\\\") | first) == \\\"Blocked task: \\\\($id)\\\"); [.[] | select(runblocker($id; $k))]') || exit 1\\n[ \\\"$(printf '%s' \\\"$mine\\\" | jq 'length')\\\" != 0 ] || { echo \\\"refix: $id has no blocker of this run\\\"; exit 0; }\\nopen=$(printf '%s' \\\"$mine\\\" | jq -c '[.[] | select(.status != \\\"closed\\\")]') || exit 1\\nif [ \\\"$(printf '%s' \\\"$open\\\" | jq 'length')\\\" != 0 ]; then\\n  said=$(bd comments \\\"$id\\\" --json | jq --arg p \\\"refix $n:\\\" 'any(.[]?; (.text // \\\"\\\") | startswith($p))') || { echo \\\"refix: cannot read comments of $id\\\" \u003e\u00262; exit 1; }\\n  if [ \\\"$said\\\" != true ]; then\\n    cause=$(printf '%s' \\\"$open\\\" | jq -r '.[] | \\\"\\\\(.id): \\\\(.description // \\\"\\\")\\\"')\\n    bd comments add \\\"$id\\\" \\\"refix $n: an earlier attempt of this task was blocked, and open tasks depend on it, so it is not parked: it is dispatched again. Clear the cause its blocker recorded:\\n$cause\\\" \u003e/dev/null || { echo \\\"refix: comment on $id failed\\\" \u003e\u00262; exit 1; }\\n  fi\\n  for b in $(printf '%s' \\\"$open\\\" | jq -r '.[].id'); do\\n    bd close \\\"$b\\\" --reason \\\"refix $n: $id goes back to the fix loop with this cause\\\" \u003e/dev/null || { echo \\\"refix: closing $b failed\\\" \u003e\u00262; exit 1; }\\n  done\\nfi\\nbd update \\\"$id\\\" --add-label \\\"sp:refix-$n\\\" \u003e/dev/null || { echo \\\"refix: labelling $id failed\\\" \u003e\u00262; exit 1; }\\nfor b in $(printf '%s' \\\"$mine\\\" | jq -r '.[].id'); do\\n  bd update \\\"$b\\\" --remove-label \\\"$key\\\" \u003e/dev/null || { echo \\\"refix: retiring $b failed\\\" \u003e\u00262; exit 1; }\\ndone\\necho \\\"refix $id\\\"\", \"refix\", \"{id}\", \"{attempt}\", \"bd/blocker/{id}/{run}\"] dir=\"{integrationWorktree}\""
      ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:845"
+      "source": "go/superauto/code.go:846"
      },
      "coverage": {
       "checker": false
@@ -9058,7 +9070,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:846"
+      "source": "go/superauto/code.go:847"
      },
      "coverage": {
       "checker": false
@@ -9077,7 +9089,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:847"
+      "source": "go/superauto/code.go:848"
      },
      "coverage": {
       "checker": false
@@ -9094,15 +9106,15 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=unlanded/{id} argv=[\"bash\", \"-c\", \"set -o pipefail\\nid=$1 key=$2\\ncause=$(tr '\\\\n' ' ')\\nfirst='(if type == \\\"array\\\" then .[0] else . end)'\\nshow=$(bd show \\\"$id\\\" --json) || exit 1\\nstatus=$(printf '%s' \\\"$show\\\" | jq -er \\\"$first | .status\\\") || exit 1\\n[ \\\"$status\\\" = closed ] \u0026\u0026 exit 0\\nskip() { echo \\\"unlanded: $id left as it is: $1\\\"; exit 0; }\\n[ \\\"$status\\\" = open ] || skip \\\"status $status\\\"\\nwho=$(printf '%s' \\\"$show\\\" | jq -r \\\"$first | .assignee // \\\\\\\"\\\\\\\"\\\") || exit 1\\n[ -z \\\"$who\\\" ] || skip \\\"assigned to $who\\\"\\ndeps=$(bd dep list \\\"$id\\\" --direction=up -t blocks --json | jq -r '[.[] | select(.status != \\\"closed\\\" and (.issue_type // \\\"\\\") != \\\"epic\\\" and (.issue_type // \\\"\\\") != \\\"gate\\\" and (((.labels // []) - [\\\"blocker\\\",\\\"sp:review\\\",\\\"sp:gate\\\",\\\"human-gate\\\",\\\"human\\\"]) == (.labels // [])))] | map(.id) | join(\\\" \\\")') || exit 1\\n[ -z \\\"$deps\\\" ] || skip \\\"open dependents $deps\\\"\\nheld=$(bd dep list \\\"$id\\\" -t blocks --json | jq -r --arg k \\\"$key\\\" '[.[] | select(.status != \\\"closed\\\" and (((.labels // []) | index($k)) == null))] | map(.id) | join(\\\" \\\")') || exit 1\\n[ -z \\\"$held\\\" ] || skip \\\"held by $held, which the run does not own\\\"\\nblockers=$(bd list --label \\\"$key\\\" --status open --json) || exit 1\\ntaken=$(printf '%s' \\\"$blockers\\\" | jq -r '[.[] | select((.assignee // \\\"\\\") != \\\"\\\") | \\\"\\\\(.id) (\\\\(.assignee))\\\"] | join(\\\" \\\")') || exit 1\\n[ -z \\\"$taken\\\" ] || skip \\\"its blocker is assigned: $taken\\\"\\nids=$(printf '%s' \\\"$blockers\\\" | jq -r '.[].id') || exit 1\\ndesc=$(printf '%s' \\\"$show\\\" | jq -r \\\"$first | .description // \\\\\\\"\\\\\\\"\\\") || exit 1\\nline=\\\"not landed: $cause\\\"\\nedited= closed=\\nundo() {\\n  for b in $closed; do bd reopen \\\"$b\\\" \u003e/dev/null 2\u003e\u00261 || echo \\\"unlanded: could not reopen $b\\\" \u003e\u00262; done\\n  if [ -n \\\"$edited\\\" ]; then printf '%s' \\\"$desc\\\" | bd update \\\"$id\\\" --body-file - \u003e/dev/null 2\u003e\u00261 || echo \\\"unlanded: could not restore $id's description\\\" \u003e\u00262; fi\\n  echo \\\"unlanded: $1; undone\\\" \u003e\u00262\\n  exit 1\\n}\\ncase \\\"$desc\\\" in\\n  *\\\"$line\\\"*) ;;\\n  *) printf '%s\\\\n\\\\n%s\\\\n' \\\"$desc\\\" \\\"$line\\\" | bd update \\\"$id\\\" --body-file - \u003e/dev/null || undo \\\"editing $id failed\\\"; edited=1 ;;\\nesac\\nfor b in $ids; do\\n  bd close \\\"$b\\\" --reason \\\"its task $id goes back to its finding for a re-plan\\\" \u003e/dev/null || undo \\\"closing blocker $b failed\\\"\\n  closed=\\\"$closed $b\\\"\\ndone\\nbd close \\\"$id\\\" --reason \\\"not landed: its fix needs a re-plan; the finding goes back to the fix loop\\\" \u003e/dev/null || undo \\\"closing $id failed\\\"\", \"unlanded\", \"{id}\", \"key:bd/blocker/{id}/{run}\"] dir=\"{integrationWorktree}\" stdin=\"{cause}\""
+      "shell.run key=unlanded/{id} argv=[\"bash\", \"-c\", \"keylabel() {\\n  local e=${1//,/%2C}; e=${e//\\\\\\\"/%22}; e=${e//$'\\\\r'/%0D}; e=${e//$'\\\\n'/%0A}\\n  local l=\\\"key:$e\\\"\\n  if [ \\\"$(printf %s \\\"$l\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then l=\\\"key:sha256-$(printf %s \\\"$1\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\n  printf %s \\\"$l\\\"\\n}\\nset -o pipefail\\nid=$1 key=$(keylabel \\\"$2\\\")\\ncause=$(tr '\\\\n' ' ')\\nfirst='(if type == \\\"array\\\" then .[0] else . end)'\\nshow=$(bd show \\\"$id\\\" --json) || exit 1\\nstatus=$(printf '%s' \\\"$show\\\" | jq -er \\\"$first | .status\\\") || exit 1\\n[ \\\"$status\\\" = closed ] \u0026\u0026 exit 0\\nskip() { echo \\\"unlanded: $id left as it is: $1\\\"; exit 0; }\\n[ \\\"$status\\\" = open ] || skip \\\"status $status\\\"\\nwho=$(printf '%s' \\\"$show\\\" | jq -r \\\"$first | .assignee // \\\\\\\"\\\\\\\"\\\") || exit 1\\n[ -z \\\"$who\\\" ] || skip \\\"assigned to $who\\\"\\ndeps=$(bd dep list \\\"$id\\\" --direction=up -t blocks --json | jq -r '[.[] | select(.status != \\\"closed\\\" and (.issue_type // \\\"\\\") != \\\"epic\\\" and (.issue_type // \\\"\\\") != \\\"gate\\\" and (((.labels // []) - [\\\"blocker\\\",\\\"sp:review\\\",\\\"sp:gate\\\",\\\"human-gate\\\",\\\"human\\\"]) == (.labels // [])))] | map(.id) | join(\\\" \\\")') || exit 1\\n[ -z \\\"$deps\\\" ] || skip \\\"open dependents $deps\\\"\\nheld=$(bd dep list \\\"$id\\\" -t blocks --json | jq -r --arg id \\\"$id\\\" --arg k \\\"$key\\\" 'def runblocker($id; $k): ((.labels // []) | index(\\\"blocker\\\")) != null and ((.labels // []) | index($k)) != null and .title == \\\"blocker: \\\\($id)\\\" and (((.description // \\\"\\\") | split(\\\"\\\\n\\\") | first) == \\\"Blocked task: \\\\($id)\\\"); [.[] | select(.status != \\\"closed\\\" and (runblocker($id; $k) | not))] | map(.id) | join(\\\" \\\")') || exit 1\\n[ -z \\\"$held\\\" ] || skip \\\"held by $held, which the run does not own\\\"\\nblockers=$(bd list --label \\\"$key\\\" --status open --json) || exit 1\\nodd=$(printf '%s' \\\"$blockers\\\" | jq -r --arg id \\\"$id\\\" --arg k \\\"$key\\\" 'def runblocker($id; $k): ((.labels // []) | index(\\\"blocker\\\")) != null and ((.labels // []) | index($k)) != null and .title == \\\"blocker: \\\\($id)\\\" and (((.description // \\\"\\\") | split(\\\"\\\\n\\\") | first) == \\\"Blocked task: \\\\($id)\\\"); [.[] | select(runblocker($id; $k) | not) | .id] | join(\\\" \\\")') || exit 1\\n[ -z \\\"$odd\\\" ] || skip \\\"$odd carry its key but are not its blocker\\\"\\ntaken=$(printf '%s' \\\"$blockers\\\" | jq -r '[.[] | select((.assignee // \\\"\\\") != \\\"\\\") | \\\"\\\\(.id) (\\\\(.assignee))\\\"] | join(\\\" \\\")') || exit 1\\n[ -z \\\"$taken\\\" ] || skip \\\"its blocker is assigned: $taken\\\"\\nids=$(printf '%s' \\\"$blockers\\\" | jq -r '.[].id') || exit 1\\ndesc=$(printf '%s' \\\"$show\\\" | jq -r \\\"$first | .description // \\\\\\\"\\\\\\\"\\\") || exit 1\\nline=\\\"not landed: $cause\\\"\\nedited= closed=\\nundo() {\\n  for b in $closed; do bd reopen \\\"$b\\\" \u003e/dev/null 2\u003e\u00261 || echo \\\"unlanded: could not reopen $b\\\" \u003e\u00262; done\\n  if [ -n \\\"$edited\\\" ]; then printf '%s' \\\"$desc\\\" | bd update \\\"$id\\\" --body-file - \u003e/dev/null 2\u003e\u00261 || echo \\\"unlanded: could not restore $id's description\\\" \u003e\u00262; fi\\n  echo \\\"unlanded: $1; undone\\\" \u003e\u00262\\n  exit 1\\n}\\ncase \\\"$desc\\\" in\\n  *\\\"$line\\\"*) ;;\\n  *) printf '%s\\\\n\\\\n%s\\\\n' \\\"$desc\\\" \\\"$line\\\" | bd update \\\"$id\\\" --body-file - \u003e/dev/null || undo \\\"editing $id failed\\\"; edited=1 ;;\\nesac\\nfor b in $ids; do\\n  bd close \\\"$b\\\" --reason \\\"its task $id goes back to its finding for a re-plan\\\" \u003e/dev/null || undo \\\"closing blocker $b failed\\\"\\n  closed=\\\"$closed $b\\\"\\ndone\\nbd close \\\"$id\\\" --reason \\\"not landed: its fix needs a re-plan; the finding goes back to the fix loop\\\" \u003e/dev/null || undo \\\"closing $id failed\\\"\", \"unlanded\", \"{id}\", \"bd/blocker/{id}/{run}\"] dir=\"{integrationWorktree}\" stdin=\"{cause}\""
      ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:851"
+      "source": "go/superauto/code.go:852"
      },
      "coverage": {
-      "checker": true
+      "checker": false
      }
     },
     {
@@ -9118,10 +9130,10 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:857"
+      "source": "go/superauto/code.go:858"
      },
      "coverage": {
-      "checker": false
+      "checker": true
      }
     },
     {
@@ -10578,7 +10590,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/code.go:1638",
+      "source": "go/superauto/code.go:1695",
       "step": {
        "op": "settle",
        "state": "supercode/super-code/task/ReviewPackage",
@@ -10606,7 +10618,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/code.go:1639",
+      "source": "go/superauto/code.go:1696",
       "step": {
        "op": "settle",
        "state": "supercode/super-code/task/ReviewPackage",
@@ -11411,7 +11423,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@132",
-      "source": "go/superauto/code.go:1830",
+      "source": "go/superauto/code.go:1887",
       "step": {
        "op": "settle",
        "state": "supercode/super-code/task/Merge",
@@ -11449,7 +11461,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1831"
+      "source": "go/superauto/code.go:1888"
      },
      "coverage": {
       "checker": true
@@ -11471,7 +11483,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1832"
+      "source": "go/superauto/code.go:1889"
      },
      "coverage": {
       "checker": false
@@ -11493,7 +11505,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1833"
+      "source": "go/superauto/code.go:1890"
      },
      "coverage": {
       "checker": false
@@ -11531,7 +11543,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@126",
-      "source": "go/superauto/code.go:1749",
+      "source": "go/superauto/code.go:1806",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/MergeGuard",
@@ -11569,7 +11581,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fanout-sweep/models/m4-ds/worlds/supercode-super-code-task-ClosedUnmerged/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@167",
-      "source": "go/superauto/code.go:1751",
+      "source": "go/superauto/code.go:1808",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/MergeGuard",
@@ -11700,7 +11712,8 @@
      "guard": "exit = 0: the accepted head is an ancestor of the integration branch",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=blocker-retire/{id} argv=[\"bash\", \"-c\", \"rows=$(bd list --label \\\"$2\\\" --status open --json 2\u003e/dev/null) || { echo \\\"blocker-retire: cannot list $1's blockers\\\" \u003e\u00262; exit 0; }\\nodd=$(printf '%s' \\\"$rows\\\" | jq -r --arg id \\\"$1\\\" --arg k \\\"$2\\\" '[.[] | select(((.labels // []) | index(\\\"blocker\\\")) == null or ((.labels // []) | index($k)) == null or .title != \\\"blocker: \\\\($id)\\\" or (((.description // \\\"\\\") | split(\\\"\\\\n\\\") | first) != \\\"Blocked task: \\\\($id)\\\")) | .id] | join(\\\" \\\")' 2\u003e/dev/null) || { echo \\\"blocker-retire: unreadable list for $1\\\" \u003e\u00262; exit 0; }\\n[ -z \\\"$odd\\\" ] || { echo \\\"blocker-retire: $odd carry $1's key but are not its blocker; nothing closed\\\" \u003e\u00262; exit 0; }\\nfor b in $(printf '%s' \\\"$rows\\\" | jq -r '.[].id'); do\\n  bd close \\\"$b\\\" --reason \\\"its task $1 closed\\\" \u003e/dev/null 2\u003e\u00261 || echo \\\"blocker-retire: could not close $b\\\" \u003e\u00262\\ndone\\nexit 0\", \"blocker-retire\", \"{id}\", \"key:bd/blocker/{id}/{run}\"] dir=\"{integrationWorktree}\"",
+      "shell.run key=blocker-retire/{id} argv=[\"bash\", \"-c\", \"keylabel() {\\n  local e=${1//,/%2C}; e=${e//\\\\\\\"/%22}; e=${e//$'\\\\r'/%0D}; e=${e//$'\\\\n'/%0A}\\n  local l=\\\"key:$e\\\"\\n  if [ \\\"$(printf %s \\\"$l\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then l=\\\"key:sha256-$(printf %s \\\"$1\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\n  printf %s \\\"$l\\\"\\n}\\nk=$(keylabel \\\"$2\\\")\\nrows=$(bd list --label \\\"$k\\\" --status open --json 2\u003e/dev/null) || { echo \\\"blocker-retire: cannot list $1's blockers\\\" \u003e\u00262; exit 0; }\\nodd=$(printf '%s' \\\"$rows\\\" | jq -r --arg id \\\"$1\\\" --arg k \\\"$k\\\" 'def runblocker($id; $k): ((.labels // []) | index(\\\"blocker\\\")) != null and ((.labels // []) | index($k)) != null and .title == \\\"blocker: \\\\($id)\\\" and (((.description // \\\"\\\") | split(\\\"\\\\n\\\") | first) == \\\"Blocked task: \\\\($id)\\\"); [.[] | select(runblocker($id; $k) | not) | .id] | join(\\\" \\\")' 2\u003e/dev/null) || { echo \\\"blocker-retire: unreadable list for $1\\\" \u003e\u00262; exit 0; }\\n[ -z \\\"$odd\\\" ] || { echo \\\"blocker-retire: $odd carry $1's key but are not its blocker; nothing closed\\\" \u003e\u00262; exit 0; }\\nfor b in $(printf '%s' \\\"$rows\\\" | jq -r '.[].id'); do\\n  bd close \\\"$b\\\" --reason \\\"its task $1 closed\\\" \u003e/dev/null 2\u003e\u00261 || echo \\\"blocker-retire: could not close $b\\\" \u003e\u00262\\ndone\\nexit 0\", \"blocker-retire\", \"{id}\", \"bd/blocker/{id}/{run}\"] dir=\"{integrationWorktree}\"",
+      "shell.run key=park-landed/{id} argv=[\"bash\", \"-c\", \"plock() {\\n  _lk=\\\"$1.lock\\\"\\n  if [ \\\"${SP_PARKED_LOCK:-}\\\" != mkdir ] \u0026\u0026 command -v flock \u003e/dev/null 2\u003e\u00261; then\\n    exec 9\u003e\\\"$_lk\\\" || return 1\\n    flock -w 60 9 || { echo \\\"parked.json lock: timed out on $_lk\\\" \u003e\u00262; return 1; }\\n    return 0\\n  fi\\n  _n=0\\n  until mkdir \\\"$_lk.d\\\" 2\u003e/dev/null; do\\n    _n=$((_n+1)); [ \\\"$_n\\\" -ge 600 ] \u0026\u0026 { echo \\\"parked.json lock: timed out on $_lk.d\\\" \u003e\u00262; return 1; }\\n    sleep 0.1\\n  done\\n  _held=$_lk.d\\n}\\npunlock() { if [ -n \\\"${_held:-}\\\" ]; then rmdir \\\"$_held\\\" 2\u003e/dev/null; _held=; fi; exec 9\u003e\u0026- 2\u003e/dev/null; :; }\\nid=$1 rec=$2\\n[ -s \\\"$rec\\\" ] || exit 0\\ntrap punlock EXIT\\nplock \\\"$rec\\\" || { echo \\\"park-landed: $id's record in $rec not cleared: no lock\\\" \u003e\u00262; exit 0; }\\nhas=$(jq --arg id \\\"$id\\\" 'any(.[]; .id == $id and .parked == true)' \\\"$rec\\\" 2\u003e\u00261) || { echo \\\"park-landed: cannot read $rec: $has\\\" \u003e\u00262; exit 0; }\\n[ \\\"$has\\\" = true ] || exit 0\\nt=$(mktemp \\\"$rec.XXXXXX\\\") || { echo \\\"park-landed: cannot write beside $rec\\\" \u003e\u00262; exit 0; }\\nif jq --arg id \\\"$id\\\" 'map(if .id == $id and .parked == true then .parked = false | .unparked = \\\"landed: the task closed with its work integrated\\\" else . end)' \\\"$rec\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$rec\\\"; then\\n  echo \\\"park-landed: $id\\\"\\nelse\\n  rm -f \\\"$t\\\"; echo \\\"park-landed: could not clear $id in $rec\\\" \u003e\u00262\\nfi\\nexit 0\", \"park-landed\", \"{id}\", \"\\x1ewf.path:{records}/parked.json\"] dir=\"{integrationWorktree}\"",
       "bd.create key=bd/verify-for:{epic}/{id}: {line} issue=bd.Issue{ID: \"\", Title: \"{id}: {line}\", Description: \"Task {id} completed without this check: {line}\\n\\nThe evidence is still owed from a host or service that has what this run lacked.\", Type: \"task\", Status: \"\", Priority: 0, Labels: [\"verify-elsewhere\", \"verify-for:{epic}\"], Parent: \"\", NoInheritLabels: true, RootLabel: \"\"}"
      ],
      "trigger": {
@@ -12046,7 +12059,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@136",
-      "source": "go/superauto/code.go:1849",
+      "source": "go/superauto/code.go:1906",
       "step": {
        "op": "settle",
        "state": "supercode/super-code/task/BuildCheck",
@@ -12087,7 +12100,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1850"
+      "source": "go/superauto/code.go:1907"
      },
      "coverage": {
       "checker": false
@@ -12124,7 +12137,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1864"
+      "source": "go/superauto/code.go:1921"
      },
      "coverage": {
       "checker": false
@@ -12146,7 +12159,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1865"
+      "source": "go/superauto/code.go:1922"
      },
      "coverage": {
       "checker": false
@@ -12180,7 +12193,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1885"
+      "source": "go/superauto/code.go:1942"
      },
      "coverage": {
       "checker": false
@@ -12202,7 +12215,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1886"
+      "source": "go/superauto/code.go:1943"
      },
      "coverage": {
       "checker": false
@@ -12236,7 +12249,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1893"
+      "source": "go/superauto/code.go:1950"
      },
      "coverage": {
       "checker": false
@@ -12258,7 +12271,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1894"
+      "source": "go/superauto/code.go:1951"
      },
      "coverage": {
       "checker": false
@@ -12280,7 +12293,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1895"
+      "source": "go/superauto/code.go:1952"
      },
      "coverage": {
       "checker": false
@@ -12299,7 +12312,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1896"
+      "source": "go/superauto/code.go:1953"
      },
      "coverage": {
       "checker": false
@@ -12334,13 +12347,14 @@
      "effects": [
       "bd.close key=close/{id} id=\"{id}\" reason=\"merged\"",
       "shell.run key=task-worktree-rm/{id} argv=[\"bash\", \"-c\", \"wt=$1 ws=$2 mark=$3\\ncase $wt in /*) ;; *) wt=$ws/$wt ;; esac\\ngd=$(git -C \\\"$wt\\\" rev-parse --absolute-git-dir 2\u003e/dev/null) || { echo \\\"task-worktree-rm: kept $wt: not a git worktree, or already gone\\\"; exit 0; }\\nif [ -z \\\"$mark\\\" ] || [ \\\"$(cat \\\"$gd/superauto-task\\\" 2\u003e/dev/null)\\\" != \\\"$mark\\\" ]; then\\n  echo \\\"task-worktree-rm: kept $wt: it is not the worktree this run cut for the task (its registration $gd does not carry the mark $mark)\\\"\\n  exit 0\\nfi\\nif out=$(git worktree remove \\\"$wt\\\" 2\u003e\u00261); then echo \\\"task-worktree-rm: removed $wt\\\"\\nelse echo \\\"task-worktree-rm: kept $wt: $out\\\"; fi\\nexit 0\", \"task-worktree-rm\", \"\\x1ewf.path:{taskWorktree}\", \"\\x1ewf.path:{workspace}\", \"{run}/{id}\"] dir=\"{integrationWorktree}\"",
-      "shell.run key=blocker-retire/{id} argv=[\"bash\", \"-c\", \"rows=$(bd list --label \\\"$2\\\" --status open --json 2\u003e/dev/null) || { echo \\\"blocker-retire: cannot list $1's blockers\\\" \u003e\u00262; exit 0; }\\nodd=$(printf '%s' \\\"$rows\\\" | jq -r --arg id \\\"$1\\\" --arg k \\\"$2\\\" '[.[] | select(((.labels // []) | index(\\\"blocker\\\")) == null or ((.labels // []) | index($k)) == null or .title != \\\"blocker: \\\\($id)\\\" or (((.description // \\\"\\\") | split(\\\"\\\\n\\\") | first) != \\\"Blocked task: \\\\($id)\\\")) | .id] | join(\\\" \\\")' 2\u003e/dev/null) || { echo \\\"blocker-retire: unreadable list for $1\\\" \u003e\u00262; exit 0; }\\n[ -z \\\"$odd\\\" ] || { echo \\\"blocker-retire: $odd carry $1's key but are not its blocker; nothing closed\\\" \u003e\u00262; exit 0; }\\nfor b in $(printf '%s' \\\"$rows\\\" | jq -r '.[].id'); do\\n  bd close \\\"$b\\\" --reason \\\"its task $1 closed\\\" \u003e/dev/null 2\u003e\u00261 || echo \\\"blocker-retire: could not close $b\\\" \u003e\u00262\\ndone\\nexit 0\", \"blocker-retire\", \"{id}\", \"key:bd/blocker/{id}/{run}\"] dir=\"{integrationWorktree}\"",
+      "shell.run key=blocker-retire/{id} argv=[\"bash\", \"-c\", \"keylabel() {\\n  local e=${1//,/%2C}; e=${e//\\\\\\\"/%22}; e=${e//$'\\\\r'/%0D}; e=${e//$'\\\\n'/%0A}\\n  local l=\\\"key:$e\\\"\\n  if [ \\\"$(printf %s \\\"$l\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then l=\\\"key:sha256-$(printf %s \\\"$1\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\n  printf %s \\\"$l\\\"\\n}\\nk=$(keylabel \\\"$2\\\")\\nrows=$(bd list --label \\\"$k\\\" --status open --json 2\u003e/dev/null) || { echo \\\"blocker-retire: cannot list $1's blockers\\\" \u003e\u00262; exit 0; }\\nodd=$(printf '%s' \\\"$rows\\\" | jq -r --arg id \\\"$1\\\" --arg k \\\"$k\\\" 'def runblocker($id; $k): ((.labels // []) | index(\\\"blocker\\\")) != null and ((.labels // []) | index($k)) != null and .title == \\\"blocker: \\\\($id)\\\" and (((.description // \\\"\\\") | split(\\\"\\\\n\\\") | first) == \\\"Blocked task: \\\\($id)\\\"); [.[] | select(runblocker($id; $k) | not) | .id] | join(\\\" \\\")' 2\u003e/dev/null) || { echo \\\"blocker-retire: unreadable list for $1\\\" \u003e\u00262; exit 0; }\\n[ -z \\\"$odd\\\" ] || { echo \\\"blocker-retire: $odd carry $1's key but are not its blocker; nothing closed\\\" \u003e\u00262; exit 0; }\\nfor b in $(printf '%s' \\\"$rows\\\" | jq -r '.[].id'); do\\n  bd close \\\"$b\\\" --reason \\\"its task $1 closed\\\" \u003e/dev/null 2\u003e\u00261 || echo \\\"blocker-retire: could not close $b\\\" \u003e\u00262\\ndone\\nexit 0\", \"blocker-retire\", \"{id}\", \"bd/blocker/{id}/{run}\"] dir=\"{integrationWorktree}\"",
+      "shell.run key=park-landed/{id} argv=[\"bash\", \"-c\", \"plock() {\\n  _lk=\\\"$1.lock\\\"\\n  if [ \\\"${SP_PARKED_LOCK:-}\\\" != mkdir ] \u0026\u0026 command -v flock \u003e/dev/null 2\u003e\u00261; then\\n    exec 9\u003e\\\"$_lk\\\" || return 1\\n    flock -w 60 9 || { echo \\\"parked.json lock: timed out on $_lk\\\" \u003e\u00262; return 1; }\\n    return 0\\n  fi\\n  _n=0\\n  until mkdir \\\"$_lk.d\\\" 2\u003e/dev/null; do\\n    _n=$((_n+1)); [ \\\"$_n\\\" -ge 600 ] \u0026\u0026 { echo \\\"parked.json lock: timed out on $_lk.d\\\" \u003e\u00262; return 1; }\\n    sleep 0.1\\n  done\\n  _held=$_lk.d\\n}\\npunlock() { if [ -n \\\"${_held:-}\\\" ]; then rmdir \\\"$_held\\\" 2\u003e/dev/null; _held=; fi; exec 9\u003e\u0026- 2\u003e/dev/null; :; }\\nid=$1 rec=$2\\n[ -s \\\"$rec\\\" ] || exit 0\\ntrap punlock EXIT\\nplock \\\"$rec\\\" || { echo \\\"park-landed: $id's record in $rec not cleared: no lock\\\" \u003e\u00262; exit 0; }\\nhas=$(jq --arg id \\\"$id\\\" 'any(.[]; .id == $id and .parked == true)' \\\"$rec\\\" 2\u003e\u00261) || { echo \\\"park-landed: cannot read $rec: $has\\\" \u003e\u00262; exit 0; }\\n[ \\\"$has\\\" = true ] || exit 0\\nt=$(mktemp \\\"$rec.XXXXXX\\\") || { echo \\\"park-landed: cannot write beside $rec\\\" \u003e\u00262; exit 0; }\\nif jq --arg id \\\"$id\\\" 'map(if .id == $id and .parked == true then .parked = false | .unparked = \\\"landed: the task closed with its work integrated\\\" else . end)' \\\"$rec\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$rec\\\"; then\\n  echo \\\"park-landed: $id\\\"\\nelse\\n  rm -f \\\"$t\\\"; echo \\\"park-landed: could not clear $id in $rec\\\" \u003e\u00262\\nfi\\nexit 0\", \"park-landed\", \"{id}\", \"\\x1ewf.path:{records}/parked.json\"] dir=\"{integrationWorktree}\"",
       "bd.create key=bd/verify-for:{epic}/{id}: {line} issue=bd.Issue{ID: \"\", Title: \"{id}: {line}\", Description: \"Task {id} completed without this check: {line}\\n\\nThe evidence is still owed from a host or service that has what this run lacked.\", Type: \"task\", Status: \"\", Priority: 0, Labels: [\"verify-elsewhere\", \"verify-for:{epic}\"], Parent: \"\", NoInheritLabels: true, RootLabel: \"\"}"
      ],
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@138",
-      "source": "go/superauto/code.go:186",
+      "source": "go/superauto/code.go:187",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/Close",
@@ -12378,13 +12392,14 @@
      "effects": [
       "bd.close key=close/{id} id=\"{id}\" reason=\"superseded by {by}\"",
       "shell.run key=task-worktree-rm/{id} argv=[\"bash\", \"-c\", \"wt=$1 ws=$2 mark=$3\\ncase $wt in /*) ;; *) wt=$ws/$wt ;; esac\\ngd=$(git -C \\\"$wt\\\" rev-parse --absolute-git-dir 2\u003e/dev/null) || { echo \\\"task-worktree-rm: kept $wt: not a git worktree, or already gone\\\"; exit 0; }\\nif [ -z \\\"$mark\\\" ] || [ \\\"$(cat \\\"$gd/superauto-task\\\" 2\u003e/dev/null)\\\" != \\\"$mark\\\" ]; then\\n  echo \\\"task-worktree-rm: kept $wt: it is not the worktree this run cut for the task (its registration $gd does not carry the mark $mark)\\\"\\n  exit 0\\nfi\\nif out=$(git worktree remove \\\"$wt\\\" 2\u003e\u00261); then echo \\\"task-worktree-rm: removed $wt\\\"\\nelse echo \\\"task-worktree-rm: kept $wt: $out\\\"; fi\\nexit 0\", \"task-worktree-rm\", \"\\x1ewf.path:{taskWorktree}\", \"\\x1ewf.path:{workspace}\", \"{run}/{id}\"] dir=\"{integrationWorktree}\"",
-      "shell.run key=blocker-retire/{id} argv=[\"bash\", \"-c\", \"rows=$(bd list --label \\\"$2\\\" --status open --json 2\u003e/dev/null) || { echo \\\"blocker-retire: cannot list $1's blockers\\\" \u003e\u00262; exit 0; }\\nodd=$(printf '%s' \\\"$rows\\\" | jq -r --arg id \\\"$1\\\" --arg k \\\"$2\\\" '[.[] | select(((.labels // []) | index(\\\"blocker\\\")) == null or ((.labels // []) | index($k)) == null or .title != \\\"blocker: \\\\($id)\\\" or (((.description // \\\"\\\") | split(\\\"\\\\n\\\") | first) != \\\"Blocked task: \\\\($id)\\\")) | .id] | join(\\\" \\\")' 2\u003e/dev/null) || { echo \\\"blocker-retire: unreadable list for $1\\\" \u003e\u00262; exit 0; }\\n[ -z \\\"$odd\\\" ] || { echo \\\"blocker-retire: $odd carry $1's key but are not its blocker; nothing closed\\\" \u003e\u00262; exit 0; }\\nfor b in $(printf '%s' \\\"$rows\\\" | jq -r '.[].id'); do\\n  bd close \\\"$b\\\" --reason \\\"its task $1 closed\\\" \u003e/dev/null 2\u003e\u00261 || echo \\\"blocker-retire: could not close $b\\\" \u003e\u00262\\ndone\\nexit 0\", \"blocker-retire\", \"{id}\", \"key:bd/blocker/{id}/{run}\"] dir=\"{integrationWorktree}\"",
+      "shell.run key=blocker-retire/{id} argv=[\"bash\", \"-c\", \"keylabel() {\\n  local e=${1//,/%2C}; e=${e//\\\\\\\"/%22}; e=${e//$'\\\\r'/%0D}; e=${e//$'\\\\n'/%0A}\\n  local l=\\\"key:$e\\\"\\n  if [ \\\"$(printf %s \\\"$l\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then l=\\\"key:sha256-$(printf %s \\\"$1\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\n  printf %s \\\"$l\\\"\\n}\\nk=$(keylabel \\\"$2\\\")\\nrows=$(bd list --label \\\"$k\\\" --status open --json 2\u003e/dev/null) || { echo \\\"blocker-retire: cannot list $1's blockers\\\" \u003e\u00262; exit 0; }\\nodd=$(printf '%s' \\\"$rows\\\" | jq -r --arg id \\\"$1\\\" --arg k \\\"$k\\\" 'def runblocker($id; $k): ((.labels // []) | index(\\\"blocker\\\")) != null and ((.labels // []) | index($k)) != null and .title == \\\"blocker: \\\\($id)\\\" and (((.description // \\\"\\\") | split(\\\"\\\\n\\\") | first) == \\\"Blocked task: \\\\($id)\\\"); [.[] | select(runblocker($id; $k) | not) | .id] | join(\\\" \\\")' 2\u003e/dev/null) || { echo \\\"blocker-retire: unreadable list for $1\\\" \u003e\u00262; exit 0; }\\n[ -z \\\"$odd\\\" ] || { echo \\\"blocker-retire: $odd carry $1's key but are not its blocker; nothing closed\\\" \u003e\u00262; exit 0; }\\nfor b in $(printf '%s' \\\"$rows\\\" | jq -r '.[].id'); do\\n  bd close \\\"$b\\\" --reason \\\"its task $1 closed\\\" \u003e/dev/null 2\u003e\u00261 || echo \\\"blocker-retire: could not close $b\\\" \u003e\u00262\\ndone\\nexit 0\", \"blocker-retire\", \"{id}\", \"bd/blocker/{id}/{run}\"] dir=\"{integrationWorktree}\"",
+      "shell.run key=park-landed/{id} argv=[\"bash\", \"-c\", \"plock() {\\n  _lk=\\\"$1.lock\\\"\\n  if [ \\\"${SP_PARKED_LOCK:-}\\\" != mkdir ] \u0026\u0026 command -v flock \u003e/dev/null 2\u003e\u00261; then\\n    exec 9\u003e\\\"$_lk\\\" || return 1\\n    flock -w 60 9 || { echo \\\"parked.json lock: timed out on $_lk\\\" \u003e\u00262; return 1; }\\n    return 0\\n  fi\\n  _n=0\\n  until mkdir \\\"$_lk.d\\\" 2\u003e/dev/null; do\\n    _n=$((_n+1)); [ \\\"$_n\\\" -ge 600 ] \u0026\u0026 { echo \\\"parked.json lock: timed out on $_lk.d\\\" \u003e\u00262; return 1; }\\n    sleep 0.1\\n  done\\n  _held=$_lk.d\\n}\\npunlock() { if [ -n \\\"${_held:-}\\\" ]; then rmdir \\\"$_held\\\" 2\u003e/dev/null; _held=; fi; exec 9\u003e\u0026- 2\u003e/dev/null; :; }\\nid=$1 rec=$2\\n[ -s \\\"$rec\\\" ] || exit 0\\ntrap punlock EXIT\\nplock \\\"$rec\\\" || { echo \\\"park-landed: $id's record in $rec not cleared: no lock\\\" \u003e\u00262; exit 0; }\\nhas=$(jq --arg id \\\"$id\\\" 'any(.[]; .id == $id and .parked == true)' \\\"$rec\\\" 2\u003e\u00261) || { echo \\\"park-landed: cannot read $rec: $has\\\" \u003e\u00262; exit 0; }\\n[ \\\"$has\\\" = true ] || exit 0\\nt=$(mktemp \\\"$rec.XXXXXX\\\") || { echo \\\"park-landed: cannot write beside $rec\\\" \u003e\u00262; exit 0; }\\nif jq --arg id \\\"$id\\\" 'map(if .id == $id and .parked == true then .parked = false | .unparked = \\\"landed: the task closed with its work integrated\\\" else . end)' \\\"$rec\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$rec\\\"; then\\n  echo \\\"park-landed: $id\\\"\\nelse\\n  rm -f \\\"$t\\\"; echo \\\"park-landed: could not clear $id in $rec\\\" \u003e\u00262\\nfi\\nexit 0\", \"park-landed\", \"{id}\", \"\\x1ewf.path:{records}/parked.json\"] dir=\"{integrationWorktree}\"",
       "bd.create key=bd/verify-for:{epic}/{id}: {line} issue=bd.Issue{ID: \"\", Title: \"{id}: {line}\", Description: \"Task {id} completed without this check: {line}\\n\\nThe evidence is still owed from a host or service that has what this run lacked.\", Type: \"task\", Status: \"\", Priority: 0, Labels: [\"verify-elsewhere\", \"verify-for:{epic}\"], Parent: \"\", NoInheritLabels: true, RootLabel: \"\"}"
      ],
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/code.go:1940",
+      "source": "go/superauto/code.go:1997",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/Close",
@@ -12409,13 +12424,14 @@
      "effects": [
       "bd.close key=close/{id} id=\"{id}\" reason=\"already merged\"",
       "shell.run key=task-worktree-rm/{id} argv=[\"bash\", \"-c\", \"wt=$1 ws=$2 mark=$3\\ncase $wt in /*) ;; *) wt=$ws/$wt ;; esac\\ngd=$(git -C \\\"$wt\\\" rev-parse --absolute-git-dir 2\u003e/dev/null) || { echo \\\"task-worktree-rm: kept $wt: not a git worktree, or already gone\\\"; exit 0; }\\nif [ -z \\\"$mark\\\" ] || [ \\\"$(cat \\\"$gd/superauto-task\\\" 2\u003e/dev/null)\\\" != \\\"$mark\\\" ]; then\\n  echo \\\"task-worktree-rm: kept $wt: it is not the worktree this run cut for the task (its registration $gd does not carry the mark $mark)\\\"\\n  exit 0\\nfi\\nif out=$(git worktree remove \\\"$wt\\\" 2\u003e\u00261); then echo \\\"task-worktree-rm: removed $wt\\\"\\nelse echo \\\"task-worktree-rm: kept $wt: $out\\\"; fi\\nexit 0\", \"task-worktree-rm\", \"\\x1ewf.path:{taskWorktree}\", \"\\x1ewf.path:{workspace}\", \"{run}/{id}\"] dir=\"{integrationWorktree}\"",
-      "shell.run key=blocker-retire/{id} argv=[\"bash\", \"-c\", \"rows=$(bd list --label \\\"$2\\\" --status open --json 2\u003e/dev/null) || { echo \\\"blocker-retire: cannot list $1's blockers\\\" \u003e\u00262; exit 0; }\\nodd=$(printf '%s' \\\"$rows\\\" | jq -r --arg id \\\"$1\\\" --arg k \\\"$2\\\" '[.[] | select(((.labels // []) | index(\\\"blocker\\\")) == null or ((.labels // []) | index($k)) == null or .title != \\\"blocker: \\\\($id)\\\" or (((.description // \\\"\\\") | split(\\\"\\\\n\\\") | first) != \\\"Blocked task: \\\\($id)\\\")) | .id] | join(\\\" \\\")' 2\u003e/dev/null) || { echo \\\"blocker-retire: unreadable list for $1\\\" \u003e\u00262; exit 0; }\\n[ -z \\\"$odd\\\" ] || { echo \\\"blocker-retire: $odd carry $1's key but are not its blocker; nothing closed\\\" \u003e\u00262; exit 0; }\\nfor b in $(printf '%s' \\\"$rows\\\" | jq -r '.[].id'); do\\n  bd close \\\"$b\\\" --reason \\\"its task $1 closed\\\" \u003e/dev/null 2\u003e\u00261 || echo \\\"blocker-retire: could not close $b\\\" \u003e\u00262\\ndone\\nexit 0\", \"blocker-retire\", \"{id}\", \"key:bd/blocker/{id}/{run}\"] dir=\"{integrationWorktree}\"",
+      "shell.run key=blocker-retire/{id} argv=[\"bash\", \"-c\", \"keylabel() {\\n  local e=${1//,/%2C}; e=${e//\\\\\\\"/%22}; e=${e//$'\\\\r'/%0D}; e=${e//$'\\\\n'/%0A}\\n  local l=\\\"key:$e\\\"\\n  if [ \\\"$(printf %s \\\"$l\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then l=\\\"key:sha256-$(printf %s \\\"$1\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\n  printf %s \\\"$l\\\"\\n}\\nk=$(keylabel \\\"$2\\\")\\nrows=$(bd list --label \\\"$k\\\" --status open --json 2\u003e/dev/null) || { echo \\\"blocker-retire: cannot list $1's blockers\\\" \u003e\u00262; exit 0; }\\nodd=$(printf '%s' \\\"$rows\\\" | jq -r --arg id \\\"$1\\\" --arg k \\\"$k\\\" 'def runblocker($id; $k): ((.labels // []) | index(\\\"blocker\\\")) != null and ((.labels // []) | index($k)) != null and .title == \\\"blocker: \\\\($id)\\\" and (((.description // \\\"\\\") | split(\\\"\\\\n\\\") | first) == \\\"Blocked task: \\\\($id)\\\"); [.[] | select(runblocker($id; $k) | not) | .id] | join(\\\" \\\")' 2\u003e/dev/null) || { echo \\\"blocker-retire: unreadable list for $1\\\" \u003e\u00262; exit 0; }\\n[ -z \\\"$odd\\\" ] || { echo \\\"blocker-retire: $odd carry $1's key but are not its blocker; nothing closed\\\" \u003e\u00262; exit 0; }\\nfor b in $(printf '%s' \\\"$rows\\\" | jq -r '.[].id'); do\\n  bd close \\\"$b\\\" --reason \\\"its task $1 closed\\\" \u003e/dev/null 2\u003e\u00261 || echo \\\"blocker-retire: could not close $b\\\" \u003e\u00262\\ndone\\nexit 0\", \"blocker-retire\", \"{id}\", \"bd/blocker/{id}/{run}\"] dir=\"{integrationWorktree}\"",
+      "shell.run key=park-landed/{id} argv=[\"bash\", \"-c\", \"plock() {\\n  _lk=\\\"$1.lock\\\"\\n  if [ \\\"${SP_PARKED_LOCK:-}\\\" != mkdir ] \u0026\u0026 command -v flock \u003e/dev/null 2\u003e\u00261; then\\n    exec 9\u003e\\\"$_lk\\\" || return 1\\n    flock -w 60 9 || { echo \\\"parked.json lock: timed out on $_lk\\\" \u003e\u00262; return 1; }\\n    return 0\\n  fi\\n  _n=0\\n  until mkdir \\\"$_lk.d\\\" 2\u003e/dev/null; do\\n    _n=$((_n+1)); [ \\\"$_n\\\" -ge 600 ] \u0026\u0026 { echo \\\"parked.json lock: timed out on $_lk.d\\\" \u003e\u00262; return 1; }\\n    sleep 0.1\\n  done\\n  _held=$_lk.d\\n}\\npunlock() { if [ -n \\\"${_held:-}\\\" ]; then rmdir \\\"$_held\\\" 2\u003e/dev/null; _held=; fi; exec 9\u003e\u0026- 2\u003e/dev/null; :; }\\nid=$1 rec=$2\\n[ -s \\\"$rec\\\" ] || exit 0\\ntrap punlock EXIT\\nplock \\\"$rec\\\" || { echo \\\"park-landed: $id's record in $rec not cleared: no lock\\\" \u003e\u00262; exit 0; }\\nhas=$(jq --arg id \\\"$id\\\" 'any(.[]; .id == $id and .parked == true)' \\\"$rec\\\" 2\u003e\u00261) || { echo \\\"park-landed: cannot read $rec: $has\\\" \u003e\u00262; exit 0; }\\n[ \\\"$has\\\" = true ] || exit 0\\nt=$(mktemp \\\"$rec.XXXXXX\\\") || { echo \\\"park-landed: cannot write beside $rec\\\" \u003e\u00262; exit 0; }\\nif jq --arg id \\\"$id\\\" 'map(if .id == $id and .parked == true then .parked = false | .unparked = \\\"landed: the task closed with its work integrated\\\" else . end)' \\\"$rec\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$rec\\\"; then\\n  echo \\\"park-landed: $id\\\"\\nelse\\n  rm -f \\\"$t\\\"; echo \\\"park-landed: could not clear $id in $rec\\\" \u003e\u00262\\nfi\\nexit 0\", \"park-landed\", \"{id}\", \"\\x1ewf.path:{records}/parked.json\"] dir=\"{integrationWorktree}\"",
       "bd.create key=bd/verify-for:{epic}/{id}: {line} issue=bd.Issue{ID: \"\", Title: \"{id}: {line}\", Description: \"Task {id} completed without this check: {line}\\n\\nThe evidence is still owed from a host or service that has what this run lacked.\", Type: \"task\", Status: \"\", Priority: 0, Labels: [\"verify-elsewhere\", \"verify-for:{epic}\"], Parent: \"\", NoInheritLabels: true, RootLabel: \"\"}"
      ],
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fanout-sweep/manufacture/r6-probe2/0084-supercode-FixGateRepair-edge-2-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@112",
-      "source": "go/superauto/code.go:1941",
+      "source": "go/superauto/code.go:1998",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/Close",
@@ -12521,7 +12537,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fanout-sweep/models/m4-ds/worlds/supercode-super-code-task-Triage/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@109",
-      "source": "go/superauto/code.go:1963",
+      "source": "go/superauto/code.go:2020",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/Blocker",
@@ -12578,7 +12594,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1972"
+      "source": "go/superauto/code.go:2029"
      },
      "coverage": {
       "checker": false
@@ -12876,7 +12892,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1988"
+      "source": "go/superauto/code.go:2045"
      },
      "coverage": {
       "checker": false
@@ -12899,7 +12915,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1989"
+      "source": "go/superauto/code.go:2046"
      },
      "coverage": {
       "checker": false
@@ -12921,7 +12937,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1990"
+      "source": "go/superauto/code.go:2047"
      },
      "coverage": {
       "checker": true
@@ -12944,7 +12960,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1991"
+      "source": "go/superauto/code.go:2048"
      },
      "coverage": {
       "checker": false

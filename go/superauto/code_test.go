@@ -847,17 +847,47 @@ var (
 // blocked implementer has no typed status; it calls `wf failed --class blocked`.
 var implRefused = wftest.SubmitAt("Implement", codeImplOut{Status: implDone})
 
-// fakeBlockerRead answers the lookup of a filed blocker bead by its key label
-// (key:bd/blocker/<task>): the bead blocker-<task>.
+// blockerListRead is the task whose blocker beads d lists
+// (blockerListScript, by the bound key ID bd/blocker/<task>/<run>), and
+// whether d is that read.
+func blockerListRead(d wf.ObservationDesc) (string, bool) {
+	var argv []string
+	raw, _ := json.Marshal(d.Args["argv"])
+	_ = json.Unmarshal(raw, &argv)
+	if d.Adapter != "shell" || len(argv) < 5 || argv[2] != blockerListScript {
+		return "", false
+	}
+	rest, ok := strings.CutPrefix(argv[4], "bd/blocker/")
+	task, _, _ := strings.Cut(rest, "/")
+	return task, ok
+}
+
+// blockerListResult is blockerListScript's output for beads, as bd prints them.
+func blockerListResult(beads ...bd.Issue) json.RawMessage {
+	type row struct {
+		ID          string   `json:"id"`
+		Title       string   `json:"title"`
+		Description string   `json:"description"`
+		Status      string   `json:"status"`
+		Labels      []string `json:"labels"`
+	}
+	rows := []row{}
+	for _, b := range beads {
+		rows = append(rows, row{b.ID, b.Title, b.Description, string(b.Status), b.Labels})
+	}
+	out, _ := json.Marshal(rows)
+	raw, _ := json.Marshal(shell.Result{Stdout: string(out)})
+	return raw
+}
+
+// fakeBlockerRead answers the lookup of a filed blocker bead by its key: the
+// bead blocker-<task>.
 func fakeBlockerRead(d wf.ObservationDesc) (json.RawMessage, bool) {
-	label, _ := d.Args["label"].(string)
-	rest, ok := strings.CutPrefix(label, "key:bd/blocker/")
-	if d.Adapter != "bd" || d.Op != "list" || !ok {
+	task, ok := blockerListRead(d)
+	if !ok {
 		return nil, false
 	}
-	task, _, _ := strings.Cut(rest, "/") // key:bd/blocker/<task>/<run>
-	raw, _ := json.Marshal([]bd.Issue{{ID: "blocker-" + task, Title: "blocker: " + task, Labels: []string{"blocker", label}}})
-	return raw, true
+	return blockerListResult(bd.Issue{ID: "blocker-" + task, Title: "blocker: " + task, Status: bd.Open, Labels: []string{"blocker", blockerKeyLabelFor(task, "run1")}}), true
 }
 
 // fakeHeadRead answers the git read of the head check over a fake world in
@@ -2976,9 +3006,8 @@ func TestReblockedTaskReopensItsBlocker(t *testing.T) {
 	files := make(codeSnapshotFiles)
 	wftest.OnApply(w, files.apply)
 	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
-		if label, _ := d.Args["label"].(string); d.Adapter == "bd" && d.Op == "list" && strings.HasPrefix(label, "key:bd/blocker/t1/") {
-			raw, _ := json.Marshal([]bd.Issue{{ID: "blocker-t1", Status: bd.Closed}})
-			return raw, true
+		if task, ok := blockerListRead(d); ok && task == "t1" {
+			return blockerListResult(bd.Issue{ID: "blocker-t1", Status: bd.Closed}), true
 		}
 		if raw, ok := files.read(d); ok {
 			return raw, true
@@ -3720,9 +3749,8 @@ func TestSameBlockerCauseFilesOneBead(t *testing.T) {
 	})
 	wftest.WrapRead(w, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
 		return func(d wf.ObservationDesc) (json.RawMessage, bool) {
-			if label, _ := d.Args["label"].(string); d.Adapter == "bd" && d.Op == "list" && strings.HasPrefix(label, "key:bd/blocker/") {
-				raw, _ := json.Marshal(append([]bd.Issue{}, filed...))
-				return raw, true
+			if _, ok := blockerListRead(d); ok {
+				return blockerListResult(filed...), true
 			}
 			return next(d)
 		}

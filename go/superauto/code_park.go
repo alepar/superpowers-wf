@@ -346,14 +346,22 @@ func prereqMerged(r treeRow, ps []openPrereq, merged map[string]bool, byID map[s
 	return ""
 }
 
+// runBlockerJQ defines runblocker($id; $k): the exact match of this run's
+// blocker of task $id with key label $k (spw-zqc): the blocker label, the
+// key, the title "blocker: <id>" and the first line "Blocked task: <id>". A
+// bead that only carries the key is not one. Every script that closes or
+// owns a task's blockers uses it.
+const runBlockerJQ = `def runblocker($id; $k): ((.labels // []) | index("blocker")) != null and ((.labels // []) | index($k)) != null and .title == "blocker: \($id)" and (((.description // "") | split("\n") | first) == "Blocked task: \($id)");`
+
 // blockerRetireScript closes task $1's open blockers of this run (key label
 // $2) once the task has closed: a cause that no longer holds anything is not
 // left open (r3-sonnet r1s-ixz). It closes only exact matches: the blocker
 // label, the key, the title "blocker: $1" and the line "Blocked task: $1".
 // Any bead with the key that is not exactly that makes it close nothing. It
 // is cleanup: what it cannot close is reported, and the landing stands.
-const blockerRetireScript = `rows=$(bd list --label "$2" --status open --json 2>/dev/null) || { echo "blocker-retire: cannot list $1's blockers" >&2; exit 0; }
-odd=$(printf '%s' "$rows" | jq -r --arg id "$1" --arg k "$2" '[.[] | select(((.labels // []) | index("blocker")) == null or ((.labels // []) | index($k)) == null or .title != "blocker: \($id)" or (((.description // "") | split("\n") | first) != "Blocked task: \($id)")) | .id] | join(" ")' 2>/dev/null) || { echo "blocker-retire: unreadable list for $1" >&2; exit 0; }
+const blockerRetireScript = keyLabelSH + `k=$(keylabel "$2")
+rows=$(bd list --label "$k" --status open --json 2>/dev/null) || { echo "blocker-retire: cannot list $1's blockers" >&2; exit 0; }
+odd=$(printf '%s' "$rows" | jq -r --arg id "$1" --arg k "$k" '` + runBlockerJQ + ` [.[] | select(runblocker($id; $k) | not) | .id] | join(" ")' 2>/dev/null) || { echo "blocker-retire: unreadable list for $1" >&2; exit 0; }
 [ -z "$odd" ] || { echo "blocker-retire: $odd carry $1's key but are not its blocker; nothing closed" >&2; exit 0; }
 for b in $(printf '%s' "$rows" | jq -r '.[].id'); do
   bd close "$b" --reason "its task $1 closed" >/dev/null 2>&1 || echo "blocker-retire: could not close $b" >&2
@@ -362,7 +370,7 @@ exit 0`
 
 // blockerRetire retires the task's own blockers on its close.
 func blockerRetire() wf.Effect {
-	return shell.Effect(wf.KeyOf("blocker-retire", "{id}"), shell.Run("bash", "-c", blockerRetireScript, "blocker-retire", "{id}", blockerKeyLabel()).In("{integrationWorktree}"))
+	return shell.Effect(wf.KeyOf("blocker-retire", "{id}"), shell.Run("bash", "-c", blockerRetireScript, "blocker-retire", "{id}", blockerKeyID()).In("{integrationWorktree}"))
 }
 
 // fixLoopBead is true for a fix bead the fix loop filed: its entry line, a
@@ -451,10 +459,13 @@ const RefixRoundCap = 2
 // stays until its bead is closed, and every step is safe to repeat, so a
 // retry after any failure finishes the work. A task with no blocker of this
 // run left is done: exit 0.
-const refixScript = `set -o pipefail
-id=$1 n=$2 key=$3
+const refixScript = keyLabelSH + `set -o pipefail
+id=$1 n=$2 key=$(keylabel "$3")
 deps=$(bd dep list "$id" --json) || { echo "refix: cannot read $id" >&2; exit 1; }
-mine=$(printf '%s' "$deps" | jq -c --arg k "$key" '[.[] | select(.dependency_type == "blocks" and ((.labels // []) | index($k)) != null)]') || exit 1
+keyed=$(printf '%s' "$deps" | jq -c --arg k "$key" '[.[] | select(.dependency_type == "blocks" and ((.labels // []) | index($k)) != null)]') || exit 1
+odd=$(printf '%s' "$keyed" | jq -r --arg id "$id" --arg k "$key" '` + runBlockerJQ + ` [.[] | select(.status != "closed" and (runblocker($id; $k) | not)) | .id] | join(" ")') || exit 1
+[ -z "$odd" ] || { echo "refix: $id left as it is: $odd carry its key but are not its blocker"; exit 0; }
+mine=$(printf '%s' "$keyed" | jq -c --arg id "$id" --arg k "$key" '` + runBlockerJQ + ` [.[] | select(runblocker($id; $k))]') || exit 1
 [ "$(printf '%s' "$mine" | jq 'length')" != 0 ] || { echo "refix: $id has no blocker of this run"; exit 0; }
 open=$(printf '%s' "$mine" | jq -c '[.[] | select(.status != "closed")]') || exit 1
 if [ "$(printf '%s' "$open" | jq 'length')" != 0 ]; then
@@ -477,16 +488,17 @@ echo "refix $id"`
 // refixFactsScript prints, for each open work task of epic $1, its open
 // blocks-prerequisites (inside the epic's tree or not) with ownership: owned
 // when the bead carries this run's blocker key for that task ($2<id>$3).
-const refixFactsScript = `set -o pipefail
+const refixFactsScript = keyLabelSH + `set -o pipefail
 ids=$(bd list --label "sp:$1" --all --limit 0 --json | jq -r '.[] | select(.status == "open") | .id') || exit 1
 for id in $ids; do
-  bd dep list "$id" --json | jq -c --arg id "$id" --arg k "$2$id$3" '{($id): [.[] | select(.dependency_type == "blocks" and .status != "closed") | {id, owned: (((.labels // []) | index($k)) != null), cause: ([(.description // "") | match("(?m)^Cause: (.*)$") | .captures[0].string] | first // ""), prereqs: [(.description // "") | match("(?m)^prerequisite: (\\S+)\\s*$"; "g") | .captures[0].string], opened: (.created_at // "")}]}' || { echo "refix-facts: cannot read $id" >&2; exit 1; }
+  k=$(keylabel "$2$id$3")
+  bd dep list "$id" --json | jq -c --arg id "$id" --arg k "$k" '` + runBlockerJQ + ` {($id): [.[] | select(.dependency_type == "blocks" and .status != "closed") | {id, owned: runblocker($id; $k), cause: ([(.description // "") | match("(?m)^Cause: (.*)$") | .captures[0].string] | first // ""), prereqs: [(.description // "") | match("(?m)^prerequisite: (\\S+)\\s*$"; "g") | .captures[0].string], opened: (.created_at // "")}]}' || { echo "refix-facts: cannot read $id" >&2; exit 1; }
 done | jq -cs 'add // {}'`
 
 // refixFacts is RefixPlan's and ParkTasks's read of the open tasks'
 // prerequisites (refixFactsScript).
 func refixFacts() wf.Observation[shell.Result] {
-	before, after, _ := strings.Cut(blockerKeyLabel(), "{id}")
+	before, after, _ := strings.Cut(blockerKeyID(), "{id}")
 	return shell.Observe(shell.Run("bash", "-c", refixFactsScript, "refix-facts", "{epic}", before, after).In("{integrationWorktree}"))
 }
 
@@ -548,8 +560,8 @@ func refixStep(p codeParkPlan, round codeRound, finishReds int) refixDecision {
 // next plan sees the change). A close that still fails is undone: the
 // blocker reopened and the description restored. A closed bead is left
 // alone, and a bead whose line is there is not edited again.
-const unlandedScript = `set -o pipefail
-id=$1 key=$2
+const unlandedScript = keyLabelSH + `set -o pipefail
+id=$1 key=$(keylabel "$2")
 cause=$(tr '\n' ' ')
 first='(if type == "array" then .[0] else . end)'
 show=$(bd show "$id" --json) || exit 1
@@ -561,9 +573,11 @@ who=$(printf '%s' "$show" | jq -r "$first | .assignee // \"\"") || exit 1
 [ -z "$who" ] || skip "assigned to $who"
 deps=$(bd dep list "$id" --direction=up -t blocks --json | jq -r '[.[] | select(.status != "closed" and (.issue_type // "") != "epic" and (.issue_type // "") != "gate" and (((.labels // []) - ["blocker","sp:review","sp:gate","human-gate","human"]) == (.labels // [])))] | map(.id) | join(" ")') || exit 1
 [ -z "$deps" ] || skip "open dependents $deps"
-held=$(bd dep list "$id" -t blocks --json | jq -r --arg k "$key" '[.[] | select(.status != "closed" and (((.labels // []) | index($k)) == null))] | map(.id) | join(" ")') || exit 1
+held=$(bd dep list "$id" -t blocks --json | jq -r --arg id "$id" --arg k "$key" '` + runBlockerJQ + ` [.[] | select(.status != "closed" and (runblocker($id; $k) | not))] | map(.id) | join(" ")') || exit 1
 [ -z "$held" ] || skip "held by $held, which the run does not own"
 blockers=$(bd list --label "$key" --status open --json) || exit 1
+odd=$(printf '%s' "$blockers" | jq -r --arg id "$id" --arg k "$key" '` + runBlockerJQ + ` [.[] | select(runblocker($id; $k) | not) | .id] | join(" ")') || exit 1
+[ -z "$odd" ] || skip "$odd carry its key but are not its blocker"
 taken=$(printf '%s' "$blockers" | jq -r '[.[] | select((.assignee // "") != "") | "\(.id) (\(.assignee))"] | join(" ")') || exit 1
 [ -z "$taken" ] || skip "its blocker is assigned: $taken"
 ids=$(printf '%s' "$blockers" | jq -r '.[].id') || exit 1
@@ -604,7 +618,7 @@ func unlandedEffect(id, cause string) wf.Effect {
 	if id != "{id}" {
 		cause = strings.ReplaceAll(cause, "{", "{ ")
 	}
-	return shell.Effect(wf.KeyOf("unlanded", id), shell.Run("bash", "-c", unlandedScript, "unlanded", id, strings.ReplaceAll(blockerKeyLabel(), "{id}", id)).WithStdin(cause).In("{integrationWorktree}"))
+	return shell.Effect(wf.KeyOf("unlanded", id), shell.Run("bash", "-c", unlandedScript, "unlanded", id, strings.ReplaceAll(blockerKeyID(), "{id}", id)).WithStdin(cause).In("{integrationWorktree}"))
 }
 
 // refixEffects sends each Refix task of p back to the fix loop, keyed by the
@@ -619,7 +633,8 @@ func refixEffects(p codeParkPlan) []wf.Effect {
 }
 
 // refixEffect runs refixScript for task id, attempt n, on this run's blocker
-// key label for it (blockerKeyLabel with the task's id; {run} binds the run).
+// key ID for it (blockerKeyID with the task's id; {run} binds the run): the
+// script computes the label.
 func refixEffect(key wf.Key, id, n string) wf.Effect {
-	return shell.Effect(key, shell.Run("bash", "-c", refixScript, "refix", id, n, strings.ReplaceAll(blockerKeyLabel(), "{id}", id)).In("{integrationWorktree}"))
+	return shell.Effect(key, shell.Run("bash", "-c", refixScript, "refix", id, n, strings.ReplaceAll(blockerKeyID(), "{id}", id)).In("{integrationWorktree}"))
 }

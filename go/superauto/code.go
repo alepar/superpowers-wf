@@ -3,6 +3,7 @@ package superauto
 import (
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"regexp"
 	"slices"
@@ -1295,16 +1296,66 @@ func taskLeftovers() wf.Effect {
 }
 
 // blockerKey is the idempotency key of a task's blocker bead in this run; the
-// bd runtime stamps the bead with the label blockerKeyLabel derives from it. A
+// bd runtime stamps the bead with the label of its bound ID (blockerKeyID). A
 // successor run ({run} differs) files a fresh bead with the current cause.
 var blockerKey = bd.IssueKey("blocker", "{id}/{run}")
 
-// blockerKeyLabel is the key label of the task's blocker bead (the bd
-// runtime's key:<key id> stamp), by which BlockerEdge finds the bead it filed.
-// It matches the runtime's keyLabel because task and run ids hold no comma and
-// the label stays far under the runtime's 200-character hashing threshold.
-func blockerKeyLabel() string {
-	return "key:" + keyLabelEscaper.Replace(bd.Create(blockerKey, bd.Issue{}).KeyID())
+// blockerKeyID is the ID of blockerKey with its placeholders unbound
+// ("bd/blocker/{id}/{run}"). The bd runtime stamps the blocker bead with the
+// key label of the bound ID (keptKeyLabel: the CSV escaping, and the sha256
+// form past 200 bytes), so the label is computed only after binding: by the
+// scripts (keyLabelSH) from the bound ID they are passed, never escaped as a
+// template here (spw-zqc: a run id "run,part" or a 195-byte one did not match).
+func blockerKeyID() string { return bd.Create(blockerKey, bd.Issue{}).KeyID() }
+
+// blockerKeyLabelFor is the key label the runtime stamps on task id's blocker
+// in run run.
+func blockerKeyLabelFor(id, run string) string {
+	return keptKeyLabel(strings.NewReplacer("{id}", id, "{run}", run).Replace(blockerKeyID()))
+}
+
+// keyLabelSH defines keylabel <key id>: the bd runtime's key label of a bound
+// key ID, as keptKeyLabel computes it (keptCreateScript does the same inline).
+const keyLabelSH = `keylabel() {
+  local e=${1//,/%2C}; e=${e//\"/%22}; e=${e//$'\r'/%0D}; e=${e//$'\n'/%0A}
+  local l="key:$e"
+  if [ "$(printf %s "$l" | LC_ALL=C wc -c)" -gt 200 ]; then l="key:sha256-$(printf %s "$1" | sha256sum | cut -d' ' -f1)"; fi
+  printf %s "$l"
+}
+`
+
+// blockerListScript lists the beads carrying the key label of bound key ID
+// $1 (the task's blocker beads in this run), open and closed, as bd prints
+// them.
+const blockerListScript = keyLabelSH + `bd list --label "$(keylabel "$1")" --all --limit 0 --json`
+
+// blockerList is the task's blocker beads read (blockerListScript).
+func blockerList() wf.Observation[shell.Result] {
+	return shell.Observe(shell.Run("bash", "-c", blockerListScript, "blocker-list", blockerKeyID()).In("{integrationWorktree}"))
+}
+
+// decodeBlockerList decodes blockerListScript's output; a failed read is an error.
+func decodeBlockerList(r shell.Result) ([]bd.Issue, error) {
+	if r.Exit != 0 {
+		return nil, fmt.Errorf("blocker-list exited %d: %s", r.Exit, strings.TrimSpace(r.Stderr))
+	}
+	var rows []struct {
+		ID          string   `json:"id"`
+		Title       string   `json:"title"`
+		Description string   `json:"description"`
+		Status      string   `json:"status"`
+		Labels      []string `json:"labels"`
+	}
+	if strings.TrimSpace(r.Stdout) != "" {
+		if err := json.Unmarshal([]byte(r.Stdout), &rows); err != nil {
+			return nil, fmt.Errorf("blocker-list: %w", err)
+		}
+	}
+	out := make([]bd.Issue, 0, len(rows))
+	for _, b := range rows {
+		out = append(out, bd.Issue{ID: b.ID, Title: b.Title, Description: b.Description, Status: bd.Status(b.Status), Labels: b.Labels})
+	}
+	return out, nil
 }
 
 // blockerDescription is the blocker bead's body, read first by the run's
@@ -1509,7 +1560,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// The task's blocker beads in this run (by the key label the runtime
 	// stamps): Blocker reuses one that carries the same cause, BlockerEdge
 	// edges the task on it.
-	blockerBead := bd.ListByLabel(blockerKeyLabel())
+	blockerBead := blockerList()
 	blocker := wf.NewCompute[Blocker, codeBlockerOut](d, func(c wf.Ctx) (codeBlockerOut, error) {
 		// What the failing stage left behind, where the run kept it: an
 		// unreadable or absent file leaves that part of the reason out.
@@ -1528,9 +1579,11 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		out := codeBlockerOut{Reason: blockerReason(c, blockedStages, failedStages, blockedAt, failedAt, ev)}
 		// An unreadable tracker files the bead as before: a duplicate is
 		// better than a blocker the human never sees.
-		if beads, err := wf.Observed(c, blockerBead); err == nil {
-			if b, ok := blockerFor(beads, out.Reason); ok {
-				out.Known = b.ID
+		if r, err := wf.Observed(c, blockerBead); err == nil {
+			if beads, err := decodeBlockerList(r); err == nil {
+				if b, ok := blockerFor(beads, out.Reason); ok {
+					out.Known = b.ID
+				}
 			}
 		}
 		return out, nil
@@ -1575,14 +1628,18 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// and its triage exist for, except the blocker bead itself, whose failure
 	// leaves the task blocked.
 	blockerEdge := wf.NewCompute[BlockerEdge, codeBlockerEdgeOut](d, func(c wf.Ctx) (codeBlockerEdgeOut, error) {
-		beads, err := wf.Observed(c, blockerBead)
+		r, err := wf.Observed(c, blockerBead)
+		if err != nil {
+			return codeBlockerEdgeOut{}, err
+		}
+		beads, err := decodeBlockerList(r)
 		if err != nil {
 			return codeBlockerEdgeOut{}, err
 		}
 		b, ok := blockerFor(beads, wf.ComputedOf(c, blocker).Reason)
 		if !ok {
 			if len(beads) == 0 {
-				return codeBlockerEdgeOut{}, fmt.Errorf("no blocker bead labelled %s", blockerKeyLabel())
+				return codeBlockerEdgeOut{}, fmt.Errorf("no blocker bead under key %s", blockerKeyID())
 			}
 			b = beads[0]
 		}

@@ -193,7 +193,7 @@ func TestPlanParkingRefixIsPerTaskAndDispatchable(t *testing.T) {
 func TestRefixScript(t *testing.T) {
 	s := newScratchBD(t)
 	task := s.create("scaffold")
-	key := strings.NewReplacer("{id}", task, "{run}", "run1").Replace(blockerKeyLabel())
+	key := blockerKeyLabelFor(task, "run1")
 	blocker := func(title, labels, desc string) string {
 		var b struct{ ID string }
 		if err := json.Unmarshal([]byte(s.run(nil, "bd", "create", "--title", title, "--labels", labels, "--description", desc, "--json")), &b); err != nil {
@@ -205,7 +205,7 @@ func TestRefixScript(t *testing.T) {
 	own := blocker("blocker: "+task, "blocker,"+key, "Blocked task: "+task+"\nstage Build failed: undefined: Player")
 	shared := blocker("shared blocker", "blocker", "a person's hold on several tasks")
 	refix := func() string {
-		cmd := exec.Command("bash", "-c", refixScript, "refix", task, "1", key)
+		cmd := exec.Command("bash", "-c", refixScript, "refix", task, "1", blockerKeyIDFor(task, "run1"))
 		cmd.Dir = s.dir
 		cmd.Env = append(os.Environ(), "BEADS_ACTOR=")
 		out, err := cmd.CombinedOutput()
@@ -298,9 +298,9 @@ func TestRefixStepRedFinishBuildIsNeverBlocked(t *testing.T) {
 func TestRefixScriptRecoversAFailedClose(t *testing.T) {
 	s := newScratchBD(t)
 	task := s.create("scaffold")
-	key := strings.NewReplacer("{id}", task, "{run}", "run1").Replace(blockerKeyLabel())
+	key := blockerKeyLabelFor(task, "run1")
 	var b struct{ ID string }
-	if err := json.Unmarshal([]byte(s.run(nil, "bd", "create", "--title", "blocker: "+task, "--labels", "blocker,"+key, "--description", "Cause: red build", "--json")), &b); err != nil {
+	if err := json.Unmarshal([]byte(s.run(nil, "bd", "create", "--title", "blocker: "+task, "--labels", "blocker,"+key, "--description", "Blocked task: "+task+"\nCause: red build", "--json")), &b); err != nil {
 		t.Fatal(err)
 	}
 	s.run(nil, "bd", "dep", "add", task, b.ID)
@@ -314,7 +314,7 @@ func TestRefixScriptRecoversAFailedClose(t *testing.T) {
 		t.Fatal(err)
 	}
 	refix := func() error {
-		cmd := exec.Command("bash", "-c", refixScript, "refix", task, "1", key)
+		cmd := exec.Command("bash", "-c", refixScript, "refix", task, "1", blockerKeyIDFor(task, "run1"))
 		cmd.Dir = s.dir
 		cmd.Env = append(os.Environ(), "BEADS_ACTOR=", "PATH="+shim+":"+os.Getenv("PATH"))
 		out, err := cmd.CombinedOutput()
@@ -364,8 +364,9 @@ func TestRefixFactsScript(t *testing.T) {
 	}
 	task := create("scaffold", "sp:E1")
 	dep := create("player", "sp:E1")
-	key := strings.NewReplacer("{id}", task, "{run}", "run1").Replace(blockerKeyLabel())
+	key := blockerKeyLabelFor(task, "run1")
 	own := create("blocker: "+task, "blocker", key)
+	s.run(nil, "bd", "update", own, "--description", "Blocked task: "+task+"\nCause: red build")
 	shared := create("shared hold", "blocker")
 	gone := create("old blocker", "blocker")
 	s.run(nil, "bd", "close", gone)
@@ -373,7 +374,7 @@ func TestRefixFactsScript(t *testing.T) {
 		s.run(nil, "bd", "dep", "add", task, p)
 	}
 	s.run(nil, "bd", "dep", "add", dep, task)
-	before, after, _ := strings.Cut(blockerKeyLabel(), "{id}")
+	before, after, _ := strings.Cut(blockerKeyID(), "{id}")
 	cmd := exec.Command("bash", "-c", refixFactsScript, "refix-facts", "E1", before, strings.ReplaceAll(after, "{run}", "run1"))
 	cmd.Dir = s.dir
 	cmd.Env = append(os.Environ(), "BEADS_ACTOR=")
@@ -416,7 +417,7 @@ func TestUnlandedFixBeadScripts(t *testing.T) {
 	}
 	fix := create("e7 [Blocking] playback.go", "Bounded presentation.\nCovers: [Blocking] playback.go\nentry: e7 seq: 3", "sp:E1")
 	plain := create("worker", "Plain task.", "sp:E1")
-	key := strings.NewReplacer("{id}", fix, "{run}", "run1").Replace(blockerKeyLabel())
+	key := blockerKeyLabelFor(fix, "run1")
 	blocker := create("blocker: "+fix, "Blocked task: "+fix+"\nCause: task "+fix+": stage Implement blocked: needs an interruptible transport {x}\n\nWhat to do: ...", "blocker", key)
 	s.run(nil, "bd", "dep", "add", fix, blocker)
 	sh := func(stdin, script string, args ...string) string {
@@ -449,7 +450,7 @@ func TestUnlandedFixBeadScripts(t *testing.T) {
 	if entries[fix] != "e7" || entries[plain] != "" {
 		t.Errorf("tree entries %v, want %s on e7 and %s on none", entries, fix, plain)
 	}
-	before, after, _ := strings.Cut(blockerKeyLabel(), "{id}")
+	before, after, _ := strings.Cut(blockerKeyID(), "{id}")
 	facts, err := parsePrereqs(shell.Result{Stdout: sh("", refixFactsScript, "refix-facts", "E1", before, strings.ReplaceAll(after, "{run}", "run1"))})
 	if err != nil {
 		t.Fatal(err)
@@ -459,7 +460,7 @@ func TestUnlandedFixBeadScripts(t *testing.T) {
 		t.Errorf("%s prerequisites %+v, want its owned blocker with cause %q", fix, ps, want)
 	}
 	for range 2 {
-		sh(want+"\n", unlandedScript, "unlanded", fix, key)
+		sh(want+"\n", unlandedScript, "unlanded", fix, blockerKeyIDFor(fix, "run1"))
 	}
 	var shown []struct{ Status, Description string }
 	if err := json.Unmarshal([]byte(s.run(nil, "bd", "show", fix, "--json")), &shown); err != nil || len(shown) != 1 {
@@ -539,8 +540,9 @@ func TestUnlandedScriptRevalidatesBeforeWriting(t *testing.T) {
 			}
 			desc := "Bounded presentation.\nentry: e7 seq: 3"
 			fix := create("fix-code-2: e7", desc, "sp:E1")
-			key := strings.NewReplacer("{id}", fix, "{run}", "run1").Replace(blockerKeyLabel())
-			blocker := create("blocker: "+fix, "Cause: needs a transport", "blocker", key)
+			key := blockerKeyLabelFor(fix, "run1")
+			bdesc := "Blocked task: " + fix + "\nCause: needs a transport"
+			blocker := create("blocker: "+fix, bdesc, "blocker", key)
 			s.run(nil, "bd", "dep", "add", fix, blocker)
 			switch change {
 			case "assigned":
@@ -552,7 +554,7 @@ func TestUnlandedScriptRevalidatesBeforeWriting(t *testing.T) {
 			case "blocker assigned":
 				s.run(nil, "bd", "update", blocker, "--assignee", "peer")
 			}
-			cmd := exec.Command("bash", "-c", unlandedScript, "unlanded", fix, key)
+			cmd := exec.Command("bash", "-c", unlandedScript, "unlanded", fix, blockerKeyIDFor(fix, "run1"))
 			cmd.Dir = s.dir
 			cmd.Env = append(os.Environ(), "BEADS_ACTOR=")
 			cmd.Stdin = strings.NewReader("needs a transport\n")
@@ -561,7 +563,11 @@ func TestUnlandedScriptRevalidatesBeforeWriting(t *testing.T) {
 				t.Fatalf("unlanded: %v: %s", err, out)
 			}
 			var shown []struct{ Status, Description string }
-			for id, want := range map[string]string{fix: desc, blocker: "Cause: needs a transport"} {
+			// Each case skips for its own change, not for an inexact blocker.
+			if want := map[string]string{"assigned": "assigned to peer", "dependent": "open dependents", "unowned prerequisite": "which the run does not own", "blocker assigned": "its blocker is assigned"}[change]; !strings.Contains(string(out), want) {
+				t.Errorf("%s: output %q, want the skip %q", change, out, want)
+			}
+			for id, want := range map[string]string{fix: desc, blocker: bdesc} {
 				if err := json.Unmarshal([]byte(s.run(nil, "bd", "show", id, "--json")), &shown); err != nil || len(shown) != 1 {
 					t.Fatalf("bd show %s: %v", id, err)
 				}
@@ -593,13 +599,13 @@ func TestUnlandedScriptRollsBackAFailedClose(t *testing.T) {
 	}
 	desc := "Bounded presentation.\nentry: e7 seq: 3"
 	fix := create("fix-code-2: e7", desc, "sp:E1")
-	key := strings.NewReplacer("{id}", fix, "{run}", "run1").Replace(blockerKeyLabel())
-	b1 := create("blocker: "+fix, "Cause: needs a transport", "blocker", key)
-	b2 := create("blocker: "+fix+" again", "Cause: needs a transport", "blocker", key)
+	key := blockerKeyLabelFor(fix, "run1")
+	b1 := create("blocker: "+fix, "Blocked task: "+fix+"\nCause: needs a transport", "blocker", key)
+	b2 := create("blocker: "+fix, "Blocked task: "+fix+"\nCause: needs a transport again", "blocker", key)
 	s.run(nil, "bd", "dep", "add", fix, b1)
 	s.run(nil, "bd", "dep", "add", fix, b2)
 	s.run(nil, "bd", "dep", "add", b2, create("unrelated hold", "x"))
-	cmd := exec.Command("bash", "-c", unlandedScript, "unlanded", fix, key)
+	cmd := exec.Command("bash", "-c", unlandedScript, "unlanded", fix, blockerKeyIDFor(fix, "run1"))
 	cmd.Dir = s.dir
 	cmd.Env = append(os.Environ(), "BEADS_ACTOR=")
 	cmd.Stdin = strings.NewReader("needs a transport\n")
@@ -607,7 +613,7 @@ func TestUnlandedScriptRollsBackAFailedClose(t *testing.T) {
 		t.Fatalf("unlanded succeeded with a blocker bd cannot close: %s", out)
 	}
 	var shown []struct{ Status, Description string }
-	for id, want := range map[string]string{fix: desc, b1: "Cause: needs a transport", b2: "Cause: needs a transport"} {
+	for id, want := range map[string]string{fix: desc, b1: "Blocked task: " + fix + "\nCause: needs a transport", b2: "Blocked task: " + fix + "\nCause: needs a transport again"} {
 		if err := json.Unmarshal([]byte(s.run(nil, "bd", "show", id, "--json")), &shown); err != nil || len(shown) != 1 {
 			t.Fatalf("bd show %s: %v", id, err)
 		}
@@ -709,7 +715,7 @@ func TestRefixFactsCarryRecordedPrerequisites(t *testing.T) {
 	}
 	t1 := create("tty adapter", "x", "sp:E1")
 	t2 := create("glyphs", "y", "sp:E1")
-	key := strings.NewReplacer("{id}", t2, "{run}", "run1").Replace(blockerKeyLabel())
+	key := blockerKeyLabelFor(t2, "run1")
 	blk := create("blocker: "+t2, "Blocked task: "+t2+"\nCause: task "+t2+": stage Implement blocked: BLOCKED: display.go is "+t1+"'s\nprerequisite: "+t1+"\n\nWhat to do: ...", "blocker", key)
 	s.run(nil, "bd", "dep", "add", t2, blk)
 	s.run(nil, "bd", "close", t1)
@@ -724,7 +730,7 @@ func TestRefixFactsCarryRecordedPrerequisites(t *testing.T) {
 		}
 		return string(out)
 	}
-	before, after, _ := strings.Cut(blockerKeyLabel(), "{id}")
+	before, after, _ := strings.Cut(blockerKeyID(), "{id}")
 	facts, err := parsePrereqs(shell.Result{Stdout: sh(refixFactsScript, "refix-facts", "E1", before, strings.ReplaceAll(after, "{run}", "run1"))})
 	if err != nil {
 		t.Fatal(err)
@@ -768,11 +774,11 @@ func TestAClosedTaskRetiresItsBlockers(t *testing.T) {
 		}
 		return b.ID
 	}
-	key := strings.NewReplacer("{id}", "T14", "{run}", "run1").Replace(blockerKeyLabel())
+	key := blockerKeyLabelFor("T14", "run1")
 	own := create("blocker: T14", "Blocked task: T14\nCause: x", "blocker", key)
-	other := create("blocker: T15", "Blocked task: T15\nCause: x", "blocker", strings.NewReplacer("{id}", "T15", "{run}", "run1").Replace(blockerKeyLabel()))
+	other := create("blocker: T15", "Blocked task: T15\nCause: x", "blocker", blockerKeyLabelFor("T15", "run1"))
 	for range 2 {
-		cmd := exec.Command("bash", "-c", blockerRetireScript, "blocker-retire", "T14", key)
+		cmd := exec.Command("bash", "-c", blockerRetireScript, "blocker-retire", "T14", blockerKeyIDFor("T14", "run1"))
 		cmd.Dir = s.dir
 		cmd.Env = append(os.Environ(), "BEADS_ACTOR=")
 		if out, err := cmd.CombinedOutput(); err != nil {
@@ -802,7 +808,7 @@ func TestBlockerRetireFailsClosedOnAnAmbiguousMatch(t *testing.T) {
 		}
 		return b.ID
 	}
-	key := strings.NewReplacer("{id}", "T14", "{run}", "run1").Replace(blockerKeyLabel())
+	key := blockerKeyLabelFor("T14", "run1")
 	for name, odd := range map[string][]string{
 		"wrong title":      {"blocker: T99", "Blocked task: T14", "blocker"},
 		"wrong task line":  {"blocker: T14", "Blocked task: T99", "blocker"},
@@ -813,7 +819,7 @@ func TestBlockerRetireFailsClosedOnAnAmbiguousMatch(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			own := create("blocker: T14", "Blocked task: T14\nCause: x", "blocker", key)
 			bad := create(odd[0], odd[1], append(odd[2:], key)...)
-			cmd := exec.Command("bash", "-c", blockerRetireScript, "blocker-retire", "T14", key)
+			cmd := exec.Command("bash", "-c", blockerRetireScript, "blocker-retire", "T14", blockerKeyIDFor("T14", "run1"))
 			cmd.Dir = s.dir
 			cmd.Env = append(os.Environ(), "BEADS_ACTOR=")
 			if out, err := cmd.CombinedOutput(); err != nil {
@@ -976,4 +982,164 @@ func TestParkLandedReportsAnUnreadableRecord(t *testing.T) {
 	if !strings.Contains(stderr.String(), "park-landed") || !strings.Contains(stderr.String(), rec) {
 		t.Errorf("stderr %q, want the unreadable record named", stderr.String())
 	}
+}
+
+// spw-zqc: the refix facts, refixScript and unlandedScript treat a bead as the
+// run's blocker of task X only on the exact match blockerRetireScript uses
+// (the blocker label, the run key, title "blocker: X", first line "Blocked
+// task: X"). A prerequisite that carries the key but is not that bead is not
+// owned, and both scripts write nothing while one is there.
+func TestOnlyAnExactBlockerIsTheRunsOwn(t *testing.T) {
+	setup := func(t *testing.T) (s scratchBD, task, blk, odd, key string) {
+		s = newScratchBD(t)
+		create := func(title, desc string, labels ...string) string {
+			args := []string{"create", "--title", title, "--description", desc, "--json"}
+			for _, l := range labels {
+				args = append(args, "--labels", l)
+			}
+			var b struct{ ID string }
+			if err := json.Unmarshal([]byte(s.run(nil, "bd", args...)), &b); err != nil {
+				t.Fatal(err)
+			}
+			return b.ID
+		}
+		task = create("fix-code-2: e7", "Plan.\nentry: e7 seq: 3", "sp:E1")
+		key = blockerKeyLabelFor(task, "run1")
+		blk = create("blocker: "+task, "Blocked task: "+task+"\nCause: needs a transport", "blocker", key)
+		odd = create("worker", "a task of another epic", "sp:E2", key)
+		s.run(nil, "bd", "dep", "add", task, blk)
+		s.run(nil, "bd", "dep", "add", task, odd)
+		return s, task, blk, odd, key
+	}
+	sh := func(t *testing.T, s scratchBD, stdin, script string, args ...string) string {
+		t.Helper()
+		cmd := exec.Command("bash", append([]string{"-c", script}, args...)...)
+		cmd.Dir = s.dir
+		cmd.Env = append(os.Environ(), "BEADS_ACTOR=")
+		cmd.Stdin = strings.NewReader(stdin)
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("%s: %v: %s", args[0], err, out)
+		}
+		return string(out)
+	}
+	status := func(t *testing.T, s scratchBD, id string) (string, []string) {
+		var shown []struct {
+			Status string
+			Labels []string
+		}
+		if err := json.Unmarshal([]byte(s.run(nil, "bd", "show", id, "--json")), &shown); err != nil || len(shown) != 1 {
+			t.Fatalf("bd show %s: %v", id, err)
+		}
+		return shown[0].Status, shown[0].Labels
+	}
+	t.Run("facts", func(t *testing.T) {
+		s, task, blk, odd, _ := setup(t)
+		before, after, _ := strings.Cut(blockerKeyID(), "{id}")
+		facts, err := parsePrereqs(shell.Result{Stdout: sh(t, s, "", refixFactsScript, "refix-facts", "E1", before, strings.ReplaceAll(after, "{run}", "run1"))})
+		if err != nil {
+			t.Fatal(err)
+		}
+		owned := map[string]bool{}
+		for _, p := range facts[task] {
+			owned[p.ID] = p.Owned
+		}
+		if !owned[blk] || owned[odd] {
+			t.Errorf("owned %v: want %s owned and %s not", owned, blk, odd)
+		}
+	})
+	for _, script := range []string{"refix", "unlanded"} {
+		t.Run(script, func(t *testing.T) {
+			s, task, blk, odd, key := setup(t)
+			if script == "refix" {
+				sh(t, s, "", refixScript, "refix", task, "1", blockerKeyIDFor(task, "run1"))
+			} else {
+				sh(t, s, "needs a transport\n", unlandedScript, "unlanded", task, blockerKeyIDFor(task, "run1"))
+			}
+			for _, id := range []string{task, blk, odd} {
+				if st, labels := status(t, s, id); st != "open" || slices.ContainsFunc(labels, func(l string) bool { return strings.HasPrefix(l, refixLabelPrefix) }) {
+					t.Errorf("%s: %s %v, want open and untouched", id, st, labels)
+				}
+			}
+			if _, labels := status(t, s, odd); !slices.Contains(labels, key) {
+				t.Errorf("%s lost the key label %q: %v", odd, key, labels)
+			}
+		})
+	}
+}
+
+// spw-zqc review round 1, item 1: a closed foreign prerequisite carrying the
+// task's key must not stall the re-fix. The planner picks the task (its open
+// blocker is exact; the foreign row is closed, so not a prerequisite), and
+// refixScript closes that blocker and advances the attempt; when the task
+// blocks again, the next plan picks attempt 2.
+func TestRefixAdvancesPastAClosedForeignKeyedRow(t *testing.T) {
+	s := newScratchBD(t)
+	create := func(title, desc string, labels ...string) string {
+		args := []string{"create", "--title", title, "--description", desc, "--json"}
+		for _, l := range labels {
+			args = append(args, "--labels", l)
+		}
+		var b struct{ ID string }
+		if err := json.Unmarshal([]byte(s.run(nil, "bd", args...)), &b); err != nil {
+			t.Fatal(err)
+		}
+		return b.ID
+	}
+	sh := func(script string, args ...string) string {
+		t.Helper()
+		cmd := exec.Command("bash", append([]string{"-c", script}, args...)...)
+		cmd.Dir = s.dir
+		cmd.Env = append(os.Environ(), "BEADS_ACTOR=")
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("%s: %v: %s", args[0], err, out)
+		}
+		return string(out)
+	}
+	task := create("scaffold", "x", "sp:E1")
+	dep := create("player", "y", "sp:E1")
+	s.run(nil, "bd", "dep", "add", dep, task)
+	key := blockerKeyLabelFor(task, "run1")
+	foreign := create("worker", "a task of another epic", "sp:E2", key)
+	s.run(nil, "bd", "dep", "add", task, foreign)
+	s.run(nil, "bd", "close", foreign)
+	plan := func() codeParkPlan {
+		t.Helper()
+		tree, err := parseTree(shell.Result{Stdout: sh(externalTreeScript, "external-tree", "E1")})
+		if err != nil {
+			t.Fatal(err)
+		}
+		before, after, _ := strings.Cut(blockerKeyID(), "{id}")
+		facts, err := parsePrereqs(shell.Result{Stdout: sh(refixFactsScript, "refix-facts", "E1", before, strings.ReplaceAll(after, "{run}", "run1"))})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return planParkingWith(codeRoundOut{Escalated: []string{task}}, tree, facts, nil)
+	}
+	for attempt := 1; attempt <= 2; attempt++ {
+		blk := create("blocker: "+task, "Blocked task: "+task+"\nCause: red build", "blocker", key)
+		s.run(nil, "bd", "dep", "add", task, blk)
+		p := plan()
+		if len(p.Refix) != 1 || p.Refix[0].ID != task || p.Refix[0].Attempt != attempt {
+			t.Fatalf("round %d: refix %+v, want %s attempt %d", attempt, p.Refix, task, attempt)
+		}
+		sh(refixScript, "refix", task, strconv.Itoa(attempt), blockerKeyIDFor(task, "run1"))
+		var shown []struct {
+			Status string
+			Labels []string
+		}
+		if err := json.Unmarshal([]byte(s.run(nil, "bd", "show", blk, "--json")), &shown); err != nil || len(shown) != 1 || shown[0].Status != "closed" {
+			t.Errorf("round %d: blocker %s %+v, want closed", attempt, blk, shown)
+		}
+		if err := json.Unmarshal([]byte(s.run(nil, "bd", "show", foreign, "--json")), &shown); err != nil || len(shown) != 1 || !slices.Contains(shown[0].Labels, key) {
+			t.Errorf("round %d: the foreign row's labels changed: %+v", attempt, shown)
+		}
+	}
+}
+
+// blockerKeyIDFor is task id's bound blocker key ID in run run: what the run
+// passes its blocker scripts.
+func blockerKeyIDFor(id, run string) string {
+	return strings.NewReplacer("{id}", id, "{run}", run).Replace(blockerKeyID())
 }

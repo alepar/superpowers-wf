@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
 
@@ -64,14 +65,25 @@ func TestBlockerEffectsAgainstRealBd(t *testing.T) {
 	task, dependent := in("task"), in("dependent")
 	apply(bd.DepAdd(wf.KeyOf("dep"), dependent.ID, task.ID, ""))
 
-	// What Blocker and BlockerEdge apply, bound for this task.
-	blocker := apply(bd.Create(bd.IssueKey("blocker", task.ID+"/run1"), bd.Issue{Title: "blocker: " + task.ID, Type: "task", Labels: []string{"blocker"},
-		Description: strings.ReplaceAll(strings.ReplaceAll(blockerDescription, "{id}", task.ID), "{reason}", "network unavailable")}))
-	label := strings.NewReplacer("{id}", task.ID, "{run}", "run1").Replace(blockerKeyLabel())
-	raw, err := rt.Read(dir, bd.ListByLabel(label).Desc())
-	var found []bd.Issue
-	if err != nil || json.Unmarshal(raw, &found) != nil || len(found) != 1 || found[0].ID != blocker.ID {
-		t.Fatalf("BlockerEdge's lookup by %s found %+v (%v), want %s", label, found, err, blocker.ID)
+	// What Blocker and BlockerEdge apply, bound for this task. Every run id
+	// finds its blocker, a comma or a hashed (past 200 bytes) key label
+	// included (spw-zqc round 2): the read computes the label from the bound
+	// key ID as the runtime stamps it.
+	var blocker bd.Issue
+	for _, run := range []string{"run,part", strings.Repeat("r", 195), "run1"} {
+		blocker = apply(bd.Create(bd.IssueKey("blocker", task.ID+"/"+run), bd.Issue{Title: "blocker: " + task.ID, Type: "task", Labels: []string{"blocker"},
+			Description: strings.ReplaceAll(strings.ReplaceAll(blockerDescription, "{id}", task.ID), "{reason}", "network unavailable")}))
+		cmd := exec.Command("bash", "-c", blockerListScript, "blocker-list", strings.NewReplacer("{id}", task.ID, "{run}", run).Replace(blockerKeyID()))
+		cmd.Dir = dir
+		cmd.Env = append(os.Environ(), "BEADS_ACTOR=")
+		out, err := cmd.Output()
+		found, derr := decodeBlockerList(shell.Result{Stdout: string(out)})
+		if err != nil || derr != nil || len(found) != 1 || found[0].ID != blocker.ID {
+			t.Fatalf("run %q: BlockerEdge's lookup found %+v (%v, %v), want %s", run, found, err, derr, blocker.ID)
+		}
+		if !slices.Contains(found[0].Labels, blockerKeyLabelFor(task.ID, run)) {
+			t.Errorf("run %q: labels %v lack blockerKeyLabelFor's %q", run, found[0].Labels, blockerKeyLabelFor(task.ID, run))
+		}
 	}
 	apply(bd.DepAdd(wf.KeyOf("blocker-edge", task.ID), task.ID, blocker.ID, ""))
 
@@ -457,5 +469,19 @@ esac
 				t.Errorf("closed=%v, want closed only for an unstarted child", closed == nil)
 			}
 		})
+	}
+}
+
+// keyLabelSH's keylabel is keptKeyLabel in shell: a comma, a quote, CR, LF and
+// a key ID past 200 bytes (spw-zqc round 2).
+func TestKeyLabelSHMatchesKeptKeyLabel(t *testing.T) {
+	for _, kid := range []string{"bd/blocker/t1/run1", "bd/blocker/t1/run,part", "bd/blocker/t1/a\"b", "bd/blocker/t1/a\rb\nc", "bd/blocker/t1/" + strings.Repeat("r", 195)} {
+		out, err := exec.Command("bash", "-c", keyLabelSH+`keylabel "$1"`, "keylabel", kid).Output()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(out) != keptKeyLabel(kid) {
+			t.Errorf("keylabel %q = %q, keptKeyLabel %q", kid, out, keptKeyLabel(kid))
+		}
 	}
 }
