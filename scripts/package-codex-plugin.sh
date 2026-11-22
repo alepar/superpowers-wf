@@ -5,7 +5,8 @@
 # The Codex portal artifact differs from the old openai/plugins sync flow:
 # it is a standalone archive, but it still needs the OpenAI-owned
 # skills/*/agents/openai.yaml metadata that used to be preserved from the
-# destination plugin repo. Seed that metadata from a prior official package.
+# destination plugin repo. Seed existing metadata from a prior official package.
+# Skills absent from that package can bootstrap metadata from the ref being packaged.
 
 set -euo pipefail
 
@@ -31,7 +32,8 @@ Options:
                            If --output ends in .zip, .tar.gz, or .tgz, that
                            extension is used when --format is omitted.
   --metadata-source PATH   Prior official package directory, .zip, or .tar.gz used to
-                           seed skills/*/agents/openai.yaml.
+                           seed skills/*/agents/openai.yaml. New skills may
+                           supply that file in the packaged ref.
                            Default: ../_tmp/sup-codex-packaging/superpowers,
                            falling back to superpowers.zip, then superpowers.tar.gz
   --ref REF                Git ref to package. Default: HEAD.
@@ -266,16 +268,16 @@ OUTPUT="$(cd "$(dirname "$OUTPUT")" && pwd)/$(basename "$OUTPUT")"
 missing_metadata=0
 while IFS= read -r skill_dir; do
   skill_name="${skill_dir##*/}"
-  metadata_file="$METADATA_ROOT/skills/$skill_name/agents/openai.yaml"
+  prior_skill="$METADATA_ROOT/skills/$skill_name"
+  metadata_file="$prior_skill/agents/openai.yaml"
 
-  if [[ ! -f "$metadata_file" ]]; then
+  if [[ -f "$metadata_file" ]]; then
+    mkdir -p "$skill_dir/agents"
+    cp "$metadata_file" "$skill_dir/agents/openai.yaml"
+  elif [[ -e "$prior_skill" || -L "$prior_skill" || ! -f "$skill_dir/agents/openai.yaml" ]]; then
     echo "Missing OpenAI agent metadata for skill: $skill_name" >&2
     missing_metadata=1
-    continue
   fi
-
-  mkdir -p "$skill_dir/agents"
-  cp "$metadata_file" "$skill_dir/agents/openai.yaml"
 done < <(find "$STAGE/skills" -mindepth 1 -maxdepth 1 -type d -print | sort)
 
 if [[ "$missing_metadata" -ne 0 ]]; then
