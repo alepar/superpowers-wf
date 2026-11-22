@@ -693,6 +693,7 @@ func newSuperCodeReportWorld(t *testing.T, result CodeResult) *superCodeReportWo
 	wftest.Set(w, bd.Ready(""), []bd.Issue{})
 	noLedgerYet(w, "/records", scReportWT, scReportTip)
 	wftest.Set(w, git.RevParse("/wt", "HEAD"), scReportTip) // the finish's worktree
+	wftest.Set(w, git.RevParse("/wt", "refs/heads/super-auto/s1"), scReportTip)
 	wftest.Set(w, git.MergeBase(".", "main", "HEAD"), "base")
 	wftest.Set(w, git.Head(scReportWT), scReportTip)
 	wftest.Set(w, shell.Observe(shell.Run("cat", "/records/"+statusFileName).In(scReportWT)), shell.Result{Stdout: "{}"})
@@ -921,9 +922,9 @@ func TestSuperCodeRootClosesOnlyOnAcceptedMenuAnswer(t *testing.T) {
 		{"ready merge, not close-eligible", "merge", scReportTip, scReportTip, "no", "", "Drained", false, "open: epic not close-eligible: open children"},
 		{"ready pr, not close-eligible", "pr", scReportTip, scReportTip, "no", "", "Drained", false, "open: epic not close-eligible: open children"},
 		{"ready merge, close-eligibility unreadable", "merge", scReportTip, scReportTip, "", "", "Drained", false, "open: close-eligible unreadable"},
-		{"ready merge, tip moved", "merge", scReportTip, moved, "yes", "", "Drained", false, "open: tip moved: reported " + scReportTip + ", landed " + moved},
-		{"ready pr, tip moved", "pr", scReportTip, moved, "yes", "", "Drained", false, "open: tip moved: reported " + scReportTip},
-		{"ready merge, tip unreadable", "merge", scReportTip, "", "yes", "", "Drained", false, "open: landed tip unavailable"},
+		{"ready merge, tip moved", "merge", scReportTip, moved, "yes", "", "Stalled", false, "open: finish stalled (merged did not complete)"},
+		{"ready pr, tip moved", "pr", scReportTip, moved, "yes", "", "Stalled", false, "open: finish stalled (pr did not complete)"},
+		{"ready merge, tip unreadable", "merge", scReportTip, "", "yes", "", "Stalled", false, "open: finish stalled (merged did not complete)"},
 		{"ready merge, root close fails", "merge", scReportTip, scReportTip, "yes", "bd.close", "Stalled", false, "open: finish stalled (root close failed)"},
 		{"ready merge, merge fails", "merge", scReportTip, scReportTip, "yes", "git.merge", "Stalled", false, "open: finish stalled (merged did not complete)"},
 	} {
@@ -936,6 +937,8 @@ func TestSuperCodeRootClosesOnlyOnAcceptedMenuAnswer(t *testing.T) {
 			// The branch tip the landing observes, and the live close-eligible frontier.
 			if c.landed != "" {
 				wftest.Set(r.world, git.RevParse("/wt", "refs/heads/super-auto/s1"), c.landed)
+			} else {
+				wftest.Unavailable(r.world, git.RevParse("/wt", "refs/heads/super-auto/s1"))
 			}
 			switch c.eligible {
 			case "yes":

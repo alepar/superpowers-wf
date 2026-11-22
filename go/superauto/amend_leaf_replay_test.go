@@ -373,7 +373,7 @@ func TestScopedRoastShapeRequiresPinnedB3Definition(t *testing.T) {
 		"super-roast-identity/", "super-roast-identity/:seam", "super-roast-identity/RoastIdentityJudge", "super-roast-identity/RoastIdentityLost", "super-roast-identity/RoastIdentitySettled",
 		"super-roast/RoastDedupeCandidates", "super-roast/RoastIdentityJudges", "super-roast/RoastIdentityPairs", "super-roast/RoastProvenanceItems", "super-roast/RoastProvenanceJudge",
 		"superauto/CodeAfterFix", "superauto/CodeConflictBranch", "superauto/CodeConflictStepBack", "superauto/CodeConflictStepCheck", "superauto/CodeDisputesSettled", "superauto/CodeFixConflicts", "superauto/CodeFixCrossCheck",
-		"superauto/CodeFixImpasse", "superauto/CodeFixLandingHistory", "superauto/CodeFixPropose", "superauto/CodeFixUnavailable", "superauto/CodeFixWorkItems", "superauto/CodeRoastCycle", "superauto/CodeRoundWork", "superauto/CodeVerifyBlockingFixes", "superauto/LedgerSpentKeep", "superauto/StepTriggers",
+		"superauto/CodeFixImpasse", "superauto/CodeFixLandingHistory", "superauto/CodeFixPropose", "superauto/CodeFixUnavailable", "superauto/CodeFixWorkItems", "superauto/CodeKeptAdmission", "superauto/CodeKeptBrief", "superauto/CodeKeptChecked", "superauto/CodeKeptFailed", "superauto/CodeRoastCycle", "superauto/CodeRoundWork", "superauto/CodeVerifyBlockingFixes", "superauto/LedgerSpentKeep", "superauto/StepTriggers",
 		"task/ClosedCheck", "task/ClosedReopen", "task/ClosedUnmerged", "task/RebaseCleanup", "task/RebaseReset", "task/ReviewPackage", "task/TaskLeftClosed"}) {
 		t.Errorf("shape entries added since B3: %v", added)
 	}

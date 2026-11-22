@@ -6,9 +6,16 @@
 set -euo pipefail
 . "$(dirname "$0")/../../_stub/lib.sh"
 stub_begin handoff
-if [ $# -ne 2 ]; then
-  echo "usage: handoff COMMAND SEAT" >&2
+if [[ $# -ne 2 && $# -ne 4 ]]; then
+  echo "usage: handoff COMMAND SEAT [BRANCH TIP]" >&2
   exit 2
+fi
+if [[ $# -eq 4 ]]; then
+  ref=refs/heads/$3
+  if ! actual=$(git rev-parse --verify "$ref") || [[ $actual != "$4" ]]; then
+    printf 'branch tip changed before delivery: %s is %s, expected %s\n' "$ref" "${actual:-unavailable}" "$4" >&2
+    exit 1
+  fi
 fi
 export SUPER_COORDINATOR=$2
 exec bash -c "$1"

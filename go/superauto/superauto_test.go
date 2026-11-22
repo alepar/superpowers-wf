@@ -478,7 +478,7 @@ func TestFixLoopCountersAndMarkers(t *testing.T) {
 // sonnet.
 var sixEightModels = map[string]string{
 	"super-design/ScopeReason": "haiku", "super-design/ScopeSizeRepair": "opus", "super-design/CursorSizeRepair": "opus",
-	"superauto/StepBackAgent": "opus", "superauto/ScopeAgent": "opus",
+	"superauto/StepBackAgent": "opus", "superauto/ScopeAgent": "opus", "superauto/CodeKeptBrief": "opus",
 	"superauto/CodeFixPropose": "opus", "superauto/CodeFixCrossCheck": "opus", "superauto/CodeConflictStepBack": "opus",
 	"superauto/ConflictAgent": "sonnet", "superauto/SweepFix": "sonnet",
 	"super-design/RootBrainstorm": "opus", "super-design/KeyAbs": "opus", "super-design/Decompose": "opus",
@@ -660,7 +660,7 @@ func topSkillsRoot(t *testing.T) string {
 	t.Helper()
 	root := fixtureAssets(t)
 	for _, f := range []string{"super-design/step-back-prompt.md", "super-auto/scope-filter-prompt.md",
-		"super-auto/conflict-agent-prompt.md", "super-auto/sweep-fix-prompt.md", "super-design/graph-repair-prompt.md", "super-design/tracker-repair-prompt.md"} {
+		"super-auto/conflict-agent-prompt.md", "super-auto/sweep-fix-prompt.md", "super-design/graph-repair-prompt.md", "super-design/tracker-repair-prompt.md", "super-design/size-repair-prompt.md"} {
 		p := filepath.Join(root, f)
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 			t.Fatal(err)
@@ -735,6 +735,7 @@ func newTopRunWithRecords(t *testing.T, sk, root string) *topRun {
 	setReportFacts(w, "tip1", "", "")
 	wftest.Set(w, shell.Observe(shell.Run("printf", "%s", root).In(topWT)), shell.Result{Stdout: root})
 	wftest.Set(w, git.Status(topWT), git.StatusResult{Clean: true})
+	wftest.Set(w, git.RevParse(topWT, "refs/heads/super-auto/demo"), "tip1")
 	wftest.Set(w, shell.Observe(shell.Run("bash", sk+"/super-code/scripts/stop-run-processes", "--check", topWT).In(".")), shell.Result{})
 	// The readiness receipts: a complete collection, no deferrals, no scope rounds.
 	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", receiptReadScript, "collection", rec(CollectionPath)).In(topWT)), shell.Result{Stdout: `{"complete":true,"missing":[]}`})

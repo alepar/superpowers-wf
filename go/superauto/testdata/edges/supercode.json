@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:f095d8b80b035330",
+ "hash": "sha256:010623530bd92568",
  "sources": {
   "journals": [
    "flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
@@ -108,19 +108,19 @@
  },
  "summary": {
   "states": 155,
-  "edges": 467,
-  "denominator": 467,
+  "edges": 474,
+  "denominator": 474,
   "triggers": {
-   "derived": 391,
+   "derived": 389,
    "recorded": 14,
-   "unknown": 62
+   "unknown": 71
   },
   "drivers": {
    "budget": 10,
    "child-exit": 18,
-   "command-exit": 76,
+   "command-exit": 78,
    "failure-class": 91,
-   "observation": 154,
+   "observation": 159,
    "person-gate": 18,
    "retry-exhausted": 80,
    "unit-result": 20
@@ -133,8 +133,8 @@
   },
   "tiers": {
    "engine": {
-    "edges": 398,
-    "known": 338,
+    "edges": 405,
+    "known": 336,
     "covered": 88
    },
    "model": {
@@ -8892,22 +8892,10 @@
     "state": "supercode/super-code/ParkTasks",
     "path": "Code#1",
     "output": {
-     "epicLanded": 20,
-     "items": [
-      {
-       "id": "r1s-0ji.21",
-       "kind": "task-blocked",
-       "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1s-0ji.21) names the cause",
-       "unclaimed": true
-      },
-      {
-       "id": "r1s-0ji.22",
-       "kind": "task-blocked",
-       "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1s-0ji.22) names the cause",
-       "unclaimed": true
-      }
-     ],
-     "landed": 20,
+     "dropEpic": "evb857ba-wgq",
+     "epicLanded": 16,
+     "items": [],
+     "landed": 16,
      "ready": []
     }
    },
@@ -9036,22 +9024,10 @@
     "state": "supercode/super-code/RefixPlan",
     "path": "Code#1",
     "output": {
-     "epicLanded": 20,
-     "items": [
-      {
-       "id": "r1s-0ji.21",
-       "kind": "task-blocked",
-       "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1s-0ji.21) names the cause",
-       "unclaimed": true
-      },
-      {
-       "id": "r1s-0ji.22",
-       "kind": "task-blocked",
-       "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1s-0ji.22) names the cause",
-       "unclaimed": true
-      }
-     ],
-     "landed": 20,
+     "dropEpic": "evb857ba-wgq",
+     "epicLanded": 16,
+     "items": [],
+     "landed": 16,
      "ready": []
     }
    },
@@ -10725,7 +10701,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/code.go:1891",
+      "source": "go/superauto/code.go:1892",
       "step": {
        "op": "settle",
        "state": "supercode/super-code/task/ReviewPackage",
@@ -10753,7 +10729,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/code.go:1892",
+      "source": "go/superauto/code.go:1893",
       "step": {
        "op": "settle",
        "state": "supercode/super-code/task/ReviewPackage",
@@ -11558,7 +11534,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@132",
-      "source": "go/superauto/code.go:2104",
+      "source": "go/superauto/code.go:2106",
       "step": {
        "op": "settle",
        "state": "supercode/super-code/task/Merge",
@@ -11596,7 +11572,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2105"
+      "source": "go/superauto/code.go:2107"
      },
      "coverage": {
       "checker": true
@@ -11618,7 +11594,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2106"
+      "source": "go/superauto/code.go:2108"
      },
      "coverage": {
       "checker": false
@@ -11640,7 +11616,29 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2107"
+      "source": "go/superauto/code.go:2109"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/task/Merge/edge[4]",
+     "from": "supercode/super-code/task/Merge",
+     "to": "Blocker",
+     "label": "integration branch check failed: keep the task blocked",
+     "index": 4,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "inc failed-Merge/resolves"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/code.go:2110"
      },
      "coverage": {
       "checker": false
@@ -11673,12 +11671,13 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
-      "git.merge key=merge/{id}/{head} commit=\"{head}\" no_ff=true task_ref=\"task-{id}\" worktree=\"{worktree}\""
+      "shell.run key=integration-attach/{id}/{head} argv=[\"bash\", \"-c\", \"set -eu\\nbranch=$1\\nref=refs/heads/$branch\\nif attached=$(git symbolic-ref --quiet HEAD); then\\n  if [ \\\"$attached\\\" = \\\"$ref\\\" ]; then exit 0; fi\\n  printf 'integration checkout is on %s; restore %s before resuming\\\\n' \\\"$attached\\\" \\\"$ref\\\" \u003e\u00262\\n  exit 1\\nfi\\nhead=$(git rev-parse --verify HEAD)\\ntip=$(git rev-parse --verify \\\"$ref\\\") || {\\n  printf 'integration checkout is detached at %s and %s is missing; preserve this head and restore the integration branch before resuming\\\\n' \\\"$head\\\" \\\"$ref\\\" \u003e\u00262\\n  exit 1\\n}\\nif [ \\\"$head\\\" != \\\"$tip\\\" ]; then\\n  printf 'integration checkout is detached at %s but %s is at %s; preserve the detached head, reconcile it with the branch, and reattach before resuming\\\\n' \\\"$head\\\" \\\"$ref\\\" \\\"$tip\\\" \u003e\u00262\\n  exit 1\\nfi\\nworktrees=$(git worktree list --porcelain)\\nif printf '%s\\\\n' \\\"$worktrees\\\" | grep -Fxq \\\"branch $ref\\\"; then\\n  printf 'integration branch %s is checked out elsewhere; release that checkout before reattaching\\\\n' \\\"$ref\\\" \u003e\u00262\\n  exit 1\\nfi\\n# Updating only HEAD leaves the index and worktree intact. Lock and verify\\n# both refs in one transaction so a concurrent detached commit stays on HEAD.\\nif ! printf 'start\\\\nverify %s %s\\\\noption no-deref\\\\nsymref-update HEAD %s oid %s\\\\nprepare\\\\ncommit\\\\n' \\\"$ref\\\" \\\"$head\\\" \\\"$ref\\\" \\\"$head\\\" |\\n    git update-ref -m \\\"reattach integration checkout to $branch\\\" --stdin \u003e/dev/null; then\\n  printf 'could not reattach integration checkout to %s safely; preserve the detached head, stop other checkout writers, verify HEAD and %s match, then run git switch --no-guess -- %s\\\\n' \\\"$ref\\\" \\\"$ref\\\" \\\"$branch\\\" \u003e\u00262\\n  exit 1\\nfi\\nif [ \\\"$(git symbolic-ref --quiet HEAD)\\\" != \\\"$ref\\\" ] || [ \\\"$(git rev-parse --verify \\\"$ref\\\")\\\" != \\\"$head\\\" ]; then\\n  printf 'integration checkout changed during reattachment of %s at %s; inspect the checkout and branch before resuming\\\\n' \\\"$ref\\\" \\\"$head\\\" \u003e\u00262\\n  exit 1\\nfi\\nprintf 'reattached integration checkout to %s at %s\\\\n' \\\"$ref\\\" \\\"$head\\\"\\n\", \"integration-attach\", \"super-auto/{slug}\"] dir=\"{integrationWorktree}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"super-auto/{slug}\",\"Expand\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]}]",
+      "git.merge key=merge/{id}/{head} commit=\"{head}\" into=\"super-auto/{slug}\" no_ff=true task_ref=\"task-{id}\" worktree=\"{worktree}\" argTemplates=[{\"Path\":[\"into\"],\"Spans\":[{\"Text\":\"super-auto/{slug}\",\"Expand\":true}]}]"
      ],
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@126",
-      "source": "go/superauto/code.go:2023",
+      "source": "go/superauto/code.go:2024",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/MergeGuard",
@@ -11716,7 +11715,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fanout-sweep/models/m4-ds/worlds/supercode-super-code-task-ClosedUnmerged/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@167",
-      "source": "go/superauto/code.go:2025",
+      "source": "go/superauto/code.go:2027",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/MergeGuard",
@@ -12194,7 +12193,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@136",
-      "source": "go/superauto/code.go:2123",
+      "source": "go/superauto/code.go:2131",
       "step": {
        "op": "settle",
        "state": "supercode/super-code/task/BuildCheck",
@@ -12235,7 +12234,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2124"
+      "source": "go/superauto/code.go:2132"
      },
      "coverage": {
       "checker": false
@@ -12272,7 +12271,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2138"
+      "source": "go/superauto/code.go:2146"
      },
      "coverage": {
       "checker": false
@@ -12294,7 +12293,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2139"
+      "source": "go/superauto/code.go:2147"
      },
      "coverage": {
       "checker": false
@@ -12328,7 +12327,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2159"
+      "source": "go/superauto/code.go:2167"
      },
      "coverage": {
       "checker": false
@@ -12350,7 +12349,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2160"
+      "source": "go/superauto/code.go:2168"
      },
      "coverage": {
       "checker": false
@@ -12384,7 +12383,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2167"
+      "source": "go/superauto/code.go:2175"
      },
      "coverage": {
       "checker": false
@@ -12406,7 +12405,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2168"
+      "source": "go/superauto/code.go:2176"
      },
      "coverage": {
       "checker": false
@@ -12428,7 +12427,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2169"
+      "source": "go/superauto/code.go:2177"
      },
      "coverage": {
       "checker": false
@@ -12447,7 +12446,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2170"
+      "source": "go/superauto/code.go:2178"
      },
      "coverage": {
       "checker": false
@@ -12534,7 +12533,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/code.go:2214",
+      "source": "go/superauto/code.go:2222",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/Close",
@@ -12566,7 +12565,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fanout-sweep/manufacture/r6-probe2/0084-supercode-FixGateRepair-edge-2-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@112",
-      "source": "go/superauto/code.go:2215",
+      "source": "go/superauto/code.go:2223",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/Close",
@@ -12672,7 +12671,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fanout-sweep/models/m4-ds/worlds/supercode-super-code-task-Triage/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@109",
-      "source": "go/superauto/code.go:2237",
+      "source": "go/superauto/code.go:2245",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/Blocker",
@@ -12729,7 +12728,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2246"
+      "source": "go/superauto/code.go:2254"
      },
      "coverage": {
       "checker": false
@@ -12906,7 +12905,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2311"
+      "source": "go/superauto/code.go:2319"
      },
      "coverage": {
       "checker": true
@@ -13013,7 +13012,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2262"
+      "source": "go/superauto/code.go:2270"
      },
      "coverage": {
       "checker": false
@@ -13036,7 +13035,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2263"
+      "source": "go/superauto/code.go:2271"
      },
      "coverage": {
       "checker": false
@@ -13058,7 +13057,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2264"
+      "source": "go/superauto/code.go:2272"
      },
      "coverage": {
       "checker": true
@@ -13081,7 +13080,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2265"
+      "source": "go/superauto/code.go:2273"
      },
      "coverage": {
       "checker": false
@@ -13462,6 +13461,9 @@
      "driver": "person-gate",
      "tier": "model",
      "guard": "case menu-answer = coordinator",
+     "effects": [
+      "inc menuHandoffAttempts"
+     ],
      "trigger": {
       "status": "derived",
       "step": {
@@ -13557,13 +13559,7 @@
    "kind": "compute",
    "output": "landOut",
    "retry": "1",
-   "default": {
-    "op": "compute",
-    "state": "supercode/finish/Merge",
-    "partial": true
-   },
    "defaultEdge": "supercode/finish/Merge/edge[0]",
-   "defaultSource": "derived",
    "edges": [
     {
      "id": "supercode/finish/Merge/edge[0]",
@@ -13573,18 +13569,15 @@
      "index": 0,
      "driver": "observation",
      "tier": "engine",
-     "guard": "route closure's only candidate: any accepted result",
+     "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
-      "git.merge key=finish-merge/{branch} commit=\"{branch}\" into=\"{base}\" no_ff=true task_ref=\"\" worktree=\"{repo}\" (outside the run: a person settles it)"
+      "git.merge key=finish-merge/{branch} commit=\"{tip}\" into=\"{base}\" no_ff=true task_ref=\"\" worktree=\"{repo}\" argTemplates=[{\"Path\":[\"commit\"],\"Spans\":[{\"Text\":\"{tip}\",\"Expand\":true}]}] (outside the run: a person settles it)"
      ],
      "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "compute",
-       "state": "supercode/finish/Merge",
-       "partial": true
-      }
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/code.go:50"
      },
      "coverage": {
       "checker": false
@@ -13594,8 +13587,30 @@
      "id": "supercode/finish/Merge/edge[1]",
      "from": "supercode/finish/Merge",
      "to": "FinishStalled",
-     "label": "Merge failed x1",
+     "label": "branch tip differs from the reported head: refuse merge",
      "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=run-field/{slug}/handoff/{landingWhy} argv=[\"bash\", \"-c\", \"v=$(cat) || exit 1\\nt=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$v\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$2\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"handoff\", \"{records}/run.md\"] dir=\"{workdir}\" stdin=\"{landingWhy}\" argTemplates=[{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{records}/run.md\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"run-field\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"handoff\"},{\"Text\":\"/\"},{\"Text\":\"{landingWhy}\"}]"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/finish.go:608"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/finish/Merge/edge[2]",
+     "from": "supercode/finish/Merge",
+     "to": "FinishStalled",
+     "label": "Merge failed x1",
+     "index": 2,
      "driver": "retry-exhausted",
      "tier": "engine",
      "guard": "retry exhausted",
@@ -13614,11 +13629,11 @@
      }
     },
     {
-     "id": "supercode/finish/Merge/edge[2]",
+     "id": "supercode/finish/Merge/edge[3]",
      "from": "supercode/finish/Merge",
      "to": "FinishStalled",
      "label": "landing tip unavailable: stalled",
-     "index": 2,
+     "index": 3,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class unavailable",
@@ -13637,11 +13652,11 @@
      }
     },
     {
-     "id": "supercode/finish/Merge/edge[3]",
+     "id": "supercode/finish/Merge/edge[4]",
      "from": "supercode/finish/Merge",
      "to": "FinishStalled",
      "label": "merge failed: stalled",
-     "index": 3,
+     "index": 4,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class blocked",
@@ -13666,13 +13681,7 @@
    "kind": "compute",
    "output": "landOut",
    "retry": "1",
-   "default": {
-    "op": "compute",
-    "state": "supercode/finish/OpenPR",
-    "partial": true
-   },
    "defaultEdge": "supercode/finish/OpenPR/edge[0]",
-   "defaultSource": "derived",
    "edges": [
     {
      "id": "supercode/finish/OpenPR/edge[0]",
@@ -13682,19 +13691,16 @@
      "index": 0,
      "driver": "observation",
      "tier": "engine",
-     "guard": "route closure's only candidate: any accepted result",
+     "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=finish-push/{branch} argv=[\"git\", \"push\", \"-u\", \"origin\", \"{branch}\"] dir=\"{workdir}\" (outside the run: a person settles it)",
-      "shell.run key=finish-pr/{branch} argv=[\"gh\", \"pr\", \"create\", \"--head\", \"{branch}\", \"--base\", \"{base}\", \"--fill\"] dir=\"{workdir}\" (outside the run: a person settles it)"
+      "shell.run key=finish-push/{branch} argv=[\"git\", \"push\", \"origin\", \"{tip}:refs/heads/{branch}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"3\"],\"Spans\":[{\"Text\":\"{tip}:refs/heads/{branch}\",\"Expand\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}] (outside the run: a person settles it)",
+      "shell.run key=finish-pr/{branch} argv=[\"bash\", \"-c\", \"set -euo pipefail\\ntip=$1 branch=$2 base=$3\\nref=refs/heads/$branch\\nremote=$(git ls-remote --exit-code origin \\\"$ref\\\")\\nread -r actual remote_ref \u003c\u003c\u003c\\\"$remote\\\"\\nif [[ $actual != \\\"$tip\\\" || $remote_ref != \\\"$ref\\\" ]]; then\\n  printf 'PR refused: %s on origin is %s, expected %s\\\\n' \\\"$ref\\\" \\\"$actual\\\" \\\"$tip\\\" \u003e\u00262\\n  exit 1\\nfi\\nurl=$(gh pr create --head \\\"$branch\\\" --base \\\"$base\\\" --fill)\\n[[ -n $url ]] || { echo 'PR create returned no URL' \u003e\u00262; exit 1; }\\nactual=$(gh pr view --json headRefOid --jq .headRefOid -- \\\"$url\\\") || {\\n  printf 'PR %s opened but its head could not be verified against %s\\\\n' \\\"$url\\\" \\\"$tip\\\" \u003e\u00262\\n  exit 1\\n}\\nif [[ $actual != \\\"$tip\\\" ]]; then\\n  printf 'PR %s opened with head %s, expected %s\\\\n' \\\"$url\\\" \\\"$actual\\\" \\\"$tip\\\" \u003e\u00262\\n  exit 1\\nfi\\nprintf '%s\\\\n' \\\"$url\\\"\\n\", \"finish-pr\", \"{tip}\", \"{branch}\", \"{base}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{tip}\",\"Expand\":true}]},{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{branch}\",\"Expand\":true}]},{\"Path\":[\"argv\",\"6\"],\"Spans\":[{\"Text\":\"{base}\",\"Expand\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}] (outside the run: a person settles it)"
      ],
      "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "compute",
-       "state": "supercode/finish/OpenPR",
-       "partial": true
-      }
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/finish.go:621"
      },
      "coverage": {
       "checker": false
@@ -13704,8 +13710,30 @@
      "id": "supercode/finish/OpenPR/edge[1]",
      "from": "supercode/finish/OpenPR",
      "to": "FinishStalled",
-     "label": "OpenPR failed x1",
+     "label": "branch tip differs from the reported head: refuse PR",
      "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=run-field/{slug}/handoff/{landingWhy} argv=[\"bash\", \"-c\", \"v=$(cat) || exit 1\\nt=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$v\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$2\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"handoff\", \"{records}/run.md\"] dir=\"{workdir}\" stdin=\"{landingWhy}\" argTemplates=[{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{records}/run.md\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"run-field\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"handoff\"},{\"Text\":\"/\"},{\"Text\":\"{landingWhy}\"}]"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/finish.go:626"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/finish/OpenPR/edge[2]",
+     "from": "supercode/finish/OpenPR",
+     "to": "FinishStalled",
+     "label": "OpenPR failed x1",
+     "index": 2,
      "driver": "retry-exhausted",
      "tier": "engine",
      "guard": "retry exhausted",
@@ -13724,11 +13752,11 @@
      }
     },
     {
-     "id": "supercode/finish/OpenPR/edge[2]",
+     "id": "supercode/finish/OpenPR/edge[3]",
      "from": "supercode/finish/OpenPR",
      "to": "FinishStalled",
      "label": "landing tip unavailable: stalled",
-     "index": 2,
+     "index": 3,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class unavailable",
@@ -13747,11 +13775,11 @@
      }
     },
     {
-     "id": "supercode/finish/OpenPR/edge[3]",
+     "id": "supercode/finish/OpenPR/edge[4]",
      "from": "supercode/finish/OpenPR",
      "to": "FinishStalled",
      "label": "push or PR create failed: stalled",
-     "index": 3,
+     "index": 4,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class blocked",
@@ -13951,7 +13979,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:509"
+      "source": "go/superauto/finish.go:522"
      },
      "coverage": {
       "checker": false
@@ -13975,7 +14003,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:510"
+      "source": "go/superauto/finish.go:523"
      },
      "coverage": {
       "checker": true
@@ -14017,7 +14045,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:517"
+      "source": "go/superauto/finish.go:530"
      },
      "coverage": {
       "checker": false
@@ -14041,6 +14069,28 @@
        "class": "blocked",
        "times": 1
       }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/finish/HandOffCheck/edge[5]",
+     "from": "supercode/finish/HandOffCheck",
+     "to": "StallStatus",
+     "label": "branch tip differs from the reported head: stall",
+     "index": 5,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=run-field/{slug}/handoff/{handoffWhy} argv=[\"bash\", \"-c\", \"v=$(cat) || exit 1\\nt=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$v\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$2\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"handoff\", \"{records}/run.md\"] dir=\"{workdir}\" stdin=\"{handoffWhy}\" argTemplates=[{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{records}/run.md\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"run-field\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"handoff\"},{\"Text\":\"/\"},{\"Text\":\"{handoffWhy}\"}]"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/finish.go:535"
      },
      "coverage": {
       "checker": false
@@ -14071,7 +14121,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:509"
+      "source": "go/superauto/finish.go:522"
      },
      "coverage": {
       "checker": false
@@ -14094,7 +14144,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:535"
+      "source": "go/superauto/finish.go:551"
      },
      "coverage": {
       "checker": false
@@ -14103,13 +14153,16 @@
     {
      "id": "supercode/finish/CoordinatorCheck/edge[2]",
      "from": "supercode/finish/CoordinatorCheck",
-     "to": "Menu",
-     "label": "status unreadable: the menu",
+     "to": "StallStatus",
+     "label": "status unreadable on menu handoff: stall",
      "index": 2,
      "driver": "retry-exhausted",
      "tier": "engine",
      "guard": "retry exhausted",
      "world": "needs-fault-stub",
+     "effects": [
+      "shell.run key=run-field/{slug}/handoff/failed: could not read report status on handoff retry argv=[\"bash\", \"-c\", \"v=$(cat) || exit 1\\nt=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$v\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$2\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"handoff\", \"{records}/run.md\"] dir=\"{workdir}\" stdin=\"failed: could not read report status on handoff retry\" argTemplates=[{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{records}/run.md\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"run-field\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"handoff\"},{\"Text\":\"/\"},{\"Text\":\"failed: could not read report status on handoff retry\"}]"
+     ],
      "trigger": {
       "status": "derived",
       "step": {
@@ -14136,7 +14189,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:517"
+      "source": "go/superauto/finish.go:530"
      },
      "coverage": {
       "checker": false
@@ -14145,13 +14198,16 @@
     {
      "id": "supercode/finish/CoordinatorCheck/edge[4]",
      "from": "supercode/finish/CoordinatorCheck",
-     "to": "Menu",
-     "label": "report.md not rewritten: the menu",
+     "to": "StallStatus",
+     "label": "report.md not rewritten on menu handoff: stall",
      "index": 4,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class blocked",
      "world": "needs-fault-stub",
+     "effects": [
+      "shell.run key=run-field/{slug}/handoff/failed: report.md could not be rewritten on handoff retry argv=[\"bash\", \"-c\", \"v=$(cat) || exit 1\\nt=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$v\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$2\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"handoff\", \"{records}/run.md\"] dir=\"{workdir}\" stdin=\"failed: report.md could not be rewritten on handoff retry\" argTemplates=[{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{records}/run.md\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"run-field\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"handoff\"},{\"Text\":\"/\"},{\"Text\":\"failed: report.md could not be rewritten on handoff retry\"}]"
+     ],
      "trigger": {
       "status": "derived",
       "step": {
@@ -14160,6 +14216,50 @@
        "class": "blocked",
        "times": 1
       }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/finish/CoordinatorCheck/edge[5]",
+     "from": "supercode/finish/CoordinatorCheck",
+     "to": "StallStatus",
+     "label": "branch tip differs from the reported head: stall",
+     "index": 5,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=run-field/{slug}/handoff/{handoffWhy} argv=[\"bash\", \"-c\", \"v=$(cat) || exit 1\\nt=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$v\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$2\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"handoff\", \"{records}/run.md\"] dir=\"{workdir}\" stdin=\"{handoffWhy}\" argTemplates=[{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{records}/run.md\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"run-field\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"handoff\"},{\"Text\":\"/\"},{\"Text\":\"{handoffWhy}\"}]"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/finish.go:535"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/finish/CoordinatorCheck/edge[6]",
+     "from": "supercode/finish/CoordinatorCheck",
+     "to": "StallStatus",
+     "label": "report status refused the menu handoff: stall",
+     "index": 6,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=run-field/{slug}/handoff/{handoffWhy} argv=[\"bash\", \"-c\", \"v=$(cat) || exit 1\\nt=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$v\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$2\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"handoff\", \"{records}/run.md\"] dir=\"{workdir}\" stdin=\"{handoffWhy}\" argTemplates=[{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{records}/run.md\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"run-field\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"handoff\"},{\"Text\":\"/\"},{\"Text\":\"{handoffWhy}\"}]"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/finish.go:559"
      },
      "coverage": {
       "checker": false
@@ -14196,7 +14296,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:556"
+      "source": "go/superauto/finish.go:578"
      },
      "coverage": {
       "checker": false
@@ -14215,7 +14315,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:557"
+      "source": "go/superauto/finish.go:579"
      },
      "coverage": {
       "checker": false
@@ -14224,9 +14324,28 @@
     {
      "id": "supercode/finish/HandOff/edge[2]",
      "from": "supercode/finish/HandOff",
-     "to": "Menu",
-     "label": "hand-off command could not run: the menu",
+     "to": "StallStatus",
+     "label": "menu handoff failed: stall",
      "index": 2,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/finish.go:580"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/finish/HandOff/edge[3]",
+     "from": "supercode/finish/HandOff",
+     "to": "StallStatus",
+     "label": "hand-off command could not run: stall",
+     "index": 3,
      "driver": "retry-exhausted",
      "tier": "engine",
      "guard": "retry exhausted",
@@ -14248,15 +14367,18 @@
      }
     },
     {
-     "id": "supercode/finish/HandOff/edge[3]",
+     "id": "supercode/finish/HandOff/edge[4]",
      "from": "supercode/finish/HandOff",
-     "to": "Menu",
-     "label": "hand-off blocked: the menu",
-     "index": 3,
+     "to": "StallStatus",
+     "label": "hand-off blocked: stall",
+     "index": 4,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class blocked",
      "world": "needs-fault-stub",
+     "effects": [
+      "shell.run key=run-field/{slug}/handoff/failed: the handoff command was blocked argv=[\"bash\", \"-c\", \"v=$(cat) || exit 1\\nt=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$v\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$2\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"handoff\", \"{records}/run.md\"] dir=\"{workdir}\" stdin=\"failed: the handoff command was blocked\" argTemplates=[{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{records}/run.md\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"run-field\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"handoff\"},{\"Text\":\"/\"},{\"Text\":\"failed: the handoff command was blocked\"}]"
+     ],
      "trigger": {
       "status": "derived",
       "step": {
@@ -14333,7 +14455,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:613",
+      "source": "go/superauto/finish.go:651",
       "step": {
        "op": "settle",
        "state": "supercode/finish/CleanupStop",
@@ -14358,7 +14480,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:614",
+      "source": "go/superauto/finish.go:652",
       "step": {
        "op": "settle",
        "state": "supercode/finish/CleanupStop",
@@ -14466,7 +14588,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:728",
+      "source": "go/superauto/finish.go:767",
       "step": {
        "op": "settle",
        "state": "supercode/finish/CleanupRemove",
@@ -14491,7 +14613,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:729",
+      "source": "go/superauto/finish.go:768",
       "step": {
        "op": "settle",
        "state": "supercode/finish/CleanupRemove",
@@ -14576,7 +14698,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:728",
+      "source": "go/superauto/finish.go:767",
       "step": {
        "op": "settle",
        "state": "supercode/finish/DiscardRemove",
@@ -14601,7 +14723,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:729",
+      "source": "go/superauto/finish.go:768",
       "step": {
        "op": "settle",
        "state": "supercode/finish/DiscardRemove",
@@ -15104,7 +15226,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:648"
+      "source": "go/superauto/finish.go:686"
      },
      "coverage": {
       "checker": false
@@ -15126,7 +15248,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl@860",
-      "source": "go/superauto/finish.go:650",
+      "source": "go/superauto/finish.go:688",
       "step": {
        "op": "compute",
        "state": "supercode/finish/RootAcceptance",
@@ -15180,7 +15302,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:651"
+      "source": "go/superauto/finish.go:689"
      },
      "coverage": {
       "checker": false

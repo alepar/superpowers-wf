@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
@@ -40,7 +41,7 @@ func noLanding(t *testing.T, w *wftest.World) {
 	t.Helper()
 	for _, e := range wftest.Applied(w) {
 		raw, _ := json.Marshal(e.Args)
-		if (e.Adapter == "git" && e.Op == "merge_into") || strings.Contains(string(raw), `"push"`) || strings.Contains(string(raw), `"pr","create"`) {
+		if e.Adapter == "git" && e.Op == "merge" || strings.HasPrefix(e.KeyID(), "finish-push/") || strings.HasPrefix(e.KeyID(), "finish-pr/") {
 			t.Errorf("the hand-off path landed something: %s %s", e.KeyID(), raw)
 		}
 	}
@@ -57,7 +58,7 @@ func TestFinishHandsOffToARecordedCoordinator(t *testing.T) {
 		t.Fatalf("terminal %q, route %v: want handed off with no menu", tr.Terminal(), tr.Route())
 	}
 	argv, stdin, lines := handoffApplied(w)
-	if len(argv) != 4 || argv[2] != "deliver --to {coordinator}" || argv[3] != "seatC" {
+	if len(argv) != 6 || argv[2] != "deliver --to {coordinator}" || argv[3] != "seatC" || argv[4] != "super-auto/demo" || argv[5] != "abc123" {
 		t.Errorf("hand-off argv %q", argv)
 	}
 	for _, want := range []string{"Branch for merging", "branch: super-auto/demo", "base: main", "head: abc123", "report: /records/report.md", "status: clean", "bd close E1"} {
@@ -195,6 +196,22 @@ func TestFinishFailedHandOffShowsTheMenu(t *testing.T) {
 	noLanding(t, w)
 }
 
+func TestFinishRepeatedHandoffRefusalStops(t *testing.T) {
+	assets := skillsRootDir(t)
+	params := finishParams(t)
+	params[CoordinatorParam], params[HandoffParam] = "seatC", "deliver"
+	w := finishWorld(assets)
+	wftest.Exit(w, 7, "bash", assets+"/super-auto/scripts/handoff")
+	tr := runFinish(t, w, params, assets, false, wftest.AnswerAt("finish/Menu", string(MenuCoordinator)))
+	if tr.Terminal() != "finishHStalled" || routeVisits(tr, "finish/Menu") != 1 {
+		t.Fatalf("repeated refusal must stop after one menu offer: terminal %q, route %v", tr.Terminal(), tr.Route())
+	}
+	if lines := runFieldLines(w, "handoff"); len(lines) != 2 || !strings.Contains(lines[1], "failed (exit 7)") {
+		t.Fatalf("missing the final delivery diagnostic: %v", lines)
+	}
+	noLanding(t, w)
+}
+
 // With no coordinator the menu shows its four options, coordinator first;
 // option 1 then keeps the branch and says how to record a coordinator.
 func TestFinishWithoutACoordinatorShowsTheMenu(t *testing.T) {
@@ -311,5 +328,77 @@ func TestCoordinatorIsGivenOrNone(t *testing.T) {
 		if src, seat, cmd := derive(map[string]string{CoordinatorSourceParam: "handoff from boss"}); src != "handoff from boss" || seat != "boss" || cmd != herdrHandoffCommand {
 			t.Errorf("herdr %v, handoff source only: %q %q %q", herdr, src, seat, cmd)
 		}
+	}
+}
+
+func TestFinishRefusesHandoffWhenBranchOmitsReportedHead(t *testing.T) {
+	assets := skillsRootDir(t)
+	params := finishParams(t)
+	params[CoordinatorParam], params[HandoffParam] = "seatC", "deliver"
+	w := finishWorld(assets)
+	wftest.Set(w, git.RevParse("/wt", "refs/heads/super-auto/demo"), "branch-without-report")
+	tr := runFinish(t, w, params, assets, false, wftest.Resume())
+	if _, msg, _ := handoffApplied(w); msg != "" {
+		t.Fatalf("sent a handoff for a branch that omits its head: %s", msg)
+	}
+	if tr.Terminal() != "finishHStalled" {
+		t.Fatalf("terminal %q, want a branch repair stall: %v", tr.Terminal(), tr.Route())
+	}
+	lines := runFieldLines(w, "handoff")
+	if !strings.Contains(strings.Join(lines, "\n"), "git rev-parse refs/heads/super-auto/demo") {
+		t.Fatalf("handoff repair must name the ancestry check: %v", lines)
+	}
+}
+
+func TestFinishRefusesHumanLandingAtWrongTip(t *testing.T) {
+	for _, choice := range []string{"merge", "pr"} {
+		t.Run(choice, func(t *testing.T) {
+			assets := skillsRootDir(t)
+			w := finishWorld(assets)
+			wftest.Set(w, git.RevParse("/wt", "refs/heads/super-auto/demo"), "stale-head")
+			tr := runFinish(t, w, finishParams(t), assets, false, wftest.AnswerAt("finish/Menu", choice))
+			noLanding(t, w)
+			if tr.Terminal() != "finishHStalled" {
+				t.Fatalf("%s at mismatched tip: terminal %q, route %v", choice, tr.Terminal(), tr.Route())
+			}
+		})
+	}
+}
+
+func TestFinishRefusesHandoffWhenBranchAdvanced(t *testing.T) {
+	assets := skillsRootDir(t)
+	params := finishParams(t)
+	params[CoordinatorParam], params[HandoffParam] = "seatC", "deliver"
+	w := finishWorld(assets)
+	// The reported head is still an ancestor of a branch that has advanced.
+	wftest.Set(w, git.RevParse("/wt", "refs/heads/super-auto/demo"), "later-descendant")
+	tr := runFinish(t, w, params, assets, false, wftest.Resume())
+	if _, msg, _ := handoffApplied(w); msg != "" || tr.Terminal() != "finishHStalled" {
+		t.Fatalf("advanced branch: terminal %q, handoff %q, route %v", tr.Terminal(), msg, tr.Route())
+	}
+}
+
+func TestHandoffChecksTheBranchAtDelivery(t *testing.T) {
+	repo := gitRepo(t, "main")
+	tip := gitT(t, repo, "rev-parse", "HEAD")
+	gitT(t, repo, "branch", "super-auto/demo", tip)
+	script, err := filepath.Abs("../../skills/super-auto/scripts/handoff")
+	if err != nil {
+		t.Fatal(err)
+	}
+	run := func() ([]byte, error) {
+		cmd := exec.Command("bash", script, "cat", "seatC", "super-auto/demo", tip)
+		cmd.Dir = repo
+		cmd.Stdin = strings.NewReader("head: " + tip)
+		return cmd.CombinedOutput()
+	}
+	if out, err := run(); err != nil || string(out) != "head: "+tip {
+		t.Fatalf("delivery at the reported tip: %v, %s", err, out)
+	}
+	gitT(t, repo, "commit", "--allow-empty", "-m", "advanced before delivery")
+	gitT(t, repo, "branch", "-f", "super-auto/demo", "HEAD")
+	out, err := run()
+	if err == nil || strings.Contains(string(out), "head: ") || !strings.Contains(string(out), "branch tip changed before delivery") {
+		t.Fatalf("delivery after the branch moves should refuse before sending: %v, %s", err, out)
 	}
 }

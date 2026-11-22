@@ -179,7 +179,7 @@ var wireTypes = []reflect.Type{
 	reflect.TypeFor[handoffPlan](), reflect.TypeFor[ledgerTriggers](),
 	reflect.TypeFor[amendCoverageProposal](), reflect.TypeFor[coverageDisposition](),
 	reflect.TypeFor[gateOut](), reflect.TypeFor[gateRepairOut](), reflect.TypeFor[gateSpentOut](), reflect.TypeFor[stepSpentOut](), reflect.TypeFor[scopeSizeDefaultOut](), reflect.TypeFor[identityRepairOut](), reflect.TypeFor[cursorExclusion](), reflect.TypeFor[roundSuiteRedOut](), reflect.TypeFor[promoStopOut](), reflect.TypeFor[promoRoundOut](), reflect.TypeFor[fixPlan](), reflect.TypeFor[crossCheckOut](), reflect.TypeFor[fixDisputeVerdict](), reflect.TypeFor[conflictRoute](), reflect.TypeFor[fixImpasseOut](),
-	reflect.TypeFor[RootGate](), reflect.TypeFor[rootPendingOut](), reflect.TypeFor[keptBriefFailed](), reflect.TypeFor[keptBriefParkOut](), reflect.TypeFor[keptBriefCloseOut](),
+	reflect.TypeFor[RootGate](), reflect.TypeFor[rootPendingOut](), reflect.TypeFor[keptBriefFailed](), reflect.TypeFor[keptBriefParkOut](), reflect.TypeFor[keptBriefCloseOut](), reflect.TypeFor[codeKeptCheck](),
 	reflect.TypeFor[LocalDesignInput](), reflect.TypeFor[LocalDesignResult](), reflect.TypeFor[localDesignSelection](),
 	reflect.TypeFor[cursorCorrection](), reflect.TypeFor[scopeCheckpoint](), reflect.TypeFor[scopeLimits](), reflect.TypeFor[scopeProposal](), reflect.TypeFor[scopeDecision](), reflect.TypeFor[coverageScopeRequest](), reflect.TypeFor[coverageScopeSelection](), reflect.TypeFor[coverageScopeDisposition](),
 	reflect.TypeFor[Options](), reflect.TypeFor[RunMD](), reflect.TypeFor[Spec](), reflect.TypeFor[EpicRecord](),

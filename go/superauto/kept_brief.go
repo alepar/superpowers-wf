@@ -22,6 +22,142 @@ import (
 // left unbriefed, is recorded in keptBriefDeclinedPath with the reason and is
 // not offered to the repair again: admission lists it in unbriefable.
 
+type codeKeptCheck struct {
+	Pending []string       `json:"pending,omitempty"`
+	Ends    []keptBriefEnd `json:"ends,omitempty"`
+	Tree    string         `json:"tree"`
+}
+
+// codeKeptAdmission briefs kept findings produced after design admission has
+// ended. It spends no fix rounds and sends only the pending briefs to the
+// existing size-repair prompt.
+func codeKeptAdmission(d *wf.Def, onward, restart wf.State, epicOf func(wf.Ctx) string) wf.State {
+	type (
+		CodeKeptAdmission struct{}
+		CodeKeptBrief     struct{}
+		CodeKeptFailed    struct{}
+		CodeKeptChecked   struct{}
+	)
+	gates := shell.Observe(shell.Run("bash", "-c", briefGatesScript, "late-kept-gates", "{epicId}").In("{integrationWorktree}"))
+	excluded := shell.Observe(shell.Run("bash", "-c", scopeHistoryReadScript, "late-kept-excluded", inRecords(cursorExcludedPath)).In("{integrationWorktree}"))
+	tree := shell.Observe(shell.Run("bash", "-c", `set -euo pipefail; bd list --label "sp:$1" --all --json --limit 0 | jq -Sc 'sort_by(.id)'`, "late-kept-tree", "{epicId}").In("{integrationWorktree}"))
+	read := func(c wf.Ctx) (scopeCheckpoint, error) {
+		result, err := wf.Observed(c, tree)
+		if err != nil {
+			return scopeCheckpoint{}, err
+		}
+		if result.Exit != 0 {
+			return scopeCheckpoint{}, fmt.Errorf("code-kept brief admission: tracker read exited %d: %s", result.Exit, strings.TrimSpace(result.Stderr))
+		}
+		skip, err := wf.Observed(c, excluded)
+		if err != nil {
+			return scopeCheckpoint{}, err
+		}
+		if skip.Exit != 0 {
+			return scopeCheckpoint{}, fmt.Errorf("cursor exclusion list unavailable: %s", skip.Stderr)
+		}
+		scoped, err := scopeTreeWithout(result.Stdout, cursorExcludedIDs(skip.Stdout))
+		if err != nil {
+			return scopeCheckpoint{}, err
+		}
+		facts, err := collectScopeFacts(epicOf(c), scoped)
+		if err != nil {
+			return scopeCheckpoint{}, err
+		}
+		open, err := wf.Observed(c, gates)
+		if err != nil {
+			return scopeCheckpoint{}, err
+		}
+		if open.Exit != 0 {
+			return scopeCheckpoint{}, fmt.Errorf("code-kept brief gates: tracker read exited %d: %s", open.Exit, strings.TrimSpace(open.Stderr))
+		}
+		stale, err := staleBriefGates(scoped, open.Stdout)
+		return scopeCheckpoint{scopeFacts: scopeFacts{BriefNeeded: facts.BriefNeeded, GateOpen: stale}, RawTree: scoped}, err
+	}
+	admit := wf.NewCompute[CodeKeptAdmission](d, read).Observes(tree, excluded, gates)
+	repair := wf.NewAgent[CodeKeptBrief, scopeSizeRepairOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
+	notAdmitted := func(c wf.Ctx) func(string) bool {
+		ids := wf.ComputedOf(c, admit).BriefNeeded
+		return func(id string) bool { return !slices.Contains(ids, id) }
+	}
+	failed := wf.NewCompute[CodeKeptFailed](d, func(c wf.Ctx) (keptBriefFailed, error) {
+		current, err := read(c)
+		return keptBriefFailed{IDs: slices.DeleteFunc(current.BriefNeeded, notAdmitted(c))}, err
+	}).Observes(tree, excluded, gates)
+	checked := wf.NewCompute[CodeKeptChecked](d, func(c wf.Ctx) (codeKeptCheck, error) {
+		current, err := read(c)
+		if err != nil {
+			return codeKeptCheck{}, err
+		}
+		check := codeKeptCheck{Pending: slices.DeleteFunc(current.BriefNeeded, notAdmitted(c))}
+		check.Ends = keptBriefFinishOf(current.GateOpen, current.RawTree)
+		check.Tree = treeDigest(current.RawTree)
+		return check, nil
+	}).Observes(tree, excluded, gates)
+	admit.Retry(wf.Attempts(1, admit.To(restart, "the code-kept brief tree is unreadable: repair the tracker and resume")))
+	none := admit.To(onward, "no kept findings need a brief")
+	toRepair := admit.To(repair, "open kept findings need briefs")
+	toCheck := admit.To(checked, "previously briefed findings still have open gates")
+	gateRepairs := d.Counter("codeKeptGateRepairs")
+	wf.Measure(admit, "remaining brief gate repairs: each return from CodeKeptChecked spends one of three writes")
+	admit.Route(func(o scopeCheckpoint, _ wf.Ctx) wf.Edge[CodeKeptAdmission] {
+		if len(o.BriefNeeded) > 0 {
+			return toRepair
+		}
+		if len(o.GateOpen) > 0 {
+			return toCheck
+		}
+		return none
+	}, none, toRepair, toCheck)
+
+	repair.Spec(tieredPromptFile(stateOf(d, "CodeKeptBrief"), SkillPrompt("super-design/size-repair-prompt.md"),
+		wf.As("SCOPE_FACTS", wf.Out(admit)), wf.Bound("ROOT_EPIC_ID", "{epicId}")),
+		wf.Attempts(2, repair.To(failed, "code-kept brief repair failed twice: record the limitations")).
+			OnClass(wf.Blocked, repair.To(failed, "code-kept brief repair blocked: record the limitations")),
+		scopeSizeRepairCheck(admit))
+	declared := repair.To(checked, "kept briefs and limitations written: check the tracker")
+	repair.Route(func(o scopeSizeRepairOut, c wf.Ctx) wf.Edge[CodeKeptBrief] {
+		raw := wf.ComputedOf(c, admit).RawTree
+		return declared.With(append(keptBriefEffects(o, epicOf(c), raw), keptBriefParkEffects(o.Unbriefed, raw)...)...)
+	}, declared.With(keptBriefWrite(keptBrief{ID: "{id}", Description: "{brief}"}, "{epicId}", briefAdmitted{})),
+		declared.With(keptBriefDecline("{id}", "{reason}"), keptBriefParkEffect("{id}", "{reason}", briefAdmitted{})))
+
+	recorded := failed.To(checked, "unbriefed kept findings recorded and parked: check the tracker")
+	failed.Route(func(o keptBriefFailed, c wf.Ctx) wf.Edge[CodeKeptFailed] {
+		unbriefed := make([]keptUnbriefed, 0, len(o.IDs))
+		for _, id := range o.IDs {
+			unbriefed = append(unbriefed, keptUnbriefed{ID: id, Reason: "the code-kept brief repair did not produce a usable brief"})
+		}
+		return recorded.With(append(keptBriefEffects(scopeSizeRepairOut{Unbriefed: unbriefed}, epicOf(c), wf.ComputedOf(c, admit).RawTree),
+			keptBriefParkEffects(unbriefed, wf.ComputedOf(c, admit).RawTree)...)...)
+	}, recorded.With(keptBriefDecline("{id}", "{reason}"), keptBriefParkEffect("{id}", "{reason}", briefAdmitted{})))
+	failed.Retry(wf.Attempts(1, failed.To(restart, "code-kept brief limitations could not be recorded: repair the tracker and resume")).
+		OnClass(wf.Blocked, failed.To(restart, "the tracker refused a code-kept brief limitation: repair it and resume").Ends(endsEnvironment)))
+	checked.Retry(wf.Attempts(1, checked.To(restart, "code-kept briefs cannot be verified: repair the tracker and resume")).
+		OnClass(wf.Blocked, checked.To(restart, "a kept brief gate could not be closed: repair the tracker and resume").Ends(endsEnvironment)))
+	settled := checked.To(onward, "kept findings briefed or recorded as limitations")
+	recheck := checked.To(admit, "brief gate changes written: re-admit").With(gateRepairs.Inc())
+	spent := checked.To(restart, "kept brief gates did not settle after rechecking: inspect CodeKeptChecked and repair the tracker").Ends(endsEnvironment)
+	stillPending := checked.To(restart, "kept findings still need briefs: inspect CodeKeptChecked and resume after briefing them").Ends(endsEnvironment)
+	checked.Route(func(o codeKeptCheck, c wf.Ctx) wf.Edge[CodeKeptChecked] {
+		if len(o.Ends) > 0 {
+			if c.Count(gateRepairs) >= 3 {
+				return spent
+			}
+			effects := make([]wf.Effect, 0, len(o.Ends))
+			for _, end := range o.Ends {
+				effects = append(effects, keptBriefFinish(end.ID, epicOf(c), end.Finished, end.Size, o.Tree))
+			}
+			return recheck.With(effects...)
+		}
+		if len(o.Pending) > 0 {
+			return stillPending
+		}
+		return settled
+	}, settled, recheck.With(keptBriefFinish("{id}", "{epicId}", true, "{size}", "{tree}")), stillPending, spent)
+	return admit
+}
+
 // keptBriefDeclinedPath records, per kept bead, why the size repair could not
 // brief it: a JSON object of id to reason.
 const keptBriefDeclinedPath = "kept-brief-declined.json"

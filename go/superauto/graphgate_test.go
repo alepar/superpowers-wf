@@ -2,6 +2,7 @@ package superauto
 
 import (
 	"encoding/json"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -341,6 +342,14 @@ func refixDefaultRead(d wf.ObservationDesc) (json.RawMessage, bool) {
 	switch {
 	case d.Adapter != "shell" || len(argv) < 4:
 		return nil, false
+	case argv[3] == "late-kept-excluded":
+		out, _ := json.Marshal(shell.Result{})
+		return out, true
+	case argv[3] == "late-kept-gates":
+		return emptyTree()
+	case argv[3] == "late-kept-tree" && len(argv) == 5:
+		out, _ := json.Marshal(shell.Result{Stdout: fmt.Sprintf(`[{"id":%q,"issue_type":"epic","status":"open"}]`, argv[4])})
+		return out, true
 	case argv[3] == "task-coverage-tree":
 		out, _ := json.Marshal(shell.Result{Stdout: "[]"})
 		return out, true

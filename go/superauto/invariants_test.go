@@ -589,6 +589,17 @@ func TestInvariant08ValidatedRouting(t *testing.T) {
 			"finish the current fix batch":                               "LedgerCheck",
 		},
 		"CodeFixLandingHistory": {"accepted task ranges retained: relaunch code": "ReenterCode"},
+		"CodeKeptAdmission": {
+			"no kept findings need a brief":                     "FinalSHAGate",
+			"open kept findings need briefs":                    "CodeKeptBrief",
+			"previously briefed findings still have open gates": "CodeKeptChecked",
+		},
+		"CodeKeptChecked": {
+			"kept findings briefed or recorded as limitations":                                                 "FinalSHAGate",
+			"brief gate changes written: re-admit":                                                             "CodeKeptAdmission",
+			"kept findings still need briefs: inspect CodeKeptChecked and resume after briefing them":          "StopRestart",
+			"kept brief gates did not settle after rechecking: inspect CodeKeptChecked and repair the tracker": "StopRestart",
+		},
 		"AmendRounds": {
 			"amend applied: re-enter code":                            "ReenterCode",
 			"amend applied: plan the remaining compulsory code fixes": "ScopeAgent",
@@ -629,7 +640,8 @@ func TestInvariant08ValidatedRouting(t *testing.T) {
 		// enum): none routes on text.
 		// StepTriggers reads the ledger's `triggers:` line into two typed
 		// booleans and has one result edge: it routes on nothing.
-		codePlan := map[string]bool{"CodeFixWorkItems": true, "CodeFixPropose": true, "CodeFixCrossCheck": true, "CodeFixImpasse": true, "CodeConflictStepBack": true, "CodeDisputesSettled": true, "CodeFixUnavailable": true}
+		codePlan := map[string]bool{"CodeFixWorkItems": true, "CodeFixPropose": true, "CodeFixCrossCheck": true, "CodeFixImpasse": true, "CodeConflictStepBack": true, "CodeDisputesSettled": true, "CodeFixUnavailable": true,
+			"CodeKeptBrief": true, "CodeKeptFailed": true} // both transport typed briefs or limitations to verification
 		if want, ok := roundRoutes[s.Name]; ok {
 			if s.Kind != "compute" || len(s.Route) != len(want) {
 				t.Errorf("%s: kind %q and routes %v, want a compute with routes %v", s.Name, s.Kind, s.Route, want)
@@ -887,7 +899,10 @@ func TestInvariant12WriteFences(t *testing.T) {
 				triageCoverage := dv.Name == "task" && s.Name == "Triage" &&
 					strings.HasPrefix(ef, "shell.run key=review-coverage/triage/{id}/{run} ") &&
 					strings.Contains(ef, "{records}/review-coverage/triage-{id}-{run}.json")
+				integrationAttach := dv.Name == "task" && s.Name == "MergeGuard" &&
+					strings.HasPrefix(ef, "shell.run key=integration-attach/{id}/{head} ")
 				ok := strings.HasPrefix(ef, "bd.") || strings.HasPrefix(ef, "inc ") || strings.HasPrefix(ef, "git.merge key=") ||
+					integrationAttach || // the locked merge edge can reattach HEAD at its unchanged configured tip
 					strings.HasPrefix(ef, "git.worktree_add key=task-worktree/") || strings.HasPrefix(ef, "shell.run key=task-worktree-rm/") || strings.HasPrefix(ef, "shell.run key=task-worktree-mark/") ||
 					strings.HasPrefix(ef, "shell.run key=task-brief/") || strings.HasPrefix(ef, "shell.run key=task-diff/") ||
 					strings.HasPrefix(ef, "shell.run key=task-leftovers/") || // a task's own leftover worktree and branch, set aside before its cut
@@ -1727,7 +1742,7 @@ func TestLocalDecisionWithTriggerSkipsAmendDesign(t *testing.T) {
 }
 
 // loopExitsAt is true when an edge leaves the code-roast loop: into the
-// code-roast ledger exit (LedgerCheck), whose onward route is FinalSHAGate.
+// code-roast ledger exit (LedgerCheck), then the kept-brief check and FinalSHAGate.
 func loopExitsAt(to string) bool { return to == "LedgerCheck" }
 
 // withoutState drops a state (and so every edge into it) from a walk.
@@ -1743,8 +1758,8 @@ func withoutState(states []wf.StateView, name string) []wf.StateView {
 }
 
 // Every way out of the code-roast loop passes the code-roast ledger exit: the
-// only edges into FinalSHAGate are the exit's onward check, the skipCodeRoast
-// route-around (no loop ran) and a successor resuming at the finish.
+// only edges into FinalSHAGate are the exit's kept-brief checks and the
+// skipCodeRoast route-around when no loop ran.
 func TestNothingBypassesTheCodeRoastLedgerExit(t *testing.T) {
 	states := topView(t).States
 	for _, s := range states {
@@ -1753,7 +1768,8 @@ func TestNothingBypassesTheCodeRoastLedgerExit(t *testing.T) {
 				continue
 			}
 			switch {
-			case s.Name == "LedgerToOnward", s.Name == "LedgerOnwardGated", s.Name == "LedgerOnwardGateRepair": // the exit's edge check, its graph gate and the gate's repair
+			case s.Name == "CodeKeptAdmission" && e.Label == "no kept findings need a brief":
+			case s.Name == "CodeKeptChecked" && e.Label == "kept findings briefed or recorded as limitations":
 			case s.Name == "RoastCode" && strings.HasPrefix(e.Label, "skipCodeRoast"):
 			default:
 				t.Errorf("%s edge %q enters FinalSHAGate past the code-roast ledger exit", s.Name, e.Label)
@@ -1781,7 +1797,11 @@ func TestCodeExitBudget(t *testing.T) {
 // The code-roast ledger exit stands in front of FinalSHAGate.
 func TestCodeRoastLedgerExitLeadsToTheGate(t *testing.T) {
 	s := topState(t, "LedgerCheck")
-	if e := invEdge(t, s, "no open work: onward"); gateTarget(topView(t).States, e.To) != "FinalSHAGate" {
-		t.Errorf("code-roast ledger exit onward -> %s, want FinalSHAGate", e.To)
+	if e := invEdge(t, s, "no open work: onward"); gateTarget(topView(t).States, e.To) != "CodeKeptAdmission" {
+		t.Errorf("code-roast ledger exit onward -> %s, want CodeKeptAdmission", e.To)
+	}
+	admission := topState(t, "CodeKeptAdmission")
+	if e := invEdge(t, admission, "no kept findings need a brief"); e.To != "FinalSHAGate" {
+		t.Errorf("settled code-kept admission -> %s, want FinalSHAGate", e.To)
 	}
 }

@@ -27,8 +27,9 @@ nothing and file no bead: what you think should change is a finding.
 
 The supplied captured base/head commits define all diff and source reads. Use the rendered
 `git diff` and `git show` commands. A filesystem view belongs in a unique review-owned detached
-worktree at the captured head; mutable reproductions also get their own output/temp directory.
-Never switch or restore the caller checkout.
+worktree at the captured head. Create it with `git worktree add --detach <review-owned-path> <captured-head>`.
+Leave the shared checkout’s branch, HEAD, index, and files untouched, even when its HEAD already
+matches the captured head. Mutable reproductions get their own output and temp directory.
 - The diff (patch/hunks) under review.
 - Full repo access.
 - The PR description and its comments, when present.

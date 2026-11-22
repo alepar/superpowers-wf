@@ -1686,7 +1686,8 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// task worktree, where HEAD is task-{id} and the check would always pass.
 	// It tests {head}, the accepted head the edge's git.Merge merged, never
 	// task-{id}, which an agent may have moved after done.
-	merge := wf.NewCommand[Merge](d, "git", "merge-base", "--is-ancestor", "{head}", "HEAD").In("{integrationWorktree}")
+	integrationBranch := topSkillBranchPrefix + "{slug}"
+	merge := wf.NewCommand[Merge](d, "git", "merge-base", "--is-ancestor", "{head}", "refs/heads/"+integrationBranch).In("{integrationWorktree}")
 	// MergeGuard re-reads the bead before every merge (item 81): one closed
 	// outside the run while the task worked (another agent, a human) goes to
 	// ClosedCheck, which counts it done only when its work is integrated. It
@@ -1698,7 +1699,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	mergeGuard.Observes(bd.Show("{id}"))
 	// ClosedCheck tests the accepted head against the integration tip, in the
 	// integration worktree like Merge's containment check.
-	closedCheck := wf.NewCommand[ClosedCheck](d, "git", "merge-base", "--is-ancestor", "{head}", "HEAD").In("{integrationWorktree}")
+	closedCheck := wf.NewCommand[ClosedCheck](d, "git", "merge-base", "--is-ancestor", "{head}", "refs/heads/"+integrationBranch).In("{integrationWorktree}")
 	// It reads the integration tip, so it holds the merge lock like every
 	// other reader: a sibling's red merge that carries {head} is reset by
 	// BuildReset under the same lock, never between this read and its use.
@@ -2018,10 +2019,11 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// MergeGuard: an open bead merges; one closed elsewhere goes to
 	// ClosedCheck (below). The
 	// one keyed git.Merge rides on the edge into Merge, under the merge lock.
-	// A refused merge does not stop the edge: Merge's containment check finds
-	// the task unmerged and routes it to Rebase, then to its blocker.
-	toMerge := mergeGuard.To(merge, "bead open: merge").OptionalRoutedBy("merge refused: Merge's containment check sends the unmerged task to Rebase, then to its blocker").With(
-		git.Merge(wf.KeyOf("merge", "{id}", "{head}"), "{worktree}", "{head}", "task-{id}", true))
+	// An attachment refusal goes to Blocker. If the merge itself is refused,
+	// Merge checks the accepted head on the configured ref before rebasing.
+	toMerge := mergeGuard.To(merge, "bead open: merge").OptionalRoutedBy("merge refused: Merge's containment check sends the unmerged task to Rebase, then to its blocker; an integration branch check refusal goes directly to the blocker").With(
+		integrationAttach(wf.KeyOf("integration-attach", "{id}", "{head}"), "{integrationWorktree}", integrationBranch),
+		integrationMerge(wf.KeyOf("merge", "{id}", "{head}"), "{worktree}", "{head}", "task-{id}", integrationBranch))
 	notOurs := mergeGuard.To(closedCheck, "bead closed elsewhere: is the work integrated?")
 	mergeGuard.Route(func(closed bool, _ wf.Ctx) wf.Edge[MergeGuard] {
 		if closed {
@@ -2105,7 +2107,13 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	landedUnbuilt := merge.To(closeBead, "merged and contained; build not checked: no build-command")
 	toRebase := merge.To(rebaseReset, "not merged: reset the task branch, then rebase it onto the integration branch").With(rebases.Inc())
 	notMerged := merge.To(blocker, "not merged after a rebase").With(failedAt["Merge"].Inc())
+	branchRefused := merge.To(blocker, "integration branch check failed: keep the task blocked").With(failedAt["Merge"].Inc())
 	merge.Route(func(r wf.RunResult, c wf.Ctx) wf.Edge[Merge] {
+		for _, e := range wf.EdgeOutcome(c).Effects {
+			if e.Adapter == "shell" && (e.Outcome == "failed" || e.Outcome == "unavailable") {
+				return branchRefused
+			}
+		}
 		switch {
 		case r.Exit == 0 && c.Param(buildCmd) == "":
 			return landedUnbuilt
@@ -2115,7 +2123,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 			return toRebase
 		}
 		return notMerged
-	}, landed, landedUnbuilt, toRebase, notMerged)
+	}, landed, landedUnbuilt, toRebase, notMerged, branchRefused)
 
 	// BuildCheck: green closes the task. Red goes to BuildReset, the edge
 	// carrying the build output for the Rebase agent (Commands have no result

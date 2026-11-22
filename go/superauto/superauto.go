@@ -2237,7 +2237,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			batch := append(slices.Clone(work.Qualifying), work.Compulsory...)
 			return &ledgerFixBatch{IDs: batch, Verify: work.Compulsory}
 		},
-		Fixer: codeRouteBack, Onward: drift, Restart: stopRestart,
+		Fixer: codeRouteBack, Onward: codeKeptAdmission(d, drift, stopRestart, epicOf), Restart: stopRestart,
 		// Budget's ceiling: every route-back is a fix round of the schedule.
 		FixerVisits: ptr(wf.Const(2 * maxFixRounds)),
 		EpicBeads:   gateBeads, Head: git.RevParse("{integrationWorktree}", "HEAD"),
@@ -3299,7 +3299,9 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	toSweep := drift.To(sweepPrepare, "base unmoved")
 	toConflict := drift.To(absorbChk, "base moved: absorb it").Optional()
 	reportPhase := setPhase(string(PhaseReport))
-	absorb := git.Merge(wf.KeyWith("base-absorb", wf.Template("{slug}"), wf.Template("{baseTip}")), "{integrationWorktree}", "{base}", "", true).
+	branch := topSkillBranchPrefix + "{slug}"
+	attachForAbsorb := integrationAttach(wf.KeyOf("base-absorb-attach", "{slug}", "{baseTip}"), "{integrationWorktree}", branch)
+	absorb := integrationMerge(wf.KeyWith("base-absorb", wf.Template("{slug}"), wf.Template("{baseTip}")), "{integrationWorktree}", "{base}", "", branch).
 		WithTemplateArg(wf.Template("{integrationWorktree}"), "worktree").
 		WithTemplateArg(wf.Template("{base}"), "commit")
 	gateClose := func(c wf.Ctx) []wf.Effect {
@@ -3314,19 +3316,20 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			return toSweep.With(append(gateClose(c), reportPhase)...)
 		}, toSweep.With(closeGate, reportPhase)),
 		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[FinalSHAGate] {
-			return toConflict.With(append(gateClose(c), absorb)...)
-		}, toConflict.With(closeGate, absorb)),
+			effects := append([]wf.Effect{attachForAbsorb}, gateClose(c)...)
+			return toConflict.With(append(effects, absorb)...)
+		}, toConflict.With(attachForAbsorb, closeGate, absorb)),
 	))
 	absorbed := []wf.Effect{topSetField("baseAbsorbed", "{baseTip}"), setPhase(string(PhaseReport))}
 	wf.RouteValue(absorbChk, absorbs,
 		wf.On(absorbApplied, absorbChk.To(sweepPrepare, absorbAppliedLabel).Optional().With(absorbed...)),
-		wf.On(absorbStalled, absorbChk.To(stalled.Cmd, "the gate close failed: nothing can move").Ends(endsStalled)),
+		wf.On(absorbStalled, absorbChk.To(stalled.Cmd, "the integration branch check or gate close failed: nothing can move").Ends(endsStalled)),
 		wf.On(absorbMerge, absorbChk.To(conflict, "the absorb merge failed: bounded conflict agent")),
 	)
 	// The agent is dispatched only when the keyed git.Merge failed; the runtime
 	// aborted it and left no conflict markers, so the agent redoes the merge.
 	conflict.Spec(tieredPromptFile(stateOf(d, "ConflictAgent"), SkillPrompt("super-auto/conflict-agent-prompt.md"), baseArt, wf.Bound("BASE", "{base}"),
-		wf.Bound("WORKTREE", "{workspace}/{integrationWorktree}"), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath))),
+		wf.Bound("INTEGRATION_BRANCH", branch), wf.Bound("WORKTREE", "{workspace}/{integrationWorktree}"), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath))),
 		wf.Attempts(2, conflict.To(stalled.Cmd, "conflicts unresolved: nothing can move")).
 			OnClass(wf.Blocked, conflict.To(stalled.Cmd, "conflict agent blocked: nothing can move")),
 		wf.Checkf("merge-resolved", func(o topConflictOut, _ wf.Ctx) error {

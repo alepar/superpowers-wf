@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# handoff COMMAND SEAT: deliver the hand-off message on stdin through the
+# handoff COMMAND SEAT [BRANCH TIP] delivers the message on stdin through the
 # run's handoff command. COMMAND is trusted shell source (the handoff run
 # param); SEAT is data and never becomes shell source: the command reads it
 # from the environment as "$SUPER_COORDINATOR". The command's exit status is
@@ -12,8 +12,8 @@
 # parse shell and cannot tell a quoted or commented placeholder from a word.
 set -euo pipefail
 
-if [[ $# -ne 2 ]]; then
-  echo "usage: handoff COMMAND SEAT" >&2
+if [[ $# -ne 2 && $# -ne 4 ]]; then
+  echo "usage: handoff COMMAND SEAT [BRANCH TIP]" >&2
   exit 2
 fi
 cmd=$1
@@ -41,6 +41,14 @@ if [[ $cmd == *"$token"* ]]; then
     rest=$after
   done
   cmd=$out$rest
+fi
+
+if [[ $# -eq 4 ]]; then
+  ref=refs/heads/$3
+  if ! actual=$(git rev-parse --verify "$ref") || [[ $actual != "$4" ]]; then
+    printf 'branch tip changed before delivery: %s is %s, expected %s\n' "$ref" "${actual:-unavailable}" "$4" >&2
+    exit 1
+  fi
 fi
 
 exec bash -c "$cmd"

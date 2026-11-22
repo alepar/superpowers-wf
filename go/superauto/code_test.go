@@ -167,7 +167,7 @@ func TestTaskHeadIsChecked(t *testing.T) {
 		}
 	}
 	merge := findState(t, v, "Merge")
-	if want := []string{"git", "merge-base", "--is-ancestor", "{head}", "HEAD"}; !slices.Equal(merge.Argv, want) {
+	if want := []string{"git", "merge-base", "--is-ancestor", "{head}", "refs/heads/super-auto/{slug}"}; !slices.Equal(merge.Argv, want) {
 		t.Errorf("Merge argv %v, want %v", merge.Argv, want)
 	}
 	if len(merge.Locks) == 0 {
@@ -1682,6 +1682,26 @@ func TestRefusedMergeRebasesAndLands(t *testing.T) {
 	if !found {
 		t.Error("the refused merge's degraded record does not say it was routed to Rebase")
 	}
+}
+
+func TestIntegrationBranchRefusalBlocksTaskBeforeMerge(t *testing.T) {
+	w := newGateWorld()
+	newTracker(w, trackedBead{ID: "t1"})
+	refusal := "integration checkout is detached at a divergent commit"
+	wftest.FailApplyIf(w, func(e wf.ExternalEffect) string {
+		if e.Adapter == "shell" && strings.HasPrefix(e.KeyID(), "integration-attach/") {
+			return refusal
+		}
+		return ""
+	})
+	// Containment reports success in this fixture. The branch refusal still
+	// takes precedence and must not close or rebase the task.
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)),
+		wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(taskScript(headH1)...)
+	if len(mergeKeys(w)) != 0 || rebaseVisits(tr) != 0 {
+		t.Fatalf("branch refusal must skip merge and rebase: %v", tr.Route())
+	}
+	assertRouteOrderIn(t, tr.Route(), "super-code/task/", "MergeGuard", "Merge", "Blocker")
 }
 
 // TestMergeConflictTakesRebaseThenLands: the first containment check misses (the
@@ -3682,6 +3702,21 @@ func TestTaskClosedElsewhereIntegratedIsNotMerged(t *testing.T) {
 	if got := standaloneSettled(t, tr).Landings; len(got) != 0 {
 		t.Errorf("found landing evidence for externally closed task: %+v", got)
 	}
+}
+
+func TestClosedElsewhereDoesNotCountDetachedHead(t *testing.T) {
+	w := newGateWorld()
+	tracker := newTracker(w, trackedBead{ID: "t1"})
+	tracker.closedElsewhere["t1"] = true
+	// The default HEAD check succeeds. The accepted head is absent only
+	// from the configured branch in this replay.
+	wftest.ExitOnce(w, 1, "git", "merge-base", "--is-ancestor", headH1, "refs/heads/super-auto/s1")
+	tr := wftest.New(codeHarness(false), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)),
+		wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(taskScript(headH1)...)
+	if slices.Contains(tr.Route(), "super-code/task/TaskClosedElsewhere") {
+		t.Fatalf("counted detached work as integrated: %v", tr.Route())
+	}
+	assertRouteOrderIn(t, tr.Route(), "super-code/task/", "ClosedCheck", "ClosedUnmerged")
 }
 
 // Code2 D2 (lf2-eoe.14): a review child closed its own task bead, so

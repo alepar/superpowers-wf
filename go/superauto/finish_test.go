@@ -3,6 +3,8 @@ package superauto
 import (
 	"encoding/json"
 	"fmt"
+	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -206,6 +208,7 @@ func finishWorld(sk string) *wftest.World {
 	wftest.Set(w, shell.Observe(shell.Run("bash", sk+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "abc123").In("/wt")), shell.Result{Stdout: "status: clean\n"})
 	wftest.Set(w, shell.Observe(shell.Run("cat", rec(RunMDPath))), shell.Result{Stdout: "phase: finish\n"})
 	wftest.Set(w, git.Status("/wt"), git.StatusResult{Clean: true})
+	wftest.Set(w, git.RevParse("/wt", "refs/heads/super-auto/demo"), "abc123")
 	wftest.Set(w, shell.Observe(shell.Run("bash", sk+"/super-code/scripts/stop-run-processes", "--check", "/wt").In(".")), shell.Result{})
 	wftest.Set(w, bd.CloseEligible("E1"), []string{"E1"})
 	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", parkedReadScript, "parked-read", rec(ParkedPath))), shell.Result{})
@@ -299,8 +302,8 @@ func TestFinishMerged(t *testing.T) {
 		t.Errorf("applied %v: want git.merge before bd.close", ops)
 	}
 	for _, e := range wftest.Applied(w) {
-		if e.Adapter == "git" && e.Op == "merge" && (e.Args["commit"] != "super-auto/demo" || e.Args["worktree"] != "/main" && e.Args["dir"] != "/main") {
-			t.Errorf("git.merge args %v, want branch super-auto/demo into /main", e.Args)
+		if e.Adapter == "git" && e.Op == "merge" && (e.Args["commit"] != "abc123" || e.Args["worktree"] != "/main" && e.Args["dir"] != "/main") {
+			t.Errorf("git.merge args %v, want reported head abc123 into /main", e.Args)
 		}
 	}
 }
@@ -505,7 +508,7 @@ func TestScenarioFailedPushSkipsPRAndStalls(t *testing.T) {
 		switch a := fmt.Sprint(e.Args["argv"]); {
 		case strings.HasPrefix(a, "[git push"):
 			pushed = true
-		case strings.HasPrefix(a, "[gh pr create"):
+		case strings.HasPrefix(e.KeyID(), "finish-pr/"):
 			t.Errorf("gh pr create ran after a failed push: %s", a)
 		}
 	}
@@ -557,8 +560,11 @@ func TestFinishOpenPR(t *testing.T) {
 	}
 	assertRouteOrder(t, tr.Route(), "finish/Menu", "finish/OpenPR", "finish/Disposition", "finish/RootAcceptance", "finish/ClearMarker")
 	argvs := shellArgvs(w)
-	push := slices.Index(argvs, "git push -u origin super-auto/demo")
-	pr := slices.Index(argvs, "gh pr create --head super-auto/demo --base main --fill")
+	push := slices.Index(argvs, "git push origin abc123:refs/heads/super-auto/demo")
+	pr := slices.IndexFunc(argvs, func(argv string) bool {
+		return strings.Contains(argv, "gh pr create") && strings.Contains(argv, "headRefOid") &&
+			strings.Contains(argv, "git ls-remote") && strings.HasSuffix(argv, "finish-pr abc123 super-auto/demo main")
+	})
 	if push < 0 || pr < 0 || push > pr {
 		t.Errorf("shell commands %q: want the exact push, then the exact gh pr create", argvs)
 	}
@@ -759,6 +765,58 @@ func TestFinishGateStallEndsEveryMenuEndingPartial(t *testing.T) {
 			}
 			if outcome != string(wf.Partial) {
 				t.Errorf("%s ended %q, want partial (route %v)", terminal, outcome, tr.Route())
+			}
+		})
+	}
+}
+
+// Check both boundaries using a real local origin and a fake gh subprocess.
+func TestFinishPRVerifiesTheRemoteAndOpenedHead(t *testing.T) {
+	const branch = "super-auto/demo"
+	const url = "https://example.test/repo/pull/1"
+	repo := gitRepo(t, "main")
+	tip := gitT(t, repo, "rev-parse", "HEAD")
+	gitT(t, repo, "branch", branch, tip)
+	gitT(t, repo, "remote", "add", "origin", repo)
+	gitT(t, repo, "commit", "--allow-empty", "-m", "advanced")
+	advanced := gitT(t, repo, "rev-parse", "HEAD")
+	bin := t.TempDir()
+	gh := filepath.Join(bin, "gh")
+	writeFile(t, gh, `#!/bin/bash
+set -eu
+printf '%s\n' "$2" >> "$CALLS"
+case "$2" in
+create) printf '%s\n' "$PR_URL" ;;
+view) printf '%s\n' "$PR_HEAD" ;;
+*) exit 6 ;;
+esac
+`)
+	if err := os.Chmod(gh, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name, expect, opened, calls, output string
+		success                             bool
+	}{
+		{"current", tip, tip, "create\nview\n", url, true},
+		{"remote moved before create", advanced, tip, "", "PR refused:", false},
+		{"remote moved during create", tip, advanced, "create\nview\n", "opened with head " + advanced, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			log := filepath.Join(t.TempDir(), "calls")
+			cmd := exec.Command("bash", "-c", finishPRScript, "finish-pr", tc.expect, branch, "main")
+			cmd.Dir = repo
+			cmd.Env = append(os.Environ(), "PATH="+bin+":"+os.Getenv("PATH"), "CALLS="+log, "PR_HEAD="+tc.opened, "PR_URL="+url)
+			out, err := cmd.CombinedOutput()
+			if (err == nil) != tc.success || !strings.Contains(string(out), tc.output) {
+				t.Fatalf("PR effect: %v, %s; expected success=%v and %q", err, out, tc.success, tc.output)
+			}
+			calls, err := os.ReadFile(log)
+			if err != nil && !os.IsNotExist(err) {
+				t.Fatal(err)
+			}
+			if string(calls) != tc.calls {
+				t.Fatalf("gh calls %q, want %q", calls, tc.calls)
 			}
 		})
 	}

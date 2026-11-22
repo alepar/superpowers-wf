@@ -72,7 +72,7 @@ var wantFailureRoutes = []string{
 	"design-local-s1/LocalRepairSpent: gate lines returned to the step that can act on them => LocalPromoRoundOpen | blocked -> LocalDesignStopped",
 	"design-local-s1/LocalRepairSpent: rounds spent: the design proceeds with the gap recorded in its ledger => LocalPromoPark | blocked -> LocalDesignStopped",
 	"design-local-s1/LocalStepBack: local step-back: fresh review => LocalPromoReview | blocked -> LocalRepairSpent",
-	"finish/CoordinatorCheck: coordinator recorded: hand off => HandOff | blocked -> Menu",
+	"finish/CoordinatorCheck: coordinator recorded: hand off => HandOff | blocked -> StallStatus",
 	"finish/HandOffCheck: coordinator recorded: hand off => HandOff | blocked -> Menu",
 	"finish/LedgerCheck: no open work: onward => LedgerOnwardGated | blocked -> StallStatus",
 	"finish/LedgerCheck: undecided escalations: FindingDecision => LedgerDecisionGated | blocked -> StallStatus",
@@ -236,6 +236,9 @@ var wantFailureRoutes = []string{
 	"superauto/CodeFixUnavailable: file the items unplanned => FileFixBeads | blocked -> StopRestart",
 	"superauto/CodeFixUnavailable: retain unanswered fixer disputes => LedgerCheck | blocked -> StopRestart",
 	"superauto/CodeFixWorkItems: work items written: plan the fixes => CodeFixPropose | blocked -> CodeFixUnavailable",
+	"superauto/CodeKeptBrief: kept briefs and limitations written: check the tracker => CodeKeptChecked | blocked -> CodeKeptFailed",
+	"superauto/CodeKeptChecked: brief gate changes written: re-admit => CodeKeptAdmission | blocked -> StopRestart",
+	"superauto/CodeKeptFailed: unbriefed kept findings recorded and parked: check the tracker => CodeKeptChecked | blocked -> StopRestart",
 	"superauto/FileFixBeads: fix beads filed => FixWire | blocked -> StopRestart",
 	"superauto/FinalSHAGate: base unmoved => SweepPrepare | blocked -> ReportStalled",
 	"superauto/FixWire: fix beads wired to the sweep => FixGated | blocked -> StopRestart",
@@ -387,7 +390,7 @@ func TestFailedPRStalls(t *testing.T) {
 	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
 	w := finishWorld(assetsRoot)
-	wftest.Exit(w, 1, "gh", "pr", "create")
+	wftest.Exit(w, 1, "bash", "-c", finishPRScript, "finish-pr")
 	tr := runFinish(t, w, params, assetsRoot, false, wftest.AnswerAt("finish/Menu", "pr"))
 	if tr.Terminal() != "finishHStalled" {
 		t.Fatalf("terminal %q, want finishHStalled (route %v)", tr.Terminal(), tr.Route())

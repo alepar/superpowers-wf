@@ -530,3 +530,198 @@ func TestSuccessorBlockedLaunchLeavesThroughTheLedgerExit(t *testing.T) {
 		t.Errorf("entry %+v, want escalated and parked (autonomous)", e)
 	}
 }
+
+func TestCodeCapBriefsKeptFindingsBeforeFinalSHA(t *testing.T) {
+	rf := roastFinding("Blocking", "a.go:1")
+	f := roastIn(rf.Location, rf.Claim, "Blocking")
+	ledger := NewLedger().Merge(SourceCodeRoast, 1, []Finding{f}).Render()
+	r := newTopRunRealStepBack(t)
+	r.params[DepthParam] = DepthQuick
+	codeLedgerWorld(t, r, &ledger)
+	codeRoundsNeverConverge(r, 3, rf)
+	land := codePlanLandings(t, r, &ledger, f.ID)
+	written := map[string]bool{}
+	gateClosed := false
+	ledgerApply := rInvalidFiles[r.world]
+	rInvalidFiles[r.world] = func(e wf.ExternalEffect) {
+		ledgerApply(e)
+		var argv []string
+		raw, _ := json.Marshal(e.Args["argv"])
+		_ = json.Unmarshal(raw, &argv)
+		if e.Adapter != "shell" || len(argv) < 5 {
+			return
+		}
+		switch {
+		case argv[3] == "kept-brief" || argv[3] == "park" && len(argv) >= 6 && argv[5] == ParkKeptUnbriefed:
+			written[argv[4]] = true
+		case argv[3] == "kept-brief-finish" && argv[4] == "K1":
+			gateClosed = true
+		}
+	}
+	wftest.WrapRead(r.world, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
+		return func(d wf.ObservationDesc) (json.RawMessage, bool) {
+			argv, _ := json.Marshal(d.Args["argv"])
+			if d.Adapter == "shell" && strings.Contains(string(argv), `"late-kept-gates"`) {
+				if written["K1"] && !gateClosed {
+					raw, _ := json.Marshal(shell.Result{Stdout: `["G1"]`})
+					return raw, true
+				}
+				return emptyTree()
+			}
+			if d.Adapter == "shell" && strings.Contains(string(argv), `"late-kept-tree"`) {
+				rows := []string{`{"id":"E1","issue_type":"epic","status":"open"}`}
+				for _, id := range []string{"K1", "K2"} {
+					if !written[id] {
+						rows = append(rows, fmt.Sprintf(`{"id":%q,"parent":"E1","issue_type":"task","status":"open","title":"ledger-kept: allocation test","labels":["sp:E1","sp:needs-brief"]}`, id))
+					} else if id == "K1" {
+						// A brief body and size can persist before gate
+						// closure. The final check must reconcile it.
+						rows = append(rows, `{"id":"K1","parent":"E1","issue_type":"task","status":"open","labels":["sp:E1"],"metadata":{"sp_size":{"files":["worker_test.go"],"criteria":1,"interfaces":[],"open_questions":[]}},"dependencies":[{"type":"blocks","depends_on_id":"G1"}]}`)
+					}
+				}
+				raw, _ := json.Marshal(shell.Result{Stdout: "[" + strings.Join(rows, ",") + "]"})
+				return raw, true
+			}
+			return next(d)
+		}
+	})
+	steps := []wftest.Step{designDone(), codeDrained()}
+	for k := 1; k <= 2; k++ {
+		steps = append(steps, codePlanRoast(t, &ledger, k, f),
+			wftest.SubmitAt("StepBackAgent", stepBackLocal()), r.scopeStep())
+		steps = append(append(steps, codePlanned(f.ID)...), land(k))
+	}
+	brief := scopeSizeRepairOut{
+		Briefs:    []keptBrief{{ID: "K1", Description: "Test the existing allocation path.", Size: TaskSize{Files: []string{"worker_test.go"}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}}}},
+		Unbriefed: []keptUnbriefed{{ID: "K2", Reason: "No owner has decided the caption allocation policy."}},
+	}
+	steps = append(steps, cappedDepthRoast(t, &ledger, 3, f), wftest.SubmitAt("CodeKeptBrief", brief))
+	steps = append(steps, reportSteps()...)
+	tr := r.run(t, Options{}, steps...)
+	assertRouteOrderIn(t, tr.Route(), "", "LedgerSpentKeep", "LedgerOnwardGated", "CodeKeptBrief", "CodeKeptChecked", "FinalSHAGate", "Report")
+	if !written["K1"] || !written["K2"] {
+		t.Fatalf("want K1 briefed and K2 parked, wrote %v", written)
+	}
+	if !gateClosed {
+		t.Fatal("the checked brief must release K1’s remaining brief gate")
+	}
+}
+
+func TestCodeKeptAdmissionAfterAdoption(t *testing.T) {
+	for _, tc := range []struct {
+		name, row, excluded, gates string
+		closeGate, invalid         bool
+		skip                       int
+	}{
+		{
+			name:     "cursor-excluded orphan",
+			row:      `{"id":"orphan","parent":"outside","issue_type":"task","status":"open","labels":["sp:E1"]}`,
+			excluded: "orphan\n", gates: "[]",
+		},
+		{
+			name:  "brief saved before its gate closed",
+			row:   `{"id":"K1","parent":"E1","issue_type":"task","status":"open","labels":["sp:E1"],"metadata":{"sp_size":{"files":["worker_test.go"],"criteria":1,"interfaces":[],"open_questions":[]}},"dependencies":[{"type":"blocks","depends_on_id":"G1"}]}`,
+			gates: `["G1"]`, closeGate: true,
+		},
+		{
+			name:  "valid and incomplete briefs share a batch",
+			row:   `{"id":"K1","parent":"E1","issue_type":"task","status":"open","labels":["sp:E1"],"metadata":{"sp_size":{"files":["worker_test.go"],"criteria":1,"interfaces":[],"open_questions":[]}},"dependencies":[{"type":"blocks","depends_on_id":"G1"}]}`,
+			gates: `["G1","G2"]`, closeGate: true, invalid: true,
+		},
+		{
+			name:  "brief gate close skipped after a size edit",
+			row:   `{"id":"K1","parent":"E1","issue_type":"task","status":"open","labels":["sp:E1"],"metadata":{"sp_size":{"files":["worker_test.go"],"criteria":1,"interfaces":[],"open_questions":[]}},"dependencies":[{"type":"blocks","depends_on_id":"G1"}]}`,
+			gates: `["G1"]`, skip: 3,
+		},
+		{
+			name:  "last permitted close is still verified",
+			row:   `{"id":"K1","parent":"E1","issue_type":"task","status":"open","labels":["sp:E1"],"metadata":{"sp_size":{"files":["worker_test.go"],"criteria":1,"interfaces":[],"open_questions":[]}},"dependencies":[{"type":"blocks","depends_on_id":"G1"}]}`,
+			gates: `["G1"]`, closeGate: true, skip: 2,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			rf := roastFinding("Blocking", "a.go:1")
+			f := roastIn(rf.Location, rf.Claim, "Blocking")
+			ledger := NewLedger().Merge(SourceCodeRoast, 1, []Finding{f}).Render()
+			r := newTopRun(t)
+			codeLedgerWorld(t, r, &ledger)
+			closed, relabelled, parked := false, false, false
+			closeAttempts := 0
+			stops := tc.skip > 0 && !tc.closeGate
+			ledgerApply := rInvalidFiles[r.world]
+			rInvalidFiles[r.world] = func(e wf.ExternalEffect) {
+				ledgerApply(e)
+				var argv []string
+				raw, _ := json.Marshal(e.Args["argv"])
+				_ = json.Unmarshal(raw, &argv)
+				if e.Adapter != "shell" || len(argv) < 7 {
+					return
+				}
+				switch {
+				case argv[3] == "kept-brief-finish" && argv[4] == "K1" && argv[6] == "true":
+					closeAttempts++
+					closed = closeAttempts > tc.skip
+				case argv[3] == "kept-brief-finish" && argv[4] == "K2" && argv[6] == "false":
+					relabelled = true
+				case argv[3] == "park" && argv[4] == "K2" && argv[5] == ParkKeptUnbriefed:
+					parked = true
+				}
+			}
+			wftest.Set(r.world, shell.Observe(shell.Run("bash", "-c", carriedRoundsScript, "carried-rounds", "/records", "demo", "pr")), shell.Result{Stdout: "2 /records/demo-roast-pr-2.md\n"})
+			wftest.WrapRead(r.world, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
+				return func(d wf.ObservationDesc) (json.RawMessage, bool) {
+					argv, _ := json.Marshal(d.Args["argv"])
+					var value string
+					switch {
+					case strings.Contains(string(argv), `"late-kept-tree"`):
+						value = `[{"id":"E1","issue_type":"epic","status":"open"},` + tc.row
+						if tc.invalid && !parked {
+							label := ""
+							if relabelled {
+								label = `,"sp:needs-brief"`
+							}
+							value += `,{"id":"K2","parent":"E1","issue_type":"task","status":"open","labels":["sp:E1"` + label + `],"dependencies":[{"type":"blocks","depends_on_id":"G2"}]}`
+						}
+						value += "]"
+					case strings.Contains(string(argv), `"late-kept-gates"`):
+						value = tc.gates
+						if closed {
+							value = "[]"
+							if tc.invalid && !parked {
+								value = `["G2"]`
+							}
+						}
+					case strings.Contains(string(argv), `"late-kept-excluded"`):
+						value = tc.excluded
+					default:
+						return next(d)
+					}
+					raw, _ := json.Marshal(shell.Result{Stdout: value})
+					return raw, true
+				}
+			})
+			blocked := CodeResult{Outcome: CodeBlockedOutcome, ReviewVerdict: "not-run", EpicID: "demo-1", InvocationID: "code", ReviewArg: drainedCodeResult().ReviewArg}
+			steps := []wftest.Step{designDone(), wftest.SubmitAt("fakeCodeRun", blocked)}
+			if tc.invalid {
+				steps = append(steps, wftest.SubmitAt("CodeKeptBrief", scopeSizeRepairOut{Unbriefed: []keptUnbriefed{{ID: "K2", Reason: "decision pending"}}}))
+			}
+			if !stops {
+				steps = append(steps, reportSteps()...)
+			}
+			tr := r.run(t, Options{Autonomous: true}, steps...)
+			if stops {
+				if routeHas(tr, "FinalSHAGate") || tr.Terminal() != "StopRestart" {
+					t.Fatalf("the workflow must recheck skipped closes and stop on no progress: %v", tr.Route())
+				}
+				return
+			}
+			assertRouteOrderIn(t, tr.Route(), "", "CodeKeptAdmission", "FinalSHAGate", "Report")
+			if routeHas(tr, "CodeKeptBrief") != tc.invalid {
+				t.Fatalf("only the incomplete brief should dispatch repair: %v", tr.Route())
+			}
+			if closed != tc.closeGate || tc.invalid && (!relabelled || !parked) {
+				t.Fatalf("closed=%v relabelled=%v parked=%v; route %v", closed, relabelled, parked, tr.Route())
+			}
+		})
+	}
+}

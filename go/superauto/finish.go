@@ -150,22 +150,27 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	menu := wf.NewGate[Menu, MenuAnswer](d,
 		"Send to the project coordinator for merging (the default), push and open a PR, merge back to the base branch locally, or discard? "+
 			"run.md's handoff line says why the hand-off did not go automatically.", menuEnum, wf.Reserved)
-	// A landing records the branch tip it lands when the caller requires the
-	// landed tip (RequireLandedTip): Merge merges {branch} at its current tip,
-	// which must still be the reported {tip} for the root to close. The
-	// worktree (and the branch) may be gone by RootAcceptance, so the tip is
-	// read here.
+	// Handoff and both landing choices are for the commit the report
+	// describes. Read the named ref, even if HEAD is detached or elsewhere.
 	landTip := git.RevParse("{worktree}", "refs/heads/{branch}")
+	checkTip := func(c wf.Ctx) (string, string) {
+		in := wf.InputOf[FinishInput](c)
+		tip, err := wf.Observed(c, landTip)
+		tip = strings.TrimSpace(tip)
+		if err == nil && tip != "" && tip == in.Tip {
+			return tip, ""
+		}
+		if err != nil || tip == "" {
+			tip = "(unavailable)"
+		}
+		ref := "refs/heads/" + in.Branch
+		return "", fmt.Sprintf("reported head %s differs from %s at %s in %s. If the branch lost the reported commit, preserve it with git branch <rescue-name> %s and reconcile it onto %s. Verify git rev-parse %s and refresh the report for the branch tip before resuming",
+			in.Tip, ref, tip, in.WorktreePath, in.Tip, in.Branch, ref)
+	}
 	landing := func(o FinishOutcome) func(c wf.Ctx) (landOut, error) {
 		return func(c wf.Ctx) (landOut, error) {
-			out := landOut{Outcome: o}
-			if wf.InputOf[FinishInput](c).RequireLandedTip {
-				// An unreadable tip stays empty: it never matches, so the root stays open.
-				if tip, err := wf.Observed(c, landTip); err == nil {
-					out.Tip = strings.TrimSpace(tip)
-				}
-			}
-			return out, nil
+			tip, why := checkTip(c)
+			return landOut{Outcome: o, Tip: tip, Why: why}, nil
 		}
 	}
 	merge := wf.NewCompute[Merge](d, landing(FinishMergedOutcome)).Observes(landTip)
@@ -199,6 +204,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	// terminal ends partial.
 	i2Unreadable := d.Counter("i2Unreadable")
 	suiteUnrecorded := d.Counter("suiteUnrecorded")
+	menuHandoffAttempts := d.Counter("menuHandoffAttempts")
 	gateNotReady := func(c wf.Ctx) string {
 		return finishGateReason(wf.ComputedOf(c, ready), c.Count(i2Unreadable), c.Count(suiteUnrecorded))
 	}
@@ -211,7 +217,14 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		if reason != "" {
 			st = shell.Result{Stdout: notReadyStatus(reason, st) + "\n"}
 		}
-		p := handoffPlanOf(wf.InputOf[FinishInput](c), c.Param(coordinatorP), c.Param(handoffP), st)
+		in := wf.InputOf[FinishInput](c)
+		p := handoffPlanOf(in, c.Param(coordinatorP), c.Param(handoffP), st)
+		if p.Send {
+			if _, why := checkTip(c); why != "" {
+				p.Send, p.BranchUnsafe = false, true
+				p.Why = "not sent: " + why
+			}
+		}
 		if reason != "" && !p.Send {
 			// Not sent (no coordinator): the menu shows the run, and report.md
 			// is rewritten to the not-ready status all the same.
@@ -224,9 +237,9 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		}
 		return p, nil
 	}
-	handoffCheck := wf.NewCompute[HandOffCheck](d, planHandoff).Observes(readyStatus)
-	coordinatorCheck := wf.NewCompute[CoordinatorCheck](d, planHandoff).Observes(readyStatus)
-	handOff := shell.Command[HandOff](d, shell.Run("bash", HandoffScript, "{handoff}", "{coordinator}").WithStdin("{handoffMessage}").In("{workdir}"))
+	handoffCheck := wf.NewCompute[HandOffCheck](d, planHandoff).Observes(readyStatus, landTip)
+	coordinatorCheck := wf.NewCompute[CoordinatorCheck](d, planHandoff).Observes(readyStatus, landTip)
+	handOff := shell.Command[HandOff](d, shell.Run("bash", HandoffScript, "{handoff}", "{coordinator}", "{branch}", "{tip}").WithStdin("{handoffMessage}").In("{workdir}"))
 	handedOff := wf.NewCompute[HandedOff](d, func(wf.Ctx) (FinishOutcome, error) { return FinishHandedOffOutcome, nil })
 	stop := InvokeBase[CleanupStop](d, StopRunProcesses, wf.PathTemplate("{worktree}"))
 	remove := InvokeBase[CleanupRemove](d, RemoveTaskWorktree, wf.PathTemplate("{worktree}"), "{branch}", "{base}")
@@ -496,7 +509,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	// The base merge is human-owned (invariant 4): Menu is Reserved, so lint
 	// rejects any policy rule for it and autonomy parks the run here.
 	menu.Answers(
-		wf.On(MenuCoordinator, menu.To(coordinatorCheck, "coordinator")),
+		wf.On(MenuCoordinator, menu.To(coordinatorCheck, "coordinator").With(menuHandoffAttempts.Inc())),
 		wf.On(MenuPR, menu.To(openPR, "pr")),
 		wf.On(MenuMerge, menu.To(merge, "merge")),
 		wf.On(MenuDiscard, menu.To(confirm, "discard")),
@@ -519,8 +532,11 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	// cannot go.
 	handoffCheck.Retry(wf.Attempts(1, handoffCheckUnreadable).
 		OnClass(wf.Blocked, handoffCheck.To(menu, "report.md not rewritten: the menu")))
+	checkUnsafe := handoffCheck.To(stall.Cmd, "branch tip differs from the reported head: stall").Optional().With(handoffLine("{handoffWhy}")).Ends(endsStalled)
 	handoffCheck.Route(func(p handoffPlan, _ wf.Ctx) wf.Edge[HandOffCheck] {
 		switch {
+		case p.BranchUnsafe:
+			return checkUnsafe
 		case p.Send && RunOutcomeOf(p.Status) == wf.Stalled:
 			return checkStall
 		case p.Send:
@@ -530,39 +546,52 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 			return checkMenu.With(syncReportStatus()) // not ready at the finish gate: report.md says so
 		}
 		return checkMenu
-	}, checkSend, checkStall, checkMenu, checkMenu.With(syncReportStatus()))
+	}, checkSend, checkStall, checkUnsafe, checkMenu, checkMenu.With(syncReportStatus()))
 	againSend := coordinatorCheck.To(handOff, "coordinator recorded: hand off").With(syncReportStatus())
 	againKeep := coordinatorCheck.To(keep, "no coordinator recorded: keep the branch").Optional().With(handoffLine(handoffResumeLine))
-	coordinatorCheckUnreadable := coordinatorCheck.To(menu, "status unreadable: the menu")
+	coordinatorCheckUnreadable := coordinatorCheck.To(stall.Cmd, "status unreadable on menu handoff: stall").
+		Optional().With(handoffLine("failed: could not read report status on handoff retry")).Ends(endsStalled)
 	againStall := coordinatorCheck.To(stall.Cmd, "status stalled at the hand-off: stall").Ends(endsStalled)
-	// report.md's rewrite failing stops the hand-off: the menu, as when it
-	// cannot go.
 	coordinatorCheck.Retry(wf.Attempts(1, coordinatorCheckUnreadable).
-		OnClass(wf.Blocked, coordinatorCheck.To(menu, "report.md not rewritten: the menu")))
+		OnClass(wf.Blocked, coordinatorCheck.To(stall.Cmd, "report.md not rewritten on menu handoff: stall").
+			Optional().With(handoffLine("failed: report.md could not be rewritten on handoff retry")).Ends(endsStalled)))
+	againUnsafe := coordinatorCheck.To(stall.Cmd, "branch tip differs from the reported head: stall").Optional().With(handoffLine("{handoffWhy}")).Ends(endsStalled)
+	againRefused := coordinatorCheck.To(stall.Cmd, "report status refused the menu handoff: stall").Optional().With(handoffLine("{handoffWhy}")).Ends(endsStalled)
 	coordinatorCheck.Route(func(p handoffPlan, _ wf.Ctx) wf.Edge[CoordinatorCheck] {
 		switch {
+		case p.BranchUnsafe:
+			return againUnsafe
 		case p.Send && RunOutcomeOf(p.Status) == wf.Stalled:
 			return againStall
 		case p.Send:
 			return againSend
+		case p.Coordinator != "" && p.Command != "":
+			return againRefused
 		}
 		if p.ReportLines != "" {
 			return againKeep.With(syncReportStatus())
 		}
 		return againKeep
-	}, againSend, againStall, againKeep, againKeep.With(syncReportStatus()))
-	// Delivered means the handoff command exited 0; anything else shows the
-	// menu with the failure in run.md's handoff line. Never a merge or a push.
+	}, againSend, againStall, againUnsafe, againRefused, againKeep, againKeep.With(syncReportStatus()))
+	// A failed automatic delivery offers the menu once. A failed delivery
+	// chosen from that menu ends with the command's diagnostic in run.md.
 	sent := handOff.To(handedOff, "handed off: the coordinator lands it").Optional().With(handoffLine("sent to {coordinator}"))
 	notSent := handOff.To(menu, "hand-off failed: the menu").Optional()
-	handOff.Route(func(r wf.RunResult, _ wf.Ctx) wf.Edge[HandOff] {
+	retryRefused := handOff.To(stall.Cmd, "menu handoff failed: stall").Optional().Ends(endsStalled)
+	handOff.Route(func(r wf.RunResult, c wf.Ctx) wf.Edge[HandOff] {
 		if r.Exit == 0 {
 			return sent
 		}
-		return notSent.With(handoffLine(handoffFailure(r)))
-	}, sent, notSent)
-	handOff.Retry(wf.Attempts(1, handOff.To(menu, "hand-off command could not run: the menu").Optional().With(handoffLine("failed: the handoff command could not run"))).
-		OnClass(wf.Blocked, handOff.To(menu, "hand-off blocked: the menu")))
+		failure := handoffLine(handoffFailure(r))
+		if c.Count(menuHandoffAttempts) > 0 {
+			return retryRefused.With(failure)
+		}
+		return notSent.With(failure)
+	}, sent, notSent, retryRefused)
+	handOff.Retry(wf.Attempts(1, handOff.To(stall.Cmd, "hand-off command could not run: stall").
+		Optional().With(handoffLine("failed: the handoff command could not run")).Ends(endsStalled)).
+		OnClass(wf.Blocked, handOff.To(stall.Cmd, "hand-off blocked: stall").
+			Optional().With(handoffLine("failed: the handoff command was blocked")).Ends(endsStalled)))
 	handedOff.Then(handedOff.To(disp, "handed-off").Optional())
 
 	// Merge into the base: history is merged, never rewritten. The effect is
@@ -575,23 +604,32 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	// The push, the PR and the base merge act outside the run: left uncertain,
 	// a person settles them, not the coordinator (wf.Outside, sw-llwv).
 	mergeEdge := merge.To(stop.Cmd, "merged").With(
-		wf.Outside(git.MergeInto(wf.KeyOf("finish-merge", "{branch}"), "{repo}", "{branch}", "{base}", true)))
-	merge.Then(mergeEdge)
-	// The landing computes swallow an unreadable tip (the root then stays
-	// open); a compute that still fails stalls before anything lands.
+		wf.Outside(git.MergeInto(wf.KeyOf("finish-merge", "{branch}"), "{repo}", "{tip}", "{base}", true).WithTemplateArg(wf.Template("{tip}"), "commit")))
+	mergeUnsafe := merge.To(tStalled, "branch tip differs from the reported head: refuse merge").Optional().With(handoffLine("{landingWhy}")).Ends(endsStalled)
+	merge.Route(func(o landOut, _ wf.Ctx) wf.Edge[Merge] {
+		if o.Why != "" {
+			return mergeUnsafe
+		}
+		return mergeEdge
+	}, mergeEdge, mergeUnsafe)
 	merge.Retry(wf.Attempts(1, merge.To(tStalled, "Merge failed x1")).
 		OnClass(wf.Unavailable, merge.To(tStalled, "landing tip unavailable: stalled")).
 		OnClass(wf.Blocked, merge.To(tStalled, "merge failed: stalled")))
-	// gh has no PR-create constructor; the command is a keyed shell effect
-	// (re-running a created PR fails harmlessly). 6.8's Option 2 pushes the
-	// branch first (`gh pr create` refuses an unpushed one); a failed push skips
-	// the create and the finish stalls. A PR keeps worktree and branch.
+	// Push the reviewed SHA to the named branch. The PR effect verifies
+	// the remote just before creation and the actual PR head afterward.
+	// A failed push skips creation. A PR keeps the worktree and branch.
 	prEdge := openPR.To(disp, "pr-opened").With(
 		wf.Outside(shell.Effect(wf.KeyOf("finish-push", "{branch}"),
-			shell.Run("git", "push", "-u", "origin", "{branch}").In("{workdir}"))),
+			shell.RunWith("git", "push", "origin", wf.Template("{tip}:refs/heads/{branch}")).InTemplate(wf.Template("{workdir}")))),
 		wf.Outside(shell.Effect(wf.KeyOf("finish-pr", "{branch}"),
-			shell.Run("gh", "pr", "create", "--head", "{branch}", "--base", "{base}", "--fill").In("{workdir}"))))
-	openPR.Then(prEdge)
+			shell.RunWith("bash", "-c", finishPRScript, "finish-pr", wf.Template("{tip}"), wf.Template("{branch}"), wf.Template("{base}")).InTemplate(wf.Template("{workdir}")))))
+	prUnsafe := openPR.To(tStalled, "branch tip differs from the reported head: refuse PR").Optional().With(handoffLine("{landingWhy}")).Ends(endsStalled)
+	openPR.Route(func(o landOut, _ wf.Ctx) wf.Edge[OpenPR] {
+		if o.Why != "" {
+			return prUnsafe
+		}
+		return prEdge
+	}, prEdge, prUnsafe)
 	openPR.Retry(wf.Attempts(1, openPR.To(tStalled, "OpenPR failed x1")).
 		OnClass(wf.Unavailable, openPR.To(tStalled, "landing tip unavailable: stalled")).
 		OnClass(wf.Blocked, openPR.To(tStalled, "push or PR create failed: stalled")))
@@ -708,11 +746,12 @@ func stalledStage(chosen FinishOutcome, g RootGate) string {
 	return "before the menu answer landed"
 }
 
-// landOut is a landing disposition's outcome and, when the caller requires the
-// landed tip, the branch tip it landed.
+// landOut records the selected disposition and the checked branch tip.
+// Why explains why the disposition was refused before landing.
 type landOut struct {
 	Outcome FinishOutcome `json:"outcome"`
 	Tip     string        `json:"tip,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
+	Why     string        `json:"landingWhy,omitempty"`
 }
 
 // rootUnreadableLine is the root line when close-eligible could not be read.
@@ -772,13 +811,14 @@ type rootPendingOut struct {
 // the HandOff argv as the run params themselves, never through this output
 // (the exec rule: argv holds only definition text and supplied params).
 type handoffPlan struct {
-	Send        bool   `json:"send"`
-	Coordinator string `json:"handoffCoordinator"`
-	Command     string `json:"handoffCommand"`
-	Message     string `json:"handoffMessage"`
-	Why         string `json:"handoffWhy"`
-	Failure     string `json:"handoffFailure"`
-	Source      string `json:"handoffSource"` // run.md's coordinator line: the coordinatorSource param, or the legacy line
+	Send         bool   `json:"send"`
+	BranchUnsafe bool   `json:"branchUnsafe,omitempty"`
+	Coordinator  string `json:"handoffCoordinator"`
+	Command      string `json:"handoffCommand"`
+	Message      string `json:"handoffMessage"`
+	Why          string `json:"handoffWhy"`
+	Failure      string `json:"handoffFailure"`
+	Source       string `json:"handoffSource"` // run.md's coordinator line: the coordinatorSource param, or the legacy line
 	// Status is the status line sent, ReportLines report.md's section-1
 	// lines for it (status and outcome): the run's outcome follows the sent
 	// status, and report.md is rewritten to agree (sw-q8l8).
@@ -823,6 +863,7 @@ func handoffPlanOf(in FinishInput, coordinator, command string, st shell.Result)
 		"report: " + in.Report.Path,
 		status,
 		outcomeLine(status),
+		"Before landing, verify git rev-parse --verify refs/heads/" + in.Branch + " prints " + in.Tip + ". Merge commit " + in.Tip + ".",
 	}
 	// The documented limitations report-status lists (vision's readiness
 	// ruling): fixes tried through their schedule that never landed.
@@ -835,6 +876,29 @@ func handoffPlanOf(in FinishInput, coordinator, command string, st shell.Result)
 		"epic "+in.EpicID+" stays open: bd close "+in.EpicID+" accepts it once the branch has landed."), "\n") + "\n"
 	return p
 }
+
+// finishPRScript verifies the exact head visible at the PR boundary.
+const finishPRScript = `set -euo pipefail
+tip=$1 branch=$2 base=$3
+ref=refs/heads/$branch
+remote=$(git ls-remote --exit-code origin "$ref")
+read -r actual remote_ref <<<"$remote"
+if [[ $actual != "$tip" || $remote_ref != "$ref" ]]; then
+  printf 'PR refused: %s on origin is %s, expected %s\n' "$ref" "$actual" "$tip" >&2
+  exit 1
+fi
+url=$(gh pr create --head "$branch" --base "$base" --fill)
+[[ -n $url ]] || { echo 'PR create returned no URL' >&2; exit 1; }
+actual=$(gh pr view --json headRefOid --jq .headRefOid -- "$url") || {
+  printf 'PR %s opened but its head could not be verified against %s\n' "$url" "$tip" >&2
+  exit 1
+}
+if [[ $actual != "$tip" ]]; then
+  printf 'PR %s opened with head %s, expected %s\n' "$url" "$actual" "$tip" >&2
+  exit 1
+fi
+printf '%s\n' "$url"
+`
 
 // finishGateReason is why the finish gate did not let the run through as
 // ready, "" when it did: its facts unreadable, the suite's evidence

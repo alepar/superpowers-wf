@@ -10424,7 +10424,7 @@
     "op": "compute",
     "state": "superdesign/super-design/LedgerSpentKeep",
     "path": "Design#1",
-    "outputRef": "r3-sonnet/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@4378 (24060 bytes, sha256:f97c09474b984c5a)"
+    "outputRef": "r11-terra/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@1586 (8702 bytes, sha256:b63eb72cfccf52da)"
    },
    "defaultEdge": "superdesign/super-design/LedgerSpentKeep/edge[3]",
    "defaultSource": "recorded via superauto/super-design/LedgerSpentKeep",
