@@ -91,7 +91,7 @@ func (c Call[S, E]) To(target wf.State, label string) wf.Edge[S] { return c.Cmd.
 // Route installs an exhaustive Cases table over the script's exit Enum; lint
 // checks that every documented code has a case.
 func (c Call[S, E]) Route(cases ...wf.Case[S, E]) {
-	c.Cmd.RouteCases(wf.Cases[S, wf.RunResult, E](wf.ExitAs[E], c.exits, cases...))
+	c.Cmd.RouteCases(wf.Cases(wf.ExitAs[E], c.exits, cases...))
 }
 
 func exitName(code int, names map[int]string) string {

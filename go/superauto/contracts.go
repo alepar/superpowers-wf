@@ -642,7 +642,7 @@ func stubChild[S, I, R any, V comparable](name string, outcomes func(*wf.Def) wf
 		}
 		cases[i] = wf.On(v, e)
 	}
-	a.Spec(wf.PromptText("stub "+name+": choose the outcome"), wf.Retry[S](wf.Const(1), first))
+	a.Spec(wf.PromptText("stub "+name+": choose the outcome"), wf.Attempts(1, first))
 	a.RouteCases(wf.Cases(func(v V) V { return v }, enum, cases...))
 	return wf.Typed[I, R](d)
 }

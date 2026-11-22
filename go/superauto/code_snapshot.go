@@ -175,7 +175,7 @@ type codeSnapshotWritten[S any] struct{}
 type persisted struct{}
 
 func codeSnapshotBefore[S any](d *wf.Def, target, failed wf.State, facts func(wf.Ctx) CodeResult) *wf.Compute[S, codeSnapshot] {
-	s := wf.NewCompute[S, codeSnapshot](d, func(c wf.Ctx) (codeSnapshot, error) { return snapshotCode(facts(c)), nil })
+	s := wf.NewCompute[S](d, func(c wf.Ctx) (codeSnapshot, error) { return snapshotCode(facts(c)), nil })
 	checked := wf.NewCompute[codeSnapshotWritten[S], persisted](d, func(c wf.Ctx) (persisted, error) {
 		return persisted{}, verifyCodeSnapshot(c, wf.ComputedOf(c, s))
 	})

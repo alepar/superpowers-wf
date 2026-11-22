@@ -48,7 +48,7 @@ const (
 // next (the next round's CloseReady); it returns the state the progress edge
 // enters. stalled is the run's stalled stop.
 func wireRoundSuite(d *wf.Def, suite wf.Param, next, stalled wf.State) wf.State {
-	gate := wf.NewCompute[RoundSuiteGate, bool](d, func(c wf.Ctx) (bool, error) {
+	gate := wf.NewCompute[RoundSuiteGate](d, func(c wf.Ctx) (bool, error) {
 		return strings.TrimSpace(c.Param(suite)) != "", nil
 	})
 	roundSuite := SuiteStep[RoundSuite](d, SuiteFlags{Round: true})
@@ -58,7 +58,7 @@ func wireRoundSuite(d *wf.Def, suite wf.Param, next, stalled wf.State) wf.State 
 	wf.Hold(roundSuite, d.Lock("merge", wf.LockRunKey))
 	receipt, tree := ObserveSuiteReceipt(), bd.ListByLabel("sp:{epic}")
 	var red *wf.Compute[RoundSuiteRed, roundSuiteRedOut]
-	red = wf.NewCompute[RoundSuiteRed, roundSuiteRedOut](d, func(c wf.Ctx) (roundSuiteRedOut, error) {
+	red = wf.NewCompute[RoundSuiteRed](d, func(c wf.Ctx) (roundSuiteRedOut, error) {
 		return readRoundSuiteRed(c, receipt, tree, wf.ComputedOf(c, red), c.Count(measured))
 	}).Observes(receipt, tree)
 
@@ -73,7 +73,7 @@ func wireRoundSuite(d *wf.Def, suite wf.Param, next, stalled wf.State) wf.State 
 	green := roundSuite.To(next, "round suite green")
 	unmeasured := roundSuite.To(next, "round suite not measured")
 	toRed := roundSuite.To(red, "round suite red")
-	roundSuite.Retry(wf.Retry[RoundSuite](wf.Const(2), roundSuite.To(next, "round suite failed to run twice: not measured")).
+	roundSuite.Retry(wf.Attempts(2, roundSuite.To(next, "round suite failed to run twice: not measured")).
 		OnClass(wf.Blocked, roundSuite.To(next, "round suite blocked: not measured")))
 	roundSuite.Route(func(r wf.RunResult, _ wf.Ctx) wf.Edge[RoundSuite] {
 		m, err := ParseSuiteReceipt(r)
@@ -86,7 +86,7 @@ func wireRoundSuite(d *wf.Def, suite wf.Param, next, stalled wf.State) wf.State 
 		return toRed.With(persistSuiteReceipt(r))
 	}, green, unmeasured, toRed.With(persistSuiteReceipt(wf.RunResult{})))
 
-	red.Retry(wf.Retry[RoundSuiteRed](wf.Const(1), red.To(next, "round suite red, fix bead not decided: going on")).
+	red.Retry(wf.Attempts(1, red.To(next, "round suite red, fix bead not decided: going on")).
 		OnClass(wf.Unavailable, red.To(next, "round suite red, tracker unavailable: going on")).
 		OnClass(wf.Blocked, red.To(trackerRepair[RoundSuiteTrackerRefused, RoundSuiteTrackerRepair](d, "{epic}", red, stalled), TrackerRefusedLabel)))
 	filed, open := red.To(next, "fix bead filed"), red.To(next, "fix bead already open")

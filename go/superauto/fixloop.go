@@ -154,7 +154,7 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 	}
 	// A route closure sees earlier states' outputs, not its own, so PunchItems
 	// reads the items and FileFixBeads routes on them.
-	punchRead := wf.NewCompute[PunchItems, topFixBeads](d, func(c wf.Ctx) (topFixBeads, error) {
+	punchRead := wf.NewCompute[PunchItems](d, func(c wf.Ctx) (topFixBeads, error) {
 		items, deferred, err := in.Items(c)
 		if err != nil {
 			return topFixBeads{}, err
@@ -203,7 +203,7 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 	// differs from every earlier filing.
 	var ledgerItems *wf.Compute[LedgerItems, topFixBeads]
 	if ledgerOn && in.RouteBack != nil {
-		ledgerItems = wf.NewCompute[LedgerItems, topFixBeads](d, func(c wf.Ctx) (topFixBeads, error) {
+		ledgerItems = wf.NewCompute[LedgerItems](d, func(c wf.Ctx) (topFixBeads, error) {
 			l, err := readLedger(c)
 			if err != nil {
 				return topFixBeads{}, err
@@ -244,7 +244,7 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 	}
 	// FixWire adds the dependency edges once the fix beads exist: bd.DepAdd takes
 	// bead ids, and a bead has its id only after bd.Create.
-	fixWire := wf.NewCompute[FixWire, topFixBeads](d, func(c wf.Ctx) (topFixBeads, error) {
+	fixWire := wf.NewCompute[FixWire](d, func(c wf.Ctx) (topFixBeads, error) {
 		beads, err := wf.Observed(c, in.EpicBeads)
 		if err != nil {
 			return topFixBeads{}, err
@@ -293,7 +293,7 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 		}
 		return out
 	}
-	fixBeads := wf.NewCompute[FileFixBeads, bool](d, func(c wf.Ctx) (bool, error) {
+	fixBeads := wf.NewCompute[FileFixBeads](d, func(c wf.Ctx) (bool, error) {
 		out := planned(c)
 		return len(out.Items) > 0 || out.OpenWork > 0, nil
 	})
@@ -314,12 +314,12 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 	}
 	if ledgerItems != nil {
 		ledgerItems.Observes(ledgerRead, in.EpicBeads)
-		ledgerItems.Retry(wf.Retry[LedgerItems](wf.Const(1), ledgerItems.To(in.Restart, "LedgerItems failed x1")).
+		ledgerItems.Retry(wf.Attempts(1, ledgerItems.To(in.Restart, "LedgerItems failed x1")).
 			OnClass(wf.Unavailable, ledgerItems.To(in.Restart, "ledger or beads unreadable: restart")))
 		if in.Plan != nil {
 			toPlan := ledgerItems.To(in.Plan, "route-back items read: plan their fixes")
 			toFile := ledgerItems.To(fixBeads, "route-back items read")
-			ledgerItems.RouteCases(wf.Cases[LedgerItems, topFixBeads](func(o topFixBeads) bool { return hasEntryItems(o.Items) }, haveEntries,
+			ledgerItems.RouteCases(wf.Cases(func(o topFixBeads) bool { return hasEntryItems(o.Items) }, haveEntries,
 				wf.OnRoute(true, func(c wf.Ctx) wf.Edge[LedgerItems] {
 					if in.Preplanned != nil && in.Preplanned(c) {
 						return toFile
@@ -331,10 +331,10 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 			ledgerItems.RouteCases(topNext[LedgerItems, topFixBeads](ledgerItems.To(fixBeads, "route-back items read")))
 		}
 	}
-	punchRead.Retry(wf.Retry[PunchItems](wf.Const(1), punchRead.To(in.Restart, "PunchItems failed x1")).
+	punchRead.Retry(wf.Attempts(1, punchRead.To(in.Restart, "PunchItems failed x1")).
 		OnClass(wf.Unavailable, punchRead.To(in.Restart, "punch list unreadable: restart")))
 	fixWire.Observes(in.EpicBeads)
-	fixWire.Retry(wf.Retry[FixWire](wf.Const(1), fixWire.To(in.Restart, "FixWire failed x1")).
+	fixWire.Retry(wf.Attempts(1, fixWire.To(in.Restart, "FixWire failed x1")).
 		OnClass(wf.Unavailable, fixWire.To(in.Restart, "fix beads unreadable: restart")).
 		OnClass(wf.Blocked, fixWire.To(in.Restart, "fix bead wiring failed: restart").Ends(endsTrackerUnrepaired)))
 
@@ -359,13 +359,13 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 	noWork := fixBeads.To(in.NoWork, "no in-scope work: the loop exits").Optional().With(in.NoWorkEffects...)
 	haveWork := wf.NewEnum(d, "in-scope-work", true, false)
 	if in.Plan != nil {
-		punchRead.RouteCases(wf.Cases[PunchItems, topFixBeads](func(o topFixBeads) bool { return hasEntryItems(o.Items) }, haveEntries,
+		punchRead.RouteCases(wf.Cases(func(o topFixBeads) bool { return hasEntryItems(o.Items) }, haveEntries,
 			wf.On(true, punchRead.To(in.Plan, "punch list and beads read: plan the fixes")),
 			wf.On(false, punchRead.To(fixBeads, "punch list and beads read"))))
 	} else {
 		punchRead.RouteCases(topNext[PunchItems, topFixBeads](punchRead.To(fixBeads, "punch list and beads read")))
 	}
-	fixBeads.RouteCases(wf.Cases[FileFixBeads, bool](func(b bool) bool { return b }, haveWork,
+	wf.RouteValue(fixBeads, haveWork,
 		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[FileFixBeads] {
 			out := planned(c)
 			round, epic := roundOf(c), in.Epic(c)
@@ -392,13 +392,13 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 			}
 			return noWork
 		}, noWork),
-	))
-	fixBeads.Retry(wf.Retry[FileFixBeads](wf.Const(1), fixBeads.To(in.Restart, "FileFixBeads failed x1")).
+	)
+	fixBeads.Retry(wf.Attempts(1, fixBeads.To(in.Restart, "FileFixBeads failed x1")).
 		OnClass(wf.Blocked, fixBeads.To(in.Restart, "fix bead filing failed: restart").Ends(endsTrackerUnrepaired)))
 	// Each fix bead blocks the sweep: dependent the sweep, blocker the fix, both
 	// ids read from the epic's beads now that the fixes exist. No sweep bead, or
 	// a fix not found: no edge for it.
-	fixWire.RouteCases(wf.CasesOpen[FixWire, topFixBeads](func(topFixBeads) bool { return true },
+	fixWire.RouteCases(wf.CasesOpen(func(topFixBeads) bool { return true },
 		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[FixWire] {
 			beads, err := wf.Observed(c, in.EpicBeads)
 			if err != nil {

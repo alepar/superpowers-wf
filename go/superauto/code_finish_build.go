@@ -85,7 +85,7 @@ exit "$rc"`
 // count of red finish builds; round is where a red build goes with its fix
 // bead.
 func wireFinishBuild(d *wf.Def, build wf.Param, next, round wf.State) (wf.State, wf.Counter) {
-	gate := wf.NewCompute[FinishBuildGate, bool](d, func(c wf.Ctx) (bool, error) {
+	gate := wf.NewCompute[FinishBuildGate](d, func(c wf.Ctx) (bool, error) {
 		return strings.TrimSpace(c.Param(build)) != "", nil
 	})
 	run := wf.NewCommand[FinishBuild](d, "bash", "-c", "{"+BuildParam+"}").In("{integrationWorktree}")
@@ -121,7 +121,7 @@ func wireFinishBuild(d *wf.Def, build wf.Param, next, round wf.State) (wf.State,
 	}, green.With(finishBuildFact(wf.RunResult{})), again.With(finishBuildFact(wf.RunResult{}), finishBuildFixBead("{n}", "{output}")), spent.With(finishBuildFact(wf.RunResult{})))
 	// A build that cannot run is not a green build: the fact records it and
 	// the run goes on to Finish not ready.
-	run.Retry(wf.Retry[FinishBuild](wf.Const(2), spent.With(finishBuildFact(wf.RunResult{Exit: -1, Stderr: "the build command could not run"}))).
+	run.Retry(wf.Attempts(2, spent.With(finishBuildFact(wf.RunResult{Exit: -1, Stderr: "the build command could not run"}))).
 		OnClass(wf.Blocked, spent.With(finishBuildFact(wf.RunResult{Exit: -1, Stderr: "the build command was blocked"}))))
 
 	none := smoke.To(next, "no smoke command: Finish")
@@ -144,7 +144,7 @@ func wireFinishBuild(d *wf.Def, build wf.Param, next, round wf.State) (wf.State,
 	}, none, unchecked.With(finishSmokeUnchecked("{why}")), smokeGreen.With(finishSmokeFact(wf.RunResult{})), smokeAgain.With(finishSmokeFact(wf.RunResult{}), finishSmokeFixBead("{n}", "{output}")), smokeSpent.With(finishSmokeFact(wf.RunResult{})))
 	// A smoke that cannot run (the adapter failed or hit its own deadline) is
 	// not checked: recorded, the run goes on to Finish not ready.
-	smoke.Retry(wf.Retry[FinishSmoke](wf.Const(1), unchecked.With(finishSmokeUnchecked("the smoke command could not run"))).
+	smoke.Retry(wf.Attempts(1, unchecked.With(finishSmokeUnchecked("the smoke command could not run"))).
 		OnClass(wf.Blocked, unchecked.With(finishSmokeUnchecked("the smoke command was blocked"))))
 	return gate, reds
 }

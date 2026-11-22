@@ -127,7 +127,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	outcomeEnum := finishOutcomes(d)
 
 	// ------------------------------------------------ states, in flow order
-	ready := wf.NewCompute[FinishReady, ReadyFacts](d, func(c wf.Ctx) (ReadyFacts, error) {
+	ready := wf.NewCompute[FinishReady](d, func(c wf.Ctx) (ReadyFacts, error) {
 		exists, err := wf.Observed(c, fsx.Exists(inRecords(ReportPath)))
 		if err != nil {
 			return ReadyFacts{}, err
@@ -168,12 +168,12 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 			return out, nil
 		}
 	}
-	merge := wf.NewCompute[Merge, landOut](d, landing(FinishMergedOutcome)).Observes(landTip)
-	openPR := wf.NewCompute[OpenPR, landOut](d, landing(FinishPROutcome)).Observes(landTip)
-	keep := wf.NewCompute[Keep, FinishOutcome](d, func(wf.Ctx) (FinishOutcome, error) { return FinishKeptOutcome, nil })
+	merge := wf.NewCompute[Merge](d, landing(FinishMergedOutcome)).Observes(landTip)
+	openPR := wf.NewCompute[OpenPR](d, landing(FinishPROutcome)).Observes(landTip)
+	keep := wf.NewCompute[Keep](d, func(wf.Ctx) (FinishOutcome, error) { return FinishKeptOutcome, nil })
 	confirm := wf.NewGate[ConfirmDiscard, ConfirmAnswer](d,
 		"Type the word discard to abandon this branch and its worktree.", confirmEnum, wf.Reserved)
-	discard := wf.NewCompute[Discard, FinishOutcome](d, func(wf.Ctx) (FinishOutcome, error) { return FinishDiscardedOutcome, nil })
+	discard := wf.NewCompute[Discard](d, func(wf.Ctx) (FinishOutcome, error) { return FinishDiscardedOutcome, nil })
 
 	// The hand-off (finish-menu plan): with a recorded coordinator the run
 	// sends one message (branch, base, head, report path, status line) through
@@ -224,16 +224,16 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		}
 		return p, nil
 	}
-	handoffCheck := wf.NewCompute[HandOffCheck, handoffPlan](d, planHandoff).Observes(readyStatus)
-	coordinatorCheck := wf.NewCompute[CoordinatorCheck, handoffPlan](d, planHandoff).Observes(readyStatus)
+	handoffCheck := wf.NewCompute[HandOffCheck](d, planHandoff).Observes(readyStatus)
+	coordinatorCheck := wf.NewCompute[CoordinatorCheck](d, planHandoff).Observes(readyStatus)
 	handOff := shell.Command[HandOff](d, shell.Run("bash", HandoffScript, "{handoff}", "{coordinator}").WithStdin("{handoffMessage}").In("{workdir}"))
-	handedOff := wf.NewCompute[HandedOff, FinishOutcome](d, func(wf.Ctx) (FinishOutcome, error) { return FinishHandedOffOutcome, nil })
+	handedOff := wf.NewCompute[HandedOff](d, func(wf.Ctx) (FinishOutcome, error) { return FinishHandedOffOutcome, nil })
 	stop := InvokeBase[CleanupStop](d, StopRunProcesses, wf.PathTemplate("{worktree}"))
 	remove := InvokeBase[CleanupRemove](d, RemoveTaskWorktree, wf.PathTemplate("{worktree}"), "{branch}", "{base}")
 	discardRemove := InvokeBase[DiscardRemove](d, RemoveTaskWorktree, "--discard", wf.PathTemplate("{worktree}"), "{branch}")
 
 	stopCheck := shell.Observe(shell.Run("bash", "{assets}/super-code/scripts/stop-run-processes", "--check", wf.PathTemplate("{worktree}")).In("."))
-	facts := wf.NewCompute[RecordCleanup, CleanupFacts](d, func(c wf.Ctx) (CleanupFacts, error) {
+	facts := wf.NewCompute[RecordCleanup](d, func(c wf.Ctx) (CleanupFacts, error) {
 		// A removed worktree has no status to read and nothing left to retain;
 		// the steps after it then run in the base checkout.
 		present, err := wf.Observed(c, fsx.Exists("{worktree}"))
@@ -270,7 +270,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		}
 		return FinishStalledOutcome
 	}
-	disp := wf.NewCompute[Disposition, FinishOutcome](d, func(c wf.Ctx) (FinishOutcome, error) { return chosen(c), nil })
+	disp := wf.NewCompute[Disposition](d, func(c wf.Ctx) (FinishOutcome, error) { return chosen(c), nil })
 	var suiteDone *wf.Compute[VerifyRecorded, VerifyOutcome] // declared with the suite below
 	// Before the menu, close-eligible is not read (it is checked at the close),
 	// so a bd outage cannot hold the run short of the human's menu.
@@ -281,13 +281,13 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	nitFinalizationFailures := d.Counter("nitFinalizationFailures")
 	nitCloseReason := inRecords("dropped-nit-close.txt")
 	nitCloseRead := shell.Observe(shell.Run("bash", "-c", receiptReadScript, "dropped-nit-close", nitCloseReason))
-	pending := wf.NewCompute[RootPendingLine, rootPendingOut](d, func(c wf.Ctx) (rootPendingOut, error) {
+	pending := wf.NewCompute[RootPendingLine](d, func(c wf.Ctx) (rootPendingOut, error) {
 		in := wf.InputOf[FinishInput](c)
 		g := RootGateOf(RootFacts{Epic: in.EpicID, Review: in.Review, SuiteGreen: true,
 			OpenFindings: observedOpenFindings(c, rootLedger), CloseEligible: true})
 		return rootPendingOut{Line: g.Line}, nil
 	}).Observes(rootLedger)
-	root := wf.NewCompute[RootAcceptance, RootGate](d, func(c wf.Ctx) (RootGate, error) {
+	root := wf.NewCompute[RootAcceptance](d, func(c wf.Ctx) (RootGate, error) {
 		in := wf.InputOf[FinishInput](c)
 		if chosen(c) == FinishDiscardedOutcome { // nothing to read: a discard never closes
 			return RootGateOf(RootFacts{Epic: in.EpicID, Outcome: FinishDiscardedOutcome}), nil
@@ -334,7 +334,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		return ""
 	}
 	clear := Invoke[ClearMarker](d, RunMarkerClear)
-	conclude := wf.NewCompute[Conclude, FinishOutcome](d, func(c wf.Ctx) (FinishOutcome, error) { return chosen(c), nil })
+	conclude := wf.NewCompute[Conclude](d, func(c wf.Ctx) (FinishOutcome, error) { return chosen(c), nil })
 
 	tMerged := wf.NewTerminal[FinishMerged](d, wf.Success)
 	tPR := wf.NewTerminal[FinishPR](d, wf.Success)
@@ -390,14 +390,14 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	// script: an unreadable world stops the run as stalled.
 	ready.Observes(fsx.Exists(inRecords(ReportPath)), readyStatus)
 	// Unreadable gate facts hand off not ready (vision A3), never stall.
-	ready.Retry(wf.Retry[FinishReady](wf.Const(1), ready.To(handoffCheck, "FinishReady failed x1: hand off not ready").Optional().With(i2Unreadable.Inc(), setPhase(string(PhaseFinish)))).
+	ready.Retry(wf.Attempts(1, ready.To(handoffCheck, "FinishReady failed x1: hand off not ready").Optional().With(i2Unreadable.Inc(), setPhase(string(PhaseFinish)))).
 		OnClass(wf.Unavailable, ready.To(handoffCheck, "run files unreadable: hand off not ready").Optional().With(i2Unreadable.Inc(), setPhase(string(PhaseFinish)))))
 	facts.Observes(fsx.Exists("{worktree}"), git.Status("{worktree}"), stopCheck)
-	facts.Retry(wf.Retry[RecordCleanup](wf.Const(1), facts.To(tStalled, "RecordCleanup failed x1")).
+	facts.Retry(wf.Attempts(1, facts.To(tStalled, "RecordCleanup failed x1")).
 		OnClass(wf.Unavailable, facts.To(tStalled, "cleanup facts unreadable: stalled")))
 
 	// ------------------------------------------------ gate I2 and the suite
-	ready.RouteCases(wf.Cases[FinishReady, ReadyFacts](func(r ReadyFacts) bool { return r.Ready }, readyEnum,
+	ready.RouteCases(wf.Cases(func(r ReadyFacts) bool { return r.Ready }, readyEnum,
 		wf.On(true, ready.To(verify, "ready").Optional().With(setPhase(string(PhaseFinish)))),
 		// A run never ends without a hand-off (vision A3, spw-x5r): a run that
 		// is not ready at gate I2 (a stalled status, a missing whole-epic
@@ -413,7 +413,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	// the exit alone: SuiteEvidence.Green must hold too, so an invalid
 	// measurement that exited 0 stalls.
 	suiteReceipt, suiteIdentity := ObserveSuiteReceipt(), ObserveSuiteIdentity()
-	suiteDone = wf.NewCompute[VerifyRecorded, VerifyOutcome](d, func(c wf.Ctx) (VerifyOutcome, error) {
+	suiteDone = wf.NewCompute[VerifyRecorded](d, func(c wf.Ctx) (VerifyOutcome, error) {
 		if o := wf.EdgeOutcome(c); o.Failed() {
 			return VerifyOutcome{Exit: -1}, nil
 		}
@@ -437,7 +437,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	suiteDone.Observes(suiteReceipt, suiteIdentity)
 	// Suite evidence the run cannot record or read hands off not ready
 	// (vision A3), never stalls: the reason rides the counter.
-	suiteDone.Retry(wf.Retry[VerifyRecorded](wf.Const(1), suiteDone.To(handoffCheck, "suite-receipt-unreadable: hand off not ready").With(suiteUnrecorded.Inc())).
+	suiteDone.Retry(wf.Attempts(1, suiteDone.To(handoffCheck, "suite-receipt-unreadable: hand off not ready").With(suiteUnrecorded.Inc())).
 		OnClass(wf.Blocked, suiteDone.To(handoffCheck, "finishSuite line not written: hand off not ready").With(suiteUnrecorded.Inc())))
 	suiteRecorded := verify.To(suiteDone, "suite-recorded").Optional()
 	verify.Route(func(r wf.RunResult, _ wf.Ctx) wf.Edge[VerifyTests] {
@@ -468,9 +468,9 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	// the person decides at the menu (fix-loop-depth §8). Blocked (its receipt
 	// not persisted, or not applied and not re-issued) is state the run cannot
 	// trust: it stalls.
-	verify.Retry(wf.Retry[VerifyTests](wf.Const(2), verify.To(exit.Check, "suite failed to run twice: not verified, on to the menu").With(finishSuiteLine("not verified: the suite failed to run twice"))).
+	verify.Retry(wf.Attempts(2, verify.To(exit.Check, "suite failed to run twice: not verified, on to the menu").With(finishSuiteLine("not verified: the suite failed to run twice"))).
 		OnClass(wf.Blocked, verify.To(stall.Cmd, "suite blocked: not verified")))
-	suiteDone.RouteCases(wf.CasesOpen[VerifyRecorded, VerifyOutcome](func(o VerifyOutcome) int { return o.Exit },
+	suiteDone.RouteCases(wf.CasesOpen(func(o VerifyOutcome) int { return o.Exit },
 		wf.On(0, suiteDone.To(exit.Check, "suite-green")),
 		wf.On(suiteExitSkipped, suiteDone.To(exit.Check, "suite-skipped")),
 		// Exit -1 is evidence the run does not have: the receipt write failed,
@@ -481,10 +481,9 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 			With(suiteUnrecorded.Inc(), finishSuiteLine("not verified: the suite's evidence is missing or invalid"))),
 	).Otherwise(suiteDone.To(exit.Check, "suite-failed: on to the menu, reported").With(finishSuiteLine("red: the suite failed when re-run at finish"))))
 
-	pending.Retry(wf.Retry[RootPendingLine](wf.Const(1), pending.To(stall.Cmd, "RootPendingLine failed x1")).
+	pending.Retry(wf.Attempts(1, pending.To(stall.Cmd, "RootPendingLine failed x1")).
 		OnClass(wf.Unavailable, pending.To(stall.Cmd, "findings ledger unavailable: stalled, the root stays open")))
-	pendingNext := pending.To(handoffCheck, "root pending").Optional().With(rootLine("{rootPendingLine}"))
-	pending.Then(pendingNext)
+	pending.Then(pending.To(handoffCheck, "root pending").Optional().With(rootLine("{rootPendingLine}")))
 
 	stalled := stall.To(tStalled, "stalled-recorded")
 	stall.Route(wf.On(StatusOK, stalled), wf.On(StatusBadInput, stalled))
@@ -518,7 +517,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	checkStall := handoffCheck.To(stall.Cmd, "status stalled at the hand-off: stall").Ends(endsStalled)
 	// report.md's rewrite failing stops the hand-off: the menu, as when it
 	// cannot go.
-	handoffCheck.Retry(wf.Retry[HandOffCheck](wf.Const(1), handoffCheckUnreadable).
+	handoffCheck.Retry(wf.Attempts(1, handoffCheckUnreadable).
 		OnClass(wf.Blocked, handoffCheck.To(menu, "report.md not rewritten: the menu")))
 	handoffCheck.Route(func(p handoffPlan, _ wf.Ctx) wf.Edge[HandOffCheck] {
 		switch {
@@ -538,7 +537,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	againStall := coordinatorCheck.To(stall.Cmd, "status stalled at the hand-off: stall").Ends(endsStalled)
 	// report.md's rewrite failing stops the hand-off: the menu, as when it
 	// cannot go.
-	coordinatorCheck.Retry(wf.Retry[CoordinatorCheck](wf.Const(1), coordinatorCheckUnreadable).
+	coordinatorCheck.Retry(wf.Attempts(1, coordinatorCheckUnreadable).
 		OnClass(wf.Blocked, coordinatorCheck.To(menu, "report.md not rewritten: the menu")))
 	coordinatorCheck.Route(func(p handoffPlan, _ wf.Ctx) wf.Edge[CoordinatorCheck] {
 		switch {
@@ -562,10 +561,9 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		}
 		return notSent.With(handoffLine(handoffFailure(r)))
 	}, sent, notSent)
-	handOff.Retry(wf.Retry[HandOff](wf.Const(1), handOff.To(menu, "hand-off command could not run: the menu").Optional().With(handoffLine("failed: the handoff command could not run"))).
+	handOff.Retry(wf.Attempts(1, handOff.To(menu, "hand-off command could not run: the menu").Optional().With(handoffLine("failed: the handoff command could not run"))).
 		OnClass(wf.Blocked, handOff.To(menu, "hand-off blocked: the menu")))
-	handedOffEdge := handedOff.To(disp, "handed-off").Optional()
-	handedOff.Then(handedOffEdge)
+	handedOff.Then(handedOff.To(disp, "handed-off").Optional())
 
 	// Merge into the base: history is merged, never rewritten. The effect is
 	// keyed and runs when the edge is taken, after the human's answer.
@@ -581,7 +579,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	merge.Then(mergeEdge)
 	// The landing computes swallow an unreadable tip (the root then stays
 	// open); a compute that still fails stalls before anything lands.
-	merge.Retry(wf.Retry[Merge](wf.Const(1), merge.To(tStalled, "Merge failed x1")).
+	merge.Retry(wf.Attempts(1, merge.To(tStalled, "Merge failed x1")).
 		OnClass(wf.Unavailable, merge.To(tStalled, "landing tip unavailable: stalled")).
 		OnClass(wf.Blocked, merge.To(tStalled, "merge failed: stalled")))
 	// gh has no PR-create constructor; the command is a keyed shell effect
@@ -594,11 +592,10 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		wf.Outside(shell.Effect(wf.KeyOf("finish-pr", "{branch}"),
 			shell.Run("gh", "pr", "create", "--head", "{branch}", "--base", "{base}", "--fill").In("{workdir}"))))
 	openPR.Then(prEdge)
-	openPR.Retry(wf.Retry[OpenPR](wf.Const(1), openPR.To(tStalled, "OpenPR failed x1")).
+	openPR.Retry(wf.Attempts(1, openPR.To(tStalled, "OpenPR failed x1")).
 		OnClass(wf.Unavailable, openPR.To(tStalled, "landing tip unavailable: stalled")).
 		OnClass(wf.Blocked, openPR.To(tStalled, "push or PR create failed: stalled")))
-	keepEdge := keep.To(disp, "kept").Optional()
-	keep.Then(keepEdge)
+	keep.Then(keep.To(disp, "kept").Optional())
 
 	// Discard is two decisions: the menu answer, then the typed word. Anything
 	// but the exact word goes back to the menu.
@@ -606,8 +603,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		wf.On(ConfirmTyped, confirm.To(discard, "typed-discard")),
 		wf.On(ConfirmOther, confirm.To(menu, "not-confirmed")),
 	)
-	discardEdge := discard.To(stop.Cmd, "discard")
-	discard.Then(discardEdge)
+	discard.ThenTo(stop.Cmd, "discard")
 
 	// ------------------------------------------------ cleanup, fail closed
 	// Invariant 17: every non-zero or unknown exit routes to RecordCleanup,
@@ -637,14 +633,14 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	// ------------------------------------------------ root acceptance, marker, terminal
 	// Every chosen outcome goes through the gate: a discard never closes the
 	// root (RootGateOf), and the root line says so.
-	disp.RouteCases(wf.Cases[Disposition, FinishOutcome](func(o FinishOutcome) FinishOutcome { return o }, outcomeEnum,
+	wf.RouteValue(disp, outcomeEnum,
 		wf.On(FinishMergedOutcome, disp.To(root, "acceptance")),
 		wf.On(FinishPROutcome, disp.To(root, "acceptance")),
 		wf.On(FinishKeptOutcome, disp.To(root, "acceptance")),
 		wf.On(FinishHandedOffOutcome, disp.To(root, "acceptance: the coordinator lands it")),
 		wf.On(FinishDiscardedOutcome, disp.To(root, "discarded: root stays open")),
 		wf.On(FinishStalledOutcome, disp.To(clear.Cmd, "stalled: no root close")),
-	))
+	)
 
 	// The root closes only when ready and accepted (RootGateOf); otherwise it
 	// stays open and run.md's root line names every failing condition. An
@@ -676,25 +672,25 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		}
 		return rootAfterDrops.With(dropReason(r.Stdout))
 	}, rootAfterDrops.With(dropReason("{reason}")), failedDrops)
-	finalizeNits.Retry(wf.Retry[FinalizeDroppedNits](wf.Const(1), failedDrops).
+	finalizeNits.Retry(wf.Attempts(1, failedDrops).
 		OnClass(wf.Blocked, failedDrops).
 		OnClass(wf.Unavailable, failedDrops))
 	wf.MaxVisits(wf.Const(1), finalizeNits.To(clear.Cmd, "dropped Nit finalization already attempted: keep root open").
 		Optional().With(rootLine("{rootLine}")))
-	root.Retry(wf.Retry[RootAcceptance](wf.Const(1), root.To(clear.Cmd, "root facts unavailable: keep-root-open").Optional().
+	root.Retry(wf.Attempts(1, root.To(clear.Cmd, "root facts unavailable: keep-root-open").Optional().
 		With(rootLine(rootUnreadableLine))).
 		OnClass(wf.Blocked, root.To(tStalled, "root close failed: stalled").Ends(endsTrackerUnrepaired)))
 	cleared := clear.To(conclude, "marker-cleared")
 	clear.Route(wf.On(MarkerOK, cleared))
 
-	conclude.RouteCases(wf.Cases[Conclude, FinishOutcome](func(o FinishOutcome) FinishOutcome { return o }, outcomeEnum,
+	wf.RouteValue(conclude, outcomeEnum,
 		wf.On(FinishMergedOutcome, conclude.To(tMerged, "merged").Optional()),
 		wf.On(FinishPROutcome, conclude.To(tPR, "pr")),
 		wf.On(FinishKeptOutcome, conclude.To(tKept, "kept").Optional()),
 		wf.On(FinishHandedOffOutcome, conclude.To(tHandedOff, "handed off").Optional()),
 		wf.On(FinishDiscardedOutcome, conclude.To(tDiscarded, "discarded").Optional()),
 		wf.On(FinishStalledOutcome, conclude.To(tStalled, "stalled").Ends(endsStalled)),
-	))
+	)
 	return wf.Typed[FinishInput, FinishResult](d)
 }
 

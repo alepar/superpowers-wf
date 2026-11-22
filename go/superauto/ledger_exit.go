@@ -904,7 +904,7 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 		budget = func(wf.Ctx) int { return 0 }
 	}
 	ledgerRead := ledgerObservation()
-	check := wf.NewCompute[LedgerCheck, ledgerCheckOut](d, func(c wf.Ctx) (ledgerCheckOut, error) {
+	check := wf.NewCompute[LedgerCheck](d, func(c wf.Ctx) (ledgerCheckOut, error) {
 		lr, err := wf.Observed(c, ledgerRead)
 		if err != nil {
 			return ledgerCheckOut{}, err
@@ -1016,7 +1016,7 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 	} else {
 		check.Observes(ledgerRead, in.EpicBeads, in.Head)
 	}
-	check.Retry(wf.Retry[LedgerCheck](wf.Const(1), check.To(in.Restart, "LedgerCheck failed x1: ledger unreadable")).
+	check.Retry(wf.Attempts(1, check.To(in.Restart, "LedgerCheck failed x1: ledger unreadable")).
 		OnClass(wf.Unavailable, check.To(in.Restart, "ledger, beads or HEAD unavailable: restart")).
 		OnClass(wf.Blocked, check.To(in.Restart, "ledger write failed: restart")))
 
@@ -1115,22 +1115,22 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 			return out, nil
 		}
 	}
-	keep := wf.NewCompute[LedgerKeep, ledgerDecidedOut](d, decided(false, false))
+	keep := wf.NewCompute[LedgerKeep](d, decided(false, false))
 	keep.Observes(ledgerRead, in.EpicBeads)
 	var spentKeep *wf.Compute[LedgerSpentKeep, ledgerDecidedOut]
 	if in.Spent != nil {
-		spentKeep = wf.NewCompute[LedgerSpentKeep, ledgerDecidedOut](d, decided(false, true))
+		spentKeep = wf.NewCompute[LedgerSpentKeep](d, decided(false, true))
 		spentKeep.Observes(ledgerRead, in.EpicBeads)
-		spentKeep.Retry(wf.Retry[LedgerSpentKeep](wf.Const(1), spentKeep.To(in.Restart, "LedgerSpentKeep failed x1")).
+		spentKeep.Retry(wf.Attempts(1, spentKeep.To(in.Restart, "LedgerSpentKeep failed x1")).
 			OnClass(wf.Unavailable, spentKeep.To(in.Restart, "ledger or beads unavailable: restart")).
 			OnClass(wf.Blocked, spentKeep.To(in.Restart, "kept beads or ledger write failed: restart").Ends(endsTrackerUnrepaired)))
 	}
-	decide := wf.NewCompute[LedgerDecide, ledgerDecidedOut](d, decided(true, false))
+	decide := wf.NewCompute[LedgerDecide](d, decided(true, false))
 	decide.Observes(ledgerRead, in.EpicBeads, decideRead)
-	keep.Retry(wf.Retry[LedgerKeep](wf.Const(1), keep.To(in.Restart, "LedgerKeep failed x1")).
+	keep.Retry(wf.Attempts(1, keep.To(in.Restart, "LedgerKeep failed x1")).
 		OnClass(wf.Unavailable, keep.To(in.Restart, "ledger or beads unavailable: restart")).
 		OnClass(wf.Blocked, keep.To(in.Restart, "kept beads or ledger write failed: restart").Ends(endsTrackerUnrepaired)))
-	decide.Retry(wf.Retry[LedgerDecide](wf.Const(1), decide.To(in.Restart, "LedgerDecide failed x1")).
+	decide.Retry(wf.Attempts(1, decide.To(in.Restart, "LedgerDecide failed x1")).
 		OnClass(wf.Unavailable, decide.To(in.Restart, "ledger, beads or decisions unavailable: restart")).
 		OnClass(wf.Blocked, decide.To(in.Restart, "decided beads or ledger write failed: restart").Ends(endsTrackerUnrepaired)))
 	gate.Answers(

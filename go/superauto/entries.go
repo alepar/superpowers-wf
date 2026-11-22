@@ -110,16 +110,16 @@ func newEntryPrelude(d *wf.Def, slug wf.Param, base wf.Param, skill string, phas
 	wrote := wf.NewEnum(d, "run-md-written", true, false)
 
 	trackerProbe := bd.Ready("")
-	tracker := wf.NewCompute[PreflightTracker, bool](d, func(c wf.Ctx) (bool, error) {
+	tracker := wf.NewCompute[PreflightTracker](d, func(c wf.Ctx) (bool, error) {
 		return trackerReady(c, trackerProbe)
 	})
 	wf.DoneWhen(tracker, trackerProbe, "bd answers a read-only query: the tracker is installed and initialised")
-	flags := wf.NewCompute[Flags, Options](d, func(c wf.Ctx) (Options, error) {
+	flags := wf.NewCompute[Flags](d, func(c wf.Ctx) (Options, error) {
 		return wf.OptionsOf(c, opts), nil
 	})
 	baseProbe := git.MergeBase("{repo}", "{base}", "HEAD")
 	tree := func(c wf.Ctx) string { return strings.ReplaceAll(topWorktreePath, "{slug}", c.Param(slug)) }
-	workspace := wf.NewCompute[Workspace, BaseRecord](d, func(c wf.Ctx) (BaseRecord, error) {
+	workspace := wf.NewCompute[Workspace](d, func(c wf.Ctx) (BaseRecord, error) {
 		mb, err := wf.Observed(c, baseProbe)
 		return BaseRecord{Branch: c.Param(base), Commit: mb, Worktree: tree(c), Workdir: tree(c)}, err
 	})
@@ -141,22 +141,22 @@ func newEntryPrelude(d *wf.Def, slug wf.Param, base wf.Param, skill string, phas
 	wf.Consumes(createRunMD.Cmd, p.baseArt, p.wtArt)
 
 	tracker.Observes(trackerProbe)
-	tracker.Retry(wf.Retry[PreflightTracker](wf.Const(1), tracker.To(stopHard, "PreflightTracker failed x1")).
+	tracker.Retry(wf.Attempts(1, tracker.To(stopHard, "PreflightTracker failed x1")).
 		OnClassBackoff(wf.Unavailable, tracker.To(stopHard, "tracker read unavailable after backoff: check that bd answers in the workspace, then resume"),
 			30*time.Second, time.Minute, 2*time.Minute))
 	workspace.Observes(baseProbe)
-	workspace.Retry(wf.Retry[Workspace](wf.Const(1), workspace.To(stopHard, "Workspace failed x1")).
+	workspace.Retry(wf.Attempts(1, workspace.To(stopHard, "Workspace failed x1")).
 		OnClass(wf.Unavailable, workspace.To(stopHard, "base read unavailable: stop (hard)")).
 		OnClass(wf.Blocked, workspace.To(stopHard, "integration worktree not added: stop (hard)")))
-	tracker.RouteCases(wf.Cases[PreflightTracker, bool](func(ok bool) bool { return ok }, trackerOK,
+	wf.RouteValue(tracker, trackerOK,
 		wf.On(true, tracker.To(flags, "bd --version and bd list succeed")),
 		wf.On(false, tracker.To(stopHard, "bd not usable in the workspace (bd --version or bd ready failed): install bd and run bd init, then resume").Ends(endsEnvironment)),
-	))
+	)
 	d.Param(DepthParam)
 	flags.RouteCases(topNext[Flags, Options](flags.To(workspace, "flags resolved")))
 	workspace.RouteCases(topNext[Workspace, BaseRecord](workspace.To(writeRunMD, "worktree cut, base observed").With(
 		git.WorktreeAdd(wf.KeyOf("worktree", "{slug}"), topWorktreePath, topSkillBranchPrefix+"{slug}", "{base}"))))
-	writeRunMD.RouteCases(wf.Cases[WriteRunMD, wf.RunResult](func(r wf.RunResult) bool { return r.Exit == 0 }, wrote,
+	writeRunMD.RouteCases(wf.Cases(func(r wf.RunResult) bool { return r.Exit == 0 }, wrote,
 		// A successor finds its predecessor's run.md carried into its records
 		// (the script leaves it alone) and records the predecessor line.
 		wf.On(true, writeRunMD.To(createRunMD.Cmd, "run.md written").Optional().With(setPredecessor())),
@@ -209,7 +209,7 @@ func buildSuperDesign(designChild wf.Child[DesignInput, DesignResult]) *wf.Def {
 	// them) is delivered but not ready: the run ends partial, as super-auto's
 	// does, and the status record says so (57049267 review round 1).
 	parkedLedger := ledgerObservation()
-	parked := wf.NewCompute[DesignParked, designParkedOut](d, func(c wf.Ctx) (designParkedOut, error) {
+	parked := wf.NewCompute[DesignParked](d, func(c wf.Ctx) (designParkedOut, error) {
 		l, err := observedLedger(c, parkedLedger)
 		if err != nil {
 			return designParkedOut{}, err
@@ -253,10 +253,10 @@ func buildSuperDesign(designChild wf.Child[DesignInput, DesignResult]) *wf.Def {
 		wf.OnExit[DesignStopped](design.To(stopped, "super-design stopped").Optional().With(designEpicRecord("stopped")...)),
 	)
 	parkedEnum := wf.NewEnum(d, "design-parked", true, false)
-	parked.RouteCases(wf.Cases[DesignParked, designParkedOut](func(o designParkedOut) bool { return o.Parked }, parkedEnum,
+	parked.RouteCases(wf.Cases(func(o designParkedOut) bool { return o.Parked }, parkedEnum,
 		wf.On(false, parked.To(ready, "nothing parked: ready").Optional().With(designEpicRecord("ready")[1])),
 		wf.On(true, parked.To(ready, "findings parked: delivered, not ready").Optional().With(designEpicRecord("partial")[1]))))
-	parked.Retry(wf.Retry[DesignParked](wf.Const(1), parked.To(ready, "ledger unreadable: delivered, not ready").Optional().With(designEpicRecord("partial")[1], parkedUnread.Inc())))
+	parked.Retry(wf.Attempts(1, parked.To(ready, "ledger unreadable: delivered, not ready").Optional().With(designEpicRecord("partial")[1], parkedUnread.Inc())))
 	return d
 }
 
@@ -468,7 +468,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 	fixRound := d.Counter("fixRound")
 	gateRoutes := wf.NewEnum(d, "fix-gate-route", gateReady, gateNothing, gateCapped, gateAsk)
 	gateAnswers := wf.NewEnum(d, "fix-gate-answer", gateFix, gateMenu)
-	gateCheck := wf.NewCompute[FixGateCheck, string](d, func(c wf.Ctx) (string, error) {
+	gateCheck := wf.NewCompute[FixGateCheck](d, func(c wf.Ctx) (string, error) {
 		res := lastCode(c)
 		switch items, _ := finalReviewItems(res); {
 		case res.ReviewResult == nil:
@@ -498,11 +498,11 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 		}
 		return reportEntryOut{Measurement: SuiteMeasurement{Status: "unavailable"}}, nil
 	}
-	reportEntry := wf.NewCompute[ReportEntry, reportEntryOut](d, entryValue)
+	reportEntry := wf.NewCompute[ReportEntry](d, entryValue)
 	// Site 4 of the findings contract (spec I3): the standalone final-review
 	// fix-loop exit, before the report. Its fixer is FixLoop's ledger item
 	// source (through ReviewRouteBack), budget FixRoundCap.
-	reviewRouteBack := wf.NewCompute[ReviewRouteBack, bool](d, func(wf.Ctx) (bool, error) { return true, nil })
+	reviewRouteBack := wf.NewCompute[ReviewRouteBack](d, func(wf.Ctx) (bool, error) { return true, nil })
 	reviewProgress := shell.Observe(shell.Run("bash", "-c", receiptReadScript, "progress", inRecords(ProgressLedgerPath)))
 	reviewExit := ledgerExit(d, LedgerExitInputs{
 		Owner:  OwnerCode,
@@ -572,10 +572,10 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 		}
 		return out, nil
 	}
-	reportInputs := wf.NewCompute[ReportInputs, topReportInputs](d, inputsValue)
+	reportInputs := wf.NewCompute[ReportInputs](d, inputsValue)
 	reportInputs.Observes(statusFile)
 	headObs := git.Head("{integrationWorktree}")
-	head := wf.NewCompute[ReportHead, topReportHead](d, func(c wf.Ctx) (topReportHead, error) {
+	head := wf.NewCompute[ReportHead](d, func(c wf.Ctx) (topReportHead, error) {
 		tip, err := wf.Observed(c, headObs)
 		if err != nil {
 			return topReportHead{}, err
@@ -662,7 +662,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 		in.NotVerified = notVerifiedLines(elsewhere)
 		return topReportOut{Report: portableReportText(composeReport(in), records), Handback: portableReportText(composeHandback(in), records), Status: in.StatusLine}, nil
 	}
-	render := wf.NewCompute[ReportRender, topReportOut](d, renderValue)
+	render := wf.NewCompute[ReportRender](d, renderValue)
 	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, treeBeadsObs, blockerBeads, reportLedgerObs, reportScopeObs, verifyElsewhere("{epic}"), promoLedgersObs, parkedObs)
 	report := Invoke[Report](d, ReportStatus, inRecords(RunMDPath), "--tip", "{tip}")
 
@@ -701,31 +701,31 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 	// Every route into the report step targets ReportEntry. Its edge writes the
 	// codeBuckets sweep line and the report phase; the review line is Code's own.
 	toSnapshot := reportEntry.To(statusSnapshot, "route into the report step")
-	reportEntry.RouteCases(wf.CasesOpen[ReportEntry, reportEntryOut](func(reportEntryOut) bool { return true },
+	reportEntry.RouteCases(wf.CasesOpen(func(reportEntryOut) bool { return true },
 		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[ReportEntry] {
 			out, _ := entryValue(c)
 			return toSnapshot.With(sweepFacts(out.Measurement), setPhase(string(PhaseReport)))
 		}, toSnapshot.With(sweepFacts(SuiteMeasurement{Status: "unavailable"}), setPhase(string(PhaseReport))))).Otherwise(toSnapshot))
-	reportEntry.Retry(wf.Retry[ReportEntry](wf.Const(1), reportEntry.To(reportStalled.Cmd, "ReportEntry failed x1")).
+	reportEntry.Retry(wf.Attempts(1, reportEntry.To(reportStalled.Cmd, "ReportEntry failed x1")).
 		OnClass(wf.Blocked, reportEntry.To(reportStalled.Cmd, "report entry facts not written: stalled")))
-	statusSnapshot.Retry(wf.Retry[ReportStatusSnapshot](wf.Const(2), statusSnapshot.To(reportInputs, "status snapshot failed twice: context modes unverified")).
+	statusSnapshot.Retry(wf.Attempts(2, statusSnapshot.To(reportInputs, "status snapshot failed twice: context modes unverified")).
 		OnClass(wf.Blocked, statusSnapshot.To(reportInputs, "status snapshot blocked: context modes unverified")))
-	statusSnapshot.RouteCases(wf.CasesOpen[ReportStatusSnapshot, wf.RunResult](func(r wf.RunResult) bool { return r.Exit == 0 }, wf.On(true, statusSnapshot.To(reportInputs, "status snapshot written").With(wf.StatusSnapshot(wf.KeyOf("status-snapshot", "{run}"), inRecords(statusFileName), true)))).Otherwise(statusSnapshot.To(reportInputs, "status snapshot unavailable: context modes unverified")))
+	statusSnapshot.RouteCases(wf.CasesOpen(func(r wf.RunResult) bool { return r.Exit == 0 }, wf.On(true, statusSnapshot.To(reportInputs, "status snapshot written").With(wf.StatusSnapshot(wf.KeyOf("status-snapshot", "{run}"), inRecords(statusFileName), true)))).Otherwise(statusSnapshot.To(reportInputs, "status snapshot unavailable: context modes unverified")))
 	toDraft := reportInputs.To(head, "report inputs computed")
-	reportInputs.RouteCases(wf.CasesOpen[ReportInputs, topReportInputs](func(topReportInputs) bool { return true },
+	reportInputs.RouteCases(wf.CasesOpen(func(topReportInputs) bool { return true },
 		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[ReportInputs] {
 			out, _ := inputsValue(c)
 			return toDraft.With(writeReadiness(out.Readiness))
 		}, toDraft.With(writeReadiness(FinalReview{})))).Otherwise(toDraft))
-	reportInputs.Retry(wf.Retry[ReportInputs](wf.Const(1), reportInputs.To(reportStalled.Cmd, "readiness facts unreadable")).OnClass(wf.Unavailable, reportInputs.To(reportStalled.Cmd, "readiness facts unavailable")).
+	reportInputs.Retry(wf.Attempts(1, reportInputs.To(reportStalled.Cmd, "readiness facts unreadable")).OnClass(wf.Unavailable, reportInputs.To(reportStalled.Cmd, "readiness facts unavailable")).
 		OnClass(wf.Blocked, reportInputs.To(reportStalled.Cmd, "readiness record not written: stalled")))
-	head.Retry(wf.Retry[ReportHead](wf.Const(1), head.To(reportStalled.Cmd, "run branch head unreadable")).OnClass(wf.Unavailable, head.To(reportStalled.Cmd, "run branch head unavailable")))
+	head.Retry(wf.Attempts(1, head.To(reportStalled.Cmd, "run branch head unreadable")).OnClass(wf.Unavailable, head.To(reportStalled.Cmd, "run branch head unavailable")))
 	headRead := head.To(render, "tip observed: render the report")
-	head.RouteCases(wf.CasesOpen[ReportHead, topReportHead](func(topReportHead) bool { return true }, wf.On(true, headRead)).Otherwise(headRead))
-	render.Retry(wf.Retry[ReportRender](wf.Const(1), render.To(reportStalled.Cmd, "report inputs unreadable")).OnClass(wf.Unavailable, render.To(reportStalled.Cmd, "report inputs unavailable")).
+	head.RouteCases(wf.CasesOpen(func(topReportHead) bool { return true }, wf.On(true, headRead)).Otherwise(headRead))
+	render.Retry(wf.Attempts(1, render.To(reportStalled.Cmd, "report inputs unreadable")).OnClass(wf.Unavailable, render.To(reportStalled.Cmd, "report inputs unavailable")).
 		OnClass(wf.Blocked, render.To(reportStalled.Cmd, "report not written: stalled")))
 	rendered := render.To(report.Cmd, "report rendered: write report.md")
-	render.RouteCases(wf.CasesOpen[ReportRender, topReportOut](func(topReportOut) bool { return true },
+	render.RouteCases(wf.CasesOpen(func(topReportOut) bool { return true },
 		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[ReportRender] {
 			out, _ := renderValue(c)
 			return rendered.With(writeReport(out.Report), writeHandback(out.Handback))
@@ -752,12 +752,12 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 	// ------------------------------------------------ edges: the gate and the fix round
 	// None of the gate check's or the gate's edges targets Blocked: a verdict is
 	// never a stop (spec D4).
-	gateCheck.RouteCases(wf.Cases[FixGateCheck, string](func(r string) string { return r }, gateRoutes,
+	wf.RouteValue(gateCheck, gateRoutes,
 		wf.On(gateReady, gateCheck.To(reviewExit.Check, "final review ready: the ledger exit, then the report")),
 		wf.On(gateNothing, gateCheck.To(reviewExit.Check, "not ready, nothing to file: the ledger exit, then the report")),
 		wf.On(gateCapped, gateCheck.To(reviewExit.Check, "fix-round cap reached: the ledger exit, then the report")),
 		wf.On(gateAsk, gateCheck.To(fixGate, "not ready with fileable findings: fix round or menu")),
-	))
+	)
 	// FixGateCheck asks only while fixRound < FixRoundCap, and every fix round
 	// raises it: the gate is entered at most FixRoundCap times (converge A3).
 	wf.MaxVisits(wf.Const(FixRoundCap), fixGate.To(reviewExit.Check, "fix-round cap reached: the ledger exit, then the report"))
@@ -817,13 +817,13 @@ func buildSuperRoast(roastChild wf.Child[RoastInput, RoastResult]) *wf.Def {
 	opts := wf.Options[Options](d)
 	trackerOK := wf.NewEnum(d, "tracker-ok", true, false)
 	trackerProbe := bd.Ready("")
-	tracker := wf.NewCompute[PreflightTracker, bool](d, func(c wf.Ctx) (bool, error) {
+	tracker := wf.NewCompute[PreflightTracker](d, func(c wf.Ctx) (bool, error) {
 		return trackerReady(c, trackerProbe)
 	})
 	wf.DoneWhen(tracker, trackerProbe, "bd answers a read-only query: the tracker is installed and initialised")
 	// The roast reads and writes in the workspace itself: {integrationWorktree}
 	// and {workdir} are bound to it.
-	workspace := wf.NewCompute[Workspace, BaseRecord](d, func(c wf.Ctx) (BaseRecord, error) {
+	workspace := wf.NewCompute[Workspace](d, func(c wf.Ctx) (BaseRecord, error) {
 		return BaseRecord{Branch: c.Param(ps.base), Worktree: ".", Workdir: "."}, nil
 	})
 	// The roast writes its args, report and findings under {records}; the
@@ -856,15 +856,15 @@ func buildSuperRoast(roastChild wf.Child[RoastInput, RoastResult]) *wf.Def {
 	stopHard := wf.NewTerminal[StopHard](d, wf.Stopped)
 
 	tracker.Observes(trackerProbe)
-	tracker.Retry(wf.Retry[PreflightTracker](wf.Const(1), tracker.To(stopHard, "PreflightTracker failed x1")).
+	tracker.Retry(wf.Attempts(1, tracker.To(stopHard, "PreflightTracker failed x1")).
 		OnClassBackoff(wf.Unavailable, tracker.To(stopHard, "tracker read unavailable after backoff: check that bd answers in the workspace, then resume"),
 			30*time.Second, time.Minute, 2*time.Minute))
-	tracker.RouteCases(wf.Cases[PreflightTracker, bool](func(ok bool) bool { return ok }, trackerOK,
+	wf.RouteValue(tracker, trackerOK,
 		wf.On(true, tracker.To(workspace, "bd --version and bd list succeed")),
 		wf.On(false, tracker.To(stopHard, "bd not usable in the workspace (bd --version or bd ready failed): install bd and run bd init, then resume").Ends(endsEnvironment)),
-	))
+	)
 	workspace.RouteCases(topNext[Workspace, BaseRecord](workspace.To(runDir, "roast in the workspace")))
-	runDir.RouteCases(wf.Cases[RunDir, wf.RunResult](func(r wf.RunResult) bool { return r.Exit == 0 }, made,
+	runDir.RouteCases(wf.Cases(func(r wf.RunResult) bool { return r.Exit == 0 }, made,
 		wf.On(true, runDir.To(roast, "run dir present")),
 		wf.On(false, runDir.To(stopHard, "run dir not created: make the state dir writable, then resume").Ends(endsEnvironment)),
 	))

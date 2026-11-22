@@ -998,14 +998,14 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// The probe is declared as the state's DoneWhen so the walk shows what it
 	// reads; the compute reads it through Observed.
 	trackerProbe := bd.Ready("")
-	tracker := wf.NewCompute[PreflightTracker, bool](d, func(c wf.Ctx) (bool, error) {
+	tracker := wf.NewCompute[PreflightTracker](d, func(c wf.Ctx) (bool, error) {
 		return trackerReady(c, trackerProbe)
 	})
 	wf.DoneWhen(tracker, trackerProbe, "bd answers a read-only query: the tracker is installed and initialised")
 
 	// P1. The harness inventory arrives as the `tools` parameter: Workflow tool
 	// preferred, ordinary subagents otherwise, neither stops.
-	capability := wf.NewCompute[PreflightCapability, topCapability](d, func(c wf.Ctx) (topCapability, error) {
+	capability := wf.NewCompute[PreflightCapability](d, func(c wf.Ctx) (topCapability, error) {
 		switch c.Param(tools) {
 		case "workflow":
 			return capWorkflow, nil
@@ -1017,7 +1017,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 
 	// P2. plugin.json at the plugin ref against the loaded skill version.
 	pluginProbe := gh.PluginJSON("{pluginRepo}", "{pluginRef}")
-	skill := wf.NewCompute[SkillVersion, topSkill](d, func(c wf.Ctx) (topSkill, error) {
+	skill := wf.NewCompute[SkillVersion](d, func(c wf.Ctx) (topSkill, error) {
 		p, err := wf.Observed(c, pluginProbe)
 		switch {
 		case err != nil:
@@ -1085,7 +1085,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		tree := strings.ReplaceAll(topWorktreePath, "{slug}", c.Param(slug))
 		return topResumeRecord{Key: key, Workdir: tree, Worktree: tree, EpicID: epic}, nil
 	}
-	resume := wf.NewCompute[ResumeDiscovery, topResumeRecord](d, func(c wf.Ctx) (topResumeRecord, error) {
+	resume := wf.NewCompute[ResumeDiscovery](d, func(c wf.Ctx) (topResumeRecord, error) {
 		rec, err := discoverResume(c)
 		if err != nil {
 			return rec, err
@@ -1122,13 +1122,13 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	wf.DoneWhen(resume, runWorktrees, "no super-auto/<slug> worktree is listed: a fresh run, nothing to resume")
 
 	// P4. Stated flags, defaults otherwise, no question.
-	flags := wf.NewCompute[Flags, Options](d, func(c wf.Ctx) (Options, error) {
+	flags := wf.NewCompute[Flags](d, func(c wf.Ctx) (Options, error) {
 		return wf.OptionsOf(c, opts), nil
 	})
 
 	// P5. The integration worktree and the base commit.
 	baseProbe := git.MergeBase("{repo}", "{base}", "HEAD")
-	workspace := wf.NewCompute[Workspace, BaseRecord](d, func(c wf.Ctx) (BaseRecord, error) {
+	workspace := wf.NewCompute[Workspace](d, func(c wf.Ctx) (BaseRecord, error) {
 		mb, err := wf.Observed(c, baseProbe)
 		return BaseRecord{Branch: c.Param(base), Commit: mb,
 			Worktree: strings.ReplaceAll(topWorktreePath, "{slug}", c.Param(slug)),
@@ -1202,7 +1202,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}
 		return CodeStalledOutcome
 	}
-	codeLanded := wf.NewCompute[CodeLanded, bool](d, func(c wf.Ctx) (bool, error) {
+	codeLanded := wf.NewCompute[CodeLanded](d, func(c wf.Ctx) (bool, error) {
 		return latestCode(c) == CodeDrainedOutcome, nil
 	})
 
@@ -1281,7 +1281,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// computed output binds {round}, {mode}, {reportPath} and {reports} for
 	// every state of the fix loop.
 	var roundArg *wf.Compute[RoundArg, reportsOut]
-	roundArg = wf.NewCompute[RoundArg, reportsOut](d, func(c wf.Ctx) (reportsOut, error) {
+	roundArg = wf.NewCompute[RoundArg](d, func(c wf.Ctx) (reportsOut, error) {
 		round := codeRoundBase(c) + c.Count(roastCodeRound)
 		path := wf.ChildResult(c, roastCode).Report.Path
 		out := reportsOut{Round: round, Mode: string(ModePR), ReportPath: wf.PathTemplate(path), ReportJSONPath: wf.PathTemplate(roastReportJSONPathOf(path)),
@@ -1325,7 +1325,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// fix loop files it whether or not the roast re-found it (bl-sonnet: the
 	// final review's Blocking on crawlmath.go never reached a bead).
 	convLedger := ledgerObservation()
-	converged := wf.NewCompute[ConvergedTest, topVerdict](d, func(c wf.Ctx) (topVerdict, error) {
+	converged := wf.NewCompute[ConvergedTest](d, func(c wf.Ctx) (topVerdict, error) {
 		if wf.ChildResult(c, roastCode).ReviewInputsUnavailable != "" {
 			return verdictUnavailable, nil
 		}
@@ -1354,14 +1354,14 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	}).Observes(roastJSON, convLedger, gateBeads, roastHead, progressRead)
 	// RegressionItems reads the tagged findings of the round's report; the
 	// regression beads cannot be built before the report is read.
-	regItems := wf.NewCompute[RegressionItems, []regressionItem](d, func(c wf.Ctx) ([]regressionItem, error) {
+	regItems := wf.NewCompute[RegressionItems](d, func(c wf.Ctx) ([]regressionItem, error) {
 		rep, err := readRoast(c)
 		if err != nil {
 			return nil, err
 		}
 		return regressionItemsFrom(rep), nil
 	}).Observes(roastJSON)
-	keys := wf.NewCompute[StepKeys, topKeysOut](d, func(c wf.Ctx) (topKeysOut, error) {
+	keys := wf.NewCompute[StepKeys](d, func(c wf.Ctx) (topKeysOut, error) {
 		rep, err := readRoast(c)
 		if err != nil {
 			return topKeysOut{}, nil
@@ -1375,10 +1375,10 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// StepTriggers reads the mechanical triggers off the ledger the round just
 	// rebuilt, before the step-back seat runs: the breach test is the ledger's.
 	triggersRead := ledgerTriggersRead(topLedgerPath)
-	stepTriggers := wf.NewCompute[StepTriggers, ledgerTriggers](d, func(c wf.Ctx) (ledgerTriggers, error) {
+	stepTriggers := wf.NewCompute[StepTriggers](d, func(c wf.Ctx) (ledgerTriggers, error) {
 		return observedLedgerTriggers(c, triggersRead, c.Count(roastCodeRound)+1)
 	}).Observes(triggersRead)
-	capTest := wf.NewCompute[CapThrashTest, topCap](d, func(c wf.Ctx) (topCap, error) {
+	capTest := wf.NewCompute[CapThrashTest](d, func(c wf.Ctx) (topCap, error) {
 		if codeStep(c) == fixPark {
 			return capSpent, nil
 		}
@@ -1419,7 +1419,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// step-back's typed clusters; no script and no markdown is read. The
 	// step-back clusters count only when this round's record was accepted.
 	scopeLedger := ledgerObservation()
-	scope := wf.NewCompute[ScopeFilter, topScopeOut](d, func(c wf.Ctx) (topScopeOut, error) {
+	scope := wf.NewCompute[ScopeFilter](d, func(c wf.Ctx) (topScopeOut, error) {
 		rep, err := readRoast(c)
 		if err != nil {
 			return topScopeOut{}, err
@@ -1544,7 +1544,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	regression = wf.NewSub[RegressionPass](d, codeChild, codeInput(func(wf.Ctx) string { return "regression" }))
 
 	// S5.G. Base drift: the final SHA is gated on the base not having moved.
-	drift := wf.NewCompute[FinalSHAGate, topDrift](d, func(c wf.Ctx) (topDrift, error) {
+	drift := wf.NewCompute[FinalSHAGate](d, func(c wf.Ctx) (topDrift, error) {
 		mb, err := wf.Observed(c, git.MergeBase("{integrationWorktree}", "{base}", "HEAD"))
 		if err != nil {
 			return topDrift{}, err
@@ -1667,7 +1667,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}
 		return out, nil
 	}
-	reportInputs := wf.NewCompute[ReportInputs, topReportInputs](d, reportInputsValue)
+	reportInputs := wf.NewCompute[ReportInputs](d, reportInputsValue)
 	reportInputs.Observes(statusFile, collectionFile, deferralsFile, scopeRoundsFile, latestRoastFile, parkedObs, finishBuildFile, promoLedgersObs, readinessLedgerObs, reviewCoverageRead, taskCoverage)
 	report := Invoke[Report](d, ReportStatus, inRecords(RunMDPath), "--tip", "{tip}")
 	stalled := Invoke[ReportStalled](d, ReportStatusStalled, inRecords(RunMDPath), "--stalled", "report")
@@ -1686,9 +1686,9 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		record = portableSweepRecordIn(c, record)
 		return sweepPreparation{Record: record, Attempt: len(record.Measurements) + 1, Reuse: record.FinalGreen && len(record.Measurements) > 0 && record.Measurements[len(record.Measurements)-1].Status == "pass"}, nil
 	}
-	sweepPrepare := wf.NewCompute[SweepPrepare, sweepPreparation](d, prepareValue)
+	sweepPrepare := wf.NewCompute[SweepPrepare](d, prepareValue)
 	sweepPrepare.Observes(recordFile)
-	sweepPrepare.Retry(wf.Retry[SweepPrepare](wf.Const(1), sweepPrepare.To(stalled.Cmd, "repair state unreadable")).OnClass(wf.Unavailable, sweepPrepare.To(stalled.Cmd, "repair state unavailable")).
+	sweepPrepare.Retry(wf.Attempts(1, sweepPrepare.To(stalled.Cmd, "repair state unreadable")).OnClass(wf.Unavailable, sweepPrepare.To(stalled.Cmd, "repair state unavailable")).
 		OnClass(wf.Blocked, sweepPrepare.To(stalled.Cmd, "unavailable sweep facts not written")))
 	// The suite receipt is the one carrier of a measurement; the identity
 	// observed now says whether it still describes the tree.
@@ -1722,9 +1722,9 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}
 		return check, nil
 	}
-	sweepRead = wf.NewCompute[SweepMeasurementRead, sweepSuiteRead](d, measurementValue)
+	sweepRead = wf.NewCompute[SweepMeasurementRead](d, measurementValue)
 	sweepRead.Observes(receiptFile, identityNow)
-	sweepRead.Retry(wf.Retry[SweepMeasurementRead](wf.Const(1), sweepRead.To(stalled.Cmd, "measurement unreadable")).OnClass(wf.Unavailable, sweepRead.To(stalled.Cmd, "measurement unavailable")).
+	sweepRead.Retry(wf.Attempts(1, sweepRead.To(stalled.Cmd, "measurement unreadable")).OnClass(wf.Unavailable, sweepRead.To(stalled.Cmd, "measurement unavailable")).
 		OnClass(wf.Blocked, sweepRead.To(stalled.Cmd, "measurement record not written: stalled")))
 	diagnosisValue := func(c wf.Ctx) (topSweepFixOut, error) {
 		receipt, err := wf.Observed(c, receiptFile)
@@ -1744,9 +1744,9 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		out.InvocationID = repairInvocation(prior.Record)
 		return out, nil
 	}
-	diagnosis := wf.NewCompute[SweepDiagnosis, topSweepFixOut](d, diagnosisValue)
+	diagnosis := wf.NewCompute[SweepDiagnosis](d, diagnosisValue)
 	diagnosis.Observes(receiptFile, identityNow)
-	diagnosis.Retry(wf.Retry[SweepDiagnosis](wf.Const(1), diagnosis.To(stalled.Cmd, "repair evidence unreadable")).OnClass(wf.Unavailable, diagnosis.To(stalled.Cmd, "repair evidence unavailable")).
+	diagnosis.Retry(wf.Attempts(1, diagnosis.To(stalled.Cmd, "repair evidence unreadable")).OnClass(wf.Unavailable, diagnosis.To(stalled.Cmd, "repair evidence unavailable")).
 		OnClass(wf.Blocked, diagnosis.To(stalled.Cmd, "repair record not written: stalled").Ends(endsTrackerUnrepaired)))
 	repairBeadsValue := func(c wf.Ctx) (sweepRepairRecord, error) {
 		prior := sweepReadOf(c).Record
@@ -1769,9 +1769,9 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}
 		return record, nil
 	}
-	repairBeads := wf.NewCompute[SweepRepairBeads, sweepRepairRecord](d, repairBeadsValue)
+	repairBeads := wf.NewCompute[SweepRepairBeads](d, repairBeadsValue)
 	repairBeads.Observes(gateBeads)
-	repairBeads.Retry(wf.Retry[SweepRepairBeads](wf.Const(1), repairBeads.To(stalled.Cmd, "filed repair bead IDs unavailable")).OnClass(wf.Unavailable, repairBeads.To(stalled.Cmd, "repair tracker unavailable")).
+	repairBeads.Retry(wf.Attempts(1, repairBeads.To(stalled.Cmd, "filed repair bead IDs unavailable")).OnClass(wf.Unavailable, repairBeads.To(stalled.Cmd, "repair tracker unavailable")).
 		OnClass(wf.Blocked, repairBeads.To(stalled.Cmd, "sweep repair record not written: stalled")))
 	repairCode := wf.NewSub[SweepRepairCode](d, codeChild, codeInput(func(c wf.Ctx) string { return repairInvocation(sweepReadOf(c).Record) }))
 	// codeResultsLatestFirst is every super-code result of the run, the one that
@@ -1791,10 +1791,10 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		record.Pending = ""
 		return record, nil
 	}
-	repairSettled := wf.NewCompute[SweepRepairSettled, sweepRepairRecord](d, settledValue)
+	repairSettled := wf.NewCompute[SweepRepairSettled](d, settledValue)
 	// ReportHead binds {tip}: the run branch HEAD, observed at report time.
 	headObs := git.Head("{integrationWorktree}")
-	head := wf.NewCompute[ReportHead, topReportHead](d, func(c wf.Ctx) (topReportHead, error) {
+	head := wf.NewCompute[ReportHead](d, func(c wf.Ctx) (topReportHead, error) {
 		tip, err := wf.Observed(c, headObs)
 		if err != nil {
 			return topReportHead{}, err
@@ -1920,12 +1920,12 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		in.NotVerified = notVerifiedLines(elsewhere)
 		return topReportOut{Report: portableReportText(composeReport(in), records), Handback: portableReportText(composeHandback(in), records), Status: in.StatusLine}, nil
 	}
-	render := wf.NewCompute[ReportRender, topReportOut](d, renderValue)
+	render := wf.NewCompute[ReportRender](d, renderValue)
 	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, gateBeads, roastResultObs, statusFile, blockerBeads, reportLedgerObs, reportScopeObs, verifyElsewhere("{epicId}"), promoLedgersObs, parkedObs)
 	// Rendering may add run artifacts, but may not silently change either tested
 	// product input before the successful report. The fresh shared observation
 	// journals its proof without mutating the captured measurement.
-	reportPair := wf.NewCompute[ReportMeasurementGate, bool](d, func(c wf.Ctx) (bool, error) {
+	reportPair := wf.NewCompute[ReportMeasurementGate](d, func(c wf.Ctx) (bool, error) {
 		receipt, err := wf.Observed(c, receiptFile)
 		if err != nil {
 			return false, err
@@ -1945,10 +1945,10 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		return check.Usable && check.Measurement.Status == "pass" && check.Measurement.Exit == 0 && check.Measurement == drafted, nil
 	})
 	reportPair.Observes(receiptFile, identityNow)
-	reportPair.Retry(wf.Retry[ReportMeasurementGate](wf.Const(1), reportPair.To(stalled.Cmd, "report pair unreadable")).OnClass(wf.Unavailable, reportPair.To(stalled.Cmd, "report pair unavailable")))
+	reportPair.Retry(wf.Attempts(1, reportPair.To(stalled.Cmd, "report pair unreadable")).OnClass(wf.Unavailable, reportPair.To(stalled.Cmd, "report pair unavailable")))
 	type ReportPairInvalidChecked struct{}
 	invalidFacts := shell.Observe(shell.Run("bash", "-c", `cat "$1"`, "report-invalid-facts", inRecords(RunMDPath)).In("{workdir}"))
-	invalidChecked := wf.NewCompute[ReportPairInvalidChecked, persisted](d, func(c wf.Ctx) (persisted, error) {
+	invalidChecked := wf.NewCompute[ReportPairInvalidChecked](d, func(c wf.Ctx) (persisted, error) {
 		if outcome := wf.EdgeOutcome(c); outcome.Failed() {
 			return persisted{}, fmt.Errorf("persist report invalidation: %s", edgeError(outcome))
 		}
@@ -1991,13 +1991,12 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	invalidChecked.Observes(invalidFacts)
 	// The tree moved under the drafted report: state the run cannot trust, so
 	// this stays a stall (fix-loop-depth §8 keeps StopStalled for it).
-	invalidDone := invalidChecked.To(stalled.Cmd, "report invalidation persisted")
-	invalidChecked.Then(invalidDone)
+	invalidChecked.ThenTo(stalled.Cmd, "report invalidation persisted")
 	reportPairValid := wf.NewEnum(d, "report-pair-valid", true, false)
-	reportPair.RouteCases(wf.Cases[ReportMeasurementGate, bool](func(valid bool) bool { return valid }, reportPairValid,
+	wf.RouteValue(reportPair, reportPairValid,
 		wf.On(true, reportPair.To(report.Cmd, "final report pair revalidated")),
 		wf.On(false, reportPair.To(invalidChecked, "post-draft product pair changed").Ends(endsStalled).Optional().With(sweepFacts(SuiteMeasurement{Status: "invalid"}), topSetField("sweepFix", "INVALID post-draft product pair; report blocked"))),
-	))
+	)
 
 	// ------------------------------------------------ S7, S8 and the stop set
 	finish := wf.NewSub[Finish](d, finishChild, func(c wf.Ctx) FinishInput {
@@ -2033,7 +2032,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	yieldEpic(stopCapped, epicOf)
 	yieldEpic(stopDesign, epicOf)
 	yieldEpic(stopStalled, epicOf)
-	invalidChecked.Retry(wf.Retry[ReportPairInvalidChecked](wf.Const(1), invalidChecked.To(stopStalled, "report invalidation verification failed")).OnClass(wf.Unavailable, invalidChecked.To(stopStalled, "report invalidation readback unavailable")))
+	invalidChecked.Retry(wf.Attempts(1, invalidChecked.To(stopStalled, "report invalidation verification failed")).OnClass(wf.Unavailable, invalidChecked.To(stopStalled, "report invalidation readback unavailable")))
 
 	// Site 3 of the findings contract (spec I3): the code-roast fix-loop exit,
 	// before FinalSHAGate. Every way out of the code roast loop passes it; its
@@ -2072,7 +2071,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// The epic's beads: a fix bead Code closed unlanded carries its blocker's
 	// cause, which the entry's work item names so the plan avoids it (r3-terra).
 	codeWorkBeads := bd.ListByLabel("sp:{epicId}")
-	codeWorkItems := wf.NewCompute[CodeFixWorkItems, string](d, func(c wf.Ctx) (string, error) {
+	codeWorkItems := wf.NewCompute[CodeFixWorkItems](d, func(c wf.Ctx) (string, error) {
 		l, err := observedLedger(c, codeWorkLedger)
 		if err != nil {
 			return "", err
@@ -2104,7 +2103,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}
 		return WorkItems(es), nil
 	}).Observes(codeWorkLedger, codeWorkBeads)
-	codeRouteBack := wf.NewCompute[CodeRouteBack, bool](d, func(c wf.Ctx) (bool, error) {
+	codeRouteBack := wf.NewCompute[CodeRouteBack](d, func(c wf.Ctx) (bool, error) {
 		if disputeReview(c) || disputeFix(c) {
 			return false, nil
 		}
@@ -2183,7 +2182,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	codePlanLedger := ledgerObservation()
 	codeConflictRoutes := wf.NewEnum(d, "code-fix-conflicts", conflictApply, conflictStepBack, conflictImpasse)
 	var codeImpasse *wf.Compute[CodeFixImpasse, fixImpasseOut]
-	codeConflicts := wf.NewCompute[CodeFixConflicts, conflictRoute](d, func(c wf.Ctx) (conflictRoute, error) {
+	codeConflicts := wf.NewCompute[CodeFixConflicts](d, func(c wf.Ctx) (conflictRoute, error) {
 		cur := wf.OutputOf(c, codeCrossCheck).Conflicts
 		if len(cur) == 0 {
 			return conflictApply, nil
@@ -2202,7 +2201,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		return conflictImpasse, nil
 	})
 	codeImpasseLedger := ledgerObservation()
-	codeImpasse = wf.NewCompute[CodeFixImpasse, fixImpasseOut](d, func(c wf.Ctx) (fixImpasseOut, error) {
+	codeImpasse = wf.NewCompute[CodeFixImpasse](d, func(c wf.Ctx) (fixImpasseOut, error) {
 		// The round's ledger as FileFixBeads will write it: the own round's
 		// copy with its attempts, else (a route-back, whose attempts the exit
 		// wrote) the ledger as read.
@@ -2228,7 +2227,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	codeConflictSB := wf.NewAgent[CodeConflictStepBack, StepBackResult](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	codeConflictCheck := Invoke[CodeConflictStepCheck](d, StepBackCheck,
 		"--step-back", inRecords(StepBackPath), "--keys", inRecords(topKeysPath), "--ledger", inRecords(topLedgerPath))
-	codeConflictBranch := wf.NewCompute[CodeConflictBranch, bool](d, func(c wf.Ctx) (bool, error) {
+	codeConflictBranch := wf.NewCompute[CodeConflictBranch](d, func(c wf.Ctx) (bool, error) {
 		return wf.OutputOf(c, codeConflictSB).Decision == "redesign", nil
 	})
 	// A plan is the round's when codeFixPlanned was raised to this round's
@@ -2277,12 +2276,12 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	})
 	routeBackStep := codeRouteBack.To(keys, "route-back at a forced step-back round: step back first")
 	wf.Measure(codeRouteBack, "An adjudication handles the pending batch before returning here. A fix route either consumes an ordinary scheduled round or uses one of the bounded adjudicated fix passes.")
-	codeRouteBack.Retry(wf.Retry[CodeRouteBack](wf.Const(1), codeRouteBack.To(fixLoop.LedgerItems, "report result unreadable: the fix loop")).
+	codeRouteBack.Retry(wf.Attempts(1, codeRouteBack.To(fixLoop.LedgerItems, "report result unreadable: the fix loop")).
 		OnClass(wf.Unavailable, codeRouteBack.To(fixLoop.LedgerItems, "report result unavailable: the fix loop")))
 	toRouteBackItems := codeRouteBack.To(fixLoop.LedgerItems, "route-back: the fix loop")
 	toDisputeReview := codeRouteBack.To(codeWorkItems, "plan candidate fixes for the disputed findings")
 	toAdjudicatedFix := toRouteBackItems.With(disputePasses.Inc())
-	codeRouteBack.RouteCases(wf.Cases[CodeRouteBack, bool](func(b bool) bool { return b }, landed,
+	wf.RouteValue(codeRouteBack, landed,
 		wf.OnRoute(false, func(c wf.Ctx) wf.Edge[CodeRouteBack] {
 			if disputeReview(c) {
 				return toDisputeReview
@@ -2298,7 +2297,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 				incs = append(incs, codeRouteBackStepRound.Inc())
 			}
 			return routeBackStep.With(incs...)
-		}, routeBackStep, routeBackStep.With(codeRouteBackStepRound.Inc()))))
+		}, routeBackStep, routeBackStep.With(codeRouteBackStepRound.Inc())))
 
 	punchRead, fixBeads, fixWire, reenter := fixLoop.PunchItems, fixLoop.FileFixBeads, fixLoop.FixWire, fixLoop.ReenterCode
 	fixLatest = fixLoop.Latest
@@ -2323,7 +2322,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	unplannedNote := coverageFileEffect(wf.KeyWith("code-fix-plan-off", wf.Template("{slug}"), wf.Template("{round}")), inRecords(codeFixPlanOffPath),
 		"- [degraded] a code fix round's plan could not be proposed, so that round's fix tasks were filed unplanned and unchecked\n")
 	type CodeFixUnavailable struct{}
-	codeFixUnavailable := wf.NewCompute[CodeFixUnavailable, Ledger](d, func(c wf.Ctx) (Ledger, error) {
+	codeFixUnavailable := wf.NewCompute[CodeFixUnavailable](d, func(c wf.Ctx) (Ledger, error) {
 		if !disputeReview(c) {
 			return Ledger{}, nil
 		}
@@ -2333,12 +2332,12 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}
 		return l.parkFixerDisputes(wf.ComputedOf(c, codeExit.Check).Disputes), nil
 	}).Observes(codePlanLedger)
-	codeWorkItems.Retry(wf.Retry[CodeFixWorkItems](wf.Const(1), codeWorkItems.To(codeFixUnavailable, "work items unreadable: select fallback").With(codeFixPlanEntered.Inc())).
+	codeWorkItems.Retry(wf.Attempts(1, codeWorkItems.To(codeFixUnavailable, "work items unreadable: select fallback").With(codeFixPlanEntered.Inc())).
 		OnClass(wf.Blocked, codeWorkItems.To(codeFixUnavailable, "work items not written: select fallback").With(codeFixPlanEntered.Inc())))
 	codePropose.Spec(tieredPromptFile(stateOf(d, "CodeFixPropose"), SkillPrompt("super-auto/code-fix-propose-prompt.md"),
 		codeArtifact, wf.Bound("WORK_ITEMS_PATH", inRecords(codeFixWorkItemsPath)), wf.Bound("LEDGER_PATH", inRecords(FindingsPath)),
 		wf.Bound("STEP_BACK_PATH", inRecords(StepBackPath)), wf.Bound("RECORDS_PATH", inRecords(""))),
-		wf.Retry[CodeFixPropose](wf.Const(2), codePropose.To(codeFixUnavailable, "plan unavailable: select fallback")).
+		wf.Attempts(2, codePropose.To(codeFixUnavailable, "plan unavailable: select fallback")).
 			OnClass(wf.Blocked, codePropose.To(codeFixUnavailable, "plan blocked: select fallback")),
 		wf.Checkf("fix plan", func(p fixPlan, c wf.Ctx) error {
 			if err := checkFixPlan(p); err != nil {
@@ -2383,14 +2382,14 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}
 		return unplanned
 	}, unanswered.With(ledgerExitWrite("code-dispute-unavailable", NewLedger())), unchecked, unplanned)
-	codeFixUnavailable.Retry(wf.Retry[CodeFixUnavailable](wf.Const(1), codeFixUnavailable.To(stopRestart, "dispute fallback could not be recorded")).
+	codeFixUnavailable.Retry(wf.Attempts(1, codeFixUnavailable.To(stopRestart, "dispute fallback could not be recorded")).
 		OnClass(wf.Unavailable, codeFixUnavailable.To(stopRestart, "dispute fallback ledger unavailable")).
 		OnClass(wf.Blocked, codeFixUnavailable.To(stopRestart, "dispute fallback write failed")))
 	wf.Measure(codeFixUnavailable, "Fallback records the pending batch as parked before returning to LedgerCheck, so the count of pending disputes strictly falls.")
 	codeCrossCheck.Spec(tieredPromptFile(stateOf(d, "CodeFixCrossCheck"), SkillPrompt("super-auto/code-fix-cross-check-prompt.md"),
 		codeArtifact, wf.Bound("PLAN_PATH", inRecords(codeFixPlanPath)), wf.Bound("LEDGER_PATH", inRecords(FindingsPath)),
 		wf.Bound("PREVIOUS_REFUSALS_PATH", inRecords(codeFixRefusalsPath)), wf.Bound("WORK_ITEMS_PATH", inRecords(codeFixWorkItemsPath))),
-		wf.Retry[CodeFixCrossCheck](wf.Const(2), codeCrossCheck.To(codeFixUnavailable, "cross-check unavailable: select fallback")).
+		wf.Attempts(2, codeCrossCheck.To(codeFixUnavailable, "cross-check unavailable: select fallback")).
 			OnClass(wf.Blocked, codeCrossCheck.To(codeFixUnavailable, "cross-check blocked: select fallback")),
 		wf.Checkf("cross-check", func(o crossCheckOut, c wf.Ctx) error {
 			if disputeReview(c) {
@@ -2415,14 +2414,14 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			Accepts(crossCheckOut{Conflicts: []planConflict{}}, wf.ExampleOutputOf(codePropose, fixPlan{Fixes: []plannedFix{}}), wf.ExampleObserved(codePlanLedger, shell.Result{Stdout: ""})).
 			Refuses(crossCheckOut{Conflicts: []planConflict{{Fix: "x", Reopens: "y", Reason: "z"}}}, `conflict 1 names fix "x", which the plan does not hold`, wf.ExampleOutputOf(codePropose, fixPlan{Fixes: []plannedFix{}}), wf.ExampleObserved(codePlanLedger, shell.Result{Stdout: ""})))
 	type CodeDisputesSettled struct{}
-	disputesSettled := wf.NewCompute[CodeDisputesSettled, Ledger](d, func(c wf.Ctx) (Ledger, error) {
+	disputesSettled := wf.NewCompute[CodeDisputesSettled](d, func(c wf.Ctx) (Ledger, error) {
 		l, err := observedLedger(c, codePlanLedger)
 		if err != nil {
 			return Ledger{}, err
 		}
 		return l.decideFixerDisputes(wf.OutputOf(c, codeCrossCheck).Disputes), nil
 	}).Observes(codePlanLedger)
-	disputesSettled.Retry(wf.Retry[CodeDisputesSettled](wf.Const(1), disputesSettled.To(stopRestart, "dispute decisions could not be recorded")).
+	disputesSettled.Retry(wf.Attempts(1, disputesSettled.To(stopRestart, "dispute decisions could not be recorded")).
 		OnClass(wf.Unavailable, disputesSettled.To(stopRestart, "dispute ledger unavailable")).
 		OnClass(wf.Blocked, disputesSettled.To(stopRestart, "dispute ledger write failed")))
 	disputeExit := disputesSettled.To(codeExit.Check, "dispute decisions recorded")
@@ -2443,20 +2442,20 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		return coverageFileEffect(wf.KeyWith("code-fix-conflicts", wf.Template("{slug}"), wf.Template("{round}")), inRecords(codeFixConflictsPath), renderConflicts(wf.OutputOf(c, codeCrossCheck).Conflicts))
 	}
 	toCodeConflictSB := codeConflicts.To(codeConflictSB, "conflicts: an early step-back (the cycle's)")
-	codeConflicts.Retry(wf.Retry[CodeFixConflicts](wf.Const(1), codeConflicts.To(codeImpasse, "conflicts unreadable: an impasse")).
+	codeConflicts.Retry(wf.Attempts(1, codeConflicts.To(codeImpasse, "conflicts unreadable: an impasse")).
 		OnClass(wf.Blocked, codeConflicts.To(codeImpasse, "conflicts file not written: an impasse")))
-	codeConflicts.RouteCases(wf.Cases[CodeFixConflicts, conflictRoute](func(r conflictRoute) conflictRoute { return r }, codeConflictRoutes,
+	wf.RouteValue(codeConflicts, codeConflictRoutes,
 		wf.On(conflictApply, codeConflicts.To(fileBeads, "no conflicts: apply the plan")),
 		wf.OnRoute(conflictStepBack, func(c wf.Ctx) wf.Edge[CodeFixConflicts] { return toCodeConflictSB.With(codeConflictsFile(c)) },
 			toCodeConflictSB.With(coverageFileEffect(wf.KeyWith("code-fix-conflicts", wf.Template("{slug}"), wf.Template("{round}")), inRecords(codeFixConflictsPath), "{conflicts}"))),
-		wf.On(conflictImpasse, codeConflicts.To(codeImpasse, "conflicts with no step-back left: an impasse"))))
+		wf.On(conflictImpasse, codeConflicts.To(codeImpasse, "conflicts with no step-back left: an impasse")))
 
 	// IMPASSE: the conflicting fixes leave the plan and their findings are
 	// escalated "conflicts with <entry>: <reason>"; FileFixBeads writes the
 	// ledger with the round's beads (Planned), and the ledger exit offers them
 	// for a decision (set aside in an autonomous run).
 	codeImpasseBase := codeImpasse.To(fileBeads, "impasse: conflicting fixes escalated, the rest applies")
-	codeImpasse.Retry(wf.Retry[CodeFixImpasse](wf.Const(1), codeImpasse.To(fileBeads, "impasse failed: ledger unreadable, apply the plan")).
+	codeImpasse.Retry(wf.Attempts(1, codeImpasse.To(fileBeads, "impasse failed: ledger unreadable, apply the plan")).
 		OnClass(wf.Blocked, codeImpasse.To(stopRestart, "plan write failed: make the run's records dir writable, then resume").Ends(endsEnvironment)))
 	codeImpasse.Route(func(o fixImpasseOut, c wf.Ctx) wf.Edge[CodeFixImpasse] {
 		refusals := coverageFileEffect(wf.KeyWith("code-fix-refusals", wf.Template("{slug}"), wf.Template("{round}")), inRecords(codeFixRefusalsPath), renderRefusals(o.Round, o.Refused))
@@ -2479,7 +2478,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	codeConflictLocal := codeConflictBranch.To(codeImpasse, "no design change: an impasse")
 	codeConflictRedesign := codeConflictBranch.To(redesignCode, "redesign: the cycle's step-back").Optional().With(redesignCyclesCode.Inc(),
 		treeDumpEffect(wf.KeyOf("tree-dump", "amend-code", "{epicId}", "{round}"), "{epicId}"))
-	codeConflictBranch.RouteCases(wf.Cases[CodeConflictBranch, bool](func(b bool) bool { return b }, wf.NewEnum(d, "code-conflict-redesign", true, false),
+	codeConflictBranch.RouteCases(wf.Cases(func(b bool) bool { return b }, wf.NewEnum(d, "code-conflict-redesign", true, false),
 		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[CodeConflictBranch] {
 			done, _ := codeSchedule(c)
 			var incs []wf.Effect
@@ -2545,7 +2544,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// Its reads (the Should-fix rule's evidence) unavailable after a backoff:
 	// the ledger exit decides from its own reads, never an extra round.
 	capUnread := capTest.To(codeExit.Check, "cap test evidence unavailable after backoff: the ledger exit decides").Optional().With(topSetField("roastCodeExit", "degraded (cap test evidence unavailable)"))
-	capTest.Retry(wf.Retry[CapThrashTest](wf.Const(1), capUnread).
+	capTest.Retry(wf.Attempts(1, capUnread).
 		OnClassBackoff(wf.Unavailable, capUnread, 30*time.Second, time.Minute, 2*time.Minute))
 	wf.Consumes(redesignGate, stepArt)
 	wf.Consumes(redesignCode, ledgerArt, specArt, rmFix)
@@ -2587,45 +2586,38 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// readable); the fix-loop reads stop for a restart, which resumes at the
 	// recorded phase. CodeLanded reads no Observation (it folds the latest
 	// super-code outcome), so it declares neither.
-	tracker.Observes(trackerProbe)
-	tracker.Retry(wf.Retry[PreflightTracker](wf.Const(1), tracker.To(stopHard, "PreflightTracker failed x1")).
-		OnClassBackoff(wf.Unavailable, tracker.To(stopHard, "tracker read unavailable after backoff: check that bd answers in the workspace, then resume"),
-			30*time.Second, time.Minute, 2*time.Minute))
-	skill.Observes(pluginProbe)
-	skill.Retry(wf.Retry[SkillVersion](wf.Const(1), skill.To(stopHard, "SkillVersion failed x1")).
-		OnClass(wf.Unavailable, skill.To(stopHard, "plugin.json read unavailable: stop (hard)")))
-	resume.Observes(runWorktrees, resumePhase, resumeEpic, carriedRounds, carriedDesignRounds)
-	resume.Retry(wf.Retry[ResumeDiscovery](wf.Const(1), resume.To(stopHard, "ResumeDiscovery failed x1")).
-		OnClass(wf.Unavailable, resume.To(stopHard, "worktree list unavailable: stop (hard)")))
-	workspace.Observes(baseProbe)
-	workspace.Retry(wf.Retry[Workspace](wf.Const(1), workspace.To(stopHard, "Workspace failed x1")).
-		OnClass(wf.Unavailable, workspace.To(stopHard, "base read unavailable: stop (hard)")).
-		OnClass(wf.Blocked, workspace.To(stopHard, "integration worktree not added: stop (hard)")))
 	roastCode.Observes(roastHead, gateBeads, roastLedgerRead, progressRead)
-	roastCode.Retry(wf.Retry[RoastCode](wf.Const(1), roastCode.To(stopHard, "RoastCode failed x1")).
+	roastCode.Retry(wf.Attempts(1, roastCode.To(stopHard, "RoastCode failed x1")).
 		OnClass(wf.Unavailable, roastCode.To(stopHard, "branch head unreadable: stop (hard)")))
 	drift.Observes(git.MergeBase("{integrationWorktree}", "{base}", "HEAD"), git.RevParse("{integrationWorktree}", "{base}"), gateBeads)
-	drift.Retry(wf.Retry[FinalSHAGate](wf.Const(1), drift.To(stopRestart, "FinalSHAGate failed x1")).
+	drift.Retry(wf.Attempts(1, drift.To(stopRestart, "FinalSHAGate failed x1")).
 		OnClass(wf.Unavailable, drift.To(stopRestart, "base drift read unavailable: restart")).
 		OnClass(wf.Blocked, drift.To(stalled.Cmd, "gate close or phase write failed: stalled").Ends(endsTrackerUnrepaired)))
 
 	// ------------------------------------------------ edges: P0-P6
-	tracker.RouteCases(wf.Cases[PreflightTracker, bool](func(ok bool) bool { return ok }, trackerOK,
+	tracker.Observes(trackerProbe)
+	tracker.Retry(wf.Attempts(1, tracker.To(stopHard, "PreflightTracker failed x1")).
+		OnClassBackoff(wf.Unavailable, tracker.To(stopHard, "tracker read unavailable after backoff: check that bd answers in the workspace, then resume"),
+			30*time.Second, time.Minute, 2*time.Minute))
+	wf.RouteValue(tracker, trackerOK,
 		wf.On(true, tracker.To(capability, "bd --version and bd list succeed")),
 		wf.On(false, tracker.To(stopHard, "bd not usable in the workspace (bd --version or bd ready failed): install bd and run bd init, then resume").Ends(endsEnvironment)),
-	))
+	)
 
-	capability.RouteCases(wf.Cases[PreflightCapability, topCapability](func(k topCapability) topCapability { return k }, capabilities,
+	wf.RouteValue(capability, capabilities,
 		wf.On(capWorkflow, capability.To(skill, "Workflow tool loaded: codeMechanism=claude-workflow")),
 		wf.On(capSubagents, capability.To(skill, "ordinary subagents (subagents): fallback edges for S3, S4, S5")),
 		wf.On(capNone, capability.To(stopHard, "neither the Workflow tool nor ordinary subagents are available: run in a harness that provides one, then resume").Ends(endsEnvironment)),
-	))
+	)
 
-	skill.RouteCases(wf.Cases[SkillVersion, topSkill](func(k topSkill) topSkill { return k }, skills,
+	skill.Observes(pluginProbe)
+	skill.Retry(wf.Attempts(1, skill.To(stopHard, "SkillVersion failed x1")).
+		OnClass(wf.Unavailable, skill.To(stopHard, "plugin.json read unavailable: stop (hard)")))
+	wf.RouteValue(skill, skills,
 		wf.On(skillCurrent, skill.To(resume, "loaded skill matches plugin.json")),
 		wf.On(skillUnknown, skill.To(resume, "lookup failed: warn, continue degraded")),
 		wf.On(skillStale, skill.To(stale, "stale: restart or follow the cache")),
-	))
+	)
 	stale.Answers(
 		wf.On(staleRestart, stale.To(stopRestart, "restart on the updated plugin").Ends(wf.Stopped, endsRestart)),
 		wf.On(staleFollow, stale.To(resume, "follow the cached skill source (skillSource: written at P6)")),
@@ -2650,7 +2642,10 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// A successor's entry edges write its predecessor line; the code and
 	// finish entries also write the phase they enter at, over whatever phase
 	// the predecessor reached (done, say).
-	resume.RouteCases(wf.Cases[ResumeDiscovery, topResumeRecord](func(r topResumeRecord) topResume { return r.Key }, resumes,
+	resume.Observes(runWorktrees, resumePhase, resumeEpic, carriedRounds, carriedDesignRounds)
+	resume.Retry(wf.Attempts(1, resume.To(stopHard, "ResumeDiscovery failed x1")).
+		OnClass(wf.Unavailable, resume.To(stopHard, "worktree list unavailable: stop (hard)")))
+	resume.RouteCases(wf.Cases(func(r topResumeRecord) topResume { return r.Key }, resumes,
 		wf.On(resumeNone, resume.To(flags, "no run found: a fresh run").Optional().With(resetCarriedSweepRepair())),
 		wf.On(resumeMany, resume.To(stopAsk, "run state unreadable: stop and ask").Ends(endsHuman)),
 		wf.On(resumeUnrecorded, resume.To(stopAsk, "run.md records no epic past design: stop and ask").Ends(endsHuman)),
@@ -2665,10 +2660,14 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// A failed external effect on these edges would falsify the state they enter:
 	// the run branch has no worktree, run.md was never committed. The failed edge
 	// stops, and the source's Blocked route stops the run (hard).
+	workspace.Observes(baseProbe)
+	workspace.Retry(wf.Attempts(1, workspace.To(stopHard, "Workspace failed x1")).
+		OnClass(wf.Unavailable, workspace.To(stopHard, "base read unavailable: stop (hard)")).
+		OnClass(wf.Blocked, workspace.To(stopHard, "integration worktree not added: stop (hard)")))
 	workspace.RouteCases(topNext[Workspace, BaseRecord](workspace.To(writeRunMD, "worktree cut, base observed").With(
 		git.WorktreeAdd(wf.KeyOf("worktree", "{slug}"), topWorktreePath, topSkillBranchPrefix+"{slug}", "{base}"))))
 
-	writeRunMD.RouteCases(wf.Cases[WriteRunMD, wf.RunResult](func(r wf.RunResult) bool { return r.Exit == 0 }, wrote,
+	writeRunMD.RouteCases(wf.Cases(func(r wf.RunResult) bool { return r.Exit == 0 }, wrote,
 		wf.On(true, writeRunMD.To(createRunMD.Cmd, "run.md written (phase: design)").Optional().With(setPredecessor())),
 		wf.On(false, writeRunMD.To(stopHard, "run.md not written: make the run's records dir writable, then resume").Ends(endsEnvironment)),
 	))
@@ -2721,7 +2720,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	notLanded := codeLanded.To(sweepPrepare, "code did not land: nothing to review, report the stalled status").Optional().With(setPhase(string(PhaseReport)))
 	reentryStuck := codeLanded.To(codeExit.Check, "re-entry did not drain after a roast round: the loop exits, its findings at the ledger exit").Optional().
 		With(setPhase(string(PhaseFixLoop)), topSetField("roastCodeExit", topRoastCodeExitReentryBlocked))
-	codeLanded.RouteCases(wf.Cases[CodeLanded, bool](func(ok bool) bool { return ok }, landed,
+	wf.RouteValue(codeLanded, landed,
 		wf.On(true, codeLanded.To(roastCode, "code landed: roast round").Optional().With(setPhase(string(PhaseRoastCode)), roastCodeRound.Inc())),
 		wf.OnRoute(false, func(c wf.Ctx) wf.Edge[CodeLanded] {
 			if roasted(c) {
@@ -2729,7 +2728,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			}
 			return notLanded
 		}, notLanded, reentryStuck),
-	))
+	)
 
 	// ------------------------------------------------ edges: S4, S5.0
 	// skipCodeRoast routes around the Sub to the final-SHA gate; the executor
@@ -2758,7 +2757,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// closure returns the same edges with one concrete bead per tagged finding.
 	regressionBead0 := bd.Create(bd.IssueKey("sp:{epicId}", "fix-regression-{round}: {finding.title}"),
 		designIssueIn("{epicId}", "fix-regression-{round}: {finding.title}", "{finding.description}", "sp:{epicId}"))
-	regItems.Retry(wf.Retry[RegressionItems](wf.Const(1), regItems.To(codeExit.Check, "unreadable report: the findings cannot be filed, degrade").Optional().
+	regItems.Retry(wf.Attempts(1, regItems.To(codeExit.Check, "unreadable report: the findings cannot be filed, degrade").Optional().
 		With(topSetField("roastCodeExit", "degraded-regression"))).
 		OnClass(wf.Blocked, regItems.To(stopRestart, "regression filing failed: restart").Ends(endsTrackerUnrepaired)))
 	regItems.Route(func(items []regressionItem, c wf.Ctx) wf.Edge[RegressionItems] {
@@ -2772,7 +2771,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}
 		return toRegression.With(effs...)
 	}, toRegression.With(regressionBead0), regressionBlocked.With(regressionBead0))
-	converged.RouteCases(wf.Cases[ConvergedTest, topVerdict](func(v topVerdict) topVerdict { return v }, verdicts,
+	wf.RouteValue(converged, verdicts,
 		wf.On(verdictConverged, converged.To(codeExit.Check, "converged, no regressions: roastCodeExit written").Optional().
 			With(topSetField("roastCodeExit", topRoastCodeExitConverged))),
 		wf.On(verdictRegression, converged.To(regItems, "converged with [fix-regression]: read the tagged findings").Optional().
@@ -2782,7 +2781,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			With(topSetField("roastCodeExit", "degraded"))),
 		wf.On(verdictUnavailable, converged.To(codeExit.Check, "review inputs unverified: the cause is recorded").Optional().
 			With(setRunFieldText(wf.KeyOf("run-field", "{slug}", "roastCodeExit", "unavailable ({reviewInputsUnavailable})"), "roastCodeExit", "unavailable ({reviewInputsUnavailable})"))),
-	))
+	)
 
 	// ------------------------------------------------ edges: S5.1
 	// Each script's wrong call is fixed once, then the round degrades to the
@@ -2794,8 +2793,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// cannot be read degrades the round.
 	keysWritten := keys.To(ledger.Cmd, "keys file written")
 	keysUnreadable := keys.To(codeExit.Check, "report result unreadable: degrade").Optional().With(degrade("keys"))
-	converged.Retry(wf.Retry[ConvergedTest](wf.Const(1), converged.To(codeExit.Check, "report result unavailable: degrade").Optional().With(topSetField("roastCodeExit", "degraded (report result unavailable)"))))
-	keys.Retry(wf.Retry[StepKeys](wf.Const(1), keysUnreadable).
+	converged.Retry(wf.Attempts(1, converged.To(codeExit.Check, "report result unavailable: degrade").Optional().With(topSetField("roastCodeExit", "degraded (report result unavailable)"))))
+	keys.Retry(wf.Attempts(1, keysUnreadable).
 		OnClass(wf.Blocked, keys.To(stopRestart, "keys file not written: restart")))
 	keysFile := func(text string) wf.Effect {
 		return coverageFileEffect(wf.KeyWith("keys-file", wf.Template("{slug}"), wf.Template("{round}")), inRecords(topKeysPath), text)
@@ -2822,9 +2821,9 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// could not be rebuilt does (the MaxVisits edge below): the step-back runs
 	// without it, on a journaled edge of its own, and this round's breach
 	// test has no mechanical trigger to act on.
-	stepTriggers.Retry(wf.Retry[StepTriggers](wf.Const(1), stepTriggers.To(stepAgent, "ledger triggers unreadable: step-back without them")).
+	stepTriggers.Retry(wf.Attempts(1, stepTriggers.To(stepAgent, "ledger triggers unreadable: step-back without them")).
 		OnClass(wf.Unavailable, stepTriggers.To(stepAgent, "ledger unavailable: step-back without its triggers")))
-	stepTriggers.Then(stepTriggers.To(stepAgent, "ledger triggers read"))
+	stepTriggers.ThenTo(stepAgent, "ledger triggers read")
 	spentNoStep := ledger.To(capTest, "ledger rebuilt, depth schedule spent: no step-back").Optional().With(ledgerRebuilt.Inc())
 	ledger.Route(
 		wf.OnRoute(LedgerOK, func(c wf.Ctx) wf.Edge[StepLedger] {
@@ -2846,7 +2845,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		wf.Bound("ROOT_SPEC_PATH", inWorktree(SpecPath)), wf.Bound("ROOT_TOPIC", "{slug}"), wf.Bound("N", "{round}"),
 		wf.Bound("ABS_PATH", "{reportPath}"), // already absolute: a {records} path
 		wf.Bound("Each earlier round's step-back file", "none — first round; from round 2, the earlier rounds' *-step-back.md files in "+inRecords(""))),
-		wf.Retry[StepBackAgent](wf.Const(2), stepAgent.To(capTest, "step-back failed twice: cap and thrash test (no record: local)")).
+		wf.Attempts(2, stepAgent.To(capTest, "step-back failed twice: cap and thrash test (no record: local)")).
 			OnClass(wf.Blocked, stepAgent.To(capTest, "step-back blocked: cap and thrash test (no record: local)")), StepBackResultCheck)
 	// The code plan's early step-back (declared with the plan states above).
 	codeConflictSB.Spec(tieredPromptFile(stateOf(d, "CodeConflictStepBack"), SkillPrompt("super-design/step-back-prompt.md"), ledgerArt,
@@ -2856,7 +2855,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		wf.Bound("ROOT_SPEC_PATH", inWorktree(SpecPath)), wf.Bound("ROOT_TOPIC", "{slug}"), wf.Bound("N", "{round}"),
 		wf.Bound("ABS_PATH", "{reportPath}"),
 		wf.Bound("Each earlier round's step-back file", "this round's in "+inRecords(StepBackPath)+"; the earlier rounds' *-step-back.md files in "+inRecords(""))),
-		wf.Retry[CodeConflictStepBack](wf.Const(2), codeConflictSB.To(codeImpasse, "conflict step-back failed twice: an impasse")).
+		wf.Attempts(2, codeConflictSB.To(codeImpasse, "conflict step-back failed twice: an impasse")).
 			OnClass(wf.Blocked, codeConflictSB.To(codeImpasse, "conflict step-back blocked: an impasse")), StepBackResultCheck)
 	// The record file is rendered from the typed result; step-back-check holds
 	// it to the round's keys and ledger.
@@ -2906,7 +2905,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}
 		return incs
 	}
-	capTest.RouteCases(wf.Cases[CapThrashTest, topCap](func(k topCap) topCap { return k }, caps,
+	wf.RouteValue(capTest, caps,
 		wf.On(capSpent, capped("depth schedule spent: park the open findings")),
 		wf.On(capShouldFixDone, capped("no Blocking after the Should-fix round: park the open findings").With(shouldFixDone.Inc())),
 		wf.On(capThrash, capTest.To(codeExit.Check, "thrash: no further round").Optional().With(topSetField("roastCodeExit", "thrash"))),
@@ -2924,7 +2923,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			capForcedLocal, capForcedLocal.With(codeStepBackCycle.Inc())),
 		wf.On(capRedesign, capTest.To(redesignGate, "redesign recommended, budget left")),
 		wf.On(capGapBlocked, capTest.To(codeExit.Check, "collection gap retained: re-entry blocked, the loop exits").Optional().With(topSetField("roastCodeExit", "collection-gap"))),
-	))
+	)
 	// The step-back taken is this cycle's: codeStepBackCycle rises to it.
 	redesignEdge := redesignGate.To(redesignCode, "redesign cycle").Optional().With(redesignCyclesCode.Inc(),
 		treeDumpEffect(wf.KeyOf("tree-dump", "amend-code", "{epicId}", "{round}"), "{epicId}"))
@@ -2956,14 +2955,14 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// ------------------------------------------------ edges: S5.3, S5.4
 	scopeAgent.Spec(tieredPromptFile(stateOf(d, "ScopeAgent"), SkillPrompt("super-auto/scope-filter-prompt.md"),
 		wf.As("GOAL_AND_SCOPE", specArt), wf.As("CONFIRMED_FINDINGS", keysArt), wf.As("CLUSTERS", ledgerArt)),
-		wf.Retry[ScopeAgent](wf.Const(2), scopeAgent.To(codeExit.Check, "scope filter failed twice: no routes, a gap").Optional().With(degrade("scope"))).
+		wf.Attempts(2, scopeAgent.To(codeExit.Check, "scope filter failed twice: no routes, a gap").Optional().With(degrade("scope"))).
 			OnClass(wf.Blocked, scopeAgent.To(codeExit.Check, "scope filter blocked: no routes, a gap").Optional().With(degrade("scope"))), ScopeFilterResultCheck)
 	scopeAgent.RouteCases(topNext[ScopeAgent, ScopeFilterResult](scopeAgent.To(scope, "filter returned")))
 
 	// The dispositions are computed from the typed results; the round's lines
 	// and its JSON record (read by Readiness's scope gate) are rendered from them.
 	// A report result that cannot be read leaves no routes: a gap, and the loop exits.
-	scope.Retry(wf.Retry[ScopeFilter](wf.Const(1), scope.To(codeExit.Check, "scope result unreadable: no routes, a gap").Optional().With(degrade("scope"))).
+	scope.Retry(wf.Attempts(1, scope.To(codeExit.Check, "scope result unreadable: no routes, a gap").Optional().With(degrade("scope"))).
 		OnClass(wf.Blocked, scope.To(codeExit.Check, "scope record not written: a gap")))
 	// A failed dispositions write (writer 5 among them) exits the loop through
 	// the code-roast ledger exit, never past it.
@@ -3004,10 +3003,10 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 
 	// An applied cycle raises roastDesignRound once per amend roast it ran
 	// (RedesignResult.AmendRounds).
-	amendRounds := wf.NewCompute[AmendRounds, int](d, func(c wf.Ctx) (int, error) { return wf.ChildResult(c, redesignCode).AmendRounds, nil })
+	amendRounds := wf.NewCompute[AmendRounds](d, func(c wf.Ctx) (int, error) { return wf.ChildResult(c, redesignCode).AmendRounds, nil })
 	reEnter := amendRounds.To(reenter, "amend applied: re-enter code")
 	reEnterDeclared := reEnter.With(roastDesignRound.Inc())
-	amendRounds.RouteCases(wf.CasesOpen[AmendRounds, int](func(int) bool { return true },
+	amendRounds.RouteCases(wf.CasesOpen(func(int) bool { return true },
 		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[AmendRounds] {
 			return reEnter.With(amendRoundIncs(roastDesignRound, max(1, wf.ChildResult(c, redesignCode).AmendRounds))...)
 		}, reEnterDeclared)).Otherwise(reEnterDeclared))
@@ -3044,7 +3043,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// moved path AbsorbChecked reads the edge's outcome: a failed gate close
 	// stalls, a failed absorb merge goes to the bounded conflict agent, and a clean
 	// absorb goes straight to the sweep.
-	absorbChk := wf.NewCompute[AbsorbChecked, absorbOutcome](d, func(c wf.Ctx) (absorbOutcome, error) {
+	absorbChk := wf.NewCompute[AbsorbChecked](d, func(c wf.Ctx) (absorbOutcome, error) {
 		return absorbOf(wf.EdgeOutcome(c)), nil
 	})
 	toSweep := drift.To(sweepPrepare, "base unmoved")
@@ -3060,7 +3059,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}
 		return []wf.Effect{closeGate}
 	}
-	drift.RouteCases(wf.Cases[FinalSHAGate, topDrift](func(o topDrift) bool { return o.Drifted }, drifts,
+	drift.RouteCases(wf.Cases(func(o topDrift) bool { return o.Drifted }, drifts,
 		wf.OnRoute(false, func(c wf.Ctx) wf.Edge[FinalSHAGate] {
 			return toSweep.With(append(gateClose(c), reportPhase)...)
 		}, toSweep.With(closeGate, reportPhase)),
@@ -3069,16 +3068,16 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}, toConflict.With(closeGate, absorb)),
 	))
 	absorbed := []wf.Effect{topSetField("baseAbsorbed", "{baseTip}"), setPhase(string(PhaseReport))}
-	absorbChk.RouteCases(wf.Cases[AbsorbChecked, absorbOutcome](func(o absorbOutcome) absorbOutcome { return o }, absorbs,
+	wf.RouteValue(absorbChk, absorbs,
 		wf.On(absorbApplied, absorbChk.To(sweepPrepare, absorbAppliedLabel).Optional().With(absorbed...)),
 		wf.On(absorbStalled, absorbChk.To(stalled.Cmd, "the gate close failed: nothing can move").Ends(endsStalled)),
 		wf.On(absorbMerge, absorbChk.To(conflict, "the absorb merge failed: bounded conflict agent")),
-	))
+	)
 	// The agent is dispatched only when the keyed git.Merge failed; the runtime
 	// aborted it and left no conflict markers, so the agent redoes the merge.
 	conflict.Spec(tieredPromptFile(stateOf(d, "ConflictAgent"), SkillPrompt("super-auto/conflict-agent-prompt.md"), baseArt, wf.Bound("BASE", "{base}"),
 		wf.Bound("WORKTREE", "{workspace}/{integrationWorktree}"), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath))),
-		wf.Retry[ConflictAgent](wf.Const(2), conflict.To(stalled.Cmd, "conflicts unresolved: nothing can move")).
+		wf.Attempts(2, conflict.To(stalled.Cmd, "conflicts unresolved: nothing can move")).
 			OnClass(wf.Blocked, conflict.To(stalled.Cmd, "conflict agent blocked: nothing can move")),
 		wf.Checkf("merge-resolved", func(o topConflictOut, _ wf.Ctx) error {
 			if !o.Resolved {
@@ -3089,7 +3088,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// False is a refused attempt: the engine journals its output and consumes
 	// the same retry budget as malformed output. Only true reaches this table.
 	// The false row is a defensive, effect-free fallback, never a success path.
-	conflict.RouteCases(wf.Cases[ConflictAgent, topConflictOut, bool](func(o topConflictOut) bool { return o.Resolved }, resolvedE,
+	conflict.RouteCases(wf.Cases(func(o topConflictOut) bool { return o.Resolved }, resolvedE,
 		wf.On(true, conflict.To(sweepPrepare, "base absorbed").Optional().With(absorbed...)),
 		wf.On(false, conflict.To(stalled.Cmd, "conflict agent aborted the merge: nothing can move").Ends(endsStalled)),
 	))
@@ -3107,7 +3106,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	prepareStop := sweepPrepare.To(statusSnapshot, "pending collection or suite budget exhausted: report it not ready").
 		With(sweepFacts(SuiteMeasurement{Status: "unavailable"}), topSetField("sweepFix", "UNAVAILABLE measurement: suite budget exhausted or a collection pending; reported not ready"))
 	prepareReuse := sweepPrepare.To(sweepRead, "re-read prior final green receipt against the current identity")
-	sweepPrepare.RouteCases(wf.CasesOpen[SweepPrepare, sweepPreparation](func(sweepPreparation) bool { return true }, wf.OnRoute(true, func(c wf.Ctx) wf.Edge[SweepPrepare] {
+	sweepPrepare.RouteCases(wf.CasesOpen(func(sweepPreparation) bool { return true }, wf.OnRoute(true, func(c wf.Ctx) wf.Edge[SweepPrepare] {
 		prep, _ := prepareValue(c)
 		if prep.Record.Pending != "" || len(prep.Record.Invocations) > 2 {
 			return prepareStop
@@ -3129,7 +3128,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// A suite that cannot run twice is not measured: the report says not ready
 	// (fix-loop-depth §8). Blocked (its receipt not persisted, or not applied
 	// and not re-issued) is state the run cannot trust: it stalls.
-	sweep.Retry(wf.Retry[ReportSweep](wf.Const(2), sweep.To(statusSnapshot, "suite failed to run twice: not measured, report it not ready").With(sweepFacts(SuiteMeasurement{Status: "unavailable"}))).
+	sweep.Retry(wf.Attempts(2, sweep.To(statusSnapshot, "suite failed to run twice: not measured, report it not ready").With(sweepFacts(SuiteMeasurement{Status: "unavailable"}))).
 		OnClass(wf.Blocked, sweep.To(stalled.Cmd, "suite blocked: not measured")))
 	sweep.Route(func(receipt wf.RunResult, c wf.Ctx) wf.Edge[ReportSweep] {
 		return suiteReceiptEdge.With(persistSuiteReceipt(receipt))
@@ -3142,7 +3141,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// (converge A3).
 	wf.MaxVisits(wf.Const(2), sweepFix.To(statusSnapshot, "two sweep repairs spent: report it not ready"))
 	sweepInvalid := sweepRead.To(statusSnapshot, "invalid, stale or exhausted measurement: report it not ready")
-	sweepRead.RouteCases(wf.CasesOpen[SweepMeasurementRead, sweepSuiteRead](func(sweepSuiteRead) bool { return true }, wf.OnRoute(true, func(c wf.Ctx) wf.Edge[SweepMeasurementRead] {
+	sweepRead.RouteCases(wf.CasesOpen(func(sweepSuiteRead) bool { return true }, wf.OnRoute(true, func(c wf.Ctx) wf.Edge[SweepMeasurementRead] {
 		check, _ := measurementValue(c)
 		check.Record.FinalGreen = false
 		facts := []wf.Effect{persistSweepRepair(check.Record), sweepFacts(check.Measurement), topSetField("sweepFix", sweepRepairSummary(check.Record, check.Measurement))}
@@ -3174,7 +3173,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	}, sweepGreen.With(persistSweepRepair(sweepRepairRecord{}), sweepFacts(SuiteMeasurement{}), topSetField("sweepFix", "")),
 		sweepRed.With(persistSweepRepair(sweepRepairRecord{}), sweepFacts(SuiteMeasurement{}), topSetField("sweepFix", "")),
 		sweepInvalid.With(persistSweepRepair(sweepRepairRecord{}), sweepFacts(SuiteMeasurement{}), topSetField("sweepFix", "")))).Otherwise(sweepInvalid))
-	sweepFix.Spec(tieredPromptFile(stateOf(d, "SweepFix"), SkillPrompt("super-auto/sweep-fix-prompt.md"), codeLedgerArt, wf.Out(sweepRead), wf.Bound("SUITE_COMMAND", "{suite-command}"), wf.Bound("WORKTREE", "{workspace}/{integrationWorktree}"), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("MEASUREMENT", inRecords("suite-receipt.json"))), wf.Retry[SweepFix](wf.Const(2), sweepFix.To(stalled.Cmd, "diagnosis unavailable")).
+	sweepFix.Spec(tieredPromptFile(stateOf(d, "SweepFix"), SkillPrompt("super-auto/sweep-fix-prompt.md"), codeLedgerArt, wf.Out(sweepRead), wf.Bound("SUITE_COMMAND", "{suite-command}"), wf.Bound("WORKTREE", "{workspace}/{integrationWorktree}"), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("MEASUREMENT", inRecords("suite-receipt.json"))), wf.Attempts(2, sweepFix.To(stalled.Cmd, "diagnosis unavailable")).
 		OnClass(wf.Blocked, sweepFix.To(stalled.Cmd, "sweep fix blocked: diagnosis unavailable")))
 	sweepFix.RouteCases(topNext[SweepFix, topSweepFixOut](sweepFix.To(diagnosis, "diagnosis only; re-read the receipt before filing")))
 	filedCheck := graphGateState[SweepRepairGated, SweepRepairGateRepair](d, "{epicId}", repairBeads, stalled.Cmd)
@@ -3184,7 +3183,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// FAIL fact is already written), never a stall (fix-loop-depth §8).
 	noRepair := diagnosis.To(statusSnapshot, "no eligible repair or regression: report it not ready")
 	fileDeclared := fileRepair.With(bd.UpdateStatus(wf.KeyOf("sweep-reopen", "{epicId}", "{invocationId}"), "{epicId}", bd.Open), bd.Create(bd.IssueKey("sp:{epicId}", "sweep-{invocationId}: {finding.title}"), designIssueIn("{epicId}", "sweep-{invocationId}: {finding.title}", "{finding.description}", "sp:{epicId}")))
-	diagnosis.RouteCases(wf.CasesOpen[SweepDiagnosis, topSweepFixOut](func(topSweepFixOut) bool { return true }, wf.OnRoute(true, func(c wf.Ctx) wf.Edge[SweepDiagnosis] {
+	diagnosis.RouteCases(wf.CasesOpen(func(topSweepFixOut) bool { return true }, wf.OnRoute(true, func(c wf.Ctx) wf.Edge[SweepDiagnosis] {
 		out, _ := diagnosisValue(c)
 		check := sweepReadOf(c)
 		groups := repairGroups(check.Record, out)
@@ -3205,13 +3204,13 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	}, fileDeclared, noRepair.With(persistSweepRepair(sweepRepairRecord{}), topSetField("sweepFix", "")))).Otherwise(noRepair))
 	wf.Consumes(repairBeads, epicArt, sweepRepairArt)
 	recorded := repairBeads.To(repairIntent, "actual sweep bead IDs recorded")
-	repairBeads.RouteCases(wf.CasesOpen[SweepRepairBeads, sweepRepairRecord](func(sweepRepairRecord) bool { return true }, wf.OnRoute(true, func(c wf.Ctx) wf.Edge[SweepRepairBeads] {
+	repairBeads.RouteCases(wf.CasesOpen(func(sweepRepairRecord) bool { return true }, wf.OnRoute(true, func(c wf.Ctx) wf.Edge[SweepRepairBeads] {
 		record, _ := repairBeadsValue(c)
 		return recorded.With(persistSweepRepair(record), topSetField("sweepFix", fmt.Sprintf("initial failures=%d; beads=%s; %s pending", record.InitialFailures, strings.Join(record.BeadIDs, ","), record.Pending)))
 	}, recorded.With(persistSweepRepair(sweepRepairRecord{}), topSetField("sweepFix", "{sweepFix}")))).Otherwise(recorded))
-	repairIntent.Retry(wf.Retry[SweepRepairIntent](wf.Const(2), repairIntent.To(stalled.Cmd, "collection intent failed twice: invocation blocked")).
+	repairIntent.Retry(wf.Attempts(2, repairIntent.To(stalled.Cmd, "collection intent failed twice: invocation blocked")).
 		OnClass(wf.Blocked, repairIntent.To(stalled.Cmd, "collection intent blocked: invocation blocked")))
-	repairIntent.RouteCases(wf.CasesOpen[SweepRepairIntent, wf.RunResult](func(r wf.RunResult) bool { return r.Exit == 0 }, wf.On(true, repairIntent.To(repairCode, "collection intent retained"))).Otherwise(repairIntent.To(stalled.Cmd, "unsettled collection blocks invocation").Ends(endsStalled)))
+	repairIntent.RouteCases(wf.CasesOpen(func(r wf.RunResult) bool { return r.Exit == 0 }, wf.On(true, repairIntent.To(repairCode, "collection intent retained"))).Otherwise(repairIntent.To(stalled.Cmd, "unsettled collection blocks invocation").Ends(endsStalled)))
 	repairCode.Exits(
 		wf.OnExit[CodeDrained](repairCode.To(repairCollect.Cmd, "reviewed sweep repair settled").Optional().With(setCodeBuckets(false))),
 		wf.OnExit[CodeBudget](repairCode.To(repairCollect.Cmd, "repair budget stop: collect").Optional().With(setCodeBuckets(true))),
@@ -3221,31 +3220,31 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	)
 	repairCollect.Route(wf.On(CollectPreserved, repairCollect.To(repairSettled, "review collection complete")), wf.On(CollectBadInput, repairCollect.To(stalled.Cmd, "invalid repair collection").Ends(endsStalled)), wf.On(CollectGaps, repairCollect.To(stalled.Cmd, "repair collection gaps block further invocation").Ends(endsStalled)), wf.On(CollectNodeUnavailable, repairCollect.To(stalled.Cmd, "repair collection unavailable").Ends(endsStalled)))
 	repairResweep := repairSettled.To(sweepPrepare, "remeasure unified suite after settled repair")
-	repairSettled.RouteCases(wf.CasesOpen[SweepRepairSettled, sweepRepairRecord](func(sweepRepairRecord) bool { return true }, wf.OnRoute(true, func(c wf.Ctx) wf.Edge[SweepRepairSettled] {
+	repairSettled.RouteCases(wf.CasesOpen(func(sweepRepairRecord) bool { return true }, wf.OnRoute(true, func(c wf.Ctx) wf.Edge[SweepRepairSettled] {
 		record, _ := settledValue(c)
 		return repairResweep.With(persistSweepRepair(record), topSetField("sweepFix", record.Invocations[len(record.Invocations)-1]+" · collected; remeasurement required"))
 	}, repairResweep.With(persistSweepRepair(sweepRepairRecord{}), topSetField("sweepFix", "")))).Otherwise(repairResweep))
-	repairSettled.Retry(wf.Retry[SweepRepairSettled](wf.Const(1), repairSettled.To(stalled.Cmd, "SweepRepairSettled failed x1")).
+	repairSettled.Retry(wf.Attempts(1, repairSettled.To(stalled.Cmd, "SweepRepairSettled failed x1")).
 		OnClass(wf.Blocked, repairSettled.To(stalled.Cmd, "settled repair record not written: stalled")))
 
-	statusSnapshot.Retry(wf.Retry[ReportStatusSnapshot](wf.Const(2), statusSnapshot.To(reportInputs, "status snapshot failed twice: context modes unverified")).
+	statusSnapshot.Retry(wf.Attempts(2, statusSnapshot.To(reportInputs, "status snapshot failed twice: context modes unverified")).
 		OnClass(wf.Blocked, statusSnapshot.To(reportInputs, "status snapshot blocked: context modes unverified")))
-	statusSnapshot.RouteCases(wf.CasesOpen[ReportStatusSnapshot, wf.RunResult](func(r wf.RunResult) bool { return r.Exit == 0 }, wf.On(true, statusSnapshot.To(reportInputs, "status snapshot written").With(wf.StatusSnapshot(wf.KeyOf("status-snapshot", "{run}"), inRecords(statusFileName), true)))).Otherwise(statusSnapshot.To(reportInputs, "status snapshot unavailable: context modes unverified")))
+	statusSnapshot.RouteCases(wf.CasesOpen(func(r wf.RunResult) bool { return r.Exit == 0 }, wf.On(true, statusSnapshot.To(reportInputs, "status snapshot written").With(wf.StatusSnapshot(wf.KeyOf("status-snapshot", "{run}"), inRecords(statusFileName), true)))).Otherwise(statusSnapshot.To(reportInputs, "status snapshot unavailable: context modes unverified")))
 	toDraft := reportInputs.To(head, "report inputs computed")
-	reportInputs.RouteCases(wf.CasesOpen[ReportInputs, topReportInputs](func(topReportInputs) bool { return true },
+	reportInputs.RouteCases(wf.CasesOpen(func(topReportInputs) bool { return true },
 		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[ReportInputs] {
 			out, _ := reportInputsValue(c)
 			return toDraft.With(writeReadiness(out.Readiness))
 		}, toDraft.With(writeReadiness(FinalReview{})))).Otherwise(toDraft))
-	reportInputs.Retry(wf.Retry[ReportInputs](wf.Const(1), reportInputs.To(stalled.Cmd, "readiness facts unreadable")).OnClass(wf.Unavailable, reportInputs.To(stalled.Cmd, "readiness facts unavailable")).
+	reportInputs.Retry(wf.Attempts(1, reportInputs.To(stalled.Cmd, "readiness facts unreadable")).OnClass(wf.Unavailable, reportInputs.To(stalled.Cmd, "readiness facts unavailable")).
 		OnClass(wf.Blocked, reportInputs.To(stalled.Cmd, "readiness record not written: stalled")))
-	head.Retry(wf.Retry[ReportHead](wf.Const(1), head.To(stalled.Cmd, "run branch head unreadable")).OnClass(wf.Unavailable, head.To(stalled.Cmd, "run branch head unavailable")))
+	head.Retry(wf.Attempts(1, head.To(stalled.Cmd, "run branch head unreadable")).OnClass(wf.Unavailable, head.To(stalled.Cmd, "run branch head unavailable")))
 	headRead := head.To(render, "tip observed: render the report")
-	head.RouteCases(wf.CasesOpen[ReportHead, topReportHead](func(topReportHead) bool { return true }, wf.On(true, headRead)).Otherwise(headRead))
-	render.Retry(wf.Retry[ReportRender](wf.Const(1), render.To(stalled.Cmd, "report inputs unreadable")).OnClass(wf.Unavailable, render.To(stalled.Cmd, "report inputs unavailable")).
+	head.RouteCases(wf.CasesOpen(func(topReportHead) bool { return true }, wf.On(true, headRead)).Otherwise(headRead))
+	render.Retry(wf.Attempts(1, render.To(stalled.Cmd, "report inputs unreadable")).OnClass(wf.Unavailable, render.To(stalled.Cmd, "report inputs unavailable")).
 		OnClass(wf.Blocked, render.To(stalled.Cmd, "report not written: stalled")))
 	rendered := render.To(reportPair, "report rendered: write report.md")
-	render.RouteCases(wf.CasesOpen[ReportRender, topReportOut](func(topReportOut) bool { return true },
+	render.RouteCases(wf.CasesOpen(func(topReportOut) bool { return true },
 		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[ReportRender] {
 			out, _ := renderValue(c)
 			return rendered.With(writeReport(out.Report), writeHandback(out.Handback))

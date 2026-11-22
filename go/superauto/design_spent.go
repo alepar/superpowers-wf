@@ -133,7 +133,7 @@ func newStepSpent[G any](d *wf.Def, step string, r gateRoute, auto func(wf.Ctx) 
 // found also returns their ids (stepSpentOut.Park), read by the state itself
 // so the entry names them. found is asked only in a run that goes on.
 func newStepSpentParking[G any](d *wf.Def, step string, r gateRoute, auto func(wf.Ctx) bool, failed string, found func(wf.Ctx) (lost string, park []string, err error)) stepSpent[G] {
-	s := wf.NewCompute[G, stepSpentOut](d, func(c wf.Ctx) (stepSpentOut, error) {
+	s := wf.NewCompute[G](d, func(c wf.Ctx) (stepSpentOut, error) {
 		cause := failed
 		if why := wf.BlockedCause(c); why != "" {
 			cause = "blocked: " + why
@@ -182,14 +182,14 @@ func (sp stepSpent[G]) goesOn(onward wf.State, label string, effects func(wf.Ctx
 		}
 		return on.With(append(effs, gateLedgerEffect(r.at(c), sp.step, fmt.Sprint(c.Count(r.Entries)+1), gateGap, gateSpentOut{Cause: o.Cause}), r.Entries.Inc())...)
 	}, on.With(append(append([]wf.Effect{}, declared...), gateLedgerDeclared(r, sp.step, gateGap), r.Entries.Inc())...), stop, fault)
-	s.Retry(wf.Retry[G](wf.Const(1), s.To(r.Stop, sp.step+" spent: its entry could not be recorded").Ends(endsEnvironment)).
+	s.Retry(wf.Attempts(1, s.To(r.Stop, sp.step+" spent: its entry could not be recorded").Ends(endsEnvironment)).
 		OnClass(wf.Blocked, s.To(r.Stop, sp.step+" spent and a write on its way on failed (the design ledger, the records or the specs commit): make the run's records dir and the integration worktree writable, then resume").Ends(endsEnvironment)))
 }
 
 // spentRetry is the retry policy of a step with a Spent state: two attempts,
 // then the Spent state; a blocked report goes there at once.
 func spentRetry[S any](to func(wf.State, string) wf.Edge[S], spent wf.State, failedTwice, blocked string) wf.RetryPolicy[S] {
-	return wf.Retry[S](wf.Const(2), to(spent, failedTwice)).OnClass(wf.Blocked, to(spent, blocked))
+	return wf.Attempts(2, to(spent, failedTwice)).OnClass(wf.Blocked, to(spent, blocked))
 }
 
 // coverageSpent is the Spent state of one step of a coverage round. The round

@@ -326,7 +326,7 @@ func wireCursorRecovery[S any](d *wf.Def, cursor *wf.Compute[S, localDesignSelec
 	obs := gateTreeObs("{epicId}")
 	correctionRound := d.Counter("cursorCorrectionRound")
 	var repair *wf.Compute[CursorRepair, cursorCorrection]
-	repair = wf.NewCompute[CursorRepair, cursorCorrection](d, func(c wf.Ctx) (cursorCorrection, error) {
+	repair = wf.NewCompute[CursorRepair](d, func(c wf.Ctx) (cursorCorrection, error) {
 		result, err := wf.Observed(c, read)
 		if err != nil {
 			return cursorCorrection{}, err
@@ -358,7 +358,7 @@ func wireCursorRecovery[S any](d *wf.Def, cursor *wf.Compute[S, localDesignSelec
 	gated := graphGateRouted[CursorRepairGated, CursorGateRepair, CursorGateSpent](graphGate, d, "{epicId}", cursor, route)
 
 	// The size route: the selected task, as the one leaf to size.
-	facts := wf.NewCompute[CursorSizeFacts, scopeCheckpoint](d, func(c wf.Ctx) (scopeCheckpoint, error) {
+	facts := wf.NewCompute[CursorSizeFacts](d, func(c wf.Ctx) (scopeCheckpoint, error) {
 		o := wf.ComputedOf(c, repair)
 		if o.Reason == "missing sp_size declaration" {
 			return scopeCheckpoint{scopeFacts: scopeFacts{MissingSize: []string{o.ID}}}, nil
@@ -366,11 +366,11 @@ func wireCursorRecovery[S any](d *wf.Def, cursor *wf.Compute[S, localDesignSelec
 		return scopeCheckpoint{scopeFacts: scopeFacts{MalformedSize: []scopeMalformedSize{{ID: o.ID, Raw: o.Reason}}}}, nil
 	})
 	sizeRepair := wf.NewAgent[CursorSizeRepair, scopeSizeRepairOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
-	sizeDefault := wf.NewCompute[CursorSizeDefault, string](d, func(c wf.Ctx) (string, error) { return wf.ComputedOf(c, repair).ID, nil })
-	facts.Then(facts.To(sizeRepair, "selected task named: declare its size"))
+	sizeDefault := wf.NewCompute[CursorSizeDefault](d, func(c wf.Ctx) (string, error) { return wf.ComputedOf(c, repair).ID, nil })
+	facts.ThenTo(sizeRepair, "selected task named: declare its size")
 	sizeRepair.Spec(tieredPromptFile(stateOf(d, "CursorSizeRepair"), SkillPrompt("super-design/size-repair-prompt.md"),
 		wf.As("SCOPE_FACTS", wf.Out(facts)), wf.Bound("ROOT_EPIC_ID", "{epicId}")),
-		wf.Retry[CursorSizeRepair](wf.Const(2), sizeRepair.To(sizeDefault, "size repair failed twice: write the default size")).
+		wf.Attempts(2, sizeRepair.To(sizeDefault, "size repair failed twice: write the default size")).
 			OnClass(wf.Blocked, sizeRepair.To(sizeDefault, "size repair blocked: write the default size")),
 		scopeSizeRepairCheck(facts))
 	sized := sizeRepair.To(gated, "selected task sized: check tree")
@@ -392,14 +392,14 @@ func wireCursorRecovery[S any](d *wf.Def, cursor *wf.Compute[S, localDesignSelec
 			gateLedgerEffect(route, "CursorSizeDefault", fmt.Sprint(c.Count(route.Entries)+1), gateGap,
 				gateSpentOut{Cause: "no step could declare a size for " + id + " (" + wf.ComputedOf(c, repair).Reason + "); it was given the default size and marked sp_size_undeclared"}), route.Entries.Inc())
 	}, defaulted.With(scopeSizeReplace("{id}", "{epicId}", undeclaredSize, "undeclared"), gateLedgerDeclared(route, "CursorSizeDefault", gateGap), route.Entries.Inc()))
-	sizeDefault.Retry(wf.Retry[CursorSizeDefault](wf.Const(1), sizeDefault.To(stop, "default size not written").Ends(endsEnvironment)).
+	sizeDefault.Retry(wf.Attempts(1, sizeDefault.To(stop, "default size not written").Ends(endsEnvironment)).
 		OnClass(wf.Blocked, sizeDefault.To(stop, "the tracker or the design ledger refused the default size: repair bd or the run's records dir, then resume").Ends(endsEnvironment)))
 
 	// CursorSetAside excludes the selected bead from this run's descent: the
 	// id goes into the run's own exclusion list, which the cursor reads, and
 	// the gap into the design ledger. It writes nothing to the bead, which
 	// may not be this run's.
-	setAside := wf.NewCompute[CursorSetAside, cursorExclusion](d, func(c wf.Ctx) (cursorExclusion, error) {
+	setAside := wf.NewCompute[CursorSetAside](d, func(c wf.Ctx) (cursorExclusion, error) {
 		o := wf.ComputedOf(c, repair)
 		if o.Route == cursorRouteExclude {
 			return cursorExclusion{ID: o.ID, Why: o.Reason + "; nothing was written to it"}, nil
@@ -414,7 +414,7 @@ func wireCursorRecovery[S any](d *wf.Def, cursor *wf.Compute[S, localDesignSelec
 		return aside.With(exclude(o.ID), gateLedgerEffect(route, "CursorSetAside", fmt.Sprint(c.Count(route.Entries)+1), gateGap,
 			gateSpentOut{Cause: "the descent cursor selected " + o.ID + ": " + o.Why + "; it is excluded from this run's descent"}), route.Entries.Inc())
 	}, aside.With(exclude("{id}"), gateLedgerDeclared(route, "CursorSetAside", gateGap), route.Entries.Inc()))
-	setAside.Retry(wf.Retry[CursorSetAside](wf.Const(1), setAside.To(stop, "selected bead not excluded").Ends(endsEnvironment)).
+	setAside.Retry(wf.Attempts(1, setAside.To(stop, "selected bead not excluded").Ends(endsEnvironment)).
 		OnClass(wf.Blocked, setAside.To(stop, "the exclusion or the design ledger could not be written: make the run's records dir writable, then resume").Ends(endsEnvironment)))
 	wf.Measure(setAside, "open beads marked sp:needs-design that the cursor still selects: each visit excludes the selected one, and the cursor skips an excluded bead")
 	// The tracker route: a correction of a bead under the root that the
@@ -451,7 +451,7 @@ func wireCursorRecovery[S any](d *wf.Def, cursor *wf.Compute[S, localDesignSelec
 		retry.With(effect(cursorCorrection{ID: "{id}", Depth: 1}, "{round}"), correctionRound.Inc()))
 	// A tree the correction cannot read or decode after a valid selection is
 	// an operational fault, not a question for a person.
-	repair.Retry(wf.Retry[CursorRepair](wf.Const(1), repair.To(stop, "the task tree could not be read for the cursor correction: repair the tracker read, then resume").Ends(endsEnvironment)).
+	repair.Retry(wf.Attempts(1, repair.To(stop, "the task tree could not be read for the cursor correction: repair the tracker read, then resume").Ends(endsEnvironment)).
 		OnClass(wf.Blocked, repair.To(tracker, "cursor correction write refused: the tracker repair")).
 		OnClass(wf.Unavailable, repair.To(stop, "the task tree is unavailable for the cursor correction: repair the tracker read, then resume").Ends(endsEnvironment)))
 	return repair

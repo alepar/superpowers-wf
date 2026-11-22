@@ -436,7 +436,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		StalledSnapshot struct{}
 		ReviewSnapshot  struct{}
 	)
-	paths := wf.NewCompute[CodePaths, codePaths](d, func(c wf.Ctx) (codePaths, error) {
+	paths := wf.NewCompute[CodePaths](d, func(c wf.Ctx) (codePaths, error) {
 		input := wf.InputOf[CodeInput](c)
 		p := input.ProgressPath
 		if p == "" {
@@ -447,11 +447,10 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	// Context preflight (warn-only, always exit 0).
 	pre := Invoke[Preflight](d, ContextPreflight, "--json")
 	ledger := Invoke[LedgerRead](d, LedgerDigest, inRecords("{codeProgressPath}"))
-	pathsEdge := paths.To(pre.Cmd, "paths resolved")
-	paths.Then(pathsEdge)
+	paths.ThenTo(pre.Cmd, "paths resolved")
 	launch := Invoke[Launch](d, RunMarkerRegister, "--skill", "super-code", "--worktree", wf.PathTemplate("{worktree}"), "--epic", "{epic}", "--run-tag", "{runTag}")
 	closeReady := Invoke[CloseReady](d, CloseInTreeEpics, "{epic}", "--exclude-root")
-	root := wf.NewCompute[RootState, codeRootState](d, func(c wf.Ctx) (codeRootState, error) {
+	root := wf.NewCompute[RootState](d, func(c wf.Ctx) (codeRootState, error) {
 		b, err := wf.Observed(c, bd.Show(wf.InputOf[CodeInput](c).EpicID))
 		if err == nil && b.Status == bd.Closed {
 			return rootClosed, nil
@@ -468,7 +467,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		func(i TaskItem) string { return i.ID },
 		taskChild())
 	var roundEnd *wf.Compute[RoundEnd, codeRoundOut]
-	roundEnd = wf.NewCompute[RoundEnd, codeRoundOut](d, func(c wf.Ctx) (codeRoundOut, error) {
+	roundEnd = wf.NewCompute[RoundEnd](d, func(c wf.Ctx) (codeRoundOut, error) {
 		// Reduction of the join result by reduceRound. "No open work" is the
 		// bd.epic_close_eligible observation; an unavailable read is an error,
 		// never "drained". The tallies add this round to the previous RoundEnd
@@ -505,7 +504,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	})
 	roundEnd.Observes(bd.CloseEligible("{epic}"), ledgerObservation())
 
-	plan := wf.NewCompute[Finish, codePlan](d, func(c wf.Ctx) (codePlan, error) {
+	plan := wf.NewCompute[Finish](d, func(c wf.Ctx) (codePlan, error) {
 		return codePlan{Sweep: !wf.InputOf[CodeInput](c).DeferSweep}, nil
 	})
 	sweep := wf.NewAgent[Sweep, codeSweepOut](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Effort("low"))
@@ -516,7 +515,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	stamp := shell.Observe(shell.Run("bash", "-c", codeReviewStampScript, "review-stamp", inRecords(FinalReviewPath)))
 	// The agent returns data; Go derives the archive path and verdict and drops
 	// findings on excluded paths.
-	shape := wf.NewCompute[ReviewShape, codeReviewOut](d, func(c wf.Ctx) (codeReviewOut, error) {
+	shape := wf.NewCompute[ReviewShape](d, func(c wf.Ctx) (codeReviewOut, error) {
 		review := DropExcludedFindings(wf.OutputOf(c, final).Review())
 		// The path is the stamp observation's first line: the absolute
 		// final-review path the collect script compares against.
@@ -539,7 +538,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	receiptFile, identityNow := ObserveSuiteReceipt(), ObserveSuiteIdentity()
 	deferralsFile := shell.Observe(shell.Run("bash", "-c", receiptReadScript, "deferrals", inRecords(DeferralsPath)).In("{workdir}"))
 	standaloneFinishBuild := shell.Observe(shell.Run("bash", "-c", receiptReadScript, "finish-build", inRecords(FinishBuildPath)).In("{workdir}"))
-	source := wf.NewCompute[StandaloneReviewSource, codeReviewSource](d, func(c wf.Ctx) (codeReviewSource, error) {
+	source := wf.NewCompute[StandaloneReviewSource](d, func(c wf.Ctx) (codeReviewSource, error) {
 		// An unreadable receipt or identity is a source that is not valid, never
 		// an error that could hide a measurement already produced.
 		receipt, receiptErr := wf.Observed(c, receiptFile)
@@ -564,7 +563,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	})
 	source.Observes(receiptFile, identityNow, stamp)
 	taskCoverage := taskCoverageRead("{epic}")
-	acceptance := wf.NewCompute[StandaloneAcceptance, codeAcceptance](d, func(c wf.Ctx) (codeAcceptance, error) {
+	acceptance := wf.NewCompute[StandaloneAcceptance](d, func(c wf.Ctx) (codeAcceptance, error) {
 		in := wf.InputOf[CodeInput](c)
 		if !standaloneCodeOwner(in.RootAcceptance) || in.DeferSweep {
 			return codeAcceptance{}, nil
@@ -730,7 +729,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	// Re-fix (spw-x5r), declared after every type above.
 	type RefixPlan struct{}
 	repairTree := externalTree()
-	repair := wf.NewCompute[ExternalRepair, codeRepairOut](d, func(c wf.Ctx) (codeRepairOut, error) {
+	repair := wf.NewCompute[ExternalRepair](d, func(c wf.Ctx) (codeRepairOut, error) {
 		// Only a round that ran tasks had children that could write the
 		// tracker; an empty one leaves nothing to repair.
 		last := wf.ComputedOf(c, roundEnd)
@@ -776,18 +775,18 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		wf.On(TreeBadInput, closeReady.To(blocked, "unknown epic").Ends(endsBadInput)),
 		wf.On(TreeJQUnavailable, closeReady.To(outage, "jq not found on PATH: install jq, then resume").Ends(endsEnvironment)),
 	)
-	root.RouteCases(wf.Cases[RootState, codeRootState](func(s codeRootState) codeRootState { return s }, roots,
+	wf.RouteValue(root, roots,
 		wf.On(rootClosed, root.To(drained, "root closed")),
 		wf.On(rootOpen, root.To(probe.Cmd, "root open")),
-	))
+	)
 
 	// RootState and RoundEnd read bd through Observed: an unavailable read is
 	// the Compute's Unavailable class and takes the ReadyProbe policy below
 	// (backoff 30s, 1m, 2m, then the outage stop).
-	root.Retry(wf.Retry[RootState](wf.Const(3), root.To(outage, "bd show failed x3")).
+	root.Retry(wf.Attempts(3, root.To(outage, "bd show failed x3")).
 		OnClassBackoff(wf.Unavailable, root.To(outage, "bd show unavailable after backoff: pause (outage stop)"),
 			30*time.Second, time.Minute, 2*time.Minute))
-	roundEnd.Retry(wf.Retry[RoundEnd](wf.Const(3), roundEnd.To(outage, "close-eligible failed x3")).
+	roundEnd.Retry(wf.Attempts(3, roundEnd.To(outage, "close-eligible failed x3")).
 		OnClassBackoff(wf.Unavailable, roundEnd.To(outage, "close-eligible unavailable after backoff: pause (outage stop)"),
 			30*time.Second, time.Minute, 2*time.Minute))
 
@@ -795,7 +794,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	// fourth unavailable reply stops as CodeOutage (super-auto relaunches). A
 	// failed attempt of any other class consumes the 3-attempt budget, then
 	// outage.
-	probe.Cmd.Retry(wf.Retry[ReadyProbe](wf.Const(3), probe.To(outage, "ready failed x3")).
+	probe.Cmd.Retry(wf.Attempts(3, probe.To(outage, "ready failed x3")).
 		OnClassBackoff(wf.Unavailable, probe.To(outage, "ready unavailable after backoff: pause (outage stop)"),
 			30*time.Second, time.Minute, 2*time.Minute))
 	probe.Route(
@@ -825,13 +824,13 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	// swallowed a null raises nullRounds and goes round again; reduceRound sends
 	// the round after two such retries to outage or stalled. A no-progress round
 	// with no null stalls at once.
-	roundSnapshot := wf.NewCompute[RoundSnapshotWritten, codeRound](d, func(c wf.Ctx) (codeRound, error) {
+	roundSnapshot := wf.NewCompute[RoundSnapshotWritten](d, func(c wf.Ctx) (codeRound, error) {
 		out := wf.ComputedOf(c, roundEnd)
 		err := verifyCodeSnapshot(c, codeSnapshot{Snapshot: out.Snapshot, ProgressRecords: out.ProgressRecords, SnapshotKey: out.SnapshotKey})
 		return out.Round, err
 	})
 	roundSnapshot.Observes(codeSnapshotRunRead(), codeSnapshotLedgerRead())
-	roundSnapshot.Retry(wf.Retry[RoundSnapshotWritten](wf.Const(1), roundSnapshot.To(outageT, "round snapshot verification failed")).OnClass(wf.Unavailable, roundSnapshot.To(outageT, "round snapshot readback unavailable")))
+	roundSnapshot.Retry(wf.Attempts(1, roundSnapshot.To(outageT, "round snapshot verification failed")).OnClass(wf.Unavailable, roundSnapshot.To(outageT, "round snapshot readback unavailable")))
 	// A partly blocked Code parks and carries on (fix-loop-depth.md §7): once
 	// at least one task landed, a round that leaves only blocked work (each
 	// blocked task already had its Blocker and Triage repair attempt) does not
@@ -881,7 +880,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		return planParkingWith(wf.InputOf[CodeInput](c).EpicID, wf.ComputedOf(c, roundEnd), tree, prereqs, mergedTasks(progress.Stdout)), nil
 	}
 	parkFacts, parkProgress := refixFacts(), progressRead()
-	parkTasks := wf.NewCompute[ParkTasks, codeParkPlan](d, func(c wf.Ctx) (codeParkPlan, error) {
+	parkTasks := wf.NewCompute[ParkTasks](d, func(c wf.Ctx) (codeParkPlan, error) {
 		return planFrom(c, parkTree, parkFacts, parkProgress)
 	})
 	parkTasks.Observes(parkTree, parkFacts, parkProgress)
@@ -897,7 +896,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		}
 		return parked.With(parkTaskEffects(o)...)
 	}, readyAgain, parked.With(parkBeadEffect(wf.KeyOf("park", "{kind}", "{id}"), ParkSpec{ID: "{id}", Kind: "{kind}", Step: "ParkTasks", Reason: "{reason}"})))
-	parkTasks.Retry(wf.Retry[ParkTasks](wf.Const(3), parkTasks.To(blocked, "tree read failed x3: nothing parked").Ends(endsEnvironment)).
+	parkTasks.Retry(wf.Attempts(3, parkTasks.To(blocked, "tree read failed x3: nothing parked").Ends(endsEnvironment)).
 		OnClassBackoff(wf.Unavailable, parkTasks.To(blocked, "tree read unavailable after backoff: nothing parked").Ends(endsEnvironment), 30*time.Second, 2*time.Minute).
 		OnClass(wf.Blocked, parkTasks.To(blocked, "parking failed: the rest left as they are").Ends(endsEnvironment)))
 	// RefixPlan comes before the ParkGate (spw-x5r): a blocked task with
@@ -912,7 +911,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	// task-redesign, Code finishes what it can and hands off partial, and the
 	// report names the task and its cause.
 	refixTree, refixFactsObs, refixProgress := externalTree(), refixFacts(), progressRead()
-	refixPlan := wf.NewCompute[RefixPlan, codeParkPlan](d, func(c wf.Ctx) (codeParkPlan, error) {
+	refixPlan := wf.NewCompute[RefixPlan](d, func(c wf.Ctx) (codeParkPlan, error) {
 		return planFrom(c, refixTree, refixFactsObs, refixProgress)
 	})
 	refixPlan.Observes(refixTree, refixFactsObs, refixProgress)
@@ -946,7 +945,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	// and the report read parked.json and the run ends not ready naming the
 	// parked tasks. Anything else stops blocked as before.
 	parkedOnlyTree := externalTree()
-	parkedOnly := wf.NewCompute[ParkedOnlyCheck, bool](d, func(c wf.Ctx) (bool, error) {
+	parkedOnly := wf.NewCompute[ParkedOnlyCheck](d, func(c wf.Ctx) (bool, error) {
 		seen, err := wf.Observed(c, parkedOnlyTree)
 		if err != nil {
 			return false, err
@@ -974,7 +973,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		}
 		return held
 	}, handOff, held)
-	parkedOnly.Retry(wf.Retry[ParkedOnlyCheck](wf.Const(3), parkedOnly.To(blocked, "tree or parked.json read failed x3: stop blocked").Ends(endsEnvironment)).
+	parkedOnly.Retry(wf.Attempts(3, parkedOnly.To(blocked, "tree or parked.json read failed x3: stop blocked").Ends(endsEnvironment)).
 		OnClassBackoff(wf.Unavailable, parkedOnly.To(blocked, "tree or parked.json read unavailable after backoff: stop blocked").Ends(endsEnvironment), 30*time.Second, 2*time.Minute))
 	toParkedOnly := refixPlan.To(parkedOnly, "nothing dispatched and nothing landed: is the work left the run's own parked work?")
 	refixPlan.Route(func(o codeParkPlan, c wf.Ctx) wf.Edge[RefixPlan] {
@@ -994,14 +993,14 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		}
 		return toParkGate
 	}, nothingLanded, toParkedOnly, refixReady, toRefix.With(refixEffect(wf.KeyOf("refix", "{id}", "{attempt}"), "{id}", "{attempt}")), toUnland.With(unlandedEffect("{id}", "{cause}")), toParkGate)
-	refixPlan.Retry(wf.Retry[RefixPlan](wf.Const(3), readFailed).
+	refixPlan.Retry(wf.Attempts(3, readFailed).
 		OnClassBackoff(wf.Unavailable, readUnavailable, 30*time.Second, 2*time.Minute).
 		OnClass(wf.Blocked, refixFailed))
 	parkGate.Answers(
 		wf.On(parkSetAside, parkGate.To(parkTasks, "set aside: park the rest")),
 		wf.On(parkDirection, parkGate.To(blocked, "a person gives direction: stop blocked").Ends(endsBlocked)),
 	)
-	roundSnapshot.RouteCases(wf.Cases[RoundSnapshotWritten, codeRound](func(o codeRound) codeRound { return o }, rounds,
+	wf.RouteValue(roundSnapshot, rounds,
 		wf.On(roundProgress, roundSnapshot.To(wireRoundSuite(d, suite, repair, stalled), "progress snapshot persisted")),
 		wf.On(roundDrained, roundSnapshot.To(finishBuild, "drained snapshot persisted")),
 		wf.On(roundBlocked, roundSnapshot.To(refixPlan, "blocked snapshot persisted: landed in an earlier launch?")),
@@ -1010,7 +1009,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		wf.On(roundNullOutage, roundSnapshot.To(outage, "outage snapshot persisted").Ends(endsOutage)),
 		wf.On(roundNoProgress, roundSnapshot.To(stalled, "stalled snapshot persisted").Ends(endsStalled)),
 		wf.On(roundBudget, roundSnapshot.To(budget, "budget snapshot persisted").Ends(endsBudget)),
-	))
+	)
 	untouched := repair.To(closeReady.Cmd, "no task changed outside the run")
 	surfaced := repair.To(externalRecord, "tasks changed outside the run: record them")
 	repair.Route(func(o codeRepairOut, _ wf.Ctx) wf.Edge[ExternalRepair] {
@@ -1019,7 +1018,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		}
 		return untouched
 	}, untouched, surfaced)
-	repair.Retry(wf.Retry[ExternalRepair](wf.Const(3), repair.To(blocked, "tree read failed x3: changes outside the run unchecked").Ends(endsEnvironment)).
+	repair.Retry(wf.Attempts(3, repair.To(blocked, "tree read failed x3: changes outside the run unchecked").Ends(endsEnvironment)).
 		OnClassBackoff(wf.Unavailable, repair.To(blocked, "tree read unavailable after backoff: changes outside the run unchecked").Ends(endsEnvironment),
 			30*time.Second, time.Minute, 2*time.Minute))
 	recorded := externalRecord.To(externalGate, "recorded in run.md: ask")
@@ -1049,7 +1048,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		wf.PolicyAnswer(parkGate, parkSetAside, autonomous).
 			Park("blocked and stranded tasks parked; the report lists them"),
 	))
-	roundEnd.RouteCases(wf.Cases[RoundEnd, codeRoundOut](func(o codeRoundOut) codeRound { return o.Round }, rounds,
+	roundEnd.RouteCases(wf.Cases(func(o codeRoundOut) codeRound { return o.Round }, rounds,
 		wf.On(roundProgress, roundEnd.To(roundSnapshot, "progress").Optional().With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc(), progressRounds.Inc())),
 		wf.On(roundDrained, roundEnd.To(roundSnapshot, "ready drained").Optional().With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc())),
 		wf.On(roundBlocked, roundEnd.To(roundSnapshot, "only blocked work remains").Optional().With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc(), taskWorktreeSweep())),
@@ -1088,7 +1087,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		wf.Bound("SWEEP_COMMAND", "{"+SuiteParam+"}"),
 		wf.Bound("WORKTREE", "{workspace}/{worktree}"),
 		wf.Bound("INTEGRATION_BRANCH", topSkillBranchPrefix+"{slug}")),
-		wf.Retry[Sweep](wf.Const(2), sweep.To(blocked, "sweep failed")).
+		wf.Attempts(2, sweep.To(blocked, "sweep failed")).
 			OnClass(wf.Blocked, sweep.To(blocked, "sweep blocked: needs a human")))
 	swept := sweep.To(beforeReview, "swept")
 	sweep.Then(swept)
@@ -1103,7 +1102,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		wf.ObservedAs(taskCoverageInput, taskCoverage, func(notes shell.Result) (string, error) {
 			return taskCoveragePrompt(notes), nil
 		})),
-		wf.Retry[FinalRev](wf.Const(2), final.To(blocked, "review failed")).
+		wf.Attempts(2, final.To(blocked, "review failed")).
 			OnClass(wf.Blocked, final.To(blocked, "review blocked: needs a human")),
 		FinalReviewCheck(), citedLedgerIDs)
 	// The typed review is rendered to FinalReviewPath by a Go effect: the
@@ -1114,7 +1113,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	// contested, a re-confirmed applied entry reopens (the Ledger's Merge).
 	revLedger := ledgerObservation()
 	finalReviews := d.Counter("finalReviews")
-	revMerge := wf.NewCompute[FinalRevLedger, Ledger](d, func(c wf.Ctx) (Ledger, error) {
+	revMerge := wf.NewCompute[FinalRevLedger](d, func(c wf.Ctx) (Ledger, error) {
 		l, err := observedLedger(c, revLedger)
 		if err != nil {
 			return Ledger{}, err
@@ -1122,7 +1121,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		return l.Merge(SourceFinalReview, c.Count(finalReviews)+1, finalReviewFindings(wf.OutputOf(c, final).Findings)), nil
 	})
 	revMerge.Observes(revLedger)
-	revMerge.Retry(wf.Retry[FinalRevLedger](wf.Const(1), revMerge.To(blocked, "FinalRevLedger failed x1: ledger unreadable")).
+	revMerge.Retry(wf.Attempts(1, revMerge.To(blocked, "FinalRevLedger failed x1: ledger unreadable")).
 		OnClass(wf.Unavailable, revMerge.To(blocked, "ledger unavailable after the final review")).
 		OnClass(wf.Blocked, revMerge.To(blocked, "review ledger not written: blocked")))
 	revMergeBase := revMerge.To(shape, "review findings merged")
@@ -1141,14 +1140,14 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		}
 		return toAcceptance
 	}, reviewed, toAcceptance)
-	shape.Retry(wf.Retry[ReviewShape](wf.Const(1), shape.To(blocked, "final review path unavailable")))
+	shape.Retry(wf.Attempts(1, shape.To(blocked, "final review path unavailable")))
 	// The site's Route hands the suite's own RunResult to the receipt effect; a
 	// nonzero exit also counts against the standalone measurement budget.
 	suiteGreen := measured.To(source, "retain standalone suite receipt")
 	suiteRed := measured.To(source, "retain unsuccessful standalone suite receipt")
 	// A suite that cannot run (a launch failure twice, or Blocked: not applied
 	// and not re-issued) takes the blocked snapshot: the suite is not measured.
-	measured.Retry(wf.Retry[StandaloneSuite](wf.Const(2), measured.To(blocked, "standalone suite failed to run twice")).
+	measured.Retry(wf.Attempts(2, measured.To(blocked, "standalone suite failed to run twice")).
 		OnClass(wf.Blocked, measured.To(blocked, "standalone suite blocked: not measured")))
 	measured.Route(func(r wf.RunResult, _ wf.Ctx) wf.Edge[StandaloneSuite] {
 		if r.Exit == 0 {
@@ -1157,22 +1156,22 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		return suiteRed.With(persistSuiteReceipt(r), standaloneMeasurementFailures.Inc())
 	}, suiteGreen.With(persistSuiteReceipt(wf.RunResult{})), suiteRed.With(persistSuiteReceipt(wf.RunResult{}), standaloneMeasurementFailures.Inc()))
 
-	source.RouteCases(wf.Cases[StandaloneReviewSource, codeReviewSource](func(s codeReviewSource) bool { return s.Valid }, wf.NewEnum(d, "standalone-review-source-valid", true, false),
+	source.RouteCases(wf.Cases(func(s codeReviewSource) bool { return s.Valid }, wf.NewEnum(d, "standalone-review-source-valid", true, false),
 		wf.On(true, source.To(beforeReview, "current measured review source")),
 		wf.On(false, source.To(blocked, "standalone suite evidence invalid").Ends(endsBadInput)),
 	))
-	source.Retry(wf.Retry[StandaloneReviewSource](wf.Const(1), source.To(blocked, "standalone suite evidence unavailable")))
+	source.Retry(wf.Attempts(1, source.To(blocked, "standalone suite evidence unavailable")))
 	// not-ready is the only verdict case, and it exits drained: a review
 	// finding is never a stop. The evidence cases are not verdicts. Accepted
 	// does not close the root: acceptance is the human's, so the root closes
 	// only through the finish root gate (RootGateOf) after a merge or pr.
-	acceptance.RouteCases(wf.Cases[StandaloneAcceptance, codeAcceptance](func(out codeAcceptance) codeAcceptCase { return out.Case }, wf.NewEnum(d, "standalone-acceptance", acceptAccepted, acceptNotReady, acceptEvidence, acceptNotClosable),
+	acceptance.RouteCases(wf.Cases(func(out codeAcceptance) codeAcceptCase { return out.Case }, wf.NewEnum(d, "standalone-acceptance", acceptAccepted, acceptNotReady, acceptEvidence, acceptNotClosable),
 		wf.On(acceptAccepted, acceptance.To(drained, "eligible: root closes at the finish menu's merge or pr")),
 		wf.On(acceptNotReady, acceptance.To(drained, "review not ready: findings go to the finish menu, epic left open")),
 		wf.On(acceptEvidence, acceptance.To(blocked, "standalone review provenance invalid").Ends(endsBadInput)),
 		wf.On(acceptNotClosable, acceptance.To(blocked, "epic not close-eligible after a ready review").Ends(endsHuman)),
 	))
-	acceptance.Retry(wf.Retry[StandaloneAcceptance](wf.Const(1), acceptance.To(blocked, "standalone acceptance unavailable")))
+	acceptance.Retry(wf.Attempts(1, acceptance.To(blocked, "standalone acceptance unavailable")))
 
 	return wf.Typed[CodeInput, CodeResult](d)
 }
@@ -1617,7 +1616,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	)
 
 	// TaskBrief is the start state: it reads the bead the implementer works from.
-	brief := wf.NewCompute[TaskBrief, codeBriefOut](d, func(c wf.Ctx) (codeBriefOut, error) {
+	brief := wf.NewCompute[TaskBrief](d, func(c wf.Ctx) (codeBriefOut, error) {
 		b, err := wf.Observed(c, bd.Show(wf.InputOf[TaskItem](c).ID))
 		return codeBriefOut{ID: b.ID, Title: b.Title, Description: b.Description}, err
 	})
@@ -1625,7 +1624,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// TaskPrepare names the task worktree and the integration tip it is cut
 	// from. Its workdir becomes the {workdir} of every agent of this child.
 	slug := d.Param("slug")
-	prepare := wf.NewCompute[TaskPrepare, codePrepared](d, func(c wf.Ctx) (codePrepared, error) {
+	prepare := wf.NewCompute[TaskPrepare](d, func(c wf.Ctx) (codePrepared, error) {
 		tip, err := wf.Observed(c, git.RevParse("{worktree}", "HEAD"))
 		wt := strings.ReplaceAll(taskWorktreePath, "{slug}", c.Param(slug)) + wf.InputOf[TaskItem](c).ID
 		return codePrepared{Workdir: wt, TaskWorktree: wt, TaskBase: tip, IntegrationBranch: topSkillBranchPrefix + c.Param(slug)}, err
@@ -1665,7 +1664,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// outside the run while the task worked (another agent, a human) goes to
 	// ClosedCheck, which counts it done only when its work is integrated. It
 	// is a compute, so its read is journaled and replays on resume.
-	mergeGuard := wf.NewCompute[MergeGuard, bool](d, func(c wf.Ctx) (bool, error) {
+	mergeGuard := wf.NewCompute[MergeGuard](d, func(c wf.Ctx) (bool, error) {
 		b, err := wf.Observed(c, bd.Show("{id}"))
 		return b.Status == bd.Closed, err
 	})
@@ -1713,7 +1712,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	wf.Hold(rebaseCleanup, mergeLock)
 	// The build-output write on the red edge into BuildReset is checked by
 	// BuildReset's own script, which leaves a stub log when the write failed.
-	closeBead := wf.NewCompute[Close, codeCloseKind](d, func(c wf.Ctx) (codeCloseKind, error) {
+	closeBead := wf.NewCompute[Close](d, func(c wf.Ctx) (codeCloseKind, error) {
 		switch {
 		case wf.OutputOf(c, impl).Status == implAlreadyMerged:
 			return closeAlready, nil
@@ -1728,7 +1727,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// stamps): Blocker reuses one that carries the same cause, BlockerEdge
 	// edges the task on it.
 	blockerBead := blockerList()
-	blocker := wf.NewCompute[Blocker, codeBlockerOut](d, func(c wf.Ctx) (codeBlockerOut, error) {
+	blocker := wf.NewCompute[Blocker](d, func(c wf.Ctx) (codeBlockerOut, error) {
 		// What the failing stage left behind, where the run kept it: an
 		// unreadable or absent file leaves that part of the reason out.
 		var ev blockerEvidence
@@ -1794,7 +1793,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// blocked; a missing diff and a bead that did not close are what the blocker
 	// and its triage exist for, except the blocker bead itself, whose failure
 	// leaves the task blocked.
-	blockerEdge := wf.NewCompute[BlockerEdge, codeBlockerEdgeOut](d, func(c wf.Ctx) (codeBlockerEdgeOut, error) {
+	blockerEdge := wf.NewCompute[BlockerEdge](d, func(c wf.Ctx) (codeBlockerEdgeOut, error) {
 		r, err := wf.Observed(c, blockerBead)
 		if err != nil {
 			return codeBlockerEdgeOut{}, err
@@ -1817,15 +1816,14 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// TaskBrief: an unavailable bd read retries on the ReadyProbe schedule; the
 	// task then settles blocked with the Unavailable class, which RoundEnd
 	// counts as a swallowed null rather than a blocked task.
-	brief.Retry(wf.Retry[TaskBrief](wf.Const(3), brief.To(blockedT, "bd show failed x3")).
+	brief.Retry(wf.Attempts(3, brief.To(blockedT, "bd show failed x3")).
 		OnClassBackoff(wf.Unavailable, brief.To(blockedT, "bd show unavailable after backoff"),
 			30*time.Second, time.Minute, 2*time.Minute))
-	toPrepare := brief.To(prepare, "brief read")
-	brief.Then(toPrepare)
+	brief.ThenTo(prepare, "brief read")
 
 	// TaskPrepare: cut the task worktree and branch and write the brief, both
 	// keyed so a retry after a crash repeats nothing.
-	prepare.Retry(wf.Retry[TaskPrepare](wf.Const(3), prepare.To(blockedT, "git rev-parse failed x3")).
+	prepare.Retry(wf.Attempts(3, prepare.To(blockedT, "git rev-parse failed x3")).
 		OnClassBackoff(wf.Unavailable, prepare.To(blockedT, "git rev-parse unavailable after backoff"),
 			30*time.Second, time.Minute, 2*time.Minute).
 		OnClass(wf.Blocked, prepare.To(blockedT, "task worktree or brief not written: blocked")))
@@ -1843,11 +1841,11 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// Implement: ALREADY_MERGED is close-only. The prompt carries the task item
 	// and its bead.
 	impl.Spec(tieredPromptFile(taskState(d, "Implement"), SkillPrompt("super-code/implementer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(brief)}, implementerParams()...)...),
-		wf.Retry[Implement](wf.Const(2), impl.To(blocker, "implementer failed twice").With(failedAt["Implement"].Inc())).
+		wf.Attempts(2, impl.To(blocker, "implementer failed twice").With(failedAt["Implement"].Inc())).
 			OnClass(wf.Blocked, impl.To(blocker, "implementer blocked").With(blockedAt["Implement"].Inc())),
 		taskHeadCheck(func(o codeImplOut) string { return o.Head }, codeImplOut{Status: implDone, Head: checkExampleHead}, codeImplOut{Status: implDone}),
 		unverifiedCheck(func(o codeImplOut) []string { return o.Unverified }, codeImplOut{Status: implDone, Head: checkExampleHead, Unverified: []string{unverifiedExample}}, codeImplOut{Status: implDone, Head: checkExampleHead, Unverified: []string{"macOS not checked"}}))
-	impl.RouteCases(wf.Cases[Implement, codeImplOut](func(o codeImplOut) codeImplStatus { return o.Status }, impls,
+	impl.RouteCases(wf.Cases(func(o codeImplOut) codeImplStatus { return o.Status }, impls,
 		wf.On(implDone, impl.To(reviewPkg.Cmd, "implemented")),
 		wf.On(implAlreadyMerged, impl.To(closeBead, "already merged: close only")),
 	))
@@ -1884,7 +1882,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// Holds it (wf.Hold: effects on an edge into a held state run under its
 	// locks); NEEDS_FIX gets the one fix pass.
 	review.Spec(tieredPromptFile(taskState(d, "Review"), SkillPrompt("super-code/task-reviewer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(impl)}, reviewerParams()...)...),
-		wf.Retry[Review](wf.Const(2), review.To(blocker, "review failed twice or INVALID twice").With(failedAt["Review"].Inc())).
+		wf.Attempts(2, review.To(blocker, "review failed twice or INVALID twice").With(failedAt["Review"].Inc())).
 			OnClass(wf.Blocked, review.To(blocker, "reviewer blocked").With(blockedAt["Review"].Inc())),
 		// The form of an INVALID verdict: it says why the review could not
 		// happen, which is all the Blocker and Triage have to act on.
@@ -1908,7 +1906,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 			return nil
 		}).Accepts(codeReviewVerdict{Verdict: verdictClean, Head: checkExampleHead}, wf.ExampleOutputOf(impl, codeImplOut{Status: implDone, Head: checkExampleHead})).
 			Refuses(codeReviewVerdict{Verdict: verdictClean, Head: checkExampleBase}, `review head "2222222222222222222222222222222222222222" is not the accepted implementation head "1111111111111111111111111111111111111111"`, wf.ExampleOutputOf(impl, codeImplOut{Status: implDone, Head: checkExampleHead})))
-	review.RouteCases(wf.Cases[Review, codeReviewVerdict](func(o codeReviewVerdict) codeVerdict { return o.Verdict }, verdicts,
+	review.RouteCases(wf.Cases(func(o codeReviewVerdict) codeVerdict { return o.Verdict }, verdicts,
 		wf.On(verdictClean, review.To(mergeGuard, "clean")),
 		wf.On(verdictNeedsFix, review.To(fix, "needs fix")),
 		// INVALID: the Blocker's reason carries the reviewer's Reason. The label
@@ -1920,7 +1918,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// Fix: the only fix pass; it merges after without another review. Its
 	// reported head is the {head} the merge lands.
 	fix.Spec(tieredPromptFile(taskState(d, "Fix"), SkillPrompt("super-code/implementer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(review)}, implementerParams()...)...),
-		wf.Retry[Fix](wf.Const(2), fix.To(blocker, "fix failed twice").With(failedAt["Fix"].Inc())).
+		wf.Attempts(2, fix.To(blocker, "fix failed twice").With(failedAt["Fix"].Inc())).
 			OnClass(wf.Blocked, fix.To(blocker, "fix blocked").With(blockedAt["Fix"].Inc())),
 		taskHeadCheck(func(o codeFixOut) string { return o.Head }, codeFixOut{Status: fixDone, Head: checkExampleHead}, codeFixOut{Status: fixDone}),
 		// The form of a fix's disputes: a disputed answer lists at least one,
@@ -1979,7 +1977,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 				wf.ExampleComputedOf(prepare, codePrepared{TaskBase: checkExampleBase}), wf.ExampleOutputOf(review, codeReviewVerdict{Verdict: verdictNeedsFix, Head: checkExampleBase})).
 			Refuses(codeFixOut{Status: fixDone, Head: checkExampleBase}, "fix head \"2222222222222222222222222222222222222222\" is the task base, not the reviewed head \"1111111111111111111111111111111111111111\" or a fix commit on it: report the reviewed head when you committed nothing, or the head `git rev-parse HEAD` prints after your fix commit",
 				wf.ExampleComputedOf(prepare, codePrepared{TaskBase: checkExampleBase}), wf.ExampleOutputOf(review, codeReviewVerdict{Verdict: verdictNeedsFix, Head: checkExampleHead})))
-	fix.RouteCases(wf.Cases[Fix, codeFixOut](func(o codeFixOut) codeFixStatus { return o.Status }, fixes,
+	fix.RouteCases(wf.Cases(func(o codeFixOut) codeFixStatus { return o.Status }, fixes,
 		wf.On(fixDone, fix.To(mergeGuard, "fixed")),
 		// The task still merges the reported head. RoundEnd records the
 		// disputed and unfinished findings.
@@ -2057,9 +2055,9 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		wf.PolicyAnswer(closedUnmerged, externalLeave, wf.Field(wf.Options[Options](d), func(o *Options) *bool { return &o.Autonomous }).Is(true)).
 			Park("a task closed outside the run with its work unmerged was left closed; run.md lists it under externalChange"),
 	))
-	closedCheck.Retry(wf.Retry[ClosedCheck](wf.Const(1), closedCheck.To(blocker, "closed-elsewhere check failed").With(failedAt["Merge"].Inc())).
+	closedCheck.Retry(wf.Attempts(1, closedCheck.To(blocker, "closed-elsewhere check failed").With(failedAt["Merge"].Inc())).
 		OnClass(wf.Blocked, closedCheck.To(blocker, "reopening a bead closed outside the run failed").With(failedAt["Merge"].Inc())))
-	mergeGuard.Retry(wf.Retry[MergeGuard](wf.Const(3), mergeGuard.To(blocker, "bd show before merge failed x3").With(failedAt["Merge"].Inc())).
+	mergeGuard.Retry(wf.Attempts(3, mergeGuard.To(blocker, "bd show before merge failed x3").With(failedAt["Merge"].Inc())).
 		OnClass(wf.Blocked, mergeGuard.To(blocker, "bd show before merge blocked").With(failedAt["Merge"].Inc())).
 		OnClassBackoff(wf.Unavailable, mergeGuard.To(blocker, "bd show before merge unavailable after backoff").With(failedAt["Merge"].Inc()),
 			30*time.Second, time.Minute, 2*time.Minute))
@@ -2162,11 +2160,11 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// attempt starts from the accepted head; at most four arrivals per pass.
 	wf.MaxVisits(wf.Const(4).Plus(wf.Count(resolves)).Plus(wf.Count(resolves)).Plus(wf.Count(resolves)).Plus(wf.Count(resolves)), rebase.To(blocker, "rebase already used this pass").With(failedAt["Rebase"].Inc()))
 	rebase.Spec(tieredPromptFile(taskState(d, "Rebase"), SkillPrompt("super-code/rebase-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(impl)}, rebaseParams()...)...),
-		wf.Retry[Rebase](wf.Const(1), rebase.To(rebaseCleanup, "rebase attempt failed: clean it up for the second attempt").With(rebaseRetries.Inc())).
+		wf.Attempts(1, rebase.To(rebaseCleanup, "rebase attempt failed: clean it up for the second attempt").With(rebaseRetries.Inc())).
 			OnClass(wf.Blocked, rebase.To(rebaseCleanup, "rebase blocked: clean up the attempt, then the Blocker").With(blockedAt["Rebase"].Inc())),
 		taskHeadCheck(func(o codeRebaseOut) string { return o.Head }, codeRebaseOut{Status: rebaseDone, Head: checkExampleHead, Onto: checkExampleBase}, codeRebaseOut{Status: rebaseDone}),
 		supersededEvidence, rebasedLeavesCommit)
-	rebase.RouteCases(wf.Cases[Rebase, codeRebaseOut](func(o codeRebaseOut) codeRebase { return o.Status }, rebasesE,
+	rebase.RouteCases(wf.Cases(func(o codeRebaseOut) codeRebase { return o.Status }, rebasesE,
 		wf.On(rebaseDone, rebase.To(mergeGuard, "rebased")),
 		wf.On(rebaseSuperseded, rebase.To(closeBead, "superseded: the change is already on onto")),
 	))
@@ -2184,7 +2182,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	closedMerged := closeBead.To(merged, "closed").With(bd.Close(wf.KeyOf("close", "{id}"), "{id}", "merged"), removeTaskWorktree, blockerRetire(), parkLanded())
 	closedSuperseded := closeBead.To(already, "closed (superseded)").With(bd.Close(wf.KeyOf("close", "{id}"), "{id}", "superseded by {by}"), removeTaskWorktree, blockerRetire(), parkLanded())
 	closedAlready := closeBead.To(already, "closed (already merged)").With(bd.Close(wf.KeyOf("close", "{id}"), "{id}", "already merged"), removeTaskWorktree, blockerRetire(), parkLanded())
-	closeBead.RouteCases(wf.Cases[Close, codeCloseKind](func(k codeCloseKind) codeCloseKind { return k }, closes,
+	wf.RouteValue(closeBead, closes,
 		// A merged task's stated limitations (vision A1) are filed as
 		// verify-elsewhere beads, which the report lists under Not verified.
 		wf.OnRoute(closeMerged, func(c wf.Ctx) wf.Edge[Close] {
@@ -2196,8 +2194,8 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		wf.OnRoute(closeSuperseded, func(c wf.Ctx) wf.Edge[Close] {
 			return closedSuperseded.With(unverifiedBeads(wf.OutputOf(c, impl).Unverified, wf.OutputOf(c, fix).Unverified)...)
 		}, closedSuperseded.With(unverifiedBead("{line}"))),
-	))
-	closeBead.Retry(wf.Retry[Close](wf.Const(1), closeBead.To(blocker, "close failed x1")).
+	)
+	closeBead.Retry(wf.Attempts(1, closeBead.To(blocker, "close failed x1")).
 		OnClass(wf.Blocked, closeBead.To(blocker, "bead close or worktree removal failed: blocker")))
 
 	// Blocker: file the blocker bead (label `blocker` only, no parent: off the
@@ -2221,7 +2219,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		}
 		return toFiled
 	}, toFiled, toKnown)
-	blocker.Retry(wf.Retry[Blocker](wf.Const(1), blocker.To(blockedT, "blocker failed x1: held")).
+	blocker.Retry(wf.Attempts(1, blocker.To(blockedT, "blocker failed x1: held")).
 		OnClass(wf.Blocked, blocker.To(blockedT, "blocker bead not filed: held")))
 	// The edge task blocked-by blocker makes bd ready tell the truth: the held
 	// task and its dependents stay blocked while the bead is open, and closing
@@ -2245,7 +2243,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		}
 		return toHeld
 	}, toHeld, toHeldReopen, toQuar, toQuarReopen)
-	blockerEdge.Retry(wf.Retry[BlockerEdge](wf.Const(1), blockerEdge.To(blockedT, "blocker bead not found: held without its edge")))
+	blockerEdge.Retry(wf.Attempts(1, blockerEdge.To(blockedT, "blocker bead not found: held without its edge")))
 
 	// Triage: RESOLVE at most once per task instance (max visits 1: a second
 	// arrival in the same Map item takes the over edge); ESCALATE leaves the task blocked.
@@ -2259,7 +2257,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		wf.Bound("FULL TEXT of", "{reason}"),
 		wf.Bound("The blocked task's", taskAbs("brief.md")),
 		wf.Bound("The passage of the spec", "run bd show {epic} for the epic's description, then read the design doc it references")),
-		wf.Retry[Triage](wf.Const(2), triage.To(blockerEdge, "triage failed")).
+		wf.Attempts(2, triage.To(blockerEdge, "triage failed")).
 			OnClass(wf.Blocked, triage.To(blockerEdge, "triage blocked: held")),
 		// The form of a RESOLVE: it carries the clarification the task is
 		// re-dispatched with. Without one the task's single resolve would be

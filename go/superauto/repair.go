@@ -40,7 +40,7 @@ func repairState[S any](d *wf.Def, name string, review, spent wf.State, round wf
 	repair := wf.NewAgent[S, designPlan](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	repair.Spec(tieredPromptFile(stateOf(d, name), SkillPrompt("super-design/decompose-prompt.md"),
 		append(append([]wf.Input{}, inputs...), wf.Out(review), wf.Bound("REPAIR_MODE", repairMode))...),
-		wf.Retry[S](wf.Const(2), repair.To(spent, retryLabel)).
+		wf.Attempts(2, repair.To(spent, retryLabel)).
 			OnClass(wf.Blocked, repair.To(spent, "repair blocked: route the gate lines by the level's rounds")), checks...)
 	next := repair.To(review, label)
 	repair.Route(func(o designPlan, c wf.Ctx) wf.Edge[S] {

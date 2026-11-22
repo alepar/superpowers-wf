@@ -569,7 +569,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	// The compute reads its own previous output (the cycle's start Seq), so
 	// the variable is declared before the state it holds.
 	var items *wf.Compute[AmendItems, amendItemsOut]
-	items = wf.NewCompute[AmendItems, amendItemsOut](d, func(c wf.Ctx) (amendItemsOut, error) {
+	items = wf.NewCompute[AmendItems](d, func(c wf.Ctx) (amendItemsOut, error) {
 		l, err := observedLedger(c, ledgerRead)
 		if err != nil {
 			return amendItemsOut{}, err
@@ -600,7 +600,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	started := wf.NewAgent[Started, AmendDraft](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	chk := Invoke[AmendChecked](d, amendCheckOverSpecs,
 		inRecords(AmendPath), "--loop", "{loop}", "--ledger", inRecords(FindingsLedgerPath), "--open", inRecords(amendOpenPath), "--sweeps", "{amendSweeps}", "--closed", "{amendClosed}")
-	committed := wf.NewCompute[SpecsCommitted, bool](d, func(c wf.Ctx) (bool, error) {
+	committed := wf.NewCompute[SpecsCommitted](d, func(c wf.Ctx) (bool, error) {
 		if r := wf.EdgeOutcome(c); r.Failed() {
 			return false, errors.New("the specs commit or its coverage publication failed")
 		}
@@ -620,7 +620,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	// identityRedo counts the identity repairs of the cycle: one, after which
 	// BeadsFiled drops what it still cannot resolve.
 	identityRedo := d.Counter("beadsFiledRedo")
-	filed = wf.NewCompute[BeadsFiled, beadFiling](d, func(c wf.Ctx) (beadFiling, error) {
+	filed = wf.NewCompute[BeadsFiled](d, func(c wf.Ctx) (beadFiling, error) {
 		res, err := wf.Observed(c, amendFileBeads)
 		if err != nil {
 			return beadFiling{}, err
@@ -733,7 +733,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		return beadFiling{Plan: plan, Existing: existing, RecordSum: sum, Asked: prev.Asked}, nil
 	})
 	wireTree := gateTreeObs("{epic}")
-	wire := wf.NewCompute[BeadsWire, beadWiring](d, func(c wf.Ctx) (beadWiring, error) {
+	wire := wf.NewCompute[BeadsWire](d, func(c wf.Ctx) (beadWiring, error) {
 		beads, err := wf.Observed(c, bd.ListByLabel("sp:redesign-{loop}-{cycle}"))
 		if err != nil {
 			return beadWiring{}, err
@@ -771,7 +771,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	})
 	specRead := shell.Observe(shell.Run("bash", "-c", receiptReadScript, "spec", SpecPath).In("{integrationWorktree}"))
 	diffRead := shell.Observe(shell.Run("bash", "-c", amendDiffScript, "amend-diff", "{lastGood}", amendSpecPathspec, SpecPath).In("{integrationWorktree}"))
-	claims := wf.NewCompute[AmendClaims, Ledger](d, func(c wf.Ctx) (Ledger, error) {
+	claims := wf.NewCompute[AmendClaims](d, func(c wf.Ctx) (Ledger, error) {
 		l, err := observedLedger(c, ledgerRead)
 		if err != nil {
 			return Ledger{}, err
@@ -782,7 +782,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		o := wf.OutputOf(c, started)
 		return designFixLedger(l, fixOut{Claimed: o.Claimed, Deferrals: o.Deferrals}), nil
 	})
-	delta := wf.NewCompute[AmendDelta, amendDeltaOut](d, func(c wf.Ctx) (amendDeltaOut, error) {
+	delta := wf.NewCompute[AmendDelta](d, func(c wf.Ctx) (amendDeltaOut, error) {
 		diff, err := wf.Observed(c, diffRead)
 		if err != nil {
 			return amendDeltaOut{}, err
@@ -839,7 +839,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	// history, so a run adopted with a roast in flight (no earlier Settled
 	// output) marks the same as a fresh one: a degraded roast may still emit a
 	// report, and a reportless one must not lose the previous report.
-	settled = wf.NewCompute[AmendRoastSettled, amendRoastMark](d, func(c wf.Ctx) (amendRoastMark, error) {
+	settled = wf.NewCompute[AmendRoastSettled](d, func(c wf.Ctx) (amendRoastMark, error) {
 		res := wf.ChildResult(c, roast)
 		prev := wf.ComputedOf(c, settled)
 		prev.Hold = ""
@@ -913,7 +913,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	// Site 2 of the findings contract (spec I3): the AmendRoast exit, before the
 	// cycle ends applied. Its fixer is the Amend Mode designer (through
 	// AmendRouteBack), budget 3 + cycle; a no-op amend comes straight back.
-	rb := wf.NewCompute[AmendRouteBack, bool](d, func(wf.Ctx) (bool, error) { return true, nil })
+	rb := wf.NewCompute[AmendRouteBack](d, func(wf.Ctx) (bool, error) { return true, nil })
 	exit := ledgerExit(d, LedgerExitInputs{
 		Owner: OwnerDesign,
 		Site: func(c wf.Ctx) string {
@@ -950,21 +950,20 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		},
 	})
 	d.SetPolicy(wf.Policy(exit.Policy))
-	rbNext := rb.To(items, "route-back: amend again").With(routeBacks.Inc())
-	rb.Then(rbNext)
+	rb.Then(rb.To(items, "route-back: amend again").With(routeBacks.Inc()))
 
 	// AmendGiveUp: the first attempt aborts the cycle; a route-back attempt that
 	// committed nothing is a no-op amend, back to the exit (past the first
 	// attempt's commit nothing aborts).
-	giveUp := wf.NewCompute[AmendGiveUp, bool](d, func(c wf.Ctx) (bool, error) { return c.Count(routeBacks) > 0, nil })
+	giveUp := wf.NewCompute[AmendGiveUp](d, func(c wf.Ctx) (bool, error) { return c.Count(routeBacks) > 0, nil })
 	giveUpEnum := wf.NewEnum(d, "amend-give-up/route-back", false, true)
-	giveUp.RouteCases(wf.Cases[AmendGiveUp, bool](func(b bool) bool { return b }, giveUpEnum,
+	wf.RouteValue(giveUp, giveUpEnum,
 		wf.On(false, giveUp.To(aborted, "first attempt: aborted, specs restored")),
-		wf.On(true, giveUp.To(exit.Check, "route-back attempt: no amend, back to the exit"))))
+		wf.On(true, giveUp.To(exit.Check, "route-back attempt: no amend, back to the exit")))
 
 	// AmendItems: the work items, then the designer.
 	items.Observes(ledgerRead, bd.ListByLabel("sp:{epic}"), amendTreeObs)
-	items.Retry(wf.Retry[AmendItems](wf.Const(1), items.To(giveUp, "AmendItems failed x1: ledger unreadable")).
+	items.Retry(wf.Attempts(1, items.To(giveUp, "AmendItems failed x1: ledger unreadable")).
 		OnClass(wf.Unavailable, items.To(giveUp, "ledger unavailable: give up the attempt")).
 		OnClass(wf.Blocked, items.To(giveUp, "work items not written: give up")))
 	itemsBase := items.To(started, "work items written")
@@ -1010,7 +1009,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		wf.Bound("REJECTS", "the reject: lines of the failed amend-check run in "+inRecords(amendRejectsPath)+
 			" (none when that file is absent or empty: the first attempt)"),
 		wf.Bound("LEDGER_WORK_ITEMS", inRecords(LedgerWorkItemsPath))),
-		wf.Retry(wf.Const(1), noAmend).OnClass(wf.Blocked, blockedAmend),
+		wf.Attempts(1, noAmend).OnClass(wf.Blocked, blockedAmend),
 		wf.Checkf("lastGood recorded", func(o AmendDraft, _ wf.Ctx) error {
 			if o.LastGood == "" {
 				return errors.New("lastGood is empty: record HEAD before the amendment")
@@ -1034,7 +1033,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		return commitEdge.With(specCommit("\n\nCoverage-SHA256: "+digest), amendReviewCoverageEffect(digest, publishAmendedCoverage(entries, ""), ""))
 	}
 	proposalRead := shell.Observe(shell.Run("bash", "-c", amendCoverageCommitRead, "amend-coverage-proposal", amendSpecCommitKey).In("{integrationWorktree}"))
-	proposal := wf.NewCompute[AmendCoverageProposed, amendCoverageProposal](d, func(c wf.Ctx) (amendCoverageProposal, error) {
+	proposal := wf.NewCompute[AmendCoverageProposed](d, func(c wf.Ctx) (amendCoverageProposal, error) {
 		if wf.EdgeOutcome(c).Failed() {
 			return amendCoverageProposal{}, errors.New("the spec commit failed before coverage approval")
 		}
@@ -1049,7 +1048,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	})
 	proposal.Observes(proposalRead)
 	proposalStop := proposal.To(unfiled, "coverage proposal unavailable")
-	proposal.Retry(wf.Retry[AmendCoverageProposed](wf.Const(1), proposalStop).
+	proposal.Retry(wf.Attempts(1, proposalStop).
 		OnClass(wf.Blocked, proposal.To(unfiled, "coverage proposal could not be presented")).
 		OnClass(wf.Unavailable, proposal.To(unfiled, "coverage proposal read unavailable")))
 	answers := wf.NewEnum(d, "amend-coverage-approval", "accept", "keep-unmet")
@@ -1129,15 +1128,14 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	// SpecsCommitted reads git: past the specs commit an unreachable read stops
 	// forward as unfiled, never as an abort.
 	committed.Observes(git.Head("{integrationWorktree}"), git.RevParse("{integrationWorktree}", "{lastGood}"))
-	committed.Retry(wf.Retry[SpecsCommitted](wf.Const(1), committed.To(unfiled, "SpecsCommitted failed x1")).
+	committed.Retry(wf.Attempts(1, committed.To(unfiled, "SpecsCommitted failed x1")).
 		OnClass(wf.Unavailable, committed.To(unfiled, "git read unavailable after the specs commit: stop forward")))
-	toClaims := committed.To(claims, "specs at HEAD")
-	committed.Then(toClaims)
+	committed.ThenTo(claims, "specs at HEAD")
 
 	// amend claims (writer 4): after the commit, never before, so a restored
 	// amend claims nothing.
 	claims.Observes(ledgerRead)
-	claims.Retry(wf.Retry[AmendClaims](wf.Const(1), claims.To(unfiled, "AmendClaims failed x1: ledger unreadable")).
+	claims.Retry(wf.Attempts(1, claims.To(unfiled, "AmendClaims failed x1: ledger unreadable")).
 		OnClass(wf.Unavailable, claims.To(unfiled, "ledger unavailable after the specs commit: stop forward")).
 		OnClass(wf.Blocked, claims.To(unfiled, "claims not recorded: unfiled")))
 	claimsBase := claims.To(filed, "claims recorded")
@@ -1179,7 +1177,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	identityRepair = wf.NewAgent[BeadsFiledRepair, identityRepairOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	identityRepair.Spec(tieredPromptFile(stateOf(d, "BeadsFiledRepair"), SkillPrompt("super-design/amend-identity-prompt.md"),
 		wf.As("FILING", wf.Out(filed)), wf.Bound("AMEND_RECORD_PATH", inRecords(AmendPath)), wf.Bound("ROOT_EPIC_ID", "{epic}")),
-		wf.Retry[BeadsFiledRepair](wf.Const(2), identityRepair.To(filed, "identity repair failed twice: file with the unresolvable identities dropped")).
+		wf.Attempts(2, identityRepair.To(filed, "identity repair failed twice: file with the unresolvable identities dropped")).
 			OnClass(wf.Blocked, identityRepair.To(filed, "identity repair blocked: file with the unresolvable identities dropped")),
 		// The unit returns its edits; it does not touch the record, whose
 		// work items, owners: and amended: lines were checked and committed
@@ -1211,7 +1209,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 			Refuses(identityRepairOut{Parents: []identityParent{}, DropSupersedes: []string{}, Summary: "the record cannot be read"},
 				"the amend record's checksum could not be read (exit 1: sha256sum: amend-design-1.md: Permission denied); the record could not be verified unchanged, so this hand-back is not taken: return your identity edits in the result again once the record can be read",
 				wf.ExampleComputedOf(filed, beadFiling{RecordSum: "abc"}), wf.ExampleObserved(recordSum, shell.Result{Exit: 1, Stderr: "sha256sum: amend-design-1.md: Permission denied\n"})))
-	identityRepair.Then(identityRepair.To(filed, "identities repaired: file the beads again"))
+	identityRepair.ThenTo(filed, "identities repaired: file the beads again")
 	wf.MaxVisits(wf.Const(1), identityRepair.To(filed, "identity repair already ran: file with the unresolvable identities dropped"))
 	wf.Measure(identityRepair, "1 - beadsFiledRedo: the edge into the repair raises the counter, and BeadsFiled then drops what it cannot resolve instead of returning a hold")
 	toRepair := filed.To(identityRepair, "unresolvable amendment tracker identity: the designer repairs the record once").With(identityRedo.Inc())
@@ -1223,7 +1221,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 			gateSpentOut{Cause: "the amendment named tracker identities no step could resolve: " + strings.Join(p.Dropped, "; ")}), cycleGate.Entries.Inc()}
 	}
 	droppedDeclared := []wf.Effect{gateLedgerDeclared(cycleGate, "BeadsFiled", gateGap), cycleGate.Entries.Inc()}
-	filed.Retry(wf.Retry[BeadsFiled](wf.Const(2), filedGiveUp).
+	filed.Retry(wf.Attempts(2, filedGiveUp).
 		OnClass(wf.Blocked, filed.To(trackerRepairRouted[BeadsFiledTrackerRefused, BeadsFiledTrackerRepair, BeadsFiledTrackerSpent](d, "{epic}", filed, delta, cycleGate), TrackerRefusedLabel)))
 	noWork := filed.To(delta, "no work items")
 	filed.Route(func(p beadFiling, c wf.Ctx) wf.Edge[BeadsFiled] {
@@ -1253,7 +1251,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	// beads-wire
 	wire.Observes(bd.ListByLabel(label), bd.ListByLabel("sp:{epic}"), wireTree)
 	wireGiveUp := wire.To(unfiled, "bead wiring exhausted after the specs commit: stop, record stays specs-committed")
-	wire.Retry(wf.Retry[BeadsWire](wf.Const(2), wireGiveUp).
+	wire.Retry(wf.Attempts(2, wireGiveUp).
 		OnClass(wf.Blocked, wire.To(trackerRepairRouted[BeadsWireTrackerRefused, BeadsWireTrackerRepair, BeadsWireTrackerSpent](d, "{epic}", wire, wiredChk, cycleGate), TrackerRefusedLabel)))
 	roastBase := wire.To(wiredChk, "beads blocked on the items they consume")
 	wire.Route(func(w beadWiring, c wf.Ctx) wf.Edge[BeadsWire] {
@@ -1291,10 +1289,10 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	// amend delta: a no-op amend skips the roast (spec II2); its claims settle
 	// nothing, since no judging round followed them.
 	delta.Observes(diffRead, specRead, ledgerRead)
-	delta.Retry(wf.Retry[AmendDelta](wf.Const(1), delta.To(unfiled, "AmendDelta failed x1")).
+	delta.Retry(wf.Attempts(1, delta.To(unfiled, "AmendDelta failed x1")).
 		OnClass(wf.Unavailable, delta.To(unfiled, "spec diff or ledger unavailable: stop forward")))
 	deltaEnum := wf.NewEnum(d, "amend-delta/no-change", false, true)
-	delta.RouteCases(wf.Cases[AmendDelta, amendDeltaOut](func(o amendDeltaOut) bool { return o.NoChange }, deltaEnum,
+	delta.RouteCases(wf.Cases(func(o amendDeltaOut) bool { return o.NoChange }, deltaEnum,
 		wf.On(false, delta.To(roast, "delta computed: the amend roast").With(amendRoasts.Inc())),
 		wf.On(true, delta.To(exit.Check, "no-op amend: no roast, the ledger exit"))))
 
@@ -1320,7 +1318,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	}, toExit, toSettledHold)
 	// A listing that fails with no mark to fall back on is an environment
 	// fault: the cycle stops forward, as on any unreadable record.
-	settled.Retry(wf.Retry[AmendRoastSettled](wf.Const(1), settled.To(unfiled, "design report listing failed with no recorded amend roast round: make the run's records directory listable, then resume").Ends(wf.Stalled, endsEnvironment)).
+	settled.Retry(wf.Attempts(1, settled.To(unfiled, "design report listing failed with no recorded amend roast round: make the run's records directory listable, then resume").Ends(wf.Stalled, endsEnvironment)).
 		OnClass(wf.Unavailable, settled.To(unfiled, "design report listing unavailable: make the run's records directory listable, then resume").Ends(wf.Stalled, endsEnvironment)))
 	return wf.Typed[RedesignInput, RedesignResult](d)
 }
