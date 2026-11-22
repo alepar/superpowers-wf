@@ -335,9 +335,9 @@ func TestRoastFixedFindingAcrossRounds(t *testing.T) {
 			designRoundWith(reject, okReport), ReportFinding{Severity: "Should-fix", Location: "a.go:1", Claim: "claim a", Evidence: "evidence a"},
 			func(applied bool, key string) FindingDisposition {
 				if !applied {
-					return fixOut{Fixed: true}.settlement()
+					return fixOut{Fixed: true}.settlement(Ledger{})
 				}
-				return fixOut{Fixed: true, Applied: []string{key}}.settlement()
+				return fixOut{Fixed: true, Applied: []string{key}}.settlement(Ledger{})
 			}},
 	}
 	for _, m := range modes {
@@ -819,7 +819,7 @@ const (
 // such a finding can converge; each caller names its own keys.
 func settledByFix(in RoastInput, keys ...string) RoastInput {
 	if in.Mode == ModeDesign {
-		in.Disposition = in.Disposition.merge(fixOut{Fixed: true, Applied: keys}.settlement())
+		in.Disposition = in.Disposition.merge(fixOut{Fixed: true, Applied: keys}.settlement(Ledger{}))
 		return in
 	}
 	var fb topFixBeads

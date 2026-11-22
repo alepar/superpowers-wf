@@ -1,6 +1,7 @@
 package superauto
 
 import (
+	"strconv"
 	"strings"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
@@ -82,10 +83,7 @@ printf '  worktreesKept: %s\n' "$wk" >> "$t" && chmod 644 "$t" && mv "$t" "$1" |
 // super-code only when no authoritative child snapshot exists, keyed by its invocation id. stalled is true on the
 // blocked and stalled exits.
 func setCodeBuckets(stalled bool) wf.Effect {
-	v := "false"
-	if stalled {
-		v = "true"
-	}
+	v := strconv.FormatBool(stalled)
 	return shell.Effect(wf.KeyOf("run-buckets", "{invocationId}", v), shell.RunWith("bash", "-c", runBucketsScript, "run-buckets",
 		effectRecordPath(RunMDPath), v, effectRecordPath(FinalReviewPath), effectRecordPath(worktreesKeptPath)).In("{workdir}"))
 }

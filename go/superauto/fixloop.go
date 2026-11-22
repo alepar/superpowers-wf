@@ -372,10 +372,13 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 			effs := []wf.Effect{bd.UpdateStatus(wf.KeyOf("fix", "reopen", epic, fmt.Sprint(round)), epic, bd.Open)}
 			for _, it := range out.Items {
 				t := title(c, round, it)
-				desc := it.Description + "\nCovers: " + it.Key
-				if it.Entry != "" {
-					desc += "\n" + entryLine(it.Entry, it.Seq)
-				}
+				desc := func() string {
+					body := it.Description + "\nCovers: " + it.Key
+					if it.Entry != "" {
+						return body + "\n" + entryLine(it.Entry, it.Seq)
+					}
+					return body
+				}()
 				effs = append(effs, bd.Create(bd.IssueKey("sp:"+epic, t), designIssueIn(epic, t, desc, "sp:"+epic)))
 			}
 			// The ledger write comes after the beads it names (writer 6).

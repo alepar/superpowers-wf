@@ -149,3 +149,18 @@ func TestEngineWordingOfAWriteFaultIsPinned(t *testing.T) {
 		}
 	}
 }
+
+func TestFixSpentBindsSpecCommitPath(t *testing.T) {
+	w, _, f, _ := crossCheckWorld(t)
+	steps := append(fixLoopSteps(), wftest.SubmitAt("Step1", stepBackLocal()),
+		proposeStep(f.ID, crossCheckOther.ID), crossCheckClean(), failAt("Fix", wf.FailBlocked, "could not hand back"))
+	tr := runDesign(t, Options{Autonomous: true}, w, steps...)
+	if !slices.Contains(tr.Route(), "super-design/FixSpent") {
+		t.Fatalf("run did not take FixSpent: %v", tr.Route())
+	}
+	e := oneBindingEffect(t, w, "design-fix-specs/demo/1")
+	paths, err := json.Marshal(e.Args["paths"])
+	if err != nil || string(paths) != `["docs/superpowers/specs/demo"]` {
+		t.Fatalf("resolved specs commit paths %s, err %v", paths, err)
+	}
+}

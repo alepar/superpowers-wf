@@ -450,3 +450,90 @@ func TestDesignForcedRoundWithoutAValidStepBackSpendsNothing(t *testing.T) {
 		t.Errorf("entry %+v escalated: round 3's step-back record was rejected, so no step-back has run", e)
 	}
 }
+
+func TestDesignFixStableIDWithCompositeLedgerKey(t *testing.T) {
+	f := roastIn("§ Scheduler; B3", "the timer starts too early", "Should-fix")
+	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
+	plan := planOf(f.ID)
+	raw := fixOut{Fixed: true, Claimed: []string{f.ID}, Applied: []string{f.ID}}
+	if err := fixAgainstPlan(raw, plan, l); err != nil {
+		t.Fatalf("refused a stable ID in the effective plan: %v", err)
+	}
+	refused := fixOut{Applied: []string{"  [Should-fix] § Scheduler  "}}
+	if err := fixAgainstPlan(refused, plan, l); err == nil || !strings.Contains(err.Error(), `"  [Should-fix] § Scheduler  "`) {
+		t.Fatalf("refusal does not quote the submitted spelling: %v", err)
+	}
+}
+
+func TestDesignFixStableIDReachesTheNextRoastAsRecordedKeys(t *testing.T) {
+	w, l, f, _ := crossCheckWorld(t)
+	e := mustEntry(t, *l, f.ID)
+	steps := append(fixLoopSteps(), wftest.SubmitAt("Step1", stepBackLocal()),
+		proposeStep(f.ID, crossCheckOther.ID), crossCheckClean(),
+		wftest.SubmitAt("Fix", fixOut{Fixed: true, Applied: []string{f.ID}, Claimed: []string{f.ID}}))
+	tr := runDesign(t, Options{Autonomous: true}, w, steps...)
+	if visitsOf(tr, "DesignFixClaims") != 1 {
+		t.Fatalf("the planned stable ID was not accepted: %v", tr.Route())
+	}
+	inputs := designRoastInputs(t, tr)
+	if len(inputs) != 2 || len(e.Keys) == 0 || !slices.Equal(inputs[1].Disposition.Applied, e.Keys) {
+		t.Fatalf("re-roast inputs %+v, want applied keys %q", inputs, e.Keys)
+	}
+}
+
+func TestDesignFixKeepsAnotherFindingAtTheSameLocationOpen(t *testing.T) {
+	const location = "§ Scheduler"
+	a := roastIn(location, "the clock starts too early", "Blocking")
+	b := roastIn(location, "the stop channel is ignored", "Blocking")
+	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{a, b})
+	current := ReportFinding{Severity: "Blocking", Location: location, Claim: b.Text}
+	shared := roastFindingKey(current)
+	plan := planOf(a.ID)
+
+	byID := fixOut{Deferred: []string{a.ID}}
+	if err := fixAgainstPlan(byID, plan, l); err != nil {
+		t.Fatal(err)
+	}
+	if open := openConfirmed([]ReportFinding{current}, byID.settlement(l)); !slices.Equal(open, []ReportFinding{current}) {
+		t.Errorf("deferring %s suppressed freshly confirmed %s: %+v", a.ID, b.ID, open)
+	}
+	for _, handback := range []fixOut{{Deferred: []string{shared}}, {Applied: []string{shared}}} {
+		err := fixAgainstPlan(handback, plan, l)
+		if err == nil || !strings.Contains(err.Error(), a.ID) || !strings.Contains(err.Error(), b.ID) {
+			t.Errorf("shared key %q must be refused with both candidate IDs: %v", shared, err)
+		}
+	}
+}
+
+func TestDesignDeferralDoesNotHideAFirstTimeFindingAtTheSameLocation(t *testing.T) {
+	const location = "§ Scheduler"
+	first := roastIn(location, "the clock starts too early", "Blocking")
+	other := roastIn(location, "the stop channel is ignored", "Blocking")
+	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{first})
+	prior := ReportFinding{Severity: "Blocking", Location: location, Claim: first.Text}
+	newlyConfirmed := ReportFinding{Severity: "Blocking", Location: location, Claim: other.Text, ledgerID: other.ID}
+	for _, ref := range []string{first.ID, roastFindingKey(prior)} {
+		out := fixOut{Deferred: []string{ref}}
+		if err := fixAgainstPlan(out, planOf(first.ID), l); err != nil {
+			t.Fatal(err)
+		}
+		d := FindingDisposition{Confirmed: []ReportFinding{prior}}.merge(out.settlement(l))
+		raw, err := json.Marshal(d)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var carried FindingDisposition
+		if err := json.Unmarshal(raw, &carried); err != nil {
+			t.Fatal(err)
+		}
+		if open := openConfirmed([]ReportFinding{newlyConfirmed}, carried); !slices.Equal(open, []ReportFinding{newlyConfirmed}) {
+			t.Errorf("A deferral (%q) suppressed newly discovered B or retained A: %+v", ref, open)
+		}
+		known := prior
+		known.Claim = "a new wording for the adjudicated original claim"
+		known.ledgerID = first.ID
+		if open := openConfirmed([]ReportFinding{known}, carried); len(open) != 0 {
+			t.Errorf("the same adjudicated ledger identity came back open: %+v", open)
+		}
+	}
+}

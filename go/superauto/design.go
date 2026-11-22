@@ -305,11 +305,9 @@ type (
 		Blocker   string `json:"blocker"`
 		Artifact  string `json:"artifact"`
 	}
-	// fixOut is the local fix pass. Applied and Deferred are confirmed-finding
-	// keys exactly as the reports show them (roastFindingKey): Applied the ones
-	// fixed inline or covered by a fix task filed, Deferred the ones dissolved
-	// into the overrides file (the deferral record). The next round's
-	// RoastInput.Disposition carries them (FindingDisposition).
+	// fixOut is the local fix pass. Applied and Deferred name ledger entries
+	// by stable ID or legacy finding key. The next roast receives the recorded
+	// finding keys for those entries.
 	fixOut struct {
 		Fixed    bool     `json:"fixed"`
 		Applied  []string `json:"applied,omitempty"`
@@ -364,9 +362,37 @@ func designFixLedger(l Ledger, o fixOut) Ledger {
 	return l
 }
 
-// settlement is what the fix pass's typed result settled.
-func (f fixOut) settlement() FindingDisposition {
-	return FindingDisposition{Applied: f.Applied, Deferred: f.Deferred}
+// settlement keeps design deferrals by ledger identity. An applied report
+// key stays compatible with the earlier-round accounting, but cannot settle
+// a different ledger entry that already owns the same key.
+func (f fixOut) settlement(l Ledger) FindingDisposition {
+	owners := designFixKeyOwners(l)
+	keys := func(values []string) []string {
+		var out []string
+		for _, value := range values {
+			value = strings.TrimSpace(value)
+			if entry, ok := l.Entry(value); ok {
+				for _, key := range entry.Keys {
+					if len(owners[strings.TrimSpace(key)]) == 1 {
+						out = append(out, key)
+					}
+				}
+			} else if len(owners[value]) <= 1 {
+				out = append(out, value) // the legacy key is already a roast key
+			}
+		}
+		return out
+	}
+	var deferred []string
+	for _, ref := range f.Deferred {
+		id := strings.TrimSpace(ref)
+		if _, ok := l.Entry(id); ok {
+			deferred = append(deferred, id)
+		} else if ids := owners[id]; len(ids) == 1 {
+			deferred = append(deferred, ids[0])
+		}
+	}
+	return FindingDisposition{Applied: keys(f.Applied), DeferredIDs: deferred}
 }
 
 // stepBackOutOf is the part of the step-back result Step 1's branch acts on.
@@ -1178,6 +1204,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// S2. The design roast: a Sub over super-roast. The cap is the budget on
 	// DesignRoast's visits.
 	var designRoast *wf.Sub[DesignRoast, RoastInput, RoastResult]
+	var fixClaims *wf.Compute[DesignFixClaims, Ledger]
 	var fix *wf.Agent[Fix, fixOut] // the local fix pass, defined below; its settled keys feed the next round
 	designRoast = wf.NewSub[DesignRoast](d, roastChild, func(c wf.Ctx) RoastInput {
 		in := wf.InputOf[DesignInput](c)
@@ -1188,6 +1215,12 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		if prior.Path == "" && in.CarriedReport != "" {
 			prior = wf.Ref[RoastReport]{Path: in.CarriedReport}
 		}
+		ledger := wf.ComputedOf(c, fixClaims)
+		disposition := wf.ChildResult(c, designRoast).Disposition.resetForRedesign(c.Count(redesignsApplied))
+		// Older journaled design rounds carried locations only. Upgrade
+		// spellings that still identify one ledger entry and keep the rest open.
+		disposition.DeferredIDs = dedupeKeys(disposition.DeferredIDs, (fixOut{Deferred: disposition.Deferred}).settlement(ledger).DeferredIDs)
+		disposition.Deferred = nil
 		return RoastInput{
 			Mode:      ModeDesign,
 			Source:    SourceDesignRoast,
@@ -1201,7 +1234,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 			Options:   in.Options,
 			// The earlier rounds' record plus the latest fix pass's settled
 			// keys; re-merging an older pass's keys is a no-op.
-			Disposition: wf.ChildResult(c, designRoast).Disposition.resetForRedesign(c.Count(redesignsApplied)).merge(wf.OutputOf(c, fix).settlement()),
+			Disposition: disposition.merge(wf.OutputOf(c, fix).settlement(ledger)),
 		}
 	})
 
@@ -1471,7 +1504,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	fixItems.Route(func(items string, _ wf.Ctx) wf.Edge[DesignFixItems] {
 		return fixItemsBase.With(coverageFileEffect(wf.KeyWith("ledger-work", "design-fix", wf.Template("{round}")), inRecords(LedgerWorkItemsPath), items))
 	}, fixItemsBase.With(coverageFileEffect(wf.KeyWith("ledger-work", "design-fix", wf.Template("{round}")), inRecords(LedgerWorkItemsPath), "{items}")))
-	fixClaims := wf.NewCompute[DesignFixClaims](d, func(c wf.Ctx) (Ledger, error) {
+	fixClaims = wf.NewCompute[DesignFixClaims](d, func(c wf.Ctx) (Ledger, error) {
 		lr, err := wf.Observed(c, designLedger)
 		if err != nil {
 			return Ledger{}, err
@@ -2500,7 +2533,8 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// edits are.
 	fixSpecs := git.Commit(wf.KeyWith("design-fix-specs", wf.Template("{slug}"), wf.Template("{round}")), "{integrationWorktree}", "{slug}: design fix, round {round}", SpecDirPath).
 		WithTemplateArg(wf.Template("{integrationWorktree}"), "worktree").
-		WithTemplateArg(wf.Template("{slug}: design fix, round {round}"), "message")
+		WithTemplateArg(wf.Template("{slug}: design fix, round {round}"), "message").
+		WithTemplateArg(wf.Template(SpecDirPath), "paths", "0")
 	fixSpent.goesOn(designRoast, "fix round spent without a hand-back: commit what it left, re-roast",
 		func(c wf.Ctx) []wf.Effect { return append([]wf.Effect{fixSpecs}, spentRound(c)...) }, fixSpecs, roastDesignRound.Inc(), designFixRound.Inc())
 	for _, s := range []wf.State{proposeSpent.State(), fixSpent.State()} {
@@ -2684,8 +2718,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// commit them on the way out, so no later merge meets them uncommitted
 	// (h3c: eleven inline spec fixes were never committed and were lost). A
 	// round that edited no spec commits nothing.
-	fixNext := fix.To(fixClaims, "fixed: record the claims").With(
-		git.Commit(wf.KeyOf("design-fix-specs", "{slug}", "{round}"), "{integrationWorktree}", "{slug}: design fix, round {round}", SpecDirPath))
+	fixNext := fix.To(fixClaims, "fixed: record the claims").With(fixSpecs)
 	fix.Then(fixNext)
 	claimsBase := fixClaims.To(designRoast, "fixed: re-roast")
 	fixClaims.Route(func(l Ledger, c wf.Ctx) wf.Edge[DesignFixClaims] {

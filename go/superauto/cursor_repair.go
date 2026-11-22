@@ -427,13 +427,16 @@ func wireCursorRecovery[S any](d *wf.Def, cursor *wf.Compute[S, localDesignSelec
 	toSize := repair.To(facts, "selected task has no valid sp_size: the size repair")
 	toExclude := repair.To(setAside, "selected bead is not verifiably under this run's root, or its size route changed nothing: exclude it locally")
 	effect := func(o cursorCorrection, round string) wf.Effect {
-		argv := []string{"bd", "update", o.ID, "--remove-label", "sp:needs-design"}
-		switch {
-		case o.Depth > 0:
-			argv = []string{"bd", "update", o.ID, "--set-metadata", fmt.Sprintf("sp_depth=%d", o.Depth)}
-		case o.Promote:
-			argv = []string{"bd", "update", o.ID, "-t", "epic", "--add-label", "sp:needs-design"}
-		}
+		argv := func() []string {
+			switch {
+			case o.Depth > 0:
+				return []string{"bd", "update", o.ID, "--set-metadata", fmt.Sprintf("sp_depth=%d", o.Depth)}
+			case o.Promote:
+				return []string{"bd", "update", o.ID, "-t", "epic", "--add-label", "sp:needs-design"}
+			default:
+				return []string{"bd", "update", o.ID, "--remove-label", "sp:needs-design"}
+			}
+		}()
 		// New epics use the cursor's existing ancestry-derived depth/order fallback.
 		return shell.Effect(wf.KeyOf("cursor-correction", o.ID, round), shell.Run(argv...).InTemplate(wf.Template("{workdir}")))
 	}

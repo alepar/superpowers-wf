@@ -1,6 +1,6 @@
 {
  "definition": "superdesign",
- "hash": "sha256:e6c336fa73e9b959",
+ "hash": "sha256:e25fe65e0b4ed93e",
  "sources": {
   "journals": [
    "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
@@ -2011,7 +2011,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1661",
+      "source": "go/superauto/design.go:1693",
       "step": {
        "op": "submit",
        "state": "superdesign/super-design/PromoReview",
@@ -2038,7 +2038,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2804",
+      "source": "go/superauto/design.go:2827",
       "step": {
        "op": "submit",
        "state": "superdesign/super-design/PromoReview",
@@ -2781,7 +2781,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1753"
+      "source": "go/superauto/design.go:1785"
      },
      "coverage": {
       "checker": false
@@ -2800,7 +2800,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@113",
-      "source": "go/superauto/design.go:1754",
+      "source": "go/superauto/design.go:1786",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/ScopeAdmission",
@@ -2861,7 +2861,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1755"
+      "source": "go/superauto/design.go:1787"
      },
      "coverage": {
       "checker": false
@@ -2880,7 +2880,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1756"
+      "source": "go/superauto/design.go:1788"
      },
      "coverage": {
       "checker": true
@@ -2899,7 +2899,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1757"
+      "source": "go/superauto/design.go:1789"
      },
      "coverage": {
       "checker": false
@@ -2918,7 +2918,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1758"
+      "source": "go/superauto/design.go:1790"
      },
      "coverage": {
       "checker": false
@@ -2937,7 +2937,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1759"
+      "source": "go/superauto/design.go:1791"
      },
      "coverage": {
       "checker": false
@@ -3012,7 +3012,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1883"
+      "source": "go/superauto/design.go:1915"
      },
      "coverage": {
       "checker": false
@@ -3031,7 +3031,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1884"
+      "source": "go/superauto/design.go:1916"
      },
      "coverage": {
       "checker": false
@@ -3072,7 +3072,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1891"
+      "source": "go/superauto/design.go:1923"
      },
      "coverage": {
       "checker": false
@@ -3498,7 +3498,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1952",
+      "source": "go/superauto/design.go:1984",
       "step": {
        "op": "answer",
        "state": "superdesign/super-design/ScopeExtension",
@@ -3525,7 +3525,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1953",
+      "source": "go/superauto/design.go:1985",
       "step": {
        "op": "answer",
        "state": "superdesign/super-design/ScopeExtension",
@@ -5431,7 +5431,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@153",
-      "source": "go/superauto/design.go:2172",
+      "source": "go/superauto/design.go:2199",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageScope",
@@ -5536,7 +5536,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2186"
+      "source": "go/superauto/design.go:2213"
      },
      "coverage": {
       "checker": false
@@ -5558,7 +5558,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@205",
-      "source": "go/superauto/design.go:2187",
+      "source": "go/superauto/design.go:2214",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageScope",
@@ -6330,7 +6330,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@256",
-      "source": "go/superauto/design.go:2243",
+      "source": "go/superauto/design.go:2270",
       "step": {
        "op": "submit",
        "state": "superdesign/super-design/CoverageDisposition",
@@ -6373,7 +6373,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2244"
+      "source": "go/superauto/design.go:2271"
      },
      "coverage": {
       "checker": false
@@ -6415,7 +6415,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@155",
-      "source": "go/superauto/design.go:2262",
+      "source": "go/superauto/design.go:2289",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageSettled",
@@ -6463,7 +6463,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@263",
-      "source": "go/superauto/design.go:2263",
+      "source": "go/superauto/design.go:2290",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageSettled",
@@ -6541,7 +6541,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at p1r5-design-codex/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@291",
-      "source": "go/superauto/design.go:2267",
+      "source": "go/superauto/design.go:2294",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageSettled",
@@ -6640,7 +6640,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fanout-sweep/models/m4-ds/worlds/superdesign-super-design-GraphJudge/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@215",
-      "source": "go/superauto/design.go:2295",
+      "source": "go/superauto/design.go:2322",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/Sweep",
@@ -6950,7 +6950,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "guarded by a predicate closure; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@311",
-      "source": "go/superauto/design.go:2341",
+      "source": "go/superauto/design.go:2368",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/RoastOffer",
@@ -6997,7 +6997,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "guarded by a predicate closure; recorded at fanout-sweep/models/m4-ds/worlds/superdesign-super-design-GraphJudge/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@252",
-      "source": "go/superauto/design.go:2343",
+      "source": "go/superauto/design.go:2370",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/RoastOffer",
@@ -7724,7 +7724,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2440",
+      "source": "go/superauto/design.go:2465",
       "step": {
        "op": "settle",
        "state": "superdesign/super-design/StepCheck",
@@ -7749,7 +7749,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2441",
+      "source": "go/superauto/design.go:2466",
       "step": {
        "op": "settle",
        "state": "superdesign/super-design/StepCheck",
@@ -8008,7 +8008,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2452",
+      "source": "go/superauto/design.go:2477",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/StepBranch",
@@ -8033,7 +8033,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2453",
+      "source": "go/superauto/design.go:2478",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/StepBranch",
@@ -8235,7 +8235,7 @@
      "tier": "model",
      "guard": "route closure's only candidate: any accepted result",
      "effects": [
-      "git.commit key=design-fix-specs/{slug}/{round} message=\"{slug}: design fix, round {round}\" paths=[\"docs/superpowers/specs/{slug}\"] worktree=\"{integrationWorktree}\""
+      "git.commit key=design-fix-specs/{slug}/{round} message=\"{slug}: design fix, round {round}\" paths=[\"docs/superpowers/specs/{slug}\"] worktree=\"{integrationWorktree}\" argTemplates=[{\"Path\":[\"worktree\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]},{\"Path\":[\"message\"],\"Spans\":[{\"Text\":\"{slug}: design fix, round {round}\",\"Expand\":true}]},{\"Path\":[\"paths\",\"0\"],\"Spans\":[{\"Text\":\"docs/superpowers/specs/{slug}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"design-fix-specs\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{round}\",\"Expand\":true}]"
      ],
      "trigger": {
       "status": "derived",
@@ -8550,7 +8550,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2613",
+      "source": "go/superauto/design.go:2639",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/FixConflicts",
@@ -9011,7 +9011,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2665",
+      "source": "go/superauto/design.go:2691",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/ConflictBranch",
@@ -9041,7 +9041,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2666",
+      "source": "go/superauto/design.go:2692",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/ConflictBranch",
@@ -12210,7 +12210,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1706"
+      "source": "go/superauto/design.go:1738"
      },
      "coverage": {
       "checker": false
@@ -12398,7 +12398,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1652"
+      "source": "go/superauto/design.go:1684"
      },
      "coverage": {
       "checker": false
@@ -12420,7 +12420,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1653"
+      "source": "go/superauto/design.go:1685"
      },
      "coverage": {
       "checker": false
@@ -15346,7 +15346,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1823"
+      "source": "go/superauto/design.go:1855"
      },
      "coverage": {
       "checker": false
@@ -15368,7 +15368,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1824"
+      "source": "go/superauto/design.go:1856"
      },
      "coverage": {
       "checker": false
@@ -16171,7 +16171,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2005"
+      "source": "go/superauto/design.go:2037"
      },
      "coverage": {
       "checker": false
@@ -16195,7 +16195,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2006"
+      "source": "go/superauto/design.go:2038"
      },
      "coverage": {
       "checker": false
@@ -16276,7 +16276,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2061"
+      "source": "go/superauto/design.go:2093"
      },
      "coverage": {
       "checker": false
@@ -17088,7 +17088,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2174"
+      "source": "go/superauto/design.go:2201"
      },
      "coverage": {
       "checker": false
@@ -17107,7 +17107,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@210",
-      "source": "go/superauto/design.go:2175",
+      "source": "go/superauto/design.go:2202",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageRequestChecked",
@@ -17148,7 +17148,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2176"
+      "source": "go/superauto/design.go:2203"
      },
      "coverage": {
       "checker": false
@@ -17204,7 +17204,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2236"
+      "source": "go/superauto/design.go:2263"
      },
      "coverage": {
       "checker": false
@@ -18435,7 +18435,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2378"
+      "source": "go/superauto/design.go:2404"
      },
      "coverage": {
       "checker": false
@@ -18549,7 +18549,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2410"
+      "source": "go/superauto/design.go:2436"
      },
      "coverage": {
       "checker": false
@@ -18752,7 +18752,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2506"
+      "source": "go/superauto/design.go:2531"
      },
      "coverage": {
       "checker": false
@@ -18860,7 +18860,7 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
-      "git.commit key=design-fix-specs/{slug}/{round} message=\"{slug}: design fix, round {round}\" paths=[\"docs/superpowers/specs/{slug}\"] worktree=\"{integrationWorktree}\" argTemplates=[{\"Path\":[\"worktree\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]},{\"Path\":[\"message\"],\"Spans\":[{\"Text\":\"{slug}: design fix, round {round}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"design-fix-specs\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{round}\",\"Expand\":true}]",
+      "git.commit key=design-fix-specs/{slug}/{round} message=\"{slug}: design fix, round {round}\" paths=[\"docs/superpowers/specs/{slug}\"] worktree=\"{integrationWorktree}\" argTemplates=[{\"Path\":[\"worktree\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]},{\"Path\":[\"message\"],\"Spans\":[{\"Text\":\"{slug}: design fix, round {round}\",\"Expand\":true}]},{\"Path\":[\"paths\",\"0\"],\"Spans\":[{\"Text\":\"docs/superpowers/specs/{slug}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"design-fix-specs\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{round}\",\"Expand\":true}]",
       "inc roastDesignRound",
       "inc designFixRound",
       "shell.run key=gate-ledger/root/Fix/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"{records}/promotion-ledger.md\", \"## Graph gate at Fix ({review}): gap, the design proceeded\", \"{entry}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/promotion-ledger.md\",\"Path\":true}]}]",
@@ -18869,7 +18869,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2512"
+      "source": "go/superauto/design.go:2538"
      },
      "coverage": {
       "checker": false
@@ -19075,7 +19075,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2715",
+      "source": "go/superauto/design.go:2740",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/AmendRounds",
@@ -20526,7 +20526,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1661",
+      "source": "go/superauto/design.go:1693",
       "step": {
        "op": "submit",
        "state": "superdesign/super-design/design-local-s1/LocalPromoReview",
@@ -20932,7 +20932,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design_local.go:387"
+      "source": "go/superauto/design_local.go:386"
      },
      "coverage": {
       "checker": false
@@ -21120,7 +21120,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1652"
+      "source": "go/superauto/design.go:1684"
      },
      "coverage": {
       "checker": false
@@ -21142,7 +21142,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1653"
+      "source": "go/superauto/design.go:1685"
      },
      "coverage": {
       "checker": false
@@ -27687,14 +27687,14 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
-      "git.commit key=redesign/{loop}/{cycle}/specs/{lastGood} message=\"redesign {loop}-{cycle}: amend specs\" paths=[\"docs/superpowers/specs/{slug}/*-design.md\"] worktree=\"{integrationWorktree}\" argTemplates=[{\"Path\":[\"worktree\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]},{\"Path\":[\"message\"],\"Spans\":[{\"Text\":\"redesign {loop}-{cycle}: amend specs\",\"Expand\":true},{\"Text\":\"\"}]}] keyTemplate=[{\"Text\":\"redesign/{loop}/{cycle}/specs/{lastGood}\",\"Expand\":true}]",
-      "git.commit key=redesign/{loop}/{cycle}/specs/{lastGood} message=\"redesign {loop}-{cycle}: amend specs\\n\\nCoverage-SHA256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\" paths=[\"docs/superpowers/specs/{slug}/*-design.md\"] worktree=\"{integrationWorktree}\" argTemplates=[{\"Path\":[\"worktree\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]},{\"Path\":[\"message\"],\"Spans\":[{\"Text\":\"redesign {loop}-{cycle}: amend specs\",\"Expand\":true},{\"Text\":\"\\n\\nCoverage-SHA256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}]}] keyTemplate=[{\"Text\":\"redesign/{loop}/{cycle}/specs/{lastGood}\",\"Expand\":true}]",
+      "git.commit key=redesign/{loop}/{cycle}/specs/{lastGood} message=\"redesign {loop}-{cycle}: amend specs\" paths=[\"docs/superpowers/specs/{slug}/*-design.md\"] worktree=\"{integrationWorktree}\" argTemplates=[{\"Path\":[\"worktree\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]},{\"Path\":[\"message\"],\"Spans\":[{\"Text\":\"redesign {loop}-{cycle}: amend specs\",\"Expand\":true},{\"Text\":\"\"}]},{\"Path\":[\"paths\",\"0\"],\"Spans\":[{\"Text\":\"docs/superpowers/specs/{slug}/*-design.md\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"redesign/{loop}/{cycle}/specs/{lastGood}\",\"Expand\":true}]",
+      "git.commit key=redesign/{loop}/{cycle}/specs/{lastGood} message=\"redesign {loop}-{cycle}: amend specs\\n\\nCoverage-SHA256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\" paths=[\"docs/superpowers/specs/{slug}/*-design.md\"] worktree=\"{integrationWorktree}\" argTemplates=[{\"Path\":[\"worktree\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]},{\"Path\":[\"message\"],\"Spans\":[{\"Text\":\"redesign {loop}-{cycle}: amend specs\",\"Expand\":true},{\"Text\":\"\\n\\nCoverage-SHA256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}]},{\"Path\":[\"paths\",\"0\"],\"Spans\":[{\"Text\":\"docs/superpowers/specs/{slug}/*-design.md\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"redesign/{loop}/{cycle}/specs/{lastGood}\",\"Expand\":true}]",
       "shell.run key=review-coverage/amend/{loop}/{cycle}/{lastGood} argv=[\"bash\", \"-c\", \"set -e\\ncommit=$(git log --format=%B -n 1 --fixed-strings --grep=\\\"Effect-Key: $2\\\")\\nif ! grep -Fqx -- \\\"Effect-Key: $2\\\" \u003c\u003c\u003c \\\"$commit\\\"; then\\n  [ -z \\\"$5\\\" ] \u0026\u0026 exit 0\\n  echo \\\"the spec commit for this coverage proposal is missing\\\" \u003e\u00262\\n  exit 1\\nfi\\ngrep -Fqx -- \\\"Coverage-SHA256: $3\\\" \u003c\u003c\u003c \\\"$commit\\\" || {\\n  echo \\\"the spec commit has a different validated coverage digest\\\" \u003e\u00262\\n  exit 1\\n}\\nif [ -n \\\"$5\\\" ]; then\\n  sum=$(sha256sum -- \\\"$4\\\")\\n  [ \\\"${sum%% *}\\\" = \\\"$5\\\" ] || { echo \\\"the presented coverage proposal changed\\\" \u003e\u00262; exit 1; }\\nfi\\nset -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"review-coverage\", \"{records}/review-coverage/amend-{loop}-{cycle}-{lastGood}.json\", \"redesign/{loop}/{cycle}/specs/{lastGood}\", \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\", \"{records}/amend-{loop}-{cycle}-{lastGood}-coverage-proposal.json\", \"\"] dir=\"{integrationWorktree}\" stdin=\"W10K\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/review-coverage/amend-{loop}-{cycle}-{lastGood}.json\",\"Path\":true}]},{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"redesign/{loop}/{cycle}/specs/{lastGood}\",\"Expand\":true}]},{\"Path\":[\"argv\",\"7\"],\"Spans\":[{\"Text\":\"{records}/amend-{loop}-{cycle}-{lastGood}-coverage-proposal.json\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"review-coverage\"},{\"Text\":\"/\"},{\"Text\":\"amend\"},{\"Text\":\"/\"},{\"Text\":\"{loop}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{cycle}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{lastGood}\",\"Expand\":true}]"
      ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:761"
+      "source": "go/superauto/code.go:760"
      },
      "coverage": {
       "checker": false
@@ -27800,7 +27800,7 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
-      "git.commit key=redesign/{loop}/{cycle}/specs/{lastGood} message=\"redesign {loop}-{cycle}: amend specs\\n\\nCoverage-SHA256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\\nCoverage-Proposal: \" paths=[\"docs/superpowers/specs/{slug}/*-design.md\"] worktree=\"{integrationWorktree}\" argTemplates=[{\"Path\":[\"worktree\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]},{\"Path\":[\"message\"],\"Spans\":[{\"Text\":\"redesign {loop}-{cycle}: amend specs\",\"Expand\":true},{\"Text\":\"\\n\\nCoverage-SHA256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\\nCoverage-Proposal: \"}]}] keyTemplate=[{\"Text\":\"redesign/{loop}/{cycle}/specs/{lastGood}\",\"Expand\":true}]"
+      "git.commit key=redesign/{loop}/{cycle}/specs/{lastGood} message=\"redesign {loop}-{cycle}: amend specs\\n\\nCoverage-SHA256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\\nCoverage-Proposal: \" paths=[\"docs/superpowers/specs/{slug}/*-design.md\"] worktree=\"{integrationWorktree}\" argTemplates=[{\"Path\":[\"worktree\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]},{\"Path\":[\"message\"],\"Spans\":[{\"Text\":\"redesign {loop}-{cycle}: amend specs\",\"Expand\":true},{\"Text\":\"\\n\\nCoverage-SHA256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\\nCoverage-Proposal: \"}]},{\"Path\":[\"paths\",\"0\"],\"Spans\":[{\"Text\":\"docs/superpowers/specs/{slug}/*-design.md\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"redesign/{loop}/{cycle}/specs/{lastGood}\",\"Expand\":true}]"
      ],
      "trigger": {
       "status": "unknown",
@@ -28021,7 +28021,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1217"
+      "source": "go/superauto/redesign.go:1216"
      },
      "coverage": {
       "checker": false

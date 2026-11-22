@@ -1679,6 +1679,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		wf.FromCompute(identityPairs, func(p []RoastIdentityPair) []RoastIdentityPair { return p }),
 		func(p RoastIdentityPair) string { return p.Key }, identityChild())
 	readinessArg := fsx.ReadJSON[RoastReadiness](inRecords(roastArgsPath), "/reviewReadiness")
+	exitLedger := ledgerObservation()
 	coverage := wf.NewCompute[RoastRouteCoverage](d, func(c wf.Ctx) (RoastCoverage, error) {
 		cov := RoastCoverage{LowCoverage: c.Count(lowCoverage) > 0}
 		// Absent evidence is unknown, never ready: only affirmative readiness
@@ -1700,11 +1701,22 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		cov.OverflowedFindings = len(wf.ComputedOf(c, judgeItems).Overflowed)
 		cov.PanelCapped = cov.PanelCapped || cov.OverflowedFindings > 0
 		cov.Known = wf.ComputedOf(c, judgeItems).Known
-		round := judgedConfirmed(wf.ComputedOf(c, judgeItems).Findings, wf.Joined(c, judges))
-		cov.RoundConfirmed = len(keptReportFindings(round))
-		cov.OpenConfirmed = len(openConfirmed(round, wf.InputOf[RoastInput](c).Disposition))
-		cov.LowCoverage = cov.LowCoverage || cov.NotVerifiedCount > 0 // a lost judge or seat is a lost stage
 		in := wf.InputOf[RoastInput](c)
+		items, panels := wf.ComputedOf(c, judgeItems), wf.Joined(c, judges)
+		disposition := in.Disposition
+		if len(disposition.DeferredIDs) != 0 {
+			// Use the same identity allocation as the ledger writer. An
+			// unverified read cannot authorize hiding a confirmation.
+			if l, err := observedLedger(c, exitLedger); err == nil {
+				items = allocateRoastLedgerIDs(l, items, panels, wf.Joined(c, identityJudges))
+			} else {
+				disposition.DeferredIDs = nil
+			}
+		}
+		round := judgedConfirmed(items.Findings, panels)
+		cov.RoundConfirmed = len(keptReportFindings(round))
+		cov.OpenConfirmed = len(openConfirmed(round, disposition))
+		cov.LowCoverage = cov.LowCoverage || cov.NotVerifiedCount > 0 // a lost judge or seat is a lost stage
 		cov.Converged = roastConverged(in, c.Count(reporterFallbacks) > 0, cov)
 		if cov.LowCoverage {
 			cov.Qualifiers = append(cov.Qualifiers, "low coverage")
@@ -1717,7 +1729,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		}
 		return cov, nil
 	})
-	coverage.Observes(readinessArg)
+	coverage.Observes(readinessArg, exitLedger)
 	reporterIn := wf.NewCompute[RoastReporterInputs](d, func(c wf.Ctx) (RoastReporterIn, error) {
 		cov, deduped, j := wf.ComputedOf(c, coverage), wf.ComputedOf(c, judgeItems), wf.Joined(c, judges)
 		items := deduped.Findings
@@ -1845,7 +1857,6 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		Key("roast-write-report", "{slug}", "{mode}", "{round}").Idempotent()
 	// The round exit: the one place a roast round's confirmed findings merge
 	// into the ledger. The caller only names the Source.
-	exitLedger := ledgerObservation()
 	ledgerMerge := wf.NewCompute[RoastLedgerMerge](d, func(c wf.Ctx) (Ledger, error) {
 		in := wf.InputOf[RoastInput](c)
 		lr, err := wf.Observed(c, exitLedger)

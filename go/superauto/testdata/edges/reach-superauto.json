@@ -1,6 +1,6 @@
 {
  "definition": "superauto",
- "hash": "sha256:51ceb4bc2de98367",
+ "hash": "sha256:475a04a00d4cdd2c",
  "agents": {
   "total": 119,
   "noStub": 42,
@@ -495,30 +495,6 @@
    "unblocks": 1,
    "agents": [
     "superauto/redesign-cycle/BeadsWireTrackerRepair"
-   ]
-  },
-  {
-   "edge": "superauto/redesign-cycle/LedgerCheck/edge[3]",
-   "from": "superauto/redesign-cycle/LedgerCheck",
-   "to": "LedgerDecisionGated",
-   "label": "undecided escalations: FindingDecision",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/redesign-cycle/LedgerDecisionGateRepair"
-   ]
-  },
-  {
-   "edge": "superauto/redesign-cycle/LedgerCheck/edge[4]",
-   "from": "superauto/redesign-cycle/LedgerCheck",
-   "to": "LedgerOnwardGated",
-   "label": "no open work: onward",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/redesign-cycle/LedgerOnwardGateRepair"
    ]
   },
   {

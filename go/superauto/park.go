@@ -3,6 +3,7 @@ package superauto
 import (
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
@@ -235,10 +236,7 @@ func parkLanded() wf.Effect {
 // the children filed under a level it sets aside (levelChildPark,
 // design_setaside.go).
 func parkBeadEffect(key wf.Key, p ParkSpec) wf.Effect {
-	unclaimed := "false"
-	if p.Unclaimed {
-		unclaimed = "true"
-	}
+	unclaimed := strconv.FormatBool(p.Unclaimed)
 	return shell.Effect(key, shell.RunWith("bash", "-c", parkScript, "park", p.ID, p.Kind, p.Step, unclaimed, effectRecordPath(ParkedPath), wf.Template(parkMarker), p.Key, p.Epic).WithStdin(p.Reason))
 }
 

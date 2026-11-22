@@ -155,13 +155,16 @@ func sweepFactOf(status string) string {
 }
 
 func sweepFacts(m SuiteMeasurement) wf.Effect {
-	fact := sweepFactOf(m.Status)
-	if m.Status == "pass" {
-		fact = "unified suite command: 1 passed, 0 failed, 0 errors @ " + m.Before.Client.Revision
-	}
-	if m.Status == "fail" {
-		fact = "FAIL unified suite @ " + m.Before.Client.Revision
-	}
+	fact := func() string {
+		switch m.Status {
+		case "pass":
+			return "unified suite command: 1 passed, 0 failed, 0 errors @ " + m.Before.Client.Revision
+		case "fail":
+			return "FAIL unified suite @ " + m.Before.Client.Revision
+		default:
+			return sweepFactOf(m.Status)
+		}
+	}()
 	return shell.Effect(wf.KeyOf("sweep-facts", fact), shell.RunWith("bash", "-c", sweepFactsScript, "sweep-facts", effectRecordPath(RunMDPath), fact).InTemplate(wf.Template("{workdir}")))
 }
 

@@ -300,33 +300,34 @@ func conflictsAgainst(o crossCheckOut, l Ledger) error {
 	return nil
 }
 
+// designFixKeyOwners retains every ledger identity a report spelling can
+// denote. A shared spelling is not a settlement identifier.
+func designFixKeyOwners(l Ledger) map[string][]string {
+	owners := map[string][]string{}
+	for _, entry := range l.Entries {
+		for _, raw := range entry.Keys {
+			key := strings.TrimSpace(raw)
+			if !slices.Contains(owners[key], entry.ID) {
+				owners[key] = append(owners[key], entry.ID)
+			}
+		}
+	}
+	return owners
+}
+
 // fixAgainstPlan holds the fix pass to the effective plan (the cross-checked
 // plan, after an impasse dropped the conflicting fixes): every entry it
 // claims, hands off or defers is one the plan holds, and every finding key
-// it reports applied or deferred is a stored key (LedgerEntry.Keys, the
-// locations as the roast reported them) of a planned entry, or of an entry
-// that already has that very disposition: an applied key may repeat an
+// it reports applied or deferred is the ID or any stored key of a planned
+// entry, or of an entry that already has that very disposition: an applied key may repeat an
 // applied entry's, a deferred key a deferred entry's, and never the other
 // way round (the record would settle a finding the ledger holds otherwise).
 func fixAgainstPlan(o fixOut, p fixPlan, l Ledger) error {
 	planned := map[string]bool{}
-	plannedKeys := map[string]bool{}
 	for _, f := range p.Fixes {
 		planned[f.Entry] = true
-		if e, ok := l.Entry(f.Entry); ok {
-			for _, k := range e.Keys {
-				plannedKeys[strings.TrimSpace(k)] = true
-			}
-		}
 	}
-	settled := map[Status]map[string]bool{StatusApplied: {}, StatusDeferred: {}}
-	for _, e := range l.Entries {
-		if m, ok := settled[e.Status]; ok {
-			for _, k := range e.Keys {
-				m[strings.TrimSpace(k)] = true
-			}
-		}
-	}
+	owners := designFixKeyOwners(l)
 	var off []string
 	note := func(kind, id string) {
 		if !planned[id] {
@@ -348,8 +349,23 @@ func fixAgainstPlan(o fixOut, p fixPlan, l Ledger) error {
 		as   Status
 	}{{"applied", o.Applied, StatusApplied}, {"deferred", o.Deferred, StatusDeferred}} {
 		for _, k := range kd.keys {
-			if key := strings.TrimSpace(k); !plannedKeys[key] && !settled[kd.as][key] {
-				off = append(off, kd.kind+" "+k)
+			id := strings.TrimSpace(k)
+			if _, found := l.Entry(id); !found {
+				candidates := owners[id]
+				switch len(candidates) {
+				case 1:
+					id = candidates[0]
+				case 0:
+					// A planned ID may have no ledger row in an older run.
+				default:
+					ids := slices.Clone(candidates)
+					slices.Sort(ids)
+					off = append(off, fmt.Sprintf("%s %q is ambiguous; use a stable work-item ID from %s", kd.kind, k, strings.Join(ids, ", ")))
+					continue
+				}
+			}
+			if entry, ok := l.Entry(id); !planned[id] && (!ok || entry.Status != kd.as) {
+				off = append(off, fmt.Sprintf("%s %q", kd.kind, k))
 			}
 		}
 	}

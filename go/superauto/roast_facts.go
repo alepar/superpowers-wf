@@ -112,6 +112,9 @@ type FindingDisposition struct {
 	Confirmed []ReportFinding `json:"confirmed,omitempty"`
 	Applied   []string        `json:"applied,omitempty"`
 	Deferred  []string        `json:"deferred,omitempty"`
+	// DeferredIDs is the design fixer's disposition of specific ledger
+	// entries, independent of their grade, location spelling or alias.
+	DeferredIDs []string `json:"deferredIds,omitempty"`
 	// Unlanded is the keys whose fix bead was filed but never closed (parked,
 	// or left open by a launch that carried on without it): the fix never
 	// landed, so the finding is not settled, whatever a later round's panel
@@ -141,7 +144,11 @@ func (d FindingDisposition) settles(key string) bool {
 
 // merge is the union of two records: findings by key (first kept), keys by value.
 func (d FindingDisposition) merge(o FindingDisposition) FindingDisposition {
-	out := FindingDisposition{Confirmed: uniqueFindings(append(slices.Clone(d.Confirmed), o.Confirmed...)), Redesigns: max(d.Redesigns, o.Redesigns)}
+	out := FindingDisposition{
+		Confirmed:   uniqueFindings(append(slices.Clone(d.Confirmed), o.Confirmed...)),
+		DeferredIDs: dedupeKeys(d.DeferredIDs, o.DeferredIDs),
+		Redesigns:   max(d.Redesigns, o.Redesigns),
+	}
 	for _, k := range append(slices.Clone(d.Applied), o.Applied...) {
 		if !slices.Contains(out.Applied, k) {
 			out.Applied = append(out.Applied, k)
@@ -189,8 +196,14 @@ func openConfirmed(current []ReportFinding, d FindingDisposition) []ReportFindin
 	for _, f := range current {
 		cur[roastFindingKey(f)] = true
 	}
+	reported := append(slices.Clone(current), d.Confirmed...)
+	// Remove the exact design entries before report-key deduplication. The
+	// next round can confirm a different claim at the same location.
+	reported = slices.DeleteFunc(reported, func(f ReportFinding) bool {
+		return slices.Contains(d.DeferredIDs, roastLedgerID(f.ledgerID, f.Location, f.Claim))
+	})
 	var out []ReportFinding
-	for _, f := range keptReportFindings(uniqueFindings(append(slices.Clone(current), d.Confirmed...))) {
+	for _, f := range keptReportFindings(uniqueFindings(reported)) {
 		if k := roastFindingKey(f); !slices.Contains(d.Deferred, k) && (cur[k] || !d.settles(k)) {
 			out = append(out, f)
 		}
