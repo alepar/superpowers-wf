@@ -3,6 +3,7 @@ package superauto
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -334,6 +335,148 @@ func judgedConfirmed(items []RoastFinding, j wf.MapResult[string, RoastPanelVerd
 		out = append(out, ReportFinding{Severity: in.Result.Severity, Location: f.Location, Claim: f.Claim, Evidence: f.Evidence, ledgerID: f.allocatedLedgerID})
 	}
 	return out
+}
+
+func roastCycleEnabled(in RoastInput) bool {
+	return in.Cycle != nil && !in.SinglePass && in.Readiness.orRunBacked() != ReadinessStandalone &&
+		(in.Source == SourceAmendRoast || in.Source == SourceCodeRoast && in.Iteration >= 2)
+}
+
+func roastAssembleContext(plan RoastPlan, readiness RoastReadiness) (RoastReadinessOut, error) {
+	b, err := json.Marshal(struct {
+		RoastReadiness
+		Cycle       *RoastCycle `json:"cycle,omitempty"`
+		ScopedAmend bool        `json:"scopedAmend,omitempty"`
+	}{readiness, plan.Cycle, plan.ScopedAmend})
+	return RoastReadinessOut{ReadinessJSON: string(b)}, err
+}
+
+func amendScope(plan RoastPlan) string {
+	cycle := plan.Cycle
+	var b strings.Builder
+	fmt.Fprintf(&b, "Scoped amendment at %s (cycle start %s). Review the touched sections below and use other text for context.\n", plan.Head, cycle.Base)
+	for _, path := range slices.Sorted(maps.Keys(cycle.Sections)) {
+		for _, heading := range cycle.Sections[path] {
+			fmt.Fprintf(&b, "- %s — %s\n", path, heading)
+		}
+	}
+	if len(cycle.Fixes) > 0 {
+		fmt.Fprintf(&b, "\nLanded fixes: %s.\n", strings.Join(cycle.Fixes, ", "))
+	}
+	if cycle.Gap != "" {
+		fmt.Fprintf(&b, "\nReview gap: %s.\n", cycle.Gap)
+	}
+	b.WriteString("\n<amend_diff>\n")
+	b.WriteString(cycle.Diff)
+	b.WriteString("\n</amend_diff>")
+	return b.String()
+}
+
+func checkScoutReview(reviewed []string, request *RoastScoutReview) error {
+	seen := map[string]bool{}
+	for _, id := range reviewed {
+		if request == nil || !slices.ContainsFunc(request.Items, func(f RoastScoutFix) bool { return f.ID == id }) {
+			return fmt.Errorf("reviewed fix %q was not requested", id)
+		}
+		if seen[id] {
+			return fmt.Errorf("reviewed fix %q was supplied more than once", id)
+		}
+		seen[id] = true
+	}
+	return nil
+}
+
+func scopedReviewed(core wf.MapResult[string, RoastScoutResult]) []string {
+	r := core.Items["regression"]
+	if r.BudgetStopped || r.Terminal != "RoastScoutDone" {
+		return nil
+	}
+	return r.Result.Reviewed
+}
+
+func roundProvenanceItems(items []RoastFinding, panels wf.MapResult[string, RoastPanelVerdict]) []RoastProvenanceItem {
+	out := []RoastProvenanceItem{}
+	for i, f := range items {
+		p := panels.Items[findingKey(i)]
+		if p.BudgetStopped || p.Class == wf.Unavailable || !p.Result.Confirmed {
+			continue
+		}
+		out = append(out, RoastProvenanceItem{Group: f.ID, Finding: f.blind(), Severity: p.Result.Severity, Votes: p.Result.Votes})
+	}
+	return out
+}
+
+// checkedProvenance retains valid rows from a partial response. Duplicated
+// groups are ambiguous, so every row for a duplicated group is discarded.
+func checkedProvenance(items []RoastProvenanceItem, rows []RoastProvenanceRow) ([]RoastProvenanceRow, []string) {
+	byGroup := make(map[string]RoastProvenanceRow, len(rows))
+	count := make(map[string]int, len(rows))
+	for _, row := range rows {
+		count[row.Group]++
+		switch row.Provenance {
+		case ProvenanceEarlier, ProvenanceRegression, ProvenanceIntroduced:
+			if row.Evidence = strings.TrimSpace(row.Evidence); row.Evidence != "" {
+				byGroup[row.Group] = row
+			}
+		}
+	}
+	var unknown []string
+	checked := make([]RoastProvenanceRow, 0, len(items))
+	for _, item := range items {
+		row, ok := byGroup[item.Group]
+		if !ok || count[item.Group] != 1 {
+			unknown = append(unknown, item.Group)
+			row = RoastProvenanceRow{Group: item.Group}
+		}
+		checked = append(checked, row)
+	}
+	if len(unknown) > 0 {
+		return checked, []string{"unknown finding provenance for " + strings.Join(unknown, ", ")}
+	}
+	return checked, nil
+}
+
+func canonicalRoundProvenance(items []RoastFinding, confirmed []RoastProvenanceItem, rows []RoastProvenanceRow) []RoundFinding {
+	ids := make(map[string]string, len(items))
+	for _, f := range items {
+		ids[f.ID] = f.resolvedLedgerID()
+	}
+	byGroup := make(map[string]RoastProvenanceRow, len(rows))
+	for _, row := range rows {
+		byGroup[row.Group] = row
+	}
+	out := make([]RoundFinding, 0, len(confirmed))
+	for _, item := range confirmed {
+		row := byGroup[item.Group]
+		out = append(out, RoundFinding{ID: ids[item.Group], Severity: item.Severity, Provenance: row.Provenance, Evidence: row.Evidence})
+	}
+	return out
+}
+
+func renderRoundProvenance(cov RoastCoverage, items []RoastProvenanceItem) string {
+	if len(cov.Provenance) == 0 && len(cov.ReviewGaps) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	b.WriteString("\n## Finding provenance\n")
+	for i, row := range cov.Provenance {
+		fmt.Fprintf(&b, "- %s [%s] %s — %s: %s\n", row.Group, items[i].Severity,
+			oneLine(items[i].Finding.Location), oneLine(items[i].Finding.Claim), orUnknownProvenance(row.Provenance))
+		if row.Evidence != "" {
+			fmt.Fprintf(&b, "  Evidence: %s\n", oneLine(row.Evidence))
+		}
+	}
+	for _, gap := range cov.ReviewGaps {
+		fmt.Fprintf(&b, "- Review gap: %s\n", oneLine(gap))
+	}
+	return b.String()
+}
+
+func orUnknownProvenance(p FindingProvenance) string {
+	if p == "" {
+		return "unknown"
+	}
+	return string(p)
 }
 
 // openConfirmedFindings is the open-confirmed input of the report's Open issues

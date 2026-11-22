@@ -76,13 +76,28 @@ if (modelsText) {
 }
 if (mode !== 'pr' && mode !== 'design') die(2, '--mode must be pr or design')
 if (!opt.inputs) die(2, '--inputs is required (spec paths, or branch@sha vs base@sha, or PR#)')
+let reviewReadiness = { coverage: 'unknown', provenance: 'unknown', basis: '' }
+let cycle, scopedAmend = false
+if (opt.reviewReadiness !== undefined) {
+  let r
+  try { r = JSON.parse(textArg(opt.reviewReadiness)) }
+  catch (e) { die(2, `--review-readiness is not readable JSON: ${e.message}`) }
+  if (!r || Array.isArray(r) || !['complete', 'bounded', 'unknown'].includes(r.coverage)
+      || !['available', 'unavailable', 'unknown'].includes(r.provenance) || typeof r.basis !== 'string'
+      || (r.coverage === 'complete' && r.provenance === 'available' && !r.basis.trim()))
+    die(2, '--review-readiness needs coverage complete|bounded|unknown, provenance available|unavailable|unknown, and a string basis (nonempty for complete/available)')
+  const { cycle: frozenCycle, scopedAmend: scoped, ...readiness } = r
+  reviewReadiness = readiness
+  cycle = frozenCycle
+  scopedAmend = mode === 'design' && scoped === true
+}
 const iteration = opt.iteration ?? '1'
 const numbered = /^\d+$/.test(iteration)
 if (numbered && Number(iteration) < 1) die(2, '--iteration must be >= 1')
-if (numbered && Number(iteration) >= 2 && !opt.priorReport) die(2, `iteration ${iteration} needs --prior-report (rounds >= 2 run the late-round shape)`)
-if (numbered && Number(iteration) === 1 && opt.priorReport) die(2, 'iteration 1 takes no --prior-report')
+if (numbered && Number(iteration) >= 2 && !opt.priorReport && !scopedAmend) die(2, `iteration ${iteration} needs --prior-report (rounds >= 2 run the late-round shape)`)
+if (numbered && Number(iteration) === 1 && opt.priorReport && !scopedAmend) die(2, 'iteration 1 takes no --prior-report')
 if (opt.priorReport && !existsSync(opt.priorReport)) die(2, `prior report not found: ${opt.priorReport}`)
-const late = !!opt.priorReport
+const late = !!opt.priorReport || scopedAmend
 let punchListed = ''
 if (opt.punchListed) {
   if (!late) die(2, '--punch-listed needs --prior-report (it names the prior round\'s findings)')
@@ -223,6 +238,10 @@ const config = {
 const rosterKey = mode === 'pr' ? 'coreLanes' : 'coreLenses'
 if (late && !config[rosterKey].includes('regression')) config[rosterKey] = [...config[rosterKey], 'regression']
 if (!late) config[rosterKey] = config[rosterKey].filter(n => n !== 'regression')
+if (scopedAmend) {
+  config.coreLenses = ['regression', 'failure-mode']
+  config.widenLenses = []
+}
 
 // ---- scouts ----
 const prompts = { scouts: {} }
@@ -330,21 +349,12 @@ const independence = opt.independence ?? `same-family (${family}) — seat-diffe
 }
 
 // ---- args ----
-let reviewReadiness = { coverage: 'unknown', provenance: 'unknown', basis: '' }
-if (opt.reviewReadiness !== undefined) {
-  try { reviewReadiness = JSON.parse(textArg(opt.reviewReadiness)) }
-  catch (e) { die(2, `--review-readiness is not readable JSON: ${e.message}`) }
-  const r = reviewReadiness
-  if (!r || Array.isArray(r) || !['complete', 'bounded', 'unknown'].includes(r.coverage)
-      || !['available', 'unavailable', 'unknown'].includes(r.provenance) || typeof r.basis !== 'string'
-      || (r.coverage === 'complete' && r.provenance === 'available' && !r.basis.trim()))
-    die(2, '--review-readiness needs coverage complete|bounded|unknown, provenance available|unavailable|unknown, and a string basis (nonempty for complete/available)')
-}
 const priorReport = opt.priorReport ? readFileSync(opt.priorReport, 'utf8') : ''
 const args = {
   mode, profile: opt.profile ?? 'not supplied by the caller — infer it from the repository and state it',
   inputs: opt.inputs, iteration: numbered ? Number(iteration) : iteration,
   priorReport, punchListed, independence, prompts, config, reviewReadiness,
+  ...(cycle ? { cycle } : {}),
   ...(source ? { source } : {}),
 }
 const json = JSON.stringify(args, null, 2)

@@ -1,6 +1,6 @@
 {
  "definition": "superroast",
- "hash": "sha256:7617bf76bb4a1b4d",
+ "hash": "sha256:47a4a7e2e0ad62ed",
  "sources": {
   "journals": [
    "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
@@ -34,34 +34,34 @@
   "checker": "wftest.Check MaxRuns=16 Seeds=4 MaxSteps=32 (TestRegisteredWorkflowCheck)"
  },
  "summary": {
-  "states": 64,
-  "edges": 114,
-  "denominator": 114,
+  "states": 66,
+  "edges": 120,
+  "denominator": 120,
   "triggers": {
-   "derived": 114
+   "derived": 120
   },
   "drivers": {
    "child-exit": 16,
    "command-exit": 14,
-   "failure-class": 21,
-   "observation": 29,
-   "retry-exhausted": 22,
-   "unit-result": 12
+   "failure-class": 23,
+   "observation": 31,
+   "retry-exhausted": 23,
+   "unit-result": 13
   },
   "covered": {
-   "any": 46,
-   "checker": 30,
+   "any": 47,
+   "checker": 31,
    "recorded": 39
   },
   "tiers": {
    "engine": {
-    "edges": 84,
-    "known": 84,
-    "covered": 38
+    "edges": 87,
+    "known": 87,
+    "covered": 39
    },
    "model": {
-    "edges": 30,
-    "known": 30,
+    "edges": 33,
+    "known": 33,
     "covered": 8
    }
   }
@@ -3077,7 +3077,7 @@
     {
      "id": "superroast/super-roast/RoastIdentityJudges/edge[0]",
      "from": "superroast/super-roast/RoastIdentityJudges",
-     "to": "RoastRouteCoverage",
+     "to": "RoastProvenanceItems",
      "label": "identity checks settled",
      "index": 0,
      "driver": "child-exit",
@@ -3099,7 +3099,7 @@
     {
      "id": "superroast/super-roast/RoastIdentityJudges/edge[1]",
      "from": "superroast/super-roast/RoastIdentityJudges",
-     "to": "RoastRouteCoverage",
+     "to": "RoastProvenanceItems",
      "label": "identity check lost: separate finding",
      "index": 1,
      "driver": "child-exit",
@@ -3112,6 +3112,209 @@
        "op": "child",
        "state": "superroast/super-roast/RoastIdentityJudges",
        "marker": "join"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/RoastProvenanceItems",
+   "kind": "compute",
+   "output": "RoastProvenanceRequest",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast/RoastProvenanceItems",
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast/RoastProvenanceItems/edge[1]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superroast/super-roast/RoastProvenanceItems/edge[0]",
+     "from": "superroast/super-roast/RoastProvenanceItems",
+     "to": "RoastProvenanceJudge",
+     "label": "confirmed groups need provenance",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case value = true",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast/RoastProvenanceItems",
+       "value": "true",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastProvenanceItems/edge[1]",
+     "from": "superroast/super-roast/RoastProvenanceItems",
+     "to": "RoastRouteCoverage",
+     "label": "no provenance requested",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case value matches no row (otherwise)",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "open case table: any value outside {true}",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast/RoastProvenanceItems",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": true
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/RoastProvenanceJudge",
+   "kind": "agent",
+   "output": "RoastProvenanceResult",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superroast/super-roast/RoastProvenanceJudge",
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast/RoastProvenanceJudge/edge[3]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superroast/super-roast/RoastProvenanceJudge"
+     },
+     "note": "no check declares a refused example; any output its checks or schema refuse"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/RoastProvenanceJudge",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/RoastProvenanceJudge",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superroast/super-roast/RoastProvenanceJudge/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/RoastProvenanceJudge",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superroast/super-roast/RoastProvenanceJudge/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superroast/super-roast/RoastProvenanceJudge/edge[0]",
+     "from": "superroast/super-roast/RoastProvenanceJudge",
+     "to": "RoastRouteCoverage",
+     "label": "provenance judge exhausted: retain unknown findings",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastProvenanceJudge",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastProvenanceJudge/edge[1]",
+     "from": "superroast/super-roast/RoastProvenanceJudge",
+     "to": "RoastRouteCoverage",
+     "label": "provenance judge blocked: retain unknown findings",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastProvenanceJudge",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastProvenanceJudge/edge[2]",
+     "from": "superroast/super-roast/RoastProvenanceJudge",
+     "to": "RoastRouteCoverage",
+     "label": "provenance judge unavailable: retain unknown findings",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastProvenanceJudge",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastProvenanceJudge/edge[3]",
+     "from": "superroast/super-roast/RoastProvenanceJudge",
+     "to": "RoastRouteCoverage",
+     "label": "provenance returned",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast/RoastProvenanceJudge",
+       "partial": true
       }
      },
      "coverage": {

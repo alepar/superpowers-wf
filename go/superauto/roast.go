@@ -135,6 +135,17 @@ type RoastLane struct {
 	// Domain is the name after "domain:" of a triage-activated domain lens, ""
 	// for every other lane. It is the template's {{DOMAIN}}.
 	Domain string `json:"domain,omitempty"`
+	// ReviewFixes is supplied only to the scoped amendment regression lens.
+	ReviewFixes *RoastScoutReview `json:"reviewFixes,omitempty"`
+}
+
+type RoastScoutReview struct {
+	Items []RoastScoutFix `json:"items"`
+}
+
+type RoastScoutFix struct {
+	ID    string `json:"id"`
+	Claim string `json:"claim"`
 }
 
 // UnmarshalJSON accepts a lane as a bare string (the config roster's form: the
@@ -289,6 +300,7 @@ func (f RoastFinding) blind() RoastBlindFinding {
 type RoastScoutResult struct {
 	Lane     string              `json:"lane,omitempty"`
 	Findings []RoastScoutFinding `json:"findings"`
+	Reviewed []string            `json:"reviewed,omitempty"`
 }
 
 // RoastTriageResult is the triage agent's answer, in the shape the output
@@ -348,7 +360,9 @@ type RoastPlan struct {
 	// Dir is the placeholder default of {dir} until the assembler names its
 	// output directory: the readiness read binds it on every path, including
 	// the ones where no assembler ran.
-	Dir string `json:"dir"`
+	Dir         string      `json:"dir"`
+	Cycle       *RoastCycle `json:"cycle,omitempty"`
+	ScopedAmend bool        `json:"scopedAmend,omitempty"`
 }
 
 // RoastRoute is the pre-flight's branch: how the round's readiness is gathered.
@@ -409,8 +423,8 @@ type RoastSelection struct {
 	Gaps   []string `json:"gaps"`
 }
 
-// RoastReadinessOut is the round's review readiness as the JSON object
-// assemble-args takes under --review-readiness.
+// RoastReadinessOut is the assemble-args stdin document. It carries the
+// review readiness and the opt-in cycle when present.
 type RoastReadinessOut struct {
 	ReadinessJSON string `json:"readinessJson"`
 }
@@ -434,7 +448,9 @@ type RoastFacts struct {
 	Unlanded string `json:"UNLANDED"`
 	// ReviewSections is the design scouts' {{REVIEW_SECTIONS}}: the whole spec,
 	// or only the delta sections of a delta amend roast.
-	ReviewSections string `json:"REVIEW_SECTIONS"`
+	ReviewSections string      `json:"REVIEW_SECTIONS"`
+	CoreScouts     []RoastLane `json:"coreScouts"`
+	AmendScope     string      `json:"AMEND_SCOPE"`
 	// Scouts are the lane or lens names this round's assembled args hold a
 	// prompt for, and DomainTemplate says whether it holds the shared domain
 	// template (assemble-args omits it in PR mode and the regression prompt in
@@ -541,7 +557,32 @@ type RoastCoverage struct {
 	Known          int `json:"known,omitempty"` // groups the ledger judge filter dropped before the judges
 	// ReadinessGap says why readiness is incomplete (empty when complete); the
 	// report header carries it, so a degraded round never reads as silent.
-	ReadinessGap string `json:"readinessGap,omitempty"`
+	ReadinessGap string               `json:"readinessGap,omitempty"`
+	Provenance   []RoastProvenanceRow `json:"provenance,omitempty"`
+	ReviewGaps   []string             `json:"reviewGaps,omitempty"`
+}
+
+type RoastProvenanceItem struct {
+	Group    string            `json:"group"`
+	Finding  RoastBlindFinding `json:"finding"`
+	Severity string            `json:"severity"`
+	Votes    []RoastSeatVote   `json:"votes"`
+}
+
+type RoastProvenanceRequest struct {
+	Head  string                `json:"provenanceHead"`
+	Cycle *RoastCycle           `json:"cycle,omitempty"`
+	Items []RoastProvenanceItem `json:"items"`
+}
+
+type RoastProvenanceRow struct {
+	Group      string            `json:"group,omitempty"`
+	Provenance FindingProvenance `json:"provenance,omitempty"`
+	Evidence   string            `json:"evidence,omitempty"`
+}
+
+type RoastProvenanceResult struct {
+	Rows []RoastProvenanceRow `json:"rows"`
 }
 
 // RoastReadiness is the caller's source-readiness evidence, as
@@ -741,6 +782,8 @@ type (
 	RoastJudges              struct{} // S6
 	RoastIdentityPairs       struct{} // S6, confirmed severe findings with proposed links
 	RoastIdentityJudges      struct{} // S6, independently compare proposed identities
+	RoastProvenanceItems     struct{} // S6, confirmed panel groups with frozen cycle evidence
+	RoastProvenanceJudge     struct{} // S6, attest behavior against the cycle
 	RoastRouteCoverage       struct{} // S7
 	RoastReporterInputs      struct{} // S8, reporter placeholders
 	RoastReporter            struct{} // S8
@@ -943,7 +986,11 @@ func scoutChild(name string) wf.Child[RoastLane, RoastScoutResult] {
 			OnClass(wf.Blocked, run.To(dead, "scout blocked: counted, lane lost")),
 		wf.Checkf("findings-schema", func(r RoastScoutResult, _ wf.Ctx) error { return checkScoutFindings(r.Findings) }).
 			Accepts(RoastScoutResult{Findings: []RoastScoutFinding{{Claim: "missing guard", Location: "worker.go:12", Evidence: "nil reaches dereference"}}}).
-			Refuses(RoastScoutResult{Findings: []RoastScoutFinding{{}}}, "finding 0 has no claim"))
+			Refuses(RoastScoutResult{Findings: []RoastScoutFinding{{}}}, "finding 0 has no claim"),
+		wf.Checkf("reviewed-fixes", func(r RoastScoutResult, c wf.Ctx) error {
+			return checkScoutReview(r.Reviewed, wf.InputOf[RoastLane](c).ReviewFixes)
+		}).Accepts(RoastScoutResult{Findings: []RoastScoutFinding{}}).
+			Refuses(RoastScoutResult{Findings: []RoastScoutFinding{}, Reviewed: []string{"not-requested"}}, `reviewed fix "not-requested" was not requested`))
 	run.Then(ok)
 	wf.Yield(done, func(c wf.Ctx) RoastScoutResult {
 		res := wf.OutputOf(c, run)
@@ -1447,6 +1494,9 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		plan := RoastPlan{Mode: in.Mode, Base: base, Head: head, CapturedBase: base, CapturedHead: head, Cap: in.Cap,
 			RosterKey: "coreLanes", InputsText: head + " vs " + base, Dir: ".",
 			Route: roastRouteOf(in.Mode, in.Readiness)}
+		if roastCycleEnabled(in) {
+			plan.Cycle, plan.ScopedAmend = in.Cycle, in.Source == SourceAmendRoast
+		}
 		if in.Mode == ModeDesign {
 			root, err := wf.ResolvePath(c, wf.PathTemplate("{integrationWorktree}"))
 			if err != nil {
@@ -1468,10 +1518,10 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	// One argv serves both modes and every round: assemble-args ignores the
 	// PR source flags in design mode and --spec in PR mode, and an empty
 	// --prior-report is the same as none (round 1).
-	// The readiness facts are JSON text: they ride stdin (S3a).
+	// Readiness and any frozen cycle evidence are JSON text on stdin.
 	assemble := InvokeStdin[RoastAssembleArgs](d, AssembleArgs, "{readinessJson}", append([]string{
 		"--mode", "{mode}", "--inputs", "{inputsText}", "--iteration", "{round}", "--out", inRecords(roastArgsPath),
-		"--spec", "{target.path}", "--repo", ".", "--base", "{base}", "--head", "{head}",
+		"--spec", "{target.path}", "--repo", ".", "--base", "{capturedBase}", "--head", "{capturedHead}",
 		"--prior-report", "{prior.path}", "--review-readiness", "@/dev/stdin",
 		"--harness", "{harness}", "--resolved-models", "{resolvedModels}"}, reviewExcludeFlags()...)...)
 	// S1, PR: the round's own assembly of the captured base..head (6.8
@@ -1507,8 +1557,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		if !t.Read { // the declared route was taken: the read was unavailable
 			ev.TouchedErr = "range read unavailable"
 		}
-		b, err := json.Marshal(readinessOf(ev))
-		return RoastReadinessOut{ReadinessJSON: string(b)}, err
+		return roastAssembleContext(plan, readinessOf(ev))
 	})
 	readiness := wf.NewCompute[RoastReadinessFacts](d, func(c wf.Ctx) (RoastReadinessOut, error) {
 		plan := wf.ComputedOf(c, pre)
@@ -1530,20 +1579,21 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 				ev.Selection, ev.SelectionErr = wf.Observed(c, selection)
 			}
 		}
-		b, err := json.Marshal(readinessOf(ev))
-		return RoastReadinessOut{ReadinessJSON: string(b)}, err
+		return roastAssembleContext(plan, readinessOf(ev))
 	})
 	readiness.Observes(selection, treeHead, treeStatus)
 	hand := wf.NewAgent[RoastHandAssemble, RoastHandArgs](d)
 	profile, priorReport, punchListed := fsx.ReadJSON[string](inRecords(roastArgsPath), "/profile"),
 		fsx.ReadJSON[string](inRecords(roastArgsPath), "/priorReport"), fsx.ReadJSON[string](inRecords(roastArgsPath), "/punchListed")
 	promptSet := fsx.ReadJSON[roastPromptSet](inRecords(roastArgsPath), "/prompts")
+	coreRoster := fsx.ReadJSON[[]RoastLane](inRecords(roastArgsPath), "/config/{rosterKey}")
+	scopeLedger := ledgerObservation()
 	taskCoverage := taskCoverageRead("{epic}")
 	facts := wf.NewCompute[RoastRunFacts](d, func(c wf.Ctx) (RoastFacts, error) {
-		f := RoastFacts{Iteration: strconv.Itoa(wf.InputOf[RoastInput](c).Iteration), Inputs: wf.ComputedOf(c, pre).InputsText,
-			ReviewSections: reviewSections(deltaOf(wf.InputOf[RoastInput](c))),
-			Unlanded:       strings.Join(wf.InputOf[RoastInput](c).Disposition.Unlanded, "\n")}
-		if in := wf.InputOf[RoastInput](c); in.Mode == ModePR && in.EpicID != "" {
+		in, plan := wf.InputOf[RoastInput](c), wf.ComputedOf(c, pre)
+		f := RoastFacts{Iteration: strconv.Itoa(in.Iteration), Inputs: plan.InputsText, ReviewSections: reviewSections(deltaOf(in)),
+			Unlanded: strings.Join(in.Disposition.Unlanded, "\n")}
+		if in.Mode == ModePR && in.EpicID != "" {
 			notes, err := wf.Observed(c, taskCoverage)
 			if err != nil {
 				return RoastFacts{}, err
@@ -1551,6 +1601,25 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			f.TaskCoverage = taskCoveragePrompt(notes)
 		}
 		var err error
+		if plan.ScopedAmend {
+			f.AmendScope = amendScope(plan)
+			f.ReviewSections = f.AmendScope
+			regression := RoastLane{Name: "regression", ReviewFixes: &RoastScoutReview{Items: []RoastScoutFix{}}}
+			if len(plan.Cycle.Reviewed) > 0 {
+				l, err := observedLedger(c, scopeLedger)
+				if err != nil {
+					return RoastFacts{}, err
+				}
+				for _, id := range plan.Cycle.Reviewed {
+					if e, ok := l.Entry(id); ok {
+						regression.ReviewFixes.Items = append(regression.ReviewFixes.Items, RoastScoutFix{ID: id, Claim: e.Text})
+					}
+				}
+			}
+			f.CoreScouts = []RoastLane{regression, {Name: "failure-mode"}}
+		} else if f.CoreScouts, err = wf.Observed(c, coreRoster); err != nil {
+			return RoastFacts{}, err
+		}
 		if f.Profile, err = wf.Observed(c, profile); err != nil {
 			return RoastFacts{}, err
 		}
@@ -1574,13 +1643,13 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		f.DomainTemplate = set.DomainTemplate != nil
 		return f, nil
 	})
-	facts.Observes(profile, priorReport, punchListed, promptSet, taskCoverage)
+	facts.Observes(profile, priorReport, punchListed, promptSet, taskCoverage, coreRoster, scopeLedger)
 	triage := wf.NewAgent[RoastTriage, RoastTriageResult](d)
 	core := wf.NewMap[RoastCoreScouts, RoastLane, string, RoastScoutResult](d,
-		wf.FromObservation(fsx.ReadJSON[[]RoastLane](inRecords(roastArgsPath), "/config/{rosterKey}")),
+		wf.FromCompute(facts, func(f RoastFacts) []RoastLane { return f.CoreScouts }),
 		func(l RoastLane) string { return l.Name }, scoutChild("super-roast-core-scout"))
 	extraLanes := wf.NewCompute[RoastExtraLanes](d, func(c wf.Ctx) ([]RoastLane, error) {
-		if c.Count(triageLost) > 0 {
+		if wf.ComputedOf(c, pre).ScopedAmend || c.Count(triageLost) > 0 {
 			return []RoastLane{}, nil // the triage-dead route: core lanes only
 		}
 		return wf.OutputOf(c, triage).activated(), nil
@@ -1678,6 +1747,15 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	identityJudges := wf.NewMap[RoastIdentityJudges, RoastIdentityPair, string, RoastIdentityVote](d,
 		wf.FromCompute(identityPairs, func(p []RoastIdentityPair) []RoastIdentityPair { return p }),
 		func(p RoastIdentityPair) string { return p.Key }, identityChild())
+	provenanceItems := wf.NewCompute[RoastProvenanceItems](d, func(c wf.Ctx) (RoastProvenanceRequest, error) {
+		plan := wf.ComputedOf(c, pre)
+		req := RoastProvenanceRequest{Head: plan.Head, Cycle: plan.Cycle, Items: []RoastProvenanceItem{}}
+		if plan.Cycle != nil {
+			req.Items = roundProvenanceItems(wf.ComputedOf(c, judgeItems).Findings, wf.Joined(c, judges))
+		}
+		return req, nil
+	})
+	provenanceJudge := wf.NewAgent[RoastProvenanceJudge, RoastProvenanceResult](d)
 	readinessArg := fsx.ReadJSON[RoastReadiness](inRecords(roastArgsPath), "/reviewReadiness")
 	exitLedger := ledgerObservation()
 	coverage := wf.NewCompute[RoastRouteCoverage](d, func(c wf.Ctx) (RoastCoverage, error) {
@@ -1717,6 +1795,25 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		cov.RoundConfirmed = len(keptReportFindings(round))
 		cov.OpenConfirmed = len(openConfirmed(round, disposition))
 		cov.LowCoverage = cov.LowCoverage || cov.NotVerifiedCount > 0 // a lost judge or seat is a lost stage
+		if plan := wf.ComputedOf(c, pre); plan.Cycle != nil {
+			req := wf.ComputedOf(c, provenanceItems)
+			if len(req.Items) > 0 {
+				res := wf.OutputOf(c, provenanceJudge)
+				cov.Provenance, cov.ReviewGaps = checkedProvenance(req.Items, res.Rows)
+			}
+			if gap := plan.Cycle.Gap; gap != "" {
+				cov.ReviewGaps = append(cov.ReviewGaps, gap)
+			}
+			if plan.ScopedAmend {
+				if len(scopedReviewed(wf.Joined(c, core))) < len(plan.Cycle.Reviewed) {
+					cov.ReviewGaps = append(cov.ReviewGaps, "scoped regression scout did not attest every requested fix")
+				}
+				if wf.ComputedOf(c, facts).PriorReport == "" && plan.Cycle.Gap == "" {
+					cov.ReviewGaps = append(cov.ReviewGaps, "previous amendment report unavailable")
+				}
+			}
+			cov.LowCoverage = cov.LowCoverage || len(cov.ReviewGaps) > 0
+		}
 		cov.Converged = roastConverged(in, c.Count(reporterFallbacks) > 0, cov)
 		if cov.LowCoverage {
 			cov.Qualifiers = append(cov.Qualifiers, "low coverage")
@@ -1738,12 +1835,17 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			return RoastReporterIn{}, err
 		}
 		type packet struct {
-			Finding      RoastFinding    `json:"finding"`
-			Votes        []RoastSeatVote `json:"votes"`
-			Tier         string          `json:"tier"`
-			Valid        int             `json:"valid"`
-			Severity     string          `json:"severity,omitempty"`
-			DefaultRoute string          `json:"defaultRoute"`
+			Finding      RoastFinding        `json:"finding"`
+			Votes        []RoastSeatVote     `json:"votes"`
+			Tier         string              `json:"tier"`
+			Valid        int                 `json:"valid"`
+			Severity     string              `json:"severity,omitempty"`
+			DefaultRoute string              `json:"defaultRoute"`
+			Provenance   *RoastProvenanceRow `json:"provenance,omitempty"`
+		}
+		attestations := map[string]*RoastProvenanceRow{}
+		for _, row := range cov.Provenance {
+			attestations[row.Group] = &row
 		}
 		packets := []packet{}
 		for i, f := range items {
@@ -1756,15 +1858,15 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 				v.Votes = []RoastSeatVote{}
 			}
 			f.LedgerID = ""
-			packets = append(packets, packet{f, v.Votes, "panel", len(v.Votes), v.Severity, roastPacketRoute(v)})
+			packets = append(packets, packet{f, v.Votes, "panel", len(v.Votes), v.Severity, roastPacketRoute(v), attestations[f.ID]})
 		}
 		for _, f := range deduped.Unjudged {
 			f.LedgerID = ""
-			packets = append(packets, packet{f, []RoastSeatVote{}, "unjudged", 0, "", "unjudged"})
+			packets = append(packets, packet{f, []RoastSeatVote{}, "unjudged", 0, "", "unjudged", nil})
 		}
 		for _, f := range deduped.Overflowed {
 			f.LedgerID = ""
-			packets = append(packets, packet{f, []RoastSeatVote{}, "overflow", 0, f.SuggestedSeverity, "overflow"})
+			packets = append(packets, packet{f, []RoastSeatVote{}, "overflow", 0, f.SuggestedSeverity, "overflow", nil})
 		}
 		pj, err := json.Marshal(packets)
 		if err != nil {
@@ -1829,6 +1931,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		}
 		md := renderRoastReport(rep, RoastReportHeader{Mode: string(plan.Mode), Iteration: rf.Iteration, Inputs: rf.Inputs,
 			Profile: rep.Profile, ProfileSource: rep.ProfileSource, Coverage: hdr.CoverageLine, Readiness: cov.ReadinessGap})
+		md += renderRoundProvenance(cov, wf.ComputedOf(c, provenanceItems).Items)
 		// The typed result the loop reads carries what the markdown shows: the
 		// kept findings only.
 		rep.Confirmed = keptReportFindings(rep.Confirmed)
@@ -1881,8 +1984,14 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		// suggested severity, so readiness and the fix loop see it.
 		for _, f := range ji.Overflowed {
 			judged = append(judged, ReportFinding{Location: f.Location, Claim: f.Claim, Severity: f.SuggestedSeverity, ledgerID: f.resolvedLedgerID()})
+			unjudged = append(unjudged, f.resolvedLedgerID())
 		}
 		merged := roastLedgerMerge(l, in.Source, in.Iteration, judged, wf.ComputedOf(c, enforce).Confirmed, unjudged...)
+		if plan := wf.ComputedOf(c, pre); plan.Cycle != nil {
+			merged = merged.WithRoastRound(plan.Cycle, plan.Head,
+				canonicalRoundProvenance(ji.Findings, wf.ComputedOf(c, provenanceItems).Items, wf.ComputedOf(c, coverage).Provenance),
+				plan.ScopedAmend, scopedReviewed(wf.Joined(c, core)))
+		}
 		// A Should-fix re-reported at Nit or FYI counts as Nit (vision's
 		// drift rule): it took no judge seat, so it is recorded here.
 		return merged.DowngradeToNit(downgradeIDs(ji.Unjudged, ji.Synthesized, judged), in.Source, in.Iteration), nil
@@ -2056,8 +2165,19 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			judges.To(identityPairs, "a panel was lost: not-verified, low coverage").With(lowCoverage.Inc()))
 	identityPairs.ThenTo(identityJudges, "confirmed findings with a proposed ledger match")
 	identityJudges.OnSiblingFailure(wf.ContinueSiblings).Join(wf.AllSettled(),
-		identityJudges.To(coverage, "identity checks settled"),
-		identityJudges.To(coverage, "identity check lost: separate finding"))
+		identityJudges.To(provenanceItems, "identity checks settled"),
+		identityJudges.To(provenanceItems, "identity check lost: separate finding"))
+	provenanceItems.RouteCases(wf.CasesOpen(func(req RoastProvenanceRequest) bool { return len(req.Items) > 0 },
+		wf.On(true, provenanceItems.To(provenanceJudge, "confirmed groups need provenance")),
+	).Otherwise(provenanceItems.To(coverage, "no provenance requested")))
+	provenanceJudge.Dispatch(wf.ModelTier(wf.TierStandard))
+	provenanceJudge.Spec(tieredPromptFile(stateOf(d, "RoastProvenanceJudge"), SkillPrompt("super-roast/provenance-prompt.md"),
+		wf.As("PROVENANCE_REQUEST", wf.Out(provenanceItems)), wf.Bound("PRIOR_REPORT", "{PRIOR_REPORT}"),
+		wf.Bound("WORKTREE", "{integrationWorktree}")),
+		wf.Attempts(1, provenanceJudge.To(coverage, "provenance judge exhausted: retain unknown findings")).
+			OnClass(wf.Blocked, provenanceJudge.To(coverage, "provenance judge blocked: retain unknown findings")).
+			OnClass(wf.Unavailable, provenanceJudge.To(coverage, "provenance judge unavailable: retain unknown findings")))
+	provenanceJudge.ThenTo(coverage, "provenance returned")
 
 	// S7: qualifiers and the converged rule (roastConverged).
 	coverage.Retry(wf.Attempts(1, coverage.To(degraded, "RoastRouteCoverage failed x1")).
@@ -2115,6 +2235,13 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			// degraded before it names no report.
 			if wf.ComputedOf(c, route) != "" {
 				res.Report = wf.RefOf(c, report)
+				res.ReviewedHead = wf.ComputedOf(c, pre).CapturedHead
+				if rounds := wf.ComputedOf(c, ledgerMerge).Rounds; len(rounds) > 0 {
+					last := rounds[len(rounds)-1]
+					if last.Cycle != nil {
+						res.RoundFindings = append([]RoundFinding{}, last.Findings...)
+					}
+				}
 			}
 			return res
 		}

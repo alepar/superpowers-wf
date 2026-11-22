@@ -1,12 +1,91 @@
 package superauto
 
 import (
+	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
+
+func journalReplay(t *testing.T, records []wf.JournalRecord) wf.Journal {
+	t.Helper()
+	j := wf.MemJournal()
+	unlock, err := j.Lock(records[0].Run)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer unlock()
+	for _, record := range records {
+		if err := j.Append(record); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return j
+}
+
+// openReplayBehavior first checks the actual recording against the candidate,
+// then exercises the recorded branch in a separate synthetic journal. Only
+// the additive type descriptors are updated in the synthetic copy. The
+// historical replay itself remains pinned.
+func openReplayBehavior(t *testing.T, records []wf.JournalRecord, adapters *wf.Adapters,
+	opts wf.EngineOptions, pinReason string) (wf.Journal, wf.Executor) {
+	t.Helper()
+	j := journalReplay(t, records)
+	e := wf.NewEngine(j, adapters, opts)
+	if pinReason == "" {
+		return j, e
+	}
+	run := records[0].Run
+	if _, err := e.Status(run); !errors.Is(err, wf.ErrDefChanged) ||
+		!strings.Contains(err.Error(), "states do not all carry over") || !strings.Contains(err.Error(), pinReason) {
+		t.Fatalf("historical journal must stay pinned because of %q: %v", pinReason, err)
+	}
+	unlock, err := j.Lock(run)
+	if err != nil {
+		t.Fatal(err)
+	}
+	after, err := j.Records(run)
+	unlock()
+	if err != nil || !reflect.DeepEqual(after, records) {
+		t.Fatalf("failed adoption changed the historical journal: %d records, want unchanged %d, err=%v", len(after), len(records), err)
+	}
+
+	var start map[string]json.RawMessage
+	if err := json.Unmarshal(records[0].Data, &start); err != nil {
+		t.Fatal(err)
+	}
+	var shape map[string]string
+	if err := json.Unmarshal(start["Shape"], &shape); err != nil {
+		t.Fatal(err)
+	}
+	addFields := strings.NewReplacer(
+		"; Delta []string; Source superauto.Source}", "; Delta []string; Cycle *superauto.RoastCycle; Source superauto.Source}",
+		"; Findings wf.Ref[github.com/alepar/superpowers-wf/go/superauto.FindingsLedger]; Disposition superauto.FindingDisposition; ReviewInputsUnavailable string}",
+		"; Findings wf.Ref[github.com/alepar/superpowers-wf/go/superauto.FindingsLedger]; ReviewedHead string; Disposition superauto.FindingDisposition; RoundFindings []superauto.RoundFinding; ReviewInputsUnavailable string}",
+		"; Amend wf.Ref[github.com/alepar/superpowers-wf/go/superauto.AmendRecord]; AmendRounds int}",
+		"; Amend wf.Ref[github.com/alepar/superpowers-wf/go/superauto.AmendRecord]; Base string; Head string; AmendRounds int}",
+		"; Measurement *superauto.SuiteMeasurement; ReviewVerdict string", "; Measurement *superauto.SuiteMeasurement; Landings []superauto.TaskLanding; ReviewVerdict string",
+		"superauto.TaskResult{Status superauto.TaskStatus; Head string; Disputes", "superauto.TaskResult{Status superauto.TaskStatus; Head string; Base string; Review superauto.TaskLandingReview; Disputes",
+	)
+	for state, descriptor := range shape {
+		shape[state] = addFields.Replace(descriptor)
+	}
+	if start["Shape"], err = json.Marshal(shape); err != nil {
+		t.Fatal(err)
+	}
+	derived := slices.Clone(records)
+	if derived[0].Data, err = json.Marshal(start); err != nil {
+		t.Fatal(err)
+	}
+	j = journalReplay(t, derived)
+	return j, wf.NewEngine(j, adapters, opts)
+}
 
 // adoptableShape checks that a run whose run_started recorded the shape was
 // can be adopted (next --adopt, no Migration) onto a definition whose shape

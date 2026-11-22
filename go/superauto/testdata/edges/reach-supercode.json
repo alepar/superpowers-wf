@@ -3,23 +3,10 @@
  "hash": "sha256:f095d8b80b035330",
  "agents": {
   "total": 14,
-  "noStub": 5,
-  "withStubs": 9
+  "noStub": 7,
+  "withStubs": 7
  },
  "ranking": [
-  {
-   "edge": "supercode/super-code/FinishBuild/edge[2]",
-   "from": "supercode/super-code/FinishBuild",
-   "to": "Finish",
-   "label": "integration tip still does not build after its fix rounds: Finish, not ready",
-   "driver": "retry-exhausted",
-   "world": "needs-fault-stub",
-   "unblocks": 2,
-   "agents": [
-    "supercode/super-code/FinalRev",
-    "supercode/super-code/Sweep"
-   ]
-  },
   {
    "edge": "supercode/FixGateCheck/edge[3]",
    "from": "supercode/FixGateCheck",
@@ -42,18 +29,6 @@
    "unblocks": 1,
    "agents": [
     "supercode/FixGateRepair"
-   ]
-  },
-  {
-   "edge": "supercode/LedgerCheck/edge[5]",
-   "from": "supercode/LedgerCheck",
-   "to": "LedgerFixerGated",
-   "label": "route-back: the fixer",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/LedgerFixerGateRepair"
    ]
   },
   {
@@ -630,7 +605,7 @@
   {
    "target": "supercode/LedgerFixerGateRepair",
    "recorded": false,
-   "stubs": 2,
+   "stubs": 1,
    "script": [
     {
      "state": "supercode/PreflightTracker",
@@ -810,17 +785,53 @@
     },
     {
      "state": "supercode/LedgerCheck",
-     "edge": "supercode/LedgerCheck/edge[5]",
-     "stub": true,
+     "edge": "supercode/LedgerCheck/edge[3]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "supercode/LedgerCheck",
       "output": {
+       "route": "decide",
+       "decide": [
+        "\u003centry id\u003e"
+       ]
+      },
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/LedgerDecisionGated",
+     "edge": "supercode/LedgerDecisionGated/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/LedgerDecisionGated",
+      "value": "false",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/FindingDecision",
+     "edge": "supercode/FindingDecision/edge[0]",
+     "step": {
+      "op": "answer",
+      "state": "supercode/FindingDecision",
+      "value": "keep-and-file"
+     }
+    },
+    {
+     "state": "supercode/LedgerKeep",
+     "edge": "supercode/LedgerKeep/edge[4]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/LedgerKeep",
+      "output": {
        "route": "fix",
        "routeBack": [
         "\u003centry id\u003e"
-       ]
+       ],
+       "file": []
       },
       "partial": true
      }
@@ -1905,7 +1916,7 @@
   {
    "target": "supercode/super-code/FinalRev",
    "recorded": false,
-   "stubs": 1,
+   "stubs": 0,
    "script": [
     {
      "state": "supercode/PreflightTracker",
@@ -2154,14 +2165,25 @@
     },
     {
      "state": "supercode/super-code/FinishBuild",
-     "edge": "supercode/super-code/FinishBuild/edge[2]",
-     "stub": true,
-     "world": "needs-fault-stub",
+     "edge": "supercode/super-code/FinishBuild/edge[0]",
+     "world": "needs-stub",
      "step": {
-      "op": "fail",
+      "op": "settle",
       "state": "supercode/super-code/FinishBuild",
-      "class": "transient",
-      "times": 2
+      "path": "Code#1",
+      "exit": 0
+     }
+    },
+    {
+     "state": "supercode/super-code/FinishSmoke",
+     "edge": "supercode/super-code/FinishSmoke/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "supercode/super-code/FinishSmoke",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "smoke: go run ./cmd/lanternfall --duration\n05:00\n"
      }
     },
     {

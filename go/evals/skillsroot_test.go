@@ -382,9 +382,10 @@ func modesFor(ptr string) []string {
 // its prompt: bindPrompt tries a declared input, then a field of the run
 // params, the instance input or an accepted output of the instance or an
 // ancestor (scope.lookup), then the next unused Out input. These are the
-// computed outputs of the roast definition the scout and reporter prompts read
+// computed outputs of the roast definition the triage, scout and reporter prompts read
 // by field name (their JSON names are the {{NAME}} tokens).
 var scopeDocs = map[string][]any{
+	"RoastTriage":   {superauto.RoastFacts{}},
 	"RoastScoutRun": {superauto.RoastFacts{}, superauto.RoastLane{}}, // RoastLane: the instance input, for {{DOMAIN}}
 	"RoastReporter": {superauto.RoastFacts{}, superauto.RoastReporterIn{}, superauto.RoastPlan{}},
 }

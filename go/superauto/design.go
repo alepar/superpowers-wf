@@ -1464,6 +1464,12 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	designExit := ledgerExit(d, LedgerExitInputs{
 		Owner: OwnerDesign,
 		Site:  func(wf.Ctx) string { return "design" },
+		FixBatch: func(c wf.Ctx, _ Ledger) *ledgerFixBatch {
+			if c.Count(redesignsApplied) > 0 {
+				return &ledgerFixBatch{Closed: true}
+			}
+			return nil
+		},
 		// A route-back is worth an attempt only while the depth schedule has a
 		// fix round left: every spec-fixer dispatch is then followed by a
 		// judging round. With the rounds spent the exit parks.
@@ -2728,21 +2734,15 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 			designIssueIn("{epicId}", "fix-design-{round}: {finding.title}", "{finding.description}", "sp:{epicId}")),
 		ledgerWriteEffect(wf.KeyWith("ledger", "design-fix", wf.Template("{round}"), wf.Template("{seq}")), NewLedger()), roastDesignRound.Inc(), designFixRound.Inc()))
 
-	// AMEND: the redesign cycle's exits. Applied re-roasts; an aborted cycle
-	// falls back to a local fix; a thrash ends the loop; a cycle whose specs
-	// commit landed but whose beads were not filed stops the design (never proceeds
-	// to code with an unfiled tree). When the redesign
-	// budget (two) is spent the cycle is not started: local fix instead.
-	// An applied cycle raises roastDesignRound once per amend roast it ran
-	// (RedesignResult.AmendRounds: the first attempt and each site-2
-	// route-back) and once for the re-roast this edge enters.
+	// An applied amendment has already used its scoped review and fix batch.
+	// Count its dispatched roast and settle the closed design loop.
 	amendRounds := wf.NewCompute[AmendRounds](d, func(c wf.Ctx) (int, error) { return wf.ChildResult(c, amend).AmendRounds, nil })
-	reRoast := amendRounds.To(designRoast, "amend applied: re-roast")
-	reRoastDeclared := reRoast.With(roastDesignRound.Inc(), roastDesignRound.Inc(), redesignsApplied.Inc(), designFixRound.Inc())
-	amendRounds.RouteCases(wf.CasesOpen(func(int) bool { return true },
-		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[AmendRounds] {
-			return reRoast.With(amendRoundIncs(roastDesignRound, max(1, wf.ChildResult(c, amend).AmendRounds), append(scheduleBackfill(c), roastDesignRound.Inc(), redesignsApplied.Inc(), designFixRound.Inc())...)...)
-		}, reRoastDeclared)).Otherwise(reRoastDeclared))
+	settleAmend := amendRounds.To(designExit.Check, "amend applied: settle the design ledger")
+	settleAmendDeclared := settleAmend.With(roastDesignRound.Inc(), redesignsApplied.Inc(), designFixRound.Inc())
+	amendRounds.Route(func(rounds int, c wf.Ctx) wf.Edge[AmendRounds] {
+		return settleAmend.With(amendRoundIncs(roastDesignRound, rounds,
+			append(scheduleBackfill(c), redesignsApplied.Inc(), designFixRound.Inc())...)...)
+	}, settleAmendDeclared)
 	amend.Exits(
 		wf.OnExit[RedesignApplied](amend.To(amendRounds, "amend applied: count its rounds")),
 		wf.OnExit[RedesignAborted](amend.To(fixItems, "amend aborted: local fix")),

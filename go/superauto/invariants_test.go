@@ -555,10 +555,11 @@ func TestInvariant08ValidatedRouting(t *testing.T) {
 	// prints a coverage receipt.
 	wantAmendRoutes := map[string]string{
 		"ok": "SpecsCommitted",
-		"spec committed: present coverage proposal":            "AmendCoverageProposed",
-		"rejected: restore specs, re-dispatch Amend Mode once": "Started",
-		"aborted — amend rejected twice":                       "AmendGiveUp",
-		"bad invocation: fix the call and re-run, no restore":  "AmendChecked",
+		"spec committed: present coverage proposal":                "AmendCoverageProposed",
+		"rejected: restore specs, re-dispatch Amend Mode once":     "Started",
+		"aborted — amend rejected twice":                           "AmendGiveUp",
+		"rejected follow-up: restore specs and record the outcome": "AmendRejectedAttempt",
+		"bad invocation: fix the call and re-run, no restore":      "AmendChecked",
 	}
 	if routes := slices.Compact(slices.Sorted(slices.Values(amend.Route))); len(routes) != len(wantAmendRoutes) {
 		t.Errorf("AmendChecked routes = %v, want only the validator outcomes", routes)
@@ -567,6 +568,31 @@ func TestInvariant08ValidatedRouting(t *testing.T) {
 		if edge := invEdge(t, amend, label); edge.To != target {
 			t.Errorf("AmendChecked %q -> %s, want %s", label, edge.To, target)
 		}
+	}
+	// These dispatch and settlement states route on typed round facts,
+	// captured task ranges, receipt obligations and workflow counters.
+	// Pin their candidate labels and targets where Cases cannot express
+	// the typed effect payload.
+	roundRoutes := map[string]map[string]string{
+		"CodeRoastCycle": {"dispatch the frozen code roast": "RoastCode"},
+		"RoundArg":       {"round named, select its current work": "CodeRoundWork"},
+		"CodeRoundWork": {
+			"earlier and unknown findings: the current fix batch only": "LedgerCheck",
+			"inspect the current report":                               "ConvergedTest",
+		},
+		"CodeAfterFix": {
+			"verify only the landed Blocking fixes":                      "CodeVerifyBlockingFixes",
+			"collection call never repaired after checking landed fixes": "StopHard",
+			"re-entry did not drain: finish the current fix batch":       "LedgerCheck",
+			"collection gap retained after fix verification":             "LedgerCheck",
+			"qualifying fix landed: roast round":                         "CodeRoastCycle",
+			"finish the current fix batch":                               "LedgerCheck",
+		},
+		"CodeFixLandingHistory": {"accepted task ranges retained: relaunch code": "ReenterCode"},
+		"AmendRounds": {
+			"amend applied: re-enter code":                            "ReenterCode",
+			"amend applied: plan the remaining compulsory code fixes": "ScopeAgent",
+		},
 	}
 	for _, s := range v.States {
 		switch s.Kind {
@@ -604,6 +630,17 @@ func TestInvariant08ValidatedRouting(t *testing.T) {
 		// StepTriggers reads the ledger's `triggers:` line into two typed
 		// booleans and has one result edge: it routes on nothing.
 		codePlan := map[string]bool{"CodeFixWorkItems": true, "CodeFixPropose": true, "CodeFixCrossCheck": true, "CodeFixImpasse": true, "CodeConflictStepBack": true, "CodeDisputesSettled": true, "CodeFixUnavailable": true}
+		if want, ok := roundRoutes[s.Name]; ok {
+			if s.Kind != "compute" || len(s.Route) != len(want) {
+				t.Errorf("%s: kind %q and routes %v, want a compute with routes %v", s.Name, s.Kind, s.Route, want)
+			}
+			for label, target := range want {
+				if edge := invEdge(t, s, label); edge.To != target {
+					t.Errorf("%s route %q -> %s, want %s", s.Name, label, edge.To, target)
+				}
+			}
+			continue
+		}
 		if s.Cases == nil && !strings.HasSuffix(s.Name, "GateRepair") && s.Name != "RegressionItems" && s.Name != "ReportSweep" &&
 			s.Name != "StepKeys" && s.Name != "StepTriggers" && s.Name != "StepBackAgent" && s.Name != "ScopeFilter" &&
 			s.Name != "LedgerCheck" && s.Name != "LedgerKeep" && s.Name != "LedgerSpentKeep" && s.Name != "LedgerDecide" && !codePlan[s.Name] {
@@ -1333,8 +1370,8 @@ func TestReentryCrossesGuards(t *testing.T) {
 	if e := invEdge(t, topState(t, "ReenterCode"), "drained: collect the review, then the next roast round"); e.To != "ReportCollect" || len(e.Effects) != 1 || !strings.HasPrefix(e.Effects[0], "shell.run key=run-buckets/") {
 		t.Errorf("ReenterCode drained edge -> %s %v, want ReportCollect with only the codeBuckets write", e.To, e.Effects)
 	}
-	if e := invCaseEdge(t, topState(t, "CodeLanded"), "true"); e.To != "RoastCode" || !slices.Contains(e.Effects, "inc roastCodeRound") {
-		t.Errorf("CodeLanded true edge -> %s %v, want RoastCode with inc roastCodeRound", e.To, e.Effects)
+	if e := invEdge(t, topState(t, "CodeLanded"), "code landed: roast round"); e.To != "CodeRoastCycle" || !slices.Contains(e.Effects, "inc roastCodeRound") {
+		t.Errorf("CodeLanded roast edge -> %s %v, want CodeRoastCycle with inc roastCodeRound", e.To, e.Effects)
 	}
 }
 
@@ -1421,8 +1458,9 @@ func TestExhaustedEdgesAudited(t *testing.T) {
 		{"superauto", "ReenterCode", "blocked: collect with the stalled status", "ReportCollect"},
 		{"superauto", "ReenterCode", "stalled: collect with the stalled status", "ReportCollect"},
 		{"superauto", "ReenterCode", "relaunch bound spent: collect with the stalled status", "ReportCollect"},
-		{"superauto", "ReenterCode", "budget stop: relaunch", "ReenterCode"},
-		{"superauto", "ReenterCode", "outage stop: relaunch", "ReenterCode"},
+		{"superauto", "ReenterCode", "budget stop: retain task ranges", "CodeFixLandingHistory"},
+		{"superauto", "ReenterCode", "outage stop: retain task ranges", "CodeFixLandingHistory"},
+		{"superauto", "CodeFixLandingHistory", "accepted task ranges retained: relaunch code", "ReenterCode"},
 		{"superauto", "RegressionPass", "regression pass done", "LedgerCheck"},          // the code-roast ledger exit, then FinalSHAGate
 		{"superauto", "RegressionPass", "blocked: reported at the gate", "LedgerCheck"}, // the code-roast ledger exit, then FinalSHAGate
 		{"superauto", "RegressionPass", "stalled: reported at the gate", "LedgerCheck"}, // the code-roast ledger exit, then FinalSHAGate
@@ -1438,7 +1476,9 @@ func TestExhaustedEdgesAudited(t *testing.T) {
 		{"superauto", "ReportHead", "run branch head unreadable", "ReportStalled"},
 		{"superauto", "ReportRender", "report inputs unreadable", "ReportStalled"},
 		{"superauto", "Report", "status call never repaired: nothing can move", "ReportStalled"},
-		{"superauto", "ReportCollect", "collection call never repaired", "StopHard"},
+		{"superauto", "ReportCollect", "collection call never repaired: recover landed fixes", "CodeLanded"},
+		{"superauto", "CodeLanded", "collection call never repaired", "StopHard"},
+		{"superauto", "CodeAfterFix", "collection call never repaired after checking landed fixes", "StopHard"},
 		// super-code.
 		{"super-code", "ReadyProbe", "ready failed x3", "OutageSnapshot"},
 		{"super-code", "ReadyProbe", "ready unavailable after backoff: pause (outage stop)", "OutageSnapshot"},
@@ -1508,7 +1548,7 @@ func TestPerRoundCapsAreScoped(t *testing.T) {
 	for _, r := range []struct {
 		def, state, value, again, spent, counter, scope, entry string
 	}{
-		{"superauto", "StepBack", "rejected", "rejected: one re-dispatch", "rejected twice: forced redesign only on a trigger, else local", "stepBackRedispatches/roastCodeRound", "roastCodeRound", "RoastCode"},
+		{"superauto", "StepBack", "rejected", "rejected: one re-dispatch", "rejected twice: forced redesign only on a trigger, else local", "stepBackRedispatches/roastCodeRound", "roastCodeRound", "CodeRoastCycle"},
 		{"super-design", "StepCheck", "rejected", "rejected: one re-dispatch", "rejected twice: branch decides (local without a record)", "stepBackRedispatches/roastDesignRound", "roastDesignRound", "DesignRoast"},
 	} {
 		d := findDef(t, v, r.def)
@@ -1541,7 +1581,13 @@ func TestPerRoundCapsAreScoped(t *testing.T) {
 			for _, e := range st.Edges {
 				if slices.Contains(e.Effects, "inc "+r.scope) {
 					found++
-					if gateTarget(d.States, e.To) != r.entry {
+					target := gateTarget(d.States, e.To)
+					if d.Name == "super-design" && st.Name == "AmendRounds" && e.Label == "amend applied: settle the design ledger" {
+						// This records the child round already dispatched by AmendRoast.
+						if target != "LedgerCheck" {
+							t.Errorf("super-design/AmendRounds counted the child round but routed to %s, want LedgerCheck", target)
+						}
+					} else if target != r.entry {
 						t.Errorf("%s: edge %q of %s raises %s but targets %s, want round-entry state %s", r.def, e.Label, st.Name, r.scope, e.To, r.entry)
 					}
 				}
@@ -1550,6 +1596,10 @@ func TestPerRoundCapsAreScoped(t *testing.T) {
 		if found == 0 {
 			t.Errorf("%s: no edge raises %s", r.def, r.scope)
 		}
+	}
+	amend := findDef(t, v, "redesign-cycle")
+	if e := invEdge(t, findState(t, amend, "AmendDelta"), "delta computed: the amend roast"); e.To != "AmendRoast" || !slices.Contains(e.Effects, "inc amendRoasts") {
+		t.Errorf("AmendDelta edge -> %s %v, want AmendRoast spending one scoped round", e.To, e.Effects)
 	}
 	top := findDef(t, v, "superauto")
 	if e := invEdge(t, findState(t, top, "StepBackAgent"), "step-back written"); !slices.Contains(e.Effects, "inc stepBackWritten/roastCodeRound") {

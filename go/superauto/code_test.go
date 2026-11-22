@@ -2188,6 +2188,9 @@ func TestDoneAtTaskBaseIsAccepted(t *testing.T) {
 	if got := mergeCommits(w); !slices.Equal(got, []string{base}) {
 		t.Errorf("merged commits %v, want the reported head", got)
 	}
+	if got := standaloneSettled(t, tr).Landings; len(got) != 0 {
+		t.Errorf("found landing evidence for an empty task range: %+v", got)
+	}
 }
 
 // TestFixAtTaskBase: a Fix that commits nothing reports the reviewed head. On
@@ -2264,19 +2267,21 @@ func TestTaskMergedReportsTheMergedHead(t *testing.T) {
 	for name, tc := range map[string]struct {
 		steps    []wftest.Step
 		conflict bool
-		want     string
+		base     string
+		head     string
 	}{
-		"clean review": {taskScript(headH1), false, headH1},
+		"clean review": {taskScript(headH1), false, headH3, headH1},
 		"fix commit": {[]wftest.Step{
 			wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}),
 			wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictNeedsFix, Head: headH1, Reason: "a.go:1 is wrong"}),
 			wftest.SubmitAt("Fix", codeFixOut{Status: fixDone, Head: headH2}),
-		}, false, headH2},
-		"rebase": {append(taskScript(headH1), wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseDone, Head: headH2, Onto: ontoO1})), true, headH2},
+		}, false, headH3, headH2},
+		"rebase": {append(taskScript(headH1), wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseDone, Head: headH2, Onto: ontoO1})), true, ontoO1, headH2},
 	} {
 		t.Run(name, func(t *testing.T) {
 			w := newGateWorld()
 			newTracker(w, trackedBead{ID: "t1"})
+			wftest.Set(w, git.RevParse("/wt", "HEAD"), headH3)
 			if tc.conflict {
 				wftest.ExitOnce(w, 1, "git", "merge-base", "--is-ancestor")
 			}
@@ -2285,11 +2290,11 @@ func TestTaskMergedReportsTheMergedHead(t *testing.T) {
 				t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
 			}
 			merged := mergeCommits(w)
-			if len(merged) == 0 || merged[len(merged)-1] != tc.want {
-				t.Fatalf("merged commits %v, want the last to be %s", merged, tc.want)
+			if len(merged) == 0 || merged[len(merged)-1] != tc.head {
+				t.Fatalf("merged commits %v, want the last to be %s", merged, tc.head)
 			}
-			if got := taskResults(t, tr); len(got) != 1 || got[0].Status != TaskMergedStatus || got[0].Head != tc.want {
-				t.Errorf("task results %+v, want one merged at %s, the commit the merge landed", got, tc.want)
+			if got := taskResults(t, tr); len(got) != 1 || got[0].Status != TaskMergedStatus || got[0].Base != tc.base || got[0].Head != tc.head {
+				t.Errorf("task results %+v, want one merged with range %s..%s", got, tc.base, tc.head)
 			}
 		})
 	}
@@ -3117,6 +3122,10 @@ func TestRedBuildResetsAndRebases(t *testing.T) {
 	if keys := mergeKeys(w); len(keys) != 2 || !strings.HasSuffix(keys[0], headH1) || !strings.HasSuffix(keys[1], headH2) {
 		t.Errorf("git.merge keys %v, want one at h1 then one at the rebased head h2", keys)
 	}
+	want := []TaskLanding{{ID: "t1", Base: ontoO1, Head: headH2}}
+	if got := standaloneSettled(t, tr).Landings; !slices.Equal(got, want) {
+		t.Errorf("landings %+v, want the accepted build-fix range %+v", got, want)
+	}
 	log := "/records/sdd/E1-plan/task-t1-build-" + headH1 + ".log"
 	if got := firstIssued(t, tr)["Rebase"].Inputs["BUILD_OUTPUT"]; got != log {
 		t.Errorf("Rebase BUILD_OUTPUT %q, want %q", got, log)
@@ -3140,6 +3149,7 @@ func TestRedBuildResetsAndRebases(t *testing.T) {
 func TestSecondRedBuildGoesToBlocker(t *testing.T) {
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
+	wftest.Set(w, git.RevParse("/wt", "HEAD"), ontoO1)
 	wftest.Exit(w, 1, "bash", "-c", "make build")
 	tr := runBuildTask(t, buildParams(t), w,
 		wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseDone, Head: headH2, Onto: ontoO1}),
@@ -3149,6 +3159,9 @@ func TestSecondRedBuildGoesToBlocker(t *testing.T) {
 	}
 	if routeVisits(tr, "BuildReset") != 2 || rebaseVisits(tr) != 1 {
 		t.Errorf("route %v, want BuildReset x2 (the tip is reset both times) and Rebase x1", tr.Route())
+	}
+	if got := standaloneSettled(t, tr).Landings; len(got) != 0 {
+		t.Errorf("found landing evidence for rolled-back merge: %+v", got)
 	}
 	created := false
 	for _, e := range wftest.Applied(w) {
@@ -3492,6 +3505,43 @@ func TestPartialFixRecordsUnfinishedFindingAsAnAttempt(t *testing.T) {
 	}
 }
 
+func TestLandedNamedFixCarriesActualTaskReview(t *testing.T) {
+	const entry = "0000000000a1"
+	const attempt = 17
+	const task = "t1"
+	for _, tc := range []struct {
+		name    string
+		verdict codeVerdict
+		steps   []wftest.Step
+		landed  string
+	}{
+		{"clean", verdictClean, taskScript(headH1), headH1},
+		{"unfinished", verdictNeedsFix, script(needsFix(headH1), wftest.SubmitAt("Fix", codeFixOut{
+			Status: fixDone, Head: headH2,
+			Unfinished: []codeDispute{{Finding: "the cache is unbounded", Reason: "the limit still needs integration"}},
+		})), headH2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newGateWorld()
+			newTracker(w, trackedBead{ID: task})
+			wftest.Set(w, git.RevParse("/wt", "HEAD"), ontoO1)
+			wftest.Set(w, bd.Show(task), bd.Issue{ID: task, Title: "fix-code-2: bound the cache",
+				Description: entryLine(entry, attempt), Status: bd.Open})
+			tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)),
+				wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).
+				Run(script(tc.steps, finishScript())...)
+			got := standaloneSettled(t, tr)
+			if got.Outcome != CodeDrainedOutcome || len(got.Landings) != 1 || got.Landings[0].Head != tc.landed {
+				t.Fatalf("Code outcome %q and landings %+v, want a drained merge at %s", got.Outcome, got.Landings, tc.landed)
+			}
+			want := TaskLandingReview{Entry: entry, AttemptSeq: attempt, Head: headH1, Verdict: tc.verdict}
+			if review := got.Landings[0].Review; review != want {
+				t.Errorf("landed task review = %+v, want %+v", review, want)
+			}
+		})
+	}
+}
+
 func TestBlockedTaskKeepsTheExistingBlockerForUnfinishedWork(t *testing.T) {
 	const task = "t1"
 	joined := wf.MapResult[string, TaskResult]{Items: map[string]wf.Instance[TaskResult]{
@@ -3614,6 +3664,7 @@ func (ce *codeEngine) haltRecord(t *testing.T) (wf.RefusedData, bool) {
 func TestTaskClosedElsewhereIntegratedIsNotMerged(t *testing.T) {
 	w := newGateWorld()
 	tr0 := newTracker(w, trackedBead{ID: "t1"})
+	wftest.Set(w, git.RevParse("/wt", "HEAD"), ontoO1)
 	tr0.closedElsewhere["t1"] = true
 	steps := append(taskScript(headH1), finishScript()...)
 	tr := wftest.New(codeHarness(false), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
@@ -3627,6 +3678,9 @@ func TestTaskClosedElsewhereIntegratedIsNotMerged(t *testing.T) {
 	}
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want the run drained with the task complete; route %v", tr.Terminal(), tr.Route())
+	}
+	if got := standaloneSettled(t, tr).Landings; len(got) != 0 {
+		t.Errorf("found landing evidence for externally closed task: %+v", got)
 	}
 }
 
@@ -3890,6 +3944,27 @@ func TestPartlyBlockedCodeParksAndCarriesOn(t *testing.T) {
 		if strings.HasPrefix(e.KeyID(), "park/") {
 			t.Errorf("direction parked %s", e.KeyID())
 		}
+	}
+}
+
+func TestCodeBlockedRetainsLandedTaskDiffAfterResume(t *testing.T) {
+	w := newGateWorld()
+	tk := newTracker(w, trackedBead{ID: "t1"}, trackedBead{ID: "t2", BlockedBy: "t1"})
+	tk.liveTree, tk.blockersHold = true, true
+	wftest.Set(w, git.RevParse("/wt", "HEAD"), ontoO1)
+	steps := script(taskScript(headH1), wftest.CrashAt(wf.JournalChildSettled), wftest.Resume(),
+		exhaust(2, wftest.SubmitAt("Implement", codeImplOut{})),
+		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}),
+		wftest.AnswerAt("ParkGate", string(parkDirection)))
+	tr := wftest.New(codeHarness(false), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)),
+		wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
+	got := standaloneSettled(t, tr)
+	if got.Outcome != CodeBlockedOutcome {
+		t.Fatalf("outcome %q, want blocked (route %v)", got.Outcome, tr.Route())
+	}
+	want := []TaskLanding{{ID: "t1", Base: ontoO1, Head: headH1}}
+	if !slices.Equal(got.Landings, want) {
+		t.Fatalf("landings %+v, want %+v", got.Landings, want)
 	}
 }
 

@@ -149,7 +149,7 @@ func TestFindingsRouteIntoRedesign(t *testing.T) {
 	if !reaches(designView(t).States, target, "Amend") {
 		t.Errorf("no edge path from %s to Amend", target)
 	}
-	// Amend's applied exit returns to the roast; aborted goes local.
+	// Applied amendments count their scoped roast; aborted amendments go local.
 	am := designState(t, "Amend")
 	for _, e := range am.Edges {
 		if e.Label == am.Exits["RedesignApplied"] && e.To != "AmendRounds" {
@@ -244,16 +244,27 @@ func fakeRoast() wf.Child[RoastInput, RoastResult] {
 	round.RouteCases(wf.Cases[fakeRoastRound, RoastResult](func(o RoastResult) RoastVerdict { return o.Verdict }, verdicts,
 		wf.On(Converged, round.To(conv, "converged")), wf.On(NotConverged, round.To(notConv, "not converged")),
 		wf.On(Capped, round.To(capped, "capped")), wf.On(Degraded, round.To(degraded, "degraded"))))
+	out := func(c wf.Ctx) RoastResult {
+		r := wf.OutputOf(c, round)
+		in := wf.InputOf[RoastInput](c)
+		if r.Report.Path != "" && r.ReviewedHead == "" {
+			r.ReviewedHead = in.Head
+		}
+		if in.Mode == ModePR && in.Cycle != nil && r.Verdict == Converged && r.RoundFindings == nil {
+			r.RoundFindings = []RoundFinding{}
+		}
+		return r
+	}
 	for _, t := range []wf.State{conv, notConv, capped, degraded} {
 		switch t := t.(type) {
 		case *wf.Terminal[RoastConverged]:
-			wf.Yield(t, func(c wf.Ctx) RoastResult { return wf.OutputOf(c, round) })
+			wf.Yield(t, out)
 		case *wf.Terminal[RoastNotConverged]:
-			wf.Yield(t, func(c wf.Ctx) RoastResult { return wf.OutputOf(c, round) })
+			wf.Yield(t, out)
 		case *wf.Terminal[RoastCapped]:
-			wf.Yield(t, func(c wf.Ctx) RoastResult { return wf.OutputOf(c, round) })
+			wf.Yield(t, out)
 		case *wf.Terminal[RoastDegraded]:
-			wf.Yield(t, func(c wf.Ctx) RoastResult { return wf.OutputOf(c, round) })
+			wf.Yield(t, out)
 		}
 	}
 	return wf.Typed[RoastInput, RoastResult](d)
@@ -311,7 +322,7 @@ func designScriptReads(d wf.ObservationDesc) (json.RawMessage, bool) {
 		out, _ := json.Marshal(shell.Result{}) // no ledger yet: the empty ledger
 		return out, true
 	}
-	if strings.Contains(string(argv), `"amend-diff"`) || strings.Contains(string(argv), `"spec"`) {
+	if strings.Contains(string(argv), `"amend-diff"`) || strings.Contains(string(argv), `"design-reports"`) || strings.Contains(string(argv), `"spec"`) {
 		return redesignLedgerReads(d)
 	}
 	if strings.Contains(string(argv), `"freeze-read"`) { // the freeze's read-back: nothing pending

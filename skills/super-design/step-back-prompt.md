@@ -16,6 +16,9 @@ Both modes also fill `[LEDGER_PATH]` (the absolute path of the loop's findings l
 this round's Step 1: code `<run-dir>/findings-ledger.md`, design `<artifact-dir>/findings-ledger-design.md`)
 and `[KEYS_FILE]` (the absolute path of the round's step-back keys file).
 
+When attributing a defect to a fix, name the landed commit and the behavior it
+changed. An untouched call or a move with the same behavior predates the fix.
+
 The caller renders the step-back record from the returned JSON and saves it beside the round's roast
 report, named after it with `-step-back` appended (`…-roast-design-2.md` →
 `…-roast-design-2-step-back.md`), and records one

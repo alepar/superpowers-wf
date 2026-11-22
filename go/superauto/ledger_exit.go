@@ -105,10 +105,20 @@ type LedgerExitInputs struct {
 	// written. Grace reads that record, so it is granted once per run chain.
 	// Nil: none.
 	Grace func(c wf.Ctx, l Ledger) []string
+	// FixBatch selects the caller's single frozen batch. A closed batch
+	// settles and hands back instead of reopening ordinary work or grace.
+	FixBatch func(c wf.Ctx, l Ledger) *ledgerFixBatch
 	// DisputeReview is the autonomous code-roast adjudicator. TryDispute
 	// protects its one extra fix pass with the caller's re-entry checks.
 	DisputeReview wf.State
 	TryDispute    func(wf.Ctx) bool
+}
+
+type ledgerFixBatch struct {
+	IDs    []string
+	Verify []string
+	Closed bool
+	Grace  bool
 }
 
 // LedgerExitStates are the handles ledgerExit returns. The caller routes into
@@ -888,11 +898,12 @@ func needsBead(l Ledger, ids []string, beads []bd.Issue) []LedgerEntry {
 // the attempt bound and applied. Does not own the fixer's work, the roast round
 // counter or the site's own budget value. Role: builder, one call per site.
 func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
+	hasSpent := in.Spent != nil || in.FixBatch != nil
 	// decisionCapped rises when FindingDecision's round cap keeps the rest:
 	// those entries were never decided, so they are parked and the report
 	// lists them under Needs your decision.
 	decisionCapped := d.Counter("ledgerDecisionCapped")
-	if (in.Fixer == nil) != (in.Budget == nil) {
+	if (in.Fixer == nil && in.Budget != nil) || (in.Fixer != nil && in.Budget == nil && in.FixBatch == nil) {
 		panic("superauto: ledgerExit takes a fixer and its budget together, or neither (escalate-only)")
 	}
 	landed := in.Landed
@@ -922,7 +933,7 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 			return ledgerCheckOut{}, err
 		}
 		for id, bs := range entryBeads(beads) {
-			if e, ok := l.Entry(id); ok {
+			if e, ok := l.Entry(id); ok && live(e) {
 				if b, ok := adoptedBead(e, bs); ok {
 					l = l.WithBead(id, b.ID)
 				}
@@ -956,9 +967,39 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 				l, uphold, disputeSpent = finishDisputeAttempts(l, site, round, in.TryDispute(c), beads, in.Epic(c), ran)
 			}
 		}
+		closedBatch := false
 		var grace []string
+		if in.FixBatch != nil && len(uphold) == 0 {
+			if batch := in.FixBatch(c, l); batch != nil {
+				if !batch.Closed {
+					var ids, verify []string
+					for _, id := range batch.IDs {
+						e, ok := l.Entry(id)
+						if !ok || e.Status != StatusOpen || e.Owner != in.Owner || Attempts(e, site) != 0 || slices.Contains(ids, id) {
+							continue
+						}
+						ids = append(ids, id)
+						if slices.Contains(batch.Verify, id) {
+							verify = append(verify, id)
+						}
+					}
+					if len(ids) != 0 {
+						l = l.RequireFixVerification(verify)
+						if batch.Grace {
+							// Keep and file parked siblings before consuming the
+							// grant and starting the accepted route-back.
+							grace = ids
+						} else {
+							l = l.RouteBack(site, ids)
+							return ledgerCheckOut{Site: site, Route: ledgerRouteFix, RouteBack: ids, Ledger: l}, nil
+						}
+					}
+				}
+				closedBatch, spent = true, true
+			}
+		}
 		if spent && len(uphold) == 0 {
-			if in.Grace != nil {
+			if len(grace) == 0 && in.Grace != nil && !closedBatch {
 				grace = in.Grace(c, l)
 			}
 			l = escalateSpentExcept(l, in.Owner, round, grace)
@@ -981,11 +1022,16 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 				}
 				return ids
 			})
+		} else if closedBatch && in.Owner == OwnerDesign {
+			l = Limit(l, func(LedgerEntry) []string { return nil })
 		}
 		if len(uphold) > 0 {
 			return ledgerCheckOut{Site: site, Route: ledgerRouteFix, RouteBack: uphold, DisputeFix: true, DisputeRound: round, Ledger: l}, nil
 		}
 		b := budget(c)
+		if closedBatch {
+			b = 0
+		}
 		if len(grace) > 0 { // the graced entries alone are open: one route-back
 			// The grace is recorded only on the route-back that takes it
 			// (graceWrite), never on a preliminary decision's write.
@@ -1000,7 +1046,7 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 			out.RouteBack = append(out.RouteBack, e.ID)
 		}
 		switch {
-		case in.Spent != nil && anySpent(w.Decide):
+		case hasSpent && anySpent(w.Decide):
 			out.Route = ledgerRouteKeep
 		case len(out.Decide) > 0:
 			out.Route = ledgerRouteDecide
@@ -1053,7 +1099,7 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 				}
 				l, kept = applyFindingDecisions(l, in.Owner, dr.Stdout)
 			} else {
-				parked := (in.Parked != nil && in.Parked(c)) || c.Count(decisionCapped) > 0
+				parked := spentOnlyKeep || (in.Parked != nil && in.Parked(c)) || c.Count(decisionCapped) > 0
 				if in.Spent != nil {
 					_, spent := in.Spent(c)
 					parked = parked || spent
@@ -1118,7 +1164,7 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 	keep := wf.NewCompute[LedgerKeep](d, decided(false, false))
 	keep.Observes(ledgerRead, in.EpicBeads)
 	var spentKeep *wf.Compute[LedgerSpentKeep, ledgerDecidedOut]
-	if in.Spent != nil {
+	if hasSpent {
 		spentKeep = wf.NewCompute[LedgerSpentKeep](d, decided(false, true))
 		spentKeep.Observes(ledgerRead, in.EpicBeads)
 		spentKeep.Retry(wf.Attempts(1, spentKeep.To(in.Restart, "LedgerSpentKeep failed x1")).
@@ -1148,7 +1194,7 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 	toOnward := graphGateState[LedgerOnwardGated, LedgerOnwardGateRepair](d, epic, in.Onward, in.Restart)
 	decideBase := check.To(toDecision, "undecided escalations: FindingDecision")
 	var keepBase wf.Edge[LedgerCheck]
-	if in.Spent != nil {
+	if hasSpent {
 		keepBase = check.To(spentKeep, "fix budget spent: keep, park and file the open findings")
 	}
 	onwardBase := check.To(toOnward, "no open work: onward")
@@ -1169,7 +1215,7 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 		decideBase.With(declaredWrite, coverageFileEffect(wf.KeyOf("finding-decision", "{site}", "{seq}"), inRecords(FindingDecisionPath), "{decision}")),
 		onwardBase.With(declaredWrite),
 	}
-	if in.Spent != nil {
+	if hasSpent {
 		decl = append(decl, keepBase.With(declaredWrite))
 	}
 	var disputeBase wf.Edge[LedgerCheck]
@@ -1188,7 +1234,7 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 		case ledgerRouteDisputes:
 			return disputeBase.With(write)
 		case ledgerRouteKeep:
-			if in.Spent != nil {
+			if hasSpent {
 				return keepBase.With(write)
 			}
 			return decideBase.With(write,

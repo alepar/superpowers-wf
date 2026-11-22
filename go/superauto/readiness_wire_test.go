@@ -6,12 +6,14 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
 )
 
@@ -488,13 +490,22 @@ func degradedRoast() RoastReportResult {
 }
 
 // convergedTestVerdict is what ConvergedTest returned in the trace.
-func convergedTestVerdict(t *testing.T, tr *wftest.Trace) []string {
+func convergedTestVerdicts(t *testing.T, tr *wftest.Trace) []topVerdict {
 	t.Helper()
-	var out []string
-	for _, rr := range tr.Journal() {
-		if rr.State == "ConvergedTest" && strings.Contains(string(rr.Data), string(verdictBad)) {
-			out = append(out, string(verdictBad))
+	var out []topVerdict
+	for _, rr := range records(tr, wf.JournalAccepted) {
+		if rr.State != "ConvergedTest" {
+			continue
 		}
+		var accepted wf.AcceptedData
+		if err := json.Unmarshal(rr.Data, &accepted); err != nil {
+			t.Fatal(err)
+		}
+		var verdict topVerdict
+		if err := tr.DecodeValue(accepted.Output, &verdict); err != nil {
+			t.Fatal(err)
+		}
+		out = append(out, verdict)
 	}
 	return out
 }
@@ -507,9 +518,10 @@ func TestDegradedCodeRoastIsNeverReady(t *testing.T) {
 	for _, c := range []struct {
 		name        string
 		scopeRounds string
+		verdicts    []topVerdict
 		steps       func(r *topRun) []wftest.Step
 	}{
-		{"round 2 below the cap", inScope, func(r *topRun) []wftest.Step {
+		{"round 2 below the cap", inScope, []topVerdict{verdictOpen, verdictBad}, func(r *topRun) []wftest.Step {
 			r.fixRound([]ReportFinding{roastFinding("Blocking", "a.go:1")}, ScopeFilterResult{}, "",
 				bd.Issue{ID: "F1", Title: "fix-code-1: [Blocking] a.go:1"})
 			r.setRoast(topReport2, degradedRoast())
@@ -518,9 +530,10 @@ func TestDegradedCodeRoastIsNeverReady(t *testing.T) {
 				wftest.SubmitAt("StepBackAgent", stepBackLocal()),
 				r.scopeStep(),
 				wftest.SubmitAt("fakeCodeRun", drainedCodeResult()),
-				roastRound(Degraded, 0, topReport2)}
+				wftest.SubmitAt("fakeRoastRound", RoastResult{Verdict: Degraded,
+					Report: wf.Ref[RoastReport]{Path: topReport2}, RoundFindings: []RoundFinding{}})}
 		}},
-		{"round 1", "[]", func(r *topRun) []wftest.Step {
+		{"round 1", "[]", []topVerdict{verdictBad}, func(r *topRun) []wftest.Step {
 			r.setRoast(topReport1, degradedRoast())
 			return []wftest.Step{designDone(), codeDrained(), roastRound(Degraded, 0, topReport1)}
 		}},
@@ -543,8 +556,8 @@ func TestDegradedCodeRoastIsNeverReady(t *testing.T) {
 			if last < 0 || last+1 >= len(route) || route[last+1] == "StepKeys" {
 				t.Fatalf("the degraded round reached the step-back: route %v", route)
 			}
-			if got := convergedTestVerdict(t, tr); len(got) == 0 {
-				t.Errorf("ConvergedTest did not return %q for a degraded result; route %v", verdictBad, route)
+			if got := convergedTestVerdicts(t, tr); !slices.Equal(got, c.verdicts) {
+				t.Errorf("ConvergedTest returned %v, want %v; route %v", got, c.verdicts, route)
 			}
 			var exit bool
 			for _, e := range wftest.Applied(r.world) {

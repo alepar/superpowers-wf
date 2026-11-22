@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
@@ -361,6 +362,7 @@ func TestCodeLegacyBucketsPreserveUnknownCleanup(t *testing.T) {
 func TestCodeOutageRetainsJustSettledTaskIDs(t *testing.T) {
 	w := newGateWorld()
 	tracker := newTracker(w, trackedBead{ID: "t1"})
+	wftest.Set(w, git.RevParse("/wt", "HEAD"), ontoO1)
 	roundSnapshotFiles(t, w, tracker, "")
 	wftest.Unavailable(w, bd.CloseEligible("E1"))
 	now := time.Date(2026, 11, 9, 12, 0, 0, 0, time.UTC)
@@ -385,6 +387,10 @@ func TestCodeOutageRetainsJustSettledTaskIDs(t *testing.T) {
 	}
 	if !slices.Equal(result.Counts.Completed, []string{"t1"}) {
 		t.Fatalf("outage lost just-settled Map result: %+v", result)
+	}
+	want := []TaskLanding{{ID: "t1", Base: ontoO1, Head: headH1}}
+	if !slices.Equal(result.Landings, want) {
+		t.Fatalf("outage landings %+v, want %+v", result.Landings, want)
 	}
 }
 

@@ -94,7 +94,7 @@ func TestSoundnessLintCatchesAGateWiredToAStop(t *testing.T) {
 // fails when a site is added or removed without updating it.
 var knownUnrepaired = []string{
 	"finish/LedgerDecide", "finish/LedgerKeep", "finish/RootAcceptance",
-	"redesign-cycle/LedgerDecide", "redesign-cycle/LedgerKeep",
+	"redesign-cycle/LedgerDecide", "redesign-cycle/LedgerKeep", "redesign-cycle/LedgerSpentKeep",
 	"super-design/LedgerDecide", "super-design/LedgerKeep", "super-design/LedgerSpentKeep",
 	"superauto/FileFixBeads", "superauto/FinalSHAGate", "superauto/FixWire", "superauto/LedgerDecide",
 	"superauto/LedgerKeep", "superauto/LedgerSpentKeep", "superauto/RegressionItems", "superauto/SweepDiagnosis",

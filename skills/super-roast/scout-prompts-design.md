@@ -26,13 +26,15 @@ nothing and file no bead: what you think should change is a finding.
 ## Spec to review
 [SPEC_FILE_PATH — read it]
 
-## Scope (review only the named spec)
-The spec file named above is your artifact under review. You may open other files (a
-referenced prior/successor spec, a linked doc) to understand it. A finding may cite another
-file of the same spec set when the defect is a contradiction between them; any other finding
-whose evidence cites a file other than the named spec is out of scope. This exists because
-scouts have wandered to an adjacent spec in the same directory and verified findings against
-the wrong artifact.
+## Scope
+For a scoped amendment, the touched paths and sections below define the artifact under review.
+Use the captured diff as evidence about the changes across those files. Identify a nested spec by path
+and heading in the finding's location. Read surrounding text when it helps establish the behavior
+of an amended mechanism.
+
+For an ordinary review, the named spec defines the artifact under review. Open related files for
+context. Cite another file in the same spec set when the finding concerns a contradiction between
+the files.
 
 ## Sections under review
 {{REVIEW_SECTIONS}}
@@ -72,8 +74,11 @@ Spend the rest of your budget on what the report missed.
 
 ## Required structured output (do NOT write a prose essay)
 
-Findings, and nothing else — there is no free-text section, so anything you write outside a
-finding is discarded. In particular, a load-bearing assumption the design silently takes for
+Return `findings`. The scoped regression lens also returns `reviewed`, a list of the exact IDs
+from its `reviewFixes.items` request for which it checked the named claims against the amendment.
+Omit an ID if you could not check the fix. Include reviewed IDs whether the fix held or regressed.
+
+In particular, a load-bearing assumption the design silently takes for
 granted is not a preamble: it is a finding of kind `UNVERIFIED-ASSUMPTION`, whose `evidence`
 names the spec text that leans on it and says what would have to be true.
 

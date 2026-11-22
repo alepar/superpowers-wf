@@ -546,7 +546,7 @@ func roastFixtureArgs(in RoastInput, roster []string, ready map[string]any) map[
 			continue // real assemble-args adds the regression prompt from round 2
 		}
 		text := "SCOUT " + n + " prior: {{PRIOR_REPORT}}"
-		if len(in.Delta) > 0 {
+		if len(in.Delta) > 0 || in.Cycle != nil {
 			text += " sections: {{REVIEW_SECTIONS}}"
 		}
 		scouts[n] = text
@@ -564,7 +564,7 @@ func roastFixtureArgs(in RoastInput, roster []string, ready map[string]any) map[
 		key = "coreLenses"
 	}
 	prompts := map[string]any{
-		"triage": "TRIAGE PROMPT", "scouts": scouts, "seats": seats,
+		"triage": "TRIAGE PROMPT {{AMEND_SCOPE}}", "scouts": scouts, "seats": seats,
 		"dedupe": "DEDUPE PROMPT {{FINDINGS_JSON}} | candidates {{LEDGER_CANDIDATES_JSON}}",
 		"reporter": "REPORTER {{PACKETS_JSON}} | {{PROFILE}} | mode {{MODE}} | iteration {{ITERATION}} | inputs {{INPUTS}} | " +
 			"{{COVERAGE_JSON}} | {{PRIOR_REPORT}} | {{PUNCH_LISTED}} | unlanded [{{UNLANDED}}] | {{COVERAGE_LINE}} | {{SEAT_AGREEMENT}} | " +
@@ -872,7 +872,7 @@ func TestRoastPRConverged(t *testing.T) {
 	// The assemble-args call: PR source flags, the args path, and the prior report.
 	line := strings.Join(shellArgv(r.world, "assemble-args"), " ")
 	mustContain(t, "assemble-args argv", line, "--mode pr", "--inputs headsha vs basesha", "--iteration 2",
-		"--out "+absoluteTestPath(t, "records/s1-roast-pr-2-args.json"), "--repo . --base main --head feat",
+		"--out "+absoluteTestPath(t, "records/s1-roast-pr-2-args.json"), "--repo . --base basesha --head headsha",
 		"--prior-report "+absoluteTestPath(t, "docs/prior.md"))
 	// The dispatch-text call that precedes it: this round's captured range.
 	mustContain(t, "dispatch-text argv", strings.Join(shellArgv(r.world, "dispatch-text"), " "),

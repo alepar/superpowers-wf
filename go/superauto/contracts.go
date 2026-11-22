@@ -300,11 +300,42 @@ type RoastInput struct {
 	// scouts review only these, and the judge filter judges only the groups
 	// anchored in them or new to the ledger. Empty means a full-spec roast.
 	Delta []string `json:"delta,omitempty"`
+	// Cycle opts a later run-backed code or amendment round into provenance.
+	Cycle *RoastCycle `json:"cycle,omitempty"`
 	// Source is the ledger Source the round's confirmed findings are merged
 	// under at the round exit: design-roast, amend-roast or code-roast. The
 	// caller names it and nothing else of the merge; empty is a definition
 	// error (the pre-flight fails), never a default.
 	Source Source `json:"source,omitempty"`
+}
+
+// RoastCycle is the caller's frozen evidence for the reviewed fixes. Sections
+// uses worktree-relative spec paths. Reviewed names the prior fixes requested
+// of the scoped regression scout. Gap retains any missing cycle evidence.
+type RoastCycle struct {
+	Base     string              `json:"base"`
+	Fixes    []string            `json:"fixes,omitempty"`
+	Diff     string              `json:"diff,omitempty"`
+	Sections map[string][]string `json:"sections,omitempty"`
+	Reviewed []string            `json:"reviewed,omitempty"`
+	Gap      string              `json:"gap,omitempty"`
+}
+
+type FindingProvenance string
+
+const (
+	ProvenanceRegression FindingProvenance = "regression"
+	ProvenanceIntroduced FindingProvenance = "introduced-or-modified-this-cycle"
+	ProvenanceEarlier    FindingProvenance = "earlier"
+)
+
+// RoundFinding is a panel confirmation in this round, under its canonical
+// ledger identity. Missing provenance leaves the finding's severity intact.
+type RoundFinding struct {
+	ID         string            `json:"id"`
+	Severity   string            `json:"severity"`
+	Provenance FindingProvenance `json:"provenance,omitempty"`
+	Evidence   string            `json:"evidence,omitempty"`
 }
 
 // ProfileSource says where a roast report's profile line came from.
@@ -328,10 +359,16 @@ type RoastResult struct {
 	Blocking int                    `json:"blocking"`
 	Report   wf.Ref[RoastReport]    `json:"report"`
 	Findings wf.Ref[FindingsLedger] `json:"findings"`
+	// ReviewedHead is the captured commit used for the review. It is empty
+	// when the round did not commit its report and ledger record.
+	ReviewedHead string `json:"reviewedHead,omitempty"`
 	// Disposition is the input's record with this round's confirmed findings
 	// added; the caller merges its fixer's settlement into it for the next
 	// round's RoastInput.Disposition.
 	Disposition FindingDisposition `json:"disposition"`
+	// RoundFindings is set on the committed round's opt-in record. An empty
+	// opted-in round yields [], and opt-out or an uncommitted round yields null.
+	RoundFindings []RoundFinding `json:"roundFindings"`
 	// ReviewInputsUnavailable is why a round's review inputs could not be
 	// verified (its readiness provenance unavailable), on one line, when the
 	// round degraded on those inputs (assemble-args exit 2); empty otherwise. The caller records it as roastCodeExit
@@ -395,10 +432,13 @@ type RedesignInput struct {
 type RedesignResult struct {
 	Outcome RedesignOutcome     `json:"outcome"`
 	Amend   wf.Ref[AmendRecord] `json:"amend"`
-	// AmendRounds is the number of amend roasts the cycle ran (one per
-	// attempt that amended the specs: the first and each site-2 route-back);
-	// the caller raises roastDesignRound once for each, so the design cap is
-	// spent through it.
+	// Base is the pre-amendment revision. Head is the last committed spec
+	// change of the applied cycle, which can be empty for a no-op.
+	Base string `json:"redesignBase,omitempty" pattern:"^[0-9a-f]{40}([0-9a-f]{24})?$"`
+	Head string `json:"redesignHead,omitempty" pattern:"^[0-9a-f]{40}([0-9a-f]{24})?$"`
+	// AmendRounds counts the dispatched scoped roast, including a dispatch
+	// that emitted no report. A no-op and focused verification spend no
+	// roast round.
 	AmendRounds int `json:"amendRounds"`
 }
 
@@ -497,6 +537,23 @@ type CodeInput struct {
 	Options        Options                `json:"options"`
 }
 
+// TaskLanding identifies the diff accepted and merged for a task in this Code invocation.
+type TaskLanding struct {
+	ID     string            `json:"id"`
+	Base   string            `json:"base"`
+	Head   string            `json:"head"`
+	Review TaskLandingReview `json:"review,omitzero"`
+}
+
+// TaskLandingReview binds the reviewer's verdict to the named fix attempt and
+// the commit the reviewer saw. Fix or Rebase can land a different commit.
+type TaskLandingReview struct {
+	Entry      string      `json:"entry"`
+	AttemptSeq int         `json:"attemptSeq"`
+	Head       string      `json:"head"`
+	Verdict    codeVerdict `json:"verdict"`
+}
+
 // CodeResult is the result of the super-code sub-definition.
 type CodeResult struct {
 	Outcome CodeOutcome         `json:"outcome"`
@@ -507,6 +564,8 @@ type CodeResult struct {
 	Counts      CodeLedger        `json:"counts"`
 	Sweep       string            `json:"sweep"`
 	Measurement *SuiteMeasurement `json:"measurement,omitempty"`
+	// Landings carries the accepted task diffs by ID across this invocation's rounds.
+	Landings []TaskLanding `json:"landings,omitempty"`
 	// ReviewVerdict is the review's verdict line ("not-run" when no review
 	// ran): for a standalone run, verdictText of the computed readiness in
 	// ReviewResult (ready flag, reasons); for a caller-owned run, the archived

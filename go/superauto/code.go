@@ -64,8 +64,10 @@ var TaskStatuses = []TaskStatus{TaskMergedStatus, TaskAlreadyMergedStatus, TaskB
 // TaskResult is the typed result of one task instance, keyed by TaskItem.ID in
 // the Map's join result.
 type TaskResult struct {
-	Status TaskStatus `json:"status"`
-	Head   string     `json:"head" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
+	Status TaskStatus        `json:"status"`
+	Head   string            `json:"head" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
+	Base   string            `json:"base,omitempty"`
+	Review TaskLandingReview `json:"review,omitzero"`
 	// Fix findings travel in the existing Disputes field so old task
 	// results can be adopted. Each record can identify unfinished work.
 	Disputes []codeDispute `json:"disputes,omitempty"`
@@ -225,6 +227,8 @@ type codeRoundOut struct {
 	Escalated    []string  `json:"escalated"`
 	PendingRetry []string  `json:"pendingRetry"`
 	Parked       []string  `json:"parked"`
+
+	Landings []TaskLanding `json:"landings,omitempty"`
 }
 
 // mergeTaskDisputes records the findings left by each task's Fix in task ID
@@ -293,8 +297,13 @@ func mergeTaskDisputes(l Ledger, round int, j wf.MapResult[string, TaskResult]) 
 
 // tallyRound replaces each observed task's previous state. Counts describe
 // unique tasks, including retries that later settle, rather than attempts.
+// Landings carry the latest accepted merge per task across rounds.
 func tallyRound(prev codeRoundOut, j wf.MapResult[string, TaskResult], r codeRound) codeRoundOut {
 	states := map[string]TaskStatus{}
+	landings := make(map[string]TaskLanding, len(prev.Landings))
+	for _, landed := range prev.Landings {
+		landings[landed.ID] = landed
+	}
 	for _, ids := range []struct {
 		ids    []string
 		status TaskStatus
@@ -307,13 +316,22 @@ func tallyRound(prev codeRoundOut, j wf.MapResult[string, TaskResult], r codeRou
 		}
 	}
 	for id, in := range j.Items {
-		status := in.Result.Status
+		task := in.Result
+		status := task.Status
 		if in.BudgetStopped {
 			status = ""
 		}
 		states[id] = status
+		// Legacy results without a base and verification-only tasks yield no diff.
+		if status == TaskMergedStatus && task.Base != task.Head && fullCommitSHA.MatchString(task.Base) && fullCommitSHA.MatchString(task.Head) {
+			landings[id] = TaskLanding{ID: id, Base: task.Base, Head: task.Head, Review: task.Review}
+		}
 	}
 	out := codeRoundOut{Round: r, Completed: []string{}, Escalated: []string{}, PendingRetry: []string{}, Parked: []string{}}
+	for _, landed := range landings {
+		out.Landings = append(out.Landings, landed)
+	}
+	slices.SortFunc(out.Landings, func(a, b TaskLanding) int { return strings.Compare(a.ID, b.ID) })
 	for id, status := range states {
 		switch status {
 		case TaskMergedStatus, TaskAlreadyMergedStatus, TaskClosedElsewhereStatus:
@@ -674,6 +692,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 				Outcome:       o,
 				Ledger:        wf.Ref[CodeLedger]{Path: ledgerPath},
 				Counts:        codeCounts(tally, string(o)),
+				Landings:      tally.Landings,
 				Sweep:         codeSweepLine(input, sweepOut),
 				Measurement:   sweepOut.Measurement,
 				Review:        wf.Ref[FinalReview]{Path: rev.Path},
@@ -1529,14 +1548,7 @@ func (o codeFixOut) taskFixFindings(brief codeBriefOut, review codeReviewVerdict
 		report.Unfinished = true
 		findings = append(findings, report)
 	}
-	var entry string
-	var seq int
-	if strings.HasPrefix(brief.Title, "fix-code-") {
-		if links := reEntryLine.FindAllStringSubmatch(brief.Description, -1); len(links) == 1 {
-			entry = links[0][1]
-			seq, _ = strconv.Atoi(links[0][2])
-		}
-	}
+	entry, seq := brief.fixEntry()
 	for i := range findings {
 		findings[i].FixEntry, findings[i].FixSeq = entry, seq
 		findings[i].ReviewReason = ""
@@ -1545,6 +1557,21 @@ func (o codeFixOut) taskFixFindings(brief codeBriefOut, review codeReviewVerdict
 		}
 	}
 	return findings
+}
+
+func (b codeBriefOut) fixEntry() (string, int) {
+	if !strings.HasPrefix(b.Title, "fix-code-") {
+		return "", 0
+	}
+	links := reEntryLine.FindAllStringSubmatch(b.Description, -1)
+	if len(links) != 1 {
+		return "", 0
+	}
+	seq, err := strconv.Atoi(links[0][2])
+	if err != nil {
+		return links[0][1], 0
+	}
+	return links[0][1], seq
 }
 
 func taskChild() wf.Child[TaskItem, TaskResult] {
@@ -1757,19 +1784,23 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	triage := wf.NewAgent[Triage, codeTriageOut](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Effort("high"))
 
 	merged := wf.NewTerminal[TaskDone](d, wf.Success)
-	// A merged task reports the commit its merge landed: the {head} of the
-	// pass's last accepted answer. A rebase this pass (rebases is scoped to the
-	// pass) moved it last; else a Fix did, when this pass's review asked for
-	// one; else it is the implementation head.
+	// Report the accepted task range. A conflict or build-fix rebase changes
+	// both ends. Otherwise the task's cut base stays fixed through Review and Fix.
 	wf.Yield(merged, func(c wf.Ctx) TaskResult {
-		head := wf.OutputOf(c, impl).Head
+		base, head := wf.ComputedOf(c, prepare).TaskBase, wf.OutputOf(c, impl).Head
+		briefOut, reviewOut := wf.ComputedOf(c, brief), wf.OutputOf(c, review)
 		switch {
-		case c.Count(rebases) > 0:
-			head = wf.OutputOf(c, rebase).Head
-		case wf.OutputOf(c, review).Verdict == verdictNeedsFix:
+		case c.Count(rebases) > 0 || c.Count(buildFixes) > 0:
+			accepted := wf.OutputOf(c, rebase)
+			base, head = accepted.Onto, accepted.Head
+		case reviewOut.Verdict == verdictNeedsFix:
 			head = wf.OutputOf(c, fix).Head
 		}
-		return TaskResult{Status: TaskMergedStatus, Head: head, Disputes: wf.OutputOf(c, fix).taskFixFindings(wf.ComputedOf(c, brief), wf.OutputOf(c, review))}
+		result := TaskResult{Status: TaskMergedStatus, Base: base, Head: head, Disputes: wf.OutputOf(c, fix).taskFixFindings(briefOut, reviewOut)}
+		if entry, seq := briefOut.fixEntry(); entry != "" && seq > 0 {
+			result.Review = TaskLandingReview{Entry: entry, AttemptSeq: seq, Head: reviewOut.Head, Verdict: reviewOut.Verdict}
+		}
+		return result
 	})
 	already := wf.NewTerminal[TaskAlready](d, wf.Success)
 	wf.Yield(already, func(c wf.Ctx) TaskResult {

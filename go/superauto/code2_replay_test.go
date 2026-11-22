@@ -72,15 +72,10 @@ func (rec code2Recording) tree() []treeRow {
 	return out
 }
 
-// Code2 was started at a definition whose shape run_started recorded; a
-// successor binary adopts such a run only if every state it recorded keeps
-// its kind and result type. Today's supercode shape must carry every recorded
-// entry unchanged, under its name as the adoption carries it over
-// (adoptableShape: an engine with stable state names renames Code2's
-// BlockedSnapshot·22] and the other legacy-named snapshot states), and add
-// only ExternalRepair, ExternalRecord, ExternalChange and ExternalReopen,
-// and the task's ClosedCheck, ClosedReopen, ClosedUnmerged and TaskLeftClosed.
-func TestReplayCode2ShapeAdopts(t *testing.T) {
+// The current graph intentionally changes the landing results. A run on the
+// recorded shape stays pinned. Compare the contract with and without exactly
+// those fields so any other replay shape change still fails this test.
+func TestReplayCode2ShapeRequiresPinForLandingEvidence(t *testing.T) {
 	rec := loadCode2(t)
 	if len(rec.Shape) < 100 || rec.Shape["task/MergeGuard"] != "compute bool" {
 		t.Fatalf("fixture shape: %d entries, MergeGuard %q", len(rec.Shape), rec.Shape["task/MergeGuard"])
@@ -105,7 +100,31 @@ func TestReplayCode2ShapeAdopts(t *testing.T) {
 	if len(now) == 0 {
 		t.Fatal("the engine recorded no run_started shape")
 	}
-	added, problems := adoptableShape(withoutRetiredFeedback(rec.Shape), now)
+	was := withoutRetiredFeedback(rec.Shape)
+	_, pinned := adoptableShape(was, now)
+	if len(pinned) == 0 {
+		t.Fatal("recorded shape unexpectedly adopts the new landing results")
+	}
+	for state, recorded := range was {
+		name, field := "", ""
+		switch {
+		case strings.Contains(recorded, "superauto.CodeResult{"):
+			name, field = "superauto.CodeResult{", "; Landings []superauto.TaskLanding"
+		case strings.Contains(recorded, "superauto.TaskResult{"):
+			name, field = "superauto.TaskResult{", "; Base string; Review superauto.TaskLandingReview"
+		default:
+			continue
+		}
+		// Shape diagnostics recognize the legacy renamed snapshots. The changed
+		// results are terminal yields and seams which keep their recorded names.
+		current := now[state]
+		if !strings.Contains(current, name) || strings.Count(current, field) != 1 {
+			t.Errorf("%s: missing landing evidence field %q", state, field)
+			continue
+		}
+		now[state] = strings.Replace(current, field, "", 1)
+	}
+	added, problems := adoptableShape(was, now)
 	for _, p := range problems {
 		t.Error(p)
 	}

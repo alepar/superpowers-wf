@@ -1,6 +1,7 @@
 package superauto
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
@@ -48,7 +49,7 @@ func TestSpentScheduleMakesATriedShouldFixALimitation(t *testing.T) {
 	}
 }
 
-// The code loop's spent schedule turns a Should-fix into a limitation only on
+// The code loop's spent earlier-only batch turns a Should-fix into a limitation only on
 // evidence that its fix ran: an in-epic fix bead of the entry whose task the
 // progress ledger records as ended (complete or BLOCKED). Route-backs alone
 // (a fake Code child that ran nothing) leave it parked as before. A limitation
@@ -65,49 +66,63 @@ func TestCodeLoopSpentShouldFixBecomesALimitation(t *testing.T) {
 		{"only an unverified bead ran", "Task 1 (X9): BLOCKED [code-state]\nTask 2 (Y9): BLOCKED [code-state]\n", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			f := roastIn("calc.go:7", "Div by zero panics", "Should-fix")
-			ledger := NewLedger().Merge(SourceCodeRoast, 1, []Finding{f}).Render()
-			r := newTopRun(t)
+			baseline := codeProvenanceReplayFinding{
+				ReportFinding: roastFinding(SeverityBlocking, "baseline.go:1"),
+				landing:       TaskLanding{ID: "F1", Base: strings.Repeat("a", 40), Head: strings.Repeat("b", 40)},
+			}
+			earlier := codeProvenanceReplayFinding{
+				ReportFinding: roastFinding(SeverityShouldFix, "calc.go:7"),
+				provenance:    ProvenanceEarlier, attestation: "present before the first fix",
+				landing: TaskLanding{ID: "F9"},
+			}
+			r := newCodeProvenanceReplay(t, baseline.landing.Base)
 			r.params[DepthParam] = DepthQuick
-			codeLedgerWorld(t, r, &ledger)
-			line := "\nentry: " + f.ID + " seq: 4" // the second route-back's attempt
-			wftest.Set(r.world, bd.ListByLabel("sp:E1"), []bd.Issue{
-				{ID: "S1", Title: "Integration sweep: demo"}, {ID: "G1", Title: "Gate: fix loop exited"},
-				{ID: "F9", Title: "fix-code-1: [Should-fix] calc.go:7", Status: "deferred", Parent: "E1", // parked by Code after it blocked
-					Description: "Covers: [Should-fix] calc.go:7" + line},
-				{ID: "X9", Title: "ledger-kept: [k1] " + f.ID, Status: bd.Open, Parent: "OTHER", Description: "kept" + line},
-				{ID: "Y9", Title: "fix-code-1: [Should-fix] calc.go:7", Status: bd.Open, Parent: "OTHER", Description: "other epic" + line},
-				// A sibling fix bead of the same entry and attempt that no task
-				// record shows ran: never evidence, never closed.
-				{ID: "Z9", Title: "fix-code-1: [Should-fix] calc.go:7 (b)", Status: bd.Open, Parent: "E1", Description: "sibling" + line}})
-			if tc.progress != "" {
-				wftest.Set(r.world, shell.Observe(shell.Run("bash", "-c", receiptReadScript, "progress", "/records/sdd/E1-plan/progress.md")), shell.Result{Stdout: tc.progress})
-			}
-			steps := []wftest.Step{designDone(), codeDrained()}
-			for k := 1; k <= 3; k++ {
-				report := fmt.Sprintf("/records/demo-roast-pr-%d.md", k)
-				r.verdictClean(report)
-				switch k {
-				case 2: // the first route-back plans its fix and re-enters code
-					steps = append(append(steps, codePlanned(f.ID)...), codeDrained())
-				case 3: // the second adopts the fix bead filed under it (F9)
-					steps = append(steps, codeDrained())
+			wftest.WrapRead(r.world, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
+				return func(d wf.ObservationDesc) (json.RawMessage, bool) {
+					raw, ok := next(d)
+					if d.Adapter != "shell" || !slices.Contains(argvOfRead(d), "progress") {
+						return raw, ok
+					}
+					var result shell.Result
+					if err := json.Unmarshal(raw, &result); err != nil {
+						t.Fatal(err)
+					}
+					result.Stdout += tc.progress
+					raw, _ = json.Marshal(result)
+					return raw, true
 				}
-				steps = append(steps, roastRound(Converged, 0, report))
-			}
-			if tr := r.run(t, Options{Autonomous: true}, append(steps, reportSteps()...)...); tr.Terminal() != "Done" {
+			})
+			steps := []wftest.Step{designDone(), codeDrained(), r.roast(1, baseline)}
+			steps = append(steps, r.fix(baseline.landing.Head, true, []TaskLanding{baseline.landing}, baseline)...)
+			steps = append(steps, r.roast(2, earlier))
+			steps = append(steps, codePlanned(earlier.id())...)
+			steps = append(steps, wftest.SubmitAt("fakeCodeRun", repeatCodeResult(func() CodeResult {
+				bead, filed := r.filed["F9"]
+				if !filed {
+					t.Fatal("the earlier finding's fix bead was not filed")
+				}
+				bead.Status = "deferred"
+				r.filed["F9"] = bead
+				// Foreign and unobserved sibling beads carry the same attempt
+				// marker. Only F9 may be closed based on its task evidence.
+				r.filed["X9"] = bd.Issue{ID: "X9", Title: "ledger-kept: [k1] " + earlier.id(), Status: bd.Open, Parent: "OTHER", Description: bead.Description}
+				r.filed["Y9"] = bd.Issue{ID: "Y9", Title: bead.Title, Status: bd.Open, Parent: "OTHER", Description: bead.Description}
+				r.filed["Z9"] = bd.Issue{ID: "Z9", Title: bead.Title + " (b)", Status: bd.Open, Parent: "E1", Description: bead.Description}
+				return drainedCodeResult()
+			})))
+			tr := r.run(t, Options{Autonomous: true}, append(steps, reportSteps()...)...)
+			if tr.Terminal() != "Done" || routeVisits(tr, "RoastCode") != 2 {
 				t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
 			}
-			l, err := Parse(ledger)
-			if err != nil {
-				t.Fatal(err)
+			e := mustEntry(t, r.readLedger(), earlier.id())
+			if got := Attempts(e, "code-roast"); got != 1 {
+				t.Errorf("earlier finding attempted %d times, want 1", got)
 			}
-			e := mustEntry(t, l, f.ID)
 			if got := isLimitation(e); got != tc.limit {
 				t.Fatalf("entry %+v: limitation %v, want %v", e, got, tc.limit)
 			}
-			if tc.limit && (e.Reason != LimitationCause(1, SpentCause(3)) || !slices.Equal(e.Limited, []string{"F9"})) {
-				t.Errorf("reason %q limited %v, want %q on [F9]", e.Reason, e.Limited, LimitationCause(1, SpentCause(3)))
+			if tc.limit && (e.Reason != LimitationCause(1, SpentCause(2)) || !slices.Equal(e.Limited, []string{"F9"})) {
+				t.Errorf("reason %q limited %v, want %q on [F9]", e.Reason, e.Limited, LimitationCause(1, SpentCause(2)))
 			}
 			closed := map[string]bool{}
 			var kept bool
@@ -115,7 +130,7 @@ func TestCodeLoopSpentShouldFixBecomesALimitation(t *testing.T) {
 				if x.Adapter == "bd" && x.Op == "close" {
 					closed[fmt.Sprint(x.Args["id"])] = true
 				}
-				if is, ok := keptCreatedIssue(x); ok && strings.Contains(is.Title, f.ID) {
+				if is, ok := keptCreatedIssue(x); ok && strings.Contains(is.Title, earlier.id()) {
 					kept = true
 				}
 			}

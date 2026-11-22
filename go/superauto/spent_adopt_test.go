@@ -12,15 +12,15 @@ import (
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
 
-// A design run journaled before the Spent states (design_spent.go) still
-// folds onto this definition and takes the new routes. The journal in
+// A design run journaled before the Spent states (design_spent.go) needs
+// its matching roast definition. The journal in
 // testdata/replay/spent-fix-b26dc659.json was recorded on b26dc659, the last
 // definition whose design steps stop on a spent agent: an autonomous run that
 // passed the promotion review, a coverage round, a roast round, Step 1 and
 // the fix proposal (every state whose retry edges changed) and waits at Fix.
-// Adopted here, Fix is offered again; failing it twice takes its new edge to
-// FixSpent and on to the re-roast.
-func TestRunJournaledBeforeTheSpentStatesAdopts(t *testing.T) {
+// In a synthetic copy updated for the new type descriptors, failing Fix
+// twice takes its new edge to FixSpent and on to the re-roast.
+func TestRunJournaledBeforeTheSpentStatesRequiresPin(t *testing.T) {
 	raw, err := os.ReadFile(filepath.Join("testdata", "replay", "spent-fix-b26dc659.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -32,24 +32,13 @@ func TestRunJournaledBeforeTheSpentStatesAdopts(t *testing.T) {
 	if err := json.Unmarshal(raw, &old); err != nil {
 		t.Fatal(err)
 	}
-	j := wf.MemJournal()
 	run := old.Records[0].Run
-	unlock, err := j.Lock(run)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, r := range old.Records {
-		if err := j.Append(r); err != nil {
-			t.Fatal(err)
-		}
-	}
-	unlock()
 	w, _, _, _ := crossCheckWorld(t)
 	reg := wf.NewAdapters()
 	if err := reg.Register(w); err != nil {
 		t.Fatal(err)
 	}
-	e := wf.NewEngine(j, reg, wf.EngineOptions{Workspace: absoluteTestPath(t, "."), Assets: skillsRootFor(t), Defs: []*wf.Def{designHarness("")}, Adopt: true, RunDir: func(wf.RunID) string { return t.TempDir() }})
+	j, e := openReplayBehavior(t, old.Records, reg, wf.EngineOptions{Workspace: absoluteTestPath(t, "."), Assets: skillsRootFor(t), Defs: []*wf.Def{designHarness("")}, Adopt: true, RunDir: func(wf.RunID) string { return t.TempDir() }}, "super-design/Fix (child super-roast")
 	for range 8 {
 		st, err := e.Status(run)
 		if err != nil {
@@ -75,7 +64,7 @@ func TestRunJournaledBeforeTheSpentStatesAdopts(t *testing.T) {
 			t.Fatalf("fail Fix: %v", err)
 		}
 	}
-	unlock, err = j.Lock(run)
+	unlock, err := j.Lock(run)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -101,12 +90,10 @@ func TestRunJournaledBeforeTheSpentStatesAdopts(t *testing.T) {
 
 // A design run journaled on bb7fc610, before a blocked conflict step-back
 // went through ConflictStepBackBlocked (its Blocked edge targeted FixImpasse
-// directly), and waiting at ConflictStepBack still folds onto this
-// definition (testdata/replay/conflict-step-back-bb7fc610.json: an
-// autonomous run at standard depth whose fix plan would reopen a fixed
-// finding). Adopted here, the step-back is offered again; its blocked report
-// takes the new edge, and the agent's own report is still an impasse.
-func TestRunWaitingAtTheConflictStepBackAdopts(t *testing.T) {
+// directly), and waiting at ConflictStepBack needs its matching roast
+// definition (testdata/replay/conflict-step-back-bb7fc610.json). A synthetic
+// copy exercises the blocked report path to the impasse.
+func TestRunWaitingAtTheConflictStepBackRequiresPin(t *testing.T) {
 	raw, err := os.ReadFile(filepath.Join("testdata", "replay", "conflict-step-back-bb7fc610.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -118,24 +105,13 @@ func TestRunWaitingAtTheConflictStepBackAdopts(t *testing.T) {
 	if err := json.Unmarshal(raw, &old); err != nil {
 		t.Fatal(err)
 	}
-	j := wf.MemJournal()
 	run := old.Records[0].Run
-	unlock, err := j.Lock(run)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, r := range old.Records {
-		if err := j.Append(r); err != nil {
-			t.Fatal(err)
-		}
-	}
-	unlock()
 	w, _, _, _ := crossCheckWorld(t)
 	reg := wf.NewAdapters()
 	if err := reg.Register(w); err != nil {
 		t.Fatal(err)
 	}
-	e := wf.NewEngine(j, reg, wf.EngineOptions{Workspace: absoluteTestPath(t, "."), Assets: skillsRootFor(t), Defs: []*wf.Def{designHarness("")}, Adopt: true, RunDir: func(wf.RunID) string { return t.TempDir() }})
+	j, e := openReplayBehavior(t, old.Records, reg, wf.EngineOptions{Workspace: absoluteTestPath(t, "."), Assets: skillsRootFor(t), Defs: []*wf.Def{designHarness("")}, Adopt: true, RunDir: func(wf.RunID) string { return t.TempDir() }}, "super-design/ConflictStepBack (child super-roast")
 	if _, err := e.Status(run); err != nil {
 		t.Fatalf("status after adoption: %v", err)
 	}
@@ -155,7 +131,7 @@ func TestRunWaitingAtTheConflictStepBackAdopts(t *testing.T) {
 	if _, err := e.Next(run, ""); err != nil {
 		t.Fatalf("next after the blocked report: %v", err)
 	}
-	unlock, err = j.Lock(run)
+	unlock, err := j.Lock(run)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -264,14 +240,11 @@ func TestRunWaitingAtALocalAgentAdopts(t *testing.T) {
 
 // A code run journaled on be13c28a, before RefixPlan gained its edge to
 // ParkedOnlyCheck (a launch that dispatched nothing and left only parked
-// work goes on to Finish), still folds onto this definition
-// (testdata/replay/refix-park-gate-be13c28a.json.gz: an attended run in which
-// t1 landed, t2 stayed blocked, RefixPlan sent the round to the ParkGate, and
-// the run waits there). RefixPlan's recorded output and its edge to the gate
-// are read back as they were recorded, and the gate is offered again. (With
-// RefixPlan's output type changed instead of a state added, the engine
-// refuses the adoption: "its states do not all carry over".)
-func TestRunPastRefixPlanAdopts(t *testing.T) {
+// work goes on to Finish), needs the original code result type. In a
+// synthetic copy of the recording (refix-park-gate-be13c28a.json.gz) that
+// carries the current type descriptors, RefixPlan's recorded output and
+// edge to ParkGate remain answerable.
+func TestRunPastRefixPlanRequiresPin(t *testing.T) {
 	f, err := os.Open(filepath.Join("testdata", "replay", "refix-park-gate-be13c28a.json.gz"))
 	if err != nil {
 		t.Fatal(err)
@@ -288,25 +261,14 @@ func TestRunPastRefixPlanAdopts(t *testing.T) {
 	if err := json.NewDecoder(z).Decode(&old); err != nil {
 		t.Fatal(err)
 	}
-	j := wf.MemJournal()
 	run := old.Records[0].Run
-	unlock, err := j.Lock(run)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, r := range old.Records {
-		if err := j.Append(r); err != nil {
-			t.Fatal(err)
-		}
-	}
-	unlock()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"}, trackedBead{ID: "t2", BlockedBy: "t1"})
 	reg := wf.NewAdapters()
 	if err := reg.Register(withNoLedger(w)); err != nil {
 		t.Fatal(err)
 	}
-	e := wf.NewEngine(j, reg, wf.EngineOptions{Workspace: absoluteTestPath(t, "."), Assets: skillsRootDir(t), Defs: []*wf.Def{codeHarness(false)}, Adopt: true, RunDir: func(wf.RunID) string { return t.TempDir() }})
+	j, e := openReplayBehavior(t, old.Records, reg, wf.EngineOptions{Workspace: absoluteTestPath(t, "."), Assets: skillsRootDir(t), Defs: []*wf.Def{codeHarness(false)}, Adopt: true, RunDir: func(wf.RunID) string { return t.TempDir() }}, "harnessRun (child super-code")
 	if _, err := e.Status(run); err != nil {
 		t.Fatalf("status after adoption: %v", err)
 	}
@@ -317,7 +279,7 @@ func TestRunPastRefixPlanAdopts(t *testing.T) {
 	if !slices.ContainsFunc(ins, func(in wf.Instruction) bool { return strings.HasSuffix(in.State, "/ParkGate") }) {
 		t.Fatalf("the adopted run does not offer the ParkGate: %+v", ins)
 	}
-	unlock, err = j.Lock(run)
+	unlock, err := j.Lock(run)
 	if err != nil {
 		t.Fatal(err)
 	}

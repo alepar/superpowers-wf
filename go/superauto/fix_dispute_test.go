@@ -246,8 +246,10 @@ func TestR7TerraUnfinishedFindingEndsAutonomousRunSuccessfully(t *testing.T) {
 	r.params[DepthParam] = DepthQuick
 	codeLedgerWorld(t, r, &ledger)
 	r.verdictClean(topReport1)
+	r.verdictClean(topReport2)
 	steps := []wftest.Step{designDone(), codeDrained(), roastRound(Converged, 0, topReport1)}
-	steps = append(steps, routeBacksToSpent(r, DepthQuick, 1, id)...)
+	steps = append(steps, codePlanned(id)...)
+	steps = append(steps, codeDrained(), roastRound(Converged, 0, topReport2))
 	tr := r.run(t, Options{Autonomous: true}, append(steps, reportSteps()...)...)
 	if tr.Terminal() != "Done" || routeVisits(tr, "FindingDecision") != 0 || runEndedOutcome(t, tr) != wf.Success {
 		t.Fatalf("terminal %q, route %v", tr.Terminal(), tr.Route())

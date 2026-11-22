@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
 )
@@ -49,18 +50,81 @@ func createdIssues(w *wftest.World) []bd.Issue {
 	return out
 }
 
-// routeBacksToSpent scripts the ledger exit's route-backs of the still-open
-// ids after round from (which converged) until the depth's schedule is
-// spent: each plans its fix, re-enters code and roasts a converged round.
-func routeBacksToSpent(r *topRun, depth string, from int, ids ...string) []wftest.Step {
-	d, _ := ParseFixDepth(depth)
-	var steps []wftest.Step
-	for k := from + 1; k <= d.FixRounds()+1; k++ {
-		report := fmt.Sprintf("/records/demo-roast-pr-%d.md", k)
-		r.verdictClean(report)
-		steps = append(append(steps, codePlanned(ids...)...), codeDrained(), roastRound(Converged, 0, report))
+// codePlanRoast confirms the named regressions again and supplies their
+// typed provenance before the parent selects the current batch.
+func codePlanRoast(t *testing.T, ledger *string, round int, findings ...Finding) wftest.Step {
+	t.Helper()
+	written := false
+	return wftest.SubmitAt("fakeRoastRound", repeatRoastResult(func() RoastResult {
+		if !written {
+			l, err := Parse(*ledger)
+			if err != nil {
+				t.Fatal(err)
+			}
+			*ledger = l.Merge(SourceCodeRoast, round, findings).Render()
+			written = true
+		}
+		out := RoastResult{Verdict: NotConverged, Blocking: len(findings), RoundFindings: []RoundFinding{},
+			Report: wf.Ref[RoastReport]{Path: fmt.Sprintf("/records/demo-roast-pr-%d.md", round)}}
+		for _, f := range findings {
+			out.RoundFindings = append(out.RoundFindings, RoundFinding{ID: f.ID, Severity: f.Severity, Provenance: ProvenanceRegression})
+		}
+		return out
+	}))
+}
+
+// codePlanLandings records the independent fix that lands in a mixed batch.
+// A refused or set-aside fix leaves no merge evidence of its own.
+func codePlanLandings(t *testing.T, r *topRun, ledger *string, id string) func(int) wftest.Step {
+	t.Helper()
+	var beads []bd.Issue
+	var progress strings.Builder
+	wftest.WrapRead(r.world, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
+		return func(d wf.ObservationDesc) (json.RawMessage, bool) {
+			switch {
+			case d.Adapter == "bd" && d.Op == "list" && d.Args["label"] == "sp:E1":
+				raw, _ := next(d)
+				var original []bd.Issue
+				_ = json.Unmarshal(raw, &original)
+				if len(original) == 0 {
+					original = []bd.Issue{{ID: "S1", Title: "Integration sweep: demo"}, {ID: "G1", Title: "Gate: fix loop exited"}}
+				}
+				out, _ := json.Marshal(append(original, beads...))
+				return out, true
+			case d.Adapter == "shell":
+				argv, _ := json.Marshal(d.Args["argv"])
+				if strings.Contains(string(argv), `"progress"`) {
+					out, _ := json.Marshal(shell.Result{Stdout: progress.String()})
+					return out, true
+				}
+			}
+			return next(d)
+		}
+	})
+	return func(round int) wftest.Step {
+		recorded := false
+		return wftest.SubmitAt("fakeCodeRun", repeatCodeResult(func() CodeResult {
+			l, err := Parse(*ledger)
+			if err != nil {
+				t.Fatal(err)
+			}
+			e := mustEntry(t, l, id)
+			seq := lastAttemptSeq(e, "code-roast")
+			if seq == 0 {
+				t.Fatalf("round %d has no attempted independent fix for %s", round, id)
+			}
+			bead := fmt.Sprintf("landed-%d", seq)
+			if !recorded {
+				beads = append(beads, bd.Issue{ID: bead, Title: "fix-code-" + bead, Status: bd.Closed,
+					Parent: "E1", Description: entryLine(id, seq)})
+				fmt.Fprintf(&progress, "Task 1 (%s): complete [code-state]\nMerge: %s — complete [code-merge]\n", bead, bead)
+				recorded = true
+			}
+			out := drainedCodeResult()
+			out.Landings = []TaskLanding{{ID: bead, Base: fmt.Sprintf("%040x", round), Head: fmt.Sprintf("%040x", round+1)}}
+			return out
+		}))
 	}
-	return steps
 }
 
 func round1Steps(r *topRun) []wftest.Step {
@@ -73,7 +137,7 @@ func round1Steps(r *topRun) []wftest.Step {
 func TestCodeFixBeadCarriesThePlannedChange(t *testing.T) {
 	r, _, f, g, _ := codePlanWorld(t, DepthQuick)
 	steps := append(round1Steps(r), codePlanned(f.ID, g.ID)...)
-	steps = append(append(steps, codeDrained(), roastRound(Converged, 0, topReport2)), routeBacksToSpent(r, DepthQuick, 2, f.ID, g.ID)...)
+	steps = append(steps, codeDrained(), roastRound(Converged, 0, topReport2))
 	tr := r.run(t, Options{Autonomous: true}, append(steps, reportSteps()...)...)
 	if tr.Terminal() != "Done" {
 		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
@@ -120,7 +184,6 @@ func TestCodeCrossCheckConflictIsAnEarlyStepBack(t *testing.T) {
 		wftest.SubmitAt("CodeFixCrossCheck", crossCheckOut{Conflicts: []planConflict{{Fix: f.ID, Reopens: h.ID, Reason: "it removes the guard h's fix added"}}}),
 		wftest.SubmitAt("CodeConflictStepBack", redesign), wftest.SubmitAt("fakeRedesignRun", RedesignResult{Outcome: Applied}),
 		codeDrained(), roastRound(Converged, 0, topReport2))
-	steps = append(steps, routeBacksToSpent(r, DepthStandard, 2, f.ID, g.ID)...)
 	tr := r.run(t, Options{Autonomous: true}, append(steps, reportSteps()...)...)
 	if tr.Terminal() != "Done" {
 		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
@@ -166,10 +229,16 @@ func TestCodeCrossCheckConflictIsAnEarlyStepBack(t *testing.T) {
 // spent schedule parks it at the end.
 func TestCodeFirstConflictIsSetAside(t *testing.T) {
 	r, ledger, f, g, h := codePlanWorld(t, DepthQuick)
+	codeRoundsNeverConverge(r, 2, roastFinding("Blocking", "a.go:1"), roastFinding("Blocking", "a.go:2"))
+	r.setRoast(topReport2, roastResult("Blocking", nil, roastFinding("Blocking", "a.go:2")))
+	report3 := "/records/demo-roast-pr-3.md"
+	r.verdictClean(report3)
+	land := codePlanLandings(t, r, ledger, g.ID)
 	steps := append(round1Steps(r), wftest.SubmitAt("CodeFixPropose", planOf(f.ID, g.ID)),
 		wftest.SubmitAt("CodeFixCrossCheck", crossCheckOut{Conflicts: []planConflict{{Fix: f.ID, Reopens: h.ID, Reason: "it removes the guard h's fix added"}}}),
-		codeDrained(), roastRound(Converged, 0, topReport2))
-	steps = append(steps, routeBacksToSpent(r, DepthQuick, 2, f.ID, g.ID)...)
+		land(1), codePlanRoast(t, ledger, 2, g), wftest.SubmitAt("StepBackAgent", stepBackLocal()), r.scopeStep())
+	steps = append(steps, codePlanned(g.ID)...)
+	steps = append(steps, land(2), roastRound(Converged, 0, report3))
 	tr := r.run(t, Options{Autonomous: true}, append(steps, reportSteps()...)...)
 	if tr.Terminal() != "Done" {
 		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
@@ -207,7 +276,7 @@ func TestCodeRepeatedConflictAfterAStepBackIsAnImpasse(t *testing.T) {
 	again := wftest.SubmitAt("CodeFixCrossCheck", crossCheckOut{Conflicts: []planConflict{{Fix: f.ID, Reopens: h.ID, Reason: "the guard h's fix added goes away again", Repeats: true}}})
 	steps := append(round1Steps(r), wftest.SubmitAt("CodeFixPropose", planOf(f.ID, g.ID)), conflict,
 		wftest.SubmitAt("CodeConflictStepBack", stepBackLocal()), codeDrained(),
-		roastRound(NotConverged, 2, topReport2), wftest.SubmitAt("StepBackAgent", stepBackLocal()), r.scopeStep(),
+		codePlanRoast(t, ledger, 2, f, g), wftest.SubmitAt("StepBackAgent", stepBackLocal()), r.scopeStep(),
 		wftest.SubmitAt("CodeFixPropose", planOf(f.ID, g.ID)), again, codeDrained())
 	tr := r.run(t, Options{Autonomous: true}, steps...)
 	if routeVisits(tr, "CodeConflictStepBack") != 1 || routeVisits(tr, "CodeFixImpasse") != 2 {
@@ -226,10 +295,9 @@ func TestCodeRepeatedConflictAfterAStepBackIsAnImpasse(t *testing.T) {
 // degraded note; the run goes on.
 func TestCodePlanUnavailableFilesTheItemsUnplanned(t *testing.T) {
 	type CodeFixPropose struct{} // the top state's marker name
-	r, _, f, g, _ := codePlanWorld(t, DepthQuick)
+	r, _, _, _, _ := codePlanWorld(t, DepthQuick)
 	steps := append(round1Steps(r), wftest.Fail[CodeFixPropose, fixPlan](nil, wf.FailBlocked, "the planner cannot read the work items"),
 		codeDrained(), roastRound(Converged, 0, topReport2))
-	steps = append(steps, routeBacksToSpent(r, DepthQuick, 2, f.ID, g.ID)...)
 	tr := r.run(t, Options{Autonomous: true}, append(steps, reportSteps()...)...)
 	if tr.Terminal() != "Done" {
 		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
@@ -276,7 +344,6 @@ func TestFixBeadTitleCarriesTheLedgerEntrysSeverity(t *testing.T) {
 	steps := []wftest.Step{designDone(), codeDrained(), roastRound(NotConverged, 0, topReport1),
 		wftest.SubmitAt("StepBackAgent", stepBackLocal()), r.scopeStep()}
 	steps = append(append(steps, codePlanned(f.ID)...), codeDrained(), roastRound(Converged, 0, topReport2))
-	steps = append(steps, routeBacksToSpent(r, DepthQuick, 2, f.ID)...)
 	r.run(t, Options{Autonomous: true}, append(steps, reportSteps()...)...)
 	var titles []string
 	for _, is := range createdIssues(r.world) {
@@ -294,14 +361,13 @@ func TestFixBeadTitleCarriesTheLedgerEntrysSeverity(t *testing.T) {
 // conflicting fix files no bead and the other bead carries its change.
 func TestCodePlanAfterAFailedProposalStillBinds(t *testing.T) {
 	type CodeFixPropose struct{}
-	r, _, f, g, h := codePlanWorld(t, DepthQuick)
+	r, ledger, f, g, h := codePlanWorld(t, DepthQuick)
 	codeRoundsNeverConverge(r, 2, roastFinding("Blocking", "a.go:1"), roastFinding("Blocking", "a.go:2"))
-	r.verdictClean("/records/demo-roast-pr-3.md")
 	steps := append(round1Steps(r), wftest.Fail[CodeFixPropose, fixPlan](nil, wf.FailBlocked, "the planner cannot read the work items"), codeDrained(),
-		roastRound(NotConverged, 2, topReport2), wftest.SubmitAt("StepBackAgent", stepBackLocal()), r.scopeStep(),
+		codePlanRoast(t, ledger, 2, f, g), wftest.SubmitAt("StepBackAgent", stepBackLocal()), r.scopeStep(),
 		wftest.SubmitAt("CodeFixPropose", planOf(f.ID, g.ID)),
 		wftest.SubmitAt("CodeFixCrossCheck", crossCheckOut{Conflicts: []planConflict{{Fix: f.ID, Reopens: h.ID, Reason: "it removes the guard h's fix added"}}}),
-		codeDrained(), roastRound(Capped, 2, "/records/demo-roast-pr-3.md"))
+		codeDrained())
 	r.run(t, Options{Autonomous: true}, append(steps, reportSteps()...)...)
 	var round2 []bd.Issue
 	for _, is := range createdIssues(r.world) {
@@ -322,7 +388,6 @@ func TestCodeUncheckedPlanSaysSo(t *testing.T) {
 	steps := append(round1Steps(r), wftest.SubmitAt("CodeFixPropose", planOf(f.ID, g.ID)),
 		wftest.Fail[CodeFixCrossCheck, crossCheckOut](nil, wf.FailBlocked, "the reviewer cannot read the plan"),
 		codeDrained(), roastRound(Converged, 0, topReport2))
-	steps = append(steps, routeBacksToSpent(r, DepthQuick, 2, f.ID, g.ID)...)
 	r.run(t, Options{Autonomous: true}, append(steps, reportSteps()...)...)
 	n := 0
 	for _, is := range createdIssues(r.world) {
@@ -373,20 +438,24 @@ func TestImpasseSplit(t *testing.T) {
 }
 
 // 5b post-cap, finding 1: after round 1 sets a conflict aside, a round-2
-// round whose only item matches no ledger entry files directly, unplanned:
-// it must not write round 1's impasse ledger back over the ledger (the
-// reviewer's repro lost a narrowing row written at a later seq).
-func TestDirectRoundAfterASetAsideConflictWritesNoStaleLedger(t *testing.T) {
-	r, _, f, g, h := codePlanWorld(t, DepthStandard)
+// report row whose claim has no ledger identity cannot file a fix or write
+// the old impasse ledger over newer state.
+func TestUnlinkedRoundAfterASetAsideConflictWritesNoStaleLedger(t *testing.T) {
+	r, ledger, f, g, h := codePlanWorld(t, DepthStandard)
 	codeRoundsNeverConverge(r, 2, roastFinding("Blocking", "a.go:1"), roastFinding("Blocking", "a.go:2"))
 	r.setRoast(topReport2, roastResult("Blocking", nil, roastFinding("Blocking", "z.go:5"))) // no ledger entry holds it
 	steps := append(round1Steps(r), wftest.SubmitAt("CodeFixPropose", planOf(f.ID, g.ID)),
 		wftest.SubmitAt("CodeFixCrossCheck", crossCheckOut{Conflicts: []planConflict{{Fix: f.ID, Reopens: h.ID, Reason: "it removes the guard h's fix added"}}}),
 		wftest.SubmitAt("CodeConflictStepBack", stepBackLocal()), codeDrained(),
-		roastRound(NotConverged, 1, topReport2), wftest.SubmitAt("StepBackAgent", stepBackLocal()), r.scopeStep(), codeDrained())
+		codePlanRoast(t, ledger, 2), wftest.SubmitAt("StepBackAgent", stepBackLocal()), r.scopeStep())
 	tr := r.run(t, Options{Autonomous: true}, steps...)
 	if routeVisits(tr, "CodeFixImpasse") != 1 || routeVisits(tr, "CodeFixWorkItems") != 1 {
 		t.Fatalf("route %v", tr.Route())
+	}
+	for _, issue := range createdIssues(r.world) {
+		if strings.HasPrefix(issue.Title, "fix-code-2: ") {
+			t.Errorf("unlinked round 2 filed a fix bead: %s", issue.Title)
+		}
 	}
 	if ws := appliedKeys(r.world, "ledger/fixloop-code-roast/2/"); len(ws) != 0 {
 		t.Errorf("the direct round 2 wrote %d ledger(s); want none (round 1's impasse ledger written back)", len(ws))
@@ -446,9 +515,10 @@ func TestCodeForcedLocalStepBackMakesARepeatAnImpasse(t *testing.T) {
 	cc := func(c []planConflict) wftest.Step {
 		return wftest.SubmitAt("CodeFixCrossCheck", crossCheckOut{Conflicts: c})
 	}
+	land := codePlanLandings(t, r, ledger, g.ID)
 	steps := []wftest.Step{designDone(), codeDrained()}
 	for k := 1; k <= 5; k++ {
-		steps = append(steps, roastRound(NotConverged, 2, fmt.Sprintf("/records/demo-roast-pr-%d.md", k)), wftest.SubmitAt("StepBackAgent", stepBackLocal()), r.scopeStep(),
+		steps = append(steps, codePlanRoast(t, ledger, k, f, g), wftest.SubmitAt("StepBackAgent", stepBackLocal()), r.scopeStep(),
 			wftest.SubmitAt("CodeFixPropose", planOf(f.ID, g.ID)))
 		switch k {
 		case 4:
@@ -458,7 +528,7 @@ func TestCodeForcedLocalStepBackMakesARepeatAnImpasse(t *testing.T) {
 		default:
 			steps = append(steps, cc([]planConflict{}))
 		}
-		steps = append(steps, codeDrained())
+		steps = append(steps, land(k))
 	}
 	tr := r.run(t, Options{Autonomous: true}, steps...)
 	if routeVisits(tr, "CodeFixImpasse") != 2 {
@@ -483,14 +553,15 @@ func TestCodeRepeatIsAnImpasseBeforeANewCyclesStepBack(t *testing.T) {
 		return wftest.SubmitAt("CodeFixCrossCheck", crossCheckOut{Conflicts: []planConflict{{Fix: f.ID, Reopens: h.ID, Reason: "the guard goes", Repeats: repeats}}})
 	}
 	round := func(k int) []wftest.Step {
-		return []wftest.Step{roastRound(NotConverged, 2, fmt.Sprintf("/records/demo-roast-pr-%d.md", k)), wftest.SubmitAt("StepBackAgent", stepBackLocal()), r.scopeStep(),
+		return []wftest.Step{codePlanRoast(t, ledger, k, f, g), wftest.SubmitAt("StepBackAgent", stepBackLocal()), r.scopeStep(),
 			wftest.SubmitAt("CodeFixPropose", planOf(f.ID, g.ID))}
 	}
+	land := codePlanLandings(t, r, ledger, g.ID)
 	steps := []wftest.Step{designDone(), codeDrained()}
-	steps = append(append(steps, round(1)...), cc(false), wftest.SubmitAt("CodeConflictStepBack", stepBackLocal()), codeDrained())
-	steps = append(append(steps, round(2)...), wftest.SubmitAt("CodeFixCrossCheck", crossCheckOut{Conflicts: []planConflict{}}), codeDrained())
-	steps = append(append(steps, round(3)...), cc(false), codeDrained())
-	steps = append(append(steps, round(4)...), cc(true), codeDrained())
+	steps = append(append(steps, round(1)...), cc(false), wftest.SubmitAt("CodeConflictStepBack", stepBackLocal()), land(1))
+	steps = append(append(steps, round(2)...), wftest.SubmitAt("CodeFixCrossCheck", crossCheckOut{Conflicts: []planConflict{}}), land(2))
+	steps = append(append(steps, round(3)...), cc(false), land(3))
+	steps = append(append(steps, round(4)...), cc(true), land(4))
 	tr := r.run(t, Options{Autonomous: true}, steps...)
 	if routeVisits(tr, "CodeConflictStepBack") != 1 || routeVisits(tr, "CodeFixImpasse") != 3 {
 		t.Fatalf("route %v", tr.Route())
@@ -515,13 +586,14 @@ func TestCodeForcedRoundWithoutAValidStepBackSpendsNothing(t *testing.T) {
 	cc := func(c []planConflict) wftest.Step {
 		return wftest.SubmitAt("CodeFixCrossCheck", crossCheckOut{Conflicts: c})
 	}
+	land := codePlanLandings(t, r, ledger, g.ID)
 	steps := []wftest.Step{designDone(), codeDrained()}
 	for k := 1; k <= 5; k++ {
 		step := wftest.SubmitAt("StepBackAgent", stepBackLocal())
 		if k == 3 {
 			step = wftest.Fail[StepBackAgent, StepBackResult](nil, wf.FailBlocked, "the step-back cannot read the ledger")
 		}
-		steps = append(steps, roastRound(NotConverged, 2, fmt.Sprintf("/records/demo-roast-pr-%d.md", k)), step, r.scopeStep(),
+		steps = append(steps, codePlanRoast(t, ledger, k, f, g), step, r.scopeStep(),
 			wftest.SubmitAt("CodeFixPropose", planOf(f.ID, g.ID)))
 		switch k {
 		case 4:
@@ -531,7 +603,7 @@ func TestCodeForcedRoundWithoutAValidStepBackSpendsNothing(t *testing.T) {
 		default:
 			steps = append(steps, cc([]planConflict{}))
 		}
-		steps = append(steps, codeDrained())
+		steps = append(steps, land(k))
 	}
 	tr := r.run(t, Options{Autonomous: true}, steps...)
 	if routeVisits(tr, "CodeFixImpasse") != 2 {
@@ -558,7 +630,7 @@ func TestCodeWorkItemsCarryANotLandedCause(t *testing.T) {
 		{ID: "F0", Title: "fix-code-0: earlier", Status: bd.Closed, Description: "Earlier plan.\n" + entryLine(f.ID, 1) + "\n\n" + unlandedLinePrefix + cause},
 	})
 	steps := append(round1Steps(r), codePlanned(f.ID, g.ID)...)
-	steps = append(append(steps, codeDrained(), roastRound(Converged, 0, topReport2)), routeBacksToSpent(r, DepthQuick, 2, f.ID, g.ID)...)
+	steps = append(steps, codeDrained(), roastRound(Converged, 0, topReport2))
 	tr := r.run(t, Options{Autonomous: true}, append(steps, reportSteps()...)...)
 	if tr.Terminal() != "Done" {
 		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())

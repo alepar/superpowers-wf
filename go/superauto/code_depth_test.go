@@ -86,6 +86,26 @@ func codeRoundsNeverConverge(r *topRun, n int, fs ...ReportFinding) {
 	wftest.Set(r.world, bd.ListByLabel("sp:E1"), beads)
 }
 
+// The capped roast still confirms the repeated Blocking and publishes its
+// typed outcome. The depth schedule must park it without another fix.
+func cappedDepthRoast(t *testing.T, ledger *string, round int, finding Finding) wftest.Step {
+	t.Helper()
+	written := false
+	return wftest.SubmitAt("fakeRoastRound", repeatRoastResult(func() RoastResult {
+		if !written {
+			l, err := Parse(*ledger)
+			if err != nil {
+				t.Fatal(err)
+			}
+			*ledger = l.Merge(SourceCodeRoast, round, []Finding{finding}).Render()
+			written = true
+		}
+		return RoastResult{Verdict: Capped, Blocking: 1,
+			Report:        wf.Ref[RoastReport]{Path: fmt.Sprintf("/records/demo-roast-pr-%d.md", round)},
+			RoundFindings: []RoundFinding{{ID: finding.ID, Severity: finding.Severity, Provenance: ProvenanceRegression}}}
+	}))
+}
+
 // The code roast follows the depth schedule (fix-loop-depth §4, §5): a loop
 // that never converges runs the depth's fix rounds, the third round of a
 // cycle is a forced step-back, and the round after the last fix round is
@@ -111,13 +131,14 @@ func TestCodeRoastFollowsTheDepthSchedule(t *testing.T) {
 			codeLedgerWorld(t, r, &ledger)
 			last := tc.fixes + 1
 			codeRoundsNeverConverge(r, last, rf)
+			land := codePlanLandings(t, r, &ledger, f.ID)
 			steps := []wftest.Step{designDone(), codeDrained()}
 			for k := 1; k <= tc.fixes; k++ {
-				steps = append(steps, roastRound(NotConverged, 1, fmt.Sprintf("/records/demo-roast-pr-%d.md", k)),
+				steps = append(steps, codePlanRoast(t, &ledger, k, f),
 					wftest.SubmitAt("StepBackAgent", stepBackLocal()), r.scopeStep())
-				steps = append(append(steps, codePlanned(f.ID)...), codeDrained())
+				steps = append(append(steps, codePlanned(f.ID)...), land(k))
 			}
-			steps = append(steps, roastRound(Capped, 1, fmt.Sprintf("/records/demo-roast-pr-%d.md", last)))
+			steps = append(steps, cappedDepthRoast(t, &ledger, last, f))
 			tr := r.run(t, Options{}, append(steps, wftest.AnswerAt("finish/Menu", "coordinator"))...)
 			if tr.Terminal() != "Done" {
 				t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
@@ -186,18 +207,16 @@ func TestCodeEarlyRedesignIsTheCyclesStepBack(t *testing.T) {
 	redesign := wftest.SubmitAt("StepBackAgent", StepBackResult{
 		Decision: "redesign", Triggers: []string{"recurrence"}, Summary: "s", Pattern: "p", Clusters: []StepBackCluster{},
 		Redesign: &StepBackRedesign{Changes: "c", To: "t", Dissolves: []string{"d"}, Remains: []string{"r"}, Scope: "inside", Recommendation: "x"}})
-	round := func(k int) wftest.Step {
-		return roastRound(NotConverged, 1, fmt.Sprintf("/records/demo-roast-pr-%d.md", k))
-	}
+	land := codePlanLandings(t, r, &ledger, f.ID)
 	steps := []wftest.Step{designDone(), codeDrained(),
-		round(1), redesign, wftest.SubmitAt("fakeRedesignRun", RedesignResult{Outcome: Applied}), codeDrained(),
-		round(2), redesign, r.scopeStep()}
-	steps = append(append(steps, codePlanned(f.ID)...), codeDrained())
+		codePlanRoast(t, &ledger, 1, f), redesign, wftest.SubmitAt("fakeRedesignRun", RedesignResult{Outcome: Applied, Base: headH1, Head: headH2, AmendRounds: 1}), codeDrained(),
+		codePlanRoast(t, &ledger, 2, f), redesign, r.scopeStep()}
+	steps = append(append(steps, codePlanned(f.ID)...), land(2))
 	for k := 3; k <= 5; k++ {
-		steps = append(steps, round(k), wftest.SubmitAt("StepBackAgent", stepBackLocal()), r.scopeStep())
-		steps = append(append(steps, codePlanned(f.ID)...), codeDrained())
+		steps = append(steps, codePlanRoast(t, &ledger, k, f), wftest.SubmitAt("StepBackAgent", stepBackLocal()), r.scopeStep())
+		steps = append(append(steps, codePlanned(f.ID)...), land(k))
 	}
-	steps = append(steps, roastRound(Capped, 1, "/records/demo-roast-pr-6.md"))
+	steps = append(steps, cappedDepthRoast(t, &ledger, 6, f))
 	tr := r.run(t, Options{Autonomous: true}, append(steps, reportSteps()...)...)
 	if tr.Terminal() != "Done" {
 		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
@@ -273,19 +292,17 @@ func TestCodeRedesignJournalsItsCycle(t *testing.T) {
 	r.params[DepthParam] = DepthDeep
 	codeLedgerWorld(t, r, &ledger)
 	codeRoundsNeverConverge(r, 9, rf)
-	round := func(k int) wftest.Step {
-		return roastRound(NotConverged, 1, fmt.Sprintf("/records/demo-roast-pr-%d.md", k))
-	}
+	land := codePlanLandings(t, r, &ledger, f.ID)
 	steps := []wftest.Step{designDone(), codeDrained(),
-		round(1), wftest.SubmitAt("StepBackAgent", StepBackResult{
+		codePlanRoast(t, &ledger, 1, f), wftest.SubmitAt("StepBackAgent", StepBackResult{
 			Decision: "redesign", Triggers: []string{"recurrence"}, Summary: "s", Pattern: "p", Clusters: []StepBackCluster{},
 			Redesign: &StepBackRedesign{Changes: "c", To: "t", Dissolves: []string{"d"}, Remains: []string{"r"}, Scope: "inside", Recommendation: "x"}}),
-		wftest.SubmitAt("fakeRedesignRun", RedesignResult{Outcome: Applied}), codeDrained()}
+		wftest.SubmitAt("fakeRedesignRun", RedesignResult{Outcome: Applied, Base: headH1, Head: headH2, AmendRounds: 1}), codeDrained()}
 	for k := 2; k <= 8; k++ {
-		steps = append(steps, round(k), wftest.SubmitAt("StepBackAgent", stepBackLocal()), r.scopeStep())
-		steps = append(append(steps, codePlanned(f.ID)...), codeDrained())
+		steps = append(steps, codePlanRoast(t, &ledger, k, f), wftest.SubmitAt("StepBackAgent", stepBackLocal()), r.scopeStep())
+		steps = append(append(steps, codePlanned(f.ID)...), land(k))
 	}
-	steps = append(steps, roastRound(Capped, 1, "/records/demo-roast-pr-9.md"))
+	steps = append(steps, cappedDepthRoast(t, &ledger, 9, f))
 	tr := r.run(t, Options{Autonomous: true}, append(steps, reportSteps()...)...)
 	if tr.Terminal() != "Done" {
 		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
@@ -322,13 +339,14 @@ func TestSpentFindingsParkBesideARealEscalation(t *testing.T) {
 	r.params[DepthParam] = DepthQuick
 	codeLedgerWorld(t, r, &ledger)
 	codeRoundsNeverConverge(r, 3, rf)
+	land := codePlanLandings(t, r, &ledger, f.ID)
 	steps := []wftest.Step{designDone(), codeDrained()}
 	for k := 1; k <= 2; k++ {
-		steps = append(steps, roastRound(NotConverged, 1, fmt.Sprintf("/records/demo-roast-pr-%d.md", k)),
+		steps = append(steps, codePlanRoast(t, &ledger, k, f),
 			wftest.SubmitAt("StepBackAgent", stepBackLocal()), r.scopeStep())
-		steps = append(append(steps, codePlanned(f.ID)...), codeDrained())
+		steps = append(append(steps, codePlanned(f.ID)...), land(k))
 	}
-	steps = append(steps, roastRound(Capped, 1, "/records/demo-roast-pr-3.md"), wftest.AnswerAt("FindingDecision", string(findingKeepAndFile)),
+	steps = append(steps, cappedDepthRoast(t, &ledger, 3, f), wftest.AnswerAt("FindingDecision", string(findingKeepAndFile)),
 		wftest.AnswerAt("finish/Menu", "coordinator"))
 	tr := r.run(t, Options{}, steps...)
 	if tr.Terminal() != "Done" {
@@ -409,22 +427,23 @@ func TestCodeCycleTwoRedesignIsJournaled(t *testing.T) {
 	redesign := wftest.SubmitAt("StepBackAgent", StepBackResult{
 		Decision: "redesign", Triggers: []string{"recurrence"}, Summary: "s", Pattern: "p", Clusters: []StepBackCluster{},
 		Redesign: &StepBackRedesign{Changes: "c", To: "t", Dissolves: []string{"d"}, Remains: []string{"r"}, Scope: "inside", Recommendation: "x"}})
+	land := codePlanLandings(t, r, &ledger, f.ID)
 	steps := []wftest.Step{designDone(), codeDrained()}
 	for k := 1; k <= 8; k++ {
-		steps = append(steps, roastRound(NotConverged, 1, fmt.Sprintf("/records/demo-roast-pr-%d.md", k)))
+		steps = append(steps, codePlanRoast(t, &ledger, k, f))
 		if k == 3 || k == 4 {
 			if k == 3 { // cycle 1's forced round, answered local
 				steps = append(steps, wftest.SubmitAt("StepBackAgent", stepBackLocal()), r.scopeStep())
-				steps = append(append(steps, codePlanned(f.ID)...), codeDrained())
+				steps = append(append(steps, codePlanned(f.ID)...), land(k))
 				continue
 			}
-			steps = append(steps, redesign, wftest.SubmitAt("fakeRedesignRun", RedesignResult{Outcome: Applied}), codeDrained())
+			steps = append(steps, redesign, wftest.SubmitAt("fakeRedesignRun", RedesignResult{Outcome: Applied, Base: headH1, Head: headH2, AmendRounds: 1}), codeDrained())
 			continue
 		}
 		steps = append(steps, wftest.SubmitAt("StepBackAgent", stepBackLocal()), r.scopeStep())
-		steps = append(append(steps, codePlanned(f.ID)...), codeDrained())
+		steps = append(append(steps, codePlanned(f.ID)...), land(k))
 	}
-	steps = append(steps, roastRound(Capped, 1, "/records/demo-roast-pr-9.md"))
+	steps = append(steps, cappedDepthRoast(t, &ledger, 9, f))
 	tr := r.run(t, Options{Autonomous: true}, append(steps, reportSteps()...)...)
 	if tr.Terminal() != "Done" {
 		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())

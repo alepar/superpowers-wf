@@ -372,33 +372,34 @@ func TestFuzzDesign(t *testing.T) {
 		known: fakeRoastStops,
 		seeds: fuzzDesignSeeds + 16,
 		unreachable: map[string]string{
-			"super-design/ConflictStepBack":                          "fixture limit: the fuzz world's ledger holds no fixed or dissolved finding, so no cross-check conflict validates (conflictsAgainst); the early step-back is exercised by TestCrossCheckConflictIsAnEarlyStepBack",
-			"super-design/CursorGateRepair":                          "fixture limit: this world has no pending task for cursor correction; graph refusal after correction is exercised by TestCursorAutomaticSizeRepair/graph_refusal",
-			"super-design/CursorSizeRepair":                          "fixture limit: this world has no pending task for cursor correction; the size route is exercised by TestCursorMissingSizeGoesToTheSizeRepair",
-			"super-design/CursorTrackerRepair":                       "fixture limit: this world has no pending task for cursor correction; the tracker route is exercised by TestCursorRefusedCorrectionGoesToTheTrackerRepairThenIsExcluded",
-			"super-design/redesign-cycle/BeadsFiledRepair":           "as redesign-cycle/Started",
-			"super-design/ScopeSizeGateRepair":                       "fixture limit: the sound fixture tree never refuses after a size repair; that refusal is exercised by TestScopeSizeRepairGraphRefusal",
-			"super-design/ScopeReason":                               "the small fixed tree stays within scope budgets; exceeded-budget routes are exercised by TestScopeFlatTreeWaitsForPersonInEveryMode and TestReservedScopeGateDelivery",
-			"super-design/design-local-s1/LocalBrainstorm":           "the plain design world has no needs-design epic to descend into; fuzzed by TestFuzzLocalDesign",
-			"super-design/design-local-s1/LocalKeyAbs":               "as LocalBrainstorm",
-			"super-design/design-local-s1/LocalDecompose":            "as LocalBrainstorm",
-			"super-design/design-local-s1/LocalPromoReview":          "as LocalBrainstorm",
-			"super-design/design-local-s1/LocalRepair":               "as LocalBrainstorm",
-			"super-design/design-local-s1/LocalStepBack":             "as LocalBrainstorm",
-			"super-design/redesign-cycle/Started":                    "entered on a step-back redesign decision; fuzzed by TestFuzzRedesign",
-			"super-design/redesign-cycle/super-roast/fakeRoastRound": "as redesign-cycle/Started",
-			"super-design/design-local-s1/LocalPromoteGateRepair":    "as LocalBrainstorm",
-			"super-design/design-local-s1/LocalPromoteTrackerRepair": "as LocalBrainstorm",
-			"super-design/design-local-s1/LocalClearTrackerRepair":   "as LocalBrainstorm",
-			"super-design/redesign-cycle/LedgerDecisionGateRepair":   "as redesign-cycle/Started",
-			"super-design/redesign-cycle/LedgerFixerGateRepair":      "as redesign-cycle/Started",
-			"super-design/redesign-cycle/LedgerOnwardGateRepair":     "as redesign-cycle/Started",
-			"super-design/redesign-cycle/RedesignGateRepair":         "as redesign-cycle/Started",
-			"super-design/redesign-cycle/BeadsFiledTrackerRepair":    "as redesign-cycle/Started",
-			"super-design/redesign-cycle/BeadsWireTrackerRepair":     "as redesign-cycle/Started",
-			"super-design/GraphPassTrackerRepair":                    "fixture limit, not by design: the design world's gate tree has no beads, so the judge's check refuses an added edge before GraphPassApply writes it",
-			"super-design/LedgerDecisionGateRepair":                  ledgerRepairs("")["LedgerDecisionGateRepair"],
-			"super-design/LedgerFixerGateRepair":                     ledgerRepairs("")["LedgerFixerGateRepair"],
+			"super-design/ConflictStepBack":                            "fixture limit: the fuzz world's ledger holds no fixed or dissolved finding, so no cross-check conflict validates (conflictsAgainst); the early step-back is exercised by TestCrossCheckConflictIsAnEarlyStepBack",
+			"super-design/CursorGateRepair":                            "fixture limit: this world has no pending task for cursor correction; graph refusal after correction is exercised by TestCursorAutomaticSizeRepair/graph_refusal",
+			"super-design/CursorSizeRepair":                            "fixture limit: this world has no pending task for cursor correction; the size route is exercised by TestCursorMissingSizeGoesToTheSizeRepair",
+			"super-design/CursorTrackerRepair":                         "fixture limit: this world has no pending task for cursor correction; the tracker route is exercised by TestCursorRefusedCorrectionGoesToTheTrackerRepairThenIsExcluded",
+			"super-design/redesign-cycle/BeadsFiledRepair":             "as redesign-cycle/Started",
+			"super-design/ScopeSizeGateRepair":                         "fixture limit: the sound fixture tree never refuses after a size repair; that refusal is exercised by TestScopeSizeRepairGraphRefusal",
+			"super-design/ScopeReason":                                 "the small fixed tree stays within scope budgets; exceeded-budget routes are exercised by TestScopeFlatTreeWaitsForPersonInEveryMode and TestReservedScopeGateDelivery",
+			"super-design/design-local-s1/LocalBrainstorm":             "the plain design world has no needs-design epic to descend into; fuzzed by TestFuzzLocalDesign",
+			"super-design/design-local-s1/LocalKeyAbs":                 "as LocalBrainstorm",
+			"super-design/design-local-s1/LocalDecompose":              "as LocalBrainstorm",
+			"super-design/design-local-s1/LocalPromoReview":            "as LocalBrainstorm",
+			"super-design/design-local-s1/LocalRepair":                 "as LocalBrainstorm",
+			"super-design/design-local-s1/LocalStepBack":               "as LocalBrainstorm",
+			"super-design/redesign-cycle/Started":                      "entered on a step-back redesign decision; fuzzed by TestFuzzRedesign",
+			"super-design/redesign-cycle/super-roast/fakeRoastRound":   "as redesign-cycle/Started",
+			"super-design/redesign-cycle/fix-verification/ReviewFixes": "scoped amendment follow-up fuzzed by TestFuzzRedesign",
+			"super-design/design-local-s1/LocalPromoteGateRepair":      "as LocalBrainstorm",
+			"super-design/design-local-s1/LocalPromoteTrackerRepair":   "as LocalBrainstorm",
+			"super-design/design-local-s1/LocalClearTrackerRepair":     "as LocalBrainstorm",
+			"super-design/redesign-cycle/LedgerDecisionGateRepair":     "as redesign-cycle/Started",
+			"super-design/redesign-cycle/LedgerFixerGateRepair":        "as redesign-cycle/Started",
+			"super-design/redesign-cycle/LedgerOnwardGateRepair":       "as redesign-cycle/Started",
+			"super-design/redesign-cycle/RedesignGateRepair":           "as redesign-cycle/Started",
+			"super-design/redesign-cycle/BeadsFiledTrackerRepair":      "as redesign-cycle/Started",
+			"super-design/redesign-cycle/BeadsWireTrackerRepair":       "as redesign-cycle/Started",
+			"super-design/GraphPassTrackerRepair":                      "fixture limit, not by design: the design world's gate tree has no beads, so the judge's check refuses an added edge before GraphPassApply writes it",
+			"super-design/LedgerDecisionGateRepair":                    ledgerRepairs("")["LedgerDecisionGateRepair"],
+			"super-design/LedgerFixerGateRepair":                       ledgerRepairs("")["LedgerFixerGateRepair"],
 		},
 	}.run(t)
 }
@@ -411,20 +412,57 @@ func TestFuzzRedesign(t *testing.T) {
 		t.Fatal(err)
 	}
 	params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}
-	draft := func(status StartStatus, lastGood string) AmendDraft {
-		return AmendDraft{Status: status, LastGood: lastGood, Amend: AmendRecord{Loop: LoopDesign, Cycle: 1}}
+	draft := func(status StartStatus, lastGood string, claimed ...string) AmendDraft {
+		return AmendDraft{Status: status, LastGood: lastGood, Claimed: claimed, Amend: AmendRecord{Loop: LoopDesign, Cycle: 1}}
+	}
+	const baselineSeeds = 192
+	finding := roastIn("§ Goal", "the amended transition breaks the deadline", "Blocking")
+	withFinding := NewLedger().Merge(SourceAmendRoast, 3, []Finding{finding})
+	ids := []string{finding.ID}
+	scoped := RoastResult{Verdict: NotConverged, Blocking: 1, Report: wf.Ref[RoastReport]{Path: "r.md"},
+		RoundFindings: []RoundFinding{{ID: finding.ID, Severity: finding.Severity, Provenance: ProvenanceEarlier}}}
+	// The second draft can claim the fix whether or not the first draft did.
+	// Use both ledger histories to seed valid named review evidence.
+	var reviewed []any
+	for _, ledger := range []Ledger{withFinding, withFinding.Claim(ids)} {
+		attempted := ledger.RequireFixVerification(ids).RouteBack("amend-design-1", ids).Claim(ids)
+		for _, tip := range []string{headH2, headH3} {
+			_, key, ok := attempted.BindFixVerification(finding.ID, tip)
+			if !ok {
+				t.Fatal("amend fuzz fixture did not produce a bound review key")
+			}
+			reviewed = append(reviewed, FixVerificationResult{Receipts: []FixVerificationReceipt{{
+				FixVerificationKey: key, Disposition: FixVerified, Evidence: "The exact amendment restored the transition deadline.",
+			}}})
+		}
 	}
 	fuzzSuite{
+		validFor: func(seed int64) map[string][]any {
+			if seed < baselineSeeds {
+				return nil
+			}
+			return map[string][]any{
+				"Started":        {draft(AmendWritten, "last-good-2", ids...)},
+				"fakeRoastRound": {scoped},
+				"ReviewFixes":    reviewed,
+			}
+		},
 		factoryFor: func(seed int64) func() *wftest.Sim {
 			return func() *wftest.Sim {
-				w := trackerVariant(gateVariant(redesignWorld(), seed), seed)
+				w := redesignWorld()
+				if seed >= baselineSeeds {
+					l := withFinding
+					diff := diffOf(strings.Replace(site2Spec, "goal text", "old goal", 1), site2Spec)
+					w = site2World(t, &l, diff)
+				}
+				w = trackerVariant(gateVariant(w, seed), seed)
 				// A lastGood the agent made up is a ref git cannot resolve.
 				wftest.UnknownFails(w, "git", "rev_parse", "fatal: ambiguous argument: unknown revision")
 				wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.md").In("/wt")), shell.Result{Stdout: string(filed) + "\n"})
 				return wftest.New(redesignHarness(), wftest.WithAssets(root), wftest.WithParams(params), wftest.WithWorld(w))
 			}
 		},
-		seeds: 192, // lastGood is pattern-checked now: off-pattern answers are refused, so fewer seeds pass Started
+		seeds: baselineSeeds + 48, // retain the original tracker and graph seeds
 		unreachable: with(ledgerRepairs("redesign-cycle/"), map[string]string{
 			"redesign-cycle/BeadsFiledRepair": "fixture limit, not by design: the fuzz world's amend record names only identities of the tree; the repair is exercised by TestAmendIdentityRepairAcceptsOnlyIdentityEdits",
 		}),
@@ -439,8 +477,8 @@ func TestFuzzRedesign(t *testing.T) {
 	}.run(t)
 }
 
-// The real super-roast, in PR mode on even seeds and design mode on odd ones,
-// in the scripted roast world of roast_test.go.
+// The real super-roast, in opted-in PR mode on even seeds and full design mode
+// on odd ones, in the scripted roast world of roast_test.go.
 func TestFuzzRoast(t *testing.T) {
 	dirs := map[int64]string{}
 	dirOf := func(seed int64) string {
@@ -456,6 +494,8 @@ func TestFuzzRoast(t *testing.T) {
 		in, lane := settledByFix(prInput(2), prRoundKey), "correctness"
 		if seed%2 == 1 {
 			in, lane = settledByFix(designInput(2), designRoundKey), "premortem"
+		} else {
+			in.Cycle = &RoastCycle{Base: "basesha", Fixes: []string{"headsha"}}
 		}
 		r := newRoastRunIn(t, dirOf(seed), in, []string{lane}, readyOK, false)
 		l := NewLedger().Merge(in.Source, 1, []Finding{prior})
@@ -482,7 +522,13 @@ func TestFuzzRoast(t *testing.T) {
 				Command: "go test ./...", Output: "guard accepts a nil value", Scenario: "A nil reaches the guard and is accepted."}, RoastSeatVote{Verdict: "REJECT", Severity: "FYI", Evidence: "seat evidence"},
 				RoastSeatVote{Verdict: "UNVERIFIED", Severity: "FYI", Evidence: "e"}},
 			"RoastIdentityJudge": {RoastIdentityVote{SameDefect: "yes"}, RoastIdentityVote{SameDefect: "no"}},
-			"RoastReporter":      {okReport},
+			"RoastProvenanceJudge": {
+				RoastProvenanceResult{Rows: []RoastProvenanceRow{}},
+				RoastProvenanceResult{Rows: []RoastProvenanceRow{
+					{Group: "f1", Provenance: ProvenanceIntroduced, Evidence: "headsha replaced the nil guard"},
+				}},
+			},
+			"RoastReporter": {okReport},
 		},
 		unreachable: map[string]string{
 			"super-roast/RoastHandAssemble": "not by design: entered when assemble-args exits 4, and the hand agent must write the args file itself (a side effect the driver does not emulate); covered by the scripted standalone scenario in roast_test.go",

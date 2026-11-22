@@ -15,8 +15,10 @@ import (
 
 // The person holds the workflow once invented are routes now, and no route
 // of today's definitions enters ScopeSizeHold, ScopeBriefHold, BeadsFiledHold
-// or AmendRoastSettledHold. A run that was already waiting at one must still
-// be answerable after it is adopted onto this definition. Each journal in
+// or AmendRoastSettledHold. Already offered holds remain answerable on
+// compatible definitions. The changed redesign result and amendment-roast
+// contracts require a pin. Synthetic journals exercise the two affected
+// answers. Each journal in
 // testdata/replay/hold-*-d683a972.json was recorded on d683a972 (the last
 // definition whose routes reach all five holds) and ends with its gate open.
 // The three design journals reach their hold after a coverage round: the
@@ -65,25 +67,18 @@ func TestRunsWaitingAtALegacyHoldAreStillAnswerable(t *testing.T) {
 			if err := json.Unmarshal(raw, &old); err != nil {
 				t.Fatal(err)
 			}
-			j := wf.MemJournal()
 			run := old.Records[0].Run
-			unlock, err := j.Lock(run)
-			if err != nil {
-				t.Fatal(err)
-			}
-			for _, r := range old.Records {
-				if err := j.Append(r); err != nil {
-					t.Fatal(err)
-				}
-			}
-			unlock()
 			// The recorded asset root: the run keeps reading its own assets.
 			root := old.Assets
 			reg := wf.NewAdapters()
 			if err := reg.Register(tc.world(root)); err != nil {
 				t.Fatal(err)
 			}
-			e := wf.NewEngine(j, reg, wf.EngineOptions{Workspace: absoluteTestPath(t, "."), Assets: skillsRootFor(t), Defs: []*wf.Def{tc.def()}, Adopt: true, RunDir: func(wf.RunID) string { return t.TempDir() }})
+			pinReason := map[string]string{
+				"BeadsFiledHold":        "redesignRun (child redesign-cycle",
+				"AmendRoastSettledHold": "redesign-cycle/AmendRoastSettledHold (child super-roast",
+			}[tc.hold]
+			j, e := openReplayBehavior(t, old.Records, reg, wf.EngineOptions{Workspace: absoluteTestPath(t, "."), Assets: skillsRootFor(t), Defs: []*wf.Def{tc.def()}, Adopt: true, RunDir: func(wf.RunID) string { return t.TempDir() }}, pinReason)
 			ins, err := e.Next(run, "")
 			if err != nil {
 				t.Fatalf("next after adoption: %v", err)
@@ -103,7 +98,7 @@ func TestRunsWaitingAtALegacyHoldAreStillAnswerable(t *testing.T) {
 			if _, err := e.Next(run, ""); err != nil {
 				t.Fatalf("next after the answer: %v", err)
 			}
-			unlock, err = j.Lock(run)
+			unlock, err := j.Lock(run)
 			if err != nil {
 				t.Fatal(err)
 			}

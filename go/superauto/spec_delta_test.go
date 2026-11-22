@@ -68,11 +68,20 @@ func diffOf(oldSpec, newSpec string) string {
 	return b.String()
 }
 
+func requireSpecDelta(t *testing.T, diff, spec string, claimed ...string) SpecDeltaResult {
+	t.Helper()
+	got, ok := specDelta(diff, spec, claimed...)
+	if !ok {
+		t.Fatalf("could not map patch: %s", diff)
+	}
+	return got
+}
+
 func TestSpecDeltaClosureOneHopBothWays(t *testing.T) {
 	// Gamma changes. Gamma links Alpha (forward); Delta Section names Gamma
 	// (reverse). Alpha names Beta, which is two hops from Gamma: out.
 	spec := strings.Replace(deltaSpec, "only.", "only, changed.", 1)
-	got := specDelta(diffOf(deltaSpec, spec), spec)
+	got := requireSpecDelta(t, diffOf(deltaSpec, spec), spec)
 	if got.NoChange {
 		t.Fatal("NoChange on a real diff")
 	}
@@ -86,7 +95,7 @@ func TestSpecDeltaClosureOneHopBothWays(t *testing.T) {
 
 func TestSpecDeltaOwnBodyNeverAncestor(t *testing.T) {
 	spec := strings.Replace(deltaSpec, "child body", "child body2", 1)
-	got := specDelta(diffOf(deltaSpec, spec), spec)
+	got := requireSpecDelta(t, diffOf(deltaSpec, spec), spec)
 	// Neither Alpha (H2 above) nor Title (H1) enters: only the H3 changed and
 	// nothing references it or is referenced by it.
 	if want := []string{"Inner Part"}; !reflect.DeepEqual(got.Delta, want) {
@@ -96,7 +105,7 @@ func TestSpecDeltaOwnBodyNeverAncestor(t *testing.T) {
 
 func TestSpecDeltaAddedSection(t *testing.T) {
 	spec := strings.Replace(deltaSpec, "## Epsilon\n", "## Zeta\n\nnew\n\n## Epsilon\n", 1)
-	got := specDelta(diffOf(deltaSpec, spec), spec)
+	got := requireSpecDelta(t, diffOf(deltaSpec, spec), spec)
 	if want := []string{"Zeta"}; !reflect.DeepEqual(got.Changed, want) {
 		t.Errorf("Changed = %v, want %v", got.Changed, want)
 	}
@@ -104,7 +113,7 @@ func TestSpecDeltaAddedSection(t *testing.T) {
 
 func TestSpecDeltaRenamedHeading(t *testing.T) {
 	spec := strings.Replace(deltaSpec, "## Beta\n", "## Beta Renamed\n", 1)
-	got := specDelta(diffOf(deltaSpec, spec), spec)
+	got := requireSpecDelta(t, diffOf(deltaSpec, spec), spec)
 	if want := []string{"Beta Renamed"}; !reflect.DeepEqual(got.Changed, want) {
 		t.Errorf("Changed = %v, want %v", got.Changed, want)
 	}
@@ -113,7 +122,7 @@ func TestSpecDeltaRenamedHeading(t *testing.T) {
 func TestSpecDeltaDeletedHeadingChangesHolder(t *testing.T) {
 	// "## Beta" is removed; its body now sits in Inner Part's own body.
 	spec := strings.Replace(deltaSpec, "## Beta\n\n", "", 1)
-	got := specDelta(diffOf(deltaSpec, spec), spec)
+	got := requireSpecDelta(t, diffOf(deltaSpec, spec), spec)
 	if want := []string{"Inner Part"}; !reflect.DeepEqual(got.Changed, want) {
 		t.Errorf("Changed = %v, want %v", got.Changed, want)
 	}
@@ -127,8 +136,7 @@ func TestSpecDeltaFencedHashIsNotAHeading(t *testing.T) {
 	}
 }
 
-func TestSpecDeltaUnparseableOrDeletedIsFullList(t *testing.T) {
-	full := []string{"Title", "Alpha", "Inner Part", "Beta", "Gamma", "Delta Section", "Epsilon"}
+func TestSpecDeltaRejectsUnmappableChanges(t *testing.T) {
 	for name, d := range map[string]string{
 		"garbage":      "this is not a diff\n",
 		"deleted file": "diff --git a/s.md b/s.md\ndeleted file mode 100644\n--- a/s.md\n+++ /dev/null\n@@ -1,2 +0,0 @@\n-a\n-b\n",
@@ -137,16 +145,15 @@ func TestSpecDeltaUnparseableOrDeletedIsFullList(t *testing.T) {
 		"two files":    diffOf("a\nb", "a\nc") + "diff --git a/t.md b/t.md\n--- a/t.md\n+++ b/t.md\n@@ -1 +1 @@\n-a\n+b\n",
 		"past the end": "diff --git a/s.md b/s.md\n--- a/s.md\n+++ b/s.md\n@@ -99 +99 @@\n-x\n+y\n",
 	} {
-		got := specDelta(d, deltaSpec)
-		if got.NoChange || !reflect.DeepEqual(got.Delta, full) {
-			t.Errorf("%s: got %+v, want full list %v", name, got, full)
+		if got, ok := specDelta(d, deltaSpec); ok {
+			t.Errorf("%s: mapped an invalid patch to %+v", name, got)
 		}
 	}
 }
 
 func TestSpecDeltaEmptyDiffIsNoChange(t *testing.T) {
 	for _, d := range []string{"", "\n  \n"} {
-		got := specDelta(d, deltaSpec)
+		got := requireSpecDelta(t, d, deltaSpec)
 		if !got.NoChange || got.Delta != nil || got.Changed != nil {
 			t.Errorf("diff %q: got %+v, want NoChange with nil Delta", d, got)
 		}
@@ -184,7 +191,7 @@ func TestSpecDeltaClaimedAnchors(t *testing.T) {
 	spec := strings.Replace(deltaSpec, "child body", "child body2", 1)
 	diff := diffOf(deltaSpec, spec)
 	// Epsilon was not touched; its claim adds it, with no closure of its own.
-	got := specDelta(diff, spec, "§ Epsilon: the fence")
+	got := requireSpecDelta(t, diff, spec, "§ Epsilon: the fence")
 	if want := []string{"Inner Part", "Epsilon"}; !reflect.DeepEqual(got.Delta, want) {
 		t.Errorf("Delta = %v, want %v", got.Delta, want)
 	}
@@ -192,16 +199,16 @@ func TestSpecDeltaClaimedAnchors(t *testing.T) {
 		t.Errorf("Changed = %v, want the pre-closure set %v", got.Changed, want)
 	}
 	// A claimed Gamma brings Gamma only, not the sections Gamma references.
-	if got := specDelta(diff, spec, "Gamma"); !reflect.DeepEqual(got.Delta, []string{"Inner Part", "Gamma"}) {
+	if got := requireSpecDelta(t, diff, spec, "Gamma"); !reflect.DeepEqual(got.Delta, []string{"Inner Part", "Gamma"}) {
 		t.Errorf("claimed Gamma: Delta = %v", got.Delta)
 	}
-	// An unresolvable claimed anchor gives the full list; Changed is unchanged.
-	got = specDelta(diff, spec, "R7")
-	if want := specSectionNames(specSections(spec)); !reflect.DeepEqual(got.Delta, want) || !reflect.DeepEqual(got.Changed, []string{"Inner Part"}) {
+	// An unresolved claim leaves the mapped scope unchanged.
+	got = requireSpecDelta(t, diff, spec, "R7")
+	if want := []string{"Inner Part"}; !reflect.DeepEqual(got.Delta, want) || !reflect.DeepEqual(got.Changed, want) {
 		t.Errorf("unresolvable claim: %+v", got)
 	}
 	// A no-op amend stays a no-op whatever it claims.
-	if got := specDelta("", deltaSpec, "Gamma"); !got.NoChange {
+	if got := requireSpecDelta(t, "", deltaSpec, "Gamma"); !got.NoChange {
 		t.Errorf("empty diff with a claim: %+v", got)
 	}
 }
@@ -275,7 +282,7 @@ func TestSpecDeltaClaimedLocationFromKeys(t *testing.T) {
 		t.Fatalf("anchor %q", e.Anchor)
 	}
 	changed := strings.Replace(labelSpec, "unchanged text", "unchanged text, edited", 1)
-	got := specDelta(diffOf(labelSpec, changed), changed, strings.Join(entryLocations(e), "; "))
+	got := requireSpecDelta(t, diffOf(labelSpec, changed), changed, strings.Join(entryLocations(e), "; "))
 	if want := []string{"I. The findings contract", "Unchanged behavior"}; !reflect.DeepEqual(got.Delta, want) {
 		t.Errorf("Delta %v, want %v", got.Delta, want)
 	}

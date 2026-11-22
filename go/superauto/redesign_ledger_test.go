@@ -3,15 +3,27 @@ package superauto
 import (
 	"encoding/base64"
 	"encoding/json"
-	"fmt"
+	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
 )
+
+const amendFixturePath = "docs/superpowers/specs/demo/demo-design.md"
+
+func amendDiffFixture(base, head, diff, text string) string {
+	if diff == "" {
+		return base + "\n" + head + "\n\x00"
+	}
+	return base + "\n" + head + "\n" + head + "\n\x00" + amendFixturePath + "\x00" +
+		strings.ReplaceAll(diff, "s.md", amendFixturePath) + "\x00" + text + "\x00"
+}
 
 const site2Spec = "# Spec\n\n## Goal\n\ngoal text\n\n## Data\n\ndata text\n"
 
@@ -35,11 +47,15 @@ func site2WorldDiff(t *testing.T, l *Ledger, diff func() string) *wftest.World {
 			case strings.Contains(string(argv), `"findings"`):
 				out, _ := json.Marshal(shell.Result{Stdout: l.Render()})
 				return out, true
-			case strings.Contains(string(argv), `"amend-diff"`):
+			case strings.Contains(string(argv), `"amend-cycle-diff"`):
 				out, _ := json.Marshal(shell.Result{Stdout: diff()})
 				return out, true
-			case strings.Contains(string(argv), `"spec"`):
-				out, _ := json.Marshal(shell.Result{Stdout: site2Spec})
+			case strings.Contains(string(argv), `"amend-diff"`):
+				base, head := headH1, headH2
+				if strings.Contains(string(argv), `"last-good-2"`) {
+					base, head = headH2, headH3
+				}
+				out, _ := json.Marshal(shell.Result{Stdout: amendDiffFixture(base, head, diff(), site2Spec)})
 				return out, true
 			}
 		}
@@ -67,39 +83,24 @@ func claimedDraft(lastGood string, claimed ...string) wftest.Step {
 		Amend: AmendRecord{Loop: LoopDesign, Cycle: 1}})
 }
 
-// Spec Tests II termination: an Amend Mode designer that commits nothing is
-// routed back only while an amend round is left under the cycle's cap (3 +
-// cycle); then the entry is escalated cap reached, and its claims never reach
-// applied. The harness cycle (round 2, cycle 1) leaves room for one.
-func TestSiteTwoNoOpAmendTerminatesAtTheBudget(t *testing.T) {
-	for _, base := range []int{0, 2} {
-		t.Run(fmt.Sprintf("carried rounds %d", base), func(t *testing.T) { siteTwoBudget(t, base) })
-	}
-}
-
-// siteTwoBudget is the budget case for a caller whose numbering starts after
-// base carried design rounds (spw-666): the successor's route-back budget is
-// its own, the same one route-back an unshifted run gets.
-func siteTwoBudget(t *testing.T, base int) {
-	redesignHarnessBase = base
-	defer func() { redesignHarnessBase = 0 }()
+func TestSiteTwoNoOpAmendDoesNotSpendAScopedSlot(t *testing.T) {
 	f := roastIn("§ Goal", "the goal omits rollback", "Should-fix")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
 	w := site2World(t, &l, "")
-	steps := []wftest.Step{}
-	for range 2 { // the first attempt and one route-back
-		steps = append(steps, claimedDraft("last-good", f.ID))
-	}
-	tr := runRedesign(t, w, planOut(t, BeadPlan{}), append(steps, wftest.AnswerAt("FindingDecision", string(findingKeepAndFile)))...)
-	if tr.Terminal() != "RedesignApplied" {
+	tr := runRedesign(t, w, planOut(t, BeadPlan{}), claimedDraft("last-good"))
+	if tr.Terminal() != "RedesignApplied" || routeVisits(tr, "redesign-cycle/Started") != 1 {
 		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
 	}
 	if n := routeVisits(tr, "redesign-cycle/AmendRoast"); n != 0 {
 		t.Errorf("a no-op amend ran %d amend roasts", n)
 	}
+	result := amendResult(t, tr)
+	if result.AmendRounds != 0 || result.Base != headH1 || result.Head != "" {
+		t.Errorf("no-op amendment should expose its base without a landed revision or spent roast: %+v", result)
+	}
 	e := mustEntry(t, l, f.ID)
-	if e.Status != StatusEscalated || e.Reason != "cap reached" || Attempts(e, "amend-design-1") != 1 || slices.ContainsFunc(e.History, func(ev LedgerEvent) bool { return ev.Event == EventApplied }) {
-		t.Errorf("entry %+v", e)
+	if e.Status == StatusApplied || Attempts(e, "amend-design-1") != 0 {
+		t.Errorf("no-op settled or dispatched unrelated finding: %+v", e)
 	}
 }
 
@@ -118,20 +119,25 @@ func TestSiteTwoClaimedUntouchedSectionIsJudged(t *testing.T) {
 			var spawn struct {
 				Input RoastInput `json:"input"`
 			}
-			_ = json.Unmarshal(j.Data, &spawn)
+			if err := tr.DecodeValue(j.Data, &spawn); err != nil {
+				t.Fatal(err)
+			}
 			in = spawn.Input
 		}
 	}
-	if !slices.Equal(in.Delta, []string{"Goal", "Data"}) {
-		t.Errorf("amend roast Delta %v, want the changed Data and the claimed Goal", in.Delta)
+	if in.Cycle == nil || !slices.Equal(in.Cycle.Sections[amendFixturePath], []string{"Goal", "Data"}) {
+		t.Errorf("amend scope %+v, want the changed Data and the claimed Goal", in.Cycle)
 	}
-	// The fake roast wrote no mark: with no judging round after the claim the
-	// entry stays open and routes back to the designer.
-	if e := mustEntry(t, l, f.ID); e.Status != StatusOpen || Attempts(e, "amend-design-1") != 1 {
+	if in.Cycle != nil && slices.Contains(in.Cycle.Reviewed, f.ID) {
+		t.Errorf("unlanded claim was sent as a reviewed fix: %v", in.Cycle.Reviewed)
+	}
+	// The fake roast wrote no mark or current findings. The existing claim
+	// remains unresolved and cannot itself open a follow-up batch.
+	if e := mustEntry(t, l, f.ID); e.Status == StatusApplied || Attempts(e, "amend-design-1") != 0 {
 		t.Errorf("entry %+v", e)
 	}
-	if routeVisits(tr, "redesign-cycle/Started") != 2 {
-		t.Errorf("no route-back to the designer: %v", tr.Route())
+	if routeVisits(tr, "redesign-cycle/Started") != 1 {
+		t.Errorf("unexpected route-back to the designer: %v", tr.Route())
 	}
 }
 
@@ -151,81 +157,262 @@ func TestSiteTwoRestoredAmendLeavesEntriesOpen(t *testing.T) {
 	}
 }
 
-// A route-back attempt that produces no amend goes back to the exit; it never
-// aborts the cycle past the first attempt's commit.
 func TestAmendRouteBackNoAmendReturnsToTheExit(t *testing.T) {
 	f := roastIn("§ Goal", "the goal omits rollback", "Should-fix")
-	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
-	w := site2World(t, &l, "")
-	// The route-back's designer records no lastGood: the attempt gives up.
-	steps := append([]wftest.Step{claimedDraft("last-good", f.ID)}, exhaust(1, claimedDraft(""))...)
-	tr := runRedesign(t, w, planOut(t, BeadPlan{}), append(steps, wftest.AnswerAt("FindingDecision", string(findingKeepAndFile)))...)
-	if tr.Terminal() != "RedesignApplied" {
-		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
-	}
-	if n := routeVisits(tr, "redesign-cycle/AmendGiveUp"); n != 1 {
-		t.Errorf("AmendGiveUp entered %d times, want 1", n)
-	}
-}
-
-// Site-2 landing (spec I2 condition 1): a claimed entry lands when its anchor,
-// or a key's location, resolves to a changed section; one that resolves to no
-// heading lands on any change; an unclaimed entry never does.
-func TestAmendLanded(t *testing.T) {
-	goal, data, loose, other := roastIn("§ Goal", "g", "Should-fix"), roastIn("§ Data", "d", "Should-fix"), roastIn("R7", "r", "Should-fix"), roastIn("§ Goal", "o", "Should-fix")
-	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{goal, data, loose, other})
-	got := amendLanded(l, []string{goal.ID, data.ID, loose.ID}, site2Spec, []string{"Data"})
-	if !slices.Equal(got, []string{data.ID, loose.ID}) {
-		t.Errorf("landed %v, want Data's and the unresolvable one", got)
-	}
-	if got := amendLanded(l, []string{loose.ID}, site2Spec, nil); len(got) != 0 {
-		t.Errorf("landed on no change: %v", got)
-	}
-}
-
-// Review B1: a route-back's amend roast is one more design round. The cycle
-// routes back only while a round is left under its cap (3 + cycle; the
-// harness starts at round 2, cycle 1, so one), reports every amend roast it
-// ran in AmendRounds, and then escalates what is still open.
-func TestSiteTwoCountsItsAmendRounds(t *testing.T) {
-	f := roastIn("§ Goal", "the goal omits rollback", "Should-fix")
-	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
+	l := NewLedger().Merge(SourceAmendRoast, 3, []Finding{f})
 	diff := diffOf(strings.Replace(site2Spec, "goal text", "old goal", 1), site2Spec)
 	w := site2World(t, &l, diff)
-	tr := runRedesign(t, w, planOut(t, BeadPlan{}),
-		claimedDraft("last-good", f.ID), roastRound(NotConverged, 1, "r1.md"),
-		claimedDraft("last-good-2", f.ID), roastRound(NotConverged, 1, "r2.md"),
-		wftest.AnswerAt("FindingDecision", string(findingKeepAndFile)))
-	if tr.Terminal() != "RedesignApplied" {
+	// The fixer was offered the bounded batch, but did not submit a valid
+	// draft. The offer supplies no completed-attempt evidence.
+	steps := []wftest.Step{claimedDraft("last-good"), scopedRoastResult(RoundFinding{ID: f.ID})}
+	steps = append(steps, exhaust(1, claimedDraft(""))...)
+	tr := runRedesign(t, w, planOut(t, BeadPlan{}), steps...)
+	if tr.Terminal() != "RedesignApplied" || routeVisits(tr, "redesign-cycle/AmendGiveUp") != 1 {
 		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
 	}
-	var res RedesignResult
+	if e := mustEntry(t, l, f.ID); Attempts(e, "amend-design-1") != 1 || isLimitation(e) || len(e.AmendAttempts) != 0 {
+		t.Errorf("failed dispatch created a completion receipt: %+v", e)
+	}
+}
+
+func TestAmendLanded(t *testing.T) {
+	goal := roastIn("§ Goal", "g", "Should-fix")
+	data := roastIn("§ Data", "d", "Should-fix")
+	loose := roastIn("R7", "r", "Should-fix")
+	other := roastIn("§ Goal", "o", "Should-fix")
+	ids := []string{goal.ID, data.ID, loose.ID}
+	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{goal, data, loose, other}).Claim(ids)
+	diff := diffOf(strings.Replace(site2Spec, "data text", "old data", 1), site2Spec)
+	scoped, err := amendSpecChanges(amendDiffFixture("base", "tip", diff, site2Spec), l, ids)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(scoped.Landed) != 2 || !slices.Contains(scoped.Landed, data.ID) || !slices.Contains(scoped.Landed, loose.ID) {
+		t.Errorf("landed %v, want Data's and the unresolvable claim", scoped.Landed)
+	}
+	if want := []string{"Goal", "Data"}; !slices.Equal(scoped.Sections[amendFixturePath], want) {
+		t.Errorf("scope %v, want %v", scoped.Sections, want)
+	}
+}
+
+func scopedRoastResult(rows ...RoundFinding) wftest.Step {
+	return wftest.SubmitAt("fakeRoastRound", RoastResult{Verdict: NotConverged,
+		Report: wf.Ref[RoastReport]{Path: "/records/demo-roast-design-3.md"}, RoundFindings: rows})
+}
+
+func amendResult(t *testing.T, tr *wftest.Trace) RedesignResult {
+	t.Helper()
 	for _, j := range tr.Journal() {
 		if j.Kind == wf.JournalChildSettled && j.State == "redesignRun" {
 			var settled struct {
 				Result RedesignResult `json:"Result"`
 			}
-			_ = json.Unmarshal(j.Data, &settled)
-			res = settled.Result
-		}
-	}
-	if res.AmendRounds != 2 {
-		t.Errorf("AmendRounds %d, want 2 (the first attempt's roast and the route-back's)", res.AmendRounds)
-	}
-	var iters []int
-	for _, j := range tr.Journal() {
-		if j.Kind == wf.JournalChildSpawned && j.State == "AmendRoast" {
-			var spawn struct {
-				Input RoastInput `json:"input"`
+			if err := tr.DecodeValue(j.Data, &settled); err != nil {
+				t.Fatal(err)
 			}
-			_ = json.Unmarshal(j.Data, &spawn)
-			iters = append(iters, spawn.Input.Iteration)
+			return settled.Result
 		}
 	}
-	if !slices.Equal(iters, []int{3, 4}) {
-		t.Errorf("amend roast iterations %v, want [3 4]", iters)
+	t.Fatalf("amendment did not settle: %v", tr.Route())
+	return RedesignResult{}
+}
+
+func TestSiteTwoVerifiesOneFrozenBatchWithoutAnotherRoast(t *testing.T) {
+	blocker := roastIn(amendFixturePath+":5", "the transition violates the deadline", "Blocking")
+	should := roastIn("§ Goal", "the goal omits rollback", "Should-fix")
+	unlanded := roastIn(amendFixturePath+":4", "the source is ambiguous", "Should-fix")
+	foreign := roastIn("docs/superpowers/specs/other/demo-design.md:5", "similar spec needs cleanup", "Should-fix")
+	other := roastIn("§ Data", "legacy claim outside verification", "Should-fix")
+	site := "amend-design-1"
+	ids := []string{blocker.ID, should.ID, unlanded.ID, foreign.ID}
+	claimed := append(slices.Clone(ids), other.ID)
+	before, first, tip, wGit := verificationAmendCommits(t)
+	l := NewLedger().Merge(SourceAmendRoast, 3, []Finding{blocker, should, unlanded, foreign, other})
+	initial := l.RequireFixVerification(ids).RouteBack(site, ids).Claim(ids)
+	var receipts []FixVerificationReceipt
+	for _, id := range ids[:2] {
+		_, key, ok := initial.BindFixVerification(id, tip)
+		if !ok {
+			t.Fatalf("test could not build verification key for %s", id)
+		}
+		receipt := FixVerificationReceipt{FixVerificationKey: key, Disposition: FixVerified, Evidence: "The exact changed section addresses the claim."}
+		if id == blocker.ID {
+			receipt.Disposition, receipt.Evidence = FixRegressed, "The revised deadline still regresses the original behavior."
+		}
+		receipts = append(receipts, receipt)
 	}
-	if e := mustEntry(t, l, f.ID); e.Status != StatusEscalated || e.Reason != "cap reached" {
-		t.Errorf("entry %+v", e)
+	w := site2World(t, &l, "")
+	wGit(w)
+	tr := redesignSimAt(t, w, planOut(t, BeadPlan{}), Options{}, buildAssets()).Run(
+		claimedDraft(before), scopedRoastResult(RoundFinding{ID: blocker.ID, Provenance: ProvenanceEarlier},
+			RoundFinding{ID: should.ID}, RoundFinding{ID: unlanded.ID, Provenance: ProvenanceIntroduced},
+			RoundFinding{ID: foreign.ID}),
+		claimedDraft(first, claimed...), wftest.SubmitAt("ReviewFixes", FixVerificationResult{Receipts: receipts}),
+		wftest.CrashAt(wf.JournalChildSettled), wftest.Resume())
+	if tr.Terminal() != "RedesignApplied" {
+		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
+	}
+	assertRouteOrder(t, tr.Route(), "redesign-cycle/AmendRoast", "redesign-cycle/LedgerCheck", "redesign-cycle/AmendRouteBack",
+		"redesign-cycle/AmendVerifyFixes", "redesign-cycle/AmendVerificationSettled", "redesign-cycle/RedesignApplied")
+	result := amendResult(t, tr)
+	if result.AmendRounds != 1 || result.Base != before || result.Head != tip {
+		t.Errorf("applied result lost its cycle range or single roast: %+v", result)
+	}
+	if got := routeVisits(tr, "redesign-cycle/AmendVerifyFixes"); got != 1 {
+		t.Errorf("verification dispatched %d times", got)
+	}
+	if got := routeVisits(tr, "redesign-cycle/AmendRoast"); got != 1 {
+		t.Errorf("amend roast dispatched %d times", got)
+	}
+	var input FixVerificationInput
+	for _, j := range tr.Journal() {
+		if j.Kind == wf.JournalChildSpawned && j.State == "AmendVerifyFixes" {
+			var spawn struct {
+				Input FixVerificationInput
+			}
+			if err := json.Unmarshal(j.Data, &spawn); err != nil {
+				t.Fatal(err)
+			}
+			input = spawn.Input
+		}
+	}
+	if input.CycleBase != before || input.CycleTip != tip || !strings.Contains(input.CycleDiff, "+data text") ||
+		!strings.Contains(input.CycleDiff, "+goal text") || strings.Contains(input.CycleDiff, "unrelated later text") {
+		t.Errorf("verification did not receive both commits in its cumulative diff: %+v", input)
+	}
+	instructions := issued(t, tr, "ReviewFixes")
+	if len(instructions) != 1 {
+		t.Fatalf("expected one verification instruction, got %d", len(instructions))
+	}
+	prompt := strings.ToLower(instructions[0].Prompt)
+	if !strings.Contains(prompt, "regression") || !strings.Contains(prompt, "failure-mode") {
+		t.Error("verification did not issue both regression and failure-mode lenses")
+	}
+	if len(input.Items) != 2 || input.Items[0].ID != blocker.ID || input.Items[1].ID != should.ID {
+		t.Errorf("verification did not use the named landed batch: %+v", input.Items)
+	}
+	for _, item := range input.Items {
+		if item.Base != first || item.Tip != tip || !strings.Contains(item.Changes, "+goal text") || strings.Contains(item.Changes, "+data text") {
+			t.Errorf("named item did not preserve its exact landed fix evidence: %+v", item)
+		}
+	}
+	if e := mustEntry(t, l, should.ID); e.Status != StatusApplied || e.FixSHA != tip {
+		t.Errorf("positive receipt did not settle its landed fix: %+v", e)
+	}
+	if e := mustEntry(t, l, blocker.ID); e.Status == StatusApplied || e.Severity != "Blocking" ||
+		!strings.Contains(verificationNote(e), "regresses") {
+		t.Errorf("negative receipt lost an unresolved Blocking finding: %+v", e)
+	}
+	for _, id := range []string{unlanded.ID, foreign.ID} {
+		if e := mustEntry(t, l, id); !isLimitation(e) || len(e.AmendAttempts) != 1 || Attempts(e, site) != 1 {
+			t.Errorf("completed unlanded Should-fix was not recorded as a limitation: %+v", e)
+		}
+	}
+	if e := mustEntry(t, l, other.ID); e.Status == StatusApplied || claimSeq(e) > 0 || Attempts(e, site) != 0 {
+		t.Errorf("out-of-batch claim or settlement was accepted: %+v", e)
+	}
+}
+
+// Use real Git patches at both tips while the journal harness supplies the
+// rest of the amendment protocol.
+func verificationAmendCommits(t *testing.T) (base, first, tip string, configure func(*wftest.World)) {
+	t.Helper()
+	dir := t.TempDir()
+	file := filepath.Join(dir, amendFixturePath)
+	gitIn(t, dir, "init", "-q")
+	middle := strings.Replace(site2Spec, "goal text", "old goal", 1)
+	writeFile(t, file, strings.Replace(middle, "data text", "old data", 1))
+	gitIn(t, dir, "add", ".")
+	gitIn(t, dir, "commit", "-qm", "baseline")
+	base = gitIn(t, dir, "rev-parse", "HEAD")
+	writeFile(t, file, middle)
+	gitIn(t, dir, "commit", "-qam", "first amendment changes Data")
+	first = gitIn(t, dir, "rev-parse", "HEAD")
+	// An earlier insertion shifts Goal's lines. The report still names the
+	// line in the pre-fix version.
+	fixed := strings.Replace(site2Spec, "## Goal", "A short overview.\n\n## Goal", 1)
+	writeFile(t, file, fixed)
+	gitIn(t, dir, "commit", "-qam", "follow-up fixes Goal")
+	tip = gitIn(t, dir, "rev-parse", "HEAD")
+	writeFile(t, file, strings.Replace(fixed, "data text", "unrelated later text", 1))
+	gitIn(t, dir, "commit", "-qam", "later worktree advance")
+	return base, first, tip, func(w *wftest.World) {
+		wftest.Set(w, git.Head("/wt"), tip)
+		wftest.Set(w, git.RevParse("/wt", base), base)
+		wftest.Set(w, git.RevParse("/wt", first), first)
+		wftest.WrapRead(w, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
+			return func(d wf.ObservationDesc) (json.RawMessage, bool) {
+				args := argvOfRead(d)
+				if d.Adapter != "shell" || len(args) < 7 || (args[3] != "amend-diff" && args[3] != "amend-cycle-diff") {
+					return next(d)
+				}
+				if args[3] == "amend-diff" {
+					args = slices.Clone(args)
+					args[5] = tip
+					if args[4] == base {
+						args[5] = first
+					}
+				}
+				cmd := exec.Command(args[0], args[1:]...)
+				cmd.Dir = dir
+				out, err := cmd.CombinedOutput()
+				if err != nil {
+					t.Fatalf("amend Git range %v: %v: %s", args[3:], err, out)
+				}
+				result, _ := json.Marshal(shell.Result{Stdout: string(out)})
+				return result, true
+			}
+		})
+	}
+}
+
+func TestAmendWithUnmappedDiffStopsForward(t *testing.T) {
+	l := NewLedger()
+	w := site2World(t, &l, "unmappable patch")
+	tr := runRedesign(t, w, planOut(t, BeadPlan{}), claimedDraft("last-good"))
+	if tr.Terminal() != "RedesignUnfiled" || routeVisits(tr, "redesign-cycle/AmendRoast") != 0 {
+		t.Fatalf("unmapped diff failed to stop forward: %v", tr.Route())
+	}
+}
+
+func TestDesignAppliedAmendmentSettlesBeforeGraphPass(t *testing.T) {
+	state := designState(t, "AmendRounds")
+	settles := false
+	for _, e := range state.Edges {
+		if e.To == "DesignRoast" {
+			t.Errorf("applied amendment opened a new broad roast: %+v", e)
+		}
+		settles = settles || e.To == "LedgerCheck"
+	}
+	if !settles {
+		t.Fatal("applied amendment did not go to the design ledger")
+	}
+}
+
+func TestAmendRouteBackNoOpRecordsCompletedAttempt(t *testing.T) {
+	f := roastIn("§ Goal", "the goal omits rollback", "Should-fix")
+	l := NewLedger().Merge(SourceAmendRoast, 3, []Finding{f})
+	reads := 0
+	w := site2WorldDiff(t, &l, func() string {
+		reads++
+		if reads == 1 {
+			return diffOf(strings.Replace(site2Spec, "goal text", "old goal", 1), site2Spec)
+		}
+		return ""
+	})
+	wftest.Set(w, git.RevParse("/wt", "last-good-2"), "head-after")
+	tr := runRedesign(t, w, planOut(t, BeadPlan{}),
+		claimedDraft("last-good"), scopedRoastResult(RoundFinding{ID: f.ID, Provenance: ProvenanceEarlier}),
+		claimedDraft("last-good-2"))
+	if tr.Terminal() != "RedesignApplied" || routeVisits(tr, "redesign-cycle/AmendVerifyFixes") != 0 {
+		t.Fatalf("no-op follow-up did not close without a review: %v", tr.Route())
+	}
+	result := amendResult(t, tr)
+	if result.Base != headH1 || result.Head != headH2 {
+		t.Errorf("no-op follow-up replaced the first landed revision: %+v", result)
+	}
+	e := mustEntry(t, l, f.ID)
+	if !isLimitation(e) || len(e.AmendAttempts) != 1 || !strings.Contains(e.Reason, "no spec changes committed") {
+		t.Errorf("completed no-op attempt lost its limitation evidence: %+v", e)
 	}
 }

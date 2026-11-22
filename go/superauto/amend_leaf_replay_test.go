@@ -213,6 +213,9 @@ func TestCheckerAmendRoastGetsPrior(t *testing.T) {
 	for _, p := range result.RealProblems {
 		t.Errorf("amend roast: %s", p)
 	}
+	if result.Coverage == nil {
+		t.Fatal("amend checker did not produce coverage")
+	}
 	issued := 0
 	for path, n := range result.Coverage.Reached {
 		if strings.HasSuffix(path, "/checkerRoastRound") {
@@ -232,14 +235,14 @@ type checkerCallerContinues struct{}
 // which simulates nothing while the definition has lint problems: assets are
 // declared, the fake roast has a Blocked route, and the stops the harness
 // stands in for are marked. The fake roast keeps the real roast's input
-// contract (assemble-args: a round >= 2 needs a prior report), refusing to
-// Degraded as RoastAssembleArgs does, since checker worlds fake the script.
+// contract for full rounds and treats a missing prior as an explicit gap
+// on scoped amendments. The checker worlds fake the assembly script.
 func redesignCheckerHarness(root string) *wf.Def {
 	rd := wf.New("super-roast")
 	verdicts := roastOutcomes(rd)
 	args := wf.NewCompute[checkerRoastArgs, bool](rd, func(c wf.Ctx) (bool, error) {
 		in := wf.InputOf[RoastInput](c)
-		if in.Iteration >= 2 && in.Prior.Path == "" {
+		if in.Iteration >= 2 && in.Prior.Path == "" && (in.Cycle == nil || in.Cycle.Gap == "") {
 			return false, fmt.Errorf("assemble-args: iteration %d needs --prior-report", in.Iteration)
 		}
 		return true, nil
@@ -285,21 +288,10 @@ func redesignCheckerHarness(root string) *wf.Def {
 	return d.Assets(root)
 }
 
-// B3 resumes by wf dev rewind --to died and next --adopt on this fork, with no
-// Migration. Adopt (wf engine_migrate.go) compares the shape run_started
-// recorded with the definition's shape and refuses a run whose live or
-// visited state vanished or changed kind or type, or whose spawned child
-// changed its seam. The engine's own run_started shape for today's
-// definition must therefore carry every recorded entry unchanged, under its
-// name as the adoption carries it over (adoptableShape: the engine renames
-// super-code's legacy-named snapshot states, DrainedSnapshot·19], to
-// codeSnapshotWritten[DrainedSnapshot]): states, terminal yields, entry
-// states and seams alike. The test lists the expected additive shape below.
-//
-// The held baseline runs bl-opus and bl-codex (super-workflow-e2e/runs, run
-// superauto-158eea91b436) recorded the same definition hash and a
-// byte-identical shape, so this check covers their adoption too.
-func TestAmendFixAdoptsRecordedB3Shape(t *testing.T) {
+// The B3 journal predates the scoped roast and verification seams. The
+// recorded runs keep their original executable and assets. The remaining
+// shape entries still carry over under the engine's stable state names.
+func TestScopedRoastShapeRequiresPinnedB3Definition(t *testing.T) {
 	rec := loadAmendRecording(t)
 	if len(rec.Shape) < 300 || rec.Shape["redesign-cycle/BeadsFiled"] != "compute beadFiling" {
 		t.Fatalf("fixture shape: %d entries", len(rec.Shape))
@@ -326,40 +318,62 @@ func TestAmendFixAdoptsRecordedB3Shape(t *testing.T) {
 		t.Fatal("the engine recorded no run_started shape")
 	}
 	added, problems := adoptableShape(withoutRetiredFeedback(rec.Shape), now)
-	for _, p := range problems {
-		t.Error(p)
+	var changed []string
+	for _, problem := range problems {
+		key, _, ok := strings.Cut(problem, ": recorded ")
+		if !ok || now[key] == "" {
+			t.Error(problem)
+			continue
+		}
+		changed = append(changed, key)
 	}
-	// Adopt accepts states B3 never visited: the filing hold (spw-yqz), the
-	// amend roast's report record and its listing hold (spw-ftp), and the
-	// Code2 repairs of tracker writes made outside the run (the External*
-	// states, the task's Closed* states and TaskLeftClosed), and the scope
-	// size repair with its gate and hold (sizing fix b), and the promotion
-	// loop's step-back and local park (fix-loop-depth 2), and the ledger
-	// exits' spent park (fix-loop-depth 5a, review round 1), and the code
-	// loop's propose, cross-check and impasse (fix-loop-depth 5b), the routes
-	// that replaced the invented person holds (the cursor's size and tracker
-	// routes, the default size, the amend identity repair), and the Spent
-	// states that route a gate or tracker repair instead of stopping, and the
-	// freeze's read-back (ScopeFreezeChecked) and the round named on the way
-	// to the roast exit (RoastExitRound), and the terminal of a local level
-	// whose agent spent its attempts (LocalDesignUnfinished), and the state
-	// that tells a local agent's blocked report from a write that did not
-	// land (LocalAgentBlocked), and the fix loops' read of the ledger's
-	// mechanical triggers (StepTriggers), and the reserved coverage proposal
-	// and approval states, which only run for new coverage amendments.
-	// Roast ledger shortlisting and identity judging add states after B3.
+	wantChanged := []string{
+		"redesign-cycle/:seam",
+		"redesign-cycle/AmendRouteBack",
+		"redesign-cycle/RedesignAborted",
+		"redesign-cycle/RedesignApplied",
+		"redesign-cycle/RedesignThrash",
+		"redesign-cycle/RedesignUnfiled",
+		"super-code/:seam",
+		"super-code/CodeBlocked",
+		"super-code/CodeBudget",
+		"super-code/CodeDrained",
+		"super-code/CodeOutage",
+		"super-code/CodeStalled",
+		"super-roast-core-scout/:seam",
+		"super-roast-core-scout/RoastScoutDead",
+		"super-roast-core-scout/RoastScoutDone",
+		"super-roast-extra-scout/:seam",
+		"super-roast-extra-scout/RoastScoutDead",
+		"super-roast-extra-scout/RoastScoutDone",
+		"super-roast/:seam",
+		"super-roast/RoastCapped",
+		"super-roast/RoastConverged",
+		"super-roast/RoastDegraded",
+		"super-roast/RoastNotConverged",
+		"task/:seam",
+		"task/TaskAlready",
+		"task/TaskBlocked",
+		"task/TaskClosedElsewhere",
+		"task/TaskDone",
+		"task/TaskQuarantined",
+	}
+	if !slices.Equal(changed, wantChanged) {
+		t.Errorf("shape entries changed since B3: %v, want %v", changed, wantChanged)
+	}
 	slices.Sort(added)
 	added = slices.DeleteFunc(added, func(key string) bool {
 		name := key[strings.LastIndex(key, "/")+1:]
 		return strings.HasSuffix(name, "Spent") || strings.HasPrefix(name, "gateSpentOf[")
 	})
-	if !slices.Equal(added, []string{"design-local-s1/LocalAgentBlocked", "design-local-s1/LocalDesignUnfinished", "design-local-s1/LocalPromoPark", "design-local-s1/LocalPromoRoundOpen", "design-local-s1/LocalStepBack", "finish/CoordinatorCheck", "finish/FinalizeDroppedNits", "finish/FinishHandedOff", "finish/HandOff", "finish/HandOffCheck", "finish/HandedOff", "redesign-cycle/AmendCoverageApproval", "redesign-cycle/AmendCoverageProposed", "redesign-cycle/AmendRoastSettled", "redesign-cycle/AmendRoastSettledHold", "redesign-cycle/BeadsFiledHold", "redesign-cycle/BeadsFiledRepair",
+	if !slices.Equal(added, []string{"design-local-s1/LocalAgentBlocked", "design-local-s1/LocalDesignUnfinished", "design-local-s1/LocalPromoPark", "design-local-s1/LocalPromoRoundOpen", "design-local-s1/LocalStepBack", "finish/CoordinatorCheck", "finish/FinalizeDroppedNits", "finish/FinishHandedOff", "finish/HandOff", "finish/HandOffCheck", "finish/HandedOff", "fix-verification/", "fix-verification/:seam", "fix-verification/FixesReviewed", "fix-verification/FixesUnverified", "fix-verification/ReviewFixes",
+		"redesign-cycle/AmendCoverageApproval", "redesign-cycle/AmendCoverageProposed", "redesign-cycle/AmendRejectedAttempt", "redesign-cycle/AmendRoastSettled", "redesign-cycle/AmendRoastSettledHold", "redesign-cycle/AmendVerificationItems", "redesign-cycle/AmendVerificationSettled", "redesign-cycle/AmendVerifyFixes", "redesign-cycle/BeadsFiledHold", "redesign-cycle/BeadsFiledRepair", "redesign-cycle/LedgerSpentKeep",
 		"super-code/ExternalChange", "super-code/ExternalRecord", "super-code/ExternalReopen", "super-code/ExternalRepair", "super-code/FinishBuild", "super-code/FinishBuildGate", "super-code/FinishSmoke", "super-code/ParkGate", "super-code/ParkTasks", "super-code/ParkedOnlyCheck", "super-code/RefixPlan",
 		"super-design/ConflictBranch", "super-design/ConflictStepBack", "super-design/ConflictStepBackBlocked", "super-design/ConflictStepCheck", "super-design/CursorSetAside", "super-design/CursorSizeDefault", "super-design/CursorSizeFacts", "super-design/CursorSizeRepair", "super-design/CursorTrackerRefused", "super-design/CursorTrackerRepair", "super-design/FixConflicts", "super-design/FixCrossCheck", "super-design/FixImpasse", "super-design/FixPropose", "super-design/LedgerSpentKeep", "super-design/PromoRoundOpen", "super-design/PromoStepBack", "super-design/RoastExitRound", "super-design/ScopeBriefClose", "super-design/ScopeBriefHold", "super-design/ScopeBriefPark", "super-design/ScopeFreezeChecked", "super-design/ScopeRepairFailed", "super-design/ScopeSizeDefault", "super-design/ScopeSizeGateRepair", "super-design/ScopeSizeGated", "super-design/ScopeSizeHold", "super-design/ScopeSizeRepair", "super-design/StepTriggers",
 		"super-roast-identity/", "super-roast-identity/:seam", "super-roast-identity/RoastIdentityJudge", "super-roast-identity/RoastIdentityLost", "super-roast-identity/RoastIdentitySettled",
-		"super-roast/RoastDedupeCandidates", "super-roast/RoastIdentityJudges", "super-roast/RoastIdentityPairs",
-		"superauto/CodeConflictBranch", "superauto/CodeConflictStepBack", "superauto/CodeConflictStepCheck", "superauto/CodeDisputesSettled", "superauto/CodeFixConflicts", "superauto/CodeFixCrossCheck",
-		"superauto/CodeFixImpasse", "superauto/CodeFixPropose", "superauto/CodeFixUnavailable", "superauto/CodeFixWorkItems", "superauto/LedgerSpentKeep", "superauto/StepTriggers",
+		"super-roast/RoastDedupeCandidates", "super-roast/RoastIdentityJudges", "super-roast/RoastIdentityPairs", "super-roast/RoastProvenanceItems", "super-roast/RoastProvenanceJudge",
+		"superauto/CodeAfterFix", "superauto/CodeConflictBranch", "superauto/CodeConflictStepBack", "superauto/CodeConflictStepCheck", "superauto/CodeDisputesSettled", "superauto/CodeFixConflicts", "superauto/CodeFixCrossCheck",
+		"superauto/CodeFixImpasse", "superauto/CodeFixLandingHistory", "superauto/CodeFixPropose", "superauto/CodeFixUnavailable", "superauto/CodeFixWorkItems", "superauto/CodeRoastCycle", "superauto/CodeRoundWork", "superauto/CodeVerifyBlockingFixes", "superauto/LedgerSpentKeep", "superauto/StepTriggers",
 		"task/ClosedCheck", "task/ClosedReopen", "task/ClosedUnmerged", "task/RebaseCleanup", "task/RebaseReset", "task/ReviewPackage", "task/TaskLeftClosed"}) {
 		t.Errorf("shape entries added since B3: %v", added)
 	}

@@ -15,11 +15,10 @@ import (
 // A run recorded on fork b6e1d3de, before ReviewPackage existed, is cut where
 // task lf2-eoe.1 enters Review: its Implement edge wrote a plain git diff as
 // [DIFF_FILE] (p-after probe supercode-super-code-task-Review/0001, journal
-// sha256 50bd4a4f, Seq 1..113). Adopted onto the current supercode
-// definition, the carried Review is issued at Review, never routed through
-// ReviewPackage, and its prompt carries the legacy-only package build, bound
-// and quoted, for that very diff file.
-func TestCarriedReviewAdoptsWithLegacyPackageBuild(t *testing.T) {
+// sha256 50bd4a4f, Seq 1..113). The code result added landing ranges,
+// which requires a definition pin. A synthetic copy exercises the carried
+// Review and its legacy-only package build for that same diff file.
+func TestCarriedReviewRequiresPinAndRetainsLegacyPackageBuild(t *testing.T) {
 	f, err := os.Open("testdata/replay/review-carried-b6e1d3de.jsonl.gz")
 	if err != nil {
 		t.Fatal(err)
@@ -43,17 +42,6 @@ func TestCarriedReviewAdoptsWithLegacyPackageBuild(t *testing.T) {
 		t.Fatalf("fixture: %d records, %v", len(recs), err)
 	}
 	run := recs[0].Run
-	j := wf.MemJournal()
-	unlock, err := j.Lock(run)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, r := range recs {
-		if err := j.Append(r); err != nil {
-			t.Fatal(err)
-		}
-	}
-	unlock()
 
 	var def *wf.Def
 	for _, r := range Registrations() {
@@ -71,7 +59,7 @@ func TestCarriedReviewAdoptsWithLegacyPackageBuild(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	e := wf.NewEngine(j, reg, wf.EngineOptions{Workspace: absoluteTestPath(t, "."), Assets: skills, Defs: []*wf.Def{def}, Adopt: true, RunDir: func(wf.RunID) string { return runDir }})
+	j, e := openReplayBehavior(t, recs, reg, wf.EngineOptions{Workspace: absoluteTestPath(t, "."), Assets: skills, Defs: []*wf.Def{def}, Adopt: true, RunDir: func(wf.RunID) string { return runDir }}, "Code (child super-code")
 	var review *wf.Instruction
 	for step := 0; step < 5 && review == nil; step++ {
 		ins, err := e.Next(run, "")
@@ -88,7 +76,7 @@ func TestCarriedReviewAdoptsWithLegacyPackageBuild(t *testing.T) {
 		t.Fatal("the adopted run issued no Review for lf2-eoe.1")
 	}
 
-	unlock, err = j.Lock(run)
+	unlock, err := j.Lock(run)
 	if err != nil {
 		t.Fatal(err)
 	}

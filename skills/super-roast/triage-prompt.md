@@ -14,6 +14,11 @@ list and stat summary means **PR mode**. Classify only; the scouts review.
 ## Input
 [SPEC_FILE_PATH — read it, design mode] or [DIFF FILE LIST + STAT SUMMARY — PR mode]
 
+{{AMEND_SCOPE}}
+
+When the input is a scoped amendment, return empty `lanes` and `domains`.
+The regression and failure-mode lenses already cover that scope.
+
 ## Design mode: name the domain(s)
 Read the spec and name the technical domain(s) whose typical failure modes and load-bearing
 assumptions most apply. These pick the domain-expert scouts.

@@ -35,7 +35,8 @@ func servedSources(t *testing.T) map[string]string {
 }
 
 // TestModelSitesMapToTiers: the former wf.Model sites map haiku->light,
-// sonnet->standard, opus->strong, fable->top. The roast identity judge also uses standard.
+// sonnet->standard, opus->strong, fable->top. Roast identity and provenance
+// use standard, and focused fix verification uses strong.
 func TestModelSitesMapToTiers(t *testing.T) {
 	counts := map[string]int{}
 	tierRE := regexp.MustCompile(`wf\.ModelTier\(wf\.(Tier[A-Za-z]+)\)`)
@@ -47,7 +48,7 @@ func TestModelSitesMapToTiers(t *testing.T) {
 			counts[m[1]]++
 		}
 	}
-	want := map[string]int{"TierLight": 3, "TierStandard": 10, "TierStrong": 35, "TierTop": 2}
+	want := map[string]int{"TierLight": 3, "TierStandard": 11, "TierStrong": 36, "TierTop": 2}
 	total := 0
 	for k, n := range counts {
 		total += n
@@ -55,8 +56,8 @@ func TestModelSitesMapToTiers(t *testing.T) {
 			t.Errorf("%s sites = %d, want %d", k, n, want[k])
 		}
 	}
-	if total != 50 {
-		t.Errorf("tiered sites = %d, want 50", total)
+	if total != 52 {
+		t.Errorf("tiered sites = %d, want 52", total)
 	}
 	for k := range want {
 		if counts[k] == 0 {

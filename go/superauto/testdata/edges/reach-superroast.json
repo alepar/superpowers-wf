@@ -1,55 +1,12 @@
 {
  "definition": "superroast",
- "hash": "sha256:7617bf76bb4a1b4d",
+ "hash": "sha256:47a4a7e2e0ad62ed",
  "agents": {
-  "total": 9,
-  "noStub": 4,
-  "withStubs": 5
+  "total": 10,
+  "noStub": 7,
+  "withStubs": 3
  },
  "ranking": [
-  {
-   "edge": "superroast/super-roast/RoastDedupeCandidates/edge[2]",
-   "from": "superroast/super-roast/RoastDedupeCandidates",
-   "to": "RoastDedupe",
-   "label": "prior findings shortlisted",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 4,
-   "agents": [
-    "superroast/super-roast/RoastDedupe",
-    "superroast/super-roast/RoastReporter",
-    "superroast/super-roast/super-roast-identity/RoastIdentityJudge",
-    "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "superroast/super-roast/RoastRawFindings/edge[0]",
-   "from": "superroast/super-roast/RoastRawFindings",
-   "to": "RoastDedupeCandidates",
-   "label": "findings pooled",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 4,
-   "agents": [
-    "superroast/super-roast/RoastDedupe",
-    "superroast/super-roast/RoastReporter",
-    "superroast/super-roast/super-roast-identity/RoastIdentityJudge",
-    "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "superroast/super-roast/RoastIdentityPairs/edge[0]",
-   "from": "superroast/super-roast/RoastIdentityPairs",
-   "to": "RoastIdentityJudges",
-   "label": "confirmed findings with a proposed ledger match",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 2,
-   "agents": [
-    "superroast/super-roast/RoastReporter",
-    "superroast/super-roast/super-roast-identity/RoastIdentityJudge"
-   ]
-  },
   {
    "edge": "superroast/super-roast/RoastAssembleArgs/edge[3]",
    "from": "superroast/super-roast/RoastAssembleArgs",
@@ -60,6 +17,30 @@
    "unblocks": 1,
    "agents": [
     "superroast/super-roast/RoastHandAssemble"
+   ]
+  },
+  {
+   "edge": "superroast/super-roast/RoastProvenanceItems/edge[0]",
+   "from": "superroast/super-roast/RoastProvenanceItems",
+   "to": "RoastProvenanceJudge",
+   "label": "confirmed groups need provenance",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superroast/super-roast/RoastProvenanceJudge"
+   ]
+  },
+  {
+   "edge": "superroast/super-roast/RoastProvenanceItems/edge[1]",
+   "from": "superroast/super-roast/RoastProvenanceItems",
+   "to": "RoastRouteCoverage",
+   "label": "no provenance requested",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superroast/super-roast/RoastReporter"
    ]
   }
  ]

@@ -142,12 +142,18 @@ type LedgerEvent struct {
 //
 // Unjudged names the entries whose group the round left with no panel verdict
 // (a panel cap, a lost or budget-stopped judge, an unverified panel): the
-// round is no judging round for them.
+// round is no judging round for them. A scoped round judges only the IDs
+// in Reviewed.
 type RoundMark struct {
-	Seq      int      `json:"seq"`
-	Source   Source   `json:"source"`
-	Round    int      `json:"round"`
-	Unjudged []string `json:"unjudged,omitempty"`
+	Seq      int            `json:"seq"`
+	Source   Source         `json:"source"`
+	Round    int            `json:"round"`
+	Unjudged []string       `json:"unjudged,omitempty"`
+	Scoped   bool           `json:"scoped,omitempty"`
+	Reviewed []string       `json:"reviewed,omitempty"`
+	Cycle    *RoastCycle    `json:"cycle,omitempty"`
+	Head     string         `json:"head,omitempty"`
+	Findings []RoundFinding `json:"roundFindings,omitempty"`
 }
 
 // LedgerEntry is one finding in the ledger. Mutate it only through the
@@ -172,8 +178,24 @@ type LedgerEntry struct {
 	// Limited are a limitation's verified fix beads: the in-epic fix beads of
 	// its attempts that ran to a recorded result. Its close and report-status's
 	// escalation count read exactly these.
-	Limited []string      `json:"limited,omitempty"`
-	History []LedgerEvent `json:"history"`
+	Limited       []string              `json:"limited,omitempty"`
+	Verification  *fixVerification      `json:"verification,omitempty"`
+	AmendAttempts []amendAttemptReceipt `json:"amendAttempts,omitempty"`
+	History       []LedgerEvent         `json:"history"`
+}
+
+// fixVerification is present from selection onward. A landed fix pins the
+// key before dispatch, and its receipt can only answer that key. Settlement
+// satisfies the obligation while keeping the receipt if the finding reopens.
+type fixVerification struct {
+	Key       FixVerificationKey      `json:"key,omitzero"`
+	Receipt   *FixVerificationReceipt `json:"receipt,omitempty"`
+	Satisfied bool                    `json:"satisfied,omitempty"`
+}
+
+type amendAttemptReceipt struct {
+	AttemptSeq int    `json:"attemptSeq"`
+	Outcome    string `json:"outcome"`
 }
 
 // Ledger is the run's typed findings ledger: an immutable value type plus
@@ -400,6 +422,15 @@ func ParseDeferral(reason string) (DeferClass, string, error) {
 func clone(e LedgerEntry) LedgerEntry {
 	e.Keys = append([]string{}, e.Keys...)
 	e.History = append([]LedgerEvent{}, e.History...)
+	e.AmendAttempts = slices.Clone(e.AmendAttempts)
+	if e.Verification != nil {
+		verification := *e.Verification
+		if verification.Receipt != nil {
+			receipt := *verification.Receipt
+			verification.Receipt = &receipt
+		}
+		e.Verification = &verification
+	}
 	return e
 }
 
@@ -584,6 +615,9 @@ func (l Ledger) copied() Ledger {
 		Rounds: make([]RoundMark, len(l.Rounds)), Counts: map[string]int{}}
 	for i, m := range l.Rounds {
 		m.Unjudged = slices.Clone(m.Unjudged)
+		m.Reviewed = slices.Clone(m.Reviewed)
+		m.Findings = slices.Clone(m.Findings)
+		m.Cycle = cloneLedgerRoastCycle(m.Cycle)
 		out.Rounds[i] = m
 	}
 	for i, e := range l.Entries {
@@ -783,23 +817,37 @@ func escalateSpentExcept(l Ledger, owner Owner, round int, keep []string) Ledger
 	return out
 }
 
-// Limit documents code-owned Should-fix findings whose fixes ran and whose
-// schedule is spent. Evidence is an accepted task Fix result or a fix bead
-// that tried confirms ran (recorded in Limited). Route-back events alone do
-// not prove a fix ran. Blocking, design, and untried findings stay parked.
+// Limit documents Should-fix findings whose fixes ran and whose schedule
+// is spent. Evidence is an accepted task Fix result, a fix bead that tried
+// confirms ran (recorded in Limited), or a completed amend attempt receipt.
+// Route-back events alone do not prove a fix ran.
 func Limit(l Ledger, tried func(LedgerEntry) []string) Ledger {
 	out := l.copied()
 	for i, e := range out.Entries {
-		if e.Status != StatusEscalated || e.Owner != OwnerCode || e.Severity != "Should-fix" || !strings.HasPrefix(e.Reason, "fix budget spent (round ") {
+		if e.Status != StatusEscalated || e.Severity != "Should-fix" || !strings.HasPrefix(e.Reason, "fix budget spent (round ") {
 			continue
 		}
-		ran := tried(e)
-		count, cause := len(ran), e.Reason
-		_, adjudicated := upheldDispute(e)
-		for _, attempt := range e.History {
-			if !adjudicated && attempt.Event == EventAttempt && attempt.Site == string(SourceTaskFix) && attempt.Reason != "" {
-				count++
-				cause = e.Reason + "; " + strings.Join(strings.Fields(attempt.Reason), " ")
+		var ran []string
+		count, cause := 0, e.Reason
+		switch e.Owner {
+		case OwnerCode:
+			ran = tried(e)
+			count = len(ran)
+			_, adjudicated := upheldDispute(e)
+			for _, attempt := range e.History {
+				if !adjudicated && attempt.Event == EventAttempt && attempt.Site == string(SourceTaskFix) && attempt.Reason != "" {
+					count++
+					cause = e.Reason + "; " + oneLineText(attempt.Reason)
+				}
+			}
+		case OwnerDesign:
+			for _, receipt := range e.AmendAttempts {
+				if receipt.Outcome != "" && slices.ContainsFunc(e.History, func(ev LedgerEvent) bool {
+					return ev.Seq == receipt.AttemptSeq && ev.Event == EventAttempt
+				}) {
+					count++
+					cause = e.Reason + "; " + oneLineText(receipt.Outcome)
+				}
 			}
 		}
 		if count > 0 {
@@ -915,6 +963,29 @@ func (l Ledger) attempt(site string, ids []string, reason string) Ledger {
 	return out
 }
 
+// RecordAmendAttempt marks a completed amend attempt, including a no-op.
+// A route-back or an unavailable designer has no completion receipt.
+func (l Ledger) RecordAmendAttempt(ids []string, site, outcome string) Ledger {
+	outcome = oneLineText(outcome)
+	if outcome == "" {
+		return l
+	}
+	out := l.copied()
+	for _, id := range ids {
+		i := out.index(id)
+		if i < 0 || out.Entries[i].Owner != OwnerDesign || !live(out.Entries[i]) {
+			continue
+		}
+		e := out.Entries[i]
+		seq := lastAttemptSeq(e, site)
+		if seq != 0 && !slices.ContainsFunc(e.AmendAttempts, func(r amendAttemptReceipt) bool { return r.AttemptSeq == seq }) {
+			e.AmendAttempts = append(e.AmendAttempts, amendAttemptReceipt{AttemptSeq: seq, Outcome: outcome})
+			out.put(i, e)
+		}
+	}
+	return out
+}
+
 // RouteBack is one route-back visit at the site: an attempt on each id and
 // one more visit counted for the site.
 func (l Ledger) RouteBack(site string, ids []string) Ledger {
@@ -968,6 +1039,108 @@ func claimSeq(e LedgerEntry) int {
 	return 0
 }
 
+func needsFixVerification(e LedgerEntry) bool {
+	return e.Verification != nil && !e.Verification.Satisfied
+}
+
+// RequireFixVerification records an obligation even if a selected fix
+// never starts or lands. No later broad round can satisfy it.
+func (l Ledger) RequireFixVerification(ids []string) Ledger {
+	out := l.copied()
+	for _, id := range ids {
+		if i := out.index(id); i >= 0 && live(out.Entries[i]) && !needsFixVerification(out.Entries[i]) {
+			out.Entries[i].Verification = &fixVerification{}
+		}
+	}
+	return out
+}
+
+// verificationKey identifies the current attempt since the latest
+// confirmation, including its claim and the tip at which it landed.
+func verificationKey(e LedgerEntry, tip string) FixVerificationKey {
+	key := FixVerificationKey{ID: e.ID, Tip: tip}
+	for i := len(e.History) - 1; i >= 0; i-- {
+		ev := e.History[i]
+		if confirmation(ev.Event) {
+			break
+		}
+		if key.ClaimSeq == 0 && claims(ev.Event, e.Owner) {
+			key.ClaimSeq = ev.Seq
+		}
+		if key.AttemptSeq == 0 && ev.Event == EventAttempt {
+			key.AttemptSeq = ev.Seq
+		}
+		if key.ClaimSeq != 0 && key.AttemptSeq != 0 {
+			break
+		}
+	}
+	return key
+}
+
+// BindFixVerification pins the observed landed tip for a required fix.
+// Replaying the same claim and attempt retains the first captured tip.
+func (l Ledger) BindFixVerification(id, tip string) (Ledger, FixVerificationKey, bool) {
+	i := l.index(id)
+	if i < 0 || !live(l.Entries[i]) || !needsFixVerification(l.Entries[i]) {
+		return l, FixVerificationKey{}, false
+	}
+	e := l.Entries[i]
+	key := verificationKey(e, tip)
+	if !key.valid() {
+		return l, FixVerificationKey{}, false
+	}
+	old := e.Verification.Key
+	if old.valid() && old.ClaimSeq == key.ClaimSeq && old.AttemptSeq == key.AttemptSeq {
+		return l, old, true
+	}
+	e.Verification = &fixVerification{Key: key}
+	return l.Update(e), key, true
+}
+
+// RecordFixVerification retains the response to a pinned request. A complete
+// response is immutable so retries and unrelated head advances cannot change it.
+func (l Ledger) RecordFixVerification(receipts []FixVerificationReceipt) Ledger {
+	out := l.copied()
+	for _, receipt := range receipts {
+		if i := out.index(receipt.ID); i >= 0 && receipt.valid() {
+			e := out.Entries[i]
+			v := e.Verification
+			if live(e) && needsFixVerification(e) && v.Receipt == nil && v.Key == receipt.FixVerificationKey &&
+				v.Key == verificationKey(e, v.Key.Tip) {
+				v.Receipt = &receipt
+			}
+		}
+	}
+	return out
+}
+
+// verifiedFixTip is empty unless the current claim and attempt have a
+// matching positive receipt for their frozen tip.
+func verifiedFixTip(e LedgerEntry) string {
+	v := e.Verification
+	if v == nil || v.Receipt == nil || !v.Receipt.valid() || v.Receipt.Disposition != FixVerified ||
+		v.Key != v.Receipt.FixVerificationKey || v.Key != verificationKey(e, v.Key.Tip) {
+		return ""
+	}
+	return v.Key.Tip
+}
+
+// verificationNote supplies the current failed or missing focused review's
+// evidence without changing the finding's escalation or limitation cause.
+func verificationNote(e LedgerEntry) string {
+	v := e.Verification
+	if !needsFixVerification(e) || !v.Key.valid() || v.Key != verificationKey(e, v.Key.Tip) {
+		return ""
+	}
+	if v.Receipt == nil || v.Key != v.Receipt.FixVerificationKey || !v.Receipt.valid() {
+		return " (focused verification returned no matching receipt)"
+	}
+	if v.Receipt.Disposition != FixVerified {
+		return " (focused verification: " + oneLineText(v.Receipt.Evidence) + ")"
+	}
+	return ""
+}
+
 // judges is true when a round of the source judges entries of the owner:
 // design-roast and amend-roast rounds judge design entries, code-roast rounds
 // and FinalRev code entries. A task-fix merge is no judging round.
@@ -989,10 +1162,9 @@ func judges(s Source, o Owner) bool {
 type Landing func(e LedgerEntry) (bead, fixSHA string, ok bool)
 
 // Settle is the only path to applied (spec I2). A live entry of the owner
-// (OwnerAll: both) becomes applied when all three hold: it was claimed after
-// its latest confirmation, so no Merge confirmed it after the claim; a judging
-// round of its owner has a RoundMark after the claim; and landed reports its
-// change landed. Otherwise it is left as it is.
+// (OwnerAll: both) becomes applied when it was claimed after its latest
+// confirmation, its change landed, and either a judging round followed the
+// claim or it has the positive receipt its fix required.
 func (l Ledger) Settle(owner Owner, landed Landing) Ledger {
 	out := l.copied()
 	for i, e := range out.Entries {
@@ -1000,7 +1172,15 @@ func (l Ledger) Settle(owner Owner, landed Landing) Ledger {
 			continue
 		}
 		c := claimSeq(e)
-		if c == 0 || !out.judgedAfter(e, c) {
+		if c == 0 {
+			continue
+		}
+		tip := verifiedFixTip(e)
+		if needsFixVerification(e) {
+			if tip == "" {
+				continue
+			}
+		} else if !out.judgedAfter(e, c) {
 			continue
 		}
 		bead, sha, ok := landed(clone(e))
@@ -1010,8 +1190,14 @@ func (l Ledger) Settle(owner Owner, landed Landing) Ledger {
 		if bead == "" {
 			bead = e.Bead
 		}
+		if needsFixVerification(e) {
+			sha = tip
+		}
 		applied, err := Apply(e, bead, sha)
 		if err == nil {
+			if needsFixVerification(applied) {
+				applied.Verification.Satisfied = true
+			}
 			out.put(i, applied)
 		}
 	}
@@ -1022,11 +1208,49 @@ func (l Ledger) Settle(owner Owner, landed Landing) Ledger {
 // did not leave the entry unjudged, has a RoundMark after seq.
 func (l Ledger) judgedAfter(e LedgerEntry, seq int) bool {
 	for _, m := range l.Rounds {
-		if m.Seq > seq && judges(m.Source, e.Owner) && !slices.Contains(m.Unjudged, e.ID) {
+		if m.Seq > seq && judges(m.Source, e.Owner) && !slices.Contains(m.Unjudged, e.ID) &&
+			(!m.Scoped || slices.Contains(m.Reviewed, e.ID)) {
 			return true
 		}
 	}
 	return false
+}
+
+func cloneLedgerRoastCycle(cycle *RoastCycle) *RoastCycle {
+	if cycle == nil {
+		return nil
+	}
+	out := *cycle
+	out.Fixes = slices.Clone(cycle.Fixes)
+	out.Reviewed = slices.Clone(cycle.Reviewed)
+	out.Sections = maps.Clone(cycle.Sections)
+	for path, headings := range out.Sections {
+		out.Sections[path] = slices.Clone(headings)
+	}
+	return &out
+}
+
+// WithRoastRound records the immutable round context and the current
+// confirmations on the latest mark.
+func (l Ledger) WithRoastRound(cycle *RoastCycle, head string, findings []RoundFinding, scoped bool, reviewed []string) Ledger {
+	out := l.copied()
+	if n := len(out.Rounds); n > 0 {
+		m := &out.Rounds[n-1]
+		m.Cycle, m.Head = cloneLedgerRoastCycle(cycle), head
+		m.Findings = slices.Clone(findings)
+		m.Scoped, m.Reviewed = scoped, slices.Clone(reviewed)
+	}
+	return out
+}
+
+// WithScopedReview limits the latest mark to a named set, including an
+// empty set when the round's reviewer attested no IDs.
+func (l Ledger) WithScopedReview(ids []string) Ledger {
+	out := l.copied()
+	if n := len(out.Rounds); n > 0 {
+		out.Rounds[n-1].Scoped, out.Rounds[n-1].Reviewed = true, slices.Clone(ids)
+	}
+	return out
 }
 
 // WithUnjudged records on the ledger's latest RoundMark the ids the round
@@ -1241,7 +1465,7 @@ func RenderOpenIssues(l Ledger) []string {
 		if e.Status == StatusEscalated {
 			line += " (escalated: " + e.Reason + ")"
 		}
-		out = append(out, line)
+		out = append(out, line+verificationNote(e))
 	}
 	return out
 }
@@ -1258,7 +1482,7 @@ func RenderNeedsDecision(l Ledger) []string {
 			if spentOnly([]LedgerEntry{e}) {
 				verb = "parked"
 			}
-			out = append(out, fmt.Sprintf("%s [%s] %s: %s (%s: %s)", e.ID, e.Severity, e.Anchor, oneLineText(e.Text), verb, e.Reason))
+			out = append(out, fmt.Sprintf("%s [%s] %s: %s (%s: %s)%s", e.ID, e.Severity, e.Anchor, oneLineText(e.Text), verb, e.Reason, verificationNote(e)))
 		}
 	}
 	return out
@@ -1273,7 +1497,7 @@ func RenderLimitations(l Ledger) []string {
 	for _, e := range l.Entries {
 		if isLimitation(e) {
 			why := strings.TrimSuffix(strings.TrimPrefix(e.Reason, "limitation ("), ")")
-			out = append(out, fmt.Sprintf("%s [%s] %s: %s (%s)", e.ID, e.Severity, e.Anchor, oneLineText(e.Text), why))
+			out = append(out, fmt.Sprintf("%s [%s] %s: %s (%s)%s", e.ID, e.Severity, e.Anchor, oneLineText(e.Text), why, verificationNote(e)))
 		}
 	}
 	return out

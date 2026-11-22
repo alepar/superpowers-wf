@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"path"
 	"regexp"
 	"slices"
 	"strconv"
@@ -84,17 +85,12 @@ type AmendDraft struct {
 	Deferrals []fixDeferral `json:"deferrals,omitempty"`
 }
 
-// amendItemsOut is AmendItems' output: the work items, and the ledger Seq at
-// the cycle's first attempt (a claim before it is the local fixer's, settled
-// by the site-1 rule).
+// amendItemsOut is the work and tracker context for one amendment attempt.
 type amendItemsOut struct {
-	Items    string `json:"items"`
-	StartSeq int    `json:"startSeq"`
-	// Open is the design loop's canonical open set (B3, 2026-11-18): the
-	// open items of findings.json, each by id and keys. AmendItems writes it
-	// to amendOpenPath, which the designer is handed and amend-check reads in
-	// place of the Markdown ledger's rows. Empty for the code loop, whose
-	// check still reads the Markdown ledger.
+	Items string `json:"items"`
+	// Open is the canonical open set for the designer and amend-check. The
+	// initial code-loop attempt uses its Markdown ledger. Every follow-up
+	// uses only the frozen design findings selected by the scoped roast.
 	Open string `json:"open,omitempty"`
 	// Sweeps are the run's open Integration sweep beads, comma-separated.
 	// amend-check --sweeps warns on a record whose supersedes: lines would
@@ -260,14 +256,27 @@ func amendOpenFile(entries []LedgerEntry) string {
 	return b.String()
 }
 
-// amendDeltaOut is the amend roast's Delta (specDelta over lastGood..HEAD with
-// the amend's claimed anchors) and the claimed entries whose anchor is in the
-// pre-closure changed set (site-2 settlement, spec I2 condition 1).
+// amendDeltaOut freezes the committed evidence for the scout or verifier.
 type amendDeltaOut struct {
-	NoChange bool     `json:"noChange"`
-	Delta    []string `json:"delta"`
-	Changed  []string `json:"changed"`
-	Landed   []string `json:"landed"`
+	NoChange   bool                `json:"noChange"`
+	Head       string              `json:"amendTip" pattern:"^[0-9a-f]{40}([0-9a-f]{24})?$"`
+	Base       string              `json:"amendBase"`
+	CycleBase  string              `json:"amendCycleBase" pattern:"^[0-9a-f]{40}([0-9a-f]{24})?$"`
+	LandedHead string              `json:"amendLandedHead"`
+	Fixes      []string            `json:"fixes"`
+	Diff       string              `json:"diff"`
+	Sections   map[string][]string `json:"sections"`
+	Landed     []string            `json:"landed"`
+	Round      int                 `json:"round"`
+	Prior      wf.Ref[RoastReport] `json:"prior"`
+	Gap        string              `json:"gap,omitempty"`
+}
+
+type amendSpecChange struct {
+	Path      string
+	Headings  []specSection
+	Changed   []string
+	BaseLines []int
 }
 
 // Marker types of the site-2 ledger states.
@@ -279,7 +288,11 @@ type (
 	// the specs commit.
 	AmendClaims struct{}
 	// AmendDelta computes the amend roast's Delta, or the no-op route.
-	AmendDelta struct{}
+	AmendDelta               struct{}
+	AmendVerificationItems   struct{}
+	AmendVerifyFixes         struct{}
+	AmendVerificationSettled struct{}
+	AmendRejectedAttempt     struct{}
 	// AmendRouteBack is the site-2 exit's fixer target: it counts the route-back
 	// and re-dispatches the designer.
 	AmendRouteBack struct{}
@@ -291,10 +304,8 @@ type (
 	AmendRounds struct{}
 )
 
-// amendRoundIncs is one roastDesignRound rise per amend roast the cycle ran,
-// plus the extra effects of the caller's edge. Callers count at least one per
-// applied cycle, as before the route-back: a cycle that ran no amend roast
-// (a no-op first attempt) still spends its round.
+// amendRoundIncs counts dispatched amend roast slots, including a dispatch
+// that emitted no report.
 func amendRoundIncs(round wf.Counter, n int, extra ...wf.Effect) []wf.Effect {
 	effs := slices.Clone(extra)
 	for range n {
@@ -303,46 +314,160 @@ func amendRoundIncs(round wf.Counter, n int, extra ...wf.Effect) []wf.Effect {
 	return effs
 }
 
-// amendDiffScript prints the spec diff lastGood..HEAD for specDelta. $1
-// lastGood, $2 the spec pathspec, $3 the root spec. No change prints nothing
-// (a no-op amend); a change outside the root spec prints two diff headers,
-// which specDelta reads as unparseable (the full section list). No braces: the
-// engine reads them as placeholders.
-const amendDiffScript = `set -e
-files=$(git diff --name-only "$1" HEAD -- "$2")
-[ -n "$files" ] || exit 0
-if [ "$files" != "$3" ]; then printf 'diff --git a/x b/x\ndiff --git a/y b/y\n'; exit 0; fi
-git diff "$1" HEAD -- "$3"`
+// amendDiffScript emits the commit list, then each changed spec's path, raw
+// patch and committed contents as NUL-delimited fields. $1 and $2 resolve to
+// immutable SHAs before computing the evidence. $3 is the amend pathspec.
+const amendDiffScript = `set -euo pipefail
+base=$(git rev-parse --verify "$1")
+tip=$(git rev-parse --verify "$2")
+printf '%s\n%s\n' "$base" "$tip"
+git rev-list --reverse "$base..$tip"
+printf '\0'
+git diff --no-renames --name-only -z "$base" "$tip" -- "$3" |
+while IFS= read -r -d '' spec; do
+  printf '%s\0' "$spec"
+  git diff --no-renames --no-color --no-ext-diff --no-textconv "$base" "$tip" -- ":(literal)$spec"
+  printf '\0'
+  git show "$tip:$spec"
+  printf '\0'
+done`
 
-// amendLanded is the site-2 landing: the claimed entries whose anchor, or the
-// location of one of their keys, resolves to a section in the amend's
-// pre-closure changed set. An anchor that resolves to no heading lands on any
-// non-empty change.
-func amendLanded(l Ledger, claimed []string, spec string, changed []string) []string {
-	secs := specSections(spec)
-	in := map[string]bool{}
-	for _, c := range changed {
-		in[specNormalize(c)] = true
+const amendCycleDiffScript = `git diff --no-renames --no-color --no-ext-diff --no-textconv "$1" "$2" -- "$3"`
+
+// amendSpecChanges parses the observed changes, requiring every changed file
+// to have a patch and mapped headings before a scoped review can run.
+func amendSpecChanges(raw string, l Ledger, claimed []string) (amendDeltaOut, error) {
+	parts := strings.Split(raw, "\x00")
+	if len(parts) < 2 || parts[len(parts)-1] != "" || (len(parts)-2)%3 != 0 {
+		return amendDeltaOut{}, errors.New("invalid amendment diff record")
 	}
-	var out []string
-	for _, id := range claimed {
-		e, ok := l.Entry(id)
-		if !ok {
-			continue
-		}
-		locs := entryLocations(e)
-		resolved, landed := false, false
-		for _, loc := range locs {
-			for _, i := range specResolve(loc, secs) {
-				resolved = true
-				landed = landed || in[specNormalize(secs[i].name)]
+	commits := strings.Fields(parts[0])
+	if len(commits) < 2 {
+		return amendDeltaOut{}, errors.New("amendment diff record is missing its base or head")
+	}
+	out := amendDeltaOut{Base: commits[0], Head: commits[1], Fixes: commits[2:], Sections: map[string][]string{}}
+	var changes []amendSpecChange
+	var diff strings.Builder
+	for i := 1; i < len(parts)-1; i += 3 {
+		file, patch, text := parts[i], parts[i+1], parts[i+2]
+		var locations []string
+		for _, id := range claimed {
+			if entry, ok := l.Entry(id); ok {
+				locations = append(locations, amendLocations(entry, file)...)
 			}
 		}
-		if landed || (!resolved && len(changed) > 0) {
-			out = append(out, id)
+		r, ok := specDelta(patch, text, locations...)
+		if !ok || r.NoChange || len(r.Changed) == 0 || slices.Contains(r.Changed, "") {
+			return amendDeltaOut{}, fmt.Errorf("cannot map the amendment diff to headings in %q", file)
+		}
+		changes = append(changes, amendSpecChange{Path: file, Headings: specSections(text),
+			Changed: r.Changed, BaseLines: r.changedBaseLines})
+		diff.WriteString(patch)
+		out.Sections[file] = r.Delta
+	}
+	out.NoChange = len(changes) == 0
+	out.Diff = diff.String()
+	for _, e := range l.OpenSet(OwnerDesign) {
+		if claimSeq(e) == 0 {
+			continue
+		}
+		resolved, landed := false, false
+		for _, change := range changes {
+			if amendChangedLine(e, change) {
+				landed = true
+				break
+			}
+			for _, location := range amendLocations(e, change.Path) {
+				for _, i := range specResolve(location, change.Headings) {
+					resolved = true
+					landed = landed || slices.Contains(change.Changed, change.Headings[i].name)
+				}
+			}
+		}
+		if landed || (!resolved && len(changes) > 0 && slices.Contains(claimed, e.ID) && !amendLocationNamesFile(e)) {
+			out.Landed = append(out.Landed, e.ID)
+		}
+	}
+	return out, nil
+}
+
+const amendSpecPathPattern = "[^\\s()<>\\[\\]`]+\\.md\\b"
+
+var (
+	amendSpecLocation = regexp.MustCompile(amendSpecPathPattern)
+	amendSpecLine     = regexp.MustCompile("(" + amendSpecPathPattern + "):([0-9]+)\\b")
+)
+
+// A file:line claim refers to the version that the scout reviewed. The
+// patch's old-file changed lines rule out context lines and shifted offsets.
+func amendChangedLine(e LedgerEntry, change amendSpecChange) bool {
+	for _, loc := range entryLocations(e) {
+		for _, match := range amendSpecLine.FindAllStringSubmatch(loc, -1) {
+			if amendPathMatches(match[1], change.Path) && slices.Contains(change.BaseLines, specAtoi(match[2], 0)) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func amendPathMatches(ref, file string) bool {
+	return ref == file || ref == path.Base(file)
+}
+
+func amendLocations(e LedgerEntry, file string) []string {
+	var out []string
+	for _, loc := range entryLocations(e) {
+		files := amendSpecLocation.FindAllString(loc, -1)
+		if len(files) == 0 || slices.ContainsFunc(files, func(ref string) bool {
+			return amendPathMatches(ref, file)
+		}) {
+			out = append(out, amendSpecLocation.ReplaceAllString(loc, ""))
 		}
 	}
 	return out
+}
+
+func amendLocationNamesFile(e LedgerEntry) bool {
+	return slices.ContainsFunc(entryLocations(e), amendSpecLocation.MatchString)
+}
+
+func amendSite(c wf.Ctx) string {
+	in := wf.InputOf[RedesignInput](c)
+	return fmt.Sprintf("amend-%s-%d", in.Loop, in.Cycle)
+}
+
+func amendBatchIDs(batch []RoundFinding) []string {
+	var ids []string
+	for _, finding := range batch {
+		ids = append(ids, finding.ID)
+	}
+	return ids
+}
+
+func amendRoundWork(l Ledger, findings []RoundFinding, site string) []RoundFinding {
+	var batch []RoundFinding
+	for _, f := range findings {
+		e, ok := l.Entry(f.ID)
+		if !ok || e.Owner != OwnerDesign || e.Status != StatusOpen || Attempts(e, site) > 0 {
+			continue
+		}
+		f.Severity = e.Severity
+		if f.Severity != "Blocking" && f.Severity != "Should-fix" {
+			continue
+		}
+		qualifies := f.Provenance == ProvenanceRegression || f.Provenance == ProvenanceIntroduced
+		if !qualifies && slices.ContainsFunc(e.History, func(ev LedgerEvent) bool { return ev.Event == EventAttempt }) {
+			continue
+		}
+		batch = append(batch, f)
+	}
+	return batch
+}
+
+type amendVerificationPlan struct {
+	Input  FixVerificationInput `json:"input"`
+	Ledger Ledger               `json:"ledger"`
 }
 
 // WorkItem is one `work:` item of the amend record, filed as a bead.
@@ -565,22 +690,26 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	ledgerRead := ledgerObservation()
 	amendTreeObs := gateTreeObs("{epic}") // the tree with supersedes links, for --closed
 
-	amendRoasts := d.Counter("amendRoasts") // amend roasts run this cycle (RedesignResult.AmendRounds)
-	// The compute reads its own previous output (the cycle's start Seq), so
-	// the variable is declared before the state it holds.
-	var items *wf.Compute[AmendItems, amendItemsOut]
-	items = wf.NewCompute[AmendItems](d, func(c wf.Ctx) (amendItemsOut, error) {
+	amendRoasts := d.Counter("amendRoasts")
+	amendVerifications := d.Counter("amendVerifications")
+	var rb *wf.Compute[AmendRouteBack, []RoundFinding]
+	items := wf.NewCompute[AmendItems](d, func(c wf.Ctx) (amendItemsOut, error) {
 		l, err := observedLedger(c, ledgerRead)
 		if err != nil {
 			return amendItemsOut{}, err
 		}
-		start := l.Seq
+		entries := l.OpenSet(OwnerDesign)
 		if c.Count(routeBacks) > 0 {
-			start = wf.ComputedOf(c, items).StartSeq
+			entries = slices.DeleteFunc(entries, func(e LedgerEntry) bool {
+				return !slices.ContainsFunc(wf.ComputedOf(c, rb), func(f RoundFinding) bool { return f.ID == e.ID })
+			})
 		}
-		out := amendItemsOut{Items: WorkItems(l.OpenSet(OwnerDesign)), StartSeq: start}
-		if wf.InputOf[RedesignInput](c).Loop == LoopDesign {
-			out.Open = amendOpenFile(l.OpenSet(OwnerDesign))
+		out := amendItemsOut{Items: WorkItems(entries)}
+		loop := wf.InputOf[RedesignInput](c).Loop
+		if loop == LoopDesign || c.Count(routeBacks) > 0 {
+			out.Open = amendOpenFile(entries)
+		}
+		if loop == LoopDesign {
 			// An unreadable tree passes no sweep: the attempt goes on, and
 			// the filing drops a sweep supersede itself.
 			if tree, err := wf.Observed(c, bd.ListByLabel("sp:{epic}")); err == nil {
@@ -769,70 +898,106 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		}
 		return completeWiring(gt, w, ext), nil
 	})
-	specRead := shell.Observe(shell.Run("bash", "-c", receiptReadScript, "spec", SpecPath).In("{integrationWorktree}"))
-	diffRead := shell.Observe(shell.Run("bash", "-c", amendDiffScript, "amend-diff", "{lastGood}", amendSpecPathspec, SpecPath).In("{integrationWorktree}"))
+	designReportsRead := shell.Observe(shell.Run("bash", "-c", designReportsScript, "design-reports", wf.PathTemplate("{records}"), "{slug}").In("{workdir}"))
+	reportRounds := func(c wf.Ctx) (map[int]bool, error) {
+		r, err := wf.Observed(c, designReportsRead)
+		if err != nil {
+			return nil, err
+		}
+		if r.Exit != 0 {
+			return nil, fmt.Errorf("design report listing exited %d: %s", r.Exit, strings.TrimSpace(r.Stderr))
+		}
+		return designReportRounds(r.Stdout), nil
+	}
+	diffRead := shell.Observe(shell.Run("bash", "-c", amendDiffScript, "amend-diff", "{lastGood}", "HEAD", amendSpecPathspec).In("{integrationWorktree}"))
+	amendFixOut := func(c wf.Ctx) fixOut {
+		o := wf.OutputOf(c, started)
+		if c.Count(routeBacks) == 0 {
+			return fixOut{Claimed: o.Claimed, Deferrals: o.Deferrals}
+		}
+		batch := wf.ComputedOf(c, rb)
+		inBatch := func(id string) bool {
+			return slices.ContainsFunc(batch, func(f RoundFinding) bool { return f.ID == id })
+		}
+		return fixOut{
+			Claimed:   slices.DeleteFunc(slices.Clone(o.Claimed), func(id string) bool { return !inBatch(id) }),
+			Deferrals: slices.DeleteFunc(slices.Clone(o.Deferrals), func(d fixDeferral) bool { return !inBatch(d.Entry) }),
+		}
+	}
 	claims := wf.NewCompute[AmendClaims](d, func(c wf.Ctx) (Ledger, error) {
 		l, err := observedLedger(c, ledgerRead)
 		if err != nil {
 			return Ledger{}, err
 		}
-		if !wf.ComputedOf(c, committed) {
-			return l, nil // nothing committed: a no-op amend claims nothing
+		hasCommit := wf.ComputedOf(c, committed)
+		if c.Count(routeBacks) > 0 {
+			outcome := "no spec changes committed"
+			if hasCommit {
+				outcome = "spec amendment committed"
+			}
+			l = l.RecordAmendAttempt(amendBatchIDs(wf.ComputedOf(c, rb)), amendSite(c), outcome)
 		}
-		o := wf.OutputOf(c, started)
-		return designFixLedger(l, fixOut{Claimed: o.Claimed, Deferrals: o.Deferrals}), nil
+		if hasCommit {
+			l = designFixLedger(l, amendFixOut(c))
+		}
+		return l, nil
 	})
-	delta := wf.NewCompute[AmendDelta](d, func(c wf.Ctx) (amendDeltaOut, error) {
+	var delta *wf.Compute[AmendDelta, amendDeltaOut]
+	delta = wf.NewCompute[AmendDelta](d, func(c wf.Ctx) (amendDeltaOut, error) {
 		diff, err := wf.Observed(c, diffRead)
 		if err != nil {
 			return amendDeltaOut{}, err
 		}
 		if diff.Exit != 0 {
-			// A failed diff is no evidence of a no-op amend: stop forward.
 			return amendDeltaOut{}, fmt.Errorf("amend spec diff exited %d: %s", diff.Exit, strings.TrimSpace(diff.Stderr))
-		}
-		spec, err := wf.Observed(c, specRead)
-		if err != nil {
-			return amendDeltaOut{}, err
 		}
 		l, err := observedLedger(c, ledgerRead)
 		if err != nil {
 			return amendDeltaOut{}, err
 		}
-		claimed := wf.OutputOf(c, started).Claimed
-		// A claimed entry's full Location (from its keys) resolves by heading
-		// or by decision label; its identity anchor alone often names neither.
-		var anchors []string
-		for _, id := range claimed {
-			if e, ok := l.Entry(id); ok {
-				anchors = append(anchors, strings.Join(entryLocations(e), "; "))
+		out, err := amendSpecChanges(diff.Stdout, l, amendFixOut(c).Claimed)
+		if err != nil {
+			return amendDeltaOut{}, err
+		}
+		previous := wf.ComputedOf(c, delta)
+		out.CycleBase = previous.CycleBase
+		if out.CycleBase == "" {
+			out.CycleBase = out.Base
+		}
+		out.LandedHead = previous.LandedHead
+		if !out.NoChange {
+			out.LandedHead = out.Head
+		}
+		if out.NoChange || c.Count(routeBacks) > 0 {
+			return out, nil
+		}
+		in := wf.InputOf[RedesignInput](c)
+		out.Round = in.Round + 1
+		if in.Round > 0 {
+			have, err := reportRounds(c)
+			if err != nil {
+				return amendDeltaOut{}, err
+			}
+			for round := in.Round; round >= 1; round-- {
+				if have[round] {
+					out.Prior = designRoastReportRef(round)
+					break
+				}
 			}
 		}
-		res := specDelta(diff.Stdout, spec.Stdout, anchors...)
-		return amendDeltaOut{NoChange: res.NoChange, Delta: res.Delta, Changed: res.Changed,
-			Landed: amendLanded(l, claimed, spec.Stdout, res.Changed)}, nil
+		if out.Prior.Path == "" {
+			out.Gap = "No prior design roast report is available for this amendment."
+		}
+		return out, nil
 	})
-	var roast *wf.Sub[AmendRoast, RoastInput, RoastResult]
 	var settled *wf.Compute[AmendRoastSettled, amendRoastMark]
-	// The run's design roast report filenames (basenames): which earlier
-	// rounds actually wrote a report.
-	designReportsRead := shell.Observe(shell.Run("bash", "-c", designReportsScript, "design-reports", wf.PathTemplate("{records}"), "{slug}").In("{workdir}"))
-	roast = wf.NewSub[AmendRoast](d, roastChild, func(c wf.Ctx) RoastInput {
+	roast := wf.NewSub[AmendRoast](d, roastChild, func(c wf.Ctx) RoastInput {
 		in := wf.InputOf[RedesignInput](c)
-		// Amend Mode's design roast spends the design cap (invariant 6). The
-		// parent counts it: super-design's Amend and the top level's AmendDesign
-		// raise roastDesignRound on their RedesignApplied exit, the only exit
-		// reached after the amend roast ran; a child counter would start at zero
-		// on every entry. The amend roast is the round after the parent's current
-		// one, under the cap that includes this cycle.
-		// A route-back's amend roast is one round further (spec II2: it judges
-		// only the delta).
-		// Its round follows the last report an amend roast of this cycle
-		// emitted, whatever its verdict, else the caller's (spw-ftp).
-		iteration, prior := amendRoastNext(wf.ComputedOf(c, settled), in.Round)
-		return RoastInput{Mode: ModeDesign, Source: SourceAmendRoast, Head: "HEAD", Target: in.Spec,
-			Iteration: iteration, Cap: in.RoundBase + 3 + in.Cycle, Prior: prior,
-			Delta: wf.ComputedOf(c, delta).Delta, EpicID: in.EpicID, Run: in.Run, Options: in.Options}
+		delta := wf.ComputedOf(c, delta)
+		return RoastInput{Mode: ModeDesign, Source: SourceAmendRoast, Head: delta.Head, Target: in.Spec,
+			Iteration: delta.Round, Cap: in.RoundBase + 3 + in.Cycle, Prior: delta.Prior,
+			EpicID: in.EpicID, Run: in.Run, Options: in.Options,
+			Cycle: &RoastCycle{Base: delta.Base, Fixes: delta.Fixes, Diff: delta.Diff, Sections: delta.Sections, Reviewed: delta.Landed, Gap: delta.Gap}}
 	})
 	// AmendRoastSettled records the last emitted amend roast report and its
 	// round. It reads only the settling child's own result, never its own
@@ -843,17 +1008,14 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		res := wf.ChildResult(c, roast)
 		prev := wf.ComputedOf(c, settled)
 		prev.Hold = ""
-		existing := func() (map[int]bool, error) {
-			r, err := wf.Observed(c, designReportsRead)
+		if len(res.RoundFindings) > 0 {
+			l, err := observedLedger(c, ledgerRead)
 			if err != nil {
-				return nil, err
+				return amendRoastMark{}, err
 			}
-			if r.Exit != 0 {
-				return nil, fmt.Errorf("design report listing exited %d: %s", r.Exit, strings.TrimSpace(r.Stderr))
-			}
-			return designReportRounds(r.Stdout), nil
+			prev.Batch = amendRoundWork(l, res.RoundFindings, amendSite(c))
 		}
-		mark, ok, err := amendRoastSettledMark(res, existing)
+		mark, ok, err := amendRoastSettledMark(res, func() (map[int]bool, error) { return reportRounds(c) })
 		if err != nil {
 			// A failed listing is no evidence of an empty one. A mark this
 			// cycle already recorded stays trustworthy; without one (the first
@@ -866,6 +1028,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		}
 		if ok {
 			mark.Known = true
+			mark.Batch = prev.Batch
 			return mark, nil
 		}
 		// A result that names no round (not a roast record path): number it
@@ -873,9 +1036,9 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		if res.Report.Path == "" {
 			return prev, nil
 		}
-		round, _ := amendRoastNext(prev, wf.InputOf[RedesignInput](c).Round)
-		return amendRoastMark{Report: res.Report, Round: round, Known: true}, nil
-	}).Observes(designReportsRead)
+		round := wf.ComputedOf(c, delta).Round
+		return amendRoastMark{Report: res.Report, Round: round, Known: true, Batch: prev.Batch}, nil
+	}).Observes(designReportsRead, ledgerRead)
 
 	applied := wf.NewTerminal[RedesignApplied](d, wf.Success)
 	// Aborted is written state-first (`aborted — <reason>`, invariant 11): the
@@ -904,49 +1067,43 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		wf.Consumes(t, amend)
 	}
 	wf.Yield(applied, func(c wf.Ctx) RedesignResult {
-		return RedesignResult{Outcome: Applied, Amend: wf.RefOf(c, amend), AmendRounds: c.Count(amendRoasts)}
+		change := wf.ComputedOf(c, delta)
+		return RedesignResult{Outcome: Applied, Amend: wf.RefOf(c, amend), AmendRounds: c.Count(amendRoasts),
+			Base: change.CycleBase, Head: change.LandedHead}
 	})
 	wf.Yield(aborted, func(c wf.Ctx) RedesignResult { return RedesignResult{Outcome: Aborted, Amend: wf.RefOf(c, amend)} })
 	wf.Yield(thrash, func(c wf.Ctx) RedesignResult { return RedesignResult{Outcome: Thrash, Amend: wf.RefOf(c, amend)} })
 	wf.Yield(unfiled, func(c wf.Ctx) RedesignResult { return RedesignResult{Outcome: Unfiled, Amend: wf.RefOf(c, amend)} })
 
-	// Site 2 of the findings contract (spec I3): the AmendRoast exit, before the
-	// cycle ends applied. Its fixer is the Amend Mode designer (through
-	// AmendRouteBack), budget 3 + cycle; a no-op amend comes straight back.
-	rb := wf.NewCompute[AmendRouteBack](d, func(wf.Ctx) (bool, error) { return true, nil })
-	exit := ledgerExit(d, LedgerExitInputs{
-		Owner: OwnerDesign,
-		Site: func(c wf.Ctx) string {
-			in := wf.InputOf[RedesignInput](c)
-			return fmt.Sprintf("amend-%s-%d", in.Loop, in.Cycle)
+	// Route-back carries exactly the canonical IDs selected by the exit.
+	var exit LedgerExitStates
+	rb = wf.NewCompute[AmendRouteBack](d, func(c wf.Ctx) ([]RoundFinding, error) {
+		ids := wf.ComputedOf(c, exit.Check).RouteBack
+		batch := slices.Clone(wf.ComputedOf(c, settled).Batch)
+		return slices.DeleteFunc(batch, func(f RoundFinding) bool { return !slices.Contains(ids, f.ID) }), nil
+	})
+	exit = ledgerExit(d, LedgerExitInputs{
+		Owner: OwnerDesign, Site: amendSite,
+		Budget: func(wf.Ctx) int { return 1 },
+		Spent: func(c wf.Ctx) (int, bool) {
+			return wf.InputOf[RedesignInput](c).Round + c.Count(amendRoasts), false
 		},
-		// A route-back is worth an attempt only while an amend roast round is
-		// left under the cycle's cap (3 + cycle, counted after the carried
-		// rounds a successor's numbering starts from: Round includes them,
-		// so the cap does too, spw-666); past it the exit is escalate-only.
-		Budget: func(c wf.Ctx) int {
-			in := wf.InputOf[RedesignInput](c)
-			if in.Round+1+c.Count(routeBacks)+1 > in.RoundBase+3+in.Cycle {
-				return 0
-			}
-			return 3 + in.Cycle
+		FixBatch: func(c wf.Ctx, _ Ledger) *ledgerFixBatch {
+			ids := amendBatchIDs(wf.ComputedOf(c, settled).Batch)
+			return &ledgerFixBatch{IDs: ids, Verify: ids, Closed: c.Count(routeBacks) > 0 || len(ids) == 0}
 		},
 		Fixer: rb, Onward: applied, Restart: unfiled,
-		// Budget's ceiling: 3 + cycle, and a redesign runs at most two cycles
-		// (the redesign gates' MaxVisits(2)).
-		FixerVisits: ptr(wf.Const(5)),
+		FixerVisits: ptr(wf.Const(1)),
 		EpicBeads:   bd.ListByLabel("sp:{epic}"), Head: git.RevParse("{integrationWorktree}", "HEAD"),
 		Epic:       func(c wf.Ctx) string { return wf.InputOf[RedesignInput](c).EpicID },
 		Autonomous: wf.Field(opts, func(o *Options) *bool { return &o.Autonomous }).Is(true),
 		Parked:     func(c wf.Ctx) bool { return wf.InputOf[RedesignInput](c).Options.Autonomous },
-		// Site-2 landing: this cycle's claims land on the amend's changed set; a
-		// claim made before the cycle (the local spec fixer's) lands by the
-		// site-1 rule, a following full-spec round being the check.
-		Landed: func(c wf.Ctx, e LedgerEntry, _ []bd.Issue, head string) (string, string, bool) {
-			if claimSeq(e) < wf.ComputedOf(c, items).StartSeq {
-				return e.Bead, head, true
+		Landed: func(c wf.Ctx, e LedgerEntry, _ []bd.Issue, _ string) (string, string, bool) {
+			out := wf.ComputedOf(c, delta)
+			if c.Count(routeBacks) > 0 && !slices.Contains(amendFixOut(c).Claimed, e.ID) {
+				return e.Bead, out.Head, false
 			}
-			return e.Bead, head, slices.Contains(wf.ComputedOf(c, delta).Landed, e.ID)
+			return e.Bead, out.Head, slices.Contains(out.Landed, e.ID)
 		},
 	})
 	d.SetPolicy(wf.Policy(exit.Policy))
@@ -969,9 +1126,8 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	itemsBase := items.To(started, "work items written")
 	// A route-back keeps the exit's work items (its route-back entries); only
 	// the first attempt writes the open design entries.
-	// Every attempt of the design loop writes its open set, empty or not,
-	// replacing the cycle's earlier one; the designer and amend-check both
-	// read it. The code loop writes none (its check reads the Markdown ledger).
+	// The designer and amend-check both consume the scope of this attempt.
+	// The initial code-loop attempt uses the Markdown ledger.
 	openFile := func(attempt, content string) wf.Effect {
 		return coverageFileEffect(wf.KeyWith("amend-open", wf.Template("amend-{loop}-{cycle}"), attempt), inRecords(amendOpenPath), content)
 	}
@@ -1083,8 +1239,28 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	}, publish(approve, amendCoverageProposal{}, true)), wf.OnRoute("keep-unmet", func(c wf.Ctx) wf.Edge[AmendCoverageApproval] {
 		return publish(keep, wf.ComputedOf(c, proposal), false)
 	}, publish(keep, amendCoverageProposal{}, false)))
+	rejectedAttempt := wf.NewCompute[AmendRejectedAttempt](d, func(c wf.Ctx) (Ledger, error) {
+		if wf.EdgeOutcome(c).Failed() {
+			return Ledger{}, errors.New("the rejected follow-up's specs could not be restored")
+		}
+		l, err := observedLedger(c, ledgerRead)
+		if err != nil {
+			return Ledger{}, err
+		}
+		return l.RecordAmendAttempt(amendBatchIDs(wf.ComputedOf(c, rb)), amendSite(c), "amendment rejected and restored"), nil
+	}).Observes(ledgerRead)
+	rejectedBase := rejectedAttempt.To(giveUp, "rejected fix attempt recorded")
+	rejectedWrite := func(l Ledger) wf.Edge[AmendRejectedAttempt] {
+		return rejectedBase.With(ledgerWriteEffect(wf.KeyWith("ledger", "amend-rejected-attempt", wf.Template("amend-{loop}-{cycle}")), l))
+	}
+	rejectedAttempt.Route(func(l Ledger, _ wf.Ctx) wf.Edge[AmendRejectedAttempt] { return rejectedWrite(l) }, rejectedWrite(NewLedger()))
+	rejectedAttempt.Retry(wf.Attempts(1, rejectedAttempt.To(unfiled, "rejected fix attempt could not be recorded")).
+		OnClass(wf.Unavailable, rejectedAttempt.To(unfiled, "rejected fix attempt evidence unavailable")).
+		OnClass(wf.Blocked, rejectedAttempt.To(unfiled, "rejected fix attempt receipt not written: stop forward")))
 	redispatch := chk.To(started, "rejected: restore specs, re-dispatch Amend Mode once").Optional().With(rejects.Inc(), restoreSpecs("reject"))
 	rejectedTwice := chk.To(giveUp, "aborted — amend rejected twice").Optional().With(restoreSpecs("rejected-twice"))
+	rejectedFix := chk.To(rejectedAttempt, "rejected follow-up: restore specs and record the outcome").
+		OptionalRoutedBy("AmendRejectedAttempt checks that restoration succeeded").With(restoreSpecs("rejected-twice"))
 	fixCall := chk.To(chk.Cmd, "bad invocation: fix the call and re-run, no restore")
 	badCall := chk.To(giveUp, "aborted — amend-check bad invocation not fixed").Optional().With(restoreSpecs("bad-call"))
 	toProposal := chk.To(proposal, "spec committed: present coverage proposal").Optional()
@@ -1117,13 +1293,16 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 			// One re-dispatch per attempt: attempt k (k-1 route-backs) may
 			// re-dispatch while the rejects so far stay under k.
 			if c.Count(rejects) >= 1+c.Count(routeBacks) {
+				if c.Count(routeBacks) > 0 {
+					return rejectedFix
+				}
 				return rejectedTwice
 			}
 			return redispatch
 		default:
 			return fixCall
 		}
-	}, toCommit, rejectedTwice, redispatch, fixCall, withCoverage("", nil), withProposal(""))
+	}, toCommit, rejectedTwice, rejectedFix, redispatch, fixCall, withCoverage("", nil), withProposal(""))
 
 	// specs-committed
 	// SpecsCommitted reads git: past the specs commit an unreachable read stops
@@ -1283,19 +1462,110 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		unblockEffect(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "unblock", "{work.id}", "{old.id}"), "{work.id}", "{old.id}"),
 		factsEffect(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "facts", "{work.id}"), beadFacts{ID: "{work.id}"})))
 
-	// amend design roast: nothing aborts after the specs commit (bead filing
-	// ends in RedesignUnfiled, a forward stop), so every child verdict ends the
-	// cycle as applied (the roast's findings are fixed
-	// in the calling loop; a capped roast is the release's `skipped — design cap spent`).
-	// amend delta: a no-op amend skips the roast (spec II2); its claims settle
-	// nothing, since no judging round followed them.
-	delta.Observes(diffRead, specRead, ledgerRead)
+	cycleDiffRead := shell.Observe(shell.Run("bash", "-c", amendCycleDiffScript, "amend-cycle-diff",
+		"{amendCycleBase}", "{amendTip}", amendSpecPathspec).In("{integrationWorktree}"))
+	verificationItems := wf.NewCompute[AmendVerificationItems](d, func(c wf.Ctx) (amendVerificationPlan, error) {
+		l, err := observedLedger(c, ledgerRead)
+		if err != nil {
+			return amendVerificationPlan{}, err
+		}
+		change := wf.ComputedOf(c, delta)
+		claimed := amendFixOut(c).Claimed
+		site := amendSite(c)
+		var input FixVerificationInput
+		for _, f := range wf.ComputedOf(c, rb) {
+			if !slices.Contains(claimed, f.ID) || !slices.Contains(change.Landed, f.ID) {
+				continue
+			}
+			withPin, key, bound := l.BindFixVerification(f.ID, change.Head)
+			if !bound {
+				continue
+			}
+			l = withPin
+			e, _ := l.Entry(f.ID)
+			input.Items = append(input.Items, FixVerificationItem{FixVerificationKey: key,
+				Site: site, Cycle: site, Base: change.Base, Changes: change.Diff,
+				Claim: e.Anchor + "\n" + e.Text})
+		}
+		if len(input.Items) > 0 {
+			cumulative, err := wf.Observed(c, cycleDiffRead)
+			if err != nil {
+				return amendVerificationPlan{}, err
+			}
+			if cumulative.Exit != 0 {
+				return amendVerificationPlan{}, fmt.Errorf("amend cycle diff exited %d: %s", cumulative.Exit, strings.TrimSpace(cumulative.Stderr))
+			}
+			input.CycleBase, input.CycleTip, input.CycleDiff = change.CycleBase, change.Head, cumulative.Stdout
+		}
+		return amendVerificationPlan{Input: input, Ledger: l}, nil
+	}).Observes(ledgerRead, cycleDiffRead)
+	verify := wf.NewSub[AmendVerifyFixes](d, FixVerification(), func(c wf.Ctx) FixVerificationInput {
+		return wf.ComputedOf(c, verificationItems).Input
+	})
+	verificationSettled := wf.NewCompute[AmendVerificationSettled](d, func(c wf.Ctx) (Ledger, error) {
+		l, err := observedLedger(c, ledgerRead)
+		if err != nil {
+			return Ledger{}, err
+		}
+		receipts := wf.ChildResult(c, verify).Receipts
+		if len(receipts) == 0 {
+			for _, item := range wf.ComputedOf(c, verificationItems).Input.Items {
+				receipts = append(receipts, FixVerificationReceipt{FixVerificationKey: item.FixVerificationKey,
+					Disposition: FixUnverified, Evidence: "Focused verification could not be dispatched."})
+			}
+		}
+		return l.RecordFixVerification(receipts), nil
+	}).Observes(ledgerRead)
+	verifyBase := verificationItems.To(verify, "landed amend fixes: focused verification")
+	verifyWrite := func(l Ledger) wf.Edge[AmendVerificationItems] {
+		return verifyBase.With(amendVerifications.Inc(),
+			ledgerWriteEffect(wf.KeyWith("ledger", "amend-verification-binds", wf.Template("amend-{loop}-{cycle}")), l))
+	}
+	noLandedFixes := verificationItems.To(exit.Check, "no landed amend fixes: settle the batch")
+	verificationItems.Route(func(p amendVerificationPlan, _ wf.Ctx) wf.Edge[AmendVerificationItems] {
+		if len(p.Input.Items) == 0 {
+			return noLandedFixes
+		}
+		return verifyWrite(p.Ledger)
+	}, noLandedFixes, verifyWrite(NewLedger()))
+	verificationItems.Retry(wf.Attempts(1, verificationItems.To(unfiled, "verification inputs could not be recorded")).
+		OnClass(wf.Unavailable, verificationItems.To(unfiled, "verification inputs unavailable")).
+		OnClass(wf.Blocked, verificationItems.To(unfiled, "verification pins not written: stop forward")))
+	verify.Exits(
+		wf.OnExit[FixesReviewed](verify.To(verificationSettled, "reviewed: record focused receipts")),
+		wf.OnExit[FixesUnverified](verify.To(verificationSettled, "unverified: record focused receipts")))
+	verify.Retry(wf.Attempts(1, verify.To(verificationSettled, "verification dispatch failed")).
+		OnClass(wf.Blocked, verify.To(verificationSettled, "verification dispatch blocked")).
+		OnClass(wf.Unavailable, verify.To(verificationSettled, "verification dispatch unavailable")))
+	verificationBase := verificationSettled.To(exit.Check, "focused receipts recorded: settle the batch")
+	verificationWrite := func(l Ledger) wf.Edge[AmendVerificationSettled] {
+		return verificationBase.With(ledgerWriteEffect(wf.KeyWith("ledger", "amend-verification-receipts", wf.Template("amend-{loop}-{cycle}")), l))
+	}
+	verificationSettled.Route(func(l Ledger, _ wf.Ctx) wf.Edge[AmendVerificationSettled] { return verificationWrite(l) }, verificationWrite(NewLedger()))
+	verificationSettled.Retry(wf.Attempts(1, verificationSettled.To(unfiled, "focused receipts could not be recorded")).
+		OnClass(wf.Unavailable, verificationSettled.To(unfiled, "focused receipts unavailable")).
+		OnClass(wf.Blocked, verificationSettled.To(unfiled, "focused receipts not written: stop forward")))
+
+	// The first committed delta spends the scoped roast slot. A committed
+	// route-back can only spend the separate focused verification slot.
+	delta.Observes(diffRead, ledgerRead, designReportsRead)
 	delta.Retry(wf.Attempts(1, delta.To(unfiled, "AmendDelta failed x1")).
-		OnClass(wf.Unavailable, delta.To(unfiled, "spec diff or ledger unavailable: stop forward")))
-	deltaEnum := wf.NewEnum(d, "amend-delta/no-change", false, true)
-	delta.RouteCases(wf.Cases(func(o amendDeltaOut) bool { return o.NoChange }, deltaEnum,
-		wf.On(false, delta.To(roast, "delta computed: the amend roast").With(amendRoasts.Inc())),
-		wf.On(true, delta.To(exit.Check, "no-op amend: no roast, the ledger exit"))))
+		OnClass(wf.Unavailable, delta.To(unfiled, "spec diff, ledger or report listing unavailable: stop forward")))
+	noChange := delta.To(exit.Check, "no-op amend: no roast, the ledger exit")
+	toRoast := delta.To(roast, "delta computed: the amend roast").With(amendRoasts.Inc())
+	toVerify := delta.To(verificationItems, "delta computed: verify the frozen amendment batch")
+	delta.Route(func(o amendDeltaOut, c wf.Ctx) wf.Edge[AmendDelta] {
+		switch {
+		case o.NoChange:
+			return noChange
+		case c.Count(routeBacks) > 0 && c.Count(amendVerifications) == 0:
+			return toVerify
+		case c.Count(routeBacks) == 0 && c.Count(amendRoasts) == 0:
+			return toRoast
+		default:
+			return noChange
+		}
+	}, noChange, toRoast, toVerify)
 
 	// The amend roast's verdicts all go through the site-2 exit (spec I3: not
 	// converged no longer means applied); its onward route is applied.
@@ -1335,8 +1605,8 @@ const (
 	// amendRejectsPath holds the reject: lines of the latest amend-check run,
 	// truncated on every run, so the re-dispatch's REJECTS reads the failed run.
 	amendRejectsPath = "amend-{loop}-{cycle}-rejects.txt"
-	// amendOpenPath holds the attempt's canonical open set (amendOpenFile),
-	// rewritten on every attempt; absent for the code loop.
+	// amendOpenPath holds the attempt's canonical open set (amendOpenFile).
+	// It is absent for the initial code-loop attempt.
 	amendOpenPath = "amend-{loop}-{cycle}-open.tsv"
 )
 
@@ -1788,6 +2058,7 @@ type amendRoastMark struct {
 	Round  int                 `json:"round"`
 	Known  bool                `json:"known,omitempty"`
 	Hold   string              `json:"hold,omitempty"`
+	Batch  []RoundFinding      `json:"batch,omitempty"`
 }
 
 // amendRoastRoundPath is the round in a design roast record path:
@@ -1859,22 +2130,6 @@ func amendRoastSettledMark(r RoastResult, existing func() (map[int]bool, error))
 // designRoastReportRef is the run's design roast report of round.
 func designRoastReportRef(round int) wf.Ref[RoastReport] {
 	return wf.Ref[RoastReport]{Path: inRecords(strings.ReplaceAll(strings.ReplaceAll(RoastReportPath, "{mode}", string(ModeDesign)), "{round}", strconv.Itoa(round)))}
-}
-
-// amendRoastNext is the next amend roast's round and prior report.
-// assemble-args takes a prior exactly when the round is >= 2 (spw-ftp): the
-// round after the last emitted amend report, with that report as prior; with
-// none, the round after the caller's, with the caller's last design report
-// (round `round`) as prior, or none at caller round 0. A roast that emitted
-// no report leaves its round number free for the next.
-func amendRoastNext(mark amendRoastMark, round int) (int, wf.Ref[RoastReport]) {
-	if mark.Report.Path != "" {
-		return mark.Round + 1, mark.Report
-	}
-	if round < 1 {
-		return round + 1, wf.Ref[RoastReport]{}
-	}
-	return round + 1, designRoastReportRef(round)
 }
 
 // staleBlockers is the blocked-by edges onto a bead this wiring supersedes

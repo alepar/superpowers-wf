@@ -16,6 +16,9 @@ type SpecDeltaResult struct {
 	NoChange bool
 	Changed  []string
 	Delta    []string
+
+	// Reported file:line locations refer to the base (pre-fix) file.
+	changedBaseLines []int
 }
 
 type specSection struct {
@@ -87,28 +90,15 @@ func specSections(spec string) []specSection {
 	return out
 }
 
-// specSectionNames lists the section names in spec order, without repeats.
-func specSectionNames(secs []specSection) []string {
-	var out []string
-	seen := map[string]bool{}
-	for _, s := range secs {
-		if !seen[s.name] {
-			seen[s.name] = true
-			out = append(out, s.name)
-		}
-	}
-	return out
-}
-
-// specDiffLines parses a single-file unified diff into the new-file line
-// numbers it touches. ok is false when the diff is not a parseable, in-place
-// diff of one file; an empty diff parses to no lines.
-func specDiffLines(diff string, specLines int) (lines []int, ok bool) {
+// specDiffLines parses a single-file unified diff into the changed old-file
+// lines and the new-file lines used to map headings. An empty diff touches
+// neither file, and an unparseable diff returns false.
+func specDiffLines(diff string, specLines int) (lines, baseLines []int, ok bool) {
 	if strings.TrimSpace(diff) == "" {
-		return nil, true
+		return nil, nil, true
 	}
 	var files, hunks int
-	var oldLeft, newLeft, newLine, removed int
+	var oldLeft, newLeft, oldLine, newLine, removed int
 	inHunk := false
 	// A removed run replaced by added lines belongs to the first added line
 	// (a rename stays in its own section); a bare removal belongs to the line
@@ -131,14 +121,17 @@ func specDiffLines(diff string, specLines int) (lines []int, ok bool) {
 				newLeft--
 			case strings.HasPrefix(l, "-") && oldLeft > 0:
 				removed++
+				baseLines = append(baseLines, oldLine)
+				oldLine++
 				oldLeft--
 			case (strings.HasPrefix(l, " ") || l == "") && oldLeft > 0 && newLeft > 0:
 				flush()
+				oldLine++
 				newLine++
 				oldLeft--
 				newLeft--
 			default:
-				return nil, false
+				return nil, nil, false
 			}
 			continue
 		}
@@ -149,15 +142,16 @@ func specDiffLines(diff string, specLines int) (lines []int, ok bool) {
 		case strings.HasPrefix(l, "diff "):
 			files++
 			if files > 1 {
-				return nil, false
+				return nil, nil, false
 			}
 		case strings.HasPrefix(l, "deleted file mode"), l == "+++ /dev/null":
-			return nil, false
+			return nil, nil, false
 		case strings.HasPrefix(l, "@@"):
 			m := specHunkRE.FindStringSubmatch(l)
 			if m == nil {
-				return nil, false
+				return nil, nil, false
 			}
+			oldLine = specAtoi(m[1], 0)
 			oldLeft = specAtoi(m[2], 1)
 			newLeft = specAtoi(m[4], 1)
 			newLine = specAtoi(m[3], 0)
@@ -170,19 +164,19 @@ func specDiffLines(diff string, specLines int) (lines []int, ok bool) {
 			strings.HasPrefix(l, "new file mode"), strings.HasPrefix(l, "old mode"), strings.HasPrefix(l, "new mode"),
 			strings.HasPrefix(l, "similarity index"), strings.HasPrefix(l, "rename "), strings.HasPrefix(l, "Binary files"):
 		default:
-			return nil, false
+			return nil, nil, false
 		}
 	}
 	flush()
 	if hunks == 0 || oldLeft > 0 || newLeft > 0 {
-		return nil, false
+		return nil, nil, false
 	}
 	for _, n := range lines {
 		if n < 1 || n > specLines {
-			return nil, false
+			return nil, nil, false
 		}
 	}
-	return lines, true
+	return lines, baseLines, true
 }
 
 func specAtoi(s string, def int) int {
@@ -196,34 +190,17 @@ func specAtoi(s string, def int) int {
 	return n
 }
 
-// specDelta computes an amend roast's Delta (spec section II2) from the
-// observed unified diff of the spec file and that file's current text. It owns
-// the heading-level diff (a changed line changes only the section whose own
-// body holds it, never an ancestor), the reference rule (A's own body holds B's
-// heading text, case-insensitively with whitespace collapsed, or a link to B's
-// #slug) and the one-hop closure in both directions. It runs no git. A diff that
-// does not parse, deletes the spec file, or changes lines outside every section
-// yields the full section list, never an empty Delta; a parseable empty diff
-// yields NoChange.
-//
-// claimed holds the anchors (Locations) of the entries the amend claims. After
-// the closure each adds the sections it resolves to (the anchor-in-delta
-// resolution), bringing no closure of its own, so a claimed fix is judged even
-// when the amend left its section untouched. A claimed anchor that resolves to
-// no heading makes Delta the full section list. Changed stays the pre-closure
-// changed set.
-func specDelta(diff, spec string, claimed ...string) SpecDeltaResult {
+// specDelta maps a file's patch to its post-amend headings. The reviewed
+// scope includes the changed sections, one hop of local references in
+// either direction, and explicitly resolved claim locations.
+func specDelta(diff, spec string, claimed ...string) (SpecDeltaResult, bool) {
 	secs := specSections(spec)
-	full := func() SpecDeltaResult {
-		names := specSectionNames(secs)
-		return SpecDeltaResult{Changed: names, Delta: names}
-	}
-	touched, ok := specDiffLines(diff, strings.Count(spec, "\n")+1)
+	touched, baseLines, ok := specDiffLines(diff, strings.Count(spec, "\n")+1)
 	if !ok {
-		return full()
+		return SpecDeltaResult{}, false
 	}
 	if len(touched) == 0 {
-		return SpecDeltaResult{NoChange: true}
+		return SpecDeltaResult{NoChange: true}, true
 	}
 	changed := make([]bool, len(secs))
 	for _, n := range touched {
@@ -235,7 +212,7 @@ func specDelta(diff, spec string, claimed ...string) SpecDeltaResult {
 			}
 		}
 		if !found {
-			return full()
+			return SpecDeltaResult{}, false
 		}
 	}
 
@@ -277,15 +254,13 @@ func specDelta(diff, spec string, claimed ...string) SpecDeltaResult {
 		}
 	}
 	for _, a := range claimed {
-		hit := specResolve(a, secs)
-		if len(hit) == 0 {
-			return SpecDeltaResult{Changed: specChangedNames(secs, changed), Delta: specSectionNames(secs)}
-		}
-		for _, i := range hit {
+		for _, i := range specResolve(a, secs) {
 			inDelta[i] = true
 		}
 	}
-	return SpecDeltaResult{Changed: specChangedNames(secs, changed), Delta: specChangedNames(secs, inDelta)}
+	return SpecDeltaResult{
+		Changed: specChangedNames(secs, changed), Delta: specChangedNames(secs, inDelta), changedBaseLines: baseLines,
+	}, true
 }
 
 // specChangedNames lists the changed sections' names in spec order, without
@@ -309,7 +284,7 @@ func specResolve(location string, secs []specSection) []int {
 	loc := specNormalize(location)
 	var out []int
 	for i, s := range secs {
-		if n := specNormalize(s.name); n != "" && strings.Contains(loc, n) {
+		if n := specNormalize(s.name); n != "" && (strings.Contains(loc, n) || hasWord(loc, "#"+specSlug(s.name))) {
 			out = append(out, i)
 			continue
 		}

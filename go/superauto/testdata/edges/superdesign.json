@@ -1,6 +1,6 @@
 {
  "definition": "superdesign",
- "hash": "sha256:e25fe65e0b4ed93e",
+ "hash": "sha256:c46c0e06279bc0ad",
  "sources": {
   "journals": [
    "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
@@ -179,25 +179,25 @@
   "checker": "wftest.Check MaxRuns=16 Seeds=4 MaxSteps=16 (TestRegisteredWorkflowCheck)"
  },
  "summary": {
-  "states": 343,
-  "edges": 1052,
-  "denominator": 1045,
+  "states": 355,
+  "edges": 1093,
+  "denominator": 1086,
   "triggers": {
-   "derived": 905,
+   "derived": 937,
    "n/a": 3,
    "recorded": 11,
-   "unknown": 129,
+   "unknown": 138,
    "unreachable": 4
   },
   "drivers": {
    "budget": 29,
-   "child-exit": 43,
-   "command-exit": 56,
-   "failure-class": 292,
-   "observation": 312,
+   "child-exit": 45,
+   "command-exit": 57,
+   "failure-class": 306,
+   "observation": 325,
    "person-gate": 27,
-   "retry-exhausted": 205,
-   "unit-result": 81
+   "retry-exhausted": 213,
+   "unit-result": 84
   },
   "covered": {
    "any": 110,
@@ -207,13 +207,13 @@
   },
   "tiers": {
    "engine": {
-    "edges": 782,
-    "known": 662,
+    "edges": 815,
+    "known": 686,
     "covered": 86
    },
    "model": {
-    "edges": 263,
-    "known": 254,
+    "edges": 271,
+    "known": 262,
     "covered": 24
    }
   }
@@ -493,7 +493,7 @@
       }
      },
      "coverage": {
-      "checker": true
+      "checker": false
      }
     },
     {
@@ -2011,7 +2011,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1693",
+      "source": "go/superauto/design.go:1699",
       "step": {
        "op": "submit",
        "state": "superdesign/super-design/PromoReview",
@@ -2781,7 +2781,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1785"
+      "source": "go/superauto/design.go:1791"
      },
      "coverage": {
       "checker": false
@@ -2800,7 +2800,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@113",
-      "source": "go/superauto/design.go:1786",
+      "source": "go/superauto/design.go:1792",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/ScopeAdmission",
@@ -2861,7 +2861,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1787"
+      "source": "go/superauto/design.go:1793"
      },
      "coverage": {
       "checker": false
@@ -2880,7 +2880,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1788"
+      "source": "go/superauto/design.go:1794"
      },
      "coverage": {
       "checker": true
@@ -2899,7 +2899,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1789"
+      "source": "go/superauto/design.go:1795"
      },
      "coverage": {
       "checker": false
@@ -2918,7 +2918,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1790"
+      "source": "go/superauto/design.go:1796"
      },
      "coverage": {
       "checker": false
@@ -2937,7 +2937,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1791"
+      "source": "go/superauto/design.go:1797"
      },
      "coverage": {
       "checker": false
@@ -3012,7 +3012,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1915"
+      "source": "go/superauto/design.go:1921"
      },
      "coverage": {
       "checker": false
@@ -3031,7 +3031,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1916"
+      "source": "go/superauto/design.go:1922"
      },
      "coverage": {
       "checker": false
@@ -3072,7 +3072,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1923"
+      "source": "go/superauto/design.go:1929"
      },
      "coverage": {
       "checker": false
@@ -3498,7 +3498,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1984",
+      "source": "go/superauto/design.go:1990",
       "step": {
        "op": "answer",
        "state": "superdesign/super-design/ScopeExtension",
@@ -3525,7 +3525,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1985",
+      "source": "go/superauto/design.go:1991",
       "step": {
        "op": "answer",
        "state": "superdesign/super-design/ScopeExtension",
@@ -5431,7 +5431,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@153",
-      "source": "go/superauto/design.go:2199",
+      "source": "go/superauto/design.go:2205",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageScope",
@@ -5536,7 +5536,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2213"
+      "source": "go/superauto/design.go:2219"
      },
      "coverage": {
       "checker": false
@@ -5558,7 +5558,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@205",
-      "source": "go/superauto/design.go:2214",
+      "source": "go/superauto/design.go:2220",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageScope",
@@ -6330,7 +6330,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@256",
-      "source": "go/superauto/design.go:2270",
+      "source": "go/superauto/design.go:2276",
       "step": {
        "op": "submit",
        "state": "superdesign/super-design/CoverageDisposition",
@@ -6373,7 +6373,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2271"
+      "source": "go/superauto/design.go:2277"
      },
      "coverage": {
       "checker": false
@@ -6415,7 +6415,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@155",
-      "source": "go/superauto/design.go:2289",
+      "source": "go/superauto/design.go:2295",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageSettled",
@@ -6463,7 +6463,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@263",
-      "source": "go/superauto/design.go:2290",
+      "source": "go/superauto/design.go:2296",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageSettled",
@@ -6541,7 +6541,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at p1r5-design-codex/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@291",
-      "source": "go/superauto/design.go:2294",
+      "source": "go/superauto/design.go:2300",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageSettled",
@@ -6640,7 +6640,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fanout-sweep/models/m4-ds/worlds/superdesign-super-design-GraphJudge/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@215",
-      "source": "go/superauto/design.go:2322",
+      "source": "go/superauto/design.go:2328",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/Sweep",
@@ -6950,7 +6950,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "guarded by a predicate closure; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@311",
-      "source": "go/superauto/design.go:2368",
+      "source": "go/superauto/design.go:2374",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/RoastOffer",
@@ -6997,7 +6997,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "guarded by a predicate closure; recorded at fanout-sweep/models/m4-ds/worlds/superdesign-super-design-GraphJudge/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@252",
-      "source": "go/superauto/design.go:2370",
+      "source": "go/superauto/design.go:2376",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/RoastOffer",
@@ -7724,7 +7724,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2465",
+      "source": "go/superauto/design.go:2471",
       "step": {
        "op": "settle",
        "state": "superdesign/super-design/StepCheck",
@@ -7749,7 +7749,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2466",
+      "source": "go/superauto/design.go:2472",
       "step": {
        "op": "settle",
        "state": "superdesign/super-design/StepCheck",
@@ -8008,7 +8008,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2477",
+      "source": "go/superauto/design.go:2483",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/StepBranch",
@@ -8033,7 +8033,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2478",
+      "source": "go/superauto/design.go:2484",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/StepBranch",
@@ -8550,7 +8550,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2639",
+      "source": "go/superauto/design.go:2645",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/FixConflicts",
@@ -9011,7 +9011,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2691",
+      "source": "go/superauto/design.go:2697",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/ConflictBranch",
@@ -9041,7 +9041,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2692",
+      "source": "go/superauto/design.go:2698",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/ConflictBranch",
@@ -10076,7 +10076,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/ledger_exit.go:1152"
+      "source": "go/superauto/ledger_exit.go:1198"
      },
      "coverage": {
       "checker": false
@@ -12210,7 +12210,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1738"
+      "source": "go/superauto/design.go:1744"
      },
      "coverage": {
       "checker": false
@@ -12398,7 +12398,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1684"
+      "source": "go/superauto/design.go:1690"
      },
      "coverage": {
       "checker": false
@@ -12420,7 +12420,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1685"
+      "source": "go/superauto/design.go:1691"
      },
      "coverage": {
       "checker": false
@@ -15346,7 +15346,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1855"
+      "source": "go/superauto/design.go:1861"
      },
      "coverage": {
       "checker": false
@@ -15368,7 +15368,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1856"
+      "source": "go/superauto/design.go:1862"
      },
      "coverage": {
       "checker": false
@@ -16171,7 +16171,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2037"
+      "source": "go/superauto/design.go:2043"
      },
      "coverage": {
       "checker": false
@@ -16195,7 +16195,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2038"
+      "source": "go/superauto/design.go:2044"
      },
      "coverage": {
       "checker": false
@@ -16276,7 +16276,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2093"
+      "source": "go/superauto/design.go:2099"
      },
      "coverage": {
       "checker": false
@@ -17088,7 +17088,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2201"
+      "source": "go/superauto/design.go:2207"
      },
      "coverage": {
       "checker": false
@@ -17107,7 +17107,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@210",
-      "source": "go/superauto/design.go:2202",
+      "source": "go/superauto/design.go:2208",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageRequestChecked",
@@ -17148,7 +17148,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2203"
+      "source": "go/superauto/design.go:2209"
      },
      "coverage": {
       "checker": false
@@ -17204,7 +17204,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2263"
+      "source": "go/superauto/design.go:2269"
      },
      "coverage": {
       "checker": false
@@ -18435,7 +18435,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2404"
+      "source": "go/superauto/design.go:2410"
      },
      "coverage": {
       "checker": false
@@ -18549,7 +18549,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2436"
+      "source": "go/superauto/design.go:2442"
      },
      "coverage": {
       "checker": false
@@ -18752,7 +18752,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2531"
+      "source": "go/superauto/design.go:2537"
      },
      "coverage": {
       "checker": false
@@ -18847,7 +18847,17 @@
    "kind": "compute",
    "output": "stepSpentOut",
    "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superdesign/super-design/FixSpent",
+    "path": "Design#1",
+    "output": {
+     "cause": "blocked: Validation twice refused applied keys for three entries explicitly present in design-fix-plan.json, including both exact report keys and ledger work-item anchors. Need workflow routing to reconcile plan entries with finding keys.; fix round 1 handed back no fix the run can record; the round's open design findings stay open for the next round or the ledger exit",
+     "proceed": true
+    }
+   },
    "defaultEdge": "superdesign/super-design/FixSpent/edge[0]",
+   "defaultSource": "recorded via superauto/super-design/FixSpent",
    "edges": [
     {
      "id": "superdesign/super-design/FixSpent/edge[0]",
@@ -18869,7 +18879,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2538"
+      "source": "go/superauto/design.go:2544"
      },
      "coverage": {
       "checker": false
@@ -19050,7 +19060,6 @@
    "default": {
     "op": "compute",
     "state": "superdesign/super-design/AmendRounds",
-    "value": "true",
     "partial": true
    },
    "defaultEdge": "superdesign/super-design/AmendRounds/edge[0]",
@@ -19059,27 +19068,23 @@
     {
      "id": "superdesign/super-design/AmendRounds/edge[0]",
      "from": "superdesign/super-design/AmendRounds",
-     "to": "DesignRoast",
-     "label": "amend applied: re-roast",
+     "to": "LedgerCheck",
+     "label": "amend applied: settle the design ledger",
      "index": 0,
      "driver": "observation",
      "tier": "engine",
-     "guard": "case value = true, then a route closure picks this candidate",
+     "guard": "route closure's only candidate: any accepted result",
      "world": "needs-stub",
      "effects": [
-      "inc roastDesignRound",
       "inc roastDesignRound",
       "inc redesignsApplied",
       "inc designFixRound"
      ],
      "trigger": {
-      "status": "unknown",
-      "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2740",
+      "status": "derived",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/AmendRounds",
-       "value": "true",
        "partial": true
       }
      },
@@ -20526,7 +20531,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1693",
+      "source": "go/superauto/design.go:1699",
       "step": {
        "op": "submit",
        "state": "superdesign/super-design/design-local-s1/LocalPromoReview",
@@ -21120,7 +21125,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1684"
+      "source": "go/superauto/design.go:1690"
      },
      "coverage": {
       "checker": false
@@ -21142,7 +21147,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1685"
+      "source": "go/superauto/design.go:1691"
      },
      "coverage": {
       "checker": false
@@ -25116,7 +25121,7 @@
     {
      "id": "superdesign/super-design/super-roast/RoastIdentityJudges/edge[0]",
      "from": "superdesign/super-design/super-roast/RoastIdentityJudges",
-     "to": "RoastRouteCoverage",
+     "to": "RoastProvenanceItems",
      "label": "identity checks settled",
      "index": 0,
      "driver": "child-exit",
@@ -25138,7 +25143,7 @@
     {
      "id": "superdesign/super-design/super-roast/RoastIdentityJudges/edge[1]",
      "from": "superdesign/super-design/super-roast/RoastIdentityJudges",
-     "to": "RoastRouteCoverage",
+     "to": "RoastProvenanceItems",
      "label": "identity check lost: separate finding",
      "index": 1,
      "driver": "child-exit",
@@ -25151,6 +25156,209 @@
        "op": "child",
        "state": "superdesign/super-design/super-roast/RoastIdentityJudges",
        "marker": "join"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/super-roast/RoastProvenanceItems",
+   "kind": "compute",
+   "output": "RoastProvenanceRequest",
+   "default": {
+    "op": "compute",
+    "state": "superdesign/super-design/super-roast/RoastProvenanceItems",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/super-roast/RoastProvenanceItems/edge[1]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superdesign/super-design/super-roast/RoastProvenanceItems/edge[0]",
+     "from": "superdesign/super-design/super-roast/RoastProvenanceItems",
+     "to": "RoastProvenanceJudge",
+     "label": "confirmed groups need provenance",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case value = true",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/super-design/super-roast/RoastProvenanceItems",
+       "value": "true",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/super-roast/RoastProvenanceItems/edge[1]",
+     "from": "superdesign/super-design/super-roast/RoastProvenanceItems",
+     "to": "RoastRouteCoverage",
+     "label": "no provenance requested",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case value matches no row (otherwise)",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "open case table: any value outside {true}",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/super-design/super-roast/RoastProvenanceItems",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": true
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/super-roast/RoastProvenanceJudge",
+   "kind": "agent",
+   "output": "RoastProvenanceResult",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superdesign/super-design/super-roast/RoastProvenanceJudge",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/super-roast/RoastProvenanceJudge/edge[3]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superdesign/super-design/super-roast/RoastProvenanceJudge"
+     },
+     "note": "no check declares a refused example; any output its checks or schema refuse"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/super-roast/RoastProvenanceJudge",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/super-roast/RoastProvenanceJudge",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superdesign/super-design/super-roast/RoastProvenanceJudge/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/super-roast/RoastProvenanceJudge",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superdesign/super-design/super-roast/RoastProvenanceJudge/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superdesign/super-design/super-roast/RoastProvenanceJudge/edge[0]",
+     "from": "superdesign/super-design/super-roast/RoastProvenanceJudge",
+     "to": "RoastRouteCoverage",
+     "label": "provenance judge exhausted: retain unknown findings",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/super-roast/RoastProvenanceJudge",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/super-roast/RoastProvenanceJudge/edge[1]",
+     "from": "superdesign/super-design/super-roast/RoastProvenanceJudge",
+     "to": "RoastRouteCoverage",
+     "label": "provenance judge blocked: retain unknown findings",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/super-roast/RoastProvenanceJudge",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/super-roast/RoastProvenanceJudge/edge[2]",
+     "from": "superdesign/super-design/super-roast/RoastProvenanceJudge",
+     "to": "RoastRouteCoverage",
+     "label": "provenance judge unavailable: retain unknown findings",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/super-roast/RoastProvenanceJudge",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/super-roast/RoastProvenanceJudge/edge[3]",
+     "from": "superdesign/super-design/super-roast/RoastProvenanceJudge",
+     "to": "RoastRouteCoverage",
+     "label": "provenance returned",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superdesign/super-design/super-roast/RoastProvenanceJudge",
+       "partial": true
       }
      },
      "coverage": {
@@ -27694,7 +27902,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:760"
+      "source": "go/superauto/code.go:779"
      },
      "coverage": {
       "checker": false
@@ -27717,7 +27925,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1086"
+      "source": "go/superauto/redesign.go:1260"
      },
      "coverage": {
       "checker": false
@@ -27739,7 +27947,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1087"
+      "source": "go/superauto/redesign.go:1261"
      },
      "coverage": {
       "checker": false
@@ -27748,17 +27956,20 @@
     {
      "id": "superdesign/super-design/redesign-cycle/AmendChecked/edge[3]",
      "from": "superdesign/super-design/redesign-cycle/AmendChecked",
-     "to": "AmendChecked",
-     "label": "bad invocation: fix the call and re-run, no restore",
+     "to": "AmendRejectedAttempt",
+     "label": "rejected follow-up: restore specs and record the outcome",
      "index": 3,
      "driver": "command-exit",
      "tier": "engine",
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
+     "effects": [
+      "shell.run key=redesign/{loop}/{cycle}/restore/rejected-twice argv=[\"bash\", \"-c\", \"git checkout -q HEAD -- \\\"$1\\\" \u0026\u0026 git clean -fq -- \\\"$1\\\"\", \"restore-specs\", \"docs/superpowers/specs/{slug}/*-design.md\"] dir=\"{integrationWorktree}\""
+     ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1088"
+      "source": "go/superauto/redesign.go:1262"
      },
      "coverage": {
       "checker": false
@@ -27767,9 +27978,28 @@
     {
      "id": "superdesign/super-design/redesign-cycle/AmendChecked/edge[4]",
      "from": "superdesign/super-design/redesign-cycle/AmendChecked",
+     "to": "AmendChecked",
+     "label": "bad invocation: fix the call and re-run, no restore",
+     "index": 4,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/redesign.go:1264"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendChecked/edge[5]",
+     "from": "superdesign/super-design/redesign-cycle/AmendChecked",
      "to": "AmendGiveUp",
      "label": "aborted — amend-check bad invocation not fixed",
-     "index": 4,
+     "index": 5,
      "driver": "budget",
      "tier": "engine",
      "guard": "MaxVisits 2 + amendRejects + amendRouteBacks spent",
@@ -27790,11 +28020,11 @@
      }
     },
     {
-     "id": "superdesign/super-design/redesign-cycle/AmendChecked/edge[5]",
+     "id": "superdesign/super-design/redesign-cycle/AmendChecked/edge[6]",
      "from": "superdesign/super-design/redesign-cycle/AmendChecked",
      "to": "AmendCoverageProposed",
      "label": "spec committed: present coverage proposal",
-     "index": 5,
+     "index": 6,
      "driver": "command-exit",
      "tier": "engine",
      "guard": "route closure returns this candidate",
@@ -27805,7 +28035,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1090"
+      "source": "go/superauto/redesign.go:1266"
      },
      "coverage": {
       "checker": false
@@ -28021,7 +28251,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1216"
+      "source": "go/superauto/redesign.go:1395"
      },
      "coverage": {
       "checker": false
@@ -28292,11 +28522,30 @@
    "default": {
     "op": "compute",
     "state": "superdesign/super-design/redesign-cycle/AmendDelta",
-    "value": "false",
-    "partial": true
+    "path": "Design#1/Amend#2",
+    "output": {
+     "changed": [
+      "Timeline and playback clock",
+      "Terminal ownership, errors, and restoration",
+      "Acceptance and verification",
+      "Unchanged behavior"
+     ],
+     "delta": [
+      "Requirements",
+      "Timeline and playback clock",
+      "Terminal ownership, errors, and restoration",
+      "Acceptance and verification",
+      "Unchanged behavior",
+      "Key abstractions"
+     ],
+     "landed": [
+      "b36f820b57bb"
+     ],
+     "noChange": false
+    }
    },
-   "defaultEdge": "superdesign/super-design/redesign-cycle/AmendDelta/edge[2]",
-   "defaultSource": "derived",
+   "defaultEdge": "superdesign/super-design/redesign-cycle/AmendDelta/edge[3]",
+   "defaultSource": "recorded via superauto/super-design/redesign-cycle/AmendDelta",
    "edges": [
     {
      "id": "superdesign/super-design/redesign-cycle/AmendDelta/edge[0]",
@@ -28325,7 +28574,7 @@
      "id": "superdesign/super-design/redesign-cycle/AmendDelta/edge[1]",
      "from": "superdesign/super-design/redesign-cycle/AmendDelta",
      "to": "RedesignUnfiled",
-     "label": "spec diff or ledger unavailable: stop forward",
+     "label": "spec diff, ledger or report listing unavailable: stop forward",
      "index": 1,
      "driver": "failure-class",
      "tier": "engine",
@@ -28347,24 +28596,17 @@
     {
      "id": "superdesign/super-design/redesign-cycle/AmendDelta/edge[2]",
      "from": "superdesign/super-design/redesign-cycle/AmendDelta",
-     "to": "AmendRoast",
-     "label": "delta computed: the amend roast",
+     "to": "LedgerCheck",
+     "label": "no-op amend: no roast, the ledger exit",
      "index": 2,
      "driver": "observation",
      "tier": "engine",
-     "guard": "case amend-delta/no-change = false",
+     "guard": "route closure returns this candidate",
      "world": "needs-stub",
-     "effects": [
-      "inc amendRoasts"
-     ],
      "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "compute",
-       "state": "superdesign/super-design/redesign-cycle/AmendDelta",
-       "value": "false",
-       "partial": true
-      }
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/redesign.go:1554"
      },
      "coverage": {
       "checker": false
@@ -28373,21 +28615,39 @@
     {
      "id": "superdesign/super-design/redesign-cycle/AmendDelta/edge[3]",
      "from": "superdesign/super-design/redesign-cycle/AmendDelta",
-     "to": "LedgerCheck",
-     "label": "no-op amend: no roast, the ledger exit",
+     "to": "AmendRoast",
+     "label": "delta computed: the amend roast",
      "index": 3,
      "driver": "observation",
      "tier": "engine",
-     "guard": "case amend-delta/no-change = true",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "inc amendRoasts"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/redesign.go:1555"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendDelta/edge[4]",
+     "from": "superdesign/super-design/redesign-cycle/AmendDelta",
+     "to": "AmendVerificationItems",
+     "label": "delta computed: verify the frozen amendment batch",
+     "index": 4,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "compute",
-       "state": "superdesign/super-design/redesign-cycle/AmendDelta",
-       "value": "true",
-       "partial": true
-      }
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/redesign.go:1556"
      },
      "coverage": {
       "checker": false
@@ -28632,7 +28892,7 @@
   {
    "path": "superdesign/super-design/redesign-cycle/AmendRouteBack",
    "kind": "compute",
-   "output": "bool",
+   "output": "RoundFinding",
    "default": {
     "op": "compute",
     "state": "superdesign/super-design/redesign-cycle/AmendRouteBack",
@@ -28683,7 +28943,7 @@
     },
     "partial": true
    },
-   "defaultEdge": "superdesign/super-design/redesign-cycle/LedgerCheck/edge[4]",
+   "defaultEdge": "superdesign/super-design/redesign-cycle/LedgerCheck/edge[5]",
    "defaultSource": "derived",
    "edges": [
     {
@@ -28792,9 +29052,31 @@
     {
      "id": "superdesign/super-design/redesign-cycle/LedgerCheck/edge[4]",
      "from": "superdesign/super-design/redesign-cycle/LedgerCheck",
+     "to": "LedgerSpentKeep",
+     "label": "fix budget spent: keep, park and file the open findings",
+     "index": 4,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/findings.json\",\"Path\":true}]}]"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/ledger_exit.go:1198"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/LedgerCheck/edge[5]",
+     "from": "superdesign/super-design/redesign-cycle/LedgerCheck",
      "to": "LedgerOnwardGated",
      "label": "no open work: onward",
-     "index": 4,
+     "index": 5,
      "driver": "observation",
      "tier": "engine",
      "usual": true,
@@ -28823,11 +29105,11 @@
      }
     },
     {
-     "id": "superdesign/super-design/redesign-cycle/LedgerCheck/edge[5]",
+     "id": "superdesign/super-design/redesign-cycle/LedgerCheck/edge[6]",
      "from": "superdesign/super-design/redesign-cycle/LedgerCheck",
      "to": "LedgerFixerGated",
      "label": "route-back: the fixer",
-     "index": 5,
+     "index": 6,
      "driver": "observation",
      "tier": "engine",
      "guard": "route = fix: open route-back entries at a site with a fixer",
@@ -29092,6 +29374,158 @@
        },
        "partial": true
       }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/redesign-cycle/LedgerSpentKeep",
+   "kind": "compute",
+   "output": "ledgerDecidedOut",
+   "retry": "1",
+   "defaultEdge": "superdesign/super-design/redesign-cycle/LedgerSpentKeep/edge[3]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/redesign-cycle/LedgerSpentKeep/edge[0]",
+     "from": "superdesign/super-design/redesign-cycle/LedgerSpentKeep",
+     "to": "RedesignUnfiled",
+     "label": "LedgerSpentKeep failed x1",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/LedgerSpentKeep",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/LedgerSpentKeep/edge[1]",
+     "from": "superdesign/super-design/redesign-cycle/LedgerSpentKeep",
+     "to": "RedesignUnfiled",
+     "label": "ledger or beads unavailable: restart",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/LedgerSpentKeep",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/LedgerSpentKeep/edge[2]",
+     "from": "superdesign/super-design/redesign-cycle/LedgerSpentKeep",
+     "to": "RedesignUnfiled",
+     "label": "kept beads or ledger write failed: restart",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/LedgerSpentKeep",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/LedgerSpentKeep/edge[3]",
+     "from": "superdesign/super-design/redesign-cycle/LedgerSpentKeep",
+     "to": "LedgerOnwardGated",
+     "label": "spent kept: onward",
+     "index": 3,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nshopt -s inherit_errexit\\nkid=$1 title=$2 epic=$3\\nin='' desc='' meta=''\\ntrap 'rm -f \\\"$in\\\" \\\"$desc\\\" \\\"$meta\\\"' EXIT\\nin=$(mktemp) desc=$(mktemp) meta=$(mktemp)\\ncat \u003e \\\"$in\\\"\\nhead -n 1 \\\"$in\\\" | jq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\ntail -n +2 \\\"$in\\\" \u003e \\\"$desc\\\"\\nkept_unsized() {\\n  jq -e '[(.sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end) | objects | .open_questions[]? | strings | startswith(\\\"implementation scope not sized: kept finding\\\")] | any' \\\"$1\\\" \u003e/dev/null\\n}\\ngate_blocker() {\\n  local rows n b st\\n  rows=$(bd list --label \\\"$1\\\" --all --limit 0 --json)\\n  n=$(printf '%s' \\\"$rows\\\" | jq length)\\n  if [ \\\"$n\\\" = 0 ]; then\\n    bd create \\\"needs brief: a kept review finding\\\" --json --description \\\"A kept review finding has no implementation scope yet. The run's scope admission briefs and sizes it, which closes this blocker; until then it stays out of bd ready.\\\" --labels \\\"blocker,sp:brief-gate:$2,$1\\\" | jq -er .id\\n    return\\n  fi\\n  [ \\\"$n\\\" = 1 ] || { echo \\\"ledger-kept: more than one brief gate carries $1\\\" \u003e\u00262; return 1; }\\n  b=$(printf '%s' \\\"$rows\\\" | jq -er '.[0].id')\\n  st=$(printf '%s' \\\"$rows\\\" | jq -r '.[0].status // \\\"\\\"')\\n  if [ \\\"$st\\\" = closed ]; then\\n    rc=0\\n    bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n    [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n  fi\\n  printf '%s\\\\n' \\\"$b\\\"\\n}\\nattached_gate() {\\n  local deps ids b row st rc\\n  deps=$(bd dep list \\\"$1\\\" --json)\\n  ids=$(printf '%s' \\\"$deps\\\" | jq -r '.[] | select(.dependency_type == \\\"blocks\\\") | .id')\\n  for b in $ids; do\\n    row=$(bd show \\\"$b\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq --arg l \\\"sp:brief-gate:$2\\\" '(.labels // []) | index($l) != null')\\\" = true ]; then\\n      st=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n      if [ \\\"$st\\\" = closed ]; then\\n        rc=0\\n        bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n        [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n      fi\\n      printf '%s\\\\n' \\\"$b\\\"\\n      return\\n    fi\\n  done\\n}\\nreconcile_kept() {\\n  local id=$1 row=$2 new=$3 bkey=$4 epic=$5 stored sized gate deps merged\\n  stored=$(mktemp) merged=$(mktemp)\\n  sized=$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\n  if [ \\\"$sized\\\" = true ]; then printf '%s' \\\"$row\\\" | jq -c '{sp_size: .metadata.sp_size}' \u003e \\\"$stored\\\"; else cp \\\"$new\\\" \\\"$stored\\\"; fi\\n  if kept_unsized \\\"$stored\\\"; then\\n    gate=$(attached_gate \\\"$id\\\" \\\"$epic\\\")\\n    if [ -z \\\"$gate\\\" ]; then\\n      gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n      bd dep add \\\"$id\\\" \\\"$gate\\\" \u003e/dev/null\\n    fi\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq '(.labels // []) | index(\\\"sp:needs-brief\\\") == null')\\\" = true ]; then bd update \\\"$id\\\" --add-label \\\"sp:needs-brief\\\" \u003e/dev/null; fi\\n  fi\\n  if [ \\\"$sized\\\" != true ]; then\\n    printf '%s' \\\"$row\\\" | jq -c --slurpfile n \\\"$new\\\" '(.metadata // {}) + {sp_size: $n[0].sp_size}' \u003e \\\"$merged\\\"\\n    bd update \\\"$id\\\" --metadata \\\"@$merged\\\" \u003e/dev/null\\n  fi\\n  rm -f \\\"$stored\\\" \\\"$merged\\\"\\n}\\nin_tree() {\\n  local cur=$1 n=0 row p\\n  while [ \\\"$n\\\" -lt 64 ]; do\\n    row=$(bd show \\\"$cur\\\" --json) || return 2\\n    p=$(jq -r 'if type == \\\"array\\\" then .[0] else . end | if type == \\\"object\\\" then .parent // \\\"\\\" else error(\\\"bd show returned no bead\\\") end' \u003c\u003c\u003c \\\"$row\\\") || return 2\\n    [ -n \\\"$p\\\" ] || return 1\\n    [ \\\"$p\\\" != \\\"$2\\\" ] || return 0\\n    cur=$p n=$((n + 1))\\n  done\\n  return 2\\n}\\nown_deps() {\\n  local id=$1 epic=$2 ff hf rf ef t rc old\\n  ff=$(mktemp) hf=$(mktemp) rf=$(mktemp) ef=$(mktemp)\\n  bd show \\\"$id\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end | [(.metadata // {}).sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end | objects | .files // [] | .[] | strings]' \u003e \\\"$ff\\\"\\n  [ -s \\\"$ff\\\" ] || echo '[]' \u003e \\\"$ff\\\"\\n  if [ \\\"$(jq length \\\"$ff\\\")\\\" = 0 ]; then rm -f \\\"$ff\\\" \\\"$hf\\\" \\\"$rf\\\" \\\"$ef\\\"; return 0; fi\\n  if ! in_tree \\\"$id\\\" \\\"$epic\\\"; then\\n    echo \\\"ledger-kept: $id is not in the tree of $epic: no owner edges\\\" \u003e\u00262\\n    rm -f \\\"$ff\\\" \\\"$hf\\\" \\\"$rf\\\" \\\"$ef\\\"; return 0\\n  fi\\n  bd dep list \\\"$id\\\" --json | jq -c '[.[]? | {id, type: (.dependency_type // \\\"\\\")}]' \u003e \\\"$hf\\\"\\n  bd list --label \\\"sp:$epic\\\" --all --limit 0 --json \u003e \\\"$rf\\\"\\n  for t in $(jq -n -r --arg id \\\"$id\\\" --slurpfile f \\\"$ff\\\" --slurpfile have \\\"$hf\\\" --slurpfile rows \\\"$rf\\\" 'def norm: split(\\\"/\\\") | map(select(. != \\\"\\\" and . != \\\".\\\")) | join(\\\"/\\\");\\n    ($f[0] | map(norm)) as $want\\n    | $rows[0][]\\n    | select(.id != $id and (.status // \\\"\\\") != \\\"closed\\\" and (.issue_type // \\\"\\\") != \\\"epic\\\")\\n    | select((.description // \\\"\\\") | split(\\\"\\\\n\\\") | any(test(\\\"^entry: [0-9a-f]{12}\\\")) | not)\\n    | select([(.metadata // {}).sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end | objects | .files // [] | .[] | strings | norm] as $tf | any($want[]; . as $x | $tf | index($x) != null))\\n    | select(.id as $x | [($have[0] // [])[] | select(.id == $x and .type == \\\"blocks\\\")] | length == 0)\\n    | .id'); do\\n    in_tree \\\"$t\\\" \\\"$epic\\\" || continue\\n    old=$(jq -r --arg t \\\"$t\\\" '[.[] | select(.id == $t) | .type] | first // \\\"\\\"' \\\"$hf\\\")\\n    if [ -n \\\"$old\\\" ] \u0026\u0026 [ \\\"$old\\\" != related ]; then\\n      echo \\\"ledger-kept: $id -\u003e $t already has a $old edge: left alone, no blocks edge\\\" \u003e\u00262\\n      continue\\n    fi\\n    [ -z \\\"$old\\\" ] || bd dep remove \\\"$id\\\" \\\"$t\\\" \u003e/dev/null\\n    rc=0\\n    bd dep add \\\"$id\\\" \\\"$t\\\" \u003e/dev/null 2\u003e\\\"$ef\\\" || rc=$?\\n    if [ \\\"$rc\\\" = 0 ]; then\\n      [ -z \\\"$old\\\" ] || echo \\\"ledger-kept: $id -\u003e $t: its related edge was replaced by a blocks edge\\\" \u003e\u00262\\n    elif grep -qi cycle \\\"$ef\\\"; then\\n      [ -z \\\"$old\\\" ] || bd dep add \\\"$id\\\" \\\"$t\\\" --type related \u003e/dev/null\\n      echo \\\"ledger-kept: $t is already ordered after $id (bd refused the edge as a cycle); no edge added\\\" \u003e\u00262\\n    else\\n      [ -z \\\"$old\\\" ] || bd dep add \\\"$id\\\" \\\"$t\\\" --type related \u003e/dev/null || true\\n      cat \\\"$ef\\\" \u003e\u00262; rm -f \\\"$ff\\\" \\\"$hf\\\" \\\"$rf\\\" \\\"$ef\\\"; return \\\"$rc\\\"\\n    fi\\n  done\\n  rm -f \\\"$ff\\\" \\\"$hf\\\" \\\"$rf\\\" \\\"$ef\\\"\\n}\\n\\nesc=${kid//,/%2C}; esc=${esc//\\\\\\\"/%22}; esc=${esc//$'\\\\r'/%0D}; esc=${esc//$'\\\\n'/%0A}\\nkey=\\\"key:$esc\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nbkey=\\\"key:needs-brief/sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -c1-40)\\\"\\nlisted=$(bd list --label \\\"$key\\\" --all --limit 0 --json)\\nmatch=$(printf '%s' \\\"$listed\\\" | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p)]')\\nn=$(printf '%s' \\\"$match\\\" | jq length)\\nif [ \\\"$n\\\" = 0 ]; then\\n  if kept_unsized \\\"$meta\\\"; then\\n    gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n    id=$(bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key,sp:needs-brief\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" --deps \\\"blocked-by:$gate\\\" | jq -er .id)\\n  else\\n    id=$(bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" | jq -er .id)\\n  fi\\nelif [ \\\"$n\\\" = 1 ]; then\\n  row=$(printf '%s' \\\"$match\\\" | jq -c '.[0]')\\n  id=$(printf '%s' \\\"$row\\\" | jq -er .id)\\n  reconcile_kept \\\"$id\\\" \\\"$row\\\" \\\"$meta\\\" \\\"$bkey\\\" \\\"$epic\\\"\\nelse\\n  echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1\\nfi\\nown_deps \\\"$id\\\" \\\"$epic\\\"\\nprintf '%s\\\\n' \\\"$id\\\"\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\\n{entry.text}\\nentry: {entry.id} seq: {entry.seq}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
+      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nshopt -s inherit_errexit\\nmeta=''\\ntrap 'rm -f \\\"$meta\\\"' EXIT\\nmeta=$(mktemp)\\njq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\nkept_unsized() {\\n  jq -e '[(.sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end) | objects | .open_questions[]? | strings | startswith(\\\"implementation scope not sized: kept finding\\\")] | any' \\\"$1\\\" \u003e/dev/null\\n}\\ngate_blocker() {\\n  local rows n b st\\n  rows=$(bd list --label \\\"$1\\\" --all --limit 0 --json)\\n  n=$(printf '%s' \\\"$rows\\\" | jq length)\\n  if [ \\\"$n\\\" = 0 ]; then\\n    bd create \\\"needs brief: a kept review finding\\\" --json --description \\\"A kept review finding has no implementation scope yet. The run's scope admission briefs and sizes it, which closes this blocker; until then it stays out of bd ready.\\\" --labels \\\"blocker,sp:brief-gate:$2,$1\\\" | jq -er .id\\n    return\\n  fi\\n  [ \\\"$n\\\" = 1 ] || { echo \\\"ledger-kept: more than one brief gate carries $1\\\" \u003e\u00262; return 1; }\\n  b=$(printf '%s' \\\"$rows\\\" | jq -er '.[0].id')\\n  st=$(printf '%s' \\\"$rows\\\" | jq -r '.[0].status // \\\"\\\"')\\n  if [ \\\"$st\\\" = closed ]; then\\n    rc=0\\n    bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n    [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n  fi\\n  printf '%s\\\\n' \\\"$b\\\"\\n}\\nattached_gate() {\\n  local deps ids b row st rc\\n  deps=$(bd dep list \\\"$1\\\" --json)\\n  ids=$(printf '%s' \\\"$deps\\\" | jq -r '.[] | select(.dependency_type == \\\"blocks\\\") | .id')\\n  for b in $ids; do\\n    row=$(bd show \\\"$b\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq --arg l \\\"sp:brief-gate:$2\\\" '(.labels // []) | index($l) != null')\\\" = true ]; then\\n      st=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n      if [ \\\"$st\\\" = closed ]; then\\n        rc=0\\n        bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n        [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n      fi\\n      printf '%s\\\\n' \\\"$b\\\"\\n      return\\n    fi\\n  done\\n}\\nreconcile_kept() {\\n  local id=$1 row=$2 new=$3 bkey=$4 epic=$5 stored sized gate deps merged\\n  stored=$(mktemp) merged=$(mktemp)\\n  sized=$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\n  if [ \\\"$sized\\\" = true ]; then printf '%s' \\\"$row\\\" | jq -c '{sp_size: .metadata.sp_size}' \u003e \\\"$stored\\\"; else cp \\\"$new\\\" \\\"$stored\\\"; fi\\n  if kept_unsized \\\"$stored\\\"; then\\n    gate=$(attached_gate \\\"$id\\\" \\\"$epic\\\")\\n    if [ -z \\\"$gate\\\" ]; then\\n      gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n      bd dep add \\\"$id\\\" \\\"$gate\\\" \u003e/dev/null\\n    fi\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq '(.labels // []) | index(\\\"sp:needs-brief\\\") == null')\\\" = true ]; then bd update \\\"$id\\\" --add-label \\\"sp:needs-brief\\\" \u003e/dev/null; fi\\n  fi\\n  if [ \\\"$sized\\\" != true ]; then\\n    printf '%s' \\\"$row\\\" | jq -c --slurpfile n \\\"$new\\\" '(.metadata // {}) + {sp_size: $n[0].sp_size}' \u003e \\\"$merged\\\"\\n    bd update \\\"$id\\\" --metadata \\\"@$merged\\\" \u003e/dev/null\\n  fi\\n  rm -f \\\"$stored\\\" \\\"$merged\\\"\\n}\\nin_tree() {\\n  local cur=$1 n=0 row p\\n  while [ \\\"$n\\\" -lt 64 ]; do\\n    row=$(bd show \\\"$cur\\\" --json) || return 2\\n    p=$(jq -r 'if type == \\\"array\\\" then .[0] else . end | if type == \\\"object\\\" then .parent // \\\"\\\" else error(\\\"bd show returned no bead\\\") end' \u003c\u003c\u003c \\\"$row\\\") || return 2\\n    [ -n \\\"$p\\\" ] || return 1\\n    [ \\\"$p\\\" != \\\"$2\\\" ] || return 0\\n    cur=$p n=$((n + 1))\\n  done\\n  return 2\\n}\\nown_deps() {\\n  local id=$1 epic=$2 ff hf rf ef t rc old\\n  ff=$(mktemp) hf=$(mktemp) rf=$(mktemp) ef=$(mktemp)\\n  bd show \\\"$id\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end | [(.metadata // {}).sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end | objects | .files // [] | .[] | strings]' \u003e \\\"$ff\\\"\\n  [ -s \\\"$ff\\\" ] || echo '[]' \u003e \\\"$ff\\\"\\n  if [ \\\"$(jq length \\\"$ff\\\")\\\" = 0 ]; then rm -f \\\"$ff\\\" \\\"$hf\\\" \\\"$rf\\\" \\\"$ef\\\"; return 0; fi\\n  if ! in_tree \\\"$id\\\" \\\"$epic\\\"; then\\n    echo \\\"ledger-kept: $id is not in the tree of $epic: no owner edges\\\" \u003e\u00262\\n    rm -f \\\"$ff\\\" \\\"$hf\\\" \\\"$rf\\\" \\\"$ef\\\"; return 0\\n  fi\\n  bd dep list \\\"$id\\\" --json | jq -c '[.[]? | {id, type: (.dependency_type // \\\"\\\")}]' \u003e \\\"$hf\\\"\\n  bd list --label \\\"sp:$epic\\\" --all --limit 0 --json \u003e \\\"$rf\\\"\\n  for t in $(jq -n -r --arg id \\\"$id\\\" --slurpfile f \\\"$ff\\\" --slurpfile have \\\"$hf\\\" --slurpfile rows \\\"$rf\\\" 'def norm: split(\\\"/\\\") | map(select(. != \\\"\\\" and . != \\\".\\\")) | join(\\\"/\\\");\\n    ($f[0] | map(norm)) as $want\\n    | $rows[0][]\\n    | select(.id != $id and (.status // \\\"\\\") != \\\"closed\\\" and (.issue_type // \\\"\\\") != \\\"epic\\\")\\n    | select((.description // \\\"\\\") | split(\\\"\\\\n\\\") | any(test(\\\"^entry: [0-9a-f]{12}\\\")) | not)\\n    | select([(.metadata // {}).sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end | objects | .files // [] | .[] | strings | norm] as $tf | any($want[]; . as $x | $tf | index($x) != null))\\n    | select(.id as $x | [($have[0] // [])[] | select(.id == $x and .type == \\\"blocks\\\")] | length == 0)\\n    | .id'); do\\n    in_tree \\\"$t\\\" \\\"$epic\\\" || continue\\n    old=$(jq -r --arg t \\\"$t\\\" '[.[] | select(.id == $t) | .type] | first // \\\"\\\"' \\\"$hf\\\")\\n    if [ -n \\\"$old\\\" ] \u0026\u0026 [ \\\"$old\\\" != related ]; then\\n      echo \\\"ledger-kept: $id -\u003e $t already has a $old edge: left alone, no blocks edge\\\" \u003e\u00262\\n      continue\\n    fi\\n    [ -z \\\"$old\\\" ] || bd dep remove \\\"$id\\\" \\\"$t\\\" \u003e/dev/null\\n    rc=0\\n    bd dep add \\\"$id\\\" \\\"$t\\\" \u003e/dev/null 2\u003e\\\"$ef\\\" || rc=$?\\n    if [ \\\"$rc\\\" = 0 ]; then\\n      [ -z \\\"$old\\\" ] || echo \\\"ledger-kept: $id -\u003e $t: its related edge was replaced by a blocks edge\\\" \u003e\u00262\\n    elif grep -qi cycle \\\"$ef\\\"; then\\n      [ -z \\\"$old\\\" ] || bd dep add \\\"$id\\\" \\\"$t\\\" --type related \u003e/dev/null\\n      echo \\\"ledger-kept: $t is already ordered after $id (bd refused the edge as a cycle); no edge added\\\" \u003e\u00262\\n    else\\n      [ -z \\\"$old\\\" ] || bd dep add \\\"$id\\\" \\\"$t\\\" --type related \u003e/dev/null || true\\n      cat \\\"$ef\\\" \u003e\u00262; rm -f \\\"$ff\\\" \\\"$hf\\\" \\\"$rf\\\" \\\"$ef\\\"; return \\\"$rc\\\"\\n    fi\\n  done\\n  rm -f \\\"$ff\\\" \\\"$hf\\\" \\\"$rf\\\" \\\"$ef\\\"\\n}\\n\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $2: not sized\\\" \u003e\u00262; exit 1; }\\nreconcile_kept \\\"$1\\\" \\\"$row\\\" \\\"$meta\\\" \\\"key:needs-brief/$1\\\" \\\"$2\\\"\\nown_deps \\\"$1\\\" \\\"$2\\\"\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\"",
+      "bd.close key=ledger-limitation/{bead.id} id=\"{bead.id}\" reason=\"{limitation.reason}\"",
+      "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/findings.json\",\"Path\":true}]}]"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/LedgerSpentKeep/edge[4]",
+     "from": "superdesign/super-design/redesign-cycle/LedgerSpentKeep",
+     "to": "LedgerFixerGated",
+     "label": "spent kept: route-back: the fixer",
+     "index": 4,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nshopt -s inherit_errexit\\nkid=$1 title=$2 epic=$3\\nin='' desc='' meta=''\\ntrap 'rm -f \\\"$in\\\" \\\"$desc\\\" \\\"$meta\\\"' EXIT\\nin=$(mktemp) desc=$(mktemp) meta=$(mktemp)\\ncat \u003e \\\"$in\\\"\\nhead -n 1 \\\"$in\\\" | jq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\ntail -n +2 \\\"$in\\\" \u003e \\\"$desc\\\"\\nkept_unsized() {\\n  jq -e '[(.sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end) | objects | .open_questions[]? | strings | startswith(\\\"implementation scope not sized: kept finding\\\")] | any' \\\"$1\\\" \u003e/dev/null\\n}\\ngate_blocker() {\\n  local rows n b st\\n  rows=$(bd list --label \\\"$1\\\" --all --limit 0 --json)\\n  n=$(printf '%s' \\\"$rows\\\" | jq length)\\n  if [ \\\"$n\\\" = 0 ]; then\\n    bd create \\\"needs brief: a kept review finding\\\" --json --description \\\"A kept review finding has no implementation scope yet. The run's scope admission briefs and sizes it, which closes this blocker; until then it stays out of bd ready.\\\" --labels \\\"blocker,sp:brief-gate:$2,$1\\\" | jq -er .id\\n    return\\n  fi\\n  [ \\\"$n\\\" = 1 ] || { echo \\\"ledger-kept: more than one brief gate carries $1\\\" \u003e\u00262; return 1; }\\n  b=$(printf '%s' \\\"$rows\\\" | jq -er '.[0].id')\\n  st=$(printf '%s' \\\"$rows\\\" | jq -r '.[0].status // \\\"\\\"')\\n  if [ \\\"$st\\\" = closed ]; then\\n    rc=0\\n    bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n    [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n  fi\\n  printf '%s\\\\n' \\\"$b\\\"\\n}\\nattached_gate() {\\n  local deps ids b row st rc\\n  deps=$(bd dep list \\\"$1\\\" --json)\\n  ids=$(printf '%s' \\\"$deps\\\" | jq -r '.[] | select(.dependency_type == \\\"blocks\\\") | .id')\\n  for b in $ids; do\\n    row=$(bd show \\\"$b\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq --arg l \\\"sp:brief-gate:$2\\\" '(.labels // []) | index($l) != null')\\\" = true ]; then\\n      st=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n      if [ \\\"$st\\\" = closed ]; then\\n        rc=0\\n        bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n        [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n      fi\\n      printf '%s\\\\n' \\\"$b\\\"\\n      return\\n    fi\\n  done\\n}\\nreconcile_kept() {\\n  local id=$1 row=$2 new=$3 bkey=$4 epic=$5 stored sized gate deps merged\\n  stored=$(mktemp) merged=$(mktemp)\\n  sized=$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\n  if [ \\\"$sized\\\" = true ]; then printf '%s' \\\"$row\\\" | jq -c '{sp_size: .metadata.sp_size}' \u003e \\\"$stored\\\"; else cp \\\"$new\\\" \\\"$stored\\\"; fi\\n  if kept_unsized \\\"$stored\\\"; then\\n    gate=$(attached_gate \\\"$id\\\" \\\"$epic\\\")\\n    if [ -z \\\"$gate\\\" ]; then\\n      gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n      bd dep add \\\"$id\\\" \\\"$gate\\\" \u003e/dev/null\\n    fi\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq '(.labels // []) | index(\\\"sp:needs-brief\\\") == null')\\\" = true ]; then bd update \\\"$id\\\" --add-label \\\"sp:needs-brief\\\" \u003e/dev/null; fi\\n  fi\\n  if [ \\\"$sized\\\" != true ]; then\\n    printf '%s' \\\"$row\\\" | jq -c --slurpfile n \\\"$new\\\" '(.metadata // {}) + {sp_size: $n[0].sp_size}' \u003e \\\"$merged\\\"\\n    bd update \\\"$id\\\" --metadata \\\"@$merged\\\" \u003e/dev/null\\n  fi\\n  rm -f \\\"$stored\\\" \\\"$merged\\\"\\n}\\nin_tree() {\\n  local cur=$1 n=0 row p\\n  while [ \\\"$n\\\" -lt 64 ]; do\\n    row=$(bd show \\\"$cur\\\" --json) || return 2\\n    p=$(jq -r 'if type == \\\"array\\\" then .[0] else . end | if type == \\\"object\\\" then .parent // \\\"\\\" else error(\\\"bd show returned no bead\\\") end' \u003c\u003c\u003c \\\"$row\\\") || return 2\\n    [ -n \\\"$p\\\" ] || return 1\\n    [ \\\"$p\\\" != \\\"$2\\\" ] || return 0\\n    cur=$p n=$((n + 1))\\n  done\\n  return 2\\n}\\nown_deps() {\\n  local id=$1 epic=$2 ff hf rf ef t rc old\\n  ff=$(mktemp) hf=$(mktemp) rf=$(mktemp) ef=$(mktemp)\\n  bd show \\\"$id\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end | [(.metadata // {}).sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end | objects | .files // [] | .[] | strings]' \u003e \\\"$ff\\\"\\n  [ -s \\\"$ff\\\" ] || echo '[]' \u003e \\\"$ff\\\"\\n  if [ \\\"$(jq length \\\"$ff\\\")\\\" = 0 ]; then rm -f \\\"$ff\\\" \\\"$hf\\\" \\\"$rf\\\" \\\"$ef\\\"; return 0; fi\\n  if ! in_tree \\\"$id\\\" \\\"$epic\\\"; then\\n    echo \\\"ledger-kept: $id is not in the tree of $epic: no owner edges\\\" \u003e\u00262\\n    rm -f \\\"$ff\\\" \\\"$hf\\\" \\\"$rf\\\" \\\"$ef\\\"; return 0\\n  fi\\n  bd dep list \\\"$id\\\" --json | jq -c '[.[]? | {id, type: (.dependency_type // \\\"\\\")}]' \u003e \\\"$hf\\\"\\n  bd list --label \\\"sp:$epic\\\" --all --limit 0 --json \u003e \\\"$rf\\\"\\n  for t in $(jq -n -r --arg id \\\"$id\\\" --slurpfile f \\\"$ff\\\" --slurpfile have \\\"$hf\\\" --slurpfile rows \\\"$rf\\\" 'def norm: split(\\\"/\\\") | map(select(. != \\\"\\\" and . != \\\".\\\")) | join(\\\"/\\\");\\n    ($f[0] | map(norm)) as $want\\n    | $rows[0][]\\n    | select(.id != $id and (.status // \\\"\\\") != \\\"closed\\\" and (.issue_type // \\\"\\\") != \\\"epic\\\")\\n    | select((.description // \\\"\\\") | split(\\\"\\\\n\\\") | any(test(\\\"^entry: [0-9a-f]{12}\\\")) | not)\\n    | select([(.metadata // {}).sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end | objects | .files // [] | .[] | strings | norm] as $tf | any($want[]; . as $x | $tf | index($x) != null))\\n    | select(.id as $x | [($have[0] // [])[] | select(.id == $x and .type == \\\"blocks\\\")] | length == 0)\\n    | .id'); do\\n    in_tree \\\"$t\\\" \\\"$epic\\\" || continue\\n    old=$(jq -r --arg t \\\"$t\\\" '[.[] | select(.id == $t) | .type] | first // \\\"\\\"' \\\"$hf\\\")\\n    if [ -n \\\"$old\\\" ] \u0026\u0026 [ \\\"$old\\\" != related ]; then\\n      echo \\\"ledger-kept: $id -\u003e $t already has a $old edge: left alone, no blocks edge\\\" \u003e\u00262\\n      continue\\n    fi\\n    [ -z \\\"$old\\\" ] || bd dep remove \\\"$id\\\" \\\"$t\\\" \u003e/dev/null\\n    rc=0\\n    bd dep add \\\"$id\\\" \\\"$t\\\" \u003e/dev/null 2\u003e\\\"$ef\\\" || rc=$?\\n    if [ \\\"$rc\\\" = 0 ]; then\\n      [ -z \\\"$old\\\" ] || echo \\\"ledger-kept: $id -\u003e $t: its related edge was replaced by a blocks edge\\\" \u003e\u00262\\n    elif grep -qi cycle \\\"$ef\\\"; then\\n      [ -z \\\"$old\\\" ] || bd dep add \\\"$id\\\" \\\"$t\\\" --type related \u003e/dev/null\\n      echo \\\"ledger-kept: $t is already ordered after $id (bd refused the edge as a cycle); no edge added\\\" \u003e\u00262\\n    else\\n      [ -z \\\"$old\\\" ] || bd dep add \\\"$id\\\" \\\"$t\\\" --type related \u003e/dev/null || true\\n      cat \\\"$ef\\\" \u003e\u00262; rm -f \\\"$ff\\\" \\\"$hf\\\" \\\"$rf\\\" \\\"$ef\\\"; return \\\"$rc\\\"\\n    fi\\n  done\\n  rm -f \\\"$ff\\\" \\\"$hf\\\" \\\"$rf\\\" \\\"$ef\\\"\\n}\\n\\nesc=${kid//,/%2C}; esc=${esc//\\\\\\\"/%22}; esc=${esc//$'\\\\r'/%0D}; esc=${esc//$'\\\\n'/%0A}\\nkey=\\\"key:$esc\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nbkey=\\\"key:needs-brief/sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -c1-40)\\\"\\nlisted=$(bd list --label \\\"$key\\\" --all --limit 0 --json)\\nmatch=$(printf '%s' \\\"$listed\\\" | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p)]')\\nn=$(printf '%s' \\\"$match\\\" | jq length)\\nif [ \\\"$n\\\" = 0 ]; then\\n  if kept_unsized \\\"$meta\\\"; then\\n    gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n    id=$(bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key,sp:needs-brief\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" --deps \\\"blocked-by:$gate\\\" | jq -er .id)\\n  else\\n    id=$(bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" | jq -er .id)\\n  fi\\nelif [ \\\"$n\\\" = 1 ]; then\\n  row=$(printf '%s' \\\"$match\\\" | jq -c '.[0]')\\n  id=$(printf '%s' \\\"$row\\\" | jq -er .id)\\n  reconcile_kept \\\"$id\\\" \\\"$row\\\" \\\"$meta\\\" \\\"$bkey\\\" \\\"$epic\\\"\\nelse\\n  echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1\\nfi\\nown_deps \\\"$id\\\" \\\"$epic\\\"\\nprintf '%s\\\\n' \\\"$id\\\"\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\\n{entry.text}\\nentry: {entry.id} seq: {entry.seq}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
+      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nshopt -s inherit_errexit\\nmeta=''\\ntrap 'rm -f \\\"$meta\\\"' EXIT\\nmeta=$(mktemp)\\njq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\nkept_unsized() {\\n  jq -e '[(.sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end) | objects | .open_questions[]? | strings | startswith(\\\"implementation scope not sized: kept finding\\\")] | any' \\\"$1\\\" \u003e/dev/null\\n}\\ngate_blocker() {\\n  local rows n b st\\n  rows=$(bd list --label \\\"$1\\\" --all --limit 0 --json)\\n  n=$(printf '%s' \\\"$rows\\\" | jq length)\\n  if [ \\\"$n\\\" = 0 ]; then\\n    bd create \\\"needs brief: a kept review finding\\\" --json --description \\\"A kept review finding has no implementation scope yet. The run's scope admission briefs and sizes it, which closes this blocker; until then it stays out of bd ready.\\\" --labels \\\"blocker,sp:brief-gate:$2,$1\\\" | jq -er .id\\n    return\\n  fi\\n  [ \\\"$n\\\" = 1 ] || { echo \\\"ledger-kept: more than one brief gate carries $1\\\" \u003e\u00262; return 1; }\\n  b=$(printf '%s' \\\"$rows\\\" | jq -er '.[0].id')\\n  st=$(printf '%s' \\\"$rows\\\" | jq -r '.[0].status // \\\"\\\"')\\n  if [ \\\"$st\\\" = closed ]; then\\n    rc=0\\n    bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n    [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n  fi\\n  printf '%s\\\\n' \\\"$b\\\"\\n}\\nattached_gate() {\\n  local deps ids b row st rc\\n  deps=$(bd dep list \\\"$1\\\" --json)\\n  ids=$(printf '%s' \\\"$deps\\\" | jq -r '.[] | select(.dependency_type == \\\"blocks\\\") | .id')\\n  for b in $ids; do\\n    row=$(bd show \\\"$b\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq --arg l \\\"sp:brief-gate:$2\\\" '(.labels // []) | index($l) != null')\\\" = true ]; then\\n      st=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n      if [ \\\"$st\\\" = closed ]; then\\n        rc=0\\n        bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n        [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n      fi\\n      printf '%s\\\\n' \\\"$b\\\"\\n      return\\n    fi\\n  done\\n}\\nreconcile_kept() {\\n  local id=$1 row=$2 new=$3 bkey=$4 epic=$5 stored sized gate deps merged\\n  stored=$(mktemp) merged=$(mktemp)\\n  sized=$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\n  if [ \\\"$sized\\\" = true ]; then printf '%s' \\\"$row\\\" | jq -c '{sp_size: .metadata.sp_size}' \u003e \\\"$stored\\\"; else cp \\\"$new\\\" \\\"$stored\\\"; fi\\n  if kept_unsized \\\"$stored\\\"; then\\n    gate=$(attached_gate \\\"$id\\\" \\\"$epic\\\")\\n    if [ -z \\\"$gate\\\" ]; then\\n      gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n      bd dep add \\\"$id\\\" \\\"$gate\\\" \u003e/dev/null\\n    fi\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq '(.labels // []) | index(\\\"sp:needs-brief\\\") == null')\\\" = true ]; then bd update \\\"$id\\\" --add-label \\\"sp:needs-brief\\\" \u003e/dev/null; fi\\n  fi\\n  if [ \\\"$sized\\\" != true ]; then\\n    printf '%s' \\\"$row\\\" | jq -c --slurpfile n \\\"$new\\\" '(.metadata // {}) + {sp_size: $n[0].sp_size}' \u003e \\\"$merged\\\"\\n    bd update \\\"$id\\\" --metadata \\\"@$merged\\\" \u003e/dev/null\\n  fi\\n  rm -f \\\"$stored\\\" \\\"$merged\\\"\\n}\\nin_tree() {\\n  local cur=$1 n=0 row p\\n  while [ \\\"$n\\\" -lt 64 ]; do\\n    row=$(bd show \\\"$cur\\\" --json) || return 2\\n    p=$(jq -r 'if type == \\\"array\\\" then .[0] else . end | if type == \\\"object\\\" then .parent // \\\"\\\" else error(\\\"bd show returned no bead\\\") end' \u003c\u003c\u003c \\\"$row\\\") || return 2\\n    [ -n \\\"$p\\\" ] || return 1\\n    [ \\\"$p\\\" != \\\"$2\\\" ] || return 0\\n    cur=$p n=$((n + 1))\\n  done\\n  return 2\\n}\\nown_deps() {\\n  local id=$1 epic=$2 ff hf rf ef t rc old\\n  ff=$(mktemp) hf=$(mktemp) rf=$(mktemp) ef=$(mktemp)\\n  bd show \\\"$id\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end | [(.metadata // {}).sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end | objects | .files // [] | .[] | strings]' \u003e \\\"$ff\\\"\\n  [ -s \\\"$ff\\\" ] || echo '[]' \u003e \\\"$ff\\\"\\n  if [ \\\"$(jq length \\\"$ff\\\")\\\" = 0 ]; then rm -f \\\"$ff\\\" \\\"$hf\\\" \\\"$rf\\\" \\\"$ef\\\"; return 0; fi\\n  if ! in_tree \\\"$id\\\" \\\"$epic\\\"; then\\n    echo \\\"ledger-kept: $id is not in the tree of $epic: no owner edges\\\" \u003e\u00262\\n    rm -f \\\"$ff\\\" \\\"$hf\\\" \\\"$rf\\\" \\\"$ef\\\"; return 0\\n  fi\\n  bd dep list \\\"$id\\\" --json | jq -c '[.[]? | {id, type: (.dependency_type // \\\"\\\")}]' \u003e \\\"$hf\\\"\\n  bd list --label \\\"sp:$epic\\\" --all --limit 0 --json \u003e \\\"$rf\\\"\\n  for t in $(jq -n -r --arg id \\\"$id\\\" --slurpfile f \\\"$ff\\\" --slurpfile have \\\"$hf\\\" --slurpfile rows \\\"$rf\\\" 'def norm: split(\\\"/\\\") | map(select(. != \\\"\\\" and . != \\\".\\\")) | join(\\\"/\\\");\\n    ($f[0] | map(norm)) as $want\\n    | $rows[0][]\\n    | select(.id != $id and (.status // \\\"\\\") != \\\"closed\\\" and (.issue_type // \\\"\\\") != \\\"epic\\\")\\n    | select((.description // \\\"\\\") | split(\\\"\\\\n\\\") | any(test(\\\"^entry: [0-9a-f]{12}\\\")) | not)\\n    | select([(.metadata // {}).sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end | objects | .files // [] | .[] | strings | norm] as $tf | any($want[]; . as $x | $tf | index($x) != null))\\n    | select(.id as $x | [($have[0] // [])[] | select(.id == $x and .type == \\\"blocks\\\")] | length == 0)\\n    | .id'); do\\n    in_tree \\\"$t\\\" \\\"$epic\\\" || continue\\n    old=$(jq -r --arg t \\\"$t\\\" '[.[] | select(.id == $t) | .type] | first // \\\"\\\"' \\\"$hf\\\")\\n    if [ -n \\\"$old\\\" ] \u0026\u0026 [ \\\"$old\\\" != related ]; then\\n      echo \\\"ledger-kept: $id -\u003e $t already has a $old edge: left alone, no blocks edge\\\" \u003e\u00262\\n      continue\\n    fi\\n    [ -z \\\"$old\\\" ] || bd dep remove \\\"$id\\\" \\\"$t\\\" \u003e/dev/null\\n    rc=0\\n    bd dep add \\\"$id\\\" \\\"$t\\\" \u003e/dev/null 2\u003e\\\"$ef\\\" || rc=$?\\n    if [ \\\"$rc\\\" = 0 ]; then\\n      [ -z \\\"$old\\\" ] || echo \\\"ledger-kept: $id -\u003e $t: its related edge was replaced by a blocks edge\\\" \u003e\u00262\\n    elif grep -qi cycle \\\"$ef\\\"; then\\n      [ -z \\\"$old\\\" ] || bd dep add \\\"$id\\\" \\\"$t\\\" --type related \u003e/dev/null\\n      echo \\\"ledger-kept: $t is already ordered after $id (bd refused the edge as a cycle); no edge added\\\" \u003e\u00262\\n    else\\n      [ -z \\\"$old\\\" ] || bd dep add \\\"$id\\\" \\\"$t\\\" --type related \u003e/dev/null || true\\n      cat \\\"$ef\\\" \u003e\u00262; rm -f \\\"$ff\\\" \\\"$hf\\\" \\\"$rf\\\" \\\"$ef\\\"; return \\\"$rc\\\"\\n    fi\\n  done\\n  rm -f \\\"$ff\\\" \\\"$hf\\\" \\\"$rf\\\" \\\"$ef\\\"\\n}\\n\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $2: not sized\\\" \u003e\u00262; exit 1; }\\nreconcile_kept \\\"$1\\\" \\\"$row\\\" \\\"$meta\\\" \\\"key:needs-brief/$1\\\" \\\"$2\\\"\\nown_deps \\\"$1\\\" \\\"$2\\\"\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\"",
+      "bd.close key=ledger-limitation/{bead.id} id=\"{bead.id}\" reason=\"{limitation.reason}\"",
+      "shell.run key=ledger-work/{site}/{seq} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/ledger-work-items.md\"] dir=\"{workdir}\" stdin=\"e2l0ZW1zfQ==\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/ledger-work-items.md\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
+      "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/findings.json\",\"Path\":true}]}]"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/LedgerSpentKeep/edge[5]",
+     "from": "superdesign/super-design/redesign-cycle/LedgerSpentKeep",
+     "to": "LedgerDecisionGated",
+     "label": "spent kept: undecided entries: ask again",
+     "index": 5,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nshopt -s inherit_errexit\\nkid=$1 title=$2 epic=$3\\nin='' desc='' meta=''\\ntrap 'rm -f \\\"$in\\\" \\\"$desc\\\" \\\"$meta\\\"' EXIT\\nin=$(mktemp) desc=$(mktemp) meta=$(mktemp)\\ncat \u003e \\\"$in\\\"\\nhead -n 1 \\\"$in\\\" | jq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\ntail -n +2 \\\"$in\\\" \u003e \\\"$desc\\\"\\nkept_unsized() {\\n  jq -e '[(.sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end) | objects | .open_questions[]? | strings | startswith(\\\"implementation scope not sized: kept finding\\\")] | any' \\\"$1\\\" \u003e/dev/null\\n}\\ngate_blocker() {\\n  local rows n b st\\n  rows=$(bd list --label \\\"$1\\\" --all --limit 0 --json)\\n  n=$(printf '%s' \\\"$rows\\\" | jq length)\\n  if [ \\\"$n\\\" = 0 ]; then\\n    bd create \\\"needs brief: a kept review finding\\\" --json --description \\\"A kept review finding has no implementation scope yet. The run's scope admission briefs and sizes it, which closes this blocker; until then it stays out of bd ready.\\\" --labels \\\"blocker,sp:brief-gate:$2,$1\\\" | jq -er .id\\n    return\\n  fi\\n  [ \\\"$n\\\" = 1 ] || { echo \\\"ledger-kept: more than one brief gate carries $1\\\" \u003e\u00262; return 1; }\\n  b=$(printf '%s' \\\"$rows\\\" | jq -er '.[0].id')\\n  st=$(printf '%s' \\\"$rows\\\" | jq -r '.[0].status // \\\"\\\"')\\n  if [ \\\"$st\\\" = closed ]; then\\n    rc=0\\n    bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n    [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n  fi\\n  printf '%s\\\\n' \\\"$b\\\"\\n}\\nattached_gate() {\\n  local deps ids b row st rc\\n  deps=$(bd dep list \\\"$1\\\" --json)\\n  ids=$(printf '%s' \\\"$deps\\\" | jq -r '.[] | select(.dependency_type == \\\"blocks\\\") | .id')\\n  for b in $ids; do\\n    row=$(bd show \\\"$b\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq --arg l \\\"sp:brief-gate:$2\\\" '(.labels // []) | index($l) != null')\\\" = true ]; then\\n      st=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n      if [ \\\"$st\\\" = closed ]; then\\n        rc=0\\n        bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n        [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n      fi\\n      printf '%s\\\\n' \\\"$b\\\"\\n      return\\n    fi\\n  done\\n}\\nreconcile_kept() {\\n  local id=$1 row=$2 new=$3 bkey=$4 epic=$5 stored sized gate deps merged\\n  stored=$(mktemp) merged=$(mktemp)\\n  sized=$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\n  if [ \\\"$sized\\\" = true ]; then printf '%s' \\\"$row\\\" | jq -c '{sp_size: .metadata.sp_size}' \u003e \\\"$stored\\\"; else cp \\\"$new\\\" \\\"$stored\\\"; fi\\n  if kept_unsized \\\"$stored\\\"; then\\n    gate=$(attached_gate \\\"$id\\\" \\\"$epic\\\")\\n    if [ -z \\\"$gate\\\" ]; then\\n      gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n      bd dep add \\\"$id\\\" \\\"$gate\\\" \u003e/dev/null\\n    fi\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq '(.labels // []) | index(\\\"sp:needs-brief\\\") == null')\\\" = true ]; then bd update \\\"$id\\\" --add-label \\\"sp:needs-brief\\\" \u003e/dev/null; fi\\n  fi\\n  if [ \\\"$sized\\\" != true ]; then\\n    printf '%s' \\\"$row\\\" | jq -c --slurpfile n \\\"$new\\\" '(.metadata // {}) + {sp_size: $n[0].sp_size}' \u003e \\\"$merged\\\"\\n    bd update \\\"$id\\\" --metadata \\\"@$merged\\\" \u003e/dev/null\\n  fi\\n  rm -f \\\"$stored\\\" \\\"$merged\\\"\\n}\\nin_tree() {\\n  local cur=$1 n=0 row p\\n  while [ \\\"$n\\\" -lt 64 ]; do\\n    row=$(bd show \\\"$cur\\\" --json) || return 2\\n    p=$(jq -r 'if type == \\\"array\\\" then .[0] else . end | if type == \\\"object\\\" then .parent // \\\"\\\" else error(\\\"bd show returned no bead\\\") end' \u003c\u003c\u003c \\\"$row\\\") || return 2\\n    [ -n \\\"$p\\\" ] || return 1\\n    [ \\\"$p\\\" != \\\"$2\\\" ] || return 0\\n    cur=$p n=$((n + 1))\\n  done\\n  return 2\\n}\\nown_deps() {\\n  local id=$1 epic=$2 ff hf rf ef t rc old\\n  ff=$(mktemp) hf=$(mktemp) rf=$(mktemp) ef=$(mktemp)\\n  bd show \\\"$id\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end | [(.metadata // {}).sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end | objects | .files // [] | .[] | strings]' \u003e \\\"$ff\\\"\\n  [ -s \\\"$ff\\\" ] || echo '[]' \u003e \\\"$ff\\\"\\n  if [ \\\"$(jq length \\\"$ff\\\")\\\" = 0 ]; then rm -f \\\"$ff\\\" \\\"$hf\\\" \\\"$rf\\\" \\\"$ef\\\"; return 0; fi\\n  if ! in_tree \\\"$id\\\" \\\"$epic\\\"; then\\n    echo \\\"ledger-kept: $id is not in the tree of $epic: no owner edges\\\" \u003e\u00262\\n    rm -f \\\"$ff\\\" \\\"$hf\\\" \\\"$rf\\\" \\\"$ef\\\"; return 0\\n  fi\\n  bd dep list \\\"$id\\\" --json | jq -c '[.[]? | {id, type: (.dependency_type // \\\"\\\")}]' \u003e \\\"$hf\\\"\\n  bd list --label \\\"sp:$epic\\\" --all --limit 0 --json \u003e \\\"$rf\\\"\\n  for t in $(jq -n -r --arg id \\\"$id\\\" --slurpfile f \\\"$ff\\\" --slurpfile have \\\"$hf\\\" --slurpfile rows \\\"$rf\\\" 'def norm: split(\\\"/\\\") | map(select(. != \\\"\\\" and . != \\\".\\\")) | join(\\\"/\\\");\\n    ($f[0] | map(norm)) as $want\\n    | $rows[0][]\\n    | select(.id != $id and (.status // \\\"\\\") != \\\"closed\\\" and (.issue_type // \\\"\\\") != \\\"epic\\\")\\n    | select((.description // \\\"\\\") | split(\\\"\\\\n\\\") | any(test(\\\"^entry: [0-9a-f]{12}\\\")) | not)\\n    | select([(.metadata // {}).sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end | objects | .files // [] | .[] | strings | norm] as $tf | any($want[]; . as $x | $tf | index($x) != null))\\n    | select(.id as $x | [($have[0] // [])[] | select(.id == $x and .type == \\\"blocks\\\")] | length == 0)\\n    | .id'); do\\n    in_tree \\\"$t\\\" \\\"$epic\\\" || continue\\n    old=$(jq -r --arg t \\\"$t\\\" '[.[] | select(.id == $t) | .type] | first // \\\"\\\"' \\\"$hf\\\")\\n    if [ -n \\\"$old\\\" ] \u0026\u0026 [ \\\"$old\\\" != related ]; then\\n      echo \\\"ledger-kept: $id -\u003e $t already has a $old edge: left alone, no blocks edge\\\" \u003e\u00262\\n      continue\\n    fi\\n    [ -z \\\"$old\\\" ] || bd dep remove \\\"$id\\\" \\\"$t\\\" \u003e/dev/null\\n    rc=0\\n    bd dep add \\\"$id\\\" \\\"$t\\\" \u003e/dev/null 2\u003e\\\"$ef\\\" || rc=$?\\n    if [ \\\"$rc\\\" = 0 ]; then\\n      [ -z \\\"$old\\\" ] || echo \\\"ledger-kept: $id -\u003e $t: its related edge was replaced by a blocks edge\\\" \u003e\u00262\\n    elif grep -qi cycle \\\"$ef\\\"; then\\n      [ -z \\\"$old\\\" ] || bd dep add \\\"$id\\\" \\\"$t\\\" --type related \u003e/dev/null\\n      echo \\\"ledger-kept: $t is already ordered after $id (bd refused the edge as a cycle); no edge added\\\" \u003e\u00262\\n    else\\n      [ -z \\\"$old\\\" ] || bd dep add \\\"$id\\\" \\\"$t\\\" --type related \u003e/dev/null || true\\n      cat \\\"$ef\\\" \u003e\u00262; rm -f \\\"$ff\\\" \\\"$hf\\\" \\\"$rf\\\" \\\"$ef\\\"; return \\\"$rc\\\"\\n    fi\\n  done\\n  rm -f \\\"$ff\\\" \\\"$hf\\\" \\\"$rf\\\" \\\"$ef\\\"\\n}\\n\\nesc=${kid//,/%2C}; esc=${esc//\\\\\\\"/%22}; esc=${esc//$'\\\\r'/%0D}; esc=${esc//$'\\\\n'/%0A}\\nkey=\\\"key:$esc\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nbkey=\\\"key:needs-brief/sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -c1-40)\\\"\\nlisted=$(bd list --label \\\"$key\\\" --all --limit 0 --json)\\nmatch=$(printf '%s' \\\"$listed\\\" | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p)]')\\nn=$(printf '%s' \\\"$match\\\" | jq length)\\nif [ \\\"$n\\\" = 0 ]; then\\n  if kept_unsized \\\"$meta\\\"; then\\n    gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n    id=$(bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key,sp:needs-brief\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" --deps \\\"blocked-by:$gate\\\" | jq -er .id)\\n  else\\n    id=$(bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" | jq -er .id)\\n  fi\\nelif [ \\\"$n\\\" = 1 ]; then\\n  row=$(printf '%s' \\\"$match\\\" | jq -c '.[0]')\\n  id=$(printf '%s' \\\"$row\\\" | jq -er .id)\\n  reconcile_kept \\\"$id\\\" \\\"$row\\\" \\\"$meta\\\" \\\"$bkey\\\" \\\"$epic\\\"\\nelse\\n  echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1\\nfi\\nown_deps \\\"$id\\\" \\\"$epic\\\"\\nprintf '%s\\\\n' \\\"$id\\\"\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\\n{entry.text}\\nentry: {entry.id} seq: {entry.seq}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
+      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nshopt -s inherit_errexit\\nmeta=''\\ntrap 'rm -f \\\"$meta\\\"' EXIT\\nmeta=$(mktemp)\\njq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\nkept_unsized() {\\n  jq -e '[(.sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end) | objects | .open_questions[]? | strings | startswith(\\\"implementation scope not sized: kept finding\\\")] | any' \\\"$1\\\" \u003e/dev/null\\n}\\ngate_blocker() {\\n  local rows n b st\\n  rows=$(bd list --label \\\"$1\\\" --all --limit 0 --json)\\n  n=$(printf '%s' \\\"$rows\\\" | jq length)\\n  if [ \\\"$n\\\" = 0 ]; then\\n    bd create \\\"needs brief: a kept review finding\\\" --json --description \\\"A kept review finding has no implementation scope yet. The run's scope admission briefs and sizes it, which closes this blocker; until then it stays out of bd ready.\\\" --labels \\\"blocker,sp:brief-gate:$2,$1\\\" | jq -er .id\\n    return\\n  fi\\n  [ \\\"$n\\\" = 1 ] || { echo \\\"ledger-kept: more than one brief gate carries $1\\\" \u003e\u00262; return 1; }\\n  b=$(printf '%s' \\\"$rows\\\" | jq -er '.[0].id')\\n  st=$(printf '%s' \\\"$rows\\\" | jq -r '.[0].status // \\\"\\\"')\\n  if [ \\\"$st\\\" = closed ]; then\\n    rc=0\\n    bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n    [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n  fi\\n  printf '%s\\\\n' \\\"$b\\\"\\n}\\nattached_gate() {\\n  local deps ids b row st rc\\n  deps=$(bd dep list \\\"$1\\\" --json)\\n  ids=$(printf '%s' \\\"$deps\\\" | jq -r '.[] | select(.dependency_type == \\\"blocks\\\") | .id')\\n  for b in $ids; do\\n    row=$(bd show \\\"$b\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq --arg l \\\"sp:brief-gate:$2\\\" '(.labels // []) | index($l) != null')\\\" = true ]; then\\n      st=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n      if [ \\\"$st\\\" = closed ]; then\\n        rc=0\\n        bd update \\\"$b\\\" --status open --if-status closed \u003e/dev/null || rc=$?\\n        [ \\\"$rc\\\" = 0 ] || [ \\\"$rc\\\" = 13 ] || return \\\"$rc\\\"\\n      fi\\n      printf '%s\\\\n' \\\"$b\\\"\\n      return\\n    fi\\n  done\\n}\\nreconcile_kept() {\\n  local id=$1 row=$2 new=$3 bkey=$4 epic=$5 stored sized gate deps merged\\n  stored=$(mktemp) merged=$(mktemp)\\n  sized=$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\n  if [ \\\"$sized\\\" = true ]; then printf '%s' \\\"$row\\\" | jq -c '{sp_size: .metadata.sp_size}' \u003e \\\"$stored\\\"; else cp \\\"$new\\\" \\\"$stored\\\"; fi\\n  if kept_unsized \\\"$stored\\\"; then\\n    gate=$(attached_gate \\\"$id\\\" \\\"$epic\\\")\\n    if [ -z \\\"$gate\\\" ]; then\\n      gate=$(gate_blocker \\\"$bkey\\\" \\\"$epic\\\")\\n      bd dep add \\\"$id\\\" \\\"$gate\\\" \u003e/dev/null\\n    fi\\n    if [ \\\"$(printf '%s' \\\"$row\\\" | jq '(.labels // []) | index(\\\"sp:needs-brief\\\") == null')\\\" = true ]; then bd update \\\"$id\\\" --add-label \\\"sp:needs-brief\\\" \u003e/dev/null; fi\\n  fi\\n  if [ \\\"$sized\\\" != true ]; then\\n    printf '%s' \\\"$row\\\" | jq -c --slurpfile n \\\"$new\\\" '(.metadata // {}) + {sp_size: $n[0].sp_size}' \u003e \\\"$merged\\\"\\n    bd update \\\"$id\\\" --metadata \\\"@$merged\\\" \u003e/dev/null\\n  fi\\n  rm -f \\\"$stored\\\" \\\"$merged\\\"\\n}\\nin_tree() {\\n  local cur=$1 n=0 row p\\n  while [ \\\"$n\\\" -lt 64 ]; do\\n    row=$(bd show \\\"$cur\\\" --json) || return 2\\n    p=$(jq -r 'if type == \\\"array\\\" then .[0] else . end | if type == \\\"object\\\" then .parent // \\\"\\\" else error(\\\"bd show returned no bead\\\") end' \u003c\u003c\u003c \\\"$row\\\") || return 2\\n    [ -n \\\"$p\\\" ] || return 1\\n    [ \\\"$p\\\" != \\\"$2\\\" ] || return 0\\n    cur=$p n=$((n + 1))\\n  done\\n  return 2\\n}\\nown_deps() {\\n  local id=$1 epic=$2 ff hf rf ef t rc old\\n  ff=$(mktemp) hf=$(mktemp) rf=$(mktemp) ef=$(mktemp)\\n  bd show \\\"$id\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end | [(.metadata // {}).sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end | objects | .files // [] | .[] | strings]' \u003e \\\"$ff\\\"\\n  [ -s \\\"$ff\\\" ] || echo '[]' \u003e \\\"$ff\\\"\\n  if [ \\\"$(jq length \\\"$ff\\\")\\\" = 0 ]; then rm -f \\\"$ff\\\" \\\"$hf\\\" \\\"$rf\\\" \\\"$ef\\\"; return 0; fi\\n  if ! in_tree \\\"$id\\\" \\\"$epic\\\"; then\\n    echo \\\"ledger-kept: $id is not in the tree of $epic: no owner edges\\\" \u003e\u00262\\n    rm -f \\\"$ff\\\" \\\"$hf\\\" \\\"$rf\\\" \\\"$ef\\\"; return 0\\n  fi\\n  bd dep list \\\"$id\\\" --json | jq -c '[.[]? | {id, type: (.dependency_type // \\\"\\\")}]' \u003e \\\"$hf\\\"\\n  bd list --label \\\"sp:$epic\\\" --all --limit 0 --json \u003e \\\"$rf\\\"\\n  for t in $(jq -n -r --arg id \\\"$id\\\" --slurpfile f \\\"$ff\\\" --slurpfile have \\\"$hf\\\" --slurpfile rows \\\"$rf\\\" 'def norm: split(\\\"/\\\") | map(select(. != \\\"\\\" and . != \\\".\\\")) | join(\\\"/\\\");\\n    ($f[0] | map(norm)) as $want\\n    | $rows[0][]\\n    | select(.id != $id and (.status // \\\"\\\") != \\\"closed\\\" and (.issue_type // \\\"\\\") != \\\"epic\\\")\\n    | select((.description // \\\"\\\") | split(\\\"\\\\n\\\") | any(test(\\\"^entry: [0-9a-f]{12}\\\")) | not)\\n    | select([(.metadata // {}).sp_size | if type == \\\"string\\\" then (fromjson? // {}) else . end | objects | .files // [] | .[] | strings | norm] as $tf | any($want[]; . as $x | $tf | index($x) != null))\\n    | select(.id as $x | [($have[0] // [])[] | select(.id == $x and .type == \\\"blocks\\\")] | length == 0)\\n    | .id'); do\\n    in_tree \\\"$t\\\" \\\"$epic\\\" || continue\\n    old=$(jq -r --arg t \\\"$t\\\" '[.[] | select(.id == $t) | .type] | first // \\\"\\\"' \\\"$hf\\\")\\n    if [ -n \\\"$old\\\" ] \u0026\u0026 [ \\\"$old\\\" != related ]; then\\n      echo \\\"ledger-kept: $id -\u003e $t already has a $old edge: left alone, no blocks edge\\\" \u003e\u00262\\n      continue\\n    fi\\n    [ -z \\\"$old\\\" ] || bd dep remove \\\"$id\\\" \\\"$t\\\" \u003e/dev/null\\n    rc=0\\n    bd dep add \\\"$id\\\" \\\"$t\\\" \u003e/dev/null 2\u003e\\\"$ef\\\" || rc=$?\\n    if [ \\\"$rc\\\" = 0 ]; then\\n      [ -z \\\"$old\\\" ] || echo \\\"ledger-kept: $id -\u003e $t: its related edge was replaced by a blocks edge\\\" \u003e\u00262\\n    elif grep -qi cycle \\\"$ef\\\"; then\\n      [ -z \\\"$old\\\" ] || bd dep add \\\"$id\\\" \\\"$t\\\" --type related \u003e/dev/null\\n      echo \\\"ledger-kept: $t is already ordered after $id (bd refused the edge as a cycle); no edge added\\\" \u003e\u00262\\n    else\\n      [ -z \\\"$old\\\" ] || bd dep add \\\"$id\\\" \\\"$t\\\" --type related \u003e/dev/null || true\\n      cat \\\"$ef\\\" \u003e\u00262; rm -f \\\"$ff\\\" \\\"$hf\\\" \\\"$rf\\\" \\\"$ef\\\"; return \\\"$rc\\\"\\n    fi\\n  done\\n  rm -f \\\"$ff\\\" \\\"$hf\\\" \\\"$rf\\\" \\\"$ef\\\"\\n}\\n\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $2: not sized\\\" \u003e\u00262; exit 1; }\\nreconcile_kept \\\"$1\\\" \\\"$row\\\" \\\"$meta\\\" \\\"key:needs-brief/$1\\\" \\\"$2\\\"\\nown_deps \\\"$1\\\" \\\"$2\\\"\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\"",
+      "bd.close key=ledger-limitation/{bead.id} id=\"{bead.id}\" reason=\"{limitation.reason}\"",
+      "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/findings.json\",\"Path\":true}]}]",
+      "shell.run key=finding-decision/{site}/{seq} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/finding-decision.json\"] dir=\"{workdir}\" stdin=\"e2RlY2lzaW9ufQ==\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/finding-decision.json\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque"
      },
      "coverage": {
       "checker": false
@@ -30147,7 +30581,7 @@
    "kind": "compute",
    "output": "gateOut",
    "retry": "1",
-   "maxVisits": "5",
+   "maxVisits": "1",
    "default": {
     "op": "compute",
     "state": "superdesign/super-design/redesign-cycle/LedgerFixerGated",
@@ -30279,13 +30713,13 @@
      "index": 5,
      "driver": "budget",
      "tier": "engine",
-     "guard": "MaxVisits 5 spent",
+     "guard": "MaxVisits 1 spent",
      "trigger": {
       "status": "derived",
       "step": {
        "op": "visit",
        "state": "superdesign/super-design/redesign-cycle/LedgerFixerGated",
-       "times": 5
+       "times": 1
       }
      },
      "coverage": {
@@ -30574,7 +31008,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1061"
+      "source": "go/superauto/redesign.go:1217"
      },
      "coverage": {
       "checker": false
@@ -30593,7 +31027,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1062"
+      "source": "go/superauto/redesign.go:1218"
      },
      "coverage": {
       "checker": false
@@ -30627,7 +31061,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/redesign.go:1072",
+      "source": "go/superauto/redesign.go:1228",
       "step": {
        "op": "answer",
        "state": "superdesign/super-design/redesign-cycle/AmendCoverageApproval",
@@ -30653,11 +31087,120 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/redesign.go:1073",
+      "source": "go/superauto/redesign.go:1229",
       "step": {
        "op": "answer",
        "state": "superdesign/super-design/redesign-cycle/AmendCoverageApproval",
        "value": "keep-unmet"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/redesign-cycle/AmendRejectedAttempt",
+   "kind": "compute",
+   "output": "Ledger",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superdesign/super-design/redesign-cycle/AmendRejectedAttempt",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/redesign-cycle/AmendRejectedAttempt/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendRejectedAttempt/edge[0]",
+     "from": "superdesign/super-design/redesign-cycle/AmendRejectedAttempt",
+     "to": "AmendGiveUp",
+     "label": "rejected fix attempt recorded",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=ledger/amend-rejected-attempt/amend-{loop}-{cycle} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/findings.json\",\"Path\":true}]}] keyTemplate=[{\"Text\":\"ledger\"},{\"Text\":\"/\"},{\"Text\":\"amend-rejected-attempt\"},{\"Text\":\"/\"},{\"Text\":\"amend-{loop}-{cycle}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/super-design/redesign-cycle/AmendRejectedAttempt",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendRejectedAttempt/edge[1]",
+     "from": "superdesign/super-design/redesign-cycle/AmendRejectedAttempt",
+     "to": "RedesignUnfiled",
+     "label": "rejected fix attempt could not be recorded",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/AmendRejectedAttempt",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendRejectedAttempt/edge[2]",
+     "from": "superdesign/super-design/redesign-cycle/AmendRejectedAttempt",
+     "to": "RedesignUnfiled",
+     "label": "rejected fix attempt evidence unavailable",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/AmendRejectedAttempt",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendRejectedAttempt/edge[3]",
+     "from": "superdesign/super-design/redesign-cycle/AmendRejectedAttempt",
+     "to": "RedesignUnfiled",
+     "label": "rejected fix attempt receipt not written: stop forward",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/AmendRejectedAttempt",
+       "class": "blocked",
+       "times": 1
       }
      },
      "coverage": {
@@ -31892,6 +32435,361 @@
        "op": "visit",
        "state": "superdesign/super-design/redesign-cycle/BeadsWireTrackerRepair",
        "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/redesign-cycle/AmendVerificationItems",
+   "kind": "compute",
+   "output": "amendVerificationPlan",
+   "retry": "1",
+   "defaultEdge": "superdesign/super-design/redesign-cycle/AmendVerificationItems/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendVerificationItems/edge[0]",
+     "from": "superdesign/super-design/redesign-cycle/AmendVerificationItems",
+     "to": "AmendVerifyFixes",
+     "label": "landed amend fixes: focused verification",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "inc amendVerifications",
+      "shell.run key=ledger/amend-verification-binds/amend-{loop}-{cycle} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/findings.json\",\"Path\":true}]}] keyTemplate=[{\"Text\":\"ledger\"},{\"Text\":\"/\"},{\"Text\":\"amend-verification-binds\"},{\"Text\":\"/\"},{\"Text\":\"amend-{loop}-{cycle}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/redesign.go:1519"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendVerificationItems/edge[1]",
+     "from": "superdesign/super-design/redesign-cycle/AmendVerificationItems",
+     "to": "LedgerCheck",
+     "label": "no landed amend fixes: settle the batch",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/redesign.go:1524"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendVerificationItems/edge[2]",
+     "from": "superdesign/super-design/redesign-cycle/AmendVerificationItems",
+     "to": "RedesignUnfiled",
+     "label": "verification inputs could not be recorded",
+     "index": 2,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/AmendVerificationItems",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendVerificationItems/edge[3]",
+     "from": "superdesign/super-design/redesign-cycle/AmendVerificationItems",
+     "to": "RedesignUnfiled",
+     "label": "verification inputs unavailable",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/AmendVerificationItems",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendVerificationItems/edge[4]",
+     "from": "superdesign/super-design/redesign-cycle/AmendVerificationItems",
+     "to": "RedesignUnfiled",
+     "label": "verification pins not written: stop forward",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/AmendVerificationItems",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/redesign-cycle/AmendVerifyFixes",
+   "kind": "sub",
+   "child": "fix-verification",
+   "retry": "1",
+   "default": {
+    "op": "child",
+    "state": "superdesign/super-design/redesign-cycle/AmendVerifyFixes",
+    "marker": "FixesReviewed"
+   },
+   "defaultEdge": "superdesign/super-design/redesign-cycle/AmendVerifyFixes/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendVerifyFixes/edge[0]",
+     "from": "superdesign/super-design/redesign-cycle/AmendVerifyFixes",
+     "to": "AmendVerificationSettled",
+     "label": "reviewed: record focused receipts",
+     "index": 0,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "child ends at FixesReviewed",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "child",
+       "state": "superdesign/super-design/redesign-cycle/AmendVerifyFixes",
+       "marker": "FixesReviewed"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendVerifyFixes/edge[1]",
+     "from": "superdesign/super-design/redesign-cycle/AmendVerifyFixes",
+     "to": "AmendVerificationSettled",
+     "label": "unverified: record focused receipts",
+     "index": 1,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "child ends at FixesUnverified",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "child",
+       "state": "superdesign/super-design/redesign-cycle/AmendVerifyFixes",
+       "marker": "FixesUnverified"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendVerifyFixes/edge[2]",
+     "from": "superdesign/super-design/redesign-cycle/AmendVerifyFixes",
+     "to": "AmendVerificationSettled",
+     "label": "verification dispatch failed",
+     "index": 2,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/AmendVerifyFixes",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendVerifyFixes/edge[3]",
+     "from": "superdesign/super-design/redesign-cycle/AmendVerifyFixes",
+     "to": "AmendVerificationSettled",
+     "label": "verification dispatch blocked",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/AmendVerifyFixes",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendVerifyFixes/edge[4]",
+     "from": "superdesign/super-design/redesign-cycle/AmendVerifyFixes",
+     "to": "AmendVerificationSettled",
+     "label": "verification dispatch unavailable",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/AmendVerifyFixes",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/redesign-cycle/AmendVerificationSettled",
+   "kind": "compute",
+   "output": "Ledger",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superdesign/super-design/redesign-cycle/AmendVerificationSettled",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/redesign-cycle/AmendVerificationSettled/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendVerificationSettled/edge[0]",
+     "from": "superdesign/super-design/redesign-cycle/AmendVerificationSettled",
+     "to": "LedgerCheck",
+     "label": "focused receipts recorded: settle the batch",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=ledger/amend-verification-receipts/amend-{loop}-{cycle} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/findings.json\",\"Path\":true}]}] keyTemplate=[{\"Text\":\"ledger\"},{\"Text\":\"/\"},{\"Text\":\"amend-verification-receipts\"},{\"Text\":\"/\"},{\"Text\":\"amend-{loop}-{cycle}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/super-design/redesign-cycle/AmendVerificationSettled",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendVerificationSettled/edge[1]",
+     "from": "superdesign/super-design/redesign-cycle/AmendVerificationSettled",
+     "to": "RedesignUnfiled",
+     "label": "focused receipts could not be recorded",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/AmendVerificationSettled",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendVerificationSettled/edge[2]",
+     "from": "superdesign/super-design/redesign-cycle/AmendVerificationSettled",
+     "to": "RedesignUnfiled",
+     "label": "focused receipts unavailable",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/AmendVerificationSettled",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendVerificationSettled/edge[3]",
+     "from": "superdesign/super-design/redesign-cycle/AmendVerificationSettled",
+     "to": "RedesignUnfiled",
+     "label": "focused receipts not written: stop forward",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/AmendVerificationSettled",
+       "class": "blocked",
+       "times": 1
       }
      },
      "coverage": {
@@ -33785,7 +34683,7 @@
     {
      "id": "superdesign/super-design/redesign-cycle/super-roast/RoastIdentityJudges/edge[0]",
      "from": "superdesign/super-design/redesign-cycle/super-roast/RoastIdentityJudges",
-     "to": "RoastRouteCoverage",
+     "to": "RoastProvenanceItems",
      "label": "identity checks settled",
      "index": 0,
      "driver": "child-exit",
@@ -33807,7 +34705,7 @@
     {
      "id": "superdesign/super-design/redesign-cycle/super-roast/RoastIdentityJudges/edge[1]",
      "from": "superdesign/super-design/redesign-cycle/super-roast/RoastIdentityJudges",
-     "to": "RoastRouteCoverage",
+     "to": "RoastProvenanceItems",
      "label": "identity check lost: separate finding",
      "index": 1,
      "driver": "child-exit",
@@ -33820,6 +34718,210 @@
        "op": "child",
        "state": "superdesign/super-design/redesign-cycle/super-roast/RoastIdentityJudges",
        "marker": "join"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceItems",
+   "kind": "compute",
+   "output": "RoastProvenanceRequest",
+   "default": {
+    "op": "compute",
+    "state": "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceItems",
+    "value": "true",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceItems/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceItems/edge[0]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceItems",
+     "to": "RoastProvenanceJudge",
+     "label": "confirmed groups need provenance",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case value = true",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceItems",
+       "value": "true",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceItems/edge[1]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceItems",
+     "to": "RoastRouteCoverage",
+     "label": "no provenance requested",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case value matches no row (otherwise)",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "open case table: any value outside {true}",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceItems",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceJudge",
+   "kind": "agent",
+   "output": "RoastProvenanceResult",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceJudge",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceJudge/edge[3]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceJudge"
+     },
+     "note": "no check declares a refused example; any output its checks or schema refuse"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceJudge",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceJudge",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceJudge/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceJudge",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceJudge/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceJudge/edge[0]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceJudge",
+     "to": "RoastRouteCoverage",
+     "label": "provenance judge exhausted: retain unknown findings",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceJudge",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceJudge/edge[1]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceJudge",
+     "to": "RoastRouteCoverage",
+     "label": "provenance judge blocked: retain unknown findings",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceJudge",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceJudge/edge[2]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceJudge",
+     "to": "RoastRouteCoverage",
+     "label": "provenance judge unavailable: retain unknown findings",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceJudge",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceJudge/edge[3]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceJudge",
+     "to": "RoastRouteCoverage",
+     "label": "provenance returned",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceJudge",
+       "partial": true
       }
      },
      "coverage": {
@@ -35413,6 +36515,115 @@
   },
   {
    "path": "superdesign/super-design/redesign-cycle/super-roast/super-roast-identity/RoastIdentityLost",
+   "kind": "terminal"
+  },
+  {
+   "path": "superdesign/super-design/redesign-cycle/fix-verification/ReviewFixes",
+   "kind": "agent",
+   "output": "FixVerificationResult",
+   "retry": "2",
+   "default": {
+    "op": "submit",
+    "state": "superdesign/super-design/redesign-cycle/fix-verification/ReviewFixes",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/redesign-cycle/fix-verification/ReviewFixes/edge[1]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superdesign/super-design/redesign-cycle/fix-verification/ReviewFixes",
+      "output": {
+       "receipts": [
+        {
+         "id": "unrequested",
+         "claimSeq": 0,
+         "attemptSeq": 0,
+         "tip": "",
+         "disposition": "",
+         "evidence": ""
+        }
+       ]
+      },
+      "refusal": "unexpected or repeated receipt for finding \"unrequested\""
+     },
+     "note": "check fix-receipts refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/redesign-cycle/fix-verification/ReviewFixes",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/redesign-cycle/fix-verification/ReviewFixes",
+      "class": "transient",
+      "times": 2
+     },
+     "edge": "superdesign/super-design/redesign-cycle/fix-verification/ReviewFixes/edge[0]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superdesign/super-design/redesign-cycle/fix-verification/ReviewFixes/edge[0]",
+     "from": "superdesign/super-design/redesign-cycle/fix-verification/ReviewFixes",
+     "to": "FixesUnverified",
+     "label": "verification returned no usable receipts",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/fix-verification/ReviewFixes",
+       "class": "transient",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/fix-verification/ReviewFixes/edge[1]",
+     "from": "superdesign/super-design/redesign-cycle/fix-verification/ReviewFixes",
+     "to": "FixesReviewed",
+     "label": "received a disposition for every named fix",
+     "index": 1,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superdesign/super-design/redesign-cycle/fix-verification/ReviewFixes",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/redesign-cycle/fix-verification/FixesReviewed",
+   "kind": "terminal"
+  },
+  {
+   "path": "superdesign/super-design/redesign-cycle/fix-verification/FixesUnverified",
    "kind": "terminal"
   }
  ]

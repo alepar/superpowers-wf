@@ -210,7 +210,7 @@ func codeFixSettlement(fb topFixBeads, latest CodeOutcome, ev landingEvidence, f
 			}
 			if bs, filed := latestFix(e, byID[e.ID]); filed {
 				judged[e.ID] = true
-				settle(landed(bs), e.Keys...)
+				settle(landed(bs) && (!needsFixVerification(e) || verifiedFixTip(e) != ""), e.Keys...)
 			}
 		}
 	}
@@ -898,72 +898,77 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// Marker types are local so the state names (Design, Code, Finish, ...) do
 	// not collide with the package-level identifiers of the sub-definitions.
 	type (
-		PreflightTracker      struct{}
-		PreflightCapability   struct{}
-		SkillVersion          struct{}
-		StaleGate             struct{}
-		ResumeDiscovery       struct{}
-		Flags                 struct{}
-		Workspace             struct{}
-		WriteRunMD            struct{}
-		CreateRunMD           struct{}
-		Design                struct{}
-		Code                  struct{}
-		ReportCollect         struct{}
-		CodeLanded            struct{}
-		RoastCode             struct{}
-		RoundArg              struct{}
-		ConvergedTest         struct{}
-		RegressionItems       struct{}
-		StepKeys              struct{}
-		StepLedger            struct{}
-		StepTriggers          struct{}
-		StepBackAgent         struct{}
-		StepBack              struct{}
-		CapThrashTest         struct{}
-		RedesignGate          struct{}
-		ScopeAgent            struct{}
-		ScopeFilter           struct{}
-		PunchProject          struct{}
-		AmendDesign           struct{}
-		RegressionPass        struct{}
-		FinalSHAGate          struct{}
-		CodeRouteBack         struct{}
-		CodeFixWorkItems      struct{}
-		CodeFixPropose        struct{}
-		CodeFixCrossCheck     struct{}
-		CodeFixConflicts      struct{}
-		CodeFixImpasse        struct{}
-		CodeConflictStepBack  struct{}
-		CodeConflictStepCheck struct{}
-		CodeConflictBranch    struct{}
-		ConflictAgent         struct{}
-		ReportSweep           struct{}
-		SweepFix              struct{}
-		SweepPrepare          struct{}
-		SweepMeasurementRead  struct{}
-		SweepDiagnosis        struct{}
-		SweepRepairBeads      struct{}
-		ReportMeasurementGate struct{}
-		SweepRepairIntent     struct{}
-		SweepRepairCode       struct{}
-		SweepRepairCollect    struct{}
-		SweepRepairSettled    struct{}
-		ReportStatusSnapshot  struct{}
-		ReportInputs          struct{}
-		ReportHead            struct{}
-		ReportRender          struct{}
-		Report                struct{}
-		ReportStalled         struct{}
-		Finish                struct{}
-		Done                  struct{}
-		StopHard              struct{}
-		StopRestart           struct{}
-		StopAsk               struct{}
-		StopDesignReview      struct{}
-		StopCappedBlocking    struct{}
-		StopDesign            struct{}
-		StopStalled           struct{}
+		PreflightTracker        struct{}
+		PreflightCapability     struct{}
+		SkillVersion            struct{}
+		StaleGate               struct{}
+		ResumeDiscovery         struct{}
+		Flags                   struct{}
+		Workspace               struct{}
+		WriteRunMD              struct{}
+		CreateRunMD             struct{}
+		Design                  struct{}
+		Code                    struct{}
+		ReportCollect           struct{}
+		CodeLanded              struct{}
+		RoastCode               struct{}
+		RoundArg                struct{}
+		CodeRoastCycle          struct{}
+		CodeRoundWork           struct{}
+		CodeFixLandingHistory   struct{}
+		CodeAfterFix            struct{}
+		CodeVerifyBlockingFixes struct{}
+		ConvergedTest           struct{}
+		RegressionItems         struct{}
+		StepKeys                struct{}
+		StepLedger              struct{}
+		StepTriggers            struct{}
+		StepBackAgent           struct{}
+		StepBack                struct{}
+		CapThrashTest           struct{}
+		RedesignGate            struct{}
+		ScopeAgent              struct{}
+		ScopeFilter             struct{}
+		PunchProject            struct{}
+		AmendDesign             struct{}
+		RegressionPass          struct{}
+		FinalSHAGate            struct{}
+		CodeRouteBack           struct{}
+		CodeFixWorkItems        struct{}
+		CodeFixPropose          struct{}
+		CodeFixCrossCheck       struct{}
+		CodeFixConflicts        struct{}
+		CodeFixImpasse          struct{}
+		CodeConflictStepBack    struct{}
+		CodeConflictStepCheck   struct{}
+		CodeConflictBranch      struct{}
+		ConflictAgent           struct{}
+		ReportSweep             struct{}
+		SweepFix                struct{}
+		SweepPrepare            struct{}
+		SweepMeasurementRead    struct{}
+		SweepDiagnosis          struct{}
+		SweepRepairBeads        struct{}
+		ReportMeasurementGate   struct{}
+		SweepRepairIntent       struct{}
+		SweepRepairCode         struct{}
+		SweepRepairCollect      struct{}
+		SweepRepairSettled      struct{}
+		ReportStatusSnapshot    struct{}
+		ReportInputs            struct{}
+		ReportHead              struct{}
+		ReportRender            struct{}
+		Report                  struct{}
+		ReportStalled           struct{}
+		Finish                  struct{}
+		Done                    struct{}
+		StopHard                struct{}
+		StopRestart             struct{}
+		StopAsk                 struct{}
+		StopDesignReview        struct{}
+		StopCappedBlocking      struct{}
+		StopDesign              struct{}
+		StopStalled             struct{}
 	)
 
 	// Artifacts the state closures read; assigned once the producing states
@@ -1217,6 +1222,26 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// ledger's merge records (codeFixSettlement).
 	roastLedgerRead := ledgerObservation()
 	progressRead := shell.Observe(shell.Run("bash", "-c", receiptReadScript, "progress", inRecords(strings.ReplaceAll(ProgressLedgerPath, "{epic}", "{epicId}"))))
+	var roundWork *wf.Compute[CodeRoundWork, codeRoundSelection]
+	var landingHistory *wf.Compute[CodeFixLandingHistory, codeFixLandingBatch]
+	collectedLandings := func(c wf.Ctx) codeFixLandingBatch {
+		return wf.ComputedOf(c, landingHistory).collect(wf.ComputedOf(c, roundWork).Round, wf.ChildResult(c, reenter).Landings)
+	}
+	redesignSince := func(c wf.Ctx, work codeRoundSelection) RedesignResult {
+		if c.Count(redesignCyclesCode) > work.Redesigns {
+			return wf.ChildResult(c, redesignCode)
+		}
+		return RedesignResult{}
+	}
+	var roastCycle *wf.Compute[CodeRoastCycle, codeRoastScope]
+	roastCycle = wf.NewCompute[CodeRoastCycle](d, func(c wf.Ctx) (codeRoastScope, error) {
+		if c.Count(roastCodeRound) < 2 {
+			return codeRoastScope{}, nil
+		}
+		prior := wf.ComputedOf(c, roundWork)
+		return extendCodeRoastScope(wf.ComputedOf(c, roastCycle), prior.Head, redesignSince(c, prior), collectedLandings(c).Landings), nil
+	})
+
 	// settledMidLoop is the ledger as the loop's exit would settle it now
 	// (settledCode). Its evidence (the epic's beads, the progress ledger's
 	// merge records, the head) must all read; otherwise the ledger is left as
@@ -1251,7 +1276,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		if pr, err := wf.Observed(c, progressRead); err == nil {
 			ev.Merged = mergedTasks(pr.Stdout)
 		}
-		return RoastInput{
+		in := RoastInput{
 			Mode:   ModePR,
 			Source: SourceCodeRoast,
 			Target: wf.RefOf(c, specArt),
@@ -1273,6 +1298,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			Disposition: wf.ChildResult(c, roastCode).Disposition.resetForRedesign(c.Count(roastDesignRound)).merge(
 				codeFixSettlement(fixLatest(c), latestCode(c), ev, iteration-1)),
 		}
+		in.Cycle = wf.ComputedOf(c, roastCycle).Cycle
+		return in
 	})
 
 	// ------------------------------------------------ S5: the fix loop
@@ -1325,6 +1352,31 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// fix loop files it whether or not the roast re-found it (bl-sonnet: the
 	// final review's Blocking on crawlmath.go never reached a bead).
 	convLedger := ledgerObservation()
+	roundWork = wf.NewCompute[CodeRoundWork](d, func(c wf.Ctx) (codeRoundSelection, error) {
+		result := wf.ChildResult(c, roastCode)
+		request := wf.ComputedOf(c, roastCycle)
+		out := codeRoundSelection{Active: request.Cycle != nil, Round: codeRoundBase(c) + c.Count(roastCodeRound),
+			Head: result.ReviewedHead, Redesigns: c.Count(redesignCyclesCode)}
+		if out.Active {
+			if result.ReviewInputsUnavailable != "" {
+				// ConvergedTest records the child's specific input failure.
+				// With no eligible IDs, the ledger exit still closes the batch.
+				return out, nil
+			}
+			if result.RoundFindings == nil || request.Cycle.Base == "" || result.ReviewedHead == "" {
+				return out, fmt.Errorf("code roast returned incomplete cycle evidence")
+			}
+			l, err := observedLedger(c, convLedger)
+			if err != nil {
+				return codeRoundSelection{}, err
+			}
+			l = settledMidLoop(c, l)
+			out.Compulsory, out.Qualifying, out.Excluded = selectCodeRoundWork(l, result.RoundFindings)
+			out.includeRequiredShouldFixes(l, codeParked(c))
+		}
+		return out, nil
+	}).Observes(roastHead, convLedger, gateBeads, progressRead)
+
 	converged := wf.NewCompute[ConvergedTest](d, func(c wf.Ctx) (topVerdict, error) {
 		if wf.ChildResult(c, roastCode).ReviewInputsUnavailable != "" {
 			return verdictUnavailable, nil
@@ -1332,6 +1384,9 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		rep, err := readRoast(c)
 		if err != nil || roastDegraded(rep) {
 			return verdictBad, nil
+		}
+		if work := wf.ComputedOf(c, roundWork); work.Active && len(work.Qualifying)+len(work.Compulsory) != 0 {
+			return verdictOpen, nil
 		}
 		v := roastVerdictOf(rep)
 		if v != verdictConverged && v != verdictRegression {
@@ -1395,7 +1450,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		if err != nil {
 			return "", err
 		}
-		if shouldFixRoundUsed(settledMidLoop(c, l)) {
+		if len(wf.ComputedOf(c, roundWork).Qualifying) == 0 && shouldFixRoundUsed(settledMidLoop(c, l)) {
 			return capShouldFixDone, nil
 		}
 		done, last := codeSchedule(c)
@@ -1433,7 +1488,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		if err != nil {
 			return topScopeOut{}, err
 		}
-		required := shouldFixScope(settledMidLoop(c, l), round)
+		work := wf.ComputedOf(c, roundWork)
+		required := work.required(settledMidLoop(c, l), round)
 		requiredKeys := shouldFixScopeKeys(required)
 		out := ComputeScope(round, roastKeys(rep), wf.OutputOf(c, scopeAgent), clusters, requiredKeys...)
 		// In a run's last fix rounds a Nit gets no fix bead, only a report
@@ -1450,7 +1506,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			})
 		}
 		res := topScopeOut{Out: out, Lines: out.Lines(), Record: out.ScopeRecord()}
-		if next := scopeLedgerRows(l, round, out.Rows); next.Seq != l.Seq {
+		next := scopeLedgerRows(l, round, out.Rows).RequireFixVerification(work.Compulsory)
+		if next.Seq != l.Seq || len(work.Compulsory) != 0 {
 			res.Ledger = &next
 		}
 		return res, nil
@@ -1473,7 +1530,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		// A landed fix is settled first, so it is never filed again.
 		l = settledMidLoop(c, l)
 		scopeOut := wf.ComputedOf(c, scope).Out
-		required := shouldFixScope(l, scopeOut.Round)
+		work := wf.ComputedOf(c, roundWork)
+		required := work.required(l, scopeOut.Round)
 		requiredKeys := shouldFixScopeKeys(required)
 		deferred = slices.DeleteFunc(deferred, func(key string) bool { return slices.Contains(requiredKeys, key) })
 		requiredIDs := make(map[string]bool, len(required))
@@ -1495,12 +1553,31 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			_, e, res := l.Resolve(OwnerCode, r.Key)
 			switch res {
 			case Ambiguous:
-				// The required entries sharing this key are filed by ID below.
+				if work.Active {
+					// Resolve an ambiguous row only through attested IDs. The
+					// required entries sharing this key are filed by ID below.
+					for _, id := range work.Qualifying {
+						e, ok := l.Entry(id)
+						if ok && e.Status == StatusOpen && slices.Contains(e.Keys, r.Key) && !hasItem(id) {
+							items = append(items, topPunchItem{Key: r.Key, Title: id + " [" + e.Severity + "] " + loc,
+								Description: r.Reason, Location: loc, Entry: id})
+						}
+					}
+					continue
+				}
 				if slices.Contains(requiredKeys, r.Key) {
 					continue
 				}
+			case Unmatched:
+				if work.Active && (strings.HasPrefix(r.Key, "[Blocking] ") || strings.HasPrefix(r.Key, "[Should-fix] ")) {
+					continue
+				}
 			case Resolved:
-				if requiredIDs[e.ID] && hasItem(e.ID) {
+				if work.Active && mustFixSeverity(e.Severity) &&
+					(e.Status != StatusOpen || (!requiredIDs[e.ID] && !slices.Contains(work.Qualifying, e.ID))) {
+					continue
+				}
+				if (work.Active || requiredIDs[e.ID]) && hasItem(e.ID) {
 					continue
 				}
 				it.Entry = e.ID
@@ -1525,7 +1602,9 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			items = append(items, topPunchItem{Key: key, Title: fmt.Sprintf("%s [%s] %s", e.ID, e.Severity, e.Anchor),
 				Description: WorkItems([]LedgerEntry{e}), Location: e.Anchor, Entry: e.ID})
 		}
-		return append(items, finalReviewPunchItems(l, items, deferred)...), deferred, nil
+		final := finalReviewPunchItems(l, items, deferred)
+		final = slices.DeleteFunc(final, func(it topPunchItem) bool { return slices.Contains(work.Excluded, it.Entry) })
+		return append(items, final...), deferred, nil
 	})
 	redesignCode = wf.NewSub[AmendDesign](d, redesignChild, func(c wf.Ctx) RedesignInput {
 		return RedesignInput{
@@ -2050,6 +2129,9 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// directly: its step-back would only degrade into the exit again.
 	var codeExit LedgerExitStates
 	disputePasses := d.Counter("codeDisputePasses")
+	codeRepeatClosed := d.Counter("codeRepeatClosed")
+	codeVerificationDone := d.Counter("codeVerificationDone")
+	codeCollectionFailed := d.Counter("codeCollectionFailed")
 	disputeReview := func(c wf.Ctx) bool { return wf.ComputedOf(c, codeExit.Check).Route == ledgerRouteDisputes }
 	disputeFix := func(c wf.Ctx) bool {
 		exit := wf.ComputedOf(c, codeExit.Check)
@@ -2107,6 +2189,9 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		if disputeReview(c) || disputeFix(c) {
 			return false, nil
 		}
+		if work := wf.ComputedOf(c, roundWork); work.Active && len(work.Qualifying) == 0 {
+			return false, nil
+		}
 		done, last := codeSchedule(c)
 		if !fixDepthOf(c, depthP).StepBackForced(done, last) || c.Count(stepBackWritten) > 0 {
 			return false, nil
@@ -2128,6 +2213,29 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		// offered to FindingDecision (fix-loop-depth §5), in every mode.
 		Spent: func(c wf.Ctx) (int, bool) {
 			return codeRoundBase(c) + c.Count(roastCodeRound), codeParked(c)
+		},
+		FixBatch: func(c wf.Ctx, l Ledger) *ledgerFixBatch {
+			if c.Count(codeRepeatClosed) != 0 {
+				return &ledgerFixBatch{Closed: true}
+			}
+			work := wf.ComputedOf(c, roundWork)
+			if !work.Active {
+				return nil
+			}
+			if !canRouteBack(c) {
+				return &ledgerFixBatch{Closed: true}
+			}
+			if codeParked(c) {
+				batch := &ledgerFixBatch{IDs: slices.Clone(work.Compulsory), Verify: work.Compulsory}
+				if slices.ContainsFunc(lastRoundShouldFix(l), func(id string) bool { return slices.Contains(work.Qualifying, id) }) {
+					batch.IDs = lastRoundGrace(l, "code-roast")
+					batch.Grace = len(batch.IDs) > 0
+					batch.IDs = append(batch.IDs, work.Compulsory...)
+				}
+				return batch
+			}
+			batch := append(slices.Clone(work.Qualifying), work.Compulsory...)
+			return &ledgerFixBatch{IDs: batch, Verify: work.Compulsory}
 		},
 		Fixer: codeRouteBack, Onward: drift, Restart: stopRestart,
 		// Budget's ceiling: every route-back is a fix round of the schedule.
@@ -2186,6 +2294,9 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		cur := wf.OutputOf(c, codeCrossCheck).Conflicts
 		if len(cur) == 0 {
 			return conflictApply, nil
+		}
+		if work := wf.ComputedOf(c, roundWork); work.Active && len(work.Qualifying) == 0 {
+			return conflictImpasse, nil
 		}
 		// A qualifying repeat is an impasse before any step-back is
 		// considered (7da97693 review).
@@ -2301,6 +2412,59 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 
 	punchRead, fixBeads, fixWire, reenter := fixLoop.PunchItems, fixLoop.FileFixBeads, fixLoop.FixWire, fixLoop.ReenterCode
 	fixLatest = fixLoop.Latest
+
+	var verification *wf.Sub[CodeVerifyBlockingFixes, FixVerificationInput, FixVerificationResult]
+	var afterFix *wf.Compute[CodeAfterFix, codeAfterFixOut]
+	afterFix = wf.NewCompute[CodeAfterFix](d, func(c wf.Ctx) (codeAfterFixOut, error) {
+		l, err := observedLedger(c, roastLedgerRead)
+		if err != nil {
+			return codeAfterFixOut{}, err
+		}
+		beads, err := wf.Observed(c, gateBeads)
+		if err != nil {
+			return codeAfterFixOut{}, err
+		}
+		pr, err := wf.Observed(c, progressRead)
+		if err != nil {
+			return codeAfterFixOut{}, err
+		}
+		head, err := wf.Observed(c, roastHead)
+		if err != nil {
+			return codeAfterFixOut{}, err
+		}
+		work := wf.ComputedOf(c, roundWork)
+		merged := mergedTasks(pr.Stdout)
+		previous := wf.ComputedOf(c, afterFix)
+		verificationCount := c.Count(codeVerificationDone)
+		received := previous.Round == work.Round && previous.VerificationCount < verificationCount
+		verificationClosed := received || (previous.Round == work.Round && previous.VerificationClosed)
+		if received {
+			l = l.RecordFixVerification(wf.ChildResult(c, verification).Receipts)
+		}
+		landings := collectedLandings(c).Landings
+		redesign := redesignSince(c, work)
+		scope := extendCodeRoastScope(wf.ComputedOf(c, roastCycle), work.Head, redesign, landings)
+		l, items := reviewCodeRoundFixes(l, work, beads, merged, landings, head, scope.Cycle.Base, !verificationClosed)
+		l = settledCode(l, beads, merged, head)
+		continued := c.Count(codeRepeatClosed) == 0 && latestCode(c) == CodeDrainedOutcome && c.Count(collectionGaps) == 0 &&
+			c.Count(codeCollectionFailed) == 0 && (!codeParked(c) || wf.ComputedOf(c, codeExit.Check).Grace) &&
+			slices.ContainsFunc(work.Qualifying, func(id string) bool {
+				if redesign.Outcome == Applied && redesign.Head != "" {
+					return true
+				}
+				e, ok := l.Entry(id)
+				if !ok {
+					return false
+				}
+				_, ok = latestFixLanded(e, beads, merged)
+				return ok
+			})
+		return codeAfterFixOut{Ledger: l, Verification: scope.verification(items, head), Continue: continued, Round: work.Round,
+			VerificationCount: verificationCount, VerificationClosed: verificationClosed}, nil
+	}).Observes(roastLedgerRead, gateBeads, progressRead, roastHead)
+	verification = wf.NewSub[CodeVerifyBlockingFixes](d, FixVerification(), func(c wf.Ctx) FixVerificationInput {
+		return wf.ComputedOf(c, afterFix).Verification
+	})
 
 	// The plan's routes (fix-loop-depth §2). Every failure of the plan's own
 	// agents applies the round's items as they are, with a degraded note: the
@@ -2709,7 +2873,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// Once per run, growing with rounds: cap = 2 + roastCodeRound arrivals in the
 	// run. One arrival per launch (a relaunch or a round), so one wrong call per
 	// run is repaired; the arrival past the cap stops hard.
-	wf.MaxVisits(wf.Const(2).Plus(wf.Count(roastCodeRound)), collect.To(stopHard, "collection call never repaired"))
+	wf.MaxVisits(wf.Const(2).Plus(wf.Count(roastCodeRound)), collect.To(codeLanded, "collection call never repaired: recover landed fixes").
+		With(codeCollectionFailed.Inc()))
 
 	// The round counter rises on the edge into RoastCode (monotone, never reset).
 	// A re-entry that did not drain after a roast round ran (spw-033) is not
@@ -2720,14 +2885,81 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	notLanded := codeLanded.To(sweepPrepare, "code did not land: nothing to review, report the stalled status").Optional().With(setPhase(string(PhaseReport)))
 	reentryStuck := codeLanded.To(codeExit.Check, "re-entry did not drain after a roast round: the loop exits, its findings at the ledger exit").Optional().
 		With(setPhase(string(PhaseFixLoop)), topSetField("roastCodeExit", topRoastCodeExitReentryBlocked))
+	checkedFixes := codeLanded.To(afterFix, "collect the batch's landed fixes")
+	collectionFailed := codeLanded.To(stopHard, "collection call never repaired").Ends(endsEnvironment)
+	nextRoast := codeLanded.To(roastCycle, "code landed: roast round").Optional().With(setPhase(string(PhaseRoastCode)), roastCodeRound.Inc())
+	roastCycle.ThenTo(roastCode, "dispatch the frozen code roast")
+	baselineNoFix := codeLanded.To(codeExit.Check, "no accepted baseline fix: finish the batch").Optional().
+		With(codeRepeatClosed.Inc(), topSetField("roastCodeExit", "baseline-fix-unverified"))
+	baselineGap := codeLanded.To(codeExit.Check, "baseline collection gap: finish the batch").Optional().
+		With(codeRepeatClosed.Inc(), topSetField("roastCodeExit", "collection-gap"))
+	codeLandingRoute := func(c wf.Ctx, fallback wf.Edge[CodeLanded]) wf.Edge[CodeLanded] {
+		if wf.ComputedOf(c, roundWork).Active {
+			return checkedFixes
+		}
+		if c.Count(codeCollectionFailed) != 0 {
+			return collectionFailed
+		}
+		return fallback
+	}
 	wf.RouteValue(codeLanded, landed,
-		wf.On(true, codeLanded.To(roastCode, "code landed: roast round").Optional().With(setPhase(string(PhaseRoastCode)), roastCodeRound.Inc())),
+		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[CodeLanded] {
+			if c.Count(roastCodeRound) > 0 && wf.ComputedOf(c, roastCycle).Cycle == nil && c.Count(codeCollectionFailed) == 0 {
+				if c.Count(collectionGaps) != 0 {
+					return baselineGap
+				}
+				if !slices.ContainsFunc(collectedLandings(c).Landings, validCodeLanding) {
+					return baselineNoFix
+				}
+			}
+			return codeLandingRoute(c, nextRoast)
+		}, nextRoast, checkedFixes, collectionFailed, baselineNoFix, baselineGap),
 		wf.OnRoute(false, func(c wf.Ctx) wf.Edge[CodeLanded] {
 			if roasted(c) {
-				return reentryStuck
+				return codeLandingRoute(c, reentryStuck)
 			}
-			return notLanded
-		}, notLanded, reentryStuck),
+			return codeLandingRoute(c, notLanded)
+		}, notLanded, reentryStuck, checkedFixes, collectionFailed),
+	)
+
+	verifyFixes := afterFix.To(verification, "verify only the landed Blocking fixes")
+	afterFixRoast := afterFix.To(roastCycle, "qualifying fix landed: roast round").
+		With(setPhase(string(PhaseRoastCode)), roastCodeRound.Inc())
+	afterFixExit := afterFix.To(codeExit.Check, "finish the current fix batch").With(codeRepeatClosed.Inc())
+	afterFixBlocked := afterFix.To(codeExit.Check, "re-entry did not drain: finish the current fix batch").
+		With(codeRepeatClosed.Inc(), setPhase(string(PhaseFixLoop)), topSetField("roastCodeExit", topRoastCodeExitReentryBlocked))
+	afterFixGap := afterFix.To(codeExit.Check, "collection gap retained after fix verification").
+		With(codeRepeatClosed.Inc(), topSetField("roastCodeExit", "collection-gap"))
+	afterFixFailed := afterFix.To(codeExit.Check, "fix landing or verification evidence unavailable").Optional().
+		With(codeRepeatClosed.Inc(), topSetField("roastCodeExit", "fix-verification-unavailable"))
+	afterFixHard := afterFix.To(stopHard, "collection call never repaired after checking landed fixes").Ends(endsEnvironment)
+
+	afterFix.Retry(wf.Attempts(1, afterFixFailed).
+		OnClass(wf.Unavailable, afterFixFailed).
+		OnClass(wf.Blocked, afterFix.To(stopRestart, "fix verification receipt could not be written")))
+	declaredAfterFixWrite := ledgerExitWrite("code-after-fix", NewLedger())
+	afterFix.Route(func(o codeAfterFixOut, c wf.Ctx) wf.Edge[CodeAfterFix] {
+		write := ledgerExitWrite("code-after-fix", o.Ledger)
+		switch {
+		case len(o.Verification.Items) != 0:
+			return verifyFixes.With(write)
+		case c.Count(codeCollectionFailed) != 0:
+			return afterFixHard.With(write)
+		case latestCode(c) != CodeDrainedOutcome:
+			return afterFixBlocked.With(write)
+		case c.Count(collectionGaps) != 0:
+			return afterFixGap.With(write)
+		case o.Continue:
+			return afterFixRoast.With(write)
+		default:
+			return afterFixExit.With(write)
+		}
+	}, verifyFixes.With(declaredAfterFixWrite), afterFixHard.With(declaredAfterFixWrite), afterFixBlocked.With(declaredAfterFixWrite),
+		afterFixGap.With(declaredAfterFixWrite), afterFixRoast.With(declaredAfterFixWrite), afterFixExit.With(declaredAfterFixWrite))
+	wf.Measure(afterFix, "The focused verification returns at most once for the current frozen batch and consumes its counter.")
+	verification.Exits(
+		wf.OnExit[FixesReviewed](verification.To(afterFix, "settle the focused fix receipts").With(codeVerificationDone.Inc())),
+		wf.OnExit[FixesUnverified](verification.To(afterFix, "retain the unverified fixes").With(codeVerificationDone.Inc())),
 	)
 
 	// ------------------------------------------------ edges: S4, S5.0
@@ -2742,7 +2974,18 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		wf.OnExit[RoastDegraded](roastCode.To(roundArg, "degraded round: read the report result").Optional().With(setPhase(string(PhaseFixLoop)))),
 	)
 
-	roundArg.RouteCases(topNext[RoundArg, reportsOut](roundArg.To(converged, "round named, report path and flags bound")))
+	roundArg.ThenTo(roundWork, "round named, select its current work")
+	roundOrdinary := roundWork.To(converged, "inspect the current report")
+	roundCompulsory := roundWork.To(codeExit.Check, "earlier and unknown findings: the current fix batch only")
+	roundUnreadable := roundWork.To(codeExit.Check, "current round work unavailable").Optional().
+		With(codeRepeatClosed.Inc(), topSetField("roastCodeExit", "degraded-round-work"))
+	roundWork.Retry(wf.Attempts(1, roundUnreadable).OnClass(wf.Unavailable, roundUnreadable))
+	roundWork.Route(func(o codeRoundSelection, _ wf.Ctx) wf.Edge[CodeRoundWork] {
+		if o.Active && len(o.Qualifying) == 0 && len(o.Compulsory)+len(o.Excluded) != 0 {
+			return roundCompulsory
+		}
+		return roundOrdinary
+	}, roundCompulsory, roundOrdinary)
 
 	// The loop-exit marker is written first, on the edge that exits (invariant 7).
 	// The regression pass is a re-entry (S5.R): a retained collection gap sends
@@ -2989,10 +3232,14 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	)
 
 	// ------------------------------------------------ edges: S5.5, S5.D, S5.R
+	landingHistory = wf.NewCompute[CodeFixLandingHistory](d, func(c wf.Ctx) (codeFixLandingBatch, error) {
+		return collectedLandings(c), nil
+	})
+	landingHistory.ThenTo(reenter, "accepted task ranges retained: relaunch code")
 	reenter.Exits(
 		wf.OnExit[CodeDrained](reenter.To(collect.Cmd, "drained: collect the review, then the next roast round").Optional().With(setCodeBuckets(false))),
-		wf.OnExit[CodeBudget](reenter.To(reenter, "budget stop: relaunch")),
-		wf.OnExit[CodeOutage](reenter.To(reenter, "outage stop: relaunch")),
+		wf.OnExit[CodeBudget](reenter.To(landingHistory, "budget stop: retain task ranges")),
+		wf.OnExit[CodeOutage](reenter.To(landingHistory, "outage stop: retain task ranges")),
 		wf.OnExit[CodeBlocked](reenter.To(collect.Cmd, "blocked: collect with the stalled status").Optional().With(setCodeBuckets(true))),
 		wf.OnExit[CodeStalled](reenter.To(collect.Cmd, "stalled: collect with the stalled status").Optional().With(setCodeBuckets(true))),
 	)
@@ -3005,11 +3252,14 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// (RedesignResult.AmendRounds).
 	amendRounds := wf.NewCompute[AmendRounds](d, func(c wf.Ctx) (int, error) { return wf.ChildResult(c, redesignCode).AmendRounds, nil })
 	reEnter := amendRounds.To(reenter, "amend applied: re-enter code")
-	reEnterDeclared := reEnter.With(roastDesignRound.Inc())
-	amendRounds.RouteCases(wf.CasesOpen(func(int) bool { return true },
-		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[AmendRounds] {
-			return reEnter.With(amendRoundIncs(roastDesignRound, max(1, wf.ChildResult(c, redesignCode).AmendRounds))...)
-		}, reEnterDeclared)).Otherwise(reEnterDeclared))
+	fixCarried := amendRounds.To(scopeAgent, "amend applied: plan the remaining compulsory code fixes")
+	amendRounds.Route(func(rounds int, c wf.Ctx) wf.Edge[AmendRounds] {
+		count := amendRoundIncs(roastDesignRound, rounds)
+		if len(wf.ComputedOf(c, roundWork).Compulsory) != 0 {
+			return fixCarried.With(count...)
+		}
+		return reEnter.With(count...)
+	}, reEnter.With(roastDesignRound.Inc()), fixCarried.With(roastDesignRound.Inc()))
 	redesignCode.Exits(
 		wf.OnExit[RedesignApplied](redesignCode.To(amendRounds, "amend applied: count its rounds")),
 		wf.OnExit[RedesignAborted](redesignCode.To(scopeAgent, "aborted: local fix")),

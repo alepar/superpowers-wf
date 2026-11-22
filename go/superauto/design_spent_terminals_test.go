@@ -180,7 +180,7 @@ func stepBackToRedesign() StepBackResult {
 
 // A redesign cycle entered by a design that already proceeded past a gap
 // neither clears nor overwrites the gap's entry, whichever terminal the cycle
-// ends at, and the design it returns to (the re-roast after an applied
+// ends at, and the design it returns to (the ledger after an applied
 // amend, the local fix after an aborted or thrashed one, the stop after an
 // unfiled one) never ends ready: the promotion review's gap is still in the
 // ledger the real script wrote, the real report-status reads not ready, and
@@ -204,7 +204,7 @@ func TestRedesignAfterAGapKeepsItAndEndsNotReady(t *testing.T) {
 		{"applied, the cycle adding its own gap", BeadPlan{Items: []WorkItem{{Title: "t1", Parent: "missing"}}}, false, func(Finding) []wftest.Step {
 			return []wftest.Step{amendDraft(AmendWritten, "last-good"),
 				wftest.SubmitAt("BeadsFiledRepair", identityRepairOut{Parents: []identityParent{}, DropSupersedes: []string{}, Summary: "could not find the bead"}),
-				roastRound(Converged, 0, "/records/demo-roast-design-2.md"), reRoast, judge}
+				roastRound(Converged, 0, "/records/demo-roast-design-2.md"), judge}
 		}, "RedesignApplied", "DesignReady", 2},
 		{"aborted", BeadPlan{}, false, func(f Finding) []wftest.Step {
 			return []wftest.Step{wftest.Fail[Started, AmendDraft](nil, wf.FailBlocked, "the designer cannot read the spec"),
@@ -254,6 +254,12 @@ func TestRedesignAfterAGapKeepsItAndEndsNotReady(t *testing.T) {
 			tr := runDesignAt(t, root, Options{Autonomous: true}, w, map[string]string{DepthParam: DepthStandard}, append(steps, tc.steps(f)...)...)
 			if tr.Terminal() != tc.terminal || !routeHas(tr, "super-design/redesign-cycle/"+tc.cycle) {
 				t.Fatalf("terminal %q, want %s through the cycle's %s: %v", tr.Terminal(), tc.terminal, tc.cycle, tr.Route())
+			}
+			if tc.cycle == "RedesignApplied" {
+				assertRouteOrder(t, tr.Route(), "super-design/AmendRounds", "super-design/LedgerCheck", "super-design/GraphPass")
+				if visitsOf(tr, "DesignRoast") != 1 {
+					t.Errorf("applied amendment dispatched another broad design roast: %v", tr.Route())
+				}
 			}
 			if entries := gateLedgerEntries(w); len(entries) != tc.gaps || !strings.Contains(entries[0], "- [gap] "+want) {
 				t.Fatalf("gate ledger entries %q, want %d with the promotion review's gap first", entries, tc.gaps)

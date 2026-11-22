@@ -121,7 +121,7 @@ func TestRoastDesignRoundRaisedByParents(t *testing.T) {
 		}
 	}
 	// The applied exit leads to AmendRounds, whose declared edge carries the
-	// rises (one per amend roast at run time, at least one).
+	// rise (one per dispatched amend roast at run time).
 	applied := func(def wf.DefView, state string) []string {
 		s := findState(t, def, state)
 		for _, e := range s.Edges {
@@ -135,8 +135,8 @@ func TestRoastDesignRoundRaisedByParents(t *testing.T) {
 		t.Fatalf("%s/%s has no RedesignApplied exit edge", def.Name, state)
 		return nil
 	}
-	if got := count(applied(findDef(t, v, "super-design"), "Amend")); got != 2 {
-		t.Errorf("super-design Amend applied exit carries %s %d times, want 2 (amend roast and re-roast)", inc, got)
+	if got := count(applied(findDef(t, v, "super-design"), "Amend")); got != 1 {
+		t.Errorf("super-design Amend applied exit carries %s %d times, want 1 for the scoped roast", inc, got)
 	}
 	if got := count(applied(v, "AmendDesign")); got != 1 {
 		t.Errorf("top-level AmendDesign applied exit carries %s %d times, want 1", inc, got)
@@ -236,7 +236,7 @@ func redesignWorld() *wftest.World {
 }
 
 // redesignLedgerReads answers the site-2 reads: no ledger yet, a spec, an
-// unparseable spec diff (the full section list, never a no-op amend) and HEAD.
+// committed spec diff and HEAD.
 func redesignLedgerReads(d wf.ObservationDesc) (json.RawMessage, bool) {
 	switch d.Adapter + "." + d.Op {
 	case "git.rev_parse":
@@ -253,10 +253,12 @@ func redesignLedgerReads(d wf.ObservationDesc) (json.RawMessage, bool) {
 			out, _ := json.Marshal(shell.Result{Stdout: "0123abcd\n"}) // the record's checksum, unchanged
 			return out, true
 		case strings.Contains(string(argv), `"design-reports"`):
-			out, _ := json.Marshal(shell.Result{}) // no design report files
+			out, _ := json.Marshal(shell.Result{Stdout: "1.md\n2.md\n3.md\n4.md\n"})
 			return out, true
 		case strings.Contains(string(argv), `"amend-diff"`):
-			out, _ := json.Marshal(shell.Result{Stdout: "changed\n"})
+			const before = "# Spec\n\n## Goal\n\nold goal\n"
+			const after = "# Spec\n\n## Goal\n\ngoal\n"
+			out, _ := json.Marshal(shell.Result{Stdout: amendDiffFixture(headH1, headH2, diffOf(before, after), after)})
 			return out, true
 		case strings.Contains(string(argv), `"spec"`):
 			out, _ := json.Marshal(shell.Result{Stdout: "# Spec\n\n## Goal\n\ngoal\n"})
@@ -292,7 +294,11 @@ func runRedesignWithOptions(t *testing.T, w *wftest.World, filed shell.Result, o
 
 func redesignSim(t *testing.T, w *wftest.World, filed shell.Result, options Options) *wftest.Sim {
 	t.Helper()
-	root := skillsRootFor(t)
+	return redesignSimAt(t, w, filed, options, skillsRootFor(t))
+}
+
+func redesignSimAt(t *testing.T, w *wftest.World, filed shell.Result, options Options, root string) *wftest.Sim {
+	t.Helper()
 	wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.md").In("/wt")), filed)
 	params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}
 	return wftest.New(redesignHarness(), wftest.WithAssets(root), wftest.WithParams(params), wftest.WithOptions(options), wftest.WithWorld(w), wftest.WithTB(t))
@@ -1255,13 +1261,10 @@ func designRoastInputs(t *testing.T, tr *wftest.Trace) []RoastInput {
 	return ins
 }
 
-// The design roast after a step-back starts from the previous roast's carried
-// findings unless a redesign applied in between: an applied redesign rewrote
-// the specs they were confirmed against, an aborted one changed nothing. The
-// reset keys on redesignsApplied, not roastDesignRound, which also rises on the
-// fix edge and the amend roast: the aborted case fails on a roastDesignRound
-// binding, the applied one on a constant.
-func TestDesignRoastResetsCarriedFindingsOnlyAfterAppliedRedesign(t *testing.T) {
+// An applied amendment settles the design ledger before the graph pass.
+// An aborted attempt still takes the local fix path and carries its prior
+// findings to the next full roast.
+func TestDesignRoastAfterRedesignAttempt(t *testing.T) {
 	finding := roastFinding("Blocking", "spec.md:1")
 	redesignStep := wftest.SubmitAt("Step1", StepBackResult{
 		Decision: "redesign", Triggers: []string{"recurrence"}, Summary: "s", Pattern: "p", Clusters: []StepBackCluster{},
@@ -1269,12 +1272,13 @@ func TestDesignRoastResetsCarriedFindingsOnlyAfterAppliedRedesign(t *testing.T) 
 	firstRound := wftest.SubmitAt("fakeRoastRound", RoastResult{Verdict: NotConverged, Blocking: 1, Report: wf.Ref[RoastReport]{Path: "/records/demo-roast-design-1.md"},
 		Disposition: FindingDisposition{Confirmed: []ReportFinding{finding}}})
 	for _, c := range []struct {
-		name  string
-		steps []wftest.Step
-		kept  int
+		name     string
+		steps    []wftest.Step
+		wantFull int
 	}{
-		{"applied", []wftest.Step{amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "/records/demo-roast-design-2.md")}, 0},
-		{"aborted", append(exhaust(1, amendDraft(AmendWritten, "")), proposeStep(), crossCheckClean(), wftest.SubmitAt("Fix", fixOut{Fixed: true})), 1},
+		{"applied", []wftest.Step{amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "/records/demo-roast-design-2.md")}, 1},
+		{"aborted", append(exhaust(1, amendDraft(AmendWritten, "")), proposeStep(), crossCheckClean(), wftest.SubmitAt("Fix", fixOut{Fixed: true}),
+			roastRound(Converged, 0, "/records/demo-roast-design-2.md")), 2},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			root := skillsRootFor(t)
@@ -1287,16 +1291,19 @@ func TestDesignRoastResetsCarriedFindingsOnlyAfterAppliedRedesign(t *testing.T) 
 			wftest.Set(w, bd.ListByLabel("sp:redesign-design-1"), []bd.Issue{})
 			steps := append(designThroughCoverage(), firstRound, redesignStep)
 			steps = append(steps, c.steps...)
-			steps = append(steps, roastRound(Converged, 0, "/records/demo-roast-design-3.md"), wftest.SubmitAt("GraphJudge", graphProposal{Applied: 1, Proposed: 1}))
+			steps = append(steps, wftest.SubmitAt("GraphJudge", graphProposal{Applied: 1, Proposed: 1}))
 			params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "workdir": "/wt"}
 			tr := wftest.New(designHarness(""), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(root), wftest.WithParams(params),
 				wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 			ins := designRoastInputs(t, tr)
-			if len(ins) < 2 {
-				t.Fatalf("%d design roasts launched, want at least 2; route %v", len(ins), tr.Route())
+			if len(ins) != c.wantFull {
+				t.Fatalf("%d full design roasts launched, want %d; route %v", len(ins), c.wantFull, tr.Route())
 			}
-			if got := len(ins[len(ins)-1].Disposition.Confirmed); got != c.kept {
-				t.Errorf("roast after the step-back carries %d confirmed findings, want %d: %+v", got, c.kept, ins[len(ins)-1].Disposition)
+			if c.name == "applied" {
+				assertRouteOrder(t, tr.Route(), "super-design/redesign-cycle/AmendRoast", "super-design/AmendRounds",
+					"super-design/LedgerCheck", "super-design/GraphJudge")
+			} else if got := ins[1].Disposition.Confirmed; len(got) != 1 || got[0].Claim != finding.Claim || got[0].Location != finding.Location {
+				t.Errorf("roast after the aborted amendment carries %+v, want %+v", got, finding)
 			}
 		})
 	}

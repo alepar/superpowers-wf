@@ -12,9 +12,10 @@ run no scout: the pipeline reads your file and runs the round from it. **Model t
   `judge-seat-prompts.md`, `reporter-prompt.md`.
 - The round's input (the Inputs block below), a JSON object: `mode` (`pr` or `design`), `target.path`
   (the spec under review, design mode), `head`, `round` (the iteration number), `prior.path` (the
-  previous round's report; empty on round 1), `cap` (the caller's iteration cap).
+  previous round's report; empty on round 1), `cap` (the caller's iteration cap), and any frozen
+  `cycle` evidence.
 - The pre-flight result: `mode`, `capturedBase`, `capturedHead` (verified commit ids), `inputsText`
-  (the header inputs: spec path in design mode, `head vs base` in PR mode) and `rosterKey`.
+  (the header inputs: spec path in design mode, `head vs base` in PR mode), `rosterKey` and `scopedAmend`.
 - The review readiness: `readinessJson`, a JSON object `{coverage, provenance, basis}`.
 
 Use the values exactly as given. A value that is empty stays empty; invent none.
@@ -26,7 +27,8 @@ files, in this order. The script `assemble-args` would have produced the same ob
 
 1. Round shape. The round is late when `prior.path` is non-empty: read that file's full text as the
    prior report, and use the late-round stance below. Otherwise it is round 1. A round of 2 or more
-   needs a prior report; round 1 takes none.
+   needs a prior report; round 1 takes none. When the pre-flight says `scopedAmend: true`, use the
+   late-round stance even if the previous report is unavailable. Use an empty report string when absent.
 2. Config. Start from `remainderCap: 50` and `iterationCap: 3`. PR mode adds `coreLanes`: `correctness`,
    `security`, `premortem`, `simplicity-design`, `hot-path-perf`, `concurrency-async`. Design mode adds
    `coreLenses`: `premortem`, `completeness`, `yagni`, `failure-mode`, `feasibility`, and `widenLenses`:
@@ -35,7 +37,8 @@ files, in this order. The script `assemble-args` would have produced the same ob
    harness `{{harness}}`): triage `standard`, scout `strong`, dedupe `top`, judge `standard`, reporter `top`.
    Write a model name only if it is a value in that map; a tier the map lacks (or an empty map) keeps its tier name. In a late round, add
    `regression` to the roster (`coreLanes` in PR mode, `coreLenses` in design mode); in round 1, make sure
-   it is not there.
+   it is not there. For a scoped amendment set `coreLenses: ["regression","failure-mode"]`
+   and `widenLenses: []`.
 3. Scouts, per lane (PR mode, from `scout-prompts-pr.md`) or lens (design mode, from
    `scout-prompts-design.md`). Take the file's shared block (its first fenced block under the shared
    heading). Replace the iteration-stance marker (the word ITERATION_STANCE in square brackets) with the
@@ -85,7 +88,8 @@ files, in this order. The script `assemble-args` would have produced the same ob
    (`not supplied by the caller — infer it from the repository and state it`), `reviewReadiness` (the
    `readinessJson` object, unchanged; if it is missing or malformed use
    `{"coverage":"unknown","provenance":"unknown","basis":""}`), and in PR mode
-   `source: {repo, base: capturedBase, head: capturedHead}`.
+   `source: {repo, base: capturedBase, head: capturedHead}`. Include the pre-flight's `cycle` object
+   when present.
 9. Check before writing: no marker named above is left in any prompt (a leftover is a mistake: find the
    block you missed), and no value in the object is a function or anything that JSON cannot hold.
 10. Write the object to `[ARGS_PATH]` as indented JSON followed by a newline, creating the directory if
@@ -99,17 +103,17 @@ pass, so an inserted value is never re-scanned for later tokens. The tokens, by 
 
 | Prompt | Token names |
 |---|---|
-| `prompts.scouts.<name>` | PRIOR_REPORT |
-| `prompts.scoutDomainTemplate` | DOMAIN, PRIOR_REPORT |
+| `prompts.scouts.<name>` | PRIOR_REPORT, REVIEW_SECTIONS (design mode) |
+| `prompts.scoutDomainTemplate` | DOMAIN, PRIOR_REPORT, REVIEW_SECTIONS |
 | `prompts.dedupe` | FINDINGS_JSON, LEDGER_CANDIDATES_JSON |
 | `prompts.seats.<seat>` | FINDING_JSON, COVERAGE_DISPOSITIONS and TASK_COVERAGE_DISPOSITIONS (PR mode) |
 | `prompts.reporter` | PACKETS_JSON, PROFILE, PRIOR_REPORT, PUNCH_LISTED, UNLANDED, COVERAGE_JSON, COVERAGE_LINE, SEAT_AGREEMENT, MODE, ITERATION, INPUTS (INDEPENDENCE is the one you render, as in step 7) |
 
-`prompts.triage` carries no token. A function anywhere in the args makes the pipeline unrunnable.
+`prompts.triage` carries the AMEND_SCOPE token. A function anywhere in the args makes the pipeline unrunnable.
 
 ### Late-round stance
 
-A late round is one with a prior report. Its scouts get the mirror-image stance and the materiality bar, so
+A late round has a prior report or is a scoped amendment. Its scouts get the mirror-image stance and the materiality bar, so
 that a scout does not re-raise what the prior round settled; round 1 scouts get high recall.
 
 ## Output contract

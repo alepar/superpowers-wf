@@ -492,11 +492,13 @@ var sixEightModels = map[string]string{
 	"super-design/GraphJudge":          "opus",
 	"super-roast/RoastHandAssemble":    "haiku", "super-roast/RoastAssembler": "haiku", "super-roast/RoastTriage": "sonnet",
 	"super-roast/RoastDedupe": "fable", "super-roast/RoastReporter": "fable",
+	"super-roast/RoastProvenanceJudge":     "sonnet",
 	"super-roast-core-scout/RoastScoutRun": "opus", "super-roast-extra-scout/RoastScoutRun": "opus",
 	"super-roast-judge-seat/RoastSeatJudge":   "sonnet",
 	"super-roast-identity/RoastIdentityJudge": "sonnet",
 	"redesign-cycle/Started":                  "opus",
 	"redesign-cycle/BeadsFiledRepair":         "opus",
+	"fix-verification/ReviewFixes":            "opus",
 	"super-code/Sweep":                        "sonnet", "super-code/FinalRev": "opus",
 	"task/Implement": "sonnet", "task/Review": "sonnet", "task/Fix": "sonnet", "task/Rebase": "sonnet", "task/Triage": "opus",
 }
@@ -617,10 +619,11 @@ func fakeCode() wf.Child[CodeInput, CodeResult] {
 	run := wf.NewAgent[fakeCodeRun, CodeResult](d)
 	drained := wf.NewTerminal[CodeDrained](d, wf.Success)
 	stalled := wf.NewTerminal[CodeStalled](d, wf.Stalled)
+	budget := wf.NewTerminal[CodeBudget](d, wf.Stopped)
 	run.Spec(wf.PromptText("fake code"), wf.Retry[fakeCodeRun](wf.Const(1), run.To(stalled, "dead")))
 	run.RouteCases(wf.Cases[fakeCodeRun, CodeResult](func(o CodeResult) CodeOutcome { return o.Outcome }, codeOutcomes(d),
 		wf.On(CodeDrainedOutcome, run.To(drained, "drained")), wf.On(CodeStalledOutcome, run.To(stalled, "stalled")),
-		wf.On(CodeBudgetOutcome, run.To(stalled, "budget")), wf.On(CodeOutageOutcome, run.To(stalled, "outage")),
+		wf.On(CodeBudgetOutcome, run.To(budget, "budget")), wf.On(CodeOutageOutcome, run.To(stalled, "outage")),
 		wf.On(CodeBlockedOutcome, run.To(stalled, "blocked"))))
 	out := func(c wf.Ctx) CodeResult {
 		r := wf.OutputOf(c, run)
@@ -629,6 +632,7 @@ func fakeCode() wf.Child[CodeInput, CodeResult] {
 	}
 	wf.Yield(drained, out)
 	wf.Yield(stalled, out)
+	wf.Yield(budget, out)
 	return wf.Typed[CodeInput, CodeResult](d)
 }
 
@@ -1547,6 +1551,7 @@ func TestSkipCodeRoastReachesReport(t *testing.T) {
 func drainedCodeResult() CodeResult {
 	review := cleanReview()
 	return CodeResult{Outcome: CodeDrainedOutcome, ReviewVerdict: "ready", ReviewResult: &review, EpicID: "demo-1", InvocationID: "code",
+		Landings:  []TaskLanding{{ID: "fixture-fix", Base: strings.Repeat("a", 40), Head: strings.Repeat("b", 40)}},
 		ReviewArg: "/records/" + strings.NewReplacer("{epic}", "demo-1", "{invocationId}", "code").Replace(PlanWorkspacePath+"/final-review-{invocationId}.md")}
 }
 
@@ -1747,6 +1752,7 @@ func roastInputsSpawned(t *testing.T, tr *wftest.Trace) []RoastInput {
 // confirmed against (roastDesignRound rises), an aborted one changed nothing.
 // A guard on the wrong counter (a constant, redesignCyclesCode) fails one case.
 func TestRedesignResetsCarriedRoastFindings(t *testing.T) {
+	beforeRedesign, amended := strings.Repeat("c", 40), strings.Repeat("d", 40)
 	finding := roastFinding("Blocking", "a.go:1")
 	redesignStep := wftest.SubmitAt("StepBackAgent", StepBackResult{
 		Decision: "redesign", Triggers: []string{"recurrence"}, Summary: "s", Pattern: "p", Clusters: []StepBackCluster{},
@@ -1758,7 +1764,8 @@ func TestRedesignResetsCarriedRoastFindings(t *testing.T) {
 		redesign wftest.Step
 		kept     int
 	}{
-		{"applied", wftest.SubmitAt("fakeRedesignRun", RedesignResult{Outcome: Applied}), 0},
+		{"applied", wftest.SubmitAt("fakeRedesignRun", RedesignResult{Outcome: Applied, Base: beforeRedesign, Head: amended, AmendRounds: 1}), 0},
+		{"no-op", wftest.SubmitAt("fakeRedesignRun", RedesignResult{Outcome: Applied}), 1},
 		{"aborted", wftest.SubmitAt("fakeRedesignRun", RedesignResult{Outcome: Aborted}), 1},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -1774,6 +1781,9 @@ func TestRedesignResetsCarriedRoastFindings(t *testing.T) {
 			ins := roastInputsSpawned(t, tr)
 			if len(ins) != 2 {
 				t.Fatalf("%d code roasts launched, want 2; route %v", len(ins), tr.Route())
+			}
+			if c.name == "applied" && (ins[1].Cycle == nil || ins[1].Cycle.Base != beforeRedesign || !slices.Contains(ins[1].Cycle.Fixes, amended)) {
+				t.Fatalf("next roast cycle %+v lost the amendment range %s..%s", ins[1].Cycle, beforeRedesign, amended)
 			}
 			if got := len(ins[1].Disposition.Confirmed); got != c.kept {
 				t.Errorf("second roast carries %d confirmed findings, want %d: %+v", got, c.kept, ins[1].Disposition)

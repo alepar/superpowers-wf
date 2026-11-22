@@ -1,0 +1,309 @@
+package superauto
+
+import (
+	"bytes"
+	"encoding/json"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
+)
+
+func TestScopedAmendUsesOnlyRegressionAndFailureMode(t *testing.T) {
+	for _, name := range []string{"assembly", "hand assembly"} {
+		t.Run(name, func(t *testing.T) {
+			checked := RoastFindingInput("docs/nested.md:12", "the nested timer lacked a bound", "Should-fix")
+			unchecked := RoastFindingInput("docs/spec.md:7", "the root branch lacked a guard", "Should-fix")
+			in := designInput(2)
+			in.Source = SourceAmendRoast
+			in.Cycle = &RoastCycle{Base: "amend-start", Fixes: []string{"fix-amend"}, Diff: "+ changed guard",
+				Sections: map[string][]string{"docs/nested.md": {"Timeouts"}},
+				Reviewed: []string{checked.ID, unchecked.ID}}
+			r := newRoastRun(t, in, []string{"completeness", "regression", "failure-mode"}, readyOK, false)
+			l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{checked, unchecked})
+			if err := os.WriteFile(filepath.Join("records", FindingsPath), []byte(l.Render()), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			var steps []wftest.Step
+			if name == "hand assembly" {
+				wftest.Exit(r.world, 4, "bash", r.skills+"/super-roast/scripts/assemble-args")
+				steps = append(steps, wftest.SubmitAt("RoastHandAssemble", RoastHandArgs{}))
+			}
+			tr := r.run(append(steps,
+				wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{}, Domains: []string{"queueing"}}),
+				wftest.SubmitAt("RoastScoutRun", RoastScoutResult{Findings: []RoastScoutFinding{}, Reviewed: []string{checked.ID}}),
+				wftest.SubmitAt("RoastScoutRun", RoastScoutResult{Findings: []RoastScoutFinding{}}),
+				wftest.SubmitAt("RoastDedupe", RoastDedupeGroups{Groups: []RoastDedupeGroup{}}),
+				wftest.SubmitAt("RoastReporter", okReport),
+			)...)
+			scouts := issued(t, tr, "RoastScoutRun")
+			if len(scouts) != 2 {
+				t.Fatalf("scout instructions %d, want regression and failure-mode only", len(scouts))
+			}
+			mustContain(t, "regression request", scouts[0].Prompt, "SCOUT regression", checked.ID, checked.Text)
+			mustContain(t, "failure-mode request", scouts[1].Prompt, "SCOUT failure-mode")
+			for _, scout := range scouts {
+				mustContain(t, "scout request", scout.Prompt, "fix-amend", "docs/nested.md", "Timeouts", "+ changed guard", "PRIOR-REPORT-TEXT")
+			}
+			triage := issued(t, tr, "RoastTriage")
+			mustContain(t, "triage input", triage[0].Prompt, "docs/nested.md", "+ changed guard")
+			if got := len(issued(t, tr, "RoastProvenanceJudge")); got != 0 {
+				t.Errorf("empty round dispatched %d provenance judges", got)
+			}
+			out := readRoundLedger(t)
+			latest := out.Rounds[len(out.Rounds)-1]
+			if !latest.Scoped || !slices.Equal(latest.Reviewed, []string{checked.ID}) {
+				t.Errorf("round mark = %+v, want only checked regression claim covered", latest)
+			}
+			if res := roastResultOf(t, tr); res.RoundFindings == nil || len(res.RoundFindings) != 0 {
+				t.Errorf("scoped empty round result %+v, want explicit empty round findings", res)
+			}
+		})
+	}
+}
+
+func TestScopedAmendAssembleKeepsTheDeltaWhenPriorIsMissing(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node unavailable")
+	}
+	cmd := exec.Command(node, "../../skills/super-roast/scripts/assemble-args.mjs",
+		"--mode", "design", "--inputs", "docs/spec.md", "--spec", "docs/spec.md", "--iteration", "2",
+		"--review-readiness", "@/dev/stdin")
+	cmd.Stdin = strings.NewReader(`{"coverage":"complete","provenance":"available","basis":"captured spec","scopedAmend":true,"cycle":{"base":"before","diff":"+fix","sections":{"docs/spec.md":["Bounds"]},"gap":"previous report unavailable"}}`)
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	b, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("assemble scoped round: %v: %s", err, &stderr)
+	}
+	var args struct {
+		Config struct {
+			CoreLenses  []string
+			WidenLenses []string
+		}
+		Cycle struct{ Diff string }
+	}
+	if err := json.Unmarshal(b, &args); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(args.Config.CoreLenses, ","); got != "regression,failure-mode" || len(args.Config.WidenLenses) != 0 || args.Cycle.Diff != "+fix" {
+		t.Errorf("scoped assembly = %+v", args)
+	}
+}
+
+func TestRoastProvenanceIsRoundOnlyAndFollowsCanonicalID(t *testing.T) {
+	const anchor = "a.go:1"
+	prior := RoastFindingInput(anchor, "the old nil dereference", "Should-fix")
+	unrelated := RoastFindingInput("legacy.go:10", "an older unrelated claim", "Should-fix")
+	for _, tc := range []struct {
+		name string
+		lost bool
+	}{
+		{"partial", false}, {"lost", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			in := prInput(2)
+			in.Cycle = &RoastCycle{Base: "cycle-start", Fixes: []string{"cycle-fix"}}
+			in.Disposition.Confirmed = []ReportFinding{{Severity: "Should-fix", Location: unrelated.Anchor, Claim: unrelated.Text}}
+			prompt, err := os.ReadFile(filepath.Join("..", "..", "skills", "super-roast", "provenance-prompt.md"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			r := newRoastRun(t, in, []string{"correctness"}, readyOK, false)
+			if err := os.WriteFile(filepath.Join(r.skills, "super-roast", "provenance-prompt.md"), prompt, 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join("records", FindingsPath), []byte(NewLedger().Merge(SourceCodeRoast, 1, []Finding{prior, unrelated}).Render()), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			g := group("Should-fix", 1, 0)
+			g.LedgerID = &prior.ID
+			steps := []wftest.Step{
+				wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{}, Domains: []string{}}),
+				wftest.SubmitAt("RoastScoutRun", RoastScoutResult{Findings: []RoastScoutFinding{sFind(anchor, "nil still panics"), sFind("b.go:2", "a separate guard is missing")}}),
+				wftest.SubmitAt("RoastDedupe", groupOf(g, group("Blocking", 2, 1))),
+			}
+			steps = append(steps, panelStepsAt("Blocking", true, true, true)[:2]...)
+			steps = append(steps, panelSteps(true, true, true)[:2]...)
+			steps = append(steps, wftest.SubmitAt("RoastIdentityJudge", RoastIdentityVote{SameDefect: "yes"}))
+			if tc.lost {
+				lost := wf.NewAgent[RoastProvenanceJudge, RoastProvenanceResult](wf.New("test-provenance"))
+				steps = append(steps, wftest.Fail(lost, wf.FailTransient, "provenance judge unavailable"))
+			} else {
+				steps = append(steps, wftest.SubmitAt("RoastProvenanceJudge", RoastProvenanceResult{Rows: []RoastProvenanceRow{
+					{Group: "f1", Provenance: ProvenanceRegression, Evidence: "cycle-fix restored the nil panic"},
+					{Group: "f2", Provenance: ProvenanceIntroduced},
+					{Group: "other-round", Provenance: ProvenanceEarlier, Evidence: "old commit"},
+				}}))
+			}
+			steps = append(steps, wftest.SubmitAt("RoastReporter", okReport))
+			tr := r.run(steps...)
+			j := issued(t, tr, "RoastProvenanceJudge")
+			if len(j) != 1 {
+				t.Fatalf("provenance judge did not receive one round roster: %v", tr.Route())
+			}
+			mustContain(t, "provenance request", j[0].Prompt, "cycle-start", "cycle-fix", "headsha",
+				"PRIOR-REPORT-TEXT", "nil still panics", "a separate guard is missing")
+			l := readRoundLedger(t)
+			mark := l.Rounds[len(l.Rounds)-1]
+			got := roastResultOf(t, tr).RoundFindings
+			if mark.Cycle == nil || mark.Cycle.Base != "cycle-start" || mark.Head != "headsha" || !slices.Equal(mark.Findings, got) {
+				t.Fatalf("round mark %+v and result %+v disagree on frozen evidence", mark, got)
+			}
+			if len(got) != 2 || got[1].ID != prior.ID || got[0].ID != RoastID("b.go:2", "a separate guard is missing") || got[0].Severity != "Blocking" || got[0].Provenance != "" {
+				t.Fatalf("round findings = %+v, want canonical prior ID and unknown Blocking", got)
+			}
+			if !tc.lost && (got[1].Provenance != ProvenanceRegression || got[1].Evidence != "cycle-fix restored the nil panic") {
+				t.Errorf("valid attestation did not follow the canonical ID: %+v", got[1])
+			}
+			if tc.lost && got[1].Provenance != "" {
+				t.Errorf("lost attestation got provenance %+v", got[1])
+			}
+			report, err := os.ReadFile(filepath.Join("records", "s1-roast-pr-2.md"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			mustContain(t, "report", string(report), "provenance", "unknown")
+			if !tc.lost {
+				mustContain(t, "report", string(report), "cycle-fix restored the nil panic")
+			}
+			if strings.Contains(string(report), prior.ID) {
+				t.Errorf("round report leaked canonical identity %s", prior.ID)
+			}
+		})
+	}
+}
+
+func TestFullRoastsSkipProvenanceWithConfirmedFindings(t *testing.T) {
+	for _, name := range []string{"initial code", "initial design", "standalone"} {
+		t.Run(name, func(t *testing.T) {
+			in, roster := prInput(1), []string{"correctness"}
+			switch name {
+			case "initial design":
+				in, roster = designInput(1), []string{"completeness"}
+			case "standalone":
+				in.Iteration, in.SinglePass, in.Readiness = 2, true, ReadinessStandalone
+			}
+			in.Cycle = &RoastCycle{Base: "unrequested-start", Gap: "unrequested-gap"}
+			r := newRoastRun(t, in, roster, readyOK, false)
+			r.noAssembler = in.Readiness == ReadinessStandalone
+			steps := []wftest.Step{
+				wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{}, Domains: []string{}}),
+				wftest.SubmitAt("RoastScoutRun", RoastScoutResult{Findings: []RoastScoutFinding{sfA}}),
+				wftest.SubmitAt("RoastDedupe", groupOf(group("Should-fix", 1, 0))),
+			}
+			steps = append(steps, panelSteps(true, true, true)[:2]...)
+			tr := r.run(append(steps, wftest.SubmitAt("RoastReporter", okReport))...)
+			if len(issued(t, tr, "RoastProvenanceJudge")) != 0 || roastResultOf(t, tr).RoundFindings != nil {
+				t.Fatalf("full roast opted into provenance: %v", tr.Route())
+			}
+			l := readRoundLedger(t)
+			if len(l.Entries) != 1 || l.Rounds[0].Cycle != nil {
+				t.Errorf("full roast wrote %+v, want a confirmed entry and ordinary round mark", l)
+			}
+			report, err := os.ReadFile(filepath.Join("records", "s1-roast-"+string(in.Mode)+"-"+itoa(in.Iteration)+".md"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if strings.Contains(string(report), "Finding provenance") || strings.Contains(string(report), "unrequested-gap") {
+				t.Errorf("full roast reported a provenance gap:\n%s", report)
+			}
+		})
+	}
+}
+
+func TestRoastPublishesOnlyTheCommittedReviewedHead(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		failReport bool
+		wantHead   string
+	}{
+		{"committed round", false, "headsha"},
+		{"report writer failure", true, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			in := prInput(2)
+			in.Head = "stale-branch-name"
+			in.Cycle = &RoastCycle{Base: "cycle-start", Fixes: []string{"first-fix"}}
+			r := newRoastRun(t, in, []string{"correctness"}, readyOK, true)
+			if tc.failReport {
+				wftest.Exit(r.world, 1, "bash", "-c", roastWriteReportScript)
+			}
+			tr := r.run(
+				wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{}, Domains: []string{}}),
+				wftest.SubmitAt("RoastScoutRun", RoastScoutResult{Findings: []RoastScoutFinding{}}),
+				wftest.SubmitAt("RoastDedupe", RoastDedupeGroups{Groups: []RoastDedupeGroup{}}),
+				wftest.SubmitAt("RoastReporter", okReport),
+			)
+			res := roastResultOf(t, tr)
+			if res.ReviewedHead != tc.wantHead {
+				t.Errorf("reviewed head = %q, want %q", res.ReviewedHead, tc.wantHead)
+			}
+			if tc.failReport && (res.Report.Path != "" || res.RoundFindings != nil) {
+				t.Errorf("uncommitted round claims a report or round evidence: %+v", res)
+			}
+			argv := strings.Join(shellArgv(r.world, "assemble-args"), " ")
+			mustContain(t, "source arguments", argv, "--base basesha --head headsha")
+		})
+	}
+}
+
+func TestScopedCodeRoundStillDispatchesFullPRRoster(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node unavailable")
+	}
+	prior := filepath.Join(t.TempDir(), "prior.md")
+	if err := os.WriteFile(prior, []byte("# Prior roast\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(node, "../../skills/super-roast/scripts/assemble-args.mjs",
+		"--mode", "pr", "--inputs", "headsha vs basesha", "--diff-stat", "worker.go | 2 +-",
+		"--iteration", "2", "--prior-report", prior, "--review-readiness", "@/dev/stdin")
+	cmd.Stdin = strings.NewReader(`{"coverage":"complete","provenance":"available","basis":"captured PR","cycle":{"base":"cycle-start","fixes":["first-fix"]}}`)
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	args, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("assemble PR arguments: %v: %s", err, &stderr)
+	}
+	in := prInput(2)
+	in.Cycle = &RoastCycle{Base: "cycle-start", Fixes: []string{"first-fix"}}
+	r := newRoastRun(t, in, nil, readyOK, false)
+	if err := os.WriteFile(filepath.Join("records", "s1-roast-pr-2-args.json"), args, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"correctness", "security", "premortem", "simplicity-design", "hot-path-perf", "concurrency-async", "regression", "testing"}
+	steps := []wftest.Step{wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{"testing"}, Domains: []string{}})}
+	for range want {
+		steps = append(steps, wftest.SubmitAt("RoastScoutRun", RoastScoutResult{Findings: []RoastScoutFinding{}}))
+	}
+	tr := r.run(append(steps,
+		wftest.SubmitAt("RoastDedupe", RoastDedupeGroups{Groups: []RoastDedupeGroup{}}),
+		wftest.SubmitAt("RoastReporter", okReport),
+	)...)
+	var lanes []string
+	for _, rec := range tr.Journal() {
+		if rec.Kind != wf.JournalChildSpawned || rec.State != "RoastCoreScouts" && rec.State != "RoastExtraScouts" {
+			continue
+		}
+		var spawn wf.ChildSpawnedData
+		if err := json.Unmarshal(rec.Data, &spawn); err != nil {
+			t.Fatal(err)
+		}
+		var lane RoastLane
+		if err := tr.DecodeValue(spawn.Input, &lane); err != nil {
+			t.Fatal(err)
+		}
+		lanes = append(lanes, lane.Name)
+	}
+	if !slices.Equal(lanes, want) {
+		t.Errorf("scout roster = %v, want %v", lanes, want)
+	}
+}
