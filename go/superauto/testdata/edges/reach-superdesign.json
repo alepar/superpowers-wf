@@ -1,10 +1,10 @@
 {
  "definition": "superdesign",
- "hash": "sha256:d55399258f2d7434",
+ "hash": "sha256:6de82d55b42a2590",
  "agents": {
   "total": 72,
-  "noStub": 33,
-  "withStubs": 39
+  "noStub": 35,
+  "withStubs": 37
  },
  "ranking": [
   {
@@ -68,32 +68,6 @@
    ]
   },
   {
-   "edge": "superdesign/super-design/CoverageApplyBaseline/edge[0]",
-   "from": "superdesign/super-design/CoverageApplyBaseline",
-   "to": "CoverageApply",
-   "label": "coverage write baseline read",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 2,
-   "agents": [
-    "superdesign/super-design/CoverageApply",
-    "superdesign/super-design/CoverageDisposition"
-   ]
-  },
-  {
-   "edge": "superdesign/super-design/CoverageDiverge/edge[0]",
-   "from": "superdesign/super-design/CoverageDiverge",
-   "to": "CoverageApplyBaseline",
-   "label": "divergence computed",
-   "driver": "command-exit",
-   "world": "needs-stub",
-   "unblocks": 2,
-   "agents": [
-    "superdesign/super-design/CoverageApply",
-    "superdesign/super-design/CoverageDisposition"
-   ]
-  },
-  {
    "edge": "superdesign/super-design/ApplyPromo/edge[2]",
    "from": "superdesign/super-design/ApplyPromo",
    "to": "ApplyPromoTrackerRefused",
@@ -118,10 +92,10 @@
    ]
   },
   {
-   "edge": "superdesign/super-design/CoverageDispositionBaseline/edge[0]",
-   "from": "superdesign/super-design/CoverageDispositionBaseline",
-   "to": "CoverageDisposition",
-   "label": "disposition write baseline read",
+   "edge": "superdesign/super-design/CoverageApplyDecision/edge[1]",
+   "from": "superdesign/super-design/CoverageApplyDecision",
+   "to": "CoverageDispositionBaseline",
+   "label": "apply answer recorded",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
@@ -130,10 +104,10 @@
    ]
   },
   {
-   "edge": "superdesign/super-design/CoverageRetainDecision/edge[1]",
-   "from": "superdesign/super-design/CoverageRetainDecision",
-   "to": "CoverageDispositionBaseline",
-   "label": "retain answer recorded",
+   "edge": "superdesign/super-design/CoverageDispositionBaseline/edge[0]",
+   "from": "superdesign/super-design/CoverageDispositionBaseline",
+   "to": "CoverageDisposition",
+   "label": "disposition write baseline read",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
@@ -211,18 +185,6 @@
    "unblocks": 1,
    "agents": [
     "superdesign/super-design/CursorTrackerRepair"
-   ]
-  },
-  {
-   "edge": "superdesign/super-design/DesignFixBaseline/edge[0]",
-   "from": "superdesign/super-design/DesignFixBaseline",
-   "to": "Fix",
-   "label": "fix write baseline read",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superdesign/super-design/Fix"
    ]
   },
   {

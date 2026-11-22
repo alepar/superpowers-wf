@@ -59,9 +59,9 @@ func TestWriteSettledAsNotAppliedAtASpentStepStillStops(t *testing.T) {
 		name, last string
 		run        func(t *testing.T) (*wftest.Trace, *wftest.World)
 	}{
-		{"a coverage render", "CoverageUnionSpent", func(t *testing.T) (*wftest.Trace, *wftest.World) {
+		{"the canonical coverage render", "CoverageCanonSpent", func(t *testing.T) (*wftest.Trace, *wftest.World) {
 			w := designWorld(bd.Issue{ID: "l1"})
-			return settledNotAppliedRun(t, w, nil, "shell", "run", wf.KeyOf("coverage-file", "canon", "1"), designThroughCoverage()[:8]...), w
+			return settledNotAppliedRun(t, w, nil, "shell", "run", wf.KeyOf("coverage-file", "canon", "1"), designThroughCoverage()[:5]...), w
 		}},
 		{"the fix plan file", "FixProposeSpent", func(t *testing.T) (*wftest.Trace, *wftest.World) {
 			w, _, f, _ := crossCheckWorld(t)
@@ -132,7 +132,7 @@ func TestEngineWordingOfAWriteFaultIsPinned(t *testing.T) {
 	})
 	t.Run("an effect settled as not applied", func(t *testing.T) {
 		w := designWorld(bd.Issue{ID: "l1"})
-		tr := settledNotAppliedRun(t, w, nil, "shell", "run", wf.KeyOf("coverage-file", "canon", "1"), designThroughCoverage()[:8]...)
+		tr := settledNotAppliedRun(t, w, nil, "shell", "run", wf.KeyOf("coverage-file", "canon", "1"), designThroughCoverage()[:5]...)
 		seqs, reasons := notAppliedReasons(t, tr)
 		if len(reasons) != 1 || reasons[0] != fmt.Sprintf("effect %d settled as not applied", seqs[0]) || !regexp.MustCompile(`^effect [0-9]+ settled as not applied$`).MatchString(reasons[0]) {
 			t.Fatalf("the engine worded the not-applied settlement %q (intents %v), want \"effect <seq> settled as not applied\"", reasons, seqs)

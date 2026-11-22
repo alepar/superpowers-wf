@@ -306,7 +306,11 @@ func (a tinycalc) leafIDs(env Env) (map[string]string, error) {
 func (a tinycalc) coverageCanon(in wf.Instruction, _ Env) (json.RawMessage, error) {
 	reqs := make([]map[string]any, 0, len(requirementRows))
 	for i, r := range requirementRows {
-		reqs = append(reqs, map[string]any{"id": fmt.Sprintf("R%d", i+1), "text": r.text})
+		id := fmt.Sprintf("R%d", i+1)
+		reqs = append(reqs, map[string]any{
+			"id": id, "text": r.text,
+			"source": "human", "sourceRef": "tinycalc requirement baseline row " + id,
+		})
 	}
 	return reply(in, map[string]any{"requirements": reqs})
 }

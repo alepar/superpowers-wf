@@ -62,6 +62,24 @@ func TestCoverageRefusalRecoversOnSameAttempt(t *testing.T) {
 		t.Fatalf("no open %s instruction; open: %v", state, open)
 		return wf.SubmitResult{}, wf.Instruction{}
 	}
+	validate := func(state string, out any) (wf.SubmitResult, wf.Instruction) {
+		t.Helper()
+		raw, err := json.Marshal(out)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, in := range h.next(run) {
+			if in.Kind == wf.InstructionAgent && strings.HasSuffix(in.State, state) {
+				res, err := h.e.Validate(run, in.Name, wf.Submission{Output: raw})
+				if err != nil {
+					t.Fatalf("validate %s: %v", state, err)
+				}
+				return res, in
+			}
+		}
+		t.Fatalf("no open %s instruction to validate", state)
+		return wf.SubmitResult{}, wf.Instruction{}
+	}
 	accepted := func(state string, out any) {
 		t.Helper()
 		if res, _ := submit(state, out); res.Class == wf.Refused {
@@ -80,8 +98,17 @@ func TestCoverageRefusalRecoversOnSameAttempt(t *testing.T) {
 			}
 		}
 	}
-	accepted("CoverageCanon", CoverageCanonResult{Requirements: []CoverageRequirement{
-		{ID: "R1", Text: "the outcome"}, {ID: "R2", Text: "the second outcome"}}})
+	canon := CoverageCanonResult{Requirements: []CoverageRequirement{
+		{ID: "R1", Text: "the outcome", Source: "human", SourceRef: "goal"},
+		{ID: "R2", Text: "the second outcome"},
+	}}
+	if res, _ := validate("CoverageCanon", canon); res.Class != wf.Refused ||
+		!strings.Contains(strings.Join(res.Refusal, " "), "requirement R2 needs source and sourceRef") {
+		t.Fatalf("canonical row without a source: %+v, want source refusal", res)
+	}
+	canon.Requirements[1].Source = "human"
+	canon.Requirements[1].SourceRef = "goal"
+	accepted("CoverageCanon", canon)
 
 	review := func(f CoverageFinding) CoverageReviewResult {
 		return CoverageReviewResult{
@@ -93,19 +120,9 @@ func TestCoverageRefusalRecoversOnSameAttempt(t *testing.T) {
 
 	prose := gap
 	prose.Label = "R2 is not delivered"
-	var first wf.Instruction
-	for _, in := range h.next(run) {
-		if in.Kind == wf.InstructionAgent && strings.HasSuffix(in.State, "CoverageReview") {
-			first = in
-		}
-	}
-	raw, err := json.Marshal(review(prose))
-	if err != nil {
-		t.Fatal(err)
-	}
-	res, err := h.e.Validate(run, first.Name, wf.Submission{Output: raw})
-	if err != nil || res.Class != wf.Refused {
-		t.Fatalf("validate prose-only label: %+v, %v, want Refused", res, err)
+	res, first := validate("CoverageReview", review(prose))
+	if res.Class != wf.Refused {
+		t.Fatalf("validate prose-only label: %+v, want Refused", res)
 	}
 	if got := strings.Join(res.Refusal, "; "); !strings.Contains(got, `"requirement": "R2"`) {
 		t.Errorf("refusal %q does not tell the reviewer to set requirement R2", got)
@@ -113,7 +130,15 @@ func TestCoverageRefusalRecoversOnSameAttempt(t *testing.T) {
 
 	typed := gap
 	typed.Requirement = "R2"
-	res, second := submit("CoverageReview", review(typed))
+	proposal := review(typed)
+	proposal.Requirements = append(proposal.Requirements, CoverageMapping{ID: "R-new", Text: "classifier", Tasks: []string{}})
+	if res, _ := validate("CoverageReview", proposal); res.Class != wf.Refused ||
+		!strings.Contains(strings.Join(res.Refusal, " "), "needs source and sourceRef") {
+		t.Fatalf("new proposal without a source: %+v, want source refusal", res)
+	}
+	proposal.Requirements[2].Source = "design"
+	proposal.Requirements[2].SourceRef = "draft proposal"
+	res, second := submit("CoverageReview", proposal)
 	if res.Class == wf.Refused {
 		t.Fatalf("typed requirement R2: %+v, want accepted", res)
 	}

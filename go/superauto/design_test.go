@@ -371,7 +371,7 @@ func designScriptReads(d wf.ObservationDesc) (json.RawMessage, bool) {
 
 // The coverage steps' typed results: one requirement mapped by both reviewers, no findings.
 var (
-	coverageCanonSample  = CoverageCanonResult{Requirements: []CoverageRequirement{{ID: "R1", Text: "the outcome"}}}
+	coverageCanonSample  = CoverageCanonResult{Requirements: []CoverageRequirement{{ID: "R1", Text: "the outcome", Source: "human", SourceRef: "run goal"}}}
 	coverageReviewSample = CoverageReviewResult{Requirements: []CoverageMapping{{ID: "R1", Tasks: []string{"t1"}}}, Findings: []CoverageFinding{}, NeedsSpec: []string{}}
 	coverageUnionSample  = CoverageUnionResult{Valid: 2, Findings: []CoverageFinding{}}
 )
@@ -658,6 +658,73 @@ func TestDesignCoverageRoundTwo(t *testing.T) {
 	}
 }
 
+func TestCoverageRoundTwoPreservesRecordedSources(t *testing.T) {
+	human := CoverageRequirement{ID: "R1", Text: "timeout preserves the permitted floor", Source: "human", SourceRef: "B4"}
+	draft := CoverageRequirement{ID: "R2", Text: "paired outcomes ledger", Source: "design", SourceRef: "Draft evidence"}
+	canon := func(draft CoverageRequirement, newRows ...CoverageRequirement) CoverageCanonResult {
+		return CoverageCanonResult{Requirements: append([]CoverageRequirement{human, draft}, newRows...)}
+	}
+	omitted := draft
+	omitted.Source, omitted.SourceRef = "", ""
+	relabeled := draft
+	relabeled.Source, relabeled.SourceRef = "human", "B4"
+	newUnsourced := CoverageRequirement{ID: "R3", Text: "classifier"}
+	newSourced := newUnsourced
+	newSourced.Source, newSourced.SourceRef = "design", "Research"
+	review := CoverageReviewResult{
+		Requirements: []CoverageMapping{
+			{ID: "R1", Tasks: []string{"t1"}}, {ID: "R2", Tasks: []string{"t1"}},
+			{ID: "R-new", Text: "classifier", Source: "design", SourceRef: "Research", Tasks: []string{}},
+		},
+		Findings: []CoverageFinding{}, NeedsSpec: []string{},
+	}
+
+	steps := append(designThroughCoverage()[:4],
+		wftest.SubmitAt("CoverageCanon", canon(draft)),
+		wftest.SubmitAt("CoverageReview", review),
+		wftest.SubmitAt("CoverageReview2", review),
+		wftest.SubmitAt("CoverageUnion", coverageUnionSample),
+		wftest.SubmitAt("CoverageApply", coverageApplied{TreeChanged: true}),
+		wftest.ValidateAt("CoverageCanon", canon(omitted)),
+		wftest.ValidateAt("CoverageCanon", canon(relabeled)),
+		wftest.ValidateAt("CoverageCanon", canon(draft, newUnsourced)),
+		wftest.ValidateAt("CoverageCanon", canon(draft, newSourced)),
+	)
+	tr := runDesign(t, Options{Autonomous: true, SkipPlanRoast: true, RequireObligation: true}, designWorld(), steps...)
+	validations := tr.Validations()
+	if len(validations) != 4 {
+		t.Fatalf("got %d round-two validations, want 4; route %v", len(validations), tr.Route())
+	}
+	for i, want := range []string{"retain its recorded source", "retain its recorded source", "R3 needs source and sourceRef"} {
+		got := validations[i].Result
+		if got.Class != wf.Refused || !strings.Contains(strings.Join(got.Refusal, " "), want) {
+			t.Errorf("validation %d: %+v, want refusal containing %q", i+1, got, want)
+		}
+	}
+	if got := validations[3].Result; got.Class == wf.Refused {
+		t.Errorf("copy of recorded provenance plus sourced proposal: %+v, want accepted", got)
+	}
+}
+
+func TestCoverageRoundTwoCanReadTheCanonAfterReviewStops(t *testing.T) {
+	steps := append(designThroughCoverage()[:4],
+		wftest.SubmitAt("CoverageCanon", coverageCanonSample),
+		failAt("CoverageReview", wf.FailBlocked, "reviewer unavailable"),
+		wftest.ValidateAt("CoverageCanon", coverageCanonSample),
+	)
+	w := designWorld()
+	tr := runDesign(t, Options{Autonomous: true, SkipPlanRoast: true, RequireObligation: true}, w, steps...)
+	if len(tr.Validations()) != 1 || tr.Validations()[0].Result.Class == wf.Refused {
+		t.Fatalf("round-two canonical copy could not be validated after review stopped; route %v", tr.Route())
+	}
+	for _, effect := range wftest.Applied(w) {
+		if strings.Contains(argvString(effect), "coverage-file /records/coverage-round-1-requirements.md") {
+			return
+		}
+	}
+	t.Fatal("the accepted first-round canon must be written before the reviewers, so round two can read it")
+}
+
 // designResultOf reads the DesignResult the design child ended with.
 func designResultOf(t *testing.T, tr *wftest.Trace) DesignResult {
 	t.Helper()
@@ -726,9 +793,9 @@ func TestNoStubYieldInDesign(t *testing.T) {
 	}
 }
 
-// Every file the coverage tally and divergence scripts read is rendered from the
-// steps' typed results by the edge out of the union (a failed render stops that
-// edge before the tally runs), and the single review the tally expects twice is two reviewer states.
+// Every file the coverage tally and divergence scripts read is rendered once
+// from typed results. The canon file precedes the reviewers. The remaining
+// records are written on the union's edge before the tally runs.
 func TestCoverageInputsProduced(t *testing.T) {
 	steps := append(designThroughCoverage(), wftest.SubmitAt("GraphJudge", graphProposal{}))
 	w := designWorld()

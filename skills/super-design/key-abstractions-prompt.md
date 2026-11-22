@@ -83,6 +83,12 @@ Task tool (general-purpose), model tier: strong:
       intended. The same holds against the frame: where this spec explicitly decides against
       an ancestor's abstraction, its decision wins at this level, and you note it in one line
       with the citation.
+    - **Optional mechanisms need a worked failure.** A research proposal remains optional
+      when quoted or repeated in the spec. Before giving it new code ownership, walk the
+      smallest existing path, including relevant supported fallbacks, and name the stated
+      requirement it fails and the observable difference the new mechanism would make.
+      Keep existing ownership if it can satisfy the requirement directly. A supported
+      fallback that fails the requirement still needs a fix and a check that exercises it.
     - **No method signatures.** Name responsibilities, not parameter lists or return types.
       Those belong to seam contracts and the task briefs.
     - **The target language's own constructs:** traits, interfaces, enums, modules, closures,

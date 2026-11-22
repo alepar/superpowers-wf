@@ -3,8 +3,8 @@
  "hash": "sha256:4fcc7bddfe1e9870",
  "agents": {
   "total": 10,
-  "noStub": 8,
-  "withStubs": 2
+  "noStub": 9,
+  "withStubs": 1
  },
  "ranking": [
   {
@@ -17,18 +17,6 @@
    "unblocks": 1,
    "agents": [
     "superroast/super-roast/RoastHandAssemble"
-   ]
-  },
-  {
-   "edge": "superroast/super-roast/RoastProvenanceItems/edge[0]",
-   "from": "superroast/super-roast/RoastProvenanceItems",
-   "to": "RoastProvenanceJudge",
-   "label": "confirmed groups need provenance",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superroast/super-roast/RoastProvenanceJudge"
    ]
   }
  ]

@@ -11,7 +11,7 @@ You turn the goal of this design run into a committed root spec. You are the fir
 
 ## Procedure
 
-1. Invoke the `brainstorming` skill on the goal. Treat this as an invocation by another skill: it is always the architectural path (do not classify the goal as a spike or bounded one), and context is handed in by you, not asked for.
+1. Invoke the `brainstorming` skill on the goal with the handed-in context. Use its design and self-review guidance with this unit's bounded-spec procedure in place of the caller-invoked architectural default. A bounded change can have a short design in the existing flow. The unit still writes and commits a spec so the workflow can review it before planning.
 2. Choose the design mode. When `options.autonomous` or `options.planOneShot` is true, use the one-shot mode: ask the human nothing, reason alone, identify every decision point, propose options for each, pick one and write the whole spec in one pass. Otherwise use the interactive mode and ask the human the brainstorming skill's questions.
 3. Write the spec to `[SPEC_FILE_PATH]`. Its `## Goal` section states the goal of this run.
 4. Requirement baseline. When the run input carries the human's literal request (and any requirements the human approved before launch), the spec carries them in a `## Requirement baseline` section after `## Goal`:
@@ -20,6 +20,7 @@ You turn the goal of this design run into a committed root spec. You are the fir
    - `### Requirements`: one line per approved outcome, `- B<n> · "<the human's words>" · source: <where>`;
    - `### Human scope changes`: `- none` until a human changes scope.
    Only words a human said or approved go in, never an agent's gloss or spec text no human approved. Without handed-in words, the spec has no such section. Confirm the section is present before you finish.
+   Keep research suggestions identified as proposals. Walk the smallest path through the existing code, including any supported fallback that could change the outcome. Adopt an optional mechanism only if you can show a worked case where that path fails a stated requirement and the mechanism addresses that failure. Write acceptance for the observable requirement, including meaningful examples when required.
 5. Run the brainstorming skill's self-review of the spec, then commit it in `[REPO_ROOT]` (the spec file only).
 6. Stop at the committed spec: the run does the adversarial review, the planning and any human review of the spec next, so skip the brainstorming skill's own hand-offs to them. Do not create a worktree (the integration worktree exists).
 

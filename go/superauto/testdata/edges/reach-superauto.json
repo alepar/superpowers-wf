@@ -1,44 +1,12 @@
 {
  "definition": "superauto",
- "hash": "sha256:70d5657b637dd18f",
+ "hash": "sha256:50c14c5589b59d6c",
  "agents": {
   "total": 127,
-  "noStub": 56,
-  "withStubs": 71
+  "noStub": 66,
+  "withStubs": 61
  },
  "ranking": [
-  {
-   "edge": "superauto/redesign-cycle/super-roast/RoastDedupeCandidates/edge[2]",
-   "from": "superauto/redesign-cycle/super-roast/RoastDedupeCandidates",
-   "to": "RoastDedupe",
-   "label": "prior findings shortlisted",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 5,
-   "agents": [
-    "superauto/redesign-cycle/super-roast/RoastDedupe",
-    "superauto/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "superauto/redesign-cycle/super-roast/RoastReporter",
-    "superauto/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
-    "superauto/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "superauto/redesign-cycle/super-roast/RoastRawFindings/edge[0]",
-   "from": "superauto/redesign-cycle/super-roast/RoastRawFindings",
-   "to": "RoastDedupeCandidates",
-   "label": "findings pooled",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 5,
-   "agents": [
-    "superauto/redesign-cycle/super-roast/RoastDedupe",
-    "superauto/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "superauto/redesign-cycle/super-roast/RoastReporter",
-    "superauto/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
-    "superauto/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
   {
    "edge": "superauto/super-design/redesign-cycle/super-roast/RoastDedupeCandidates/edge[2]",
    "from": "superauto/super-design/redesign-cycle/super-roast/RoastDedupeCandidates",
@@ -69,34 +37,6 @@
     "superauto/super-design/redesign-cycle/super-roast/RoastReporter",
     "superauto/super-design/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
     "superauto/super-design/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "superauto/redesign-cycle/AmendGiveUp/edge[1]",
-   "from": "superauto/redesign-cycle/AmendGiveUp",
-   "to": "LedgerCheck",
-   "label": "route-back attempt: no amend, back to the exit",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 3,
-   "agents": [
-    "superauto/redesign-cycle/LedgerDecisionGateRepair",
-    "superauto/redesign-cycle/LedgerFixerGateRepair",
-    "superauto/redesign-cycle/LedgerOnwardGateRepair"
-   ]
-  },
-  {
-   "edge": "superauto/redesign-cycle/super-roast/RoastIdentityPairs/edge[0]",
-   "from": "superauto/redesign-cycle/super-roast/RoastIdentityPairs",
-   "to": "RoastIdentityJudges",
-   "label": "confirmed findings with a proposed ledger match",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 3,
-   "agents": [
-    "superauto/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "superauto/redesign-cycle/super-roast/RoastReporter",
-    "superauto/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge"
    ]
   },
   {
@@ -154,32 +94,6 @@
    ]
   },
   {
-   "edge": "superauto/super-design/CoverageApplyBaseline/edge[0]",
-   "from": "superauto/super-design/CoverageApplyBaseline",
-   "to": "CoverageApply",
-   "label": "coverage write baseline read",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 2,
-   "agents": [
-    "superauto/super-design/CoverageApply",
-    "superauto/super-design/CoverageDisposition"
-   ]
-  },
-  {
-   "edge": "superauto/super-design/CoverageDiverge/edge[0]",
-   "from": "superauto/super-design/CoverageDiverge",
-   "to": "CoverageApplyBaseline",
-   "label": "divergence computed",
-   "driver": "command-exit",
-   "world": "needs-stub",
-   "unblocks": 2,
-   "agents": [
-    "superauto/super-design/CoverageApply",
-    "superauto/super-design/CoverageDisposition"
-   ]
-  },
-  {
    "edge": "superauto/AbsorbChecked/edge[2]",
    "from": "superauto/AbsorbChecked",
    "to": "ConflictAgent",
@@ -216,18 +130,6 @@
    ]
   },
   {
-   "edge": "superauto/CodeLanded/edge[2]",
-   "from": "superauto/CodeLanded",
-   "to": "CodeAfterFix",
-   "label": "collect the batch's landed fixes",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/fix-verification/ReviewFixes"
-   ]
-  },
-  {
    "edge": "superauto/FixGated/edge[1]",
    "from": "superauto/FixGated",
    "to": "FixGateRepair",
@@ -261,18 +163,6 @@
    "unblocks": 1,
    "agents": [
     "superauto/LedgerFixerGateRepair"
-   ]
-  },
-  {
-   "edge": "superauto/LedgerOnwardGated/edge[0]",
-   "from": "superauto/LedgerOnwardGated",
-   "to": "CodeKeptAdmission",
-   "label": "graph gate: tree sound",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/CodeKeptBrief"
    ]
   },
   {
@@ -393,30 +283,6 @@
    "unblocks": 1,
    "agents": [
     "superauto/finish/LedgerOnwardGateRepair"
-   ]
-  },
-  {
-   "edge": "superauto/redesign-cycle/AmendDelta/edge[4]",
-   "from": "superauto/redesign-cycle/AmendDelta",
-   "to": "AmendVerificationItems",
-   "label": "delta computed: verify the frozen amendment batch",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/redesign-cycle/fix-verification/ReviewFixes"
-   ]
-  },
-  {
-   "edge": "superauto/redesign-cycle/AmendVerificationItems/edge[0]",
-   "from": "superauto/redesign-cycle/AmendVerificationItems",
-   "to": "AmendVerifyFixes",
-   "label": "landed amend fixes: focused verification",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/redesign-cycle/fix-verification/ReviewFixes"
    ]
   },
   {
@@ -564,30 +430,6 @@
    ]
   },
   {
-   "edge": "superauto/redesign-cycle/super-roast/RoastProvenanceItems/edge[0]",
-   "from": "superauto/redesign-cycle/super-roast/RoastProvenanceItems",
-   "to": "RoastProvenanceJudge",
-   "label": "confirmed groups need provenance",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/redesign-cycle/super-roast/RoastProvenanceJudge"
-   ]
-  },
-  {
-   "edge": "superauto/redesign-cycle/super-roast/RoastProvenanceItems/edge[1]",
-   "from": "superauto/redesign-cycle/super-roast/RoastProvenanceItems",
-   "to": "RoastRouteCoverage",
-   "label": "no provenance requested",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/redesign-cycle/super-roast/RoastReporter"
-   ]
-  },
-  {
    "edge": "superauto/super-code/RoundSuiteRed/edge[2]",
    "from": "superauto/super-code/RoundSuiteRed",
    "to": "RoundSuiteTrackerRefused",
@@ -609,18 +451,6 @@
    "unblocks": 1,
    "agents": [
     "superauto/super-code/RoundSuiteTrackerRepair"
-   ]
-  },
-  {
-   "edge": "superauto/super-code/task/AdmittedTaskReview/edge[0]",
-   "from": "superauto/super-code/task/AdmittedTaskReview",
-   "to": "Fix",
-   "label": "admitted demands",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-code/task/Fix"
    ]
   },
   {
@@ -660,10 +490,10 @@
    ]
   },
   {
-   "edge": "superauto/super-design/CoverageRetainDecision/edge[1]",
-   "from": "superauto/super-design/CoverageRetainDecision",
+   "edge": "superauto/super-design/CoverageParkDecision/edge[1]",
+   "from": "superauto/super-design/CoverageParkDecision",
    "to": "CoverageDispositionBaseline",
-   "label": "retain answer recorded",
+   "label": "park answer recorded",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
@@ -741,18 +571,6 @@
    "unblocks": 1,
    "agents": [
     "superauto/super-design/CursorTrackerRepair"
-   ]
-  },
-  {
-   "edge": "superauto/super-design/DesignFixBaseline/edge[0]",
-   "from": "superauto/super-design/DesignFixBaseline",
-   "to": "Fix",
-   "label": "fix write baseline read",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-design/Fix"
    ]
   },
   {
@@ -1234,25 +1052,13 @@
    "agents": [
     "superauto/super-roast/RoastHandAssemble"
    ]
-  },
-  {
-   "edge": "superauto/super-roast/RoastProvenanceItems/edge[0]",
-   "from": "superauto/super-roast/RoastProvenanceItems",
-   "to": "RoastProvenanceJudge",
-   "label": "confirmed groups need provenance",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-roast/RoastProvenanceJudge"
-   ]
   }
  ],
  "seeds": [
   {
    "target": "superauto/CodeKeptBrief",
    "recorded": false,
-   "stubs": 2,
+   "stubs": 1,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -1432,24 +1238,19 @@
      "step": {
       "op": "compute",
       "state": "superauto/LedgerCheck",
-      "output": {
-       "route": "onward",
-       "decide": [],
-       "routeBack": []
-      },
-      "partial": true
+      "outputRef": "r1-sonnet/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@11134 (24390 bytes, sha256:02e63e058acc45bb)"
      }
     },
     {
      "state": "superauto/LedgerOnwardGated",
      "edge": "superauto/LedgerOnwardGated/edge[0]",
-     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/LedgerOnwardGated",
-      "value": "false",
-      "partial": true
+      "output": {
+       "refused": false
+      }
      }
     },
     {
@@ -1633,65 +1434,45 @@
     },
     {
      "state": "superauto/CodeLanded",
-     "edge": "superauto/CodeLanded/edge[4]",
+     "edge": "superauto/CodeLanded/edge[1]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "output": true
+      "output": false
      }
     },
     {
-     "state": "superauto/CodeRoastCycle",
-     "edge": "superauto/CodeRoastCycle/edge[0]",
+     "state": "superauto/LedgerCheck",
+     "edge": "superauto/LedgerCheck/edge[5]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/CodeRoastCycle",
+      "state": "superauto/LedgerCheck",
+      "outputRef": "r1-sonnet/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@11134 (24390 bytes, sha256:02e63e058acc45bb)"
+     }
+    },
+    {
+     "state": "superauto/LedgerOnwardGated",
+     "edge": "superauto/LedgerOnwardGated/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/LedgerOnwardGated",
       "output": {
-       "codeRoastCycle": null,
-       "codeRoastRanges": null
+       "refused": false
       }
      }
     },
     {
-     "state": "superauto/super-roast/RoastPreFlight",
-     "edge": "superauto/super-roast/RoastPreFlight/edge[2]",
+     "state": "superauto/CodeKeptAdmission",
+     "edge": "superauto/CodeKeptAdmission/edge[1]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-roast/RoastPreFlight",
-      "value": "design",
-      "partial": true
+      "state": "superauto/CodeKeptAdmission",
+      "outputRef": "r12-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@6226 (44688 bytes, sha256:fda592129321fe27)"
      }
-    },
-    {
-     "state": "superauto/super-roast/RoastReadinessFacts",
-     "edge": "superauto/super-roast/RoastReadinessFacts/edge[1]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-roast/RoastReadinessFacts",
-      "path": "RoastCode#1",
-      "output": {
-       "readinessJson": "{\"coverage\":\"complete\",\"provenance\":\"available\",\"basis\":\"review-inputs.json: status complete, no gaps, captured c8d3aa9c3db1bb9409e1cb02abf12c92f1fb0ca2..8939eb46ddfc06324010eceb6244eaf114ea507b\"}"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-roast/RoastAssembleArgs",
-     "edge": "superauto/super-roast/RoastAssembleArgs/edge[1]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/super-roast/RoastAssembleArgs",
-      "value": "bad-input",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/RoastCode",
-     "edge": "superauto/RoastCode/edge[2]"
     },
     {
      "state": "superauto/FinalSHAGate",
@@ -2178,7 +1959,13 @@
      "step": {
       "op": "compute",
       "state": "superauto/LedgerCheck",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@7941 (33675 bytes, sha256:0cb4cc4cd3374ea9)"
+      "output": {
+       "route": "decide",
+       "decide": [
+        "\u003centry id\u003e"
+       ]
+      },
+      "partial": true
      }
     },
     {
@@ -2594,12 +2381,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/LedgerCheck",
-      "output": {
-       "route": "onward",
-       "decide": [],
-       "routeBack": []
-      },
-      "partial": true
+      "outputRef": "r1-sonnet/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@11134 (24390 bytes, sha256:02e63e058acc45bb)"
      }
     },
     {

@@ -357,10 +357,14 @@ var ScopeFilterResultCheck = wf.Checkf("scope-filter-schema", func(r ScopeFilter
 
 // ------------------------------------------------------------------ coverage
 
+const coverageSourceDesign = "design"
+
 // CoverageRequirement is one line of the round's canonical requirement list.
 type CoverageRequirement struct {
-	ID   string `json:"id" pattern:"^R[0-9]+$"`
-	Text string `json:"text"`
+	ID        string `json:"id" pattern:"^R[0-9]+$"`
+	Text      string `json:"text"`
+	Source    string `json:"source,omitempty" enum:"human,repository,design"`
+	SourceRef string `json:"sourceRef,omitempty"`
 }
 
 // CoverageCanonResult is the canonical requirement list.
@@ -373,9 +377,11 @@ type CoverageCanonResult struct {
 // deliver it; no tasks means unmapped. A proposed requirement has the id R-new
 // and its text.
 type CoverageMapping struct {
-	ID    string   `json:"id" pattern:"^(R[0-9]+|R-new)$"`
-	Text  string   `json:"text,omitempty"` // only for R-new
-	Tasks []string `json:"tasks"`
+	ID        string   `json:"id" pattern:"^(R[0-9]+|R-new)$"`
+	Text      string   `json:"text,omitempty"`                                  // only for R-new
+	Source    string   `json:"source,omitempty" enum:"human,repository,design"` // only for R-new
+	SourceRef string   `json:"sourceRef,omitempty"`                             // only for R-new
+	Tasks     []string `json:"tasks"`
 }
 
 // CoverageFinding is one coverage finding. Requirement and BaselineRow are the
@@ -453,6 +459,22 @@ func checkCoverageFindings(fs []CoverageFinding, types []string) error {
 	return nil
 }
 
+// Both source fields may be absent on historical results.
+func checkCoverageSource(source, ref string) error {
+	if source == "" && ref == "" {
+		return nil
+	}
+	switch source {
+	case "human", "repository", coverageSourceDesign:
+		if strings.TrimSpace(ref) == "" {
+			return fmt.Errorf("sourceRef is required with source %q", source)
+		}
+		return nil
+	default:
+		return fmt.Errorf("source %q is not human, repository, or design", source)
+	}
+}
+
 func checkCoverageCanon(r CoverageCanonResult) error {
 	if r.Requirements == nil {
 		return fmt.Errorf("requirements is required")
@@ -463,6 +485,9 @@ func checkCoverageCanon(r CoverageCanonResult) error {
 			return fmt.Errorf("requirement %d: id %q is not R<n>", i, q.ID)
 		case strings.TrimSpace(q.Text) == "":
 			return fmt.Errorf("requirement %d has no text", i)
+		}
+		if err := checkCoverageSource(q.Source, q.SourceRef); err != nil {
+			return fmt.Errorf("requirement %s: %w", q.ID, err)
 		}
 	}
 	return nil
@@ -496,6 +521,11 @@ func checkCoverageReview(r CoverageReviewResult) error {
 			return fmt.Errorf("requirement %d: R-new needs its text", i)
 		case m.ID != "R-new" && len(m.Tasks) == 0 && !gaps[m.ID]:
 			return fmt.Errorf("requirement %s is unmapped and has no GAP finding with \"requirement\": \"%s\"", m.ID, m.ID)
+		case m.ID != "R-new" && (m.Source != "" || m.SourceRef != ""):
+			return fmt.Errorf("requirement %s: source belongs to the canonical row", m.ID)
+		}
+		if err := checkCoverageSource(m.Source, m.SourceRef); err != nil {
+			return fmt.Errorf("proposed requirement: %w", err)
 		}
 	}
 	return nil
@@ -511,16 +541,73 @@ func checkCoverageUnion(r CoverageUnionResult) error {
 	return checkCoverageFindings(r.Findings, coverageUnionTypes)
 }
 
-// CoverageCanonResultCheck, CoverageReviewResultCheck and CoverageUnionResultCheck are the
-// coverage results' submission checks.
+// checkCoverageCanonReuse compares submitted rows with the last accepted
+// canonical result in this design. Only rows already recorded without a
+// source may be copied without one in an obligation-enabled run.
+func checkCoverageCanonReuse(r, previous CoverageCanonResult, requireSource bool) error {
+	recorded := make(map[string]CoverageRequirement, len(previous.Requirements))
+	for _, q := range previous.Requirements {
+		recorded[q.ID] = q
+	}
+	seen := make(map[string]bool, len(r.Requirements))
+	for _, q := range r.Requirements {
+		if seen[q.ID] {
+			return fmt.Errorf("requirement %s appears more than once", q.ID)
+		}
+		seen[q.ID] = true
+		if prior, ok := recorded[q.ID]; ok {
+			if q.Source != prior.Source || oneLine(q.SourceRef) != oneLine(prior.SourceRef) {
+				return fmt.Errorf("requirement %s must retain its recorded source and sourceRef (source %q, sourceRef %q)", q.ID, prior.Source, prior.SourceRef)
+			}
+			if oneLine(q.Text) != oneLine(prior.Text) {
+				return fmt.Errorf("requirement %s must retain its recorded text", q.ID)
+			}
+		} else if q.Source == "" && requireSource {
+			return fmt.Errorf("requirement %s needs source and sourceRef", q.ID)
+		}
+	}
+	for _, q := range previous.Requirements {
+		if !seen[q.ID] {
+			return fmt.Errorf("requirement %s is missing: copy every recorded row", q.ID)
+		}
+	}
+	return nil
+}
+
+func coverageCanonResultCheck(checkReuse func(CoverageCanonResult, wf.Ctx) error) wf.Check[CoverageCanonResult] {
+	return wf.Checkf("coverage-canon-schema", func(r CoverageCanonResult, c wf.Ctx) error {
+		if err := checkCoverageCanon(r); err != nil {
+			return err
+		}
+		if checkReuse != nil {
+			return checkReuse(r, c)
+		}
+		return nil
+	}).Accepts(CoverageCanonResult{Requirements: []CoverageRequirement{
+		{ID: "R1", Text: "preserve the contract", Source: "human", SourceRef: "B1"},
+	}}).Refuses(CoverageCanonResult{}, "requirements is required")
+}
+
+func coverageReviewResultCheck(requireSource func(wf.Ctx) bool) wf.Check[CoverageReviewResult] {
+	return wf.Checkf("coverage-review-schema", func(r CoverageReviewResult, c wf.Ctx) error {
+		if err := checkCoverageReview(r); err != nil {
+			return err
+		}
+		for _, m := range r.Requirements {
+			if m.ID == "R-new" && m.Source == "" && requireSource != nil && requireSource(c) {
+				return fmt.Errorf("R-new %q needs source and sourceRef", m.Text)
+			}
+		}
+		return nil
+	}).Accepts(CoverageReviewResult{Requirements: []CoverageMapping{}, Findings: []CoverageFinding{}, NeedsSpec: []string{}}).
+		Refuses(CoverageReviewResult{}, "requirements is required (an empty list when the pass has none)")
+}
+
+// The standalone shape checks also accept legacy coverage records.
 var (
-	CoverageCanonResultCheck = wf.Checkf("coverage-canon-schema", func(r CoverageCanonResult, _ wf.Ctx) error { return checkCoverageCanon(r) }).
-					Accepts(CoverageCanonResult{Requirements: []CoverageRequirement{{ID: "R1", Text: "preserve the contract"}}}).
-					Refuses(CoverageCanonResult{}, "requirements is required")
-	CoverageReviewResultCheck = wf.Checkf("coverage-review-schema", func(r CoverageReviewResult, _ wf.Ctx) error { return checkCoverageReview(r) }).
-					Accepts(CoverageReviewResult{Requirements: []CoverageMapping{}, Findings: []CoverageFinding{}, NeedsSpec: []string{}}).
-					Refuses(CoverageReviewResult{}, "requirements is required (an empty list when the pass has none)")
-	CoverageUnionResultCheck = wf.Checkf("coverage-union-schema", func(r CoverageUnionResult, _ wf.Ctx) error { return checkCoverageUnion(r) }).
+	CoverageCanonResultCheck  = coverageCanonResultCheck(nil)
+	CoverageReviewResultCheck = coverageReviewResultCheck(nil)
+	CoverageUnionResultCheck  = wf.Checkf("coverage-union-schema", func(r CoverageUnionResult, _ wf.Ctx) error { return checkCoverageUnion(r) }).
 					Accepts(CoverageUnionResult{Findings: []CoverageFinding{}}).
 					Refuses(CoverageUnionResult{}, "findings is required (an empty list for none)")
 )

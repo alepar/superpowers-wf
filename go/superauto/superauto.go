@@ -2763,7 +2763,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		OnClassBackoff(wf.Unavailable, capUnread, 30*time.Second, time.Minute, 2*time.Minute))
 	wf.Consumes(redesignGate, stepArt)
 	wf.Consumes(redesignCode, ledgerArt, specArt, rmFix)
-	wf.Consumes(scopeAgent, ledgerArt, keysArt)
+	wf.Consumes(scopeAgent, ledgerArt, keysArt, reportArt)
 	wf.Consumes(scope, keysArt, filterArt, stepArt)
 	wf.Consumes(punch.Cmd, filterArt, rmFix)
 	wf.Consumes(punchRead, punchArt, epicArt)
@@ -3250,7 +3250,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 
 	// ------------------------------------------------ edges: S5.3, S5.4
 	scopeAgent.Spec(tieredPromptFile(stateOf(d, "ScopeAgent"), SkillPrompt("super-auto/scope-filter-prompt.md"),
-		wf.As("GOAL_AND_SCOPE", specArt), wf.As("CONFIRMED_FINDINGS", keysArt), wf.As("CLUSTERS", ledgerArt)),
+		wf.As("GOAL_AND_SCOPE", specArt), wf.As("CONFIRMED_FINDINGS", keysArt), wf.As("ROAST_REPORT", reportArt), wf.As("CLUSTERS", ledgerArt)),
 		wf.Attempts(2, scopeAgent.To(codeExit.Check, "scope filter failed twice: no routes, a gap").Optional().With(degrade("scope"))).
 			OnClass(wf.Blocked, scopeAgent.To(codeExit.Check, "scope filter blocked: no routes, a gap").Optional().With(degrade("scope"))), ScopeFilterResultCheck)
 	scopeAgent.RouteCases(topNext[ScopeAgent, ScopeFilterResult](scopeAgent.To(scope, "filter returned")))

@@ -2239,14 +2239,30 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// The orchestrator's steps of the 6.8 coverage round are states here: the
 	// canonical list before dispatch, two reviewers that each write their review,
 	// and the union that writes the findings file the divergence check reads.
+	canonCheck := coverageCanonResultCheck(func(r CoverageCanonResult, c wf.Ctx) error {
+		var previous CoverageCanonResult
+		if c.Count(coverageRound) > 0 {
+			previous = wf.OutputOf(c, covCanon)
+		}
+		return checkCoverageCanonReuse(r, previous, requireDesignObligation(c))
+	})
+	reviewCheck := coverageReviewResultCheck(requireDesignObligation)
 	covCanon.Spec(tieredPromptFile(stateOf(d, "CoverageCanon"), SkillPrompt("super-design/coverage-canon-prompt.md"),
 		wf.ChildInput(), spec, wf.Bound("ROUND", "{round}"),
 		wf.Bound("ROUND1_REQUIREMENTS_FILE", strings.ReplaceAll(inRecords(coverageCanonPath), "{round}", "1")),
 		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath))),
-		spentRetry(covCanon.To, covSpentCanon, "canonical requirement list failed twice", "canonical requirement list blocked: the round is spent"), CoverageCanonResultCheck)
-	covCanonNext := covCanon.To(covReview, "canonical list written: dispatch reviewer 1").Optional().With(
-		treeDumpEffect(wf.KeyOf("tree-dump", "coverage", "{epicId}", "{round}"), "{epicId}"))
-	covCanon.Then(covCanonNext)
+		spentRetry(covCanon.To, covSpentCanon, "canonical requirement list failed twice", "canonical requirement list blocked: the round is spent"), canonCheck)
+	canonFile := func(r CoverageCanonResult) wf.Effect {
+		return coverageFileEffect(wf.KeyWith("coverage-file", "canon", wf.Template("{round}")), canonArt.Path(), renderCoverageCanon(r))
+	}
+	covCanonNext := covCanon.To(covReview, "canonical list written: dispatch reviewer 1").Optional()
+	coverageDump := func(epic, round string) wf.Effect {
+		return treeDumpEffect(wf.KeyOf("tree-dump", "coverage", epic, round), epic)
+	}
+	covCanon.Route(func(r CoverageCanonResult, c wf.Ctx) wf.Edge[CoverageCanon] {
+		round := strconv.Itoa(c.Count(coverageRound) + 1)
+		return covCanonNext.With(canonFile(r), coverageDump(epicIDOf(c), round))
+	}, covCanonNext.With(canonFile(CoverageCanonResult{}), coverageDump("{epicId}", "{round}")))
 	reviewerInputs := func() []wf.Input {
 		return []wf.Input{wf.ChildInput(), spec,
 			wf.Bound("ROOT_GOAL_SHORT", "{slug}"), wf.Bound("BASELINE", "{baseline}"),
@@ -2259,24 +2275,23 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 			wf.Out(covCanon)}
 	}
 	covReview.Spec(tieredPromptFile(stateOf(d, "CoverageReview"), SkillPrompt("super-design/coverage-reviewer-prompt.md"), reviewerInputs()...),
-		spentRetry(covReview.To, covSpentReview, "coverage review failed twice", "coverage review blocked: the round is spent"), CoverageReviewResultCheck)
+		spentRetry(covReview.To, covSpentReview, "coverage review failed twice", "coverage review blocked: the round is spent"), reviewCheck)
 	covReview.ThenTo(covReview2, "reviewer 1 returned: dispatch reviewer 2")
 	covReview2.Spec(tieredPromptFile(stateOf(d, "CoverageReview2"), SkillPrompt("super-design/coverage-reviewer-prompt.md"), reviewerInputs()...),
-		spentRetry(covReview2.To, covSpentReview2, "coverage review failed twice", "coverage review blocked: the round is spent"), CoverageReviewResultCheck)
+		spentRetry(covReview2.To, covSpentReview2, "coverage review failed twice", "coverage review blocked: the round is spent"), reviewCheck)
 	covReview2.ThenTo(covUnion, "reviewer 2 returned")
 	covUnion.Spec(tieredPromptFile(stateOf(d, "CoverageUnion"), SkillPrompt("super-design/coverage-union-prompt.md"),
 		wf.ChildInput(), spec, wf.Bound("ROUND", "{round}"),
 		wf.Out(covCanon), wf.Out(covReview), wf.Out(covReview2), wf.Bound("PRECHECK", "{precheck}")),
 		spentRetry(covUnion.To, covSpentUnion, "coverage union failed twice", "coverage union blocked: the round is spent"), CoverageUnionResultCheck)
-	// The round's four files are rendered from the typed results, once, after the
-	// union: the tally and divergence scripts read them, no agent writes them.
+	// The canon file precedes the reviewers so a later round can reuse it even
+	// if the review stops here. The remaining files are rendered after the union.
 	covUnionNext := covUnion.To(covTally.Cmd, "two reviews unioned (a degraded round is advisory)")
 	renderRound := func(canon CoverageCanonResult, r1, r2 CoverageReviewResult, u CoverageUnionResult) []wf.Effect {
 		return []wf.Effect{
-			coverageFileEffect(wf.KeyWith("coverage-file", "canon", wf.Template("{round}")), canonArt.Path(), renderCoverageCanon(canon)),
 			coverageFileEffect(wf.KeyWith("coverage-file", "review-1", wf.Template("{round}")), review1Art.Path(), renderCoverageReview(r1)),
 			coverageFileEffect(wf.KeyWith("coverage-file", "review-2", wf.Template("{round}")), review2Art.Path(), renderCoverageReview(r2)),
-			coverageFileEffect(wf.KeyWith("coverage-file", "findings", wf.Template("{round}")), findingsArt.Path(), renderCoverageUnion(u)),
+			coverageFileEffect(wf.KeyWith("coverage-file", "findings", wf.Template("{round}")), findingsArt.Path(), renderCoverageUnion(u, canon)),
 		}
 	}
 	covUnion.Route(func(u CoverageUnionResult, c wf.Ctx) wf.Edge[CoverageUnion] {
@@ -2284,6 +2299,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	}, covUnionNext.With(renderRound(CoverageCanonResult{}, CoverageReviewResult{}, CoverageReviewResult{}, CoverageUnionResult{})...))
 	wf.Consumes(covTally.Cmd, canonArt, review1Art, review2Art)
 	wf.Consumes(covDiverge.Cmd, findingsArt)
+	wf.Consumes(covApply, findingsArt)
 	covTally.Route(
 		wf.On(DesignOK, covTally.To(covDiverge.Cmd, "requirements tallied")),
 		wf.On(DesignBadInput, covTally.To(covSpentScript, "requirements-tally: bad input")),
@@ -2310,7 +2326,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.On(DesignOK, covDiverge.To(covApplyBaseline, "divergence computed")),
 		wf.On(DesignBadInput, covDiverge.To(covSpentScript, "coverage-divergence: bad input")),
 	)
-	covApply.Spec(tieredPromptFile(stateOf(d, "CoverageApply"), SkillPrompt("super-design/coverage-apply-prompt.md"), wf.As("decompositionFrozen", wf.Out(frozen)), wf.ChildInput(), spec, wf.Out(covUnion),
+	covApply.Spec(tieredPromptFile(stateOf(d, "CoverageApply"), SkillPrompt("super-design/coverage-apply-prompt.md"), wf.As("decompositionFrozen", wf.Out(frozen)), wf.ChildInput(), spec,
 		wf.Bound("ROUND", "{round}"), wf.Bound("FINDINGS_FILE", inRecords(coverageFindingsPath)),
 		wf.Bound("COVERAGE_LEDGER", inRecords(coverageLedgerPath)), wf.Bound("ROOT_EPIC_ID", "{epicId}"),
 		wf.Bound("DUMP_PATH", inRecords(treeDumpPath)), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)),

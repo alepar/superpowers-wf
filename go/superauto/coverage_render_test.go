@@ -1,6 +1,7 @@
 package superauto
 
 import (
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -36,9 +37,9 @@ func TestRenderedCoverageFilesFeedTheScripts(t *testing.T) {
 	if want := "requirements: 2 · mapped: 2 · unmapped: 1 (R2)\nr-new: extra\n"; string(out) != want {
 		t.Errorf("tally output %q, want %q", out, want)
 	}
-	f1 := write("f1.md", renderCoverageUnion(CoverageUnionResult{Findings: review.Findings}))
-	f2 := write("f2.md", renderCoverageUnion(CoverageUnionResult{Findings: []CoverageFinding{}}))
-	if b, _ := os.ReadFile(f2); string(b) != "# no findings\n" {
+	f1 := write("f1.md", renderCoverageUnion(CoverageUnionResult{Findings: review.Findings}, CoverageCanonResult{}))
+	f2 := write("f2.md", renderCoverageUnion(CoverageUnionResult{}, CoverageCanonResult{}))
+	if b, _ := os.ReadFile(f2); string(b) != "# valid reviews: 0\n# no findings\n" {
 		t.Errorf("empty findings rendered %q", b)
 	}
 	out, err = exec.Command("bash", "../../skills/super-design/scripts/coverage-divergence", f1, f2).CombinedOutput()
@@ -66,5 +67,101 @@ func TestDivergenceKeepsRequirementGapsOnOneRowDistinct(t *testing.T) {
 	out, err := exec.Command("bash", "../../skills/super-design/scripts/coverage-divergence", one, both).CombinedOutput()
 	if err != nil || !strings.Contains(string(out), "findings: 1 → 2") || !strings.Contains(string(out), "novel: 1/2") {
 		t.Errorf("divergence: %v\n%s", err, out)
+	}
+}
+
+func TestCoverageProvenanceSurvivesRoundRecords(t *testing.T) {
+	var canon CoverageCanonResult
+	if err := json.Unmarshal([]byte(`{"requirements":[
+		{"id":"R8","text":"meaningful examples","source":"human","sourceRef":"B6"},
+		{"id":"R9","text":"pressure checks","source":"repository","sourceRef":"AGENTS.md / Skill Changes"},
+		{"id":"R48","text":"paired outcomes file","source":"design","sourceRef":"Evidence proposal"}
+	]}`), &canon); err != nil {
+		t.Fatal(err)
+	}
+	if err := checkCoverageCanon(canon); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"R8 [human: B6] meaningful examples",
+		"R9 [repository: AGENTS.md / Skill Changes] pressure checks",
+		"R48 [design: Evidence proposal] paired outcomes file",
+	} {
+		if !strings.Contains(renderCoverageCanon(canon), want) {
+			t.Errorf("canonical record missing %q: %s", want, renderCoverageCanon(canon))
+		}
+	}
+	var review CoverageReviewResult
+	if err := json.Unmarshal([]byte(`{"requirements":[{"id":"R-new","text":"a classifier","source":"design","sourceRef":"Research proposal","tasks":[]}],"findings":[],"needsSpec":[]}`), &review); err != nil {
+		t.Fatal(err)
+	}
+	if err := checkCoverageReview(review); err != nil {
+		t.Fatal(err)
+	}
+	if got := renderCoverageReview(review); !strings.Contains(got, "R-new: [design: Research proposal] a classifier → (unmapped)") {
+		t.Errorf("review proposal lost its source: %s", got)
+	}
+}
+
+func TestCoverageUnionRoutesOnlyAcceptedGaps(t *testing.T) {
+	canon := CoverageCanonResult{Requirements: []CoverageRequirement{
+		{ID: "R8", Source: "human", SourceRef: "B6", Text: "required examples"},
+		{ID: "R9", Source: "repository", SourceRef: "AGENTS.md", Text: "pressure checks"},
+		{ID: "R10", Source: "human", SourceRef: "B4", Text: "severity floor"},
+		{ID: "R48", Source: "design", SourceRef: "Draft", Text: "paired outcomes file"},
+	}}
+	u := CoverageUnionResult{Findings: []CoverageFinding{
+		{Type: "GAP", Requirement: "R48", BaselineRow: "B4", Evidence: "ledger is empty", ProposedFix: "fill it"},
+		{Type: "GAP", Requirement: "R8", BaselineRow: "B6", Evidence: "no docs control", ProposedFix: "add the example"},
+		{Type: "GAP", Requirement: "R9", Evidence: "required checks omitted", ProposedFix: "run pressure cases"},
+		{Type: "GAP", Requirement: "R10", BaselineRow: "B4", Evidence: "timeout drops floor", ProposedFix: "fix fallback"},
+		{Type: "flag-sweep", Label: "t1", Evidence: "flag-sweep: t1 flag", ProposedFix: "check task"},
+	}}
+	got := renderCoverageUnion(u, canon)
+	want := "# valid reviews: 0\nGAP · R8 / B6 · no docs control | fix: add the example\n" +
+		"GAP · R9 · required checks omitted | fix: run pressure cases\n" +
+		"GAP · R10 / B4 · timeout drops floor | fix: fix fallback\n" +
+		"flag-sweep · t1 · flag-sweep: t1 flag | fix: check task\n" +
+		"# advisory · GAP · R48 / B4 · ledger is empty | fix: fill it\n"
+	if got != want {
+		t.Errorf("findings:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+func TestCoverageUnnumberedDesignProposalStaysInMapping(t *testing.T) {
+	skills, _ := promptLintFiles(t)
+	body, err := os.ReadFile(filepath.Join(skills, "super-design", "coverage-reviewer-prompt.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	prompt := strings.Join(strings.Fields(string(body)), " ")
+	for _, want := range []string{
+		"A design `R-new` stays in the proposal mapping until it has a numbered ID.",
+		"Do not emit a label-only GAP for an unnumbered design proposal.",
+	} {
+		if !strings.Contains(prompt, want) {
+			t.Errorf("reviewer prompt lacks %q", want)
+		}
+	}
+	review := CoverageReviewResult{
+		Requirements: []CoverageMapping{
+			{ID: "R1", Tasks: []string{}},
+			{ID: "R-new", Text: "classifier", Source: "design", SourceRef: "Research", Tasks: []string{}},
+		},
+		Findings:  []CoverageFinding{{Type: "GAP", Requirement: "R1", BaselineRow: "B4", Evidence: "timeout drops floor", ProposedFix: "fix fallback"}},
+		NeedsSpec: []string{},
+	}
+	if err := checkCoverageReview(review); err != nil {
+		t.Fatal(err)
+	}
+	if got := renderCoverageReview(review); !strings.Contains(got, "R-new: [design: Research] classifier → (unmapped)") {
+		t.Errorf("review did not preserve the design proposal: %s", got)
+	}
+	canon := CoverageCanonResult{Requirements: []CoverageRequirement{
+		{ID: "R1", Text: "severity floor", Source: "human", SourceRef: "B4"},
+	}}
+	union := CoverageUnionResult{Valid: 2, Findings: review.Findings}
+	if got, want := renderCoverageUnion(union, canon), "# valid reviews: 2\nGAP · R1 / B4 · timeout drops floor | fix: fix fallback\n"; got != want {
+		t.Errorf("repair input %q, want %q", got, want)
 	}
 }

@@ -38,7 +38,7 @@ Task tool (general-purpose), model tier: strong:
     bead's `owns:` / `consumes:` / `boundary contract:` lines and `- [ ]` acceptance lines beneath it; the whole tree arrives inside one fenced block, so the `owns:` lines are literal text (a name such as `*canvas.Canvas` is the name, not markdown emphasis)]
 
     ## Requirements (canonical)
-    [The canonical step's result, in the Inputs block above: the orchestrator's R1…Rn list as `requirements`, one observable outcome each. Map every R-id in it.]
+    [The canonical step's result, in the Inputs block above: the orchestrator's R1…Rn list as `requirements`, one observable outcome each with its source and source reference when available. Map every R-id in it; its canonical source stands.]
 
     ## Precomputed graph checks
     [PRECHECK — the `coverage-precheck` output for this round.] The caller has already filed
@@ -65,13 +65,20 @@ Task tool (general-purpose), model tier: strong:
 
     ## Checks
 
-    0. **Requirement mapping.** First decompose the root goal yourself, from the Goals section
-       alone, into its necessary outcomes. Then map each canonical requirement to the task ids
-       that deliver it, and propose each outcome of yours that the list lacks as
-       `R-new: <text>`. Never renumber an existing id.
+    0. **Requirement mapping.** Read the human request and applicable repository instructions
+       for necessary outcomes, and the spec for design choices. Map each canonical row to the
+       task ids that deliver it. For a genuinely new outcome, propose `R-new` with `source`
+       (`human`, `repository`, `design`) and `sourceRef` (the baseline row or request, repository
+       path and clause, or proposal section). Never renumber an existing id or change its source.
+       A design `R-new` stays in the proposal mapping until it has a numbered ID.
+       Do not emit a label-only GAP for an unnumbered design proposal.
     1. **GAP.** A goal outcome or canonical requirement that no task delivers. Use a premortem
        to look for it: the whole tree was executed and the goal still was not met — why? Check
-       too that some thin set of tasks runs end to end, not only that every part exists.
+       too that some thin set of tasks runs end to end, not only that every part exists. Report
+       an unmapped design choice under its design R-id as advisory. If an accepted outcome
+       fails independently, report a separate GAP against its own human or repository row.
+       Show which direct check fails in the supported product path with the optional mechanism
+       or artifact removed. For a required example or check, show the obligation it serves.
     2. **ORPHAN.** A task that serves no goal outcome. Tasks titled `Seam contract:`,
        `Seam integration:`, `Split file:`, `Integration sweep:` or `Configuration smoke:` serve
        the boundary, file or tree they name and are never orphans.
@@ -110,8 +117,9 @@ Task tool (general-purpose), model tier: strong:
     renders the review file from it. No markdown, no prose outside the object.
 
     - `requirements`: array, one entry per canonical id, as `{"id": "R1", "tasks": ["bd-101", "bd-104"]}`.
-      An unmapped requirement has `"tasks": []` and also appears as a GAP finding. Each
-      outcome of yours the list lacks is `{"id": "R-new", "text": "<text>", "tasks": ["bd-107"]}`.
+      An unmapped numbered requirement has `"tasks": []` and also appears as a GAP finding.
+      An unmapped design proposal has `"tasks": []` on its `R-new` mapping. Report an independent
+      accepted failure under its canonical id or actual baseline row. Each outcome the list lacks is `{"id": "R-new", "text": "<text>", "source": "human", "sourceRef": "B1", "tasks": ["bd-107"]}`.
     - `findings`: array, one entry per finding, each `{"type", "requirement", "baselineRow", "label", "evidence", "proposedFix"}`; put the R-id in `requirement` and a baseline row id in `baselineRow`, and write any words in `label`, for example `{"type": "GAP", "requirement": "R2", "baselineRow": "B1", "label": "cross-platform terminal", ...}`:
       - **type:** `GAP` | `ORPHAN` | `UNOWNED-SEAM`
       - **requirement:** the R-id (`R<n>`) the finding is about; omit it when there is none
