@@ -42,24 +42,24 @@ Gates row says so. A root epic's `sp_smoke` command (set by super-design) runs b
 - Models the person names ("sonnet for everything", "opus for review"): `.superpowers/bin/super models superauto` prints the run flag, its keys, the steps each tier runs and the steps that keep their own effort. Map their words to keys; before starting, state the map back quoting, for each changed tier, the steps that output lists under it, and get their confirmation when that is broader than their words or names a tier this entry does not use.
 - `--options <file>` (JSON) overrides the option defaults: autonomous, both roasts on.
 - The binary resolves prompts and scripts; old `skillsRoot` params do not select them.
-- For missing or alternate assets, pass `--assets <abs path to skills/>` on run,
-  `resume --adopt`, and later run-driving commands; emitted commands carry it.
+- For missing or alternate assets, pass `--assets <abs path to skills/>` on run, `resume --adopt`, and later run-driving commands. Emitted commands carry it.
 - After rebuilding the binary, re-run `super install --into .` so the repo holds the new one.
 
 ## Follow next
 Run `.superpowers/bin/super next --state-dir .superpowers/state/superauto` and
-follow the bootstrap it prints, exactly. If you run fewer children at once than your harness allows (a cap in your instructions, a provider's concurrency limit), add `--children <k>` to every `next` of the loop, `k` the lowest such cap: `next` then offers at most `k` less your running children and blocks until one finishes. When the run ends, the ended line is followed by `handback:`, `records:` and `report:` lines: the handback (`handback.md` in the run's `records/` directory) is your final report to the person; relay it whole, ending with its `records:` and `report:` lines. The workflow decides when a phase is over, not you: a roast that has not converged, a design that still has findings or a slow or costly round never ends the run. Keep running `next` and doing what it prints until it prints the ended line; at its own caps the workflow carries on with what is still open recorded as not ready. While `next` has units handed out to you, starting their children is the next thing to do: do not write a report or end your turn in their place.
+follow the bootstrap it prints, exactly. If you run fewer children at once than your harness allows (a cap in your instructions, a provider's concurrency limit), add `--children <k>` to every `next` of the loop, `k` the lowest such cap: `next` then offers at most `k` less your running children and blocks until one finishes. When the run ends, the ended line is followed by `handback:`, `records:` and `report:` lines: the handback (`handback.md` in the run's `records/` directory) is your final report to the person; relay it whole, ending with its `records:` and `report:` lines. The workflow decides when a phase is over, not you: a roast that has not converged, a design that still has findings or a slow or costly round never ends the run. Keep running `next` and doing what it prints; at its own caps the workflow carries on with what is still open recorded as not ready. While `next` has units handed out to you, starting their children is the next thing to do: do not write a report or end your turn in their place.
+
+Ask for help only when `wf next` explicitly requires a person for a gate, manual verification, or a retry-or-stop halt.
+Relay the request and any choices, wait for their reply even in an unattended run, then follow the printed instructions with their response. Never answer a question meant for a person yourself.
+Settle verification assigned to you. Route a finding's tradeoff, a reviewer's “needs a decision,” or a report's open question through finding handling. Keep driving and start any offered children.
 
 ## Harness notes
-- The engine finds each child's session, agent id and transcript itself, from its claim token.
-  Never pass `--session`, `--agent` or `--transcript`; a child adds `--usage` to its done only as its prompt says.
+- The engine finds each child's session, agent ID and transcript from its claim token. Never pass `--session`, `--agent` or `--transcript`. A child adds `--usage` to done only as its prompt says.
 - Spawn each child with the `Agent(...)` call `next` prints, unchanged. Its `subagent_type: general-purpose` is the `agentType` the instruction names. On Codex there is none.
 - On Codex, an unattended run's coordinator runs with `approval_policy = "never"` in the `workspace-write` sandbox: children inherit both and cannot be set apart, and a child's approval prompt never reaches the coordinator, so it would hang the run, while a write outside the roots fails visibly. The roots must cover every routine write target (worktrees, state dir, git's common and worktree dirs, the bd store, the Go caches, TMPDIR); `super run`'s `write-roots` preflight refuses a layout it cannot write. See using-superpowers/references/codex-tools.md, "Approval and sandbox in unattended runs".
 
 ## Resume
-After an interruption, a new session or a crash, run the same `next` command again and follow the
-bootstrap. Never start a different run in a state dir that already has one; an ended run's `resume`
-line (in its ended instruction) starts its successor, which carries the ended run's records over.
+After an interruption, a new session or a crash, run the same `next` command and follow its bootstrap. Never start a different run in an occupied state dir. For an ended run, use its printed `resume` line to start a successor and carry over its records.
 
 ## Where state lives
 - Status: `.superpowers/bin/super wf status --state-dir .superpowers/state/superauto` (`--json`: JSON).

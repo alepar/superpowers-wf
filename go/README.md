@@ -20,7 +20,7 @@ The live eval tier builds `cmd/super` and runs `super eval tinycalc prepare|veri
 
 Give an agent coordinator this launch instruction, for every harness:
 
-> Drive this workflow run until it ends or asks for a person. Start sub-agents whenever it asks you to. Never answer a question meant for a person yourself.
+> Follow `wf next` and start the children it offers. Ask for help only when `wf next` explicitly requires a person, and wait for their reply. Leave finding tradeoffs and open report questions to the workflow and keep driving.
 
 Post-merge: after the coordinator lands `wf-impl/remove-client` on super-workflow main, run
 `git config --unset superpowers-wf.engineDir`; link-engine then resolves the sibling main checkout.

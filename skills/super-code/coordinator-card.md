@@ -2,9 +2,16 @@
 
 If you are a dispatched child agent (implementer, reviewer, triage, assembler or any other subagent), this block is not for you: ignore it and follow your dispatch.
 
-You coordinate a super-code or super-auto run. Your context was compacted or this is a fresh turn; this card and the `## Run state` block after it are what you need to continue. Continue from them, then from `run.md`'s `phase` or the ledger. Do not restart, re-plan, or re-read whole documents.
+Resume the super-code or super-auto run from this card and the `## Run state` block. For legacy runs, use `run.md` or the ledger. Do not restart, re-plan, or re-read whole documents.
 
-## Loop
+## Installed workflow binary
+
+Follow `wf next` for dispatch and recovery.
+
+- Pause for a person only when `wf next` explicitly requires one. This includes a person gate, manual verification, or a halt that asks whether to retry or stop. Relay the request and any choices, and wait for the person's reply even in an unattended run. Follow the printed instructions with their response. Settle any verification that `wf next` assigns to you.
+- A finding's tradeoff, a reviewer's “needs a decision,” or a report's open question goes through the workflow's finding handling. Keep driving and start any offered children.
+
+## Legacy coordinator loop
 
 - While a coordinator Workflow runs, it owns this loop (dispatch, refill, merge): you wait, watch and keep the keepalive, and do not start, refill or merge tasks yourself.
 - Keep `config.concurrency` chains full, within the hot-file cap. After every landing and every split, refill from `ready-in-tree`: start every ready task a free slot allows.
@@ -43,7 +50,7 @@ Every dispatch you write ends with the final-answer line: one verdict line plus 
 
 ## When you are unsure
 
-- In an unattended run nobody answers questions. Choose the reading the ledger, bead and brief best support, record it as an assumption in the ledger or report, and continue.
+- In an unattended run, if `wf next` has no request for a person and ordinary ambiguity remains, choose the reading the ledger, bead and brief best support, record it as an assumption in the ledger or report, and continue.
 - Under super-auto, before building anything to satisfy a check, name its source (`user` with a quote, `skill`, or `agent`; super-auto SKILL.md §Who required each check). An `agent` check runs only through an existing command (a broken one only when the human's request names that specific validation, repaired and run once), never through a new harness, runner, oracle or eval, and never repeatedly until it passes: record it under `agentChecks:` and keep moving toward hand-back. A confirmed product defect is not a check.
 - First question: is the answer in the state block above? If not, which script in the next section answers it? Run that, read its few lines, and act.
 - Second question: does the answer need a child? Plans, specs, code and diffs are judged by a reviewer or roast child handed the paths, not by you. Your job is routing: who runs next, what merges next, what to wait for.

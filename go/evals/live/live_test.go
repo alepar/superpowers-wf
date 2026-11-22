@@ -332,7 +332,7 @@ func TestPreparePrintsFilledPrompt(t *testing.T) {
 		"Run id: " + p.run,
 		"State dir (absolute): " + p.stateDir,
 		"Binary: " + p.super + " wf",
-		"When `finish/Menu` appears, ask the person and wait for their reply.",
+		"When `wf next` prints the `finish/Menu` person gate, ask the person and wait for their reply.",
 		"Relay only the answer they chose",
 		"Never answer a question meant for a person yourself.",
 		"--state-dir " + p.stateDir,
@@ -1109,11 +1109,48 @@ func TestPromptAssetPathsSurviveShell(t *testing.T) {
 	}
 }
 
+func TestCoordinatorPromptsDistinguishPersonRequestsFromFindings(t *testing.T) {
+	for name, prompt := range map[string]string{
+		"fresh":  live.FillPrompt("run-1", "/state", "super", "/assets"),
+		"resume": live.ResumePrompt("super", "/state", "/assets"),
+	} {
+		t.Run(name, func(t *testing.T) {
+			for _, want := range []string{
+				"only when `wf next` explicitly requires a person",
+				"a person gate, manual verification, or a halt that asks whether to retry or stop",
+				"tradeoff", "needs a decision", "open question", "start any offered children",
+			} {
+				if !strings.Contains(prompt, want) {
+					t.Errorf("prompt lacks %q", want)
+				}
+			}
+		})
+	}
+}
+
+func TestCoordinatorCardAfterCompaction(t *testing.T) {
+	card, err := os.ReadFile("../../../skills/super-code/coordinator-card.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"Pause for a person only when `wf next` explicitly requires one",
+		"a person gate, manual verification, or a halt that asks whether to retry or stop",
+		"Relay the request and any choices, and wait for the person's reply even in an unattended run.",
+		"Keep driving and start any offered children.",
+		"## Legacy coordinator loop\n\n- While a coordinator Workflow runs",
+		"In an unattended run, if `wf next` has no request for a person and ordinary ambiguity remains",
+	} {
+		if !strings.Contains(string(card), want) {
+			t.Errorf("re-injected card lacks %q", want)
+		}
+	}
+}
+
 func TestFillPromptReservedGateRelaysPersonChoice(t *testing.T) {
 	prompt := live.FillPrompt("run-1", "/state", "super", "/assets")
 	for _, want := range []string{
-		"Drive this workflow run until it ends or asks for a person. Start sub-agents whenever it asks you to. Never answer a question meant for a person yourself.",
-		"When `finish/Menu` appears, ask the person and wait for their reply.",
+		"When `wf next` prints the `finish/Menu` person gate, ask the person and wait for their reply.",
 		"Relay only the answer they chose",
 	} {
 		if !strings.Contains(prompt, want) {

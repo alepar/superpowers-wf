@@ -97,7 +97,7 @@ phase), never by `go test`.
    is `COORDINATOR.md` in the super-workflow engine repository (the printed prompt is
    `coordinator-prompt.md`). Use this launch instruction:
 
-   > Drive this workflow run until it ends or asks for a person. Start sub-agents whenever it asks you to. Never answer a question meant for a person yourself.
+   > Follow `wf next` and start the children it offers. Ask for help only when `wf next` explicitly requires a person, and wait for their reply. Leave finding tradeoffs and open report questions to the workflow and keep driving.
 
    At `finish/Menu`, the coordinator asks the person and waits for their reply.
    It may relay only the answer the person chose; it must not choose an answer itself.

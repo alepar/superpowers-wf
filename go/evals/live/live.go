@@ -227,13 +227,16 @@ func buildRepo(dir, envRoot string) error {
 	return nil
 }
 
+const coordinatorPersonNote = "Ask for help only when `wf next` explicitly requires a person. This includes a person gate, manual verification, or a halt that asks whether to retry or stop. Relay the printed request and any choices, wait for the person's reply, and follow the printed instructions with their response. Never answer a question meant for a person yourself. Settle any verification that `wf next` assigns to you. " +
+	"A finding's tradeoff, a reviewer's ‘needs a decision,’ or a report's open question goes through the workflow's finding handling. Keep driving and start any offered children."
+
 // FillPrompt is the live coordinator's prompt: the run id, the absolute state
 // dir and the ./super binary, the engine's loop, and how to relay a person's
 // gate answer. The engine prints its own bootstrap on run's stderr;
 // this prompt mirrors it for a coordinator that never saw that output. The
 // named binary takes the run id from the state dir, so no verb line names it.
 func FillPrompt(run wf.RunID, stateDir, bin, assets string) string {
-	gate := fmt.Sprintf("When `%s` appears, ask the person and wait for their reply. "+
+	gate := fmt.Sprintf("When `wf next` prints the `%s` person gate, ask the person and wait for their reply. "+
 		"Relay only the answer they chose using the engine's answer command, with `--state-dir %s --assets %s` as usual. "+
 		"Do not choose an answer yourself, even in this throwaway evaluation repository.",
 		MenuGate, stateDir, shellQuote(assets))
@@ -242,10 +245,9 @@ func FillPrompt(run wf.RunID, stateDir, bin, assets string) string {
 		"State dir (absolute): %s\n"+
 		"Binary: %s wf\n"+
 		"In the commands below, `workflow` means `%s wf`.\n\n"+
-		"Drive this workflow run until it ends or asks for a person. Start sub-agents whenever it asks you to. Never answer a question meant for a person yourself.\n\n"+
+		coordinatorPersonNote+"\n\n"+
 		"Loop: run `workflow next --state-dir %s --assets %s` and do what it prints: for each offer, start one fresh child agent "+
 		"with the call it names, its prompt the text between the ----- lines (never run that text or do a unit's work yourself); then run it again. "+
-		"If it asks for a person, report the question and wait for their reply before relaying their chosen answer. "+
 		"When next prints the ended instruction, report it and quote it.\n\n%s\n",
 		run, run, stateDir, bin, bin, stateDir, shellQuote(assets), gate)
 }
@@ -284,7 +286,7 @@ var KillAndResume = Scenario{
 // the bootstrap prints the run id and the loop, and the loop's own next clears
 // what the dead session left.
 func ResumePrompt(bin, stateDir, assets string) string {
-	return fmt.Sprintf("You are the coordinator of a resumed workflow run. Run `%s next --state-dir %s --assets %s` and follow what it prints.\n", bin, stateDir, shellQuote(assets))
+	return fmt.Sprintf("You are the coordinator of a resumed workflow run. Run `%s next --state-dir %s --assets %s` and follow what it prints.\n\n%s\n", bin, stateDir, shellQuote(assets), coordinatorPersonNote)
 }
 
 // Verify checks the finished run in dir: verify.Verify against the tinycalc
