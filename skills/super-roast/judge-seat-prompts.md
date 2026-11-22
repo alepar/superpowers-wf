@@ -92,10 +92,10 @@ when the initial pair does not agree, including inconclusive or lost seats.
   behaviour, not this.
 
 ## Output contract (exact — return one JSON object matching this shape, no prose outside it)
-`{"verdict": "CONFIRM" | "REJECT" | "UNVERIFIED", "severity": "Blocking" | "Should-fix" | "Nit" | "FYI", "evidence": "<string>", "command": "<PR reproduce command>", "output": "<its observed failing output>", "scenario": "<design reproduce worked scenario>"}`
+`{"verdict": "CONFIRM" | "REJECT" | "UNVERIFIED", "severity": "Blocking" | "Should-fix" | "Nit" | "FYI", "evidence": "<string>", "command": "<PR reproduce command>", "output": "<its observed failing output>", "scenario": "<design reproduce worked scenario>", "obligation": {"requirement": "...", "failure": "...", "directCheck": "..."}}`
 
 `command` and `output` are required for a PR reproduce CONFIRM; `scenario` is required
-for a design reproduce CONFIRM. Other seats and verdicts may omit these fields.
+for a design reproduce CONFIRM. Other seats and verdicts may omit these fields. Obligation evidence is optional and applies to reproduce CONFIRM.
 
 - `verdict: "CONFIRM"` — the finding is real and material. `severity` is your judgment from
   the scale above. `evidence` carries the demonstration/evidence (for an external-fact
@@ -113,10 +113,13 @@ for a design reproduce CONFIRM. Other seats and verdicts may omit these fields.
 
 ```
 ## Your seat: REPRODUCE
-In PR mode, build a one-off test or small main in your assigned scratch directory
+
+For a run input with `requireObligation: true`, reproduce tries the existing direct acceptance check before writing any scratch reproduction. An existing check that fairly shows the failure can supply the exact command and failing output. For a confirmed finding that requires work, add `obligation` to the vote. Set `requirement` to the person-stated or accepted requirement by ID and name or quote, `failure` to the failure the direct evidence shows under supported conditions, and `directCheck` to the check tried first. In design mode, the direct check can be the worked scenario against the accepted requirement. Keep the supported severity on a confirmed finding even when there is no obligation.
+
+In PR mode, use the existing direct check in an obligation-enabled run when it shows the failure. Otherwise build a one-off test or small main in your assigned scratch directory
 that exercises the captured code and exposes this finding. Read the relevant code to
 construct a fair case. Run it and return its exact command and observed failing output
-in `command` and `output`. CONFIRM requires that run to demonstrate the material defect;
+in `command` and `output`. CONFIRM requires the recorded check or the scratch run to demonstrate the material defect;
 a compile/setup error or an unrelated failing assertion is not reproduction evidence.
 A fair case that passes supports REJECT. If you cannot construct or run a fair case,
 return UNVERIFIED, even if static reasoning or another judge suggests the bug is real,

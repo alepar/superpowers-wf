@@ -215,3 +215,7 @@ output exactly as `wf done` would and records nothing. Fix what it names and val
 it says ok. A `wf done` that exits 5 has spent your attempt: report and stop. A refused `wf` command
 that says your attempt is still open tells you what to do: do it and run it again; never re-run a
 command that was accepted. A verdict that validate refuses is fixed in form or ends with `wf failed`.
+
+## Obligation for task-review demands
+
+When `REQUIRE_OBLIGATION` is true, run the existing direct task acceptance check first. For each new required demand in `NEEDS_FIX`, return a `demands` row with `reason` and `obligation`. In the obligation object, give `requirement` (accepted ID and name, or the person's wording), `failure` (observed failure on supported input), and `directCheck` (what direct check you already tried). For verification-only work, rely on the recorded direct check when it is applicable to the reviewed head. An adjacent or hypothetical concern may be returned as a demand without an obligation and stays advisory. The reason for `INVALID` still describes the unavailable review and its evidence. The existing task acceptance and head checks apply.

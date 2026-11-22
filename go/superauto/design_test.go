@@ -394,11 +394,15 @@ func designThroughCoverage() []wftest.Step {
 
 // designHarness runs super-design as a child of a one-state parent, as the top
 // level does, mapping each design outcome to a terminal of the same name.
-func designHarness(handedIn string) *wf.Def {
+func designHarness(handedIn string, configure ...func(DesignInput) DesignInput) *wf.Def {
 	d := wf.New("design-harness")
 	opts := wf.Options[Options](d)
 	sub := wf.NewSub[harnessRun](d, buildDesign(fakeRoast()), func(c wf.Ctx) DesignInput {
-		return DesignInput{Goal: "demo goal", EpicID: handedIn, Options: wf.OptionsOf(c, opts), IntegrationWorktree: "/wt"}
+		in := DesignInput{Goal: "demo goal", EpicID: handedIn, Options: wf.OptionsOf(c, opts), IntegrationWorktree: "/wt"}
+		if len(configure) != 0 {
+			return configure[0](in)
+		}
+		return in
 	})
 	ready := wf.NewTerminal[DesignReady](d, wf.Success)
 	review := wf.NewTerminal[DesignReview](d, wf.Success)

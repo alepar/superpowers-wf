@@ -171,7 +171,7 @@ func TestPhaseBoundariesWriteRunMD(t *testing.T) {
 
 func TestRunOptionsTyped(t *testing.T) {
 	v := topView(t)
-	want := []string{"Autonomous bool", "PlanOneShot bool", "SkipPlanRoast bool", "SkipCodeRoast bool"}
+	want := []string{"RequireObligation bool", "Autonomous bool", "PlanOneShot bool", "SkipPlanRoast bool", "SkipCodeRoast bool"}
 	if !slices.Equal(v.Options, want) {
 		t.Errorf("options %v, want %v", v.Options, want)
 	}
@@ -675,6 +675,7 @@ func topSkillsRoot(t *testing.T) string {
 // topRun is one scripted top-level run: its params, world and the paths the
 // world answers for.
 type topRun struct {
+	requireObligation    bool
 	onApply              func(wf.ExternalEffect)
 	rejectFinalProof     bool
 	rejectDiagnosisProof bool
@@ -755,7 +756,11 @@ func newTopRunWithRecords(t *testing.T, sk, root string) *topRun {
 
 func (r *topRun) run(t *testing.T, o Options, steps ...wftest.Step) *wftest.Trace {
 	t.Helper()
-	return wftest.New(fakedDefinition(), wftest.WithOptions(o), wftest.WithAssets(r.skills), wftest.WithParams(r.params), wftest.WithWorld(r.world), wftest.WithTB(t)).Run(steps...)
+	def := fakedDefinition()
+	if r.requireObligation {
+		def = buildDefinition(fakeDesign(), fakeCode(), fakeRoast(), fakeRedesign(), Finish(), true)
+	}
+	return wftest.New(def, wftest.WithOptions(o), wftest.WithAssets(r.skills), wftest.WithParams(r.params), wftest.WithWorld(r.world), wftest.WithTB(t)).Run(steps...)
 }
 
 // roastFinding is a confirmed finding of a scripted roast report.
@@ -1190,7 +1195,7 @@ func TestRunMDWritesUseFieldTableNames(t *testing.T) {
 	// root is the finish root gate's decision (findings-contract plan VI).
 	// predecessor is a successor run's line (escalation-and-recovery C1).
 	// finishSuite is why Finish's suite did not verify the tip (fix-loop-depth §8).
-	table := []string{"phase", "epic", "roastCodeExit", "roastCodeCapped", "baseAbsorbed", "sweepFix", "root", "predecessor", "finishSuite", "coordinator", "handoff"}
+	table := []string{"phase", "epic", "roastCodeExit", "roastCodeCapped", "baseAbsorbed", "sweepFix", "root", "predecessor", "finishSuite", "coordinator", "handoff", "productDone"}
 	found := map[string]bool{}
 	walkDefs(topView(t), func(dv wf.DefView) {
 		for _, s := range dv.States {

@@ -1,6 +1,6 @@
 {
  "definition": "superroast",
- "hash": "sha256:47a4a7e2e0ad62ed",
+ "hash": "sha256:4fcc7bddfe1e9870",
  "sources": {
   "journals": [
    "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
@@ -35,17 +35,17 @@
  },
  "summary": {
   "states": 66,
-  "edges": 120,
-  "denominator": 120,
+  "edges": 122,
+  "denominator": 122,
   "triggers": {
-   "derived": 120
+   "derived": 122
   },
   "drivers": {
    "child-exit": 16,
    "command-exit": 14,
-   "failure-class": 23,
+   "failure-class": 24,
    "observation": 31,
-   "retry-exhausted": 23,
+   "retry-exhausted": 24,
    "unit-result": 13
   },
   "covered": {
@@ -55,8 +55,8 @@
   },
   "tiers": {
    "engine": {
-    "edges": 87,
-    "known": 87,
+    "edges": 89,
+    "known": 89,
     "covered": 39
    },
    "model": {
@@ -3771,6 +3771,7 @@
    "path": "superroast/super-roast/RoastEnforce",
    "kind": "compute",
    "output": "RoastEnforced",
+   "retry": "1",
    "default": {
     "op": "compute",
     "state": "superroast/super-roast/RoastEnforce",
@@ -3833,6 +3834,52 @@
      "coverage": {
       "checker": true,
       "recorded": 7
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastEnforce/edge[1]",
+     "from": "superroast/super-roast/RoastEnforce",
+     "to": "RoastDegraded",
+     "label": "report rendering unavailable",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastEnforce",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastEnforce/edge[2]",
+     "from": "superroast/super-roast/RoastEnforce",
+     "to": "RoastDegraded",
+     "label": "report evidence unavailable",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastEnforce",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
      }
     }
    ]

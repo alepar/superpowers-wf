@@ -115,3 +115,7 @@ Task tool (general-purpose):
 
 **Reviewer returns:** one checked row per child, optional complete size corrections,
 and a decomposition verdict with evidence. The engine computes promotions.
+
+## Required repair demands
+
+When the input has `requireObligation: true`, return each `ISSUES` demand as a `demands` row with `reason` and an optional `obligation`. For required work the obligation names the accepted requirement in `requirement`, the supported failure in `failure`, and the direct check tried first in `directCheck`. Include other issues without an obligation so they stay visible. Use only the structured demands for this mode. The legacy issues strings are advisory. Treat proposed work-producing promotions and splits the same way, and attach the obligation to their verdict row.

@@ -260,6 +260,7 @@ type RoastIdentityVote struct {
 // members as the 6.8 mergeGroup does. ID is the engine's key for the
 // finding's panel: "f" and its 1-based position in rank order.
 type RoastFinding struct {
+	RequireObligation  bool     `json:"requireObligation,omitempty"`
 	ID                 string   `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 	LedgerID           string   `json:"ledgerId,omitempty"` // proposal from dedupe
 	Claim              string   `json:"claim"`
@@ -279,19 +280,20 @@ type RoastFinding struct {
 // claim and evidence, without suggestedSeverity, previouslyRejected or
 // lanes, so none of them anchors a verdict (invariant 4).
 type RoastBlindFinding struct {
-	ID       string `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
-	Claim    string `json:"claim"`
-	Location string `json:"location"`
-	Category string `json:"category"`
-	External bool   `json:"external"`
-	Evidence string `json:"evidence"`
-	Kind     string `json:"kind,omitempty"`
-	Spike    string `json:"spike,omitempty"`
+	RequireObligation bool   `json:"requireObligation,omitempty"`
+	ID                string `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
+	Claim             string `json:"claim"`
+	Location          string `json:"location"`
+	Category          string `json:"category"`
+	External          bool   `json:"external"`
+	Evidence          string `json:"evidence"`
+	Kind              string `json:"kind,omitempty"`
+	Spike             string `json:"spike,omitempty"`
 }
 
 // blind is the finding a seat judges.
 func (f RoastFinding) blind() RoastBlindFinding {
-	return RoastBlindFinding{ID: f.ID, Claim: f.Claim, Location: f.Location, Category: f.Category,
+	return RoastBlindFinding{RequireObligation: f.RequireObligation, ID: f.ID, Claim: f.Claim, Location: f.Location, Category: f.Category,
 		External: f.External, Evidence: f.Evidence, Kind: f.Kind, Spike: f.Spike}
 }
 
@@ -510,14 +512,15 @@ func findingKey(rank int) string { return fmt.Sprintf("f%09d", rank+1) }
 // carries severity FYI. Seat is not asked of the agent: the seat's Yields
 // set it from the seat's input.
 type RoastSeatVote struct {
-	Seat        string `json:"seat,omitempty"`
-	Verdict     string `json:"verdict"`
-	Severity    string `json:"severity"`
-	Evidence    string `json:"evidence"`
-	PreExisting bool   `json:"preExisting,omitempty"`
-	Command     string `json:"command,omitempty"`
-	Output      string `json:"output,omitempty"`
-	Scenario    string `json:"scenario,omitempty"`
+	Obligation  *Obligation `json:"obligation,omitempty"`
+	Seat        string      `json:"seat,omitempty"`
+	Verdict     string      `json:"verdict"`
+	Severity    string      `json:"severity"`
+	Evidence    string      `json:"evidence"`
+	PreExisting bool        `json:"preExisting,omitempty"`
+	Command     string      `json:"command,omitempty"`
+	Output      string      `json:"output,omitempty"`
+	Scenario    string      `json:"scenario,omitempty"`
 }
 
 // RoastPanelVerdict carries agreement or the refute tiebreak decision.
@@ -1719,6 +1722,10 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		judged, unjudged, overflowed := judgeSelect(out.Findings, judgeCapValue(c.Param(judgeCapP)))
 		out.Findings, out.Unjudged, out.Overflowed = judged, append(out.Unjudged, unjudged...), overflowed
 		out.Files, err = findingFiles(out.Findings)
+		for index := range out.Findings {
+			out.Findings[index].RequireObligation = in.Options.RequireObligation
+		}
+
 		return out, err
 	})
 	judgeItems.Observes(filterLedger, filterSpec)
@@ -1792,6 +1799,15 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			}
 		}
 		round := judgedConfirmed(items.Findings, panels)
+		if in.Options.RequireObligation {
+			round = admittedReportFindings(round)
+			cov.Blocking = 0
+			for _, f := range round {
+				if f.Severity == SeverityBlocking {
+					cov.Blocking++
+				}
+			}
+		}
 		cov.RoundConfirmed = len(keptReportFindings(round))
 		cov.OpenConfirmed = len(openConfirmed(round, disposition))
 		cov.LowCoverage = cov.LowCoverage || cov.NotVerifiedCount > 0 // a lost judge or seat is a lost stage
@@ -1820,6 +1836,12 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		}
 		if !cov.ReadinessComplete {
 			cov.Qualifiers = append(cov.Qualifiers, "review readiness incomplete")
+		}
+		if in.Options.RequireObligation && cov.OpenConfirmed == 0 {
+			cov.Qualifiers = append(cov.Qualifiers, noAdmittedWorkQualifier)
+		}
+		if in.Options.RequireObligation && cov.PanelCapped {
+			cov.Qualifiers = append(cov.Qualifiers, "panel capped")
 		}
 		if cov.Converged {
 			cov.Qualifiers = append(cov.Qualifiers, "converged")
@@ -1910,6 +1932,17 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			rep = wf.ComputedOf(c, fallback)
 		}
 		rep.Qualifiers = cov.Qualifiers
+		rep.ObligationMode = in.Options.RequireObligation
+		if in.Options.RequireObligation {
+			// Only the panel can attach the evidence. Resolve the reporter's
+			// row against a unique finding before publishing it.
+			ji := wf.ComputedOf(c, judgeItems)
+			panels := wf.Joined(c, judges)
+			if l, err := observedLedger(c, exitLedger); err == nil {
+				ji = allocateRoastLedgerIDs(l, ji, panels, wf.Joined(c, identityJudges))
+			}
+			attachReportObligations(rep.Confirmed, judgedConfirmed(ji.Findings, panels))
+		}
 		if degraded {
 			// The coverage qualifiers predate the fallback: a degraded round
 			// never converges, and its result is marked so no consumer reads
@@ -1955,6 +1988,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		return RoastEnforced{Verdict: roastVerdict(in, degraded, cov), Path: wf.PathTemplate(path), ReportMarkdown: md,
 			ReportPayload: string(js) + "\n" + md, Confirmed: confirmed}, nil
 	})
+	enforce.Observes(exitLedger)
 	writeReport := shell.Command[RoastWriteReport](d,
 		shell.Run("bash", "-c", roastWriteReportScript, "roast-write-report", inRecords(RoastReportPath), inRecords(RoastReportJSONPath)).WithStdin("{reportPayload}")).
 		Key("roast-write-report", "{slug}", "{mode}", "{round}").Idempotent()
@@ -1980,12 +2014,14 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		for _, f := range ji.Unjudged {
 			unjudged = append(unjudged, f.resolvedLedgerID())
 		}
-		// A severe candidate the judge cap left unjudged is held open at its
-		// suggested severity, so readiness and the fix loop see it.
+		// Outside obligation mode the legacy cap policy holds overflow open.
 		for _, f := range ji.Overflowed {
-			judged = append(judged, ReportFinding{Location: f.Location, Claim: f.Claim, Severity: f.SuggestedSeverity, ledgerID: f.resolvedLedgerID()})
+			if !in.Options.RequireObligation {
+				judged = append(judged, ReportFinding{Location: f.Location, Claim: f.Claim, Severity: f.SuggestedSeverity, ledgerID: f.resolvedLedgerID()})
+			}
 			unjudged = append(unjudged, f.resolvedLedgerID())
 		}
+		l.requireObligation = in.Options.RequireObligation
 		merged := roastLedgerMerge(l, in.Source, in.Iteration, judged, wf.ComputedOf(c, enforce).Confirmed, unjudged...)
 		if plan := wf.ComputedOf(c, pre); plan.Cycle != nil {
 			merged = merged.WithRoastRound(plan.Cycle, plan.Head,
@@ -2198,6 +2234,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 
 	// S9: render the report from the typed result.
 	enforce.ThenTo(writeReport, "report rendered")
+	enforce.Retry(wf.Attempts(1, enforce.To(degraded, "report rendering unavailable")).OnClass(wf.Unavailable, enforce.To(degraded, "report evidence unavailable")))
 
 	// S10: the engine writes the rendered report; a write that fails leaves no
 	// report to hand off.
@@ -2229,6 +2266,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	yield := func(v RoastVerdict) func(wf.Ctx) RoastResult {
 		return func(c wf.Ctx) RoastResult {
 			disp := wf.InputOf[RoastInput](c).Disposition.merge(FindingDisposition{Confirmed: wf.ComputedOf(c, enforce).Confirmed})
+			disp.NoAdmittedWork = v != Degraded && wf.InputOf[RoastInput](c).Options.RequireObligation && wf.ComputedOf(c, coverage).OpenConfirmed == 0
 			res := RoastResult{Verdict: v, Blocking: wf.ComputedOf(c, coverage).Blocking, Findings: wf.RefOf(c, findings), Disposition: disp}
 			// RefOf binds the declared path whether or not the writer ran; only
 			// a successful write reaches the verdict route, so a round that

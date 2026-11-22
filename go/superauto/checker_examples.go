@@ -6,6 +6,17 @@ package superauto
 const graphCheckGoodTree = `{"root":"example-root","tree":[{"id":"example-root","title":"root","issue_type":"epic"},{"id":"example-task","title":"worker","issue_type":"task","parent":"example-root","metadata":{"sp_owns":["Worker"]}}]}`
 const graphCheckBadTree = `{"root":"example-root","tree":[{"id":"example-root","title":"root","issue_type":"epic"},{"id":"example-task","title":"worker","issue_type":"task","parent":"example-root","metadata":{"sp_consumes":["Worker"]}}]}`
 
+func admittedDecomposeExample() designPlan {
+	return designPlan{EpicID: "example-root", Items: []WorkItem{{
+		ID: "example-task", Title: "worker", Owns: []string{"Worker"},
+		Obligation: &Obligation{
+			Requirement: "the worker handles a supported request",
+			Failure:     "the request has no handler without the worker",
+			DirectCheck: "walked a supported request through the example plan",
+		},
+	}}}
+}
+
 // Keep the expected refusal literal: computing it with the gate being checked
 // would make calibration agree with a broken diagnostic.
 const graphCheckMissingProducer = `the graph gate refused the task tree: gate: no-producer Worker · example-task "worker"

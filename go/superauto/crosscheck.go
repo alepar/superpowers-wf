@@ -208,10 +208,8 @@ func renderConflicts(cs []planConflict) string {
 // Every work item gets a fix, and the plan names no other entry.
 func planCoverage(p fixPlan, l Ledger) error {
 	work := map[string]bool{}
-	for _, e := range l.Entries {
-		if e.Status == StatusOpen && e.Owner == OwnerDesign {
-			work[e.ID] = true
-		}
+	for _, e := range l.OpenSet(OwnerDesign) {
+		work[e.ID] = true
 	}
 	planned := map[string]bool{}
 	var unknown, missing []string

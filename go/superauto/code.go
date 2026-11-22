@@ -407,7 +407,9 @@ var codeObligations = map[string]string{
 }
 
 // Code is the super-code sub-definition (lane A S3, S5.5).
-func Code() wf.Child[CodeInput, CodeResult] {
+func Code() wf.Child[CodeInput, CodeResult] { return buildCode(false) }
+
+func buildCode(requireObligation bool) wf.Child[CodeInput, CodeResult] {
 	d := wf.New("super-code")
 	suite := d.Param(SuiteParam)
 	build := d.Param(BuildParam)
@@ -483,7 +485,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	taskMap := wf.NewMap[Round, TaskItem, string, TaskResult](d,
 		wf.FromObservation(readyTasks),
 		func(i TaskItem) string { return i.ID },
-		taskChild())
+		buildTask(requireObligation))
 	var roundEnd *wf.Compute[RoundEnd, codeRoundOut]
 	roundEnd = wf.NewCompute[RoundEnd](d, func(c wf.Ctx) (codeRoundOut, error) {
 		// Reduction of the join result by reduceRound. "No open work" is the
@@ -1110,7 +1112,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 			OnClass(wf.Blocked, sweep.To(blocked, "sweep blocked: needs a human")))
 	swept := sweep.To(beforeReview, "swept")
 	sweep.Then(swept)
-	final.Spec(tieredPromptFile(stateOf(d, "FinalRev"), SkillPrompt("super-code/final-review-prompt.md"), wf.ChildInput(), wf.Out(sweep), wf.Out(source),
+	final.Spec(tieredPromptFile(stateOf(d, "FinalRev"), SkillPrompt("super-code/final-review-prompt.md"), wf.ChildInput(), wf.Out(sweep), wf.Out(source), wf.Bound("REQUIRE_OBLIGATION", strconv.FormatBool(requireObligation)),
 		wf.Bound("EPIC", "{epic}"),
 		wf.Bound("WORKTREE", "{workspace}/{worktree}"),
 		wf.Bound("PARKED", inRecords(ParkedPath)),
@@ -1137,6 +1139,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		if err != nil {
 			return Ledger{}, err
 		}
+		l.requireObligation = requireObligation
 		return l.Merge(SourceFinalReview, c.Count(finalReviews)+1, finalReviewFindings(wf.OutputOf(c, final).Findings)), nil
 	})
 	revMerge.Observes(revLedger)
@@ -1149,7 +1152,9 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	}, revMergeBase.With(ledgerWriteEffect(ledgerWriteKey(string(SourceFinalReview), "{seq}"), NewLedger()), finalReviews.Inc()))
 	written := final.To(revMerge, "review returned")
 	final.Route(func(r FinalReviewSubmission, _ wf.Ctx) wf.Edge[FinalRev] {
-		return written.With(writeFinalReviewMD(r.Review()))
+		review := r.Review()
+		review.ObligationMode = requireObligation
+		return written.With(writeFinalReviewMD(review))
 	}, written.With(writeFinalReviewMD(FinalReview{Checks: []ReviewCheck{}, Findings: []ReviewFinding{}})))
 	reviewed := shape.To(drained, "reviewed")
 	toAcceptance := shape.To(acceptance, "standalone acceptance")
@@ -1316,9 +1321,14 @@ type (
 		// what and why: the task does the rest and completes (vision A1).
 		Unverified []string `json:"unverified,omitempty"`
 	}
+	taskReviewDemand struct {
+		Reason     string      `json:"reason"`
+		Obligation *Obligation `json:"obligation,omitempty"`
+	}
 	codeReviewVerdict struct {
-		Verdict codeVerdict `json:"verdict"`
-		Head    string      `json:"head" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
+		Demands []taskReviewDemand `json:"demands,omitempty"`
+		Verdict codeVerdict        `json:"verdict"`
+		Head    string             `json:"head" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
 		// Reason is the findings of a NEEDS_FIX verdict, which the fix pass works
 		// from, and why an INVALID one could not review (required then).
 		Reason string `json:"reason,omitempty"`
@@ -1574,7 +1584,9 @@ func (b codeBriefOut) fixEntry() (string, int) {
 	return links[0][1], seq
 }
 
-func taskChild() wf.Child[TaskItem, TaskResult] {
+func taskChild() wf.Child[TaskItem, TaskResult] { return buildTask(false) }
+
+func buildTask(requireObligation bool) wf.Child[TaskItem, TaskResult] {
 	d := wf.New("task")
 	impls := wf.NewEnum(d, "impl-status", implDone, implAlreadyMerged)
 	verdicts := wf.NewEnum(d, "review-verdict", verdictClean, verdictNeedsFix, verdictInvalid)
@@ -1794,12 +1806,16 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		case c.Count(rebases) > 0 || c.Count(buildFixes) > 0:
 			accepted := wf.OutputOf(c, rebase)
 			base, head = accepted.Onto, accepted.Head
-		case reviewOut.Verdict == verdictNeedsFix:
+		case reviewOut.requiresFix(requireObligation):
 			head = wf.OutputOf(c, fix).Head
 		}
-		result := TaskResult{Status: TaskMergedStatus, Base: base, Head: head, Disputes: wf.OutputOf(c, fix).taskFixFindings(briefOut, reviewOut)}
+		fixReview := reviewOut
+		if requireObligation {
+			fixReview = reviewOut.forFix()
+		}
+		result := TaskResult{Status: TaskMergedStatus, Base: base, Head: head, Disputes: wf.OutputOf(c, fix).taskFixFindings(briefOut, fixReview)}
 		if entry, seq := briefOut.fixEntry(); entry != "" && seq > 0 {
-			result.Review = TaskLandingReview{Entry: entry, AttemptSeq: seq, Head: reviewOut.Head, Verdict: reviewOut.Verdict}
+			result.Review = TaskLandingReview{Entry: entry, AttemptSeq: seq, Head: reviewOut.Head, Verdict: fixReview.Verdict}
 		}
 		return result
 	})
@@ -1913,7 +1929,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// the keyed git.Merge effect, which runs under the merge lock because Merge
 	// Holds it (wf.Hold: effects on an edge into a held state run under its
 	// locks); NEEDS_FIX gets the one fix pass.
-	review.Spec(tieredPromptFile(taskState(d, "Review"), SkillPrompt("super-code/task-reviewer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(impl)}, reviewerParams()...)...),
+	review.Spec(tieredPromptFile(taskState(d, "Review"), SkillPrompt("super-code/task-reviewer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(impl), wf.Bound("REQUIRE_OBLIGATION", strconv.FormatBool(requireObligation))}, reviewerParams()...)...),
 		wf.Attempts(2, review.To(blocker, "review failed twice or INVALID twice").With(failedAt["Review"].Inc())).
 			OnClass(wf.Blocked, review.To(blocker, "reviewer blocked").With(blockedAt["Review"].Inc())),
 		// The form of an INVALID verdict: it says why the review could not
@@ -1938,9 +1954,25 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 			return nil
 		}).Accepts(codeReviewVerdict{Verdict: verdictClean, Head: checkExampleHead}, wf.ExampleOutputOf(impl, codeImplOut{Status: implDone, Head: checkExampleHead})).
 			Refuses(codeReviewVerdict{Verdict: verdictClean, Head: checkExampleBase}, `review head "2222222222222222222222222222222222222222" is not the accepted implementation head "1111111111111111111111111111111111111111"`, wf.ExampleOutputOf(impl, codeImplOut{Status: implDone, Head: checkExampleHead})))
-	review.RouteCases(wf.Cases(func(o codeReviewVerdict) codeVerdict { return o.Verdict }, verdicts,
+	type AdmittedTaskReview struct{}
+	var fixTarget wf.State = fix
+	fixReviewInput := wf.Out(review)
+	if requireObligation {
+		admitted := wf.NewCompute[AdmittedTaskReview](d, func(c wf.Ctx) (codeReviewVerdict, error) {
+			return wf.OutputOf(c, review).forFix(), nil
+		})
+		admitted.ThenTo(fix, "admitted demands")
+		fixTarget = admitted
+		fixReviewInput = wf.Out(admitted)
+	}
+	review.RouteCases(wf.Cases(func(o codeReviewVerdict) codeVerdict {
+		if o.Verdict == verdictNeedsFix && !o.requiresFix(requireObligation) {
+			return verdictClean
+		}
+		return o.Verdict
+	}, verdicts,
 		wf.On(verdictClean, review.To(mergeGuard, "clean")),
-		wf.On(verdictNeedsFix, review.To(fix, "needs fix")),
+		wf.On(verdictNeedsFix, review.To(fixTarget, "needs fix")),
 		// INVALID: the Blocker's reason carries the reviewer's Reason. The label
 		// predates the routing (an INVALID was once refused at submission) and is
 		// kept so the edge inventory and held runs keep their edge.
@@ -1949,7 +1981,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 
 	// Fix: the only fix pass; it merges after without another review. Its
 	// reported head is the {head} the merge lands.
-	fix.Spec(tieredPromptFile(taskState(d, "Fix"), SkillPrompt("super-code/implementer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(review)}, implementerParams()...)...),
+	fix.Spec(tieredPromptFile(taskState(d, "Fix"), SkillPrompt("super-code/implementer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.As("Review", fixReviewInput)}, implementerParams()...)...),
 		wf.Attempts(2, fix.To(blocker, "fix failed twice").With(failedAt["Fix"].Inc())).
 			OnClass(wf.Blocked, fix.To(blocker, "fix blocked").With(blockedAt["Fix"].Inc())),
 		taskHeadCheck(func(o codeFixOut) string { return o.Head }, codeFixOut{Status: fixDone, Head: checkExampleHead}, codeFixOut{Status: fixDone}),

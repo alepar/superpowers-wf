@@ -89,13 +89,15 @@ import (
 // `not checked: <reason>`. Votes is the seat tally as one line, e.g. `confirmed
 // (reproduce ✓ / refute ✗-survived / ground ✓)`; FixShape is one advisory line.
 type ReportFinding struct {
-	Severity string `json:"severity"`
-	Location string `json:"location"`
-	Claim    string `json:"claim"`
-	Evidence string `json:"evidence"`
-	Votes    string `json:"votes,omitempty"`
-	FixShape string `json:"fixShape,omitempty"`
-	ledgerID string // judge-stage ledger match, omitted from the report contract
+	Obligation *Obligation `json:"obligation,omitempty"`
+	FindingID  string      `json:"findingId,omitempty"`
+	Severity   string      `json:"severity"`
+	Location   string      `json:"location"`
+	Claim      string      `json:"claim"`
+	Evidence   string      `json:"evidence"`
+	Votes      string      `json:"votes,omitempty"`
+	FixShape   string      `json:"fixShape,omitempty"`
+	ledgerID   string      // judge-stage ledger match, omitted from the report contract
 }
 
 // RoastReportResult is the roast reporter's return: the headline verdict, the
@@ -103,6 +105,7 @@ type ReportFinding struct {
 // a human and the seat agreement line. The report markdown is rendered from it
 // and written by the engine, never parsed and never written by the agent.
 type RoastReportResult struct {
+	ObligationMode bool `json:"obligationMode,omitempty"`
 	// Verdict is the headline severity of the report: a severity label, or
 	// "clean" when nothing was confirmed above Nit.
 	Verdict    string          `json:"verdict"`
@@ -225,7 +228,14 @@ type StepBackRedesign struct {
 }
 
 // StepBackResult is the step-back agent's decision: local fixes or a redesign.
+type StepBackReceipt struct {
+	Requirement string `json:"requirement"`
+	Evidence    string `json:"evidence"`
+	Identity    string `json:"identity"`
+}
+
 type StepBackResult struct {
+	Receipts []StepBackReceipt `json:"receipts,omitempty"`
 	Decision string            `json:"decision"`
 	Triggers []string          `json:"triggers"` // empty for none
 	Summary  string            `json:"summary"`
@@ -236,7 +246,7 @@ type StepBackResult struct {
 }
 
 var (
-	stepBackDecisions = []string{"local", "redesign"}
+	stepBackDecisions = []string{"local", "redesign", "product-done"}
 	stepBackTriggers  = []string{"no-progress", "recurrence", "shared-cause", "defect-type"}
 	stepBackScopes    = []string{"inside", "outside"}
 )
@@ -269,6 +279,16 @@ func checkStepBack(r StepBackResult) error {
 			return fmt.Errorf("cluster %d has no rule", i)
 		case strings.ContainsAny(c.ID+c.Rule+strings.Join(c.Members, ""), "\r\n"):
 			return fmt.Errorf("cluster %d id, members and rule must be single-line", i)
+		}
+	}
+	if r.Decision == "product-done" {
+		if len(r.Receipts) == 0 {
+			return fmt.Errorf("product-done needs at least one acceptance receipt")
+		}
+		for _, receipt := range r.Receipts {
+			if strings.TrimSpace(receipt.Requirement) == "" || strings.TrimSpace(receipt.Evidence) == "" || strings.TrimSpace(receipt.Identity) == "" {
+				return fmt.Errorf("product-done receipt needs requirement, evidence and identity")
+			}
 		}
 	}
 	if r.Decision != "redesign" {

@@ -804,13 +804,13 @@ RS_CONTINUITY=$continuity RS_UNRECOVERED=$unrecovered RS_RUNDIR=$rundir RS_PARKE
   # is already unresolved or not landed is not counted again. Returns 0 when the
   # file is absent and -1 when it holds no entries array (unreadable: not ready,
   # never zero). No interpreter beyond awk is needed.
-  function readparked(f,   line, n, seen, inent, inkeys, inlim, st, pk, sev, id, nk, ks, nb, bs, k, i, dup, anchor, reason) {
+  function readparked(f,   line, n, seen, inent, inkeys, inlim, st, adv, pk, sev, id, nk, ks, nb, bs, k, i, dup, anchor, reason) {
     if ((getline line < f) < 0) return 0
     n = 0; seen = 0; inent = 0; inkeys = 0
     do {
       sub(/\r$/, "", line)
       if (line ~ /^  "entries": /) { seen = 1; continue }
-      if (line ~ /^    \{/) { inent = 1; inkeys = 0; inlim = 0; st = ""; pk = 0; sev = ""; id = ""; nk = 0; nb = 0; anchor = ""; reason = ""; continue }
+      if (line ~ /^    \{/) { inent = 1; inkeys = 0; inlim = 0; st = ""; adv = 0; pk = 0; sev = ""; id = ""; nk = 0; nb = 0; anchor = ""; reason = ""; continue }
       if (!inent) continue
       if (inkeys) {
         if (line ~ /^      \]/) { inkeys = 0; continue }
@@ -826,6 +826,7 @@ RS_CONTINUITY=$continuity RS_UNRECOVERED=$unrecovered RS_RUNDIR=$rundir RS_PARKE
       if (line ~ /^      "limited": \[/) { if (line !~ /\],?$/) inlim = 1; continue }
       if (line ~ /^      "status": "escalated"/) st = "escalated"
       if (line ~ /^      "status": "open"/) st = "open"
+      if (line ~ /^      "advisory": true/) adv = 1
       if (line ~ /^      "parked": true/) pk = 1
       if (line ~ /^      "severity": "(Blocking|Should-fix)"/) { sev = line; sub(/^      "severity": "/, "", sev); sub(/",?$/, "", sev) }
       if (line ~ /^      "anchor": "/) { anchor = line; sub(/^      "anchor": "/, "", anchor); sub(/",?$/, "", anchor) }
@@ -833,7 +834,7 @@ RS_CONTINUITY=$continuity RS_UNRECOVERED=$unrecovered RS_RUNDIR=$rundir RS_PARKE
       if (line ~ /^      "id": "/) { id = line; sub(/^      "id": "/, "", id); sub(/",?$/, "", id) }
       if (line ~ /^    \}/) {
         inent = 0
-        if (sev == "" || !(st == "open" || (st == "escalated" && pk))) continue
+        if (adv || sev == "" || !(st == "open" || (st == "escalated" && pk))) continue
         # A Should-fix tried through its schedule and not landed is a
         # documented limitation (the readiness ruling of vision): listed, never
         # outstanding, and its not-landed row does not count either.

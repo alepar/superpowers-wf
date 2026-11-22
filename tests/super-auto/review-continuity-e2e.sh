@@ -4,7 +4,7 @@
 # a retained report losing its source extraction; a product-only range blocked by an untouched old
 # run; readiness derived from review-inputs.json rejected by super-roast; a scope decision with no
 # finding-route going unreported; a format repair that is not retained or that replaces the original;
-# the reporter template and reviewFileFormat() drifting apart. Real scripts, real git, no mocks.
+# the reporter JSON and final review Markdown contracts drifting. Real scripts, real git, no mocks.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -216,28 +216,30 @@ assert_eq "$(sha "$ORIG")" "$ORIG_SHA" "S5 original report is byte-unchanged"
 [ -f "$ORIG" ] && pass "S5 original report still exists" || fail "S5 original report still exists"
 
 # ---------------------------------------------------------------------------------------------
-echo "S6 reporter template and reviewFileFormat() state the same body rule"
+# The reporter returns structured data. Go's TestRenderedRoastReportSatisfiesTheRecogniser
+# exercises the resulting Markdown against report-verdict --complete.
+echo "S6 reporter JSON and final review Markdown contracts"
 node - "$SKILLS/super-roast/reporter-prompt.md" "$T/format.txt" <<'NODE' || FAILURES=$((FAILURES + 1))
 const fs = require('node:fs');
 const [reporterFile, formatFile] = process.argv.slice(2);
 const reporter = fs.readFileSync(reporterFile, 'utf8');
-const rule = reporter.split(/\n\s*\n/).find(p => /^Every section of the report body/.test(p.trim()));
-const format = fs.readFileSync(formatFile, 'utf8');
+const contract = reporter.slice(reporter.indexOf('## Output contract'));
+const format = fs.readFileSync(formatFile, 'utf8').replace(/\s+/g, ' ');
 let failed = 0;
 const check = (name, ok) => { console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${name}`); if (!ok) failed++; };
-check('S6 reporter Step 6 body-rule paragraph found', !!rule);
-const flat = s => (s || '').replace(/\s+/g, ' ');
-const R = flat(rule), F = flat(format);
-for (const word of ['Confirmed findings', 'Not verified', 'Beyond remainder cap', 'Rejected', 'Unverified nits', 'Escalations'])
-  check(`S6 reporter rule names section "${word}"`, R.includes(word));
-for (const word of ['## Verdict', '## Must fix before landing', '## Untested scope', '## Deferred OK'])
-  check(`S6 reviewFileFormat() names heading "${word}"`, F.includes(word));
-for (const [label, text] of [['reporter rule', R], ['reviewFileFormat()', F]]) {
-  check(`S6 ${label} states "- " items`, text.includes('"- " items') || text.includes('`- ` items'));
-  check(`S6 ${label} states the single item "- none"`, /- none/.test(text));
-  for (const w of ['sub-heading', 'bold label', 'preamble'])
-    check(`S6 ${label} forbids ${w}`, new RegExp(w, 'i').test(text));
+check('S6 reporter declares one JSON object', contract.includes('return one JSON object matching this schema, no prose outside it'));
+for (const key of ['confirmed', 'rejected', 'nits', 'escalations']) {
+  const type = key === 'confirmed' ? 'array' : 'array of strings';
+  check(`S6 reporter declares the ${key} array`, contract.includes('- `' + key + '`: ' + type + ' (required, `[]` when none)'));
 }
+for (const key of ['severity', 'location', 'claim', 'evidence'])
+  check(`S6 reporter declares the confirmed finding field ${key}`, contract.includes('  - `' + key + '`:'));
+for (const word of ['## Verdict', '## Must fix before landing', '## Untested scope', '## Deferred OK'])
+  check(`S6 reviewFileFormat() names heading "${word}"`, format.includes(word));
+check('S6 reviewFileFormat() states "- " items', format.includes('"- " items') || format.includes('`- ` items'));
+check('S6 reviewFileFormat() states the single item "- none"', /- none/.test(format));
+for (const word of ['sub-heading', 'bold label', 'preamble'])
+  check(`S6 reviewFileFormat() forbids ${word}`, new RegExp(word, 'i').test(format));
 process.exit(failed ? 1 : 0);
 NODE
 

@@ -146,10 +146,11 @@ const ledgerUnreadable = "findings ledger unreadable"
 
 // observedOpenFindings reads the ledger for a root gate: its open findings, or
 // ledgerUnreadable when the file cannot be read or parsed.
-func observedOpenFindings(c wf.Ctx, o wf.Observation[shell.Result]) []string {
+func observedOpenFindings(c wf.Ctx, o wf.Observation[shell.Result], requireObligation bool) []string {
 	l, err := observedLedger(c, o)
 	if err != nil {
 		return []string{ledgerUnreadable}
 	}
+	l.requireObligation = requireObligation
 	return openLedgerFindings(l)
 }

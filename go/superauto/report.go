@@ -593,6 +593,15 @@ func renderRoastReport(r RoastReportResult, h RoastReportHeader) string {
 		}
 		b.WriteString(sa + "\n")
 	}
+	var advisory []ReportFinding
+	if r.ObligationMode {
+		for _, f := range fs {
+			if !f.Obligation.complete() {
+				advisory = append(advisory, f)
+			}
+		}
+		fs = admittedReportFindings(fs)
+	}
 	b.WriteString("\n## Confirmed findings\n")
 	if len(fs) == 0 {
 		b.WriteString("- none\n")
@@ -605,6 +614,12 @@ func renderRoastReport(r RoastReportResult, h RoastReportHeader) string {
 		b.WriteString("  evidence: " + oneLine(f.Evidence) + "\n")
 		if h := oneLine(f.FixShape); h != "" {
 			b.WriteString("  fix-shape hint: " + h + "\n")
+		}
+	}
+	if len(advisory) > 0 {
+		b.WriteString("\n## Confirmed advisory findings\n")
+		for _, f := range advisory {
+			fmt.Fprintf(&b, "- [%s] %s — %s\n  evidence: %s\n", f.Severity, oneLine(f.Location), oneLine(f.Claim), oneLine(f.Evidence))
 		}
 	}
 	for _, name := range roastCompatSections {
@@ -677,10 +692,12 @@ func renderFinalReview(r FinalReview) string {
 		fmt.Fprintf(&b, "- %s: %s\n", oneLine(c.Name), oneLine(c.Result))
 	}
 	b.WriteString("\n## Verdict\n" + verdictText(r) + "\n")
-	var must, minor []string
+	var must, minor, advisory []string
 	for _, f := range keptFindings(r.Findings) {
 		line := fmt.Sprintf("- %s: %s (%s)\n  %s", f.Severity, oneLine(f.Title), oneLine(f.Path), oneLine(f.Detail))
-		if f.Severity == SeverityBlocking || f.Severity == SeverityShouldFix {
+		if r.ObligationMode && !f.Obligation.complete() && !f.LedgerAdmitted {
+			advisory = append(advisory, line)
+		} else if f.Severity == SeverityBlocking || f.Severity == SeverityShouldFix {
 			must = append(must, line)
 		} else {
 			minor = append(minor, line)
@@ -700,6 +717,9 @@ func renderFinalReview(r FinalReview) string {
 		b.WriteString(strings.Join(lines, "\n") + "\n")
 	}
 	section("Must fix before landing", must)
+	if len(advisory) > 0 {
+		section("Advisory findings", advisory)
+	}
 	section("Untested scope", untested)
 	section("Deferred OK", minor)
 	return b.String()

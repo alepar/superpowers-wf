@@ -58,7 +58,8 @@ type LedgerLanding func(c wf.Ctx, e LedgerEntry, beads []bd.Issue, head string) 
 const ledgerDecisionRounds = 3
 
 type LedgerExitInputs struct {
-	Owner Owner
+	RequireObligation func(wf.Ctx) bool
+	Owner             Owner
 	// Site is the site key the attempts are tagged with ("design",
 	// "amend-<cycle>", "code-roast", "final-review", "finish").
 	Site func(c wf.Ctx) string
@@ -924,6 +925,7 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 		if err != nil {
 			return ledgerCheckOut{}, err
 		}
+		l.requireObligation = in.RequireObligation != nil && in.RequireObligation(c)
 		beads, err := wf.Observed(c, in.EpicBeads)
 		if err != nil {
 			return ledgerCheckOut{}, err
@@ -1190,8 +1192,8 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 	// the graph gate (graph-gate A3, spw-20p). The epic template is the one
 	// EpicBeads lists ("sp:<epic>").
 	epic := strings.TrimPrefix(fmt.Sprint(in.EpicBeads.Desc().Args["label"]), "sp:")
-	toDecision := graphGateState[LedgerDecisionGated, LedgerDecisionGateRepair](d, epic, gate, in.Restart)
-	toOnward := graphGateState[LedgerOnwardGated, LedgerOnwardGateRepair](d, epic, in.Onward, in.Restart)
+	toDecision := graphGateState[LedgerDecisionGated, LedgerDecisionGateRepair](d, epic, gate, in.Restart, in.RequireObligation)
+	toOnward := graphGateState[LedgerOnwardGated, LedgerOnwardGateRepair](d, epic, in.Onward, in.Restart, in.RequireObligation)
 	decideBase := check.To(toDecision, "undecided escalations: FindingDecision")
 	var keepBase wf.Edge[LedgerCheck]
 	if hasSpent {
@@ -1201,7 +1203,7 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 	declaredWrite := ledgerWriteEffect(ledgerWriteKey("exit-{site}", "{seq}", "{hash}"), NewLedger())
 	var toFixer wf.State
 	if in.Fixer != nil {
-		fixerGated := graphGateState[LedgerFixerGated, LedgerFixerGateRepair](d, epic, in.Fixer, in.Restart)
+		fixerGated := graphGateState[LedgerFixerGated, LedgerFixerGateRepair](d, epic, in.Fixer, in.Restart, in.RequireObligation)
 		toFixer = fixerGated
 		if in.FixerVisits != nil {
 			wf.MaxVisits(*in.FixerVisits, fixerGated.To(toOnward, "route-back budget spent: onward"))

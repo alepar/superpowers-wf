@@ -1,50 +1,12 @@
 {
  "definition": "superdesign",
- "hash": "sha256:c46c0e06279bc0ad",
+ "hash": "sha256:d55399258f2d7434",
  "agents": {
   "total": 72,
-  "noStub": 25,
-  "withStubs": 47
+  "noStub": 33,
+  "withStubs": 39
  },
  "ranking": [
-  {
-   "edge": "superdesign/super-design/super-roast/RoastPreFlight/edge[0]",
-   "from": "superdesign/super-design/super-roast/RoastPreFlight",
-   "to": "RoastDegraded",
-   "label": "RoastPreFlight failed x1",
-   "driver": "retry-exhausted",
-   "world": "needs-fault-stub",
-   "unblocks": 27,
-   "agents": [
-    "superdesign/super-design/ConflictStepBack",
-    "superdesign/super-design/Fix",
-    "superdesign/super-design/FixCrossCheck",
-    "superdesign/super-design/FixPropose",
-    "superdesign/super-design/LedgerDecisionGateRepair",
-    "superdesign/super-design/LedgerFixerGateRepair",
-    "superdesign/super-design/LedgerOnwardGateRepair",
-    "superdesign/super-design/Step1",
-    "superdesign/super-design/redesign-cycle/BeadsFiledRepair",
-    "superdesign/super-design/redesign-cycle/BeadsFiledTrackerRepair",
-    "superdesign/super-design/redesign-cycle/BeadsWireTrackerRepair",
-    "superdesign/super-design/redesign-cycle/LedgerDecisionGateRepair",
-    "superdesign/super-design/redesign-cycle/LedgerFixerGateRepair",
-    "superdesign/super-design/redesign-cycle/LedgerOnwardGateRepair",
-    "superdesign/super-design/redesign-cycle/RedesignGateRepair",
-    "superdesign/super-design/redesign-cycle/Started",
-    "superdesign/super-design/redesign-cycle/fix-verification/ReviewFixes",
-    "superdesign/super-design/redesign-cycle/super-roast/RoastAssembler",
-    "superdesign/super-design/redesign-cycle/super-roast/RoastDedupe",
-    "superdesign/super-design/redesign-cycle/super-roast/RoastHandAssemble",
-    "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "superdesign/super-design/redesign-cycle/super-roast/RoastReporter",
-    "superdesign/super-design/redesign-cycle/super-roast/RoastTriage",
-    "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
-    "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "superdesign/super-design/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
-    "superdesign/super-design/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
   {
    "edge": "superdesign/super-design/redesign-cycle/super-roast/RoastDedupeCandidates/edge[2]",
    "from": "superdesign/super-design/redesign-cycle/super-roast/RoastDedupeCandidates",
@@ -106,6 +68,32 @@
    ]
   },
   {
+   "edge": "superdesign/super-design/CoverageApplyBaseline/edge[0]",
+   "from": "superdesign/super-design/CoverageApplyBaseline",
+   "to": "CoverageApply",
+   "label": "coverage write baseline read",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 2,
+   "agents": [
+    "superdesign/super-design/CoverageApply",
+    "superdesign/super-design/CoverageDisposition"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/CoverageDiverge/edge[0]",
+   "from": "superdesign/super-design/CoverageDiverge",
+   "to": "CoverageApplyBaseline",
+   "label": "divergence computed",
+   "driver": "command-exit",
+   "world": "needs-stub",
+   "unblocks": 2,
+   "agents": [
+    "superdesign/super-design/CoverageApply",
+    "superdesign/super-design/CoverageDisposition"
+   ]
+  },
+  {
    "edge": "superdesign/super-design/ApplyPromo/edge[2]",
    "from": "superdesign/super-design/ApplyPromo",
    "to": "ApplyPromoTrackerRefused",
@@ -127,6 +115,30 @@
    "unblocks": 1,
    "agents": [
     "superdesign/super-design/ApplyPromoTrackerRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/CoverageDispositionBaseline/edge[0]",
+   "from": "superdesign/super-design/CoverageDispositionBaseline",
+   "to": "CoverageDisposition",
+   "label": "disposition write baseline read",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/CoverageDisposition"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/CoverageRetainDecision/edge[1]",
+   "from": "superdesign/super-design/CoverageRetainDecision",
+   "to": "CoverageDispositionBaseline",
+   "label": "retain answer recorded",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/CoverageDisposition"
    ]
   },
   {
@@ -199,6 +211,18 @@
    "unblocks": 1,
    "agents": [
     "superdesign/super-design/CursorTrackerRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/DesignFixBaseline/edge[0]",
+   "from": "superdesign/super-design/DesignFixBaseline",
+   "to": "Fix",
+   "label": "fix write baseline read",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/Fix"
    ]
   },
   {
@@ -310,7 +334,7 @@
    ]
   },
   {
-   "edge": "superdesign/super-design/PromoRoundOpen/edge[1]",
+   "edge": "superdesign/super-design/PromoRoundOpen/edge[3]",
    "from": "superdesign/super-design/PromoRoundOpen",
    "to": "PromoStepBack",
    "label": "ISSUES at the cycle's step-back round: regenerate the decomposition",
@@ -418,7 +442,7 @@
    ]
   },
   {
-   "edge": "superdesign/super-design/design-local-s1/LocalPromoRoundOpen/edge[1]",
+   "edge": "superdesign/super-design/design-local-s1/LocalPromoRoundOpen/edge[3]",
    "from": "superdesign/super-design/design-local-s1/LocalPromoRoundOpen",
    "to": "LocalStepBack",
    "label": "ISSUES at the cycle's step-back round: regenerate the decomposition",
@@ -667,18 +691,6 @@
    "unblocks": 1,
    "agents": [
     "superdesign/super-design/super-roast/RoastProvenanceJudge"
-   ]
-  },
-  {
-   "edge": "superdesign/super-design/super-roast/RoastProvenanceItems/edge[1]",
-   "from": "superdesign/super-design/super-roast/RoastProvenanceItems",
-   "to": "RoastRouteCoverage",
-   "label": "no provenance requested",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superdesign/super-design/super-roast/RoastReporter"
    ]
   }
  ]

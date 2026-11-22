@@ -157,7 +157,7 @@ func shouldFixScope(l Ledger, round int) []LedgerEntry {
 	}
 	var out []LedgerEntry
 	for _, e := range l.Entries {
-		if unattemptedCodeShouldFix(e) {
+		if l.admits(e) && unattemptedCodeShouldFix(e) {
 			out = append(out, e)
 		}
 	}
@@ -246,6 +246,9 @@ func renderStepBack(r StepBackResult) string {
 			}
 			fmt.Fprintf(&b, "- %s: %s | rule: %s\n", oneLine(c.ID), strings.Join(members, ", "), oneLine(c.Rule))
 		}
+	}
+	for _, receipt := range r.Receipts {
+		fmt.Fprintf(&b, "receipt: %s · %s · %s\n", oneLine(receipt.Requirement), oneLine(receipt.Identity), oneLine(receipt.Evidence))
 	}
 	if d := r.Redesign; r.Decision == "redesign" && d != nil {
 		list := func(ks []string) string {

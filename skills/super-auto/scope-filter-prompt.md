@@ -65,3 +65,7 @@ that disagreement is not yours to act on here.
 
 FINAL ANSWER: your structured result is the whole answer. Return every field your schema or output template defines, in full, and add no prose summary beside it.
 ```
+
+## Obligation-enabled runs
+
+The workflow supplies the eligible work list before applying the scope result. Use that list for any required work, including Blocking. An advisory finding keeps its severity and cannot qualify through a cluster, gate, or repeat round.

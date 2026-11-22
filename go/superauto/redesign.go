@@ -449,7 +449,7 @@ func amendRoundWork(l Ledger, findings []RoundFinding, site string) []RoundFindi
 	var batch []RoundFinding
 	for _, f := range findings {
 		e, ok := l.Entry(f.ID)
-		if !ok || e.Owner != OwnerDesign || e.Status != StatusOpen || Attempts(e, site) > 0 {
+		if !ok || !l.admits(e) || e.Owner != OwnerDesign || e.Status != StatusOpen || Attempts(e, site) > 0 {
 			continue
 		}
 		f.Severity = e.Severity
@@ -471,11 +471,19 @@ type amendVerificationPlan struct {
 }
 
 // WorkItem is one `work:` item of the amend record, filed as a bead.
+type WorkDependency struct {
+	Blocker    string      `json:"blocker"`
+	Obligation *Obligation `json:"obligation,omitempty"`
+}
+
 type WorkItem struct {
-	Title       string   `json:"title"`
-	Parent      string   `json:"parent,omitempty"` // selected subepic; empty means the run epic
-	Description string   `json:"description"`
-	BlockedBy   []string `json:"blockedBy"` // titles of the items it consumes from
+	EdgeObligations []WorkDependency `json:"edgeObligations,omitempty"`
+	ID              string           `json:"id,omitempty" pattern:"^([A-Za-z0-9][A-Za-z0-9._:-]*)?$"`
+	Obligation      *Obligation      `json:"obligation,omitempty"`
+	Title           string           `json:"title"`
+	Parent          string           `json:"parent,omitempty"` // selected subepic; empty means the run epic
+	Description     string           `json:"description"`
+	BlockedBy       []string         `json:"blockedBy"` // titles of the items it consumes from
 	// The typed allocation the ownership-closure check reads (ownership.go):
 	// the boundaries (files, exported symbols, config fields) the item owns
 	// and consumes, and the stubs it replaces with the tests that assert them.
@@ -490,8 +498,8 @@ type BeadPlan struct {
 	Items      []WorkItem        `json:"items"`
 	Supersedes []beadReplacement `json:"supersedes,omitempty"`
 	// Extends is set by the BeadsFiled repair, never by amend-file-beads: each
-	// work item whose record named a leaf task as parent, now filed under that
-	// leaf's nearest epic and blocked by the leaf (graph-gate plan section E).
+	// item here is filed under the nearest epic and has an eligible edge
+	// to its original leaf parent (graph-gate plan section E).
 	Extends []beadExtension `json:"extends,omitempty"`
 }
 
@@ -771,6 +779,9 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		if err := json.Unmarshal([]byte(res.Stdout), &plan); err != nil {
 			return beadFiling{}, fmt.Errorf("amend-file-beads stdout is not a BeadPlan: %w", err)
 		}
+		if wf.InputOf[RedesignInput](c).Options.RequireObligation {
+			plan = admittedAmendPlan(plan)
+		}
 		existing, err := wf.Observed(c, bd.ListByLabel("sp:redesign-{loop}-{cycle}"))
 		if err != nil {
 			return beadFiling{}, err
@@ -1013,6 +1024,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 			if err != nil {
 				return amendRoastMark{}, err
 			}
+			l.requireObligation = wf.InputOf[RedesignInput](c).Options.RequireObligation
 			prev.Batch = amendRoundWork(l, res.RoundFindings, amendSite(c))
 		}
 		mark, ok, err := amendRoastSettledMark(res, func() (map[int]bool, error) { return reportRounds(c) })
@@ -1052,6 +1064,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	// The cycle's gate route (see beads-filed below); the ledger exit's gates
 	// take it too.
 	cycleGate := newGateRoute(d, "amend-{loop}-{cycle}", promoLedgerPath, "gateLedgerEntries", unfiled)
+	cycleGate.RequireObligation = func(c wf.Ctx) bool { return wf.InputOf[RedesignInput](c).Options.RequireObligation }
 	// The ledger is the root's, shared with the design and every other
 	// cycle: each entry's heading names this cycle.
 	cycleGate.Instance = cycleGate.Level
@@ -1767,6 +1780,11 @@ func extensionDeps(plan BeadPlan, beads, tree []bd.Issue, in RedesignInput) (dep
 		byID[b.ID] = b
 	}
 	for _, x := range plan.Extends {
+		if in.Options.RequireObligation && !slices.ContainsFunc(plan.Items, func(item WorkItem) bool {
+			return item.Title == x.Work && item.admitsDependency(x.Leaf)
+		}) {
+			continue
+		}
 		leaf, ok := byID[x.Leaf]
 		if _, inTree := nearestEpic(byID, leaf.Parent, in.EpicID); !ok || !inTree {
 			drifted = append(drifted, fmt.Sprintf("extension %s blocked by leaf %s left out: the leaf left %s after filing", ids[x.Work], x.Leaf, in.EpicID))
@@ -1862,9 +1880,9 @@ func identityOnlyEdit(held, now BeadPlan) string {
 // repairAmendTrackerIdentities applies the graph-gate plan section E repairs
 // to a parsed amendment before any tracker write:
 //   - a work item whose parent is a leaf task in the run tree is filed under
-//     that leaf's nearest epic ancestor and blocked by the leaf. The promotion
-//     review's leaf verdict and size rows stay as they are; the amendment
-//     extends the leaf's boundary after the leaf's own work, not inside it.
+//     that leaf's nearest epic ancestor. An obligation-enabled plan wires the
+//     optional leaf dependency only with an attestation for that leaf's ID.
+//     The promotion review's leaf verdict and size rows stay as they are.
 //   - a supersedes mapping whose old id is a findings-ledger entry, not a bead,
 //     supersedes nothing in the tracker and is dropped.
 //
@@ -1894,6 +1912,9 @@ func repairAmendTrackerIdentities(plan BeadPlan, tree []bd.Issue, isFinding func
 		repairs = append(repairs, fmt.Sprintf("work %q: parent %s is a leaf; filed under %s", it.Title, parent, epic))
 		if strings.HasPrefix(leaf.Title, "Integration sweep:") {
 			continue // the sweep is blocked by every leaf; a reverse edge would cycle
+		}
+		if in.Options.RequireObligation && !it.admitsDependency(parent) {
+			continue
 		}
 		out.Extends = append(out.Extends, beadExtension{Work: it.Title, Leaf: parent, LeafTitle: leaf.Title})
 		repairs[len(repairs)-1] += " blocked by " + parent

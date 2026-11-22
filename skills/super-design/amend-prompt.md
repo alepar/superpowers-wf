@@ -118,6 +118,17 @@ Task tool (general-purpose), model tier: strong:
     `blocked-by:` field. Ownership and prerequisite prose in the description complements these
     required fields; the caller reads `parent:` and `blocked-by:` to file and wire the work.
 
+    Keep speculative work advisory when the child input has `requireObligation: true`.
+    Before `covers:`, add ` | obligation: <JSON>` for each required item and
+    ` | edge-obligations: <JSON array>` for required dependencies. An attestation
+    has `requirement`, `failure`, and `directCheck`. Each edge entry is
+    `{blocker, obligation}`, with evidence for the ordering itself. Use the exact
+    title for new work in both `blocked-by:` and its edge attestation.
+
+    If a draft's leaf parent is repaired, the item files under the nearest epic.
+    For this repair only, an attested edge to the original leaf uses its exact tracker
+    ID in `edge-obligations:`. Keep that leaf ID out of `blocked-by:`.
+
     With a `## Requirement baseline`, account for every baseline row your amendment affects, in
     `requirements:`, judged against the human's words, not the spec's restatement:
     - `preserved` — the outcome still works as asked, under every condition the request promises;

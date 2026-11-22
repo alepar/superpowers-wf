@@ -183,7 +183,8 @@ func (sp stepSpent[G]) goesOn(onward wf.State, label string, effects func(wf.Ctx
 		return on.With(append(effs, gateLedgerEffect(r.at(c), sp.step, fmt.Sprint(c.Count(r.Entries)+1), gateGap, gateSpentOut{Cause: o.Cause}), r.Entries.Inc())...)
 	}, on.With(append(append([]wf.Effect{}, declared...), gateLedgerDeclared(r, sp.step, gateGap), r.Entries.Inc())...), stop, fault)
 	s.Retry(wf.Attempts(1, s.To(r.Stop, sp.step+" spent: its entry could not be recorded").Ends(endsEnvironment)).
-		OnClass(wf.Blocked, s.To(r.Stop, sp.step+" spent and a write on its way on failed (the design ledger, the records or the specs commit): make the run's records dir and the integration worktree writable, then resume").Ends(endsEnvironment)))
+		OnClass(wf.Blocked, s.To(r.Stop, sp.step+" spent and a write on its way on failed (the design ledger, the records or the specs commit): make the run's records dir and the integration worktree writable, then resume").Ends(endsEnvironment)).
+		OnClass(wf.Unavailable, s.To(r.Stop, sp.step+" spent: tracker reconciliation unavailable")))
 }
 
 // spentRetry is the retry policy of a step with a Spent state: two attempts,
@@ -197,10 +198,18 @@ func spentRetry[S any](to func(wf.State, string) wf.Edge[S], spent wf.State, fai
 // round's counters rise as a settled round's do (so the next round, if one is
 // left, runs under fresh artifact names), and two spent rounds go on to the
 // sweep as two settled ones do.
-func coverageSpent[G any](d *wf.Def, step, failed string, r gateRoute, auto func(wf.Ctx) bool, cursor wf.State, finished, round wf.Counter) wf.State {
-	sp := newStepSpent[G](d, step, r, auto, failed, func(c wf.Ctx) string {
-		return fmt.Sprintf("coverage round %d did not complete, so the requirements were not checked against the task tree in it", c.Count(round)+1)
+func coverageSpent[G any](d *wf.Def, step, failed string, r gateRoute, auto func(wf.Ctx) bool, cursor wf.State, finished, round wf.Counter, audit ...trackerSpentAudit) wf.State {
+	sp := newStepSpentParking[G](d, step, r, auto, failed, func(c wf.Ctx) (string, []string, error) {
+		if len(audit) > 0 {
+			if err := audit[0].check(c); err != nil {
+				return "", nil, err
+			}
+		}
+		return fmt.Sprintf("coverage round %d did not complete, so the requirements were not checked against the task tree in it", c.Count(round)+1), nil, nil
 	})
+	if len(audit) > 0 {
+		sp.s.Observes(audit[0].Observe)
+	}
 	sp.goesOn(cursor, "coverage round spent, the gap recorded: re-read the tree",
 		func(wf.Ctx) []wf.Effect { return []wf.Effect{finished.Inc(), round.Inc()} }, finished.Inc(), round.Inc())
 	wf.Measure(sp.s, "2 - coverageFinished: the edge to the cursor raises the counter, and admission sends a tree with two finished coverage rounds to the sweep")

@@ -539,6 +539,10 @@ func (a tinycalc) decompose(in wf.Instruction, env Env) (json.RawMessage, error)
 		return nil, fmt.Errorf("labelling the epic: %w", err)
 	}
 	items := []map[string]any{}
+	edges := []map[string]any{}
+	attest := func(requirement, failure, check string) map[string]string {
+		return map[string]string{"requirement": requirement, "failure": failure, "directCheck": check}
+	}
 	create := func(title, desc string, size taskSize, blockedBy []string) (string, error) {
 		out, err := env.RunBd("create", title, "--silent", "-d", desc, "-t", "task", "--parent", epic, "--no-inherit-labels", "-l", label)
 		if err != nil {
@@ -552,7 +556,8 @@ func (a tinycalc) decompose(in wf.Instruction, env Env) (json.RawMessage, error)
 		if _, err := env.RunBd("update", id, "--set-metadata", "sp_size="+string(raw)); err != nil {
 			return "", fmt.Errorf("sizing %s: %w", id, err)
 		}
-		items = append(items, map[string]any{"title": title, "description": desc, "blockedBy": blockedBy, "size": size})
+		items = append(items, map[string]any{"id": id, "title": title, "description": desc, "blockedBy": blockedBy, "size": size,
+			"obligation": attest(title, "the seed design does not provide "+title, "walked the fixture acceptance against the seed tree")})
 		return id, nil
 	}
 	ids := map[string]string{}
@@ -576,6 +581,8 @@ func (a tinycalc) decompose(in wf.Instruction, env Env) (json.RawMessage, error)
 				if _, err := env.RunBd("dep", "add", id, ids[e.Blocker]); err != nil {
 					return nil, fmt.Errorf("bd dep add: %w", err)
 				}
+				edges = append(edges, map[string]any{"dependent": id, "blocker": ids[e.Blocker], "artifact": e.Blocker,
+					"obligation": attest(e.Dependent, "without "+e.Blocker+" the proposed implementation lacks a called function", "walked the call path in the fixture plan")})
 			}
 		}
 	}
@@ -591,8 +598,10 @@ func (a tinycalc) decompose(in wf.Instruction, env Env) (json.RawMessage, error)
 		if _, err := env.RunBd("dep", "add", sweep, ids[title]); err != nil {
 			return nil, fmt.Errorf("bd dep add: %w", err)
 		}
+		edges = append(edges, map[string]any{"dependent": sweep, "blocker": ids[title], "artifact": title,
+			"obligation": attest("integrated acceptance with every prescribed operation", "the sweep would measure an incomplete tree before "+title, "walked the suite checklist against the proposed merge order")})
 	}
-	return reply(in, map[string]any{"epicId": epic, "items": items})
+	return reply(in, map[string]any{"epicId": epic, "items": items, "edges": edges})
 }
 
 type beadRow struct {

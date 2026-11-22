@@ -326,14 +326,19 @@ type (
 // does: the parent supplies the CodeInput.
 func codeHarness(deferSweep bool) *wf.Def { return codeHarnessOwner(deferSweep, "caller") }
 
-func codeHarnessOwner(deferSweep bool, owner string) *wf.Def {
+func codeHarnessOwner(deferSweep bool, owner string, requireObligation ...bool) *wf.Def {
 	h := wf.New("code-harness")
+	code := Code()
+	if len(requireObligation) != 0 {
+		code = buildCode(requireObligation[0])
+	}
 	epic, worktree, tag, ledger := h.Param("epic"), h.Param("worktree"), h.Param("runTag"), h.Param("ledger")
 	h.Param("slug")
 	h.Param("integrationWorktree")
 	wf.Options[Options](h) // the run mode c.autonomous() reads; the tests run autonomous, the entries' mode
-	sub := wf.NewSub[harnessRun](h, Code(), func(c wf.Ctx) CodeInput {
-		return CodeInput{EpicID: c.Param(epic), WorktreePath: c.Param(worktree), RunTag: c.Param(tag), LedgerPath: c.Param(ledger), DeferSweep: deferSweep, RootAcceptance: owner}
+	sub := wf.NewSub[harnessRun](h, code, func(c wf.Ctx) CodeInput {
+		in := CodeInput{EpicID: c.Param(epic), WorktreePath: c.Param(worktree), RunTag: c.Param(tag), LedgerPath: c.Param(ledger), DeferSweep: deferSweep, RootAcceptance: owner}
+		return in
 	})
 	end := func(s wf.State) wf.State { return s }
 	d := wf.NewTerminal[harnessDrained](h, wf.Success)

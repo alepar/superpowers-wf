@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -199,9 +200,11 @@ grep -q '^## Key abstractions' "$1"`
 type (
 	// designPlan is the Decompose agent's output: the bead list to file.
 	designPlan struct {
-		Epic   EpicRecord `json:"epic"`
-		EpicID string     `json:"epicId" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
-		Items  []WorkItem `json:"items"`
+		Advisory []string    `json:"advisory,omitempty"`
+		Epic     EpicRecord  `json:"epic"`
+		EpicID   string      `json:"epicId" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
+		Items    []WorkItem  `json:"items"`
+		Edges    []graphEdge `json:"edges,omitempty"`
 		// Drop is a step-back's children of the level that its new
 		// decomposition drops. The step-back never closes them itself: the
 		// engine records the plan, then closes each one only while it is
@@ -221,9 +224,10 @@ type (
 	}
 	// promoOut records one checked verdict for each direct child.
 	promoOut struct {
-		Status promoStatus `json:"status"`
-		Rows   []promoRow  `json:"rows"`
-		Issues []string    `json:"issues,omitempty"`
+		Status  promoStatus        `json:"status"`
+		Rows    []promoRow         `json:"rows"`
+		Issues  []string           `json:"issues,omitempty"`
+		Demands []taskReviewDemand `json:"demands,omitempty"`
 	}
 	// applyOut is what ApplyPromo hands TopSplit to present.
 	applyOut struct {
@@ -285,6 +289,8 @@ type (
 	// coverageApplied is the verified-and-applied findings.
 	coverageApplied struct {
 		TreeChanged bool                   `json:"treeChanged"`
+		Items       []WorkItem             `json:"items,omitempty"`
+		Edges       []graphEdge            `json:"edges,omitempty"`
 		Degraded    bool                   `json:"degraded"` // fewer than two valid reviews: advisory, parked when unattended
 		Requests    []coverageScopeRequest `json:"requests,omitempty"`
 	}
@@ -301,17 +307,20 @@ type (
 	// graphEdge is one blocker edge: Dependent waits on Blocker, which
 	// produces Artifact.
 	graphEdge struct {
-		Dependent string `json:"dependent"`
-		Blocker   string `json:"blocker"`
-		Artifact  string `json:"artifact"`
+		Obligation *Obligation `json:"obligation,omitempty"`
+		Dependent  string      `json:"dependent"`
+		Blocker    string      `json:"blocker"`
+		Artifact   string      `json:"artifact"`
 	}
 	// fixOut is the local fix pass. Applied and Deferred name ledger entries
 	// by stable ID or legacy finding key. The next roast receives the recorded
 	// finding keys for those entries.
 	fixOut struct {
-		Fixed    bool     `json:"fixed"`
-		Applied  []string `json:"applied,omitempty"`
-		Deferred []string `json:"deferred,omitempty"`
+		Items    []WorkItem  `json:"items,omitempty"`
+		Edges    []graphEdge `json:"edges,omitempty"`
+		Fixed    bool        `json:"fixed"`
+		Applied  []string    `json:"applied,omitempty"`
+		Deferred []string    `json:"deferred,omitempty"`
 		// The ledger (spec I2, writer 3): Claimed names the work-item entry ids
 		// the pass fixed in the spec, HandOff the ones it filed as fix tasks
 		// (each task's description carries `entry: <id>`), Deferrals the ones
@@ -533,9 +542,10 @@ type stepBranchKind string
 
 // The Step 1 branches (D2 STEP1 exits).
 const (
-	branchLocal    stepBranchKind = "local"
-	branchRedesign stepBranchKind = "redesign"
-	branchThrash   stepBranchKind = "thrash"
+	branchProductDone stepBranchKind = "product-done"
+	branchLocal       stepBranchKind = "local"
+	branchRedesign    stepBranchKind = "redesign"
+	branchThrash      stepBranchKind = "thrash"
 )
 
 type roastExitKind string
@@ -673,11 +683,11 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 
 	handedIn := wf.NewEnum(d, "handed-in-root", true, false)
 	closable := wf.NewEnum(d, "root-closable", true, false)
-	promos := wf.NewEnum(d, "promo-status", promoComplete, promoIssues)
+
 	promotionEnums(d)
 	splits := wf.NewEnum(d, "split-answer", splitApply, splitDecline)
 	wf.NewEnum(d, "descend-status", descendMore, descendDone, descendFrozen)
-	branches := wf.NewEnum(d, "step-branch", branchLocal, branchRedesign, branchThrash)
+	branches := wf.NewEnum(d, "step-branch", branchLocal, branchRedesign, branchThrash, branchProductDone)
 	exits := wf.NewEnum(d, "roast-exit", exitClear, exitCapped, exitThrash)
 	cappeds := wf.NewEnum(d, "capped-answer", cappedStop, cappedProceed)
 	sweeps := wf.NewEnum(d, "sweep-needed", true, false)
@@ -920,7 +930,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		if err != nil {
 			return applyOut{}, err
 		}
-		return parkedPromotionDecision(o, tree, tree.Root, limits)
+		return admittedPromotionDecision(o, tree, tree.Root, limits, wf.InputOf[DesignInput](c).Options.RequireObligation)
 	})
 	apply.Observes(promoTree)
 	split := wf.NewGate[TopSplit, splitAnswer](d,
@@ -1241,10 +1251,15 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// The round just ended, as the scripts' arguments: the reports of every
 	// round so far (the ledger is rebuilt from all of them), the latest report
 	// whose keys step-back-check reads, and the round the paths carry.
+	reportFilename := regexp.MustCompile(`^[A-Za-z0-9_.@+:=-]+$`)
 	var reportsArg *wf.Compute[ReportsArg, reportsOut]
 	reportsArg = wf.NewCompute[ReportsArg](d, func(c wf.Ctx) (reportsOut, error) {
 		round := wf.InputOf[DesignInput](c).RoundBase + c.Count(roastDesignRound)
 		path := wf.ChildResult(c, designRoast).Report.Path
+		filename := filepath.Base(path)
+		if !reportFilename.MatchString(filename) {
+			path = ""
+		}
 		out := reportsOut{Round: round, Mode: "design", ReportPath: wf.PathTemplate(path), ReportJSONPath: wf.PathTemplate(roastReportJSONPathOf(path)),
 			RoundKind: roundKindOrdinary}
 		if done, last := schedule(c); fixDepthOf(c, depthP).StepBackForced(done, last) {
@@ -1257,7 +1272,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 			}
 		}
 		if path != "" {
-			out.Pairs = append(out.Pairs, prefix+filepath.Base(path))
+			out.Pairs = append(out.Pairs, prefix+filename)
 		}
 		flags := make([]string, len(out.Pairs))
 		for i, p := range out.Pairs {
@@ -1269,6 +1284,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// The round's keys are read from the roast report's typed result, never from
 	// the rendered markdown.
 	roastJSON := shell.Observe(shell.Run("cat", inRecords(strings.ReplaceAll(RoastReportJSONPath, "{mode}", "design"))))
+	stepDoneLedger := ledgerObservation()
 	keysCall := wf.NewCompute[StepKeys](d, func(c wf.Ctx) (topKeysOut, error) {
 		r, err := wf.Observed(c, roastJSON)
 		if err != nil || r.Exit != 0 {
@@ -1278,8 +1294,15 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		if err != nil || roastDegraded(rep) {
 			return topKeysOut{}, nil
 		}
+		if wf.InputOf[DesignInput](c).Options.RequireObligation {
+			l, err := observedLedger(c, stepDoneLedger)
+			if err != nil {
+				return topKeysOut{}, nil
+			}
+			rep = admittedRoastReport(rep, l)
+		}
 		return topKeysOut{Text: roastKeysText(rep), Readable: true}, nil
-	}).Observes(roastJSON)
+	}).Observes(roastJSON, stepDoneLedger)
 	ledgerCall := InvokeStdin[StepLedger](d, designLedgerScript, "{reports}")
 	ledger := wf.NewArtifact[FindingsLedger](ledgerCall.Cmd, "ledger", inRecords(designLedgerPath))
 	step1 := wf.NewAgent[Step1, StepBackResult](d).Dispatch(wf.ModelTier(wf.TierStrong))
@@ -1292,7 +1315,14 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	triggers := wf.NewCompute[StepTriggers](d, func(c wf.Ctx) (ledgerTriggers, error) {
 		return observedLedgerTriggers(c, triggersRead, c.Count(roastDesignRound)+1)
 	}).Observes(triggersRead)
+	stepDoneHead := git.Head("{integrationWorktree}")
+	designDone := func(c wf.Ctx, result StepBackResult) bool {
+		return wf.InputOf[DesignInput](c).Options.RequireObligation && observedProductDone(c, result, stepDoneLedger, scopeSpec, stepDoneHead, OwnerDesign)
+	}
 	branch := wf.NewCompute[StepBranch](d, func(c wf.Ctx) (stepBranchKind, error) {
+		if c.Count(stepBackValid) == c.Count(stepBackRecords) && c.Count(stepBackValid) > 0 && designDone(c, wf.OutputOf(c, step1)) {
+			return branchProductDone, nil
+		}
 		out := freshStepBack(stepBackOutOf(wf.OutputOf(c, step1), wf.ComputedOf(c, triggers).in(c.Count(roastDesignRound)+1)), c.Count(stepBackValid))
 		switch {
 		case out.Thrash:
@@ -1301,7 +1331,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 			return branchRedesign, nil
 		}
 		return branchLocal, nil
-	})
+	}).Observes(stepDoneLedger, stepDoneHead, scopeSpec)
 	fix = wf.NewAgent[Fix, fixOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	// Propose, cross-check, then apply (fix-loop-depth §2; crosscheck.go):
 	// every fix round, the ledger exit's route-backs included, plans first.
@@ -1354,9 +1384,16 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	conflictSB := wf.NewAgent[ConflictStepBack, StepBackResult](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	conflictCheck := Invoke[ConflictStepCheck](d, StepBackCheck,
 		"--step-back", inRecords(designStepBackPath), "--keys", inRecords(topKeysPath), "--ledger", inRecords(designLedgerPath))
-	conflictBranch := wf.NewCompute[ConflictBranch](d, func(c wf.Ctx) (bool, error) {
-		return wf.OutputOf(c, conflictSB).Decision == "redesign", nil
-	})
+	conflictBranch := wf.NewCompute[ConflictBranch](d, func(c wf.Ctx) (stepBranchKind, error) {
+		r := wf.OutputOf(c, conflictSB)
+		if designDone(c, r) {
+			return branchProductDone, nil
+		}
+		if r.Decision == "redesign" {
+			return branchRedesign, nil
+		}
+		return branchLocal, nil
+	}).Observes(stepDoneLedger, stepDoneHead, scopeSpec)
 
 	// The redesign cycle (S5.D): the same Def the code loop uses, run with
 	// LoopDesign. Cycle is the number of cycles started, counted on the edge in.
@@ -1436,6 +1473,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// lines to the level's fix round, or records them as a gap in the root's
 	// promotion ledger and the design proceeds.
 	rootGate := newGateRoute(d, "root", promoLedgerPath, "gateLedgerEntries", tStopped)
+	rootGate.RequireObligation = func(c wf.Ctx) bool { return wf.InputOf[DesignInput](c).Options.RequireObligation }
 	routeGates(d, rootGate) // the ledger exit's gates too
 	for _, t := range []wf.State{tReady, tReview, tCapped} {
 		wf.Consumes(t, spec, epic, ledger)
@@ -1461,9 +1499,11 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// work items before an own-round fix; DesignFixClaims records the fixer's
 	// claims, hand-offs and classed deferrals (writer 3) before the re-roast.
 	designBeads := bd.ListByLabel("sp:{epicId}")
+	requireDesignObligation := func(c wf.Ctx) bool { return wf.InputOf[DesignInput](c).Options.RequireObligation }
 	designExit := ledgerExit(d, LedgerExitInputs{
-		Owner: OwnerDesign,
-		Site:  func(wf.Ctx) string { return "design" },
+		RequireObligation: requireDesignObligation,
+		Owner:             OwnerDesign,
+		Site:              func(wf.Ctx) string { return "design" },
 		FixBatch: func(c wf.Ctx, _ Ledger) *ledgerFixBatch {
 			if c.Count(redesignsApplied) > 0 {
 				return &ledgerFixBatch{Closed: true}
@@ -1501,6 +1541,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		if err != nil {
 			return "", err
 		}
+		l.requireObligation = requireDesignObligation(c)
 		return WorkItems(l.OpenSet(OwnerDesign)), nil
 	})
 	fixItems.Observes(designLedger)
@@ -1570,14 +1611,33 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// A failed commit or bd call on a design edge stops the edge, and the
 	// definition's Blocked default stops the design rather than letting the next
 	// state work over a tree that is not there.
-	keyabsNext := keyabs.To(decompose, "abstractions applied").With(
+	type DecomposeBaseline struct{}
+	decomposeBaseline := trackerBaselineOf[DecomposeBaseline](d, func(c wf.Ctx) string {
+		in := wf.InputOf[DesignInput](c)
+		if !in.Options.RequireObligation {
+			return ""
+		}
+		return in.EpicID
+	}, "{epic}")
+	decomposeBaseline.ThenTo(decompose, "decomposition baseline read")
+	decomposeBaseline.Retry(wf.Attempts(1, decomposeBaseline.To(tStopped, "cannot read the existing tree before decomposition")))
+	abstractionsEffects := []wf.Effect{
 		shell.Effect(wf.KeyOf("key-abstractions-apply", "{slug}"),
 			shell.Run("bash", "-c", keyAbsApplyScript, "key-abs-apply", SpecPath).WithStdin("{keyAbstractions}").In("{workdir}")),
 		git.Commit(wf.KeyOf("key-abstractions", "{slug}"), "{integrationWorktree}", "{slug}: key abstractions", SpecPath),
 		// The title is the slug (bd caps a title at 500 characters; a goal is prose);
 		// the goal is the description.
-		bd.Create(bd.IssueKey("design-root", "{slug}"), bd.Issue{Title: "{slug}", Description: "{goal}", Type: "epic"}))
-	keyabs.Then(keyabsNext)
+		bd.Create(bd.IssueKey("design-root", "{slug}"), bd.Issue{Title: "{slug}", Description: "{goal}", Type: "epic"}),
+	}
+	keyabsNext := keyabs.To(decompose, "abstractions applied").With(abstractionsEffects...)
+	keyabsExisting := keyabs.To(decomposeBaseline, "abstractions applied to the existing root").With(abstractionsEffects...)
+	keyabs.Route(func(_ keyAbsOut, c wf.Ctx) wf.Edge[KeyAbs] {
+		in := wf.InputOf[DesignInput](c)
+		if in.Options.RequireObligation && in.EpicID != "" {
+			return keyabsExisting
+		}
+		return keyabsNext
+	}, keyabsNext, keyabsExisting)
 
 	// DECOMPOSE: every bead carries the flag triple (invariant 2); every
 	// blocking edge carries its blocked-by reason line (invariant 3).
@@ -1603,7 +1663,12 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		// gate reads nothing for it (a "{epicId}" fallback would halt the run
 		// binding it, before any check could refuse the answer).
 		decompositionSizeCheck(func(p designPlan) string { return strings.TrimSpace(p.EpicID) }),
-		graphGateCheck(func(p designPlan) string { return strings.TrimSpace(p.EpicID) }, func(p designPlan, _ wf.Ctx) []WorkItem { return p.Items }, designPlan{EpicID: "example-root"}))
+		graphGateCheck(func(p designPlan) string { return strings.TrimSpace(p.EpicID) }, func(p designPlan, _ wf.Ctx) []WorkItem { return p.Items }, admittedDecomposeExample(),
+			trackerAdmission(
+				func(p designPlan) ([]WorkItem, []graphEdge) { return p.Items, p.Edges },
+				func(c wf.Ctx) bool { return wf.InputOf[DesignInput](c).Options.RequireObligation },
+				func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, decomposeBaseline) },
+				func(p designPlan, _ wf.Ctx) string { return p.EpicID })))
 	// The agent files the tree through bd (the prompt says how), so the edge that
 	// runs carries no per-item effects. The declared candidate keeps the typed
 	// per-bead shape for render, hash and the invariants: a Route closure's
@@ -1631,12 +1696,12 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.Bound("for each child task", "the children of {epicId} in "+inRecords(treeDumpPath)),
 		wf.Bound("chain of ## Goal sections", "the root spec's ## Goal: this level is the root"),
 		wf.Bound("specs of already-designed siblings", "none — this is the first child")),
-		spentRetry(promo.To, promoSpent.State(), "promotion review failed twice", "promotion review blocked: nothing is promoted, the gap recorded"), promotionGateCheckWithLimits("{epicId}", limitsOf))
+		spentRetry(promo.To, promoSpent.State(), "promotion review failed twice", "promotion review blocked: nothing is promoted, the gap recorded"), promotionStatusCheck, promotionGateCheckWithLimits("{epicId}", limitsOf))
 	// The repair's check reads its own previous output, so the variable is
 	// declared before the state it holds.
 	// PromoStopWrite parks a review's findings (below).
 	promoStop := wf.NewCompute[PromoStopWrite](d, func(c wf.Ctx) (promoStopOut, error) {
-		return promoStopOut{Issues: wf.OutputOf(c, promo).Issues}, nil
+		return promoStopOut{Issues: wf.OutputOf(c, promo).requiredIssues(wf.InputOf[DesignInput](c).Options.RequireObligation)}, nil
 	})
 	// A fix round's edge out dumps the tree (repairs and step-backs share the
 	// round counter: a step-back is its cycle's third fix round); its review
@@ -1656,24 +1721,43 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// The gate reads the whole tree, so a repair that reports only the
 	// beads it changed is checked over every bead; its own items must
 	// match their beads.
+	var promoOpen *wf.Compute[PromoRoundOpen, promoRoundOut]
+	repairBaseline := func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, promoOpen).Baseline }
 	fixChecks := func() []wf.Check[designPlan] {
 		return []wf.Check[designPlan]{decompositionSizeCheck(boundEpic[designPlan]),
-			graphGateCheck(boundEpic[designPlan], func(p designPlan, _ wf.Ctx) []WorkItem { return p.Items }, designPlan{EpicID: "example-root"})}
+			graphGateCheck(boundEpic[designPlan], func(p designPlan, _ wf.Ctx) []WorkItem { return p.Items }, admittedDecomposeExample(),
+				trackerAdmission(
+					func(p designPlan) ([]WorkItem, []graphEdge) { return p.Items, p.Edges }, requireDesignObligation,
+					repairBaseline, func(_ designPlan, c wf.Ctx) string { return epicIDOf(c) }))}
 	}
 	// PromoRoundOpen records the review in the promotion ledger on its way
 	// into the fix round, so the round always has the ledger it is told to
 	// read, its own review's findings included (round-1119 r1-terra: the
 	// first repair found no ledger and the run stopped).
-	promoOpen := wf.NewCompute[PromoRoundOpen](d, func(c wf.Ctx) (promoRoundOut, error) {
-		return promoRoundOut{Issues: wf.OutputOf(c, promo).Issues, StepBack: fixDepthOf(c, depthP).Step(c.Count(promoRepairRound)) == fixStepBack}, nil
-	})
+	promoOpen = wf.NewCompute[PromoRoundOpen](d, func(c wf.Ctx) (promoRoundOut, error) {
+		o := promoRoundOut{Issues: wf.OutputOf(c, promo).requiredIssues(requireDesignObligation(c)), StepBack: fixDepthOf(c, depthP).Step(c.Count(promoRepairRound)) == fixStepBack}
+		if requireDesignObligation(c) {
+			t, err := readGateTree(c, promoTree)
+			if err != nil {
+				return promoRoundOut{}, err
+			}
+			o.Baseline = snapshotTracker(t)
+		}
+		return o, nil
+	}).Observes(promoTree)
+	promoOpen.Retry(wf.Attempts(1, promoOpen.To(tStopped, "promotion repair baseline unavailable")).OnClass(wf.Unavailable, promoOpen.To(tStopped, "promotion repair baseline unavailable")))
 	// A fix round whose writer is refused twice or reports blocked has spent
 	// its round: PromoRepairSpent returns the gate lines the tree still
 	// raises to the next round, or, with the rounds spent, records them as a
 	// gap and parks the review's findings (PromoStopWrite), as exhaustion does.
 	repairSpent := gateSpentState[PromoRepairSpent](graphGate, d, "{epicId}", rootGate.withBack(promoOpen, func(c wf.Ctx) bool {
 		return fixDepthOf(c, depthP).Step(c.Count(promoRepairRound)+1) != fixPark
-	}, promoRepairRound.Inc()), promoStop, "PromoRepairSpent")
+	}, promoRepairRound.Inc()), promoStop, "PromoRepairSpent", func(c wf.Ctx, t gateTree) error {
+		if !requireDesignObligation(c) {
+			return nil
+		}
+		return checkTrackerAdmission(repairBaseline(c), t, epicIDOf(c), nil, nil)
+	})
 	var promoRepair *wf.Agent[PromoRepair, designPlan]
 	repairDump, repairDeclared := fixRound(ledgerRepaired)
 	promoRepair = repairState[PromoRepair](d, "PromoRepair", promo, repairSpent, promoRepairRound, decomposeInputs,
@@ -1703,17 +1787,26 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// review retries; it never routes to ApplyPromo. The cases only validate the
 	// status; the Route closure, which also sees the output's findings, picks the
 	// edge (OutputOf is not this round's output inside a case route).
-	promo.RouteCases(wf.Cases(func(o promoOut) promoStatus { return o.Status }, promos,
-		wf.On(promoComplete, toApply),
-		// The depth schedule (fix-loop-depth §4) picks the round: a repair,
-		// the cycle's forced step-back, or, with every round spent, parking.
-		wf.OnRoute(promoIssues, func(c wf.Ctx) wf.Edge[PromoReview] {
-			if fixDepthOf(c, depthP).Step(c.Count(promoRepairRound)) == fixPark {
-				return toPark
-			}
-			return toOpen
-		}, toOpen, toPark),
-	))
+	onward := toApply
+	addAdvisory := func(edge wf.Edge[PromoReview], o promoOut, c wf.Ctx) wf.Edge[PromoReview] {
+		if rows := o.advisoryIssues(wf.InputOf[DesignInput](c).Options.RequireObligation); len(rows) != 0 {
+			return edge.With(promoLedgerEffect("root", promoLedgerPath, c.Count(promoRepairRound)+1, "advisory", rows))
+		}
+		return edge
+	}
+	promo.Route(func(o promoOut, c wf.Ctx) wf.Edge[PromoReview] {
+		if o.Status == promoComplete || len(o.requiredIssues(wf.InputOf[DesignInput](c).Options.RequireObligation)) == 0 && wf.InputOf[DesignInput](c).Options.RequireObligation {
+			return addAdvisory(onward, o, c)
+		}
+		if fixDepthOf(c, depthP).Step(c.Count(promoRepairRound)) == fixPark {
+			return addAdvisory(toPark, o, c)
+		}
+		return addAdvisory(toOpen, o, c)
+	}, onward, toOpen, toPark,
+		onward.With(promoLedgerDeclared("root", promoLedgerPath)),
+		toOpen.With(promoLedgerDeclared("root", promoLedgerPath)),
+		toPark.With(promoLedgerDeclared("root", promoLedgerPath)))
+
 	// Exhaustion never stops the run (fix-loop-depth §5): PromoStopWrite
 	// parks the last review's open findings in the ledger and the settled
 	// verdicts are applied; the coverage check and the roasts see the parked
@@ -2120,7 +2213,11 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	covSpentReview := coverageSpent[CoverageReviewSpent](d, "CoverageReview", handBackSpent, rootGate, auto, cursor, coverageFinished, coverageRound)
 	covSpentReview2 := coverageSpent[CoverageReview2Spent](d, "CoverageReview2", handBackSpent, rootGate, auto, cursor, coverageFinished, coverageRound)
 	covSpentUnion := coverageSpent[CoverageUnionSpent](d, "CoverageUnion", handBackSpent, rootGate, auto, cursor, coverageFinished, coverageRound)
-	covSpentApply := coverageSpent[CoverageApplySpent](d, "CoverageApply", handBackSpent, rootGate, auto, cursor, coverageFinished, coverageRound)
+	type CoverageApplyBaseline struct{}
+	var covApplyBaseline *wf.Compute[CoverageApplyBaseline, trackerBaseline]
+	covSpentApply := coverageSpent[CoverageApplySpent](d, "CoverageApply", handBackSpent, rootGate, auto, cursor, coverageFinished, coverageRound,
+		trackerSpentAudit{Observe: promoTree, Active: requireDesignObligation,
+			Baseline: func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, covApplyBaseline) }})
 	covSpentScript := coverageSpent[CoverageScriptSpent](d, "the coverage round's scripts",
 		"one of coverage-inputs, coverage-precheck, requirements-tally and coverage-divergence refused its input (exit 2)", rootGate, auto, cursor, coverageFinished, coverageRound)
 	covRound.ThenTo(covInputs.Cmd, "coverage round named")
@@ -2191,8 +2288,26 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.On(DesignOK, covTally.To(covDiverge.Cmd, "requirements tallied")),
 		wf.On(DesignBadInput, covTally.To(covSpentScript, "requirements-tally: bad input")),
 	)
+	rootForAdmission := func(c wf.Ctx) string {
+		if !requireDesignObligation(c) {
+			return ""
+		}
+		return epicIDOf(c)
+	}
+	type CoverageDispositionBaseline struct{}
+	covApplyBaseline = trackerBaselineOf[CoverageApplyBaseline](d, rootForAdmission, "{epicId}")
+	covDispositionBaseline := trackerBaselineOf[CoverageDispositionBaseline](d, rootForAdmission, "{epicId}")
+	covApplyBaseline.ThenTo(covApply, "coverage write baseline read")
+	covDispositionBaseline.ThenTo(covDisposition, "disposition write baseline read")
+	covApplyBaseline.Retry(wf.Attempts(1, covApplyBaseline.To(tStopped, "coverage tree baseline unavailable")))
+	covDispositionBaseline.Retry(wf.Attempts(1, covDispositionBaseline.To(tStopped, "disposition tree baseline unavailable")))
+	coverageAdmission := func(baseline func(wf.Ctx) trackerBaseline) wf.Check[coverageApplied] {
+		return graphGateCheck(boundEpic[coverageApplied], nil, coverageApplied{}, trackerAdmission(
+			func(o coverageApplied) ([]WorkItem, []graphEdge) { return o.Items, o.Edges }, requireDesignObligation,
+			baseline, func(coverageApplied, wf.Ctx) string { return "" }))
+	}
 	covDiverge.Route(
-		wf.On(DesignOK, covDiverge.To(covApply, "divergence computed")),
+		wf.On(DesignOK, covDiverge.To(covApplyBaseline, "divergence computed")),
 		wf.On(DesignBadInput, covDiverge.To(covSpentScript, "coverage-divergence: bad input")),
 	)
 	covApply.Spec(tieredPromptFile(stateOf(d, "CoverageApply"), SkillPrompt("super-design/coverage-apply-prompt.md"), wf.As("decompositionFrozen", wf.Out(frozen)), wf.ChildInput(), spec, wf.Out(covUnion),
@@ -2200,7 +2315,8 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.Bound("COVERAGE_LEDGER", inRecords(coverageLedgerPath)), wf.Bound("ROOT_EPIC_ID", "{epicId}"),
 		wf.Bound("DUMP_PATH", inRecords(treeDumpPath)), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)),
 		wf.Bound("EDGE_RULES_PATH", "{assets}/super-design/edge-rules.md")),
-		spentRetry(covApply.To, covSpentApply, "coverage apply failed twice", "coverage apply blocked: the round is spent"), coverageScopeRequestsCheck(coverageRound), graphGateCheck(boundEpic[coverageApplied], nil, coverageApplied{}), cursorHoldCheck(func(c wf.Ctx) bool { return c.Count(scopeFreezePass) > 0 || c.Count(scopeFlat) > 0 }, coverageApplied{}), frozenScopeCheck(scopeRawTree, coverageApplied{}))
+		spentRetry(covApply.To, covSpentApply, "coverage apply failed twice", "coverage apply blocked: the round is spent"),
+		coverageAdmission(func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, covApplyBaseline) }), coverageScopeRequestsCheck(coverageRound), cursorHoldCheck(func(c wf.Ctx) bool { return c.Count(scopeFreezePass) > 0 || c.Count(scopeFlat) > 0 }, coverageApplied{}), frozenScopeCheck(scopeRawTree, coverageApplied{}))
 	covApply.ThenTo(covScope, "ordinary fixes verified: process scope requests")
 	scopeDone := covScope.To(covSettled, "scope requests disposed")
 	requestChecked := wf.NewCompute[CoverageRequestChecked](d, func(c wf.Ctx) (bool, error) { return wf.EdgeOutcome(c).Failed(), nil })
@@ -2240,19 +2356,19 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	retainDecision.Retry(wf.Attempts(2, retainDecision.To(tStopped, "cannot re-read retained task")))
 	parkDecision.Retry(wf.Attempts(2, parkDecision.To(tStopped, "cannot re-read unmet row")))
 	stopDecision.Retry(wf.Attempts(2, stopDecision.To(tStopped, "cannot re-read stopped row")))
-	aNext := applyDecision.To(covDisposition, "apply answer recorded")
+	aNext := applyDecision.To(covDispositionBaseline, "apply answer recorded")
 	applyDecision.Route(func(o coverageScopeDisposition, _ wf.Ctx) wf.Edge[CoverageApplyDecision] {
 		return aNext.With(scopeRecordEffect(o.Identity, o.Identity, o))
 	}, aNext.With(scopeRecordEffect("{scopeIdentity}", "{scopeIdentity}", coverageScopeDisposition{})))
-	rNext := retainDecision.To(covDisposition, "retain answer recorded")
+	rNext := retainDecision.To(covDispositionBaseline, "retain answer recorded")
 	retainDecision.Route(func(o coverageScopeDisposition, _ wf.Ctx) wf.Edge[CoverageRetainDecision] {
 		return rNext.With(scopeRecordEffect(o.Identity, o.Identity, o))
 	}, rNext.With(scopeRecordEffect("{scopeIdentity}", "{scopeIdentity}", coverageScopeDisposition{})))
-	pNext := parkDecision.To(covDisposition, "park answer recorded")
+	pNext := parkDecision.To(covDispositionBaseline, "park answer recorded")
 	parkDecision.Route(func(o coverageScopeDisposition, _ wf.Ctx) wf.Edge[CoverageParkDecision] {
 		return pNext.With(scopeRecordEffect(o.Identity, o.Identity, o))
 	}, pNext.With(scopeRecordEffect("{scopeIdentity}", "{scopeIdentity}", coverageScopeDisposition{})))
-	sNext := stopDecision.To(covDisposition, "stop answer recorded")
+	sNext := stopDecision.To(covDispositionBaseline, "stop answer recorded")
 	stopDecision.Route(func(o coverageScopeDisposition, _ wf.Ctx) wf.Edge[CoverageStopDecision] {
 		return sNext.With(scopeRecordEffect(o.Identity, o.Identity, o))
 	}, sNext.With(scopeRecordEffect("{scopeIdentity}", "{scopeIdentity}", coverageScopeDisposition{})))
@@ -2263,16 +2379,22 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// its first render.
 	// A disposition that cannot be had leaves its request as it stands: an
 	// autonomous run records the gap and takes the next request.
-	dispositionSpent := newStepSpent[CoverageDispositionSpent](d, "CoverageDisposition", rootGate, auto, handBackSpent, func(c wf.Ctx) string {
-		return "the decision recorded for scope request " + wf.ComputedOf(c, covScope).Identity + " was not applied to the task tree or the coverage ledger"
+	dispositionSpent := newStepSpentParking[CoverageDispositionSpent](d, "CoverageDisposition", rootGate, auto, handBackSpent, func(c wf.Ctx) (string, []string, error) {
+		if err := (trackerSpentAudit{Observe: promoTree, Active: requireDesignObligation,
+			Baseline: func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, covDispositionBaseline) }}).check(c); err != nil {
+			return "", nil, err
+		}
+		return "the decision recorded for scope request " + wf.ComputedOf(c, covScope).Identity + " was not applied to the task tree or the coverage ledger", nil, nil
 	})
+	dispositionSpent.s.Observes(promoTree)
 	dispositionSpent.goesOn(covScope, "disposition unavailable, the gap recorded: next request",
 		func(wf.Ctx) []wf.Effect { return []wf.Effect{scopeIndex.Inc()} }, scopeIndex.Inc())
 	decisionRead := shell.Observe(shell.Run("bash", "-c", scopeDecisionReadScript, "scope-decisions", inRecords(designScopeHistoryPath), "{scopeIdentity}").In("{workdir}"))
 	covDisposition.Spec(tieredPromptFile(stateOf(d, "CoverageDisposition"), SkillPrompt("super-design/coverage-disposition-prompt.md"), wf.As("decompositionFrozen", wf.Out(frozen)), wf.ChildInput(), spec, wf.Out(covUnion),
 		wf.ObservedAs("SCOPE_DECISION", decisionRead, renderScopeDecision), wf.Bound("REQUEST_FILE", scopeArt.Path()),
 		wf.Bound("COVERAGE_LEDGER", inRecords(coverageLedgerPath)), wf.Bound("ROOT_EPIC_ID", "{epicId}"), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)),
-		wf.Bound("EDGE_RULES_PATH", "{assets}/super-design/edge-rules.md")), spentRetry(covDisposition.To, dispositionSpent.State(), "coverage disposition failed twice", "coverage disposition blocked: the request is left as it stands"), cursorHoldCheck(func(c wf.Ctx) bool { return c.Count(scopeFreezePass) > 0 || c.Count(scopeFlat) > 0 }, coverageApplied{}), frozenScopeCheck(scopeRawTree, coverageApplied{}))
+		wf.Bound("EDGE_RULES_PATH", "{assets}/super-design/edge-rules.md")), spentRetry(covDisposition.To, dispositionSpent.State(), "coverage disposition failed twice", "coverage disposition blocked: the request is left as it stands"),
+		coverageAdmission(func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, covDispositionBaseline) }), cursorHoldCheck(func(c wf.Ctx) bool { return c.Count(scopeFreezePass) > 0 || c.Count(scopeFlat) > 0 }, coverageApplied{}), frozenScopeCheck(scopeRawTree, coverageApplied{}))
 	moreScope := covDisposition.To(covScope, "disposition applied: next request")
 	stopScope := covDisposition.To(tStopped, "human scope amendment required").Ends(endsHuman)
 	covDisposition.Route(func(o coverageApplied, c wf.Ctx) wf.Edge[CoverageDisposition] {
@@ -2397,7 +2519,14 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// Round order (D2 §3): converged test, then Step 1, then thrash/cap, then the
 	// branch. The ledger is rebuilt first; the step-back record must pass
 	// step-back-check before anything acts on it (invariant 8).
-	reportsArg.ThenTo(keysCall, "round named, reports joined")
+	keysReady := reportsArg.To(keysCall, "round named, reports joined")
+	coverageOnly := reportsArg.To(exitRound, "no admitted roast work: record the coverage limit")
+	reportsArg.Route(func(_ reportsOut, c wf.Ctx) wf.Edge[ReportsArg] {
+		if requireDesignObligation(c) && wf.ChildResult(c, designRoast).Disposition.NoAdmittedWork {
+			return coverageOnly
+		}
+		return keysReady
+	}, keysReady, coverageOnly)
 	keysWritten := keysCall.To(ledgerCall.Cmd, "report keys written")
 	// A round whose report is unreadable or degraded judged nothing: it is
 	// never read as empty keys. An autonomous run records the gap and takes
@@ -2483,6 +2612,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	redesignEdge := branch.To(amend, "redesign inside").Optional().With(redesignCyclesDesign.Inc(), treeDumpEffect(wf.KeyOf("tree-dump", "amend-design", "{epicId}", "{round}"), "{epicId}"))
 	frozenFixEdge := branch.To(fixItems, "scope frozen: correct existing work and escalate decomposition")
 	localEdge := branch.To(fixItems, "local")
+	branch.Retry(wf.Attempts(1, localEdge).OnClass(wf.Unavailable, localEdge))
 	wf.RouteValue(branch, branches,
 		// A forced step-back answered local was the cycle's step-back
 		// (7da97693 review): designStepBackCycle rises to it, so a later
@@ -2514,6 +2644,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 			return redesignEdge.With(incs...)
 		}, redesignEdge, redesignEdge.With(designStepBackCycle.Inc()), frozenFixEdge),
 		wf.On(branchThrash, branch.To(exit, "thrash")),
+		wf.On(branchProductDone, branch.To(exit, "accepted design demonstrated").Optional().With(setRunField(wf.KeyOf("product-done", "design", "{round}"), "productDone", "design acceptance recorded in the step-back receipt"))),
 	)
 
 	// A fix round whose proposer or fixer cannot hand back has spent its
@@ -2530,7 +2661,18 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		}
 	}
 	proposeSpent := newStepSpent[FixProposeSpent](d, "FixPropose", rootGate, auto, handBackSpent, fixLost("has no plan, so it applied no fix"))
-	fixSpent := newStepSpent[FixSpent](d, "Fix", rootGate, auto, handBackSpent, fixLost("handed back no fix the run can record"))
+	type DesignFixBaseline struct{}
+	fixBaseline := trackerBaselineOf[DesignFixBaseline](d, rootForAdmission, "{epicId}")
+	fixBaseline.ThenTo(fix, "fix write baseline read")
+	fixBaseline.Retry(wf.Attempts(1, fixBaseline.To(tStopped, "fix write baseline unavailable")))
+	fixAudit := trackerSpentAudit{Observe: promoTree, Active: requireDesignObligation, Baseline: func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, fixBaseline) }}
+	fixSpent := newStepSpentParking[FixSpent](d, "Fix", rootGate, auto, handBackSpent, func(c wf.Ctx) (string, []string, error) {
+		if err := fixAudit.check(c); err != nil {
+			return "", nil, err
+		}
+		return fixLost("handed back no fix the run can record")(c), nil, nil
+	})
+	fixSpent.s.Observes(promoTree)
 	spentRound := func(c wf.Ctx) []wf.Effect {
 		return append(scheduleBackfill(c), roastDesignRound.Inc(), designFixRound.Inc())
 	}
@@ -2556,7 +2698,10 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		// The gate lines an earlier repair could not clear reach the fix
 		// round as work, through the ledger they were recorded in.
 		wf.Bound("GATE_GAPS_PATH", inRecords(promoLedgerPath))),
-		spentRetry(fix.To, fixSpent.State(), "fix failed twice", "fix blocked: the round is spent"), graphGateCheck(boundEpic[fixOut], nil, fixOut{}), frozenScopeCheck(scopeRawTree, fixOut{}),
+		spentRetry(fix.To, fixSpent.State(), "fix failed twice", "fix blocked: the round is spent"), graphGateCheck(boundEpic[fixOut], nil, fixOut{},
+			trackerAdmission(func(o fixOut) ([]WorkItem, []graphEdge) { return o.Items, o.Edges },
+				requireDesignObligation, func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, fixBaseline) }, func(fixOut, wf.Ctx) string { return "" })),
+		frozenScopeCheck(scopeRawTree, fixOut{}),
 		wf.Checkf("fix-follows-plan", func(o fixOut, c wf.Ctx) error {
 			// Only a run adopted mid-fix from before the proposal step has
 			// no plan to hold the pass to: it never recorded a proposal (a
@@ -2601,6 +2746,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 			if err != nil {
 				return nil // an unreadable ledger is not the proposer's to fix; the structural check stands
 			}
+			l.requireObligation = requireDesignObligation(c)
 			return planCoverage(p, l)
 		}).Observes(planLedger).
 			Accepts(fixPlan{Fixes: []plannedFix{}}, wf.ExampleObserved(planLedger, shell.Result{Stdout: ""})).
@@ -2621,8 +2767,8 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	crossCheck.Spec(tieredPromptFile(stateOf(d, "FixCrossCheck"), SkillPrompt("super-design/fix-cross-check-prompt.md"), wf.ChildInput(),
 		wf.Bound("PLAN_PATH", inRecords(designFixPlanPath)), wf.Bound("LEDGER_PATH", inRecords(designLedgerPath)),
 		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("PREVIOUS_REFUSALS_PATH", inRecords(designFixRefusalsPath))),
-		wf.Attempts(2, crossCheck.To(fix, "cross-check failed twice: unavailable, apply the plan").With(unavailableNote)).
-			OnClass(wf.Blocked, crossCheck.To(fix, "cross-check blocked: unavailable, apply the plan").With(unavailableNote)),
+		wf.Attempts(2, crossCheck.To(fixBaseline, "cross-check failed twice: unavailable, apply the plan").With(unavailableNote)).
+			OnClass(wf.Blocked, crossCheck.To(fixBaseline, "cross-check blocked: unavailable, apply the plan").With(unavailableNote)),
 		wf.Checkf("cross-check", func(o crossCheckOut, c wf.Ctx) error {
 			if err := checkCrossCheck(o, wf.OutputOf(c, propose)); err != nil {
 				return err
@@ -2644,7 +2790,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	}
 	toConflictSB := conflicts.To(conflictSB, "conflicts: an early step-back (the cycle's)")
 	wf.RouteValue(conflicts, conflictRoutes,
-		wf.On(conflictApply, conflicts.To(fix, "no conflicts: apply the plan")),
+		wf.On(conflictApply, conflicts.To(fixBaseline, "no conflicts: apply the plan")),
 		wf.OnRoute(conflictStepBack, func(c wf.Ctx) wf.Edge[FixConflicts] { return toConflictSB.With(conflictsFile(c)) },
 			toConflictSB.With(coverageFileEffect(wf.KeyWith("fix-conflicts", wf.Template("{slug}"), wf.Template("{round}")), inRecords(designFixConflictsPath), "{conflicts}"))),
 		wf.On(conflictImpasse, conflicts.To(impasse, "conflicts with no step-back left: an impasse")))
@@ -2652,7 +2798,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// IMPASSE: the conflicting fixes leave the plan and their findings are
 	// escalated "conflicts with <entry>: <reason>" for a decision at the
 	// ledger exit (set aside in an autonomous run); the rest applies.
-	impasseBase := impasse.To(fix, "impasse: conflicting fixes escalated, the rest applies")
+	impasseBase := impasse.To(fixBaseline, "impasse: conflicting fixes escalated, the rest applies")
 	impasse.Retry(wf.Attempts(1, impasse.To(tStopped, "FixImpasse failed x1: ledger unreadable")).
 		OnClass(wf.Unavailable, impasse.To(tStopped, "ledger unavailable: stop")).
 		OnClass(wf.Blocked, impasse.To(tStopped, "ledger or plan write failed: make the run's records dir writable, then resume").Ends(endsEnvironment)))
@@ -2695,10 +2841,12 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	)
 	wf.Measure(conflictBranch, "N - designStepBackCycle: ConflictBranch reaches Amend only through FixConflicts' step-back route, taken while StepBackAllowed (the cycle of the round about to run is above designStepBackCycle and at most N), and that edge raises designStepBackCycle to it")
 	conflictLocal := conflictBranch.To(impasse, "no design change: an impasse")
+	conflictBranch.Retry(wf.Attempts(1, conflictLocal).OnClass(wf.Unavailable, conflictLocal))
 	conflictRedesign := conflictBranch.To(amend, "redesign: the cycle's step-back").Optional().With(redesignCyclesDesign.Inc(),
 		treeDumpEffect(wf.KeyOf("tree-dump", "amend-design", "{epicId}", "{round}"), "{epicId}"))
-	conflictBranch.RouteCases(wf.Cases(func(b bool) bool { return b }, wf.NewEnum(d, "conflict-redesign", true, false),
-		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[ConflictBranch] {
+	conflictBranch.RouteCases(wf.Cases(func(b stepBranchKind) stepBranchKind { return b }, wf.NewEnum(d, "conflict-redesign", branchRedesign, branchLocal, branchProductDone),
+		wf.On(branchProductDone, conflictBranch.To(exit, "accepted design demonstrated during conflict review")),
+		wf.OnRoute(branchRedesign, func(c wf.Ctx) wf.Edge[ConflictBranch] {
 			done, _ := schedule(c)
 			var incs []wf.Effect
 			for range max(0, cycleOf(done+1)-c.Count(designStepBackCycle)) {
@@ -2708,7 +2856,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		}, conflictRedesign, conflictRedesign.With(designStepBackCycle.Inc())),
 		// A step-back that found no design change still was the cycle's:
 		// designStepBackCycle rises to it (as the code loop).
-		wf.OnRoute(false, func(c wf.Ctx) wf.Edge[ConflictBranch] {
+		wf.OnRoute(branchLocal, func(c wf.Ctx) wf.Edge[ConflictBranch] {
 			done, _ := schedule(c)
 			var incs []wf.Effect
 			for range max(0, cycleOf(done+1)-c.Count(designStepBackCycle)) {
@@ -2795,7 +2943,14 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// gated again. The adds ride the apply step's edge, not the judge's: a
 	// failed add stops the design (the default Blocked route), where the
 	// judge's own Blocked route would skip the pass.
-	passApply := wf.NewCompute[GraphPassApply](d, func(c wf.Ctx) (graphProposal, error) { return wf.OutputOf(c, judge), nil })
+	passApply := wf.NewCompute[GraphPassApply](d, func(c wf.Ctx) (graphProposal, error) {
+		o := wf.OutputOf(c, judge)
+		if wf.InputOf[DesignInput](c).Options.RequireObligation {
+			o.Adds = slices.DeleteFunc(slices.Clone(o.Adds), func(e graphEdge) bool { return !e.Obligation.complete() })
+			o.Applied = len(o.Adds)
+		}
+		return o, nil
+	})
 	judge.ThenTo(passApply, "graph pass proposed")
 	judgeChk := graphGateRouted[GraphPassGated, GraphPassGateRepair, GraphPassGateSpent](graphGate, d, "{epicId}", ready, rootGate)
 	applyNext := passApply.To(judgeChk, "graph pass recorded")
@@ -2837,8 +2992,9 @@ func promoStepBackMode(level, ledger string) string {
 // promoRoundOut is PromoRoundOpen's output: the review's findings and
 // whether the depth schedule makes this fix round a step-back.
 type promoRoundOut struct {
-	Issues   []string `json:"issues"`
-	StepBack bool     `json:"stepBack"`
+	Baseline trackerBaseline `json:"baseline,omitzero"`
+	Issues   []string        `json:"issues"`
+	StepBack bool            `json:"stepBack"`
 }
 
 type promoStopOut struct {

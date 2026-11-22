@@ -703,10 +703,17 @@ func TestEdgeInventoryRegenerate(t *testing.T) {
 				Corpus: corpora[name], Progress: checkerProgress(name), Seeds: 4, MaxSteps: steps}}
 			var result *wftest.CheckReport
 			t.Run("checker/"+name, func(t *testing.T) {
-				result = wftest.Check(registeredCheckerFactory(t, reg), cfg)
+				factory := registeredCheckerFactory(t, reg)
+				result = wftest.Check(factory, cfg)
+				if name == EntrySuperAuto && result.Coverage != nil {
+					addStartupFaultCoverage(t, factory, result.Coverage)
+				}
 			})
 			inv := byDef[name]
 			inv.Sources.Checker = fmt.Sprintf("wftest.Check MaxRuns=%d Seeds=4 MaxSteps=%d (TestRegisteredWorkflowCheck)", runs, steps)
+			if name == EntrySuperAuto {
+				inv.Sources.Checker += "; startup read fault fixture"
+			}
 			if result == nil || result.Coverage == nil {
 				continue
 			}
@@ -870,7 +877,7 @@ func templateRecordPaths(raw []byte) []byte {
 	return recordSDD.ReplaceAll(raw, []byte("{records}/sdd"))
 }
 
-// checkerBudget mirrors TestRegisteredWorkflowCheck's per-entry budget.
+// checkerBudget keeps the registered check and inventory generation on the same per-entry budget.
 func checkerBudget(name string) (runs, steps int) {
 	switch name {
 	case EntrySuperRoast:

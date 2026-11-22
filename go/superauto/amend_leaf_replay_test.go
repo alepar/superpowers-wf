@@ -346,6 +346,11 @@ func TestScopedRoastShapeRequiresPinnedB3Definition(t *testing.T) {
 		"super-roast-extra-scout/:seam",
 		"super-roast-extra-scout/RoastScoutDead",
 		"super-roast-extra-scout/RoastScoutDone",
+		"super-roast-judge-seat/:seam",
+		"super-roast-judge-seat/RoastSeatConfirmed",
+		"super-roast-judge-seat/RoastSeatDead",
+		"super-roast-judge-seat/RoastSeatRefuted",
+		"super-roast-judge-seat/RoastSeatUnverified",
 		"super-roast/:seam",
 		"super-roast/RoastCapped",
 		"super-roast/RoastConverged",
@@ -366,15 +371,15 @@ func TestScopedRoastShapeRequiresPinnedB3Definition(t *testing.T) {
 		name := key[strings.LastIndex(key, "/")+1:]
 		return strings.HasSuffix(name, "Spent") || strings.HasPrefix(name, "gateSpentOf[")
 	})
-	if !slices.Equal(added, []string{"design-local-s1/LocalAgentBlocked", "design-local-s1/LocalDesignUnfinished", "design-local-s1/LocalPromoPark", "design-local-s1/LocalPromoRoundOpen", "design-local-s1/LocalStepBack", "finish/CoordinatorCheck", "finish/FinalizeDroppedNits", "finish/FinishHandedOff", "finish/HandOff", "finish/HandOffCheck", "finish/HandedOff", "fix-verification/", "fix-verification/:seam", "fix-verification/FixesReviewed", "fix-verification/FixesUnverified", "fix-verification/ReviewFixes",
+	if !slices.Equal(added, []string{"design-local-s1/LocalAgentBlocked", "design-local-s1/LocalDecomposeBaseline", "design-local-s1/LocalDesignUnfinished", "design-local-s1/LocalPromoPark", "design-local-s1/LocalPromoRoundOpen", "design-local-s1/LocalStepBack", "finish/CoordinatorCheck", "finish/FinalizeDroppedNits", "finish/FinishHandedOff", "finish/HandOff", "finish/HandOffCheck", "finish/HandedOff", "fix-verification/", "fix-verification/:seam", "fix-verification/FixesReviewed", "fix-verification/FixesUnverified", "fix-verification/ReviewFixes",
 		"redesign-cycle/AmendCoverageApproval", "redesign-cycle/AmendCoverageProposed", "redesign-cycle/AmendRejectedAttempt", "redesign-cycle/AmendRoastSettled", "redesign-cycle/AmendRoastSettledHold", "redesign-cycle/AmendVerificationItems", "redesign-cycle/AmendVerificationSettled", "redesign-cycle/AmendVerifyFixes", "redesign-cycle/BeadsFiledHold", "redesign-cycle/BeadsFiledRepair", "redesign-cycle/LedgerSpentKeep",
 		"super-code/ExternalChange", "super-code/ExternalRecord", "super-code/ExternalReopen", "super-code/ExternalRepair", "super-code/FinishBuild", "super-code/FinishBuildGate", "super-code/FinishSmoke", "super-code/ParkGate", "super-code/ParkTasks", "super-code/ParkedOnlyCheck", "super-code/RefixPlan",
-		"super-design/ConflictBranch", "super-design/ConflictStepBack", "super-design/ConflictStepBackBlocked", "super-design/ConflictStepCheck", "super-design/CursorSetAside", "super-design/CursorSizeDefault", "super-design/CursorSizeFacts", "super-design/CursorSizeRepair", "super-design/CursorTrackerRefused", "super-design/CursorTrackerRepair", "super-design/FixConflicts", "super-design/FixCrossCheck", "super-design/FixImpasse", "super-design/FixPropose", "super-design/LedgerSpentKeep", "super-design/PromoRoundOpen", "super-design/PromoStepBack", "super-design/RoastExitRound", "super-design/ScopeBriefClose", "super-design/ScopeBriefHold", "super-design/ScopeBriefPark", "super-design/ScopeFreezeChecked", "super-design/ScopeRepairFailed", "super-design/ScopeSizeDefault", "super-design/ScopeSizeGateRepair", "super-design/ScopeSizeGated", "super-design/ScopeSizeHold", "super-design/ScopeSizeRepair", "super-design/StepTriggers",
+		"super-design/ConflictBranch", "super-design/ConflictStepBack", "super-design/ConflictStepBackBlocked", "super-design/ConflictStepCheck", "super-design/CoverageApplyBaseline", "super-design/CoverageDispositionBaseline", "super-design/CursorSetAside", "super-design/CursorSizeDefault", "super-design/CursorSizeFacts", "super-design/CursorSizeRepair", "super-design/CursorTrackerRefused", "super-design/CursorTrackerRepair", "super-design/DecomposeBaseline", "super-design/DesignFixBaseline", "super-design/FixConflicts", "super-design/FixCrossCheck", "super-design/FixImpasse", "super-design/FixPropose", "super-design/LedgerSpentKeep", "super-design/PromoRoundOpen", "super-design/PromoStepBack", "super-design/RoastExitRound", "super-design/ScopeBriefClose", "super-design/ScopeBriefHold", "super-design/ScopeBriefPark", "super-design/ScopeFreezeChecked", "super-design/ScopeRepairFailed", "super-design/ScopeSizeDefault", "super-design/ScopeSizeGateRepair", "super-design/ScopeSizeGated", "super-design/ScopeSizeHold", "super-design/ScopeSizeRepair", "super-design/StepTriggers",
 		"super-roast-identity/", "super-roast-identity/:seam", "super-roast-identity/RoastIdentityJudge", "super-roast-identity/RoastIdentityLost", "super-roast-identity/RoastIdentitySettled",
 		"super-roast/RoastDedupeCandidates", "super-roast/RoastIdentityJudges", "super-roast/RoastIdentityPairs", "super-roast/RoastProvenanceItems", "super-roast/RoastProvenanceJudge",
 		"superauto/CodeAfterFix", "superauto/CodeConflictBranch", "superauto/CodeConflictStepBack", "superauto/CodeConflictStepCheck", "superauto/CodeDisputesSettled", "superauto/CodeFixConflicts", "superauto/CodeFixCrossCheck",
 		"superauto/CodeFixImpasse", "superauto/CodeFixLandingHistory", "superauto/CodeFixPropose", "superauto/CodeFixUnavailable", "superauto/CodeFixWorkItems", "superauto/CodeKeptAdmission", "superauto/CodeKeptBrief", "superauto/CodeKeptChecked", "superauto/CodeKeptFailed", "superauto/CodeRoastCycle", "superauto/CodeRoundWork", "superauto/CodeVerifyBlockingFixes", "superauto/LedgerSpentKeep", "superauto/StepTriggers",
-		"task/ClosedCheck", "task/ClosedReopen", "task/ClosedUnmerged", "task/RebaseCleanup", "task/RebaseReset", "task/ReviewPackage", "task/TaskLeftClosed"}) {
+		"task/AdmittedTaskReview", "task/ClosedCheck", "task/ClosedReopen", "task/ClosedUnmerged", "task/RebaseCleanup", "task/RebaseReset", "task/ReviewPackage", "task/TaskLeftClosed"}) {
 		t.Errorf("shape entries added since B3: %v", added)
 	}
 }

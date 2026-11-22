@@ -73,7 +73,7 @@ awk '
   END {
     if (decision == "patch") decision = "local"
     if (decision == "") reject("decision: missing")
-    else if (decision != "local" && decision != "redesign") reject("decision: \047" decision "\047 is not local or redesign")
+    else if (decision != "local" && decision != "redesign" && decision != "product-done") reject("decision: \047" decision "\047 is not local, redesign or product-done")
     if (decision == "redesign") {
       if (scope == "") reject("scope: missing (required for redesign)")
       else if (scope !~ /^(inside|outside)([^a-z]|$)/) reject("scope: \047" scope "\047 does not start with inside or outside")

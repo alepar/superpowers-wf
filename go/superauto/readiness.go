@@ -37,12 +37,13 @@ const notCheckedPrefix = "not checked: "
 // Extend by: a new agent-returned field is a field here and a clause in
 // CheckFinalReview; a new gate is a clause in Readiness.
 type FinalReview struct {
-	Ready        bool             `json:"ready"`        // set by Readiness
-	ReadyReasons []string         `json:"readyReasons"` // set by Readiness: one per unmet gate
-	Acceptance   ReviewAcceptance `json:"acceptance"`   // set by Readiness
-	Checks       []ReviewCheck    `json:"checks"`
-	Findings     []ReviewFinding  `json:"findings"`
-	Notes        string           `json:"notes"`
+	ObligationMode bool             `json:"obligationMode,omitempty"`
+	Ready          bool             `json:"ready"`        // set by Readiness
+	ReadyReasons   []string         `json:"readyReasons"` // set by Readiness: one per unmet gate
+	Acceptance     ReviewAcceptance `json:"acceptance"`   // set by Readiness
+	Checks         []ReviewCheck    `json:"checks"`
+	Findings       []ReviewFinding  `json:"findings"`
+	Notes          string           `json:"notes"`
 }
 
 // ReviewAcceptance is whether human acceptance follows the review.
@@ -61,10 +62,12 @@ type ReviewCheck struct {
 // ReviewFinding is one finding: the agent sets all four fields. The key is
 // derived by FindingKey. Nothing writes deferrals yet (see FindingDeferral).
 type ReviewFinding struct {
-	Severity string `json:"severity"`
-	Path     string `json:"path"`
-	Title    string `json:"title"`
-	Detail   string `json:"detail"`
+	LedgerAdmitted bool        `json:"ledgerAdmitted,omitempty"`
+	Obligation     *Obligation `json:"obligation,omitempty"`
+	Severity       string      `json:"severity"`
+	Path           string      `json:"path"`
+	Title          string      `json:"title"`
+	Detail         string      `json:"detail"`
 	// LedgerID is set when the final review re-reports a finding the findings
 	// ledger already holds open: the entry's id, cited from the ledger the
 	// reviewer is given, so a reworded title keeps its identity. Empty for a
@@ -180,11 +183,13 @@ type FindingDeferral struct {
 // FinishFollows says whether the finish menu follows the review; it decides
 // Acceptance and nothing else.
 type ReadinessFacts struct {
-	SuiteGreen    SuiteGreen        `json:"suiteGreen"`
-	Collection    Collection        `json:"collection"`
-	Deferrals     []FindingDeferral `json:"deferrals"`
-	ScopeGates    []ScopeGate       `json:"scopeGates"`
-	FinishFollows bool              `json:"finishFollows"`
+	RequireObligation bool              `json:"requireObligation,omitempty"`
+	AdmittedFindings  map[string]bool   `json:"-"`
+	SuiteGreen        SuiteGreen        `json:"suiteGreen"`
+	Collection        Collection        `json:"collection"`
+	Deferrals         []FindingDeferral `json:"deferrals"`
+	ScopeGates        []ScopeGate       `json:"scopeGates"`
+	FinishFollows     bool              `json:"finishFollows"`
 	// ParkedWork lists the work tasks still parked; FinishBuildRed is the
 	// reason when the finish build stayed red, "" otherwise (spw-x5r).
 	ParkedWork     []string `json:"parkedWork,omitempty"`
@@ -226,6 +231,12 @@ type ReadinessFacts struct {
 // acceptance stays in the finish menu. No error crosses its boundary.
 func Readiness(review FinalReview, f ReadinessFacts) FinalReview {
 	reasons := []string{}
+	if f.RequireObligation {
+		review.Findings = slices.Clone(review.Findings)
+		for i := range review.Findings {
+			review.Findings[i].LedgerAdmitted = f.AdmittedFindings[review.Findings[i].LedgerID]
+		}
+	}
 	switch s := f.SuiteGreen; {
 	case !s.Pass:
 		reasons = append(reasons, "suite is not green")
@@ -233,6 +244,9 @@ func Readiness(review FinalReview, f ReadinessFacts) FinalReview {
 		reasons = append(reasons, fmt.Sprintf("suite green at %q, not at the current tree %q", s.After, s.Current))
 	}
 	for _, fd := range unresolvedFindings(review, f.Deferrals) {
+		if f.RequireObligation && !fd.Obligation.complete() && !fd.LedgerAdmitted {
+			continue
+		}
 		reasons = append(reasons, fmt.Sprintf("%s finding unresolved: %s (%s)", fd.Severity, fd.Title, fd.Path))
 	}
 	if !f.Collection.Complete {
@@ -270,6 +284,7 @@ func Readiness(review FinalReview, f ReadinessFacts) FinalReview {
 		reasons = append(reasons, "findings ledger unreadable: "+why)
 	}
 	reasons = append(reasons, f.CoverageReasons...)
+	review.ObligationMode = f.RequireObligation
 	review.Ready = len(reasons) == 0
 	review.ReadyReasons = reasons
 	if f.FinishFollows {

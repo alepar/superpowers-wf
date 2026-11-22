@@ -33,3 +33,7 @@ it.
   - `entry`: the work item's id, verbatim
   - `change`: the planned change
   - `files`: the repository-relative files it touches (`[]` when it changes only beads)
+
+## Work eligibility
+
+When the input has `requireObligation: true`, use the admitted input items for required fixes. Carry the existing attestation for each. Keep proposed additional work advisory unless its author names the accepted requirement, supported failure, and direct check tried first.

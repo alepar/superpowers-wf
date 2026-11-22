@@ -475,7 +475,7 @@ func TestDesignCapDispatchCounts(t *testing.T) {
 		"DesignRoast": "findings: Step 1", "ReportsArg": "round named, reports joined", "StepKeys": "report keys written",
 		"StepLedger": "ledger rebuilt", "StepCheck": "record valid", "StepBranch": "local",
 		"DesignFixItems": "work items written", "FixPropose": "plan written: cross-check it", "FixCrossCheck": "plan cross-checked",
-		"FixConflicts": "no conflicts: apply the plan", "Fix": "fixed: record the claims", "DesignFixClaims": "fixed: re-roast",
+		"FixConflicts": "no conflicts: apply the plan", "DesignFixBaseline": "fix write baseline read", "Fix": "fixed: record the claims", "DesignFixClaims": "fixed: re-roast",
 	}
 
 	t.Run("DesignRoast: the backstop hands the loop to RoastExit, which parks at the ledger exit", func(t *testing.T) {
@@ -582,7 +582,8 @@ func TestDesignCapDispatchCounts(t *testing.T) {
 				"CoverageCanon": "canonical list written: dispatch reviewer 1", "CoverageReview": "reviewer 1 returned: dispatch reviewer 2",
 				"CoverageReview2": "reviewer 2 returned", "CoverageUnion": "two reviews unioned (a degraded round is advisory)",
 				"CoverageTally": "requirements tallied", "CoverageDiverge": "divergence computed",
-				"CoverageApply": "ordinary fixes verified: process scope requests", "CoverageScope": "scope requests disposed",
+				"CoverageApplyBaseline": "coverage write baseline read",
+				"CoverageApply":         "ordinary fixes verified: process scope requests", "CoverageScope": "scope requests disposed",
 				"DescendCursor":  "check scope before descent or coverage",
 				"ScopeAdmission": "scope admitted: tree settled",
 			}

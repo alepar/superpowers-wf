@@ -44,6 +44,9 @@ Submit `fixed` true when every work item the plan holds is now either fixed, cov
 
 ## Output contract
 
+- `items` (optional) lists task admission records. Each has `id`, `title`, `parent`, `description`, `blockedBy`, `owns`, `consumes`, `replaces` (with `stub` and `tests`), `size` (with `files`, `criteria`, `interfaces`, `open_questions`), and `obligation`. The shared work record also supports `edgeObligations` with `blocker` and `obligation` for amendment plans. The read-back matches the ID and evidence.
+- `edges` (optional) lists new dependencies. Each row gives `dependent`, `blocker`, `artifact`, and its own `obligation`. An `obligation` object has `requirement`, `failure`, and `directCheck`.
+
 Return one JSON object and nothing else:
 
 - `fixed`: boolean (required), true when every work item the plan holds was fixed, filed as a task, or dissolved
@@ -56,3 +59,7 @@ Return one JSON object and nothing else:
 - `deferrals`: list of objects, one per work item you set aside:
   - `entry`: the work item's id
   - `reason`: `out-of-scope: <the spec non-goal>`, `superseded: <the other item's id>` or `infeasible: <evidence>`
+
+## New fix work
+
+When the input has `requireObligation: true`, use the admitted work items and their existing obligation evidence. Any new task or blocker needs its own accepted requirement, supported failure, and direct check tried first. Return any new tracker work as `items` with its exact IDs, and each new edge in `edges` with exact dependent and blocker IDs and its own obligation. Without that evidence, record it as advisory and leave it outside the tracker graph.

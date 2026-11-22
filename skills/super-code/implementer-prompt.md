@@ -330,3 +330,7 @@ In both jobs, `wf done` (or, for a `BLOCKED_*` outcome, the `wf failed --class b
 replaces it) is your last action. Commit, report and write the result first; after `wf done`, run
 nothing that changes [WORKTREE] or [BRANCH]: no commit, amend, rebase, reset or edit. The engine
 merges exactly the `head` you submitted, so a commit made after `wf done` is discarded, never merged.
+
+### Admitted task-review demands
+
+When the Fix dispatch supplies structured `demands`, use exactly that admitted list. The full prior review remains a record. An advisory concern in that record does not enter the fix pass.

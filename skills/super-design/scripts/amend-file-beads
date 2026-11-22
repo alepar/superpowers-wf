@@ -70,7 +70,11 @@ items=$(
       ($description | split(" | ") | map(trim)) as $fields |
       {title: $title, description: $description,
        parent: ([$fields[] | select(startswith("parent:")) | ltrimstr("parent:") | trim] | first // ""),
-       blockedBy: [$fields[] | select(startswith("blocked-by:")) | ltrimstr("blocked-by:") | split(",")[] | trim | select(length > 0)]}'
+       blockedBy: [$fields[] | select(startswith("blocked-by:")) | ltrimstr("blocked-by:") | split(",")[] | trim | select(length > 0)]}
+       + ([$fields[] | select(startswith("obligation:")) | ltrimstr("obligation:") | trim | fromjson?] | first |
+          if . then {obligation: .} else {} end)
+       + ([$fields[] | select(startswith("edge-obligations:")) | ltrimstr("edge-obligations:") | trim | fromjson?] | first |
+          if . then {edgeObligations: .} else {} end)'
   done < <(field work)
 ) || exit 2
 supersedes=$(field supersedes | jq -Rsc '

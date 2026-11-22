@@ -40,3 +40,7 @@ whether the finding stands.
   - `entry`: the work item's id, verbatim
   - `change`: the planned change
   - `files`: the repository-relative files it touches
+
+## Work eligibility
+
+Use the admitted work items as supplied. Keep an adjacent concern in the advisory record unless its author can name the accepted requirement, show the failure under supported conditions, and state the direct check already tried. A cluster can group eligible fixes and does not confer eligibility.

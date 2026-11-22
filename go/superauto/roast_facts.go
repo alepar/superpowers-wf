@@ -110,9 +110,10 @@ func regressionItemsFrom(r RoastReportResult) []regressionItem {
 // the same problem again under a rewritten location is a new open finding: the
 // strict direction.
 type FindingDisposition struct {
-	Confirmed []ReportFinding `json:"confirmed,omitempty"`
-	Applied   []string        `json:"applied,omitempty"`
-	Deferred  []string        `json:"deferred,omitempty"`
+	NoAdmittedWork bool            `json:"noAdmittedWork,omitempty"`
+	Confirmed      []ReportFinding `json:"confirmed,omitempty"`
+	Applied        []string        `json:"applied,omitempty"`
+	Deferred       []string        `json:"deferred,omitempty"`
 	// DeferredIDs is the design fixer's disposition of specific ledger
 	// entries, independent of their grade, location spelling or alias.
 	DeferredIDs []string `json:"deferredIds,omitempty"`
@@ -332,7 +333,19 @@ func judgedConfirmed(items []RoastFinding, j wf.MapResult[string, RoastPanelVerd
 		if in.BudgetStopped || in.Class == wf.Unavailable || !in.Result.Confirmed {
 			continue
 		}
-		out = append(out, ReportFinding{Severity: in.Result.Severity, Location: f.Location, Claim: f.Claim, Evidence: f.Evidence, ledgerID: f.allocatedLedgerID})
+		var obligation *Obligation
+		for _, vote := range in.Result.Votes {
+			if vote.Seat == "reproduce" && vote.Verdict == "CONFIRM" && vote.Obligation.complete() {
+				obligation = vote.Obligation
+				break
+			}
+		}
+		claim := f.Claim
+		if f.RequireObligation && slices.Contains(f.Lanes, "regression") && !strings.Contains(claim, regressionTag) {
+			claim = regressionTag + " " + claim
+		}
+		out = append(out, ReportFinding{Severity: in.Result.Severity, Location: f.Location, Claim: claim,
+			Evidence: f.Evidence, ledgerID: f.allocatedLedgerID, Obligation: obligation})
 	}
 	return out
 }
@@ -546,6 +559,10 @@ func roastLedgerMerge(l Ledger, source Source, round int, judged, reported []Rep
 	fs := make([]Finding, 0, len(judged))
 	for _, j := range judged {
 		f := roastFindingInput(j.ledgerID, j.Location, j.Claim, j.Severity)
+		f.Obligation = j.Obligation
+		if j.Obligation.complete() {
+			f.CurrentRoastClaim = currentRoastClaim(j.Location, j.Claim)
+		}
 		for _, r := range reported {
 			if ledgerAnchor(r.Location) == f.Anchor {
 				f.Keys = dedupeKeys(f.Keys, []string{"[" + r.Severity + "] " + strings.TrimSpace(r.Location)})

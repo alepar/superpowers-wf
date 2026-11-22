@@ -297,7 +297,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	pending := wf.NewCompute[RootPendingLine](d, func(c wf.Ctx) (rootPendingOut, error) {
 		in := wf.InputOf[FinishInput](c)
 		g := RootGateOf(RootFacts{Epic: in.EpicID, Review: in.Review, SuiteGreen: true,
-			OpenFindings: observedOpenFindings(c, rootLedger), CloseEligible: true})
+			OpenFindings: observedOpenFindings(c, rootLedger, in.Options.RequireObligation), CloseEligible: true})
 		return rootPendingOut{Line: g.Line}, nil
 	}).Observes(rootLedger)
 	root := wf.NewCompute[RootAcceptance](d, func(c wf.Ctx) (RootGate, error) {
@@ -312,7 +312,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		// The menu is reached only past a green (or skipped-green) suite.
 		suite := wf.ComputedOf(c, suiteDone).Exit
 		g := RootGateOf(RootFacts{Epic: in.EpicID, Review: in.Review,
-			SuiteGreen: suite == 0 || suite == suiteExitSkipped, OpenFindings: observedOpenFindings(c, rootLedger),
+			SuiteGreen: suite == 0 || suite == suiteExitSkipped, OpenFindings: observedOpenFindings(c, rootLedger, in.Options.RequireObligation),
 			CloseEligible: slices.Contains(ids, in.EpicID), Outcome: chosen(c)})
 		if in.RequireLandedTip {
 			switch chosen(c) {
@@ -467,7 +467,8 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	finishProgress := shell.Observe(shell.Run("bash", "-c", receiptReadScript, "progress", inRecords(ProgressLedgerPath)))
 	exit := ledgerExit(d, LedgerExitInputs{
 		Owner: OwnerAll, Site: func(wf.Ctx) string { return "finish" },
-		Onward: pending, Restart: stall.Cmd,
+		RequireObligation: func(c wf.Ctx) bool { return wf.InputOf[FinishInput](c).Options.RequireObligation },
+		Onward:            pending, Restart: stall.Cmd,
 		EpicBeads: bd.ListByLabel("sp:{epic}"), Head: git.RevParse("{worktree}", "HEAD"),
 		Epic:       func(c wf.Ctx) string { return wf.InputOf[FinishInput](c).EpicID },
 		Autonomous: wf.Field(opts, func(o *Options) *bool { return &o.Autonomous }).Is(true),

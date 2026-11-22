@@ -42,6 +42,7 @@ type (
 
 // FixLoopInputs is what the caller supplies to FixLoop.
 type FixLoopInputs struct {
+	RequireObligation func(wf.Ctx) bool
 	// Round is the caller's round counter; FixLoop reads it and never raises it.
 	// RoundBase, when set, is added to it wherever the round names something
 	// that outlives the run (bead titles, the re-entry's invocation id): a
@@ -351,7 +352,7 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 		bd.UpdateStatus(wf.KeyOf("fix", "reopen", "{epicId}", "{round}"), "{epicId}", bd.Open),
 		bd.Create(bd.IssueKey("sp:{epicId}", tmplTitle),
 			designIssueIn("{epicId}", tmplTitle, "{finding.description}\nCovers: {finding.key}", "sp:{epicId}")))
-	fixWiredChk := graphGateState[FixGated, FixGateRepair](d, in.EpicTemplate, reenter, in.Restart)
+	fixWiredChk := graphGateState[FixGated, FixGateRepair](d, in.EpicTemplate, reenter, in.Restart, in.RequireObligation)
 	wireBase := fixWire.To(fixWiredChk, "fix beads wired to the sweep")
 	wireDeclared := wireBase.With(
 		bd.DepAdd(wf.KeyOf("fix", "dep", "{round}", "{finding.key}"),

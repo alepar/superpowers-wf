@@ -87,11 +87,15 @@ func TestDesignLocalDigestSyncPreservesRootAndReplays(t *testing.T) {
 
 func localDesignHarness() *wf.Def { return localDesignHarnessAt(2) }
 
-func localDesignHarnessAt(depth int) *wf.Def {
+func localDesignHarnessAt(depth int, configure ...func(LocalDesignInput) LocalDesignInput) *wf.Def {
 	d := wf.New("local-test")
 	type LocalRun struct{}
 	sub := wf.NewSub[LocalRun](d, localDesign(), func(wf.Ctx) LocalDesignInput {
-		return LocalDesignInput{TreeRootID: "root", LocalEpicID: "child", LocalSpecPath: "docs/child-design.md", LocalDepth: depth, IntegrationWorktree: "/wt", Options: Options{Autonomous: true}}
+		in := LocalDesignInput{TreeRootID: "root", LocalEpicID: "child", LocalSpecPath: "docs/child-design.md", LocalDepth: depth, IntegrationWorktree: "/wt", Options: Options{Autonomous: true}}
+		if len(configure) != 0 {
+			return configure[0](in)
+		}
+		return in
 	})
 	done := wf.NewTerminal[LocalDesignComplete](d, wf.Success)
 	stopped := wf.NewTerminal[LocalDesignStopped](d, wf.Stopped)

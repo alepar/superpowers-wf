@@ -59,8 +59,15 @@ You verify one coverage round's unioned findings against the design tree, apply 
 
 ## Output contract
 
+- `items` (optional) lists task admission records. Each has `id`, `title`, `parent`, `description`, `blockedBy`, `owns`, `consumes`, `replaces` (with `stub` and `tests`), `size` (with `files`, `criteria`, `interfaces`, `open_questions`), and `obligation`. The shared work record also supports `edgeObligations` with `blocker` and `obligation` for amendment plans. The read-back matches the ID and evidence.
+- `edges` (optional) lists new dependencies. Each row gives `dependent`, `blocker`, `artifact`, and its own `obligation`. An `obligation` object has `requirement`, `failure`, and `directCheck`.
+
 Return one JSON object and nothing else:
 
 - `treeChanged`: boolean (required), whether any fix changed the tree or the spec
 - `degraded`: boolean (required), true exactly when the union step's `valid` is below 2
 - `requests`: array of verified scope requests in source order, each with required string fields `kind` (`ORPHAN` or `GAP`), `subject`, `evidence`, `proposal`; empty when none require gates. Requested changes are excluded from `treeChanged` until actually applied by the separate disposition state.
+
+## Admission before new tracker work
+
+When the input has `requireObligation: true`, try the direct acceptance check first and admit new work only when it protects an accepted requirement and shows a failure under supported conditions. Return new task IDs in `items`, and new dependencies with exact `dependent` and `blocker` IDs in `edges`. Each row carries `obligation: {requirement, failure, directCheck}`. Each edge's evidence covers the ordering itself. Record advisory findings in the existing coverage record. Preserve accepted unmet requirements and repair stray tracker writes identified on read-back.

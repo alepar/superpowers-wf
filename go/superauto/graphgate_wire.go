@@ -217,13 +217,13 @@ func gateLinesOf(fs []gateFinding) []string {
 // allocation is not compared with the bead metadata: the gate checks the tree
 // the writer left, and the result's items are the writer's own account of it.
 // The typed parameter is unused and stays only so the callers need no change.
-func graphGateCheck[O any](epicOf func(O) string, typed func(O, wf.Ctx) []WorkItem, example O) wf.Check[O] {
-	return graphGateCheckWith(graphGate, epicOf, typed, example)
+func graphGateCheck[O any](epicOf func(O) string, typed func(O, wf.Ctx) []WorkItem, example O, admission ...func(O, wf.Ctx, gateTree) error) wf.Check[O] {
+	return graphGateCheckWith(graphGate, epicOf, typed, example, admission...)
 }
 
 // graphGateCheckWith is graphGateCheck over the given gate rules; production
 // passes graphGate, and only a mutation test passes anything else.
-func graphGateCheckWith[O any](gate func(gateTree) []gateFinding, epicOf func(O) string, _ func(O, wf.Ctx) []WorkItem, example O) wf.Check[O] {
+func graphGateCheckWith[O any](gate func(gateTree) []gateFinding, epicOf func(O) string, _ func(O, wf.Ctx) []WorkItem, example O, admission ...func(O, wf.Ctx, gateTree) error) wf.Check[O] {
 	return wf.Checkf("graph-gate", func(out O, c wf.Ctx) error {
 		if epicOf(out) == "" {
 			return nil // no epic named: the writer's own check refuses that
@@ -235,10 +235,13 @@ func graphGateCheckWith[O any](gate func(gateTree) []gateFinding, epicOf func(O)
 			return err // the tree's own data: the writer's to fix
 		}
 		lines := gateLinesOf(gate(tree))
-		if len(lines) == 0 {
-			return nil
+		if len(lines) != 0 {
+			return fmt.Errorf("%s", gateRefusalText(lines))
 		}
-		return fmt.Errorf("%s", gateRefusalText(lines))
+		if len(admission) != 0 {
+			return admission[0](out, c, tree)
+		}
+		return nil
 	}).ObservesFrom(func(out O) []wf.Reader {
 		if epicOf(out) == "" {
 			return nil
@@ -267,17 +270,20 @@ func jsonList(xs []string) string {
 // says so in its summary; the fingerprints only tell gateMembershipCheck
 // which beads were in the tree before the repair.
 type gateOut struct {
-	Refused bool              `json:"refused"`
-	Lines   []string          `json:"lines,omitempty"`
-	Refusal string            `json:"refusal,omitempty"`
-	Named   []string          `json:"named,omitempty"`
-	Scope   []string          `json:"scope,omitempty"`
-	Prints  map[string]string `json:"prints,omitempty"`
+	Baseline trackerBaseline   `json:"baseline,omitzero"`
+	Refused  bool              `json:"refused"`
+	Lines    []string          `json:"lines,omitempty"`
+	Refusal  string            `json:"refusal,omitempty"`
+	Named    []string          `json:"named,omitempty"`
+	Scope    []string          `json:"scope,omitempty"`
+	Prints   map[string]string `json:"prints,omitempty"`
 }
 
 // gateRepairOut is a gate repair's answer.
 type gateRepairOut struct {
-	Summary string `json:"summary"`
+	Summary string      `json:"summary"`
+	Items   []WorkItem  `json:"items,omitempty"`
+	Edges   []graphEdge `json:"edges,omitempty"`
 }
 
 // GraphGateStopPath is the record a gate state's refusal leaves, relative to
@@ -305,13 +311,13 @@ const GraphGateSoundLabel = "graph gate: tree sound"
 // GraphGateStopPath, written on the refusal and removed by a successful
 // repair. S names the gate state, R its repair. The design phase's gates use
 // graphGateRouted instead, which never stops on a refusal.
-func graphGateState[S, R any](d *wf.Def, epic string, ok, stop wf.State) *wf.Compute[S, gateOut] {
-	return graphGateStateWith[S, R](graphGate, d, epic, ok, stop)
+func graphGateState[S, R any](d *wf.Def, epic string, ok, stop wf.State, active ...func(wf.Ctx) bool) *wf.Compute[S, gateOut] {
+	return graphGateStateWith[S, R](graphGate, d, epic, ok, stop, active...)
 }
 
 // graphGateStateWith is graphGateState over the given gate rules (see
 // graphGateCheckWith).
-func graphGateStateWith[S, R any](gate func(gateTree) []gateFinding, d *wf.Def, epic string, ok, stop wf.State) *wf.Compute[S, gateOut] {
+func graphGateStateWith[S, R any](gate func(gateTree) []gateFinding, d *wf.Def, epic string, ok, stop wf.State, active ...func(wf.Ctx) bool) *wf.Compute[S, gateOut] {
 	if r, routed := gateRoutes.Load(d); routed {
 		// A definition that routes its gates (routeGates): this gate's
 		// repair is routed too, with stop kept for an unreadable tree.
@@ -319,7 +325,7 @@ func graphGateStateWith[S, R any](gate func(gateTree) []gateFinding, d *wf.Def, 
 		route.Stop = stop
 		return graphGateRoutedAs[S, R, gateSpentOf[S]](gate, d, epic, ok, route, stateNameOf[S]()+"Spent")
 	}
-	return graphGateBuild[S, R](gate, d, epic, ok, stop, stop, GraphGateRefusedLabel, GraphGateRefusedLabel, nil)
+	return graphGateBuild[S, R](gate, d, epic, ok, stop, stop, GraphGateRefusedLabel, GraphGateRefusedLabel, nil, active...)
 }
 
 // graphGateRouted is graphGateState for a design-phase gate (design owner's
@@ -348,7 +354,13 @@ func routeGates(d *wf.Def, r gateRoute) { gateRoutes.Store(d, r.withBack(nil, ni
 // graphGateRoutedAs is graphGateRouted with the Spent state's name for its
 // ledger entries and counters given (a generic marker has no plain name).
 func graphGateRoutedAs[S, R, G any](gate func(gateTree) []gateFinding, d *wf.Def, epic string, ok wf.State, r gateRoute, name string) *wf.Compute[S, gateOut] {
-	spent := gateSpentState[G](gate, d, epic, r, ok, name)
+	var check *wf.Compute[S, gateOut]
+	spent := gateSpentState[G](gate, d, epic, r, ok, name, func(c wf.Ctx, tree gateTree) error {
+		if r.RequireObligation == nil || !r.RequireObligation(c) {
+			return nil
+		}
+		return checkTrackerAdmission(wf.ComputedOf(c, check).Baseline, tree, "", nil, nil)
+	})
 	// The lines the design already proceeded past at a gate of this
 	// definition: a later gate visit that finds nothing else does not run a
 	// repair over them again.
@@ -365,15 +377,17 @@ func graphGateRoutedAs[S, R, G any](gate func(gateTree) []gateFinding, d *wf.Def
 		}
 		return lines
 	}
-	return graphGateBuild[S, R](gate, d, epic, ok, r.Stop, spent, GraphGateSpentLabel, GraphGateBlockedLabel, known)
+	check = graphGateBuild[S, R](gate, d, epic, ok, r.Stop, spent, GraphGateSpentLabel, GraphGateBlockedLabel, known, r.RequireObligation)
+	return check
 }
 
 // graphGateBuild wires the gate and its repair: stop takes the gate's own
 // read failure, spent the repair's exhaustion (spentLabel) and its blocked
 // report (blockedLabel). known, when set, is the gate lines the design
 // already proceeded past here: a refusal that holds only those goes to ok.
-func graphGateBuild[S, R any](gate func(gateTree) []gateFinding, d *wf.Def, epic string, ok, stop, spent wf.State, spentLabel, blockedLabel string, known func(wf.Ctx) []string) *wf.Compute[S, gateOut] {
+func graphGateBuild[S, R any](gate func(gateTree) []gateFinding, d *wf.Def, epic string, ok, stop, spent wf.State, spentLabel, blockedLabel string, known func(wf.Ctx) []string, modes ...func(wf.Ctx) bool) *wf.Compute[S, gateOut] {
 	obs := gateTreeObs(epic)
+	active := func(c wf.Ctx) bool { return len(modes) != 0 && modes[0] != nil && modes[0](c) }
 	g := wf.NewCompute[S](d, func(c wf.Ctx) (gateOut, error) {
 		tree, err := readGateTree(c, obs)
 		if err != nil {
@@ -389,8 +403,12 @@ func graphGateBuild[S, R any](gate func(gateTree) []gateFinding, d *wf.Def, epic
 			named = append(named, f.IDs...)
 		}
 		named = slices.Compact(sorted(named))
-		return gateOut{Refused: true, Lines: lines, Refusal: gateRefusalText(lines), Named: named,
-			Scope: tree.neighbours(named), Prints: tree.prints()}, nil
+		out := gateOut{Refused: true, Lines: lines, Refusal: gateRefusalText(lines), Named: named,
+			Scope: tree.neighbours(named), Prints: tree.prints()}
+		if active(c) {
+			out.Baseline = snapshotTracker(tree)
+		}
+		return out, nil
 	}).Observes(obs)
 	name := stateNameOf[S]()
 
@@ -400,7 +418,10 @@ func graphGateBuild[S, R any](gate func(gateTree) []gateFinding, d *wf.Def, epic
 		wf.As("GATE_REFUSAL", wf.Out(g)), wf.Bound("ROOT_EPIC_ID", epic)),
 		wf.Attempts(2, repair.To(spent, spentLabel)).
 			OnClass(wf.Blocked, repair.To(spent, blockedLabel)),
-		graphGateCheckWith(gate, func(gateRepairOut) string { return epic }, nil, gateRepairOut{Summary: "repaired tree"}), gateMembershipCheck(g, epic))
+		graphGateCheckWith(gate, func(gateRepairOut) string { return epic }, nil, gateRepairOut{Summary: "repaired tree", Items: admittedDecomposeExample().Items},
+			trackerAdmission(func(o gateRepairOut) ([]WorkItem, []graphEdge) { return o.Items, o.Edges }, active,
+				func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, g).Baseline }, func(gateRepairOut, wf.Ctx) string { return "" })),
+		gateMembershipCheck(g, epic))
 	repaired := repair.To(ok, GraphGateRepairedLabel).With(gateClearEffect(name)).Optional()
 	repair.Then(repaired)
 
@@ -473,7 +494,8 @@ type gateRoute struct {
 	runtimeIdentity func(wf.Ctx) (level, instance string)
 	// Stop takes an unreadable tree or an unwritable ledger: environment
 	// faults nothing in the run can repair.
-	Stop wf.State
+	Stop              wf.State
+	RequireObligation func(wf.Ctx) bool
 	// Back, when set, is the step that can act on the gate lines (a level's
 	// fix round); it is taken while Left reports a round is left, with
 	// BackEffects on the edge (the counter of a round the failure spent).
@@ -567,7 +589,7 @@ func gateLedgerDeclared(r gateRoute, state, disposition string) wf.Effect {
 // with the lines recorded as a gap. A tree whose data does not decode is
 // recorded as its own line; a read that fails is r.Stop's. name is the
 // state's name in its ledger entries and counters.
-func gateSpentState[G any](gate func(gateTree) []gateFinding, d *wf.Def, epic string, r gateRoute, onward wf.State, name string) *wf.Compute[G, gateSpentOut] {
+func gateSpentState[G any](gate func(gateTree) []gateFinding, d *wf.Def, epic string, r gateRoute, onward wf.State, name string, admission ...func(wf.Ctx, gateTree) error) *wf.Compute[G, gateSpentOut] {
 	obs := gateTreeObs(epic)
 	// A backstop past any depth's schedule, as the fix rounds' visit caps are.
 	returns := d.Counter(name + "Returns")
@@ -577,8 +599,16 @@ func gateSpentState[G any](gate func(gateTree) []gateFinding, d *wf.Def, epic st
 		if fault := (gateReadFault{}); errors.As(err, &fault) {
 			return gateSpentOut{}, err
 		} else if err != nil {
+			if r.RequireObligation != nil && r.RequireObligation(c) {
+				return gateSpentOut{}, err
+			}
 			o.Lines = []string{err.Error()}
 			return o, nil
+		}
+		if len(admission) != 0 {
+			if err := admission[0](c, tree); err != nil {
+				return gateSpentOut{}, err
+			}
 		}
 		o.Lines = gateLinesOf(gate(tree))
 		return o, nil

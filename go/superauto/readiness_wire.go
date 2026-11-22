@@ -37,15 +37,16 @@ const (
 // exit: a roast that degraded before it wrote a report leaves no result, which
 // must not read as no roast at all.
 type ReadinessSources struct {
-	Review        FinalReview
-	Suite         SuiteGreen
-	Collection    string
-	NoCollection  bool // no collection step exists (standalone super-code): complete by construction
-	Deferrals     string
-	ScopeRounds   string
-	LatestRoast   string
-	RoastDegraded bool
-	FinishFollows bool
+	RequireObligation bool
+	Review            FinalReview
+	Suite             SuiteGreen
+	Collection        string
+	NoCollection      bool // no collection step exists (standalone super-code): complete by construction
+	Deferrals         string
+	ScopeRounds       string
+	LatestRoast       string
+	RoastDegraded     bool
+	FinishFollows     bool
 	// Parked is parked.json's text and FinishBuild the finish build gate's
 	// fact (spw-x5r): a parked work task, or a finish build that stayed red,
 	// is unfinished work, so the run is not ready.
@@ -80,6 +81,12 @@ func ComputeReadiness(s ReadinessSources) FinalReview {
 		collection = ParseCollection(s.Collection)
 	}
 	roast := ParseLatestRoastKeys(s.LatestRoast)
+	if s.RequireObligation && strings.TrimSpace(s.LatestRoast) != "" {
+		var rep RoastReportResult
+		if err := json.Unmarshal([]byte(s.LatestRoast), &rep); err == nil && roast.Readable {
+			roast.Keys = roastKeys(RoastReportResult{Confirmed: admittedReportFindings(rep.Confirmed)})
+		}
+	}
 	if s.RoastDegraded && roast.Cause == "" {
 		roast = LatestRoast{Cause: "degraded: the latest code roast exited degraded and left no readable result of its own"}
 	}
@@ -87,12 +94,28 @@ func ComputeReadiness(s ReadinessSources) FinalReview {
 	// through Parse: the Verdict follows the status line for every shape of
 	// file. No text is no ledger.
 	var parked, open, parkedUnreadable []string
+	admitted := map[string]bool{}
 	switch {
 	case s.FindingsUnreadable != "":
 		parkedUnreadable = []string{s.FindingsUnreadable}
 	case s.Findings != "":
 		var seen bool
-		if parked, open, seen = scanFindingsLedger(s.Findings); !seen {
+		if s.RequireObligation {
+			l, err := Parse(s.Findings)
+			if err == nil {
+				l.Entries = slices.DeleteFunc(l.Entries, func(e LedgerEntry) bool {
+					if e.Advisory || !e.Obligation.complete() {
+						return true
+					}
+					admitted[e.ID] = live(e)
+					return false
+				})
+				parked, open, seen = scanFindingsLedger(l.Render())
+			}
+		} else {
+			parked, open, seen = scanFindingsLedger(s.Findings)
+		}
+		if !seen {
 			parked, open = nil, nil
 			parkedUnreadable = []string{`the findings ledger has no entries array in the layout report-status reads (a line starting two spaces, then "entries": )`}
 		}
@@ -104,14 +127,16 @@ func ComputeReadiness(s ReadinessSources) FinalReview {
 		coverageReasons = append(coverageReasons, "coverage dispositions unreadable: "+s.CoverageUnreadable)
 	}
 	return Readiness(review, ReadinessFacts{
-		SuiteGreen:     s.Suite,
-		Collection:     collection,
-		Deferrals:      deferrals,
-		ScopeGates:     []ScopeGate{ScopeGateFrom(ParseScopeRounds(s.ScopeRounds), roast)},
-		FinishFollows:  s.FinishFollows,
-		ParkedWork:     parkedWork(s.Parked),
-		FinishBuildRed: FinishBuildRed(s.FinishBuild),
-		ParkedFindings: parked, OpenFindings: open, ParkedFindingsUnreadable: parkedUnreadable,
+		RequireObligation: s.RequireObligation,
+		AdmittedFindings:  admitted,
+		SuiteGreen:        s.Suite,
+		Collection:        collection,
+		Deferrals:         deferrals,
+		ScopeGates:        []ScopeGate{ScopeGateFrom(ParseScopeRounds(s.ScopeRounds), roast)},
+		FinishFollows:     s.FinishFollows,
+		ParkedWork:        parkedWork(s.Parked),
+		FinishBuildRed:    FinishBuildRed(s.FinishBuild),
+		ParkedFindings:    parked, OpenFindings: open, ParkedFindingsUnreadable: parkedUnreadable,
 		CoverageReasons: coverageReasons,
 		DesignGaps:      designGaps(s.Gaps),
 		DesignGapsUnreadable: func() []string {

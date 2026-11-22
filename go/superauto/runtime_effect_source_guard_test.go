@@ -26,11 +26,11 @@ var effectPlaceholder = regexp.MustCompile(`\{[a-zA-Z_][a-zA-Z0-9_.-]*\}`)
 // Definition-time effects may use untyped templates. Keep exceptions at the
 // individual command and operand so new route effects have to mark spans.
 var definitionEffectOperands = map[string][]string{
-	"code.go:taskChild:external-repair:In":                             {"{integrationWorktree}"},
-	"code.go:taskChild:external-repair:shell.RunWith":                  {"{id}=closed"},
-	"code.go:taskChild:merge:git.Merge":                                {"{worktree}", "{head}", "task-{id}"},
-	"code.go:taskChild:task-worktree-rm:In":                            {"{integrationWorktree}"},
-	"code.go:taskChild:task-worktree-rm:shell.RunWith":                 {"{run}/{id}"},
+	"code.go:buildTask:external-repair:In":                             {"{integrationWorktree}"},
+	"code.go:buildTask:external-repair:shell.RunWith":                  {"{id}=closed"},
+	"code.go:buildTask:merge:git.Merge":                                {"{worktree}", "{head}", "task-{id}"},
+	"code.go:buildTask:task-worktree-rm:In":                            {"{integrationWorktree}"},
+	"code.go:buildTask:task-worktree-rm:shell.RunWith":                 {"{run}/{id}"},
 	"code.go:taskLeftovers:task-leftovers:In":                          {"{integrationWorktree}"},
 	"code.go:taskLeftovers:task-leftovers:shell.RunWith":               {"task-{id}", "task-{id}-prev-{run}", "{taskBase}"},
 	"code.go:taskWorktreeMark:task-worktree-mark:In":                   {"{integrationWorktree}"},
@@ -90,11 +90,11 @@ var legacyCommitOperands = map[string][]string{
 // the engine binds their legacy source strings. A runtime authoring site
 // with explicit spans is checked without these exceptions.
 var legacyAdapterOperands = map[string][]string{
-	"code.go:taskChild::bd.Create":                                      {blockerDescription, "blocker: {id}"},
-	"code.go:taskChild:blocker-edge:bd.DepAdd":                          {"{blockerId}", "{id}"},
-	"code.go:taskChild:blocker-reopen:bd.UpdateStatus":                  {"{blockerId}"},
-	"code.go:taskChild:close:bd.Close":                                  {"superseded by {by}", "{id}"},
-	"code.go:taskChild:task-worktree:git.WorktreeAddOrRecut":            {"task-{id}", "{taskBase}", "{taskWorktree}"},
+	"code.go:buildTask::bd.Create":                                      {blockerDescription, "blocker: {id}"},
+	"code.go:buildTask:blocker-edge:bd.DepAdd":                          {"{blockerId}", "{id}"},
+	"code.go:buildTask:blocker-reopen:bd.UpdateStatus":                  {"{blockerId}"},
+	"code.go:buildTask:close:bd.Close":                                  {"superseded by {by}", "{id}"},
+	"code.go:buildTask:task-worktree:git.WorktreeAddOrRecut":            {"task-{id}", "{taskBase}", "{taskWorktree}"},
 	"design.go:buildDesign:bd:bd.Create":                                {"fix-design-{round}: {finding.title}", "sp:{epicId}", "{epicId}", "{finding.description}"},
 	"design.go:buildDesign:design-root:bd.Create":                       {"{goal}", "{slug}"},
 	"design.go:buildDesign:design:bd.DepAdd":                            {"blocked-by {blocker.id}: consumes {work.consumes}", "{blocker.id}", "{leaf.id}", "{sweep.id}", "{work.id}"},

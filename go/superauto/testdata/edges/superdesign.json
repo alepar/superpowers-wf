@@ -1,6 +1,6 @@
 {
  "definition": "superdesign",
- "hash": "sha256:c46c0e06279bc0ad",
+ "hash": "sha256:d55399258f2d7434",
  "sources": {
   "journals": [
    "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
@@ -179,41 +179,41 @@
   "checker": "wftest.Check MaxRuns=16 Seeds=4 MaxSteps=16 (TestRegisteredWorkflowCheck)"
  },
  "summary": {
-  "states": 355,
-  "edges": 1093,
-  "denominator": 1086,
+  "states": 360,
+  "edges": 1135,
+  "denominator": 1128,
   "triggers": {
-   "derived": 937,
+   "derived": 973,
    "n/a": 3,
-   "recorded": 11,
-   "unknown": 138,
+   "recorded": 14,
+   "unknown": 141,
    "unreachable": 4
   },
   "drivers": {
    "budget": 29,
    "child-exit": 45,
    "command-exit": 57,
-   "failure-class": 306,
-   "observation": 325,
+   "failure-class": 329,
+   "observation": 331,
    "person-gate": 27,
-   "retry-exhausted": 213,
-   "unit-result": 84
+   "retry-exhausted": 224,
+   "unit-result": 86
   },
   "covered": {
-   "any": 110,
-   "checker": 88,
-   "recorded": 76,
-   "replay": 32
+   "any": 112,
+   "checker": 91,
+   "recorded": 74,
+   "replay": 30
   },
   "tiers": {
    "engine": {
-    "edges": 815,
-    "known": 686,
-    "covered": 86
+    "edges": 855,
+    "known": 727,
+    "covered": 88
    },
    "model": {
-    "edges": 271,
-    "known": 262,
+    "edges": 273,
+    "known": 260,
     "covered": 24
    }
   }
@@ -470,7 +470,7 @@
       }
      },
      "coverage": {
-      "checker": false
+      "checker": true
      }
     },
     {
@@ -1532,7 +1532,7 @@
       "class": "blocked",
       "times": 1
      },
-     "edge": "superdesign/super-design/KeyAbs/edge[2]"
+     "edge": "superdesign/super-design/KeyAbs/edge[3]"
     }
    ],
    "edges": [
@@ -1566,18 +1566,21 @@
      "index": 1,
      "driver": "unit-result",
      "tier": "model",
-     "guard": "route closure's only candidate: any accepted result",
+     "guard": "route closure returns this candidate",
      "effects": [
       "shell.run key=key-abstractions-apply/{slug} argv=[\"bash\", \"-c\", \"section=$(cat) || exit 1\\nprintf '%s\\\\n' \\\"$section\\\" | grep -q '^## Key abstractions' || exit 1\\ngrep -q '^## Key abstractions' \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\") || exit 1\\nS=\\\"$section\\\" awk 'BEGIN { s = ENVIRON[\\\"S\\\"]; sub(/\\\\n+$/, \\\"\\\", s); done = 0 }\\n/^## Post-Implementation Notes/ \u0026\u0026 !done { print s; print \\\"\\\"; done = 1 }\\n{ print }\\nEND { if (!done) { print \\\"\\\"; print s } }' \\\"$1\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\\ngrep -q '^## Key abstractions' \\\"$1\\\"\", \"key-abs-apply\", \"docs/superpowers/specs/{slug}/{slug}-design.md\"] dir=\"{workdir}\" stdin=\"{keyAbstractions}\"",
       "git.commit key=key-abstractions/{slug} message=\"{slug}: key abstractions\" paths=[\"docs/superpowers/specs/{slug}/{slug}-design.md\"] worktree=\"{integrationWorktree}\"",
       "bd.create key=bd/design-root/{slug} issue=bd.Issue{ID: \"\", Title: \"{slug}\", Description: \"{goal}\", Type: \"epic\", Status: \"\", Priority: 0, Labels: nil, Parent: \"\", NoInheritLabels: false, RootLabel: \"\"}"
      ],
      "trigger": {
-      "status": "derived",
+      "status": "recorded",
+      "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@53",
+      "source": "go/superauto/design.go:1632",
       "step": {
        "op": "submit",
        "state": "superdesign/super-design/KeyAbs",
-       "partial": true
+       "path": "Design#1",
+       "outputRef": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@53 (10263 bytes, sha256:17d6473cb4b14ffb)"
       }
      },
      "examples": [
@@ -1623,9 +1626,32 @@
     {
      "id": "superdesign/super-design/KeyAbs/edge[2]",
      "from": "superdesign/super-design/KeyAbs",
+     "to": "DecomposeBaseline",
+     "label": "abstractions applied to the existing root",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure returns this candidate",
+     "effects": [
+      "shell.run key=key-abstractions-apply/{slug} argv=[\"bash\", \"-c\", \"section=$(cat) || exit 1\\nprintf '%s\\\\n' \\\"$section\\\" | grep -q '^## Key abstractions' || exit 1\\ngrep -q '^## Key abstractions' \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\") || exit 1\\nS=\\\"$section\\\" awk 'BEGIN { s = ENVIRON[\\\"S\\\"]; sub(/\\\\n+$/, \\\"\\\", s); done = 0 }\\n/^## Post-Implementation Notes/ \u0026\u0026 !done { print s; print \\\"\\\"; done = 1 }\\n{ print }\\nEND { if (!done) { print \\\"\\\"; print s } }' \\\"$1\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\\ngrep -q '^## Key abstractions' \\\"$1\\\"\", \"key-abs-apply\", \"docs/superpowers/specs/{slug}/{slug}-design.md\"] dir=\"{workdir}\" stdin=\"{keyAbstractions}\"",
+      "git.commit key=key-abstractions/{slug} message=\"{slug}: key abstractions\" paths=[\"docs/superpowers/specs/{slug}/{slug}-design.md\"] worktree=\"{integrationWorktree}\"",
+      "bd.create key=bd/design-root/{slug} issue=bd.Issue{ID: \"\", Title: \"{slug}\", Description: \"{goal}\", Type: \"epic\", Status: \"\", Priority: 0, Labels: nil, Parent: \"\", NoInheritLabels: false, RootLabel: \"\"}"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/design.go:1633"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/KeyAbs/edge[3]",
+     "from": "superdesign/super-design/KeyAbs",
      "to": "DesignStopped",
      "label": "default blocked route",
-     "index": 2,
+     "index": 3,
      "driver": "failure-class",
      "tier": "model",
      "guard": "attempt fails with class blocked",
@@ -1942,17 +1968,19 @@
      "index": 2,
      "driver": "unit-result",
      "tier": "model",
-     "guard": "case promo-status = complete",
+     "guard": "route closure returns this candidate",
+     "effects": [
+      "shell.run key=promo-ledger/root/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"{records}/promotion-ledger.md\", \"## Review {review}: {disposition}\", \"{entry}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/promotion-ledger.md\",\"Path\":true}]}]"
+     ],
      "trigger": {
-      "status": "derived",
+      "status": "recorded",
+      "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@83",
+      "source": "go/superauto/design.go:1773",
       "step": {
        "op": "submit",
        "state": "superdesign/super-design/PromoReview",
-       "output": {
-        "status": "complete"
-       },
-       "value": "complete",
-       "partial": true
+       "path": "Design#1",
+       "outputRef": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@83 (3509 bytes, sha256:5837fa391e79fa54)"
       }
      },
      "examples": [
@@ -2007,20 +2035,14 @@
      "index": 3,
      "driver": "unit-result",
      "tier": "model",
-     "guard": "case promo-status = issues, then a route closure picks this candidate",
+     "guard": "route closure returns this candidate",
+     "effects": [
+      "shell.run key=promo-ledger/root/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"{records}/promotion-ledger.md\", \"## Review {review}: {disposition}\", \"{entry}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/promotion-ledger.md\",\"Path\":true}]}]"
+     ],
      "trigger": {
       "status": "unknown",
-      "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1699",
-      "step": {
-       "op": "submit",
-       "state": "superdesign/super-design/PromoReview",
-       "output": {
-        "status": "issues"
-       },
-       "value": "issues",
-       "partial": true
-      }
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/design.go:1783"
      },
      "coverage": {
       "checker": false
@@ -2034,20 +2056,14 @@
      "index": 4,
      "driver": "unit-result",
      "tier": "model",
-     "guard": "case promo-status = issues, then a route closure picks this candidate",
+     "guard": "route closure returns this candidate",
+     "effects": [
+      "shell.run key=promo-ledger/root/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"{records}/promotion-ledger.md\", \"## Review {review}: {disposition}\", \"{entry}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/promotion-ledger.md\",\"Path\":true}]}]"
+     ],
      "trigger": {
       "status": "unknown",
-      "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2827",
-      "step": {
-       "op": "submit",
-       "state": "superdesign/super-design/PromoReview",
-       "output": {
-        "status": "issues"
-       },
-       "value": "issues",
-       "partial": true
-      }
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/design.go:2982"
      },
      "coverage": {
       "checker": false
@@ -2781,7 +2797,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1791"
+      "source": "go/superauto/design.go:1884"
      },
      "coverage": {
       "checker": false
@@ -2800,7 +2816,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@113",
-      "source": "go/superauto/design.go:1792",
+      "source": "go/superauto/design.go:1885",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/ScopeAdmission",
@@ -2861,7 +2877,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1793"
+      "source": "go/superauto/design.go:1886"
      },
      "coverage": {
       "checker": false
@@ -2880,7 +2896,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1794"
+      "source": "go/superauto/design.go:1887"
      },
      "coverage": {
       "checker": true
@@ -2899,7 +2915,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1795"
+      "source": "go/superauto/design.go:1888"
      },
      "coverage": {
       "checker": false
@@ -2918,7 +2934,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1796"
+      "source": "go/superauto/design.go:1889"
      },
      "coverage": {
       "checker": false
@@ -2937,7 +2953,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1797"
+      "source": "go/superauto/design.go:1890"
      },
      "coverage": {
       "checker": false
@@ -3012,7 +3028,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1921"
+      "source": "go/superauto/design.go:2014"
      },
      "coverage": {
       "checker": false
@@ -3031,7 +3047,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1922"
+      "source": "go/superauto/design.go:2015"
      },
      "coverage": {
       "checker": false
@@ -3072,7 +3088,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1929"
+      "source": "go/superauto/design.go:2022"
      },
      "coverage": {
       "checker": false
@@ -3498,7 +3514,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1990",
+      "source": "go/superauto/design.go:2083",
       "step": {
        "op": "answer",
        "state": "superdesign/super-design/ScopeExtension",
@@ -3525,7 +3541,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1991",
+      "source": "go/superauto/design.go:2084",
       "step": {
        "op": "answer",
        "state": "superdesign/super-design/ScopeExtension",
@@ -5070,17 +5086,16 @@
    "default": {
     "op": "settle",
     "state": "superdesign/super-design/CoverageDiverge",
-    "path": "Design#1",
-    "exit": 0,
-    "stdout": "findings: 11 → 11\nnovel: 0/11 (0%)\nwidening: no\n"
+    "value": "ok",
+    "partial": true
    },
    "defaultEdge": "superdesign/super-design/CoverageDiverge/edge[0]",
-   "defaultSource": "recorded",
+   "defaultSource": "derived",
    "edges": [
     {
      "id": "superdesign/super-design/CoverageDiverge/edge[0]",
      "from": "superdesign/super-design/CoverageDiverge",
-     "to": "CoverageApply",
+     "to": "CoverageApplyBaseline",
      "label": "divergence computed",
      "index": 0,
      "driver": "command-exit",
@@ -5096,47 +5111,8 @@
        "partial": true
       }
      },
-     "examples": [
-      {
-       "source": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz",
-       "seq": 187,
-       "step": {
-        "op": "settle",
-        "state": "superdesign/super-design/CoverageDiverge",
-        "path": "Design#1",
-        "exit": 0,
-        "stdout": "findings: 11 → 11\nnovel: 0/11 (0%)\nwidening: no\n"
-       }
-      },
-      {
-       "source": "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
-       "seq": 141,
-       "step": {
-        "op": "settle",
-        "state": "superdesign/super-design/CoverageDiverge",
-        "path": "Design#1",
-        "exit": 0,
-        "stdout": "findings: 6 → 6\nnovel: 0/6 (0%)\nwidening: no\n"
-       }
-      },
-      {
-       "source": "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
-       "seq": 222,
-       "step": {
-        "op": "settle",
-        "state": "superdesign/super-design/CoverageDiverge",
-        "path": "Design#1",
-        "exit": 0,
-        "stdout": "findings: 6 → 10\nnovel: 10/10 (100%)\nwidening: yes\n"
-       }
-      }
-     ],
      "coverage": {
-      "checker": true,
-      "replay": [
-       "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
-      ],
-      "recorded": 48
+      "checker": true
      }
     },
     {
@@ -5431,7 +5407,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@153",
-      "source": "go/superauto/design.go:2205",
+      "source": "go/superauto/design.go:2321",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageScope",
@@ -5536,7 +5512,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2219"
+      "source": "go/superauto/design.go:2335"
      },
      "coverage": {
       "checker": false
@@ -5558,7 +5534,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@205",
-      "source": "go/superauto/design.go:2220",
+      "source": "go/superauto/design.go:2336",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageScope",
@@ -5866,7 +5842,7 @@
     {
      "id": "superdesign/super-design/CoverageApplyDecision/edge[1]",
      "from": "superdesign/super-design/CoverageApplyDecision",
-     "to": "CoverageDisposition",
+     "to": "CoverageDispositionBaseline",
      "label": "apply answer recorded",
      "index": 1,
      "driver": "observation",
@@ -5952,7 +5928,7 @@
     {
      "id": "superdesign/super-design/CoverageRetainDecision/edge[1]",
      "from": "superdesign/super-design/CoverageRetainDecision",
-     "to": "CoverageDisposition",
+     "to": "CoverageDispositionBaseline",
      "label": "retain answer recorded",
      "index": 1,
      "driver": "observation",
@@ -6007,11 +5983,10 @@
    "default": {
     "op": "compute",
     "state": "superdesign/super-design/CoverageParkDecision",
-    "path": "Design#1",
-    "outputRef": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@219 (107611 bytes, sha256:de508b23a1effda6)"
+    "partial": true
    },
    "defaultEdge": "superdesign/super-design/CoverageParkDecision/edge[1]",
-   "defaultSource": "recorded",
+   "defaultSource": "derived",
    "edges": [
     {
      "id": "superdesign/super-design/CoverageParkDecision/edge[0]",
@@ -6039,7 +6014,7 @@
     {
      "id": "superdesign/super-design/CoverageParkDecision/edge[1]",
      "from": "superdesign/super-design/CoverageParkDecision",
-     "to": "CoverageDisposition",
+     "to": "CoverageDispositionBaseline",
      "label": "park answer recorded",
      "index": 1,
      "driver": "observation",
@@ -6057,44 +6032,8 @@
        "partial": true
       }
      },
-     "examples": [
-      {
-       "source": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz",
-       "seq": 219,
-       "step": {
-        "op": "compute",
-        "state": "superdesign/super-design/CoverageParkDecision",
-        "path": "Design#1",
-        "outputRef": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@219 (107611 bytes, sha256:de508b23a1effda6)"
-       }
-      },
-      {
-       "source": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 219,
-       "step": {
-        "op": "compute",
-        "state": "superdesign/super-design/CoverageParkDecision",
-        "path": "Design#1",
-        "outputRef": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@219 (107611 bytes, sha256:de508b23a1effda6)"
-       }
-      },
-      {
-       "source": "fanout-sweep/models/h-old/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 219,
-       "step": {
-        "op": "compute",
-        "state": "superdesign/super-design/CoverageParkDecision",
-        "path": "Design#1",
-        "outputRef": "fanout-sweep/models/h-old/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@219 (107611 bytes, sha256:de508b23a1effda6)"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "replay": [
-       "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
-      ],
-      "recorded": 12
+      "checker": false
      }
     },
     {
@@ -6161,7 +6100,7 @@
     {
      "id": "superdesign/super-design/CoverageStopDecision/edge[1]",
      "from": "superdesign/super-design/CoverageStopDecision",
-     "to": "CoverageDisposition",
+     "to": "CoverageDispositionBaseline",
      "label": "stop answer recorded",
      "index": 1,
      "driver": "observation",
@@ -6330,7 +6269,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@256",
-      "source": "go/superauto/design.go:2276",
+      "source": "go/superauto/design.go:2398",
       "step": {
        "op": "submit",
        "state": "superdesign/super-design/CoverageDisposition",
@@ -6373,7 +6312,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2277"
+      "source": "go/superauto/design.go:2399"
      },
      "coverage": {
       "checker": false
@@ -6415,7 +6354,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@155",
-      "source": "go/superauto/design.go:2295",
+      "source": "go/superauto/design.go:2417",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageSettled",
@@ -6463,7 +6402,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@263",
-      "source": "go/superauto/design.go:2296",
+      "source": "go/superauto/design.go:2418",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageSettled",
@@ -6541,7 +6480,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at p1r5-design-codex/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@291",
-      "source": "go/superauto/design.go:2300",
+      "source": "go/superauto/design.go:2422",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageSettled",
@@ -6640,7 +6579,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fanout-sweep/models/m4-ds/worlds/superdesign-super-design-GraphJudge/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@215",
-      "source": "go/superauto/design.go:2328",
+      "source": "go/superauto/design.go:2450",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/Sweep",
@@ -6950,7 +6889,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "guarded by a predicate closure; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@311",
-      "source": "go/superauto/design.go:2374",
+      "source": "go/superauto/design.go:2496",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/RoastOffer",
@@ -6997,7 +6936,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "guarded by a predicate closure; recorded at fanout-sweep/models/m4-ds/worlds/superdesign-super-design-GraphJudge/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@252",
-      "source": "go/superauto/design.go:2376",
+      "source": "go/superauto/design.go:2498",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/RoastOffer",
@@ -7271,14 +7210,26 @@
      "index": 0,
      "driver": "observation",
      "tier": "engine",
-     "guard": "route closure's only candidate: any accepted result",
+     "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "trigger": {
-      "status": "derived",
+      "status": "recorded",
+      "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@1562",
+      "source": "go/superauto/design.go:2522",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/ReportsArg",
-       "partial": true
+       "path": "Design#1",
+       "output": {
+        "pairs": [
+         "1=/var/home/alepar/AleCode/super-workflow-e2e/runs/h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/records/idea-harbor-notes-a-small-website-roast-design-1.md"
+        ],
+        "reports": "--report 1=/var/home/alepar/AleCode/super-workflow-e2e/runs/h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/records/idea-harbor-notes-a-small-website-roast-design-1.md",
+        "reportPath": "/var/home/alepar/AleCode/super-workflow-e2e/runs/h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/records/idea-harbor-notes-a-small-website-roast-design-1.md",
+        "reportJsonPath": "/var/home/alepar/AleCode/super-workflow-e2e/runs/h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/records/idea-harbor-notes-a-small-website-roast-design-1.report.json",
+        "round": 1,
+        "mode": "design"
+       }
       }
      },
      "examples": [
@@ -7349,9 +7300,28 @@
     {
      "id": "superdesign/super-design/ReportsArg/edge[1]",
      "from": "superdesign/super-design/ReportsArg",
+     "to": "RoastExitRound",
+     "label": "no admitted roast work: record the coverage limit",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/design.go:2523"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ReportsArg/edge[2]",
+     "from": "superdesign/super-design/ReportsArg",
      "to": "DesignStopped",
      "label": "default blocked route",
-     "index": 1,
+     "index": 2,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class blocked",
@@ -7724,7 +7694,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2471",
+      "source": "go/superauto/design.go:2600",
       "step": {
        "op": "settle",
        "state": "superdesign/super-design/StepCheck",
@@ -7749,7 +7719,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2472",
+      "source": "go/superauto/design.go:2601",
       "step": {
        "op": "settle",
        "state": "superdesign/super-design/StepCheck",
@@ -7981,13 +7951,14 @@
    "path": "superdesign/super-design/StepBranch",
    "kind": "compute",
    "output": "stepBranchKind",
+   "retry": "1",
    "default": {
     "op": "compute",
     "state": "superdesign/super-design/StepBranch",
-    "value": "local",
+    "value": "redesign",
     "partial": true
    },
-   "defaultEdge": "superdesign/super-design/StepBranch/edge[2]",
+   "defaultEdge": "superdesign/super-design/StepBranch/edge[0]",
    "defaultSource": "derived",
    "edges": [
     {
@@ -8008,7 +7979,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2483",
+      "source": "go/superauto/design.go:2612",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/StepBranch",
@@ -8033,7 +8004,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2484",
+      "source": "go/superauto/design.go:2613",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/StepBranch",
@@ -8051,22 +8022,20 @@
      "to": "DesignFixItems",
      "label": "local",
      "index": 2,
-     "driver": "observation",
+     "driver": "retry-exhausted",
      "tier": "engine",
-     "guard": "case step-branch = local, then a route closure picks this candidate",
-     "world": "needs-stub",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
      "effects": [
       "inc designStepBackCycle"
      ],
      "trigger": {
-      "status": "unknown",
-      "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/contracts.go:173",
+      "status": "derived",
       "step": {
-       "op": "compute",
+       "op": "fail",
        "state": "superdesign/super-design/StepBranch",
-       "value": "local",
-       "partial": true
+       "class": "transient",
+       "times": 1
       }
      },
      "coverage": {
@@ -8099,9 +8068,35 @@
     {
      "id": "superdesign/super-design/StepBranch/edge[4]",
      "from": "superdesign/super-design/StepBranch",
+     "to": "RoastExit",
+     "label": "accepted design demonstrated",
+     "index": 4,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case step-branch = product-done",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=product-done/design/{round} argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$3.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$2\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$3\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$3\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"productDone\", \"design acceptance recorded in the step-back receipt\", \"{records}/run.md\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"6\"],\"Spans\":[{\"Text\":\"{records}/run.md\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/super-design/StepBranch",
+       "value": "product-done",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/StepBranch/edge[5]",
+     "from": "superdesign/super-design/StepBranch",
      "to": "DesignStopped",
      "label": "default blocked route",
-     "index": 4,
+     "index": 5,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class blocked",
@@ -8451,7 +8446,7 @@
     {
      "id": "superdesign/super-design/FixCrossCheck/edge[0]",
      "from": "superdesign/super-design/FixCrossCheck",
-     "to": "Fix",
+     "to": "DesignFixBaseline",
      "label": "cross-check failed twice: unavailable, apply the plan",
      "index": 0,
      "driver": "retry-exhausted",
@@ -8476,7 +8471,7 @@
     {
      "id": "superdesign/super-design/FixCrossCheck/edge[1]",
      "from": "superdesign/super-design/FixCrossCheck",
-     "to": "Fix",
+     "to": "DesignFixBaseline",
      "label": "cross-check blocked: unavailable, apply the plan",
      "index": 1,
      "driver": "failure-class",
@@ -8550,7 +8545,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2645",
+      "source": "go/superauto/design.go:2791",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/FixConflicts",
@@ -8565,7 +8560,7 @@
     {
      "id": "superdesign/super-design/FixConflicts/edge[1]",
      "from": "superdesign/super-design/FixConflicts",
-     "to": "Fix",
+     "to": "DesignFixBaseline",
      "label": "no conflicts: apply the plan",
      "index": 1,
      "driver": "observation",
@@ -8649,7 +8644,7 @@
     {
      "id": "superdesign/super-design/FixImpasse/edge[0]",
      "from": "superdesign/super-design/FixImpasse",
-     "to": "Fix",
+     "to": "DesignFixBaseline",
      "label": "impasse: conflicting fixes escalated, the rest applies",
      "index": 0,
      "driver": "observation",
@@ -8985,14 +8980,15 @@
   {
    "path": "superdesign/super-design/ConflictBranch",
    "kind": "compute",
-   "output": "bool",
+   "output": "stepBranchKind",
+   "retry": "1",
    "default": {
     "op": "compute",
     "state": "superdesign/super-design/ConflictBranch",
-    "value": "false",
+    "value": "redesign",
     "partial": true
    },
-   "defaultEdge": "superdesign/super-design/ConflictBranch/edge[0]",
+   "defaultEdge": "superdesign/super-design/ConflictBranch/edge[1]",
    "defaultSource": "derived",
    "edges": [
     {
@@ -9001,22 +8997,20 @@
      "to": "FixImpasse",
      "label": "no design change: an impasse",
      "index": 0,
-     "driver": "observation",
+     "driver": "retry-exhausted",
      "tier": "engine",
-     "guard": "case conflict-redesign = false, then a route closure picks this candidate",
-     "world": "needs-stub",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
      "effects": [
       "inc designStepBackCycle"
      ],
      "trigger": {
-      "status": "unknown",
-      "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2697",
+      "status": "derived",
       "step": {
-       "op": "compute",
+       "op": "fail",
        "state": "superdesign/super-design/ConflictBranch",
-       "value": "false",
-       "partial": true
+       "class": "transient",
+       "times": 1
       }
      },
      "coverage": {
@@ -9031,7 +9025,7 @@
      "index": 1,
      "driver": "observation",
      "tier": "engine",
-     "guard": "case conflict-redesign = true, then a route closure picks this candidate",
+     "guard": "case conflict-redesign = redesign, then a route closure picks this candidate",
      "world": "needs-stub",
      "effects": [
       "inc redesignCycles.design",
@@ -9041,11 +9035,11 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2698",
+      "source": "go/superauto/design.go:2845",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/ConflictBranch",
-       "value": "true",
+       "value": "redesign",
        "partial": true
       }
      },
@@ -9056,9 +9050,32 @@
     {
      "id": "superdesign/super-design/ConflictBranch/edge[2]",
      "from": "superdesign/super-design/ConflictBranch",
+     "to": "RoastExit",
+     "label": "accepted design demonstrated during conflict review",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case conflict-redesign = product-done",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/super-design/ConflictBranch",
+       "value": "product-done",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ConflictBranch/edge[3]",
+     "from": "superdesign/super-design/ConflictBranch",
      "to": "DesignStopped",
      "label": "default blocked route",
-     "index": 2,
+     "index": 3,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class blocked",
@@ -10076,7 +10093,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/ledger_exit.go:1198"
+      "source": "go/superauto/ledger_exit.go:1200"
      },
      "coverage": {
       "checker": false
@@ -10959,7 +10976,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:447"
+      "source": "go/superauto/graphgate_wire.go:468"
      },
      "coverage": {
       "checker": false
@@ -11055,7 +11072,23 @@
       "op": "refuse",
       "state": "superdesign/super-design/LedgerDecisionGateRepair",
       "output": {
-       "summary": "repaired tree"
+       "summary": "repaired tree",
+       "items": [
+        {
+         "id": "example-task",
+         "obligation": {
+          "requirement": "the worker handles a supported request",
+          "failure": "the request has no handler without the worker",
+          "directCheck": "walked a supported request through the example plan"
+         },
+         "title": "worker",
+         "description": "",
+         "blockedBy": null,
+         "owns": [
+          "Worker"
+         ]
+        }
+       ]
       },
       "refusal": "the graph gate refused the task tree: gate: no-producer Worker · example-task \"worker\"\nFix it with bd, keep each bead's metadata (sp_owns, sp_consumes, sp_replaces, sp_needs) in line with it, then resubmit.\n- producer-after-consumer / missing-edge: the consumer is blocked by the producer, directly or through a chain, and the producer never waits on the consumer (turn the edge round, or move the boundary to an earlier bead);\n- no-producer: give the boundary one owner bead, or drop it from sp_consumes when it already exists outside the tree;\n- two-owners / seam-tests: one bead owns each file, symbol or replaced stub's tests (or a `Split file:` bead);\n- dangling-dependency: block the dependent on the superseded bead's replacement (bd dep add) or remove the edge;\n- no-progress: demote the epic back to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close its copy-of-itself child (bd close); never promote a task that owns one file;\n- dropped-part: a decomposed epic's children own all of its sp_owns between them: give the part to one child, or drop it from the epic's sp_owns when no child needs it;\n- structural: a sweep, blocker, fix or verify-elsewhere bead is the workflow's own, never design material: demote it to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close the children it was given (bd close);\n- cycle / outside-tree: break the cycle; file every task under the root epic with the flag triple;\n- environment: split the task. It keeps the criterion in the form this environment can prove (and sp_needs it meets); the rest becomes a bead labelled `verify-elsewhere` with no parent (-l verify-elsewhere -l verify-for:\u003croot-epic-id\u003e) that states the exact evidence still owed.\ngate: no-producer Worker · example-task \"worker\""
      },
@@ -11349,7 +11382,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:447"
+      "source": "go/superauto/graphgate_wire.go:468"
      },
      "coverage": {
       "checker": false
@@ -11445,7 +11478,23 @@
       "op": "refuse",
       "state": "superdesign/super-design/LedgerOnwardGateRepair",
       "output": {
-       "summary": "repaired tree"
+       "summary": "repaired tree",
+       "items": [
+        {
+         "id": "example-task",
+         "obligation": {
+          "requirement": "the worker handles a supported request",
+          "failure": "the request has no handler without the worker",
+          "directCheck": "walked a supported request through the example plan"
+         },
+         "title": "worker",
+         "description": "",
+         "blockedBy": null,
+         "owns": [
+          "Worker"
+         ]
+        }
+       ]
       },
       "refusal": "the graph gate refused the task tree: gate: no-producer Worker · example-task \"worker\"\nFix it with bd, keep each bead's metadata (sp_owns, sp_consumes, sp_replaces, sp_needs) in line with it, then resubmit.\n- producer-after-consumer / missing-edge: the consumer is blocked by the producer, directly or through a chain, and the producer never waits on the consumer (turn the edge round, or move the boundary to an earlier bead);\n- no-producer: give the boundary one owner bead, or drop it from sp_consumes when it already exists outside the tree;\n- two-owners / seam-tests: one bead owns each file, symbol or replaced stub's tests (or a `Split file:` bead);\n- dangling-dependency: block the dependent on the superseded bead's replacement (bd dep add) or remove the edge;\n- no-progress: demote the epic back to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close its copy-of-itself child (bd close); never promote a task that owns one file;\n- dropped-part: a decomposed epic's children own all of its sp_owns between them: give the part to one child, or drop it from the epic's sp_owns when no child needs it;\n- structural: a sweep, blocker, fix or verify-elsewhere bead is the workflow's own, never design material: demote it to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close the children it was given (bd close);\n- cycle / outside-tree: break the cycle; file every task under the root epic with the flag triple;\n- environment: split the task. It keeps the criterion in the form this environment can prove (and sp_needs it meets); the rest becomes a bead labelled `verify-elsewhere` with no parent (-l verify-elsewhere -l verify-for:\u003croot-epic-id\u003e) that states the exact evidence still owed.\ngate: no-producer Worker · example-task \"worker\""
      },
@@ -11740,7 +11789,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:447"
+      "source": "go/superauto/graphgate_wire.go:468"
      },
      "coverage": {
       "checker": false
@@ -11857,7 +11906,23 @@
       "op": "refuse",
       "state": "superdesign/super-design/LedgerFixerGateRepair",
       "output": {
-       "summary": "repaired tree"
+       "summary": "repaired tree",
+       "items": [
+        {
+         "id": "example-task",
+         "obligation": {
+          "requirement": "the worker handles a supported request",
+          "failure": "the request has no handler without the worker",
+          "directCheck": "walked a supported request through the example plan"
+         },
+         "title": "worker",
+         "description": "",
+         "blockedBy": null,
+         "owns": [
+          "Worker"
+         ]
+        }
+       ]
       },
       "refusal": "the graph gate refused the task tree: gate: no-producer Worker · example-task \"worker\"\nFix it with bd, keep each bead's metadata (sp_owns, sp_consumes, sp_replaces, sp_needs) in line with it, then resubmit.\n- producer-after-consumer / missing-edge: the consumer is blocked by the producer, directly or through a chain, and the producer never waits on the consumer (turn the edge round, or move the boundary to an earlier bead);\n- no-producer: give the boundary one owner bead, or drop it from sp_consumes when it already exists outside the tree;\n- two-owners / seam-tests: one bead owns each file, symbol or replaced stub's tests (or a `Split file:` bead);\n- dangling-dependency: block the dependent on the superseded bead's replacement (bd dep add) or remove the edge;\n- no-progress: demote the epic back to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close its copy-of-itself child (bd close); never promote a task that owns one file;\n- dropped-part: a decomposed epic's children own all of its sp_owns between them: give the part to one child, or drop it from the epic's sp_owns when no child needs it;\n- structural: a sweep, blocker, fix or verify-elsewhere bead is the workflow's own, never design material: demote it to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close the children it was given (bd close);\n- cycle / outside-tree: break the cycle; file every task under the root epic with the flag triple;\n- environment: split the task. It keeps the criterion in the form this environment can prove (and sp_needs it meets); the rest becomes a bead labelled `verify-elsewhere` with no parent (-l verify-elsewhere -l verify-for:\u003croot-epic-id\u003e) that states the exact evidence still owed.\ngate: no-producer Worker · example-task \"worker\""
      },
@@ -12187,6 +12252,89 @@
    ]
   },
   {
+   "path": "superdesign/super-design/DecomposeBaseline",
+   "kind": "compute",
+   "output": "trackerBaseline",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superdesign/super-design/DecomposeBaseline",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/DecomposeBaseline/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superdesign/super-design/DecomposeBaseline/edge[0]",
+     "from": "superdesign/super-design/DecomposeBaseline",
+     "to": "Decompose",
+     "label": "decomposition baseline read",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/super-design/DecomposeBaseline",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/DecomposeBaseline/edge[1]",
+     "from": "superdesign/super-design/DecomposeBaseline",
+     "to": "DesignStopped",
+     "label": "cannot read the existing tree before decomposition",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/DecomposeBaseline",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/DecomposeBaseline/edge[2]",
+     "from": "superdesign/super-design/DecomposeBaseline",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/DecomposeBaseline",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "superdesign/super-design/PromoReviewSpent",
    "kind": "compute",
    "output": "stepSpentOut",
@@ -12210,7 +12358,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1744"
+      "source": "go/superauto/design.go:1837"
      },
      "coverage": {
       "checker": false
@@ -12297,6 +12445,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "superdesign/super-design/PromoReviewSpent/edge[5]",
+     "from": "superdesign/super-design/PromoReviewSpent",
+     "to": "DesignStopped",
+     "label": "PromoReview spent: tracker reconciliation unavailable",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/PromoReviewSpent",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -12366,6 +12537,7 @@
    "path": "superdesign/super-design/PromoRoundOpen",
    "kind": "compute",
    "output": "promoRoundOut",
+   "retry": "1",
    "maxVisits": "62",
    "default": {
     "op": "compute",
@@ -12379,26 +12551,27 @@
      "stepBack": false
     }
    },
-   "defaultEdge": "superdesign/super-design/PromoRoundOpen/edge[0]",
+   "defaultEdge": "superdesign/super-design/PromoRoundOpen/edge[2]",
    "defaultSource": "recorded via superauto/super-design/PromoRoundOpen",
    "edges": [
     {
      "id": "superdesign/super-design/PromoRoundOpen/edge[0]",
      "from": "superdesign/super-design/PromoRoundOpen",
-     "to": "PromoRepair",
-     "label": "ISSUES: repair before fresh review",
+     "to": "DesignStopped",
+     "label": "promotion repair baseline unavailable",
      "index": 0,
-     "driver": "observation",
+     "driver": "retry-exhausted",
      "tier": "engine",
-     "guard": "route closure returns this candidate",
-     "world": "needs-stub",
-     "effects": [
-      "shell.run key=promo-ledger/root/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"{records}/promotion-ledger.md\", \"## Review {review}: {disposition}\", \"{entry}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/promotion-ledger.md\",\"Path\":true}]}]"
-     ],
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
      "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1690"
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/PromoRoundOpen",
+       "class": "transient",
+       "times": 1
+      }
      },
      "coverage": {
       "checker": false
@@ -12407,9 +12580,32 @@
     {
      "id": "superdesign/super-design/PromoRoundOpen/edge[1]",
      "from": "superdesign/super-design/PromoRoundOpen",
-     "to": "PromoStepBack",
-     "label": "ISSUES at the cycle's step-back round: regenerate the decomposition",
+     "to": "DesignStopped",
+     "label": "promotion repair baseline unavailable",
      "index": 1,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/PromoRoundOpen",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/PromoRoundOpen/edge[2]",
+     "from": "superdesign/super-design/PromoRoundOpen",
+     "to": "PromoRepair",
+     "label": "ISSUES: repair before fresh review",
+     "index": 2,
      "driver": "observation",
      "tier": "engine",
      "guard": "route closure returns this candidate",
@@ -12420,18 +12616,40 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1691"
+      "source": "go/superauto/design.go:1774"
      },
      "coverage": {
       "checker": false
      }
     },
     {
-     "id": "superdesign/super-design/PromoRoundOpen/edge[2]",
+     "id": "superdesign/super-design/PromoRoundOpen/edge[3]",
+     "from": "superdesign/super-design/PromoRoundOpen",
+     "to": "PromoStepBack",
+     "label": "ISSUES at the cycle's step-back round: regenerate the decomposition",
+     "index": 3,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=promo-ledger/root/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"{records}/promotion-ledger.md\", \"## Review {review}: {disposition}\", \"{entry}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/promotion-ledger.md\",\"Path\":true}]}]"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/design.go:1775"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/PromoRoundOpen/edge[4]",
      "from": "superdesign/super-design/PromoRoundOpen",
      "to": "PromoStopWrite",
      "label": "promotion ISSUES parked after the depth's fix rounds: apply the settled verdicts",
-     "index": 2,
+     "index": 4,
      "driver": "budget",
      "tier": "engine",
      "guard": "MaxVisits 62 spent",
@@ -12448,11 +12666,11 @@
      }
     },
     {
-     "id": "superdesign/super-design/PromoRoundOpen/edge[3]",
+     "id": "superdesign/super-design/PromoRoundOpen/edge[5]",
      "from": "superdesign/super-design/PromoRoundOpen",
      "to": "DesignStopped",
      "label": "default blocked route",
-     "index": 3,
+     "index": 5,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class blocked",
@@ -12496,7 +12714,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:443"
+      "source": "go/superauto/graphgate_wire.go:464"
      },
      "coverage": {
       "checker": false
@@ -12521,7 +12739,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:442"
+      "source": "go/superauto/graphgate_wire.go:463"
      },
      "coverage": {
       "checker": false
@@ -12944,7 +13162,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:443"
+      "source": "go/superauto/graphgate_wire.go:464"
      },
      "coverage": {
       "checker": false
@@ -12968,7 +13186,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:442"
+      "source": "go/superauto/graphgate_wire.go:463"
      },
      "coverage": {
       "checker": false
@@ -13141,7 +13359,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:447"
+      "source": "go/superauto/graphgate_wire.go:468"
      },
      "coverage": {
       "checker": false
@@ -13237,7 +13455,23 @@
       "op": "refuse",
       "state": "superdesign/super-design/PromoGateRepair",
       "output": {
-       "summary": "repaired tree"
+       "summary": "repaired tree",
+       "items": [
+        {
+         "id": "example-task",
+         "obligation": {
+          "requirement": "the worker handles a supported request",
+          "failure": "the request has no handler without the worker",
+          "directCheck": "walked a supported request through the example plan"
+         },
+         "title": "worker",
+         "description": "",
+         "blockedBy": null,
+         "owns": [
+          "Worker"
+         ]
+        }
+       ]
       },
       "refusal": "the graph gate refused the task tree: gate: no-producer Worker · example-task \"worker\"\nFix it with bd, keep each bead's metadata (sp_owns, sp_consumes, sp_replaces, sp_needs) in line with it, then resubmit.\n- producer-after-consumer / missing-edge: the consumer is blocked by the producer, directly or through a chain, and the producer never waits on the consumer (turn the edge round, or move the boundary to an earlier bead);\n- no-producer: give the boundary one owner bead, or drop it from sp_consumes when it already exists outside the tree;\n- two-owners / seam-tests: one bead owns each file, symbol or replaced stub's tests (or a `Split file:` bead);\n- dangling-dependency: block the dependent on the superseded bead's replacement (bd dep add) or remove the edge;\n- no-progress: demote the epic back to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close its copy-of-itself child (bd close); never promote a task that owns one file;\n- dropped-part: a decomposed epic's children own all of its sp_owns between them: give the part to one child, or drop it from the epic's sp_owns when no child needs it;\n- structural: a sweep, blocker, fix or verify-elsewhere bead is the workflow's own, never design material: demote it to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close the children it was given (bd close);\n- cycle / outside-tree: break the cycle; file every task under the root epic with the flag triple;\n- environment: split the task. It keeps the criterion in the form this environment can prove (and sp_needs it meets); the rest becomes a bead labelled `verify-elsewhere` with no parent (-l verify-elsewhere -l verify-for:\u003croot-epic-id\u003e) that states the exact evidence still owed.\ngate: no-producer Worker · example-task \"worker\""
      },
@@ -13368,7 +13602,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:652"
+      "source": "go/superauto/graphgate_wire.go:682"
      },
      "coverage": {
       "checker": false
@@ -13391,7 +13625,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:653"
+      "source": "go/superauto/graphgate_wire.go:683"
      },
      "coverage": {
       "checker": false
@@ -14178,7 +14412,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:447"
+      "source": "go/superauto/graphgate_wire.go:468"
      },
      "coverage": {
       "checker": false
@@ -14274,7 +14508,23 @@
       "op": "refuse",
       "state": "superdesign/super-design/CursorGateRepair",
       "output": {
-       "summary": "repaired tree"
+       "summary": "repaired tree",
+       "items": [
+        {
+         "id": "example-task",
+         "obligation": {
+          "requirement": "the worker handles a supported request",
+          "failure": "the request has no handler without the worker",
+          "directCheck": "walked a supported request through the example plan"
+         },
+         "title": "worker",
+         "description": "",
+         "blockedBy": null,
+         "owns": [
+          "Worker"
+         ]
+        }
+       ]
       },
       "refusal": "the graph gate refused the task tree: gate: no-producer Worker · example-task \"worker\"\nFix it with bd, keep each bead's metadata (sp_owns, sp_consumes, sp_replaces, sp_needs) in line with it, then resubmit.\n- producer-after-consumer / missing-edge: the consumer is blocked by the producer, directly or through a chain, and the producer never waits on the consumer (turn the edge round, or move the boundary to an earlier bead);\n- no-producer: give the boundary one owner bead, or drop it from sp_consumes when it already exists outside the tree;\n- two-owners / seam-tests: one bead owns each file, symbol or replaced stub's tests (or a `Split file:` bead);\n- dangling-dependency: block the dependent on the superseded bead's replacement (bd dep add) or remove the edge;\n- no-progress: demote the epic back to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close its copy-of-itself child (bd close); never promote a task that owns one file;\n- dropped-part: a decomposed epic's children own all of its sp_owns between them: give the part to one child, or drop it from the epic's sp_owns when no child needs it;\n- structural: a sweep, blocker, fix or verify-elsewhere bead is the workflow's own, never design material: demote it to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close the children it was given (bd close);\n- cycle / outside-tree: break the cycle; file every task under the root epic with the flag triple;\n- environment: split the task. It keeps the criterion in the form this environment can prove (and sp_needs it meets); the rest becomes a bead labelled `verify-elsewhere` with no parent (-l verify-elsewhere -l verify-for:\u003croot-epic-id\u003e) that states the exact evidence still owed.\ngate: no-producer Worker · example-task \"worker\""
      },
@@ -14767,7 +15017,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:652"
+      "source": "go/superauto/graphgate_wire.go:682"
      },
      "coverage": {
       "checker": false
@@ -14790,7 +15040,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:653"
+      "source": "go/superauto/graphgate_wire.go:683"
      },
      "coverage": {
       "checker": false
@@ -15346,7 +15596,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1861"
+      "source": "go/superauto/design.go:1954"
      },
      "coverage": {
       "checker": false
@@ -15368,7 +15618,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1862"
+      "source": "go/superauto/design.go:1955"
      },
      "coverage": {
       "checker": false
@@ -15608,7 +15858,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:447"
+      "source": "go/superauto/graphgate_wire.go:468"
      },
      "coverage": {
       "checker": false
@@ -15704,7 +15954,23 @@
       "op": "refuse",
       "state": "superdesign/super-design/ScopeSizeGateRepair",
       "output": {
-       "summary": "repaired tree"
+       "summary": "repaired tree",
+       "items": [
+        {
+         "id": "example-task",
+         "obligation": {
+          "requirement": "the worker handles a supported request",
+          "failure": "the request has no handler without the worker",
+          "directCheck": "walked a supported request through the example plan"
+         },
+         "title": "worker",
+         "description": "",
+         "blockedBy": null,
+         "owns": [
+          "Worker"
+         ]
+        }
+       ]
       },
       "refusal": "the graph gate refused the task tree: gate: no-producer Worker · example-task \"worker\"\nFix it with bd, keep each bead's metadata (sp_owns, sp_consumes, sp_replaces, sp_needs) in line with it, then resubmit.\n- producer-after-consumer / missing-edge: the consumer is blocked by the producer, directly or through a chain, and the producer never waits on the consumer (turn the edge round, or move the boundary to an earlier bead);\n- no-producer: give the boundary one owner bead, or drop it from sp_consumes when it already exists outside the tree;\n- two-owners / seam-tests: one bead owns each file, symbol or replaced stub's tests (or a `Split file:` bead);\n- dangling-dependency: block the dependent on the superseded bead's replacement (bd dep add) or remove the edge;\n- no-progress: demote the epic back to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close its copy-of-itself child (bd close); never promote a task that owns one file;\n- dropped-part: a decomposed epic's children own all of its sp_owns between them: give the part to one child, or drop it from the epic's sp_owns when no child needs it;\n- structural: a sweep, blocker, fix or verify-elsewhere bead is the workflow's own, never design material: demote it to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close the children it was given (bd close);\n- cycle / outside-tree: break the cycle; file every task under the root epic with the flag triple;\n- environment: split the task. It keeps the criterion in the form this environment can prove (and sp_needs it meets); the rest becomes a bead labelled `verify-elsewhere` with no parent (-l verify-elsewhere -l verify-for:\u003croot-epic-id\u003e) that states the exact evidence still owed.\ngate: no-producer Worker · example-task \"worker\""
      },
@@ -16171,7 +16437,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2043"
+      "source": "go/superauto/design.go:2136"
      },
      "coverage": {
       "checker": false
@@ -16195,7 +16461,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2044"
+      "source": "go/superauto/design.go:2137"
      },
      "coverage": {
       "checker": false
@@ -16276,7 +16542,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2099"
+      "source": "go/superauto/design.go:2192"
      },
      "coverage": {
       "checker": false
@@ -16363,6 +16629,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "superdesign/super-design/DescendSpent/edge[5]",
+     "from": "superdesign/super-design/DescendSpent",
+     "to": "DesignStopped",
+     "label": "Descend spent: tracker reconciliation unavailable",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/DescendSpent",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -16392,7 +16681,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design_spent.go:204"
+      "source": "go/superauto/design_spent.go:213"
      },
      "coverage": {
       "checker": false
@@ -16479,6 +16768,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "superdesign/super-design/CoverageCanonSpent/edge[5]",
+     "from": "superdesign/super-design/CoverageCanonSpent",
+     "to": "DesignStopped",
+     "label": "CoverageCanon spent: tracker reconciliation unavailable",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/CoverageCanonSpent",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -16508,7 +16820,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design_spent.go:204"
+      "source": "go/superauto/design_spent.go:213"
      },
      "coverage": {
       "checker": false
@@ -16595,6 +16907,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "superdesign/super-design/CoverageReviewSpent/edge[5]",
+     "from": "superdesign/super-design/CoverageReviewSpent",
+     "to": "DesignStopped",
+     "label": "CoverageReview spent: tracker reconciliation unavailable",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/CoverageReviewSpent",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -16624,7 +16959,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design_spent.go:204"
+      "source": "go/superauto/design_spent.go:213"
      },
      "coverage": {
       "checker": false
@@ -16711,6 +17046,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "superdesign/super-design/CoverageReview2Spent/edge[5]",
+     "from": "superdesign/super-design/CoverageReview2Spent",
+     "to": "DesignStopped",
+     "label": "CoverageReview2 spent: tracker reconciliation unavailable",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/CoverageReview2Spent",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -16740,7 +17098,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design_spent.go:204"
+      "source": "go/superauto/design_spent.go:213"
      },
      "coverage": {
       "checker": false
@@ -16827,6 +17185,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "superdesign/super-design/CoverageUnionSpent/edge[5]",
+     "from": "superdesign/super-design/CoverageUnionSpent",
+     "to": "DesignStopped",
+     "label": "CoverageUnion spent: tracker reconciliation unavailable",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/CoverageUnionSpent",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -16856,7 +17237,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design_spent.go:204"
+      "source": "go/superauto/design_spent.go:213"
      },
      "coverage": {
       "checker": false
@@ -16943,6 +17324,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "superdesign/super-design/CoverageApplySpent/edge[5]",
+     "from": "superdesign/super-design/CoverageApplySpent",
+     "to": "DesignStopped",
+     "label": "CoverageApply spent: tracker reconciliation unavailable",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/CoverageApplySpent",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -16972,7 +17376,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design_spent.go:204"
+      "source": "go/superauto/design_spent.go:213"
      },
      "coverage": {
       "checker": false
@@ -17059,6 +17463,195 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "superdesign/super-design/CoverageScriptSpent/edge[5]",
+     "from": "superdesign/super-design/CoverageScriptSpent",
+     "to": "DesignStopped",
+     "label": "the coverage round's scripts spent: tracker reconciliation unavailable",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/CoverageScriptSpent",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/CoverageApplyBaseline",
+   "kind": "compute",
+   "output": "trackerBaseline",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superdesign/super-design/CoverageApplyBaseline",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/CoverageApplyBaseline/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superdesign/super-design/CoverageApplyBaseline/edge[0]",
+     "from": "superdesign/super-design/CoverageApplyBaseline",
+     "to": "CoverageApply",
+     "label": "coverage write baseline read",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/super-design/CoverageApplyBaseline",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": true
+     }
+    },
+    {
+     "id": "superdesign/super-design/CoverageApplyBaseline/edge[1]",
+     "from": "superdesign/super-design/CoverageApplyBaseline",
+     "to": "DesignStopped",
+     "label": "coverage tree baseline unavailable",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/CoverageApplyBaseline",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/CoverageApplyBaseline/edge[2]",
+     "from": "superdesign/super-design/CoverageApplyBaseline",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/CoverageApplyBaseline",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/CoverageDispositionBaseline",
+   "kind": "compute",
+   "output": "trackerBaseline",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superdesign/super-design/CoverageDispositionBaseline",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/CoverageDispositionBaseline/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superdesign/super-design/CoverageDispositionBaseline/edge[0]",
+     "from": "superdesign/super-design/CoverageDispositionBaseline",
+     "to": "CoverageDisposition",
+     "label": "disposition write baseline read",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/super-design/CoverageDispositionBaseline",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/CoverageDispositionBaseline/edge[1]",
+     "from": "superdesign/super-design/CoverageDispositionBaseline",
+     "to": "DesignStopped",
+     "label": "disposition tree baseline unavailable",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/CoverageDispositionBaseline",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/CoverageDispositionBaseline/edge[2]",
+     "from": "superdesign/super-design/CoverageDispositionBaseline",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/CoverageDispositionBaseline",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -17088,7 +17681,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2207"
+      "source": "go/superauto/design.go:2323"
      },
      "coverage": {
       "checker": false
@@ -17107,7 +17700,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@210",
-      "source": "go/superauto/design.go:2208",
+      "source": "go/superauto/design.go:2324",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageRequestChecked",
@@ -17148,7 +17741,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2209"
+      "source": "go/superauto/design.go:2325"
      },
      "coverage": {
       "checker": false
@@ -17204,7 +17797,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2269"
+      "source": "go/superauto/design.go:2390"
      },
      "coverage": {
       "checker": false
@@ -17285,6 +17878,29 @@
        "op": "fail",
        "state": "superdesign/super-design/CoverageDispositionSpent",
        "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/CoverageDispositionSpent/edge[5]",
+     "from": "superdesign/super-design/CoverageDispositionSpent",
+     "to": "DesignStopped",
+     "label": "CoverageDisposition spent: tracker reconciliation unavailable",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/CoverageDispositionSpent",
+       "class": "unavailable",
        "times": 1
       }
      },
@@ -17497,7 +18113,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:447"
+      "source": "go/superauto/graphgate_wire.go:468"
      },
      "coverage": {
       "checker": false
@@ -17593,7 +18209,23 @@
       "op": "refuse",
       "state": "superdesign/super-design/SweepGateRepair",
       "output": {
-       "summary": "repaired tree"
+       "summary": "repaired tree",
+       "items": [
+        {
+         "id": "example-task",
+         "obligation": {
+          "requirement": "the worker handles a supported request",
+          "failure": "the request has no handler without the worker",
+          "directCheck": "walked a supported request through the example plan"
+         },
+         "title": "worker",
+         "description": "",
+         "blockedBy": null,
+         "owns": [
+          "Worker"
+         ]
+        }
+       ]
       },
       "refusal": "the graph gate refused the task tree: gate: no-producer Worker · example-task \"worker\"\nFix it with bd, keep each bead's metadata (sp_owns, sp_consumes, sp_replaces, sp_needs) in line with it, then resubmit.\n- producer-after-consumer / missing-edge: the consumer is blocked by the producer, directly or through a chain, and the producer never waits on the consumer (turn the edge round, or move the boundary to an earlier bead);\n- no-producer: give the boundary one owner bead, or drop it from sp_consumes when it already exists outside the tree;\n- two-owners / seam-tests: one bead owns each file, symbol or replaced stub's tests (or a `Split file:` bead);\n- dangling-dependency: block the dependent on the superseded bead's replacement (bd dep add) or remove the edge;\n- no-progress: demote the epic back to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close its copy-of-itself child (bd close); never promote a task that owns one file;\n- dropped-part: a decomposed epic's children own all of its sp_owns between them: give the part to one child, or drop it from the epic's sp_owns when no child needs it;\n- structural: a sweep, blocker, fix or verify-elsewhere bead is the workflow's own, never design material: demote it to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close the children it was given (bd close);\n- cycle / outside-tree: break the cycle; file every task under the root epic with the flag triple;\n- environment: split the task. It keeps the criterion in the form this environment can prove (and sp_needs it meets); the rest becomes a bead labelled `verify-elsewhere` with no parent (-l verify-elsewhere -l verify-for:\u003croot-epic-id\u003e) that states the exact evidence still owed.\ngate: no-producer Worker · example-task \"worker\""
      },
@@ -17724,7 +18356,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:652"
+      "source": "go/superauto/graphgate_wire.go:682"
      },
      "coverage": {
       "checker": false
@@ -17747,7 +18379,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:653"
+      "source": "go/superauto/graphgate_wire.go:683"
      },
      "coverage": {
       "checker": false
@@ -18079,7 +18711,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:652"
+      "source": "go/superauto/graphgate_wire.go:682"
      },
      "coverage": {
       "checker": false
@@ -18102,7 +18734,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:653"
+      "source": "go/superauto/graphgate_wire.go:683"
      },
      "coverage": {
       "checker": false
@@ -18435,7 +19067,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2410"
+      "source": "go/superauto/design.go:2539"
      },
      "coverage": {
       "checker": false
@@ -18522,6 +19154,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "superdesign/super-design/StepKeysSpent/edge[5]",
+     "from": "superdesign/super-design/StepKeysSpent",
+     "to": "DesignStopped",
+     "label": "StepKeys spent: tracker reconciliation unavailable",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/StepKeysSpent",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -18549,7 +19204,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2442"
+      "source": "go/superauto/design.go:2571"
      },
      "coverage": {
       "checker": false
@@ -18630,6 +19285,29 @@
        "op": "fail",
        "state": "superdesign/super-design/Step1Spent",
        "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/Step1Spent/edge[5]",
+     "from": "superdesign/super-design/Step1Spent",
+     "to": "DesignStopped",
+     "label": "Step1 spent: tracker reconciliation unavailable",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/Step1Spent",
+       "class": "unavailable",
        "times": 1
       }
      },
@@ -18752,7 +19430,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2537"
+      "source": "go/superauto/design.go:2679"
      },
      "coverage": {
       "checker": false
@@ -18839,6 +19517,112 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "superdesign/super-design/FixProposeSpent/edge[5]",
+     "from": "superdesign/super-design/FixProposeSpent",
+     "to": "DesignStopped",
+     "label": "FixPropose spent: tracker reconciliation unavailable",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/FixProposeSpent",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/DesignFixBaseline",
+   "kind": "compute",
+   "output": "trackerBaseline",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superdesign/super-design/DesignFixBaseline",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/DesignFixBaseline/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superdesign/super-design/DesignFixBaseline/edge[0]",
+     "from": "superdesign/super-design/DesignFixBaseline",
+     "to": "Fix",
+     "label": "fix write baseline read",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/super-design/DesignFixBaseline",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": true
+     }
+    },
+    {
+     "id": "superdesign/super-design/DesignFixBaseline/edge[1]",
+     "from": "superdesign/super-design/DesignFixBaseline",
+     "to": "DesignStopped",
+     "label": "fix write baseline unavailable",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/DesignFixBaseline",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/DesignFixBaseline/edge[2]",
+     "from": "superdesign/super-design/DesignFixBaseline",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/DesignFixBaseline",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -18879,7 +19663,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2544"
+      "source": "go/superauto/design.go:2686"
      },
      "coverage": {
       "checker": false
@@ -18960,6 +19744,29 @@
        "op": "fail",
        "state": "superdesign/super-design/FixSpent",
        "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/FixSpent/edge[5]",
+     "from": "superdesign/super-design/FixSpent",
+     "to": "DesignStopped",
+     "label": "Fix spent: tracker reconciliation unavailable",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/FixSpent",
+       "class": "unavailable",
        "times": 1
       }
      },
@@ -19389,7 +20196,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:447"
+      "source": "go/superauto/graphgate_wire.go:468"
      },
      "coverage": {
       "checker": false
@@ -19485,7 +20292,23 @@
       "op": "refuse",
       "state": "superdesign/super-design/GraphPassGateRepair",
       "output": {
-       "summary": "repaired tree"
+       "summary": "repaired tree",
+       "items": [
+        {
+         "id": "example-task",
+         "obligation": {
+          "requirement": "the worker handles a supported request",
+          "failure": "the request has no handler without the worker",
+          "directCheck": "walked a supported request through the example plan"
+         },
+         "title": "worker",
+         "description": "",
+         "blockedBy": null,
+         "owns": [
+          "Worker"
+         ]
+        }
+       ]
       },
       "refusal": "the graph gate refused the task tree: gate: no-producer Worker · example-task \"worker\"\nFix it with bd, keep each bead's metadata (sp_owns, sp_consumes, sp_replaces, sp_needs) in line with it, then resubmit.\n- producer-after-consumer / missing-edge: the consumer is blocked by the producer, directly or through a chain, and the producer never waits on the consumer (turn the edge round, or move the boundary to an earlier bead);\n- no-producer: give the boundary one owner bead, or drop it from sp_consumes when it already exists outside the tree;\n- two-owners / seam-tests: one bead owns each file, symbol or replaced stub's tests (or a `Split file:` bead);\n- dangling-dependency: block the dependent on the superseded bead's replacement (bd dep add) or remove the edge;\n- no-progress: demote the epic back to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close its copy-of-itself child (bd close); never promote a task that owns one file;\n- dropped-part: a decomposed epic's children own all of its sp_owns between them: give the part to one child, or drop it from the epic's sp_owns when no child needs it;\n- structural: a sweep, blocker, fix or verify-elsewhere bead is the workflow's own, never design material: demote it to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close the children it was given (bd close);\n- cycle / outside-tree: break the cycle; file every task under the root epic with the flag triple;\n- environment: split the task. It keeps the criterion in the form this environment can prove (and sp_needs it meets); the rest becomes a bead labelled `verify-elsewhere` with no parent (-l verify-elsewhere -l verify-for:\u003croot-epic-id\u003e) that states the exact evidence still owed.\ngate: no-producer Worker · example-task \"worker\""
      },
@@ -19616,7 +20439,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:652"
+      "source": "go/superauto/graphgate_wire.go:682"
      },
      "coverage": {
       "checker": false
@@ -19639,7 +20462,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:653"
+      "source": "go/superauto/graphgate_wire.go:683"
      },
      "coverage": {
       "checker": false
@@ -20138,10 +20961,11 @@
    "default": {
     "op": "submit",
     "state": "superdesign/super-design/design-local-s1/LocalKeyAbs",
-    "partial": true
+    "path": "Design#1/Descend#1",
+    "outputRef": "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@128 (5815 bytes, sha256:2266b12e5fcf653e)"
    },
    "defaultEdge": "superdesign/super-design/design-local-s1/LocalKeyAbs/edge[2]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded via superauto/super-design/design-local-s1/LocalKeyAbs",
    "outcomes": [
     {
      "outcome": "refused",
@@ -20239,19 +21063,39 @@
      "index": 2,
      "driver": "unit-result",
      "tier": "model",
-     "guard": "route closure's only candidate: any accepted result",
+     "guard": "route closure returns this candidate",
      "effects": [
       "shell.run key=local-abs-apply/{localEpicId} argv=[\"bash\", \"-c\", \"section=$(cat) || exit 1\\nprintf '%s\\\\n' \\\"$section\\\" | grep -q '^## Key abstractions' || exit 1\\ngrep -q '^## Key abstractions' \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\") || exit 1\\nS=\\\"$section\\\" awk 'BEGIN { s = ENVIRON[\\\"S\\\"]; sub(/\\\\n+$/, \\\"\\\", s); done = 0 }\\n/^## Post-Implementation Notes/ \u0026\u0026 !done { print s; print \\\"\\\"; done = 1 }\\n{ print }\\nEND { if (!done) { print \\\"\\\"; print s } }' \\\"$1\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\\ngrep -q '^## Key abstractions' \\\"$1\\\"\", \"apply\", \"{localSpecPath}\"] dir=\"{workdir}\" stdin=\"{keyAbstractions}\"",
       "git.commit key=local-abs-commit/{localEpicId} message=\"{localEpicId}: key abstractions\" paths=[\"{localSpecPath}\"] worktree=\"{integrationWorktree}\"",
       "shell.run key=local-abs-sync/{localEpicId} argv=[\"bash\", \"-c\", \"set -e\\ngrep -q '^## Key abstractions' \\\"$1\\\"\\nsection=$(awk '/^## Key abstractions/ { section=1; next } /^## / { if(section) exit } section \u0026\u0026 /^ *Digest:/ { digest=1; next } digest \u0026\u0026 /^ *```/ { exit } digest { print }' \\\"$1\\\")\\nold=$(bd show \\\"$2\\\" --json | jq -er '.[0].description')\\nupdated=$(OLD=\\\"$old\\\" SECTION=\\\"$section\\\" ID=\\\"$3\\\" awk 'BEGIN {\\n n=split(ENVIRON[\\\"OLD\\\"],a,\\\"\\\\n\\\"); start=\\\"\u003c!-- key-abstractions digest: begin --\u003e\\\"; stop=\\\"\u003c!-- key-abstractions digest: end --\u003e\\\"\\n localStart=\\\"\u003c!-- local-key-abstractions: \\\" ENVIRON[\\\"ID\\\"] \\\" begin --\u003e\\\"; localStop=\\\"\u003c!-- local-key-abstractions: \\\" ENVIRON[\\\"ID\\\"] \\\" end --\u003e\\\"\\n hasBlock=0; for(i=1;i\u003c=n;i++) if(a[i]==start) hasBlock=1\\n entry=localStart \\\"\\\\n\\\" ENVIRON[\\\"SECTION\\\"] \\\"\\\\n\\\" localStop\\n skip=0; inserted=0\\n for(i=1;i\u003c=n;i++) {\\n  if(a[i]==localStart) skip=1\\n  if(a[i]==localStop) { skip=0; continue }\\n  if(skip) continue\\n  if(a[i]==stop) print entry\\n  print a[i]\\n  if(!hasBlock \u0026\u0026 a[i]==\\\"## Global Constraints\\\") { print start; print entry; print stop; inserted=1 }\\n }\\n if(!hasBlock \u0026\u0026 !inserted) { print \\\"\\\"; print \\\"## Global Constraints\\\"; print start; print entry; print stop }\\n}')\\nprintf '%s' \\\"$updated\\\" | bd update \\\"$2\\\" --body-file -\", \"sync\", \"{localSpecPath}\", \"{treeRootId}\", \"{localEpicId}\"] dir=\"{workdir}\""
      ],
      "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "submit",
-       "state": "superdesign/super-design/design-local-s1/LocalKeyAbs",
-       "partial": true
-      }
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/design_local.go:311"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/design-local-s1/LocalKeyAbs/edge[3]",
+     "from": "superdesign/super-design/design-local-s1/LocalKeyAbs",
+     "to": "LocalDecomposeBaseline",
+     "label": "local abstractions applied before tracker baseline",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure returns this candidate",
+     "effects": [
+      "shell.run key=local-abs-apply/{localEpicId} argv=[\"bash\", \"-c\", \"section=$(cat) || exit 1\\nprintf '%s\\\\n' \\\"$section\\\" | grep -q '^## Key abstractions' || exit 1\\ngrep -q '^## Key abstractions' \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\") || exit 1\\nS=\\\"$section\\\" awk 'BEGIN { s = ENVIRON[\\\"S\\\"]; sub(/\\\\n+$/, \\\"\\\", s); done = 0 }\\n/^## Post-Implementation Notes/ \u0026\u0026 !done { print s; print \\\"\\\"; done = 1 }\\n{ print }\\nEND { if (!done) { print \\\"\\\"; print s } }' \\\"$1\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\\ngrep -q '^## Key abstractions' \\\"$1\\\"\", \"apply\", \"{localSpecPath}\"] dir=\"{workdir}\" stdin=\"{keyAbstractions}\"",
+      "git.commit key=local-abs-commit/{localEpicId} message=\"{localEpicId}: key abstractions\" paths=[\"{localSpecPath}\"] worktree=\"{integrationWorktree}\"",
+      "shell.run key=local-abs-sync/{localEpicId} argv=[\"bash\", \"-c\", \"set -e\\ngrep -q '^## Key abstractions' \\\"$1\\\"\\nsection=$(awk '/^## Key abstractions/ { section=1; next } /^## / { if(section) exit } section \u0026\u0026 /^ *Digest:/ { digest=1; next } digest \u0026\u0026 /^ *```/ { exit } digest { print }' \\\"$1\\\")\\nold=$(bd show \\\"$2\\\" --json | jq -er '.[0].description')\\nupdated=$(OLD=\\\"$old\\\" SECTION=\\\"$section\\\" ID=\\\"$3\\\" awk 'BEGIN {\\n n=split(ENVIRON[\\\"OLD\\\"],a,\\\"\\\\n\\\"); start=\\\"\u003c!-- key-abstractions digest: begin --\u003e\\\"; stop=\\\"\u003c!-- key-abstractions digest: end --\u003e\\\"\\n localStart=\\\"\u003c!-- local-key-abstractions: \\\" ENVIRON[\\\"ID\\\"] \\\" begin --\u003e\\\"; localStop=\\\"\u003c!-- local-key-abstractions: \\\" ENVIRON[\\\"ID\\\"] \\\" end --\u003e\\\"\\n hasBlock=0; for(i=1;i\u003c=n;i++) if(a[i]==start) hasBlock=1\\n entry=localStart \\\"\\\\n\\\" ENVIRON[\\\"SECTION\\\"] \\\"\\\\n\\\" localStop\\n skip=0; inserted=0\\n for(i=1;i\u003c=n;i++) {\\n  if(a[i]==localStart) skip=1\\n  if(a[i]==localStop) { skip=0; continue }\\n  if(skip) continue\\n  if(a[i]==stop) print entry\\n  print a[i]\\n  if(!hasBlock \u0026\u0026 a[i]==\\\"## Global Constraints\\\") { print start; print entry; print stop; inserted=1 }\\n }\\n if(!hasBlock \u0026\u0026 !inserted) { print \\\"\\\"; print \\\"## Global Constraints\\\"; print start; print entry; print stop }\\n}')\\nprintf '%s' \\\"$updated\\\" | bd update \\\"$2\\\" --body-file -\", \"sync\", \"{localSpecPath}\", \"{treeRootId}\", \"{localEpicId}\"] dir=\"{workdir}\""
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/design_local.go:312"
      },
      "coverage": {
       "checker": false
@@ -20406,14 +21250,15 @@
    "default": {
     "op": "submit",
     "state": "superdesign/super-design/design-local-s1/LocalPromoReview",
+    "path": "Design#1/Descend#1",
     "output": {
-     "status": "issues"
-    },
-    "value": "issues",
-    "partial": true
+     "status": "complete",
+     "split": false,
+     "promoted": []
+    }
    },
-   "defaultEdge": "superdesign/super-design/design-local-s1/LocalPromoReview/edge[2]",
-   "defaultSource": "derived",
+   "defaultEdge": "superdesign/super-design/design-local-s1/LocalPromoReview/edge[4]",
+   "defaultSource": "recorded via superauto/super-design/design-local-s1/LocalPromoReview",
    "outcomes": [
     {
      "outcome": "refused",
@@ -20527,20 +21372,14 @@
      "index": 2,
      "driver": "unit-result",
      "tier": "model",
-     "guard": "case local-promo-status = issues, then a route closure picks this candidate",
+     "guard": "route closure returns this candidate",
+     "effects": [
+      "shell.run key=promo-ledger/{localEpicId}/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"{records}/{localEpicId}-promotion-ledger.md\", \"## Review {review}: {disposition}\", \"{entry}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/{localEpicId}-promotion-ledger.md\",\"Path\":true}]}]"
+     ],
      "trigger": {
       "status": "unknown",
-      "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1699",
-      "step": {
-       "op": "submit",
-       "state": "superdesign/super-design/design-local-s1/LocalPromoReview",
-       "output": {
-        "status": "issues"
-       },
-       "value": "issues",
-       "partial": true
-      }
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/design.go:1783"
      },
      "coverage": {
       "checker": false
@@ -20554,19 +21393,13 @@
      "index": 3,
      "driver": "unit-result",
      "tier": "model",
-     "guard": "case local-promo-status = issues, then a route closure picks this candidate",
+     "guard": "route closure returns this candidate",
+     "effects": [
+      "shell.run key=promo-ledger/{localEpicId}/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"{records}/{localEpicId}-promotion-ledger.md\", \"## Review {review}: {disposition}\", \"{entry}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/{localEpicId}-promotion-ledger.md\",\"Path\":true}]}]"
+     ],
      "trigger": {
       "status": "unknown",
-      "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "step": {
-       "op": "submit",
-       "state": "superdesign/super-design/design-local-s1/LocalPromoReview",
-       "output": {
-        "status": "issues"
-       },
-       "value": "issues",
-       "partial": true
-      }
+      "reason": "free-form route closure; the output that selects this candidate is opaque"
      },
      "coverage": {
       "checker": false
@@ -20580,18 +21413,14 @@
      "index": 4,
      "driver": "unit-result",
      "tier": "model",
-     "guard": "case local-promo-status = complete",
+     "guard": "route closure returns this candidate",
+     "effects": [
+      "shell.run key=promo-ledger/{localEpicId}/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"{records}/{localEpicId}-promotion-ledger.md\", \"## Review {review}: {disposition}\", \"{entry}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/{localEpicId}-promotion-ledger.md\",\"Path\":true}]}]"
+     ],
      "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "submit",
-       "state": "superdesign/super-design/design-local-s1/LocalPromoReview",
-       "output": {
-        "status": "complete"
-       },
-       "value": "complete",
-       "partial": true
-      }
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/design_local.go:415"
      },
      "coverage": {
       "checker": false
@@ -20937,7 +21766,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design_local.go:386"
+      "source": "go/superauto/design_local.go:442"
      },
      "coverage": {
       "checker": false
@@ -21024,6 +21853,112 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "superdesign/super-design/design-local-s1/LocalPromoReviewSpent/edge[5]",
+     "from": "superdesign/super-design/design-local-s1/LocalPromoReviewSpent",
+     "to": "LocalDesignStopped",
+     "label": "LocalPromoReview spent: tracker reconciliation unavailable",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/design-local-s1/LocalPromoReviewSpent",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/design-local-s1/LocalDecomposeBaseline",
+   "kind": "compute",
+   "output": "trackerBaseline",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superdesign/super-design/design-local-s1/LocalDecomposeBaseline",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/design-local-s1/LocalDecomposeBaseline/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superdesign/super-design/design-local-s1/LocalDecomposeBaseline/edge[0]",
+     "from": "superdesign/super-design/design-local-s1/LocalDecomposeBaseline",
+     "to": "LocalDecompose",
+     "label": "local decomposition baseline read",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/super-design/design-local-s1/LocalDecomposeBaseline",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/design-local-s1/LocalDecomposeBaseline/edge[1]",
+     "from": "superdesign/super-design/design-local-s1/LocalDecomposeBaseline",
+     "to": "LocalDesignStopped",
+     "label": "cannot read the local tree before decomposition",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/design-local-s1/LocalDecomposeBaseline",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/design-local-s1/LocalDecomposeBaseline/edge[2]",
+     "from": "superdesign/super-design/design-local-s1/LocalDecomposeBaseline",
+     "to": "LocalDesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/design-local-s1/LocalDecomposeBaseline",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -21093,6 +22028,7 @@
    "path": "superdesign/super-design/design-local-s1/LocalPromoRoundOpen",
    "kind": "compute",
    "output": "promoRoundOut",
+   "retry": "1",
    "maxVisits": "62",
    "default": {
     "op": "compute",
@@ -21106,26 +22042,27 @@
      "stepBack": false
     }
    },
-   "defaultEdge": "superdesign/super-design/design-local-s1/LocalPromoRoundOpen/edge[0]",
+   "defaultEdge": "superdesign/super-design/design-local-s1/LocalPromoRoundOpen/edge[2]",
    "defaultSource": "recorded via superauto/super-design/design-local-s1/LocalPromoRoundOpen",
    "edges": [
     {
      "id": "superdesign/super-design/design-local-s1/LocalPromoRoundOpen/edge[0]",
      "from": "superdesign/super-design/design-local-s1/LocalPromoRoundOpen",
-     "to": "LocalRepair",
-     "label": "ISSUES: repair before fresh review",
+     "to": "LocalDesignStopped",
+     "label": "local promotion repair baseline unavailable",
      "index": 0,
-     "driver": "observation",
+     "driver": "retry-exhausted",
      "tier": "engine",
-     "guard": "route closure returns this candidate",
-     "world": "needs-stub",
-     "effects": [
-      "shell.run key=promo-ledger/{localEpicId}/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"{records}/{localEpicId}-promotion-ledger.md\", \"## Review {review}: {disposition}\", \"{entry}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/{localEpicId}-promotion-ledger.md\",\"Path\":true}]}]"
-     ],
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
      "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1690"
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/design-local-s1/LocalPromoRoundOpen",
+       "class": "transient",
+       "times": 1
+      }
      },
      "coverage": {
       "checker": false
@@ -21134,9 +22071,32 @@
     {
      "id": "superdesign/super-design/design-local-s1/LocalPromoRoundOpen/edge[1]",
      "from": "superdesign/super-design/design-local-s1/LocalPromoRoundOpen",
-     "to": "LocalStepBack",
-     "label": "ISSUES at the cycle's step-back round: regenerate the decomposition",
+     "to": "LocalDesignStopped",
+     "label": "local promotion repair baseline unavailable",
      "index": 1,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/design-local-s1/LocalPromoRoundOpen",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/design-local-s1/LocalPromoRoundOpen/edge[2]",
+     "from": "superdesign/super-design/design-local-s1/LocalPromoRoundOpen",
+     "to": "LocalRepair",
+     "label": "ISSUES: repair before fresh review",
+     "index": 2,
      "driver": "observation",
      "tier": "engine",
      "guard": "route closure returns this candidate",
@@ -21147,18 +22107,40 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1691"
+      "source": "go/superauto/design.go:1774"
      },
      "coverage": {
       "checker": false
      }
     },
     {
-     "id": "superdesign/super-design/design-local-s1/LocalPromoRoundOpen/edge[2]",
+     "id": "superdesign/super-design/design-local-s1/LocalPromoRoundOpen/edge[3]",
+     "from": "superdesign/super-design/design-local-s1/LocalPromoRoundOpen",
+     "to": "LocalStepBack",
+     "label": "ISSUES at the cycle's step-back round: regenerate the decomposition",
+     "index": 3,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=promo-ledger/{localEpicId}/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"{records}/{localEpicId}-promotion-ledger.md\", \"## Review {review}: {disposition}\", \"{entry}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/{localEpicId}-promotion-ledger.md\",\"Path\":true}]}]"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/design.go:1775"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/design-local-s1/LocalPromoRoundOpen/edge[4]",
      "from": "superdesign/super-design/design-local-s1/LocalPromoRoundOpen",
      "to": "LocalPromoPark",
      "label": "local promotion ISSUES parked after the depth's fix rounds: apply the settled verdicts",
-     "index": 2,
+     "index": 4,
      "driver": "budget",
      "tier": "engine",
      "guard": "MaxVisits 62 spent",
@@ -21175,11 +22157,11 @@
      }
     },
     {
-     "id": "superdesign/super-design/design-local-s1/LocalPromoRoundOpen/edge[3]",
+     "id": "superdesign/super-design/design-local-s1/LocalPromoRoundOpen/edge[5]",
      "from": "superdesign/super-design/design-local-s1/LocalPromoRoundOpen",
      "to": "LocalDesignStopped",
      "label": "default blocked route",
-     "index": 3,
+     "index": 5,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class blocked",
@@ -21223,7 +22205,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:443"
+      "source": "go/superauto/graphgate_wire.go:464"
      },
      "coverage": {
       "checker": false
@@ -21248,7 +22230,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:442"
+      "source": "go/superauto/graphgate_wire.go:463"
      },
      "coverage": {
       "checker": false
@@ -21671,7 +22653,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:443"
+      "source": "go/superauto/graphgate_wire.go:464"
      },
      "coverage": {
       "checker": false
@@ -21695,7 +22677,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:442"
+      "source": "go/superauto/graphgate_wire.go:463"
      },
      "coverage": {
       "checker": false
@@ -21848,7 +22830,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:447"
+      "source": "go/superauto/graphgate_wire.go:468"
      },
      "coverage": {
       "checker": false
@@ -21944,7 +22926,23 @@
       "op": "refuse",
       "state": "superdesign/super-design/design-local-s1/LocalPromoteGateRepair",
       "output": {
-       "summary": "repaired tree"
+       "summary": "repaired tree",
+       "items": [
+        {
+         "id": "example-task",
+         "obligation": {
+          "requirement": "the worker handles a supported request",
+          "failure": "the request has no handler without the worker",
+          "directCheck": "walked a supported request through the example plan"
+         },
+         "title": "worker",
+         "description": "",
+         "blockedBy": null,
+         "owns": [
+          "Worker"
+         ]
+        }
+       ]
       },
       "refusal": "the graph gate refused the task tree: gate: no-producer Worker · example-task \"worker\"\nFix it with bd, keep each bead's metadata (sp_owns, sp_consumes, sp_replaces, sp_needs) in line with it, then resubmit.\n- producer-after-consumer / missing-edge: the consumer is blocked by the producer, directly or through a chain, and the producer never waits on the consumer (turn the edge round, or move the boundary to an earlier bead);\n- no-producer: give the boundary one owner bead, or drop it from sp_consumes when it already exists outside the tree;\n- two-owners / seam-tests: one bead owns each file, symbol or replaced stub's tests (or a `Split file:` bead);\n- dangling-dependency: block the dependent on the superseded bead's replacement (bd dep add) or remove the edge;\n- no-progress: demote the epic back to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close its copy-of-itself child (bd close); never promote a task that owns one file;\n- dropped-part: a decomposed epic's children own all of its sp_owns between them: give the part to one child, or drop it from the epic's sp_owns when no child needs it;\n- structural: a sweep, blocker, fix or verify-elsewhere bead is the workflow's own, never design material: demote it to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close the children it was given (bd close);\n- cycle / outside-tree: break the cycle; file every task under the root epic with the flag triple;\n- environment: split the task. It keeps the criterion in the form this environment can prove (and sp_needs it meets); the rest becomes a bead labelled `verify-elsewhere` with no parent (-l verify-elsewhere -l verify-for:\u003croot-epic-id\u003e) that states the exact evidence still owed.\ngate: no-producer Worker · example-task \"worker\""
      },
@@ -22075,7 +23073,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:652"
+      "source": "go/superauto/graphgate_wire.go:682"
      },
      "coverage": {
       "checker": false
@@ -22098,7 +23096,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:653"
+      "source": "go/superauto/graphgate_wire.go:683"
      },
      "coverage": {
       "checker": false
@@ -25822,6 +26820,7 @@
    "path": "superdesign/super-design/super-roast/RoastEnforce",
    "kind": "compute",
    "output": "RoastEnforced",
+   "retry": "1",
    "default": {
     "op": "compute",
     "state": "superdesign/super-design/super-roast/RoastEnforce",
@@ -25884,6 +26883,52 @@
      "coverage": {
       "checker": true,
       "recorded": 3
+     }
+    },
+    {
+     "id": "superdesign/super-design/super-roast/RoastEnforce/edge[1]",
+     "from": "superdesign/super-design/super-roast/RoastEnforce",
+     "to": "RoastDegraded",
+     "label": "report rendering unavailable",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/super-roast/RoastEnforce",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/super-roast/RoastEnforce/edge[2]",
+     "from": "superdesign/super-design/super-roast/RoastEnforce",
+     "to": "RoastDegraded",
+     "label": "report evidence unavailable",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/super-roast/RoastEnforce",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
      }
     }
    ]
@@ -27902,7 +28947,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:779"
+      "source": "go/superauto/code.go:781"
      },
      "coverage": {
       "checker": false
@@ -27925,7 +28970,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1260"
+      "source": "go/superauto/redesign.go:1273"
      },
      "coverage": {
       "checker": false
@@ -27947,7 +28992,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1261"
+      "source": "go/superauto/redesign.go:1274"
      },
      "coverage": {
       "checker": false
@@ -27969,7 +29014,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1262"
+      "source": "go/superauto/redesign.go:1275"
      },
      "coverage": {
       "checker": false
@@ -27988,7 +29033,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1264"
+      "source": "go/superauto/redesign.go:1277"
      },
      "coverage": {
       "checker": false
@@ -28035,7 +29080,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1266"
+      "source": "go/superauto/redesign.go:1279"
      },
      "coverage": {
       "checker": false
@@ -28251,7 +29296,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1395"
+      "source": "go/superauto/redesign.go:1408"
      },
      "coverage": {
       "checker": false
@@ -28606,7 +29651,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1554"
+      "source": "go/superauto/redesign.go:1567"
      },
      "coverage": {
       "checker": false
@@ -28628,7 +29673,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1555"
+      "source": "go/superauto/redesign.go:1568"
      },
      "coverage": {
       "checker": false
@@ -28647,7 +29692,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1556"
+      "source": "go/superauto/redesign.go:1569"
      },
      "coverage": {
       "checker": false
@@ -29065,7 +30110,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/ledger_exit.go:1198"
+      "source": "go/superauto/ledger_exit.go:1200"
      },
      "coverage": {
       "checker": false
@@ -29918,7 +30963,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:447"
+      "source": "go/superauto/graphgate_wire.go:468"
      },
      "coverage": {
       "checker": false
@@ -29991,7 +31036,23 @@
       "op": "refuse",
       "state": "superdesign/super-design/redesign-cycle/LedgerDecisionGateRepair",
       "output": {
-       "summary": "repaired tree"
+       "summary": "repaired tree",
+       "items": [
+        {
+         "id": "example-task",
+         "obligation": {
+          "requirement": "the worker handles a supported request",
+          "failure": "the request has no handler without the worker",
+          "directCheck": "walked a supported request through the example plan"
+         },
+         "title": "worker",
+         "description": "",
+         "blockedBy": null,
+         "owns": [
+          "Worker"
+         ]
+        }
+       ]
       },
       "refusal": "the graph gate refused the task tree: gate: no-producer Worker · example-task \"worker\"\nFix it with bd, keep each bead's metadata (sp_owns, sp_consumes, sp_replaces, sp_needs) in line with it, then resubmit.\n- producer-after-consumer / missing-edge: the consumer is blocked by the producer, directly or through a chain, and the producer never waits on the consumer (turn the edge round, or move the boundary to an earlier bead);\n- no-producer: give the boundary one owner bead, or drop it from sp_consumes when it already exists outside the tree;\n- two-owners / seam-tests: one bead owns each file, symbol or replaced stub's tests (or a `Split file:` bead);\n- dangling-dependency: block the dependent on the superseded bead's replacement (bd dep add) or remove the edge;\n- no-progress: demote the epic back to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close its copy-of-itself child (bd close); never promote a task that owns one file;\n- dropped-part: a decomposed epic's children own all of its sp_owns between them: give the part to one child, or drop it from the epic's sp_owns when no child needs it;\n- structural: a sweep, blocker, fix or verify-elsewhere bead is the workflow's own, never design material: demote it to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close the children it was given (bd close);\n- cycle / outside-tree: break the cycle; file every task under the root epic with the flag triple;\n- environment: split the task. It keeps the criterion in the form this environment can prove (and sp_needs it meets); the rest becomes a bead labelled `verify-elsewhere` with no parent (-l verify-elsewhere -l verify-for:\u003croot-epic-id\u003e) that states the exact evidence still owed.\ngate: no-producer Worker · example-task \"worker\""
      },
@@ -30285,7 +31346,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:447"
+      "source": "go/superauto/graphgate_wire.go:468"
      },
      "coverage": {
       "checker": false
@@ -30358,7 +31419,23 @@
       "op": "refuse",
       "state": "superdesign/super-design/redesign-cycle/LedgerOnwardGateRepair",
       "output": {
-       "summary": "repaired tree"
+       "summary": "repaired tree",
+       "items": [
+        {
+         "id": "example-task",
+         "obligation": {
+          "requirement": "the worker handles a supported request",
+          "failure": "the request has no handler without the worker",
+          "directCheck": "walked a supported request through the example plan"
+         },
+         "title": "worker",
+         "description": "",
+         "blockedBy": null,
+         "owns": [
+          "Worker"
+         ]
+        }
+       ]
       },
       "refusal": "the graph gate refused the task tree: gate: no-producer Worker · example-task \"worker\"\nFix it with bd, keep each bead's metadata (sp_owns, sp_consumes, sp_replaces, sp_needs) in line with it, then resubmit.\n- producer-after-consumer / missing-edge: the consumer is blocked by the producer, directly or through a chain, and the producer never waits on the consumer (turn the edge round, or move the boundary to an earlier bead);\n- no-producer: give the boundary one owner bead, or drop it from sp_consumes when it already exists outside the tree;\n- two-owners / seam-tests: one bead owns each file, symbol or replaced stub's tests (or a `Split file:` bead);\n- dangling-dependency: block the dependent on the superseded bead's replacement (bd dep add) or remove the edge;\n- no-progress: demote the epic back to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close its copy-of-itself child (bd close); never promote a task that owns one file;\n- dropped-part: a decomposed epic's children own all of its sp_owns between them: give the part to one child, or drop it from the epic's sp_owns when no child needs it;\n- structural: a sweep, blocker, fix or verify-elsewhere bead is the workflow's own, never design material: demote it to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close the children it was given (bd close);\n- cycle / outside-tree: break the cycle; file every task under the root epic with the flag triple;\n- environment: split the task. It keeps the criterion in the form this environment can prove (and sp_needs it meets); the rest becomes a bead labelled `verify-elsewhere` with no parent (-l verify-elsewhere -l verify-for:\u003croot-epic-id\u003e) that states the exact evidence still owed.\ngate: no-producer Worker · example-task \"worker\""
      },
@@ -30653,7 +31730,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:447"
+      "source": "go/superauto/graphgate_wire.go:468"
      },
      "coverage": {
       "checker": false
@@ -30747,7 +31824,23 @@
       "op": "refuse",
       "state": "superdesign/super-design/redesign-cycle/LedgerFixerGateRepair",
       "output": {
-       "summary": "repaired tree"
+       "summary": "repaired tree",
+       "items": [
+        {
+         "id": "example-task",
+         "obligation": {
+          "requirement": "the worker handles a supported request",
+          "failure": "the request has no handler without the worker",
+          "directCheck": "walked a supported request through the example plan"
+         },
+         "title": "worker",
+         "description": "",
+         "blockedBy": null,
+         "owns": [
+          "Worker"
+         ]
+        }
+       ]
       },
       "refusal": "the graph gate refused the task tree: gate: no-producer Worker · example-task \"worker\"\nFix it with bd, keep each bead's metadata (sp_owns, sp_consumes, sp_replaces, sp_needs) in line with it, then resubmit.\n- producer-after-consumer / missing-edge: the consumer is blocked by the producer, directly or through a chain, and the producer never waits on the consumer (turn the edge round, or move the boundary to an earlier bead);\n- no-producer: give the boundary one owner bead, or drop it from sp_consumes when it already exists outside the tree;\n- two-owners / seam-tests: one bead owns each file, symbol or replaced stub's tests (or a `Split file:` bead);\n- dangling-dependency: block the dependent on the superseded bead's replacement (bd dep add) or remove the edge;\n- no-progress: demote the epic back to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close its copy-of-itself child (bd close); never promote a task that owns one file;\n- dropped-part: a decomposed epic's children own all of its sp_owns between them: give the part to one child, or drop it from the epic's sp_owns when no child needs it;\n- structural: a sweep, blocker, fix or verify-elsewhere bead is the workflow's own, never design material: demote it to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close the children it was given (bd close);\n- cycle / outside-tree: break the cycle; file every task under the root epic with the flag triple;\n- environment: split the task. It keeps the criterion in the form this environment can prove (and sp_needs it meets); the rest becomes a bead labelled `verify-elsewhere` with no parent (-l verify-elsewhere -l verify-for:\u003croot-epic-id\u003e) that states the exact evidence still owed.\ngate: no-producer Worker · example-task \"worker\""
      },
@@ -31008,7 +32101,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1217"
+      "source": "go/superauto/redesign.go:1230"
      },
      "coverage": {
       "checker": false
@@ -31027,7 +32120,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1218"
+      "source": "go/superauto/redesign.go:1231"
      },
      "coverage": {
       "checker": false
@@ -31061,7 +32154,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/redesign.go:1228",
+      "source": "go/superauto/redesign.go:1241",
       "step": {
        "op": "answer",
        "state": "superdesign/super-design/redesign-cycle/AmendCoverageApproval",
@@ -31087,7 +32180,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/redesign.go:1229",
+      "source": "go/superauto/redesign.go:1242",
       "step": {
        "op": "answer",
        "state": "superdesign/super-design/redesign-cycle/AmendCoverageApproval",
@@ -31395,7 +32488,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:447"
+      "source": "go/superauto/graphgate_wire.go:468"
      },
      "coverage": {
       "checker": false
@@ -31468,7 +32561,23 @@
       "op": "refuse",
       "state": "superdesign/super-design/redesign-cycle/RedesignGateRepair",
       "output": {
-       "summary": "repaired tree"
+       "summary": "repaired tree",
+       "items": [
+        {
+         "id": "example-task",
+         "obligation": {
+          "requirement": "the worker handles a supported request",
+          "failure": "the request has no handler without the worker",
+          "directCheck": "walked a supported request through the example plan"
+         },
+         "title": "worker",
+         "description": "",
+         "blockedBy": null,
+         "owns": [
+          "Worker"
+         ]
+        }
+       ]
       },
       "refusal": "the graph gate refused the task tree: gate: no-producer Worker · example-task \"worker\"\nFix it with bd, keep each bead's metadata (sp_owns, sp_consumes, sp_replaces, sp_needs) in line with it, then resubmit.\n- producer-after-consumer / missing-edge: the consumer is blocked by the producer, directly or through a chain, and the producer never waits on the consumer (turn the edge round, or move the boundary to an earlier bead);\n- no-producer: give the boundary one owner bead, or drop it from sp_consumes when it already exists outside the tree;\n- two-owners / seam-tests: one bead owns each file, symbol or replaced stub's tests (or a `Split file:` bead);\n- dangling-dependency: block the dependent on the superseded bead's replacement (bd dep add) or remove the edge;\n- no-progress: demote the epic back to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close its copy-of-itself child (bd close); never promote a task that owns one file;\n- dropped-part: a decomposed epic's children own all of its sp_owns between them: give the part to one child, or drop it from the epic's sp_owns when no child needs it;\n- structural: a sweep, blocker, fix or verify-elsewhere bead is the workflow's own, never design material: demote it to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close the children it was given (bd close);\n- cycle / outside-tree: break the cycle; file every task under the root epic with the flag triple;\n- environment: split the task. It keeps the criterion in the form this environment can prove (and sp_needs it meets); the rest becomes a bead labelled `verify-elsewhere` with no parent (-l verify-elsewhere -l verify-for:\u003croot-epic-id\u003e) that states the exact evidence still owed.\ngate: no-producer Worker · example-task \"worker\""
      },
@@ -31802,7 +32911,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:652"
+      "source": "go/superauto/graphgate_wire.go:682"
      },
      "coverage": {
       "checker": false
@@ -31825,7 +32934,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:653"
+      "source": "go/superauto/graphgate_wire.go:683"
      },
      "coverage": {
       "checker": false
@@ -32134,7 +33243,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:652"
+      "source": "go/superauto/graphgate_wire.go:682"
      },
      "coverage": {
       "checker": false
@@ -32157,7 +33266,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:653"
+      "source": "go/superauto/graphgate_wire.go:683"
      },
      "coverage": {
       "checker": false
@@ -32467,7 +33576,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1519"
+      "source": "go/superauto/redesign.go:1532"
      },
      "coverage": {
       "checker": false
@@ -32486,7 +33595,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1524"
+      "source": "go/superauto/redesign.go:1537"
      },
      "coverage": {
       "checker": false
@@ -35225,6 +36334,7 @@
    "path": "superdesign/super-design/redesign-cycle/super-roast/RoastEnforce",
    "kind": "compute",
    "output": "RoastEnforced",
+   "retry": "1",
    "default": {
     "op": "compute",
     "state": "superdesign/super-design/redesign-cycle/super-roast/RoastEnforce",
@@ -35249,6 +36359,52 @@
        "op": "compute",
        "state": "superdesign/super-design/redesign-cycle/super-roast/RoastEnforce",
        "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/RoastEnforce/edge[1]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/RoastEnforce",
+     "to": "RoastDegraded",
+     "label": "report rendering unavailable",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/super-roast/RoastEnforce",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/RoastEnforce/edge[2]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/RoastEnforce",
+     "to": "RoastDegraded",
+     "label": "report evidence unavailable",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/super-roast/RoastEnforce",
+       "class": "unavailable",
+       "times": 1
       }
      },
      "coverage": {

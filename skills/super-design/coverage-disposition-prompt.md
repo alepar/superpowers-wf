@@ -26,3 +26,7 @@ Apply only the recorded decision:
 `treeChanged` reflects actual bead/spec changes, including verified human edits during the gate, and excludes ledger/history-only writes. The union result is supplied as input: when `valid` is below 2, set `degraded` true and mark the ledger entry degraded. A spec amendment commit ends with a `requirements:` block naming affected baseline rows, or `requirements: none affected`.
 
 Return exactly one JSON object: `treeChanged` (boolean), `degraded` (boolean). Return no new requests.
+
+## Admission for new tracker writes
+
+When the input has `requireObligation: true`, carry out the recorded human decision. Before filing new work or adding a dependency, try the direct check and return `items` with new task IDs and `edges` with exact dependent and blocker IDs. Include `obligation: {requirement, failure, directCheck}` for each, covering the ordering itself for an edge. Unadmitted work stays advisory in the coverage note. Reconcile any stray tracker writes from this attempt before handing back.

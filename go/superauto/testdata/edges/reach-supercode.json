@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:010623530bd92568",
+ "hash": "sha256:f11e140fe27af2e7",
  "agents": {
   "total": 14,
   "noStub": 7,
@@ -2176,15 +2176,8 @@
     },
     {
      "state": "supercode/super-code/FinishSmoke",
-     "edge": "supercode/super-code/FinishSmoke/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/FinishSmoke",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "smoke: go run ./cmd/lanternfall --duration\n05:00\n"
-     }
+     "edge": "supercode/super-code/FinishSmoke/edge[0]",
+     "world": "needs-stub"
     },
     {
      "state": "supercode/super-code/Finish",

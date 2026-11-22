@@ -165,16 +165,24 @@ func finishHarness(outermost bool) *wf.Def { return finishHarnessWith(outermost,
 
 // finishHarnessWith runs Finish with the computed review its caller hands over.
 func finishHarnessWith(outermost bool, review FinalReview) *wf.Def {
+	return finishHarnessWithInput(outermost, review, nil)
+}
+
+func finishHarnessWithInput(outermost bool, review FinalReview, configure func(FinishInput) FinishInput) *wf.Def {
 	h := wf.New("finish-harness")
 	wf.Options[Options](h) // the finish child reads the run's options (autonomy)
 	// The top level binds {workdir} at P5; the harness stands in for it.
 	bind := wf.NewCompute[finishBind, finishBound](h, func(wf.Ctx) (finishBound, error) { return finishBound{Workdir: "/wt"}, nil })
 	sub := wf.NewSub[finishRun](h, Finish(), func(wf.Ctx) FinishInput {
-		return FinishInput{
+		in := FinishInput{
 			Branch: "super-auto/demo", BaseBranch: "main", EpicID: "E1", WorktreePath: "/wt",
 			Phase: PhaseReport, Tip: "abc123", Outermost: outermost, Review: review,
 			Report: wf.Ref[FinalReport]{Path: "/records/report.md", Hash: "h1"},
 		}
+		if configure != nil {
+			return configure(in)
+		}
+		return in
 	})
 	sub.Exits(
 		wf.OnExit[FinishMerged](sub.To(wf.NewTerminal[finishHMerged](h, wf.Success), "merged")),

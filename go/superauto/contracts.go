@@ -26,10 +26,11 @@ import (
 // only these fields.
 // Extend by: a new option is a field here.
 type Options struct {
-	Autonomous    bool `json:"autonomous"`    // answer policy-answerable gates from the AutonomyPolicy
-	PlanOneShot   bool `json:"planOneShot"`   // super-design Mode B: one design pass, no plan review round
-	SkipPlanRoast bool `json:"skipPlanRoast"` // write the skipped token instead of S2 roast-design
-	SkipCodeRoast bool `json:"skipCodeRoast"` // skip S4 roast-code and the fix loop
+	RequireObligation bool `json:"requireObligation,omitempty"`
+	Autonomous        bool `json:"autonomous"`    // answer policy-answerable gates from the AutonomyPolicy
+	PlanOneShot       bool `json:"planOneShot"`   // super-design Mode B: one design pass, no plan review round
+	SkipPlanRoast     bool `json:"skipPlanRoast"` // write the skipped token instead of S2 roast-design
+	SkipCodeRoast     bool `json:"skipCodeRoast"` // skip S4 roast-code and the fix loop
 }
 
 // Phase is a run.md `phase:` token (lane A §3: states are phase tokens).

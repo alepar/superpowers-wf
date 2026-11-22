@@ -218,6 +218,9 @@ short sentences, one fact per line, no metaphor or flourish.
   `not checked: <reason>` when you could not check it). A `[fix-regression]` tag on a finding
   stays in its `claim`. A finding marked resolved/regressed/still-open/punch-listed (open) per
   Step 3 says so at the end of its `claim` (for example "(still-open, see iteration N-1)").
+  Copy each confirmed panel claim and location. Keep the original claim text when adding the
+  status suffix or carrying its regression tag. Claims sharing a location still have separate identities.
+  In obligation-enabled runs, confirmed claims without a panel attestation are advisory.
   A demotion by the profile states in `evidence` which profile fact drove it.
   Give `votes` as the seat tally from the packet's `votes` (for example `confirmed (reproduce ✓ /
   refute ✗-survived / ground ✓)`) and `fixShape` as one advisory line when you have one; omit
@@ -242,6 +245,8 @@ Every list holds plain strings or objects as above; an empty list is `[]`. Do no
 a heading, a code fence or any prose in a field that is not meant to carry it.
 
 ## Output contract (exact — return one JSON object matching this schema, no prose outside it)
+
+- The workflow fills `obligationMode` and each confirmed row's canonical `findingId`. It attaches the panel's `obligation` when present. An `obligation` object has `requirement`, `failure`, and `directCheck`. Leave these fields to the workflow.
 - `verdict`: string (required): `Blocking` | `Should-fix` | `Nit` | `FYI` | `clean`.
 - `qualifiers`: array of strings (required): `coverage.qualifiers`, copied verbatim; `[]` when none.
 - `confirmed`: array (required, `[]` when none) of objects, each:
@@ -255,7 +260,7 @@ a heading, a code fence or any prose in a field that is not meant to carry it.
     it as `fix-shape hint:`.
 - `rejected`: array of strings (required, `[]` when none).
 - `nits`: array of strings (required, `[]` when none).
-- `escalations`: array of strings (required, `[]` when none).
+- `escalations`: array of strings (required, `[]` when none). Put capped candidates here as pending coverage at their suggested grade. They supply no fix or repeat request.
 - `seatAgreement`: string (required): the seat-agreement line, or `not available`.
 - `delta`: string (optional): iteration 2 and later only.
 - `notes`: string (optional): free prose; nothing reads it.

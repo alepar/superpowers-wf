@@ -64,10 +64,12 @@ func promotionStopSeed(t *testing.T) (func() *wftest.Sim, wftest.FuzzConfig) {
 	// This is a current-schema synthetic witness of the historical graph,
 	// not a mutation of the kept outputs. Declare the scope used to promote
 	// the owner and persist the identical declarations in the tracker above.
-	decomposition, err := json.Marshal(designPlan{EpicID: "e1", Items: []WorkItem{
-		{Title: "detector", Owns: []string{"ColorDetector"}, Size: promotedSizeForTest()},
-		{Title: "scene", Consumes: []string{"ColorDetector"}, BlockedBy: []string{"detector"}, Size: leafSizeForTest()},
-	}})
+	o := &Obligation{Requirement: "color detection in the fixture", Failure: "the planned scene has no way to detect color without its detector", DirectCheck: "walked the planned scene test"}
+	decomposition, err := json.Marshal(designPlan{EpicID: "e1",
+		Edges: []graphEdge{{Dependent: "e1.2", Blocker: "e1.1", Artifact: "ColorDetector", Obligation: o}}, Items: []WorkItem{
+			{ID: "e1.1", Obligation: o, Title: "detector", Owns: []string{"ColorDetector"}, Size: promotedSizeForTest()},
+			{ID: "e1.2", Obligation: o, Title: "scene", Consumes: []string{"ColorDetector"}, BlockedBy: []string{"detector"}, Size: leafSizeForTest()},
+		}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +82,7 @@ func promotionStopSeed(t *testing.T) (func() *wftest.Sim, wftest.FuzzConfig) {
 		{State: "RootBrainstorm", Kind: wftest.FuzzSubmit, Output: json.RawMessage(`{"spec":{"path":"docs/superpowers/specs/demo/demo-design.md","goal":"demo goal"}}`)},
 		{State: "KeyAbs", Kind: wftest.FuzzSubmit, Output: json.RawMessage(`{"keyAbstractions":"## Key abstractions\n\nNo new abstractions; extends demo."}`)},
 		{State: "Decompose", Kind: wftest.FuzzSubmit, Output: decomposition},
-		{State: "PromoReview", Kind: wftest.FuzzSubmit, Output: json.RawMessage(`{"status":"complete","rows":[{"id":"e1.1","verdict":"promote","test":"size","reason":"detector and probe"},{"id":"e1.2","verdict":"leaf","test":"none","reason":"one scene feature"}],"issues":[]}`)},
+		{State: "PromoReview", Kind: wftest.FuzzSubmit, Output: json.RawMessage(`{"status":"complete","rows":[{"id":"e1.1","verdict":"promote","test":"size","reason":"detector and probe","obligation":{"requirement":"color detection in the fixture","failure":"the single leaf cannot own both independently checked stages","directCheck":"checked the leaf size against the scenario"}},{"id":"e1.2","verdict":"leaf","test":"none","reason":"one scene feature"}],"issues":[]}`)},
 	}}
 	return factory, config
 }

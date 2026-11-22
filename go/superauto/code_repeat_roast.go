@@ -68,7 +68,7 @@ func (scope codeRoastScope) verification(items []FixVerificationItem, tip string
 func selectCodeRoundWork(l Ledger, findings []RoundFinding) (compulsory, qualifying, excluded []string) {
 	for _, f := range findings {
 		e, ok := l.Entry(f.ID)
-		if !ok || e.Owner != OwnerCode || e.Status != StatusOpen || !mustFixSeverity(e.Severity) {
+		if !ok || !l.admits(e) || e.Owner != OwnerCode || e.Status != StatusOpen || !mustFixSeverity(e.Severity) {
 			continue
 		}
 		switch f.Provenance {

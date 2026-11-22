@@ -37,22 +37,16 @@ func TestRegisteredWorkflowCheck(t *testing.T) {
 	exhaustive := os.Getenv("WF_CHECKER_EXHAUSTIVE") == "1"
 	for _, registration := range Registrations() {
 		t.Run(registration.Def.Name(), func(t *testing.T) {
-			maxRuns, maxSteps := 64, 128
-			if registration.Def.Name() == EntrySuperRoast {
-				maxRuns, maxSteps = 16, 32
-			}
-			if registration.Def.Name() == EntrySuperAuto {
-				maxRuns, maxSteps = 8, 16
-			}
-			if registration.Def.Name() == EntrySuperDesign {
-				maxRuns, maxSteps = 16, 16
-			}
+			maxRuns, maxSteps := checkerBudget(registration.Def.Name())
 			if exhaustive {
 				maxRuns, maxSteps = 0, 128
 			}
 			factory := registeredCheckerFactory(t, registration)
 			result := wftest.Check(factory, wftest.CheckConfig{MaxRuns: maxRuns, CalibrationConfig: wftest.CalibrationConfig{Corpus: corpora[registration.Def.Name()], Progress: checkerProgress(registration.Def.Name()), Seeds: 4, MaxSteps: maxSteps}})
 			t.Log(result)
+			if registration.Def.Name() == EntrySuperAuto && result.Coverage != nil {
+				addStartupFaultCoverage(t, factory, result.Coverage)
+			}
 			covered := 0
 			if result.Coverage != nil {
 				for _, n := range result.Coverage.EdgesReached {
@@ -79,6 +73,31 @@ func TestRegisteredWorkflowCheck(t *testing.T) {
 			}
 		})
 	}
+}
+
+// The bounded search can spend its budget before it probes startup reads.
+// Exercise both routes explicitly and count the transitions the engine took.
+func addStartupFaultCoverage(t *testing.T, factory func() *wftest.Sim, coverage *wftest.FuzzCoverage) {
+	t.Helper()
+	result := wftest.Fuzz(factory, wftest.FuzzConfig{
+		MaxSteps: 1,
+		// SkillVersion reads plugin.json in DoneWhen and again in its compute.
+		RepeatPrelude: true,
+		PreludeFault:  &wftest.FuzzFault{State: "SkillVersion", Adapter: "gh", Op: "plugin_json", Class: "observation-error"},
+		Fault:         &wftest.FuzzFault{State: "Workspace", Adapter: "git", Op: "merge_base", Class: "observation-error"},
+	})
+	if result.Finding != nil || !result.PreludeFaultInjected || !result.FaultInjected || result.Status.Terminal != "StopHard" {
+		t.Fatalf("startup read fault fixture: %s", result)
+	}
+	fixture := wftest.NewFuzzCoverage(factory, nil)
+	fixture.Add(result)
+	for _, edge := range []string{"superauto/SkillVersion/edge[3]", "superauto/Workspace/edge[0]"} {
+		if fixture.EdgesReached[edge] == 0 {
+			t.Fatalf("startup read fault fixture missed %s", edge)
+		}
+	}
+	coverage.Add(result)
+	t.Log("startup read fault fixture covered degraded plugin lookup and workspace hard stop")
 }
 
 // Progress fixtures are explicit successful answers, separate from the hostile

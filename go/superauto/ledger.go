@@ -161,15 +161,18 @@ type RoundMark struct {
 // Handoff, Reopen, Narrow, CapEscalate); no caller sets Status, Owner, Parked
 // or History directly.
 type LedgerEntry struct {
-	ID       string   `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
-	Severity string   `json:"severity"`
-	Anchor   string   `json:"anchor"`
-	Text     string   `json:"text"`
-	Keys     []string `json:"keys"`
-	Source   Source   `json:"source"`
-	Owner    Owner    `json:"owner"`
-	Status   Status   `json:"status"`
-	Reason   string   `json:"reason,omitempty"`
+	CurrentRoastClaim string      `json:"currentRoastClaim,omitempty"`
+	Obligation        *Obligation `json:"obligation,omitempty"`
+	Advisory          bool        `json:"advisory,omitempty"`
+	ID                string      `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
+	Severity          string      `json:"severity"`
+	Anchor            string      `json:"anchor"`
+	Text              string      `json:"text"`
+	Keys              []string    `json:"keys"`
+	Source            Source      `json:"source"`
+	Owner             Owner       `json:"owner"`
+	Status            Status      `json:"status"`
+	Reason            string      `json:"reason,omitempty"`
 	// ReviewReason is the original task review input for a fixer dispute.
 	ReviewReason string `json:"reviewReason,omitempty"`
 	Bead         string `json:"bead,omitempty"`
@@ -213,11 +216,12 @@ type amendAttemptReceipt struct {
 // across sources. Entry-level transitions (Apply, Escalate, ...) leave their new
 // event's Seq zero; Update stamps it as the entry enters the ledger.
 type Ledger struct {
-	Version int            `json:"version"`
-	Seq     int            `json:"seq"`
-	Entries []LedgerEntry  `json:"entries"`
-	Rounds  []RoundMark    `json:"rounds"`
-	Counts  map[string]int `json:"counts"`
+	requireObligation bool
+	Version           int            `json:"version"`
+	Seq               int            `json:"seq"`
+	Entries           []LedgerEntry  `json:"entries"`
+	Rounds            []RoundMark    `json:"rounds"`
+	Counts            map[string]int `json:"counts"`
 	// RouteBacks counts each site's route-back visits (an exit's fix route,
 	// RouteBack), independent of entry ids: a finding whose id drifts between
 	// rounds still spends the site's budget (spw-1b4.34).
@@ -297,11 +301,13 @@ func DisputeID(location, text string) string { _, id := shapeID(location, text);
 // Finding is the common input Merge takes. Build it with an adapter below;
 // never fill ID or Anchor by hand.
 type Finding struct {
-	ID       string
-	Severity string
-	Anchor   string
-	Text     string
-	Keys     []string
+	CurrentRoastClaim string
+	Obligation        *Obligation
+	ID                string
+	Severity          string
+	Anchor            string
+	Text              string
+	Keys              []string
 }
 
 func newFinding(id, anchor, severity, text string, keys ...string) Finding {
@@ -331,7 +337,9 @@ func roastFindingInput(ledgerID, location, claim, panelSeverity string, reporter
 // ReviewInput adapts a review finding; its Keys holds the FindingKey.
 func ReviewInput(f ReviewFinding) Finding {
 	anchor, id := shapeID(f.Path, f.Title)
-	return newFinding(id, anchor, f.Severity, f.Title, FindingKey(f.Path, f.Title))
+	entry := newFinding(id, anchor, f.Severity, f.Title, FindingKey(f.Path, f.Title))
+	entry.Obligation = f.Obligation
+	return entry
 }
 
 // DisputeInput adapts a fixer dispute.
@@ -611,7 +619,7 @@ func (l Ledger) Entry(id string) (LedgerEntry, bool) {
 }
 
 func (l Ledger) copied() Ledger {
-	out := Ledger{Version: l.Version, Seq: l.Seq, Entries: make([]LedgerEntry, len(l.Entries)),
+	out := Ledger{Version: l.Version, Seq: l.Seq, requireObligation: l.requireObligation, Entries: make([]LedgerEntry, len(l.Entries)),
 		Rounds: make([]RoundMark, len(l.Rounds)), Counts: map[string]int{}}
 	for i, m := range l.Rounds {
 		m.Unjudged = slices.Clone(m.Unjudged)
@@ -687,13 +695,22 @@ func (l Ledger) Merge(source Source, round int, confirmed []Finding) Ledger {
 				continue
 			}
 			out.Entries = append(out.Entries, LedgerEntry{
-				ID: f.ID, Severity: f.Severity, Anchor: f.Anchor, Text: f.Text, Keys: dedupeKeys(nil, f.Keys),
-				Source: source, Owner: owner, Status: StatusOpen,
+				ID: f.ID, Severity: f.Severity, Anchor: f.Anchor, Text: f.Text, Keys: dedupeKeys(nil, f.Keys), Obligation: f.Obligation, Advisory: l.requireObligation && !f.Obligation.complete(),
+				CurrentRoastClaim: f.CurrentRoastClaim, Source: source, Owner: owner, Status: StatusOpen,
 				History: []LedgerEvent{{Seq: out.next(), Round: round, Source: source, Event: EventMerged, Severity: f.Severity}},
 			})
 			continue
 		}
 		e := out.Entries[i]
+		if f.Obligation.complete() {
+			e.Obligation = f.Obligation
+			if f.CurrentRoastClaim != "" {
+				e.CurrentRoastClaim = f.CurrentRoastClaim
+			}
+			e.Advisory = false
+		} else if l.requireObligation && e.Obligation.complete() {
+			continue
+		}
 		e.Keys = dedupeKeys(e.Keys, f.Keys)
 		e.History = append(e.History, LedgerEvent{Seq: out.next(), Round: round, Source: source, Event: EventMerged, Severity: f.Severity})
 		if e.Status == StatusApplied {
@@ -784,7 +801,7 @@ func Narrow(l Ledger, producer Source, round int, match, baseline string, row Fi
 func CapEscalate(l Ledger, owner Owner) Ledger {
 	out := l.copied()
 	for i, e := range out.Entries {
-		if e.Status == StatusOpen && (owner == OwnerAll || e.Owner == owner) {
+		if l.admits(e) && e.Status == StatusOpen && (owner == OwnerAll || e.Owner == owner) {
 			esc, _ := Escalate(e, "cap reached")
 			out.put(i, esc)
 		}
@@ -808,7 +825,7 @@ func EscalateSpent(l Ledger, owner Owner, round int) Ledger {
 func escalateSpentExcept(l Ledger, owner Owner, round int, keep []string) Ledger {
 	out := l.copied()
 	for i, e := range out.Entries {
-		if e.Status == StatusOpen && (owner == OwnerAll || e.Owner == owner) && !slices.Contains(keep, e.ID) {
+		if l.admits(e) && e.Status == StatusOpen && (owner == OwnerAll || e.Owner == owner) && !slices.Contains(keep, e.ID) {
 			cause := SpentCause(round)
 			esc, _ := Escalate(e, cause)
 			out.put(i, esc)
@@ -919,7 +936,7 @@ func (l Ledger) Known(id string) bool {
 func (l Ledger) OpenSet(owner Owner) []LedgerEntry {
 	var out []LedgerEntry
 	for _, e := range l.Entries {
-		if live(e) && (owner == OwnerAll || e.Owner == owner) {
+		if l.admits(e) && live(e) && (owner == OwnerAll || e.Owner == owner) {
 			out = append(out, clone(e))
 		}
 	}
@@ -1299,7 +1316,7 @@ func (l Ledger) WorkSet(owner Owner, site string, budget int) (Ledger, Work) {
 		budget = 0
 	}
 	for i, e := range out.Entries {
-		if owner != OwnerAll && e.Owner != owner {
+		if !l.admits(e) || (owner != OwnerAll && e.Owner != owner) {
 			continue
 		}
 		switch {
@@ -1446,7 +1463,7 @@ func oneLineText(s string) string { return strings.Join(strings.Fields(s), " ") 
 func (l Ledger) OpenFindings() []string {
 	var out []string
 	for _, e := range l.Entries {
-		if live(e) && tracked(e.Severity) {
+		if l.admits(e) && live(e) && tracked(e.Severity) {
 			out = append(out, fmt.Sprintf("%s [%s] %s", e.ID, e.Severity, e.Anchor))
 		}
 	}
@@ -1464,6 +1481,9 @@ func RenderOpenIssues(l Ledger) []string {
 		line := fmt.Sprintf("%s [%s] %s: %s", e.ID, e.Severity, e.Anchor, oneLineText(e.Text))
 		if e.Status == StatusEscalated {
 			line += " (escalated: " + e.Reason + ")"
+		}
+		if e.Advisory {
+			line += " (advisory)"
 		}
 		out = append(out, line+verificationNote(e))
 	}
@@ -1604,6 +1624,9 @@ func shouldFixRound(l Ledger) (grantedRound int, used bool) {
 	}
 	raised := func(lo, hi int) bool {
 		for _, e := range l.Entries {
+			if !l.admits(e) {
+				continue
+			}
 			for _, ev := range e.History {
 				if ev.Seq > lo && ev.Seq <= hi && (ev.Event == EventMerged || ev.Event == EventReopened) &&
 					ev.Severity == SeverityBlocking && (ev.Source == SourceCodeRoast || ev.Source == SourceFinalReview) {
@@ -1627,7 +1650,7 @@ func shouldFixRound(l Ledger) (grantedRound int, used bool) {
 	// Every live code Blocking holds the loop, an escalated one whose fix has
 	// not landed included; one parked on its own disposition does not.
 	for _, e := range l.Entries {
-		if e.Owner == OwnerCode && e.Severity == SeverityBlocking && live(e) && !e.Parked {
+		if l.admits(e) && e.Owner == OwnerCode && e.Severity == SeverityBlocking && live(e) && !e.Parked {
 			return 0, false
 		}
 	}
@@ -1650,7 +1673,7 @@ func shouldFixRoundUsed(l Ledger) bool {
 func openFinalReviewEntries(l Ledger) []LedgerEntry {
 	var out []LedgerEntry
 	for _, e := range l.Entries {
-		if finalReviewConfirmed(e) && e.Owner == OwnerCode && e.Status == StatusOpen &&
+		if l.admits(e) && finalReviewConfirmed(e) && e.Owner == OwnerCode && e.Status == StatusOpen &&
 			(e.Severity == SeverityBlocking || e.Severity == SeverityShouldFix) {
 			out = append(out, e)
 		}

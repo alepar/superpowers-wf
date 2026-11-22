@@ -23,7 +23,7 @@ import (
 // changed is judged against the whole tree, and a repair that files a producer
 // after its consumer (item 95) is refused.
 func TestGraphGateRefusesDecomposeAndRepairOnTheSameAttempt(t *testing.T) {
-	d := Definition()
+	d := buildDefinition(Design(), Code(), Roast(), Redesign(), Finish())
 	r := newTopRun(t)
 	r.skills = skillsRootFor(t)
 	// tree is the tracker as the writer agents leave it.
@@ -180,7 +180,7 @@ func blocks(ids ...string) func(map[string]any) {
 // the run goes on to the split; a promotion of a one-file task is refused on
 // the reviewer's answer, in place.
 func TestPromotingAnOwnerBeadPassesTheGate(t *testing.T) {
-	d := Definition()
+	d := buildDefinition(Design(), Code(), Roast(), Redesign(), Finish())
 	r := newTopRun(t)
 	r.skills = skillsRootFor(t)
 	tree := []map[string]any{
@@ -344,7 +344,7 @@ func TestGraphGateRepairExhaustionNamesTheCause(t *testing.T) {
 // halted the run on a definition error. It is refused on the attempt, and the
 // answer with the id goes on.
 func TestDecomposeRefusesAnEmptyEpicID(t *testing.T) {
-	d := Definition()
+	d := buildDefinition(Design(), Code(), Roast(), Redesign(), Finish())
 	r := newTopRun(t)
 	r.skills = skillsRootFor(t)
 	tree := []map[string]any{dumpBead("e1.1", "store")}

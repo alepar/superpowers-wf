@@ -1,96 +1,12 @@
 {
  "definition": "superauto",
- "hash": "sha256:bd135e48c2dd3324",
+ "hash": "sha256:70d5657b637dd18f",
  "agents": {
   "total": 127,
-  "noStub": 39,
-  "withStubs": 88
+  "noStub": 56,
+  "withStubs": 71
  },
  "ranking": [
-  {
-   "edge": "superauto/super-design/super-roast/RoastPreFlight/edge[0]",
-   "from": "superauto/super-design/super-roast/RoastPreFlight",
-   "to": "RoastDegraded",
-   "label": "RoastPreFlight failed x1",
-   "driver": "retry-exhausted",
-   "world": "needs-fault-stub",
-   "unblocks": 27,
-   "agents": [
-    "superauto/super-design/ConflictStepBack",
-    "superauto/super-design/Fix",
-    "superauto/super-design/FixCrossCheck",
-    "superauto/super-design/FixPropose",
-    "superauto/super-design/LedgerDecisionGateRepair",
-    "superauto/super-design/LedgerFixerGateRepair",
-    "superauto/super-design/LedgerOnwardGateRepair",
-    "superauto/super-design/Step1",
-    "superauto/super-design/redesign-cycle/BeadsFiledRepair",
-    "superauto/super-design/redesign-cycle/BeadsFiledTrackerRepair",
-    "superauto/super-design/redesign-cycle/BeadsWireTrackerRepair",
-    "superauto/super-design/redesign-cycle/LedgerDecisionGateRepair",
-    "superauto/super-design/redesign-cycle/LedgerFixerGateRepair",
-    "superauto/super-design/redesign-cycle/LedgerOnwardGateRepair",
-    "superauto/super-design/redesign-cycle/RedesignGateRepair",
-    "superauto/super-design/redesign-cycle/Started",
-    "superauto/super-design/redesign-cycle/fix-verification/ReviewFixes",
-    "superauto/super-design/redesign-cycle/super-roast/RoastAssembler",
-    "superauto/super-design/redesign-cycle/super-roast/RoastDedupe",
-    "superauto/super-design/redesign-cycle/super-roast/RoastHandAssemble",
-    "superauto/super-design/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "superauto/super-design/redesign-cycle/super-roast/RoastReporter",
-    "superauto/super-design/redesign-cycle/super-roast/RoastTriage",
-    "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
-    "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "superauto/super-design/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
-    "superauto/super-design/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "superauto/CodeLanded/edge[4]",
-   "from": "superauto/CodeLanded",
-   "to": "CodeRoastCycle",
-   "label": "code landed: roast round",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 12,
-   "agents": [
-    "superauto/RegressionBlockedGateRepair",
-    "superauto/RegressionGateRepair",
-    "superauto/super-roast/RoastAssembler",
-    "superauto/super-roast/RoastDedupe",
-    "superauto/super-roast/RoastHandAssemble",
-    "superauto/super-roast/RoastProvenanceJudge",
-    "superauto/super-roast/RoastReporter",
-    "superauto/super-roast/RoastTriage",
-    "superauto/super-roast/super-roast-core-scout/RoastScoutRun",
-    "superauto/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "superauto/super-roast/super-roast-identity/RoastIdentityJudge",
-    "superauto/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "superauto/CodeRoastCycle/edge[0]",
-   "from": "superauto/CodeRoastCycle",
-   "to": "RoastCode",
-   "label": "dispatch the frozen code roast",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 12,
-   "agents": [
-    "superauto/RegressionBlockedGateRepair",
-    "superauto/RegressionGateRepair",
-    "superauto/super-roast/RoastAssembler",
-    "superauto/super-roast/RoastDedupe",
-    "superauto/super-roast/RoastHandAssemble",
-    "superauto/super-roast/RoastProvenanceJudge",
-    "superauto/super-roast/RoastReporter",
-    "superauto/super-roast/RoastTriage",
-    "superauto/super-roast/super-roast-core-scout/RoastScoutRun",
-    "superauto/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "superauto/super-roast/super-roast-identity/RoastIdentityJudge",
-    "superauto/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
   {
    "edge": "superauto/redesign-cycle/super-roast/RoastDedupeCandidates/edge[2]",
    "from": "superauto/redesign-cycle/super-roast/RoastDedupeCandidates",
@@ -212,62 +128,10 @@
    ]
   },
   {
-   "edge": "superauto/CodeRoundWork/edge[0]",
-   "from": "superauto/CodeRoundWork",
-   "to": "ConvergedTest",
-   "label": "inspect the current report",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 2,
-   "agents": [
-    "superauto/RegressionBlockedGateRepair",
-    "superauto/RegressionGateRepair"
-   ]
-  },
-  {
-   "edge": "superauto/CodeRouteBack/edge[0]",
-   "from": "superauto/CodeRouteBack",
-   "to": "StepKeys",
-   "label": "route-back at a forced step-back round: step back first",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 2,
-   "agents": [
-    "superauto/ScopeAgent",
-    "superauto/StepBackAgent"
-   ]
-  },
-  {
    "edge": "superauto/ConvergedTest/edge[1]",
    "from": "superauto/ConvergedTest",
    "to": "RegressionItems",
    "label": "converged with [fix-regression]: read the tagged findings",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 2,
-   "agents": [
-    "superauto/RegressionBlockedGateRepair",
-    "superauto/RegressionGateRepair"
-   ]
-  },
-  {
-   "edge": "superauto/LedgerOnwardGated/edge[0]",
-   "from": "superauto/LedgerOnwardGated",
-   "to": "CodeKeptAdmission",
-   "label": "graph gate: tree sound",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 2,
-   "agents": [
-    "superauto/CodeKeptBrief",
-    "superauto/ConflictAgent"
-   ]
-  },
-  {
-   "edge": "superauto/RoundArg/edge[0]",
-   "from": "superauto/RoundArg",
-   "to": "CodeRoundWork",
-   "label": "round named, select its current work",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 2,
@@ -287,6 +151,32 @@
    "agents": [
     "superauto/SweepFix",
     "superauto/SweepRepairGateRepair"
+   ]
+  },
+  {
+   "edge": "superauto/super-design/CoverageApplyBaseline/edge[0]",
+   "from": "superauto/super-design/CoverageApplyBaseline",
+   "to": "CoverageApply",
+   "label": "coverage write baseline read",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 2,
+   "agents": [
+    "superauto/super-design/CoverageApply",
+    "superauto/super-design/CoverageDisposition"
+   ]
+  },
+  {
+   "edge": "superauto/super-design/CoverageDiverge/edge[0]",
+   "from": "superauto/super-design/CoverageDiverge",
+   "to": "CoverageApplyBaseline",
+   "label": "divergence computed",
+   "driver": "command-exit",
+   "world": "needs-stub",
+   "unblocks": 2,
+   "agents": [
+    "superauto/super-design/CoverageApply",
+    "superauto/super-design/CoverageDisposition"
    ]
   },
   {
@@ -311,18 +201,6 @@
    "unblocks": 1,
    "agents": [
     "superauto/fix-verification/ReviewFixes"
-   ]
-  },
-  {
-   "edge": "superauto/CodeKeptAdmission/edge[1]",
-   "from": "superauto/CodeKeptAdmission",
-   "to": "FinalSHAGate",
-   "label": "no kept findings need a brief",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/ConflictAgent"
    ]
   },
   {
@@ -383,6 +261,18 @@
    "unblocks": 1,
    "agents": [
     "superauto/LedgerFixerGateRepair"
+   ]
+  },
+  {
+   "edge": "superauto/LedgerOnwardGated/edge[0]",
+   "from": "superauto/LedgerOnwardGated",
+   "to": "CodeKeptAdmission",
+   "label": "graph gate: tree sound",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superauto/CodeKeptBrief"
    ]
   },
   {
@@ -722,6 +612,18 @@
    ]
   },
   {
+   "edge": "superauto/super-code/task/AdmittedTaskReview/edge[0]",
+   "from": "superauto/super-code/task/AdmittedTaskReview",
+   "to": "Fix",
+   "label": "admitted demands",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superauto/super-code/task/Fix"
+   ]
+  },
+  {
    "edge": "superauto/super-design/ApplyPromo/edge[2]",
    "from": "superauto/super-design/ApplyPromo",
    "to": "ApplyPromoTrackerRefused",
@@ -743,6 +645,30 @@
    "unblocks": 1,
    "agents": [
     "superauto/super-design/ApplyPromoTrackerRepair"
+   ]
+  },
+  {
+   "edge": "superauto/super-design/CoverageDispositionBaseline/edge[0]",
+   "from": "superauto/super-design/CoverageDispositionBaseline",
+   "to": "CoverageDisposition",
+   "label": "disposition write baseline read",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superauto/super-design/CoverageDisposition"
+   ]
+  },
+  {
+   "edge": "superauto/super-design/CoverageRetainDecision/edge[1]",
+   "from": "superauto/super-design/CoverageRetainDecision",
+   "to": "CoverageDispositionBaseline",
+   "label": "retain answer recorded",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superauto/super-design/CoverageDisposition"
    ]
   },
   {
@@ -815,6 +741,18 @@
    "unblocks": 1,
    "agents": [
     "superauto/super-design/CursorTrackerRepair"
+   ]
+  },
+  {
+   "edge": "superauto/super-design/DesignFixBaseline/edge[0]",
+   "from": "superauto/super-design/DesignFixBaseline",
+   "to": "Fix",
+   "label": "fix write baseline read",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superauto/super-design/Fix"
    ]
   },
   {
@@ -926,7 +864,7 @@
    ]
   },
   {
-   "edge": "superauto/super-design/PromoRoundOpen/edge[1]",
+   "edge": "superauto/super-design/PromoRoundOpen/edge[3]",
    "from": "superauto/super-design/PromoRoundOpen",
    "to": "PromoStepBack",
    "label": "ISSUES at the cycle's step-back round: regenerate the decomposition",
@@ -1034,7 +972,7 @@
    ]
   },
   {
-   "edge": "superauto/super-design/design-local-s1/LocalPromoRoundOpen/edge[1]",
+   "edge": "superauto/super-design/design-local-s1/LocalPromoRoundOpen/edge[3]",
    "from": "superauto/super-design/design-local-s1/LocalPromoRoundOpen",
    "to": "LocalStepBack",
    "label": "ISSUES at the cycle's step-back round: regenerate the decomposition",
@@ -1286,18 +1224,6 @@
    ]
   },
   {
-   "edge": "superauto/super-design/super-roast/RoastProvenanceItems/edge[1]",
-   "from": "superauto/super-design/super-roast/RoastProvenanceItems",
-   "to": "RoastRouteCoverage",
-   "label": "no provenance requested",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-design/super-roast/RoastReporter"
-   ]
-  },
-  {
    "edge": "superauto/super-roast/RoastAssembleArgs/edge[3]",
    "from": "superauto/super-roast/RoastAssembleArgs",
    "to": "RoastHandAssemble",
@@ -1319,18 +1245,6 @@
    "unblocks": 1,
    "agents": [
     "superauto/super-roast/RoastProvenanceJudge"
-   ]
-  },
-  {
-   "edge": "superauto/super-roast/RoastProvenanceItems/edge[1]",
-   "from": "superauto/super-roast/RoastProvenanceItems",
-   "to": "RoastRouteCoverage",
-   "label": "no provenance requested",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-roast/RoastReporter"
    ]
   }
  ],
@@ -1554,7 +1468,7 @@
   {
    "target": "superauto/ConflictAgent",
    "recorded": false,
-   "stubs": 3,
+   "stubs": 1,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -1719,46 +1633,65 @@
     },
     {
      "state": "superauto/CodeLanded",
-     "edge": "superauto/CodeLanded/edge[1]",
+     "edge": "superauto/CodeLanded/edge[4]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "output": false
+      "output": true
      }
     },
     {
-     "state": "superauto/LedgerCheck",
-     "edge": "superauto/LedgerCheck/edge[5]",
+     "state": "superauto/CodeRoastCycle",
+     "edge": "superauto/CodeRoastCycle/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/LedgerCheck",
+      "state": "superauto/CodeRoastCycle",
       "output": {
-       "route": "onward",
-       "decide": [],
-       "routeBack": []
-      },
-      "partial": true
+       "codeRoastCycle": null,
+       "codeRoastRanges": null
+      }
      }
     },
     {
-     "state": "superauto/LedgerOnwardGated",
-     "edge": "superauto/LedgerOnwardGated/edge[0]",
-     "stub": true,
+     "state": "superauto/super-roast/RoastPreFlight",
+     "edge": "superauto/super-roast/RoastPreFlight/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/LedgerOnwardGated",
-      "value": "false",
+      "state": "superauto/super-roast/RoastPreFlight",
+      "value": "design",
       "partial": true
      }
     },
     {
-     "state": "superauto/CodeKeptAdmission",
-     "edge": "superauto/CodeKeptAdmission/edge[1]",
-     "stub": true,
-     "world": "needs-stub"
+     "state": "superauto/super-roast/RoastReadinessFacts",
+     "edge": "superauto/super-roast/RoastReadinessFacts/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-roast/RoastReadinessFacts",
+      "path": "RoastCode#1",
+      "output": {
+       "readinessJson": "{\"coverage\":\"complete\",\"provenance\":\"available\",\"basis\":\"review-inputs.json: status complete, no gaps, captured c8d3aa9c3db1bb9409e1cb02abf12c92f1fb0ca2..8939eb46ddfc06324010eceb6244eaf114ea507b\"}"
+      }
+     }
+    },
+    {
+     "state": "superauto/super-roast/RoastAssembleArgs",
+     "edge": "superauto/super-roast/RoastAssembleArgs/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/super-roast/RoastAssembleArgs",
+      "value": "bad-input",
+      "partial": true
+     }
+    },
+    {
+     "state": "superauto/RoastCode",
+     "edge": "superauto/RoastCode/edge[2]"
     },
     {
      "state": "superauto/FinalSHAGate",
@@ -2691,7 +2624,7 @@
   {
    "target": "superauto/RegressionBlockedGateRepair",
    "recorded": false,
-   "stubs": 7,
+   "stubs": 3,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -2857,24 +2790,24 @@
     {
      "state": "superauto/CodeLanded",
      "edge": "superauto/CodeLanded/edge[4]",
-     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "value": "true",
-      "partial": true
+      "output": true
      }
     },
     {
      "state": "superauto/CodeRoastCycle",
      "edge": "superauto/CodeRoastCycle/edge[0]",
-     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/CodeRoastCycle",
-      "partial": true
+      "output": {
+       "codeRoastCycle": null,
+       "codeRoastRanges": null
+      }
      }
     },
     {
@@ -2924,19 +2857,50 @@
     {
      "state": "superauto/RoundArg",
      "edge": "superauto/RoundArg/edge[0]",
-     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/RoundArg",
-      "partial": true
+      "output": {
+       "mode": "pr",
+       "pairs": [
+        "1=three-test-reliability-scouts-and-roast-pr-1.md"
+       ],
+       "reportJsonPath": {
+        "$wf.path": {
+         "base": "run",
+         "path": "records/three-test-reliability-scouts-and-roast-pr-1.report.json"
+        }
+       },
+       "reportPath": {
+        "$wf.path": {
+         "base": "run",
+         "path": "records/three-test-reliability-scouts-and-roast-pr-1.md"
+        }
+       },
+       "reports": "--report 1=three-test-reliability-scouts-and-roast-pr-1.md",
+       "round": 1,
+       "roundKind": "ordinary round"
+      }
      }
     },
     {
      "state": "superauto/CodeRoundWork",
      "edge": "superauto/CodeRoundWork/edge[0]",
-     "stub": true,
-     "world": "needs-stub"
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/CodeRoundWork",
+      "output": {
+       "active": false,
+       "codeReviewedHead": "71835ecec53e1d930ecaa7c64fd810f52259f56f",
+       "compulsory": null,
+       "excluded": null,
+       "qualifying": null,
+       "redesigns": 0,
+       "round": 1
+      }
+     }
     },
     {
      "state": "superauto/ConvergedTest",
@@ -2989,7 +2953,7 @@
   {
    "target": "superauto/RegressionGateRepair",
    "recorded": false,
-   "stubs": 7,
+   "stubs": 3,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -3155,24 +3119,24 @@
     {
      "state": "superauto/CodeLanded",
      "edge": "superauto/CodeLanded/edge[4]",
-     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "value": "true",
-      "partial": true
+      "output": true
      }
     },
     {
      "state": "superauto/CodeRoastCycle",
      "edge": "superauto/CodeRoastCycle/edge[0]",
-     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/CodeRoastCycle",
-      "partial": true
+      "output": {
+       "codeRoastCycle": null,
+       "codeRoastRanges": null
+      }
      }
     },
     {
@@ -3222,19 +3186,50 @@
     {
      "state": "superauto/RoundArg",
      "edge": "superauto/RoundArg/edge[0]",
-     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/RoundArg",
-      "partial": true
+      "output": {
+       "mode": "pr",
+       "pairs": [
+        "1=three-test-reliability-scouts-and-roast-pr-1.md"
+       ],
+       "reportJsonPath": {
+        "$wf.path": {
+         "base": "run",
+         "path": "records/three-test-reliability-scouts-and-roast-pr-1.report.json"
+        }
+       },
+       "reportPath": {
+        "$wf.path": {
+         "base": "run",
+         "path": "records/three-test-reliability-scouts-and-roast-pr-1.md"
+        }
+       },
+       "reports": "--report 1=three-test-reliability-scouts-and-roast-pr-1.md",
+       "round": 1,
+       "roundKind": "ordinary round"
+      }
      }
     },
     {
      "state": "superauto/CodeRoundWork",
      "edge": "superauto/CodeRoundWork/edge[0]",
-     "stub": true,
-     "world": "needs-stub"
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/CodeRoundWork",
+      "output": {
+       "active": false,
+       "codeReviewedHead": "71835ecec53e1d930ecaa7c64fd810f52259f56f",
+       "compulsory": null,
+       "excluded": null,
+       "qualifying": null,
+       "redesigns": 0,
+       "round": 1
+      }
+     }
     },
     {
      "state": "superauto/ConvergedTest",
@@ -4777,7 +4772,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeFixWorkItems",
-      "output": "799d98371eee [Blocking] internal/playback/playback.go\n  Sustained slow rendering prevents all subsequent frames\n\nba43da00f761 [Should-fix] cmd/lanternfall/main.go:76\n  An interrupt during terminal initialization can terminate the process before the interrupt handler and screen cleanup are installed.\n\nf0fc7b17236b [Should-fix] internal/terminal/probe_linux_test.go:39\n  The PTY test can accept the initial screen-size event as evidence that the later resize was delivered.\n\na27a5e7a124c [Should-fix] cmd/lanternfall/cli_test.go:85\n  The redirected-output test depends on the test process actually having redirected standard streams and can run the full film or fail when the test binary is launched from a terminal.\n\ne14fc6cd0dde [Should-fix] internal/terminal/probe_linux_test.go:85\n  Linux terminal integration tests require an undeclared python3 executable and fail when it is unavailable.\n"
+      "outputRef": "r1-sol-baseline/repo/.superpowers/state/superauto/runs/superauto-ffcb82a3d14a/journal.jsonl@3676 (2088 bytes, sha256:04534a1f2d78c6c9)"
      }
     },
     {
@@ -4786,7 +4781,7 @@
      "step": {
       "op": "submit",
       "state": "superauto/CodeFixPropose",
-      "outputRef": "r10-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@3815 (2243 bytes, sha256:341cba01f3a6f97f)"
+      "outputRef": "r1-sol-baseline/repo/.superpowers/state/superauto/runs/superauto-ffcb82a3d14a/journal.jsonl@3688 (11112 bytes, sha256:14a3a453e00800aa)"
      }
     },
     {
@@ -5063,7 +5058,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeFixWorkItems",
-      "output": "799d98371eee [Blocking] internal/playback/playback.go\n  Sustained slow rendering prevents all subsequent frames\n\nba43da00f761 [Should-fix] cmd/lanternfall/main.go:76\n  An interrupt during terminal initialization can terminate the process before the interrupt handler and screen cleanup are installed.\n\nf0fc7b17236b [Should-fix] internal/terminal/probe_linux_test.go:39\n  The PTY test can accept the initial screen-size event as evidence that the later resize was delivered.\n\na27a5e7a124c [Should-fix] cmd/lanternfall/cli_test.go:85\n  The redirected-output test depends on the test process actually having redirected standard streams and can run the full film or fail when the test binary is launched from a terminal.\n\ne14fc6cd0dde [Should-fix] internal/terminal/probe_linux_test.go:85\n  Linux terminal integration tests require an undeclared python3 executable and fail when it is unavailable.\n"
+      "outputRef": "r1-sol-baseline/repo/.superpowers/state/superauto/runs/superauto-ffcb82a3d14a/journal.jsonl@3676 (2088 bytes, sha256:04534a1f2d78c6c9)"
      }
     },
     {
@@ -5072,7 +5067,7 @@
      "step": {
       "op": "submit",
       "state": "superauto/CodeFixPropose",
-      "outputRef": "r10-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@3815 (2243 bytes, sha256:341cba01f3a6f97f)"
+      "outputRef": "r1-sol-baseline/repo/.superpowers/state/superauto/runs/superauto-ffcb82a3d14a/journal.jsonl@3688 (11112 bytes, sha256:14a3a453e00800aa)"
      }
     }
    ],
@@ -5329,7 +5324,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeFixWorkItems",
-      "output": "799d98371eee [Blocking] internal/playback/playback.go\n  Sustained slow rendering prevents all subsequent frames\n\nba43da00f761 [Should-fix] cmd/lanternfall/main.go:76\n  An interrupt during terminal initialization can terminate the process before the interrupt handler and screen cleanup are installed.\n\nf0fc7b17236b [Should-fix] internal/terminal/probe_linux_test.go:39\n  The PTY test can accept the initial screen-size event as evidence that the later resize was delivered.\n\na27a5e7a124c [Should-fix] cmd/lanternfall/cli_test.go:85\n  The redirected-output test depends on the test process actually having redirected standard streams and can run the full film or fail when the test binary is launched from a terminal.\n\ne14fc6cd0dde [Should-fix] internal/terminal/probe_linux_test.go:85\n  Linux terminal integration tests require an undeclared python3 executable and fail when it is unavailable.\n"
+      "outputRef": "r1-sol-baseline/repo/.superpowers/state/superauto/runs/superauto-ffcb82a3d14a/journal.jsonl@3676 (2088 bytes, sha256:04534a1f2d78c6c9)"
      }
     }
    ],
@@ -5342,7 +5337,7 @@
   {
    "target": "superauto/ScopeAgent",
    "recorded": true,
-   "stubs": 1,
+   "stubs": 0,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -5507,52 +5502,127 @@
     },
     {
      "state": "superauto/CodeLanded",
-     "edge": "superauto/CodeLanded/edge[1]",
+     "edge": "superauto/CodeLanded/edge[4]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "output": false
+      "output": true
      }
     },
     {
-     "state": "superauto/LedgerCheck",
-     "edge": "superauto/LedgerCheck/edge[7]",
+     "state": "superauto/CodeRoastCycle",
+     "edge": "superauto/CodeRoastCycle/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/LedgerCheck",
+      "state": "superauto/CodeRoastCycle",
       "output": {
-       "route": "fix",
-       "routeBack": [
-        "\u003centry id\u003e"
-       ]
-      },
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/LedgerFixerGated",
-     "edge": "superauto/LedgerFixerGated/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/LedgerFixerGated",
-      "output": {
-       "refused": false
+       "codeRoastCycle": null,
+       "codeRoastRanges": null
       }
      }
     },
     {
-     "state": "superauto/CodeRouteBack",
-     "edge": "superauto/CodeRouteBack/edge[0]",
-     "stub": true,
+     "state": "superauto/super-roast/RoastPreFlight",
+     "edge": "superauto/super-roast/RoastPreFlight/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/CodeRouteBack",
-      "value": "true",
+      "state": "superauto/super-roast/RoastPreFlight",
+      "value": "design",
       "partial": true
+     }
+    },
+    {
+     "state": "superauto/super-roast/RoastReadinessFacts",
+     "edge": "superauto/super-roast/RoastReadinessFacts/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-roast/RoastReadinessFacts",
+      "path": "RoastCode#1",
+      "output": {
+       "readinessJson": "{\"coverage\":\"complete\",\"provenance\":\"available\",\"basis\":\"review-inputs.json: status complete, no gaps, captured c8d3aa9c3db1bb9409e1cb02abf12c92f1fb0ca2..8939eb46ddfc06324010eceb6244eaf114ea507b\"}"
+      }
+     }
+    },
+    {
+     "state": "superauto/super-roast/RoastAssembleArgs",
+     "edge": "superauto/super-roast/RoastAssembleArgs/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/super-roast/RoastAssembleArgs",
+      "value": "bad-input",
+      "partial": true
+     }
+    },
+    {
+     "state": "superauto/RoastCode",
+     "edge": "superauto/RoastCode/edge[6]",
+     "step": {
+      "op": "child",
+      "state": "superauto/RoastCode",
+      "marker": "RoastDegraded"
+     }
+    },
+    {
+     "state": "superauto/RoundArg",
+     "edge": "superauto/RoundArg/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/RoundArg",
+      "output": {
+       "mode": "pr",
+       "pairs": [
+        "1=three-test-reliability-scouts-and-roast-pr-1.md"
+       ],
+       "reportJsonPath": {
+        "$wf.path": {
+         "base": "run",
+         "path": "records/three-test-reliability-scouts-and-roast-pr-1.report.json"
+        }
+       },
+       "reportPath": {
+        "$wf.path": {
+         "base": "run",
+         "path": "records/three-test-reliability-scouts-and-roast-pr-1.md"
+        }
+       },
+       "reports": "--report 1=three-test-reliability-scouts-and-roast-pr-1.md",
+       "round": 1,
+       "roundKind": "ordinary round"
+      }
+     }
+    },
+    {
+     "state": "superauto/CodeRoundWork",
+     "edge": "superauto/CodeRoundWork/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/CodeRoundWork",
+      "output": {
+       "active": false,
+       "codeReviewedHead": "71835ecec53e1d930ecaa7c64fd810f52259f56f",
+       "compulsory": null,
+       "excluded": null,
+       "qualifying": null,
+       "redesigns": 0,
+       "round": 1
+      }
+     }
+    },
+    {
+     "state": "superauto/ConvergedTest",
+     "edge": "superauto/ConvergedTest/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/ConvergedTest",
+      "output": "not-converged"
      }
     },
     {
@@ -5598,7 +5668,7 @@
   {
    "target": "superauto/StepBackAgent",
    "recorded": true,
-   "stubs": 1,
+   "stubs": 0,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -5763,52 +5833,127 @@
     },
     {
      "state": "superauto/CodeLanded",
-     "edge": "superauto/CodeLanded/edge[1]",
+     "edge": "superauto/CodeLanded/edge[4]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "output": false
+      "output": true
      }
     },
     {
-     "state": "superauto/LedgerCheck",
-     "edge": "superauto/LedgerCheck/edge[7]",
+     "state": "superauto/CodeRoastCycle",
+     "edge": "superauto/CodeRoastCycle/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/LedgerCheck",
+      "state": "superauto/CodeRoastCycle",
       "output": {
-       "route": "fix",
-       "routeBack": [
-        "\u003centry id\u003e"
-       ]
-      },
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/LedgerFixerGated",
-     "edge": "superauto/LedgerFixerGated/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/LedgerFixerGated",
-      "output": {
-       "refused": false
+       "codeRoastCycle": null,
+       "codeRoastRanges": null
       }
      }
     },
     {
-     "state": "superauto/CodeRouteBack",
-     "edge": "superauto/CodeRouteBack/edge[0]",
-     "stub": true,
+     "state": "superauto/super-roast/RoastPreFlight",
+     "edge": "superauto/super-roast/RoastPreFlight/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/CodeRouteBack",
-      "value": "true",
+      "state": "superauto/super-roast/RoastPreFlight",
+      "value": "design",
       "partial": true
+     }
+    },
+    {
+     "state": "superauto/super-roast/RoastReadinessFacts",
+     "edge": "superauto/super-roast/RoastReadinessFacts/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-roast/RoastReadinessFacts",
+      "path": "RoastCode#1",
+      "output": {
+       "readinessJson": "{\"coverage\":\"complete\",\"provenance\":\"available\",\"basis\":\"review-inputs.json: status complete, no gaps, captured c8d3aa9c3db1bb9409e1cb02abf12c92f1fb0ca2..8939eb46ddfc06324010eceb6244eaf114ea507b\"}"
+      }
+     }
+    },
+    {
+     "state": "superauto/super-roast/RoastAssembleArgs",
+     "edge": "superauto/super-roast/RoastAssembleArgs/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/super-roast/RoastAssembleArgs",
+      "value": "bad-input",
+      "partial": true
+     }
+    },
+    {
+     "state": "superauto/RoastCode",
+     "edge": "superauto/RoastCode/edge[6]",
+     "step": {
+      "op": "child",
+      "state": "superauto/RoastCode",
+      "marker": "RoastDegraded"
+     }
+    },
+    {
+     "state": "superauto/RoundArg",
+     "edge": "superauto/RoundArg/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/RoundArg",
+      "output": {
+       "mode": "pr",
+       "pairs": [
+        "1=three-test-reliability-scouts-and-roast-pr-1.md"
+       ],
+       "reportJsonPath": {
+        "$wf.path": {
+         "base": "run",
+         "path": "records/three-test-reliability-scouts-and-roast-pr-1.report.json"
+        }
+       },
+       "reportPath": {
+        "$wf.path": {
+         "base": "run",
+         "path": "records/three-test-reliability-scouts-and-roast-pr-1.md"
+        }
+       },
+       "reports": "--report 1=three-test-reliability-scouts-and-roast-pr-1.md",
+       "round": 1,
+       "roundKind": "ordinary round"
+      }
+     }
+    },
+    {
+     "state": "superauto/CodeRoundWork",
+     "edge": "superauto/CodeRoundWork/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/CodeRoundWork",
+      "output": {
+       "active": false,
+       "codeReviewedHead": "71835ecec53e1d930ecaa7c64fd810f52259f56f",
+       "compulsory": null,
+       "excluded": null,
+       "qualifying": null,
+       "redesigns": 0,
+       "round": 1
+      }
+     }
+    },
+    {
+     "state": "superauto/ConvergedTest",
+     "edge": "superauto/ConvergedTest/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/ConvergedTest",
+      "output": "not-converged"
      }
     },
     {
@@ -6137,14 +6282,13 @@
     },
     {
      "state": "superauto/super-code/FinishSmoke",
-     "edge": "superauto/super-code/FinishSmoke/edge[2]",
+     "edge": "superauto/super-code/FinishSmoke/edge[0]",
      "world": "needs-stub",
      "step": {
       "op": "settle",
       "state": "superauto/super-code/FinishSmoke",
       "path": "Code#1",
-      "exit": 0,
-      "stdout": "smoke: go run ./cmd/lanternfall --duration\n05:00\n"
+      "exit": 90
      }
     },
     {

@@ -322,6 +322,7 @@ func TestFuzzDesign(t *testing.T) {
 					leaves = []bd.Issue{{ID: "l1"}, {ID: "l2"}}
 				}
 				w := designWorld(leaves...)
+				wftest.Set(w, git.Head("/wt"), "design-head")
 				gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 					if args := gateReadArgs(d); args != nil {
 						return gateRead(d, map[string]any{"id": "c1", "parent": args[4], "issue_type": "task", "title": "t1", "metadata": map[string]any{metaSize: leafSizeForTest()}})

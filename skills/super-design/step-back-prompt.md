@@ -123,9 +123,13 @@ Task tool (general-purpose), model tier: strong:
     are one rule applied inconsistently get swept together, so the rule's other instances do not
     come back as new findings next round. Say so plainly; recommending no redesign is a normal result.
 
+    ## Product Done
+
+    In an obligation-enabled run, read the accepted requirement baseline and the current acceptance evidence already in the run records. Only admitted findings can drive recurrence, required local fixes, or redesign. If the requested outcome for this stage has been demonstrated at the current artifact and there are no admitted open findings, return `decision: "product-done"` with `receipts`, one current row per accepted requirement ID in the root spec’s baseline. Each row has `requirement` (copy the exact ID, such as `B1`), `identity` (the exact current reviewed commit), and `evidence` (reference to the existing passing check or recorded worked design scenario at that commit). Keep normal stage requirements and human acceptance. In a design pass this means the design can proceed to implementation. Use the ordinary local or redesign decision when evidence is missing or stale, or when the reviewed artifact has no commit that identifies it. This step stays read-only.
+
     ## Output contract (exact — return one JSON object matching this shape, no prose outside it)
 
-    - `decision`: `"local"` | `"redesign"` (required)
+    - `decision`: `"local"` | `"redesign"` | `"product-done"` (required)
     - `triggers`: array of strings from `no-progress`, `recurrence`, `shared-cause`, `defect-type`: the triggers you judge to apply (the run takes the mechanical ones from the ledger, not from this list); `[]` for none (required)
     - `summary`: one line — becomes the caller's `stepBack<Design|Code>-round-<N>` record (required)
     - `pattern`: the recurrence or cluster you found, citing finding keys; `"none"` if none (required)
@@ -140,10 +144,13 @@ Task tool (general-purpose), model tier: strong:
       - `remains`: array of keys in canonical form `[SEV] <location>`, the findings that still need local fixes (`[]` for none)
       - `scope`: `"inside"` | `"outside"` — `"inside"` means the root goal and non-goals stand unchanged
       - `recommendation`: one or two sentences: why this redesign over continued local fixes
+    - `receipts`: required with `product-done`. Each row has `requirement`, `identity` and `evidence`.
     - `notes`: optional free prose; no parser reads it
 
     Your `dissolves` and `remains` may name only keys listed in [KEYS_FILE]. The caller renders the
     step-back record from this object; you write no file.
+
+    Follow the conditions above for `redesign` and `receipts`. The `notes` field is optional.
 
     FINAL ANSWER: your structured result is the whole answer. Return every field your schema or output template defines, in full, and add no prose summary beside it.
 ```

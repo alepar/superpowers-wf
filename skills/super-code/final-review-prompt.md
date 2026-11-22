@@ -89,6 +89,8 @@ branch is ready; you report checks and findings.
 
 ## Output contract
 
+- Include `obligation` on findings that require work in obligation mode. An `obligation` object has `requirement`, `failure`, and `directCheck`. The workflow fills `obligationMode` in the published review and `ledgerAdmitted` on rows it resolves against an admitted ledger entry. Leave both fields to the workflow.
+
 Return one JSON object matching this schema, with no prose around it:
 
 - `checks`: an array (use `[]` for none) of `{"name", "result"}` objects (`name` the check, `result` its outcome), one per check you ran.
@@ -113,3 +115,7 @@ entry's). Set never both. Nothing
 records deferrals: report every `Blocking` or `Should-fix` finding that needs fix work, even one already filed, and
 each keeps `ready` false until a review no longer reports it. Both `checks` and `findings` must be present, even when empty: a reply that omits
 either (or misspells its key) is refused.
+
+## Obligation for final-review findings
+
+When `REQUIRE_OBLIGATION` is true, use the accepted requirement baseline and try the direct check first. On each finding that would require work, return `obligation` with `requirement` (accepted ID and name or quoted requirement), `failure` (observed failure under supported conditions), and `directCheck` (the direct check already attempted). Do this for new whole-epic findings as well as ones a roast found. Return the finding at its actual severity even if the obligation is absent. Give exact ledger IDs for previously admitted findings as usual.

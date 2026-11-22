@@ -81,3 +81,7 @@ Task tool (general-purpose), model tier: strong:
     Your result also carries every `add:` line as an entry of `adds`: `dependent` and
     `blocker` (bead ids) and `artifact`.
 ```
+
+## Admission of a proposed dependency
+
+When the input has `requireObligation: true`, only propose an added blocker for required work if an existing direct check already showed why that order is necessary for an accepted requirement. Attach `obligation: {requirement, failure, directCheck}` to each added edge. Name the consumer and what it cannot check without the producer. A proposed scheduling improvement with incomplete evidence is advisory.

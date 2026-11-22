@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:010623530bd92568",
+ "hash": "sha256:f11e140fe27af2e7",
  "sources": {
   "journals": [
    "flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
@@ -2288,7 +2288,23 @@
       "op": "refuse",
       "state": "supercode/LedgerDecisionGateRepair",
       "output": {
-       "summary": "repaired tree"
+       "summary": "repaired tree",
+       "items": [
+        {
+         "id": "example-task",
+         "obligation": {
+          "requirement": "the worker handles a supported request",
+          "failure": "the request has no handler without the worker",
+          "directCheck": "walked a supported request through the example plan"
+         },
+         "title": "worker",
+         "description": "",
+         "blockedBy": null,
+         "owns": [
+          "Worker"
+         ]
+        }
+       ]
       },
       "refusal": "the graph gate refused the task tree: gate: no-producer Worker · example-task \"worker\"\nFix it with bd, keep each bead's metadata (sp_owns, sp_consumes, sp_replaces, sp_needs) in line with it, then resubmit.\n- producer-after-consumer / missing-edge: the consumer is blocked by the producer, directly or through a chain, and the producer never waits on the consumer (turn the edge round, or move the boundary to an earlier bead);\n- no-producer: give the boundary one owner bead, or drop it from sp_consumes when it already exists outside the tree;\n- two-owners / seam-tests: one bead owns each file, symbol or replaced stub's tests (or a `Split file:` bead);\n- dangling-dependency: block the dependent on the superseded bead's replacement (bd dep add) or remove the edge;\n- no-progress: demote the epic back to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close its copy-of-itself child (bd close); never promote a task that owns one file;\n- dropped-part: a decomposed epic's children own all of its sp_owns between them: give the part to one child, or drop it from the epic's sp_owns when no child needs it;\n- structural: a sweep, blocker, fix or verify-elsewhere bead is the workflow's own, never design material: demote it to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close the children it was given (bd close);\n- cycle / outside-tree: break the cycle; file every task under the root epic with the flag triple;\n- environment: split the task. It keeps the criterion in the form this environment can prove (and sp_needs it meets); the rest becomes a bead labelled `verify-elsewhere` with no parent (-l verify-elsewhere -l verify-for:\u003croot-epic-id\u003e) that states the exact evidence still owed.\ngate: no-producer Worker · example-task \"worker\""
      },
@@ -2541,7 +2557,23 @@
       "op": "refuse",
       "state": "supercode/LedgerOnwardGateRepair",
       "output": {
-       "summary": "repaired tree"
+       "summary": "repaired tree",
+       "items": [
+        {
+         "id": "example-task",
+         "obligation": {
+          "requirement": "the worker handles a supported request",
+          "failure": "the request has no handler without the worker",
+          "directCheck": "walked a supported request through the example plan"
+         },
+         "title": "worker",
+         "description": "",
+         "blockedBy": null,
+         "owns": [
+          "Worker"
+         ]
+        }
+       ]
       },
       "refusal": "the graph gate refused the task tree: gate: no-producer Worker · example-task \"worker\"\nFix it with bd, keep each bead's metadata (sp_owns, sp_consumes, sp_replaces, sp_needs) in line with it, then resubmit.\n- producer-after-consumer / missing-edge: the consumer is blocked by the producer, directly or through a chain, and the producer never waits on the consumer (turn the edge round, or move the boundary to an earlier bead);\n- no-producer: give the boundary one owner bead, or drop it from sp_consumes when it already exists outside the tree;\n- two-owners / seam-tests: one bead owns each file, symbol or replaced stub's tests (or a `Split file:` bead);\n- dangling-dependency: block the dependent on the superseded bead's replacement (bd dep add) or remove the edge;\n- no-progress: demote the epic back to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close its copy-of-itself child (bd close); never promote a task that owns one file;\n- dropped-part: a decomposed epic's children own all of its sp_owns between them: give the part to one child, or drop it from the epic's sp_owns when no child needs it;\n- structural: a sweep, blocker, fix or verify-elsewhere bead is the workflow's own, never design material: demote it to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close the children it was given (bd close);\n- cycle / outside-tree: break the cycle; file every task under the root epic with the flag triple;\n- environment: split the task. It keeps the criterion in the form this environment can prove (and sp_needs it meets); the rest becomes a bead labelled `verify-elsewhere` with no parent (-l verify-elsewhere -l verify-for:\u003croot-epic-id\u003e) that states the exact evidence still owed.\ngate: no-producer Worker · example-task \"worker\""
      },
@@ -2801,7 +2833,23 @@
       "op": "refuse",
       "state": "supercode/LedgerFixerGateRepair",
       "output": {
-       "summary": "repaired tree"
+       "summary": "repaired tree",
+       "items": [
+        {
+         "id": "example-task",
+         "obligation": {
+          "requirement": "the worker handles a supported request",
+          "failure": "the request has no handler without the worker",
+          "directCheck": "walked a supported request through the example plan"
+         },
+         "title": "worker",
+         "description": "",
+         "blockedBy": null,
+         "owns": [
+          "Worker"
+         ]
+        }
+       ]
       },
       "refusal": "the graph gate refused the task tree: gate: no-producer Worker · example-task \"worker\"\nFix it with bd, keep each bead's metadata (sp_owns, sp_consumes, sp_replaces, sp_needs) in line with it, then resubmit.\n- producer-after-consumer / missing-edge: the consumer is blocked by the producer, directly or through a chain, and the producer never waits on the consumer (turn the edge round, or move the boundary to an earlier bead);\n- no-producer: give the boundary one owner bead, or drop it from sp_consumes when it already exists outside the tree;\n- two-owners / seam-tests: one bead owns each file, symbol or replaced stub's tests (or a `Split file:` bead);\n- dangling-dependency: block the dependent on the superseded bead's replacement (bd dep add) or remove the edge;\n- no-progress: demote the epic back to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close its copy-of-itself child (bd close); never promote a task that owns one file;\n- dropped-part: a decomposed epic's children own all of its sp_owns between them: give the part to one child, or drop it from the epic's sp_owns when no child needs it;\n- structural: a sweep, blocker, fix or verify-elsewhere bead is the workflow's own, never design material: demote it to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close the children it was given (bd close);\n- cycle / outside-tree: break the cycle; file every task under the root epic with the flag triple;\n- environment: split the task. It keeps the criterion in the form this environment can prove (and sp_needs it meets); the rest becomes a bead labelled `verify-elsewhere` with no parent (-l verify-elsewhere -l verify-for:\u003croot-epic-id\u003e) that states the exact evidence still owed.\ngate: no-producer Worker · example-task \"worker\""
      },
@@ -3180,7 +3228,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/fixloop.go:355",
+      "source": "go/superauto/fixloop.go:356",
       "step": {
        "op": "compute",
        "state": "supercode/FixWire",
@@ -3225,7 +3273,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/fixloop.go:349",
+      "source": "go/superauto/fixloop.go:350",
       "step": {
        "op": "compute",
        "state": "supercode/FileFixBeads",
@@ -3250,7 +3298,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/fixloop.go:359",
+      "source": "go/superauto/fixloop.go:360",
       "step": {
        "op": "compute",
        "state": "supercode/FileFixBeads",
@@ -3559,7 +3607,23 @@
       "op": "refuse",
       "state": "supercode/FixGateRepair",
       "output": {
-       "summary": "repaired tree"
+       "summary": "repaired tree",
+       "items": [
+        {
+         "id": "example-task",
+         "obligation": {
+          "requirement": "the worker handles a supported request",
+          "failure": "the request has no handler without the worker",
+          "directCheck": "walked a supported request through the example plan"
+         },
+         "title": "worker",
+         "description": "",
+         "blockedBy": null,
+         "owns": [
+          "Worker"
+         ]
+        }
+       ]
       },
       "refusal": "the graph gate refused the task tree: gate: no-producer Worker · example-task \"worker\"\nFix it with bd, keep each bead's metadata (sp_owns, sp_consumes, sp_replaces, sp_needs) in line with it, then resubmit.\n- producer-after-consumer / missing-edge: the consumer is blocked by the producer, directly or through a chain, and the producer never waits on the consumer (turn the edge round, or move the boundary to an earlier bead);\n- no-producer: give the boundary one owner bead, or drop it from sp_consumes when it already exists outside the tree;\n- two-owners / seam-tests: one bead owns each file, symbol or replaced stub's tests (or a `Split file:` bead);\n- dangling-dependency: block the dependent on the superseded bead's replacement (bd dep add) or remove the edge;\n- no-progress: demote the epic back to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close its copy-of-itself child (bd close); never promote a task that owns one file;\n- dropped-part: a decomposed epic's children own all of its sp_owns between them: give the part to one child, or drop it from the epic's sp_owns when no child needs it;\n- structural: a sweep, blocker, fix or verify-elsewhere bead is the workflow's own, never design material: demote it to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close the children it was given (bd close);\n- cycle / outside-tree: break the cycle; file every task under the root epic with the flag triple;\n- environment: split the task. It keeps the criterion in the form this environment can prove (and sp_needs it meets); the rest becomes a bead labelled `verify-elsewhere` with no parent (-l verify-elsewhere -l verify-for:\u003croot-epic-id\u003e) that states the exact evidence still owed.\ngate: no-producer Worker · example-task \"worker\""
      },
@@ -6062,7 +6126,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1086"
+      "source": "go/superauto/code.go:1088"
      },
      "coverage": {
       "checker": false
@@ -6084,7 +6148,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at p1r4-code-claude/.superpowers/state/supercode/runs/supercode-d06f71492814/journal.jsonl@339",
-      "source": "go/superauto/code.go:1087",
+      "source": "go/superauto/code.go:1089",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/Finish",
@@ -6126,7 +6190,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1088"
+      "source": "go/superauto/code.go:1090"
      },
      "coverage": {
       "checker": false
@@ -6418,7 +6482,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1154"
+      "source": "go/superauto/code.go:1159"
      },
      "coverage": {
       "checker": false
@@ -6437,7 +6501,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at p1r4-code-claude/.superpowers/state/supercode/runs/supercode-d06f71492814/journal.jsonl@378",
-      "source": "go/superauto/code.go:1155",
+      "source": "go/superauto/code.go:1160",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/ReviewShape",
@@ -8918,7 +8982,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:906"
+      "source": "go/superauto/code.go:908"
      },
      "coverage": {
       "checker": false
@@ -8937,7 +9001,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:909"
+      "source": "go/superauto/code.go:911"
      },
      "coverage": {
       "checker": false
@@ -9050,7 +9114,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:937"
+      "source": "go/superauto/code.go:939"
      },
      "coverage": {
       "checker": false
@@ -9069,7 +9133,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:938"
+      "source": "go/superauto/code.go:940"
      },
      "coverage": {
       "checker": false
@@ -9088,7 +9152,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:939"
+      "source": "go/superauto/code.go:941"
      },
      "coverage": {
       "checker": false
@@ -9110,7 +9174,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:943"
+      "source": "go/superauto/code.go:945"
      },
      "coverage": {
       "checker": false
@@ -9129,7 +9193,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:949"
+      "source": "go/superauto/code.go:951"
      },
      "coverage": {
       "checker": true
@@ -9217,7 +9281,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:997"
+      "source": "go/superauto/code.go:999"
      },
      "coverage": {
       "checker": false
@@ -9245,7 +9309,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:987"
+      "source": "go/superauto/code.go:989"
      },
      "coverage": {
       "checker": false
@@ -9264,7 +9328,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:949"
+      "source": "go/superauto/code.go:951"
      },
      "coverage": {
       "checker": false
@@ -10701,7 +10765,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/code.go:1892",
+      "source": "go/superauto/code.go:1908",
       "step": {
        "op": "settle",
        "state": "supercode/super-code/task/ReviewPackage",
@@ -10729,7 +10793,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/code.go:1893",
+      "source": "go/superauto/code.go:1909",
       "step": {
        "op": "settle",
        "state": "supercode/super-code/task/ReviewPackage",
@@ -11534,7 +11598,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@132",
-      "source": "go/superauto/code.go:2106",
+      "source": "go/superauto/code.go:2138",
       "step": {
        "op": "settle",
        "state": "supercode/super-code/task/Merge",
@@ -11572,7 +11636,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2107"
+      "source": "go/superauto/code.go:2139"
      },
      "coverage": {
       "checker": true
@@ -11594,7 +11658,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2108"
+      "source": "go/superauto/code.go:2140"
      },
      "coverage": {
       "checker": false
@@ -11616,7 +11680,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2109"
+      "source": "go/superauto/code.go:2141"
      },
      "coverage": {
       "checker": false
@@ -11638,7 +11702,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2110"
+      "source": "go/superauto/code.go:2142"
      },
      "coverage": {
       "checker": false
@@ -11677,7 +11741,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@126",
-      "source": "go/superauto/code.go:2024",
+      "source": "go/superauto/code.go:2056",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/MergeGuard",
@@ -11715,7 +11779,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fanout-sweep/models/m4-ds/worlds/supercode-super-code-task-ClosedUnmerged/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@167",
-      "source": "go/superauto/code.go:2027",
+      "source": "go/superauto/code.go:2059",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/MergeGuard",
@@ -12193,7 +12257,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@136",
-      "source": "go/superauto/code.go:2131",
+      "source": "go/superauto/code.go:2163",
       "step": {
        "op": "settle",
        "state": "supercode/super-code/task/BuildCheck",
@@ -12234,7 +12298,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2132"
+      "source": "go/superauto/code.go:2164"
      },
      "coverage": {
       "checker": false
@@ -12271,7 +12335,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2146"
+      "source": "go/superauto/code.go:2178"
      },
      "coverage": {
       "checker": false
@@ -12293,7 +12357,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2147"
+      "source": "go/superauto/code.go:2179"
      },
      "coverage": {
       "checker": false
@@ -12327,7 +12391,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2167"
+      "source": "go/superauto/code.go:2199"
      },
      "coverage": {
       "checker": false
@@ -12349,7 +12413,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2168"
+      "source": "go/superauto/code.go:2200"
      },
      "coverage": {
       "checker": false
@@ -12383,7 +12447,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2175"
+      "source": "go/superauto/code.go:2207"
      },
      "coverage": {
       "checker": false
@@ -12405,7 +12469,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2176"
+      "source": "go/superauto/code.go:2208"
      },
      "coverage": {
       "checker": false
@@ -12427,7 +12491,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2177"
+      "source": "go/superauto/code.go:2209"
      },
      "coverage": {
       "checker": false
@@ -12446,7 +12510,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2178"
+      "source": "go/superauto/code.go:2210"
      },
      "coverage": {
       "checker": false
@@ -12533,7 +12597,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/code.go:2222",
+      "source": "go/superauto/code.go:2254",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/Close",
@@ -12565,7 +12629,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fanout-sweep/manufacture/r6-probe2/0084-supercode-FixGateRepair-edge-2-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@112",
-      "source": "go/superauto/code.go:2223",
+      "source": "go/superauto/code.go:2255",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/Close",
@@ -12671,7 +12735,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fanout-sweep/models/m4-ds/worlds/supercode-super-code-task-Triage/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@109",
-      "source": "go/superauto/code.go:2245",
+      "source": "go/superauto/code.go:2277",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/Blocker",
@@ -12728,7 +12792,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2254"
+      "source": "go/superauto/code.go:2286"
      },
      "coverage": {
       "checker": false
@@ -12905,7 +12969,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2319"
+      "source": "go/superauto/code.go:2351"
      },
      "coverage": {
       "checker": true
@@ -12926,7 +12990,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1299"
+      "source": "go/superauto/code.go:1304"
      },
      "coverage": {
       "checker": false
@@ -13012,7 +13076,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2270"
+      "source": "go/superauto/code.go:2302"
      },
      "coverage": {
       "checker": false
@@ -13035,7 +13099,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2271"
+      "source": "go/superauto/code.go:2303"
      },
      "coverage": {
       "checker": false
@@ -13057,7 +13121,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2272"
+      "source": "go/superauto/code.go:2304"
      },
      "coverage": {
       "checker": true
@@ -13080,7 +13144,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2273"
+      "source": "go/superauto/code.go:2305"
      },
      "coverage": {
       "checker": false
@@ -13599,7 +13663,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:608"
+      "source": "go/superauto/finish.go:609"
      },
      "coverage": {
       "checker": false
@@ -13700,7 +13764,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:621"
+      "source": "go/superauto/finish.go:622"
      },
      "coverage": {
       "checker": false
@@ -13722,7 +13786,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:626"
+      "source": "go/superauto/finish.go:627"
      },
      "coverage": {
       "checker": false
@@ -13979,7 +14043,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:522"
+      "source": "go/superauto/finish.go:523"
      },
      "coverage": {
       "checker": false
@@ -14003,7 +14067,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:523"
+      "source": "go/superauto/finish.go:524"
      },
      "coverage": {
       "checker": true
@@ -14045,7 +14109,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:530"
+      "source": "go/superauto/finish.go:531"
      },
      "coverage": {
       "checker": false
@@ -14090,7 +14154,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:535"
+      "source": "go/superauto/finish.go:536"
      },
      "coverage": {
       "checker": false
@@ -14121,7 +14185,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:522"
+      "source": "go/superauto/finish.go:523"
      },
      "coverage": {
       "checker": false
@@ -14144,7 +14208,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:551"
+      "source": "go/superauto/finish.go:552"
      },
      "coverage": {
       "checker": false
@@ -14189,7 +14253,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:530"
+      "source": "go/superauto/finish.go:531"
      },
      "coverage": {
       "checker": false
@@ -14237,7 +14301,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:535"
+      "source": "go/superauto/finish.go:536"
      },
      "coverage": {
       "checker": false
@@ -14259,7 +14323,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:559"
+      "source": "go/superauto/finish.go:560"
      },
      "coverage": {
       "checker": false
@@ -14296,7 +14360,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:578"
+      "source": "go/superauto/finish.go:579"
      },
      "coverage": {
       "checker": false
@@ -14315,7 +14379,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:579"
+      "source": "go/superauto/finish.go:580"
      },
      "coverage": {
       "checker": false
@@ -14334,7 +14398,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:580"
+      "source": "go/superauto/finish.go:581"
      },
      "coverage": {
       "checker": false
@@ -14455,7 +14519,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:651",
+      "source": "go/superauto/finish.go:652",
       "step": {
        "op": "settle",
        "state": "supercode/finish/CleanupStop",
@@ -14480,7 +14544,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:652",
+      "source": "go/superauto/finish.go:653",
       "step": {
        "op": "settle",
        "state": "supercode/finish/CleanupStop",
@@ -14588,7 +14652,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:767",
+      "source": "go/superauto/finish.go:768",
       "step": {
        "op": "settle",
        "state": "supercode/finish/CleanupRemove",
@@ -14613,7 +14677,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:768",
+      "source": "go/superauto/finish.go:769",
       "step": {
        "op": "settle",
        "state": "supercode/finish/CleanupRemove",
@@ -14698,7 +14762,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:767",
+      "source": "go/superauto/finish.go:768",
       "step": {
        "op": "settle",
        "state": "supercode/finish/DiscardRemove",
@@ -14723,7 +14787,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:768",
+      "source": "go/superauto/finish.go:769",
       "step": {
        "op": "settle",
        "state": "supercode/finish/DiscardRemove",
@@ -15226,7 +15290,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:686"
+      "source": "go/superauto/finish.go:687"
      },
      "coverage": {
       "checker": false
@@ -15248,7 +15312,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl@860",
-      "source": "go/superauto/finish.go:688",
+      "source": "go/superauto/finish.go:689",
       "step": {
        "op": "compute",
        "state": "supercode/finish/RootAcceptance",
@@ -15302,7 +15366,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:689"
+      "source": "go/superauto/finish.go:690"
      },
      "coverage": {
       "checker": false
@@ -16458,7 +16522,23 @@
       "op": "refuse",
       "state": "supercode/finish/LedgerDecisionGateRepair",
       "output": {
-       "summary": "repaired tree"
+       "summary": "repaired tree",
+       "items": [
+        {
+         "id": "example-task",
+         "obligation": {
+          "requirement": "the worker handles a supported request",
+          "failure": "the request has no handler without the worker",
+          "directCheck": "walked a supported request through the example plan"
+         },
+         "title": "worker",
+         "description": "",
+         "blockedBy": null,
+         "owns": [
+          "Worker"
+         ]
+        }
+       ]
       },
       "refusal": "the graph gate refused the task tree: gate: no-producer Worker · example-task \"worker\"\nFix it with bd, keep each bead's metadata (sp_owns, sp_consumes, sp_replaces, sp_needs) in line with it, then resubmit.\n- producer-after-consumer / missing-edge: the consumer is blocked by the producer, directly or through a chain, and the producer never waits on the consumer (turn the edge round, or move the boundary to an earlier bead);\n- no-producer: give the boundary one owner bead, or drop it from sp_consumes when it already exists outside the tree;\n- two-owners / seam-tests: one bead owns each file, symbol or replaced stub's tests (or a `Split file:` bead);\n- dangling-dependency: block the dependent on the superseded bead's replacement (bd dep add) or remove the edge;\n- no-progress: demote the epic back to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close its copy-of-itself child (bd close); never promote a task that owns one file;\n- dropped-part: a decomposed epic's children own all of its sp_owns between them: give the part to one child, or drop it from the epic's sp_owns when no child needs it;\n- structural: a sweep, blocker, fix or verify-elsewhere bead is the workflow's own, never design material: demote it to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close the children it was given (bd close);\n- cycle / outside-tree: break the cycle; file every task under the root epic with the flag triple;\n- environment: split the task. It keeps the criterion in the form this environment can prove (and sp_needs it meets); the rest becomes a bead labelled `verify-elsewhere` with no parent (-l verify-elsewhere -l verify-for:\u003croot-epic-id\u003e) that states the exact evidence still owed.\ngate: no-producer Worker · example-task \"worker\""
      },
@@ -16713,7 +16793,23 @@
       "op": "refuse",
       "state": "supercode/finish/LedgerOnwardGateRepair",
       "output": {
-       "summary": "repaired tree"
+       "summary": "repaired tree",
+       "items": [
+        {
+         "id": "example-task",
+         "obligation": {
+          "requirement": "the worker handles a supported request",
+          "failure": "the request has no handler without the worker",
+          "directCheck": "walked a supported request through the example plan"
+         },
+         "title": "worker",
+         "description": "",
+         "blockedBy": null,
+         "owns": [
+          "Worker"
+         ]
+        }
+       ]
       },
       "refusal": "the graph gate refused the task tree: gate: no-producer Worker · example-task \"worker\"\nFix it with bd, keep each bead's metadata (sp_owns, sp_consumes, sp_replaces, sp_needs) in line with it, then resubmit.\n- producer-after-consumer / missing-edge: the consumer is blocked by the producer, directly or through a chain, and the producer never waits on the consumer (turn the edge round, or move the boundary to an earlier bead);\n- no-producer: give the boundary one owner bead, or drop it from sp_consumes when it already exists outside the tree;\n- two-owners / seam-tests: one bead owns each file, symbol or replaced stub's tests (or a `Split file:` bead);\n- dangling-dependency: block the dependent on the superseded bead's replacement (bd dep add) or remove the edge;\n- no-progress: demote the epic back to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close its copy-of-itself child (bd close); never promote a task that owns one file;\n- dropped-part: a decomposed epic's children own all of its sp_owns between them: give the part to one child, or drop it from the epic's sp_owns when no child needs it;\n- structural: a sweep, blocker, fix or verify-elsewhere bead is the workflow's own, never design material: demote it to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close the children it was given (bd close);\n- cycle / outside-tree: break the cycle; file every task under the root epic with the flag triple;\n- environment: split the task. It keeps the criterion in the form this environment can prove (and sp_needs it meets); the rest becomes a bead labelled `verify-elsewhere` with no parent (-l verify-elsewhere -l verify-for:\u003croot-epic-id\u003e) that states the exact evidence still owed.\ngate: no-producer Worker · example-task \"worker\""
      },

@@ -47,8 +47,13 @@ const (
 // path, with the loop's disposition of them.
 func promoLedgerEffect(level, path string, review int, disposition string, issues []string) wf.Effect {
 	status := "open"
-	if disposition == ledgerParked {
+	key := wf.KeyOf("promo-ledger", level, fmt.Sprint(review))
+	switch disposition {
+	case ledgerParked:
 		status = ledgerParked
+	case "advisory":
+		status = "advisory"
+		key = wf.KeyOf("promo-ledger", level, fmt.Sprint(review), "advisory")
 	}
 	var body strings.Builder
 	for _, issue := range issues {
@@ -58,7 +63,7 @@ func promoLedgerEffect(level, path string, review int, disposition string, issue
 		body.WriteString("- (the review listed no findings)\n")
 	}
 	heading := fmt.Sprintf("## Review %d: %s", review, disposition)
-	return shell.Effect(wf.KeyOf("promo-ledger", level, fmt.Sprint(review)),
+	return shell.Effect(key,
 		shell.RunWith("bash", "-c", promoLedgerScript, "promo-ledger", effectRecordPath(path), heading, base64.StdEncoding.EncodeToString([]byte(body.String()))).InTemplate(wf.Template("{workdir}")))
 }
 

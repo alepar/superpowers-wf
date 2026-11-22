@@ -676,7 +676,8 @@ func TestContractProblemsFlagTheOldShapes(t *testing.T) {
 	if p := contractProblems(seat, reflect.TypeFor[oldVote]()); len(p) == 0 {
 		t.Error("the pre-fix {seat, confirm} vote passed the seat contract")
 	}
-	if p := contractProblems(seat, reflect.TypeFor[superauto.RoastSeatVote]()); len(p) != 0 {
+	currentSeat := seat + "\n- `obligation`: evidence\n- `requirement`: name\n- `failure`: observed\n- `directCheck`: existing check"
+	if p := contractProblems(currentSeat, reflect.TypeFor[superauto.RoastSeatVote]()); len(p) != 0 {
 		t.Errorf("RoastSeatVote: %v", p)
 	}
 	if p := contractProblems(dedupe, reflect.TypeFor[superauto.RoastDedupeGroups]()); len(p) != 0 {
