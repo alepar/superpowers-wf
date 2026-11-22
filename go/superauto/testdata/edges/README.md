@@ -198,8 +198,12 @@ WF_EDGES_JOURNALS=/path/to/super-workflow-e2e/runs:/path/to/super-workflow-e2e/e
 go test ./superauto -run '^TestEdgeInventoryRegenerate$' -count=1 -v -timeout 60m
 ```
 
-- `WF_EDGES_JOURNALS` lists colon-separated roots, scanned for
-  `journal.jsonl[.gz]`. Leave it unset to record no run evidence.
+- Set `WF_EDGES_JOURNALS` to a colon-separated list of `journal.jsonl[.gz]`
+  files or directories containing them. Each root must supply at least one
+  journal whose transitions resolve to the current inventory. A directory
+  symlink supplied as a root is resolved before scanning. A file root uses its
+  supplied name to determine the journal format. Identical journal copies count
+  once. To regenerate without journal evidence, set `WF_EDGES_JOURNALS=none`.
 - `WF_EDGES_CHECKER=0` skips the checker pass (seconds instead of minutes) and
   records no checker coverage. `WF_EDGES_CHECKER=keep` reuses the committed
   files' checker coverage, matched by edge id. Use the full run whenever a

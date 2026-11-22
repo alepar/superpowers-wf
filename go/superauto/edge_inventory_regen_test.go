@@ -10,6 +10,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -400,14 +401,160 @@ func replayFixtureRecords(path string) ([]wf.JournalRecord, error) {
 	return out, nil
 }
 
+func TestEdgeInventoryRegenerateRequiresJournalSources(t *testing.T) {
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("WF_EDGES_REGEN", "1")
+	t.Setenv("WF_EDGES_CHECKER", "0")
+
+	valid := t.TempDir()
+	journal := filepath.Join(valid, "journal.jsonl")
+	f, err := os.Create(journal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	enc := json.NewEncoder(f)
+	for _, r := range []wf.JournalRecord{
+		{Seq: 1, Kind: wf.JournalRunStarted, Data: json.RawMessage(`{"Def":"superauto"}`)},
+		{Seq: 2, Kind: wf.JournalAccepted, Data: json.RawMessage(`{"Plan":{"Steps":[{"From":"PreflightTracker","To":"PreflightCapability","Label":"bd --version and bd list succeed"}]}}`)},
+		{Seq: 3, Kind: wf.JournalTransition, State: "PreflightTracker", Data: json.RawMessage(`{"To":"PreflightCapability"}`)},
+	} {
+		if err := enc.Encode(r); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := f.Close(); err != nil {
+		t.Fatal(err)
+	}
+	empty, unrelated := t.TempDir(), t.TempDir()
+	if err := os.WriteFile(filepath.Join(unrelated, "journal.jsonl"), []byte(`{"Seq":1,"Kind":1,"Data":{"Def":"other"}}`+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	alias := filepath.Join(t.TempDir(), "pinned-evidence")
+	if err := os.Symlink(valid, alias); err != nil {
+		t.Fatal(err)
+	}
+	nested := t.TempDir()
+	if err := os.Symlink(valid, filepath.Join(nested, "nested-evidence")); err != nil {
+		t.Fatal(err)
+	}
+	plain, err := os.ReadFile(journal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	archive := filepath.Join(t.TempDir(), "journal-archive")
+	if err := os.WriteFile(archive, plain, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	fileAlias := filepath.Join(t.TempDir(), "journal.jsonl")
+	if err := os.Symlink(archive, fileAlias); err != nil {
+		t.Fatal(err)
+	}
+	mixed, invalidGzip := t.TempDir(), t.TempDir()
+	// Give the mixed root its own valid evidence, with a different checksum
+	// from the identical bytes that appear under two different encodings.
+	if err := os.WriteFile(filepath.Join(mixed, "journal.jsonl"), append([]byte("\n"), plain...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, root := range []string{mixed, invalidGzip} {
+		if err := os.WriteFile(filepath.Join(root, "journal.jsonl.gz"), plain, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	join := func(a, b string) string { return a + string(os.PathListSeparator) + b }
+	for _, tc := range []struct {
+		name, roots, wantError string
+		wantSources            int
+	}{
+		{"unset", "", "set WF_EDGES_JOURNALS", 0},
+		{"missing root", filepath.Join(empty, "missing"), "no journal sources", 0},
+		{"empty root after valid root", join(valid, empty), "no journal sources", 0},
+		{"unrelated journal", unrelated, "no journal sources", 0},
+		{"explicit none", "none", "", 0},
+		{"leading separator", join("", "none"), "WF_EDGES_JOURNALS", 0},
+		{"trailing separator", join("none", ""), "WF_EDGES_JOURNALS", 0},
+		{"separator only", join("", ""), "WF_EDGES_JOURNALS", 0},
+		{"duplicate evidence", join(valid, valid), "", 1},
+		{"directory symlink root", alias, "", 1},
+		{"file symlink root", fileAlias, "", 1},
+		{"nested symlink", nested, "no journal sources", 0},
+		{"invalid gzip before matching plain journal", join(mixed, valid), "", 2},
+		{"invalid gzip after matching plain journal", join(valid, invalidGzip), "no journal sources", 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			checkerDir := filepath.Join(dir, "testdata", "checker")
+			if err := os.MkdirAll(checkerDir, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(checkerDir, "sources.json"), []byte("[]\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			inventoryDir := filepath.Join(dir, edgeInventoryDir)
+			if err := os.MkdirAll(inventoryDir, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			const original = "original inventory\n"
+			inventory := filepath.Join(inventoryDir, EntrySuperAuto+".json")
+			if err := os.WriteFile(inventory, []byte(original), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			t.Setenv("WF_EDGES_JOURNALS", tc.roots)
+			cmd := exec.Command(exe, "-test.run=^TestEdgeInventoryRegenerate$")
+			cmd.Dir = dir
+			out, err := cmd.CombinedOutput()
+			data, readErr := os.ReadFile(inventory)
+			if readErr != nil {
+				t.Fatal(readErr)
+			}
+			if tc.wantError == "" {
+				if err != nil || string(data) == original {
+					t.Fatalf("regeneration should succeed; got %v\n%s", err, out)
+				}
+				var got edgeInventory
+				if err := json.Unmarshal(data, &got); err != nil {
+					t.Fatal(err)
+				}
+				if got.Sources == nil || len(got.Sources.Journals) != tc.wantSources {
+					t.Fatalf("sources = %+v, want %d recorded journals", got.Sources, tc.wantSources)
+				}
+				if tc.roots == alias && (strings.Join(got.Sources.JournalRoots, ",") != "pinned-evidence" || got.Sources.Journals[0] != "journal.jsonl") {
+					t.Fatalf("sources = %+v, want the supplied root name and a relative journal path", got.Sources)
+				}
+				if tc.roots == fileAlias && (strings.Join(got.Sources.JournalRoots, ",") != "journal.jsonl" || got.Sources.Journals[0] != ".") {
+					t.Fatalf("sources = %+v, want journal.jsonl as the root and . as the journal path", got.Sources)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(string(out), tc.wantError) {
+				t.Errorf("want regeneration error containing %q, got %v\n%s", tc.wantError, err, out)
+			}
+			if files, err := os.ReadDir(inventoryDir); err != nil || len(files) != 1 || string(data) != original {
+				t.Error("refused regeneration changed the inventories")
+			}
+		})
+	}
+}
+
 // TestEdgeInventoryRegenerate rewrites testdata/edges. Opt-in: it runs the
 // registered checker once per definition and scans every recorded journal
-// under WF_EDGES_JOURNALS (colon-separated roots; unset scans none).
+// under WF_EDGES_JOURNALS. Each root must supply journal evidence.
+// WF_EDGES_JOURNALS=none explicitly regenerates without journals.
 // WF_EDGES_CHECKER=0 skips the checker and keeps no checker coverage;
 // WF_EDGES_CHECKER=keep reuses the committed files' checker coverage.
 func TestEdgeInventoryRegenerate(t *testing.T) {
 	if os.Getenv("WF_EDGES_REGEN") != "1" {
 		t.Skip("set WF_EDGES_REGEN=1 to regenerate testdata/edges")
+	}
+	journalRoots := os.Getenv("WF_EDGES_JOURNALS")
+	if journalRoots == "" {
+		t.Fatal("set WF_EDGES_JOURNALS to the journal roots, or use WF_EDGES_JOURNALS=none to regenerate without journals")
+	}
+	var roots []string
+	if journalRoots != "none" {
+		roots = filepath.SplitList(journalRoots)
 	}
 	src := routeLabelSources(t)
 	refs := corpusRefs(t)
@@ -454,46 +601,73 @@ func TestEdgeInventoryRegenerate(t *testing.T) {
 		}
 	}
 
-	// Recorded journals.
-	seenJournal := map[string]bool{} // identical copies (runs/ and evidence/) count once
-	if roots := os.Getenv("WF_EDGES_JOURNALS"); roots != "" {
-		for _, root := range strings.Split(roots, ":") {
-			var journals []string
-			_ = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
-				if err == nil && !d.IsDir() && (d.Name() == "journal.jsonl" || d.Name() == "journal.jsonl.gz") {
-					journals = append(journals, p)
-				}
-				return nil
-			})
-			sort.Strings(journals)
-			for _, p := range journals {
-				sum, err := fileSHA256(p)
-				if err != nil || seenJournal[sum] {
-					continue
-				}
-				seenJournal[sum] = true
-				recs, err := readJournalFile(p)
-				if err != nil || len(recs) == 0 || recs[0].Kind != wf.JournalRunStarted {
-					continue
-				}
-				var d struct{ Def string }
-				_ = json.Unmarshal(recs[0].Data, &d)
-				inv := byDef[d.Def]
-				if inv == nil {
-					continue
-				}
-				rel, _ := filepath.Rel(root, p)
-				rel = filepath.ToSlash(rel)
-				ix := newEdgeIndex([]*edgeInventory{inv})
-				resolved, unresolved := recordTaken(ix, journalTransitions(recs, ""), rel, refs, false)
-				if resolved > 0 {
-					inv.Sources.Journals = append(inv.Sources.Journals, rel)
-				}
-				t.Logf("%s: %s resolved=%d unresolved=%d", d.Def, rel, resolved, unresolved)
+	// Identical bytes can decode differently depending on the file suffix.
+	// Overlapping roots can still use the same decoded evidence, counted once.
+	type journalKey struct {
+		checksum string
+		gzip     bool
+	}
+	journalSources := map[journalKey]bool{}
+	for _, root := range roots {
+		if root == "" {
+			t.Fatal("WF_EDGES_JOURNALS contains an empty root")
+		}
+		walkRoot := root
+		info, err := os.Stat(root)
+		if err == nil && info.IsDir() {
+			// WalkDir needs the target of a directory symlink. A file
+			// keeps its supplied name for selection and decoding.
+			walkRoot, err = filepath.EvalSymlinks(root)
+		}
+		if err != nil {
+			t.Fatalf("WF_EDGES_JOURNALS root %q has no journal sources: %v", root, err)
+		}
+		var journals []string
+		_ = filepath.WalkDir(walkRoot, func(p string, d fs.DirEntry, err error) error {
+			if err == nil && !d.IsDir() && (d.Name() == "journal.jsonl" || d.Name() == "journal.jsonl.gz") {
+				journals = append(journals, p)
 			}
-			for _, inv := range invs {
-				inv.Sources.JournalRoots = append(inv.Sources.JournalRoots, filepath.Base(filepath.Clean(root)))
+			return nil
+		})
+		sort.Strings(journals)
+		hasSources := false
+		for _, p := range journals {
+			sum, err := fileSHA256(p)
+			if err != nil {
+				continue
 			}
+			key := journalKey{checksum: sum, gzip: strings.HasSuffix(p, ".gz")}
+			if resolved, scanned := journalSources[key]; scanned {
+				hasSources = hasSources || resolved
+				continue
+			}
+			journalSources[key] = false
+			recs, err := readJournalFile(p)
+			if err != nil || len(recs) == 0 || recs[0].Kind != wf.JournalRunStarted {
+				continue
+			}
+			var d struct{ Def string }
+			_ = json.Unmarshal(recs[0].Data, &d)
+			inv := byDef[d.Def]
+			if inv == nil {
+				continue
+			}
+			rel, _ := filepath.Rel(walkRoot, p)
+			rel = filepath.ToSlash(rel)
+			ix := newEdgeIndex([]*edgeInventory{inv})
+			resolved, unresolved := recordTaken(ix, journalTransitions(recs, ""), rel, refs, false)
+			if resolved > 0 {
+				inv.Sources.Journals = append(inv.Sources.Journals, rel)
+				journalSources[key] = true
+				hasSources = true
+			}
+			t.Logf("%s: %s resolved=%d unresolved=%d", d.Def, rel, resolved, unresolved)
+		}
+		if !hasSources {
+			t.Fatalf("WF_EDGES_JOURNALS root %q has no journal sources that resolve to inventory edges", root)
+		}
+		for _, inv := range invs {
+			inv.Sources.JournalRoots = append(inv.Sources.JournalRoots, filepath.Base(filepath.Clean(root)))
 		}
 	}
 
