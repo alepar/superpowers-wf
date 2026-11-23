@@ -3,7 +3,7 @@
 Use this template for the step-back pass of a roast fix loop: after a roast round's report is read
 and before any fix work for that round starts. It asks one question: would a higher-level
 correction of the design or approach dissolve findings that local fixes keep failing to close?
-**Model tier: strong** (top where available; harness {{harness}}, tier map {{resolvedModels}}). Fresh context, and never the agent that authors the fixes.
+Use a fresh context with an agent independent of the fixes.
 
 Two loops dispatch it, with different artifacts; everything else is identical:
 
@@ -35,17 +35,16 @@ stepBack<Design|Code>-round-<N>: redesign — <applied | parked | declined>: <de
 
 `<N>` is the roast round number. The caller also writes the `local — gate not computable: <reason>`,
 `redesign — forced: step-back record rejected: <reject lines>` and `local — redesign declined by human`
-forms itself (the `local` forms where it decides them; the forced form from its branch item); a
-`patch` in an older record is read as `local`. The result's `clusters` are
-machine-read by the caller: `super-auto`'s scope filter decides each cluster as a unit, and each
-cluster is fixed as one task carrying its `rule:`. `applied` = the redesign cycle was started,
+forms itself (the `local` forms where it decides them and the forced form from its branch item).
+The code fix loop reads the result's `clusters` when grouping in-scope work into tasks carrying
+their `rule:`. `applied` = the redesign cycle was started,
 written with its record (an aborted cycle's line stays `applied`; its record says `aborted — …`);
 `parked` = the redesign is not carried out this round and is surfaced at the loop exit: outside the
 root goal/non-goals in an autonomous run, redesign budget spent, or the budget-spent thrash exit
 (the park text or the exit summary says which); `declined` = the human chose local.
 
 ```
-Task tool (general-purpose), model tier: strong:
+Task tool (general-purpose):
   description: "step-back review: [ROOT_TOPIC] round [N]"
   prompt: |
     You are reviewing a [MODE] fix loop from one level up. An adversarial roast has reviewed this
@@ -64,10 +63,10 @@ Task tool (general-purpose), model tier: strong:
 
     On an ordinary round your decision is a recommendation, and `local` is a normal answer. On a
     forced step-back round the fix loop's depth schedule makes this round its cycle's step-back,
-    and the caller takes a `redesign` as given: look hard for the design decision that owns the
-    open findings. Answer `local` there only when no decision does, and justify it in `pattern`
-    and `summary` from the ledger's recurrence pattern: the findings that keep coming back, or
-    why none do.
+    and the caller takes a `redesign` as given. Identify the design decision that owns the open
+    findings and which findings a change to it would dissolve. Answer `local` only when no
+    decision owns the findings, and justify it in `pattern` and `summary` using the ledger's
+    recurrence pattern. Name the findings that keep coming back or explain why none do.
 
     Cross-check conflicts: [CONFLICTS_PATH — "none", or the path of this round's conflicts file]
 
@@ -112,8 +111,8 @@ Task tool (general-purpose), model tier: strong:
     - `defect-type`: a finding touches an interface, a contract, shared data or externally
       observable behaviour, rather than an algorithm or internal structure.
 
-    When the ledger names a mechanical trigger, look hard for an owning decision; if there is
-    none, answer `local` and say why in `pattern` and `summary`. A
+    When the ledger names a mechanical trigger, check for an owning decision. If none owns
+    the findings, answer `local` and say why in `pattern` and `summary`. A
     `redesign` must name the owning decision (in `changes:`): ask which design decision owns these
     findings, and whether it should change. Keep it targeted: change the one decision that
     generates the findings, not the whole design.
@@ -125,7 +124,7 @@ Task tool (general-purpose), model tier: strong:
 
     ## Product Done
 
-    In an obligation-enabled run, read the accepted requirement baseline and the current acceptance evidence already in the run records. Only admitted findings can drive recurrence, required local fixes, or redesign. If the requested outcome for this stage has been demonstrated at the current artifact and there are no admitted open findings, return `decision: "product-done"` with `receipts`, one current row per accepted requirement ID in the root spec’s baseline. Each row has `requirement` (copy the exact ID, such as `B1`), `identity` (the exact current reviewed commit), and `evidence` (reference to the existing passing check or recorded worked design scenario at that commit). Keep normal stage requirements and human acceptance. In a design pass this means the design can proceed to implementation. Use the ordinary local or redesign decision when evidence is missing or stale, or when the reviewed artifact has no commit that identifies it. This step stays read-only.
+    In an obligation-enabled run, read the accepted requirement baseline and the current acceptance evidence already in the run records. Only admitted findings can drive recurrence, required local fixes, or redesign. If the requested outcome for this stage has been demonstrated at the current artifact and there are no admitted open findings, return `decision: "product-done"` with `receipts`, one current row per accepted requirement ID in the root spec’s baseline. Each row has `requirement` (copy the exact ID, such as `B1`), `identity` (the exact current reviewed commit), and `evidence` (reference to the existing passing check or recorded worked design scenario at that commit). Keep normal stage requirements and human acceptance. In a design pass this means the design can proceed to implementation. Use the ordinary local or redesign decision when evidence is missing or stale, or when the reviewed artifact has no commit that identifies it.
 
     ## Output contract (exact — return one JSON object matching this shape, no prose outside it)
 
@@ -149,8 +148,6 @@ Task tool (general-purpose), model tier: strong:
 
     Your `dissolves` and `remains` may name only keys listed in [KEYS_FILE]. The caller renders the
     step-back record from this object; you write no file.
-
-    Follow the conditions above for `redesign` and `receipts`. The `notes` field is optional.
 
     FINAL ANSWER: your structured result is the whole answer. Return every field your schema or output template defines, in full, and add no prose summary beside it.
 ```

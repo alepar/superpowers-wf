@@ -1,7 +1,7 @@
 # Planner Subagent Prompt Template
 
-Use this template when dispatching the epic planner in autonomous beads mode. **Model: opus**
-(planning is judgment-heavy). This is a **once-per-epic dispatch, then append-only on refill** —
+Use this template when dispatching the epic planner in autonomous beads mode.
+This is a **once-per-epic dispatch, then append-only on refill** —
 not a per-ready-task dispatch inside the main coordinator loop. See `coordinator-workflow.md`'s
 "Plan materialization" for why the planner sits in `config.models` even though it isn't one of
 the arrows in the per-task pipeline.
@@ -18,7 +18,7 @@ absolute command `bash <skills root>/super-code/scripts/tree-deps <epic id>`. `[
 absolute command `bash <skills root>/super-code/scripts/task-surface`.
 
 ```
-Task tool (general-purpose), model: opus:
+Task tool (general-purpose):
   description: "Plan epic [epic id]: [epic name]"
   prompt: |
     You are materializing the implementation plan for a beads epic into a plan file that

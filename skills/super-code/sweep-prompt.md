@@ -1,8 +1,8 @@
 # Sweep Prompt
 
-The one full-suite measurement of an epic's integration branch, taken once when the run
-finishes. **Model tier: standard, low effort** (harness {{harness}}; tier map {{resolvedModels}}). The final reviewer reads your one line as the branch's
-only full-suite measurement, so report what the command did and nothing else.
+Measure the epic's integration branch once when the run finishes. The final reviewer uses
+your reply as the branch's only full-suite measurement. You are read-only apart from the
+command's own outputs and the redirected log. Return the result as run in the format below.
 
 ## Inputs
 
@@ -15,7 +15,7 @@ only full-suite measurement, so report what the command did and nothing else.
 
 1. In [WORKTREE], at the current tip of [INTEGRATION_BRANCH], record `git rev-parse HEAD`
    first. That is the tip you measure.
-2. Run EXACTLY the command [SWEEP_COMMAND]: unchanged, no added or removed selections, no
+2. Run [SWEEP_COMMAND] exactly as given, with no added or removed selections and no
    retries of individual tests.
 3. Run to completion. When the command may outlast your shell tool's timeout, start it with your
    harness's own background-task tool, its output redirected to a file, and wait for that tool's
@@ -37,8 +37,6 @@ only full-suite measurement, so report what the command did and nothing else.
    `<tip sha7> — PASS|FAIL — <one-line detail>; command: <the exact command>`
 6. The measurement covers the landed subset: the code of an escalated or pending-retry task is
    not in the tip. Name each such task id in the line as `not in this measurement`.
-
-Do not fix anything, do not re-run selectively, do not interpret.
 
 ## Output contract
 

@@ -1,8 +1,8 @@
 # Hand-assembly prompt (super-roast args, when the assembler script cannot run)
 
-You assemble super-roast's engine args by hand, because `assemble-args` reported that node is
-unavailable. You write one JSON file and acknowledge completion. You review nothing, dispatch nothing and
-run no scout: the pipeline reads your file and runs the round from it. **Model tier: light** (harness {{harness}}; tier map {{resolvedModels}}).
+When `assemble-args` reports that Node is unavailable, assemble the engine args
+in `[ARGS_PATH]` and return only `{}`. Your role is assembly. Leave artifact review and
+scout dispatch and execution to the pipeline.
 
 ## Inputs
 
@@ -32,7 +32,7 @@ files, in this order. The script `assemble-args` would have produced the same ob
 2. Config. Start from `remainderCap: 50` and `iterationCap: 3`. PR mode adds `coreLanes`: `correctness`,
    `security`, `premortem`, `simplicity-design`, `hot-path-perf`, `concurrency-async`. Design mode adds
    `coreLenses`: `premortem`, `completeness`, `yagni`, `failure-mode`, `feasibility`, and `widenLenses`:
-   `security`, `maintainer` (added only when triage names no domain). Set `models` to the
+   `security`, `maintainer` (retained in args for compatibility). Set `models` to the
    run's concrete model for each role's tier, read from the tier map `{{resolvedModels}}` (JSON, tier to model;
    harness `{{harness}}`): triage `standard`, scout `strong`, dedupe `top`, judge `standard`, reporter `top`.
    Write a model name only if it is a value in that map; a tier the map lacks (or an empty map) keeps its tier name. In a late round, add
@@ -93,7 +93,7 @@ files, in this order. The script `assemble-args` would have produced the same ob
 9. Check before writing: no marker named above is left in any prompt (a leftover is a mistake: find the
    block you missed), and no value in the object is a function or anything that JSON cannot hold.
 10. Write the object to `[ARGS_PATH]` as indented JSON followed by a newline, creating the directory if
-    needed. Never write anywhere else.
+    needed. Write only that file. The pipeline reads the args from this path.
 
 ### Placeholder tokens
 
@@ -110,15 +110,3 @@ pass, so an inserted value is never re-scanned for later tokens. The tokens, by 
 | `prompts.reporter` | PACKETS_JSON, PROFILE, PRIOR_REPORT, PUNCH_LISTED, UNLANDED, COVERAGE_JSON, COVERAGE_LINE, SEAT_AGREEMENT, MODE, ITERATION, INPUTS (INDEPENDENCE is the one you render, as in step 7) |
 
 `prompts.triage` carries the AMEND_SCOPE token. A function anywhere in the args makes the pipeline unrunnable.
-
-### Late-round stance
-
-A late round has a prior report or is a scoped amendment. Its scouts get the mirror-image stance and the materiality bar, so
-that a scout does not re-raise what the prior round settled; round 1 scouts get high recall.
-
-## Output contract
-
-Return the empty JSON object `{}`, nothing else. The engine already knows `[ARGS_PATH]`.
-
-The file at that path is the real deliverable: the pipeline reads `profile`, `priorReport`, `punchListed`,
-`prompts`, `config` and `reviewReadiness` back from it.

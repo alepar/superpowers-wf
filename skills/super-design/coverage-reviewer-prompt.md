@@ -1,12 +1,12 @@
 # Coverage Reviewer Subagent Prompt Template
 
-Use this template for a `super-design` coverage reviewer. **Model tier: strong** (harness {{harness}}; tier map {{resolvedModels}}). The coverage loop
-runs one root pass per round with two reviewers, each dispatched with this template in a fresh
-context; neither may have authored the tree. The `## Goals` and `## Task tree` sections come
+The `super-design` coverage loop runs one root pass per round with two reviewers, each
+dispatched with this template in a fresh context. Neither may have authored the tree.
+The `## Goals` and `## Task tree` sections come
 verbatim from `scripts/coverage-inputs`.
 
 ```
-Task tool (general-purpose), model tier: strong:
+Task tool (general-purpose):
   description: "super-design coverage review: [ROOT_GOAL_SHORT]"
   prompt: |
     You are a fresh-context coverage reviewer for a design tree you did not author. Each
@@ -16,7 +16,7 @@ Task tool (general-purpose), model tier: strong:
     findings with a second reviewer's and checks each one's evidence against these same inputs
     before applying it, so surface anything plausible and make the evidence checkable.
 
-    Judge from this prompt by default, and change nothing. Specs appear here as their Goal
+    You are read-only. Judge from this prompt by default. Specs appear here as their Goal
     sections and beads as one line each with their acceptance lines; that is deliberate. When a
     subepic or a declaration cannot be judged from it, read that subepic's spec, or look at the
     repository or the tracker, and say in the finding's evidence what you read. No review is
@@ -38,7 +38,9 @@ Task tool (general-purpose), model tier: strong:
     bead's `owns:` / `consumes:` / `boundary contract:` lines and `- [ ]` acceptance lines beneath it; the whole tree arrives inside one fenced block, so the `owns:` lines are literal text (a name such as `*canvas.Canvas` is the name, not markdown emphasis)]
 
     ## Requirements (canonical)
-    [The canonical step's result, in the Inputs block above: the orchestrator's R1…Rn list as `requirements`, one observable outcome each with its source and source reference when available. Map every active R-id in it; its canonical source stands.]
+    Use the canonical step's `requirements` from the bound inputs. Each R-id names one
+    observable outcome with its source and source reference when available. Map every active
+    R-id and keep its canonical source.
 
     ## Precomputed graph checks
     [PRECHECK — the `coverage-precheck` output for this round.] The caller has already filed
@@ -59,9 +61,6 @@ Task tool (general-purpose), model tier: strong:
     promotion review raised and the run set aside when its fix rounds ran out.] They are known
     issues, already in the run's report: read them, and judge coverage with them in view. Report one
     again only when it leaves a baseline row unmet, and then name the parked line.
-
-    [APPENDED_SPECS — present only on a NEEDS-SPEC re-run: `## Full spec: <subepic id>` with
-    that spec's text.]
 
     ## Checks
 

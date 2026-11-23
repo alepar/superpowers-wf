@@ -1056,7 +1056,10 @@ async function main() {
 
   scenario('templates: implementer and reviewer carry the D4 contract')
   {
-    check(/COMMIT IS THE LAST STEP/.test(implementerTemplate) && /git status --short/.test(implementerTemplate), 'implementer: commit last, clean tree')
+    check(/Run the final test before committing/.test(implementerTemplate)
+      && /git status --short/.test(implementerTemplate)
+      && /Finish commits, the report and the result before submitting/.test(implementerTemplate),
+    'implementer: test before committing, clean tree and report before submit')
     {
       const commitSec = implementerTemplate.split('## Commit')[1]?.split('\n## ')[0] ?? ''
       check(/unless step 0 reported stacked/.test(commitSec) && commitSec.includes('`git rebase [INTEGRATION_BRANCH]`') && commitSec.includes('`git merge-base [INTEGRATION_BRANCH] HEAD`') && /A stacked branch is never rebased/.test(commitSec), 'implementer: an unstacked task rebases onto the integration tip after committing and reports the new merge-base; a stacked one does not', commitSec)

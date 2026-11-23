@@ -19,9 +19,8 @@ including structural sweep children (as leaves). Each row has `id`, `verdict`
 `size` or `open-questions`; a split uses `bottleneck` and adds `artifact` and
 `remainder`, naming both halves. Return rows in dependency order. An optional row `size` is a COMPLETE corrected declaration with `files`, `criteria`,
 `interfaces` and `open_questions`; omission accepts the persisted declaration. Explain
-any correction in `reason`. The engine
-computes promotions from the accepted or corrected size, not the proposed verdict; there is no separate promoted list or
-split flag. `issues` carries every ISSUES finding with its evidence for
+any correction in `reason`. The engine computes promotions from the accepted or corrected size.
+`issues` carries every ISSUES finding with its evidence for
 the separate repair unit. Reviews are read-only; the engine applies promotions
 and clears the local marker after checked effects succeed.
 
@@ -43,7 +42,7 @@ Task tool (general-purpose):
     ## Child task list
     [for each child task: id/title, short description, files-touched hint, and the ids it
     depends on, plus its persisted size {files, criteria, interfaces, open_questions}
-    — deps are required input: the SPLIT test below counts each task's dependents
+    — deps are required input: the `split` test below counts each task's dependents
     from them]
 
     ## Ancestor goals (root → this spec)
@@ -54,7 +53,8 @@ Task tool (general-purpose):
 
     ## Per-task verdict
 
-    Verify each persisted declaration against the provided spec and task scope:
+    Derive each task's scope from the spec and the supplied task details, then check its persisted
+    declaration against that scope:
     `files` is the complete list of concrete repo-relative paths created or changed,
     including tests; `criteria` is the positive acceptance checklist count;
     `interfaces` lists added public symbols, commands or endpoints; `open_questions`
@@ -74,19 +74,17 @@ Task tool (general-purpose):
     count and tight coupling do not change it. Structural integration sweeps remain leaves: they own no implementation
     files themselves; their dependency set is not their changed-file set.
 
-    `SPLIT` is narrower and fires only when BOTH hold — do not size-police tasks that gate
-    nothing:
+    Propose `split` only when both tests hold:
 
     - **Bottleneck test:** two or more other children list this task in their deps.
     - **Oversize test:** the task bundles its unblocking artifact (the interface, schema, or
       mechanism its dependents actually consume) together with separable work — polish, tests
       beyond the artifact's own acceptance, migration of remaining call sites.
 
-    A `SPLIT` verdict's rationale MUST name both halves: the minimal unblocking artifact, and
-    the deferrable remainder. A task that gates ≥2 dependents but is already minimal is a
-    `LEAF` when within the caps and without open questions — gating alone is not a
-    finding. A `split/bottleneck` row proposes those two halves; it cannot suppress
-    promotion when the accepted size exceeds a cap or contains an open question.
+    A `split` row's reason names both halves: the minimal unblocking artifact and the
+    deferrable remainder. A task that gates two or more dependents and is already minimal
+    is a `leaf` when within the caps and without open questions. A `split/bottleneck` row
+    cannot suppress promotion when the accepted size exceeds a cap or contains an open question.
 
     ## Decomposition verdict
 
@@ -107,7 +105,7 @@ Task tool (general-purpose):
     "test":"none"|"size"|"open-questions"|"bottleneck","reason":...}.
     A split adds `artifact` and `remainder`. A correction adds the complete `size`
     object; omission accepts the persisted size. `issues` contains decomposition
-    findings with evidence. There is no separate promoted-id list.
+    findings with evidence.
 ```
 
 **Reviewer returns:** one checked row per child, optional complete size corrections,
@@ -115,4 +113,4 @@ and a decomposition verdict with evidence. The engine computes promotions.
 
 ## Required repair demands
 
-When the input has `requireObligation: true`, return each `ISSUES` demand as a `demands` row with `reason` and an optional `obligation`. For required work the obligation names the accepted requirement in `requirement`, the supported failure in `failure`, and the direct check tried first in `directCheck`. Include other issues without an obligation so they stay visible. Use only the structured demands for this mode. The legacy issues strings are advisory. Treat proposed work-producing promotions and splits the same way, and attach the obligation to their verdict row.
+When the input has `requireObligation: true`, return each `ISSUES` demand as a `demands` row with `reason` and an optional `obligation`. For required work the obligation names the accepted requirement in `requirement`, the supported failure in `failure`, and the direct check tried first in `directCheck`. Include other issues without an obligation so they stay visible. The engine takes required repair demands from the structured rows. The `issues` strings are advisory in this mode. Treat proposed work-producing promotions and splits the same way, and attach the obligation to their verdict row.

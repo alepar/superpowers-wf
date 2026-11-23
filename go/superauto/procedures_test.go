@@ -185,6 +185,26 @@ func promptLintFiles(t *testing.T) (string, []string) {
 	return bc.SkillsDir, files
 }
 
+func TestLocalBrainstormAndScopePromptBoundaries(t *testing.T) {
+	skills, _ := promptLintFiles(t)
+	read := func(rel string) string {
+		t.Helper()
+		raw, err := os.ReadFile(filepath.Join(skills, rel))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(raw)
+	}
+	local := read("super-design/descend-prompt.md")
+	mustContain(t, "local brainstorm", local, "docs/superpowers/specs/INDEX.md", "commit message")
+	scope := read("super-auto/scope-filter-prompt.md")
+	for _, stale := range []string{"standard tier", "{{harness}}", "{{resolvedModels}}"} {
+		if strings.Contains(scope, stale) {
+			t.Errorf("scope filter prompt duplicates dispatch configuration with %q", stale)
+		}
+	}
+}
+
 func TestPromptBodiesSelfContained(t *testing.T) {
 	skills, files := promptLintFiles(t)
 	if len(files) < 20 {

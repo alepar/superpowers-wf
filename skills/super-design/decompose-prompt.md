@@ -1,6 +1,8 @@
 # Decompose prompt
 
-You split a committed spec into the beads that implement it, connect them, and file them in the bead tracker. You do not review the split (a separate promotion review follows) and you do not ask the human anything.
+Split a committed spec into the beads that implement it, connect them, and file them in the
+tracker. Limit decomposition changes to tracker records. The committed specification is read-only.
+A separate promotion review follows. Ask the human nothing.
 
 ## Inputs
 
@@ -88,16 +90,12 @@ otherwise more than `[LEAF_MAX_FILES]` files, `[LEAF_MAX_CRITERIA]` criteria or
 cap. Within every cap and without open questions means `leaf/none`. Cohesion
 helps choose the split, but cannot waive caps. Declare the actual scope.
 
-Worked declarations (historical tasks re-expressed in this schema, not historical
-promotion outcomes; comparisons below use the default caps 8/12/6):
+Worked declarations using the default caps of 8 files, 12 criteria and 6 interfaces:
 
-<!-- Provenance: kept p1-design-claude Harbor Notes tree-dump.json, hbc-2ym.1 and
-hbc-2ym.4; source paths and original records in evidence/sizing/prompt-pressure.json. -->
-
-- **Ordinary leaf — Markdown subset renderer (`hbc-2ym.1`):**
+- **Ordinary leaf — Markdown subset renderer:**
   `size: {"files":["internal/markdown/markdown.go","internal/markdown/markdown_test.go"],"criteria":4,"interfaces":["markdown.Render"],"open_questions":[]}`.
   Two files, four checklist items, one public function: `leaf/none`.
-- **Above caps — site.Server seam, layout, routes and entry point (`hbc-2ym.4`):**
+- **Above caps — site.Server seam, layout, routes and entry point:**
   `size: {"files":["embed.go","cmd/harbor/main.go","internal/site/server.go","internal/site/render.go","internal/site/errors.go","internal/site/pages.go","internal/site/contact.go","internal/site/static.go","internal/site/middleware.go","internal/site/server_test.go","templates/layout.html","templates/error.html","templates/home.html","templates/events.html","templates/event.html","templates/visit.html","templates/contact.html","static/site.css"],"criteria":9,"interfaces":["harbor.Files","site.Config","site.Server","site.New","(*site.Server).Handler","cmd/harbor","GET /{$}","GET /events","GET /events/{slug}","GET /visit","GET /contact","POST /contact","GET /static/","/ catch-all"],"open_questions":[]}`.
   Eighteen files already exceed eight: `promote/size`, even though the work is
   coupled and called a seam contract. Its bottleneck may also need a split;
@@ -150,7 +148,7 @@ Record `class: P|V|N` (choose one) and `requirement`, `failure`, and `directChec
 
 **A feasibility spike has a usable negative outcome.** State the result it records on either outcome and the feasible implementation and checks that can follow a negative result. Keep the original requirement, build the feasible observable behavior, and record the unsupported condition in an evidence-backed coverage entry as `changed` or `unmet`. Keep the criterion's original wording and mark it unsatisfied. Check what the feasible path actually delivers. Gate a consumer only on an artifact it actually needs to proceed. A negative result never makes the consumer wait for proof of the unsupported condition.
 
-**The tree stops at merge-ready.** Decompose only work that is finished when the code is written, reviewed and merged. Operational follow-on (activating something in production, running a live campaign, monitoring a rollout) is not part of this tree, even when the goal implies it. When the goal reaches past the merge, say so in the spec's own follow-on section and leave those tasks out.
+**The tree stops at merge-ready.** Decompose only work that is finished when the code is written, reviewed and merged. Operational follow-on (activating something in production, running a live campaign, monitoring a rollout) is not part of this tree, even when the goal implies it. Use the spec's follow-on section for context and leave post-merge work out of the tree.
 
 **Check the graph's shape before moving on.** Execution rounds are about the longest dependency chain. Run `bash [GRAPH_SHAPE_SCRIPT] <root-epic-id>` after filing. A wide body with a long thin tail (a finishing layer written as wire-up, verify, polish) is a decomposition smell: tails usually re-decompose into per-feature integration beads that run abreast. A tail whose beads all declare the same file serializes on the hot-file cap regardless of what the graph permits. Decide which here:
 

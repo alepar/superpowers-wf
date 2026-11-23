@@ -35,7 +35,7 @@ with a friction log invoked the roast, is appended to that log.
 - **Manual fan-out**, same stage order, same prompts (dispatch the
   strings `assemble-args` puts in `args.prompts`), **same bounds** as the engine:
   1. Dispatch the triage subagent (sonnet) and the core scouts (opus) together; when triage
-     returns, dispatch the scouts it adds (activated lanes, or domain/widened lenses). Drop a
+     returns, dispatch the scouts for its activated PR lanes or named design domains. Drop a
      lane name with no prompt and record it as an unknown lane (not a dead scout). Count scout
      non-responses as coverage loss (never silently dropped).
   2. If there are raw findings, number them (`id` = position) and dispatch one dedupe subagent
@@ -147,9 +147,8 @@ orchestrator **before** the script runs — so `prompts.scouts['domain:queueing'
 pre-populated for a domain nobody knew about yet. The orchestrator therefore supplies **one**
 `scoutDomainTemplate` string (the `Lens: domain:<name>` assembly from
 `./scout-prompts-design.md`, carrying a literal `{{DOMAIN}}` token), and the script `fill()`s it
-per triaged domain exactly as it fills seat and dedupe prompts. Without this, naming domains
-would both suppress `config.widenLenses` **and** yield undispatchable scouts — making a triage
-that found domains strictly weaker than one that found none.
+per triaged domain exactly as it fills seat and dedupe prompts. A design triage with
+`domains: []` adds no domain scouts. The core lens list still applies.
 
 **`{{MODE}}` / `{{ITERATION}}` / `{{INPUTS}}`** carry the three report-header facts the reporter
 cannot derive from packets: `args.mode`, `args.iteration` rendered as `N of <cap>` for a number

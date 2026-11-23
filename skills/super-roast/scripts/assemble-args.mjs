@@ -373,4 +373,4 @@ if (report && !opt.quiet) console.log(`report: ${report}`)
 const roster = config[rosterKey]
 const conditional = Object.keys(prompts.scouts).filter(n => !roster.includes(n) && !(config.widenLenses ?? []).includes(n))
 process.stderr.write(`round: ${iteration} (${late ? 'late: materiality bar + regression' : 'round 1: high recall'}) · core ${roster.join(', ')}` +
-  (mode === 'pr' ? ` · conditional ${conditional.join(', ')}` : ` · widen ${(config.widenLenses ?? []).join(', ')} · domain template`) + '\n')
+  (mode === 'pr' ? ` · conditional ${conditional.join(', ')}` : ' · domain template') + '\n')

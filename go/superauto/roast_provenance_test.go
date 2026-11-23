@@ -102,16 +102,29 @@ func TestAssembledRoastPromptBoundaries(t *testing.T) {
 	if err != nil {
 		t.Skip("node unavailable")
 	}
+	prior := filepath.Join(t.TempDir(), "prior.md")
+	if err := os.WriteFile(prior, []byte("# Earlier review\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	prArgs := []string{"--diff-stat", "M a.go"}
+	designArgs := []string{"--spec", "docs/spec.md", "--context", "Epic bd-1"}
 	for _, tc := range []struct {
-		mode string
-		args []string
+		mode  string
+		round string
+		args  []string
 	}{
-		{"pr", []string{"--diff-stat", "M a.go"}},
-		{"design", []string{"--spec", "docs/spec.md", "--context", "Epic bd-1"}},
+		{"pr", "1", prArgs},
+		{"pr", "2", prArgs},
+		{"design", "1", designArgs},
+		{"design", "2", designArgs},
 	} {
-		t.Run(tc.mode, func(t *testing.T) {
-			cmd := exec.Command(node, append([]string{"../../skills/super-roast/scripts/assemble-args.mjs",
-				"--mode", tc.mode, "--inputs", "review target"}, tc.args...)...)
+		t.Run(tc.mode+"/round-"+tc.round, func(t *testing.T) {
+			argv := append([]string{"../../skills/super-roast/scripts/assemble-args.mjs",
+				"--mode", tc.mode, "--inputs", "review target", "--iteration", tc.round}, tc.args...)
+			if tc.round == "2" {
+				argv = append(argv, "--prior-report", prior)
+			}
+			cmd := exec.Command(node, argv...)
 			var stderr bytes.Buffer
 			cmd.Stderr = &stderr
 			body, err := cmd.Output()
@@ -135,11 +148,35 @@ func TestAssembledRoastPromptBoundaries(t *testing.T) {
 				if !strings.Contains(prompt, "what made it suspicious") || !strings.Contains(prompt, "what to check") {
 					t.Errorf("%s scout lacks the instruction to record why and what to check", lane)
 				}
-				if strings.Contains(prompt, "Pragmatism filter") || strings.Contains(prompt, "and prove") {
-					t.Errorf("%s scout retains its old stance or lane filter", lane)
+				for _, obsolete := range []string{"Pragmatism filter", "and prove", "Report a serious defect there anyway"} {
+					if strings.Contains(prompt, obsolete) {
+						t.Errorf("%s scout retains obsolete guidance %q", lane, obsolete)
+					}
+				}
+				switch tc.round {
+				case "1":
+					mustContain(t, lane, prompt, "## High recall", "Report every defensible finding")
+					if strings.Contains(prompt, "## Materiality bar") {
+						t.Errorf("%s scout applies the late materiality bar on round one", lane)
+					}
+				case "2":
+					mustContain(t, lane, prompt, "## Materiality bar", "(a) NEW", "(b) one you would defend")
+					if strings.Contains(prompt, "## High recall") {
+						t.Errorf("%s scout applies the first-round recall rule on round two", lane)
+					}
 				}
 			}
+			if tc.round == "2" && args.Prompts.Scouts["regression"] == "" {
+				t.Error("round two lacks a regression scout")
+			}
 			if tc.mode == "design" {
+				if strings.Contains(stderr.String(), " · widen ") {
+					t.Error("design assembler advertises extra lenses absent from dispatch")
+				}
+				if tc.round == "2" {
+					mustContain(t, "regression scout", args.Prompts.Scouts["regression"],
+						"lead predating the fixes meets the round-wide reporting rules", "outside this lens in `evidence`")
+				}
 				mustContain(t, "domain scout", args.Prompts.ScoutDomainTemplate,
 					"<review_sections>\n{{REVIEW_SECTIONS}}\n</review_sections>", "<requirements>\nEpic bd-1\n</requirements>")
 				mustContain(t, "triage generic result", args.Prompts.Triage, "domains: []")

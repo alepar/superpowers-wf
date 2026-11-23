@@ -1,6 +1,6 @@
 # Scope-filter prompt
 
-Dispatched once per fix-loop round (standard tier, read-only; harness {{harness}}, tier map {{resolvedModels}}) at phase 5, before any confirmed finding is filed as a bead. It never overrules a roast's severity; it sorts already-confirmed findings into what the goal as stated requires versus what is real but out of scope for this run. The data-framing clause the filter needs is inline in the prompt below.
+Dispatched once per fix-loop round (read-only) at phase 5, before any confirmed finding is filed as a bead. It never overrules a roast's severity; it sorts already-confirmed findings into what the goal as stated requires versus what is real but out of scope for this run. The data-framing clause the filter needs is inline in the prompt below.
 
 ## Inputs
 

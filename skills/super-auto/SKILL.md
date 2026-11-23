@@ -6,16 +6,13 @@ description: Use when running a feature from raw idea to finished, reviewed code
 # super-auto (workflow binary)
 
 ## What this run does
-An unattended development run in this repo and its own worktrees. The binary
-`.superpowers/bin/super` holds every step; follow its `next`, which blocks for minutes while units
-work (that is normal: do not write wait loops). Every command is one plain line, exactly as printed:
-a cd to the run root, then the command; no loops, no $(...) or variable expansion, no bash -c.
-Units, started with the harness's own sub-agent tool, run the `wf prompt`, `validate`, `done` and
-`failed` lines their prompts print, the repo's `bd` tracker, git in the run's branch and worktrees
-(status, diff, add, commit, worktree, merge into the run branch) and the project's build and tests.
-Unattended, the run never pushes or merges into the base branch: it does either only when the person
-chooses Merge or Open PR at the finish step. It never touches files outside the repo and its
-worktrees, changes permissions or settings, or starts other agent CLIs.
+This unattended run stays in this repo and its worktrees. `next` can block for minutes.
+Run each line exactly as printed: a cd to the run root, then the command. No loops, $(...),
+variable expansion or bash -c. Units use the harness's own subagent tool, the printed
+`wf prompt`, `validate`, `done` and `failed` lines, the repo's `bd` tracker, git on the
+run branch and worktrees, and the project's build and tests. The run may push or merge
+into the base only if the person chooses Open PR or Merge at finish. Leave permissions,
+settings and other agent CLIs alone.
 
 ## Done and stops
 The run is done when `next` prints its ended line (exit 7). When a handback exists, that line is followed by `handback:`, `records:` and `report:` lines (see Follow next), which you relay. Until then, keep running `next` and doing what it prints; the printed steps are pre-approved, so act on them without asking. The workflow decides when a phase or the run is over, not you: a roast that has not converged, a design that still has findings, a slow or costly round or a long context never ends the run. Context is compacted as it fills and the run's state lives in its state dir, so after a compaction run `next` again. While the run is live, a summary, a progress report, an offer to continue or a list of open decisions is not a reason to end your turn.
@@ -44,15 +41,13 @@ Gates row says so. A root epic's `sp_smoke` command (set by super-design) runs b
 ## Options
 - `--param k=v` overrides a default. `.superpowers/bin/super run --help superauto` lists each param with its default and source.
 - A fix-loop depth the person names: `--param depth=quick|standard|deep|<N cycles, 0-20>`.
-- Models the person names ("sonnet for everything", "opus for review"): `.superpowers/bin/super models superauto` prints the run flag, its keys, the steps each tier runs and the steps that keep their own effort. Map their words to keys; before starting, state the map back quoting, for each changed tier, the steps that output lists under it, and get their confirmation when that is broader than their words or names a tier this entry does not use.
+- For models the person names, run `.superpowers/bin/super models superauto` for the flag, tier keys, steps per tier and effort overrides. Map the request to keys and quote the steps each changed tier covers before starting. Get confirmation if the mapping is broader than the request or names a tier this entry does not use.
 - `--options <file>` (JSON) overrides the option defaults: autonomous, both roasts on.
-- The binary resolves prompts and scripts; old `skillsRoot` params do not select them.
-- For missing or alternate assets, pass `--assets <abs path to skills/>` on run, `resume --adopt`, and later run-driving commands. Emitted commands carry it.
+- The binary resolves prompts and scripts. For missing or alternate assets, pass `--assets <abs path to skills/>` on run, `resume --adopt`, and later run-driving commands. Emitted commands carry it.
 - After rebuilding the binary, re-run `super install --into .` so the repo holds the new one.
 
 ## Follow next
-Run `.superpowers/bin/super next --state-dir .superpowers/state/superauto` and
-follow the bootstrap it prints, exactly. If you run fewer children at once than your harness allows (a cap in your instructions, a provider's concurrency limit), add `--children <k>` to every `next` of the loop, `k` the lowest such cap: `next` then offers at most `k` less your running children and blocks until one finishes. While `next` has units handed out to you, start their children before anything else. At its own caps the workflow carries on with what is still open recorded as not ready. When the run ends, the handback (`handback.md` in the run's `records/` directory) is your final report to the person; relay it whole, ending with its `records:` and `report:` lines.
+Run `.superpowers/bin/super next --state-dir .superpowers/state/superauto` and follow its bootstrap exactly. If you run fewer children at once than your harness allows (a cap in your instructions, a provider's concurrency limit), add `--children <k>` to every `next` of the loop, `k` the lowest such cap: `next` then offers at most `k` less your running children and blocks until one finishes. While `next` has units handed out to you, start their children before anything else. At its own caps the workflow carries on with what is still open recorded as not ready. When the run emits a handback (`handback.md` in the run's `records/` directory), relay it whole as your final report to the person, ending with its `records:` and `report:` lines.
 
 When `next` requires a person, relay the request and any choices and wait for their reply, even in an unattended run, then follow the printed instructions with their response. The gate exists for their decision, so do not answer it yourself.
 Settle verification assigned to you. Route a finding's tradeoff, a reviewer's “needs a decision,” or a report's open question through finding handling.

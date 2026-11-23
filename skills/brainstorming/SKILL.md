@@ -7,15 +7,15 @@ description: "Use when the user explicitly requests brainstorming or a selected 
 
 Help turn ideas into fully formed designs and specs through natural collaborative dialogue.
 
-Start by classifying how much process the request needs, then work
-through your path: understand the context, refine the idea, present a
-design, and get your human partner's approval.
-
 <HARD-GATE>
 On every path, get your human partner's approval of your intent before
 invoking any implementation skill, writing code, scaffolding a project,
-or taking any other implementation action.
+or taking any other implementation action. Use read-only exploration and
+clarifying questions to prepare the proposal.
 </HARD-GATE>
+
+If another skill invoked you, follow [Invocation By Another Skill](#invocation-by-another-skill)
+before starting. For a direct user request, use Three Paths below.
 
 ## Three Paths
 
@@ -25,29 +25,22 @@ design here rather than write a spec" — so your human partner can
 override it:
 
 - **Spike** — a feasibility question ("can we...", "is it possible...",
-  "quick and dirty is fine") whose output is an answer, not code you
-  keep. Present the question and what you'll try in 2-3 sentences, get
-  a nod, then find out as cheaply as correctness allows. No design
-  doc, no spec file. Report findings as a recommendation; anything you
-  built stays labeled throwaway.
+  "quick and dirty is fine"). The outcome is a recommendation supported
+  by the investigation. A spike needs no design doc or spec file.
 - **Bounded** — a well-scoped change to code that already exists in
   this repo: a new flag, a small endpoint, a one-file fix.
   Understanding the kind of app is not enough — bounded means the flow
   you are changing is already here to read. If there is no existing
-  flow to change, the task is not bounded. Ask the clarifying
-  questions that matter, present a short design IN CHAT (a few
-  sentences to a few short paragraphs), and STOP. Implementation
-  starts only after your human partner says yes to that design — a
-  bounded task's approval is as hard a gate as an architectural
-  one. No spec file, no implementation plan document.
+  flow to change, the task is not bounded. Present the design in chat.
+  A bounded change needs no spec file or implementation plan document.
 - **Architectural** — new projects, new subsystems, changes that
   restructure how components fit together or alter interfaces others
-  depend on. Follow the full process: questions, approaches, sectioned
-  design, written spec, then the writing-plans skill.
+  depend on. The outcome is a written spec for planning.
 
-When in doubt between two paths, take the heavier one. The ratchet is
-one-way: hidden complexity discovered mid-task upgrades the path —
-stop, say so, and step up. Nothing downgrades mid-task.
+When the definitions leave the request between two paths, choose the
+heavier one. If hidden complexity surfaces during the task, stop, tell
+your human partner, and move to the heavier path. Keep that path for
+the rest of the task so it covers the complexity that prompted the upgrade.
 
 ## Red Flags
 
@@ -63,25 +56,23 @@ stop, say so, and step up. Nothing downgrades mid-task.
 
 ## Design Modes
 
-Brainstorming runs in one of two modes. Choose the mode at the start, before asking anything.
+The architectural path has two modes. Select the mode after exploring the project context and before asking clarifying questions.
 
-**Mode A — Collaborative (default).** Iterate through the design with the user, one question at a time. Scale the number of questions to the design's complexity: small designs need few questions; large or ambiguous designs warrant more. Explicitly cover every ambiguous or contentious part before presenting the design. Get per-section approval as you present. Once you have iterated through the whole design together, do **not** ask the user to review the written spec — proceed directly to the next step.
+**Mode A — Collaborative (default).** Iterate through the design with the user, one question at a time. Scale the number of questions to the design's complexity: small designs need few questions; large or ambiguous designs warrant more. Explicitly cover every ambiguous or contentious part before presenting the design. Ask your human partner to approve each section as you present it. Revise sections they ask you to change. Once you have iterated through the whole design together, do **not** ask the user to review the written spec — proceed directly to the next step.
 
-**Mode B — One-shot (no questions).** Do not ask the user anything. Reason alone: identify every decision point, propose options for each, pick one, and write the entire spec in a single pass using the Mode B spec structure (see "After the Design"). After writing the spec, ask the user to review it before proceeding.
+**Mode B — One-shot.** Work without clarifying questions. Identify every decision point, propose options for each, pick one, and write the spec in a single pass using the Mode B spec structure (see "After the Design"). After writing the spec, ask your human partner to review it before proceeding.
 
 **Mode selection.** Default to Mode A. Use Mode B when the design complexity is small, or the user explicitly asks for a "one shot design".
-
-The review gate is inverted between modes: Mode A has no final-spec review (you reviewed together as you went); Mode B requires one (the user saw nothing until the spec was written).
 
 ## Invocation By Another Skill
 
 Another skill can invoke brainstorming — on a raw goal, or on a promoted subepic of a tree it is decomposing — instead of a user invoking it directly. When invoked this way, the process above still applies, with these deltas:
 
 - **A caller-invoked run is always the architectural path.** Do not classify it spike or bounded — a caller asks for a committed spec, and classification already happened upstream of this invocation. Skip the classify-and-announce step.
-- **The hand-off is the caller's, not yours. Stop at the committed spec and return it.** Do **not** invoke `writing-plans` or any other skill — this overrides the terminal-state rule below, which governs only a direct user invocation. A caller that asked for a spec is mid-way through its own sequence; chaining into planning strands that sequence and produces a plan for one slice of a design that is not finished being designed.
+- **Stop after architectural checklist step 8 and return the committed spec.** The caller owns the remaining review and planning steps. Return without invoking another skill.
 - **Inherit the session's design mode** (Mode A caller → Mode A here; Mode B → Mode B). The user may override per-invocation with an explicit request.
 - **Context is handed in by the invoking caller**: for a subepic, the parent spec, the chain of ancestor goals, and the specs of already-designed siblings. Open the new spec's `## Goal` with this invocation's local goal, seeded from the caller's rationale.
-- **A caller may hand in the human's literal request** (and requirements the human approved before launch): write them into the root spec's `## Requirement baseline` section, verbatim, in the format `skills/super-design/root-brainstorm-prompt.md` (step 4, Requirement baseline) defines. Never paraphrase them there.
+- **A caller may hand in the human's literal request** (and requirements the human approved before launch): write them into the root spec's `## Requirement baseline` section, verbatim, in the format `skills/super-design/root-brainstorm-prompt.md` (step 4, Requirement baseline) defines. Later reviews check the design against the human's own words.
 - Do **not** offer adversarial review — that is the caller's concern at its own root, not this invocation's.
 - **Skip Mode B's user-review gate** (step 9 / "User Review Gate" below) — the caller owns the Mode B human checkpoints for a tree, and the HARD-GATE above is satisfied at the caller's own approval gate, not skipped.
 - **A caller may hand in a spec-location override** — a directory that replaces the default
@@ -92,153 +83,81 @@ Another skill can invoke brainstorming — on a raw goal, or on a promoted subep
 
 ## Checklist
 
-Classify first, announce the path, then create a task for each item on
-your path and complete them in order.
+Create a task for each checklist item on your path and complete them
+in order. Apply the caller instructions when another skill invoked you.
 
 **Spike:**
 1. **Explore project context** — enough to frame the probe
-2. **Present question + probe plan** — 2-3 sentences
+2. **Present the question and probe plan** — give your human partner enough context to decide whether the probe will answer the question
 3. **Get approval** — a nod is enough
-4. **Investigate** — as cheaply as correctness allows
-5. **Report findings** — a recommendation; label anything built as throwaway
+4. **Investigate** — use the simplest method within the approved probe and stop when you have an evidence-backed answer
+5. **Report findings** — give your human partner the answer and recommendation first, then the evidence and any open questions. Label anything built as throwaway
 
 **Bounded:**
 1. **Explore project context** — check files, docs, recent commits
 2. **Ask clarifying questions** — one at a time, the ones that matter
-3. **Present short design in chat** — approach, files touched, testing
-4. **Get approval** — STOP and wait for an explicit yes; presenting the design and starting in the same breath is skipping the gate
-5. **Implement** — proceed with the normal development workflow (TDD applies); no plan document
+3. **Present the design in chat** — give your human partner the approach, files touched, and testing so they can decide whether to approve
+4. **Get approval** — wait for an explicit yes to the design
+5. **Implement** — build what the approved design covers through the normal development workflow (TDD applies)
 
 **Architectural:**
 1. **Start an isolated worktree** — before writing the spec or any files, ensure an isolated worktree via `superpowers:using-git-worktrees`. The spec and all work live there.
 2. **Explore project context** — check files, docs, recent commits; read `docs/superpowers/specs/INDEX.md` and open the adjacent prior designs it points to (see "Understanding the idea")
 3. **Select design mode** — Mode A (collaborative, default) or Mode B (one-shot); see Design Modes above
-4. **Ask clarifying questions** *(Mode A only)* — one at a time, scaled to complexity, covering every ambiguous/contentious part
+4. **Ask clarifying questions** *(Mode A only)* — follow the questioning guidance in Design Modes
 5. **Propose 2-3 approaches** — with trade-offs and your recommendation *(Mode A presents these to the user; Mode B decides alone)*
 6. **Present design** *(Mode A only)* — in sections scaled to their complexity, get user approval after each section
-7. **Write design doc** — save to `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md` (opening with a `## Goal` section, ending with a `## Post-Implementation Notes` section), add an INDEX.md row, and commit (Mode B uses the one-shot spec structure)
+7. **Write the spec** — save, index, and commit it as described in "After the Design"
 8. **Spec self-review** — quick inline check for placeholders, contradictions, ambiguity, scope (see below)
 9. **User reviews written spec** *(Mode B only)* — ask the user to review the spec file before proceeding. Mode A skips this: you reviewed section by section as you went
 10. **Offer adversarial review** *(optional)* — offer to run `superpowers:super-roast` on the spec before implementation; on a confirmed-findings verdict (Blocking/Should-fix) loop back to revise the spec; on a **clean** verdict with no qualifier, or if declined, continue; on a **clean** verdict carrying `[low coverage]` or `[panel-capped: N unverified]`, surface the qualifier and let the user decide whether to proceed or dig further (see "Adversarial Review" below)
-11. **Transition to implementation** — invoke `superpowers:writing-plans` to create an implementation plan (a caller-invoked run stops after step 8 and returns the committed spec — see "Invocation By Another Skill")
-
-## Process Flow
-
-```dot
-digraph brainstorming {
-    "Classify: spike / bounded / architectural" [shape=diamond];
-    "Present question + probe (2-3 sentences)" [shape=box];
-    "Ask clarifying questions (bounded)" [shape=box];
-    "Present short design in chat" [shape=box];
-    "Human approves?" [shape=diamond];
-    "Investigate; report recommendation" [shape=doublecircle];
-    "Implement via normal workflow (no plan doc)" [shape=doublecircle];
-    "Start isolated worktree (using-git-worktrees)" [shape=box];
-    "Explore project context" [shape=box];
-    "Select design mode" [shape=diamond];
-    "Mode A: iterate (questions scaled to complexity)" [shape=box];
-    "Mode B: reason alone, decide all points" [shape=box];
-    "Present design sections" [shape=box];
-    "User approves section?" [shape=diamond];
-    "Write design doc" [shape=box];
-    "Spec self-review (fix inline)" [shape=box];
-    "super-roast spec? (optional)" [shape=diamond];
-    "User reviews qualifier" [shape=diamond];
-    "Mode B: user reviews spec?" [shape=diamond];
-    "Invoke writing-plans skill" [shape=doublecircle];
-    "Hidden complexity? Upgrade path" [shape=box];
-
-    "Classify: spike / bounded / architectural" -> "Present question + probe (2-3 sentences)" [label="spike"];
-    "Classify: spike / bounded / architectural" -> "Ask clarifying questions (bounded)" [label="bounded"];
-    "Classify: spike / bounded / architectural" -> "Start isolated worktree (using-git-worktrees)" [label="architectural"];
-    "Present question + probe (2-3 sentences)" -> "Human approves?";
-    "Ask clarifying questions (bounded)" -> "Present short design in chat";
-    "Present short design in chat" -> "Human approves?";
-    "Human approves?" -> "Investigate; report recommendation" [label="spike: yes"];
-    "Human approves?" -> "Implement via normal workflow (no plan doc)" [label="bounded: yes"];
-    "Hidden complexity? Upgrade path" -> "Classify: spike / bounded / architectural";
-    "Start isolated worktree (using-git-worktrees)" -> "Explore project context";
-    "Explore project context" -> "Select design mode";
-    "Select design mode" -> "Mode A: iterate (questions scaled to complexity)" [label="Mode A (default)"];
-    "Select design mode" -> "Mode B: reason alone, decide all points" [label="Mode B (small / one-shot)"];
-    "Mode A: iterate (questions scaled to complexity)" -> "Present design sections";
-    "Present design sections" -> "User approves section?";
-    "User approves section?" -> "Present design sections" [label="no, revise"];
-    "User approves section?" -> "Write design doc" [label="yes, all sections done"];
-    "Mode B: reason alone, decide all points" -> "Write design doc";
-    "Write design doc" -> "Spec self-review (fix inline)";
-    "Spec self-review (fix inline)" -> "super-roast spec? (optional)" [label="Mode A"];
-    "Spec self-review (fix inline)" -> "Mode B: user reviews spec?" [label="Mode B"];
-    "Mode B: user reviews spec?" -> "Write design doc" [label="changes requested"];
-    "Mode B: user reviews spec?" -> "super-roast spec? (optional)" [label="approved"];
-    "super-roast spec? (optional)" -> "Write design doc" [label="confirmed findings"];
-    "super-roast spec? (optional)" -> "User reviews qualifier" [label="clean [low coverage] / [panel-capped]"];
-    "super-roast spec? (optional)" -> "Invoke writing-plans skill" [label="clean (no qualifier) / declined"];
-    "User reviews qualifier" -> "Invoke writing-plans skill" [label="user: proceed anyway"];
-    "User reviews qualifier" -> "Write design doc" [label="user: dig further"];
-}
-```
-
-**Terminal states are path-bound.** Architectural: the ONLY skill you invoke after brainstorming is writing-plans — never frontend-design, mcp-builder, or any other implementation skill. Bounded: after approval, implementation proceeds directly through the normal development workflow; no plan document. Spike: the terminal state is a reported recommendation. **When another skill invoked you** (see "Invocation By Another Skill" above), the run is architectural by definition and the terminal state is instead the committed spec: return it and invoke nothing.
+11. **Transition to planning** — invoke `superpowers:writing-plans` to create the implementation plan. Planning is the sole handoff for a direct architectural run.
 
 ## The Process
 
-The subsections below serve the bounded and architectural paths (a
-spike stops at "present the probe, get a nod"). Sections from
-**Exploring approaches** onward are architectural-path depth — for
-bounded work, context plus a few questions plus a short in-chat design
-is the whole process.
+Use the guidance below for bounded and architectural designs.
+The sections starting with **Exploring approaches** apply to the
+architectural path.
 
 **Understanding the idea:**
 
-- **Start in an isolated worktree.** Before writing the spec or any files, ensure an isolated worktree exists via `superpowers:using-git-worktrees` — the spec and all subsequent work live there, keeping the original checkout clean. The skill is idempotent, so later skills just verify it.
-- Check out the current project state first (files, docs, recent commits)
-- Read `docs/superpowers/specs/INDEX.md`, then open the prior designs whose titles/summaries/tags look adjacent to this work — including their `## Post-Implementation Notes` — and surface relevant past decisions to the user. (If `INDEX.md` doesn't exist yet, scan `docs/superpowers/specs/` directly.)
+- On the architectural path, start in the isolated worktree from the checklist so the spec and subsequent work stay together. Read `docs/superpowers/specs/INDEX.md` and open adjacent designs, including their `## Post-Implementation Notes`. Surface relevant past decisions to your human partner. If the index is absent, scan `docs/superpowers/specs/` directly.
 - Before asking detailed questions, assess scope: if the request describes multiple independent subsystems (e.g., "build a platform with chat, file storage, billing, and analytics"), flag this immediately. Don't spend questions refining details of a project that needs to be decomposed first.
 - If the project is too large for a single spec, help the user decompose into sub-projects: what are the independent pieces, how do they relate, what order should they be built? Then brainstorm the first sub-project through the normal design flow. Each sub-project gets its own spec → plan → implementation cycle.
-- For appropriately-scoped projects, ask questions one at a time to refine the idea
-- Prefer multiple choice questions when possible, but open-ended is fine too
-- Only one question per message - if a topic needs more exploration, break it into multiple questions
-- Focus on understanding: purpose, constraints, success criteria
+- Focus clarifying questions on the purpose, constraints, and success criteria. Prefer multiple choice when it suits the question.
 
 **Exploring approaches:**
 
 - Propose 2-3 different approaches with trade-offs
 - Present options conversationally with your recommendation and reasoning
 - Lead with your recommended option and explain why
-- YAGNI ruthlessly - remove unnecessary features from every approach and design
+- Cut features that the stated purpose and success criteria do not require.
 
 **Presenting the design:**
 
 - Once you believe you understand what you're building, present the design
-- Scale each section to its complexity: a few sentences if straightforward, up to 200-300 words if nuanced
-- Ask after each section whether it looks right so far
-- Cover: architecture, components, data flow, error handling, testing
-- Be ready to go back and clarify if something doesn't make sense
+- Give your human partner enough detail in each section to decide whether to approve it.
+- Cover architecture, components, data flow, error handling, and testing.
+- Go back and clarify any section your human partner finds unclear.
 
 **Design for isolation and clarity:**
 
-- Break the system into smaller units that each have one clear purpose, communicate through well-defined interfaces, and can be understood and tested independently
-- For each unit, you should be able to answer: what does it do, how do you use it, and what does it depend on?
-- Can someone understand what a unit does without reading its internals? Can you change the internals without breaking consumers? If not, the boundaries need work.
-- Smaller, well-bounded units are also easier for you to work with - you reason better about code you can hold in context at once, and your edits are more reliable when files are focused. When a file grows large, that's often a signal that it's doing too much.
+- Give each unit one clear purpose and a well-defined interface. Make it clear what the unit does, how to use it, and what it depends on. Aim for units that a maintainer can understand and test independently and change internally without breaking consumers. A growing file can signal that it has taken on too many responsibilities.
 
 **Working in existing codebases:**
 
 - Explore the current structure before proposing changes. Follow existing patterns.
-- Where existing code has problems that affect the work (e.g., a file that's grown too large, unclear boundaries, tangled responsibilities), include targeted improvements as part of the design - the way a good developer improves code they're working in.
-- Don't propose unrelated refactoring. Stay focused on what serves the current goal.
+- Include targeted improvements where existing code problems affect this change, such as tangled responsibilities in the affected flow. Keep the design focused on what the change needs.
 
 ## After the Design (architectural path)
 
 **Documentation:**
 
-- Write the validated design (spec) to `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`
-  - (User preferences for spec location override this default)
-- Open every spec with a `## Goal` section: one or two sentences stating an observable outcome (e.g. "a playable game").
+- Write the design for the engineer who will plan and implement it. Include the decisions and constraints they need to proceed. Save it to `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md` unless a spec location was supplied.
+- Open every spec with a `## Goal` section that states the observable outcome the design should deliver, such as "a playable game".
 - End every spec with a `## Post-Implementation Notes` section containing this standing instruction verbatim, so note-taking fires later even though brainstorming has handed off:
   > *As this design is implemented and iterated on — bug fixes, adjustments, anything that diverged from the assumptions above — append a dated note here, whether or not a formal debugging skill was used.*
-- Add a row for the new spec to `docs/superpowers/specs/INDEX.md` with status `draft` (date · title · relative link · one-line summary · status · tags). If `INDEX.md` does not exist, create it from the format documented at the top of that file.
+- Add a row for the new spec to `docs/superpowers/specs/INDEX.md` with status `draft` (date · title · relative link · one-line summary · status · tags). If the index is absent, create it with a purpose line, the status values `draft`, `implemented`, and `superseded-by: <file>`, and a table with the columns Date | Title | Spec | Summary | Status | Tags.
 - Use elements-of-style:writing-clearly-and-concisely skill if available
 - Commit the design document and `INDEX.md` to git
 
@@ -253,12 +172,12 @@ After writing the spec document, look at it with fresh eyes:
 Fix any issues inline. No need to re-review — just fix and move on.
 
 **Mode B Spec Structure:**
-When writing the spec in Mode B, use this structure:
+Write the Mode B spec for a reader who needs to approve the design from the document alone. Give each section enough detail to support that decision.
 
-1. **Problem description** — one paragraph.
-2. **Main challenges** — one paragraph.
-3. **Key decisions made** — one paragraph.
-4. **Decision points, by section** — one paragraph per decision point, each stating the recommended approach (and why it was chosen) and the considered approaches (and why they were discarded).
+1. **Problem description**
+2. **Main challenges**
+3. **Key decisions made**
+4. **Decision points, by section** — for each decision point, state why you chose the recommended approach and why you set aside the alternatives you considered.
 
 Mode A specs follow the normal section-by-section structure that emerged during the collaborative design.
 
@@ -278,9 +197,3 @@ After the spec is written and self-reviewed, before transitioning to implementat
 > "Want me to run super-roast on this spec before we implement? It runs adversarial critics + a judge panel to surface gaps and unverified load-bearing assumptions that need a spike first."
 
 This is opt-in — the inline self-review already happened; `super-roast` is the heavyweight pass for designs where getting it wrong is expensive. If the user accepts, use `superpowers:super-roast` on the spec file. On a **Blocking** or **Should-fix** verdict (confirmed findings), revise the spec to address them — a finding's `fix-shape hint` may itself suggest a spike — then proceed. On a **clean** verdict with **no qualifier**, or if the user declines, continue to implementation. On a **clean** verdict carrying `[low coverage]` or `[panel-capped: N unverified]`, do **not** auto-proceed: the qualifier means the run itself was degraded (a dead scout, incomplete judging, or no findings on a non-trivial artifact) rather than that the spec was cleared. Surface the qualifier to the user verbatim and let them decide whether to proceed anyway or dig further (e.g. re-run, or accept the residual risk). Do not let `super-roast` block trivial designs — it's an offer, not a requirement.
-
-**Implementation:**
-
-- If another skill invoked you, stop here: return the committed spec and invoke nothing. The rest of this section applies only to a direct user invocation.
-- Invoke the writing-plans skill to create a detailed implementation plan
-- Do NOT invoke any other skill. writing-plans is the next step.

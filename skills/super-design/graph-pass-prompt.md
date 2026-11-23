@@ -3,21 +3,21 @@
 Use this template for the parallelism pass: once per run, on the settled tree, after the roast loop
 and before the design-ready point. It looks at the whole bead graph for cheap ways to shorten
 the longest chain: edges that encode narrative order, epic-level gates whose dependents need only
-specific leaves, and chains serialized on one shared file. **Model tier: strong** (harness {{harness}}; tier map {{resolvedModels}}). Fresh context.
+specific leaves, and chains serialized on one shared file. Use a fresh context.
 
 The numbers come from `scripts/graph-shape`; the reviewer judges only the edges. The edge rules
 are in [EDGE_RULES_PATH]; read the file in full first.
 
 ```
-Task tool (general-purpose), model tier: strong:
+Task tool (general-purpose):
   description: "parallelism pass: [ROOT_TOPIC]"
   prompt: |
-    You are looking at a settled design tree just before it goes to execution. Execution runs
-    every ready bead at once and spends one round per bead along a chain of blocking edges, so
-    the longest chain sets the run's length. Your job: find the low-hanging ways to shorten it.
+    You are a read-only reviewer of the settled design tree just before it goes to execution.
+    Execution runs every ready bead at once and spends one round per bead along a chain of
+    blocking edges, so the longest chain sets the run's length. Find practical ways to shorten it.
     Change edges, not scope: no new work, no re-decomposition.
 
-    You are read-only. Read the dump below and use `bd show` / `bd list` as needed. Edit
+    Read the dump below and use `bd show` / `bd list` as needed. Edit
     nothing, add or remove no edges, create no beads. Your output is a list of proposed changes
     the caller verifies and applies. The missing blocker edges you report as `adds` are applied
     by the caller with no human in the loop: an added blocker only makes the order stricter. A

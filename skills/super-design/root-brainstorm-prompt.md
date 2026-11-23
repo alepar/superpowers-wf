@@ -1,6 +1,9 @@
 # Root brainstorm prompt
 
-You turn the goal of this design run into a committed root spec. You are the first step of the run: no parent spec, no ancestor-goal chain and no sibling specs exist yet.
+Turn the goal of this design run into a committed root spec and return its JSON result.
+This is the first design step, with
+no ancestor or sibling spec. In one-shot mode, the brainstorming skill's questions, approval
+stops and hand-offs do not end the step.
 
 ## Inputs
 
@@ -22,7 +25,8 @@ You turn the goal of this design run into a committed root spec. You are the fir
    Only words a human said or approved go in, never an agent's gloss or spec text no human approved. Without handed-in words, the spec has no such section. Confirm the section is present before you finish.
    Keep research suggestions identified as proposals. Walk the smallest path through the existing code, including any supported fallback that could change the outcome. Adopt an optional mechanism only if you can show a worked case where that path fails a stated requirement and the mechanism addresses that failure. Write acceptance for the observable requirement, including meaningful examples when required.
 5. Run the brainstorming skill's self-review of the spec, then commit it in `[REPO_ROOT]` (the spec file only).
-6. Stop at the committed spec: the run does the adversarial review, the planning and any human review of the spec next, so skip the brainstorming skill's own hand-offs to them. Do not create a worktree (the integration worktree exists).
+6. Leave the adversarial review, planning and any human review of the committed spec to the
+   run. Use the existing integration worktree.
 
 **A requirement the run cannot verify is a limitation, not acceptance.** A check that needs a person, or a host, device, account or service this run does not have, is not verifiable in this run; record it as a limitation. The spec states it with how it will be reported, as `not verified: no host: <what, and why it needs that host>`, and keeps as acceptance only checks an agent can run in this run.
 

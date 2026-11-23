@@ -1,15 +1,15 @@
 # Rebase Prompt
 
-Rebase a task branch whose merge conflicted onto the current integration branch. The merge is
-retried by the engine after you report; you do not merge, close beads or clean up. The workflow
-has checked that `[BRANCH]` is checked out at [HEAD] before you start. Never push, and never
-change or delete any ref other than `[BRANCH]`: those are outside this task.
+Rebase the task branch onto the current integration branch in its task worktree. Resolve
+ordinary conflicts and build failures during this unattended run, and record adjacent edits in
+`notes`. Finish with a validated `wf done` for `rebased` or `superseded`, or use `wf failed` for
+the cases the procedure and refusal rules specify. Leave merging, bead status and cleanup to
+the engine, which retries the merge after you report. Change only `[BRANCH]` and never push.
 Never run `git reset --hard`, `git checkout --`, `git clean` or `git branch -D`: a harness may
 refuse them, and you do not need them. `git rebase --abort` is the way back from your own rebase,
 and the workflow puts the task worktree back at [HEAD] itself after a failed attempt.
 Never claim (`bd update --claim`), change the status of, or close any bead of the run's epic, even
 where the project's beads guidance says to: the run alone writes bead status.
-**Model tier: standard** (harness {{harness}}; tier map {{resolvedModels}}).
 
 ## Inputs
 
@@ -63,6 +63,8 @@ where the project's beads guidance says to: the run alone writes bead status.
    - Otherwise (you resolved a conflict toward `onto` and the task's change is lost, not landed),
      run `wf failed --class blocked --reason "BLOCKED_EMPTY: no task commit left after rebasing
      onto <onto>"`.
+7. For a successful rebase or supersession, submit the output below using the validation and
+   submission commands under "Blocked and refusals".
 
 ## Blocked and refusals
 

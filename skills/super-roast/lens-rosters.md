@@ -1,13 +1,13 @@
 # Design-mode lens rosters
 
-Both roast and `./triage-prompt.md` promise that a design triage returning **no domains** widens
-the core lens set instead of shrinking the scout pool. The engine makes this explicit via two
-config keys; `scripts/assemble-args.mjs` reads both lists from this file.
+`scripts/assemble-args.mjs` reads both config lists below. The Go workflow runs
+the core lenses and adds the lanes or domains named by triage. A design triage
+with `domains: []` adds no domain scouts.
 
-- **`config.coreLenses`** — lenses that always run in design mode:
+- **`config.coreLenses`** — default core roster for design review:
   `['premortem', 'completeness', 'yagni', 'failure-mode', 'feasibility']`.
-- **`config.widenLenses`** — added *only* when triage returns zero domains:
+- **`config.widenLenses`** — compatibility field, available to manual runners:
   `['security', 'maintainer']`.
 
-Non-empty domains never trigger widening — the domain scouts themselves cover that ground.
-PR mode has no equivalent: `config.coreLanes` always runs, and triage only ever adds lanes.
+In PR mode, `config.coreLanes` defines the core roster and triage adds conditional
+lanes.

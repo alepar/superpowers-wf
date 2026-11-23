@@ -81,18 +81,15 @@ func TestDriverSkills(t *testing.T) {
 			if len(desc) < 40 || len(desc) > 1024 || strings.Contains(desc, ": ") {
 				t.Errorf("description of %d chars (want 40-1024) or contains ': ': %q", len(desc), desc)
 			}
-			maxLines := 70
 			if d.Entry == superauto.EntrySuperAuto {
-				// sw-azmn temporarily allows the approved Done and stops section.
-				maxLines = 75
 				const done = "The run is done when `next` prints its ended line (exit 7). " +
 					"When a handback exists, that line is followed by `handback:`, `records:` and `report:` lines (see Follow next), which you relay."
 				if !strings.Contains(text, "\n## Done and stops\n"+done) {
 					t.Error("Done and stops must define completion by the ended line and make the handback conditional")
 				}
 			}
-			if n := strings.Count(text, "\n"); n > maxLines {
-				t.Errorf("%d lines, want at most %d", n, maxLines)
+			if n := strings.Count(text, "\n"); n > 70 {
+				t.Errorf("%d lines, want at most 70", n)
 			}
 			for _, want := range []string{
 				bin + " run " + d.Entry,

@@ -1,3 +1,5 @@
+# Codex tool mapping
+
 ## Subagent dispatch requires multi-agent support
 
 Add to your Codex config (`~/.codex/config.toml`):
@@ -9,10 +11,8 @@ multi_agent = true
 
 This enables the multi-agent tools that skills like
 `dispatching-parallel-agents` and `subagent-driven-development` use.
-Which tools you get depends on the multi-agent version your model
-preset selects (current presets run V2; older ones run V1). Trust your
-actual tool list over any table — including this one — when they
-disagree.
+The model preset determines which multi-agent version you get. Use the
+tools listed in your session when the mapping in a skill differs.
 
 - **Spawning:** give children a clean context with
   `spawn_agent {fork_turns: "none"}`; the default `"all"` copies your
@@ -76,10 +76,9 @@ worktree `.git` is a pointer file, and the writes land elsewhere.
 - `TMPDIR` (else `/tmp`).
 
 Add each as a root, or point it inside the run's roots before launch
-(`GOCACHE`, `GOMODCACHE` and `TMPDIR` under the run dir). Interactive
-`codex` did not apply `writable_roots` from the config in one run, so
-pass each root as `--add-dir <path>` as well (and `-a never -s
-workspace-write`). `super run` checks the layout before the run starts:
+(`GOCACHE`, `GOMODCACHE` and `TMPDIR` under the run dir). In interactive
+`codex`, pass each root as `--add-dir <path>` with `-a never -s workspace-write`.
+`super run` checks the layout before the run starts:
 its `write-roots` preflight probes each of these targets and refuses
 the run, naming the ones it cannot write, instead of letting a child
 fail on one mid-run. An unwritable Go cache only warns: a populated
@@ -114,17 +113,14 @@ use the equivalent on exactly those files and carry on: `rm` without
 which deletes untracked work the cleanup was not about. Any other refusal stands.
 A refused command is never a request for user authorization, since
 nobody is there to grant one; when no equivalent applies, report the
-refusal verbatim as the blocker cause. In r4-terra a child read this
-rejection as a refused escalation and blocked its unit as
-`BLOCKED_AUTH`.
+refusal verbatim as the blocker cause.
 
 ## Waiting on children
 
 `wait_agent` is an event subscription, not a poll: a long wait wakes
 the moment a child produces mailbox activity, with the same latency as
 a short one. Short-timeout polling buys nothing and costs a tool call —
-and a context rebill — per poll. In measured sessions, roughly
-two-thirds of all wait calls were short polls that timed out.
+and a context rebill — per poll.
 
 - While you still have local work, do not wait at all. A completed
   child's final answer is pushed into your mailbox and arrives with
@@ -175,13 +171,13 @@ BRANCH=$(git branch --show-current)
 - `BRANCH` empty → detached HEAD (cannot branch/push/PR from sandbox)
 
 See `using-git-worktrees` Step 0 and `finishing-a-development-branch`
-Step 1 for how each skill uses these signals.
+Step 2 for how each skill uses these signals.
 
 ## Codex App Finishing
 
 When the sandbox blocks branch/push operations (detached HEAD in an
-externally managed worktree), the agent commits all work and informs
-the user to use the App's native controls:
+externally managed worktree), commit the task's changes where authorized.
+Point the user to the App's native controls:
 
 - **"Create branch"** — names the branch, then commit/push/PR via App UI
 - **"Hand off to local"** — transfers work to the user's local checkout
