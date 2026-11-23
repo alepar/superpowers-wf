@@ -441,7 +441,7 @@ func TestFinalRevMergesIntoTheLedger(t *testing.T) {
 	review := cleanReview()
 	review.Findings = []ReviewFinding{{Severity: "Should-fix", Path: blocking.Path, Title: blocking.Title, Detail: "d"}, fixed}
 	steps := append(taskScript(headH1),
-		wftest.SubmitAt("Sweep", codeSweepOut{Tip: "h1", Line: "sweep @ h1"}),
+		wftest.SubmitAt("Sweep", codeSweepOut{Tip: headH1, Line: "sweep @ h1"}),
 		wftest.SubmitAt("FinalRev", review))
 	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	if !routed(tr, "super-code/FinalRevLedger") {

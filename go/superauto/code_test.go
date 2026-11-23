@@ -895,18 +895,26 @@ func fakeBlockerRead(d wf.ObservationDesc) (json.RawMessage, bool) {
 	return blockerListResult(bd.Issue{ID: "blocker-" + task, Title: "blocker: " + task, Status: bd.Open, Labels: []string{"blocker", blockerKeyLabelFor(task, "run1")}}), true
 }
 
-// fakeHeadRead answers the git read of the head check over a fake world in
-// which every reported head is a commit named by itself.
+// fakeHeadRead supplies the default reads for task simulations.
 func fakeHeadRead(d wf.ObservationDesc) (json.RawMessage, bool) {
 	if raw, ok := fakeBlockerRead(d); ok {
 		return raw, true
 	}
+	return fakeCommitRead(d)
+}
+
+// Simulated repositories treat test SHAs as valid commits in the tested history.
+// Real Git tests below exercise the refusal for commits outside that history.
+func fakeCommitRead(d wf.ObservationDesc) (json.RawMessage, bool) {
 	if d.Adapter != "git" {
 		return nil, false
 	}
-	if d.Op == "resolve_commit" {
+	switch d.Op {
+	case "resolve_commit":
 		raw, _ := json.Marshal(d.Args["ref"])
 		return raw, true
+	case "is_ancestor":
+		return json.RawMessage(`true`), true
 	}
 	return nil, false
 }
@@ -922,7 +930,7 @@ func taskScript(head string) []wftest.Step {
 
 func finishScript() []wftest.Step {
 	return []wftest.Step{
-		wftest.SubmitAt("Sweep", codeSweepOut{Tip: "h1", Line: "sweep @ h1"}),
+		wftest.SubmitAt("Sweep", codeSweepOut{Tip: headH1, Line: "sweep @ h1"}),
 		wftest.SubmitAt("FinalRev", cleanReview()),
 	}
 }
@@ -2686,25 +2694,31 @@ func (g *gitTaskRun) taskWorktree() string {
 // act (the agent's work) with the instruction; it fails when state is not open.
 func (g *gitTaskRun) answer(state string, act func(wf.Instruction) any) wf.SubmitResult {
 	g.t.Helper()
+	in := g.openAgent(state)
+	raw, err := json.Marshal(act(in))
+	if err != nil {
+		g.t.Fatal(err)
+	}
+	res, err := g.e.Submit(g.run, wf.Submission{Token: in.Token, Child: in.Child, Output: raw})
+	if err != nil {
+		g.t.Fatal(err)
+	}
+	return res
+}
+
+func (g *gitTaskRun) openAgent(state string) wf.Instruction {
+	g.t.Helper()
 	ins, err := g.e.Next(g.run, "")
 	if err != nil {
 		g.t.Fatal(err)
 	}
 	for _, in := range ins {
 		if in.Kind == wf.InstructionAgent && pathMatches(in.State, state) {
-			raw, err := json.Marshal(act(in))
-			if err != nil {
-				g.t.Fatal(err)
-			}
-			res, err := g.e.Submit(g.run, wf.Submission{Token: in.Token, Child: in.Child, Output: raw})
-			if err != nil {
-				g.t.Fatal(err)
-			}
-			return res
+			return in
 		}
 	}
 	g.t.Fatalf("no open %s instruction; open: %+v", state, ins)
-	return wf.SubmitResult{}
+	return wf.Instruction{}
 }
 
 // openStates drives the run and lists the states of its open agent instructions.
@@ -2763,6 +2777,14 @@ func (g *gitTaskRun) implement() string {
 		g.t.Fatalf("Implement %+v, want accepted", res)
 	}
 	return head
+}
+
+func TestImplementRefusesCommitOutsideTaskHistory(t *testing.T) {
+	g := newGitTaskRun(t)
+	unrelated := g.git(g.repo, "commit-tree", "HEAD^{tree}", "-m", "unrelated")
+	h := &harness{t: t, e: g.e}
+	refuseOpenAt(t, h, g.run, "Implement", codeImplOut{Status: implDone, Head: unrelated}, "head", "not reachable", "HEAD")
+	g.implement()
 }
 
 // TestPostDoneCommitIsNotMerged: the implementer commits again on task-t1 after
@@ -2824,18 +2846,19 @@ func TestRebaseStartsFromAcceptedHead(t *testing.T) {
 		g.commit(g.repo, "calc.txt", "uno\ntwo\nthree\n") // a sibling merge that conflicts
 		return codeReviewVerdict{Verdict: verdictClean, Head: head}
 	})
-	var rebased string
-	res := g.answer("Rebase", func(in wf.Instruction) any {
-		wt := g.taskWorktree()
-		if in.Inputs["HEAD"] != head {
-			t.Errorf("Rebase HEAD input %q, want the reviewed head %s", in.Inputs["HEAD"], head)
-		}
-		// The workflow (RebaseReset) checked task-t1 is at the accepted head.
-		if got, br := g.git(wt, "rev-parse", "HEAD"), g.git(wt, "symbolic-ref", "--short", "HEAD"); got != head || br != "task-t1" {
-			t.Fatalf("the Rebase agent starts at %s on %s, want the accepted head %s on task-t1", got, br, head)
-		}
-		onto := g.git(wt, "rev-parse", "super-auto/s1")
-		if out, err := exec.Command("git", "-C", wt, "rebase", onto).CombinedOutput(); err == nil {
+	in := g.openAgent("Rebase")
+	wt := g.taskWorktree()
+	if in.Inputs["HEAD"] != head {
+		t.Errorf("Rebase HEAD input %q, want the reviewed head %s", in.Inputs["HEAD"], head)
+	}
+	// The workflow (RebaseReset) checked task-t1 is at the accepted head.
+	if got, br := g.git(wt, "rev-parse", "HEAD"), g.git(wt, "symbolic-ref", "--short", "HEAD"); got != head || br != "task-t1" {
+		t.Fatalf("the Rebase agent starts at %s on %s, want the accepted head %s on task-t1", got, br, head)
+	}
+	onto := g.git(wt, "rev-parse", "super-auto/s1")
+	rebaseOnto := func(base string) string {
+		t.Helper()
+		if out, err := exec.Command("git", "-C", wt, "rebase", base).CombinedOutput(); err == nil {
 			t.Fatalf("rebase onto the conflicting sibling did not conflict: %s", out)
 		}
 		if err := os.WriteFile(filepath.Join(wt, "calc.txt"), []byte("ONE uno\ntwo\nthree\n"), 0o644); err != nil {
@@ -2843,10 +2866,56 @@ func TestRebaseStartsFromAcceptedHead(t *testing.T) {
 		}
 		g.git(wt, "add", "calc.txt")
 		g.git(wt, "-c", "core.editor=true", "rebase", "--continue")
-		rebased = g.git(wt, "rev-parse", "HEAD")
-		g.commit(g.repo, "other.txt", "moved on\n") // the integration branch moves during the rebase
-		return codeRebaseOut{Status: rebaseDone, Head: rebased, Onto: onto}
+		return g.git(wt, "rev-parse", "HEAD")
+	}
+	rebased := rebaseOnto(onto)
+	newIntegrationTip := g.commit(g.repo, "other.txt", "moved on\n") // the integration branch moves during the rebase
+	h := &harness{t: t, e: g.e}
+	outsideIntegration := g.git(wt, "commit-tree", "HEAD^{tree}", "-m", "unrelated")
+	refuseOpenAt(t, h, g.run, "Rebase", codeRebaseOut{Status: rebaseDone, Head: rebased, Onto: outsideIntegration},
+		"onto", "not reachable", "refs/heads/super-auto/")
+	refuseOpenAt(t, h, g.run, "Rebase", codeRebaseOut{Status: rebaseSuperseded, Head: onto, Onto: onto, By: rebased + " task-only change"},
+		"by", "not reachable", "refs/heads/super-auto/")
+	t.Run("onto must be in the rebased head", func(t *testing.T) {
+		refuseOpenAt(t, h, g.run, "Rebase", codeRebaseOut{Status: rebaseDone, Head: rebased, Onto: newIntegrationTip},
+			"onto", "not reachable from reported head")
 	})
+	t.Run("superseding commit must be in onto", func(t *testing.T) {
+		refuseOpenAt(t, h, g.run, "Rebase", codeRebaseOut{Status: rebaseSuperseded, Head: onto, Onto: onto, By: newIntegrationTip + " later change"},
+			"by", "not reachable from reported onto")
+	})
+	corrected := codeRebaseOut{Status: rebaseDone, Head: rebased, Onto: onto}
+	raw, err := json.Marshal(corrected)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if validated, err := g.e.Validate(g.run, in.Name, wf.Submission{Output: raw}); err != nil || validated.Class != wf.Accepted {
+		t.Fatalf("valid report after integration advanced: %+v, %v", validated, err)
+	}
+	done := func(unit wf.Instruction, out codeRebaseOut) wf.SubmitResult {
+		t.Helper()
+		raw, err := json.Marshal(out)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res, err := g.e.Done(g.run, unit.Name, wf.Submission{Output: raw})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res
+	}
+	if refused := done(in, codeRebaseOut{Status: rebaseDone, Head: rebased[:39], Onto: onto}); refused.Class != wf.Refused {
+		t.Fatalf("truncated rebase head: %+v, want refusal", refused)
+	}
+	retry := g.openAgent("Rebase")
+	if retry.Name == in.Name || g.git(wt, "rev-parse", "HEAD") != head {
+		t.Fatalf("refused Done should reissue Rebase with its worktree restored to %s", head)
+	}
+	if previous := g.git(wt, "rev-parse", "task-t1-prev-rebase"); previous != rebased {
+		t.Fatalf("cleanup saved tip %s, want rejected rebase tip %s", previous, rebased)
+	}
+	rebased = rebaseOnto(newIntegrationTip)
+	res := done(retry, codeRebaseOut{Status: rebaseDone, Head: rebased, Onto: newIntegrationTip})
 	if res.Class != wf.Accepted {
 		t.Fatalf("Rebase %+v, want accepted", res)
 	}
@@ -3774,8 +3843,8 @@ func TestRebaseSupersededClosesAsDuplicate(t *testing.T) {
 	wftest.ExitOnce(w, 1, "git", "merge-base", "--is-ancestor")
 	sibling := headSibling + " t2: the same change, {slug} stays literal"
 	steps := append(append(taskScript(headH1),
-		// validate refuses a by that names no commit; the submission names the
-		// landed sibling, which the run takes on the agent's word.
+		// Validate refuses by when it has no SHA. The corrected value names
+		// the landed sibling and carries the agent's description of its change.
 		wftest.ValidateAt("Rebase", codeRebaseOut{Status: rebaseSuperseded, Head: ontoO1, Onto: ontoO1, By: "t2 landed it"}),
 		wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseSuperseded, Head: ontoO1, Onto: ontoO1, By: sibling})), finishScript()...)
 	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
@@ -3798,7 +3867,7 @@ func TestRebaseSupersededClosesAsDuplicate(t *testing.T) {
 		t.Errorf("bd.close reason %q, want the sibling named", reason)
 	}
 	got := refusals(t, tr, "Rebase")
-	if len(got) != 1 || !strings.Contains(got[0], "must begin with the full SHA") {
+	if len(got) != 1 || !strings.Contains(got[0], "full commit SHA") {
 		t.Errorf("Rebase refusals %q, want only the SHA-less by refused", got)
 	}
 }

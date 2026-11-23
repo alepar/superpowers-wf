@@ -1,44 +1,12 @@
 {
  "definition": "superauto",
- "hash": "sha256:50c14c5589b59d6c",
+ "hash": "sha256:e19113d8fabe929a",
  "agents": {
   "total": 127,
-  "noStub": 66,
-  "withStubs": 61
+  "noStub": 73,
+  "withStubs": 54
  },
  "ranking": [
-  {
-   "edge": "superauto/super-design/redesign-cycle/super-roast/RoastDedupeCandidates/edge[2]",
-   "from": "superauto/super-design/redesign-cycle/super-roast/RoastDedupeCandidates",
-   "to": "RoastDedupe",
-   "label": "prior findings shortlisted",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 5,
-   "agents": [
-    "superauto/super-design/redesign-cycle/super-roast/RoastDedupe",
-    "superauto/super-design/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "superauto/super-design/redesign-cycle/super-roast/RoastReporter",
-    "superauto/super-design/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
-    "superauto/super-design/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "superauto/super-design/redesign-cycle/super-roast/RoastRawFindings/edge[0]",
-   "from": "superauto/super-design/redesign-cycle/super-roast/RoastRawFindings",
-   "to": "RoastDedupeCandidates",
-   "label": "findings pooled",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 5,
-   "agents": [
-    "superauto/super-design/redesign-cycle/super-roast/RoastDedupe",
-    "superauto/super-design/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "superauto/super-design/redesign-cycle/super-roast/RoastReporter",
-    "superauto/super-design/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
-    "superauto/super-design/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
   {
    "edge": "superauto/super-design/DescendCursor/edge[0]",
    "from": "superauto/super-design/DescendCursor",
@@ -51,20 +19,6 @@
     "superauto/super-design/CursorGateRepair",
     "superauto/super-design/CursorSizeRepair",
     "superauto/super-design/CursorTrackerRepair"
-   ]
-  },
-  {
-   "edge": "superauto/super-design/redesign-cycle/super-roast/RoastIdentityPairs/edge[0]",
-   "from": "superauto/super-design/redesign-cycle/super-roast/RoastIdentityPairs",
-   "to": "RoastIdentityJudges",
-   "label": "confirmed findings with a proposed ledger match",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 3,
-   "agents": [
-    "superauto/super-design/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "superauto/super-design/redesign-cycle/super-roast/RoastReporter",
-    "superauto/super-design/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge"
    ]
   },
   {
@@ -115,18 +69,6 @@
    "unblocks": 1,
    "agents": [
     "superauto/fix-verification/ReviewFixes"
-   ]
-  },
-  {
-   "edge": "superauto/CodeKeptAdmission/edge[2]",
-   "from": "superauto/CodeKeptAdmission",
-   "to": "CodeKeptBrief",
-   "label": "open kept findings need briefs",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/CodeKeptBrief"
    ]
   },
   {
@@ -490,10 +432,10 @@
    ]
   },
   {
-   "edge": "superauto/super-design/CoverageParkDecision/edge[1]",
-   "from": "superauto/super-design/CoverageParkDecision",
+   "edge": "superauto/super-design/CoverageStopDecision/edge[1]",
+   "from": "superauto/super-design/CoverageStopDecision",
    "to": "CoverageDispositionBaseline",
-   "label": "park answer recorded",
+   "label": "stop answer recorded",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
@@ -838,30 +780,6 @@
    ]
   },
   {
-   "edge": "superauto/super-design/redesign-cycle/AmendDelta/edge[4]",
-   "from": "superauto/super-design/redesign-cycle/AmendDelta",
-   "to": "AmendVerificationItems",
-   "label": "delta computed: verify the frozen amendment batch",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-design/redesign-cycle/fix-verification/ReviewFixes"
-   ]
-  },
-  {
-   "edge": "superauto/super-design/redesign-cycle/AmendVerificationItems/edge[0]",
-   "from": "superauto/super-design/redesign-cycle/AmendVerificationItems",
-   "to": "AmendVerifyFixes",
-   "label": "landed amend fixes: focused verification",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-design/redesign-cycle/fix-verification/ReviewFixes"
-   ]
-  },
-  {
    "edge": "superauto/super-design/redesign-cycle/BeadsFiled/edge[3]",
    "from": "superauto/super-design/redesign-cycle/BeadsFiled",
    "to": "BeadsFiledRepair",
@@ -970,30 +888,6 @@
    ]
   },
   {
-   "edge": "superauto/super-design/redesign-cycle/super-roast/RoastProvenanceItems/edge[0]",
-   "from": "superauto/super-design/redesign-cycle/super-roast/RoastProvenanceItems",
-   "to": "RoastProvenanceJudge",
-   "label": "confirmed groups need provenance",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-design/redesign-cycle/super-roast/RoastProvenanceJudge"
-   ]
-  },
-  {
-   "edge": "superauto/super-design/redesign-cycle/super-roast/RoastProvenanceItems/edge[1]",
-   "from": "superauto/super-design/redesign-cycle/super-roast/RoastProvenanceItems",
-   "to": "RoastRouteCoverage",
-   "label": "no provenance requested",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-design/redesign-cycle/super-roast/RoastReporter"
-   ]
-  },
-  {
    "edge": "superauto/super-design/super-roast/RoastAssembleArgs/edge[3]",
    "from": "superauto/super-design/super-roast/RoastAssembleArgs",
    "to": "RoastHandAssemble",
@@ -1055,217 +949,6 @@
   }
  ],
  "seeds": [
-  {
-   "target": "superauto/CodeKeptBrief",
-   "recorded": false,
-   "stubs": 1,
-   "script": [
-    {
-     "state": "superauto/PreflightTracker",
-     "edge": "superauto/PreflightTracker/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/PreflightTracker",
-      "output": true
-     }
-    },
-    {
-     "state": "superauto/PreflightCapability",
-     "edge": "superauto/PreflightCapability/edge[1]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/PreflightCapability",
-      "output": "subagents"
-     }
-    },
-    {
-     "state": "superauto/SkillVersion",
-     "edge": "superauto/SkillVersion/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/SkillVersion",
-      "output": "current"
-     }
-    },
-    {
-     "state": "superauto/ResumeDiscovery",
-     "edge": "superauto/ResumeDiscovery/edge[7]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/ResumeDiscovery",
-      "value": "resume:code",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/super-code/CodePaths",
-     "edge": "superauto/super-code/CodePaths/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/CodePaths",
-      "path": "Code#1",
-      "output": {
-       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-code/Preflight",
-     "edge": "superauto/super-code/Preflight/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/super-code/Preflight",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
-     }
-    },
-    {
-     "state": "superauto/super-code/LedgerRead",
-     "edge": "superauto/super-code/LedgerRead/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/super-code/LedgerRead",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "# ledger-status: missing\n"
-     }
-    },
-    {
-     "state": "superauto/super-code/Launch",
-     "edge": "superauto/super-code/Launch/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/super-code/Launch",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "run-marker: registered 9da7ea75-9266-4beb-b043-e7b8b37c43de\n"
-     }
-    },
-    {
-     "state": "superauto/super-code/CloseReady",
-     "edge": "superauto/super-code/CloseReady/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/super-code/CloseReady",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{\"rootClosed\":false,\"closedThisRun\":[]}\n"
-     }
-    },
-    {
-     "state": "superauto/super-code/RootState",
-     "edge": "superauto/super-code/RootState/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/RootState",
-      "value": "closed",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/super-code/DrainedSnapshot",
-     "edge": "superauto/super-code/DrainedSnapshot/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/DrainedSnapshot",
-      "path": "Code#1",
-      "output": {
-       "evidence": "",
-       "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
-       "round": "",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
-     "edge": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
-      "path": "Code#1",
-      "output": {}
-     }
-    },
-    {
-     "state": "superauto/Code",
-     "edge": "superauto/Code/edge[0]",
-     "step": {
-      "op": "child",
-      "state": "superauto/Code",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
-     }
-    },
-    {
-     "state": "superauto/ReportCollect",
-     "edge": "superauto/ReportCollect/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/ReportCollect",
-      "exit": 0,
-      "stdout": "collection: complete\n"
-     }
-    },
-    {
-     "state": "superauto/CodeLanded",
-     "edge": "superauto/CodeLanded/edge[1]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/CodeLanded",
-      "output": false
-     }
-    },
-    {
-     "state": "superauto/LedgerCheck",
-     "edge": "superauto/LedgerCheck/edge[5]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/LedgerCheck",
-      "outputRef": "r1-sonnet/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@11134 (24390 bytes, sha256:02e63e058acc45bb)"
-     }
-    },
-    {
-     "state": "superauto/LedgerOnwardGated",
-     "edge": "superauto/LedgerOnwardGated/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/LedgerOnwardGated",
-      "output": {
-       "refused": false
-      }
-     }
-    },
-    {
-     "state": "superauto/CodeKeptAdmission",
-     "edge": "superauto/CodeKeptAdmission/edge[2]",
-     "stub": true,
-     "world": "needs-stub"
-    }
-   ],
-   "targetEdges": [
-    "superauto/CodeKeptBrief/edge[0]",
-    "superauto/CodeKeptBrief/edge[1]",
-    "superauto/CodeKeptBrief/edge[2]"
-   ]
-  },
   {
    "target": "superauto/ConflictAgent",
    "recorded": false,
@@ -1449,7 +1132,12 @@
      "step": {
       "op": "compute",
       "state": "superauto/LedgerCheck",
-      "outputRef": "r1-sonnet/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@11134 (24390 bytes, sha256:02e63e058acc45bb)"
+      "output": {
+       "route": "onward",
+       "decide": [],
+       "routeBack": []
+      },
+      "partial": true
      }
     },
     {
@@ -2381,7 +2069,12 @@
      "step": {
       "op": "compute",
       "state": "superauto/LedgerCheck",
-      "outputRef": "r1-sonnet/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@11134 (24390 bytes, sha256:02e63e058acc45bb)"
+      "output": {
+       "route": "onward",
+       "decide": [],
+       "routeBack": []
+      },
+      "partial": true
      }
     },
     {
@@ -5114,6 +4807,226 @@
     "superauto/CodeFixPropose/edge[0]",
     "superauto/CodeFixPropose/edge[1]",
     "superauto/CodeFixPropose/edge[2]"
+   ]
+  },
+  {
+   "target": "superauto/CodeKeptBrief",
+   "recorded": true,
+   "stubs": 0,
+   "script": [
+    {
+     "state": "superauto/PreflightTracker",
+     "edge": "superauto/PreflightTracker/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/PreflightTracker",
+      "output": true
+     }
+    },
+    {
+     "state": "superauto/PreflightCapability",
+     "edge": "superauto/PreflightCapability/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/PreflightCapability",
+      "output": "subagents"
+     }
+    },
+    {
+     "state": "superauto/SkillVersion",
+     "edge": "superauto/SkillVersion/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/SkillVersion",
+      "output": "current"
+     }
+    },
+    {
+     "state": "superauto/ResumeDiscovery",
+     "edge": "superauto/ResumeDiscovery/edge[7]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/ResumeDiscovery",
+      "value": "resume:code",
+      "partial": true
+     }
+    },
+    {
+     "state": "superauto/super-code/CodePaths",
+     "edge": "superauto/super-code/CodePaths/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-code/CodePaths",
+      "path": "Code#1",
+      "output": {
+       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
+      }
+     }
+    },
+    {
+     "state": "superauto/super-code/Preflight",
+     "edge": "superauto/super-code/Preflight/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/super-code/Preflight",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
+     }
+    },
+    {
+     "state": "superauto/super-code/LedgerRead",
+     "edge": "superauto/super-code/LedgerRead/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/super-code/LedgerRead",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "# ledger-status: missing\n"
+     }
+    },
+    {
+     "state": "superauto/super-code/Launch",
+     "edge": "superauto/super-code/Launch/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/super-code/Launch",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "run-marker: registered 9da7ea75-9266-4beb-b043-e7b8b37c43de\n"
+     }
+    },
+    {
+     "state": "superauto/super-code/CloseReady",
+     "edge": "superauto/super-code/CloseReady/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/super-code/CloseReady",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "{\"rootClosed\":false,\"closedThisRun\":[]}\n"
+     }
+    },
+    {
+     "state": "superauto/super-code/RootState",
+     "edge": "superauto/super-code/RootState/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-code/RootState",
+      "value": "closed",
+      "partial": true
+     }
+    },
+    {
+     "state": "superauto/super-code/DrainedSnapshot",
+     "edge": "superauto/super-code/DrainedSnapshot/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-code/DrainedSnapshot",
+      "path": "Code#1",
+      "output": {
+       "evidence": "",
+       "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
+       "round": "",
+       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
+      }
+     }
+    },
+    {
+     "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
+     "edge": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
+      "path": "Code#1",
+      "output": {}
+     }
+    },
+    {
+     "state": "superauto/Code",
+     "edge": "superauto/Code/edge[0]",
+     "step": {
+      "op": "child",
+      "state": "superauto/Code",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
+     }
+    },
+    {
+     "state": "superauto/ReportCollect",
+     "edge": "superauto/ReportCollect/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/ReportCollect",
+      "exit": 0,
+      "stdout": "collection: complete\n"
+     }
+    },
+    {
+     "state": "superauto/CodeLanded",
+     "edge": "superauto/CodeLanded/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/CodeLanded",
+      "output": false
+     }
+    },
+    {
+     "state": "superauto/LedgerCheck",
+     "edge": "superauto/LedgerCheck/edge[5]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/LedgerCheck",
+      "output": {
+       "route": "onward",
+       "decide": [],
+       "routeBack": []
+      },
+      "partial": true
+     }
+    },
+    {
+     "state": "superauto/LedgerOnwardGated",
+     "edge": "superauto/LedgerOnwardGated/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/LedgerOnwardGated",
+      "output": {
+       "refused": false
+      }
+     }
+    },
+    {
+     "state": "superauto/CodeKeptAdmission",
+     "edge": "superauto/CodeKeptAdmission/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/CodeKeptAdmission",
+      "outputRef": "r13-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@5069 (36402 bytes, sha256:41bb6da650b24b55)"
+     }
+    }
+   ],
+   "targetEdges": [
+    "superauto/CodeKeptBrief/edge[0]",
+    "superauto/CodeKeptBrief/edge[1]",
+    "superauto/CodeKeptBrief/edge[2]"
    ]
   },
   {

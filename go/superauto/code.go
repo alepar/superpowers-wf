@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"regexp"
 	"slices"
@@ -1109,7 +1110,17 @@ func buildCode(requireObligation bool) wf.Child[CodeInput, CodeResult] {
 		wf.Bound("WORKTREE", "{workspace}/{worktree}"),
 		wf.Bound("INTEGRATION_BRANCH", topSkillBranchPrefix+"{slug}")),
 		wf.Attempts(2, sweep.To(blocked, "sweep failed")).
-			OnClass(wf.Blocked, sweep.To(blocked, "sweep blocked: needs a human")))
+			OnClass(wf.Blocked, sweep.To(blocked, "sweep blocked: needs a human")),
+		commitSubmissionCheck("tip", "{workspace}/{worktree}", commitAt("HEAD", func(o codeSweepOut) string { return o.Tip }),
+			codeSweepOut{Tip: checkExampleHead}, codeSweepOut{}),
+		wf.Checkf("sweep-measurement", func(o codeSweepOut, _ wf.Ctx) error {
+			if o.Measurement != nil {
+				return errors.New("measurement comes from the workflow's suite command. Submit tip and line")
+			}
+			return nil
+		}).Accepts(codeSweepOut{Tip: checkExampleHead}).
+			Refuses(codeSweepOut{Tip: checkExampleHead, Measurement: &SuiteMeasurement{Tip: checkExampleHead}},
+				"measurement comes from the workflow's suite command. Submit tip and line"))
 	swept := sweep.To(beforeReview, "swept")
 	sweep.Then(swept)
 	final.Spec(tieredPromptFile(stateOf(d, "FinalRev"), SkillPrompt("super-code/final-review-prompt.md"), wf.ChildInput(), wf.Out(sweep), wf.Out(source), wf.Bound("REQUIRE_OBLIGATION", strconv.FormatBool(requireObligation)),
@@ -1891,7 +1902,12 @@ func buildTask(requireObligation bool) wf.Child[TaskItem, TaskResult] {
 	impl.Spec(tieredPromptFile(taskState(d, "Implement"), SkillPrompt("super-code/implementer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(brief)}, implementerParams()...)...),
 		wf.Attempts(2, impl.To(blocker, "implementer failed twice").With(failedAt["Implement"].Inc())).
 			OnClass(wf.Blocked, impl.To(blocker, "implementer blocked").With(blockedAt["Implement"].Inc())),
-		taskHeadCheck(func(o codeImplOut) string { return o.Head }, codeImplOut{Status: implDone, Head: checkExampleHead}, codeImplOut{Status: implDone}),
+		commitSubmissionCheck("head", taskCommitWorktree, func(o codeImplOut) (string, string) {
+			if o.Status == implAlreadyMerged {
+				return o.Head, taskIntegrationRef
+			}
+			return o.Head, "HEAD"
+		}, codeImplOut{Status: implDone, Head: checkExampleHead}, codeImplOut{Status: implDone}),
 		unverifiedCheck(func(o codeImplOut) []string { return o.Unverified }, codeImplOut{Status: implDone, Head: checkExampleHead, Unverified: []string{unverifiedExample}}, codeImplOut{Status: implDone, Head: checkExampleHead, Unverified: []string{"macOS not checked"}}))
 	impl.RouteCases(wf.Cases(func(o codeImplOut) codeImplStatus { return o.Status }, impls,
 		wf.On(implDone, impl.To(reviewPkg.Cmd, "implemented")),
@@ -2232,9 +2248,25 @@ func buildTask(requireObligation bool) wf.Child[TaskItem, TaskResult] {
 	wf.MaxVisits(wf.Const(4).Plus(wf.Count(resolves)).Plus(wf.Count(resolves)).Plus(wf.Count(resolves)).Plus(wf.Count(resolves)), rebase.To(blocker, "rebase already used this pass").With(failedAt["Rebase"].Inc()))
 	rebase.Spec(tieredPromptFile(taskState(d, "Rebase"), SkillPrompt("super-code/rebase-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(impl)}, rebaseParams()...)...),
 		wf.Attempts(1, rebase.To(rebaseCleanup, "rebase attempt failed: clean it up for the second attempt").With(rebaseRetries.Inc())).
+			OnClass(wf.Refused, rebase.To(rebaseCleanup, "rebase report refused: restore the accepted head for retry").With(rebaseRetries.Inc())).
 			OnClass(wf.Blocked, rebase.To(rebaseCleanup, "rebase blocked: clean up the attempt, then the Blocker").With(blockedAt["Rebase"].Inc())),
 		taskHeadCheck(func(o codeRebaseOut) string { return o.Head }, codeRebaseOut{Status: rebaseDone, Head: checkExampleHead, Onto: checkExampleBase}, codeRebaseOut{Status: rebaseDone}),
-		supersededEvidence, rebasedLeavesCommit)
+		supersededEvidence, rebasedLeavesCommit,
+		commitSubmissionCheck("onto", taskCommitWorktree, commitAt(taskIntegrationRef, func(o codeRebaseOut) string { return o.Onto }),
+			codeRebaseOut{Status: rebaseDone, Head: checkExampleHead, Onto: checkExampleBase}, codeRebaseOut{Status: rebaseDone, Head: checkExampleHead}),
+		commitSubmissionCheck("by", taskCommitWorktree, func(o codeRebaseOut) (string, string) {
+			if o.Status != rebaseSuperseded && o.By == "" {
+				return "", ""
+			}
+			return o.byCommit(), taskIntegrationRef
+		}, codeRebaseOut{Status: rebaseSuperseded, Head: checkExampleHead, Onto: checkExampleHead, By: checkExampleBase + " sibling change"},
+			codeRebaseOut{Status: rebaseSuperseded, Head: checkExampleHead, Onto: checkExampleHead}),
+		rebaseRangeCheck(rebaseDone, "onto", "head",
+			func(o codeRebaseOut) (string, string) { return o.Onto, o.Head },
+			codeRebaseOut{Status: rebaseDone, Head: checkExampleHead, Onto: checkExampleBase}),
+		rebaseRangeCheck(rebaseSuperseded, "by", "onto",
+			func(o codeRebaseOut) (string, string) { return o.byCommit(), o.Onto },
+			codeRebaseOut{Status: rebaseSuperseded, Head: checkExampleHead, Onto: checkExampleHead, By: checkExampleBase + " sibling change"}))
 	rebase.RouteCases(wf.Cases(func(o codeRebaseOut) codeRebase { return o.Status }, rebasesE,
 		wf.On(rebaseDone, rebase.To(mergeGuard, "rebased")),
 		wf.On(rebaseSuperseded, rebase.To(closeBead, "superseded: the change is already on onto")),
@@ -2745,21 +2777,14 @@ func persistBuildOutput(r wf.RunResult) wf.Effect {
 }
 
 const (
-	checkExampleHead = "1111111111111111111111111111111111111111"
-	checkExampleBase = "2222222222222222222222222222222222222222"
+	checkExampleHead   = "1111111111111111111111111111111111111111"
+	checkExampleBase   = "2222222222222222222222222222222222222222"
+	taskCommitWorktree = "{workspace}/{taskWorktree}"
+	taskIntegrationRef = "refs/heads/" + topSkillBranchPrefix + "{slug}"
 )
 
-// taskHeadCheck is git.HeadCheck as the Implement, Review, Fix and Rebase states
-// compose it: the reported head, read in the task worktree, is a full commit
-// SHA that resolves to itself, so the merge lands exactly that commit. Where
-// the commit sits (on the task base, on the integration branch) is the agent's
-// attestation. Each caller supplies typed examples so its enum fields also
-// decode correctly.
 func taskHeadCheck[O any](head func(O) string, accepted, refused O) wf.Check[O] {
-	wt := "{workspace}/{taskWorktree}"
-	return git.HeadCheck(wt, head).
-		Accepts(accepted, wf.ExampleObserved(git.ResolveCommit(wt, head(accepted)), head(accepted))).
-		Refuses(refused, `head "" is not a full commit SHA`)
+	return commitSubmissionCheck("head", taskCommitWorktree, commitAt("HEAD", head), accepted, refused)
 }
 
 // citedLedger is citedLedgerIDs's read of the findings ledger.
@@ -2861,11 +2886,8 @@ func finalReviewFindings(rs []ReviewFinding) []Finding {
 	return fs
 }
 
-// supersededEvidence checks the form of a superseded rebase (item 84): no
-// task commit is left (head equals onto), and by begins with the full SHA of
-// the integration commit the agent names as carrying the task's change. Which
-// commit that is, and that it carries the change, is the agent's attestation
-// (rebase-prompt.md step 6); the run does not read git to second-guess it.
+// supersededEvidence checks that no task commit is left after a superseded
+// rebase. Separate checks validate the submitted commit names and histories.
 var supersededEvidence = wf.Checkf("superseded-evidence", func(o codeRebaseOut, _ wf.Ctx) error {
 	if o.Status != rebaseSuperseded {
 		return nil
@@ -2873,36 +2895,66 @@ var supersededEvidence = wf.Checkf("superseded-evidence", func(o codeRebaseOut, 
 	if o.Head != o.Onto {
 		return fmt.Errorf("superseded: head %q must equal onto %q (no task commit is left)", o.Head, o.Onto)
 	}
-	if sha, _, _ := strings.Cut(strings.TrimSpace(o.By), " "); !fullCommitSHA.MatchString(sha) {
-		return fmt.Errorf("superseded: by %q must begin with the full SHA of the integration commit that carries the change", o.By)
-	}
 	return nil
 }).Accepts(codeRebaseOut{Status: rebaseSuperseded, Head: checkExampleBase, Onto: checkExampleBase, By: checkExampleHead + " sibling change"}).
-	Refuses(codeRebaseOut{Status: rebaseSuperseded, Head: checkExampleBase, Onto: checkExampleBase}, `superseded: by "" must begin with the full SHA of the integration commit that carries the change`)
+	Refuses(codeRebaseOut{Status: rebaseSuperseded, Head: checkExampleHead, Onto: checkExampleBase},
+		`superseded: head "1111111111111111111111111111111111111111" must equal onto "2222222222222222222222222222222222222222" (no task commit is left)`)
 
 // rebasedLeavesCommit refuses a rebase that reports rebased with head equal
 // to onto: by its own two values no task commit is left, so the merge of that
 // head would land nothing and the task would end merged without its change.
 // It compares the reported values only. The refusal names the two answers
 // rebase-prompt.md step 6 gives for an empty rebase.
-//
-// The comparison is of two commit names, so onto must have the form the head
-// check gives the head: a full lowercase SHA. Any other spelling of the same
-// commit (uppercase, abbreviated, a branch name) would compare unequal to
-// the head and pass an empty rebase. This is form only: onto is not read
-// from git.
 var rebasedLeavesCommit = wf.Checkf("rebased-leaves-a-task-commit", func(o codeRebaseOut, _ wf.Ctx) error {
-	if !fullCommitSHA.MatchString(o.Onto) {
-		return fmt.Errorf("onto %q is not a full commit SHA (40 or 64 lowercase hex digits): report exactly what git rev-parse of the integration branch printed", o.Onto)
-	}
 	if o.Status == rebaseDone && o.Head == o.Onto {
 		return fmt.Errorf("rebased: head %q equals onto, so no task commit is left and there is nothing to merge: if onto already carries the task's change, report status superseded with by naming the integration commit that carries it; if the change was lost, run wf failed --class blocked --reason \"BLOCKED_EMPTY: no task commit left after rebasing onto %s\"", o.Head, o.Onto)
 	}
 	return nil
 }).Accepts(codeRebaseOut{Status: rebaseDone, Head: checkExampleHead, Onto: checkExampleBase}).
 	Accepts(codeRebaseOut{Status: rebaseSuperseded, Head: checkExampleBase, Onto: checkExampleBase, By: checkExampleHead + " sibling change"}).
-	Refuses(codeRebaseOut{Status: rebaseDone, Head: checkExampleBase, Onto: "222222222222"}, `onto "222222222222" is not a full commit SHA (40 or 64 lowercase hex digits): report exactly what git rev-parse of the integration branch printed`).
 	Refuses(codeRebaseOut{Status: rebaseDone, Head: checkExampleBase, Onto: checkExampleBase}, "rebased: head \"2222222222222222222222222222222222222222\" equals onto, so no task commit is left and there is nothing to merge: if onto already carries the task's change, report status superseded with by naming the integration commit that carries it; if the change was lost, run wf failed --class blocked --reason \"BLOCKED_EMPTY: no task commit left after rebasing onto 2222222222222222222222222222222222222222\"")
+
+func (o codeRebaseOut) byCommit() string {
+	sha, _, _ := strings.Cut(strings.TrimSpace(o.By), " ")
+	return sha
+}
+
+// The integration branch can advance after a rebase. Check the relationship
+// between the submitted commits in addition to membership on that branch.
+func rebaseRangeCheck(status codeRebase, field, descendantField string, commits func(codeRebaseOut) (string, string), example codeRebaseOut) wf.Check[codeRebaseOut] {
+	observes := func(ancestor, descendant string) wf.Observation[bool] {
+		return git.IsAncestor(taskCommitWorktree, ancestor, descendant)
+	}
+	valid := func(o codeRebaseOut, ancestor, descendant string) bool {
+		return o.Status == status && fullCommitSHA.MatchString(ancestor) && fullCommitSHA.MatchString(descendant)
+	}
+	refusal := func(ancestor, descendant string) string {
+		return fmt.Sprintf("%s %s is not reachable from reported %s %s. Report the full SHA of a commit in that history", field, ancestor, descendantField, descendant)
+	}
+	ancestor, descendant := commits(example)
+	read := observes(ancestor, descendant)
+	return wf.Checkf("rebase-"+field+"-in-"+descendantField, func(o codeRebaseOut, c wf.Ctx) error {
+		ancestor, descendant := commits(o)
+		if !valid(o, ancestor, descendant) {
+			return nil // The field checks report malformed SHAs.
+		}
+		reachable, err := wf.Observed(c, observes(ancestor, descendant))
+		if err != nil {
+			return fmt.Errorf("verify %s against reported %s: %w", field, descendantField, err)
+		}
+		if !reachable {
+			return errors.New(refusal(ancestor, descendant))
+		}
+		return nil
+	}).ObservesFrom(func(o codeRebaseOut) []wf.Reader {
+		ancestor, descendant := commits(o)
+		if !valid(o, ancestor, descendant) {
+			return nil
+		}
+		return []wf.Reader{observes(ancestor, descendant)}
+	}).Accepts(example, wf.ExampleObserved(read, true)).
+		Refuses(example, refusal(ancestor, descendant), wf.ExampleObserved(read, false))
+}
 
 // fullCommitSHA is a full SHA-1 or SHA-256 commit name.
 var fullCommitSHA = regexp.MustCompile(`^[0-9a-f]{40}([0-9a-f]{24})?$`)

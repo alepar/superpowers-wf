@@ -35,7 +35,7 @@ func TestRuntimeEffectBindings(t *testing.T) {
 
 	t.Run("redesign cycle and graph gate", func(t *testing.T) {
 		w, plan := r2SolWorld(t)
-		steps := append([]wftest.Step{amendDraft(AmendWritten, "last-good")},
+		steps := append([]wftest.Step{amendDraft(AmendWritten, amendLastGood)},
 			exhaust(2, wftest.SubmitAt("RedesignGateRepair", gateRepairOut{Summary: "the Clock owner is outside this change"}))...)
 		steps = append(steps, roastRound(Converged, 0, "r.md"))
 		runRedesign(t, w, planOut(t, plan), steps...)

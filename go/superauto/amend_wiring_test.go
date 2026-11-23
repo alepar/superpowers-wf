@@ -179,7 +179,7 @@ func TestAmendIdentityRepairAppliesStructuredEditsOnly(t *testing.T) {
 				}
 				return redesignLedgerReads(d)
 			})
-			steps := []wftest.Step{amendDraft(AmendWritten, "last-good"), wftest.SubmitAt("BeadsFiledRepair", tc.edits), roastRound(Converged, 0, "r.md")}
+			steps := []wftest.Step{amendDraft(AmendWritten, amendLastGood), wftest.SubmitAt("BeadsFiledRepair", tc.edits), roastRound(Converged, 0, "r.md")}
 			params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}
 			tr := wftest.New(redesignHarness(), wftest.WithAssets(root), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 			if tr.Terminal() != "RedesignApplied" || countRoute(tr.Route(), "redesign-cycle/BeadsFiledHold") != 0 || countRoute(tr.Route(), "redesign-cycle/BeadsFiledRepair") != 1 {
@@ -241,7 +241,7 @@ func TestAmendIdentityRepairRefusesAChangedRecord(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	acceptAt(t, h, run, "Started", AmendDraft{Status: AmendWritten, LastGood: "last-good", Amend: AmendRecord{Loop: LoopDesign, Cycle: 1}})
+	acceptAt(t, h, run, "Started", AmendDraft{Status: AmendWritten, LastGood: amendLastGood, Amend: AmendRecord{Loop: LoopDesign, Cycle: 1}})
 	edits := identityRepairOut{Parents: []identityParent{{Title: "t1", Parent: "e1"}}, DropSupersedes: []string{}, Summary: "t1 belongs under the root"}
 	sum = "def" // the unit also rewrote the record
 	first := refuseOpenAt(t, h, run, "BeadsFiledRepair", edits, "amend-record-unchanged", "the amend record changed (checksum def, was abc)")

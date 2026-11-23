@@ -305,6 +305,9 @@ func TestGraphGateOwnershipEdgeCases(t *testing.T) {
 func newGateWorld() *wftest.World {
 	w := wftest.NewWorld()
 	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		if out, ok := fakeCommitRead(d); ok {
+			return out, true
+		}
 		if isTreeRead(d) {
 			return emptyTree()
 		}
@@ -385,6 +388,11 @@ func emptyTree() (json.RawMessage, bool) {
 func gateOnRead(w *wftest.World, f func(d wf.ObservationDesc) (json.RawMessage, bool)) {
 	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		out, ok := f(d)
+		if !ok {
+			if out, ok := fakeCommitRead(d); ok {
+				return out, true
+			}
+		}
 		if !ok {
 			if out, ok := soundMembersRead(d); ok {
 				return out, true

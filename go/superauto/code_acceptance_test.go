@@ -90,12 +90,22 @@ func TestCallerCodeNeverClosesRoot(t *testing.T) {
 				newTracker(w)
 				steps := []wftest.Step{}
 				if !deferred {
-					steps = append(steps, wftest.SubmitAt("Sweep", codeSweepOut{Tip: "head", Line: "measured sweep"}))
+					steps = append(steps,
+						wftest.ValidateAt("Sweep", codeSweepOut{Tip: headH1[:39], Line: "measured sweep"}),
+						wftest.ValidateAt("Sweep", codeSweepOut{Tip: headH1, Line: "measured sweep",
+							Measurement: &SuiteMeasurement{Tip: headH1[:39]}}),
+						wftest.SubmitAt("Sweep", codeSweepOut{Tip: headH1, Line: "measured sweep"}))
 				}
 				steps = append(steps, wftest.SubmitAt("FinalRev", cleanReview()))
 				tr := wftest.New(codeHarness(deferred), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 				if tr.Terminal() != "harnessDrained" {
 					t.Fatalf("caller result lost: %v", tr.Route())
+				}
+				if !deferred {
+					got := refusals(t, tr, "Sweep")
+					if len(got) != 2 || !strings.Contains(got[0], "tip") || !strings.Contains(got[1], "measurement") {
+						t.Errorf("Sweep refusals %q, want the truncated tip and agent-supplied measurement refused", got)
+					}
 				}
 				for _, e := range wftest.Applied(w) {
 					if e.Adapter == "bd" && e.Op == "close" && e.Args["id"] == "E1" {

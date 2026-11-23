@@ -207,11 +207,11 @@ func TestAmendPublishesOnlyValidatedCoverage(t *testing.T) {
 					return next(d)
 				}
 			})
-			steps := []wftest.Step{amendDraft(AmendWritten, "last-good")}
+			steps := []wftest.Step{amendDraft(AmendWritten, amendLastGood)}
 			wftest.Exit(w, int(exit), "bash", "-c", amendCheckSpecsScript)
 			switch exit {
 			case AmendRejected:
-				steps = append(steps, amendDraft(AmendWritten, "last-good"))
+				steps = append(steps, amendDraft(AmendWritten, amendLastGood))
 			case AmendOK:
 				steps = append(steps, roastRound(Converged, 0, "r.md"))
 			}
@@ -252,7 +252,7 @@ func coverageApprovalWorld() *wftest.World {
 			}
 			argv, _ := json.Marshal(d.Args["argv"])
 			if d.Adapter == "shell" && strings.Contains(string(argv), `"amend-coverage-proposal"`) {
-				raw, _ := json.Marshal(shell.Result{Stdout: message + "\n\nEffect-Key: redesign/design/1/specs/last-good\n"})
+				raw, _ := json.Marshal(shell.Result{Stdout: message + "\n\nEffect-Key: redesign/design/1/specs/" + amendLastGood + "\n"})
 				return raw, true
 			}
 			return next(d)
@@ -264,9 +264,9 @@ func coverageApprovalWorld() *wftest.World {
 func testAmendCoverageAnswer(t *testing.T, answer, status string) {
 	t.Helper()
 	w := coverageApprovalWorld()
-	tr := runRedesign(t, w, planOut(t, BeadPlan{Items: []WorkItem{{Title: "t1"}}}), amendDraft(AmendWritten, "last-good"),
+	tr := runRedesign(t, w, planOut(t, BeadPlan{Items: []WorkItem{{Title: "t1"}}}), amendDraft(AmendWritten, amendLastGood),
 		wftest.AnswerAt("AmendCoverageApproval", answer), roastRound(Converged, 0, "r.md"))
-	const commitKey = "redesign/design/1/specs/last-good"
+	const commitKey = "redesign/design/1/specs/" + amendLastGood
 	var commits []wf.ExternalEffect
 	for _, effect := range appliedKeys(w, "redesign/") {
 		if effect.Adapter == "git" && effect.Op == "commit" {

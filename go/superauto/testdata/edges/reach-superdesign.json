@@ -1,44 +1,12 @@
 {
  "definition": "superdesign",
- "hash": "sha256:6de82d55b42a2590",
+ "hash": "sha256:0cedc5538f22f35a",
  "agents": {
   "total": 72,
-  "noStub": 35,
-  "withStubs": 37
+  "noStub": 41,
+  "withStubs": 31
  },
  "ranking": [
-  {
-   "edge": "superdesign/super-design/redesign-cycle/super-roast/RoastDedupeCandidates/edge[2]",
-   "from": "superdesign/super-design/redesign-cycle/super-roast/RoastDedupeCandidates",
-   "to": "RoastDedupe",
-   "label": "prior findings shortlisted",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 5,
-   "agents": [
-    "superdesign/super-design/redesign-cycle/super-roast/RoastDedupe",
-    "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "superdesign/super-design/redesign-cycle/super-roast/RoastReporter",
-    "superdesign/super-design/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
-    "superdesign/super-design/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "superdesign/super-design/redesign-cycle/super-roast/RoastRawFindings/edge[0]",
-   "from": "superdesign/super-design/redesign-cycle/super-roast/RoastRawFindings",
-   "to": "RoastDedupeCandidates",
-   "label": "findings pooled",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 5,
-   "agents": [
-    "superdesign/super-design/redesign-cycle/super-roast/RoastDedupe",
-    "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "superdesign/super-design/redesign-cycle/super-roast/RoastReporter",
-    "superdesign/super-design/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
-    "superdesign/super-design/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
   {
    "edge": "superdesign/super-design/DescendCursor/edge[0]",
    "from": "superdesign/super-design/DescendCursor",
@@ -51,20 +19,6 @@
     "superdesign/super-design/CursorGateRepair",
     "superdesign/super-design/CursorSizeRepair",
     "superdesign/super-design/CursorTrackerRepair"
-   ]
-  },
-  {
-   "edge": "superdesign/super-design/redesign-cycle/super-roast/RoastIdentityPairs/edge[0]",
-   "from": "superdesign/super-design/redesign-cycle/super-roast/RoastIdentityPairs",
-   "to": "RoastIdentityJudges",
-   "label": "confirmed findings with a proposed ledger match",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 3,
-   "agents": [
-    "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "superdesign/super-design/redesign-cycle/super-roast/RoastReporter",
-    "superdesign/super-design/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge"
    ]
   },
   {
@@ -92,10 +46,10 @@
    ]
   },
   {
-   "edge": "superdesign/super-design/CoverageApplyDecision/edge[1]",
-   "from": "superdesign/super-design/CoverageApplyDecision",
-   "to": "CoverageDispositionBaseline",
-   "label": "apply answer recorded",
+   "edge": "superdesign/super-design/CoverageDispositionBaseline/edge[0]",
+   "from": "superdesign/super-design/CoverageDispositionBaseline",
+   "to": "CoverageDisposition",
+   "label": "disposition write baseline read",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
@@ -104,10 +58,10 @@
    ]
   },
   {
-   "edge": "superdesign/super-design/CoverageDispositionBaseline/edge[0]",
-   "from": "superdesign/super-design/CoverageDispositionBaseline",
-   "to": "CoverageDisposition",
-   "label": "disposition write baseline read",
+   "edge": "superdesign/super-design/CoverageRetainDecision/edge[1]",
+   "from": "superdesign/super-design/CoverageRetainDecision",
+   "to": "CoverageDispositionBaseline",
+   "label": "retain answer recorded",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
@@ -452,30 +406,6 @@
    ]
   },
   {
-   "edge": "superdesign/super-design/redesign-cycle/AmendDelta/edge[4]",
-   "from": "superdesign/super-design/redesign-cycle/AmendDelta",
-   "to": "AmendVerificationItems",
-   "label": "delta computed: verify the frozen amendment batch",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superdesign/super-design/redesign-cycle/fix-verification/ReviewFixes"
-   ]
-  },
-  {
-   "edge": "superdesign/super-design/redesign-cycle/AmendVerificationItems/edge[0]",
-   "from": "superdesign/super-design/redesign-cycle/AmendVerificationItems",
-   "to": "AmendVerifyFixes",
-   "label": "landed amend fixes: focused verification",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superdesign/super-design/redesign-cycle/fix-verification/ReviewFixes"
-   ]
-  },
-  {
    "edge": "superdesign/super-design/redesign-cycle/BeadsFiled/edge[3]",
    "from": "superdesign/super-design/redesign-cycle/BeadsFiled",
    "to": "BeadsFiledRepair",
@@ -581,30 +511,6 @@
    "unblocks": 1,
    "agents": [
     "superdesign/super-design/redesign-cycle/super-roast/RoastAssembler"
-   ]
-  },
-  {
-   "edge": "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceItems/edge[0]",
-   "from": "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceItems",
-   "to": "RoastProvenanceJudge",
-   "label": "confirmed groups need provenance",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceJudge"
-   ]
-  },
-  {
-   "edge": "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceItems/edge[1]",
-   "from": "superdesign/super-design/redesign-cycle/super-roast/RoastProvenanceItems",
-   "to": "RoastRouteCoverage",
-   "label": "no provenance requested",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superdesign/super-design/redesign-cycle/super-roast/RoastReporter"
    ]
   },
   {

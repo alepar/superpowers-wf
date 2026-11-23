@@ -270,7 +270,7 @@ func TestFuzzCodeTasks(t *testing.T) {
 			"Fix":       {codeFixOut{Status: fixDone, Head: headH2}},
 			"Rebase":    {codeRebaseOut{Status: rebaseDone, Head: headH2, Onto: ontoO1}},
 			"Triage":    {codeTriageOut{Verdict: triageEscalate}, codeTriageOut{Verdict: triageResolve, Detail: "the brief settles it"}},
-			"Sweep":     {codeSweepOut{Tip: "h1", Line: "sweep @ h1"}},
+			"Sweep":     {codeSweepOut{Tip: headH1, Line: "sweep @ h1"}},
 			"FinalRev":  {cleanReview()},
 		},
 		known: blockerEdgeA1,
@@ -443,7 +443,7 @@ func TestFuzzRedesign(t *testing.T) {
 				return nil
 			}
 			return map[string][]any{
-				"Started":        {draft(AmendWritten, "last-good-2", ids...)},
+				"Started":        {draft(AmendWritten, amendSecondLastGood, ids...)},
 				"fakeRoastRound": {scoped},
 				"ReviewFixes":    reviewed,
 			}
@@ -468,7 +468,7 @@ func TestFuzzRedesign(t *testing.T) {
 			"redesign-cycle/BeadsFiledRepair": "fixture limit, not by design: the fuzz world's amend record names only identities of the tree; the repair is exercised by TestAmendIdentityRepairAcceptsOnlyIdentityEdits",
 		}),
 		valid: map[string][]any{
-			"Started": {draft(AmendWritten, "last-good"), draft(LastGoodBreach, "last-good")},
+			"Started": {draft(AmendWritten, amendLastGood), draft(LastGoodBreach, amendLastGood)},
 			"fakeRoastRound": {RoastResult{Verdict: Converged, Report: wf.Ref[RoastReport]{Path: "r.md"}},
 				RoastResult{Verdict: Capped, Blocking: 2, Report: wf.Ref[RoastReport]{Path: "r.md"}}},
 		},

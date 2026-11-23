@@ -124,7 +124,7 @@ func TestAmendRecordedLeafParentContinues(t *testing.T) {
 	wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.md").In("/wt")), shell.Result{Stdout: string(out)})
 	params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}
 	tr := wftest.New(redesignHarnessFor(epic, LoopDesign), wftest.WithAssets(root), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).
-		Run(amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "r.md"))
+		Run(amendDraft(AmendWritten, amendLastGood), roastRound(Converged, 0, "r.md"))
 	// Past the amend roast, the recorded ledger's open findings route back to
 	// the designer (site 2): the cycle goes on, it does not end unfiled.
 	route := tr.Route()
@@ -177,7 +177,7 @@ func TestCheckerAmendLeafParent(t *testing.T) {
 		return wftest.New(redesignCheckerHarness(root), wftest.WithAssets(root), wftest.WithParams(params), wftest.WithWorld(w))
 	}
 	progress := map[string][]json.RawMessage{
-		"Started":           {marshalCheckerExample(AmendDraft{Status: AmendWritten, LastGood: "last-good", Amend: AmendRecord{Loop: LoopDesign, Cycle: 1}})},
+		"Started":           {marshalCheckerExample(AmendDraft{Status: AmendWritten, LastGood: amendLastGood, Amend: AmendRecord{Loop: LoopDesign, Cycle: 1}})},
 		"checkerRoastRound": {marshalCheckerExample(RoastResult{Verdict: Converged, Report: wf.Ref[RoastReport]{Path: "r.md"}})},
 	}
 	result := wftest.Check(factory, wftest.CheckConfig{MaxRuns: 16, CalibrationConfig: wftest.CalibrationConfig{Progress: progress, Seeds: 2, MaxSteps: 64}})
@@ -206,7 +206,7 @@ func TestCheckerAmendRoastGetsPrior(t *testing.T) {
 		return wftest.New(redesignCheckerHarness(root), wftest.WithAssets(root), wftest.WithParams(params), wftest.WithWorld(w))
 	}
 	progress := map[string][]json.RawMessage{
-		"Started":           {marshalCheckerExample(AmendDraft{Status: AmendWritten, LastGood: "last-good", Amend: AmendRecord{Loop: LoopDesign, Cycle: 1}})},
+		"Started":           {marshalCheckerExample(AmendDraft{Status: AmendWritten, LastGood: amendLastGood, Amend: AmendRecord{Loop: LoopDesign, Cycle: 1}})},
 		"checkerRoastRound": {marshalCheckerExample(RoastResult{Verdict: Converged, Report: wf.Ref[RoastReport]{Path: "r.md"}})},
 	}
 	result := wftest.Check(factory, wftest.CheckConfig{MaxRuns: 16, CalibrationConfig: wftest.CalibrationConfig{Progress: progress, Seeds: 2, MaxSteps: 64}})

@@ -85,7 +85,7 @@ func TestReservedAmendCoverageGateDelivery(t *testing.T) {
 	factory := func() *wftest.Sim {
 		return redesignSim(t, coverageApprovalWorld(), planOut(t, BeadPlan{Items: []WorkItem{{Title: "t1"}}}), Options{})
 	}
-	report := wftest.CheckReservedGateDelivery(factory, "redesign-cycle/AmendCoverageApproval", "accept", amendDraft(AmendWritten, "last-good"))
+	report := wftest.CheckReservedGateDelivery(factory, "redesign-cycle/AmendCoverageApproval", "accept", amendDraft(AmendWritten, amendLastGood))
 	if report.PositiveControls != 8 || len(report.FixtureGaps) > 0 || len(report.Problems) > 0 {
 		t.Fatal(report)
 	}

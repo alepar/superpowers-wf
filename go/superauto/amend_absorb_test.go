@@ -27,7 +27,7 @@ func absorbWorld(tree []bd.Issue, dump ...map[string]any) *wftest.World {
 	wftest.Set(w, bd.Show("e1"), bd.Issue{ID: "e1", Type: "epic"})
 	wftest.Set(w, bd.ListByLabel("sp:e1"), tree)
 	wftest.Set(w, git.Head("/wt"), "head-after")
-	wftest.Set(w, git.RevParse("/wt", "last-good"), "head-before")
+	wftest.Set(w, git.RevParse("/wt", amendLastGood), "head-before")
 	wftest.Set(w, bd.ListByLabel("sp:redesign-design-1"), []bd.Issue{{ID: "b1", Title: "t1", Parent: "e1"}})
 	return w
 }
@@ -67,7 +67,7 @@ func TestRedesignSupersedeReplayNeedsTheTrackerLink(t *testing.T) {
 	}
 	t.Run("closed by something else", func(t *testing.T) {
 		w := absorbWorld(tree, row("old", "closed", "e1"), row("b1", "open", "e1"))
-		tr := runRedesign(t, w, planOut(t, plan), amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "r.md"))
+		tr := runRedesign(t, w, planOut(t, plan), amendDraft(AmendWritten, amendLastGood), roastRound(Converged, 0, "r.md"))
 		if tr.Terminal() != "RedesignApplied" {
 			t.Fatalf("terminal %q, route %v", tr.Terminal(), tr.Route())
 		}
@@ -80,7 +80,7 @@ func TestRedesignSupersedeReplayNeedsTheTrackerLink(t *testing.T) {
 	})
 	t.Run("closed by this cycle's own supersede", func(t *testing.T) {
 		w := absorbWorld(tree, row("old", "closed", "e1", map[string]any{"depends_on_id": "b1", "type": "supersedes"}), row("b1", "open", "e1"))
-		tr := runRedesign(t, w, planOut(t, plan), amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "r.md"))
+		tr := runRedesign(t, w, planOut(t, plan), amendDraft(AmendWritten, amendLastGood), roastRound(Converged, 0, "r.md"))
 		if tr.Terminal() != "RedesignApplied" {
 			t.Fatalf("terminal %q, route %v", tr.Terminal(), tr.Route())
 		}
@@ -124,7 +124,7 @@ func TestRedesignRefusesTwoOpenSweepsBeforeTheSpecsCommit(t *testing.T) {
 	})
 	t.Run("one open sweep, named", func(t *testing.T) {
 		w := absorbWorld([]bd.Issue{sweep("e1.9")})
-		tr := runRedesign(t, w, planOut(t, plan("e1.9")), amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "r.md"))
+		tr := runRedesign(t, w, planOut(t, plan("e1.9")), amendDraft(AmendWritten, amendLastGood), roastRound(Converged, 0, "r.md"))
 		if tr.Terminal() != "RedesignApplied" {
 			t.Fatalf("terminal %q, route %v", tr.Terminal(), tr.Route())
 		}
@@ -244,7 +244,7 @@ func TestRedesignSupersedeReplayUsesTheParentQualifiedReplacement(t *testing.T) 
 		Items:      []WorkItem{{Title: "t1", Description: "d1"}},
 		Supersedes: []beadReplacement{{Old: "old", Replacement: "t1"}},
 	}
-	tr := runRedesign(t, w, planOut(t, plan), amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "r.md"))
+	tr := runRedesign(t, w, planOut(t, plan), amendDraft(AmendWritten, amendLastGood), roastRound(Converged, 0, "r.md"))
 	if got := absorbOps(w, "supersede"); len(got) != 0 {
 		t.Errorf("superseded a bead already linked to a different replacement: %v", got)
 	}
@@ -260,7 +260,7 @@ func TestRedesignWiresOnlyTheOpenInEpicSweep(t *testing.T) {
 		{ID: "e2.9", Title: sweepTitlePrefix + " other", Parent: "e2", Status: bd.Open},
 	})
 	plan := BeadPlan{Items: []WorkItem{{Title: "t1", Description: "d1"}}}
-	tr := runRedesign(t, w, planOut(t, plan), amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "r.md"))
+	tr := runRedesign(t, w, planOut(t, plan), amendDraft(AmendWritten, amendLastGood), roastRound(Converged, 0, "r.md"))
 	if tr.Terminal() != "RedesignApplied" {
 		t.Errorf("terminal %q, want RedesignApplied; route %v", tr.Terminal(), tr.Route())
 	}
@@ -286,7 +286,7 @@ func TestRedesignRecordsIdentityRepairDropOfLinkedSupersede(t *testing.T) {
 	repair := identityRepairOut{
 		Parents: []identityParent{{Title: "t2", Parent: "e1"}}, DropSupersedes: []string{"old"},
 	}
-	tr := runRedesign(t, w, planOut(t, plan), amendDraft(AmendWritten, "last-good"),
+	tr := runRedesign(t, w, planOut(t, plan), amendDraft(AmendWritten, amendLastGood),
 		wftest.SubmitAt("BeadsFiledRepair", repair), roastRound(Converged, 0, "r.md"))
 	if tr.Terminal() != "RedesignApplied" {
 		t.Fatalf("terminal %q, want RedesignApplied; route %v", tr.Terminal(), tr.Route())

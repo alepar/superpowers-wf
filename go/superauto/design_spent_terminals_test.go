@@ -202,7 +202,7 @@ func TestRedesignAfterAGapKeepsItAndEndsNotReady(t *testing.T) {
 		// The cycle records a gap of its own in the same ledger, after the
 		// design's: an amendment whose parent no step can resolve.
 		{"applied, the cycle adding its own gap", BeadPlan{Items: []WorkItem{{Title: "t1", Parent: "missing"}}}, false, func(Finding) []wftest.Step {
-			return []wftest.Step{amendDraft(AmendWritten, "last-good"),
+			return []wftest.Step{amendDraft(AmendWritten, amendLastGood),
 				wftest.SubmitAt("BeadsFiledRepair", identityRepairOut{Parents: []identityParent{}, DropSupersedes: []string{}, Summary: "could not find the bead"}),
 				roastRound(Converged, 0, "/records/demo-roast-design-2.md"), judge}
 		}, "RedesignApplied", "DesignReady", 2},
@@ -211,12 +211,12 @@ func TestRedesignAfterAGapKeepsItAndEndsNotReady(t *testing.T) {
 				proposeStep(f.ID), crossCheckClean(), wftest.SubmitAt("Fix", fixOut{Fixed: true}), reRoast, judge}
 		}, "RedesignAborted", "DesignReady", 1},
 		{"thrash", BeadPlan{}, false, func(f Finding) []wftest.Step {
-			return []wftest.Step{amendDraft(LastGoodBreach, "last-good"),
+			return []wftest.Step{amendDraft(LastGoodBreach, amendLastGood),
 				proposeStep(f.ID), crossCheckClean(), wftest.SubmitAt("Fix", fixOut{Fixed: true}), reRoast, judge}
 		}, "RedesignThrash", "DesignReady", 1},
 		// Git is unreachable after the specs commit: the design stops.
 		{"unfiled", BeadPlan{}, true, func(Finding) []wftest.Step {
-			return []wftest.Step{amendDraft(AmendWritten, "last-good"), wftest.Resume()}
+			return []wftest.Step{amendDraft(AmendWritten, amendLastGood), wftest.Resume()}
 		}, "RedesignUnfiled", "DesignStopped", 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -243,7 +243,7 @@ func TestRedesignAfterAGapKeepsItAndEndsNotReady(t *testing.T) {
 			wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.md").In("/wt")), planOut(t, tc.plan))
 			wftest.Set(w, bd.Show("e1"), bd.Issue{ID: "e1", Type: "epic"})
 			wftest.Set(w, bd.ListByLabel("sp:redesign-design-1"), []bd.Issue{{ID: "b1", Title: "t1", Parent: "e1"}})
-			wftest.Set(w, git.RevParse("/wt", "last-good"), "head-before")
+			wftest.Set(w, git.RevParse("/wt", amendLastGood), "head-before")
 			if tc.noHead {
 				wftest.Unavailable(w, git.Head("/wt"))
 			} else {
@@ -324,7 +324,7 @@ func TestRedesignCyclesEachKeepTheirGap(t *testing.T) {
 	for cycle := 1; cycle <= 2; cycle++ {
 		wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", fmt.Sprintf("/records/amend-design-%d.md", cycle)).In("/wt")),
 			planOut(t, BeadPlan{Items: []WorkItem{{Title: "t1", Parent: parents[cycle]}}}))
-		steps = append(steps, wftest.SubmitAt("Started", AmendDraft{Status: AmendWritten, LastGood: "last-good", Amend: AmendRecord{Loop: LoopDesign, Cycle: cycle}}),
+		steps = append(steps, wftest.SubmitAt("Started", AmendDraft{Status: AmendWritten, LastGood: amendLastGood, Amend: AmendRecord{Loop: LoopDesign, Cycle: cycle}}),
 			wftest.SubmitAt("BeadsFiledRepair", identityRepairOut{Parents: []identityParent{}, DropSupersedes: []string{}, Summary: "could not find the bead"}), roastRound(Converged, 0, "r.md"))
 	}
 	params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}

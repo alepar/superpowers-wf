@@ -1178,13 +1178,9 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		wf.Bound("REJECTS", "the reject: lines of the failed amend-check run in "+inRecords(amendRejectsPath)+
 			" (none when that file is absent or empty: the first attempt)"),
 		wf.Bound("LEDGER_WORK_ITEMS", inRecords(LedgerWorkItemsPath))),
-		wf.Attempts(1, noAmend).OnClass(wf.Blocked, blockedAmend),
-		wf.Checkf("lastGood recorded", func(o AmendDraft, _ wf.Ctx) error {
-			if o.LastGood == "" {
-				return errors.New("lastGood is empty: record HEAD before the amendment")
-			}
-			return nil
-		}).Accepts(AmendDraft{Status: AmendWritten, LastGood: "0123456789012345678901234567890123456789"}).Refuses(AmendDraft{Status: AmendWritten}, "lastGood is empty: record HEAD before the amendment"))
+		wf.Attempts(2, noAmend).OnClass(wf.Blocked, blockedAmend),
+		commitSubmissionCheck("lastGood", "{integrationWorktree}", commitAt("HEAD", func(o AmendDraft) string { return o.LastGood }),
+			AmendDraft{Status: AmendWritten, LastGood: checkExampleHead}, AmendDraft{Status: AmendWritten}))
 	started.RouteCases(wf.Cases(func(o AmendDraft) StartStatus { return o.Status }, starts,
 		wf.On(AmendWritten, toCheck), wf.On(LastGoodBreach, startThrash)))
 

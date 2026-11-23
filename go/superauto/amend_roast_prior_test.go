@@ -109,7 +109,7 @@ func TestAmendRoastRecordedPrior(t *testing.T) {
 	// The cycle at the recorded numbering (Round 2, amend round 3) hands the
 	// roast the round-2 report.
 	w := redesignWorld()
-	tr := runRedesign(t, w, planOut(t, BeadPlan{}), amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "r.md"))
+	tr := runRedesign(t, w, planOut(t, BeadPlan{}), amendDraft(AmendWritten, amendLastGood), roastRound(Converged, 0, "r.md"))
 	inputs := spawnedAmendRoastInputs(t, tr)
 	if len(inputs) != 1 {
 		t.Fatalf("amend roasts spawned %d; route %v", len(inputs), tr.Route())
@@ -125,7 +125,7 @@ func TestReportlessScopedAmendConsumesOneRound(t *testing.T) {
 	w := redesignWorld()
 	withDesignReports(w, func() []string { return []string{"demo-roast-design-1.md"} })
 	result := RoastResult{Verdict: Degraded, Findings: wf.Ref[FindingsLedger]{Path: "/records/demo-roast-design-3-findings.json"}}
-	tr := runRedesign(t, w, planOut(t, BeadPlan{}), amendDraft(AmendWritten, "last-good"), wftest.SubmitAt("fakeRoastRound", result))
+	tr := runRedesign(t, w, planOut(t, BeadPlan{}), amendDraft(AmendWritten, amendLastGood), wftest.SubmitAt("fakeRoastRound", result))
 	inputs := spawnedAmendRoastInputs(t, tr)
 	if len(inputs) != 1 || !strings.Contains(inputs[0], `"round":3`) || !strings.Contains(inputs[0], "demo-roast-design-1.md") {
 		t.Fatalf("amend did not number and scope a reportless roast: %v; route %v", inputs, tr.Route())
@@ -149,7 +149,7 @@ func TestAmendRoastResumeAfterReportlessChild(t *testing.T) {
 				return shell.Result{Stdout: "1.md\n"}
 			})
 			result := RoastResult{Verdict: Degraded, Findings: wf.Ref[FindingsLedger]{Path: "/records/demo-roast-design-3-findings.json"}}
-			tr := runRedesign(t, w, planOut(t, BeadPlan{}), amendDraft(AmendWritten, "last-good"),
+			tr := runRedesign(t, w, planOut(t, BeadPlan{}), amendDraft(AmendWritten, amendLastGood),
 				wftest.SubmitAt("fakeRoastRound", result), wftest.CrashAt(wf.JournalChildSettled), wftest.Resume())
 			want := "RedesignApplied"
 			if fail {
@@ -309,7 +309,7 @@ func TestCodeAmendWithSkippedDesignRoastUsesScopedFirstRound(t *testing.T) {
 	wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-code-1.md").In("/wt")), planOut(t, BeadPlan{}))
 	params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}
 	tr := wftest.New(redesignHarness(LoopCode), wftest.WithAssets(root), wftest.WithParams(params), wftest.WithOptions(Options{SkipPlanRoast: true}), wftest.WithWorld(w), wftest.WithTB(t)).
-		Run(amendDraft(AmendWritten, "last-good"), roastRound(Degraded, 0, ""))
+		Run(amendDraft(AmendWritten, amendLastGood), roastRound(Degraded, 0, ""))
 	inputs := spawnedAmendRoastInputs(t, tr)
 	if len(inputs) != 1 {
 		t.Fatalf("want one scoped amend roast, got %v; route %v", inputs, tr.Route())

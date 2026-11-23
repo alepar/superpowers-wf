@@ -190,12 +190,16 @@ func redesignHarness(loops ...LoopKind) *wf.Def {
 
 // redesignHarnessFor is redesignHarness over a recorded run's epic.
 func redesignHarnessFor(epic string, loop LoopKind) *wf.Def {
+	return redesignHarnessIn(epic, loop, "/wt")
+}
+
+func redesignHarnessIn(epic string, loop LoopKind, worktree string) *wf.Def {
 	d := wf.New("redesign-harness")
 	opts := wf.Options[Options](d)
 	// The top level binds {workdir} at P5; the harness stands in for it.
-	bind := wf.NewCompute[redesignBind, finishBound](d, func(wf.Ctx) (finishBound, error) { return finishBound{Workdir: "/wt"}, nil })
+	bind := wf.NewCompute[redesignBind, finishBound](d, func(wf.Ctx) (finishBound, error) { return finishBound{Workdir: worktree}, nil })
 	sub := wf.NewSub[redesignRun](d, buildRedesign(fakeRoast()), func(c wf.Ctx) RedesignInput {
-		return RedesignInput{Loop: loop, Cycle: 1, Round: redesignHarnessBase + redesignHarnessRounds, RoundBase: redesignHarnessBase, EpicID: epic, IntegrationWorktree: "/wt", Options: wf.OptionsOf(c, opts)}
+		return RedesignInput{Loop: loop, Cycle: 1, Round: redesignHarnessBase + redesignHarnessRounds, RoundBase: redesignHarnessBase, EpicID: epic, IntegrationWorktree: worktree, Options: wf.OptionsOf(c, opts)}
 	})
 	applied := wf.NewTerminal[RedesignApplied](d, wf.Success)
 	aborted := wf.NewTerminal[RedesignAborted](d, wf.Stopped)
@@ -210,6 +214,65 @@ func redesignHarnessFor(epic string, loop LoopKind) *wf.Def {
 	toSub := bind.To(sub, "worktree bound")
 	bind.Route(func(finishBound, wf.Ctx) wf.Edge[redesignBind] { return toSub }, toSub)
 	return d
+}
+
+const (
+	amendLastGood       = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	amendSecondLastGood = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+)
+
+func TestAmendRejectsTruncatedLastGoodAndAcceptsCorrection(t *testing.T) {
+	for _, format := range []string{"sha1", "sha256"} {
+		t.Run(format, func(t *testing.T) {
+			isolate(t)
+			repo := t.TempDir()
+			gitIn(t, repo, "init", "-q", "--object-format="+format)
+			gitIn(t, repo, "commit", "-q", "--allow-empty", "-m", "baseline")
+			head := gitIn(t, repo, "rev-parse", "HEAD")
+			d := redesignHarnessIn("e1", LoopDesign, repo)
+			h := newHarness(t, d, skillsRootFor(t), realGitWorld{w: redesignWorld(), git: git.Runtime(git.Config{})})
+			run := h.run(d, map[string]string{
+				measurementExecutableParam: "/super", "slug": "demo", "records": "/records",
+				NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "",
+			})
+			draft := AmendDraft{Status: AmendWritten, LastGood: head[:39], Amend: AmendRecord{Loop: LoopDesign, Cycle: 1}}
+			first := refuseOpenAt(t, h, run, "Started", draft, "lastGood", "full commit SHA")
+			draft.LastGood = strings.Repeat("0", len(head))
+			refuseOpenAt(t, h, run, "Started", draft, "lastGood", "does not resolve to a commit", "HEAD")
+			draft.LastGood = gitIn(t, repo, "commit-tree", "HEAD^{tree}", "-m", "unrelated")
+			refuseOpenAt(t, h, run, "Started", draft, "lastGood", "not reachable", "HEAD")
+			if format == "sha256" {
+				draft.LastGood = head[:40]
+				refuseOpenAt(t, h, run, "Started", draft, "lastGood", "full commit SHA")
+			}
+			done := func(in wf.Instruction, want wf.OutcomeClass) wf.SubmitResult {
+				t.Helper()
+				raw, err := json.Marshal(draft)
+				if err != nil {
+					t.Fatal(err)
+				}
+				result, err := h.e.Done(run, in.Name, wf.Submission{Output: raw})
+				if err != nil || result.Class != want {
+					t.Fatalf("Done %s: %+v, %v, want %s", in.Name, result, err, want)
+				}
+				return result
+			}
+			draft.LastGood = head[:39]
+			bad := done(first, wf.Refused)
+			if !strings.Contains(strings.Join(bad.Refusal, "\n"), "full commit SHA") {
+				t.Fatalf("Done refusal lacks the SHA diagnostic: %+v", bad)
+			}
+			open := h.next(run)
+			i := slices.IndexFunc(open, func(in wf.Instruction) bool {
+				return in.Kind == wf.InstructionAgent && pathMatches(in.State, "Started")
+			})
+			if i < 0 || open[i].Name == first.Name {
+				t.Fatalf("after refused Done, want a fresh Started attempt, got %+v", open)
+			}
+			draft.LastGood = head
+			done(open[i], wf.Accepted)
+		})
+	}
 }
 
 func redesignWorld() *wftest.World {
@@ -229,8 +292,8 @@ func redesignWorld() *wftest.World {
 	wftest.Set(w, bd.Show("e1"), bd.Issue{ID: "e1", Type: "epic"})
 	wftest.Set(w, bd.ListByLabel("sp:e1"), []bd.Issue{{ID: "e1.2", Type: "epic", Parent: "e1"}, {ID: "e1.3", Type: "epic", Parent: "e1"}, {ID: "old", Parent: "e1.2"}})
 	wftest.Set(w, git.Head("/wt"), "head-after")
-	wftest.Set(w, git.RevParse("/wt", "last-good"), "head-before")
-	wftest.Set(w, git.RevParse("/wt", "last-good-2"), "head-before-2")
+	wftest.Set(w, git.RevParse("/wt", amendLastGood), "head-before")
+	wftest.Set(w, git.RevParse("/wt", amendSecondLastGood), "head-before-2")
 	wftest.Set(w, bd.ListByLabel("sp:redesign-design-1"), []bd.Issue{{ID: "b0", Title: "t0", Parent: "e1"}, {ID: "b1", Title: "t1", Parent: "e1"}})
 	return w
 }
@@ -315,26 +378,26 @@ func TestRedesignExits(t *testing.T) {
 		visits   map[string]int
 	}{
 		{"applied after the roast converges", redesignWorld, one, []wftest.Step{
-			amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "r.md")},
+			amendDraft(AmendWritten, amendLastGood), roastRound(Converged, 0, "r.md")},
 			"RedesignApplied", map[string]int{"Started": 1, "AmendChecked": 1, "SpecsCommitted": 1, "BeadsFiled": 1, "AmendRoast": 1}},
 		{"applied with no work items skips filing", redesignWorld, BeadPlan{}, []wftest.Step{
-			amendDraft(AmendWritten, "last-good"), roastRound(Capped, 2, "r.md")},
+			amendDraft(AmendWritten, amendLastGood), roastRound(Capped, 2, "r.md")},
 			"RedesignApplied", map[string]int{"BeadsFiled": 1, "AmendRoast": 1}},
 		{"aborted when amend-check rejects twice", func() *wftest.World {
 			w := redesignWorld()
 			wftest.Exit(w, int(AmendRejected), "bash", "-c", amendCheckSpecsScript)
 			return w
-		}, BeadPlan{}, []wftest.Step{amendDraft(AmendWritten, "last-good"), amendDraft(AmendWritten, "last-good")},
+		}, BeadPlan{}, []wftest.Step{amendDraft(AmendWritten, amendLastGood), amendDraft(AmendWritten, amendLastGood)},
 			"RedesignAborted", map[string]int{"Started": 2, "AmendChecked": 2, "SpecsCommitted": 0}},
-		{"aborted when no lastGood was recorded", redesignWorld, BeadPlan{}, exhaust(1, amendDraft(AmendWritten, "")),
+		{"aborted when no lastGood was recorded", redesignWorld, BeadPlan{}, exhaust(2, amendDraft(AmendWritten, "")),
 			"RedesignAborted", map[string]int{"Started": 1, "AmendChecked": 0}},
-		{"thrash when the spec is past lastGood", redesignWorld, BeadPlan{}, []wftest.Step{amendDraft(LastGoodBreach, "last-good")},
+		{"thrash when the spec is past lastGood", redesignWorld, BeadPlan{}, []wftest.Step{amendDraft(LastGoodBreach, amendLastGood)},
 			"RedesignThrash", map[string]int{"Started": 1, "AmendChecked": 0}},
 		{"unfiled when git is unreachable after the specs commit", func() *wftest.World {
 			w := redesignWorld()
 			wftest.Unavailable(w, git.Head("/wt"))
 			return w
-		}, BeadPlan{}, []wftest.Step{amendDraft(AmendWritten, "last-good"), wftest.Resume()},
+		}, BeadPlan{}, []wftest.Step{amendDraft(AmendWritten, amendLastGood), wftest.Resume()},
 			"RedesignUnfiled", map[string]int{"SpecsCommitted": 1, "BeadsFiled": 0}},
 	}
 	for _, tc := range tests {
@@ -361,7 +424,7 @@ func TestRedesignExits(t *testing.T) {
 
 func TestRedesignFilesBeadsAndCommitsSpecs(t *testing.T) {
 	w := redesignWorld()
-	tr := runRedesign(t, w, planOut(t, BeadPlan{Items: []WorkItem{{Title: "t1"}}}), amendDraft(AmendWritten, "last-good"),
+	tr := runRedesign(t, w, planOut(t, BeadPlan{Items: []WorkItem{{Title: "t1"}}}), amendDraft(AmendWritten, amendLastGood),
 		roastRound(Converged, 0, "r.md"))
 	if got := tr.Terminal(); got != "RedesignApplied" {
 		t.Fatalf("terminal %q; route %v", got, tr.Route())
@@ -394,7 +457,7 @@ func TestRedesignFilesConcreteBeadsAndDeps(t *testing.T) {
 	w := redesignWorld()
 	tr := runRedesign(t, w, planOut(t, BeadPlan{Items: []WorkItem{
 		{Title: "t0", Description: "d0"}, {Title: "t1", Description: "d1", BlockedBy: []string{"t0"}}}}),
-		amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "r.md"))
+		amendDraft(AmendWritten, amendLastGood), roastRound(Converged, 0, "r.md"))
 	if got := tr.Terminal(); got != "RedesignApplied" {
 		t.Fatalf("terminal %q, want RedesignApplied; route %v", got, tr.Route())
 	}
@@ -432,7 +495,7 @@ func TestRedesignFilesConcreteBeadsAndDeps(t *testing.T) {
 func TestRedesignUnknownBlockerStopsUnfiled(t *testing.T) {
 	w := redesignWorld()
 	tr := runRedesign(t, w, planOut(t, BeadPlan{Items: []WorkItem{{Title: "t1", BlockedBy: []string{"ghost"}}}}),
-		amendDraft(AmendWritten, "last-good"), wftest.Resume(), wftest.Resume())
+		amendDraft(AmendWritten, amendLastGood), wftest.Resume(), wftest.Resume())
 	if got := tr.Terminal(); got != "RedesignUnfiled" {
 		t.Fatalf("terminal %q, want RedesignUnfiled; route %v", got, tr.Route())
 	}
@@ -444,7 +507,7 @@ func TestRedesignFilingFailureStopsUnfiled(t *testing.T) {
 	for _, exit := range []int{int(AmendFileBeadsBadInput), int(AmendFileBeadsNoJQ)} {
 		w := redesignWorld()
 		tr := runRedesign(t, w, shell.Result{Exit: exit, Stderr: "amend-file-beads: boom\n"},
-			amendDraft(AmendWritten, "last-good"), wftest.Resume(), wftest.Resume(), wftest.Resume())
+			amendDraft(AmendWritten, amendLastGood), wftest.Resume(), wftest.Resume(), wftest.Resume())
 		if got := tr.Terminal(); got != "RedesignUnfiled" {
 			t.Errorf("exit %d: terminal %q, want RedesignUnfiled; route %v", exit, got, tr.Route())
 		}
@@ -517,7 +580,7 @@ const (
 // spec glob, which the wrapper expands to the root and every nested spec.
 func TestRedesignAmendCheckCoversNestedSpecs(t *testing.T) {
 	w := redesignWorld()
-	runRedesign(t, w, planOut(t, BeadPlan{}), amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "r.md"))
+	runRedesign(t, w, planOut(t, BeadPlan{}), amendDraft(AmendWritten, amendLastGood), roastRound(Converged, 0, "r.md"))
 	argvs, _ := appliedShell(w)
 	if len(argvs) == 0 || argvs[0][2] != amendCheckSpecsScript {
 		t.Fatalf("first shell effect %v, want the amend-check spec wrapper", argvs)
@@ -536,7 +599,7 @@ func TestRedesignAmendCheckCoversNestedSpecs(t *testing.T) {
 // The specs commit stages the same set, root and nested alike.
 func TestRedesignCommitsNestedSpecs(t *testing.T) {
 	w := redesignWorld()
-	runRedesign(t, w, planOut(t, BeadPlan{}), amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "r.md"))
+	runRedesign(t, w, planOut(t, BeadPlan{}), amendDraft(AmendWritten, amendLastGood), roastRound(Converged, 0, "r.md"))
 	n := 0
 	for _, e := range wftest.Applied(w) {
 		if e.Op != "commit" {
@@ -557,7 +620,7 @@ func TestRedesignCommitsNestedSpecs(t *testing.T) {
 func TestRedesignRejectRestoresAndPassesRejects(t *testing.T) {
 	w2 := redesignWorld() // reject once, then ok
 	wftest.ExitOnce(w2, int(AmendRejected), "bash", "-c", amendCheckSpecsScript)
-	tr := runRedesign(t, w2, planOut(t, BeadPlan{}), amendDraft(AmendWritten, "last-good"), amendDraft(AmendWritten, "last-good"),
+	tr := runRedesign(t, w2, planOut(t, BeadPlan{}), amendDraft(AmendWritten, amendLastGood), amendDraft(AmendWritten, amendLastGood),
 		roastRound(Converged, 0, "r.md"))
 	if got := tr.Terminal(); got != "RedesignApplied" {
 		t.Fatalf("terminal %q; route %v", got, tr.Route())
@@ -590,10 +653,10 @@ func TestRedesignAbortsRestore(t *testing.T) {
 		steps []wftest.Step
 		key   string
 	}{
-		{"rejected twice", int(AmendRejected), []wftest.Step{amendDraft(AmendWritten, "last-good"), amendDraft(AmendWritten, "last-good")},
+		{"rejected twice", int(AmendRejected), []wftest.Step{amendDraft(AmendWritten, amendLastGood), amendDraft(AmendWritten, amendLastGood)},
 			"redesign/design/1/restore/rejected-twice"},
-		{"bad call twice", int(AmendBadInput), []wftest.Step{amendDraft(AmendWritten, "last-good")}, "redesign/design/1/restore/bad-call"},
-		{"no amend", int(AmendOK), exhaust(1, amendDraft(AmendWritten, "")), "redesign/design/1/restore/no-amend"},
+		{"bad call twice", int(AmendBadInput), []wftest.Step{amendDraft(AmendWritten, amendLastGood)}, "redesign/design/1/restore/bad-call"},
+		{"no amend", int(AmendOK), exhaust(2, amendDraft(AmendWritten, "")), "redesign/design/1/restore/no-amend"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -740,7 +803,7 @@ func TestRedesignAmendEffects(t *testing.T) {
 			root := skillsRootFor(t)
 			raw := `{"items":[{"title":"Replace","description":"owns cache","parent":"e1.2"}],"supersedes":[{"old":"old","replacement":"Replace"}]}`
 			wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-"+string(loop)+"-1.md").In("/wt")), shell.Result{Stdout: raw})
-			tr := wftest.New(redesignHarness(loop), wftest.WithAssets(root), wftest.WithParams(map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}), wftest.WithWorld(w), wftest.WithTB(t)).Run(amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "r.md"))
+			tr := wftest.New(redesignHarness(loop), wftest.WithAssets(root), wftest.WithParams(map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}), wftest.WithWorld(w), wftest.WithTB(t)).Run(amendDraft(AmendWritten, amendLastGood), roastRound(Converged, 0, "r.md"))
 			if tr.Terminal() != "RedesignApplied" {
 				t.Fatalf("terminal %s: %v", tr.Terminal(), tr.Route())
 			}
@@ -911,7 +974,7 @@ esac
 	if len(plan.Items) != 2 || plan.Items[0].Parent != "e1.2" || plan.Items[1].Parent != "e1.3" || !slices.Equal(plan.Items[0].BlockedBy, []string{"Prepare API"}) || len(plan.Items[1].BlockedBy) != 0 {
 		t.Fatalf("producer contract lost ownership or prerequisites: %+v", plan.Items)
 	}
-	tr := runRedesign(t, w, planOut(t, plan), amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "r.md"))
+	tr := runRedesign(t, w, planOut(t, plan), amendDraft(AmendWritten, amendLastGood), roastRound(Converged, 0, "r.md"))
 	if tr.Terminal() != "RedesignApplied" {
 		t.Fatalf("route %v", tr.Route())
 	}
@@ -1008,7 +1071,7 @@ func TestRedesignReplayAdoptsParentQualifiedCycleTitle(t *testing.T) {
 	if err := json.Unmarshal([]byte(`{"items":[{"title":"Replace","parent":"e1.2"}],"supersedes":[{"old":"old","replacement":"Replace"}]}`), &plan); err != nil {
 		t.Fatal(err)
 	}
-	tr := runRedesign(t, w, planOut(t, plan), amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "r.md"))
+	tr := runRedesign(t, w, planOut(t, plan), amendDraft(AmendWritten, amendLastGood), roastRound(Converged, 0, "r.md"))
 	if tr.Terminal() != "RedesignApplied" {
 		t.Fatalf("route %v", tr.Route())
 	}
@@ -1059,11 +1122,11 @@ func TestAmendRejectsForeignTrackerIdentities(t *testing.T) {
 			if tc.old != "" {
 				plan.Supersedes = []beadReplacement{{Old: tc.old, Replacement: "t1"}}
 			}
-			steps := []wftest.Step{amendDraft(AmendWritten, "last-good"), wftest.Resume(), wftest.Resume(), wftest.Resume()}
+			steps := []wftest.Step{amendDraft(AmendWritten, amendLastGood), wftest.Resume(), wftest.Resume(), wftest.Resume()}
 			if !tc.unavailable {
 				// The designer's one repair changes nothing here: the identity
 				// stays unresolvable and is given up, not held for a person.
-				steps = []wftest.Step{amendDraft(AmendWritten, "last-good"),
+				steps = []wftest.Step{amendDraft(AmendWritten, amendLastGood),
 					wftest.SubmitAt("BeadsFiledRepair", identityRepairOut{Parents: []identityParent{}, DropSupersedes: []string{}, Summary: "could not find the bead"}), roastRound(Converged, 0, "r.md")}
 			}
 			tr := runRedesign(t, w, planOut(t, plan), steps...)
@@ -1128,7 +1191,7 @@ func TestAmendLeafParentFilesUnderItsEpic(t *testing.T) {
 			wftest.Set(w, bd.ListByLabel("sp:e1"), tc.tree)
 			wftest.Set(w, bd.ListByLabel("sp:redesign-design-1"), []bd.Issue{{ID: "b1", Title: "t1", Parent: tc.epic}})
 			tr := runRedesign(t, w, planOut(t, BeadPlan{Items: []WorkItem{{Title: "t1", Parent: tc.leaf}}}),
-				amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "r.md"))
+				amendDraft(AmendWritten, amendLastGood), roastRound(Converged, 0, "r.md"))
 			if tr.Terminal() != "RedesignApplied" {
 				t.Fatalf("terminal %q, want RedesignApplied; route %v", tr.Terminal(), tr.Route())
 			}
@@ -1193,7 +1256,7 @@ func TestAmendSupersededReplayPreservesTreeMembership(t *testing.T) {
 			wftest.Set(w, bd.ListByLabel("sp:e1"), []bd.Issue{{ID: "e1.2", Type: "epic", Parent: "e1"}, {ID: "old", Type: "task", Parent: "e1.2", Status: bd.Closed}})
 			wftest.Set(w, bd.ListByLabel("sp:redesign-design-1"), []bd.Issue{{ID: "new", Title: "Replace", Parent: selected}})
 			plan := BeadPlan{Items: []WorkItem{{Title: "Replace", Parent: parent}}, Supersedes: []beadReplacement{{Old: "old", Replacement: "Replace"}}}
-			tr := runRedesign(t, w, planOut(t, plan), amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "r.md"))
+			tr := runRedesign(t, w, planOut(t, plan), amendDraft(AmendWritten, amendLastGood), roastRound(Converged, 0, "r.md"))
 			if tr.Terminal() != "RedesignApplied" {
 				t.Fatalf("route %v", tr.Route())
 			}
@@ -1276,8 +1339,8 @@ func TestDesignRoastAfterRedesignAttempt(t *testing.T) {
 		steps    []wftest.Step
 		wantFull int
 	}{
-		{"applied", []wftest.Step{amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "/records/demo-roast-design-2.md")}, 1},
-		{"aborted", append(exhaust(1, amendDraft(AmendWritten, "")), proposeStep(), crossCheckClean(), wftest.SubmitAt("Fix", fixOut{Fixed: true}),
+		{"applied", []wftest.Step{amendDraft(AmendWritten, amendLastGood), roastRound(Converged, 0, "/records/demo-roast-design-2.md")}, 1},
+		{"aborted", append(exhaust(2, amendDraft(AmendWritten, "")), proposeStep(), crossCheckClean(), wftest.SubmitAt("Fix", fixOut{Fixed: true}),
 			roastRound(Converged, 0, "/records/demo-roast-design-2.md")), 2},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -1285,8 +1348,8 @@ func TestDesignRoastAfterRedesignAttempt(t *testing.T) {
 			w := designWorld(bd.Issue{ID: "l1"})
 			wftest.Set(w, bd.Show("e1"), bd.Issue{ID: "e1", Type: "epic"})
 			wftest.Set(w, git.Head("/wt"), "head-after")
-			wftest.Set(w, git.RevParse("/wt", "last-good"), "head-before")
-			wftest.Set(w, git.RevParse("/wt", "last-good-2"), "head-before-2")
+			wftest.Set(w, git.RevParse("/wt", amendLastGood), "head-before")
+			wftest.Set(w, git.RevParse("/wt", amendSecondLastGood), "head-before-2")
 			wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.md").In("/wt")), planOut(t, BeadPlan{}))
 			wftest.Set(w, bd.ListByLabel("sp:redesign-design-1"), []bd.Issue{})
 			steps := append(designThroughCoverage(), firstRound, redesignStep)
@@ -1336,7 +1399,7 @@ func TestRedesignDanglingDependencyIsRecordedAsAGapAfterTheGateRepair(t *testing
 			dumpBead("e1.19", "client", blocks("e1.12")))
 	})
 	one := BeadPlan{Items: []WorkItem{{Title: "t1", Description: "d1", BlockedBy: []string{"t0"}}}}
-	steps := append([]wftest.Step{amendDraft(AmendWritten, "last-good")},
+	steps := append([]wftest.Step{amendDraft(AmendWritten, amendLastGood)},
 		exhaust(2, wftest.SubmitAt("RedesignGateRepair", gateRepairOut{Summary: "nothing changed"}))...)
 	steps = append(steps, roastRound(Converged, 0, "r.md"))
 	tr := runRedesign(t, w, planOut(t, one), steps...)
@@ -1439,7 +1502,7 @@ func TestRedesignR2SolShapeCompletesWithTheGapInTheLedger(t *testing.T) {
 		}
 		return ""
 	})
-	steps := append([]wftest.Step{amendDraft(AmendWritten, "last-good")},
+	steps := append([]wftest.Step{amendDraft(AmendWritten, amendLastGood)},
 		exhaust(2, wftest.SubmitAt("BeadsWireTrackerRepair", gateRepairOut{Summary: "removed the stale e1.11 -> e1.20 edge"}))...)
 	steps = append(steps, exhaust(2, wftest.SubmitAt("RedesignGateRepair", gateRepairOut{Summary: "the Clock owner is outside this change"}))...)
 	steps = append(steps, roastRound(Converged, 0, "r.md"))
@@ -1482,7 +1545,7 @@ func TestRedesignTrackerRefusalPastItsRepairIsEscalatedNotStalled(t *testing.T) 
 		}
 		return ""
 	})
-	steps := append([]wftest.Step{amendDraft(AmendWritten, "last-good")},
+	steps := append([]wftest.Step{amendDraft(AmendWritten, amendLastGood)},
 		exhaust(2, wftest.SubmitAt("BeadsWireTrackerRepair", gateRepairOut{Summary: "cannot unpin"}))...)
 	steps = append(steps, exhaust(2, wftest.SubmitAt("BeadsWireTrackerRepair", gateRepairOut{Summary: "cannot unpin"}))...)
 	steps = append(steps, exhaust(2, wftest.SubmitAt("RedesignGateRepair", gateRepairOut{Summary: "nothing"}))...)
@@ -1514,7 +1577,7 @@ func TestRefusedSupersedesKeepTheOriginalOrdering(t *testing.T) {
 		}
 		return ""
 	})
-	steps := append([]wftest.Step{amendDraft(AmendWritten, "last-good")},
+	steps := append([]wftest.Step{amendDraft(AmendWritten, amendLastGood)},
 		exhaust(2, wftest.SubmitAt("BeadsWireTrackerRepair", gateRepairOut{Summary: "cannot"}))...)
 	steps = append(steps, exhaust(2, wftest.SubmitAt("BeadsWireTrackerRepair", gateRepairOut{Summary: "cannot"}))...)
 	steps = append(steps, exhaust(2, wftest.SubmitAt("RedesignGateRepair", gateRepairOut{Summary: "nothing"}))...)
@@ -1558,7 +1621,7 @@ func TestRedesignUnreadableTreeStillStopsUnfiled(t *testing.T) {
 	w := redesignWorld()
 	wftest.Unavailable(w, shell.Observe(shell.Run("bash", "-c", gateTreeScript, "graph-gate-tree", "e1", "linux", "amd64", "available", "").In("/wt")))
 	one := BeadPlan{Items: []WorkItem{{Title: "t1", Description: "d1", BlockedBy: []string{"t0"}}}}
-	tr := runRedesign(t, w, planOut(t, one), amendDraft(AmendWritten, "last-good"), wftest.Resume(), wftest.Resume(), wftest.Resume(), wftest.Resume())
+	tr := runRedesign(t, w, planOut(t, one), amendDraft(AmendWritten, amendLastGood), wftest.Resume(), wftest.Resume(), wftest.Resume(), wftest.Resume())
 	if got := tr.Terminal(); got != "RedesignUnfiled" {
 		t.Fatalf("terminal %q, want RedesignUnfiled; route %v", got, tr.Route())
 	}
@@ -1630,7 +1693,7 @@ func TestRedesignPassesTheSweepToAmendCheck(t *testing.T) {
 		{ID: "old", Parent: "e1.2"}, {ID: "e1.9", Title: sweepTitlePrefix + " demo", Parent: "e1"},
 		// Reparented to another epic but still labelled sp:e1: not passed.
 		{ID: "x9.3", Title: sweepTitlePrefix + " other", Parent: "x9"}})
-	tr := runRedesign(t, w, planOut(t, BeadPlan{}), amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "r.md"))
+	tr := runRedesign(t, w, planOut(t, BeadPlan{}), amendDraft(AmendWritten, amendLastGood), roastRound(Converged, 0, "r.md"))
 	if tr.Terminal() != "RedesignApplied" {
 		t.Fatalf("route %v", tr.Route())
 	}
@@ -1699,7 +1762,7 @@ func TestRedesignDropsSupersedingAClosedBead(t *testing.T) {
 		}
 		return redesignLedgerReads(d)
 	})
-	tr := runRedesign(t, w, planOut(t, BeadPlan{}), amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "r.md"))
+	tr := runRedesign(t, w, planOut(t, BeadPlan{}), amendDraft(AmendWritten, amendLastGood), roastRound(Converged, 0, "r.md"))
 	if tr.Terminal() != "RedesignApplied" {
 		t.Fatalf("route %v", tr.Route())
 	}

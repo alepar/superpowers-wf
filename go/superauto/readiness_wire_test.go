@@ -399,7 +399,7 @@ func TestFinalRevRejectsInvalidReview(t *testing.T) {
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	setTaskCoverageNotes(w, "E1", taskCoverageFixtureResult(t))
-	steps := append(taskScript(headH1), wftest.SubmitAt("Sweep", codeSweepOut{Tip: "h1", Line: "sweep @ h1"}), wftest.SubmitAt("FinalRev", bad))
+	steps := append(taskScript(headH1), wftest.SubmitAt("Sweep", codeSweepOut{Tip: headH1, Line: "sweep @ h1"}), wftest.SubmitAt("FinalRev", bad))
 	root := skillsRootDir(t)
 	prompt, err := os.ReadFile(filepath.Join("..", "..", "skills", "super-code", "final-review-prompt.md"))
 	if err != nil {

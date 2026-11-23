@@ -52,7 +52,7 @@ func site2WorldDiff(t *testing.T, l *Ledger, diff func() string) *wftest.World {
 				return out, true
 			case strings.Contains(string(argv), `"amend-diff"`):
 				base, head := headH1, headH2
-				if strings.Contains(string(argv), `"last-good-2"`) {
+				if strings.Contains(string(argv), `amendSecondLastGood`) {
 					base, head = headH2, headH3
 				}
 				out, _ := json.Marshal(shell.Result{Stdout: amendDiffFixture(base, head, diff(), site2Spec)})
@@ -87,7 +87,7 @@ func TestSiteTwoNoOpAmendDoesNotSpendAScopedSlot(t *testing.T) {
 	f := roastIn("§ Goal", "the goal omits rollback", "Should-fix")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
 	w := site2World(t, &l, "")
-	tr := runRedesign(t, w, planOut(t, BeadPlan{}), claimedDraft("last-good"))
+	tr := runRedesign(t, w, planOut(t, BeadPlan{}), claimedDraft(amendLastGood))
 	if tr.Terminal() != "RedesignApplied" || routeVisits(tr, "redesign-cycle/Started") != 1 {
 		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
 	}
@@ -112,7 +112,7 @@ func TestSiteTwoClaimedUntouchedSectionIsJudged(t *testing.T) {
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
 	diff := diffOf(strings.Replace(site2Spec, "data text", "old data", 1), site2Spec) // only Data changed
 	w := site2World(t, &l, diff)
-	tr := runRedesign(t, w, planOut(t, BeadPlan{}), claimedDraft("last-good", f.ID), roastRound(Converged, 0, "r.md"))
+	tr := runRedesign(t, w, planOut(t, BeadPlan{}), claimedDraft(amendLastGood, f.ID), roastRound(Converged, 0, "r.md"))
 	var in RoastInput
 	for _, j := range tr.Journal() {
 		if j.Kind == wf.JournalChildSpawned && j.State == "AmendRoast" {
@@ -148,7 +148,7 @@ func TestSiteTwoRestoredAmendLeavesEntriesOpen(t *testing.T) {
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
 	w := site2World(t, &l, "")
 	wftest.Exit(w, int(AmendRejected), "bash", "-c", amendCheckSpecsScript)
-	tr := runRedesign(t, w, planOut(t, BeadPlan{}), claimedDraft("last-good", f.ID), claimedDraft("last-good", f.ID))
+	tr := runRedesign(t, w, planOut(t, BeadPlan{}), claimedDraft(amendLastGood, f.ID), claimedDraft(amendLastGood, f.ID))
 	if tr.Terminal() != "RedesignAborted" {
 		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
 	}
@@ -164,8 +164,8 @@ func TestAmendRouteBackNoAmendReturnsToTheExit(t *testing.T) {
 	w := site2World(t, &l, diff)
 	// The fixer was offered the bounded batch, but did not submit a valid
 	// draft. The offer supplies no completed-attempt evidence.
-	steps := []wftest.Step{claimedDraft("last-good"), scopedRoastResult(RoundFinding{ID: f.ID})}
-	steps = append(steps, exhaust(1, claimedDraft(""))...)
+	steps := []wftest.Step{claimedDraft(amendLastGood), scopedRoastResult(RoundFinding{ID: f.ID})}
+	steps = append(steps, exhaust(2, claimedDraft(""))...)
 	tr := runRedesign(t, w, planOut(t, BeadPlan{}), steps...)
 	if tr.Terminal() != "RedesignApplied" || routeVisits(tr, "redesign-cycle/AmendGiveUp") != 1 {
 		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
@@ -369,7 +369,7 @@ func verificationAmendCommits(t *testing.T) (base, first, tip string, configure 
 func TestAmendWithUnmappedDiffStopsForward(t *testing.T) {
 	l := NewLedger()
 	w := site2World(t, &l, "unmappable patch")
-	tr := runRedesign(t, w, planOut(t, BeadPlan{}), claimedDraft("last-good"))
+	tr := runRedesign(t, w, planOut(t, BeadPlan{}), claimedDraft(amendLastGood))
 	if tr.Terminal() != "RedesignUnfiled" || routeVisits(tr, "redesign-cycle/AmendRoast") != 0 {
 		t.Fatalf("unmapped diff failed to stop forward: %v", tr.Route())
 	}
@@ -400,10 +400,10 @@ func TestAmendRouteBackNoOpRecordsCompletedAttempt(t *testing.T) {
 		}
 		return ""
 	})
-	wftest.Set(w, git.RevParse("/wt", "last-good-2"), "head-after")
+	wftest.Set(w, git.RevParse("/wt", amendSecondLastGood), "head-after")
 	tr := runRedesign(t, w, planOut(t, BeadPlan{}),
-		claimedDraft("last-good"), scopedRoastResult(RoundFinding{ID: f.ID, Provenance: ProvenanceEarlier}),
-		claimedDraft("last-good-2"))
+		claimedDraft(amendLastGood), scopedRoastResult(RoundFinding{ID: f.ID, Provenance: ProvenanceEarlier}),
+		claimedDraft(amendSecondLastGood))
 	if tr.Terminal() != "RedesignApplied" || routeVisits(tr, "redesign-cycle/AmendVerifyFixes") != 0 {
 		t.Fatalf("no-op follow-up did not close without a review: %v", tr.Route())
 	}
