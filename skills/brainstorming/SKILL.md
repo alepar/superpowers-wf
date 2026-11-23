@@ -12,11 +12,9 @@ through your path: understand the context, refine the idea, present a
 design, and get your human partner's approval.
 
 <HARD-GATE>
-Do NOT invoke any implementation skill, write any code, scaffold any
-project, or take any implementation action until you have told your
-human partner what you intend and they have approved it. This applies
-to EVERY task on EVERY path below — the ceremony scales with the task;
-the approval gate never does.
+On every path, get your human partner's approval of your intent before
+invoking any implementation skill, writing code, scaffolding a project,
+or taking any other implementation action.
 </HARD-GATE>
 
 ## Three Paths
@@ -50,15 +48,6 @@ override it:
 When in doubt between two paths, take the heavier one. The ratchet is
 one-way: hidden complexity discovered mid-task upgrades the path —
 stop, say so, and step up. Nothing downgrades mid-task.
-
-## Anti-Pattern: "Too Simple To Need Approval"
-
-Every path ends with your human partner approving your intent before
-implementation. A todo list, a single-function utility, a config
-change — the design may be two sentences in chat, but you MUST present
-it and get approval. "Simple" tasks are where unexamined assumptions
-cause the most wasted work. What scales with simplicity is the
-artifact, never the approval.
 
 ## Red Flags
 
@@ -131,7 +120,7 @@ your path and complete them in order.
 8. **Spec self-review** — quick inline check for placeholders, contradictions, ambiguity, scope (see below)
 9. **User reviews written spec** *(Mode B only)* — ask the user to review the spec file before proceeding. Mode A skips this: you reviewed section by section as you went
 10. **Offer adversarial review** *(optional)* — offer to run `superpowers:super-roast` on the spec before implementation; on a confirmed-findings verdict (Blocking/Should-fix) loop back to revise the spec; on a **clean** verdict with no qualifier, or if declined, continue; on a **clean** verdict carrying `[low coverage]` or `[panel-capped: N unverified]`, surface the qualifier and let the user decide whether to proceed or dig further (see "Adversarial Review" below)
-11. **Transition to implementation** — invoke `superpowers:writing-plans` to create an implementation plan (a caller-invoked run stops at step 10 and returns the spec — see "Invocation By Another Skill")
+11. **Transition to implementation** — invoke `superpowers:writing-plans` to create an implementation plan (a caller-invoked run stops after step 8 and returns the committed spec — see "Invocation By Another Skill")
 
 ## Process Flow
 

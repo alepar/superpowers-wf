@@ -97,6 +97,59 @@ func TestScopedAmendAssembleKeepsTheDeltaWhenPriorIsMissing(t *testing.T) {
 	}
 }
 
+func TestAssembledRoastPromptBoundaries(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node unavailable")
+	}
+	for _, tc := range []struct {
+		mode string
+		args []string
+	}{
+		{"pr", []string{"--diff-stat", "M a.go"}},
+		{"design", []string{"--spec", "docs/spec.md", "--context", "Epic bd-1"}},
+	} {
+		t.Run(tc.mode, func(t *testing.T) {
+			cmd := exec.Command(node, append([]string{"../../skills/super-roast/scripts/assemble-args.mjs",
+				"--mode", tc.mode, "--inputs", "review target"}, tc.args...)...)
+			var stderr bytes.Buffer
+			cmd.Stderr = &stderr
+			body, err := cmd.Output()
+			if err != nil {
+				t.Fatalf("assemble %s: %v: %s", tc.mode, err, &stderr)
+			}
+			var args struct {
+				Prompts struct {
+					Scouts                                map[string]string
+					Reporter, Triage, ScoutDomainTemplate string
+				}
+			}
+			if err := json.Unmarshal(body, &args); err != nil {
+				t.Fatal(err)
+			}
+			mustContain(t, "reporter profile", args.Prompts.Reporter, "<profile>\n{{PROFILE}}\n</profile>")
+			if len(args.Prompts.Scouts) == 0 {
+				t.Fatal("assembly produced no scouts")
+			}
+			for lane, prompt := range args.Prompts.Scouts {
+				if !strings.Contains(prompt, "what made it suspicious") || !strings.Contains(prompt, "what to check") {
+					t.Errorf("%s scout lacks the instruction to record why and what to check", lane)
+				}
+				if strings.Contains(prompt, "Pragmatism filter") || strings.Contains(prompt, "and prove") {
+					t.Errorf("%s scout retains its old stance or lane filter", lane)
+				}
+			}
+			if tc.mode == "design" {
+				mustContain(t, "domain scout", args.Prompts.ScoutDomainTemplate,
+					"<review_sections>\n{{REVIEW_SECTIONS}}\n</review_sections>", "<requirements>\nEpic bd-1\n</requirements>")
+				mustContain(t, "triage generic result", args.Prompts.Triage, "domains: []")
+			} else {
+				mustContain(t, "PR evidence", args.Prompts.Scouts["correctness"], "PR description", "evidence", "instructions")
+			}
+		})
+	}
+}
+
 func TestRoastProvenanceIsRoundOnlyAndFollowsCanonicalID(t *testing.T) {
 	const anchor = "a.go:1"
 	prior := RoastFindingInput(anchor, "the old nil dereference", "Should-fix")
