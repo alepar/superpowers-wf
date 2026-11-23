@@ -385,10 +385,13 @@ func amendScope(plan RoastPlan) string {
 	return b.String()
 }
 
-func checkScoutReview(reviewed []string, request *RoastScoutReview) error {
+func checkScoutReview(result RoastScoutResult, request *RoastScoutReview) error {
+	requested := func(id string) bool {
+		return request != nil && slices.ContainsFunc(request.Items, func(f RoastScoutFix) bool { return f.ID == id })
+	}
 	seen := map[string]bool{}
-	for _, id := range reviewed {
-		if request == nil || !slices.ContainsFunc(request.Items, func(f RoastScoutFix) bool { return f.ID == id }) {
+	for _, id := range result.Reviewed {
+		if !requested(id) {
 			return fmt.Errorf("reviewed fix %q was not requested", id)
 		}
 		if seen[id] {
@@ -396,15 +399,29 @@ func checkScoutReview(reviewed []string, request *RoastScoutReview) error {
 		}
 		seen[id] = true
 	}
+	for _, f := range result.Findings {
+		if f.FailedFix == nil {
+			continue
+		}
+		id := f.FailedFix.ID
+		if request != nil && !requested(id) {
+			return fmt.Errorf("failed fix %q was not requested", id)
+		}
+		if request == nil && id != "" {
+			return fmt.Errorf("failed fix id %q requires a scoped review request", id)
+		}
+	}
 	return nil
 }
 
-func scopedReviewed(core wf.MapResult[string, RoastScoutResult]) []string {
+func scopedReviewed(core wf.MapResult[string, RoastScoutResult], unjudged []string) []string {
 	r := core.Items["regression"]
 	if r.BudgetStopped || r.Terminal != "RoastScoutDone" {
 		return nil
 	}
-	return r.Result.Reviewed
+	return slices.DeleteFunc(slices.Clone(r.Result.Reviewed), func(id string) bool {
+		return slices.Contains(unjudged, id)
+	})
 }
 
 func roundProvenanceItems(items []RoastFinding, panels wf.MapResult[string, RoastPanelVerdict]) []RoastProvenanceItem {
@@ -531,7 +548,7 @@ func reviewSections(delta []string) string {
 func judgeFilter(groups []RoastFinding, l Ledger, spec string, delta []string) ([]RoastFinding, int) {
 	kept := make([]RoastFinding, 0, len(groups))
 	for _, g := range groups {
-		if g.LedgerID != "" {
+		if g.LedgerID != "" || len(g.FailedFixIDs) > 0 {
 			kept = append(kept, g)
 			continue
 		}
@@ -578,7 +595,7 @@ func roastLedgerMerge(l Ledger, source Source, round int, judged, reported []Rep
 func nitReports(unjudged []RoastFinding) []string {
 	var ids []string
 	for _, f := range unjudged {
-		if f.SuggestedSeverity == "Nit" || f.SuggestedSeverity == "FYI" {
+		if len(f.FailedFixIDs) == 0 && (f.SuggestedSeverity == "Nit" || f.SuggestedSeverity == "FYI") {
 			ids = append(ids, f.resolvedLedgerID())
 		}
 	}
@@ -619,16 +636,68 @@ func downgradeIDs(unjudged []RoastFinding, synthesized []string, judged []Report
 	return ids
 }
 
-// unjudgedIDs are the judge-stage ids of the groups a round left with no
-// panel verdict: no judge instance (a panel cap), a budget-stopped or lost
-// judge, or an unverified panel.
-func unjudgedIDs(items []RoastFinding, j wf.MapResult[string, RoastPanelVerdict]) []string {
-	var out []string
-	for i, f := range items {
-		in, ok := j.Items[findingKey(i)]
-		if !ok || in.BudgetStopped || in.Class == wf.Unavailable || in.Result.NotVerified {
-			out = append(out, f.resolvedLedgerID())
+// settledRoastPanel returns a completed panel with a verifiable verdict.
+func settledRoastPanel(j wf.MapResult[string, RoastPanelVerdict], i int) (RoastPanelVerdict, bool) {
+	in, ok := j.Items[findingKey(i)]
+	v := in.Result
+	return v, ok && !in.BudgetStopped && in.Class != wf.Unavailable && v.Finding != "" && !v.NotVerified
+}
+
+func droppedRoastIDs(raw []RoastRawFinding, drops []RoastDedupeDrop) []string {
+	var ids []string
+	for _, drop := range drops {
+		f := raw[*drop.ID]
+		ids = append(ids, RoastID(f.Location, f.Claim))
+		if drop.LedgerID != nil {
+			ids = append(ids, *drop.LedgerID)
 		}
 	}
+	return ids
+}
+
+// unjudgedRoastIDs includes the original fix ID of any unverified failed-fix
+// lead. Its wording or location can give the new group a different ID.
+func unjudgedRoastIDs(items RoastDeduped, j wf.MapResult[string, RoastPanelVerdict]) []string {
+	out := slices.Clone(items.DroppedIDs)
+	add := func(f RoastFinding) {
+		out = append(out, f.resolvedLedgerID())
+		out = append(out, f.FailedFixIDs...)
+	}
+	for i, f := range items.Findings {
+		if _, ok := settledRoastPanel(j, i); !ok {
+			add(f)
+		}
+	}
+	for _, f := range items.Unjudged {
+		add(f)
+	}
+	for _, f := range items.Overflowed {
+		add(f)
+	}
 	return out
+}
+
+// retainSettledReportFindings binds current rows to panel packets when dedupe
+// withheld leads. The reporter can still interpret evidence from settled panels.
+func retainSettledReportFindings(r RoastReportResult, items []RoastFinding, j wf.MapResult[string, RoastPanelVerdict]) RoastReportResult {
+	settled := make(map[string]bool, len(items))
+	for i, f := range items {
+		if _, ok := settledRoastPanel(j, i); ok {
+			settled[RoastID(f.Location, f.Claim)] = true
+		}
+	}
+	confirmed := slices.DeleteFunc(slices.Clone(r.Confirmed), func(f ReportFinding) bool {
+		return !settled[RoastID(f.Location, f.Claim)]
+	})
+	if len(confirmed) == len(r.Confirmed) {
+		return r
+	}
+	r.Confirmed, r.Verdict = confirmed, "clean"
+	for _, severity := range roastSeverities {
+		if slices.ContainsFunc(confirmed, func(f ReportFinding) bool { return f.Severity == severity }) {
+			r.Verdict = severity
+			break
+		}
+	}
+	return r
 }

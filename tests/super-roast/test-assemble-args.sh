@@ -32,7 +32,7 @@ assert_eq "$(q "$T/pr1.json" "d.prompts.seatsSafe === undefined")" "true" "seats
 run bash "$A" --mode pr --inputs "b@2 vs m@0" --iteration 2 --prior-report "$T/prior.md" --punch-listed "$T/punch.txt" --diff-stat "M a.js" --seats-safe --out "$T/pr2.json"
 assert_eq "$code" 0 "pr round 2 exits 0"
 assert_eq "$(q "$T/pr2.json" "d.config.coreLanes.includes('regression') && !!d.prompts.scouts.regression")" "true" "round 2 adds the regression lane"
-assert_eq "$(q "$T/pr2.json" "Object.values(d.prompts.scouts).every(p => p.includes('## Materiality bar') && !p.includes('## High recall'))")" "true" "round 2: every scout carries one policy, the materiality bar"
+assert_eq "$(q "$T/pr2.json" "Object.values(d.prompts.scouts).every(p => p.includes('## Late-round leads') && !p.includes('## Materiality bar') && !p.includes('## High recall'))")" "true" "round 2: scouts carry lead evidence guidance without the materiality bar"
 assert_eq "$(q "$T/pr2.json" "Object.keys(d.prompts.seatsSafe).join(',')")" "reproduce,refute,ground" "seatsSafe for all three seats"
 assert_eq "$(q "$T/pr2.json" "JSON.stringify(d.punchListed)")" '"[Should-fix] c.js:1\n[Nit] d.js:2; e.js:3"' "--punch-listed keys reach args.punchListed, blank lines dropped"
 assert_eq "$(q "$T/pr2.json" "d.prompts.reporter.includes('<punch_listed>\\n{{PUNCH_LISTED}}\\n</punch_listed>')")" "true" "reporter prompt keeps the {{PUNCH_LISTED}} slot for the engine"

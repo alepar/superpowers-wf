@@ -665,8 +665,9 @@ func TestContractProblemsFlagTheOldShapes(t *testing.T) {
 	if got := contractFields(seat); !slices.Equal(got, []string{"verdict", "severity", "evidence"}) {
 		t.Errorf("contractFields(seat) = %v", got)
 	}
-	dedupe := "- **groups:** one entry.\n  - `ids`: array (required)\n  - `suggestedSeverity`: `\"Blocking\"` (required)\n  - `rank`: integer (required)\n  - `mergedClaim`: string (optional)"
-	if got := contractFields(dedupe); !slices.Equal(got, []string{"groups", "ids", "suggestedSeverity", "rank", "mergedClaim"}) {
+	dedupe := "- **groups:** one entry.\n  - `ids`: array (required)\n  - `suggestedSeverity`: `\"Blocking\"` (required)\n  - `rank`: integer (required)\n  - `mergedClaim`: string (optional)" +
+		"\n- `dropped`: array (optional)\n  - `id`: integer (required)\n  - `reason`: string (required)"
+	if got := contractFields(dedupe); !slices.Equal(got, []string{"groups", "ids", "suggestedSeverity", "rank", "mergedClaim", "dropped", "id", "reason"}) {
 		t.Errorf("contractFields(dedupe) = %v", got)
 	}
 	type oldVote struct {

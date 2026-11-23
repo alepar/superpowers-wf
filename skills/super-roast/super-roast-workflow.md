@@ -39,7 +39,8 @@ with a friction log invoked the roast, is appended to that log.
      lane name with no prompt and record it as an unknown lane (not a dead scout). Count scout
      non-responses as coverage loss (never silently dropped).
   2. If there are raw findings, number them (`id` = position) and dispatch one dedupe subagent
-     (fable). It returns groups of ids; assemble the merged findings and split them into severe
+     (fable). It returns groups of ids and any explicit late-round exclusions. Count and skip the
+     excluded ids. Assemble the merged findings and split them into severe
      (Blocking/Should-fix) and the remainder by the engine's `mergeGroup` and cap rules
      (`go/superauto/roast.go`). A raw finding no group claims is kept as a Nit, ranked last.
      Nit/FYI groups remain unjudged. If dedupe fails twice, keep every raw finding without
@@ -136,7 +137,7 @@ inserted value is never re-scanned for later tokens):
 |---|---|
 | `prompts.scouts.<name>` | `{{PRIOR_REPORT}}`; design-mode scouts also `{{REVIEW_SECTIONS}}` (the whole spec, or the delta sections of a delta amend roast) |
 | `prompts.scoutDomainTemplate` | `{{DOMAIN}}`, `{{PRIOR_REPORT}}`, `{{REVIEW_SECTIONS}}` |
-| `prompts.dedupe` | `{{FINDINGS_JSON}}` (raw findings with numeric IDs), `{{LEDGER_CANDIDATES_JSON}}` (unresolved entries on the raw findings' files, with ID, anchor and claim) |
+| `prompts.dedupe` | `{{FINDINGS_JSON}}` (raw findings with numeric IDs), `{{LEDGER_CANDIDATES_JSON}}` (unresolved entries on the raw findings' files, with ID, anchor and claim), `{{MODE}}`, `{{PRIOR_PATH}}`, `{{PRIOR_REPORT}}` (full prior report), `{{AMEND_SCOPE}}` (nonempty for a scoped amendment) |
 | `prompts.seats.reproduce` / `.refute` / `.ground` | `{{FINDING_JSON}}` (without `suggestedSeverity` / `previouslyRejected`), plus `{{COVERAGE_DISPOSITIONS}}` and `{{TASK_COVERAGE_DISPOSITIONS}}` for PR review |
 | `prompts.seatsSafe.<seat>` (optional) | The same tokens as `prompts.seats.<seat>`, with static-review wording. Used for the one re-dispatch of a seat that returned nothing. |
 | `prompts.reporter` | `{{PACKETS_JSON}}`, `{{PROFILE}}`, `{{PRIOR_REPORT}}`, `{{PUNCH_LISTED}}` (`args.punchListed`: the prior round's punch-listed keys, one `[SEV] <location>` per line, or empty), `{{UNLANDED}}` (the caller's `RoastInput.Disposition.Unlanded`: keys of prior confirmed findings whose fix was filed but never landed, one per line, or empty), `{{COVERAGE_JSON}}`, `{{COVERAGE_LINE}}`, `{{SEAT_AGREEMENT}}`, `{{MODE}}`, `{{ITERATION}}`, `{{INPUTS}}` — plus `{{INDEPENDENCE}}`, which the **orchestrator** renders before the script runs (the script never sees model families; the orchestrator chose them), from the seat roster as actually configured: `same-family (<family>) — seat-differentiated panel`, `cross-family (<families>) — seat-differentiated panel`, `partial (subagent scouts, inline verification)`, or `none (inline)`, followed by ` · rung: <rung>`. Left unrendered, the literal token reaches the report — visibly wrong, which is the intended failure over a silently wrong family. The orchestrator also passes the same rendered string as `args.independence`, which the engine's fallback report uses if the reporter fails (it falls back to reading the rendered prompt only when the arg is absent) |

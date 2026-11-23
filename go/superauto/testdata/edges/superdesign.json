@@ -1,6 +1,6 @@
 {
  "definition": "superdesign",
- "hash": "sha256:a399872a89e481f3",
+ "hash": "sha256:cd8f146e10f189e7",
  "sources": {
   "journals": [
    "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
@@ -10444,7 +10444,7 @@
     "op": "compute",
     "state": "superdesign/super-design/LedgerSpentKeep",
     "path": "Design#1",
-    "outputRef": "r11-terra/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@1586 (8702 bytes, sha256:b63eb72cfccf52da)"
+    "outputRef": "r1-sol-ht/repo/.superpowers/state/superauto/runs/superauto-320beb2377a9/journal.jsonl@2153 (48003 bytes, sha256:d3c51975bbbb7a47)"
    },
    "defaultEdge": "superdesign/super-design/LedgerSpentKeep/edge[3]",
    "defaultSource": "recorded via superauto/super-design/LedgerSpentKeep",
@@ -16420,7 +16420,18 @@
    "kind": "compute",
    "output": "scopeFreezeOut",
    "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superdesign/super-design/ScopeFreezeChecked",
+    "path": "Design#1",
+    "output": {
+     "converted": [],
+     "failed": [],
+     "pass": 1
+    }
+   },
    "defaultEdge": "superdesign/super-design/ScopeFreezeChecked/edge[0]",
+   "defaultSource": "recorded via superauto/super-design/ScopeFreezeChecked",
    "edges": [
     {
      "id": "superdesign/super-design/ScopeFreezeChecked/edge[0]",

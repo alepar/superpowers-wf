@@ -147,21 +147,22 @@ justification is needed for that floor (the floor is the justification).
 
 ## Step 3 — Prior report handling
 If the prior report above is non-empty:
-- For each finding that the prior report listed under "Confirmed findings", mark it in
-  this report as **resolved** (no longer present / fixed), **regressed** (present again
-  or fixed incompletely), or **still-open** (unchanged), based on the current packets.
-  A prior confirmed finding whose `[SEV] <location>` key is in the punch-listed list and which
-  the current packets do not re-surface is **punch-listed (open)**, never resolved: nobody
-  fixed it, the caller chose not to. A prior confirmed finding whose key is in the fix-not-landed
-  list and which the current packets do not re-surface is likewise **punch-listed (open)**, with
-  `fix not landed` after the mark, never resolved: its fix never reached the code, so its absence
-  from this round's packets proves nothing. If the current packets do re-surface either kind,
-  mark it still-open or regressed as usual.
+- Match each previously confirmed finding to current evidence. Mark it **resolved**
+  only when current checked evidence shows that the specific defect is fixed. Mark
+  a current confirmation **regressed** if an attempted fix failed, or **still-open**
+  if the defect is unchanged. A missing packet can reflect the late-round bar or
+  incomplete coverage. With no current evidence about a prior claim, mark it
+  **unjudged (open)**.
+- A prior claim in the punch-listed or fix-not-landed list stays **punch-listed (open)**
+  unless a current panel confirms the defect. Then mark it still-open or regressed.
+  Where applicable, add `fix not landed` after the status.
+- Record prior statuses without a current confirmation in `priorHistory`. Populate
+  `confirmed` from settled current packets only.
 - A prior rejection stands unless this round's evidence differs. For a finding the prior
   report placed under "Rejected (with reason)" that scouts re-surfaced anyway, note it was
   previously rejected and why, and leave the rejection standing. A finding tagged
-  `previouslyRejected: true` is one a scout re-surfaced because it believes the rejection's
-  evidence changed. Reopen a prior rejection when the current iteration's evidence differs
+  `previouslyRejected: true` identifies a lead the scout matched to a prior rejection.
+  Reopen a prior rejection when the current iteration's evidence differs
   materially from what the prior report cited — typically because the fixes changed the very
   code or spec text the rejection rested on — and cite the new evidence when you do: a fix can
   legitimately turn a previously-immaterial claim into a real one.
@@ -176,7 +177,8 @@ re-parsing prose:
 - `regressed`: prior confirmed findings marked regressed. Track separately how many are
   Blocking — a regressed Blocking counts against convergence exactly like a new one.
 - `punch-listed (open)`: prior confirmed findings marked punch-listed (open). They do not
-  count as resolved for any convergence or thrash reading.
+  count as resolved for any convergence or thrash reading. An unjudged prior finding
+  also stays out of the resolved count.
 If the prior report is empty, this is iteration 1 — skip this step; there is no
 resolved/regressed/still-open tracking to do and no delta line to render.
 
@@ -204,8 +206,8 @@ the deciding fact and the reason in plain language.
 - `confirmed`: one entry per confirmed finding, with `severity` (final, after Steps 1-2),
   `location`, `claim` and `evidence` (the strongest seat evidence, file:line / URL+quote, or
   `not checked: <reason>` when you could not check it). A `[fix-regression]` tag on a finding
-  stays in its `claim`. A finding marked resolved/regressed/still-open/punch-listed (open) per
-  Step 3 says so at the end of its `claim` (for example "(still-open, see iteration N-1)").
+  stays in its `claim`. A current finding marked regressed or still-open per Step 3
+  says so at the end of its `claim` (for example "(still-open, see iteration N-1)").
   Copy each confirmed panel claim and location. Keep the original claim text when adding the
   status suffix or carrying its regression tag. Claims sharing a location still have separate identities.
   In obligation-enabled runs, confirmed claims without a panel attestation are advisory.
@@ -227,14 +229,16 @@ the deciding fact and the reason in plain language.
   leans one way. It remains open rather than rejected.
 - `delta`: Step 3's delta counts as `<X> new confirmed (<xB> Blocking) · <Y> carried (<yB> Blocking) · <Z> resolved · <W> regressed (<wB> Blocking) · <P> punch-listed (open)`.
   Iteration 2 and later only; omit the field on iteration 1.
-- `notes`: optional free prose; nothing reads it.
+- `priorHistory`: optional list of one-line statuses for earlier findings without a
+  current confirmation. The engine displays them in a separate Prior findings section.
+- `notes`: optional free prose.
 
 Every list holds plain strings or objects as above; an empty list is `[]`. Do not put a `---` rule,
 a heading, a code fence or any prose in a field that is not meant to carry it.
 
 ## Output contract (exact — return one JSON object matching this schema, no prose outside it)
 
-- The workflow fills `obligationMode` and each confirmed row's canonical `findingId`. It attaches the panel's `obligation` when present. An `obligation` object has `requirement`, `failure`, and `directCheck`. Leave these fields to the workflow.
+- The workflow fills `belowBar`, `obligationMode` and each confirmed row's canonical `findingId`. It attaches the panel's `obligation` when present. An `obligation` object has `requirement`, `failure`, and `directCheck`. Leave these fields to the workflow.
 - `verdict`: string (required): `Blocking` | `Should-fix` | `Nit` | `FYI` | `clean`.
 - `qualifiers`: array of strings (required): `coverage.qualifiers`, copied verbatim; `[]` when none.
 - `confirmed`: array (required, `[]` when none) of objects, each:
@@ -251,7 +255,8 @@ a heading, a code fence or any prose in a field that is not meant to carry it.
 - `escalations`: array of strings (required, `[]` when none). Put capped candidates here as pending coverage at their suggested grade. They supply no fix or repeat request.
 - `seatAgreement`: string (required): the seat-agreement line, or `not available`.
 - `delta`: string (optional): iteration 2 and later only.
-- `notes`: string (optional): free prose; nothing reads it.
+- `priorHistory`: array of strings (optional): statuses of earlier findings without a current confirmation.
+- `notes`: string (optional): free prose.
 - `profile`: string (required): the environment profile you judged against, one line (Step 6).
 - `profileSource`: the engine sets it from whether the caller supplied a profile; omit it.
 

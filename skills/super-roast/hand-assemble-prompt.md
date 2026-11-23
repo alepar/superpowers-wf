@@ -45,7 +45,7 @@ files, in this order. The script `assemble-args` would have produced the same ob
    round's stance block and the recall-policy marker (RECALL_POLICY in square brackets, alone on its line)
    with the round's recall block, both from the file's iteration-stance section: round 1 uses the first
    stance block ("A rubber-stamp is a failure.") with the `## High recall` block; a late round uses the
-   mirror-image stance block with the `## Materiality bar` block. Then replace the lane marker (LANE in
+   late stance block with the `## Late-round leads` block. Then replace the lane marker (LANE in
    square brackets) or lens marker (LENS in square brackets), alone on its line, with that lane's or lens's
    own fenced block, and set the output contract's category bullet to the lane or lens name, verbatim. The
    `regression` lane or lens exists only in late rounds.
@@ -105,7 +105,7 @@ pass, so an inserted value is never re-scanned for later tokens. The tokens, by 
 |---|---|
 | `prompts.scouts.<name>` | PRIOR_REPORT, REVIEW_SECTIONS (design mode) |
 | `prompts.scoutDomainTemplate` | DOMAIN, PRIOR_REPORT, REVIEW_SECTIONS |
-| `prompts.dedupe` | FINDINGS_JSON, LEDGER_CANDIDATES_JSON |
+| `prompts.dedupe` | FINDINGS_JSON, LEDGER_CANDIDATES_JSON, MODE, PRIOR_PATH, PRIOR_REPORT, AMEND_SCOPE |
 | `prompts.seats.<seat>` | FINDING_JSON, COVERAGE_DISPOSITIONS and TASK_COVERAGE_DISPOSITIONS (PR mode) |
 | `prompts.reporter` | PACKETS_JSON, PROFILE, PRIOR_REPORT, PUNCH_LISTED, UNLANDED, COVERAGE_JSON, COVERAGE_LINE, SEAT_AGREEMENT, MODE, ITERATION, INPUTS (INDEPENDENCE is the one you render, as in step 7) |
 

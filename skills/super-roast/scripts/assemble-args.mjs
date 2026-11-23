@@ -167,7 +167,7 @@ function stanceBlocks(secs, file) {
   const sec = section(secs, h => h.startsWith('Iteration stance'), file)
   const [s1, r1, s2, r2] = [0, 1, 2, 3].map(i => fence(sec, i, file))
   if (!s1.startsWith('A rubber-stamp') || !s2.startsWith('A rubber-stamp')) drift(`${file}: iteration stance blocks out of order`)
-  if (!r1.startsWith('## High recall') || !r2.startsWith('## Materiality')) drift(`${file}: recall-policy blocks out of order`)
+  if (!r1.startsWith('## High recall') || !r2.startsWith('## Late-round leads')) drift(`${file}: recall-policy blocks out of order`)
   return late ? { stance: s2, recall: r2 } : { stance: s1, recall: r1 }
 }
 
@@ -302,7 +302,7 @@ if (mode === 'pr') {
   assertClean(prompts.triage, 'triage')
 }
 prompts.dedupe = firstFence(read('dedupe-prompt.md'))
-for (const token of ['{{FINDINGS_JSON}}', '{{LEDGER_CANDIDATES_JSON}}']) {
+for (const token of ['{{FINDINGS_JSON}}', '{{LEDGER_CANDIDATES_JSON}}', '{{MODE}}', '{{PRIOR_PATH}}', '{{AMEND_SCOPE}}', '{{PRIOR_REPORT}}']) {
   if (!prompts.dedupe.includes(token)) drift(`dedupe-prompt.md: ${token} missing`)
 }
 
@@ -372,5 +372,5 @@ else if (!opt.quiet) console.log(`args: ${opt.out}`)
 if (report && !opt.quiet) console.log(`report: ${report}`)
 const roster = config[rosterKey]
 const conditional = Object.keys(prompts.scouts).filter(n => !roster.includes(n) && !(config.widenLenses ?? []).includes(n))
-process.stderr.write(`round: ${iteration} (${late ? 'late: materiality bar + regression' : 'round 1: high recall'}) · core ${roster.join(', ')}` +
+process.stderr.write(`round: ${iteration} (${late ? 'late: regression + dedupe materiality' : 'round 1: high recall'}) · core ${roster.join(', ')}` +
   (mode === 'pr' ? ` · conditional ${conditional.join(', ')}` : ' · domain template') + '\n')

@@ -3,6 +3,7 @@ package superauto
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -36,9 +37,15 @@ func TestScopedAmendUsesOnlyRegressionAndFailureMode(t *testing.T) {
 			}
 			tr := r.run(append(steps,
 				wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{}, Domains: []string{"queueing"}}),
-				wftest.SubmitAt("RoastScoutRun", RoastScoutResult{Findings: []RoastScoutFinding{}, Reviewed: []string{checked.ID}}),
+				wftest.SubmitAt("RoastScoutRun", RoastScoutResult{
+					Findings: []RoastScoutFinding{sFind("docs/nested.md:13", "a sentence could be shorter")},
+					Reviewed: []string{checked.ID},
+				}),
 				wftest.SubmitAt("RoastScoutRun", RoastScoutResult{Findings: []RoastScoutFinding{}}),
-				wftest.SubmitAt("RoastDedupe", RoastDedupeGroups{Groups: []RoastDedupeGroup{}}),
+				wftest.SubmitAt("RoastDedupe", RoastDedupeGroups{
+					Groups:  []RoastDedupeGroup{},
+					Dropped: []RoastDedupeDrop{{ID: new(0), Reason: "wording improvement with no effect on implementation"}},
+				}),
 				wftest.SubmitAt("RoastReporter", okReport),
 			)...)
 			scouts := issued(t, tr, "RoastScoutRun")
@@ -52,6 +59,7 @@ func TestScopedAmendUsesOnlyRegressionAndFailureMode(t *testing.T) {
 			}
 			triage := issued(t, tr, "RoastTriage")
 			mustContain(t, "triage input", triage[0].Prompt, "docs/nested.md", "+ changed guard")
+			wftest.AssertClass(t, tr, "RoastDedupe", wf.Accepted)
 			if got := len(issued(t, tr, "RoastProvenanceJudge")); got != 0 {
 				t.Errorf("empty round dispatched %d provenance judges", got)
 			}
@@ -62,6 +70,69 @@ func TestScopedAmendUsesOnlyRegressionAndFailureMode(t *testing.T) {
 			}
 			if res := roastResultOf(t, tr); res.RoundFindings == nil || len(res.RoundFindings) != 0 {
 				t.Errorf("scoped empty round result %+v, want explicit empty round findings", res)
+			}
+		})
+	}
+}
+
+func TestScopedAmendCannotSettleADroppedOrUnjudgedFix(t *testing.T) {
+	for _, tc := range []struct {
+		name, dedupe string
+		failed       bool
+		moved        bool
+		refused      bool
+	}{
+		{"failed fix cannot be dropped", `{"groups":[],"dropped":[{"id":0,"reason":"prior repeat"}]}`, true, true, true},
+		{"dropped exact repeat", `{"groups":[],"dropped":[{"id":0,"reason":"prior repeat"}]}`, false, false, false},
+		{"dropped reworded repeat", `{"groups":[],"dropped":[{"id":0,"reason":"prior repeat","ledgerId":"PRIOR-ID"}]}`, false, true, false},
+		{"failed fix retained without a verdict", `{"groups":[{"ids":[0],"rank":1,"suggestedSeverity":"Nit"}]}`, true, true, false},
+		{"failed fix cannot downgrade the same claim without a verdict", `{"groups":[{"ids":[0],"rank":1,"suggestedSeverity":"Nit"}]}`, true, false, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			issue := RoastFindingInput("docs/design.md:12", "the timer has no bound", "Should-fix")
+			in := designInput(2)
+			in.Source = SourceAmendRoast
+			in.Cycle = &RoastCycle{Base: "amend-start", Fixes: []string{"fix-amend"}, Diff: "+ add timer",
+				Sections: map[string][]string{"docs/design.md": {"Timeouts"}}, Reviewed: []string{issue.ID}}
+			r := newRoastRun(t, in, []string{"regression", "failure-mode"}, readyOK, false)
+			ledger := NewLedger().Merge(SourceDesignRoast, 1, []Finding{issue}).Claim([]string{issue.ID})
+			if err := os.WriteFile(filepath.Join("records", FindingsPath), []byte(ledger.Render()), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			claim, marker := issue.Text, ""
+			if tc.moved {
+				claim = "the amended timer can still wait forever"
+			}
+			if tc.failed {
+				marker = fmt.Sprintf(`,"failedFix":{"id":%q}`, issue.ID)
+			}
+			scout := fmt.Sprintf(`{"findings":[{"claim":%q,"location":"docs/design.md:12","category":"regression","external":false,"evidence":"the amendment leaves the timer unbounded"%s}],"reviewed":[%q]}`,
+				claim, marker, issue.ID)
+			steps := []wftest.Step{
+				wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{}, Domains: []string{}}),
+				wftest.SubmitAt("RoastScoutRun", json.RawMessage(scout)),
+				wftest.SubmitAt("RoastScoutRun", RoastScoutResult{Findings: []RoastScoutFinding{}}),
+				wftest.SubmitAt("RoastDedupe", json.RawMessage(strings.ReplaceAll(tc.dedupe, "PRIOR-ID", issue.ID))),
+			}
+			if tc.refused {
+				tr := r.run(steps...)
+				wftest.AssertClass(t, tr, "RoastDedupe", wf.Refused)
+				return
+			}
+			tr := r.run(append(steps, wftest.CrashAt(wf.JournalEffectIntent), wftest.Resume(),
+				wftest.SubmitAt("RoastReporter", okReport))...)
+			wftest.AssertClass(t, tr, "RoastDedupe", wf.Accepted)
+			out := readRoundLedger(t)
+			latest := out.Rounds[len(out.Rounds)-1]
+			if !slices.Contains(latest.Unjudged, issue.ID) || slices.Contains(latest.Reviewed, issue.ID) {
+				t.Errorf("round mark = %+v, want %s unjudged and no verification of it", latest, issue.ID)
+			}
+			if got := roastResultOf(t, tr).Verdict; got == Converged {
+				t.Error("round with an unverified fix converged")
+			}
+			settled := out.Settle(OwnerDesign, func(LedgerEntry) (string, string, bool) { return "", "amend-tip", true })
+			if got := mustEntry(t, settled, issue.ID).Status; got != StatusOpen {
+				t.Errorf("unverified fix status = %s, want open", got)
 			}
 		})
 	}
@@ -133,8 +204,8 @@ func TestAssembledRoastPromptBoundaries(t *testing.T) {
 			}
 			var args struct {
 				Prompts struct {
-					Scouts                                map[string]string
-					Reporter, Triage, ScoutDomainTemplate string
+					Scouts                                        map[string]string
+					Reporter, Triage, Dedupe, ScoutDomainTemplate string
 				}
 			}
 			if err := json.Unmarshal(body, &args); err != nil {
@@ -160,12 +231,13 @@ func TestAssembledRoastPromptBoundaries(t *testing.T) {
 						t.Errorf("%s scout applies the late materiality bar on round one", lane)
 					}
 				case "2":
-					mustContain(t, lane, prompt, "## Materiality bar", "(a) NEW", "(b) one you would defend")
-					if strings.Contains(prompt, "## High recall") {
-						t.Errorf("%s scout applies the first-round recall rule on round two", lane)
+					mustContain(t, lane, prompt, "## Late-round leads", "changedSincePrior")
+					if strings.Contains(prompt, "## Materiality bar") || strings.Contains(prompt, "## High recall") {
+						t.Errorf("%s scout applies a different round policy", lane)
 					}
 				}
 			}
+			mustContain(t, "dedupe policy", args.Prompts.Dedupe, "{{PRIOR_REPORT}}", "{{MODE}}", "## Late-round materiality")
 			if tc.round == "2" && args.Prompts.Scouts["regression"] == "" {
 				t.Error("round two lacks a regression scout")
 			}
@@ -175,7 +247,7 @@ func TestAssembledRoastPromptBoundaries(t *testing.T) {
 				}
 				if tc.round == "2" {
 					mustContain(t, "regression scout", args.Prompts.Scouts["regression"],
-						"lead predating the fixes meets the round-wide reporting rules", "outside this lens in `evidence`")
+						"lead predating the fixes", "outside this lens in `evidence`")
 				}
 				mustContain(t, "domain scout", args.Prompts.ScoutDomainTemplate,
 					"<review_sections>\n{{REVIEW_SECTIONS}}\n</review_sections>", "<requirements>\nEpic bd-1\n</requirements>")

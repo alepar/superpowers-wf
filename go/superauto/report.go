@@ -629,6 +629,9 @@ func renderRoastReport(r RoastReportResult, h RoastReportHeader) string {
 	roastList(&b, "Rejected (with reason)", r.Rejected)
 	roastList(&b, "Unverified nits (unjudged)", r.Nits)
 	roastList(&b, "Escalations (need human)", r.Escalations)
+	if len(r.PriorHistory) > 0 {
+		roastList(&b, "Prior findings", r.PriorHistory)
+	}
 	return b.String()
 }
 

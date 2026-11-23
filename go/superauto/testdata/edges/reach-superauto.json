@@ -1,10 +1,10 @@
 {
  "definition": "superauto",
- "hash": "sha256:4faf53a7ad588a95",
+ "hash": "sha256:0f4dd824d0df9929",
  "agents": {
   "total": 127,
-  "noStub": 72,
-  "withStubs": 53,
+  "noStub": 73,
+  "withStubs": 52,
   "unreachable": [
    "superauto/super-design/KeyAbs",
    "superauto/super-design/design-local-s1/LocalKeyAbs"
@@ -61,18 +61,6 @@
    "unblocks": 1,
    "agents": [
     "superauto/ConflictAgent"
-   ]
-  },
-  {
-   "edge": "superauto/CodeAfterFix/edge[0]",
-   "from": "superauto/CodeAfterFix",
-   "to": "CodeVerifyBlockingFixes",
-   "label": "verify only the landed Blocking fixes",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/fix-verification/ReviewFixes"
    ]
   },
   {
@@ -436,10 +424,10 @@
    ]
   },
   {
-   "edge": "superauto/super-design/CoverageRetainDecision/edge[1]",
-   "from": "superauto/super-design/CoverageRetainDecision",
+   "edge": "superauto/super-design/CoverageParkDecision/edge[1]",
+   "from": "superauto/super-design/CoverageParkDecision",
    "to": "CoverageDispositionBaseline",
-   "label": "retain answer recorded",
+   "label": "park answer recorded",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
@@ -1639,7 +1627,13 @@
      "step": {
       "op": "compute",
       "state": "superauto/LedgerCheck",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@7941 (33675 bytes, sha256:0cb4cc4cd3374ea9)"
+      "output": {
+       "route": "decide",
+       "decide": [
+        "\u003centry id\u003e"
+       ]
+      },
+      "partial": true
      }
     },
     {

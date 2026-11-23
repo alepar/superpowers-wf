@@ -116,7 +116,7 @@ func TestDowngradeIDsNeedThePanelsEvidence(t *testing.T) {
 // left out.
 func TestMergeGroupsNamesSynthesizedFindings(t *testing.T) {
 	raw := []RoastRawFinding{{ID: 0, RoastScoutFinding: RoastScoutFinding{Claim: "claim 0", Location: "f0.go:1"}}, {ID: 1, RoastScoutFinding: RoastScoutFinding{Claim: "claim 1", Location: "f1.go:1"}}}
-	fs, synth := mergeGroupsSynth(raw, []RoastDedupeGroup{{IDs: []int{1}, SuggestedSeverity: "Nit", Rank: 1}})
+	fs, synth := mergeGroupsSynth(raw, []RoastDedupeGroup{{IDs: []int{1}, SuggestedSeverity: "Nit", Rank: 1}}, nil)
 	if len(fs) != 2 || !slices.Equal(synth, []string{RoastID("f0.go:1", "claim 0")}) {
 		t.Errorf("findings %d, synthesized %v, want 2 and [claim 0's id]", len(fs), synth)
 	}

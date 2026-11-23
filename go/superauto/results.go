@@ -106,6 +106,7 @@ type ReportFinding struct {
 // and written by the engine, never parsed and never written by the agent.
 type RoastReportResult struct {
 	ObligationMode bool `json:"obligationMode,omitempty"`
+	BelowBar       int  `json:"belowBar,omitempty"` // engine-owned count of late-round drops
 	// Verdict is the headline severity of the report: a severity label, or
 	// "clean" when nothing was confirmed above Nit.
 	Verdict    string          `json:"verdict"`
@@ -121,7 +122,9 @@ type RoastReportResult struct {
 	SeatAgreement string   `json:"seatAgreement"`
 	// Delta is the `delta vs prior` line's text: omitted on round 1.
 	Delta string `json:"delta,omitempty"`
-	Notes string `json:"notes,omitempty"`
+	// PriorHistory records statuses of earlier claims without current confirmation.
+	PriorHistory []string `json:"priorHistory,omitempty"`
+	Notes        string   `json:"notes,omitempty"`
 	// Profile is the environment profile the header shows: the reporter's
 	// inference, or the caller's supplied text. ProfileSource is set by the
 	// engine from RoastInput.Profile, never by the reporter.

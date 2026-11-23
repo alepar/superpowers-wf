@@ -565,7 +565,7 @@ func roastFixtureArgs(in RoastInput, roster []string, ready map[string]any) map[
 	}
 	prompts := map[string]any{
 		"triage": "TRIAGE PROMPT {{AMEND_SCOPE}}", "scouts": scouts, "seats": seats,
-		"dedupe": "DEDUPE PROMPT {{FINDINGS_JSON}} | candidates {{LEDGER_CANDIDATES_JSON}}",
+		"dedupe": "DEDUPE PROMPT {{FINDINGS_JSON}} | candidates {{LEDGER_CANDIDATES_JSON}} | mode {{MODE}} | {{PRIOR_REPORT}}",
 		"reporter": "REPORTER {{PACKETS_JSON}} | {{PROFILE}} | mode {{MODE}} | iteration {{ITERATION}} | inputs {{INPUTS}} | " +
 			"{{COVERAGE_JSON}} | {{PRIOR_REPORT}} | {{PUNCH_LISTED}} | unlanded [{{UNLANDED}}] | {{COVERAGE_LINE}} | {{SEAT_AGREEMENT}} | " +
 			"the literal text {{INDEPENDENCE}}",
@@ -1332,6 +1332,138 @@ func TestRoastTriageDeadContinuesWithCoreLanes(t *testing.T) {
 	mustContain(t, "reporter prompt", rep[0].Prompt, "low coverage")
 	if !routed(tr, "super-roast/RoastNotConverged") || !routed(tr, "rhNotConverged") {
 		t.Errorf("route %v does not end in RoastNotConverged", tr.Route())
+	}
+}
+
+func TestLateRoundDedupeDropsDoNotReachJudges(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		result    string
+		wantSeats int
+	}{
+		{"all", `{"groups":[],"dropped":[{"id":0,"reason":"prior repeat"},{"id":1,"reason":"minor improvement"}]}`, 0},
+		{"mixed", `{"groups":[{"ids":[1],"rank":1,"suggestedSeverity":"Blocking"}],"dropped":[{"id":0,"reason":"prior repeat"}]}`, 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
+			steps := []wftest.Step{
+				wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{}, Domains: []string{}}),
+				wftest.SubmitAt("RoastScoutRun", json.RawMessage(`{"findings":[
+					{"claim":"repeated claim","location":"a.go:1","category":"correctness","external":false,"evidence":"unchanged evidence","changedSincePrior":false},
+					{"claim":"novel claim","location":"b.go:2","category":"correctness","external":false,"evidence":"a violated requirement"}]}`)),
+				wftest.SubmitAt("RoastDedupe", json.RawMessage(tc.result)),
+			}
+			steps = append(steps, panelSteps(true, true, false)[:tc.wantSeats]...)
+			tr := r.run(steps...)
+			wftest.AssertClass(t, tr, "RoastDedupe", wf.Accepted)
+			dedupe := issued(t, tr, "RoastDedupe")
+			mustContain(t, "dedupe evidence", dedupe[0].Prompt, `"changedSincePrior":false`, "PRIOR-REPORT-TEXT", "mode pr")
+			if seats := issued(t, tr, "RoastSeatJudge"); len(seats) != tc.wantSeats {
+				t.Errorf("issued %d seats, want %d", len(seats), tc.wantSeats)
+			} else if len(seats) != 0 {
+				mustContain(t, "kept lead", seats[0].Prompt, "novel claim")
+			}
+			rep := issued(t, tr, "RoastReporter")
+			if len(rep) != 1 {
+				t.Fatalf("expected reporter, route %v", tr.Route())
+			}
+			wantDrops := 2
+			if tc.wantSeats != 0 {
+				wantDrops = 1
+			}
+			mustContain(t, "reported drop count", rep[0].Prompt, fmt.Sprintf(`"belowBar":%d`, wantDrops), fmt.Sprintf("%d below late-round bar", wantDrops))
+			if strings.Contains(rep[0].Prompt, "repeated claim") ||
+				(tc.wantSeats == 0 && strings.Contains(rep[0].Prompt, "novel claim")) {
+				t.Error("dropped lead was synthesized into a report packet")
+			}
+		})
+	}
+}
+
+func TestLateRoundReportKeepsOnlyCurrentConfirmations(t *testing.T) {
+	for _, retained := range []bool{false, true} {
+		t.Run(fmt.Sprintf("retained=%t", retained), func(t *testing.T) {
+			r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
+			report := okReport
+			report.Verdict = "Blocking"
+			report.BelowBar = 99
+			report.PriorHistory = []string{sfA.Location + " — " + sfA.Claim + " (unjudged, open)"}
+			report.Confirmed = []ReportFinding{
+				{Location: sfA.Location, Claim: sfA.Claim, Severity: "Blocking", Evidence: "from the prior report"},
+			}
+			dedupe := `{"groups":[],"dropped":[{"id":0,"reason":"prior repeat"}]}`
+			findings := []RoastScoutFinding{sfA}
+			if retained {
+				findings = append(findings, sfB)
+				dedupe = `{"groups":[{"ids":[1],"rank":1,"suggestedSeverity":"Blocking"}],"dropped":[{"id":0,"reason":"prior repeat"}]}`
+				report.Confirmed = append(report.Confirmed, ReportFinding{
+					Location: sfB.Location, Claim: sfB.Claim, Severity: "Blocking", Evidence: sfB.Evidence,
+				})
+			}
+			steps := []wftest.Step{
+				wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{}, Domains: []string{}}),
+				wftest.SubmitAt("RoastScoutRun", RoastScoutResult{Findings: findings}),
+				wftest.SubmitAt("RoastDedupe", json.RawMessage(dedupe)),
+			}
+			if retained {
+				steps = append(steps, panelSteps(true, true, false)[:2]...)
+			}
+			r.run(append(steps, wftest.SubmitAt("RoastReporter", report))...)
+			b, err := os.ReadFile(filepath.Join("records", roastFileName(roastTestSlug, ModePR, 2)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got RoastReportResult
+			if err := json.Unmarshal(b, &got); err != nil {
+				t.Fatal(err)
+			}
+			if got.BelowBar != 1 {
+				t.Errorf("belowBar = %d, want 1", got.BelowBar)
+			}
+			md, err := os.ReadFile(filepath.Join("records", roastTestSlug+"-roast-pr-2.md"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			mustContain(t, "prior history", string(md), "## Prior findings\n- "+report.PriorHistory[0])
+			if retained {
+				if len(got.Confirmed) != 1 || got.Confirmed[0].Claim != sfB.Claim {
+					t.Errorf("confirmed = %+v, want the retained lead only", got.Confirmed)
+				}
+			} else if len(got.Confirmed) != 0 || got.Verdict != "clean" {
+				t.Errorf("report = %+v, want clean with no current confirmations", got)
+			}
+		})
+	}
+}
+
+func TestDedupeDropValidation(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		late   bool
+		result string
+	}{
+		{"first round", false, `{"groups":[{"ids":[1],"rank":1,"suggestedSeverity":"Nit"}],"dropped":[{"id":0,"reason":"minor"}]}`},
+		{"unknown ID", true, `{"groups":[{"ids":[1],"rank":1,"suggestedSeverity":"Nit"}],"dropped":[{"id":2,"reason":"minor"}]}`},
+		{"overlap", true, `{"groups":[{"ids":[0,1],"rank":1,"suggestedSeverity":"Nit"}],"dropped":[{"id":0,"reason":"minor"}]}`},
+		{"duplicate", true, `{"groups":[{"ids":[1],"rank":1,"suggestedSeverity":"Nit"}],"dropped":[{"id":0,"reason":"minor"},{"id":0,"reason":"repeat"}]}`},
+		{"missing ID", true, `{"groups":[{"ids":[1],"rank":1,"suggestedSeverity":"Nit"}],"dropped":[{"reason":"minor"}]}`},
+		{"null ID", true, `{"groups":[{"ids":[1],"rank":1,"suggestedSeverity":"Nit"}],"dropped":[{"id":null,"reason":"minor"}]}`},
+		{"empty reason", true, `{"groups":[{"ids":[1],"rank":1,"suggestedSeverity":"Nit"}],"dropped":[{"id":0,"reason":" "}]}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			in := prInput(2)
+			if !tc.late {
+				in.Iteration = 1
+				in.Prior = wf.Ref[RoastReport]{}
+			}
+			r := newRoastRun(t, in, []string{"correctness"}, readyOK, false)
+			tr := r.run(
+				wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{}, Domains: []string{}}),
+				wftest.SubmitAt("RoastScoutRun", RoastScoutResult{Findings: []RoastScoutFinding{sfA, sfB}}),
+				wftest.SubmitAt("RoastDedupe", json.RawMessage(tc.result)),
+			)
+			wftest.AssertClass(t, tr, "RoastDedupe", wf.Refused)
+		})
 	}
 }
 
