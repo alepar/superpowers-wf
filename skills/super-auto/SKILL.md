@@ -17,6 +17,11 @@ Unattended, the run never pushes or merges into the base branch: it does either 
 chooses Merge or Open PR at the finish step. It never touches files outside the repo and its
 worktrees, changes permissions or settings, or starts other agent CLIs.
 
+## Done and stops
+The run is done when `next` prints its ended line (exit 7). When a handback exists, that line is followed by `handback:`, `records:` and `report:` lines (see Follow next), which you relay. Until then, keep running `next` and doing what it prints; the printed steps are pre-approved, so act on them without asking. The workflow decides when a phase or the run is over, not you: a roast that has not converged, a design that still has findings, a slow or costly round or a long context never ends the run. Context is compacted as it fills and the run's state lives in its state dir, so after a compaction run `next` again. While the run is live, a summary, a progress report, an offer to continue or a list of open decisions is not a reason to end your turn.
+
+Stop for a person only when `next` explicitly requires one (a gate, manual verification, a retry-or-stop halt, or the finish step's Merge or Open PR choice), or before an action the section above rules out.
+
 ## When to use
 - A goal or idea should become designed, planned, implemented, reviewed and
   finished code, with a beads (`bd`) tracker initialised in the repo.
@@ -47,11 +52,10 @@ Gates row says so. A root epic's `sp_smoke` command (set by super-design) runs b
 
 ## Follow next
 Run `.superpowers/bin/super next --state-dir .superpowers/state/superauto` and
-follow the bootstrap it prints, exactly. If you run fewer children at once than your harness allows (a cap in your instructions, a provider's concurrency limit), add `--children <k>` to every `next` of the loop, `k` the lowest such cap: `next` then offers at most `k` less your running children and blocks until one finishes. When the run ends, the ended line is followed by `handback:`, `records:` and `report:` lines: the handback (`handback.md` in the run's `records/` directory) is your final report to the person; relay it whole, ending with its `records:` and `report:` lines. The workflow decides when a phase is over, not you: a roast that has not converged, a design that still has findings or a slow or costly round never ends the run. Keep running `next` and doing what it prints; at its own caps the workflow carries on with what is still open recorded as not ready. While `next` has units handed out to you, starting their children is the next thing to do: do not write a report or end your turn in their place.
+follow the bootstrap it prints, exactly. If you run fewer children at once than your harness allows (a cap in your instructions, a provider's concurrency limit), add `--children <k>` to every `next` of the loop, `k` the lowest such cap: `next` then offers at most `k` less your running children and blocks until one finishes. While `next` has units handed out to you, start their children before anything else. At its own caps the workflow carries on with what is still open recorded as not ready. When the run ends, the handback (`handback.md` in the run's `records/` directory) is your final report to the person; relay it whole, ending with its `records:` and `report:` lines.
 
-Ask for help only when `wf next` explicitly requires a person for a gate, manual verification, or a retry-or-stop halt.
-Relay the request and any choices, wait for their reply even in an unattended run, then follow the printed instructions with their response. Never answer a question meant for a person yourself.
-Settle verification assigned to you. Route a finding's tradeoff, a reviewer's “needs a decision,” or a report's open question through finding handling. Keep driving and start any offered children.
+When `next` requires a person, relay the request and any choices and wait for their reply, even in an unattended run, then follow the printed instructions with their response. The gate exists for their decision, so do not answer it yourself.
+Settle verification assigned to you. Route a finding's tradeoff, a reviewer's “needs a decision,” or a report's open question through finding handling.
 
 ## Harness notes
 - The engine finds each child's session, agent ID and transcript from its claim token. Never pass `--session`, `--agent` or `--transcript`. A child adds `--usage` to done only as its prompt says.
