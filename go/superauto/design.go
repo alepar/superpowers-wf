@@ -31,7 +31,7 @@ import (
 //
 //	LAUNCH         Launch, LaunchRoot  handed-in root? closable-root check
 //	ROOT_BRAINSTORM RootBrainstorm   brainstorming, baseline
-//	KEY_ABS        KeyAbs            key abstractions, commit, root epic
+//	KEY_ABS        KeyAbs            obsolete state retained for adoption
 //	DECOMPOSE      Decompose         children, flag triple, reason lines
 //	PROMO_REVIEW   PromoReview       promotion reviewer, ISSUES loop
 //	APPLY_PROMO    ApplyPromo        promote, metadata, sp:needs-design
@@ -177,25 +177,18 @@ func withArgv[E ~int](s Script[E], argv ...string) Script[E] {
 // keyAbsHeading opens the section the designer returns and the spec holds.
 const keyAbsHeading = "## Key abstractions"
 
-// keyAbsApplyScript inserts the section ($2) into the spec ($1) immediately
-// before `## Post-Implementation Notes`, or at the end when the spec has no
-// such heading (super-design SKILL.md §Key Abstractions, Apply). A section
-// without the heading is refused before anything is written. A spec that
-// already holds the section keeps it (§Re-entry: adopt it), so a re-run after
-// a crash changes nothing. It exits non-zero unless the spec then holds the
-// heading. The section reaches awk through the environment; the result goes
-// through a temp file and a rename. The script has no brace pair that reads
-// as a {placeholder}.
-// The section rides stdin: it is the agent's text (reference workflow S3a).
-const keyAbsApplyScript = `section=$(cat) || exit 1
-printf '%s\n' "$section" | grep -q '^## Key abstractions' || exit 1
-grep -q '^## Key abstractions' "$1" && exit 0
-t=$(mktemp "$1.XXXXXX") || exit 1
-S="$section" awk 'BEGIN { s = ENVIRON["S"]; sub(/\n+$/, "", s); done = 0 }
-/^## Post-Implementation Notes/ && !done { print s; print ""; done = 1 }
-{ print }
-END { if (!done) { print ""; print s } }' "$1" > "$t" && chmod 644 "$t" && mv "$t" "$1" || { rm -f "$t"; exit 1; }
-grep -q '^## Key abstractions' "$1"`
+func legacyKeyAbsCheck() wf.Check[keyAbsOut] {
+	return wf.Checkf("section-heading", func(o keyAbsOut, _ wf.Ctx) error {
+		if !strings.HasPrefix(strings.TrimSpace(o.Section), keyAbsHeading) {
+			return fmt.Errorf("the answer does not start with the %q heading", keyAbsHeading)
+		}
+		return nil
+	}).Accepts(keyAbsOut{Section: keyAbsHeading}).Refuses(keyAbsOut{}, "missing key abstractions heading")
+}
+
+// Old journals can still be live at these agents. The incoming candidate
+// keeps the state declared for the engine's structural lint; fresh routes never select it.
+const legacyKeyAbsEntry = "only an adopted run can be live at the retired key-abstractions agent"
 
 type (
 	// designPlan is the Decompose agent's output: the bead list to file.
@@ -215,10 +208,7 @@ type (
 	brainstormOut struct {
 		Spec Spec `json:"spec"`
 	}
-	// keyAbsOut is the key-abstractions designer's answer: the `## Key
-	// abstractions` section, as text (key-abstractions-prompt.md is read-only;
-	// it returns the section and edits nothing). The KeyAbs edge inserts it into
-	// the spec and commits it.
+	// keyAbsOut keeps the result shape recorded by the retired agents.
 	keyAbsOut struct {
 		Section string `json:"keyAbstractions"`
 	}
@@ -659,7 +649,7 @@ func designIssueIn(epic, title, desc string, labels ...string) bd.Issue {
 
 // Design is the super-design sub-definition (lane A S1, S2).
 //
-// Owns: the root design run: spec, key abstractions, decomposition,
+// Owns: the root design run: spec, decomposition,
 // promotions, the top-split gate, coverage (two rounds), the design roast with
 // its fix / step-back / redesign loop, the parallelism pass and the design
 // outcome.
@@ -1570,7 +1560,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		// (declaredOnlyWriters), so a failure here is the ledger file's.
 		OnClass(wf.Blocked, fixClaims.To(tStopped, "ledger write failed: make the run's records dir writable, then resume").Ends(endsEnvironment)))
 
-	// ------------------------------------------------ S1: spec, abstractions, tree
+	// ------------------------------------------------ S1: spec and tree
 	// LaunchRoot reads bd: an unavailable read stops the run (the tracker is
 	// unreachable) after the ReadyProbe backoff.
 	launchRoot.Retry(wf.Attempts(3, launchRoot.To(tStopped, "LaunchRoot failed x3")).
@@ -1588,26 +1578,10 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	brainstorm.Spec(tieredPromptFile(stateOf(d, "RootBrainstorm"), SkillPrompt("super-design/root-brainstorm-prompt.md"), wf.ChildInput(), spec,
 		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("REPO_ROOT", "{workspace}/{integrationWorktree}"), networkInput),
 		wf.Attempts(2, brainstorm.To(tStopped, "brainstorm failed twice")))
-	brainstorm.ThenTo(keyabs, "spec committed")
-
-	// KEY_ABS: the real prompt is read-only and returns the section as text, so
-	// the answer carries it and the edge applies it to the spec, then commits
-	// it, then files the root epic; the epic is filed once spec and abstractions
-	// are committed (D2 §3 "root sync
-	// at epic creation"). Its sp:<id> label names the id it does not have yet,
-	// so Decompose labels it and reports the id (designPlan.EpicID), which every
-	// later {epicId} binds.
-	keyabs.Spec(tieredPromptFile(stateOf(d, "KeyAbs"), SkillPrompt("super-design/key-abstractions-prompt.md"), wf.ChildInput(), spec,
-		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("DISTILLATE_PATH", "{assets}/super-design/design-distillate.md"),
-		wf.Bound("REPO_ROOT", "{workspace}/{integrationWorktree}"), wf.Bound("KEY_ABSTRACTIONS_SO_FAR", "none: this is the root spec"),
-		wf.Bound("spec name", "{slug}-design")),
+	keyabs.Spec(tieredPromptFile(stateOf(d, "KeyAbs"), SkillPrompt("super-design/key-abstractions-prompt.md")),
 		wf.Attempts(2, keyabs.To(tStopped, "key abstractions failed twice")),
-		wf.Checkf("section-heading", func(o keyAbsOut, _ wf.Ctx) error {
-			if !strings.HasPrefix(strings.TrimSpace(o.Section), keyAbsHeading) {
-				return fmt.Errorf("the answer does not start with the %q heading", keyAbsHeading)
-			}
-			return nil
-		}).Accepts(keyAbsOut{Section: keyAbsHeading + "\nA single responsibility."}).Refuses(keyAbsOut{}, `the answer does not start with the "## Key abstractions" heading`))
+		legacyKeyAbsCheck())
+
 	// A failed commit or bd call on a design edge stops the edge, and the
 	// definition's Blocked default stops the design rather than letting the next
 	// state work over a tree that is not there.
@@ -1621,23 +1595,31 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	}, "{epic}")
 	decomposeBaseline.ThenTo(decompose, "decomposition baseline read")
 	decomposeBaseline.Retry(wf.Attempts(1, decomposeBaseline.To(tStopped, "cannot read the existing tree before decomposition")))
-	abstractionsEffects := []wf.Effect{
-		shell.Effect(wf.KeyOf("key-abstractions-apply", "{slug}"),
-			shell.Run("bash", "-c", keyAbsApplyScript, "key-abs-apply", SpecPath).WithStdin("{keyAbstractions}").In("{workdir}")),
-		git.Commit(wf.KeyOf("key-abstractions", "{slug}"), "{integrationWorktree}", "{slug}: key abstractions", SpecPath),
-		// The title is the slug (bd caps a title at 500 characters; a goal is prose);
-		// the goal is the description.
-		bd.Create(bd.IssueKey("design-root", "{slug}"), bd.Issue{Title: "{slug}", Description: "{goal}", Type: "epic"}),
-	}
-	keyabsNext := keyabs.To(decompose, "abstractions applied").With(abstractionsEffects...)
-	keyabsExisting := keyabs.To(decomposeBaseline, "abstractions applied to the existing root").With(abstractionsEffects...)
-	keyabs.Route(func(_ keyAbsOut, c wf.Ctx) wf.Edge[KeyAbs] {
+	// The title is the slug (bd caps titles at 500 characters). Decompose
+	// labels the resulting epic and reports its ID for subsequent states.
+	createRoot := bd.Create(bd.IssueKey("design-root", "{slug}"), bd.Issue{Title: "{slug}", Description: "{goal}", Type: "epic"})
+	existingRoot := func(c wf.Ctx) bool {
 		in := wf.InputOf[DesignInput](c)
-		if in.Options.RequireObligation && in.EpicID != "" {
-			return keyabsExisting
+		return in.Options.RequireObligation && in.EpicID != ""
+	}
+	fresh := brainstorm.To(decompose, "spec committed: decompose").With(createRoot)
+	freshExisting := brainstorm.To(decomposeBaseline, "spec committed: read the existing root").With(createRoot)
+	legacyEntry := brainstorm.To(keyabs, "spec committed").Unreachable(legacyKeyAbsEntry)
+	brainstorm.Route(func(_ brainstormOut, c wf.Ctx) wf.Edge[RootBrainstorm] {
+		if existingRoot(c) {
+			return freshExisting
 		}
-		return keyabsNext
-	}, keyabsNext, keyabsExisting)
+		return fresh
+	}, fresh, freshExisting, legacyEntry)
+
+	afterLegacy := keyabs.To(decompose, "retired key abstractions: decompose").Unreachable(legacyKeyAbsEntry).With(createRoot)
+	afterLegacyExisting := keyabs.To(decomposeBaseline, "retired key abstractions: read the existing root").Unreachable(legacyKeyAbsEntry).With(createRoot)
+	keyabs.Route(func(_ keyAbsOut, c wf.Ctx) wf.Edge[KeyAbs] {
+		if existingRoot(c) {
+			return afterLegacyExisting
+		}
+		return afterLegacy
+	}, afterLegacy, afterLegacyExisting)
 
 	// DECOMPOSE: every bead carries the flag triple (invariant 2); every
 	// blocking edge carries its blocked-by reason line (invariant 3).
@@ -2151,7 +2133,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	freezeChecked.Retry(wf.Attempts(1, freezeChecked.To(tStopped, "the task tree could not be read back after the scope freeze: repair the tracker read, then resume").Ends(endsEnvironment)).
 		OnClass(wf.Blocked, freezeChecked.To(tStopped, "the scope freeze's outcome could not be recorded: make the run's records dir writable, then resume").Ends(endsEnvironment)))
 
-	// A level whose spec, abstractions or decomposition agent reported
+	// A level whose spec or decomposition agent reported
 	// blocked or spent its attempts is set aside in an autonomous run: its id
 	// goes into the run's exclusion list, which the cursor reads (as
 	// CursorSetAside's does), the gap into the design ledger, and the descent

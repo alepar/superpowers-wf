@@ -229,7 +229,7 @@ func admittedPromotionDecision(review promoOut, tree gateTree, parent string, li
 }
 
 func admittedAmendPlan(plan BeadPlan) BeadPlan {
-	plan.Items = slices.DeleteFunc(plan.Items, func(w WorkItem) bool { return !w.Obligation.complete() })
+	plan.Items = slices.DeleteFunc(plan.Items, func(w WorkItem) bool { return !w.Obligation.complete() || !validSeamClass(w.SeamClass) })
 	titles := map[string]bool{}
 	for _, item := range plan.Items {
 		titles[item.Title] = true

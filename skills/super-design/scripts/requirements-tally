@@ -5,7 +5,7 @@
 # so mapped + unmapped can exceed the total.
 #
 # Usage: bash requirements-tally CANONICAL_FILE REVIEW_FILE...
-#   CANONICAL_FILE: the canonical list, one requirement per line starting with its id (`R3 ...`).
+#   CANONICAL_FILE: active rows start with their id (`R3 ...`); archived rows are comments.
 #   REVIEW_FILE:    one reviewer's saved output; its block starts at a line `requirements:` and
 #                   holds lines `R<n> → <ids>` / `R<n> → (unmapped)` / `R-new: <text> → <ids>`
 #                   (`->` also accepted), ending at the first blank or non-matching line.
@@ -33,6 +33,7 @@ awk '
   }
   FNR == 1 { fileNo++; inBlock = 0; if (fileNo > 1) { files[fileNo] = FILENAME; hasBlock[fileNo] = 0 } }
   fileNo == 1 {
+    if ($0 == "# Archived requirements") hasArchive = 1
     if (match($0, /^[ \t]*R[0-9]+/)) {
       id = substr($0, RSTART, RLENGTH); gsub(/[ \t]/, "", id)
       if (!(id in isCanon)) { isCanon[id] = 1; canonOrder[++nCanon] = id }
@@ -63,7 +64,7 @@ awk '
     inBlock = 0
   }
   END {
-    if (nCanon == 0) { print "no requirement ids in the canonical file" > "/dev/stderr"; exit 2 }
+    if (nCanon == 0 && !hasArchive) { print "no requirement ids in the canonical file" > "/dev/stderr"; exit 2 }
     valid = 0
     for (f = 2; f <= fileNo; f++) if (hasBlock[f]) valid++
     for (i = 1; i <= nCanon; i++) {
@@ -74,7 +75,7 @@ awk '
       if (valid == 0) miss = 1
       if (miss) { k++; ids = ids (ids == "" ? "" : ", ") id }
     }
-    printf "requirements: %d · mapped: %d · unmapped: %d", nCanon, m, k
+    printf "requirements: %d · mapped: %d · unmapped: %d", nCanon + 0, m + 0, k + 0
     if (k > 0) printf " (%s)", ids
     printf "\n"
     for (i = 1; i <= nNew; i++) print "r-new: " newOrder[i]

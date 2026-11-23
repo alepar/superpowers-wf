@@ -46,6 +46,15 @@ func trackerAdmission[O any](plan func(O) ([]WorkItem, []graphEdge),
 	}
 }
 
+func validSeamClass(class string) bool {
+	switch class {
+	case "", "P", "V", "N":
+		return true
+	default:
+		return false
+	}
+}
+
 func checkTrackerAdmission(baseline trackerBaseline, tree gateTree, parent string, items []WorkItem, edges []graphEdge) error {
 	var faults []string
 	for _, bead := range tree.Beads {
@@ -53,12 +62,19 @@ func checkTrackerAdmission(baseline trackerBaseline, tree gateTree, parent strin
 			continue
 		}
 		prior, present := baseline.Tasks[bead.ID]
-		if !present && !slices.ContainsFunc(items, func(item WorkItem) bool {
-			return item.ID == bead.ID && item.Obligation.complete()
-		}) {
-			faults = append(faults, "unadmitted task "+bead.ID)
-			if bead.Status != "open" {
-				faults = append(faults, "cannot close started task "+bead.ID+" automatically")
+		if !present {
+			at := slices.IndexFunc(items, func(item WorkItem) bool { return item.ID == bead.ID })
+			if at < 0 || !items[at].Obligation.complete() {
+				faults = append(faults, "unadmitted task "+bead.ID)
+				if bead.Status != "open" {
+					faults = append(faults, "cannot close started task "+bead.ID+" automatically")
+				}
+			}
+			if at >= 0 {
+				class := items[at].SeamClass
+				if class != bead.seamClass || !validSeamClass(class) {
+					faults = append(faults, fmt.Sprintf("task %s: seamClass %q and sp_seam_class %q must agree on P, V or N when a seam is declared", bead.ID, class, bead.seamClass))
+				}
 			}
 		}
 		for _, producer := range bead.Blocks {

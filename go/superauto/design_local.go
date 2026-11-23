@@ -38,7 +38,7 @@ type LocalDesignResult struct {
 type LocalDesignComplete struct{}
 type LocalDesignStopped struct{}
 
-// LocalDesignUnfinished ends a level whose spec, abstractions or decomposition
+// LocalDesignUnfinished ends a level whose spec or decomposition
 // agent spent its attempts or, in an autonomous run, reported blocked
 // (LocalAgentBlocked): nothing of the level can be built on, but nothing
 // in the environment failed. The parent sets the level aside in an autonomous
@@ -46,7 +46,7 @@ type LocalDesignStopped struct{}
 type LocalDesignUnfinished struct{}
 
 // LocalAgentBlocked tells what a Blocked failure at one of the level's three
-// agents (LocalBrainstorm, LocalKeyAbs, LocalDecompose) was: the agent's own
+// agents (LocalBrainstorm, LocalDecompose) was: the agent's own
 // blocked report, or a write on the agent's edge that did not land. The
 // class is shared with the edge's git commit, sync and dump.
 type LocalAgentBlocked struct{}
@@ -156,31 +156,6 @@ func containsLabel(labels []string, want string) bool {
 	return false
 }
 
-// localAbsSyncScript replaces just this spec's digest entry in the tree root.
-// It preserves all other root text and digests, and fails before completion if
-// the abstraction section cannot be read or the tracker write fails.
-const localAbsSyncScript = `set -e
-grep -q '^## Key abstractions' "$1"
-section=$(awk '/^## Key abstractions/ { section=1; next } /^## / { if(section) exit } section && /^ *Digest:/ { digest=1; next } digest && /^ *` + "```" + `/ { exit } digest { print }' "$1")
-old=$(bd show "$2" --json | jq -er '.[0].description')
-updated=$(OLD="$old" SECTION="$section" ID="$3" awk 'BEGIN {
- n=split(ENVIRON["OLD"],a,"\n"); start="<!-- key-abstractions digest: begin -->"; stop="<!-- key-abstractions digest: end -->"
- localStart="<!-- local-key-abstractions: " ENVIRON["ID"] " begin -->"; localStop="<!-- local-key-abstractions: " ENVIRON["ID"] " end -->"
- hasBlock=0; for(i=1;i<=n;i++) if(a[i]==start) hasBlock=1
- entry=localStart "\n" ENVIRON["SECTION"] "\n" localStop
- skip=0; inserted=0
- for(i=1;i<=n;i++) {
-  if(a[i]==localStart) skip=1
-  if(a[i]==localStop) { skip=0; continue }
-  if(skip) continue
-  if(a[i]==stop) print entry
-  print a[i]
-  if(!hasBlock && a[i]=="## Global Constraints") { print start; print entry; print stop; inserted=1 }
- }
- if(!hasBlock && !inserted) { print ""; print "## Global Constraints"; print start; print entry; print stop }
-}')
-printf '%s' "$updated" | bd update "$2" --body-file -`
-
 func localDesign() wf.Child[LocalDesignInput, LocalDesignResult] {
 	return buildLocalDesign(graphGate)
 }
@@ -284,15 +259,10 @@ func buildLocalDesign(gate func(gateTree) []gateFinding) wf.Child[LocalDesignInp
 		})
 	brainstorm.Spec(tieredPromptFile(stateOf(d, "LocalBrainstorm"), SkillPrompt("super-design/descend-prompt.md"), wf.ChildInput(), wf.Bound("SPEC_FILE_PATH", inWorktree("{localSpecPath}")), wf.Bound("REPO_ROOT", "{workdir}"), networkInput), wf.Attempts(2, brainstorm.To(unfinished, "local brainstorm failed")).
 		OnClass(wf.Blocked, brainstorm.To(agentBlocked, "local brainstorm "+agentBlockedLabel)))
-	brainstorm.Then(brainstorm.To(keyabs, "local spec committed").With(git.Commit(wf.KeyOf("local-spec", "{localEpicId}"), "{integrationWorktree}", "{localEpicId}: local design", "{localSpecPath}")))
-	keyabs.Spec(tieredPromptFile(stateOf(d, "LocalKeyAbs"), SkillPrompt("super-design/key-abstractions-prompt.md"), wf.ChildInput(), spec,
-		wf.Bound("SPEC_FILE_PATH", inWorktree("{localSpecPath}")), wf.Bound("DISTILLATE_PATH", "{assets}/super-design/design-distillate.md"), wf.Bound("REPO_ROOT", "{workdir}"), wf.Bound("KEY_ABSTRACTIONS_SO_FAR", "Read rootSpec, ancestorSpecs and siblingSpecs from the local input; ancestors are the frame."), wf.Bound("spec name", "{localEpicId}")), wf.Attempts(2, keyabs.To(unfinished, "local abstractions failed")).
-		OnClass(wf.Blocked, keyabs.To(agentBlocked, "local abstractions "+agentBlockedLabel)), wf.Checkf("section-heading", func(o keyAbsOut, _ wf.Ctx) error {
-		if !strings.HasPrefix(strings.TrimSpace(o.Section), keyAbsHeading) {
-			return fmt.Errorf("missing key abstractions heading")
-		}
-		return nil
-	}).Accepts(keyAbsOut{Section: keyAbsHeading + "\nA single responsibility."}).Refuses(keyAbsOut{}, "missing key abstractions heading"))
+	keyabs.Spec(tieredPromptFile(stateOf(d, "LocalKeyAbs"), SkillPrompt("super-design/key-abstractions-prompt.md")),
+		wf.Attempts(2, keyabs.To(unfinished, "local abstractions failed")).
+			OnClass(wf.Blocked, keyabs.To(agentBlocked, "local abstractions "+agentBlockedLabel)),
+		legacyKeyAbsCheck())
 	type LocalDecomposeBaseline struct{}
 	decomposeBaseline := trackerBaselineOf[LocalDecomposeBaseline](d, func(c wf.Ctx) string {
 		in := wf.InputOf[LocalDesignInput](c)
@@ -303,19 +273,26 @@ func buildLocalDesign(gate func(gateTree) []gateFinding) wf.Child[LocalDesignInp
 	}, "{treeRootId}")
 	decomposeBaseline.ThenTo(decompose, "local decomposition baseline read")
 	decomposeBaseline.Retry(wf.Attempts(1, decomposeBaseline.To(stopped, "cannot read the local tree before decomposition")))
-	absEffects := []wf.Effect{
-		shell.Effect(wf.KeyOf("local-abs-apply", "{localEpicId}"), shell.Run("bash", "-c", keyAbsApplyScript, "apply", "{localSpecPath}").WithStdin("{keyAbstractions}").In("{workdir}")),
-		git.Commit(wf.KeyOf("local-abs-commit", "{localEpicId}"), "{integrationWorktree}", "{localEpicId}: key abstractions", "{localSpecPath}"),
-		shell.Effect(wf.KeyOf("local-abs-sync", "{localEpicId}"), shell.Run("bash", "-c", localAbsSyncScript, "sync", "{localSpecPath}", "{treeRootId}", "{localEpicId}").In("{workdir}")),
-	}
-	absNext := keyabs.To(decompose, "local abstractions applied synced and committed").With(absEffects...)
-	absMode := keyabs.To(decomposeBaseline, "local abstractions applied before tracker baseline").With(absEffects...)
-	keyabs.Route(func(_ keyAbsOut, c wf.Ctx) wf.Edge[LocalKeyAbs] {
-		if wf.InputOf[LocalDesignInput](c).Options.RequireObligation {
-			return absMode
+	commitSpec := git.Commit(wf.KeyOf("local-spec", "{localEpicId}"), "{integrationWorktree}", "{localEpicId}: local design", "{localSpecPath}")
+	baselineRequired := func(c wf.Ctx) bool { return wf.InputOf[LocalDesignInput](c).Options.RequireObligation }
+	fresh := brainstorm.To(decompose, "local spec committed: decompose").With(commitSpec)
+	freshBaseline := brainstorm.To(decomposeBaseline, "local spec committed: read the tracker baseline").With(commitSpec)
+	legacy := brainstorm.To(keyabs, "local spec committed").Unreachable(legacyKeyAbsEntry)
+	brainstorm.Route(func(_ brainstormOut, c wf.Ctx) wf.Edge[LocalBrainstorm] {
+		if baselineRequired(c) {
+			return freshBaseline
 		}
-		return absNext
-	}, absNext, absMode)
+		return fresh
+	}, fresh, freshBaseline, legacy)
+
+	afterLegacy := keyabs.To(decompose, "retired local key abstractions: decompose").Unreachable(legacyKeyAbsEntry)
+	afterLegacyBaseline := keyabs.To(decomposeBaseline, "retired local key abstractions: read the tracker baseline").Unreachable(legacyKeyAbsEntry)
+	keyabs.Route(func(_ keyAbsOut, c wf.Ctx) wf.Edge[LocalKeyAbs] {
+		if baselineRequired(c) {
+			return afterLegacyBaseline
+		}
+		return afterLegacy
+	}, afterLegacy, afterLegacyBaseline)
 	inputs := func() []wf.Input {
 		return []wf.Input{wf.ChildInput(), spec, leafFilesInput, leafCriteriaInput, leafInterfacesInput, wf.Bound("SPEC_FILE_PATH", inWorktree("{localSpecPath}")), wf.Bound("ROOT_EPIC_TITLE", "{localEpicId}"), wf.Bound("GRAPH_SHAPE_SCRIPT", "{assets}/super-design/scripts/graph-shape"), wf.Bound("EDGE_RULES_PATH", "{assets}/super-design/edge-rules.md"), networkInput, environmentInput}
 	}

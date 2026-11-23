@@ -1,2 +1,4 @@
-Stub key abstractions prompt: name the key abstractions of the spec.
-Parameters: [SPEC_FILE_PATH] [DISTILLATE_PATH] [REPO_ROOT] [KEY_ABSTRACTIONS_SO_FAR] [spec name]
+# Retired Key Abstractions State
+
+This state remains available to runs that adopted a definition after reaching it.
+Return `{"keyAbstractions":"## Key abstractions"}` to continue to decomposition.

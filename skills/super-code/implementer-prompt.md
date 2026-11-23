@@ -41,6 +41,7 @@ where the task names a handle the caller supplies, say), keep the requirement, b
 else, and name the unsupported behaviour in your report as a concern: never count it done and
 never rewrite the criterion to fit what you built.
 
+Use the supplied TaskBrief description for dispatch. A historical brief file or bead can still contain marked key-abstractions digest blocks. Skip those blocks if you read the older text.
 Before starting each implementation or fix attempt, read `bd show [TASK_ID] --json` (description
 and acceptance criteria) and `bd comments [TASK_ID]`. The frozen brief supplies the task's ordinal,
 scope and implementation context. Explicit amendments in the current bead override older conflicting

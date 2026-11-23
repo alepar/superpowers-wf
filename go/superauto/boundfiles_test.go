@@ -15,7 +15,6 @@ func TestBoundSkillFilesCoversAllRegistrations(t *testing.T) {
 		{"super-code/scripts/dispatch-text", "a script argv path of supercode"},
 		{"super-roast/scripts/assemble-args", "a script argv path of superroast"},
 		{"super-design/graph-pass-prompt.md", "a prompt file of superdesign"},
-		{"super-design/design-distillate.md", "a Bound-input path"},
 		{"super-design/edge-rules.md", "a Bound-input path shared by Decompose, CoverageApply and the graph pass"},
 	} {
 		if !slices.Contains(got, c.rel) {

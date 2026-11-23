@@ -131,7 +131,7 @@ func flatScopeWorldGrowing(t *testing.T, files, finalFiles int) *wftest.World {
 // attendedToScope is an attended run's steps up to the scope admission: the
 // person applies the top split, which an autonomous run applies unasked.
 func attendedToScope() []wftest.Step {
-	return append(append([]wftest.Step{}, designThroughCoverage()[:4]...), wftest.AnswerAt("TopSplit", "apply"))
+	return append(append([]wftest.Step{}, designThroughCoverage()[:3]...), wftest.AnswerAt("TopSplit", "apply"))
 }
 
 // An attended run over its scope budget asks the person and takes no
@@ -290,7 +290,7 @@ func TestScopeFreezeAndExtendContinueCoverage(t *testing.T) {
 }
 
 func TestScopeFinalPassCatchesGrowthAfterCoverage(t *testing.T) {
-	steps := append(append(attendedToScope(), designThroughCoverage()[4:]...), wftest.SubmitAt("GraphJudge", graphProposal{}), wftest.SubmitAt("ScopeReason", scopeProposal{Reason: "The final tree now declares 81 files.", Proposed: 90}))
+	steps := append(append(attendedToScope(), designThroughCoverage()[3:]...), wftest.SubmitAt("GraphJudge", graphProposal{}), wftest.SubmitAt("ScopeReason", scopeProposal{Reason: "The final tree now declares 81 files.", Proposed: 90}))
 	tr := runDesign(t, Options{SkipPlanRoast: true}, flatScopeWorldGrowing(t, 80, 81), steps...)
 	if visitsOf(tr, "ScopeExtension") != 1 || tr.Terminal() != "" {
 		t.Fatalf("final growth bypassed budget: %v", tr.Route())
@@ -317,7 +317,7 @@ func TestScopeMissingDeclarationRefusesAdmission(t *testing.T) {
 			return next(d)
 		}
 	})
-	tr := runDesign(t, Options{Autonomous: true}, w, designThroughCoverage()[:4]...)
+	tr := runDesign(t, Options{Autonomous: true}, w, designThroughCoverage()[:3]...)
 	if visitsOf(tr, "CoverageRound") != 0 || visitsOf(tr, "Descend") != 0 || visitsOf(tr, "ScopeAdmission") == 0 {
 		t.Fatalf("undeclared work admitted: %v", tr.Route())
 	}
@@ -356,7 +356,6 @@ func TestScopePersonNumberAndRejectedMinimum(t *testing.T) {
 		out   any
 	}{
 		{"RootBrainstorm", brainstormOut{Spec: Spec{Goal: "demo goal"}}},
-		{"KeyAbs", keyAbsOut{Section: "## Key abstractions\nNo new abstractions."}},
 		{"Decompose", designPlan{EpicID: "e1"}},
 		{"PromoReview", promoOut{Status: promoComplete, Rows: []promoRow{}}},
 		{"ScopeReason", scopeProposal{Reason: "The tree needs 81 file scopes.", Proposed: 100}},
@@ -519,10 +518,9 @@ func TestScopeLateDescentUsesSecondCoverageRound(t *testing.T) {
 	})
 	steps := append(designThroughCoverage(), wftest.SubmitAt("GraphJudge", graphProposal{}),
 		wftest.SubmitAt("LocalBrainstorm", brainstormOut{Spec: Spec{Goal: "late responsibility"}}),
-		wftest.SubmitAt("LocalKeyAbs", keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions."}),
 		wftest.SubmitAt("LocalDecompose", designPlan{EpicID: "local"}),
 		wftest.SubmitAt("LocalPromoReview", promoOut{Status: promoComplete, Rows: []promoRow{}}))
-	steps = append(steps, designThroughCoverage()[4:]...)
+	steps = append(steps, designThroughCoverage()[3:]...)
 	tr := runDesign(t, Options{Autonomous: true, SkipPlanRoast: true}, w, steps...)
 	if visitsOf(tr, "Descend") != 1 || visitsOf(tr, "CoverageRound") != 2 || tr.Terminal() != "" {
 		t.Fatalf("late descent skipped validation: %v", tr.Route())
@@ -603,7 +601,7 @@ func TestScopeMalformedSizeGoesToTheSizeRepair(t *testing.T) {
 			}
 		})
 		repair := scopeSizeRepairOut{Sizes: []sizeCorrection{{ID: "t1", Size: TaskSize{Files: []string{"t1.go"}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}}}}}
-		tr := runDesign(t, Options{Autonomous: true}, w, append(designThroughCoverage()[:4], wftest.SubmitAt("ScopeSizeRepair", repair))...)
+		tr := runDesign(t, Options{Autonomous: true}, w, append(designThroughCoverage()[:3], wftest.SubmitAt("ScopeSizeRepair", repair))...)
 		found := false
 		for _, r := range tr.Journal() {
 			if r.State == "ScopeAdmission" && strings.Contains(string(r.Data), `"malformedSize":[{"id":"t1","raw":`) {

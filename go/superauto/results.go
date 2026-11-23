@@ -47,7 +47,7 @@ import (
 // is FinalReview, owned elsewhere. Implement, Review, Fix, Rebase, Triage
 // (code.go), RoastScout, RoastSeatJudge, RoastAssembler and RoastHandAssemble
 // already return typed JSON that the engine reads by field and that no script
-// scrapes. The design agents (RootBrainstorm, KeyAbs, Decompose, PromoReview,
+// scrapes. The design agents (RootBrainstorm, Decompose, PromoReview,
 // CoverageApply, CoverageDisposition, GraphJudge, Fix),
 // ConflictAgent, SweepFix and UpstreamFeedback return typed JSON or write
 // prose no parser reads.
@@ -365,6 +365,22 @@ type CoverageRequirement struct {
 	Text      string `json:"text"`
 	Source    string `json:"source,omitempty" enum:"human,repository,design"`
 	SourceRef string `json:"sourceRef,omitempty"`
+	Archived  bool   `json:"archived,omitempty"`
+}
+
+// retiredAbstractionSource recognizes references to the retired generated
+// section. An independent human or repository source keeps its authority.
+func retiredAbstractionSource(source, reference string) bool {
+	if source != "" && source != coverageSourceDesign {
+		return false
+	}
+	ref := strings.ToLower(strings.TrimSpace(reference))
+	return ref == "key abstractions" || strings.Contains(ref, "## key abstractions") ||
+		strings.HasSuffix(ref, "#key-abstractions")
+}
+
+func (q CoverageRequirement) archived() bool {
+	return q.Archived || retiredAbstractionSource(q.Source, q.SourceRef)
 }
 
 // CoverageCanonResult is the canonical requirement list.
@@ -483,6 +499,8 @@ func checkCoverageCanon(r CoverageCanonResult) error {
 		switch {
 		case !requirementIDRE.MatchString(q.ID):
 			return fmt.Errorf("requirement %d: id %q is not R<n>", i, q.ID)
+		case q.Archived && q.Source != "" && q.Source != coverageSourceDesign:
+			return fmt.Errorf("requirement %s has independent authority and cannot be archived", q.ID)
 		case strings.TrimSpace(q.Text) == "":
 			return fmt.Errorf("requirement %d has no text", i)
 		}
@@ -562,8 +580,16 @@ func checkCoverageCanonReuse(r, previous CoverageCanonResult, requireSource bool
 			if oneLine(q.Text) != oneLine(prior.Text) {
 				return fmt.Errorf("requirement %s must retain its recorded text", q.ID)
 			}
-		} else if q.Source == "" && requireSource {
-			return fmt.Errorf("requirement %s needs source and sourceRef", q.ID)
+			if prior.archived() && !q.archived() {
+				return fmt.Errorf("requirement %s must remain archived", q.ID)
+			}
+		} else {
+			if q.archived() {
+				return fmt.Errorf("requirement %s would give retired material a new id", q.ID)
+			}
+			if q.Source == "" && requireSource {
+				return fmt.Errorf("requirement %s needs source and sourceRef", q.ID)
+			}
 		}
 	}
 	for _, q := range previous.Requirements {

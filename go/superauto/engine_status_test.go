@@ -62,6 +62,13 @@ func TestEngineStatusSuperautoFutureAndLowerBound(t *testing.T) {
 	if ins := h.next(run); len(ins) == 0 {
 		t.Fatalf("no instruction: the run did not reach its first agent: %+v", h.status(run))
 	}
+	// RootBrainstorm can route through the tracker baseline on a handed-in
+	// root. Before that branch, future work is counted but has no certain row.
+	if st := h.status(run); st.Future == 0 || !st.Progress.TotalIsLowerBound {
+		t.Fatalf("before decomposition: Future = %d, Progress = %+v", st.Future, st.Progress)
+	}
+	acceptAt(t, h, run, "RootBrainstorm", brainstormOut{Spec: Spec{Goal: "g"}})
+	h.next(run)
 	st := h.status(run)
 	counted, future := 0, 0
 	for _, u := range st.Units {
@@ -72,7 +79,7 @@ func TestEngineStatusSuperautoFutureAndLowerBound(t *testing.T) {
 		}
 	}
 	if future == 0 || st.Future == 0 {
-		t.Fatalf("future rows = %d, Future = %d, want future steps ahead of the first agent", future, st.Future)
+		t.Fatalf("future rows = %d, Future = %d, want future steps ahead of decomposition", future, st.Future)
 	}
 	if !st.Progress.TotalIsLowerBound {
 		t.Errorf("Progress = %+v, want TotalIsLowerBound with unentered agent states", st.Progress)

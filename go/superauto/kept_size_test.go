@@ -325,7 +325,7 @@ func TestScopeAdmissionRepairsRecordedMissingSizes(t *testing.T) {
 	for _, id := range facts.MissingSize {
 		repair.Sizes = append(repair.Sizes, sizeCorrection{ID: id, Size: TaskSize{Files: []string{"internal/term/term.go"}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}}})
 	}
-	tr := runDesign(t, Options{Autonomous: true}, w, append(designThroughCoverage()[:4], wftest.SubmitAt("ScopeSizeRepair", repair))...)
+	tr := runDesign(t, Options{Autonomous: true}, w, append(designThroughCoverage()[:3], wftest.SubmitAt("ScopeSizeRepair", repair))...)
 	route := tr.Route()
 	if tr.Terminal() == "DesignStopped" || visitsOf(tr, "ScopeSizeRepair") != 1 || visitsOf(tr, "ScopeAdmission") < 2 {
 		t.Fatalf("terminal %q; route %v", tr.Terminal(), route)
@@ -396,7 +396,7 @@ func TestScopeSizeRepairGraphRefusal(t *testing.T) {
 		return ""
 	})
 	repair := scopeSizeRepairOut{Sizes: []sizeCorrection{{ID: "t1", Size: TaskSize{Files: []string{"t1.go"}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}}}}}
-	tr := runDesign(t, Options{Autonomous: true}, w, append(designThroughCoverage()[:4],
+	tr := runDesign(t, Options{Autonomous: true}, w, append(designThroughCoverage()[:3],
 		wftest.SubmitAt("ScopeSizeRepair", repair),
 		wftest.SubmitAt("ScopeSizeGateRepair", gateRepairOut{Summary: "gave Unowned an owner"}))...)
 	if !refused || visitsOf(tr, "ScopeSizeGateRepair") != 1 || tr.Terminal() == "DesignStopped" {
@@ -443,9 +443,9 @@ func TestScopeSizeGateRefusalIsRecordedAsAGapNotHeld(t *testing.T) {
 		return ""
 	})
 	repair := scopeSizeRepairOut{Sizes: []sizeCorrection{{ID: "t1", Size: TaskSize{Files: []string{"t1.go"}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}}}}}
-	steps := append(designThroughCoverage()[:4], wftest.SubmitAt("ScopeSizeRepair", repair))
+	steps := append(designThroughCoverage()[:3], wftest.SubmitAt("ScopeSizeRepair", repair))
 	steps = append(steps, exhaust(2, wftest.SubmitAt("ScopeSizeGateRepair", gateRepairOut{Summary: "claims a fix"}))...)
-	steps = append(steps, designThroughCoverage()[4:]...)
+	steps = append(steps, designThroughCoverage()[3:]...)
 	tr := runDesign(t, Options{Autonomous: true}, w, steps...)
 	route := tr.Route()
 	if slices.Contains(route, "super-design/ScopeSizeHold") || tr.Terminal() == "DesignStopped" {
@@ -595,7 +595,7 @@ func TestScopeSizeRepairWritesOnlyAdmittedMissingSizes(t *testing.T) {
 	})
 	size := TaskSize{Files: []string{"t1.go"}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}}
 	repair := scopeSizeRepairOut{Sizes: []sizeCorrection{{ID: "t1", Size: size}, {ID: "t9", Size: size}}}
-	tr := runDesign(t, Options{Autonomous: true}, w, append(designThroughCoverage()[:4], wftest.SubmitAt("ScopeSizeRepair", repair))...)
+	tr := runDesign(t, Options{Autonomous: true}, w, append(designThroughCoverage()[:3], wftest.SubmitAt("ScopeSizeRepair", repair))...)
 	if visitsOf(tr, "ScopeSizeRepair") != 1 {
 		t.Fatalf("route %v", tr.Route())
 	}
@@ -665,8 +665,8 @@ func TestKeptKeyLabelEscapesEveryCSVSpecialCharacter(t *testing.T) {
 // and admission passes.
 func TestScopeSizeDefaultAfterTheRepairFails(t *testing.T) {
 	w := missingSizeWorld(t)
-	steps := append(designThroughCoverage()[:4], exhaust(2, wftest.SubmitAt("ScopeSizeRepair", scopeSizeRepairOut{}))...)
-	steps = append(steps, designThroughCoverage()[4:]...)
+	steps := append(designThroughCoverage()[:3], exhaust(2, wftest.SubmitAt("ScopeSizeRepair", scopeSizeRepairOut{}))...)
+	steps = append(steps, designThroughCoverage()[3:]...)
 	tr := runDesign(t, Options{Autonomous: true}, w, steps...)
 	var defaults [][]string
 	for _, e := range wftest.Applied(w) {

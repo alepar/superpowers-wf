@@ -168,7 +168,7 @@ func siteOneAtTheBudget(t *testing.T, o Options) {
 	// second and last fix round, so round 3's exit finds the schedule spent.
 	pre := designThroughCoverage()
 	if !o.Autonomous {
-		pre = append(append(append([]wftest.Step{}, pre[:4]...), wftest.AnswerAt("TopSplit", "apply")), pre[4:]...)
+		pre = append(append(append([]wftest.Step{}, pre[:3]...), wftest.AnswerAt("TopSplit", "apply")), pre[3:]...)
 	}
 	steps := append(pre,
 		roastRound(NotConverged, 1, "/records/demo-roast-design-1.md"),

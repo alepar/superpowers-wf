@@ -162,23 +162,23 @@ func TestSpentRoutesEndNotReady(t *testing.T) {
 	}{
 		{"promotion review", "PromoReview could not act", func(t *testing.T) (*wftest.Trace, *wftest.World, string) {
 			w := designWorld(bd.Issue{ID: "l1"})
-			steps := append(append(designThroughCoverage()[:3], blocked("PromoReview")), designThroughCoverage()[4:]...)
+			steps := append(append(designThroughCoverage()[:2], blocked("PromoReview")), designThroughCoverage()[3:]...)
 			return runDesign(t, skip, w, append(steps, judge)...), w, "DesignReady"
 		}},
 		{"coverage seat", "CoverageCanon could not act", func(t *testing.T) (*wftest.Trace, *wftest.World, string) {
 			w := designWorld(bd.Issue{ID: "l1"})
-			return runDesign(t, skip, w, append(designThroughCoverage()[:4], blocked("CoverageCanon"), blocked("CoverageCanon"), judge)...), w, "DesignReady"
+			return runDesign(t, skip, w, append(designThroughCoverage()[:3], blocked("CoverageCanon"), blocked("CoverageCanon"), judge)...), w, "DesignReady"
 		}},
 		{"coverage script", "the coverage round's scripts could not act", func(t *testing.T) (*wftest.Trace, *wftest.World, string) {
 			root := skillsRootFor(t)
 			w := designWorld(bd.Issue{ID: "l1"})
 			wftest.Exit(w, 2, "bash", root+"/super-design/scripts/coverage-inputs")
-			return runDesignAt(t, root, skip, w, nil, append(designThroughCoverage()[:4], judge)...), w, "DesignReady"
+			return runDesignAt(t, root, skip, w, nil, append(designThroughCoverage()[:3], judge)...), w, "DesignReady"
 		}},
 		{"coverage disposition", "CoverageDisposition could not act", func(t *testing.T) (*wftest.Trace, *wftest.World, string) {
 			w := designWorld(bd.Issue{ID: "l1"})
 			steps := designThroughCoverage()
-			steps[8] = wftest.SubmitAt("CoverageApply", coverageApplied{Requests: []coverageScopeRequest{{Kind: "ORPHAN", Subject: "task", Evidence: "no goal", Proposal: "delete"}}})
+			steps[7] = wftest.SubmitAt("CoverageApply", coverageApplied{Requests: []coverageScopeRequest{{Kind: "ORPHAN", Subject: "task", Evidence: "no goal", Proposal: "delete"}}})
 			return runDesign(t, skip, w, append(steps, blocked("CoverageDisposition"), judge)...), w, "DesignReady"
 		}},
 		{"degraded roast keys", "StepKeys could not act", func(t *testing.T) (*wftest.Trace, *wftest.World, string) {
@@ -201,12 +201,12 @@ func TestSpentRoutesEndNotReady(t *testing.T) {
 		{"local level set aside", "Descend could not act", func(t *testing.T) (*wftest.Trace, *wftest.World, string) {
 			w := setAsideWorld()
 			crashed := wftest.Fail[LocalBrainstorm, brainstormOut](nil, wf.FailTransient, "crashed")
-			steps := append(append(designThroughCoverage()[:4], crashed, crashed), designThroughCoverage()[4:]...)
+			steps := append(append(designThroughCoverage()[:3], crashed, crashed), designThroughCoverage()[3:]...)
 			return runDesign(t, skip, w, append(steps, judge)...), w, "DesignReady"
 		}},
 		{"local promotion review", "LocalPromoReview could not act", func(t *testing.T) (*wftest.Trace, *wftest.World, string) {
 			w := localPromotionWorld()
-			return runLocalDesign(t, w, append(localDesignSteps()[:3], wftest.Fail[LocalPromoReview, promoOut](nil, wf.FailBlocked, "the tree dump is gone"))...), w, "LocalDesignComplete"
+			return runLocalDesign(t, w, append(localDesignSteps()[:2], wftest.Fail[LocalPromoReview, promoOut](nil, wf.FailBlocked, "the tree dump is gone"))...), w, "LocalDesignComplete"
 		}},
 		{"fix spent, no round left", "FixPropose could not act", func(t *testing.T) (*wftest.Trace, *wftest.World, string) {
 			w, _, _, _ := crossCheckWorld(t)
@@ -299,7 +299,7 @@ func TestEnvironmentFaultAtASpentStepStillStops(t *testing.T) {
 		{"one coverage render fails", "CoverageUnionSpent", func(t *testing.T) (*wftest.Trace, *wftest.World) {
 			w := designWorld(bd.Issue{ID: "l1"})
 			oneWriteFails(w, "coverage-file/review-1/")
-			return runDesign(t, Options{Autonomous: true}, w, designThroughCoverage()[:8]...), w
+			return runDesign(t, Options{Autonomous: true}, w, designThroughCoverage()[:7]...), w
 		}},
 		{"the fix plan file fails", "FixProposeSpent", func(t *testing.T) (*wftest.Trace, *wftest.World) {
 			w, _, f, _ := crossCheckWorld(t)

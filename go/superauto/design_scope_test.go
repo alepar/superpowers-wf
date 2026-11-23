@@ -100,11 +100,11 @@ func TestDesignCoverageScopeSourceOrderReplayAndRoundCap(t *testing.T) {
 	requests := []coverageScopeRequest{{Kind: "ORPHAN", Subject: "task", Evidence: "no goal", Proposal: "delete"}, {Kind: "GAP", Subject: "B7", Evidence: "row text", Proposal: "no safe task"}}
 	w := designWorld()
 	steps := designThroughCoverage()
-	steps[8] = wftest.SubmitAt("CoverageApply", coverageApplied{Requests: requests})
+	steps[7] = wftest.SubmitAt("CoverageApply", coverageApplied{Requests: requests})
 	steps = append(steps, wftest.SubmitAt("CoverageDisposition", coverageApplied{TreeChanged: true}),
 		wftest.CrashAfterIntent("shell", "run"), wftest.Resume(),
 		wftest.SubmitAt("CoverageDisposition", coverageApplied{}))
-	round2 := designThroughCoverage()[4:]
+	round2 := designThroughCoverage()[3:]
 	round2[4] = wftest.SubmitAt("CoverageApply", coverageApplied{Requests: []coverageScopeRequest{requests[1]}, Degraded: true})
 	steps = append(steps, round2...)
 	steps = append(steps, wftest.SubmitAt("CoverageDisposition", coverageApplied{}), wftest.SubmitAt("GraphJudge", graphProposal{}))
@@ -148,13 +148,13 @@ func TestDesignCoverageScopeHumanInputReread(t *testing.T) {
 		}
 		return designScriptReads(d)
 	})
-	steps := append([]wftest.Step{}, designThroughCoverage()[:4]...)
+	steps := append([]wftest.Step{}, designThroughCoverage()[:3]...)
 	steps = append(steps, wftest.AnswerAt("TopSplit", "apply"))
-	steps = append(steps, designThroughCoverage()[4:8]...)
+	steps = append(steps, designThroughCoverage()[3:7]...)
 	steps = append(steps, wftest.SubmitAt("CoverageApply", coverageApplied{Requests: []coverageScopeRequest{{Kind: "ORPHAN", Subject: "task", Evidence: "no goal", Proposal: "delete"}}}),
 		wftest.AnswerAt("CoverageOrphan", "retain"), wftest.SubmitAt("CoverageDisposition", coverageApplied{}))
 	// The engine sees the human edit even if the agent returns false.
-	steps = append(steps, designThroughCoverage()[4:]...)
+	steps = append(steps, designThroughCoverage()[3:]...)
 	steps = append(steps, wftest.SubmitAt("GraphJudge", graphProposal{}))
 	tr := runDesign(t, Options{SkipPlanRoast: true}, w, steps...)
 	if tr.Terminal() != "DesignReady" || visitsOf(tr, "CoverageRound") != 2 {
@@ -171,10 +171,10 @@ func TestDesignCoverageScopeInteractiveAndAutonomous(t *testing.T) {
 			}
 			req := coverageScopeRequest{Kind: kind, Subject: subject, Evidence: "verified quote", Proposal: "reviewer proposal"}
 			steps := designThroughCoverage()
-			steps[8] = wftest.SubmitAt("CoverageApply", coverageApplied{Requests: []coverageScopeRequest{req}})
-			interactive := append([]wftest.Step{}, steps[:4]...)
+			steps[7] = wftest.SubmitAt("CoverageApply", coverageApplied{Requests: []coverageScopeRequest{req}})
+			interactive := append([]wftest.Step{}, steps[:3]...)
 			interactive = append(interactive, wftest.AnswerAt("TopSplit", "apply"))
-			interactive = append(interactive, steps[4:]...)
+			interactive = append(interactive, steps[3:]...)
 			tr := runDesign(t, Options{}, designWorld(), interactive...)
 			gate := "CoverageOrphan"
 			if kind == "GAP" {
@@ -251,9 +251,9 @@ func TestDesignCoverageApplyRefusesOrphanProseAndAcceptsCorrection(t *testing.T)
 	corrected.Subject = "r1h-l6e.10"
 
 	prefix := designThroughCoverage()
-	steps := append([]wftest.Step{}, prefix[:4]...)
+	steps := append([]wftest.Step{}, prefix[:3]...)
 	steps = append(steps, wftest.AnswerAt("TopSplit", "apply"))
-	steps = append(steps, prefix[4:8]...)
+	steps = append(steps, prefix[3:7]...)
 	steps = append(steps,
 		wftest.SubmitAt("CoverageApply", coverageApplied{Requests: []coverageScopeRequest{bad}}),
 		wftest.SubmitAt("CoverageApply", coverageApplied{Requests: []coverageScopeRequest{corrected}}))
@@ -328,11 +328,11 @@ func TestDesignCoverageSnapshotIncludesDependencyOnlyEdits(t *testing.T) {
 		}
 		return designScriptReads(d)
 	})
-	steps := append([]wftest.Step{}, designThroughCoverage()[:4]...)
+	steps := append([]wftest.Step{}, designThroughCoverage()[:3]...)
 	steps = append(steps, wftest.AnswerAt("TopSplit", "apply"))
-	steps = append(steps, designThroughCoverage()[4:8]...)
+	steps = append(steps, designThroughCoverage()[3:7]...)
 	steps = append(steps, wftest.SubmitAt("CoverageApply", coverageApplied{Requests: []coverageScopeRequest{{Kind: "ORPHAN", Subject: "task", Evidence: "missing goal", Proposal: "delete"}}}), wftest.AnswerAt("CoverageOrphan", "retain"), wftest.SubmitAt("CoverageDisposition", coverageApplied{}))
-	steps = append(steps, designThroughCoverage()[4:]...)
+	steps = append(steps, designThroughCoverage()[3:]...)
 	steps = append(steps, wftest.SubmitAt("GraphJudge", graphProposal{}))
 	tr := runDesign(t, Options{SkipPlanRoast: true}, w, steps...)
 	if tr.Terminal() != "DesignReady" || visitsOf(tr, "CoverageRound") != 2 {
@@ -407,7 +407,7 @@ func TestDesignScopeLargePayloadPersistence(t *testing.T) {
 	}
 	w := designWorld(tree...)
 	capture(w, true)
-	steps := append(designThroughCoverage()[:4], wftest.AnswerAt("TopSplit", "apply"), wftest.SubmitAt("ScopeReason", scopeProposal{Reason: "The tree needs two epics.", Proposed: 20}), wftest.AnswerAt("ScopeExtension", "stop"))
+	steps := append(designThroughCoverage()[:3], wftest.AnswerAt("TopSplit", "apply"), wftest.SubmitAt("ScopeReason", scopeProposal{Reason: "The tree needs two epics.", Proposed: 20}), wftest.AnswerAt("ScopeExtension", "stop"))
 	runDesignWithParams(t, "", Options{}, w, map[string]string{"scope-epics": "1"}, steps...)
 	for _, answer := range []string{"apply", "retain", "park", "stop"} {
 		kind, subject, gate := "ORPHAN", "R7", "CoverageOrphan"
@@ -416,9 +416,9 @@ func TestDesignScopeLargePayloadPersistence(t *testing.T) {
 		}
 		w = designWorld()
 		capture(w, false)
-		steps = append([]wftest.Step{}, designThroughCoverage()[:4]...)
+		steps = append([]wftest.Step{}, designThroughCoverage()[:3]...)
 		steps = append(steps, wftest.AnswerAt("TopSplit", "apply"))
-		rest := designThroughCoverage()[4:]
+		rest := designThroughCoverage()[3:]
 		rest[4] = wftest.SubmitAt("CoverageApply", coverageApplied{Requests: []coverageScopeRequest{{Kind: kind, Subject: subject, Evidence: payload, Proposal: "reviewer proposal"}}})
 		steps = append(steps, rest...)
 		steps = append(steps, wftest.AnswerAt(gate, answer))
@@ -573,7 +573,7 @@ func TestDesignScopePersistenceFailureStopsConsumers(t *testing.T) {
 	for _, target := range []string{"checkpoint", "request", "tripwire-record", "coverage-record"} {
 		t.Run(target, func(t *testing.T) {
 			w := designWorld()
-			steps := append([]wftest.Step{}, designThroughCoverage()[:4]...)
+			steps := append([]wftest.Step{}, designThroughCoverage()[:3]...)
 			steps = append(steps, wftest.AnswerAt("TopSplit", "apply"))
 			script, marker, consumer := scopePresentScript, "request", "CoverageOrphan"
 			if target == "checkpoint" || target == "tripwire-record" {
@@ -584,7 +584,7 @@ func TestDesignScopePersistenceFailureStopsConsumers(t *testing.T) {
 					steps = append(steps, wftest.SubmitAt("ScopeReason", scopeProposal{Reason: "The files exceed scope.", Proposed: 100}), wftest.AnswerAt("ScopeExtension", "freeze"))
 				}
 			} else {
-				rest := designThroughCoverage()[4:]
+				rest := designThroughCoverage()[3:]
 				rest[4] = wftest.SubmitAt("CoverageApply", coverageApplied{Requests: []coverageScopeRequest{{Kind: "ORPHAN", Subject: "task", Evidence: "verified", Proposal: "delete"}}})
 				steps = append(steps, rest...)
 				if target == "coverage-record" {
@@ -626,7 +626,6 @@ func coverageWriterRun(t *testing.T, tree *[]map[string]any) (*harness, wf.RunID
 		t.Fatal(err)
 	}
 	acceptAt(t, h, run, "RootBrainstorm", brainstormOut{Spec: Spec{Goal: "demo goal"}})
-	acceptAt(t, h, run, "KeyAbs", keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends demo.\n"})
 	acceptAt(t, h, run, "Decompose", designPlan{EpicID: "e1"})
 	acceptAt(t, h, run, "PromoReview", promoOut{Status: promoComplete, Rows: []promoRow{}})
 	acceptAt(t, h, run, "CoverageCanon", coverageCanonSample)

@@ -8,8 +8,8 @@ import (
 )
 
 // TestSuperautoStatusListsFutureSteps starts the real super-auto definition
-// past pre-flight, at its first agent, and wants a future line: every super-auto
-// agent declares a Retry exhausted edge besides its route.
+// through brainstorm to decomposition. Status lists the next unconditional
+// agent even when the state also declares a retry-exhausted edge.
 func TestSuperautoStatusListsFutureSteps(t *testing.T) {
 	d := Definition()
 	w := newGateWorld()
@@ -27,6 +27,8 @@ func TestSuperautoStatusListsFutureSteps(t *testing.T) {
 	if ins := h.next(run); len(ins) == 0 {
 		t.Fatalf("no instruction: the run did not reach its first agent: %+v", h.status(run))
 	}
+	acceptAt(t, h, run, "RootBrainstorm", brainstormOut{Spec: Spec{Goal: "g"}})
+	h.next(run)
 	st := h.status(run)
 	var future []string
 	for _, u := range st.Units {
@@ -35,6 +37,6 @@ func TestSuperautoStatusListsFutureSteps(t *testing.T) {
 		}
 	}
 	if len(future) == 0 {
-		t.Errorf("no future unit ahead of the first agent; units = %+v", st.Units)
+		t.Errorf("no future unit ahead of decomposition; units = %+v", st.Units)
 	}
 }

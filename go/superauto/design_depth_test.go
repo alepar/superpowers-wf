@@ -177,7 +177,7 @@ func TestDegradedCoverageAndParkedFindingsReachTheReport(t *testing.T) {
 func TestDegradedCoverageRoundWritesItsNote(t *testing.T) {
 	for _, valid := range []int{1, 2} {
 		steps := designThroughCoverage()
-		steps[7] = wftest.SubmitAt("CoverageUnion", CoverageUnionResult{Valid: valid, Findings: []CoverageFinding{}})
+		steps[6] = wftest.SubmitAt("CoverageUnion", CoverageUnionResult{Valid: valid, Findings: []CoverageFinding{}})
 		w := designWorld(bd.Issue{ID: "l1"})
 		runDesign(t, Options{Autonomous: true}, w, append(steps, roastRound(Converged, 0, "/records/demo-roast-design-1.md"))...)
 		notes := 0

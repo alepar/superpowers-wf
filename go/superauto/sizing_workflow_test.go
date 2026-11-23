@@ -110,11 +110,11 @@ func TestSizingCorrectionPersistsBeforePromotion(t *testing.T) {
 			var tr *wftest.Trace
 			if local {
 				steps := localDesignSteps()
-				steps[3] = wftest.SubmitAt("LocalPromoReview", promoOut{Status: promoComplete, Rows: []promoRow{row, {ID: "sibling", Verdict: promoLeaf, Test: promoNone, Reason: "small"}}})
+				steps[2] = wftest.SubmitAt("LocalPromoReview", promoOut{Status: promoComplete, Rows: []promoRow{row, {ID: "sibling", Verdict: promoLeaf, Test: promoNone, Reason: "small"}}})
 				tr = wftest.New(localDesignHarness(), wftest.WithWorld(w), wftest.WithTB(t), wftest.WithAssets(skillsRootFor(t)), wftest.WithParams(params)).Run(steps...)
 			} else {
 				steps := designThroughCoverage()
-				steps[3] = wftest.SubmitAt("PromoReview", promoOut{Status: promoComplete, Rows: []promoRow{row}})
+				steps[2] = wftest.SubmitAt("PromoReview", promoOut{Status: promoComplete, Rows: []promoRow{row}})
 				steps = append(steps, wftest.SubmitAt("GraphJudge", graphProposal{}))
 				tr = wftest.New(designHarness(""), wftest.WithOptions(Options{Autonomous: true, SkipPlanRoast: true}), wftest.WithWorld(w), wftest.WithTB(t), wftest.WithAssets(skillsRootFor(t)), wftest.WithParams(params)).Run(steps...)
 			}
@@ -186,9 +186,9 @@ func TestSizingIssuesReachRepairWithoutPromotion(t *testing.T) {
 			if local {
 				rows = append(rows, promoRow{ID: "sibling", Verdict: promoLeaf, Test: promoNone, Reason: "small"})
 			}
-			steps := designThroughCoverage()[:3]
+			steps := designThroughCoverage()[:2]
 			if local {
-				steps = localDesignSteps()[:3]
+				steps = localDesignSteps()[:2]
 			}
 			for i := 0; i < 3; i++ {
 				steps = append(steps, wftest.SubmitAt(review, promoOut{Status: promoIssues, Rows: rows, Issues: []string{"repair single-file decomposition before promotion"}}))

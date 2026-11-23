@@ -42,7 +42,7 @@ import (
 var redesignReplay = map[string]string{
 	"started":         "with an amend file and a spec diff run amend-check; exit 0 continues at the commit, exit 3 restores the specs (git checkout HEAD -- specs) and re-runs Amend Mode, exit 2 fixes the call and re-runs without restoring; with no amend file restore and re-run Amend Mode",
 	"amend-checked":   "if git diff --quiet lastGood HEAD -- specs exits 1 the commit already landed: rewrite the state to specs-committed and go on without re-running amend-check; otherwise re-run amend-check (exit 3 restores the specs and writes `aborted — amend rejected on resume`)",
-	"specs-committed": "replay Amend Mode step 3's Key Abstractions sync, then file only the work items whose titles are missing from the beads labelled sp:redesign-<loop>-<K>",
+	"specs-committed": "file only the work items whose titles are missing from the beads labelled sp:redesign-<loop>-<K>",
 	"beads-filed":     "write any missing dispute line, run the coverage-amend round unless its approvals line exists, then replay the amend design roast by its designRoast sub-state; applied is written only after these steps",
 	"applied":         "nothing to replay; the loop continues from its other records",
 	"aborted":         "the round runs local; first finish the abort: park the degraded-verdict unless parked already holds it, remove this round's dissolved@r<N> lines from the overrides file and rebuild the ledger",
@@ -480,6 +480,7 @@ type WorkItem struct {
 	EdgeObligations []WorkDependency `json:"edgeObligations,omitempty"`
 	ID              string           `json:"id,omitempty" pattern:"^([A-Za-z0-9][A-Za-z0-9._:-]*)?$"`
 	Obligation      *Obligation      `json:"obligation,omitempty"`
+	SeamClass       string           `json:"seamClass,omitempty" enum:"P,V,N"`
 	Title           string           `json:"title"`
 	Parent          string           `json:"parent,omitempty"` // selected subepic; empty means the run epic
 	Description     string           `json:"description"`
@@ -617,11 +618,12 @@ type beadWiring struct {
 
 // beadFacts is one filed bead's typed allocation.
 type beadFacts struct {
-	ID       string            `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
-	Owns     []string          `json:"owns,omitempty"`
-	Consumes []string          `json:"consumes,omitempty"`
-	Replaces []StubReplacement `json:"replaces,omitempty"`
-	Size     *TaskSize         `json:"size,omitempty"`
+	ID        string            `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
+	Owns      []string          `json:"owns,omitempty"`
+	Consumes  []string          `json:"consumes,omitempty"`
+	Replaces  []StubReplacement `json:"replaces,omitempty"`
+	Size      *TaskSize         `json:"size,omitempty"`
+	SeamClass string            `json:"seamClass,omitempty"`
 }
 
 // Started is state `started`: the cycle begins. The Amend Mode designer
@@ -2021,8 +2023,8 @@ func resolveBeadWiring(plan BeadPlan, beads, tree []bd.Issue, in RedesignInput) 
 	}
 	out := beadWiring{Deps: deps}
 	for _, it := range plan.Items {
-		if len(it.Owns)+len(it.Consumes)+len(it.Replaces) > 0 || it.Size != nil {
-			out.Facts = append(out.Facts, beadFacts{ID: ids[it.Title], Owns: it.Owns, Consumes: it.Consumes, Replaces: it.Replaces, Size: it.Size})
+		if len(it.Owns)+len(it.Consumes)+len(it.Replaces) > 0 || it.Size != nil || it.SeamClass != "" {
+			out.Facts = append(out.Facts, beadFacts{ID: ids[it.Title], Owns: it.Owns, Consumes: it.Consumes, Replaces: it.Replaces, Size: it.Size, SeamClass: it.SeamClass})
 		}
 	}
 	if in.Loop != LoopDesign {

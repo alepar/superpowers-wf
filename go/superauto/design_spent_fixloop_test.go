@@ -39,7 +39,7 @@ func TestSpentStepBackGoesOnAsALocalFix(t *testing.T) {
 		})
 	}
 	w, _, _, _ := crossCheckWorld(t)
-	steps := append(slices.Insert(fixLoopSteps(), 4, wftest.AnswerAt("TopSplit", string(splitDecline))), failAt("Step1", wf.FailBlocked, "the ledger names a report that is gone"))
+	steps := append(slices.Insert(fixLoopSteps(), 3, wftest.AnswerAt("TopSplit", string(splitDecline))), failAt("Step1", wf.FailBlocked, "the ledger names a report that is gone"))
 	if tr := runDesignWithParams(t, "", Options{}, w, map[string]string{DepthParam: DepthStandard}, steps...); tr.Terminal() != "DesignStopped" || len(gateLedgerEntries(w)) != 0 {
 		t.Errorf("attended: terminal %q with %d entries, want the stop and no gap: %v", tr.Terminal(), len(gateLedgerEntries(w)), tr.Route())
 	}
@@ -99,7 +99,7 @@ func TestSpentFixRoundReRoasts(t *testing.T) {
 		}
 	}
 	w, _, _, _ := crossCheckWorld(t)
-	steps := append(slices.Insert(fixLoopSteps(), 4, wftest.AnswerAt("TopSplit", string(splitDecline))), wftest.SubmitAt("Step1", stepBackLocal()), failAt("FixPropose", wf.FailBlocked, "gone"))
+	steps := append(slices.Insert(fixLoopSteps(), 3, wftest.AnswerAt("TopSplit", string(splitDecline))), wftest.SubmitAt("Step1", stepBackLocal()), failAt("FixPropose", wf.FailBlocked, "gone"))
 	if tr := runDesignWithParams(t, "", Options{}, w, map[string]string{DepthParam: DepthStandard}, steps...); tr.Terminal() != "DesignStopped" || len(gateLedgerEntries(w)) != 0 {
 		t.Errorf("attended: terminal %q with %d entries, want the stop and no gap: %v", tr.Terminal(), len(gateLedgerEntries(w)), tr.Route())
 	}

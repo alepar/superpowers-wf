@@ -27,7 +27,7 @@ import (
 func gapLedgers(t *testing.T, dir string) string {
 	t.Helper()
 	w := designWorld(bd.Issue{ID: "l1"})
-	steps := append(append(designThroughCoverage()[:3], failAt("PromoReview", wf.FailBlocked, "the tree dump is gone")), designThroughCoverage()[4:]...)
+	steps := append(append(designThroughCoverage()[:2], failAt("PromoReview", wf.FailBlocked, "the tree dump is gone")), designThroughCoverage()[3:]...)
 	tr := runDesign(t, Options{Autonomous: true, SkipPlanRoast: true}, w, append(steps, wftest.SubmitAt("GraphJudge", graphProposal{}))...)
 	if tr.Terminal() != "DesignReady" {
 		t.Fatalf("the design did not end ready past its gap: terminal %q, route %v", tr.Terminal(), tr.Route())
@@ -249,7 +249,7 @@ func TestRedesignAfterAGapKeepsItAndEndsNotReady(t *testing.T) {
 			} else {
 				wftest.Set(w, git.Head("/wt"), "head-after")
 			}
-			steps := append(append(designThroughCoverage()[:3], failAt("PromoReview", wf.FailBlocked, "the tree dump is gone")), designThroughCoverage()[4:]...)
+			steps := append(append(designThroughCoverage()[:2], failAt("PromoReview", wf.FailBlocked, "the tree dump is gone")), designThroughCoverage()[3:]...)
 			steps = append(steps, roastRound(NotConverged, 1, "/records/demo-roast-design-1.md"), wftest.SubmitAt("Step1", stepBackToRedesign()))
 			tr := runDesignAt(t, root, Options{Autonomous: true}, w, map[string]string{DepthParam: DepthStandard}, append(steps, tc.steps(f)...)...)
 			if tr.Terminal() != tc.terminal || !routeHas(tr, "super-design/redesign-cycle/"+tc.cycle) {

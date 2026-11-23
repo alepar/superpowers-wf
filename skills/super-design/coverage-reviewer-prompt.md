@@ -38,7 +38,7 @@ Task tool (general-purpose), model tier: strong:
     bead's `owns:` / `consumes:` / `boundary contract:` lines and `- [ ]` acceptance lines beneath it; the whole tree arrives inside one fenced block, so the `owns:` lines are literal text (a name such as `*canvas.Canvas` is the name, not markdown emphasis)]
 
     ## Requirements (canonical)
-    [The canonical step's result, in the Inputs block above: the orchestrator's R1…Rn list as `requirements`, one observable outcome each with its source and source reference when available. Map every R-id in it; its canonical source stands.]
+    [The canonical step's result, in the Inputs block above: the orchestrator's R1…Rn list as `requirements`, one observable outcome each with its source and source reference when available. Map every active R-id in it; its canonical source stands.]
 
     ## Precomputed graph checks
     [PRECHECK — the `coverage-precheck` output for this round.] The caller has already filed
@@ -66,8 +66,10 @@ Task tool (general-purpose), model tier: strong:
     ## Checks
 
     0. **Requirement mapping.** Read the human request and applicable repository instructions
-       for necessary outcomes, and the spec for design choices. Map each canonical row to the
-       task ids that deliver it. For a genuinely new outcome, propose `R-new` with `source`
+       for necessary outcomes, and the spec for design choices. Map each active canonical row to the
+       task ids that deliver it. Skip rows marked `archived: true` or sourced only to the retired
+       generated `## Key abstractions` section. They contribute no mappings, findings, or
+       proposals. For a genuinely new outcome, propose `R-new` with `source`
        (`human`, `repository`, `design`) and `sourceRef` (the baseline row or request, repository
        path and clause, or proposal section). Never renumber an existing id or change its source.
        A design `R-new` stays in the proposal mapping until it has a numbered ID.
@@ -79,9 +81,16 @@ Task tool (general-purpose), model tier: strong:
        fails independently, report a separate GAP against its own human or repository row.
        Show which direct check fails in the supported product path with the optional mechanism
        or artifact removed. For a required example or check, show the obligation it serves.
-    2. **ORPHAN.** A task that serves no goal outcome. Tasks titled `Seam contract:`,
-       `Seam integration:`, `Split file:`, `Integration sweep:` or `Configuration smoke:` serve
-       the boundary, file or tree they name and are never orphans.
+    2. **ORPHAN.** Check what the task delivers. For every newly filed task that introduces a
+       separate boundary, verify its declared class and evidence regardless of its title. Read
+       the full bead when the task-tree summary lacks its metadata or evidence.
+       P needs an exchange two parallel tasks could choose incompatibly. V needs a volatile
+       dependency the required check must control. N needs two required implementations now
+       or multiple touched sites already dispatching on the same kind. Also verify the
+       accepted requirement, supported failure, and direct check tried first. Report
+       unjustified boundary work as ORPHAN. Keep a historical producer when its consumer
+       relies on it for an accepted outcome. A structural split, sweep, or integration check
+       can support the tree directly when its purpose and evidence show that contribution.
     3. **UNOWNED-SEAM.** Two tasks exchange a named thing (one defines a config value the other
        reads, one exposes an interface the other calls, one writes a format the other parses)
        and no task's `owns:` line names that boundary. Name both task ids and the exchanged
@@ -116,8 +125,8 @@ Task tool (general-purpose), model tier: strong:
     Return one JSON object and nothing else; the workflow validates it against its schema and
     renders the review file from it. No markdown, no prose outside the object.
 
-    - `requirements`: array, one entry per canonical id, as `{"id": "R1", "tasks": ["bd-101", "bd-104"]}`.
-      An unmapped numbered requirement has `"tasks": []` and also appears as a GAP finding.
+    - `requirements`: array, one entry per active canonical id, as `{"id": "R1", "tasks": ["bd-101", "bd-104"]}`.
+      An unmapped active numbered requirement has `"tasks": []` and also appears as a GAP finding.
       An unmapped design proposal has `"tasks": []` on its `R-new` mapping. Report an independent
       accepted failure under its canonical id or actual baseline row. Each outcome the list lacks is `{"id": "R-new", "text": "<text>", "source": "human", "sourceRef": "B1", "tasks": ["bd-107"]}`.
     - `findings`: array, one entry per finding, each `{"type", "requirement", "baselineRow", "label", "evidence", "proposedFix"}`; put the R-id in `requirement` and a baseline row id in `baselineRow`, and write any words in `label`, for example `{"type": "GAP", "requirement": "R2", "baselineRow": "B1", "label": "cross-platform terminal", ...}`:

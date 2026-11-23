@@ -192,3 +192,5 @@ Task tool (general-purpose), model tier: strong:
 
     FINAL ANSWER: your structured result is the whole answer. Return every field your schema or output template defines, in full, and add no prose summary beside it. The `amend` result contains `loop` and `cycle`; the engine records the amend artifact location.
 ```
+
+**New seam contracts.** Apply seam admission to every separate boundary or abstraction task, regardless of title. Before filing one, record the accepted requirement, observed failure under supported conditions, and direct check tried first. Name P (parallel exchange at risk of incompatible choices), V (a volatile dependency the required check must control), or N (two required implementations or repeated kind dispatch in touched call sites). When that evidence is absent, resolve ownership in existing work or record the suggestion as advisory. Set `seamClass` to `P`, `V`, or `N` in each admitted boundary work item so the workflow can persist its declaration when it files the bead.

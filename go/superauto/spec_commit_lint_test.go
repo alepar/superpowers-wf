@@ -18,10 +18,7 @@ var specEditorPrompt = regexp.MustCompile(`(?i)\b(amend|edit|rewrite|revise|upda
 // specCommittedElsewhere are spec-editing agents whose edits are committed
 // by a later state, not on their own success edge, each with where.
 var specCommittedElsewhere = map[string]string{
-	// The brainstorm commits its spec itself (prompt step 5), and KeyAbs's
-	// edge commits SpecPath whole (git.Commit key-abstractions), taking any
-	// uncommitted brainstorm content with it before anything else runs.
-	"super-design/RootBrainstorm": "KeyAbs commits SpecPath",
+	"super-design/RootBrainstorm": "the brainstorm commits its own spec before answering",
 	// The amend's specs are committed by the cycle's specs commit
 	// (git.Commit redesign/.../specs), after the amend check.
 	"redesign-cycle/Started": "the redesign cycle's specs commit",
@@ -65,7 +62,7 @@ func TestSpecEditorsCommit(t *testing.T) {
 				continue
 			}
 			for _, e := range s.Edges {
-				if e.Fallback != "" || e.Class != "" {
+				if e.Fallback != "" || e.Class != "" || e.Unreachable {
 					continue
 				}
 				if !commits(e) {

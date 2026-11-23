@@ -12,7 +12,12 @@ You merge the findings of one coverage round: the two reviewers' reviews and the
 
 ## Procedure
 
-1. **Validity.** A review is valid when it maps the canonical list: its `requirements` holds an entry for each canonical id in the canonical step's result. A review whose `requirements` is empty or leaves canonical ids out did not do the mapping and is invalid. `valid` is the number of valid reviews, 0 to 2.
+Archived requirements remain in the canonical result for history. A row marked `archived: true`
+or sourced solely to the retired generated `## Key abstractions` section is outside active
+coverage. Exclude it from review validity and carry forward no finding or proposal based on it.
+An independently accepted requirement keeps its own finding.
+
+1. **Validity.** A review is valid when it maps the canonical list: its `requirements` holds an entry for each active canonical id. A review missing an active id is invalid. When the canon contains only archived rows, an empty mapping is valid. `valid` is the number of valid reviews, 0 to 2.
 2. **Union, not majority.** Take every finding from both reviews, valid or not: a missed finding costs more than a false one, and the next step removes false ones. A finding raised by one reviewer is kept. Two findings with the same type and the same slot (the set parts of `requirement`, `baselineRow` and `label`, in that order, joined with ` / `) are one finding; keep the clearer wording.
 3. **Precheck findings.** Every `[PRECHECK]` line other than a `citation:` line ending in `blocker` and the `summary:` line is a finding, already verified. Its type is the line's kind: `flag-sweep`, `unstated`, or `citation`. Its `label` is the task id, or `<dependent><-<blocker>` for an edge, with `requirement` and `baselineRow` empty. Its evidence is the precheck line.
 4. **Subject.** The finding's identity is its type plus its slot. `requirement` and `baselineRow` carry over unchanged; `label` is normalized so the same thing gets the same label. For a finding with neither id, `label` alone is the identity: the task id; `<dependent><-<blocker>` for an edge; the boundary name for a seam; the goal element in a few words. A later step compares rounds by type and slot, so choose the same label for the same thing. Choosing it is the judgment here. Keep the canonical R-id attached even for an advisory finding. The workflow records findings attached to design rows as advisory. Preserve a separately reported finding against an accepted row as a separate identity.

@@ -165,3 +165,49 @@ func TestCoverageUnnumberedDesignProposalStaysInMapping(t *testing.T) {
 		t.Errorf("repair input %q, want %q", got, want)
 	}
 }
+
+func TestRetiredCoverageRowsStayReadableWithoutRouting(t *testing.T) {
+	old := CoverageRequirement{ID: "R2", Source: "design", SourceRef: "spec.md / ## Key abstractions", Text: "add an indirection"}
+	active := CoverageRequirement{ID: "R1", Source: "human", SourceRef: "B1", Text: "preserve fallback"}
+	canon := CoverageCanonResult{Requirements: []CoverageRequirement{active, old}}
+	if got := renderCoverageCanon(canon); !strings.Contains(got, "\n# Archived requirements\n# R2 [design: spec.md / ## Key abstractions] add an indirection\n") {
+		t.Errorf("canon did not archive the recorded row: %q", got)
+	}
+	legacyFinding := CoverageFinding{Type: "GAP", Requirement: "R2", Evidence: "missing", ProposedFix: "add it"}
+	union := renderCoverageUnion(CoverageUnionResult{Valid: 2, Findings: []CoverageFinding{legacyFinding}}, canon)
+	if strings.Contains(union, "\nGAP · R2") || !strings.Contains(union, "\n# archived · GAP · R2") {
+		t.Errorf("union did not retain the archived finding as a comment: %q", union)
+	}
+	proposal := CoverageMapping{ID: "R-new", Source: "design", SourceRef: "## Key abstractions", Text: "add another adapter", Tasks: []string{}}
+	review := renderCoverageReview(CoverageReviewResult{Requirements: []CoverageMapping{proposal}})
+	if strings.Contains(review, "\nR-new:") || !strings.Contains(review, "# archived · R-new:") {
+		t.Errorf("review did not archive the retired-stage proposal: %q", review)
+	}
+	newRow := old
+	newRow.ID = "R3"
+	if err := checkCoverageCanonReuse(CoverageCanonResult{Requirements: []CoverageRequirement{active, old, newRow}}, canon, true); err == nil {
+		t.Error("canon assigned a new id to a retired-stage proposal")
+	}
+
+	old.Source, old.SourceRef = "", ""
+	prior := CoverageCanonResult{Requirements: []CoverageRequirement{old}}
+	old.Archived = true
+	archived := CoverageCanonResult{Requirements: []CoverageRequirement{old}}
+	if err := checkCoverageCanonReuse(archived, prior, true); err != nil {
+		t.Fatalf("could not archive an existing unsourced row: %v", err)
+	}
+	if err := checkCoverageCanonReuse(prior, archived, true); err == nil {
+		t.Error("canon reactivated an already archived row")
+	}
+	dir := t.TempDir()
+	canonPath, reviewPath := filepath.Join(dir, "canon.md"), filepath.Join(dir, "review.md")
+	for path, contents := range map[string]string{canonPath: renderCoverageCanon(archived), reviewPath: review} {
+		if err := os.WriteFile(path, []byte(contents), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	out, err := exec.Command("bash", "../../skills/super-design/scripts/requirements-tally", canonPath, reviewPath).CombinedOutput()
+	if want := "requirements: 0 · mapped: 0 · unmapped: 0\n"; err != nil || string(out) != want {
+		t.Errorf("archive-only tally = %q (%v), want %q", out, err, want)
+	}
+}

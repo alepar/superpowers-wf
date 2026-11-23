@@ -81,9 +81,7 @@ var definitionEffectOperands = map[string][]string{
 // These static commits predate typed spans; the engine binds their entire
 // argument list. A partially templated commit never uses this exception.
 var legacyCommitOperands = map[string][]string{
-	"design.go:buildDesign:key-abstractions:git.Commit":            {"{integrationWorktree}", "{slug}: key abstractions", "docs/superpowers/specs/{slug}/{slug}-design.md"},
-	"design_local.go:buildLocalDesign:local-spec:git.Commit":       {"{integrationWorktree}", "{localEpicId}: local design", "{localSpecPath}"},
-	"design_local.go:buildLocalDesign:local-abs-commit:git.Commit": {"{integrationWorktree}", "{localEpicId}: key abstractions", "{localSpecPath}"},
+	"design_local.go:buildLocalDesign:local-spec:git.Commit": {"{integrationWorktree}", "{localEpicId}: local design", "{localSpecPath}"},
 }
 
 // These existing descriptors are declared before the definition is sealed:

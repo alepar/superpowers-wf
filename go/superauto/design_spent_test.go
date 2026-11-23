@@ -70,7 +70,7 @@ type spentCase struct {
 
 // rootSpentCases are the root design's routed steps the table tests below
 // run; a test file of another cause class adds its own (init).
-var rootSpentCases = []spentCase{{"PromoReview", coverageUpTo(3), "TopSplit", "none was promoted"}}
+var rootSpentCases = []spentCase{{"PromoReview", coverageUpTo(2), "TopSplit", "none was promoted"}}
 
 // coverageUpTo is the first n steps of a design run through its first
 // coverage round.
@@ -123,8 +123,8 @@ func TestAttendedDesignStepStillStops(t *testing.T) {
 			w := designWorld(bd.Issue{ID: "l1"})
 			steps := tc.prefix()
 			// An attended run is asked the top split before coverage.
-			if len(steps) > 3 {
-				steps = slices.Insert(steps, 4, wftest.AnswerAt("TopSplit", string(splitDecline)))
+			if len(steps) >= 3 {
+				steps = slices.Insert(steps, 3, wftest.AnswerAt("TopSplit", string(splitDecline)))
 			}
 			tr := runDesign(t, Options{}, w, append(steps, failAt(tc.state, wf.FailBlocked, "the seat cannot read its input"))...)
 			if tr.Terminal() != "DesignStopped" || len(gateLedgerEntries(w)) != 0 {
@@ -145,7 +145,7 @@ func TestSpentCoverageDispositionTakesTheNextRequest(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			w := designWorld(bd.Issue{ID: "l1"})
 			steps := designThroughCoverage()
-			steps[8] = wftest.SubmitAt("CoverageApply", coverageApplied{Requests: requests})
+			steps[7] = wftest.SubmitAt("CoverageApply", coverageApplied{Requests: requests})
 			tr := runDesign(t, Options{Autonomous: true}, w, append(append(steps, fails...), wftest.SubmitAt("CoverageDisposition", coverageApplied{}))...)
 			if tr.Terminal() == "DesignStopped" || visitsOf(tr, "CoverageDispositionSpent") != 1 || visitsOf(tr, "CoverageDisposition") != 2 || visitsOf(tr, "CoverageSettled") != 1 {
 				t.Fatalf("terminal %q, want the first request skipped, the second disposed and the round settled: %v", tr.Terminal(), tr.Route())
@@ -158,8 +158,8 @@ func TestSpentCoverageDispositionTakesTheNextRequest(t *testing.T) {
 	}
 	// Attended: the person answers the gate, and the blocked disposition stops.
 	w := designWorld(bd.Issue{ID: "l1"})
-	steps := slices.Insert(designThroughCoverage(), 4, wftest.AnswerAt("TopSplit", string(splitDecline)))
-	steps[9] = wftest.SubmitAt("CoverageApply", coverageApplied{Requests: requests})
+	steps := slices.Insert(designThroughCoverage(), 3, wftest.AnswerAt("TopSplit", string(splitDecline)))
+	steps[8] = wftest.SubmitAt("CoverageApply", coverageApplied{Requests: requests})
 	steps = append(steps, wftest.AnswerAt("CoverageOrphan", "apply"), failAt("CoverageDisposition", wf.FailBlocked, "the request names a bead that is gone"))
 	if tr := runDesign(t, Options{}, w, steps...); tr.Terminal() != "DesignStopped" || len(gateLedgerEntries(w)) != 0 {
 		t.Errorf("attended: terminal %q with %d entries, want the stop and no gap: %v", tr.Terminal(), len(gateLedgerEntries(w)), tr.Route())
@@ -167,19 +167,17 @@ func TestSpentCoverageDispositionTakesTheNextRequest(t *testing.T) {
 }
 
 // fixLoopSteps drives a design to the first fix round's Step 1.
-// A local level whose spec, abstractions or decomposition agent spends its
+// A local level whose spec or decomposition agent spends its
 // attempts ends unfinished, not stopped: nothing in the environment failed,
 // and the parent decides (TestUnfinishedLocalLevelIsSetAside). Its marker
 // stays.
 func TestLocalAgentSpentLeavesTheLevelUnfinished(t *testing.T) {
 	type (
 		LocalBrainstorm struct{}
-		LocalKeyAbs     struct{}
 		LocalDecompose  struct{}
 	)
 	for i, fail := range []wftest.Step{
 		wftest.Fail[LocalBrainstorm, brainstormOut](nil, wf.FailTransient, "crashed"),
-		wftest.Fail[LocalKeyAbs, keyAbsOut](nil, wf.FailTransient, "crashed"),
 		wftest.Fail[LocalDecompose, designPlan](nil, wf.FailTransient, "crashed"),
 	} {
 		w := localPromotionWorld()
@@ -200,7 +198,7 @@ func TestSpentLocalPromotionReviewPromotesNothing(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			w := localPromotionWorld()
-			tr := runLocalDesign(t, w, append(localDesignSteps()[:3], fails...)...)
+			tr := runLocalDesign(t, w, append(localDesignSteps()[:2], fails...)...)
 			if tr.Terminal() != "LocalDesignComplete" || !slices.Contains(tr.Route(), "design-local-s1/LocalPromoReviewSpent") || slices.Contains(tr.Route(), "design-local-s1/LocalPromote") {
 				t.Fatalf("terminal %q, want the level complete through LocalPromoReviewSpent with nothing promoted: %v", tr.Terminal(), tr.Route())
 			}
@@ -242,7 +240,7 @@ func TestUnfinishedLocalLevelIsSetAside(t *testing.T) {
 				selected = false
 			}
 		})
-		steps := append(append(designThroughCoverage()[:4], pre...), crashed, crashed)
+		steps := append(append(designThroughCoverage()[:3], pre...), crashed, crashed)
 		return runDesign(t, o, w, steps...), w
 	}
 	tr, w := run(Options{Autonomous: true})

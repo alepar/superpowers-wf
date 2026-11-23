@@ -18,7 +18,7 @@ import (
 
 func init() {
 	for i, state := range []string{"CoverageCanon", "CoverageReview", "CoverageReview2", "CoverageUnion", "CoverageApply"} {
-		rootSpentCases = append(rootSpentCases, spentCase{state, coverageUpTo(4 + i), "DescendCursor", "coverage round 1"})
+		rootSpentCases = append(rootSpentCases, spentCase{state, coverageUpTo(3 + i), "DescendCursor", "coverage round 1"})
 	}
 }
 
@@ -28,7 +28,7 @@ func init() {
 func TestSpentCoverageRoundsEndAtTheSweep(t *testing.T) {
 	w := designWorld(bd.Issue{ID: "l1"})
 	blocked := failAt("CoverageCanon", wf.FailBlocked, "the seat cannot read its input")
-	tr := runDesign(t, Options{Autonomous: true}, w, append(designThroughCoverage()[:4], blocked, blocked)...)
+	tr := runDesign(t, Options{Autonomous: true}, w, append(designThroughCoverage()[:3], blocked, blocked)...)
 	if visitsOf(tr, "CoverageCanon") != 2 || visitsOf(tr, "CoverageCanonSpent") != 2 || visitsOf(tr, "Sweep") != 1 || tr.Terminal() == "DesignStopped" {
 		t.Fatalf("terminal %q, want two spent coverage rounds then the sweep: %v", tr.Terminal(), tr.Route())
 	}
@@ -43,7 +43,7 @@ func TestCoverageScriptBadInputSpendsTheRound(t *testing.T) {
 	for _, tc := range []struct {
 		script string
 		steps  int
-	}{{"coverage-inputs", 4}, {"coverage-precheck", 4}, {"requirements-tally", 8}, {"coverage-divergence", 8}} {
+	}{{"coverage-inputs", 3}, {"coverage-precheck", 3}, {"requirements-tally", 7}, {"coverage-divergence", 7}} {
 		t.Run(tc.script, func(t *testing.T) {
 			root := skillsRootFor(t)
 			w := designWorld(bd.Issue{ID: "l1"})
@@ -62,7 +62,7 @@ func TestCoverageScriptBadInputSpendsTheRound(t *testing.T) {
 
 			w = designWorld(bd.Issue{ID: "l1"})
 			wftest.Exit(w, 2, "bash", root+"/super-design/scripts/"+tc.script)
-			steps := slices.Insert(designThroughCoverage()[:tc.steps], 4, wftest.AnswerAt("TopSplit", string(splitDecline)))
+			steps := slices.Insert(designThroughCoverage()[:tc.steps], 3, wftest.AnswerAt("TopSplit", string(splitDecline)))
 			if tr := runDesignAt(t, root, Options{}, w, nil, steps...); tr.Terminal() != "DesignStopped" || len(gateLedgerEntries(w)) != 0 {
 				t.Errorf("attended: terminal %q with %d entries, want the stop and no gap: %v", tr.Terminal(), len(gateLedgerEntries(w)), tr.Route())
 			}
@@ -98,7 +98,7 @@ func TestDegradedDesignRoastRoundIsAGap(t *testing.T) {
 		t.Errorf("gate ledger entries %q, want one gap naming the step and the round", entries)
 	}
 	w = world()
-	steps := append(slices.Insert(designThroughCoverage(), 4, wftest.AnswerAt("TopSplit", string(splitDecline))), roastRound(Degraded, 0, "/records/demo-roast-design-1.md"))
+	steps := append(slices.Insert(designThroughCoverage(), 3, wftest.AnswerAt("TopSplit", string(splitDecline))), roastRound(Degraded, 0, "/records/demo-roast-design-1.md"))
 	if tr := runDesign(t, Options{}, w, steps...); tr.Terminal() != "DesignStopped" || len(gateLedgerEntries(w)) != 0 {
 		t.Errorf("attended: terminal %q with %d entries, want the stop and no gap: %v", tr.Terminal(), len(gateLedgerEntries(w)), tr.Route())
 	}

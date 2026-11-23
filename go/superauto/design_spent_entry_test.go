@@ -53,7 +53,7 @@ func TestStandaloneDesignWithAGapEndsPartial(t *testing.T) {
 					return next(d)
 				}
 			})
-			steps := append(append(designThroughCoverage()[:3], tc.review), designThroughCoverage()[4:]...)
+			steps := append(append(designThroughCoverage()[:2], tc.review), designThroughCoverage()[3:]...)
 			tr := wftest.New(SuperDesign(), wftest.WithOptions(Options{Autonomous: true, SkipPlanRoast: true}), wftest.WithAssets(skillsRootDir(t)),
 				wftest.WithParams(entryParamsFor(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(append(steps, wftest.SubmitAt("GraphJudge", graphProposal{}))...)
 			if tr.Terminal() != "Ready" || len(gateLedgerEntries(w)) != tc.gaps {

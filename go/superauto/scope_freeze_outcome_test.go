@@ -180,7 +180,7 @@ func TestScopeFreezeIsReadBackAndReported(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			w := pendingEpicWorld(t, tc.converts)
-			tr := runDesign(t, Options{Autonomous: true}, w, designThroughCoverage()[:4]...)
+			tr := runDesign(t, Options{Autonomous: true}, w, designThroughCoverage()[:3]...)
 			if visitsOf(tr, "ScopeFreezeChecked") != 1 || visitsOf(tr, "CoverageRound") != 1 || tr.Terminal() != "" {
 				t.Fatalf("terminal %q route %v, want the freeze read back and coverage begun", tr.Terminal(), tr.Route())
 			}
@@ -209,7 +209,7 @@ func TestScopeFreezeIsReadBackAndReported(t *testing.T) {
 // needs of each bead, so the epic is still seen: a gap, and no clean claim.
 func TestScopeFreezeReadBackSeesAPendingEpicWithMalformedMetadata(t *testing.T) {
 	w := pendingEpicWorld(t, false, func(p1 map[string]any) { p1["metadata"].(map[string]any)["sp_owns"] = "not a list" })
-	tr := runDesign(t, Options{Autonomous: true}, w, designThroughCoverage()[:4]...)
+	tr := runDesign(t, Options{Autonomous: true}, w, designThroughCoverage()[:3]...)
 	if visitsOf(tr, "ScopeFreezeChecked") != 1 {
 		t.Fatalf("terminal %q route %v, want the freeze read back", tr.Terminal(), tr.Route())
 	}

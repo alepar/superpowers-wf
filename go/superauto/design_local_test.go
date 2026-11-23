@@ -8,7 +8,6 @@ import (
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -48,43 +47,6 @@ func TestDesignDescendIsFreshS1Sub(t *testing.T) {
 	t.Fatal("local S1 child missing")
 }
 
-func TestDesignLocalDigestSyncPreservesRootAndReplays(t *testing.T) {
-	dir := t.TempDir()
-	spec := filepath.Join(dir, "local.md")
-	root := filepath.Join(dir, "root.txt")
-	for name, body := range map[string]string{
-		spec:                     "## Goal\nlocal\n## Key abstractions\n\n**Widget** — new.\n\nDigest:\n- Widget: owns selection; extend registration; callers never branch.\n## Post-Implementation Notes\nnone\n",
-		root:                     "Root prose\n## Global Constraints\nKeep this\n<!-- key-abstractions digest: begin -->\n- RootType: owns root.\n<!-- key-abstractions digest: end -->\nAfter block",
-		filepath.Join(dir, "bd"): "#!/usr/bin/env bash\nset -e\ncase $1 in\nshow) jq -Rs '[{description:.}]' \"$ROOT_TEXT\";;\nupdate) cat > \"$ROOT_TEXT\";;\nesac\n",
-	} {
-		if err := os.WriteFile(name, []byte(body), 0700); err != nil {
-			t.Fatal(err)
-		}
-	}
-	run := func() string {
-		cmd := exec.Command("bash", "-c", localAbsSyncScript, "sync", spec, "root", "child")
-		cmd.Env = append(os.Environ(), "PATH="+dir+":"+os.Getenv("PATH"), "ROOT_TEXT="+root)
-		if b, e := cmd.CombinedOutput(); e != nil {
-			t.Fatalf("sync: %v %s", e, b)
-		}
-		b, e := os.ReadFile(root)
-		if e != nil {
-			t.Fatal(e)
-		}
-		return string(b)
-	}
-	first := run()
-	second := run()
-	for _, want := range []string{"Root prose", "Keep this", "- RootType: owns root.", "- Widget: owns selection; extend registration; callers never branch.", "After block"} {
-		if !strings.Contains(first, want) {
-			t.Errorf("synced root lacks %q: %s", want, first)
-		}
-	}
-	if second != first {
-		t.Errorf("sync replay changed root\nfirst: %s\nsecond: %s", first, second)
-	}
-}
-
 func localDesignHarness() *wf.Def { return localDesignHarnessAt(2) }
 
 func localDesignHarnessAt(depth int, configure ...func(LocalDesignInput) LocalDesignInput) *wf.Def {
@@ -107,7 +69,6 @@ func localDesignHarnessAt(depth int, configure ...func(LocalDesignInput) LocalDe
 func localDesignSteps() []wftest.Step {
 	return []wftest.Step{
 		wftest.SubmitAt("LocalBrainstorm", brainstormOut{Spec: Spec{Goal: "child"}}),
-		wftest.SubmitAt("LocalKeyAbs", keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends Thing."}),
 		wftest.SubmitAt("LocalDecompose", designPlan{EpicID: "child"}),
 		wftest.SubmitAt("LocalPromoReview", promoOut{Status: promoComplete, Rows: promotionRowsForTest([]string{"grandchild"})}),
 	}
@@ -130,7 +91,7 @@ func localMarkerClears(w *wftest.World) int {
 }
 
 func TestDesignLocalFailuresRetainMarker(t *testing.T) {
-	for _, point := range []string{"commit", "sync", "promotion"} {
+	for _, point := range []string{"commit", "promotion"} {
 		t.Run(point, func(t *testing.T) {
 			w := localPromotionWorld()
 			steps := localDesignSteps()
@@ -138,9 +99,6 @@ func TestDesignLocalFailuresRetainMarker(t *testing.T) {
 			case "commit":
 				wftest.FailApply(w, "git", "commit", "commit failed")
 				steps = steps[:1]
-			case "sync":
-				wftest.Exit(w, 1, "bash", "-c", localAbsSyncScript)
-				steps = steps[:2]
 			case "promotion":
 				// A refused promotion goes to the tracker repair (graph-gate
 				// E2); one the tracker keeps refusing spends its two repairs.
@@ -180,7 +138,7 @@ func TestDesignLocalFailuresRetainMarker(t *testing.T) {
 }
 
 func TestDesignLocalResumeDoesNotDuplicateEffects(t *testing.T) {
-	for i, point := range []string{"commit", "sync", "promotion"} {
+	for i, point := range []string{"commit", "promotion"} {
 		t.Run(point, func(t *testing.T) {
 			w := localPromotionWorld()
 			steps := localDesignSteps()
@@ -216,7 +174,7 @@ func TestDesignLocalResumeDoesNotDuplicateEffects(t *testing.T) {
 
 func TestDesignLocalIssuesUseBoundedFreshReviews(t *testing.T) {
 	w := newGateWorld()
-	steps := localDesignSteps()[:3]
+	steps := localDesignSteps()[:2]
 	for i := 0; i < 3; i++ {
 		steps = append(steps, wftest.SubmitAt("LocalPromoReview", promoOut{Status: promoIssues}))
 		if i < 2 {
@@ -355,13 +313,13 @@ func testDesignNestedVisits(t *testing.T, missingDepth bool, policy ...string) {
 		}
 		return designScriptReads(d)
 	})
-	steps := designThroughCoverage()[:4]
+	steps := designThroughCoverage()[:3]
 	if missingDepth {
 		steps = append([]wftest.Step{}, designThroughCoverage()...)
 		steps[len(steps)-1] = wftest.SubmitAt("CoverageApply", coverageApplied{TreeChanged: true})
 	}
 	if len(policy) > 0 {
-		steps = append(steps[:4], append([]wftest.Step{wftest.AnswerAt("TopSplit", "apply")}, steps[4:]...)...)
+		steps = append(steps[:3], append([]wftest.Step{wftest.AnswerAt("TopSplit", "apply")}, steps[3:]...)...)
 		steps[len(steps)-1] = wftest.SubmitAt("CoverageApply", coverageApplied{Requests: []coverageScopeRequest{{Kind: "ORPHAN", Subject: "R7", Evidence: "R7 quote", Proposal: "review scope"}}})
 		if policy[0] == "wait" {
 			tr := runDesign(t, Options{SkipPlanRoast: true}, w, steps...)
@@ -387,11 +345,10 @@ func testDesignNestedVisits(t *testing.T, missingDepth bool, policy ...string) {
 			promoted = []string{"e1.1.1"}
 		}
 		steps = append(steps, wftest.SubmitAt("LocalBrainstorm", brainstormOut{Spec: Spec{Goal: id}}),
-			wftest.SubmitAt("LocalKeyAbs", keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions."}),
 			wftest.SubmitAt("LocalDecompose", designPlan{EpicID: id}),
 			wftest.SubmitAt("LocalPromoReview", promoOut{Status: promoComplete, Rows: promotionRowsForTest(promoted)}))
 	}
-	steps = append(steps, designThroughCoverage()[4:]...)
+	steps = append(steps, designThroughCoverage()[3:]...)
 	// The root has several leaves, so model adoption of its single sweep.
 	steps = append(steps, wftest.SubmitAt("GraphJudge", graphProposal{}))
 	tr := runDesign(t, Options{Autonomous: len(policy) == 0, SkipPlanRoast: true}, w, steps...)
@@ -448,7 +405,7 @@ func testDesignNestedVisits(t *testing.T, missingDepth bool, policy ...string) {
 	}
 	// Every fresh child must issue its own two read-only reviewer instructions.
 	for id := range instances {
-		for _, state := range []string{"LocalKeyAbs", "LocalPromoReview"} {
+		for _, state := range []string{"LocalDecompose", "LocalPromoReview"} {
 			n := 0
 			for _, r := range tr.Journal() {
 				if r.Instance == id && r.State == state && r.Kind == wf.JournalInstructionIssued {
@@ -521,7 +478,7 @@ func TestDesignLocalCopyOfItselfIsRefused(t *testing.T) {
 			dumpBead("child.1", "Buffer methods", func(b map[string]any) { b["parent"] = "child"; b["status"] = "closed" }))
 	})
 	steps := localDesignSteps()
-	tr := runLocalDesign(t, w, append(steps[:3:3], steps[2:]...)...)
+	tr := runLocalDesign(t, w, append(steps[:2:2], steps[1:]...)...)
 	var refusals []string
 	for _, r := range tr.Journal() {
 		if r.Kind == wf.JournalRefused {
@@ -598,7 +555,7 @@ func TestLocalPromotionLoopParksAtQuickDepth(t *testing.T) {
 			ledger = append(ledger, fmt.Sprint(e.Key))
 		}
 	})
-	steps := localDesignSteps()[:3]
+	steps := localDesignSteps()[:2]
 	for i := 0; i < 3; i++ {
 		steps = append(steps, wftest.SubmitAt("LocalPromoReview", promoOut{Status: promoIssues, Issues: []string{fmt.Sprintf("finding %d", i+1)}}))
 		if i < 2 {

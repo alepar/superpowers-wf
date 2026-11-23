@@ -35,11 +35,12 @@ type StubReplacement struct {
 
 // Bead metadata keys the gate reads.
 const (
-	metaOwns     = "sp_owns"
-	metaConsumes = "sp_consumes"
-	metaReplaces = "sp_replaces"
-	metaNeeds    = "sp_needs"
-	metaSize     = "sp_size"
+	metaOwns      = "sp_owns"
+	metaConsumes  = "sp_consumes"
+	metaReplaces  = "sp_replaces"
+	metaNeeds     = "sp_needs"
+	metaSize      = "sp_size"
+	metaSeamClass = "sp_seam_class"
 )
 
 // Labels of beads that are not tasks of the tree: a blocker bead (Code files
@@ -59,6 +60,7 @@ type gateBead struct {
 	Owns, Consumes, Needs           []string
 	Replaces                        []StubReplacement
 	Size                            *TaskSize
+	seamClass                       string
 	content                         string  // the dump row's stable content (stableRow); "" for a bead built in code
 	sizeErr                         string  // why the row's sp_size did not decode (parseGateDumpKeepingSizeErrors only)
 	order                           float64 // sp_order as descend-cursor reads it: 0 when absent
@@ -780,6 +782,7 @@ func parseGateDumpWith(raw []byte, keepSizeErrors bool) (gateTree, error) {
 				b.SupersededBy = dep.DependsOn
 			}
 		}
+		b.seamClass = metaText(is.Metadata, metaSeamClass)
 		b.depth = metaText(is.Metadata, "sp_depth")
 		b.order, _ = strconv.ParseFloat(metaText(is.Metadata, "sp_order"), 64)
 		var err error

@@ -487,6 +487,14 @@ var handReadRoutes = map[string]struct {
 	guard, output, source string
 	usual                 bool // the golden-run edge: the state's default when nothing recorded or checked it
 }{
+	"RootBrainstorm\x00spec committed: decompose": {
+		"no handed-in root or obligation checks disabled", `{"spec":{"goal":"example goal"}}`, "go/superauto/design.go brainstorm.Route", true},
+	"RootBrainstorm\x00spec committed: read the existing root": {
+		"handed-in root with obligation checks enabled", `{"spec":{"goal":"example goal"}}`, "go/superauto/design.go brainstorm.Route", false},
+	"LocalBrainstorm\x00local spec committed: decompose": {
+		"obligation checks disabled", `{"spec":{"goal":"example goal"}}`, "go/superauto/design_local.go brainstorm.Route", false},
+	"LocalBrainstorm\x00local spec committed: read the tracker baseline": {
+		"obligation checks enabled", `{"spec":{"goal":"example goal"}}`, "go/superauto/design_local.go brainstorm.Route", true},
 	"RoastSeatJudge\x00confirm":    {"verdict = CONFIRM", `{"verdict":"CONFIRM"}`, "go/superauto/roast.go seatChild judge.Route", false},
 	"RoastSeatJudge\x00unverified": {"verdict = UNVERIFIED", `{"verdict":"UNVERIFIED"}`, "go/superauto/roast.go seatChild judge.Route", false},
 	"RoastSeatJudge\x00refute":     {"verdict is neither CONFIRM nor UNVERIFIED", `{"verdict":"REFUTE"}`, "go/superauto/roast.go seatChild judge.Route", false},

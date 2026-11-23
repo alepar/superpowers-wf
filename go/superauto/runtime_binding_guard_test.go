@@ -64,7 +64,7 @@ func TestRuntimeEffectBindings(t *testing.T) {
 		w := missingSizeWorld(t)
 		size := TaskSize{Files: []string{"worker.go"}, Criteria: 1, Interfaces: []string{"{workdir}"}, OpenQuestions: []string{}}
 		repair := scopeSizeRepairOut{Sizes: []sizeCorrection{{ID: "t1", Size: size}}}
-		runDesign(t, Options{Autonomous: true}, w, append(designThroughCoverage()[:4], wftest.SubmitAt("ScopeSizeRepair", repair))...)
+		runDesign(t, Options{Autonomous: true}, w, append(designThroughCoverage()[:3], wftest.SubmitAt("ScopeSizeRepair", repair))...)
 
 		effect := oneBindingEffect(t, w, "scope-size/")
 		raw, err := json.Marshal(size)

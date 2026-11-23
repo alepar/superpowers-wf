@@ -200,7 +200,7 @@ func TestObligationPromotionAdvisoryDoesNotSpendRepair(t *testing.T) {
 					return in
 				})
 				world = designWorld(bd.Issue{ID: "l1"})
-				steps = promoIssuesSteps()[:3]
+				steps = promoIssuesSteps()[:2]
 				steps = append(steps, wftest.SubmitAt("PromoReview", review))
 			case "local":
 				def = localDesignHarnessAt(2, func(in LocalDesignInput) LocalDesignInput {
@@ -210,7 +210,7 @@ func TestObligationPromotionAdvisoryDoesNotSpendRepair(t *testing.T) {
 					return in
 				})
 				world = localPromotionWorld()
-				steps = localDesignSteps()[:3]
+				steps = localDesignSteps()[:2]
 				review.Rows = leafRowsForTest("grandchild")
 				steps = append(steps, wftest.SubmitAt("LocalPromoReview", review))
 			}
@@ -261,7 +261,7 @@ func TestObligationDecomposeRefusesStrayTrackerWrites(t *testing.T) {
 			for i := range draft.Items {
 				draft.Items[i].Size = leafSizeForTest()
 			}
-			steps := append(promoIssuesSteps()[:2], wftest.SubmitAt("Decompose", draft))
+			steps := append(promoIssuesSteps()[:1], wftest.SubmitAt("Decompose", draft))
 			params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available",
 				HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "workdir": "/wt", "runTag": "demo-tag"}
 			tr := wftest.New(def, wftest.WithParams(params), wftest.WithAssets(skillsRootFor(t)), wftest.WithWorld(world),

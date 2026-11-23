@@ -84,6 +84,7 @@ wrongly and the test was changed to pass anyway.
 
 - The brief, [BRIEF_FILE]: what was requested, including the epic's global constraints carried into
   it.
+  Ignore marked key-abstractions digest blocks in historical brief or bead text.
 - The implementer's report, [REPORT_FILE]: what was done and why, including the assumptions made,
   the tests changed and the seams or helpers added. Use it to direct the review. A missing report
   is itself Important.

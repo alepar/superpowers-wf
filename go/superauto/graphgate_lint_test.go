@@ -19,7 +19,7 @@ import (
 
 // treeWriteEffect reports whether the effect (as the def view renders it)
 // writes the task tree. bd.close is not one: closing a task is Code finishing
-// it, and close-as-superseded is bd.supersede. Not tree writes either: the root epic itself (KeyAbs files it
+// it, and close-as-superseded is bd.supersede. Not tree writes either: the root epic itself (RootBrainstorm files it
 // before the tree exists), and Code's blocker bead and the edge that holds a
 // task on it, which are off the tree (no parent, label `blocker`) and are how
 // a held task waits, not a change to the plan.

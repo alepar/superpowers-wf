@@ -1027,6 +1027,9 @@ func factsEffect(key wf.Key, f beadFacts) wf.Effect {
 	if f.Size != nil {
 		values[metaSize] = enc(f.Size)
 	}
+	if f.SeamClass != "" {
+		values[metaSeamClass] = enc(f.SeamClass)
+	}
 	return bd.SetMetadata(key, f.ID, values)
 }
 

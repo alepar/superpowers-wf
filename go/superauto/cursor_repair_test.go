@@ -32,7 +32,7 @@ func cursorInconsistentWorld() *wftest.World {
 
 func TestCursorInconsistencyHoldsInsteadOfStopping(t *testing.T) {
 	w := cursorInconsistentWorld()
-	tr := runDesign(t, Options{Autonomous: true}, w, designThroughCoverage()[:4]...)
+	tr := runDesign(t, Options{Autonomous: true}, w, designThroughCoverage()[:3]...)
 	if tr.Terminal() != "" || visitsOf(tr, "CursorRepairHold") != 1 {
 		t.Fatalf("cursor fault must wait for correction, terminal=%q route=%v", tr.Terminal(), tr.Route())
 	}

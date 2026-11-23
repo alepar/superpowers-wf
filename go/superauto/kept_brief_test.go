@@ -512,7 +512,7 @@ func admissionData(tr *wftest.Trace) []string {
 func TestScopeKeptBriefRepairAdmits(t *testing.T) {
 	w, applied := keptBriefWorld(t)
 	size := TaskSize{Files: []string{"worker.go"}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}}
-	steps := append(designThroughCoverage()[:4], wftest.SubmitAt("ScopeSizeRepair", scopeSizeRepairOut{Briefs: []keptBrief{{ID: "k1", Description: "Change worker.go ...", Size: size}}}))
+	steps := append(designThroughCoverage()[:3], wftest.SubmitAt("ScopeSizeRepair", scopeSizeRepairOut{Briefs: []keptBrief{{ID: "k1", Description: "Change worker.go ...", Size: size}}}))
 	tr := runDesign(t, Options{Autonomous: true}, w, steps...)
 	adm := admissionData(tr)
 	if len(adm) < 2 || !strings.Contains(adm[0], `"briefNeeded":["k1"]`) || strings.Contains(adm[1], "briefNeeded") {
@@ -544,7 +544,7 @@ func TestScopeKeptBriefPreservesBraceLiterals(t *testing.T) {
 	}
 	size := TaskSize{Files: []string{"worker.go"}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}}
 	repair := scopeSizeRepairOut{Briefs: []keptBrief{{ID: "k1", Description: description, Size: size}}}
-	tr := runDesign(t, Options{Autonomous: true}, w, append(designThroughCoverage()[:4], wftest.SubmitAt("ScopeSizeRepair", repair))...)
+	tr := runDesign(t, Options{Autonomous: true}, w, append(designThroughCoverage()[:3], wftest.SubmitAt("ScopeSizeRepair", repair))...)
 	for _, r := range tr.Journal() {
 		if r.Kind != wf.JournalEffectIntent || r.State != "ScopeSizeRepair" {
 			continue
@@ -573,7 +573,7 @@ func TestScopeKeptBriefPreservesBraceLiterals(t *testing.T) {
 // again, and no person is asked.
 func TestScopeKeptBriefDeclinedIsParkedAutonomously(t *testing.T) {
 	w, applied := keptBriefWorld(t)
-	steps := append(designThroughCoverage()[:4], wftest.SubmitAt("ScopeSizeRepair", scopeSizeRepairOut{Unbriefed: []keptUnbriefed{{ID: "k1", Reason: "the fix is a design decision"}}}))
+	steps := append(designThroughCoverage()[:3], wftest.SubmitAt("ScopeSizeRepair", scopeSizeRepairOut{Unbriefed: []keptUnbriefed{{ID: "k1", Reason: "the fix is a design decision"}}}))
 	tr := runDesign(t, Options{Autonomous: true}, w, steps...)
 	adm := admissionData(tr)
 	if len(adm) < 3 || !strings.Contains(adm[1], `"unbriefable":[{"id":"k1","reason":"the fix is a design decision"}]`) || strings.Contains(adm[2], "briefNeeded") || strings.Contains(adm[2], "unbriefable") {
@@ -589,7 +589,7 @@ func TestScopeKeptBriefDeclinedIsParkedAutonomously(t *testing.T) {
 // does (guard-audit ruling 8): no person is asked, the finding is deferred
 // and listed in the report, and the design carries on.
 func TestScopeKeptBriefDeclinedParksInAnAttendedRunToo(t *testing.T) {
-	steps := append(append([]wftest.Step{}, designThroughCoverage()[:4]...), wftest.AnswerAt("TopSplit", "apply"),
+	steps := append(append([]wftest.Step{}, designThroughCoverage()[:3]...), wftest.AnswerAt("TopSplit", "apply"),
 		wftest.SubmitAt("ScopeSizeRepair", scopeSizeRepairOut{Unbriefed: []keptUnbriefed{{ID: "k1", Reason: "unclear"}}}))
 	w, applied := keptBriefWorld(t)
 	tr := runDesign(t, Options{}, w, steps...)
@@ -603,7 +603,7 @@ func TestScopeKeptBriefDeclinedParksInAnAttendedRunToo(t *testing.T) {
 // label, and ScopeBriefClose closes it before coverage.
 func TestScopeKeptBriefPersonBriefClosesTheGate(t *testing.T) {
 	w, applied := keptBriefWorldWith(t, true)
-	steps := append(append([]wftest.Step{}, designThroughCoverage()[:4]...), wftest.AnswerAt("TopSplit", "apply"),
+	steps := append(append([]wftest.Step{}, designThroughCoverage()[:3]...), wftest.AnswerAt("TopSplit", "apply"),
 		wftest.SubmitAt("ScopeSizeRepair", scopeSizeRepairOut{Unbriefed: []keptUnbriefed{{ID: "k1", Reason: "unclear"}}}))
 	tr := runDesign(t, Options{}, w, steps...)
 	if visitsOf(tr, "ScopeBriefHold") != 0 || visitsOf(tr, "ScopeBriefClose") != 1 || visitsOf(tr, "CoverageRound") == 0 || !slices.Contains(*applied, "close k1") {
@@ -614,7 +614,7 @@ func TestScopeKeptBriefPersonBriefClosesTheGate(t *testing.T) {
 func TestScopeKeptBriefRepairFailureRecordsTheBeads(t *testing.T) {
 	type ScopeSizeRepair struct{} // the design state's marker name
 	w, applied := keptBriefWorld(t)
-	steps := append(designThroughCoverage()[:4], wftest.Fail[ScopeSizeRepair, scopeSizeRepairOut](nil, wf.FailBlocked, "cannot read the code"))
+	steps := append(designThroughCoverage()[:3], wftest.Fail[ScopeSizeRepair, scopeSizeRepairOut](nil, wf.FailBlocked, "cannot read the code"))
 	tr := runDesign(t, Options{Autonomous: true}, w, steps...)
 	adm := admissionData(tr)
 	want := []string{"declined k1", "park k1 " + ParkKeptUnbriefed + ": the size repair could not brief it: " + keptRepairFailedReason}

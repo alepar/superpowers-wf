@@ -68,7 +68,7 @@ func TestFirstPromotionRepairHasItsLedger(t *testing.T) {
 func TestFirstLocalPromotionRepairHasItsLedger(t *testing.T) {
 	needBash(t)
 	w := newGateWorld()
-	steps := append(localDesignSteps()[:3], wftest.SubmitAt("LocalPromoReview", promoOut{Status: promoIssues, Issues: []string{"child.1 lacks a criterion"}}))
+	steps := append(localDesignSteps()[:2], wftest.SubmitAt("LocalPromoReview", promoOut{Status: promoIssues, Issues: []string{"child.1 lacks a criterion"}}))
 	tr := runLocalDesign(t, w, steps...)
 	ledgerBeforeRepair(t, tr, w, "LocalRepair", "child.1 lacks a criterion")
 }

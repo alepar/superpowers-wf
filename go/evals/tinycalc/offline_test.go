@@ -631,9 +631,8 @@ func TestOfflinePrescribedTreeLandsWithoutScaffold(t *testing.T) {
 	}
 }
 
-// TestOfflineSpecCarriesKeyAbstractions: the design spec, as committed on the
-// run branch, holds the Key abstractions section the KeyAbs agent returned.
-func TestOfflineSpecCarriesKeyAbstractions(t *testing.T) {
+// TestOfflineSpecSkipsKeyAbstractions checks the spec committed on the run branch.
+func TestOfflineSpecSkipsKeyAbstractions(t *testing.T) {
 	if testing.Short() {
 		t.Skip("long scenario; the pin gate runs it without -short")
 	}
@@ -648,10 +647,8 @@ func TestOfflineSpecCarriesKeyAbstractions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"\n## Key abstractions\n", "No new abstractions; extends tinycalc."} {
-		if !strings.Contains(string(b), want) {
-			t.Errorf("the committed spec lacks %q:\n%s", want, b)
-		}
+	if strings.Contains(string(b), "\n## Key abstractions\n") {
+		t.Errorf("fresh run committed a retired Key abstractions section:\n%s", b)
 	}
 }
 

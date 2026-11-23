@@ -22,3 +22,5 @@ The graph gate reads the tree back when you return and refuses a tree that break
 ## Refused write
 
 {{TRACKER_REFUSAL}}
+
+**New seam contracts.** Apply seam admission to every separate boundary or abstraction task, regardless of title. Before filing one, record the accepted requirement, observed failure under supported conditions, and direct check tried first. Name P (parallel exchange at risk of incompatible choices), V (a volatile dependency the required check must control), or N (two required implementations or repeated kind dispatch in touched call sites). When that evidence is absent, resolve ownership in existing work or record the suggestion as advisory. For each admitted boundary task, set `seamClass` to `P`, `V`, or `N` in its returned work item and set its bead metadata `sp_seam_class` to the same value.

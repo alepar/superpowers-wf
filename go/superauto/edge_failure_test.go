@@ -56,11 +56,10 @@ func externals(e wf.EdgeView) []string {
 // A new effect edge, or a route that moved, fails TestEdgeFailureRoutes until
 // this table says so.
 var wantFailureRoutes = []string{
-	"design-local-s1/LocalBrainstorm: local spec committed => LocalKeyAbs | blocked -> LocalAgentBlocked",
+	"design-local-s1/LocalBrainstorm: local spec committed: decompose => LocalDecompose | blocked -> LocalAgentBlocked",
+	"design-local-s1/LocalBrainstorm: local spec committed: read the tracker baseline => LocalDecomposeBaseline | blocked -> LocalAgentBlocked",
 	"design-local-s1/LocalClear: clear completed local marker last => LocalDesignComplete | blocked -> LocalClearTrackerRefused",
 	"design-local-s1/LocalDecompose: local tree filed => LocalPromoReview | blocked -> LocalAgentBlocked",
-	"design-local-s1/LocalKeyAbs: local abstractions applied before tracker baseline => LocalDecomposeBaseline | blocked -> LocalAgentBlocked",
-	"design-local-s1/LocalKeyAbs: local abstractions applied synced and committed => LocalDecompose | blocked -> LocalAgentBlocked",
 	"design-local-s1/LocalPromoPark: local promotion ISSUES parked after the depth's fix rounds: apply the settled verdicts => LocalPromote | blocked -> LocalDesignStopped",
 	"design-local-s1/LocalPromoReview: ISSUES: record the review in the promotion ledger, then the fix round => LocalPromoRoundOpen | blocked -> LocalPromoReviewSpent",
 	"design-local-s1/LocalPromoReview: local promotion ISSUES parked after the depth's fix rounds: apply the settled verdicts => LocalPromoPark | blocked -> LocalPromoReviewSpent",
@@ -170,8 +169,8 @@ var wantFailureRoutes = []string{
 	"super-design/GraphPassApply: graph pass recorded => GraphPassGated | blocked -> GraphPassTrackerRefused",
 	"super-design/GraphPassGateSpent: rounds spent: the design proceeds with the gap recorded in its ledger => DesignReadyState | blocked -> DesignStopped",
 	"super-design/GraphPassTrackerSpent: tracker still refuses: the write is skipped, the gap recorded in the design ledger => GraphPassGated | blocked -> DesignStopped",
-	"super-design/KeyAbs: abstractions applied => Decompose | blocked -> DesignStopped",
-	"super-design/KeyAbs: abstractions applied to the existing root => DecomposeBaseline | blocked -> DesignStopped",
+	"super-design/KeyAbs: retired key abstractions: decompose => Decompose | blocked -> DesignStopped",
+	"super-design/KeyAbs: retired key abstractions: read the existing root => DecomposeBaseline | blocked -> DesignStopped",
 	"super-design/LedgerCheck: fix budget spent: keep, park and file the open findings => LedgerSpentKeep | blocked -> DesignStopped",
 	"super-design/LedgerCheck: no open work: onward => LedgerOnwardGated | blocked -> DesignStopped",
 	"super-design/LedgerCheck: route-back: the fixer => LedgerFixerGated | blocked -> DesignStopped",
@@ -197,6 +196,8 @@ var wantFailureRoutes = []string{
 	"super-design/PromoRoundOpen: ISSUES: repair before fresh review => PromoRepair | blocked -> DesignStopped",
 	"super-design/PromoStepBack: promotion step-back: fresh review => PromoReview | blocked -> PromoRepairSpent",
 	"super-design/PromoStopWrite: promotion ISSUES parked after the depth's fix rounds: apply the settled verdicts => ApplyPromo | blocked -> DesignStopped",
+	"super-design/RootBrainstorm: spec committed: decompose => Decompose | blocked -> DesignStopped",
+	"super-design/RootBrainstorm: spec committed: read the existing root => DecomposeBaseline | blocked -> DesignStopped",
 	"super-design/ScopeAdmission: scope budget exceeded, autonomous: freeze recorded without asking => ScopeFrozen | blocked -> DesignStopped",
 	"super-design/ScopeBriefClose: brief gates of briefed kept beads closed: check the tree => ScopeSizeGated | blocked -> DesignStopped",
 	"super-design/ScopeBriefPark: unbriefable kept findings parked: check the tree => ScopeSizeGated | blocked -> DesignStopped",

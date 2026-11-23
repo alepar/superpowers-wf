@@ -381,7 +381,6 @@ var (
 func designThroughCoverage() []wftest.Step {
 	return []wftest.Step{
 		wftest.SubmitAt("RootBrainstorm", brainstormOut{Spec: Spec{Goal: "demo goal"}}),
-		wftest.SubmitAt("KeyAbs", keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends demo.\n"}),
 		wftest.SubmitAt("Decompose", designPlan{EpicID: "e1"}),
 		wftest.SubmitAt("PromoReview", promoOut{Status: promoComplete, Rows: []promoRow{}}),
 		wftest.SubmitAt("CoverageCanon", coverageCanonSample),
@@ -616,8 +615,8 @@ func TestDesignHandedInRoot(t *testing.T) {
 		return w
 	}
 	open := runDesignFrom(t, "e1", Options{}, root(bd.Open), wftest.SubmitAt("RootBrainstorm", brainstormOut{}))
-	if visitsOf(open, "LaunchRoot") != 1 || visitsOf(open, "KeyAbs") != 1 {
-		t.Errorf("an open handed-in root: route %v, want LaunchRoot then on to KeyAbs", open.Route())
+	if visitsOf(open, "LaunchRoot") != 1 || visitsOf(open, "Decompose") != 1 {
+		t.Errorf("an open handed-in root: route %v, want LaunchRoot then on to Decompose", open.Route())
 	}
 	closed := runDesignFrom(t, "e1", Options{}, root(bd.Closed), wftest.Resume())
 	if got := closed.Terminal(); got != "DesignStopped" || visitsOf(closed, "RootBrainstorm") != 0 {
@@ -679,7 +678,7 @@ func TestCoverageRoundTwoPreservesRecordedSources(t *testing.T) {
 		Findings: []CoverageFinding{}, NeedsSpec: []string{},
 	}
 
-	steps := append(designThroughCoverage()[:4],
+	steps := append(designThroughCoverage()[:3],
 		wftest.SubmitAt("CoverageCanon", canon(draft)),
 		wftest.SubmitAt("CoverageReview", review),
 		wftest.SubmitAt("CoverageReview2", review),
@@ -707,7 +706,7 @@ func TestCoverageRoundTwoPreservesRecordedSources(t *testing.T) {
 }
 
 func TestCoverageRoundTwoCanReadTheCanonAfterReviewStops(t *testing.T) {
-	steps := append(designThroughCoverage()[:4],
+	steps := append(designThroughCoverage()[:3],
 		wftest.SubmitAt("CoverageCanon", coverageCanonSample),
 		failAt("CoverageReview", wf.FailBlocked, "reviewer unavailable"),
 		wftest.ValidateAt("CoverageCanon", coverageCanonSample),
@@ -983,88 +982,6 @@ func TestDesignSweepBead(t *testing.T) {
 	}
 }
 
-// TestKeyAbsEdgeAppliesTheSection: the KeyAbs edge inserts the returned section
-// into the spec before the commit, so the commit carries it.
-func TestKeyAbsEdgeAppliesTheSection(t *testing.T) {
-	tr := runDesign(t, Options{Autonomous: true}, designWorld(), designThroughCoverage()[:3]...)
-	var ops []string
-	var apply wf.EffectData
-	for _, r := range records(tr, wf.JournalEffectIntent) {
-		var d wf.EffectIntentData
-		if err := json.Unmarshal(r.Data, &d); err != nil {
-			t.Fatal(err)
-		}
-		e := d.Effect
-		if strings.Contains(e.Key, "key-abstractions-apply") {
-			apply = e
-		}
-		if len(ops) < 2 && (strings.Contains(e.Key, "key-abstractions") || e.Op == "create") {
-			ops = append(ops, e.Adapter+"."+e.Op+":"+e.Key)
-		}
-	}
-	if len(ops) < 2 || !strings.HasPrefix(ops[0], "shell.run:") || !strings.Contains(ops[0], "key-abstractions-apply") ||
-		!strings.HasPrefix(ops[1], "git.commit:") {
-		t.Fatalf("first KeyAbs effects %v, want shell.run key-abstractions-apply then git.commit", ops)
-	}
-	// The section is the agent's text: it rides stdin, never argv (S3a).
-	argv, _ := json.Marshal(apply.Args["argv"])
-	if stdin, _ := apply.Args["stdin"].(string); !strings.Contains(stdin, "No new abstractions; extends demo.") || strings.Contains(string(argv), "No new abstractions") {
-		t.Errorf("apply argv %s, stdin %q: want the section text on stdin only", argv, apply.Args["stdin"])
-	}
-}
-
-func TestKeyAbsAnswerWithoutHeadingRefused(t *testing.T) {
-	tr := runDesign(t, Options{}, designWorld(),
-		wftest.SubmitAt("RootBrainstorm", brainstormOut{Spec: Spec{Goal: "demo goal"}}),
-		wftest.SubmitAt("KeyAbs", keyAbsOut{Section: "abstractions: none"}))
-	wftest.AssertClass(t, tr, "KeyAbs", wf.Refused)
-}
-
-// TestKeyAbsApplyScript runs the apply script on temp files.
-func TestKeyAbsApplyScript(t *testing.T) {
-	needBash(t)
-	apply := func(spec, section string) (string, error) {
-		path := filepath.Join(t.TempDir(), "spec.md")
-		if err := os.WriteFile(path, []byte(spec), 0o644); err != nil {
-			t.Fatal(err)
-		}
-		cmd := exec.Command("bash", "-c", keyAbsApplyScript, "key-abs-apply", path)
-		cmd.Stdin = strings.NewReader(section)
-		_, err := cmd.CombinedOutput()
-		b, _ := os.ReadFile(path)
-		return string(b), err
-	}
-	const sec = "## Key abstractions\n\n- X: owns y.\n"
-	got, err := apply("## Goal\n\ng\n\n## Post-Implementation Notes\n\nn\n", sec)
-	want := "## Goal\n\ng\n\n## Key abstractions\n\n- X: owns y.\n\n## Post-Implementation Notes\n\nn\n"
-	if err != nil || got != want {
-		t.Errorf("(a) err %v spec:\n%q\nwant:\n%q", err, got, want)
-	}
-	got, err = apply("## Goal\n\ng\n", sec)
-	want = "## Goal\n\ng\n\n## Key abstractions\n\n- X: owns y."
-	if err != nil || strings.TrimRight(got, "\n") != want {
-		t.Errorf("(b) err %v spec:\n%q\nwant:\n%q", err, got, want)
-	}
-	again, err := apply(got, sec)
-	if err != nil || again != got {
-		t.Errorf("(c) rerun err %v changed the spec:\n%q\n->\n%q", err, got, again)
-	}
-	hostile := "## Key abstractions\n\n$HOME %s \\n back\\slash\n"
-	got, err = apply("## Goal\n", hostile)
-	if err != nil || !strings.Contains(got, "\n## Key abstractions\n\n$HOME %s \\n back\\slash\n") ||
-		strings.HasSuffix(got, "\n\n") {
-		t.Errorf("(d) err %v spec %q: section not kept verbatim", err, got)
-	}
-	const orig = "## Goal\n\ng\n"
-	got, err = apply(orig, "no heading here\n")
-	if err == nil || got != orig {
-		t.Errorf("(e) err %v spec %q, want refusal and the spec untouched", err, got)
-	}
-}
-
-// A degraded design roast's result confirms nothing because the reporter
-// failed: its keys are unreadable, and the round never reaches Step 1 with
-// empty keys.
 func TestDesignDegradedRoastKeysAreUnreadable(t *testing.T) {
 	steps := append(designThroughCoverage(), roastRound(Degraded, 0, "/records/demo-roast-design-1.md"))
 	w := designWorld(bd.Issue{ID: "l1"})
@@ -1089,7 +1006,6 @@ func TestDesignDegradedRoastKeysAreUnreadable(t *testing.T) {
 func promoIssuesSteps() []wftest.Step {
 	return []wftest.Step{
 		wftest.SubmitAt("RootBrainstorm", brainstormOut{Spec: Spec{Goal: "demo goal"}}),
-		wftest.SubmitAt("KeyAbs", keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends demo.\n"}),
 		wftest.SubmitAt("Decompose", designPlan{EpicID: "e1"}),
 		wftest.SubmitAt("PromoReview", promoOut{Status: promoIssues, Issues: []string{"t1 lacks a spec"}}),
 	}
@@ -1100,7 +1016,7 @@ func TestDesignPromoIssuesRepairThenPromotion(t *testing.T) {
 		wftest.SubmitAt("PromoRepair", designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1", Size: leafSizeForTest()}}}),
 		wftest.SubmitAt("PromoReview", promoOut{Status: promoComplete, Rows: promotionRowsForTest([]string{"c1"})}),
 	)
-	steps = append(steps, designThroughCoverage()[4:]...)
+	steps = append(steps, designThroughCoverage()[3:]...)
 	steps = append(steps, wftest.SubmitAt("GraphJudge", graphProposal{}))
 	w := designWorld(bd.Issue{ID: "l1"})
 	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
@@ -1109,8 +1025,8 @@ func TestDesignPromoIssuesRepairThenPromotion(t *testing.T) {
 		}
 		return designScriptReads(d)
 	})
-	steps[2] = wftest.SubmitAt("Decompose", designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1", Size: leafSizeForTest()}}})
-	steps[3] = wftest.SubmitAt("PromoReview", promoOut{Status: promoIssues, Rows: leafRowsForTest("c1"), Issues: []string{"t1 lacks a spec"}})
+	steps[1] = wftest.SubmitAt("Decompose", designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1", Size: leafSizeForTest()}}})
+	steps[2] = wftest.SubmitAt("PromoReview", promoOut{Status: promoIssues, Rows: leafRowsForTest("c1"), Issues: []string{"t1 lacks a spec"}})
 	tr := runDesign(t, Options{Autonomous: true, SkipPlanRoast: true}, w, steps...)
 
 	if got := tr.Terminal(); got != "DesignReady" {
@@ -1158,7 +1074,6 @@ func TestDesignPromoOffSpecStatusRefusedNotApplied(t *testing.T) {
 	for _, bad := range []promoStatus{"ISSUES", ""} {
 		steps := script(
 			wftest.SubmitAt("RootBrainstorm", brainstormOut{Spec: Spec{Goal: "demo goal"}}),
-			wftest.SubmitAt("KeyAbs", keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends demo.\n"}),
 			wftest.SubmitAt("Decompose", designPlan{EpicID: "e1"}),
 			exhaust(2, wftest.SubmitAt("PromoReview", promoOut{Status: bad, Issues: []string{"x"}})),
 		)
@@ -1326,7 +1241,7 @@ func TestDesignGraphPassAppliesJudgeEdges(t *testing.T) {
 		roastRound(Converged, 0, "/records/demo-roast-design-1.md"),
 		wftest.SubmitAt("GraphJudge", graphProposal{Proposed: 1, Adds: []graphEdge{{Dependent: "e1.2", Blocker: "e1.1", Artifact: "Api"}}}),
 	)
-	steps[3] = wftest.SubmitAt("PromoReview", promoOut{Status: promoComplete, Rows: leafRowsForTest("e1.1", "e1.2")})
+	steps[2] = wftest.SubmitAt("PromoReview", promoOut{Status: promoComplete, Rows: leafRowsForTest("e1.1", "e1.2")})
 	w := designWorld(bd.Issue{ID: "l1"})
 	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		if gateReadArgs(d) != nil {
@@ -1419,7 +1334,7 @@ func TestPromotionLoopRunsOnPastTheOpusBaseline(t *testing.T) {
 	if len(reviews) != 3 || reviews[2].Status != promoIssues || slices.Equal(reviews[1].Issues, reviews[2].Issues) {
 		t.Fatalf("recorded reviews %+v", reviews)
 	}
-	steps := designThroughCoverage()[:3]
+	steps := designThroughCoverage()[:2]
 	steps = append(steps, wftest.SubmitAt("PromoReview", reviews[0]), wftest.SubmitAt("PromoRepair", designPlan{EpicID: "e1"}),
 		wftest.SubmitAt("PromoReview", reviews[1]), wftest.SubmitAt("PromoRepair", designPlan{EpicID: "e1"}),
 		wftest.SubmitAt("PromoReview", reviews[2]))
@@ -1430,7 +1345,7 @@ func TestPromotionLoopRunsOnPastTheOpusBaseline(t *testing.T) {
 			parked = argvStrings(e.Args["argv"])
 		}
 	})
-	tr := runDesignWithParams(t, "", Options{Autonomous: true}, w, map[string]string{DepthParam: "quick"}, append(steps, designThroughCoverage()[4:]...)...)
+	tr := runDesignWithParams(t, "", Options{Autonomous: true}, w, map[string]string{DepthParam: "quick"}, append(steps, designThroughCoverage()[3:]...)...)
 	route := tr.Route()
 	park := slices.Index(route, "super-design/PromoStopWrite")
 	if tr.Terminal() == "DesignStopped" || park < 0 || !slices.Contains(route[park:], "super-design/ApplyPromo") || !slices.Contains(route[park:], "super-design/CoverageRound") {
@@ -1509,7 +1424,7 @@ func TestParkedPromotionFindingsReachCoverageAndTheReport(t *testing.T) {
 		t.Errorf("a repaired (not parked) finding reached the report:\n%s", report)
 	}
 
-	tr := runDesign(t, Options{Autonomous: true}, designWorld(), designThroughCoverage()[:6]...)
+	tr := runDesign(t, Options{Autonomous: true}, designWorld(), designThroughCoverage()[:5]...)
 	found := false
 	for _, r := range tr.Journal() {
 		if r.Kind == wf.JournalInstructionIssued && r.State == "CoverageReview" {

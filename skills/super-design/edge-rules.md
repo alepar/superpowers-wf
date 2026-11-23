@@ -25,7 +25,7 @@ audits them):
 - **An edge you justify with a question instead of an artifact is a seam, not a dependency.**
   Chaining two tasks because nobody has decided which of them owns a piece of data does not answer
   the question — it hands the decision, implicitly, to whichever implementer runs first. Decide it
-  in the spec, or extract it as a seam contract (the coverage loop's `UNOWNED-SEAM` finding) and let
+  in the spec, or admit it under the seam rule below (the coverage loop’s `UNOWNED-SEAM` finding) and let
   both tasks run in parallel against the decided boundary.
 - **Prefer leaf-level edges over epic-level edges.** An epic→epic edge claims every leaf under
   the dependent needs ALL of the blocking epic — and it is invisible to `bd ready` readers of the
@@ -34,3 +34,8 @@ audits them):
   Write the specific leaf→leaf edges the artifacts justify; reserve an epic-level edge for the
   rare case where every leaf genuinely consumes the whole predecessor epic, and say why in the
   dependent epic's description.
+
+
+## Admission before extracting a seam
+
+A shared file, question-edge or missing owner is a prompt to clarify the real artifact and its owner. Before filing any separate contract, name the accepted requirement, show the failure under supported conditions, and say what direct acceptance check was tried. A contract also needs class P (two parallel tasks can choose the exchange incompatibly), V (the check must control a volatile dependency), or N (two required implementations now or repeated dispatch on the same kind in touched call sites). Otherwise give the real artifact one owner, keep the work together, or record the idea as advisory.

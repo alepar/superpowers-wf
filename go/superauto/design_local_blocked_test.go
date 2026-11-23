@@ -27,7 +27,6 @@ import (
 
 type (
 	LocalBrainstorm struct{}
-	LocalKeyAbs     struct{}
 	LocalDecompose  struct{}
 )
 
@@ -44,14 +43,11 @@ type localAgentCase struct {
 
 func localAgentCases() []localAgentCase {
 	spec := wftest.SubmitAt("LocalBrainstorm", brainstormOut{Spec: Spec{Goal: "child"}})
-	abs := wftest.SubmitAt("LocalKeyAbs", keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends Thing."})
 	const why = "the parent's spec does not say what this level owns"
 	return []localAgentCase{
 		{"LocalBrainstorm", nil, wftest.Fail[LocalBrainstorm, brainstormOut](nil, wf.FailBlocked, why), spec,
 			"git", "commit", wf.KeyOf("local-spec", "e1.1")},
-		{"LocalKeyAbs", []wftest.Step{spec}, wftest.Fail[LocalKeyAbs, keyAbsOut](nil, wf.FailBlocked, why), abs,
-			"shell", "run", wf.KeyOf("local-abs-apply", "e1.1")},
-		{"LocalDecompose", []wftest.Step{spec, abs}, wftest.Fail[LocalDecompose, designPlan](nil, wf.FailBlocked, why), wftest.SubmitAt("LocalDecompose", designPlan{EpicID: "e1.1"}),
+		{"LocalDecompose", []wftest.Step{spec}, wftest.Fail[LocalDecompose, designPlan](nil, wf.FailBlocked, why), wftest.SubmitAt("LocalDecompose", designPlan{EpicID: "e1.1"}),
 			"shell", "run", wf.KeyOf("local-tree", "e1.1", "initial")},
 	}
 }
@@ -69,8 +65,8 @@ func TestBlockedLocalAgentSetsTheLevelAside(t *testing.T) {
 	for _, tc := range localAgentCases() {
 		t.Run(tc.name, func(t *testing.T) {
 			w := setAsideWorld()
-			steps := append(append(designThroughCoverage()[:4], tc.before...), tc.blocked)
-			steps = append(append(steps, designThroughCoverage()[4:]...), wftest.SubmitAt("GraphJudge", graphProposal{}))
+			steps := append(append(designThroughCoverage()[:3], tc.before...), tc.blocked)
+			steps = append(append(steps, designThroughCoverage()[3:]...), wftest.SubmitAt("GraphJudge", graphProposal{}))
 			tr := runDesign(t, Options{Autonomous: true, SkipPlanRoast: true}, w, steps...)
 			route := tr.Route()
 			spent := slices.Index(route, "super-design/DescendSpent")
@@ -129,7 +125,7 @@ func stopsAsEnvironment(t *testing.T, tr *wftest.Trace, w *wftest.World) {
 // an autonomous run.
 func TestWriteFaultOnALocalAgentsEdgeStillStops(t *testing.T) {
 	for _, tc := range localAgentCases() {
-		reach := append(append(designThroughCoverage()[:4], tc.before...), tc.done)
+		reach := append(append(designThroughCoverage()[:3], tc.before...), tc.done)
 		t.Run(tc.name+"/the write fails", func(t *testing.T) {
 			w := setAsideWorld()
 			wftest.FailApplyIf(w, func(e wf.ExternalEffect) string {
@@ -159,7 +155,7 @@ func TestBlockedLocalAgentStopsAnAttendedRun(t *testing.T) {
 	for _, tc := range localAgentCases() {
 		t.Run(tc.name, func(t *testing.T) {
 			w := setAsideWorld()
-			steps := append(append(append(designThroughCoverage()[:4], wftest.AnswerAt("TopSplit", string(splitApply))), tc.before...), tc.blocked)
+			steps := append(append(append(designThroughCoverage()[:3], wftest.AnswerAt("TopSplit", string(splitApply))), tc.before...), tc.blocked)
 			tr := runDesign(t, Options{}, w, steps...)
 			stopsAsEnvironment(t, tr, w)
 		})
@@ -189,7 +185,7 @@ func TestSetAsideLevelIsNotASiblingSpec(t *testing.T) {
 		}
 	})
 	blocked := wftest.Fail[LocalBrainstorm, brainstormOut](nil, wf.FailBlocked, "the parent's spec does not say what this level owns")
-	tr := runDesign(t, Options{Autonomous: true, SkipPlanRoast: true}, w, append(designThroughCoverage()[:4], blocked)...)
+	tr := runDesign(t, Options{Autonomous: true, SkipPlanRoast: true}, w, append(designThroughCoverage()[:3], blocked)...)
 	var levels []LocalDesignInput
 	for _, rec := range records(tr, wf.JournalChildSpawned) {
 		var sp wf.ChildSpawnedData
@@ -248,8 +244,8 @@ func setAsideWithFiledChildren(t *testing.T) (*wftest.Trace, *wftest.World) {
 			selected = false
 		}
 	})
-	tc := localAgentCases()[2]
-	steps := append(append(designThroughCoverage()[:4], tc.before...), tc.blocked)
+	tc := localAgentCases()[1]
+	steps := append(append(designThroughCoverage()[:3], tc.before...), tc.blocked)
 	return runDesign(t, Options{Autonomous: true, SkipPlanRoast: true}, w, steps...), w
 }
 
@@ -294,7 +290,7 @@ func TestSetAsideParksTheLevelsFiledChildren(t *testing.T) {
 func TestSetAsideWithNoFiledChildParksNothing(t *testing.T) {
 	w := setAsideWorld()
 	tc := localAgentCases()[0]
-	tr := runDesign(t, Options{Autonomous: true, SkipPlanRoast: true}, w, append(designThroughCoverage()[:4], tc.blocked)...)
+	tr := runDesign(t, Options{Autonomous: true, SkipPlanRoast: true}, w, append(designThroughCoverage()[:3], tc.blocked)...)
 	entries := gateLedgerEntries(w)
 	if len(appliedKeys(w, "park/")) != 0 || len(entries) != 1 || !strings.Contains(entries[0], "no child was filed under it, so none of its work is scheduled") {
 		t.Errorf("parks %v, entries %q, want no park and a gap saying no child was filed: %v", appliedKeys(w, "park/"), entries, tr.Route())

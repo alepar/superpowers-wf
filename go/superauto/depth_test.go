@@ -233,7 +233,7 @@ func TestDepthIsRecordedInRunMD(t *testing.T) {
 		if depth != "" {
 			params[DepthParam] = depth
 		}
-		runDesignWithParams(t, "", Options{Autonomous: true}, w, params, designThroughCoverage()[:4]...)
+		runDesignWithParams(t, "", Options{Autonomous: true}, w, params, designThroughCoverage()[:3]...)
 		if len(got) < 6 || got[4] != "depth" || got[5] != want {
 			t.Errorf("depth %q: run.md effect %v, want depth: %s", depth, got, want)
 		}

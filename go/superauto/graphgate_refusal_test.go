@@ -46,7 +46,6 @@ func TestGraphGateRefusesDecomposeAndRepairOnTheSameAttempt(t *testing.T) {
 	}
 
 	accepted("RootBrainstorm", brainstormOut{Spec: Spec{Goal: "demo goal"}})
-	accepted("KeyAbs", keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends demo.\n"})
 
 	tree = []map[string]any{
 		dumpBead("e1.1", "store", meta(metaOwns, "store.Store")),
@@ -216,7 +215,6 @@ func TestPromotingAnOwnerBeadPassesTheGate(t *testing.T) {
 		t.Fatal(err)
 	}
 	acceptAt(t, h, run, "RootBrainstorm", brainstormOut{Spec: Spec{Goal: "demo goal"}})
-	acceptAt(t, h, run, "KeyAbs", keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends demo.\n"})
 	acceptAt(t, h, run, "Decompose", designPlan{EpicID: "e1", Items: []WorkItem{
 		{Size: leafSizeForTest(), Title: "probes", Owns: []string{"ColorDetector", "SyncOutputProbe"}},
 		{Size: leafSizeForTest(), Title: "restore", Owns: []string{"restore.go"}},
@@ -360,7 +358,6 @@ func TestDecomposeRefusesAnEmptyEpicID(t *testing.T) {
 		t.Fatal(err)
 	}
 	acceptAt(t, h, run, "RootBrainstorm", brainstormOut{Spec: Spec{Goal: "demo goal"}})
-	acceptAt(t, h, run, "KeyAbs", keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends demo.\n"})
 	first := refuseOpenAt(t, h, run, "Decompose", designPlan{Items: []WorkItem{{Size: leafSizeForTest(), Title: "store"}}}, "decompose-epic-id", "epicId is empty")
 	if got := acceptAt(t, h, run, "Decompose", designPlan{EpicID: "e1", Items: []WorkItem{{Size: leafSizeForTest(), Title: "store"}}}); got.Token != first.Token {
 		t.Errorf("accepted on token %q, want the refused attempt's %q", got.Token, first.Token)

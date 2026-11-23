@@ -16,6 +16,9 @@ A deterministic step changed the task tree and the graph gate refused the result
 
 The gate reads the tree back when you return. It refuses a tree that still breaks a rule, one line per break; fix those and return again. The run finds the tree by the label `sp:[ROOT_EPIC_ID]`: an open bead you leave under the root keeps that label, and a bead whose work is dropped is closed; a bead of the tree left open under the root without the label is refused too, by name.
 
+
+**New seam contracts.** Apply seam admission to every separate boundary or abstraction task, regardless of title. Before filing one, record the accepted requirement, observed failure under supported conditions, and direct check tried first. Name P (parallel exchange at risk of incompatible choices), V (a volatile dependency the required check must control), or N (two required implementations or repeated kind dispatch in touched call sites). When that evidence is absent, resolve ownership in existing work or record the suggestion as advisory. For each admitted boundary task, set `seamClass` to `P`, `V`, or `N` in its returned work item and set its bead metadata `sp_seam_class` to the same value.
+
 ## Output
 
 `{"summary": "<one sentence: what you changed, naming any bead outside `scope`>"}`. For new work in obligation-enabled runs, include `items` entries with `id`, `title`, `description`, `blockedBy`, and `obligation`; include `edges` entries with `dependent`, `blocker`, `artifact`, and `obligation`. Each attestation has `requirement`, `failure`, and `directCheck`. If a line cannot be fixed in the tree at all, use the workflow’s blocked hand-back with the line and why.

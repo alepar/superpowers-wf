@@ -45,7 +45,7 @@ func TestRegisteredWorkflowCheck(t *testing.T) {
 			result := wftest.Check(factory, wftest.CheckConfig{MaxRuns: maxRuns, CalibrationConfig: wftest.CalibrationConfig{Corpus: corpora[registration.Def.Name()], Progress: checkerProgress(registration.Def.Name()), Seeds: 4, MaxSteps: maxSteps}})
 			t.Log(result)
 			if registration.Def.Name() == EntrySuperAuto && result.Coverage != nil {
-				addStartupFaultCoverage(t, factory, result.Coverage)
+				addSuperAutoFaultCoverage(t, factory, result.Coverage)
 			}
 			covered := 0
 			if result.Coverage != nil {
@@ -75,9 +75,9 @@ func TestRegisteredWorkflowCheck(t *testing.T) {
 	}
 }
 
-// The bounded search can spend its budget before it probes startup reads.
-// Exercise both routes explicitly and count the transitions the engine took.
-func addStartupFaultCoverage(t *testing.T, factory func() *wftest.Sim, coverage *wftest.FuzzCoverage) {
+// Exercise startup faults the bounded search may miss, including a refused
+// root filing now that it belongs to the brainstorm edge.
+func addSuperAutoFaultCoverage(t *testing.T, factory func() *wftest.Sim, coverage *wftest.FuzzCoverage) {
 	t.Helper()
 	result := wftest.Fuzz(factory, wftest.FuzzConfig{
 		MaxSteps: 1,
@@ -98,6 +98,40 @@ func addStartupFaultCoverage(t *testing.T, factory func() *wftest.Sim, coverage 
 	}
 	coverage.Add(result)
 	t.Log("startup read fault fixture covered degraded plugin lookup and workspace hard stop")
+
+	rootFile := checkRootFilingFault(t, factory)
+	coverage.Add(rootFile)
+	t.Log("root filing fault fixture covered the brainstorm edge's blocked route")
+}
+
+func checkRootFilingFault(t *testing.T, factory func() *wftest.Sim) *wftest.FuzzResult {
+	t.Helper()
+	result := wftest.Fuzz(factory, wftest.FuzzConfig{
+		MaxSteps: 4,
+		Progress: checkerProgress(EntrySuperAuto),
+		Fault: &wftest.FuzzFault{
+			State: "super-design/RootBrainstorm", Adapter: "bd", Op: "create", Class: "effect-adverse",
+		},
+	})
+	if result.Finding != nil || !result.FaultInjected {
+		t.Fatalf("root filing fault fixture: %s", result)
+	}
+	covered := wftest.NewFuzzCoverage(factory, nil)
+	covered.Add(result)
+	if covered.EdgesReached["superauto/super-design/RootBrainstorm/edge[4]"] == 0 {
+		t.Fatalf("root filing failure did not take the brainstorm's blocked route: %s", result)
+	}
+	return result
+}
+
+func TestRootFilingFaultFixture(t *testing.T) {
+	for _, registration := range Registrations() {
+		if registration.Def.Name() == EntrySuperAuto {
+			checkRootFilingFault(t, registeredCheckerFactory(t, registration))
+			return
+		}
+	}
+	t.Fatal("superauto registration is missing")
 }
 
 // Progress fixtures are explicit successful answers, separate from the hostile
@@ -112,7 +146,6 @@ func checkerProgress(entry string) map[string][]json.RawMessage {
 	if entry == EntrySuperAuto || entry == EntrySuperDesign {
 		for name, value := range map[string]any{
 			"RootBrainstorm": brainstormOut{Spec: Spec{Goal: "demo goal"}},
-			"KeyAbs":         keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends demo.\n"},
 			"Decompose":      designPlan{EpicID: "e1"},
 			"PromoReview":    promoOut{Status: promoComplete},
 			"CoverageCanon":  coverageCanonSample, "CoverageReview": coverageReviewSample,

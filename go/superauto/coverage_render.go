@@ -16,9 +16,18 @@ import (
 
 // renderCoverageCanon keeps the requirement ID first for requirements-tally.
 func renderCoverageCanon(r CoverageCanonResult) string {
-	var b strings.Builder
+	var b, archive strings.Builder
 	for _, q := range r.Requirements {
-		fmt.Fprintf(&b, "%s %s\n", q.ID, coverageRowText(q.Source, q.SourceRef, q.Text))
+		row := coverageRowText(q.Source, q.SourceRef, q.Text)
+		if q.archived() {
+			fmt.Fprintf(&archive, "# %s %s\n", q.ID, row)
+			continue
+		}
+		fmt.Fprintf(&b, "%s %s\n", q.ID, row)
+	}
+	if archive.Len() > 0 {
+		b.WriteString("# Archived requirements\n")
+		b.WriteString(archive.String())
 	}
 	return b.String()
 }
@@ -46,7 +55,7 @@ func renderCoverageFindingLines(fs []CoverageFinding) string {
 // renderCoverageReview is the `requirements:` block, then the findings and the
 // NEEDS-SPEC lines.
 func renderCoverageReview(r CoverageReviewResult) string {
-	var b strings.Builder
+	var b, archive strings.Builder
 	b.WriteString("requirements:\n")
 	for _, m := range r.Requirements {
 		ids := "(unmapped)"
@@ -54,12 +63,18 @@ func renderCoverageReview(r CoverageReviewResult) string {
 			ids = strings.Join(m.Tasks, ", ")
 		}
 		if m.ID == "R-new" {
-			fmt.Fprintf(&b, "R-new: %s → %s\n", coverageRowText(m.Source, m.SourceRef, m.Text), ids)
+			row := coverageRowText(m.Source, m.SourceRef, m.Text)
+			if retiredAbstractionSource(m.Source, m.SourceRef) {
+				fmt.Fprintf(&archive, "# archived · R-new: %s → %s\n", row, ids)
+				continue
+			}
+			fmt.Fprintf(&b, "R-new: %s → %s\n", row, ids)
 		} else {
 			fmt.Fprintf(&b, "%s → %s\n", m.ID, ids)
 		}
 	}
 	b.WriteString("\n")
+	b.WriteString(archive.String())
 	b.WriteString(renderCoverageFindingLines(r.Findings))
 	for _, n := range r.NeedsSpec {
 		fmt.Fprintf(&b, "NEEDS-SPEC: %s\n", oneLine(n))
@@ -71,15 +86,19 @@ func renderCoverageReview(r CoverageReviewResult) string {
 // Apply and divergence process only the actionable lines. A real failure must
 // be reported against its own accepted row, even if a draft artifact exposed it.
 func renderCoverageUnion(r CoverageUnionResult, canon CoverageCanonResult) string {
-	draft := make(map[string]bool)
+	draft, archived := make(map[string]bool), make(map[string]bool)
 	for _, q := range canon.Requirements {
-		if q.Source == coverageSourceDesign {
+		if q.archived() {
+			archived[q.ID] = true
+		} else if q.Source == coverageSourceDesign {
 			draft[q.ID] = true
 		}
 	}
-	var actionable, advisory []CoverageFinding
+	var actionable, advisory, history []CoverageFinding
 	for _, f := range r.Findings {
-		if draft[f.Requirement] {
+		if archived[f.Requirement] {
+			history = append(history, f)
+		} else if draft[f.Requirement] {
 			advisory = append(advisory, f)
 		} else {
 			actionable = append(actionable, f)
@@ -90,6 +109,10 @@ func renderCoverageUnion(r CoverageUnionResult, canon CoverageCanonResult) strin
 	b.WriteString(renderCoverageFindingLines(actionable))
 	for _, f := range advisory {
 		b.WriteString("# advisory · ")
+		b.WriteString(renderCoverageFindingLines([]CoverageFinding{f}))
+	}
+	for _, f := range history {
+		b.WriteString("# archived · ")
 		b.WriteString(renderCoverageFindingLines([]CoverageFinding{f}))
 	}
 	return b.String()

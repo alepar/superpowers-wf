@@ -706,13 +706,13 @@ func TestEdgeInventoryRegenerate(t *testing.T) {
 				factory := registeredCheckerFactory(t, reg)
 				result = wftest.Check(factory, cfg)
 				if name == EntrySuperAuto && result.Coverage != nil {
-					addStartupFaultCoverage(t, factory, result.Coverage)
+					addSuperAutoFaultCoverage(t, factory, result.Coverage)
 				}
 			})
 			inv := byDef[name]
 			inv.Sources.Checker = fmt.Sprintf("wftest.Check MaxRuns=%d Seeds=4 MaxSteps=%d (TestRegisteredWorkflowCheck)", runs, steps)
 			if name == EntrySuperAuto {
-				inv.Sources.Checker += "; startup read fault fixture"
+				inv.Sources.Checker += "; startup read and root filing fault fixtures"
 			}
 			if result == nil || result.Coverage == nil {
 				continue

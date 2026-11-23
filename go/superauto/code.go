@@ -1464,6 +1464,63 @@ else
   git branch -D "$br" || exit 1
 fi`
 
+// briefFromBead keeps the retired digest out of both the task brief output and
+// the agent's structured description. Dispatch reads the bead anew so an
+// adopted TaskPrepare can finish its recorded writer without leaking the old
+// description into the instruction.
+func briefFromBead(b bd.Issue) codeBriefOut {
+	return codeBriefOut{ID: b.ID, Title: b.Title, Description: stripAbstractionDigests(b.Description)}
+}
+
+func stripAbstractionDigests(description string) string {
+	if !strings.Contains(description, "abstractions") {
+		return description
+	}
+	lines := strings.SplitAfter(description, "\n")
+	var clean strings.Builder
+scan:
+	for i := 0; i < len(lines); i++ {
+		line := strings.TrimSpace(lines[i])
+		root := line == "<!-- key-abstractions digest: begin -->"
+		local := strings.HasPrefix(line, "<!-- local-key-abstractions: ") && strings.HasSuffix(line, " begin -->")
+		if root || local {
+			end := strings.TrimSuffix(line, " begin -->") + " end -->"
+			for j := i + 1; j < len(lines); j++ {
+				if strings.TrimSpace(lines[j]) == end {
+					i = j
+					continue scan
+				}
+			}
+		}
+		clean.WriteString(lines[i])
+	}
+	return clean.String()
+}
+
+// taskBriefScript removes complete historical abstraction digest blocks.
+// Preserve every other line, including a marker with no matching end.
+const taskBriefScript = `mkdir -p "$(dirname "$1")" && awk '
+{
+	marker = $0
+	sub(/^[[:space:]]+/, "", marker)
+	sub(/[[:space:]]+$/, "", marker)
+	if (end != "") {
+		if (marker == end) { end = ""; pending = "" }
+		else { pending = pending $0 "\n" }
+		next
+	}
+	if (marker == "<!-- key-abstractions digest: begin -->" ||
+	    marker ~ /^<!-- local-key-abstractions: .+ begin -->$/) {
+		end = marker
+		sub(/ begin -->$/, " end -->", end)
+		pending = $0 "\n"
+		next
+	}
+	print
+}
+END { if (end != "") printf "%s", pending }
+' > "$1"`
+
 // taskLeftovers runs taskLeftoversScript for the task in the integration
 // worktree (where git sees every worktree; never the task worktree, which a
 // fresh task does not have yet), with {taskWorktree} resolved against the
@@ -1668,7 +1725,7 @@ func buildTask(requireObligation bool) wf.Child[TaskItem, TaskResult] {
 	// TaskBrief is the start state: it reads the bead the implementer works from.
 	brief := wf.NewCompute[TaskBrief](d, func(c wf.Ctx) (codeBriefOut, error) {
 		b, err := wf.Observed(c, bd.Show(wf.InputOf[TaskItem](c).ID))
-		return codeBriefOut{ID: b.ID, Title: b.Title, Description: b.Description}, err
+		return briefFromBead(b), err
 	})
 	brief.Observes(bd.Show("{id}"))
 	// TaskPrepare names the task worktree and the integration tip it is cut
@@ -1892,14 +1949,18 @@ func buildTask(requireObligation bool) wf.Child[TaskItem, TaskResult] {
 		// this run created; the adapter's effect follows it (taskWorktreeMark).
 		taskWorktreeMark(),
 		git.WorktreeAddOrRecut(wf.KeyOf("task-worktree", "{id}"), "{taskWorktree}", "task-{id}", "{taskBase}"),
-		// The title and description are text: the brief rides stdin (S3a).
-		shell.Effect(wf.KeyOf("task-brief", "{id}"), shell.RunWith("bash", "-c", `mkdir -p "$(dirname "$1")" && cat > "$1"`,
+		// Strip old digests at rendering, including descriptions already in the journal.
+		shell.Effect(wf.KeyOf("task-brief", "{id}"), shell.RunWith("bash", "-c", taskBriefScript,
 			"_", effectRecordPath(taskFile("brief.md"))).WithStdin("# {id}: {title}\n\n{description}\n")))
 	prepare.Then(toImpl)
 
-	// Implement: ALREADY_MERGED is close-only. The prompt carries the task item
-	// and its bead.
-	impl.Spec(tieredPromptFile(taskState(d, "Implement"), SkillPrompt("super-code/implementer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(brief)}, implementerParams()...)...),
+	// Implement: ALREADY_MERGED is close-only. Read the task's current bead
+	// for dispatch, including when its original brief was journaled before adoption.
+	dispatchBrief := wf.ObservedAs("TaskBrief", bd.Show("{id}"), func(b bd.Issue) (string, error) {
+		body, err := json.Marshal(briefFromBead(b))
+		return string(body), err
+	})
+	impl.Spec(tieredPromptFile(taskState(d, "Implement"), SkillPrompt("super-code/implementer-prompt.md"), append([]wf.Input{wf.ChildInput(), dispatchBrief}, implementerParams()...)...),
 		wf.Attempts(2, impl.To(blocker, "implementer failed twice").With(failedAt["Implement"].Inc())).
 			OnClass(wf.Blocked, impl.To(blocker, "implementer blocked").With(blockedAt["Implement"].Inc())),
 		commitSubmissionCheck("head", taskCommitWorktree, func(o codeImplOut) (string, string) {

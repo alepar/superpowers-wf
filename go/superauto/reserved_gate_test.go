@@ -96,7 +96,7 @@ func TestReservedCursorRepairGateDelivery(t *testing.T) {
 		params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", "workdir": "/wt", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}
 		return wftest.New(designHarness(""), wftest.WithAssets(skillsRootFor(t)), wftest.WithParams(params), wftest.WithOptions(Options{Autonomous: true}), wftest.WithWorld(cursorInconsistentWorld()))
 	}
-	report := wftest.CheckReservedGateDelivery(factory, "super-design/CursorRepairHold", "stop", designThroughCoverage()[:4]...)
+	report := wftest.CheckReservedGateDelivery(factory, "super-design/CursorRepairHold", "stop", designThroughCoverage()[:3]...)
 	if report.PositiveControls != 8 || len(report.FixtureGaps) > 0 || len(report.Problems) > 0 {
 		t.Fatal(report)
 	}

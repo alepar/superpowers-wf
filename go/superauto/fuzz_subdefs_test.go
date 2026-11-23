@@ -236,11 +236,11 @@ func TestFuzzLocalDesign(t *testing.T) {
 		},
 		valid: map[string][]any{
 			"LocalBrainstorm":  {brainstormOut{Spec: Spec{Goal: "child"}}},
-			"LocalKeyAbs":      {keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends Thing."}},
 			"LocalDecompose":   {designPlan{EpicID: "child"}},
 			"LocalPromoReview": {promoOut{Status: promoComplete}, promoOut{Status: promoComplete, Rows: promotionRowsForTest([]string{"grandchild"})}, promoOut{Status: promoIssues, Rows: leafRowsForTest("grandchild")}},
 			"LocalRepair":      {designPlan{EpicID: "child"}},
 		},
+		unreachable: map[string]string{"design-local-s1/LocalKeyAbs": legacyKeyAbsEntry},
 	}.run(t)
 }
 
@@ -353,7 +353,6 @@ func TestFuzzDesign(t *testing.T) {
 		},
 		valid: map[string][]any{
 			"RootBrainstorm":  {brainstormOut{Spec: Spec{Goal: "demo goal"}}},
-			"KeyAbs":          {keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends demo.\n"}},
 			"Decompose":       {designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1", Size: leafSizeForTest()}}}},
 			"PromoReview":     {promoOut{Status: promoComplete}, promoOut{Status: promoComplete, Rows: promotionRowsForTest([]string{"c1"})}, promoOut{Status: promoIssues, Rows: leafRowsForTest("c1"), Issues: []string{"t1 lacks a spec"}}},
 			"PromoRepair":     {designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1", Size: leafSizeForTest()}}}},
@@ -381,7 +380,8 @@ func TestFuzzDesign(t *testing.T) {
 			"super-design/ScopeSizeGateRepair":                         "fixture limit: the sound fixture tree never refuses after a size repair; that refusal is exercised by TestScopeSizeRepairGraphRefusal",
 			"super-design/ScopeReason":                                 "the small fixed tree stays within scope budgets; exceeded-budget routes are exercised by TestScopeFlatTreeWaitsForPersonInEveryMode and TestReservedScopeGateDelivery",
 			"super-design/design-local-s1/LocalBrainstorm":             "the plain design world has no needs-design epic to descend into; fuzzed by TestFuzzLocalDesign",
-			"super-design/design-local-s1/LocalKeyAbs":                 "as LocalBrainstorm",
+			"super-design/KeyAbs":                                      legacyKeyAbsEntry,
+			"super-design/design-local-s1/LocalKeyAbs":                 legacyKeyAbsEntry,
 			"super-design/design-local-s1/LocalDecompose":              "as LocalBrainstorm",
 			"super-design/design-local-s1/LocalPromoReview":            "as LocalBrainstorm",
 			"super-design/design-local-s1/LocalRepair":                 "as LocalBrainstorm",

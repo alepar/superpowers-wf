@@ -1,10 +1,14 @@
 {
  "definition": "superdesign",
- "hash": "sha256:0cedc5538f22f35a",
+ "hash": "sha256:40b2b9c5cb53a8d8",
  "agents": {
   "total": 72,
-  "noStub": 41,
-  "withStubs": 31
+  "noStub": 39,
+  "withStubs": 31,
+  "unreachable": [
+   "superdesign/super-design/KeyAbs",
+   "superdesign/super-design/design-local-s1/LocalKeyAbs"
+  ]
  },
  "ranking": [
   {
@@ -58,10 +62,10 @@
    ]
   },
   {
-   "edge": "superdesign/super-design/CoverageRetainDecision/edge[1]",
-   "from": "superdesign/super-design/CoverageRetainDecision",
+   "edge": "superdesign/super-design/CoverageParkDecision/edge[1]",
+   "from": "superdesign/super-design/CoverageParkDecision",
    "to": "CoverageDispositionBaseline",
-   "label": "retain answer recorded",
+   "label": "park answer recorded",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,

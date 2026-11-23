@@ -129,7 +129,7 @@ func TestNetworkFactReachesDesignPrompts(t *testing.T) {
 	w := designWorld()
 	params := map[string]string{"slug": "demo", "records": "/records", NetworkParam: "unavailable", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "workdir": "/wt"}
 	tr := wftest.New(designHarness(""), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootFor(t)), wftest.WithParams(params),
-		wftest.WithWorld(w), wftest.WithTB(t)).Run(designThroughCoverage()[:3]...)
+		wftest.WithWorld(w), wftest.WithTB(t)).Run(designThroughCoverage()[:2]...)
 	seen := map[string]bool{}
 	for _, r := range records(tr, wf.JournalInstructionIssued) {
 		p := issuedAt(t, r).Prompt
