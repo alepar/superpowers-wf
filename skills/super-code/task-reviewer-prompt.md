@@ -101,14 +101,15 @@ Read source with `git show [HEAD]:<path>`. If a filesystem view is necessary, us
 review-owned detached worktree at [HEAD], with its path recorded in [REVIEW_FILE]. This resource
 is the additional permitted write target. Never switch or restore the caller checkout.
 
-## Test evidence
+## Acceptance evidence
 
-You need not run tests; run a focused one when it settles a doubt. The epic's full suite runs once
-at its end, so the implementer ran only the tests relevant to this task: "the full suite was not
-run" is not a finding; missing targeted tests are.
-Judge whether the tests cover the task's acceptance criteria. The report's test command and output
-show what ran. Missing test output is a Minor note, unless you have a concrete reason to think the
-change is untested: that is Important. Warnings in the output are Minor.
+A passing test or a recorded command run that exercises the criterion can verify acceptance.
+Check the command, configuration and result against the criterion on the reviewed source.
+Use build or type-check evidence for criteria those commands verify. The tests the brief
+explicitly requires still apply. You need not rerun checks when retained evidence settles
+the criterion. Run a focused check when it settles a doubt.
+The epic runs the full suite once at its end. Missing output is Minor when the remaining
+evidence establishes the result. Warnings in the output are Minor.
 The report's optional `evidence` array records `sourceTree` (full tested Git tree hash), `command`,
 `configuration` (string), `outcome` (`pass|fail|unavailable`), `location` and `kind`
 (`live|simulated|fallback`). Example with an illustrative hash:
@@ -132,15 +133,17 @@ Important when the leaked process is a daemon or server, or when it survived bei
 1. Spec: a requirement the diff doesn't implement (Missing), a feature built the wrong way
    (Misunderstood), or unrequested work that adds risk or behavior the task did not want (Extra).
    A seam, helper, fixture or test change the task needed is not Extra. If the brief lists several
-   files, a listed file with no change is worth one look. A requirement you cannot verify from the
-   diff alone is a ⚠️ item; don't widen your search for it.
+   files, a listed file with no change is worth one look. If the diff and focused evidence leave
+   a requirement uncertain, record it as a ⚠️ item and keep the review scoped to the change.
 2. Correctness later tasks depend on: wrong or fragile behavior, swallowed errors, tests that assert
-   nothing.
+   nothing. Check whether the change follows the codebase's established patterns.
 3. Reachability, when the task touches a shared boundary, an authority check, a durability
    primitive, or retires something: trace one caller from a real entrypoint to the new code, and
    search for sibling call sites still on the superseded form. A tested wrapper nothing calls, or a
    fix applied to one of two call sites, is Important.
-4. An acceptance criterion of the brief that no test can fail on is untested: Important.
+4. A missing test explicitly required by the brief is Important. For execution evidence,
+   apply the host limitations above. Any remaining acceptance criterion without a check
+   that exercises it is Important.
 
 ## A failure another task introduced
 
@@ -155,7 +158,7 @@ tell, and zero-based indices into this reply's evidence array (`observed`, `runB
 - **Critical:** breaks the task's requirements, or corrupts behavior or data other code depends on —
   including a path that loses or overwrites user data.
 - **Important:** the task can't be relied on until it is fixed: a missed requirement, incorrect or
-  fragile behavior, an untested acceptance criterion, a test changed to pass over a product defect,
+  fragile behavior, an acceptance criterion without focused evidence, a test changed to pass over a product defect,
   or output that silently drops, truncates or alters input the task must preserve. If the plan or brief
   explicitly mandates something this rubric calls a defect, report it as Important and label it
   plan-mandated.

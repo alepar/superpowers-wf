@@ -205,6 +205,30 @@ func TestLocalBrainstormAndScopePromptBoundaries(t *testing.T) {
 	}
 }
 
+func TestBoundedAcceptanceAndSpecChecks(t *testing.T) {
+	skills, _ := promptLintFiles(t)
+	for _, tc := range []struct {
+		file string
+		want []string
+	}{
+		{"super-code/implementer-prompt.md", []string{"tests the brief explicitly requires", "record the command, configuration and result"}},
+		{"super-code/task-reviewer-prompt.md", []string{"test or a recorded command run that exercises the criterion", "tests the brief explicitly requires", "follows the codebase's established patterns"}},
+		{"super-design/descend-prompt.md", []string{"Step 3 replaces the brainstorming skill's pre-commit walk-through and commit"}},
+		{"brainstorming/SKILL.md", []string{"whole design fits a single implementation plan", "End the walk-through after one pass", "affected outcome paths once", "requirement wording is unchanged"}},
+	} {
+		raw, err := os.ReadFile(filepath.Join(skills, tc.file))
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := strings.Join(strings.Fields(string(raw)), " ")
+		for _, want := range tc.want {
+			if !strings.Contains(text, want) {
+				t.Errorf("%s lacks %q", tc.file, want)
+			}
+		}
+	}
+}
+
 func TestPromptBodiesSelfContained(t *testing.T) {
 	skills, files := promptLintFiles(t)
 	if len(files) < 20 {

@@ -14,7 +14,7 @@ stops and hand-offs do not end the step.
 
 ## Procedure
 
-1. Invoke the `brainstorming` skill on the goal with the handed-in context. Use its design and self-review guidance with this unit's bounded-spec procedure in place of the caller-invoked architectural default. A bounded change can have a short design in the existing flow. The unit still writes and commits a spec so the workflow can review it before planning.
+1. Invoke the `brainstorming` skill on the goal with the handed-in context. Use its design guidance with this unit's bounded-spec procedure in place of the caller-invoked architectural default. A bounded change can have a short design in the existing flow. The unit still writes and commits a spec so the workflow can review it before planning.
 2. Choose the design mode. When `options.autonomous` or `options.planOneShot` is true, use the one-shot mode: ask the human nothing, reason alone, identify every decision point, propose options for each, pick one and write the whole spec in one pass. Otherwise use the interactive mode and ask the human the brainstorming skill's questions.
 3. Write the spec to `[SPEC_FILE_PATH]`. Its `## Goal` section states the goal of this run.
 4. Requirement baseline. When the run input carries the human's literal request (and any requirements the human approved before launch), the spec carries them in a `## Requirement baseline` section after `## Goal`:
@@ -22,9 +22,12 @@ stops and hand-offs do not end the step.
    - `### Human request`: the words verbatim, every line prefixed `> `;
    - `### Requirements`: one line per approved outcome, `- B<n> · "<the human's words>" · source: <where>`;
    - `### Human scope changes`: `- none` until a human changes scope.
-   Only words a human said or approved go in, never an agent's gloss or spec text no human approved. Without handed-in words, the spec has no such section. Confirm the section is present before you finish.
+   Only words a human said or approved go in, never an agent's gloss or spec text no human approved. Without handed-in words, the spec has no such section.
    Keep research suggestions identified as proposals. Walk the smallest path through the existing code, including any supported fallback that could change the outcome. Adopt an optional mechanism only if you can show a worked case where that path fails a stated requirement and the mechanism addresses that failure. Write acceptance for the observable requirement, including meaningful examples when required.
-5. Run the brainstorming skill's self-review of the spec, then commit it in `[REPO_ROOT]` (the spec file only).
+5. **Root spec walk-through.** Before committing, check that the spec states the run's goal and
+   preserves any supplied requirement baseline verbatim. Walk each accepted outcome through the
+   design once. Keep the acceptance checks this run can make and record each unavailable check
+   as a limitation. Fix mismatches found in this pass, then commit the spec file in `[REPO_ROOT]`.
 6. Leave the adversarial review, planning and any human review of the committed spec to the
    run. Use the existing integration worktree.
 

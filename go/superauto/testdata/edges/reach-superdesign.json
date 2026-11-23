@@ -1,10 +1,10 @@
 {
  "definition": "superdesign",
- "hash": "sha256:40b2b9c5cb53a8d8",
+ "hash": "sha256:a399872a89e481f3",
  "agents": {
   "total": 72,
-  "noStub": 39,
-  "withStubs": 31,
+  "noStub": 40,
+  "withStubs": 30,
   "unreachable": [
    "superdesign/super-design/KeyAbs",
    "superdesign/super-design/design-local-s1/LocalKeyAbs"
@@ -62,10 +62,10 @@
    ]
   },
   {
-   "edge": "superdesign/super-design/CoverageParkDecision/edge[1]",
-   "from": "superdesign/super-design/CoverageParkDecision",
+   "edge": "superdesign/super-design/CoverageStopDecision/edge[1]",
+   "from": "superdesign/super-design/CoverageStopDecision",
    "to": "CoverageDispositionBaseline",
-   "label": "park answer recorded",
+   "label": "stop answer recorded",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
@@ -251,18 +251,6 @@
    "unblocks": 1,
    "agents": [
     "superdesign/super-design/PromoGateRepair"
-   ]
-  },
-  {
-   "edge": "superdesign/super-design/PromoRoundOpen/edge[3]",
-   "from": "superdesign/super-design/PromoRoundOpen",
-   "to": "PromoStepBack",
-   "label": "ISSUES at the cycle's step-back round: regenerate the decomposition",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superdesign/super-design/PromoStepBack"
    ]
   },
   {

@@ -98,7 +98,10 @@ in order. Apply the caller instructions when another skill invoked you.
 2. **Ask clarifying questions** — one at a time, the ones that matter
 3. **Present the design in chat** — give your human partner the approach, files touched, and testing so they can decide whether to approve
 4. **Get approval** — wait for an explicit yes to the design
-5. **Implement** — build what the approved design covers through the normal development workflow (TDD applies)
+5. **Implement** — build what the approved design covers. Run the focused check that exercises
+   the approved change. Add or update a test when needed to demonstrate a required behavior.
+   After a correction, repeat only the affected check. Stop checking when it supports the
+   approved result. Report any evidence you cannot obtain and why.
 
 **Architectural:**
 1. **Start an isolated worktree** — before writing the spec or any files, ensure an isolated worktree via `superpowers:using-git-worktrees`. The spec and all work live there.
@@ -107,8 +110,8 @@ in order. Apply the caller instructions when another skill invoked you.
 4. **Ask clarifying questions** *(Mode A only)* — follow the questioning guidance in Design Modes
 5. **Propose 2-3 approaches** — with trade-offs and your recommendation *(Mode A presents these to the user; Mode B decides alone)*
 6. **Present design** *(Mode A only)* — in sections scaled to their complexity, get user approval after each section
-7. **Write the spec** — save, index, and commit it as described in "After the Design"
-8. **Spec self-review** — quick inline check for placeholders, contradictions, ambiguity, scope (see below)
+7. **Write the spec** — save and index it as described in "After the Design"
+8. **Check and commit the spec** — use the spec walk-through below, then commit the spec and index
 9. **User reviews written spec** *(Mode B only)* — ask the user to review the spec file before proceeding. Mode A skips this: you reviewed section by section as you went
 10. **Offer adversarial review** *(optional)* — offer to run `superpowers:super-roast` on the spec before implementation; on a confirmed-findings verdict (Blocking/Should-fix) loop back to revise the spec; on a **clean** verdict with no qualifier, or if declined, continue; on a **clean** verdict carrying `[low coverage]` or `[panel-capped: N unverified]`, surface the qualifier and let the user decide whether to proceed or dig further (see "Adversarial Review" below)
 11. **Transition to planning** — invoke `superpowers:writing-plans` to create the implementation plan. Planning is the sole handoff for a direct architectural run.
@@ -159,17 +162,15 @@ architectural path.
   > *As this design is implemented and iterated on — bug fixes, adjustments, anything that diverged from the assumptions above — append a dated note here, whether or not a formal debugging skill was used.*
 - Add a row for the new spec to `docs/superpowers/specs/INDEX.md` with status `draft` (date · title · relative link · one-line summary · status · tags). If the index is absent, create it with a purpose line, the status values `draft`, `implemented`, and `superseded-by: <file>`, and a table with the columns Date | Title | Spec | Summary | Status | Tags.
 - Use elements-of-style:writing-clearly-and-concisely skill if available
-- Commit the design document and `INDEX.md` to git
 
-**Spec Self-Review:**
-After writing the spec document, look at it with fresh eyes:
-
-1. **Placeholder scan:** Any "TBD", "TODO", incomplete sections, or vague requirements? Fix them.
-2. **Internal consistency:** Do any sections contradict each other? Does the architecture match the feature descriptions?
-3. **Scope check:** Is this focused enough for a single implementation plan, or does it need decomposition?
-4. **Ambiguity check:** Could any requirement be interpreted two different ways? If so, pick one and make it explicit.
-
-Fix any issues inline. No need to re-review — just fix and move on.
+**Spec walk-through:**
+Walk each accepted outcome through the design once from its entry point to the expected
+result. Fix any placeholder, contradiction, ambiguous requirement or scope gap that would
+prevent the planner from carrying out that path. Check that each acceptance item can run
+in the available environment, and record checks that need an unavailable host as limitations.
+Check whether the whole design fits a single implementation plan. If independent subsystems
+need separate plans, use the decomposition guidance above before committing.
+End the walk-through after one pass and the fixes it identified.
 
 **Mode B Spec Structure:**
 Write the Mode B spec for a reader who needs to approve the design from the document alone. Give each section enough detail to support that decision.
@@ -186,14 +187,16 @@ In Mode B the user has not seen the design until now, so ask them to review the 
 
 > "Spec written and committed to `<path>`. Please review it and let me know if you want to make any changes before we start writing out the implementation plan."
 
-Wait for the user's response. If they request changes, make them and re-run the spec review loop. Only proceed once the user approves.
+Wait for the user's approval. If they request changes, make them and walk the affected
+outcome paths once, including paths whose requirement wording is unchanged. Resolve any
+mismatches in those paths before asking for review again.
 
 In Mode A, skip this gate — you already reviewed the design with the user section by section. Proceed directly to the adversarial review offer.
 
 **Adversarial Review (optional):**
 
-After the spec is written and self-reviewed, before transitioning to implementation, offer the user a deeper, adversarial review of the spec:
+After the spec walk-through and commit, before transitioning to implementation, offer the user a deeper, adversarial review of the spec:
 
 > "Want me to run super-roast on this spec before we implement? It runs adversarial critics + a judge panel to surface gaps and unverified load-bearing assumptions that need a spike first."
 
-This is opt-in — the inline self-review already happened; `super-roast` is the heavyweight pass for designs where getting it wrong is expensive. If the user accepts, use `superpowers:super-roast` on the spec file. On a **Blocking** or **Should-fix** verdict (confirmed findings), revise the spec to address them — a finding's `fix-shape hint` may itself suggest a spike — then proceed. On a **clean** verdict with **no qualifier**, or if the user declines, continue to implementation. On a **clean** verdict carrying `[low coverage]` or `[panel-capped: N unverified]`, do **not** auto-proceed: the qualifier means the run itself was degraded (a dead scout, incomplete judging, or no findings on a non-trivial artifact) rather than that the spec was cleared. Surface the qualifier to the user verbatim and let them decide whether to proceed anyway or dig further (e.g. re-run, or accept the residual risk). Do not let `super-roast` block trivial designs — it's an offer, not a requirement.
+This is opt-in. The spec walk-through already checked the design. `super-roast` is the heavyweight pass for designs where getting it wrong is expensive. If the user accepts, use `superpowers:super-roast` on the spec file. On a **Blocking** or **Should-fix** verdict (confirmed findings), revise the spec to address them — a finding's `fix-shape hint` may itself suggest a spike — then proceed. On a **clean** verdict with **no qualifier**, or if the user declines, continue to implementation. On a **clean** verdict carrying `[low coverage]` or `[panel-capped: N unverified]`, do **not** auto-proceed: the qualifier means the run itself was degraded (a dead scout, incomplete judging, or no findings on a non-trivial artifact) rather than that the spec was cleared. Surface the qualifier to the user verbatim and let them decide whether to proceed anyway or dig further (e.g. re-run, or accept the residual risk). Do not let `super-roast` block trivial designs — it's an offer, not a requirement.

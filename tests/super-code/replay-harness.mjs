@@ -1056,21 +1056,25 @@ async function main() {
 
   scenario('templates: implementer and reviewer carry the D4 contract')
   {
-    check(/Run the final test before committing/.test(implementerTemplate)
+    check(/Run the final acceptance check before committing/.test(implementerTemplate)
       && /git status --short/.test(implementerTemplate)
       && /Finish commits, the report and the result before submitting/.test(implementerTemplate),
-    'implementer: test before committing, clean tree and report before submit')
+    'implementer: check acceptance before committing, clean tree and report before submit')
     {
       const commitSec = implementerTemplate.split('## Commit')[1]?.split('\n## ')[0] ?? ''
       check(/unless step 0 reported stacked/.test(commitSec) && commitSec.includes('`git rebase [INTEGRATION_BRANCH]`') && commitSec.includes('`git merge-base [INTEGRATION_BRANCH] HEAD`') && /A stacked branch is never rebased/.test(commitSec), 'implementer: an unstacked task rebases onto the integration tip after committing and reports the new merge-base; a stacked one does not', commitSec)
-      check(/moved past \[BASE\], re-run step 3's tests/.test(commitSec) && /git rebase --abort/.test(commitSec), 'implementer: tests re-run only when the tip moved; an unresolvable rebase is aborted and reported')
+      check(/moved past \[BASE\], re-run step 3's checks/.test(commitSec) && /git rebase --abort/.test(commitSec), 'implementer: checks re-run only when the tip moved; an unresolvable rebase is aborted and reported')
       check(/Commit as in "Commit", without its rebase/.test(implementerTemplate), 'fix pass: commits without the rebase')
     }
     check(/bd comments \[TASK_ID\]/.test(implementerTemplate), 'implementer: reads recorded clarifications')
     check(/No one can answer questions during this run/.test(implementerTemplate) && !/Ask them now/.test(implementerTemplate) && !/Don't guess/.test(implementerTemplate), 'implementer: unattended default reading, no ask-now / no-guess')
-    check(/whole suite runs once/.test(implementerTemplate) && /command and output/.test(implementerTemplate), 'implementer: task-relevant tests once, command + output in the report')
+    check(/whole\s+suite runs once/.test(implementerTemplate) && /command and output/.test(implementerTemplate), 'implementer: task-relevant tests once, command + output in the report')
     check(/## Fix pass/.test(implementerTemplate) && /smallest change/.test(implementerTemplate) && /Declined/.test(implementerTemplate), 'implementer: fix pass with smallest change and declines')
-    check(/You are read-only/.test(reviewerTemplate) && /need not run tests/.test(reviewerTemplate), 'reviewer: read-only, no test re-run required')
+    check(/You are read-only/.test(reviewerTemplate) && /need not rerun checks/.test(reviewerTemplate),
+      'reviewer: read-only, no test re-run required')
+    check(/Run a focused check when it settles a doubt/.test(reviewerTemplate)
+      && /The epic runs the full suite once at its end/.test(reviewerTemplate),
+    'reviewer: focused checks are allowed and the epic runs the full suite once at the end')
     check(/CLEAN when there is no ❌ item and no Critical or Important issue/.test(reviewerTemplate), 'reviewer: one CLEAN/NEEDS_FIX mapping')
     check(reviewerTemplate.indexOf('**Issues:**') < reviewerTemplate.indexOf('**Strengths:**'), 'reviewer: strengths after issues')
   }

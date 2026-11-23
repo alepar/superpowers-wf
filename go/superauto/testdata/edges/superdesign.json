@@ -1,6 +1,6 @@
 {
  "definition": "superdesign",
- "hash": "sha256:40b2b9c5cb53a8d8",
+ "hash": "sha256:a399872a89e481f3",
  "sources": {
   "journals": [
    "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
@@ -30475,7 +30475,14 @@
    "kind": "compute",
    "output": "ledgerDecidedOut",
    "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superdesign/super-design/redesign-cycle/LedgerSpentKeep",
+    "path": "Design#1/Amend#1",
+    "outputRef": "r1-sol-ha/repo/.superpowers/state/superauto/runs/superauto-645de1938cbe/journal.jsonl@1951 (62060 bytes, sha256:40209e2f0a1bf8e7)"
+   },
    "defaultEdge": "superdesign/super-design/redesign-cycle/LedgerSpentKeep/edge[3]",
+   "defaultSource": "recorded via superauto/super-design/redesign-cycle/LedgerSpentKeep",
    "edges": [
     {
      "id": "superdesign/super-design/redesign-cycle/LedgerSpentKeep/edge[0]",
@@ -33605,7 +33612,7 @@
     "op": "compute",
     "state": "superdesign/super-design/redesign-cycle/AmendVerificationItems",
     "path": "Design#1/Amend#1",
-    "outputRef": "r14-terra/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@1578 (53459 bytes, sha256:04c7748c1e399e42)"
+    "outputRef": "r1-sol-ha/repo/.superpowers/state/superauto/runs/superauto-645de1938cbe/journal.jsonl@1915 (154889 bytes, sha256:10e72dee29d9eca0)"
    },
    "defaultEdge": "superdesign/super-design/redesign-cycle/AmendVerificationItems/edge[0]",
    "defaultSource": "recorded via superauto/super-design/redesign-cycle/AmendVerificationItems",

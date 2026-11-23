@@ -1,10 +1,10 @@
 {
  "definition": "superauto",
- "hash": "sha256:2eafe735ff96dc9b",
+ "hash": "sha256:4faf53a7ad588a95",
  "agents": {
   "total": 127,
-  "noStub": 71,
-  "withStubs": 54,
+  "noStub": 72,
+  "withStubs": 53,
   "unreachable": [
    "superauto/super-design/KeyAbs",
    "superauto/super-design/design-local-s1/LocalKeyAbs"
@@ -625,18 +625,6 @@
    "unblocks": 1,
    "agents": [
     "superauto/super-design/PromoGateRepair"
-   ]
-  },
-  {
-   "edge": "superauto/super-design/PromoRoundOpen/edge[3]",
-   "from": "superauto/super-design/PromoRoundOpen",
-   "to": "PromoStepBack",
-   "label": "ISSUES at the cycle's step-back round: regenerate the decomposition",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-design/PromoStepBack"
    ]
   },
   {
@@ -1651,13 +1639,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/LedgerCheck",
-      "output": {
-       "route": "decide",
-       "decide": [
-        "\u003centry id\u003e"
-       ]
-      },
-      "partial": true
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@7941 (33675 bytes, sha256:0cb4cc4cd3374ea9)"
      }
     },
     {

@@ -99,17 +99,17 @@ Work in [WORKTREE] (branch `[BRANCH]`, cut from `[INTEGRATION_BRANCH]`).
    continue; the base you found is [BASE] below.
 1. Read the current bead and comments as above, then the brief at [BRIEF_FILE]: the task's section of the plan, with files to touch, acceptance
    criteria, and steps.
-2. Implement what the task specifies, plus what it needs to build and be tested, with tests (TDD
-   when the brief says so).
-3. Run the tests relevant to this task: the ones covering the files you changed and the brief's
-   acceptance criteria. If you changed the behavior or signature of a function other code calls,
-   also run the tests covering those callers (grep its call sites). The whole suite runs once at the
-   end of the epic; run it yourself only when the task cannot be checked otherwise, and say so. Iterate
-   with focused runs, and keep the command and output of your final run for the report. Run them
-   under the temp-state rule and the leak check your dispatch gives as PROCESSES AND TEMP STATE.
-4. Self-review your diff against the brief (see "Self-review"), fix what you find, and re-run the
-   relevant tests if you changed anything.
-5. Select the completion kind below, then write the report and return.
+2. Implement what the task specifies, plus what it needs to build and be checked. Keep the tests
+   the brief explicitly requires. Add or update other tests when needed to demonstrate required
+   behavior. Use TDD when the brief calls for it.
+3. **Task acceptance check.** Use the narrowest checks that exercise the changed code and the
+   brief's acceptance criteria. Include checks for affected callers when a function's behavior or
+   signature changes. The whole suite runs once at the end of the epic. Run it yourself only when the task cannot be checked
+   otherwise, and say so. Run checks under the temp-state rule and PROCESSES AND TEMP STATE.
+   Fix failures caused by the change and repeat the affected check if its inputs change.
+   Finish when the focused checks pass or you have explained any pre-existing failures and
+   environment limits as described below. Keep the final command and output for the report.
+4. Select the completion kind below, then write the report and return.
 
 ## Scope
 
@@ -124,9 +124,10 @@ Do the work yourself; a task review is already scheduled after you report.
 
 ## Tests and verification
 
-- A real check is a test run that exercises the change. Where no test covers it, use the project's
-  build or type-check, or run the changed command. A syntax-only check, or a command that failed to
-  start, is not a real check.
+- Use an existing test where it exercises the criterion. Otherwise run a command that
+  demonstrates the expected behavior, or use a build or type-check for a criterion it can
+  verify. For each check, record the command, configuration and result. A syntax-only check or
+  a command that failed to start supplies no behavior evidence.
 - If the only thing stopping a test run is missing declared dependencies, install them with the
   project's own package manager and lockfile (never sudo, never the system package manager).
 - If no real check can run here, still report IMPLEMENTED, and name the check you could not run and
@@ -146,12 +147,6 @@ Do the work yourself; a task review is already scheduled after you report.
   (`git worktree add --detach <temp root>/base [BASE]`, run only that test there, then
   `git worktree remove <temp root>/base`).
 
-## Self-review
-
-Re-read your diff against the brief: every requirement implemented, anything extra listed, existing
-patterns followed, and tests that cover the acceptance criteria and the task's edge cases by
-exercising real behavior rather than mocks.
-
 ## Completion kind
 
 If the current task acceptance explicitly permits verification without delivered changes and
@@ -167,7 +162,8 @@ and the Commit steps below.
 
 ## Commit
 
-Run the final test before committing. Finish the steps below before you write the report.
+Run the final acceptance check before committing. Reuse step 3's result for unchanged source.
+Finish the steps below before you write the report.
 Commit on `[BRANCH]` in [WORKTREE].
 Commit messages follow the commit rules in the repository's instruction files (AGENTS.md, CLAUDE.md, CONTRIBUTING)
 and the brief's Global Constraints; where they conflict with a harness's default attribution or trailer
@@ -175,7 +171,7 @@ instruction, the project rule wins. Then, unless step 0 reported stacked,
 rebase onto the current integration tip, `git rebase [INTEGRATION_BRANCH]` in [WORKTREE], so the
 branch merges cleanly and tasks that build on it start from current code. Resolve any conflicts
 keeping both sides' intent; if you can't, `git rebase --abort` and say so under "Concerns". If
-[INTEGRATION_BRANCH] had moved past [BASE], re-run step 3's tests on the rebased branch: that is
+[INTEGRATION_BRANCH] had moved past [BASE], re-run step 3's checks on the rebased branch: that is
 your final run for the report; fix and commit anything it shows. Your base is now
 `git merge-base [INTEGRATION_BRANCH] HEAD`; report that. A stacked branch is never rebased here: it
 carries its parents' unmerged commits, and its merge replays only its own. Then check
@@ -244,8 +240,8 @@ workspace reserved for the reviewer. The reviewer uses the report and diff to ju
 Give the outcome first, then enough detail to support the review.
 
 - What you implemented, what remains unfinished and why, or what you attempted if blocked
-- Tests: the exact command of your final run and its output (the relevant excerpt, including the
-  summary line). The reviewer relies on the report for the evidence of your test runs.
+- Acceptance checks: the exact commands, configurations and results for the final checks.
+  Include the relevant output that shows what each check verified.
 - `evidence`: retain source-bound check records in the report and return the same array in the
   structured reply. Each record carries `sourceTree` (the full tested Git tree hash), `command`,
   `configuration` (a concrete string; `default` when no options apply), `outcome`
