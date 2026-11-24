@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
@@ -33,6 +34,7 @@ type fuzzSuite struct {
 	known       map[string]string
 	seeds       int
 	maxSteps    int
+	workers     int
 }
 
 // writeRepairPrompt gives a stub skills root the graph gate repair's prompt,
@@ -171,27 +173,54 @@ func (s fuzzSuite) run(t *testing.T) {
 	// The full checker is required for each registered entry in
 	// TestRegisteredWorkflowCheck. These scenario tests retain hostile fuzzing.
 
+	type seedRun struct {
+		factory func() *wftest.Sim
+		config  wftest.FuzzConfig
+		result  *wftest.FuzzResult
+	}
 	hits := map[string]int{}
-	for seed := int64(0); seed < int64(s.seeds); seed++ {
-		factory := s.factoryFor(seed)
-		var extra map[string][]any
-		if s.validFor != nil {
-			extra = s.validFor(seed)
-		}
-		config := wftest.FuzzConfig{Seed: seed, MaxSteps: s.maxSteps, Valid: encode(repairs, s.valid, extra)}
-		// Every fourth seed is gentle, so a long chain is followed to its end;
-		// the rest keep the default hostile mix.
-		if seed%4 == 3 {
-			config.FailPercent, config.SchemaPercent = 5, 20
-		}
-		result := wftest.Fuzz(factory, config)
-		if f := result.Finding; f != nil {
-			if _, ok := s.known[f.Site()]; !ok {
-				t.Fatal(result.Minimize(factory).String())
+	workers := max(1, s.workers)
+	for first := 0; first < s.seeds; first += workers {
+		batch := make([]seedRun, min(workers, s.seeds-first))
+		for i := range batch {
+			seed := int64(first + i)
+			factory := s.factoryFor(seed)
+			var extra map[string][]any
+			if s.validFor != nil {
+				extra = s.validFor(seed)
 			}
-			hits[f.Site()]++
+			config := wftest.FuzzConfig{Seed: seed, MaxSteps: s.maxSteps, Valid: encode(repairs, s.valid, extra)}
+			// Every fourth seed is gentle, so a long chain is followed to its end.
+			if seed%4 == 3 {
+				config.FailPercent, config.SchemaPercent = 5, 20
+			}
+			batch[i] = seedRun{factory: factory, config: config}
 		}
-		coverage.Add(result)
+		if len(batch) == 1 {
+			run := &batch[0]
+			run.result = wftest.Fuzz(run.factory, run.config)
+		} else {
+			var group sync.WaitGroup
+			for i := range batch {
+				run := &batch[i]
+				group.Go(func() { run.result = wftest.Fuzz(run.factory, run.config) })
+			}
+			group.Wait()
+		}
+		// Judge each batch in seed order so parallel completion cannot select
+		// a different first failing seed or change coverage aggregation.
+		for _, run := range batch {
+			if run.result == nil {
+				t.Fatalf("fuzz seed %d did not return a result", run.config.Seed)
+			}
+			if f := run.result.Finding; f != nil {
+				if _, ok := s.known[f.Site()]; !ok {
+					t.Fatal(run.result.Minimize(run.factory).String())
+				}
+				hits[f.Site()]++
+			}
+			coverage.Add(run.result)
+		}
 	}
 
 	for site, n := range hits {
@@ -240,7 +269,10 @@ func TestFuzzLocalDesign(t *testing.T) {
 			"LocalPromoReview": {promoOut{Status: promoComplete}, promoOut{Status: promoComplete, Rows: promotionRowsForTest([]string{"grandchild"})}, promoOut{Status: promoIssues, Rows: leafRowsForTest("grandchild")}},
 			"LocalRepair":      {designPlan{EpicID: "child"}},
 		},
-		unreachable: map[string]string{"design-local-s1/LocalKeyAbs": legacyKeyAbsEntry},
+		unreachable: map[string]string{
+			"design-local-s1/LocalKeyAbs":                                   legacyKeyAbsEntry,
+			"design-local-s1/scope-grade/scope-grade-unit/ScopeGradeReview": "standalone local fixture does not enable caller-owned scope grading; scoped coverage exercises the shared dispatch",
+		},
 	}.run(t)
 }
 
@@ -285,6 +317,7 @@ func TestFuzzCodeTasks(t *testing.T) {
 			// refuses a create; TestRoundSuiteRefusedFixBeadIsRepaired covers it.
 			"super-code/RoundSuiteTrackerRepair":                                                                  "needs a red round suite and a refused fix bead; covered by TestRoundSuiteRefusedFixBeadIsRepaired",
 			"super-code/RederiveConflictTasks":                                                                    conflictFixture,
+			"super-code/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview":                             "standalone Code does not delegate caller-owned scope grading; TestRedesignScopeReceiptControlsPublicationAndClaim exercises the amendment grade",
 			"super-code/redesign-cycle/Started":                                                                   conflictFixture,
 			"super-code/redesign-cycle/fix-verification/ReviewFixes":                                              conflictFixture,
 			"super-code/redesign-cycle/BeadsFiledRepair":                                                          "the Code task corpus does not model amendment identity repairs; exercised by TestAmendIdentityRepairAppliesStructuredEditsOnly",
@@ -395,38 +428,43 @@ func TestFuzzDesign(t *testing.T) {
 			"Fix":        {fixOut{Fixed: true}},
 			"GraphJudge": {graphProposal{Applied: 1, Proposed: 1}, graphProposal{}},
 		},
-		known: fakeRoastStops,
-		seeds: fuzzDesignSeeds + 16,
+		known:   fakeRoastStops,
+		seeds:   fuzzDesignSeeds + 16,
+		workers: 4,
 		unreachable: map[string]string{
-			"super-design/ConflictStepBack":                            "fixture limit: the fuzz world's ledger holds no fixed or dissolved finding, so no cross-check conflict validates (conflictsAgainst); the early step-back is exercised by TestCrossCheckConflictIsAnEarlyStepBack",
-			"super-design/CursorGateRepair":                            "fixture limit: this world has no pending task for cursor correction; graph refusal after correction is exercised by TestCursorAutomaticSizeRepair/graph_refusal",
-			"super-design/CursorSizeRepair":                            "fixture limit: this world has no pending task for cursor correction; the size route is exercised by TestCursorMissingSizeGoesToTheSizeRepair",
-			"super-design/CursorTrackerRepair":                         "fixture limit: this world has no pending task for cursor correction; the tracker route is exercised by TestCursorRefusedCorrectionGoesToTheTrackerRepairThenIsExcluded",
-			"super-design/redesign-cycle/BeadsFiledRepair":             "as redesign-cycle/Started",
-			"super-design/ScopeSizeGateRepair":                         "fixture limit: the sound fixture tree never refuses after a size repair; that refusal is exercised by TestScopeSizeRepairGraphRefusal",
-			"super-design/ScopeReason":                                 "the small fixed tree stays within scope budgets; exceeded-budget routes are exercised by TestScopeFlatTreeWaitsForPersonInEveryMode and TestReservedScopeGateDelivery",
-			"super-design/design-local-s1/LocalBrainstorm":             "the plain design world has no needs-design epic to descend into; fuzzed by TestFuzzLocalDesign",
-			"super-design/KeyAbs":                                      legacyKeyAbsEntry,
-			"super-design/design-local-s1/LocalKeyAbs":                 legacyKeyAbsEntry,
-			"super-design/design-local-s1/LocalDecompose":              "as LocalBrainstorm",
-			"super-design/design-local-s1/LocalPromoReview":            "as LocalBrainstorm",
-			"super-design/design-local-s1/LocalRepair":                 "as LocalBrainstorm",
-			"super-design/design-local-s1/LocalStepBack":               "as LocalBrainstorm",
-			"super-design/redesign-cycle/Started":                      "entered on a step-back redesign decision; fuzzed by TestFuzzRedesign",
-			"super-design/redesign-cycle/super-roast/fakeRoastRound":   "as redesign-cycle/Started",
-			"super-design/redesign-cycle/fix-verification/ReviewFixes": "scoped amendment follow-up fuzzed by TestFuzzRedesign",
-			"super-design/design-local-s1/LocalPromoteGateRepair":      "as LocalBrainstorm",
-			"super-design/design-local-s1/LocalPromoteTrackerRepair":   "as LocalBrainstorm",
-			"super-design/design-local-s1/LocalClearTrackerRepair":     "as LocalBrainstorm",
-			"super-design/redesign-cycle/LedgerDecisionGateRepair":     "as redesign-cycle/Started",
-			"super-design/redesign-cycle/LedgerFixerGateRepair":        "as redesign-cycle/Started",
-			"super-design/redesign-cycle/LedgerOnwardGateRepair":       "as redesign-cycle/Started",
-			"super-design/redesign-cycle/RedesignGateRepair":           "as redesign-cycle/Started",
-			"super-design/redesign-cycle/BeadsFiledTrackerRepair":      "as redesign-cycle/Started",
-			"super-design/redesign-cycle/BeadsWireTrackerRepair":       "as redesign-cycle/Started",
-			"super-design/GraphPassTrackerRepair":                      "fixture limit, not by design: the design world's gate tree has no beads, so the judge's check refuses an added edge before GraphPassApply writes it",
-			"super-design/LedgerDecisionGateRepair":                    ledgerRepairs("")["LedgerDecisionGateRepair"],
-			"super-design/LedgerFixerGateRepair":                       ledgerRepairs("")["LedgerFixerGateRepair"],
+			// These fixtures run standalone Design. The scoped fixtures exercise these
+			// dispatches through their real proposal and receipt boundaries.
+			"super-design/scope-grade/scope-grade-unit/ScopeGradeReview":                 "standalone Design does not enable caller scope grading; TestAutoDesignCoverageOffersMaterialChangeBeforeRelease exercises its scope dispatch",
+			"super-design/design-local-s1/scope-grade/scope-grade-unit/ScopeGradeReview": "the fixture does not descend locally or enable caller scope grading; TestFuzzLocalDesign covers standalone local design",
+			"super-design/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview":  "standalone Design does not enable caller scope grading; TestRedesignScopeReceiptControlsPublicationAndClaim exercises the amendment grade",
+			"super-design/ConflictStepBack":                                              "fixture limit: the fuzz world's ledger holds no fixed or dissolved finding, so no cross-check conflict validates (conflictsAgainst); the early step-back is exercised by TestCrossCheckConflictIsAnEarlyStepBack",
+			"super-design/CursorGateRepair":                                              "fixture limit: this world has no pending task for cursor correction; graph refusal after correction is exercised by TestCursorAutomaticSizeRepair/graph_refusal",
+			"super-design/CursorSizeRepair":                                              "fixture limit: this world has no pending task for cursor correction; the size route is exercised by TestCursorMissingSizeGoesToTheSizeRepair",
+			"super-design/CursorTrackerRepair":                                           "fixture limit: this world has no pending task for cursor correction; the tracker route is exercised by TestCursorRefusedCorrectionGoesToTheTrackerRepairThenIsExcluded",
+			"super-design/redesign-cycle/BeadsFiledRepair":                               "as redesign-cycle/Started",
+			"super-design/ScopeReason":                                                   "the small fixed tree stays within scope budgets; exceeded-budget routes are exercised by TestScopeFlatTreeWaitsForPersonInEveryMode and TestReservedScopeGateDelivery",
+			"super-design/design-local-s1/LocalBrainstorm":                               "the plain design world has no needs-design epic to descend into; fuzzed by TestFuzzLocalDesign",
+			"super-design/KeyAbs":                                                        legacyKeyAbsEntry,
+			"super-design/design-local-s1/LocalKeyAbs":                                   legacyKeyAbsEntry,
+			"super-design/design-local-s1/LocalDecompose":                                "as LocalBrainstorm",
+			"super-design/design-local-s1/LocalPromoReview":                              "as LocalBrainstorm",
+			"super-design/design-local-s1/LocalRepair":                                   "as LocalBrainstorm",
+			"super-design/design-local-s1/LocalStepBack":                                 "as LocalBrainstorm",
+			"super-design/redesign-cycle/Started":                                        "entered on a step-back redesign decision; fuzzed by TestFuzzRedesign",
+			"super-design/redesign-cycle/super-roast/fakeRoastRound":                     "as redesign-cycle/Started",
+			"super-design/redesign-cycle/fix-verification/ReviewFixes":                   "scoped amendment follow-up fuzzed by TestFuzzRedesign",
+			"super-design/design-local-s1/LocalPromoteGateRepair":                        "as LocalBrainstorm",
+			"super-design/design-local-s1/LocalPromoteTrackerRepair":                     "as LocalBrainstorm",
+			"super-design/design-local-s1/LocalClearTrackerRepair":                       "as LocalBrainstorm",
+			"super-design/redesign-cycle/LedgerDecisionGateRepair":                       "as redesign-cycle/Started",
+			"super-design/redesign-cycle/LedgerFixerGateRepair":                          "as redesign-cycle/Started",
+			"super-design/redesign-cycle/LedgerOnwardGateRepair":                         "as redesign-cycle/Started",
+			"super-design/redesign-cycle/RedesignGateRepair":                             "as redesign-cycle/Started",
+			"super-design/redesign-cycle/BeadsFiledTrackerRepair":                        "as redesign-cycle/Started",
+			"super-design/redesign-cycle/BeadsWireTrackerRepair":                         "as redesign-cycle/Started",
+			"super-design/GraphPassTrackerRepair":                                        "fixture limit, not by design: the design world's gate tree has no beads, so the judge's check refuses an added edge before GraphPassApply writes it",
+			"super-design/LedgerDecisionGateRepair":                                      ledgerRepairs("")["LedgerDecisionGateRepair"],
+			"super-design/LedgerFixerGateRepair":                                         ledgerRepairs("")["LedgerFixerGateRepair"],
 		},
 	}.run(t)
 }
@@ -491,7 +529,8 @@ func TestFuzzRedesign(t *testing.T) {
 		},
 		seeds: baselineSeeds + 48, // retain the original tracker and graph seeds
 		unreachable: with(ledgerRepairs("redesign-cycle/"), map[string]string{
-			"redesign-cycle/BeadsFiledRepair": "fixture limit, not by design: the fuzz world's amend record names only identities of the tree; the repair is exercised by TestAmendIdentityRepairAcceptsOnlyIdentityEdits",
+			"redesign-cycle/BeadsFiledRepair":                              "fixture limit, not by design: the fuzz world's amend record names only identities of the tree; the repair is exercised by TestAmendIdentityRepairAcceptsOnlyIdentityEdits",
+			"redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview": "the legacy fixture does not enable caller-owned grading; TestRedesignScopeReceiptControlsPublicationAndClaim exercises it",
 		}),
 		valid: map[string][]any{
 			"Started": {draft(AmendWritten, amendLastGood), draft(LastGoodBreach, amendLastGood)},

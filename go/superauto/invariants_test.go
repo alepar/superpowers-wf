@@ -366,7 +366,7 @@ func TestInvariant04ReservedMerge(t *testing.T) {
 }
 
 func TestInvariant05TrackerWriteShape(t *testing.T) {
-	fix := topState(t, "FileFixBeads")
+	fix := topState(t, "ScopeApplyFix")
 	var create, dep, upd string
 	for _, ef := range append(invEffects(fix), invEffects(topState(t, "FixWire"))...) {
 		switch {
@@ -379,13 +379,13 @@ func TestInvariant05TrackerWriteShape(t *testing.T) {
 		}
 	}
 	if !strings.HasPrefix(create, "bd.create key=bd/sp:{epicId}/fix-code-") {
-		t.Errorf("FileFixBeads bd.create effect %q: want a bd.IssueKey (bd/<label>/<title>) under the sp:{epicId} label", create)
+		t.Errorf("ScopeApplyFix bd.create effect %q: want a bd.IssueKey (bd/<label>/<title>) under the sp:{epicId} label", create)
 	}
 	if !strings.HasPrefix(dep, "bd.dep_add key=fix/dep/") {
 		t.Errorf("FixWire bd.dep_add effect %q: want a keyed dependency edge", dep)
 	}
 	if upd == "" {
-		t.Error("FileFixBeads has no keyed bd.update_status (reopen the epic)")
+		t.Error("ScopeApplyFix has no keyed bd.update_status (reopen the epic)")
 	}
 	// The dependency reason is an effect argument, which the walk does not show;
 	// the definition takes it from topFixDepReason, so check that.
@@ -398,10 +398,9 @@ func TestInvariant05TrackerWriteShape(t *testing.T) {
 	if is.Parent == "" || !is.NoInheritLabels || is.RootLabel == "" {
 		t.Errorf("designIssue %+v: want the I3 triple (Parent, NoInheritLabels, RootLabel)", is)
 	}
-	// The regression bead is filed the same way, on the two candidates out of
-	// RegressionItems (the verdict edge into it only writes the marker): the
-	// template bead is the declared candidate, the closure files the concrete ones.
-	reg := topState(t, "RegressionItems")
+	// Regression filing follows the verified scope receipt. The two approved
+	// candidates preserve the collection-gap re-entry decision.
+	reg := topState(t, "ScopeApplyRegression")
 	var cands []wf.EdgeView
 	for _, e := range reg.Edges {
 		if e.Fallback == "" && (gateTarget(topView(t).States, e.To) == "RegressionPass" || gateTarget(topView(t).States, e.To) == "LedgerCheck") {
@@ -409,7 +408,7 @@ func TestInvariant05TrackerWriteShape(t *testing.T) {
 		}
 	}
 	if len(cands) != 2 {
-		t.Fatalf("RegressionItems has %d regression candidates, want the re-entry and the blocked edge", len(cands))
+		t.Fatalf("ScopeApplyRegression has %d regression candidates, want the re-entry and the blocked edge", len(cands))
 	}
 	for _, e := range cands {
 		if len(e.Effects) != 1 {
@@ -496,19 +495,19 @@ func TestInvariant07LoopExitMarker(t *testing.T) {
 		t.Errorf("ConvergedTest converged edge -> %s %v: want FinalSHAGate with the roastCodeExit marker written on the edge", converged.To, converged.Effects)
 	}
 	// The marker is written on the edge that exits ConvergedTest, before any
-	// bead is filed; RegressionItems then routes by a closure (a retained
-	// collection gap blocks the re-entry) over two declared candidates.
+	// bead is filed; ScopeApplyRegression owns two approved filing candidates
+	// and preserves the existing block on re-entry with a collection gap.
 	toItems := invCaseEdge(t, conv, "converged-with-regression")
 	if toItems.To != "RegressionItems" || len(toItems.Effects) == 0 || !hasEffectHead(toItems.Effects[:1], marker+"converged") {
 		t.Errorf("ConvergedTest regression edge -> %s %v: want RegressionItems with the roastCodeExit marker written first", toItems.To, toItems.Effects)
 	}
 	wantTo := map[string]string{
-		"converged with [fix-regression]: file only those":                           "RegressionPass",
-		"converged with [fix-regression], collection gap retained: re-entry blocked": "LedgerCheck", // the code-roast exit, escalate-only on a gap
+		"scope-approved regression repairs filed":                          "RegressionPass",
+		"scope-approved regression repairs filed, collection gap retained": "LedgerCheck", // the code-roast exit, escalate-only on a gap
 	}
 	for label, to := range wantTo {
-		if e := invEdge(t, topState(t, "RegressionItems"), label); gateTarget(topView(t).States, e.To) != to {
-			t.Errorf("RegressionItems candidate %q -> %s, want %q", label, e.To, to)
+		if e := invEdge(t, topState(t, "ScopeApplyRegression"), label); gateTarget(topView(t).States, e.To) != to {
+			t.Errorf("ScopeApplyRegression candidate %q -> %s, want %q", label, e.To, to)
 		}
 	}
 	for _, name := range []string{"CapThrashTest", "ScopeFilter", "FileFixBeads"} {
@@ -555,6 +554,7 @@ func TestInvariant08ValidatedRouting(t *testing.T) {
 	// prints a coverage receipt.
 	wantAmendRoutes := map[string]string{
 		"ok": "SpecsCommitted",
+		"validated amendment: grade frozen candidate":              "AmendScopeFreeze",
 		"spec committed: present coverage proposal":                "AmendCoverageProposed",
 		"rejected: restore specs, re-dispatch Amend Mode once":     "Started",
 		"aborted — amend rejected twice":                           "AmendGiveUp",
@@ -654,7 +654,16 @@ func TestInvariant08ValidatedRouting(t *testing.T) {
 			}
 			continue
 		}
-		if s.Cases == nil && !strings.HasSuffix(s.Name, "GateRepair") && s.Name != "RegressionItems" && s.Name != "ReportSweep" &&
+		scopeState := slices.Contains([]string{
+			"ScopeApplyDesign", "ScopeApplyReview", "ScopeApplyFix", "ScopeApplyRegression", "ScopeApplySweep",
+			"ScopeRetainDesign", "ScopeCorrectDesign", "ScopeCheckDesign",
+			"ScopeReviseFix", "ScopeReviseRegression", "ScopeReviseSweep",
+			"ScopeReadReplacement", "ScopeSettleReplacement",
+		}, s.Name)
+		for _, marker := range []string{"ScopeGraphPrepare[", "ScopeGraphApply[", "ScopeGraphReadBack[", "ScopeGraphRedirected["} {
+			scopeState = scopeState || strings.HasPrefix(s.Name, marker)
+		}
+		if s.Cases == nil && !scopeState && !strings.HasSuffix(s.Name, "GateRepair") && s.Name != "RegressionItems" && s.Name != "ReportSweep" &&
 			s.Name != "StepKeys" && s.Name != "StepTriggers" && s.Name != "StepBackAgent" && s.Name != "ScopeFilter" &&
 			s.Name != "LedgerCheck" && s.Name != "LedgerKeep" && s.Name != "LedgerSpentKeep" && s.Name != "LedgerDecide" && !codePlan[s.Name] {
 			t.Errorf("%s (%s) has no Cases table: a Route closure would route on text the walk cannot see", s.Name, s.Kind)
@@ -718,10 +727,9 @@ func TestInvariant10ReplayNotRedo(t *testing.T) {
 	// boundary (successorEntry) and the durable state (epic, beads, branch,
 	// records) carries the rest.
 	r := topState(t, "ResumeDiscovery")
-	// The code entry's edge empties its sweep record and goes to Code either
-	// way (the edge is Optional). There is no report entry: a successor with an
-	// epic runs Code, so its final review is its own.
-	for key, want := range map[topResume]string{resumeDesign: "Design", resumeRoastDesign: "Design", resumeCode: "Code"} {
+	// A successor with an epic must rebind the pre-Code scope receipt. Only
+	// the approved edge empties the stale sweep record and launches Code.
+	for key, want := range map[topResume]string{resumeDesign: "Design", resumeRoastDesign: "Design", resumeCode: "ScopeGradeDesign"} {
 		if e := invCaseEdge(t, r, string(key)); e.To != want {
 			t.Errorf("ResumeDiscovery %s -> %s, want %s", key, e.To, want)
 		}
@@ -729,8 +737,12 @@ func TestInvariant10ReplayNotRedo(t *testing.T) {
 	hasKey := func(e wf.EdgeView, key string) bool {
 		return slices.ContainsFunc(e.Effects, func(ef string) bool { return strings.Contains(ef, " key="+key) })
 	}
-	if e := invCaseEdge(t, r, string(resumeCode)); !e.Optional || !hasKey(e, "sweep-record/") {
-		t.Errorf("ResumeDiscovery code edge (optional %v) does not empty the sweep record on the way to Code either way: %v", e.Optional, e.Effects)
+	if e := invCaseEdge(t, r, string(resumeCode)); hasKey(e, "sweep-record/") || hasKey(e, "run-phase/") {
+		t.Errorf("ResumeDiscovery released effects before the scope recheck: %v", e.Effects)
+	}
+	if e := invEdge(t, topState(t, "ScopeApplyDesign"), "scope-approved successor at code"); e.To != "Code" ||
+		!hasKey(e, "sweep-record/") || !hasKey(e, "run-phase/") {
+		t.Errorf("approved successor does not reset stale sweep evidence and set phase before Code: %+v", e)
 	}
 	// The fresh path's edge removes a carried sweep record (a successor that
 	// finds no worktree carries one), then goes on to Flags either way.
@@ -902,6 +914,9 @@ func TestInvariant12WriteFences(t *testing.T) {
 		const history = "{records}/requirement-conflicts.jsonl"
 		const landings = "{records}/requirement-conflict-landings.jsonl"
 		switch state {
+		case "ReviewShape":
+			return shellWrite(effect, "scope-final-review-source/", scopePresentScript, "{workdir}",
+				"coverage-file", "{records}/"+scopedReviewSourcePath)
 		case "RoundEnd":
 			return conflictRecord(effect, "{landingKey}", landings)
 		case "ResolveRequirementConflict":
@@ -1421,10 +1436,18 @@ func TestReentryCrossesGuards(t *testing.T) {
 			t.Errorf("ReportCollect %s edge effects %v, want inc collectionGaps", code, e.Effects)
 		}
 	}
-	// The regression pass is a re-entry: ConvergedTest has the blocked edge.
-	blocked := invEdge(t, topState(t, "RegressionItems"), "converged with [fix-regression], collection gap retained: re-entry blocked")
-	if gateTarget(topView(t).States, blocked.To) != "LedgerCheck" {
-		t.Errorf("RegressionItems blocked regression edge -> %s, want the code-roast ledger exit", blocked.To)
+	// Every regression batch crosses its receipt check, then the prior
+	// collection-gap guard controls whether filed work can re-enter Code.
+	if e := invEdge(t, topState(t, "RegressionItems"), "grade the exact regression batch"); e.To != "ScopeGradeRegression" {
+		t.Errorf("RegressionItems grading edge -> %s, want ScopeGradeRegression", e.To)
+	}
+	blocked := invEdge(t, topState(t, "ScopeApplyRegression"), "scope-approved regression repairs filed, collection gap retained")
+	if gateTarget(v.States, blocked.To) != "LedgerCheck" {
+		t.Errorf("ScopeApplyRegression blocked regression edge -> %s, want the code-roast ledger exit", blocked.To)
+	}
+	approved := invEdge(t, topState(t, "ScopeApplyRegression"), "scope-approved regression repairs filed")
+	if gateTarget(v.States, approved.To) != "RegressionPass" {
+		t.Errorf("ScopeApplyRegression approved edge -> %s, want the regression pass through the graph gate", approved.To)
 	}
 	// CodeDrained from ReenterCode collects, then CodeLanded starts the next round.
 	if e := topState(t, "ReenterCode").Exits["CodeDrained"]; e == "" {
@@ -1482,12 +1505,30 @@ func TestRedesignNeverAbortsAfterCommit(t *testing.T) {
 	if e := invEdge(t, filed, "bead filing exhausted after the specs commit: stop, record stays specs-committed"); e.To != "RedesignUnfiled" || e.Fallback != "exhausted" {
 		t.Errorf("BeadsFiled exhausted edge -> %s (%s), want RedesignUnfiled", e.To, e.Fallback)
 	}
-	if topState(t, "AmendDesign").Exits["RedesignUnfiled"] == "" {
-		t.Error("AmendDesign does not map RedesignUnfiled")
+	parent := topState(t, "AmendDesign")
+	if got := parent.Exits["RedesignUnfiled"]; got != "classify unfiled amendment or scope hold" {
+		t.Errorf("AmendDesign maps RedesignUnfiled to %q, want the hand-back classifier", got)
 	}
-	e := invEdge(t, topState(t, "AmendDesign"), "specs committed, beads not filed: the loop exits, redesign recorded")
-	if !loopExitsAt(e.To) || !hasEffectHead(e.Effects, "shell.run key=run-field/{slug}/roastCodeExit/redesign-unfiled") {
-		t.Errorf("AmendDesign unfiled edge -> %s %v, want FinalSHAGate writing roastCodeExit/redesign-unfiled", e.To, e.Effects)
+	if e := invEdge(t, parent, "classify unfiled amendment or scope hold"); e.To != "ScopeAmendmentHandback" {
+		t.Errorf("AmendDesign unfiled edge -> %s, want ScopeAmendmentHandback", e.To)
+	}
+	classify := topState(t, "ScopeAmendmentHandback")
+	ordinary := invCaseEdge(t, classify, "false")
+	if !loopExitsAt(ordinary.To) || !hasEffectHead(ordinary.Effects, "shell.run key=run-field/{slug}/roastCodeExit/redesign-unfiled") {
+		t.Errorf("ordinary unfiled amendment -> %s %v, want the ledger exit writing roastCodeExit/redesign-unfiled", ordinary.To, ordinary.Effects)
+	}
+	held := invCaseEdge(t, classify, "true")
+	recorded := slices.ContainsFunc(held.Effects, func(effect string) bool {
+		return strings.HasPrefix(effect, "shell.run key=run-field/{slug}/scopeGrade/")
+	})
+	if held.To != "ReportStatusSnapshot" || !slices.Contains(held.Effects, "inc scopeGradeStopped") ||
+		!hasEffectHead(held.Effects, "shell.run key=run-phase/{slug}/report") || !recorded {
+		t.Errorf("scope stop -> %s (decision recorded: %v), want non-ready reporting with the scope decision recorded", held.To, recorded)
+	}
+	for _, repairs := range []string{"CodeRouteBack", "SweepDiagnosis"} {
+		if reaches(topView(t).States, held.To, repairs) {
+			t.Errorf("scope amendment stop can reach automatic repair state %s", repairs)
+		}
 	}
 	amend := findState(t, findDef(t, topView(t), "super-design"), "Amend")
 	if amend.Exits["RedesignUnfiled"] == "" {
@@ -1524,10 +1565,12 @@ func TestExhaustedEdgesAudited(t *testing.T) {
 		{"superauto", "ReenterCode", "budget stop: retain task ranges", "CodeFixLandingHistory"},
 		{"superauto", "ReenterCode", "outage stop: retain task ranges", "CodeFixLandingHistory"},
 		{"superauto", "CodeFixLandingHistory", "accepted task ranges retained: relaunch code", "ReenterCode"},
-		{"superauto", "RegressionPass", "regression pass done", "LedgerCheck"},          // the code-roast ledger exit, then FinalSHAGate
-		{"superauto", "RegressionPass", "blocked: reported at the gate", "LedgerCheck"}, // the code-roast ledger exit, then FinalSHAGate
-		{"superauto", "RegressionPass", "stalled: reported at the gate", "LedgerCheck"}, // the code-roast ledger exit, then FinalSHAGate
-		{"superauto", "RegressionPass", "relaunch bound spent", "LedgerCheck"},          // the code-roast ledger exit, then FinalSHAGate
+		{"superauto", "RegressionPass", "regression pass done", "ScopeRegressionSettled"},          // the code-roast ledger exit, then FinalSHAGate
+		{"superauto", "RegressionPass", "blocked: reported at the gate", "ScopeRegressionSettled"}, // the code-roast ledger exit, then FinalSHAGate
+		{"superauto", "RegressionPass", "stalled: reported at the gate", "ScopeRegressionSettled"}, // the code-roast ledger exit, then FinalSHAGate
+		{"superauto", "RegressionPass", "relaunch bound spent", "ScopeRegressionSettled"},          // the code-roast ledger exit, then FinalSHAGate
+		{"superauto", "ScopeRegressionSettled", "ordinary regressions settle in the ledger", "LedgerCheck"},
+		{"superauto", "ScopeRegressionSettled", "verify a collected scope replacement and hand back", "ReportStatusSnapshot"},
 		{"superauto", "StepLedger", "ledger degraded: step-back without it", "StepBackAgent"},
 		{"superauto", "StepBack", "rejected twice: forced redesign only on a trigger, else local", "CapThrashTest"},
 		{"superauto", "StepBack", "step-back call never repaired: cap and thrash test", "CapThrashTest"},

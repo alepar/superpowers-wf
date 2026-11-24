@@ -65,53 +65,58 @@ func modelsHelp(d *wf.Def) string {
 	return b.String()
 }
 
-// ownEfforts lists, as "<step>=<effort>", the agent states of v and its
-// children whose dispatch hints set an effort, which wins over a tier's.
+// visitModelStates walks the suite entry's own dispatches. The shared design
+// and amendment definitions declare scope graders for their super-auto caller.
+func visitModelStates(root wf.DefView, visit func(wf.StateView)) {
+	var walk func(wf.DefView)
+	walk = func(v wf.DefView) {
+		if root.Name != superauto.EntrySuperAuto && v.Name == "scope-grade" {
+			return
+		}
+		for _, state := range v.States {
+			visit(state)
+		}
+		for _, child := range v.Children {
+			walk(child)
+		}
+	}
+	walk(root)
+}
+
+// ownEfforts lists, as "<step>=<effort>", the agent states whose dispatch
+// hints set an effort, which wins over a tier's.
 func ownEfforts(v wf.DefView) []string {
 	var out []string
-	var walk func(v wf.DefView)
-	walk = func(v wf.DefView) {
-		for _, s := range v.States {
-			for _, f := range strings.Fields(s.Dispatch) {
-				if e, ok := strings.CutPrefix(f, "effort="); ok {
-					if x := path.Base(s.Path) + "=" + e; !slices.Contains(out, x) {
-						out = append(out, x)
-					}
+	visitModelStates(v, func(s wf.StateView) {
+		for _, f := range strings.Fields(s.Dispatch) {
+			if effort, ok := strings.CutPrefix(f, "effort="); ok {
+				step := path.Base(s.Path) + "=" + effort
+				if !slices.Contains(out, step) {
+					out = append(out, step)
 				}
 			}
 		}
-		for _, c := range v.Children {
-			walk(c)
-		}
-	}
-	walk(v)
+	})
 	slices.Sort(out)
 	return out
 }
 
 // tierSteps maps each tier to the names of the agent states that dispatch at
-// it, in v and its children, sorted and without repeats.
+// it, sorted and without repeats.
 func tierSteps(v wf.DefView) map[wf.Tier][]string {
 	out := map[wf.Tier][]string{}
-	var walk func(v wf.DefView)
-	walk = func(v wf.DefView) {
-		for _, s := range v.States {
-			for _, f := range strings.Fields(s.Dispatch) {
-				if t, ok := strings.CutPrefix(f, "tier="); ok {
-					name := path.Base(s.Path)
-					if !slices.Contains(out[wf.Tier(t)], name) {
-						out[wf.Tier(t)] = append(out[wf.Tier(t)], name)
-					}
+	visitModelStates(v, func(s wf.StateView) {
+		for _, f := range strings.Fields(s.Dispatch) {
+			if t, ok := strings.CutPrefix(f, "tier="); ok {
+				tier, step := wf.Tier(t), path.Base(s.Path)
+				if !slices.Contains(out[tier], step) {
+					out[tier] = append(out[tier], step)
 				}
 			}
 		}
-		for _, c := range v.Children {
-			walk(c)
-		}
-	}
-	walk(v)
-	for t := range out {
-		slices.Sort(out[t])
+	})
+	for tier := range out {
+		slices.Sort(out[tier])
 	}
 	return out
 }

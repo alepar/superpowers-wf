@@ -65,6 +65,14 @@ var argvScalars = map[string]string{
 	"go/superauto/ledger_exit.go:id":                             "one bead id (own_deps)",
 	"go/superauto/code_unverified.go:k":                          "a bd key label (keylabel), at most 200 bytes: hashed past that",
 	"go/superauto/finish_nit.go:fixkey":                          "a bd key label (keylabel), at most 200 bytes: hashed past that",
+	"go/superauto/scope_grader_amend.go:branch":                  "one Git symbolic ref, checked against the run branch",
+	"go/superauto/scope_grader_amend.go:tree":                    "one Git tree object ID",
+	"go/superauto/scope_grader_amend.go:oldmode":                 "one six-digit Git file mode",
+	"go/superauto/scope_grader_amend.go:oldsum":                  "one SHA-256 digest or empty for an absent blob",
+	"go/superauto/scope_grader_amend.go:newsum":                  "one SHA-256 digest or empty for an absent blob",
+	"go/superauto/scope_grader_amend.go:digest":                  "one 64-character amendment manifest digest",
+	"go/superauto/scope_grader_amend.go:record":                  "one 64-character amendment record digest",
+	"go/superauto/scope_grader_amend.go:head":                    "one verified Git commit object ID",
 }
 
 // guardArgvDocuments returns one line per jq argument that may carry a

@@ -1,0 +1,597 @@
+package superauto
+
+import (
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+)
+
+// freeze records the draft tree and the old and new blob bytes before grading.
+// commit rechecks the live draft, rebuilds from the recorded blobs and publishes
+// the expected branch through a compare-and-swap. verify checks the published
+// result before it can release coverage, claims or filing. restore only acts on
+// the exact frozen draft and leaves other paths alone.
+const frozenAmendGitScript = `set -euo pipefail
+mode=$1; parent=$2; pattern=$3; records=$4; digest=$5; messagefile=$6
+scope=":(glob)$pattern"
+die() { echo "frozen amendment: $*" >&2; exit 1; }
+checksum() { sha256sum < "$1" | cut -d ' ' -f 1; }
+[ "$(git rev-parse --verify "$parent")" = "$parent" ] && [ "$(git cat-file -t "$parent")" = commit ] || die "lastGood is not an exact commit"
+branch=$(git symbolic-ref -q HEAD) || die "HEAD is detached"
+expected=$8
+[ "$branch" = "$expected" ] || die "HEAD does not name the run branch"
+head=$(git rev-parse HEAD)
+mkdir -p -- "$records"
+scratch=$(mktemp -d "$records/.draft.XXXXXXXX")
+trap 'rm -rf -- "$scratch"' EXIT
+private_git() { GIT_INDEX_FILE="$scratch/index" git "$@"; }
+
+# Capture raw file bytes and Git's executable bit without consulting filters
+# or the main index. The private index starts at lastGood every time.
+capture() {
+  local directory
+  directory=$(dirname -- "$pattern")
+  [ "$(realpath -m -- "$directory")" = "$(realpath -ms -- "$directory")" ] || die "scope directory contains a symbolic link"
+  private_git read-tree "$parent"
+  private_git ls-files -z -- "$scope" > "$scratch/old-paths"
+  while IFS= read -r -d '' spec; do
+    private_git update-index --force-remove -- "$spec"
+  done < "$scratch/old-paths"
+  shopt -s nullglob
+  local IFS=
+  local spec perms filemode object
+  for spec in $pattern; do
+    [ -f "$spec" ] && [ ! -L "$spec" ] || die "unsupported draft path: $spec"
+    perms=$(stat -c '%a' -- "$spec")
+    filemode=100644
+    if (( 8#$perms & 0100 )); then filemode=100755; fi
+    object=$(git hash-object -w --no-filters -- "$spec")
+    private_git update-index --add --cacheinfo "$filemode" "$object" "$spec"
+  done
+  private_git write-tree
+}
+
+# Check the staged scope independently. A third staged value must never
+# be discarded by a commit or restore.
+check_index() {
+  local limit=$1 meta spec approved saved
+  git ls-files --unmerged -z -- "$scope" > "$scratch/unmerged"
+  [ ! -s "$scratch/unmerged" ] || die "scope has unmerged paths"
+  git diff-index --cached --raw --no-abbrev --no-renames -z "$parent" -- "$scope" > "$scratch/staged"
+  while IFS= read -r -d '' meta && IFS= read -r -d '' spec; do
+    approved=$(git ls-tree "$limit" -- ":(literal)$spec" | cut -f 1 | sed 's/ blob / /')
+    saved=$(git ls-files -s -- ":(literal)$spec" | cut -f 1 | sed 's/ 0$//')
+    [ "$saved" = "$approved" ] || die "scope has an unapproved staged value: $spec"
+  done < "$scratch/staged"
+}
+
+freeze_blob() {
+  local object=$1 mode=$2 sum
+  if [ "$mode" = 000000 ]; then printf ''; return; fi
+  git cat-file blob "$object" > "$scratch/blob"
+  sum=$(checksum "$scratch/blob")
+  mv -f -- "$scratch/blob" "$scratch/packet/blobs/$sum"
+  printf '%s' "$sum"
+}
+
+write_manifest() {
+  local tree=$1 meta spec oldmode newmode oldoid newoid status oldsum newsum
+  mkdir -p -- "$scratch/packet/blobs"
+  git diff-tree -r --no-commit-id --no-abbrev --no-renames --raw -z "$parent" "$tree" > "$scratch/delta"
+  while IFS= read -r -d '' meta && IFS= read -r -d '' spec; do
+    read -r oldmode newmode oldoid newoid status <<< "$meta"
+    oldmode=$(cut -c 2- <<< "$oldmode")
+    oldsum=$(freeze_blob "$oldoid" "$oldmode")
+    newsum=$(freeze_blob "$newoid" "$newmode")
+    jq -cn --arg path "$spec" --arg status "$status" \
+      --arg oldMode "$oldmode" --arg oldSHA256 "$oldsum" \
+      --arg newMode "$newmode" --arg newSHA256 "$newsum" \
+      '{path:$path, status:$status, oldMode:$oldMode, oldSHA256:$oldSHA256, newMode:$newMode, newSHA256:$newSHA256}'
+  done < "$scratch/delta" > "$scratch/entries"
+  jq -cs --arg parent "$parent" --arg branch "$branch" --arg tree "$tree" --arg scope "$pattern" \
+    '{parent:$parent, branch:$branch, tree:$tree, scope:$scope, entries:sort_by(.path)}' "$scratch/entries" > "$scratch/packet/manifest.json"
+}
+
+case "$mode" in
+freeze)
+  [ "$head" = "$parent" ] || die "HEAD moved before validation"
+  tree=$(capture)
+  check_index "$tree"
+  write_manifest "$tree"
+  digest=$(checksum "$scratch/packet/manifest.json")
+  packet="$records/$digest"
+  if [ ! -d "$packet" ]; then mv -T -- "$scratch/packet" "$packet"; fi
+  printf '%s\n' "$digest"
+  exit 0 ;;
+esac
+
+[[ "$digest" =~ ^[0-9a-f]{64}$ ]] || die "missing manifest digest"
+packet="$records/$digest"
+manifest="$packet/manifest.json"
+[ "$(checksum "$manifest")" = "$digest" ] || die "manifest bytes changed"
+jq -e --arg parent "$parent" --arg branch "$branch" --arg scope "$pattern" \
+  '.parent==$parent and .branch==$branch and .scope==$scope' "$manifest" > /dev/null || die "manifest belongs to a different parent, branch or scope"
+tree=$(jq -er '.tree' "$manifest")
+if [ "$mode" = materialize ]; then
+  destination=$7
+  private_git read-tree "$tree"
+  private_git ls-files -z -- "$scope" > "$scratch/paths"
+  while IFS= read -r -d '' spec; do
+    mkdir -p -- "$(dirname -- "$destination/$spec")"
+    git cat-file blob "$tree:$spec" > "$destination/$spec"
+  done < "$scratch/paths"
+  exit 0
+fi
+if [ "$mode" = project ]; then
+  git -c core.quotePath=false diff --no-ext-diff --no-textconv --no-color --no-renames --full-index --unified=0 "$parent" "$tree" -- "$scope"
+  exit 0
+fi
+live=$(capture)
+check_index "$tree"
+base_tree=$(git show -s --format=%T "$parent")
+
+if [ "$mode" = restore ]; then
+  [ "$head" = "$parent" ] || die "HEAD moved before restore"
+  if [ "$live" = "$base_tree" ]; then
+    git diff-index --cached --quiet "$parent" -- "$scope" || die "restored scope has staged changes"
+    exit 0
+  fi
+  [ "$live" = "$tree" ] || die "draft changed before restore"
+  while IFS= read -r -d '' spec; do
+    rm -- "$spec"
+    git update-index --force-remove -- "$spec"
+  done < <(jq -j '.entries[] | select(.status=="A") | .path, "\u0000"' "$manifest")
+  while IFS= read -r -d '' spec; do
+    git restore --source="$parent" --staged --worktree -- ":(literal)$spec"
+  done < <(jq -j '.entries[] | select(.status!="A") | .path, "\u0000"' "$manifest")
+  [ "$(git rev-parse HEAD)" = "$parent" ] && [ "$(capture)" = "$base_tree" ] || die "restore could not be verified"
+  git diff-index --cached --quiet "$parent" -- "$scope" || die "restored scope has staged changes"
+  exit 0
+fi
+
+[ "$mode" = commit ] || [ "$mode" = verify ] || die "invalid operation"
+[ "$live" = "$tree" ] || die "draft bytes, path set or mode changed"
+[ "$tree" != "$base_tree" ] || die "validated draft has no spec change"
+cp -- "$messagefile" "$scratch/message"
+message=$(cat -- "$scratch/message")
+publication="$packet/published-$(checksum "$scratch/message")"
+verify_commit() {
+  local commit=$1
+  [ "$(git rev-list --parents -n 1 "$commit")" = "$commit $parent" ] &&
+    [ "$(git show -s --format=%T "$commit")" = "$tree" ] &&
+    [ "$(git log -1 --format=%B "$commit")" = "$message" ] ||
+    die "published commit does not match its frozen draft"
+}
+
+if [ -f "$publication" ]; then
+  read -r commit < "$publication"
+  verify_commit "$commit"
+elif [ "$mode" = commit ] && [ "$head" = "$parent" ]; then
+  private_git read-tree "$parent"
+  jq -j '.entries[] | .path, "\u0000", .newMode, "\u0000", .newSHA256, "\u0000"' "$manifest" > "$scratch/changes"
+  while IFS= read -r -d '' spec && IFS= read -r -d '' filemode && IFS= read -r -d '' sum; do
+    private_git update-index --force-remove -- "$spec"
+    if [ "$filemode" = 000000 ]; then continue; fi
+    [ "$(checksum "$packet/blobs/$sum")" = "$sum" ] || die "frozen bytes changed: $spec"
+    object=$(git hash-object -w --no-filters -- "$packet/blobs/$sum")
+    private_git update-index --add --cacheinfo "$filemode" "$object" "$spec"
+  done < "$scratch/changes"
+  [ "$(private_git write-tree)" = "$tree" ] || die "frozen blob tree mismatch"
+  commit=$(git commit-tree "$tree" -p "$parent" -F "$scratch/message")
+  verify_commit "$commit"
+  printf '%s\n' "$commit" > "$scratch/publication"
+  if ! ln -- "$scratch/publication" "$publication"; then
+    read -r commit < "$publication"
+    verify_commit "$commit"
+  fi
+else
+  die "missing publication receipt for HEAD"
+fi
+
+if [ "$head" != "$commit" ]; then
+  [ "$mode" = commit ] && [ "$head" = "$parent" ] || die "HEAD does not match the frozen publication"
+  [ "$(capture)" = "$tree" ] || die "draft changed before publishing"
+  check_index "$tree"
+  [ "$(git symbolic-ref -q HEAD)" = "$branch" ] || die "HEAD branch changed before publishing"
+  git update-ref "$branch" "$commit" "$parent"
+fi
+
+[ "$(git symbolic-ref -q HEAD)" = "$branch" ] && [ "$(git rev-parse HEAD)" = "$commit" ] || die "HEAD moved after publication"
+[ "$(capture)" = "$tree" ] || die "published draft changed"
+if [ "$mode" = commit ]; then
+  check_index "$tree"
+  git reset -q "$commit" -- "$scope"
+fi
+git diff-index --cached --quiet "$commit" -- "$scope" || die "published scope has staged changes"
+printf '%s\n' "$commit"`
+
+// The initial AmendChecked result admits this second check. The second
+// invocation sees a private copy of both the spec files and the amend record,
+// so the frozen packet can only describe files that actually passed validation.
+const freezeAmendCandidateScript = `set -euo pipefail
+adapter=$1; parent=$2; pattern=$3; records=$4; candidate=$5; amend=$6; root=$7; validator=$8; parser=$9
+shift 9
+expected=$1; shift
+mkdir -p -- "$records"
+scratch=$(mktemp -d "$records/.candidate.XXXXXXXX")
+trap 'rm -rf -- "$scratch"' EXIT
+cp -- "$amend" "$scratch/amend.md"
+record=$(sha256sum < "$scratch/amend.md" | cut -d ' ' -f 1)
+digest=$(bash -c "$adapter" frozen-amend freeze "$parent" "$pattern" "$records" "" "" "" "$expected")
+gitdir=$(git rev-parse --absolute-git-dir)
+mkdir -- "$scratch/tree"
+bash -c "$adapter" frozen-amend materialize "$parent" "$pattern" "$records" "$digest" "" "$scratch/tree" "$expected"
+bash -c "$adapter" frozen-amend project "$parent" "$pattern" "$records" "$digest" "" "" "$expected" > "$scratch/diff"
+# Full old and new blobs let the common source projector distinguish an
+# operative Markdown hunk from a continuation of an unchanged rationale.
+sed -nE 's/^index ([a-f0-9]+)\.\.([a-f0-9]+)( [0-7]+)?$/\1\n\2/p' "$scratch/diff" |
+  sort -u | sed -E '/^0+$/d' |
+  git cat-file --batch-check='%(objectname) %(objecttype) %(objectsize)' |
+  awk '$2 == "blob" && $3 <= 1048576 { print $1 }' |
+  while IFS= read -r blob; do
+    git cat-file blob "$blob" | base64 -w0 > "$scratch/source"
+    jq -cn --arg key "$blob" --rawfile value "$scratch/source" '{key:$key,value:$value}'
+  done | jq -cs 'from_entries' > "$scratch/blobs"
+: > "$scratch/base"
+if git cat-file -e "$parent:$root" 2>/dev/null; then
+  git show "$parent:$root" > "$scratch/base"
+fi
+(
+
+  export GIT_DIR="$gitdir" GIT_WORK_TREE="$scratch/tree" GIT_INDEX_FILE="$scratch/validator-index"
+  cd -- "$scratch/tree"
+  git read-tree "$parent"
+  shopt -s nullglob
+  set -- "$@" --base "$parent" --amend "$scratch/amend.md" --specs "$root"
+  for spec in $pattern; do [ "$spec" = "$root" ] || set -- "$@" "$spec"; done
+  bash "$validator" "$@" >&2
+)
+# The frozen record always has the same path during parsing and replay.
+checked="$records/$digest/$record.md"
+if [ ! -f "$checked" ]; then
+  ln -- "$scratch/amend.md" "$checked" || [ -f "$checked" ]
+fi
+[ "$(sha256sum < "$checked" | cut -d ' ' -f 1)" = "$record" ]
+bash "$parser" --amend "$checked" > "$scratch/plan"
+awk '
+  /^requirements:/ { print; active = 1; next }
+  /^[A-Za-z][A-Za-z_-]*:/ { active = 0 }
+  active && /^[ \t]*- / { print }
+' "$checked" > "$scratch/coverage"
+jq -cn --arg digest "$digest" --arg record "$record" --arg parent "$parent" \
+  --rawfile coverage "$scratch/coverage" --rawfile diff "$scratch/diff" --rawfile base "$scratch/base" --slurpfile plan "$scratch/plan" \
+  --slurpfile blobs "$scratch/blobs" --slurpfile manifest "$records/$digest/manifest.json" \
+  '{digest:$digest, record:$record, parent:$parent, coverage:($coverage|rtrimstr("\n")), diff:$diff, base:$base,
+    plan:$plan[0], blobs:$blobs[0], paths:$manifest[0].entries}' > "$scratch/candidate.json"
+mv -fT -- "$scratch/candidate.json" "$candidate"`
+
+const verifyAmendPublicationScript = `set -euo pipefail
+adapter=$1; parent=$2; pattern=$3; records=$4; action=$5
+digest=$6; messagefile=$7; record=$8; source=$9
+shift 9
+expected=$1
+checked="$records/$digest/$record.md"
+[ "$(sha256sum < "$checked" | cut -d ' ' -f 1)" = "$record" ] || { echo "frozen amend record changed" >&2; exit 1; }
+[ "$(sha256sum < "$source" | cut -d ' ' -f 1)" = "$record" ] || { echo "live amend record changed after validation" >&2; exit 1; }
+bash -c "$adapter" frozen-amend "$action" "$parent" "$pattern" "$records" "$digest" "$messagefile" "" "$expected"`
+
+const (
+	frozenAmendDirectory   = "{amendRecordStem}-scope"
+	frozenAmendCandidate   = frozenAmendDirectory + "/current.json"
+	frozenAmendPublication = frozenAmendDirectory + "/publication.json"
+	frozenAmendBranch      = "refs/heads/" + topSkillBranchPrefix + "{slug}"
+)
+
+type AmendScopeFreeze struct{}
+type AmendScopeCandidate struct{}
+type AmendScopeGrade struct{}
+type AmendScopeSettle struct{}
+type AmendScopePublished struct{}
+type AmendScopeRestored struct{}
+
+type frozenAmendCandidateOut struct {
+	Digest   string            `json:"digest"`
+	Record   string            `json:"record"`
+	Parent   string            `json:"parent"`
+	Coverage string            `json:"coverage"`
+	Diff     string            `json:"diff"`
+	Base     string            `json:"base"`
+	Blobs    map[string][]byte `json:"blobs,omitempty"`
+	Paths    []frozenAmendPath `json:"paths,omitempty"`
+	Plan     BeadPlan          `json:"plan"`
+}
+
+type frozenAmendPath struct {
+	Path      string `json:"path"`
+	Status    string `json:"status"`
+	OldMode   string `json:"oldMode"`
+	NewMode   string `json:"newMode"`
+	OldSHA256 string `json:"oldSHA256"`
+	NewSHA256 string `json:"newSHA256"`
+}
+
+type frozenAmendPublicationOut struct {
+	Digest  string `json:"digest"`
+	Record  string `json:"record"`
+	Message string `json:"message"`
+	Head    string `json:"head"`
+}
+
+type frozenAmendDecision struct {
+	Route   string `json:"route"`
+	Message string `json:"message"`
+	Reason  string `json:"reason"`
+}
+
+func checkFrozenAmendBaseline(draft frozenAmendCandidateOut, root string) error {
+	baseline := baselineLaunchIdentity(draft.Base)
+	if baseline == "" {
+		return nil
+	}
+	for _, entry := range draft.Paths {
+		if entry.Path != root {
+			continue
+		}
+		if entry.OldSHA256 != baselineDigest(draft.Base) || entry.NewSHA256 == "" {
+			return errors.New("proposed amendment removes or replaces the accepted launch baseline")
+		}
+		for _, blob := range draft.Blobs {
+			if baselineDigest(string(blob)) == entry.NewSHA256 {
+				if baselineLaunchIdentity(string(blob)) != baseline {
+					return errors.New("proposed amendment changes the accepted launch baseline")
+				}
+				return nil
+			}
+		}
+		return errors.New("proposed amendment has no verified root spec bytes")
+	}
+	return nil
+}
+
+func frozenAmendScopeRequest(original string, in RedesignInput, frozen frozenAmendCandidateOut, draft AmendDraft) ScopeGradeInput {
+	binding, _ := json.Marshal(struct {
+		Manifest  string
+		Record    string
+		Coverage  string
+		Plan      BeadPlan
+		Claimed   []string
+		Deferrals []fixDeferral
+		Conflict  *ConflictAmendment
+	}{frozen.Digest, frozen.Record, frozen.Coverage, frozen.Plan, draft.Claimed, draft.Deferrals, in.Conflict})
+	req := ScopeGradeInput{
+		Checkpoint: "amendment", Head: frozen.Parent, Binding: scopeGradeDigest(binding),
+		PersonRequest: original,
+		Baseline:      scopeGradeBaselineIndex(frozen.Base, original),
+	}
+	req.Current.Diff, req.UnresolvedIDs = frozenAmendHunks(frozen)
+	for _, hunk := range req.Current.Diff {
+		req.Mechanisms = append(req.Mechanisms, ScopeGradeMechanism{ID: hunk.ID, HunkIDs: []string{hunk.ID}})
+	}
+	ids := make(map[string]string, len(frozen.Plan.Items))
+	for _, item := range frozen.Plan.Items {
+		ids[item.Title] = "amend-work-" + scopeGradeDigest([]byte(item.Title))[:16]
+	}
+	for _, item := range frozen.Plan.Items {
+		id := ids[item.Title]
+		fields := strings.Split(item.Description, " | ")
+		work := ScopeGradeWork{ID: id, TaskID: id, Operation: "Amendment work item", Owner: workParent(item, in), CheckStatus: "unverified"}
+		if len(fields) >= 3 && !frozenAmendRationale(item.Title) && !frozenAmendRationale(fields[0]) {
+			work.Operation = item.Title
+			work.Behavior = fields[0]
+			for path := range strings.SplitSeq(strings.TrimPrefix(fields[1], "files: "), ",") {
+				if path = strings.TrimSpace(strings.Trim(path, "`")); path != "" {
+					work.Paths = append(work.Paths, path)
+				}
+			}
+			for _, field := range fields[2:] {
+				if covers, ok := strings.CutPrefix(field, "covers: "); ok {
+					for key := range strings.SplitSeq(covers, ", ") {
+						if key = strings.TrimSpace(key); key != "" {
+							work.FindingIDs = append(work.FindingIDs, key)
+						}
+					}
+				}
+			}
+		} else {
+			req.UnresolvedIDs = append(req.UnresolvedIDs, id)
+		}
+		for _, title := range item.BlockedBy {
+			blocker := ids[title]
+			if blocker == "" {
+				req.UnresolvedIDs = append(req.UnresolvedIDs, id)
+			} else {
+				work.BlockedBy = append(work.BlockedBy, blocker)
+			}
+		}
+		// Supersedes and leaf extension endpoints change the effective operation,
+		// so expose them separately from the work item's behavioral description.
+		req.Next = append(req.Next, work)
+		req.Mechanisms = append(req.Mechanisms, ScopeGradeMechanism{ID: id, TaskIDs: []string{id}})
+	}
+	for _, replacement := range frozen.Plan.Supersedes {
+		id := "amend-supersede-" + scopeGradeDigest([]byte(replacement.Old))[:16]
+		req.Next = append(req.Next, ScopeGradeWork{ID: id, TaskID: ids[replacement.Replacement],
+			Operation: "Supersede " + replacement.Old, Owner: in.EpicID, BlockedBy: []string{ids[replacement.Replacement]}})
+		req.Mechanisms = append(req.Mechanisms, ScopeGradeMechanism{ID: id, TaskIDs: []string{id}})
+	}
+	for _, extension := range frozen.Plan.Extends {
+		id := "amend-extend-" + scopeGradeDigest([]byte(extension.Work + "\x00" + extension.Leaf))[:16]
+		req.Next = append(req.Next, ScopeGradeWork{ID: id, TaskID: ids[extension.Work], Operation: "Extend " + extension.Leaf,
+			Owner: in.EpicID, BlockedBy: []string{ids[extension.Work]}})
+		req.Mechanisms = append(req.Mechanisms, ScopeGradeMechanism{ID: id, TaskIDs: []string{id}})
+	}
+	return req
+}
+
+// Text edits use the common blob-aware projector. A known mode change or
+// empty file has no text hunk, so its checked manifest supplies the operation.
+func frozenAmendHunks(frozen frozenAmendCandidateOut) ([]ScopeGradeHunk, []string) {
+	hunks, incomplete := topScopeHunks(frozen.Diff, frozen.Blobs)
+	emptyBlob := scopeGradeDigest(nil)
+	for _, file := range frozen.Paths {
+		if file.OldSHA256 != file.NewSHA256 && file.OldSHA256 != emptyBlob && file.NewSHA256 != emptyBlob {
+			continue
+		}
+		gitHeader := "diff --git a/" + file.Path + " b/" + file.Path
+		fileID := "file:" + topScopeDigest(gitHeader)[:20]
+		if !slices.Contains(incomplete, fileID) {
+			continue
+		}
+		// A nonempty-to-empty content edit has a normal text hunk. Only
+		// pure mode changes and empty additions/deletions belong here.
+		if file.OldSHA256 != file.NewSHA256 && file.OldSHA256 != "" && file.NewSHA256 != "" {
+			continue
+		}
+		status := "mode changed"
+		switch file.Status {
+		case "A":
+			status = "added"
+		case "D":
+			status = "deleted"
+		}
+		hunks = append(hunks, ScopeGradeHunk{
+			ID:   "amend-path-" + scopeGradeDigest([]byte(frozen.Digest + "\x00" + file.Path))[:16],
+			Path: file.Path, Status: status, Category: "product",
+			Behavior: fmt.Sprintf("File mode %s to %s", file.OldMode, file.NewMode),
+		})
+		incomplete = slices.DeleteFunc(incomplete, func(id string) bool { return id == fileID })
+	}
+	return hunks, incomplete
+}
+
+// Obvious author rationale cannot serve as an operative requirement. If a
+// hunk or proposed operation mixes it with behavior, withhold the entire unit
+// until a distinct behavior span can be projected without guessing.
+func frozenAmendRationale(s string) bool {
+	text := strings.ToLower(strings.TrimLeft(s, "#>*- "))
+	for _, prefix := range []string{"rationale", "why ", "reason:", "trade-off", "tradeoff", "alternative", "author note", "design note", "pros:", "cons:"} {
+		if strings.HasPrefix(text, prefix) {
+			return true
+		}
+	}
+	for _, phrase := range []string{" because ", " in order to ", " we chose ", " is better ", "<!--"} {
+		if strings.Contains(text, phrase) {
+			return true
+		}
+	}
+	return false
+}
+
+const persistAmendPublicationScript = `set -euo pipefail
+verify=$1; adapter=$2; parent=$3; pattern=$4; records=$5
+digest=$6; record=$7; source=$8; publication=$9
+shift 9
+expected=$1
+scratch=$(mktemp -d "$records/.publication.XXXXXXXX")
+trap 'rm -rf -- "$scratch"' EXIT
+base64 -d > "$scratch/message"
+head=$(bash -c "$verify" verify-amend "$adapter" "$parent" "$pattern" "$records" commit "$digest" "$scratch/message" "$record" "$source" "$expected")
+jq -cn --arg digest "$digest" --arg record "$record" --rawfile message "$scratch/message" --arg head "$head" \
+  '{digest:$digest, record:$record, message:$message, head:$head}' > "$scratch/publication"
+mv -fT -- "$scratch/publication" "$publication"`
+
+const recheckAmendPublicationScript = `set -euo pipefail
+verify=$1; adapter=$2; parent=$3; pattern=$4; records=$5; publication=$6; source=$7; expected=$8
+digest=$(jq -er '.digest' "$publication")
+record=$(jq -er '.record' "$publication")
+messagefile=$(mktemp "$records/.publication-message.XXXXXXXX")
+trap 'rm -f -- "$messagefile"' EXIT
+jq -je '.message | strings' "$publication" > "$messagefile"
+head=$(bash -c "$verify" verify-amend "$adapter" "$parent" "$pattern" "$records" verify "$digest" "$messagefile" "$record" "$source" "$expected")
+[ "$head" = "$(jq -er '.head' "$publication")" ]
+cat -- "$publication"`
+
+const restoreFrozenAmendmentScript = `set -euo pipefail
+verify=$1; adapter=$2; parent=$3; pattern=$4; records=$5
+digest=$6; record=$7; source=$8; rejects=$9
+shift 9
+reason=$1; expected=$2
+bash -c "$verify" verify-amend "$adapter" "$parent" "$pattern" "$records" restore "$digest" "" "$record" "$source" "$expected"
+if [ -n "$reason" ]; then printf '%s\n' "$reason" > "$rejects"; fi`
+
+type AmendScopeFiling struct{}
+type AmendScopeWiring struct{}
+
+func sameAmendPlan(a, b BeadPlan) bool {
+	return slices.EqualFunc(a.Items, b.Items, func(a, b WorkItem) bool {
+		return designGraphDigest(a) == designGraphDigest(b)
+	}) && slices.Equal(a.Supersedes, b.Supersedes) && slices.Equal(a.Extends, b.Extends)
+}
+
+func checkFrozenAmendTasks(plan BeadPlan, existing []bd.Issue, in RedesignInput, required bool) error {
+	seen := make(map[string]bool, len(existing))
+	for _, bead := range existing {
+		i := slices.IndexFunc(plan.Items, func(item WorkItem) bool {
+			return item.Title == bead.Title && workParent(item, in) == bead.Parent && item.Description == bead.Description
+		})
+		if i < 0 || seen[bead.Title] {
+			return fmt.Errorf("amendment filing differs from its checked plan at task %s", bead.ID)
+		}
+		seen[bead.Title] = true
+	}
+	if required && len(seen) != len(plan.Items) {
+		return errors.New("a checked amendment task is missing after filing")
+	}
+	return nil
+}
+
+func frozenAmendWiringRequest(original string, in RedesignInput, draft frozenAmendCandidateOut, head string, wiring beadWiring) ScopeGradeInput {
+	request := ScopeGradeInput{Checkpoint: "amendment-wiring", Head: head,
+		PersonRequest: original, Binding: designGraphDigest(struct {
+			Manifest string
+			Record   string
+			Wiring   beadWiring
+		}{draft.Digest, draft.Record, wiring})}
+	add := func(kind, target, endpoint, behavior string) {
+		id := "amend-wire-" + scopeGradeDigest([]byte(kind + "\x00" + target + "\x00" + endpoint))[:16]
+		work := ScopeGradeWork{ID: id, TaskID: target, Operation: kind, Behavior: behavior, Owner: in.EpicID, CheckStatus: "unverified"}
+		if endpoint != "" {
+			work.BlockedBy = []string{endpoint}
+		}
+		request.Next = append(request.Next, work)
+		request.Mechanisms = append(request.Mechanisms, ScopeGradeMechanism{ID: id, TaskIDs: []string{id}})
+	}
+	for _, dep := range wiring.Deps {
+		add("Add dependency", dep.WorkID, dep.BlockerID, dep.Blocker)
+	}
+	for _, dep := range wiring.Unblock {
+		add("Remove stale dependency", dep.WorkID, dep.BlockerID, dep.Blocker)
+	}
+	for _, swap := range wiring.Supersedes {
+		add("Supersede task", swap.Old, swap.Replacement, "")
+	}
+	for _, facts := range wiring.Facts {
+		add("Publish task allocation", facts.ID, "", strings.Join(facts.Owns, ", "))
+	}
+	return request
+}
+
+const publishFrozenAmendCoverageScript = `set -euo pipefail
+recheck=$1; publish=$2; verify=$3; adapter=$4; parent=$5; pattern=$6; records=$7; publication=$8; source=$9
+shift 9
+expected=$1; shift
+bash -c "$recheck" check-amend-publication "$verify" "$adapter" "$parent" "$pattern" "$records" "$publication" "$source" "$expected" >/dev/null
+exec bash -c "$publish" review-coverage "$@"`
+
+func frozenAmendCoverageEffect(digest string, entries []coverageDisposition, previewDigest string) wf.Effect {
+	raw, _ := json.Marshal(entries)
+	return shell.Effect(wf.KeyWith("review-coverage", "amend-frozen", wf.Template("{loop}"), wf.Template("{cycle}"), wf.Template("{lastGood}")),
+		shell.RunWith("bash", "-c", publishFrozenAmendCoverageScript, "publish-frozen-amend-coverage",
+			recheckAmendPublicationScript, amendCoverageCommitScript, verifyAmendPublicationScript, frozenAmendGitScript,
+			wf.Template("{lastGood}"), wf.Template(amendSpecPathspec), effectRecordPath(frozenAmendDirectory),
+			effectRecordPath(frozenAmendPublication), effectRecordPath(amendScopedPath), wf.Template(frozenAmendBranch),
+			effectRecordPath(reviewCoverageDir+"/amend-{loop}-{cycle}-{lastGood}.json"), wf.Template(amendSpecCommitKey), digest,
+			effectRecordPath(amendCoverageProposalPath), previewDigest).
+			WithStdin(base64.StdEncoding.EncodeToString(append(raw, '\n'))).InTemplate(wf.Template("{integrationWorktree}")))
+}
+
+type AmendScopeClaimReady struct{}
+type AmendScopeFileApply struct{}
+type AmendScopeWireApply struct{}

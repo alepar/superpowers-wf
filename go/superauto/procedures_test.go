@@ -326,7 +326,7 @@ func TestOwnedPromptContracts(t *testing.T) {
 		{"super-code/final-review-prompt.md", reflect.TypeOf(FinalReview{}), []string{"Blocking", "Should-fix"}},
 		{"super-code/rebase-prompt.md", reflect.TypeOf(codeRebaseOut{}), []string{"rebased"}},
 		{"super-auto/conflict-agent-prompt.md", reflect.TypeOf(topConflictOut{}), nil},
-		{"super-auto/sweep-fix-prompt.md", reflect.TypeOf(topSweepFixOut{}), nil},
+		{"super-auto/sweep-fix-prompt.md", reflect.TypeOf(sweepFixSubmission{}), nil},
 		// Hand assembly returns an empty object; it has no field tags.
 		{"super-roast/reporter-prompt.md", reflect.TypeOf(RoastReportResult{}), []string{"Blocking", "Should-fix", "clean"}},
 		{"super-roast/triage-prompt.md", reflect.TypeOf(RoastTriageResult{}), nil},

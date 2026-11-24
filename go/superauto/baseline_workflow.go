@@ -261,13 +261,14 @@ type baselineDelivery struct {
 	SpecSHA256           string `json:"specSHA256,omitempty"`
 	SourceSHA256         string `json:"sourceSHA256,omitempty"`
 	LaunchBaselineSHA256 string `json:"launchBaselineSHA256,omitempty"`
+	Snapshot             string `json:"snapshot,omitempty"`
 }
 
 const baselineDeliveryScript = `
 const fs = require("node:fs")
 const path = require("node:path")
 const crypto = require("node:crypto")
-const [manifest, maintained, max] = process.argv.slice(1)
+const [manifest, maintained, max, mode] = process.argv.slice(1)
 let identity
 try {
   try {
@@ -285,9 +286,12 @@ try {
   const snapshot = path.join(path.dirname(manifest), "spec-" + identity.specSHA256 + ".md")
   const stat = fs.lstatSync(snapshot)
   if (!stat.isFile() || stat.size > Number(max)) throw Error("snapshot is not a regular file within its transport limit: " + snapshot)
-  const digest = crypto.createHash("sha256").update(fs.readFileSync(snapshot)).digest("hex")
+  const bytes = fs.readFileSync(snapshot)
+  const digest = crypto.createHash("sha256").update(bytes).digest("hex")
   if (digest !== identity.specSHA256) throw Error("frozen spec digest mismatch: " + snapshot)
-  process.stdout.write(JSON.stringify({...identity, path: snapshot}))
+  identity.path = snapshot
+  if (mode === "scope-snapshot") identity.snapshot = bytes.toString("utf8")
+  process.stdout.write(JSON.stringify(identity))
 } catch (error) {
   console.error("baseline delivery (" + manifest + "): " + error.message)
   process.exitCode = 2

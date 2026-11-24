@@ -471,6 +471,9 @@ func guardReportVerdict(t *testing.T, root string) []string {
 		if strings.HasPrefix(rel, "go/superauto/") && strings.HasSuffix(rel, "_test.go") {
 			return // tests of the definitions are not invokers; the guard itself plants fixtures
 		}
+		if strings.HasPrefix(rel, "go/superauto/testdata/scope-grader/") {
+			return // frozen grader recordings provide fixture data, not invocations
+		}
 		base := path.Base(rel)
 		isScript := strings.HasPrefix(base, "report-verdict")
 		isDefinition := strings.HasPrefix(rel, "go/superauto/") && strings.HasSuffix(rel, ".go") &&

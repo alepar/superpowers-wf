@@ -106,8 +106,9 @@ func TestNoStubReachable(t *testing.T) {
 // statePhase is the run.md phase each top-level state belongs to; pre-flight
 // states and terminals have none (run.md does not exist yet, or the run ended).
 var statePhase = map[string]Phase{
-	"Design": PhaseDesign,
-	"Code":   PhaseCode, "ReportCollect": PhaseCode, "CodeLanded": PhaseCode,
+	"Design": PhaseDesign, "ScopeApplyDesign": PhaseDesign,
+	"ScopeApplyReview": PhaseCode,
+	"Code":             PhaseCode, "ReportCollect": PhaseCode, "CodeLanded": PhaseCode,
 	"RoastCode": PhaseRoastCode,
 	"RoundArg":  PhaseFixLoop, "ConvergedTest": PhaseFixLoop, "StepKeys": PhaseFixLoop, "StepLedger": PhaseFixLoop,
 	"StepBackAgent": PhaseFixLoop, "StepBack": PhaseFixLoop, "CapThrashTest": PhaseFixLoop,
@@ -459,9 +460,12 @@ func TestFixLoopCountersAndMarkers(t *testing.T) {
 	if !hasEffect(topState(t, "ConvergedTest"), "shell.run key=run-field/{slug}/roastCodeExit/converged") {
 		t.Error("the converged edge does not write roastCodeExit with a key")
 	}
-	if !hasEffect(topState(t, "FileFixBeads"), "bd.create key=") || !hasEffect(topState(t, "FileFixBeads"), "bd.update_status key=") ||
+	if hasEffect(topState(t, "FileFixBeads"), "bd.") {
+		t.Error("FileFixBeads writes tracker effects before validating the effective batch")
+	}
+	if !hasEffect(topState(t, "ScopeApplyFix"), "bd.create key=") || !hasEffect(topState(t, "ScopeApplyFix"), "bd.update_status key=") ||
 		!hasEffect(topState(t, "FixWire"), "bd.dep_add key=") {
-		t.Error("FileFixBeads lacks keyed bd.update_status or bd.create, or FixWire lacks bd.dep_add")
+		t.Error("ScopeApplyFix lacks keyed bd.update_status or bd.create, or FixWire lacks bd.dep_add")
 	}
 	if !hasEffect(topState(t, "FinalSHAGate"), "git.merge key=") {
 		t.Error("FinalSHAGate has no keyed git.merge for base drift")
@@ -491,16 +495,18 @@ var sixEightModels = map[string]string{
 	"super-design/CoverageDisposition": "opus",
 	"super-design/GraphJudge":          "opus",
 	"super-roast/RoastHandAssemble":    "haiku", "super-roast/RoastAssembler": "haiku", "super-roast/RoastTriage": "sonnet",
+	"scope-grade-unit/ScopeGradeReview": "fable", "superauto/ScopeCorrectDesign": "opus",
 	"super-roast/RoastDedupe": "fable", "super-roast/RoastReporter": "fable",
 	"super-roast/RoastProvenanceJudge":     "sonnet",
 	"super-roast-core-scout/RoastScoutRun": "opus", "super-roast-extra-scout/RoastScoutRun": "opus",
-	"super-roast-judge-seat/RoastSeatJudge":   "sonnet",
-	"super-roast-identity/RoastIdentityJudge": "sonnet",
-	"redesign-cycle/Started":                  "opus",
-	"redesign-cycle/BeadsFiledRepair":         "opus",
-	"fix-verification/ReviewFixes":            "opus",
-	"super-code/RederiveConflictTasks":        "opus",
-	"super-code/Sweep":                        "sonnet", "super-code/FinalRev": "opus",
+	"super-roast-judge-seat/RoastSeatJudge":      "sonnet",
+	"super-roast-identity/RoastIdentityJudge":    "sonnet",
+	"redesign-cycle/Started":                     "opus",
+	"redesign-cycle/BeadsFiledRepair":            "opus",
+	"fix-verification/ReviewFixes":               "opus",
+	"scope-replacement-verification/ReviewFixes": "opus",
+	"super-code/RederiveConflictTasks":           "opus",
+	"super-code/Sweep":                           "sonnet", "super-code/FinalRev": "opus",
 	"task/Implement": "sonnet", "task/Review": "sonnet", "task/Fix": "sonnet", "task/Rebase": "sonnet", "task/Triage": "opus",
 }
 
@@ -648,7 +654,7 @@ func fakeRedesign() wf.Child[RedesignInput, RedesignResult] {
 	run.Spec(wf.PromptText("fake redesign"), wf.Retry[fakeRedesignRun](wf.Const(1), run.To(aborted, "dead")))
 	run.RouteCases(wf.Cases[fakeRedesignRun, RedesignResult](func(o RedesignResult) RedesignOutcome { return o.Outcome }, redesignOutcomes(d),
 		wf.On(Applied, run.To(applied, "applied")), wf.On(Aborted, run.To(aborted, "aborted")),
-		wf.On(Thrash, run.To(aborted, "thrash")), wf.On(Unfiled, run.To(aborted, "unfiled"))))
+		wf.On(Thrash, run.To(aborted, "thrash")), wf.On(Unfiled, run.To(aborted, "unfiled")), wf.On(ScopeUnfiled, run.To(aborted, "scope unfiled"))))
 	out := func(c wf.Ctx) RedesignResult { return wf.OutputOf(c, run) }
 	wf.Yield(applied, out)
 	wf.Yield(aborted, out)
@@ -1199,7 +1205,8 @@ func TestRunMDWritesUseFieldTableNames(t *testing.T) {
 	// root is the finish root gate's decision (findings-contract plan VI).
 	// predecessor is a successor run's line (escalation-and-recovery C1).
 	// finishSuite is why Finish's suite did not verify the tip (fix-loop-depth §8).
-	table := []string{"phase", "epic", "roastCodeExit", "roastCodeCapped", "baseAbsorbed", "sweepFix", "root", "predecessor", "finishSuite", "coordinator", "handoff", "productDone"}
+	// scopeGrade is the disposition note written on a scope redirect or hold.
+	table := []string{"phase", "epic", "roastCodeExit", "roastCodeCapped", "baseAbsorbed", "sweepFix", "root", "predecessor", "finishSuite", "coordinator", "handoff", "productDone", "scopeGrade"}
 	found := map[string]bool{}
 	walkDefs(topView(t), func(dv wf.DefView) {
 		for _, s := range dv.States {
@@ -1220,6 +1227,9 @@ func TestRunMDWritesUseFieldTableNames(t *testing.T) {
 	})
 	if !found["roastCodeCapped"] {
 		t.Error("no edge writes roastCodeCapped: the walk is not reaching the cap edge")
+	}
+	if !found["scopeGrade"] {
+		t.Error("no edge records scopeGrade for the report and hand-back")
 	}
 }
 

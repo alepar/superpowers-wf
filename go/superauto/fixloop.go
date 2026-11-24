@@ -2,6 +2,7 @@ package superauto
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
@@ -42,6 +43,7 @@ type (
 
 // FixLoopInputs is what the caller supplies to FixLoop.
 type FixLoopInputs struct {
+	Scope             *fixScopeGate
 	RequireObligation func(wf.Ctx) bool
 	// Round is the caller's round counter; FixLoop reads it and never raises it.
 	// RoundBase, when set, is added to it wherever the round names something
@@ -227,7 +229,8 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 					continue
 				}
 				out.Items = append(out.Items, topPunchItem{Key: e.ID, Title: fmt.Sprintf("[a%d] %s [%s] %s", seq, e.ID, e.Severity, e.Anchor),
-					Description: WorkItems([]LedgerEntry{e}), Location: e.Anchor, Entry: e.ID, Seq: seq})
+					Description: WorkItems([]LedgerEntry{e}), Location: e.Anchor, Entry: e.ID, Seq: seq,
+					ScopeWork: topScopeObservedFix(e.Obligation, e.Anchor)})
 			}
 			return out, nil
 		})
@@ -245,13 +248,6 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 	}
 	// FixWire adds the dependency edges once the fix beads exist: bd.DepAdd takes
 	// bead ids, and a bead has its id only after bd.Create.
-	fixWire := wf.NewCompute[FixWire](d, func(c wf.Ctx) (topFixBeads, error) {
-		beads, err := wf.Observed(c, in.EpicBeads)
-		if err != nil {
-			return topFixBeads{}, err
-		}
-		return topFixBeads{SweepID: beadIDByTitle(beads, topSweepPrefix)}, nil
-	})
 	// planned is the round's items as FileFixBeads files them: with a plan,
 	// only the entry items it holds, each carrying its planned change, and
 	// the ledger the plan's impasse wrote, if any.
@@ -286,6 +282,14 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 			if len(f.Files) > 0 {
 				it.Description += "\nFiles: " + strings.Join(f.Files, ", ")
 			}
+			if in.Scope != nil {
+				if it.ScopeWork != nil {
+					op := *it.ScopeWork
+					op.Behavior = f.Change
+					op.Paths = f.Files
+					it.ScopeWork = &op
+				}
+			}
 			items = append(items, it)
 		}
 		out.Items = items
@@ -294,6 +298,50 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 		}
 		return out
 	}
+	var revisedFix *wf.Compute[ScopeReviseFix, fixScopeRevision]
+	effective := func(c wf.Ctx) topFixBeads {
+		initial := planned(c)
+		if revisedFix != nil {
+			revision := wf.ComputedOf(c, revisedFix)
+			if revision.Original == topScopeDigest(initial) {
+				return revision.Batch
+			}
+		}
+		return initial
+	}
+	var approvedFix *wf.Compute[ScopeApplyFix, topScopeDecision]
+	description := func(it topPunchItem) string {
+		body := it.Description + "\nCovers: " + it.Key
+		if it.Entry != "" {
+			body += "\n" + entryLine(it.Entry, it.Seq)
+		}
+		return body
+	}
+	fixWire := wf.NewCompute[FixWire](d, func(c wf.Ctx) (topFixBeads, error) {
+		beads, err := wf.Observed(c, in.EpicBeads)
+		if err != nil {
+			return topFixBeads{}, err
+		}
+		sweep := beadIDByTitle(beads, topSweepPrefix)
+		if in.Scope != nil {
+			batch := effective(c)
+			if len(batch.Items) != 0 {
+				decision := wf.ComputedOf(c, approvedFix)
+				head, err := wf.Observed(c, in.Scope.Head)
+				if err != nil || !decision.Approved || head != decision.Input.Head || batch.SweepID != sweep {
+					return topFixBeads{}, fmt.Errorf("scope fix receipt no longer matches head or sweep endpoint")
+				}
+				for _, item := range batch.Items {
+					expected := title(c, roundOf(c), item)
+					at := slices.IndexFunc(beads, func(bead bd.Issue) bool { return bead.Title == expected })
+					if at < 0 || beads[at].Parent != in.Epic(c) || beads[at].Description != description(item) {
+						return topFixBeads{}, fmt.Errorf("scope fix read-back does not match filed repair %s", expected)
+					}
+				}
+			}
+		}
+		return topFixBeads{SweepID: sweep}, nil
+	})
 	fixBeads := wf.NewCompute[FileFixBeads](d, func(c wf.Ctx) (bool, error) {
 		out := planned(c)
 		return len(out.Items) > 0 || out.OpenWork > 0, nil
@@ -335,9 +383,17 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 	punchRead.Retry(wf.Attempts(1, punchRead.To(in.Restart, "PunchItems failed x1")).
 		OnClass(wf.Unavailable, punchRead.To(in.Restart, "punch list unreadable: restart")))
 	fixWire.Observes(in.EpicBeads)
-	fixWire.Retry(wf.Attempts(1, fixWire.To(in.Restart, "FixWire failed x1")).
-		OnClass(wf.Unavailable, fixWire.To(in.Restart, "fix beads unreadable: restart")).
-		OnClass(wf.Blocked, fixWire.To(in.Restart, "fix bead wiring failed: restart").Ends(endsTrackerUnrepaired)))
+	if in.Scope == nil {
+		fixWire.Retry(wf.Attempts(1, fixWire.To(in.Restart, "FixWire failed x1")).
+			OnClass(wf.Unavailable, fixWire.To(in.Restart, "fix beads unreadable: restart")).
+			OnClass(wf.Blocked, fixWire.To(in.Restart, "fix bead wiring failed: restart").Ends(endsTrackerUnrepaired)))
+	} else {
+		fixWire.Observes(in.Scope.Head)
+		hold := fixWire.To(in.Scope.Stop, "scope fix read-back rejected release").
+			With(in.Scope.Stopped.Inc(), setPhase(string(PhaseReport)),
+				topSetField("scopeGrade", "Scope-approved fix filing could not be verified against its current head and tracker endpoints."))
+		fixWire.Retry(wf.Attempts(1, hold).OnClass(wf.Unavailable, hold).OnClass(wf.Blocked, hold))
+	}
 
 	// Fix beads: reopen the epic, file each in-scope finding with the I3 triple
 	// and a Covers: line, and block the sweep on it with a `blocked-by <id>:
@@ -347,12 +403,12 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 	// A failed filing means the fix loop re-enters over beads that do not exist:
 	// the run stops for a restart.
 	tmplTitle := fixTitleTemplate(in.TitleFormat)
-	fixBase := fixBeads.To(fixWire, "fix beads filed")
-	fixDeclared := fixBase.With(
-		bd.UpdateStatus(wf.KeyOf("fix", "reopen", "{epicId}", "{round}"), "{epicId}", bd.Open),
-		bd.Create(bd.IssueKey("sp:{epicId}", tmplTitle),
-			designIssueIn("{epicId}", tmplTitle, "{finding.description}\nCovers: {finding.key}", "sp:{epicId}")))
-	fixWiredChk := graphGateState[FixGated, FixGateRepair](d, in.EpicTemplate, reenter, in.Restart, in.RequireObligation)
+	var fixWiredChk *wf.Compute[FixGated, gateOut]
+	if in.Scope != nil {
+		fixWiredChk = scopeGraphGateState[FixGated, FixGateRepair](d, in.EpicTemplate, reenter, in.Restart, in.Scope.Graph, in.RequireObligation)
+	} else {
+		fixWiredChk = graphGateState[FixGated, FixGateRepair](d, in.EpicTemplate, reenter, in.Restart, in.RequireObligation)
+	}
 	wireBase := fixWire.To(fixWiredChk, "fix beads wired to the sweep")
 	wireDeclared := wireBase.With(
 		bd.DepAdd(wf.KeyOf("fix", "dep", "{round}", "{finding.key}"),
@@ -366,37 +422,96 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 	} else {
 		punchRead.RouteCases(topNext[PunchItems, topFixBeads](punchRead.To(fixBeads, "punch list and beads read")))
 	}
-	wf.RouteValue(fixBeads, haveWork,
-		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[FileFixBeads] {
-			out := planned(c)
-			round, epic := roundOf(c), in.Epic(c)
-			effs := []wf.Effect{bd.UpdateStatus(wf.KeyOf("fix", "reopen", epic, fmt.Sprint(round)), epic, bd.Open)}
-			for _, it := range out.Items {
-				t := title(c, round, it)
-				desc := func() string {
-					body := it.Description + "\nCovers: " + it.Key
-					if it.Entry != "" {
-						return body + "\n" + entryLine(it.Entry, it.Seq)
-					}
-					return body
-				}()
-				effs = append(effs, bd.Create(bd.IssueKey("sp:"+epic, t), designIssueIn(epic, t, desc, "sp:"+epic)))
+	fixEffects := func(c wf.Ctx, out topFixBeads) []wf.Effect {
+		round, epic := roundOf(c), in.Epic(c)
+		effs := []wf.Effect{bd.UpdateStatus(wf.KeyOf("fix", "reopen", epic, fmt.Sprint(round)), epic, bd.Open)}
+		for _, it := range out.Items {
+			t := title(c, round, it)
+			effs = append(effs, bd.Create(bd.IssueKey("sp:"+epic, t), designIssueIn(epic, t, description(it), "sp:"+epic)))
+		}
+		if out.Ledger != nil {
+			effs = append(effs, ledgerWriteEffect(ledgerWriteKey("fixloop-"+in.LedgerSite, fmt.Sprint(round), fmt.Sprint(out.Ledger.Seq)), *out.Ledger))
+		}
+		return effs
+	}
+	noWorkResult := func(c wf.Ctx) wf.Edge[FileFixBeads] {
+		if out := planned(c); out.Ledger != nil && in.Plan != nil {
+			return noWork.With(ledgerWriteEffect(ledgerWriteKey("fixloop-"+in.LedgerSite, fmt.Sprint(roundOf(c)), fmt.Sprint(out.Ledger.Seq)), *out.Ledger))
+		}
+		return noWork
+	}
+	noWorkRoute := wf.OnRoute(false, noWorkResult, noWork)
+	if in.Scope == nil {
+		fixBase := fixBeads.To(fixWire, "fix beads filed")
+		fixDeclared := fixBase.With(
+			bd.UpdateStatus(wf.KeyOf("fix", "reopen", "{epicId}", "{round}"), "{epicId}", bd.Open),
+			bd.Create(bd.IssueKey("sp:{epicId}", tmplTitle),
+				designIssueIn("{epicId}", tmplTitle, "{finding.description}\nCovers: {finding.key}", "sp:{epicId}")))
+		wf.RouteValue(fixBeads, haveWork,
+			wf.OnRoute(true, func(c wf.Ctx) wf.Edge[FileFixBeads] {
+				return fixBase.With(fixEffects(c, planned(c))...)
+			}, fixDeclared),
+			noWorkRoute,
+		)
+	} else {
+		scope := in.Scope
+		gate, apply := topScopeGate[ScopeGradeFix, ScopeApplyFix](d, scope.Child, func(c wf.Ctx) ScopeGradeInput {
+			out := topScopeSpecIndex(c, scope.Spec, topScopeRequest(c, scope.Head, scope.Graph.PersonRequest(c), "before-code-fix-filing"))
+			out = topScopeFixWork(out, in.Epic(c), roundOf(c), effective(c))
+			return topScopeRepairDiff(c, scope.Patch, out)
+		}, scope.Head, scope.Spec, scope.Patch)
+		approvedFix = apply
+		toGrade := fixBeads.To(gate, "grade exact effective fix batch")
+		alreadyFiled := fixBeads.To(fixWire, "verify already filed repairs")
+		wf.RouteValue(fixBeads, haveWork,
+			wf.OnRoute(true, func(c wf.Ctx) wf.Edge[FileFixBeads] {
+				if out := planned(c); len(out.Items) == 0 && out.OpenWork > 0 && out.Ledger == nil {
+					return alreadyFiled
+				}
+				return toGrade
+			}, toGrade, alreadyFiled),
+			noWorkRoute,
+		)
+		stop := apply.To(scope.Stop, "scope decision holds the fix batch for hand-back").
+			With(scope.Stopped.Inc(), setPhase(string(PhaseReport)))
+		revisedFix = wf.NewCompute[ScopeReviseFix](d, func(c wf.Ctx) (fixScopeRevision, error) {
+			original := topScopeDigest(planned(c))
+			current := effective(c)
+			revised, err := reviseTopScopeFix(wf.ComputedOf(c, apply), current)
+			if err == nil && topScopeDigest(current) == topScopeDigest(revised) {
+				err = fmt.Errorf("scope correction did not change the proposed work")
 			}
-			// The ledger write comes after the beads it names (writer 6).
-			if out.Ledger != nil {
-				effs = append(effs, ledgerWriteEffect(ledgerWriteKey("fixloop-"+in.LedgerSite, fmt.Sprint(round), fmt.Sprint(out.Ledger.Seq)), *out.Ledger))
+			return fixScopeRevision{Original: original, Batch: revised}, err
+		})
+		revisedFix.ThenTo(gate, "grade the bounded replacement and retained product fixes")
+		wf.Measure(revisedFix, "Each scope correction consumes a distinct committed receipt under the shared redirect budget.")
+		badCorrection := revisedFix.To(scope.Stop, "no safe scope partition for the fix batch").
+			With(scope.Stopped.Inc(), setPhase(string(PhaseReport)))
+		revisedFix.Retry(wf.Attempts(1, badCorrection).OnClass(wf.Unavailable, badCorrection).
+			OnClass(wf.Blocked, revisedFix.To(in.Restart, "scope fix hold could not be recorded")))
+		correct := apply.To(revisedFix, "replace only the scope-disapproved proposed fixes")
+		file := apply.To(fixWire, "scope-approved fix beads filed")
+		apply.Route(func(o topScopeDecision, c wf.Ctx) wf.Edge[ScopeApplyFix] {
+			batch := effective(c)
+			var filed []scopeFiledReplacement
+			for _, item := range batch.Items {
+				filed = append(filed, scopeFiledRepair(title(c, roundOf(c), item), description(item), item.ScopeRepair)...)
 			}
-			return fixBase.With(effs...)
-		}, fixDeclared),
-		// A plan whose impasse dropped every item still writes the round's
-		// ledger (its escalations) on the way out.
-		wf.OnRoute(false, func(c wf.Ctx) wf.Edge[FileFixBeads] {
-			if out := planned(c); out.Ledger != nil && in.Plan != nil {
-				return noWork.With(ledgerWriteEffect(ledgerWriteKey("fixloop-"+in.LedgerSite, fmt.Sprint(roundOf(c)), fmt.Sprint(out.Ledger.Seq)), *out.Ledger))
+			if o.Redirect {
+				return correct.With(scopeRepairHold(o, filed))
 			}
-			return noWork
-		}, noWork),
-	)
+			if !o.Approved {
+				return stop.With(scopeRepairHold(o, filed))
+			}
+			effects := scopeRepairFiling(o, filed, scope.Pending, scope.Stopped)
+			return file.With(append(effects, fixEffects(c, batch)...)...)
+		}, file.With(
+			bd.UpdateStatus(wf.KeyOf("fix", "reopen", "{epicId}", "{round}"), "{epicId}", bd.Open),
+			bd.Create(bd.IssueKey("sp:{epicId}", tmplTitle),
+				designIssueIn("{epicId}", tmplTitle, "{finding.description}\nCovers: {finding.key}", "sp:{epicId}"))),
+			correct.With(topSetField("scopeGrade", "{scopeGrade}")), stop.With(topSetField("scopeGrade", "{scopeGrade}")))
+		apply.Retry(wf.Attempts(1, stop).OnClass(wf.Unavailable, stop).OnClass(wf.Blocked, stop))
+	}
 	fixBeads.Retry(wf.Attempts(1, fixBeads.To(in.Restart, "FileFixBeads failed x1")).
 		OnClass(wf.Blocked, fixBeads.To(in.Restart, "fix bead filing failed: restart").Ends(endsTrackerUnrepaired)))
 	// Each fix bead blocks the sweep: dependent the sweep, blocker the fix, both
@@ -410,7 +525,7 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 			}
 			round, sweepID := roundOf(c), beadIDByTitle(beads, topSweepPrefix)
 			var effs []wf.Effect
-			for _, it := range planned(c).Items {
+			for _, it := range effective(c).Items {
 				fixID := beadIDByExactTitle(beads, title(c, round, it))
 				if sweepID == "" || fixID == "" {
 					continue

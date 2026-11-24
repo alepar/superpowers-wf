@@ -1,10 +1,10 @@
 {
  "definition": "superdesign",
- "hash": "sha256:47441d8cd795267a",
+ "hash": "sha256:efab5c89a1ac484b",
  "agents": {
-  "total": 72,
+  "total": 75,
   "noStub": 0,
-  "withStubs": 70,
+  "withStubs": 73,
   "unreachable": [
    "superdesign/super-design/KeyAbs",
    "superdesign/super-design/design-local-s1/LocalKeyAbs"
@@ -18,7 +18,7 @@
    "label": "fresh run: prepare the frozen launch goal",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 70,
+   "unblocks": 73,
    "agents": [
     "superdesign/super-design/ApplyPromoTrackerRepair",
     "superdesign/super-design/ConflictStepBack",
@@ -61,6 +61,7 @@
     "superdesign/super-design/design-local-s1/LocalPromoteTrackerRepair",
     "superdesign/super-design/design-local-s1/LocalRepair",
     "superdesign/super-design/design-local-s1/LocalStepBack",
+    "superdesign/super-design/design-local-s1/scope-grade/scope-grade-unit/ScopeGradeReview",
     "superdesign/super-design/redesign-cycle/BeadsFiledRepair",
     "superdesign/super-design/redesign-cycle/BeadsFiledTrackerRepair",
     "superdesign/super-design/redesign-cycle/BeadsWireTrackerRepair",
@@ -70,6 +71,7 @@
     "superdesign/super-design/redesign-cycle/RedesignGateRepair",
     "superdesign/super-design/redesign-cycle/Started",
     "superdesign/super-design/redesign-cycle/fix-verification/ReviewFixes",
+    "superdesign/super-design/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview",
     "superdesign/super-design/redesign-cycle/super-roast/RoastAssembler",
     "superdesign/super-design/redesign-cycle/super-roast/RoastDedupe",
     "superdesign/super-design/redesign-cycle/super-roast/RoastHandAssemble",
@@ -80,6 +82,7 @@
     "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
     "superdesign/super-design/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
     "superdesign/super-design/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+    "superdesign/super-design/scope-grade/scope-grade-unit/ScopeGradeReview",
     "superdesign/super-design/super-roast/RoastAssembler",
     "superdesign/super-design/super-roast/RoastDedupe",
     "superdesign/super-design/super-roast/RoastHandAssemble",
@@ -99,7 +102,7 @@
    "label": "frozen launch source prepared",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 70,
+   "unblocks": 73,
    "agents": [
     "superdesign/super-design/ApplyPromoTrackerRepair",
     "superdesign/super-design/ConflictStepBack",
@@ -142,6 +145,7 @@
     "superdesign/super-design/design-local-s1/LocalPromoteTrackerRepair",
     "superdesign/super-design/design-local-s1/LocalRepair",
     "superdesign/super-design/design-local-s1/LocalStepBack",
+    "superdesign/super-design/design-local-s1/scope-grade/scope-grade-unit/ScopeGradeReview",
     "superdesign/super-design/redesign-cycle/BeadsFiledRepair",
     "superdesign/super-design/redesign-cycle/BeadsFiledTrackerRepair",
     "superdesign/super-design/redesign-cycle/BeadsWireTrackerRepair",
@@ -151,6 +155,7 @@
     "superdesign/super-design/redesign-cycle/RedesignGateRepair",
     "superdesign/super-design/redesign-cycle/Started",
     "superdesign/super-design/redesign-cycle/fix-verification/ReviewFixes",
+    "superdesign/super-design/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview",
     "superdesign/super-design/redesign-cycle/super-roast/RoastAssembler",
     "superdesign/super-design/redesign-cycle/super-roast/RoastDedupe",
     "superdesign/super-design/redesign-cycle/super-roast/RoastHandAssemble",
@@ -161,6 +166,7 @@
     "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
     "superdesign/super-design/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
     "superdesign/super-design/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+    "superdesign/super-design/scope-grade/scope-grade-unit/ScopeGradeReview",
     "superdesign/super-design/super-roast/RoastAssembler",
     "superdesign/super-design/super-roast/RoastDedupe",
     "superdesign/super-design/super-roast/RoastHandAssemble",
@@ -320,7 +326,7 @@
    ]
   },
   {
-   "edge": "superdesign/super-design/GraphPassApply/edge[2]",
+   "edge": "superdesign/super-design/GraphPassApply/edge[3]",
    "from": "superdesign/super-design/GraphPassApply",
    "to": "GraphPassTrackerRefused",
    "label": "tracker refused a write: repair the tree",
@@ -413,6 +419,18 @@
    "unblocks": 1,
    "agents": [
     "superdesign/super-design/PromoGateRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/ScopeGraphPrepare[PromoStepBack]/edge[0]",
+   "from": "superdesign/super-design/ScopeGraphPrepare[PromoStepBack]",
+   "to": "ScopeGraphGrade[PromoStepBack]",
+   "label": "grade the exact proposed tracker delta",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/scope-grade/scope-grade-unit/ScopeGradeReview"
    ]
   },
   {
@@ -560,6 +578,78 @@
    ]
   },
   {
+   "edge": "superdesign/super-design/design-local-s1/ScopeGraphPrepare[LocalRepair]/edge[0]",
+   "from": "superdesign/super-design/design-local-s1/ScopeGraphPrepare[LocalRepair]",
+   "to": "ScopeGraphGrade[LocalRepair]",
+   "label": "grade the exact proposed tracker delta",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/design-local-s1/scope-grade/scope-grade-unit/ScopeGradeReview"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/design-local-s1/scope-grade/scope-grade-unit/scopeGradeUnitAllocate/edge[0]",
+   "from": "superdesign/super-design/design-local-s1/scope-grade/scope-grade-unit/scopeGradeUnitAllocate",
+   "to": "scopeGradeUnitPacket",
+   "label": "empty review workspace prepared",
+   "driver": "command-exit",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/design-local-s1/scope-grade/scope-grade-unit/ScopeGradeReview"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/design-local-s1/scope-grade/scope-grade-unit/scopeGradeUnitContext/edge[0]",
+   "from": "superdesign/super-design/design-local-s1/scope-grade/scope-grade-unit/scopeGradeUnitContext",
+   "to": "scopeGradeUnitAllocate",
+   "label": "isolate scope grader workspace",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/design-local-s1/scope-grade/scope-grade-unit/ScopeGradeReview"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/design-local-s1/scope-grade/scope-grade-unit/scopeGradeUnitPacket/edge[0]",
+   "from": "superdesign/super-design/design-local-s1/scope-grade/scope-grade-unit/scopeGradeUnitPacket",
+   "to": "ScopeGradeReview",
+   "label": "send only the sealed scope packet",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/design-local-s1/scope-grade/scope-grade-unit/ScopeGradeReview"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/design-local-s1/scope-grade/scopeGradeHistory/edge[1]",
+   "from": "superdesign/super-design/design-local-s1/scope-grade/scopeGradeHistory",
+   "to": "scopeGradeUnits",
+   "label": "dispatch fresh scope graders",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/design-local-s1/scope-grade/scope-grade-unit/ScopeGradeReview"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/design-local-s1/scope-grade/scopeGradePrepare/edge[0]",
+   "from": "superdesign/super-design/design-local-s1/scope-grade/scopeGradePrepare",
+   "to": "scopeGradeHistory",
+   "label": "scope packets sealed",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/design-local-s1/scope-grade/scope-grade-unit/ScopeGradeReview"
+   ]
+  },
+  {
    "edge": "superdesign/super-design/redesign-cycle/BeadsFiled/edge[3]",
    "from": "superdesign/super-design/redesign-cycle/BeadsFiled",
    "to": "BeadsFiledRepair",
@@ -581,6 +671,18 @@
    "unblocks": 1,
    "agents": [
     "superdesign/super-design/redesign-cycle/BeadsFiledTrackerRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/redesign-cycle/BeadsFiled/edge[8]",
+   "from": "superdesign/super-design/redesign-cycle/BeadsFiled",
+   "to": "AmendScopeFiling",
+   "label": "grade changed amendment work before filing",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview"
    ]
   },
   {
@@ -632,6 +734,66 @@
    ]
   },
   {
+   "edge": "superdesign/super-design/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitAllocate/edge[0]",
+   "from": "superdesign/super-design/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitAllocate",
+   "to": "scopeGradeUnitPacket",
+   "label": "empty review workspace prepared",
+   "driver": "command-exit",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitContext/edge[0]",
+   "from": "superdesign/super-design/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitContext",
+   "to": "scopeGradeUnitAllocate",
+   "label": "isolate scope grader workspace",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitPacket/edge[0]",
+   "from": "superdesign/super-design/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitPacket",
+   "to": "ScopeGradeReview",
+   "label": "send only the sealed scope packet",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/redesign-cycle/scope-grade/scopeGradeHistory/edge[1]",
+   "from": "superdesign/super-design/redesign-cycle/scope-grade/scopeGradeHistory",
+   "to": "scopeGradeUnits",
+   "label": "dispatch fresh scope graders",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/redesign-cycle/scope-grade/scopeGradePrepare/edge[0]",
+   "from": "superdesign/super-design/redesign-cycle/scope-grade/scopeGradePrepare",
+   "to": "scopeGradeHistory",
+   "label": "scope packets sealed",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview"
+   ]
+  },
+  {
    "edge": "superdesign/super-design/redesign-cycle/super-roast/RoastAssembleArgs/edge[3]",
    "from": "superdesign/super-design/redesign-cycle/super-roast/RoastAssembleArgs",
    "to": "RoastHandAssemble",
@@ -665,6 +827,66 @@
    "unblocks": 1,
    "agents": [
     "superdesign/super-design/redesign-cycle/super-roast/RoastAssembler"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/scope-grade/scope-grade-unit/scopeGradeUnitAllocate/edge[0]",
+   "from": "superdesign/super-design/scope-grade/scope-grade-unit/scopeGradeUnitAllocate",
+   "to": "scopeGradeUnitPacket",
+   "label": "empty review workspace prepared",
+   "driver": "command-exit",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/scope-grade/scope-grade-unit/ScopeGradeReview"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/scope-grade/scope-grade-unit/scopeGradeUnitContext/edge[0]",
+   "from": "superdesign/super-design/scope-grade/scope-grade-unit/scopeGradeUnitContext",
+   "to": "scopeGradeUnitAllocate",
+   "label": "isolate scope grader workspace",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/scope-grade/scope-grade-unit/ScopeGradeReview"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/scope-grade/scope-grade-unit/scopeGradeUnitPacket/edge[0]",
+   "from": "superdesign/super-design/scope-grade/scope-grade-unit/scopeGradeUnitPacket",
+   "to": "ScopeGradeReview",
+   "label": "send only the sealed scope packet",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/scope-grade/scope-grade-unit/ScopeGradeReview"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/scope-grade/scopeGradeHistory/edge[1]",
+   "from": "superdesign/super-design/scope-grade/scopeGradeHistory",
+   "to": "scopeGradeUnits",
+   "label": "dispatch fresh scope graders",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/scope-grade/scope-grade-unit/ScopeGradeReview"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/scope-grade/scopeGradePrepare/edge[0]",
+   "from": "superdesign/super-design/scope-grade/scopeGradePrepare",
+   "to": "scopeGradeHistory",
+   "label": "scope packets sealed",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/scope-grade/scope-grade-unit/ScopeGradeReview"
    ]
   },
   {

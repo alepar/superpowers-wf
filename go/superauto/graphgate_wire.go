@@ -114,9 +114,12 @@ func gateMembersObs(epic string) wf.Observation[shell.Result] {
 // the root's label. It is not a scope check: a repair may change, close,
 // supersede or move out any bead. It only may not make open work under the
 // root invisible to the label-keyed gate and descent.
-func gateMembershipCheck[S any](g *wf.Compute[S, gateOut], epic string) wf.Check[gateRepairOut] {
+func gateMembershipCheck[S any](g *wf.Compute[S, gateOut], epic string, scope ...designGraphScope) wf.Check[gateRepairOut] {
 	obs := gateMembersObs(epic)
 	return wf.Checkf("graph-gate-membership", func(_ gateRepairOut, c wf.Ctx) error {
+		if len(scope) > 0 && scope[0].enabled(c) {
+			return nil
+		}
 		r, err := wf.Observed(c, obs)
 		if err != nil {
 			return gateCouldNotRun(err)
@@ -224,8 +227,12 @@ func graphGateCheck[O any](epicOf func(O) string, typed func(O, wf.Ctx) []WorkIt
 // graphGateCheckWith is graphGateCheck over the given gate rules; production
 // passes graphGate, and only a mutation test passes anything else.
 func graphGateCheckWith[O any](gate func(gateTree) []gateFinding, epicOf func(O) string, _ func(O, wf.Ctx) []WorkItem, example O, admission ...func(O, wf.Ctx, gateTree) error) wf.Check[O] {
+	return graphGateCheckWithMode(gate, epicOf, example, designGraphScope{}, admission...)
+}
+
+func graphGateCheckWithMode[O any](gate func(gateTree) []gateFinding, epicOf func(O) string, example O, scope designGraphScope, admission ...func(O, wf.Ctx, gateTree) error) wf.Check[O] {
 	return wf.Checkf("graph-gate", func(out O, c wf.Ctx) error {
-		if epicOf(out) == "" {
+		if scope.enabled(c) || epicOf(out) == "" {
 			return nil // no epic named: the writer's own check refuses that
 		}
 		tree, err := readGateTree(c, gateTreeObs(epicOf(out)))
@@ -281,9 +288,10 @@ type gateOut struct {
 
 // gateRepairOut is a gate repair's answer.
 type gateRepairOut struct {
-	Summary string      `json:"summary"`
-	Items   []WorkItem  `json:"items,omitempty"`
-	Edges   []graphEdge `json:"edges,omitempty"`
+	Operations []designGraphOp `json:"operations,omitempty"`
+	Summary    string          `json:"summary"`
+	Items      []WorkItem      `json:"items,omitempty"`
+	Edges      []graphEdge     `json:"edges,omitempty"`
 }
 
 // GraphGateStopPath is the record a gate state's refusal leaves, relative to
@@ -325,7 +333,11 @@ func graphGateStateWith[S, R any](gate func(gateTree) []gateFinding, d *wf.Def, 
 		route.Stop = stop
 		return graphGateRoutedAs[S, R, gateSpentOf[S]](gate, d, epic, ok, route, stateNameOf[S]()+"Spent")
 	}
-	return graphGateBuild[S, R](gate, d, epic, ok, stop, stop, GraphGateRefusedLabel, GraphGateRefusedLabel, nil, active...)
+	return graphGateBuild[S, R](gate, d, epic, ok, stop, stop, GraphGateRefusedLabel, GraphGateRefusedLabel, nil, designGraphScope{}, active...)
+}
+
+func scopeGraphGateState[S, R any](d *wf.Def, epic string, ok, stop wf.State, scope designGraphScope, active ...func(wf.Ctx) bool) *wf.Compute[S, gateOut] {
+	return graphGateBuild[S, R](graphGate, d, epic, ok, stop, stop, GraphGateRefusedLabel, GraphGateRefusedLabel, nil, scope, active...)
 }
 
 // graphGateRouted is graphGateState for a design-phase gate (design owner's
@@ -377,7 +389,7 @@ func graphGateRoutedAs[S, R, G any](gate func(gateTree) []gateFinding, d *wf.Def
 		}
 		return lines
 	}
-	check = graphGateBuild[S, R](gate, d, epic, ok, r.Stop, spent, GraphGateSpentLabel, GraphGateBlockedLabel, known, r.RequireObligation)
+	check = graphGateBuild[S, R](gate, d, epic, ok, r.Stop, spent, GraphGateSpentLabel, GraphGateBlockedLabel, known, r.Scope, r.RequireObligation)
 	return check
 }
 
@@ -385,7 +397,7 @@ func graphGateRoutedAs[S, R, G any](gate func(gateTree) []gateFinding, d *wf.Def
 // read failure, spent the repair's exhaustion (spentLabel) and its blocked
 // report (blockedLabel). known, when set, is the gate lines the design
 // already proceeded past here: a refusal that holds only those goes to ok.
-func graphGateBuild[S, R any](gate func(gateTree) []gateFinding, d *wf.Def, epic string, ok, stop, spent wf.State, spentLabel, blockedLabel string, known func(wf.Ctx) []string, modes ...func(wf.Ctx) bool) *wf.Compute[S, gateOut] {
+func graphGateBuild[S, R any](gate func(gateTree) []gateFinding, d *wf.Def, epic string, ok, stop, spent wf.State, spentLabel, blockedLabel string, known func(wf.Ctx) []string, scope designGraphScope, modes ...func(wf.Ctx) bool) *wf.Compute[S, gateOut] {
 	obs := gateTreeObs(epic)
 	active := func(c wf.Ctx) bool { return len(modes) != 0 && modes[0] != nil && modes[0](c) }
 	g := wf.NewCompute[S](d, func(c wf.Ctx) (gateOut, error) {
@@ -405,7 +417,9 @@ func graphGateBuild[S, R any](gate func(gateTree) []gateFinding, d *wf.Def, epic
 		named = slices.Compact(sorted(named))
 		out := gateOut{Refused: true, Lines: lines, Refusal: gateRefusalText(lines), Named: named,
 			Scope: tree.neighbours(named), Prints: tree.prints()}
-		if active(c) {
+		if scope.enabled(c) {
+			out.Baseline = scopedTrackerBaseline(tree)
+		} else if active(c) {
 			out.Baseline = snapshotTracker(tree)
 		}
 		return out, nil
@@ -414,16 +428,44 @@ func graphGateBuild[S, R any](gate func(gateTree) []gateFinding, d *wf.Def, epic
 
 	repair := wf.NewAgent[R, gateRepairOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	rname := stateNameOf[R]()
+	var scoped scopeGraphWriter[R]
+	inputs := []wf.Input{wf.As("GATE_REFUSAL", wf.Out(g)), wf.Bound("ROOT_EPIC_ID", epic)}
+	if scope.Enabled != nil {
+		scoped = buildScopeGraphWriter[R](d, rname, epic, scope, stop,
+			func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, g).Baseline },
+			func(c wf.Ctx) designGraphPlan {
+				proposal := wf.OutputOf(c, repair)
+				p := designGraphPlan{Ops: proposal.Operations}
+				if len(proposal.Items) != 0 || len(proposal.Edges) != 0 {
+					p.Unavailable = "repair returned legacy write fields instead of proposed operations"
+				}
+				return p
+			},
+			gate, active, repair)
+		inputs = append(inputs, wf.As("SCOPE_REDIRECT", wf.Out(scoped.Redirect)))
+	}
+
 	repair.Spec(tieredPromptFile(stateOf(d, rname), SkillPrompt("super-design/graph-repair-prompt.md"),
-		wf.As("GATE_REFUSAL", wf.Out(g)), wf.Bound("ROOT_EPIC_ID", epic)),
+		inputs...),
 		wf.Attempts(2, repair.To(spent, spentLabel)).
 			OnClass(wf.Blocked, repair.To(spent, blockedLabel)),
-		graphGateCheckWith(gate, func(gateRepairOut) string { return epic }, nil, gateRepairOut{Summary: "repaired tree", Items: admittedDecomposeExample().Items},
+		graphGateCheckWithMode(gate, func(gateRepairOut) string { return epic }, gateRepairOut{Summary: "repaired tree", Items: admittedDecomposeExample().Items}, scope,
 			trackerAdmission(func(o gateRepairOut) ([]WorkItem, []graphEdge) { return o.Items, o.Edges }, active,
 				func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, g).Baseline }, func(gateRepairOut, wf.Ctx) string { return "" })),
-		gateMembershipCheck(g, epic))
+		gateMembershipCheck(g, epic, scope))
 	repaired := repair.To(ok, GraphGateRepairedLabel).With(gateClearEffect(name)).Optional()
-	repair.Then(repaired)
+	if scope.Enabled == nil {
+		repair.Then(repaired)
+	} else {
+		toScope := repair.To(scoped.Prepare, "scope-grade the graph repair proposal")
+		repair.Route(func(_ gateRepairOut, c wf.Ctx) wf.Edge[R] {
+			if scope.enabled(c) {
+				return toScope
+			}
+			return repaired
+		}, toScope, repaired)
+		scoped.Done.Then(scoped.Done.To(ok, GraphGateRepairedLabel).With(gateClearEffect(name)).Optional())
+	}
 
 	sound := g.To(ok, GraphGateSoundLabel)
 	refused := g.To(repair, GraphGateRepairLabel).Optional() // the record is best effort: the repair runs either way
@@ -444,7 +486,7 @@ func graphGateBuild[S, R any](gate func(gateTree) []gateFinding, d *wf.Def, epic
 			return sound
 		}
 		if known != nil {
-			if past := known(c); len(past) > 0 && !slices.ContainsFunc(o.Lines, func(l string) bool { return !slices.Contains(past, l) }) {
+			if past := known(c); !scope.enabled(c) && len(past) > 0 && !slices.ContainsFunc(o.Lines, func(l string) bool { return !slices.Contains(past, l) }) {
 				return recorded
 			}
 		}
@@ -496,6 +538,7 @@ type gateRoute struct {
 	// faults nothing in the run can repair.
 	Stop              wf.State
 	RequireObligation func(wf.Ctx) bool
+	Scope             designGraphScope
 	// Back, when set, is the step that can act on the gate lines (a level's
 	// fix round); it is taken while Left reports a round is left, with
 	// BackEffects on the edge (the counter of a round the failure spent).
@@ -621,7 +664,14 @@ func gateSpentState[G any](gate func(gateTree) []gateFinding, d *wf.Def, epic st
 		candidates = append(candidates, backEdge.With(append([]wf.Effect{gateLedgerDeclared(r, name, gateReturned), r.Entries.Inc(), returns.Inc()}, r.BackEffects...)...))
 		wf.Measure(s, "maxFixRounds - "+name+"Returns: every edge back to the fix round raises the counter, and at the cap (or with the depth schedule's rounds spent) the design proceeds with the gap recorded")
 	}
+	scopeStop := s.To(r.Stop, "scope quarantine: graph repair did not release the batch").Ends(scopeGraphHandback)
+	if r.Scope.Enabled != nil {
+		candidates = append(candidates, scopeStop)
+	}
 	s.Route(func(o gateSpentOut, c wf.Ctx) wf.Edge[G] {
+		if r.Scope.enabled(c) {
+			return scopeStop
+		}
 		n := fmt.Sprint(c.Count(r.Entries) + 1)
 		if o.Back {
 			return backEdge.With(append([]wf.Effect{gateLedgerEffect(r.at(c), name, n, gateReturned, o), r.Entries.Inc(), returns.Inc()}, r.BackEffects...)...)
@@ -658,7 +708,7 @@ const TrackerRepairSpentLabel = "blocked: the tracker refused the write after tw
 // does a repair that is refused twice or reports blocked. A writer the design
 // can go on without uses trackerRepairRouted instead.
 func trackerRepair[S, R any](d *wf.Def, epic string, writer, stop wf.State) wf.State {
-	return trackerRepairBuild[S, R](d, epic, writer, stop, stop, nil)
+	return trackerRepairBuild[S, R](d, epic, writer, stop, stop, nil, designGraphScope{}, nil)
 }
 
 // trackerRepairRouted is trackerRepair for a write the design can go on
@@ -681,23 +731,27 @@ func trackerRepairRouted[S, R, G any](d *wf.Def, epic string, writer, onward wf.
 	})
 	again := spent.To(writer, "repair spent: write once more on the tree it left").With(retried.Inc())
 	skip := spent.To(onward, "tracker still refuses: the write is skipped, the gap recorded in the design ledger")
+	scopeStop := spent.To(r.Stop, "scope quarantine: tracker repair did not release the batch").Ends(scopeGraphHandback)
 	spent.Route(func(o gateSpentOut, c wf.Ctx) wf.Edge[G] {
+		if r.Scope.enabled(c) {
+			return scopeStop
+		}
 		if o.Back {
 			return again
 		}
 		return skip.With(gateLedgerEffect(r.at(c), name, fmt.Sprint(c.Count(r.Entries)+1), gateGap, o), r.Entries.Inc())
-	}, again, skip.With(gateLedgerDeclared(r, name, gateGap), r.Entries.Inc()))
+	}, again, skip.With(gateLedgerDeclared(r, name, gateGap), r.Entries.Inc()), scopeStop)
 	wf.Measure(spent, "1 - "+name+"Retried: the edge back to the writer raises the counter, and the next arrival skips the write")
 	spent.Retry(wf.Attempts(1, spent.To(r.Stop, "the refused write could not be read back")).
 		OnClass(wf.Blocked, spent.To(r.Stop, "the design ledger could not be written: make the run's records dir writable, then resume").Ends(endsEnvironment)))
-	refusal = trackerRepairBuild[S, R](d, epic, writer, r.Stop, spent, []wf.Effect{repaired.Inc()})
+	refusal = trackerRepairBuild[S, R](d, epic, writer, r.Stop, spent, []wf.Effect{repaired.Inc()}, r.Scope, r.RequireObligation)
 	return refusal
 }
 
 // trackerRepairBuild wires the refusal record and its repair: stop takes an
 // unreadable tree, spent the repair's exhaustion, its blocked report and its
 // third arrival; backEffects ride the accepted repair's edge to the writer.
-func trackerRepairBuild[S, R any](d *wf.Def, epic string, writer, stop, spent wf.State, backEffects []wf.Effect) *wf.Compute[S, gateOut] {
+func trackerRepairBuild[S, R any](d *wf.Def, epic string, writer, stop, spent wf.State, backEffects []wf.Effect, scope designGraphScope, require func(wf.Ctx) bool) *wf.Compute[S, gateOut] {
 	obs := gateTreeObs(epic)
 	g := wf.NewCompute[S](d, func(c wf.Ctx) (gateOut, error) {
 		tree, err := readGateTree(c, obs)
@@ -711,20 +765,52 @@ func trackerRepairBuild[S, R any](d *wf.Def, epic string, writer, stop, spent wf
 				named = append(named, b.ID)
 			}
 		}
-		return gateOut{Refused: true, Lines: []string{cause}, Refusal: cause, Named: named,
-			Scope: tree.neighbours(named), Prints: tree.prints()}, nil
+		result := gateOut{Refused: true, Lines: []string{cause}, Refusal: cause, Named: named,
+			Scope: tree.neighbours(named), Prints: tree.prints()}
+		if scope.enabled(c) {
+			result.Baseline = scopedTrackerBaseline(tree)
+		}
+		return result, nil
 	}).Observes(obs)
 	repair := wf.NewAgent[R, gateRepairOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
+	var scoped scopeGraphWriter[R]
+	inputs := []wf.Input{wf.As("TRACKER_REFUSAL", wf.Out(g)), wf.Bound("ROOT_EPIC_ID", epic)}
+	if scope.Enabled != nil {
+		scoped = buildScopeGraphWriter[R](d, stateNameOf[R](), epic, scope, stop,
+			func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, g).Baseline },
+			func(c wf.Ctx) designGraphPlan {
+				proposal := wf.OutputOf(c, repair)
+				p := designGraphPlan{Ops: proposal.Operations}
+				if len(proposal.Items) != 0 || len(proposal.Edges) != 0 {
+					p.Unavailable = "repair returned legacy write fields instead of proposed operations"
+				}
+				return p
+			},
+			graphGate, require, repair)
+		inputs = append(inputs, wf.As("SCOPE_REDIRECT", wf.Out(scoped.Redirect)))
+	}
+
 	repair.Spec(tieredPromptFile(stateOf(d, stateNameOf[R]()), SkillPrompt("super-design/tracker-repair-prompt.md"),
-		wf.As("TRACKER_REFUSAL", wf.Out(g)), wf.Bound("ROOT_EPIC_ID", epic)),
+		inputs...),
 		wf.Attempts(2, repair.To(spent, TrackerRepairSpentLabel)).
 			OnClass(wf.Blocked, repair.To(spent, TrackerRepairSpentLabel)),
-		graphGateCheck(func(gateRepairOut) string { return epic }, nil, gateRepairOut{Summary: "repaired tree"}), gateMembershipCheck(g, epic))
+		graphGateCheckWithMode(graphGate, func(gateRepairOut) string { return epic }, gateRepairOut{Summary: "repaired tree"}, scope), gateMembershipCheck(g, epic, scope))
 	back := repair.To(writer, TrackerRepairedLabel)
 	if len(backEffects) > 0 {
 		back = back.With(backEffects...)
 	}
-	repair.Then(back)
+	if scope.Enabled == nil {
+		repair.Then(back)
+	} else {
+		toScope := repair.To(scoped.Prepare, "scope-grade the tracker repair proposal")
+		repair.Route(func(_ gateRepairOut, c wf.Ctx) wf.Edge[R] {
+			if scope.enabled(c) {
+				return toScope
+			}
+			return back
+		}, toScope, back)
+		scoped.Done.Then(scoped.Done.To(writer, TrackerRepairedLabel).With(backEffects...))
+	}
 	wf.MaxVisits(wf.Const(2), repair.To(spent, TrackerRepairSpentLabel))
 	g.ThenTo(repair, "refused write recorded: repair the tree")
 	g.Retry(wf.Attempts(1, g.To(stop, "blocked: the task tree is unreadable for the tracker repair")).

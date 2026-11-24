@@ -3,6 +3,7 @@ package superauto
 import (
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"maps"
 	"os"
 	"path/filepath"
@@ -162,6 +163,9 @@ func checkerBaselineRead(d wf.ObservationDesc, goal string) (json.RawMessage, bo
 				Commit: out.BaselineCommit, SpecSHA256: out.BaselineSpecSHA256,
 				SourceSHA256: baselineDigest(goal), LaunchBaselineSHA256: out.BaselineLaunchSHA256,
 			}
+			if argv[len(argv)-1] == "scope-snapshot" {
+				read.Snapshot = checkerBaselineSpec(goal)
+			}
 		}
 		return marshalCheckerExample(shell.Result{Stdout: string(marshalCheckerExample(read))}), true
 	}
@@ -176,6 +180,24 @@ func checkerProgress(entry string) map[string][]json.RawMessage {
 		"RoastScoutRun": {json.RawMessage(`{"findings":[]}`)},
 		"RoastDedupe":   {json.RawMessage(`{"groups":[]}`)},
 		"RoastReporter": {marshalCheckerExample(okReport)},
+	}
+	if entry == EntrySuperAuto {
+		// The checker’s sound graph fixture has an empty admitted leaf roster.
+		input := ScopeGradeInput{
+			Checkpoint: "pre-code", Head: "tip1", PersonRequest: "demo goal",
+			Baseline: []ScopeGradeBaseline{{ID: "B1", Text: "demo goal"}},
+			Binding: topScopeDigest(struct {
+				Epic string
+				Rows map[string]string
+			}{"e1", map[string]string{}}),
+		}
+		packets, err := packScopeGrade(input)
+		if err != nil || len(packets) != 1 {
+			panic(fmt.Sprintf("seal checker scope fixture: %v", err))
+		}
+		progress["ScopeGradeReview"] = []json.RawMessage{marshalCheckerExample(ScopeGradeResult{
+			PacketID: packets[0].PacketID, Rows: []ScopeGradeRow{}, Route: "proceed", Gaps: []string{},
+		})}
 	}
 	if entry == EntrySuperAuto || entry == EntrySuperDesign {
 		for name, value := range map[string]any{
@@ -248,6 +270,27 @@ func TestCheckerFactoriesReachAgents(t *testing.T) {
 // Every probe gets fresh mutable world state while sharing immutable assets.
 // codeBeads, when given, replaces supercode's one-task tracker; the epic tree
 // then comes from the tracker, so writes made outside the run show in it.
+func checkerScopeObservation(d wf.ObservationDesc) (json.RawMessage, bool) {
+	if d.Adapter != "shell" || d.Op != "run" {
+		return nil, false
+	}
+	var argv []string
+	raw, _ := json.Marshal(d.Args["argv"])
+	if json.Unmarshal(raw, &argv) != nil || len(argv) < 5 || argv[0] != "bash" || argv[1] != "-c" {
+		return nil, false
+	}
+	switch argv[3] {
+	case "graph-gate-members":
+		body, _ := json.Marshal(map[string]any{"root": argv[4], "lost": []string{}})
+		return marshalCheckerExample(shell.Result{Stdout: string(body)}), true
+	case "scope-replacement-record":
+		return marshalCheckerExample(shell.Result{}), true
+	case "scope-grade-read":
+		return marshalCheckerExample(shell.Result{Stdout: "0\n"}), true
+	}
+	return nil, false
+}
+
 func registeredCheckerFactory(t *testing.T, registration wf.Registration, codeBeads ...func(*wftest.World) *tracker) func() *wftest.Sim {
 	t.Helper()
 	assets := fixtureAssets(t)
@@ -268,6 +311,8 @@ func registeredCheckerFactory(t *testing.T, registration wf.Registration, codeBe
 		case EntrySuperAuto:
 			r := newTopRunWithRecords(t, assets, t.TempDir())
 			world, runParams = r.world, r.params
+			wftest.Set(world, shell.Observe(shell.Run("bash", "-c", topScopeSpecScript, "scope-accepted-spec", demoPath(SpecPath)).In(topWT)),
+				shell.Result{Stdout: "tip1\n" + checkerBaselineSpec(runParams["goal"])})
 			r.onApply = nested.apply
 			for _, epic := range []string{"lf2-eoe", "lf3-eh7"} {
 				wftest.Set(world, bd.ListByLabel("sp:"+epic), []bd.Issue{{ID: epic + ".1", Parent: epic}})
@@ -287,6 +332,9 @@ func registeredCheckerFactory(t *testing.T, registration wf.Registration, codeBe
 			wftest.Set(world, shell.Observe(shell.Run("bash", "-c", codeStalledReadScript, "code-stalled-read", filepath.Join(runParams["records"], "run.md"))), shell.Result{})
 			wftest.WrapRead(world, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
 				return func(d wf.ObservationDesc) (json.RawMessage, bool) {
+					if raw, ok := checkerScopeObservation(d); ok {
+						return raw, true
+					}
 					if value, ok := next(d); ok {
 						return value, true
 					}

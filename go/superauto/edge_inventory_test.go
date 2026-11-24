@@ -544,11 +544,12 @@ var handReadRoutes = map[string]struct {
 	"RoastPanelDecision\x00initial agreement": {"the initial votes agree (result settled)", `"settled"`, "go/superauto/roast.go decision.Route", true},
 	"RoastPanelDecision\x00disagreement or missing decision: refute": {"the initial votes disagree or one is missing (result refute)",
 		`"refute"`, "go/superauto/roast.go decision.Route", false},
-	// RegressionItems routes on the run's collectionGaps counter, not its output.
-	"RegressionItems\x00converged with [fix-regression]: file only those": {"no collection gap retained in the run (collectionGaps = 0)",
-		`[{"key":"<finding key>","text":"[fix-regression] <finding>"}]`, "go/superauto/superauto.go regItems.Route, reentryBlocked", true},
-	"RegressionItems\x00converged with [fix-regression], collection gap retained: re-entry blocked": {"a collection gap was retained earlier in the run (collectionGaps > 0)",
-		`[{"key":"<finding key>","text":"[fix-regression] <finding>"}]`, "go/superauto/superauto.go regItems.Route, reentryBlocked", false},
+	// ScopeApplyRegression requires a matching receipt before it preserves
+	// the existing collection-gap decision on re-entry.
+	"ScopeApplyRegression\x00scope-approved regression repairs filed": {
+		"the effective batch is approved and no collection gap was retained", `{"Approved":true}`, "go/superauto/superauto.go ScopeApplyRegression.Route, reentryBlocked", true},
+	"ScopeApplyRegression\x00scope-approved regression repairs filed, collection gap retained": {
+		"the effective batch is approved and a collection gap was retained", `{"Approved":true}`, "go/superauto/superauto.go ScopeApplyRegression.Route, reentryBlocked", false},
 	"ScopeAdmission\x00leaves without a readable sp_size or kept beads without a brief: declare them": {"some leaf has no sp_size or an unreadable one, or some kept bead needs a brief (missingSize, malformedSize or briefNeeded non-empty)",
 		`{"missingSize":["<leaf id>"],"malformedSize":[{"id":"<leaf id>","raw":"<unreadable sp_size>"}],"briefNeeded":["<kept bead id>"]}`, "go/superauto/design.go admission.Route", false},
 	"CursorRepair\x00cursor task corrected: check tree": {"hold is false: the correction is applied",

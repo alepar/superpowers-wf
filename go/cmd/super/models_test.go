@@ -45,3 +45,17 @@ func TestModelsVerbListsTheEntrysTiers(t *testing.T) {
 		}
 	}
 }
+
+func TestModelsListsScopeGradeOnlyForSuperAuto(t *testing.T) {
+	for _, entry := range []string{superauto.EntrySuperAuto, superauto.EntrySuperDesign, superauto.EntrySuperCode} {
+		t.Run(entry, func(t *testing.T) {
+			var out, errb bytes.Buffer
+			if code := models([]string{entry}, &out, &errb); code != 0 {
+				t.Fatalf("exit %d: %s", code, errb.String())
+			}
+			if has := strings.Contains(out.String(), "ScopeGradeReview"); has != (entry == superauto.EntrySuperAuto) {
+				t.Errorf("ScopeGradeReview listed for %s: %t", entry, has)
+			}
+		})
+	}
+}

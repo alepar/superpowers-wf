@@ -357,7 +357,7 @@ func cycleEnding() wf.Child[RedesignInput, RedesignResult] {
 	run.Spec(wf.PromptText("fake redesign"), wf.Retry[cycleEndRun](wf.Const(1), run.To(aborted, "dead")))
 	run.RouteCases(wf.Cases[cycleEndRun, RedesignResult](func(o RedesignResult) RedesignOutcome { return o.Outcome }, redesignOutcomes(d),
 		wf.On(Applied, run.To(applied, "applied")), wf.On(Aborted, run.To(aborted, "aborted")),
-		wf.On(Thrash, run.To(thrash, "thrash")), wf.On(Unfiled, run.To(unfiled, "unfiled"))))
+		wf.On(Thrash, run.To(thrash, "thrash")), wf.On(Unfiled, run.To(unfiled, "unfiled")), wf.On(ScopeUnfiled, run.To(unfiled, "scope unfiled"))))
 	out := func(c wf.Ctx) RedesignResult { return wf.OutputOf(c, run) }
 	wf.Yield(applied, out)
 	wf.Yield(aborted, out)

@@ -96,13 +96,19 @@ func checkFixVerification(out FixVerificationResult, in FixVerificationInput) er
 // FixVerification reviews a frozen fix batch and returns entry receipts
 // without producing findings, changing the ledger, or spending a roast round.
 func FixVerification() wf.Child[FixVerificationInput, FixVerificationResult] {
-	d := wf.New("fix-verification")
+	return buildFixVerification("fix-verification", func(state string) wf.Prompt {
+		return tieredPromptFile(state, SkillPrompt("super-auto/review-fixes-prompt.md"),
+			wf.ChildInput(), wf.Bound("REPO_ROOT", "{integrationWorktree}"))
+	})
+}
+
+func buildFixVerification(name string, prompt func(string) wf.Prompt) wf.Child[FixVerificationInput, FixVerificationResult] {
+	d := wf.New(name)
 	review := wf.NewAgent[ReviewFixes, FixVerificationResult](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	reviewed := wf.NewTerminal[FixesReviewed](d, wf.Success)
 	unverified := wf.NewTerminal[FixesUnverified](d, wf.Stopped)
 	failed := review.To(unverified, "verification returned no usable receipts")
-	review.Spec(tieredPromptFile(stateOf(d, "ReviewFixes"), SkillPrompt("super-auto/review-fixes-prompt.md"),
-		wf.ChildInput(), wf.Bound("REPO_ROOT", "{integrationWorktree}")),
+	review.Spec(prompt(stateOf(d, "ReviewFixes")),
 		wf.Attempts(2, failed).OnClass(wf.Unavailable, failed).OnClass(wf.Blocked, failed),
 		wf.Checkf("fix-receipts", func(out FixVerificationResult, c wf.Ctx) error {
 			return checkFixVerification(out, wf.InputOf[FixVerificationInput](c))

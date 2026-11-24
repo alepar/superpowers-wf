@@ -1,5 +1,13 @@
 # Coverage apply prompt
 
+## Caller-scoped proposal
+
+This section applies when the typed run input has `options.scopeGrader: true`. This lane is read-only. Do not run tracker writes, alter the specification, or write a ledger line that says a change landed. This section takes precedence over the ordinary procedure and return instructions below. Use those steps to investigate and select work. Return each intended tracker write in the typed `operations` array and leave the legacy `items` and `edges` fields empty. The workflow grades and applies the exact operations, then reads them back. Leave `treeChanged` false while proposing. Return each coverage ledger line as a typed `dispositions` entry with `kind`, `subject`, `disposition` and one-line `evidence`. Use the intended post-read-back disposition `applied`, `rejected`, `escalated` or `degraded`. The workflow records those entries after read-back.
+
+- `create-task` and `update-task` need `id`, `parent`, a full `item` with title, description, ownership, size and any required obligation, and separate `acceptance` text. For a new task choose an unused ID under the root's tracker prefix. Keep non-task metadata intact on existing beads.
+- `add-dependency`, `remove-dependency` and `supersede-task` name the source in `id` and the target in `endpoint`. An added dependency also gives its consumed `artifact` and, when required, its obligation. List dependencies here even if both tasks are new. Use `close-task` only for an unstarted child and include its existing `parent`.
+- Give each operation a short `behavior` stating its directly observable effect. Each scoped task description uses one `Deliverable: <observable behavior or artifact>` line per independently shippable operation. Put executable checks on separate `- [ ] <direct check>` lines under `Acceptance:` inside the description itself. Keep that checklist in `item.description` when the operation also supplies a separate `acceptance` field. Set `size.criteria` to the checklist count and declare all files, ownership, consumption, and stub tests in their typed fields. Put rationale under `## Rationale` after the operative records. The workflow holds unclassified task prose for hand-back. Use a blocked hand-back with the finding IDs and reason when the typed operations cannot express a verified change. Preserve scope requests and put any affected stable finding IDs in the operation’s `findingIds` array. When a scope redirect is supplied, retain the indicated independent work and revise the affected operation in line with its direct check.
+
 Verify one coverage round's unioned findings against the design tree, apply safe fixes to the
 tracker or spec, and return verified scope requests for engine gates. Limit writes to the
 tracker records called for below, the spec, and the coverage ledger. When a finding needs a
@@ -77,6 +85,9 @@ quoted attestation as `source: design`. Keep disputed interpretations for scope 
 `treeChanged` is true if you created, changed, split or re-wired any bead, or changed the spec, and false if the round only rejected or parked findings or had none.
 
 ## Output contract
+
+In the scoped proposal lane, `operations` lists exact tracker deltas. Each entry identifies its `kind`, source `id`, observable `behavior`, and the stable `findingIds` it addresses. Use `parent` and `acceptance` for task operations and supply the full task in `item`. State host requirements in `needs`. Dependency and supersede operations identify the target `endpoint`. Link dependencies to the consumed `artifact` and provide the applicable `obligation`.
+In that lane, `dispositions` records the intended outcome after tracker read-back. Each entry has `kind`, `subject`, `disposition`, and `evidence`.
 
 - `items` (optional) lists task admission records. Each has `id`, `title`, `parent`, `description`, `blockedBy`, `owns`, `consumes`, `replaces` (with `stub` and `tests`), `size` (with `files`, `criteria`, `interfaces`, `open_questions`), and `obligation`. The shared work record also supports `edgeObligations` with `blocker` and `obligation` for amendment plans. The read-back matches the ID and evidence. Set optional `seamClass` for a declared boundary task.
 - `edges` (optional) lists new dependencies. Each row gives `dependent`, `blocker`, `artifact`, and its own `obligation`. An `obligation` object has `requirement`, `failure`, and `directCheck`.

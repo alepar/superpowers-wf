@@ -401,11 +401,22 @@ func designThroughCoverage() []wftest.Step {
 // designHarness runs super-design as a child of a one-state parent, as the top
 // level does, mapping each design outcome to a terminal of the same name.
 func designHarness(handedIn string, configure ...func(DesignInput) DesignInput) *wf.Def {
+	return designHarnessMode(handedIn, false, configure...)
+}
+
+func designHarnessMode(handedIn string, scopeEnabled bool, configure ...func(DesignInput) DesignInput) *wf.Def {
 	d := wf.New("design-harness")
 	opts := wf.Options[Options](d)
-	sub := wf.NewSub[harnessRun](d, buildDesign(fakeRoast()), func(c wf.Ctx) DesignInput {
+	var goal wf.Param
+	if scopeEnabled {
+		goal = d.Param("goal")
+	}
+	sub := wf.NewSub[harnessRun](d, buildDesign(fakeRoast(), scopeEnabled), func(c wf.Ctx) DesignInput {
 		in := DesignInput{EpicID: handedIn, Options: wf.OptionsOf(c, opts), IntegrationWorktree: "/wt"}
-		if len(configure) != 0 {
+		if scopeEnabled {
+			in.Goal = c.Param(goal)
+		}
+		if len(configure) != 0 && configure[0] != nil {
 			return configure[0](in)
 		}
 		return in
@@ -435,11 +446,16 @@ func runDesignFrom(t *testing.T, handedIn string, o Options, w *wftest.World, st
 
 func runDesignWithParams(t *testing.T, handedIn string, o Options, w *wftest.World, overrides map[string]string, steps ...wftest.Step) *wftest.Trace {
 	t.Helper()
+	return runDesignInMode(t, handedIn, o, w, overrides, false, steps...)
+}
+
+func runDesignInMode(t *testing.T, handedIn string, o Options, w *wftest.World, overrides map[string]string, scopeEnabled bool, steps ...wftest.Step) *wftest.Trace {
+	t.Helper()
 	params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "workdir": "/wt", "runTag": "demo-tag"}
 	for k, v := range overrides {
 		params[k] = v
 	}
-	return wftest.New(designHarness(handedIn), wftest.WithOptions(o), wftest.WithAssets(skillsRootFor(t)), wftest.WithParams(params),
+	return wftest.New(designHarnessMode(handedIn, scopeEnabled), wftest.WithOptions(o), wftest.WithAssets(skillsRootFor(t)), wftest.WithParams(params),
 		wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 }
 

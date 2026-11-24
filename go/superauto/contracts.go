@@ -33,6 +33,16 @@ type Options struct {
 	SkipCodeRoast     bool `json:"skipCodeRoast"` // skip S4 roast-code and the fix loop
 }
 
+// scopeRequestFor enables caller-scoped grading without adding fields to
+// the child inputs already pinned by historical run journals.
+func scopeRequestFor(d *wf.Def, mode []bool) (bool, func(wf.Ctx) string) {
+	if len(mode) == 0 || !mode[0] {
+		return false, func(wf.Ctx) string { return "" }
+	}
+	goal := d.Param("goal")
+	return true, func(c wf.Ctx) string { return c.Param(goal) }
+}
+
 // Phase is a run.md `phase:` token (lane A §3: states are phase tokens).
 type Phase string
 
@@ -400,14 +410,15 @@ type RedesignOutcome string
 
 // The redesign outcomes.
 const (
-	Applied RedesignOutcome = "applied"
-	Aborted RedesignOutcome = "aborted"
-	Thrash  RedesignOutcome = "thrash"
-	Unfiled RedesignOutcome = "unfiled"
+	Applied      RedesignOutcome = "applied"
+	Aborted      RedesignOutcome = "aborted"
+	Thrash       RedesignOutcome = "thrash"
+	Unfiled      RedesignOutcome = "unfiled"
+	ScopeUnfiled RedesignOutcome = "scope-unfiled"
 )
 
 // RedesignOutcomes lists every RedesignOutcome.
-var RedesignOutcomes = []RedesignOutcome{Applied, Aborted, Thrash, Unfiled}
+var RedesignOutcomes = []RedesignOutcome{Applied, Aborted, Thrash, Unfiled, ScopeUnfiled}
 
 func redesignOutcomes(d *wf.Def) wf.Enum[RedesignOutcome] {
 	return wf.NewEnum(d, "redesign-outcome", RedesignOutcomes...)
@@ -446,7 +457,8 @@ type RedesignResult struct {
 	AmendRounds int `json:"amendRounds"`
 }
 
-// Terminal markers of the redesign sub-definition, one per RedesignOutcome.
+// Terminal markers of the redesign sub-definition. Both unfiled outcomes
+// leave through RedesignUnfiled.
 type (
 	RedesignApplied struct{}
 	RedesignAborted struct{}

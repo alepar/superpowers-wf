@@ -149,8 +149,10 @@ var topCapOver = map[string]string{
 
 // fixLoop is the normal path of one fix-loop round, from CodeLanded back to it.
 var fixLoop = map[string]string{
-	"CodeLanded":     "code landed: roast round",
-	"CodeRoastCycle": "dispatch the frozen code roast",
+	"CodeLanded":            "code landed: roast round",
+	"ScopeGradeFirstReview": "revalidate scope receipt at the original edge",
+	"ScopeApplyReview":      "scope-approved first integrated review",
+	"CodeRoastCycle":        "dispatch the frozen code roast",
 
 	"RoastCode":         "findings: read the report result",
 	"RoundArg":          "round named, select its current work",
@@ -168,12 +170,23 @@ var fixLoop = map[string]string{
 	"ScopeFilter":       "dispositions computed",
 	"PunchProject":      "punch list projected",
 	"PunchItems":        "punch list and beads read",
-	"FileFixBeads":      "fix beads filed",
+	"FileFixBeads":      "grade exact effective fix batch",
+	"ScopeGradeFix":     "revalidate scope receipt at the original edge",
+	"ScopeApplyFix":     "scope-approved fix beads filed",
 	"FixWire":           "fix beads wired to the sweep",
 	"ReenterCode":       "drained: collect the review, then the next roast round",
 	"ReportCollect":     "review collection preserved",
 	"LedgerCheck":       "no open work: onward",
 	"CodeKeptAdmission": "no kept findings need a brief",
+}
+
+func followFixLoop(special func(string, int, map[string]int) (string, bool)) func(string, int, map[string]int) string {
+	return follow(fixLoop, func(state string, entry int, counters map[string]int) (string, bool) {
+		if state == "CodeLanded" && counters[roastCodeRoundName] == 0 {
+			return "grade first integrated review before starting the roast", true
+		}
+		return special(state, entry, counters)
+	})
 }
 
 // TestCapDispatchCounts pins, for every cap, how many times the capped state is
@@ -189,14 +202,15 @@ func TestCapDispatchCounts(t *testing.T) {
 	// The depth schedule (a closure on the run's depth param) routes the loop's
 	// exit well inside this backstop; the walk pins the backstop alone.
 	t.Run("CapThrashTest: the backstop past the deepest schedule", func(t *testing.T) {
-		local := follow(fixLoop, func(state string, _ int, _ map[string]int) (string, bool) {
+		local := followFixLoop(func(state string, _ int, _ map[string]int) (string, bool) {
 			return "", state == "FinalSHAGate"
 		})
 		entries, end := capWalk(t, top, "CodeLanded", topCapOver, local, map[string]int{})
 		assertWalk(t, entries, end, "FinalSHAGate", map[string]int{
-			"RoastCode": maxFixRounds + 2, "CapThrashTest": maxFixRounds + 1, "over:CapThrashTest": 1, "ReenterCode": maxFixRounds + 1, "AmendDesign": 0})
+			"RoastCode": maxFixRounds + 2, "CapThrashTest": maxFixRounds + 1, "over:CapThrashTest": 1, "ReenterCode": maxFixRounds + 1, "AmendDesign": 0,
+			"ScopeGradeFirstReview": 1, "ScopeGradeFix": maxFixRounds + 1})
 
-		oneRedesign := follow(fixLoop, func(state string, entry int, _ map[string]int) (string, bool) {
+		oneRedesign := followFixLoop(func(state string, entry int, _ map[string]int) (string, bool) {
 			if state == "CapThrashTest" && entry == 1 {
 				return "redesign recommended, budget left", true
 			}
@@ -204,7 +218,8 @@ func TestCapDispatchCounts(t *testing.T) {
 		})
 		entries, end = capWalk(t, top, "CodeLanded", topCapOver, oneRedesign, map[string]int{})
 		assertWalk(t, entries, end, "FinalSHAGate", map[string]int{
-			"RoastCode": maxFixRounds + 2, "CapThrashTest": maxFixRounds + 1, "over:CapThrashTest": 1, "AmendDesign": 1, "ReenterCode": maxFixRounds + 1})
+			"RoastCode": maxFixRounds + 2, "CapThrashTest": maxFixRounds + 1, "over:CapThrashTest": 1, "AmendDesign": 1, "ReenterCode": maxFixRounds + 1,
+			"ScopeGradeFirstReview": 1, "ScopeGradeFix": maxFixRounds})
 	})
 
 	t.Run("StepBack: one re-dispatch per round, one repair per run", func(t *testing.T) {
@@ -256,7 +271,7 @@ func TestCapDispatchCounts(t *testing.T) {
 	})
 
 	t.Run("StepBack round 2: a clean round 1 leaves exactly one re-dispatch", func(t *testing.T) {
-		pick := follow(fixLoop, func(state string, _ int, c map[string]int) (string, bool) {
+		pick := followFixLoop(func(state string, _ int, c map[string]int) (string, bool) {
 			switch state {
 			case "StepBack":
 				if c[roastCodeRoundName] == 1 {
@@ -272,7 +287,8 @@ func TestCapDispatchCounts(t *testing.T) {
 			return "", false
 		})
 		entries, end := capWalk(t, top, "CodeLanded", topCapOver, pick, map[string]int{})
-		assertWalk(t, entries, end, "CapThrashTest", map[string]int{"StepBackAgent": 3, "StepBack": 3, "RoastCode": 2})
+		assertWalk(t, entries, end, "CapThrashTest", map[string]int{"StepBackAgent": 3, "StepBack": 3, "RoastCode": 2,
+			"ScopeGradeFirstReview": 1, "ScopeGradeFix": 1})
 	})
 
 	t.Run("Code, ReenterCode and RegressionPass: three launches, two relaunches", func(t *testing.T) {
@@ -283,6 +299,8 @@ func TestCapDispatchCounts(t *testing.T) {
 					return "budget stop: retain task ranges"
 				case s == state:
 					return "budget stop: relaunch"
+				case s == "ScopeRegressionSettled":
+					return "ordinary regressions settle in the ledger"
 				case s == "CodeFixLandingHistory":
 					return "accepted task ranges retained: relaunch code"
 				default:
@@ -297,7 +315,7 @@ func TestCapDispatchCounts(t *testing.T) {
 		assertWalk(t, entries, end, "ReportCollect", map[string]int{"ReenterCode": 3, "over:ReenterCode": 1})
 
 		entries, end = capWalk(t, top, "RegressionPass", topCapOver, stop("RegressionPass"), map[string]int{})
-		assertWalk(t, entries, end, "LedgerCheck", map[string]int{"RegressionPass": 3, "over:RegressionPass": 1}) // the code-roast ledger exit
+		assertWalk(t, entries, end, "LedgerCheck", map[string]int{"RegressionPass": 3, "over:RegressionPass": 1, "ScopeRegressionSettled": 1})
 	})
 
 	t.Run("AmendDesign forced past its budget: one per cycle of the deepest schedule, then local", func(t *testing.T) {

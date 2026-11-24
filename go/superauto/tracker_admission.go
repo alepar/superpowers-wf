@@ -10,7 +10,12 @@ import (
 )
 
 type trackerBaseline struct {
-	Tasks map[string][]string `json:"tasks,omitempty"`
+	Tasks        map[string][]string `json:"tasks,omitempty"`
+	Prints       map[string]string   `json:"prints,omitempty"`
+	Facts        map[string]string   `json:"facts,omitempty"`
+	Protected    map[string]string   `json:"protected,omitempty"`
+	Descriptions map[string]string   `json:"descriptions,omitempty"`
+	Proposal     bool                `json:"proposal,omitempty"`
 }
 
 func trackerBaselineOf[S any](d *wf.Def, root func(wf.Ctx) string, template string) *wf.Compute[S, trackerBaseline] {
@@ -33,6 +38,38 @@ func snapshotTracker(tree gateTree) trackerBaseline {
 		result.Tasks[b.ID] = slices.Clone(b.Blocks)
 	}
 	return result
+}
+
+func scopedTrackerBaseline(tree gateTree) trackerBaseline {
+	baseline := snapshotTracker(tree)
+	baseline.Prints = tree.prints()
+	baseline.Facts = make(map[string]string, len(tree.Beads))
+	baseline.Protected = make(map[string]string, len(tree.Beads))
+	baseline.Descriptions = make(map[string]string, len(tree.Beads))
+	baseline.Proposal = true
+	for _, b := range tree.Beads {
+		baseline.Facts[b.ID] = graphBeadWithoutDependencies(b)
+		baseline.Protected[b.ID] = graphBeadFactsForTaskUpdate(b)
+		baseline.Descriptions[b.ID] = scopeGraphDescription(b)
+	}
+	return baseline
+}
+
+func scopedTrackerBaselineOf[S any](d *wf.Def, root func(wf.Ctx) string, epic string, scope designGraphScope) *wf.Compute[S, trackerBaseline] {
+	obs := gateTreeObs(epic)
+	return wf.NewCompute[S](d, func(c wf.Ctx) (trackerBaseline, error) {
+		if root(c) == "" && !scope.enabled(c) {
+			return trackerBaseline{}, nil
+		}
+		tree, err := readGateTree(c, obs)
+		if err != nil {
+			return trackerBaseline{}, err
+		}
+		if scope.enabled(c) {
+			return scopedTrackerBaseline(tree), nil
+		}
+		return snapshotTracker(tree), nil
+	}).Observes(obs)
 }
 
 func trackerAdmission[O any](plan func(O) ([]WorkItem, []graphEdge),

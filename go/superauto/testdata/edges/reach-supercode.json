@@ -1,10 +1,10 @@
 {
  "definition": "supercode",
- "hash": "sha256:e7872627bca37018",
+ "hash": "sha256:81a1c54ddc19cdd4",
  "agents": {
-  "total": 34,
+  "total": 35,
   "noStub": 7,
-  "withStubs": 27
+  "withStubs": 28
  },
  "ranking": [
   {
@@ -14,7 +14,7 @@
    "label": "one scoped conflict amendment",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 20,
+   "unblocks": 21,
    "agents": [
     "supercode/super-code/RederiveConflictTasks",
     "supercode/super-code/redesign-cycle/BeadsFiledRepair",
@@ -26,6 +26,7 @@
     "supercode/super-code/redesign-cycle/RedesignGateRepair",
     "supercode/super-code/redesign-cycle/Started",
     "supercode/super-code/redesign-cycle/fix-verification/ReviewFixes",
+    "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview",
     "supercode/super-code/redesign-cycle/super-roast/RoastAssembler",
     "supercode/super-code/redesign-cycle/super-roast/RoastDedupe",
     "supercode/super-code/redesign-cycle/super-roast/RoastHandAssemble",
@@ -45,7 +46,7 @@
    "label": "use the scoped conflict amendment",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 20,
+   "unblocks": 21,
    "agents": [
     "supercode/super-code/RederiveConflictTasks",
     "supercode/super-code/redesign-cycle/BeadsFiledRepair",
@@ -57,6 +58,7 @@
     "supercode/super-code/redesign-cycle/RedesignGateRepair",
     "supercode/super-code/redesign-cycle/Started",
     "supercode/super-code/redesign-cycle/fix-verification/ReviewFixes",
+    "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview",
     "supercode/super-code/redesign-cycle/super-roast/RoastAssembler",
     "supercode/super-code/redesign-cycle/super-roast/RoastDedupe",
     "supercode/super-code/redesign-cycle/super-roast/RoastHandAssemble",
@@ -76,7 +78,7 @@
    "label": "requirement conflict snapshot persisted",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 20,
+   "unblocks": 21,
    "agents": [
     "supercode/super-code/RederiveConflictTasks",
     "supercode/super-code/redesign-cycle/BeadsFiledRepair",
@@ -88,6 +90,7 @@
     "supercode/super-code/redesign-cycle/RedesignGateRepair",
     "supercode/super-code/redesign-cycle/Started",
     "supercode/super-code/redesign-cycle/fix-verification/ReviewFixes",
+    "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview",
     "supercode/super-code/redesign-cycle/super-roast/RoastAssembler",
     "supercode/super-code/redesign-cycle/super-roast/RoastDedupe",
     "supercode/super-code/redesign-cycle/super-roast/RoastHandAssemble",
@@ -107,7 +110,7 @@
    "label": "work items written",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 17,
+   "unblocks": 18,
    "agents": [
     "supercode/super-code/RederiveConflictTasks",
     "supercode/super-code/redesign-cycle/BeadsFiledRepair",
@@ -116,6 +119,7 @@
     "supercode/super-code/redesign-cycle/RedesignGateRepair",
     "supercode/super-code/redesign-cycle/Started",
     "supercode/super-code/redesign-cycle/fix-verification/ReviewFixes",
+    "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview",
     "supercode/super-code/redesign-cycle/super-roast/RoastAssembler",
     "supercode/super-code/redesign-cycle/super-roast/RoastDedupe",
     "supercode/super-code/redesign-cycle/super-roast/RoastHandAssemble",
@@ -155,7 +159,7 @@
    ]
   },
   {
-   "edge": "supercode/super-code/redesign-cycle/SpecsCommitted/edge[3]",
+   "edge": "supercode/super-code/redesign-cycle/SpecsCommitted/edge[4]",
    "from": "supercode/super-code/redesign-cycle/SpecsCommitted",
    "to": "AmendDelta",
    "label": "conflict specs at HEAD: verify before filing work",
@@ -454,6 +458,18 @@
    ]
   },
   {
+   "edge": "supercode/FileFixBeads/edge[1]",
+   "from": "supercode/FileFixBeads",
+   "to": "FixWire",
+   "label": "fix beads filed",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/FixGateRepair"
+   ]
+  },
+  {
    "edge": "supercode/FixGateCheck/edge[3]",
    "from": "supercode/FixGateCheck",
    "to": "FixGate",
@@ -470,6 +486,18 @@
    "from": "supercode/FixGated",
    "to": "FixGateRepair",
    "label": "graph gate refused: repair the tree",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/FixGateRepair"
+   ]
+  },
+  {
+   "edge": "supercode/FixWire/edge[3]",
+   "from": "supercode/FixWire",
+   "to": "FixGated",
+   "label": "fix beads wired to the sweep",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
@@ -598,6 +626,18 @@
    ]
   },
   {
+   "edge": "supercode/super-code/redesign-cycle/AmendChecked/edge[7]",
+   "from": "supercode/super-code/redesign-cycle/AmendChecked",
+   "to": "AmendScopeFreeze",
+   "label": "validated amendment: grade frozen candidate",
+   "driver": "command-exit",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview"
+   ]
+  },
+  {
    "edge": "supercode/super-code/redesign-cycle/AmendDelta/edge[4]",
    "from": "supercode/super-code/redesign-cycle/AmendDelta",
    "to": "AmendVerificationItems",
@@ -607,6 +647,30 @@
    "unblocks": 1,
    "agents": [
     "supercode/super-code/redesign-cycle/fix-verification/ReviewFixes"
+   ]
+  },
+  {
+   "edge": "supercode/super-code/redesign-cycle/AmendScopeCandidate/edge[1]",
+   "from": "supercode/super-code/redesign-cycle/AmendScopeCandidate",
+   "to": "AmendScopeGrade",
+   "label": "grade exact checked specs and work",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview"
+   ]
+  },
+  {
+   "edge": "supercode/super-code/redesign-cycle/AmendScopeFreeze/edge[1]",
+   "from": "supercode/super-code/redesign-cycle/AmendScopeFreeze",
+   "to": "AmendScopeCandidate",
+   "label": "frozen amendment validated",
+   "driver": "command-exit",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview"
    ]
   },
   {
@@ -778,6 +842,66 @@
    ]
   },
   {
+   "edge": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitAllocate/edge[0]",
+   "from": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitAllocate",
+   "to": "scopeGradeUnitPacket",
+   "label": "empty review workspace prepared",
+   "driver": "command-exit",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview"
+   ]
+  },
+  {
+   "edge": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitContext/edge[0]",
+   "from": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitContext",
+   "to": "scopeGradeUnitAllocate",
+   "label": "isolate scope grader workspace",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview"
+   ]
+  },
+  {
+   "edge": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitPacket/edge[0]",
+   "from": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitPacket",
+   "to": "ScopeGradeReview",
+   "label": "send only the sealed scope packet",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview"
+   ]
+  },
+  {
+   "edge": "supercode/super-code/redesign-cycle/scope-grade/scopeGradeHistory/edge[1]",
+   "from": "supercode/super-code/redesign-cycle/scope-grade/scopeGradeHistory",
+   "to": "scopeGradeUnits",
+   "label": "dispatch fresh scope graders",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview"
+   ]
+  },
+  {
+   "edge": "supercode/super-code/redesign-cycle/scope-grade/scopeGradePrepare/edge[0]",
+   "from": "supercode/super-code/redesign-cycle/scope-grade/scopeGradePrepare",
+   "to": "scopeGradeHistory",
+   "label": "scope packets sealed",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview"
+   ]
+  },
+  {
    "edge": "supercode/super-code/redesign-cycle/super-roast/RoastAssembleArgs/edge[3]",
    "from": "supercode/super-code/redesign-cycle/super-roast/RoastAssembleArgs",
    "to": "RoastHandAssemble",
@@ -878,7 +1002,7 @@
   {
    "target": "supercode/FixGateRepair",
    "recorded": false,
-   "stubs": 3,
+   "stubs": 5,
    "script": [
     {
      "state": "supercode/PreflightTracker",
@@ -1091,7 +1215,8 @@
     },
     {
      "state": "supercode/FileFixBeads",
-     "edge": "supercode/FileFixBeads/edge[0]",
+     "edge": "supercode/FileFixBeads/edge[1]",
+     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",
@@ -1103,6 +1228,7 @@
     {
      "state": "supercode/FixWire",
      "edge": "supercode/FixWire/edge[3]",
+     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",

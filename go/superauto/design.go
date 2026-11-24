@@ -193,11 +193,12 @@ const legacyKeyAbsEntry = "only an adopted run can be live at the retired key-ab
 type (
 	// designPlan is the Decompose agent's output: the bead list to file.
 	designPlan struct {
-		Advisory []string    `json:"advisory,omitempty"`
-		Epic     EpicRecord  `json:"epic"`
-		EpicID   string      `json:"epicId" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
-		Items    []WorkItem  `json:"items"`
-		Edges    []graphEdge `json:"edges,omitempty"`
+		Operations []designGraphOp `json:"operations,omitempty"`
+		Advisory   []string        `json:"advisory,omitempty"`
+		Epic       EpicRecord      `json:"epic"`
+		EpicID     string          `json:"epicId" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
+		Items      []WorkItem      `json:"items"`
+		Edges      []graphEdge     `json:"edges,omitempty"`
 		// Drop is a step-back's children of the level that its new
 		// decomposition drops. The step-back never closes them itself: the
 		// engine records the plan, then closes each one only while it is
@@ -281,11 +282,13 @@ type (
 	}
 	// coverageApplied is the verified-and-applied findings.
 	coverageApplied struct {
-		TreeChanged bool                   `json:"treeChanged"`
-		Items       []WorkItem             `json:"items,omitempty"`
-		Edges       []graphEdge            `json:"edges,omitempty"`
-		Degraded    bool                   `json:"degraded"` // fewer than two valid reviews: advisory, parked when unattended
-		Requests    []coverageScopeRequest `json:"requests,omitempty"`
+		Operations   []designGraphOp            `json:"operations,omitempty"`
+		Dispositions []scopeCoverageDisposition `json:"dispositions,omitempty"`
+		TreeChanged  bool                       `json:"treeChanged"`
+		Items        []WorkItem                 `json:"items,omitempty"`
+		Edges        []graphEdge                `json:"edges,omitempty"`
+		Degraded     bool                       `json:"degraded"` // fewer than two valid reviews: advisory, parked when unattended
+		Requests     []coverageScopeRequest     `json:"requests,omitempty"`
 	}
 	// graphProposal is the parallelism-pass judge's verified proposal. Adds
 	// are the missing blocker edges it found (graph-gate A5): the pass applies
@@ -293,9 +296,10 @@ type (
 	// check refuses one the gate would refuse (a cycle, a producer after its
 	// consumer) before any is applied.
 	graphProposal struct {
-		Applied  int         `json:"applied"`
-		Proposed int         `json:"proposed"`
-		Adds     []graphEdge `json:"adds,omitempty"`
+		Baseline trackerBaseline `json:"baseline,omitzero"`
+		Applied  int             `json:"applied"`
+		Proposed int             `json:"proposed"`
+		Adds     []graphEdge     `json:"adds,omitempty"`
 	}
 	// graphEdge is one blocker edge: Dependent waits on Blocker, which
 	// produces Artifact.
@@ -309,11 +313,13 @@ type (
 	// by stable ID or legacy finding key. The next roast receives the recorded
 	// finding keys for those entries.
 	fixOut struct {
-		Items    []WorkItem  `json:"items,omitempty"`
-		Edges    []graphEdge `json:"edges,omitempty"`
-		Fixed    bool        `json:"fixed"`
-		Applied  []string    `json:"applied,omitempty"`
-		Deferred []string    `json:"deferred,omitempty"`
+		SpecEdits  []designScopedSpecEdit `json:"specEdits,omitempty"`
+		Operations []designGraphOp        `json:"operations,omitempty"`
+		Items      []WorkItem             `json:"items,omitempty"`
+		Edges      []graphEdge            `json:"edges,omitempty"`
+		Fixed      bool                   `json:"fixed"`
+		Applied    []string               `json:"applied,omitempty"`
+		Deferred   []string               `json:"deferred,omitempty"`
 		// The ledger (spec I2, writer 3): Claimed names the work-item entry ids
 		// the pass fixed in the spec, HandOff the ones it filed as fix tasks
 		// (each task's description carries `entry: <id>`), Deferrals the ones
@@ -664,8 +670,9 @@ func Design() wf.Child[DesignInput, DesignResult] { return buildDesign(Roast()) 
 
 // buildDesign builds super-design over roastChild, the super-roast definition its
 // design roast and its redesign cycles run; Design passes the real one.
-func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignInput, DesignResult] {
+func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool) wf.Child[DesignInput, DesignResult] {
 	d := wf.New("super-design")
+	scopeEnabled, scopeRequest := scopeRequestFor(d, scopeMode)
 	limitsOf := declareLeafSizeParams(d)
 	type LeafSizeLimits struct{}
 	sizeLimits := wf.NewCompute[LeafSizeLimits](d, func(c wf.Ctx) (sizeLimitsOutput, error) { l, err := limitsOf(c); return sizeLimitsValue(l), err })
@@ -958,7 +965,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		}
 		return readLocalSelection(out.Stdout, wf.InputOf[DesignInput](c), epicIDOf(c), wf.RefOf(c, spec), tree)
 	}).Observes(cursorRead, cursorTree)
-	descend := wf.NewSub[Descend](d, localDesign(), func(c wf.Ctx) LocalDesignInput { return wf.ComputedOf(c, cursor).Local })
+	descend := wf.NewSub[Descend](d, localDesign(scopeMode...), func(c wf.Ctx) LocalDesignInput { return wf.ComputedOf(c, cursor).Local })
 	scopeStart := wf.NewCompute[ScopeStart](d, func(c wf.Ctx) (scopeLimits, error) {
 		return parseScopeLimits(c.Param(scopeEpics), c.Param(scopeDepth), c.Param(scopeFiles))
 	})
@@ -1169,6 +1176,9 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	covSettled := wf.NewCompute[CoverageSettled](d, func(c wf.Ctx) (coverageApplied, error) {
 		o := wf.OutputOf(c, covApply)
 		o.TreeChanged = o.TreeChanged || c.Count(scopeChanges) > 0
+		if scopeEnabled {
+			o.TreeChanged = len(o.Operations) > 0 || c.Count(scopeChanges) > 0
+		}
 		o.Degraded = wf.OutputOf(c, covUnion).Valid < 2
 		return o, nil
 	})
@@ -1394,7 +1404,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 
 	// The redesign cycle (S5.D): the same Def the code loop uses, run with
 	// LoopDesign. Cycle is the number of cycles started, counted on the edge in.
-	amend := wf.NewSub[Amend](d, buildRedesign(roastChild), func(c wf.Ctx) RedesignInput {
+	amend := wf.NewSub[Amend](d, buildRedesign(roastChild, scopeMode...), func(c wf.Ctx) RedesignInput {
 		in := wf.InputOf[DesignInput](c)
 		return RedesignInput{
 			Loop:                LoopDesign,
@@ -1472,6 +1482,38 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// promotion ledger and the design proceeds.
 	rootGate := newGateRoute(d, "root", promoLedgerPath, "gateLedgerEntries", tStopped)
 	rootGate.RequireObligation = func(c wf.Ctx) bool { return wf.InputOf[DesignInput](c).Options.RequireObligation }
+	designScope := designGraphScope{
+		VerifyBaseline: scopeEnabled,
+		Enabled:        func(c wf.Ctx) bool { return scopeEnabled },
+		PersonRequest:  func(c wf.Ctx) string { return scopeRequest(c) },
+		Worktree:       "{integrationWorktree}",
+		Reads:          []wf.Reader{scopeSpec},
+		Baseline: func(c wf.Ctx) []ScopeGradeBaseline {
+			raw, err := wf.Observed(c, scopeSpec)
+			if err != nil || raw.Exit != 0 {
+				return nil
+			}
+			return scopeGradeBaselineIndex(raw.Stdout, scopeRequest(c))
+		},
+		ValidatePlan: func(c wf.Ctx, p designGraphPlan, current gateTree) error {
+			if c.Count(scopeFreezePass) == 0 && c.Count(scopeFlat) == 0 {
+				return nil
+			}
+			beads := designGraphBeads(current)
+			for _, op := range p.Ops {
+				if op.Kind == "create-task" || op.Kind == "update-task" &&
+					(op.Parent != beads[op.ID].Parent ||
+						structuralKind(beads[op.ID]) != structuralKind(gateBead{Title: op.Item.Title, Labels: beads[op.ID].Labels})) {
+					return fmt.Errorf("frozen decomposition cannot add, move or relabel material task %s", op.ID)
+				}
+			}
+			return nil
+		},
+		AllowScope: func(c wf.Ctx, tree gateTree) error {
+			return cursorHoldRefusal(tree, c.Count(scopeFreezePass) > 0 || c.Count(scopeFlat) > 0)
+		},
+	}
+	rootGate.Scope = designScope
 	routeGates(d, rootGate) // the ledger exit's gates too
 	for _, t := range []wf.State{tReady, tReview, tCapped} {
 		wf.Consumes(t, spec, epic, ledger)
@@ -1759,8 +1801,8 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	var promoOpen *wf.Compute[PromoRoundOpen, promoRoundOut]
 	repairBaseline := func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, promoOpen).Baseline }
 	fixChecks := func() []wf.Check[designPlan] {
-		return []wf.Check[designPlan]{decompositionSizeCheck(boundEpic[designPlan]),
-			graphGateCheck(boundEpic[designPlan], func(p designPlan, _ wf.Ctx) []WorkItem { return p.Items }, admittedDecomposeExample(),
+		return []wf.Check[designPlan]{decompositionSizeCheckMode(boundEpic[designPlan], designScope),
+			graphGateCheckWithMode(graphGate, boundEpic[designPlan], admittedDecomposeExample(), designScope,
 				trackerAdmission(
 					func(p designPlan) ([]WorkItem, []graphEdge) { return p.Items, p.Edges }, requireDesignObligation,
 					repairBaseline, func(_ designPlan, c wf.Ctx) string { return epicIDOf(c) }))}
@@ -1771,12 +1813,16 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// first repair found no ledger and the run stopped).
 	promoOpen = wf.NewCompute[PromoRoundOpen](d, func(c wf.Ctx) (promoRoundOut, error) {
 		o := promoRoundOut{Issues: wf.OutputOf(c, promo).requiredIssues(requireDesignObligation(c)), StepBack: fixDepthOf(c, depthP).Step(c.Count(promoRepairRound)) == fixStepBack}
-		if requireDesignObligation(c) {
+		if requireDesignObligation(c) || designScope.enabled(c) {
 			t, err := readGateTree(c, promoTree)
 			if err != nil {
 				return promoRoundOut{}, err
 			}
-			o.Baseline = snapshotTracker(t)
+			if designScope.enabled(c) {
+				o.Baseline = scopedTrackerBaseline(t)
+			} else {
+				o.Baseline = snapshotTracker(t)
+			}
 		}
 		return o, nil
 	}).Observes(promoTree)
@@ -1796,6 +1842,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	var promoRepair *wf.Agent[PromoRepair, designPlan]
 	repairDump, repairDeclared := fixRound(ledgerRepaired)
 	promoRepair = repairState[PromoRepair](d, "PromoRepair", promo, repairSpent, promoRepairRound, decomposeInputs,
+		newDesignPlanScope("{epicId}", designScope, tStopped, repairBaseline, epicIDOf, graphGate, requireDesignObligation),
 		"Repair only the preceding promotion review ISSUES. Adopt all existing children of the root by title and spec; never duplicate a child or create a second sweep."+promoLedgerRead(promoLedgerPath)+gateLinesRead,
 		"promotion repair failed twice", "promotion issues repaired: fresh review", repairDump, repairDeclared, fixChecks()...)
 	// The forced step-back (fix-loop-depth §3, vision Q1): Decompose runs
@@ -1803,6 +1850,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// level's tree is regenerated, not repaired.
 	stepBackDump, stepBackDeclared := fixRound(ledgerSteppedBak)
 	promoStepBack := repairState[PromoStepBack](d, "PromoStepBack", promo, repairSpent, promoRepairRound, decomposeInputs,
+		newDesignPlanScope("{epicId}", designScope, tStopped, repairBaseline, epicIDOf, graphGate, requireDesignObligation),
 		promoStepBackMode("the root", promoLedgerPath),
 		"promotion step-back failed twice", "promotion step-back: fresh review", stepBackDump, stepBackDeclared, fixChecks()...)
 	toApply := promo.To(apply, "verdicts settled")
@@ -2250,7 +2298,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	covSpentUnion := coverageSpent[CoverageUnionSpent](d, "CoverageUnion", handBackSpent, rootGate, auto, cursor, coverageFinished, coverageRound)
 	type CoverageApplyBaseline struct{}
 	var covApplyBaseline *wf.Compute[CoverageApplyBaseline, trackerBaseline]
-	covSpentApply := coverageSpent[CoverageApplySpent](d, "CoverageApply", handBackSpent, rootGate, auto, cursor, coverageFinished, coverageRound,
+	covSpentApply := coverageSpent[CoverageApplySpent](d, "CoverageApply", handBackSpent, rootGate, func(c wf.Ctx) bool { return auto(c) && !designScope.enabled(c) }, cursor, coverageFinished, coverageRound,
 		trackerSpentAudit{Observe: promoTree, Active: requireDesignObligation,
 			Baseline: func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, covApplyBaseline) }})
 	covSpentScript := coverageSpent[CoverageScriptSpent](d, "the coverage round's scripts",
@@ -2346,14 +2394,32 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		return epicIDOf(c)
 	}
 	type CoverageDispositionBaseline struct{}
-	covApplyBaseline = trackerBaselineOf[CoverageApplyBaseline](d, rootForAdmission, "{epicId}")
-	covDispositionBaseline := trackerBaselineOf[CoverageDispositionBaseline](d, rootForAdmission, "{epicId}")
+	covApplyBaseline = scopedTrackerBaselineOf[CoverageApplyBaseline](d, rootForAdmission, "{epicId}", designScope)
+	covDispositionBaseline := scopedTrackerBaselineOf[CoverageDispositionBaseline](d, rootForAdmission, "{epicId}", designScope)
+	covApplyScope := buildScopeGraphWriter[CoverageApply](d, "CoverageApply", "{epicId}", designScope, tStopped,
+		func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, covApplyBaseline) },
+		func(c wf.Ctx) designGraphPlan { return scopeCoveragePlan(wf.OutputOf(c, covApply), false) },
+		graphGate, requireDesignObligation, covApply)
+	covDispositionScope := buildScopeGraphWriter[CoverageDisposition](d, "CoverageDisposition", "{epicId}", designScope, tStopped,
+		func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, covDispositionBaseline) },
+		func(c wf.Ctx) designGraphPlan {
+			o := wf.OutputOf(c, covDisposition)
+			decision := wf.ComputedOf(c, covScope)
+			apply := wf.ComputedOf(c, applyDecision)
+			retain := wf.ComputedOf(c, retainDecision)
+			p := scopeCoveragePlan(o, retain.Identity == decision.Identity && retain.HumanChanged)
+			if len(o.Operations) != 0 && (apply.Identity != decision.Identity || apply.Decision != string(scopeApply)) {
+				p.Unavailable = "coverage scope answer does not authorize a tracker change"
+			}
+			return p
+		},
+		graphGate, requireDesignObligation, covDisposition)
 	covApplyBaseline.ThenTo(covApply, "coverage write baseline read")
 	covDispositionBaseline.ThenTo(covDisposition, "disposition write baseline read")
 	covApplyBaseline.Retry(wf.Attempts(1, covApplyBaseline.To(tStopped, "coverage tree baseline unavailable")))
 	covDispositionBaseline.Retry(wf.Attempts(1, covDispositionBaseline.To(tStopped, "disposition tree baseline unavailable")))
 	coverageAdmission := func(baseline func(wf.Ctx) trackerBaseline) wf.Check[coverageApplied] {
-		return graphGateCheck(boundEpic[coverageApplied], nil, coverageApplied{}, trackerAdmission(
+		return graphGateCheckWithMode(graphGate, boundEpic[coverageApplied], coverageApplied{}, designScope, trackerAdmission(
 			func(o coverageApplied) ([]WorkItem, []graphEdge) { return o.Items, o.Edges }, requireDesignObligation,
 			baseline, func(coverageApplied, wf.Ctx) string { return "" }))
 	}
@@ -2361,14 +2427,25 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.On(DesignOK, covDiverge.To(covApplyBaseline, "divergence computed")),
 		wf.On(DesignBadInput, covDiverge.To(covSpentScript, "coverage-divergence: bad input")),
 	)
-	covApply.Spec(tieredPromptFile(stateOf(d, "CoverageApply"), SkillPrompt("super-design/coverage-apply-prompt.md"), wf.As("decompositionFrozen", wf.Out(frozen)), wf.ChildInput(), spec, wf.Out(covCanon),
+	covApply.Spec(tieredPromptFile(stateOf(d, "CoverageApply"), SkillPrompt("super-design/coverage-apply-prompt.md"), wf.As("decompositionFrozen", wf.Out(frozen)), wf.ChildInput(), spec, wf.Out(covCanon), wf.As("SCOPE_REDIRECT", wf.Out(covApplyScope.Redirect)),
 		wf.Bound("ROUND", "{round}"), wf.Bound("FINDINGS_FILE", inRecords(coverageFindingsPath)),
 		wf.Bound("COVERAGE_LEDGER", inRecords(coverageLedgerPath)), wf.Bound("ROOT_EPIC_ID", "{epicId}"),
 		wf.Bound("DUMP_PATH", inRecords(treeDumpPath)), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)),
 		wf.Bound("EDGE_RULES_PATH", "{assets}/super-design/edge-rules.md")),
 		spentRetry(covApply.To, covSpentApply, "coverage apply failed twice", "coverage apply blocked: the round is spent"),
 		coverageAdmission(func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, covApplyBaseline) }), coverageScopeRequestsCheck(coverageRound), cursorHoldCheck(func(c wf.Ctx) bool { return c.Count(scopeFreezePass) > 0 || c.Count(scopeFlat) > 0 }, coverageApplied{}), frozenScopeCheck(scopeRawTree, coverageApplied{}))
-	covApply.ThenTo(covScope, "ordinary fixes verified: process scope requests")
+	covGrade := covApply.To(covApplyScope.Prepare, "scope-grade proposed coverage operations")
+	covLegacy := covApply.To(covScope, "ordinary fixes verified: process scope requests")
+	covApply.Route(func(_ coverageApplied, c wf.Ctx) wf.Edge[CoverageApply] {
+		if designScope.enabled(c) {
+			return covGrade
+		}
+		return covLegacy
+	}, covGrade, covLegacy)
+	coverDone := covApplyScope.Done.To(covScope, "approved coverage operations verified: process scope requests")
+	covApplyScope.Done.Route(func(_ bool, c wf.Ctx) wf.Edge[ScopeGraphReadBack[CoverageApply]] {
+		return coverDone.With(scopeCoverageLedgerEffects(c.Count(coverageRound)+1, wf.OutputOf(c, covApply))...)
+	}, coverDone.With(scopeCoverageLedgerDeclared()))
 	scopeDone := covScope.To(covSettled, "scope requests disposed")
 	requestChecked := wf.NewCompute[CoverageRequestChecked](d, func(c wf.Ctx) (bool, error) { return wf.EdgeOutcome(c).Failed(), nil })
 	requestToOrphan := requestChecked.To(orphanGate, "verified ORPHAN request presented")
@@ -2430,7 +2507,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// its first render.
 	// A disposition that cannot be had leaves its request as it stands: an
 	// autonomous run records the gap and takes the next request.
-	dispositionSpent := newStepSpentParking[CoverageDispositionSpent](d, "CoverageDisposition", rootGate, auto, handBackSpent, func(c wf.Ctx) (string, []string, error) {
+	dispositionSpent := newStepSpentParking[CoverageDispositionSpent](d, "CoverageDisposition", rootGate, func(c wf.Ctx) bool { return auto(c) && !designScope.enabled(c) }, handBackSpent, func(c wf.Ctx) (string, []string, error) {
 		if err := (trackerSpentAudit{Observe: promoTree, Active: requireDesignObligation,
 			Baseline: func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, covDispositionBaseline) }}).check(c); err != nil {
 			return "", nil, err
@@ -2441,18 +2518,18 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	dispositionSpent.goesOn(covScope, "disposition unavailable, the gap recorded: next request",
 		func(wf.Ctx) []wf.Effect { return []wf.Effect{scopeIndex.Inc()} }, scopeIndex.Inc())
 	decisionRead := shell.Observe(shell.Run("bash", "-c", scopeDecisionReadScript, "scope-decisions", inRecords(designScopeHistoryPath), "{scopeIdentity}").In("{workdir}"))
-	covDisposition.Spec(tieredPromptFile(stateOf(d, "CoverageDisposition"), SkillPrompt("super-design/coverage-disposition-prompt.md"), wf.As("decompositionFrozen", wf.Out(frozen)), wf.ChildInput(), spec, wf.Out(covUnion),
+	covDisposition.Spec(tieredPromptFile(stateOf(d, "CoverageDisposition"), SkillPrompt("super-design/coverage-disposition-prompt.md"), wf.As("decompositionFrozen", wf.Out(frozen)), wf.ChildInput(), spec, wf.Out(covUnion), wf.As("SCOPE_REDIRECT", wf.Out(covDispositionScope.Redirect)),
 		wf.ObservedAs("SCOPE_DECISION", decisionRead, renderScopeDecision), wf.Bound("REQUEST_FILE", scopeArt.Path()),
 		wf.Bound("COVERAGE_LEDGER", inRecords(coverageLedgerPath)), wf.Bound("ROOT_EPIC_ID", "{epicId}"), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)),
 		wf.Bound("EDGE_RULES_PATH", "{assets}/super-design/edge-rules.md")), spentRetry(covDisposition.To, dispositionSpent.State(), "coverage disposition failed twice", "coverage disposition blocked: the request is left as it stands"),
 		coverageAdmission(func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, covDispositionBaseline) }), cursorHoldCheck(func(c wf.Ctx) bool { return c.Count(scopeFreezePass) > 0 || c.Count(scopeFlat) > 0 }, coverageApplied{}), frozenScopeCheck(scopeRawTree, coverageApplied{}))
 	moreScope := covDisposition.To(covScope, "disposition applied: next request")
 	stopScope := covDisposition.To(tStopped, "human scope amendment required").Ends(endsHuman)
-	covDisposition.Route(func(o coverageApplied, c wf.Ctx) wf.Edge[CoverageDisposition] {
+	routeDisposition := func(o coverageApplied, c wf.Ctx) (stop, changed bool) {
 		current := wf.ComputedOf(c, covScope)
 		stopped := wf.ComputedOf(c, stopDecision)
 		if stopped.Identity == current.Identity && stopped.Decision == string(scopeStop) {
-			return stopScope
+			return true, false
 		}
 		humanChanged := false
 		for _, decision := range []coverageScopeDisposition{wf.ComputedOf(c, applyDecision), wf.ComputedOf(c, retainDecision), wf.ComputedOf(c, parkDecision)} {
@@ -2460,11 +2537,39 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 				humanChanged = decision.HumanChanged
 			}
 		}
-		if o.TreeChanged || humanChanged {
+		if designScope.enabled(c) {
+			return false, len(o.Operations) > 0 || humanChanged
+		}
+		return false, o.TreeChanged || humanChanged
+	}
+	dispositionGrade := covDisposition.To(covDispositionScope.Prepare, "scope-grade proposed disposition operations")
+	covDisposition.Route(func(o coverageApplied, c wf.Ctx) wf.Edge[CoverageDisposition] {
+		stop, changed := routeDisposition(o, c)
+		if designScope.enabled(c) {
+			return dispositionGrade
+		}
+		if stop {
+			return stopScope
+		}
+		if changed {
 			return moreScope.With(scopeIndex.Inc(), scopeChanges.Inc())
 		}
 		return moreScope.With(scopeIndex.Inc())
-	}, moreScope.With(scopeIndex.Inc()), moreScope.With(scopeIndex.Inc(), scopeChanges.Inc()), stopScope)
+	}, moreScope.With(scopeIndex.Inc()), moreScope.With(scopeIndex.Inc(), scopeChanges.Inc()), stopScope, dispositionGrade)
+	dispositionDone := covDispositionScope.Done.To(covScope, "approved disposition operations verified: next request").With(scopeIndex.Inc())
+	dispositionStop := covDispositionScope.Done.To(tStopped, "human scope amendment required: scoped disposition recorded").Ends(endsHuman)
+	covDispositionScope.Done.Route(func(_ bool, c wf.Ctx) wf.Edge[ScopeGraphReadBack[CoverageDisposition]] {
+		o := wf.OutputOf(c, covDisposition)
+		effects := scopeCoverageLedgerEffects(c.Count(coverageRound)+1, o)
+		stop, changed := routeDisposition(o, c)
+		if stop {
+			return dispositionStop.With(effects...)
+		}
+		if changed {
+			effects = append(effects, scopeChanges.Inc())
+		}
+		return dispositionDone.With(effects...)
+	}, dispositionDone.With(scopeCoverageLedgerDeclared()), dispositionDone.With(scopeCoverageLedgerDeclared(), scopeChanges.Inc()), dispositionStop.With(scopeCoverageLedgerDeclared()))
 	nextRound := covSettled.To(cursor, "round 1 changed the tree: descend before round 2").With(coverageFinished.Inc(), coverageRound.Inc())
 	lastChanged := covSettled.To(cursor, "round 2 changed the tree: descend without round 3").With(coverageFinished.Inc())
 	// A later final-scope pass can discover new decomposition even after a
@@ -2713,11 +2818,148 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	}
 	proposeSpent := newStepSpent[FixProposeSpent](d, "FixPropose", rootGate, auto, handBackSpent, fixLost("has no plan, so it applied no fix"))
 	type DesignFixBaseline struct{}
-	fixBaseline := trackerBaselineOf[DesignFixBaseline](d, rootForAdmission, "{epicId}")
-	fixBaseline.ThenTo(fix, "fix write baseline read")
+	type DesignFixScopePrepare struct{}
+	type DesignFixScopeGrade struct{}
+	type DesignFixScopeVerify struct{}
+	type DesignFixScopeRedirect struct{}
+	type DesignFixSpecCommit struct{}
+	fixBaseline := scopedTrackerBaselineOf[DesignFixBaseline](d, rootForAdmission, "{epicId}", designScope)
+	effectiveFix := func(c wf.Ctx) fixPlan {
+		p := wf.OutputOf(c, propose)
+		if p.Fixes != nil && c.Count(fixImpassedAt) == c.Count(fixPlanned) {
+			return wf.ComputedOf(c, impasse).Plan
+		}
+		return p
+	}
+	fixHead := git.RevParse("{integrationWorktree}", "HEAD")
+	d.Param("records")
+	var fixRedirect *wf.Compute[DesignFixScopeRedirect, localFixScopeRedirect]
+	activeFixRedirect := func(c wf.Ctx) localFixScopeRedirect {
+		if fixRedirect != nil {
+			note := wf.ComputedOf(c, fixRedirect)
+			if note.Round == c.Count(designFixRound) {
+				return note
+			}
+		}
+		return localFixScopeRedirect{}
+	}
+	fixGradeInput := func(c wf.Ctx) (ScopeGradeInput, error) {
+		tip, err := wf.Observed(c, fixHead)
+		if err != nil {
+			return ScopeGradeInput{}, err
+		}
+		plan := effectiveFix(c)
+		if _, err := checkLocalFixScopeRedirect(activeFixRedirect(c), plan); err != nil {
+			return ScopeGradeInput{}, err
+		}
+		input := ScopeGradeInput{Checkpoint: "design-local-fix", Head: tip, PersonRequest: designScope.request(c),
+			Binding: designGraphDigest(plan), Baseline: designScope.Baseline(c)}
+		if plan.Fixes == nil {
+			input.UnresolvedIDs = []string{"effective design fix plan unavailable"}
+		}
+		for _, item := range plan.Fixes {
+			input.Next = append(input.Next, ScopeGradeWork{ID: item.Entry, TaskID: item.Entry, Operation: "repair-design",
+				Behavior: item.Change, FindingIDs: []string{item.Entry}, Paths: item.Files, CheckStatus: "unverified"})
+			input.Mechanisms = append(input.Mechanisms, ScopeGradeMechanism{ID: item.Entry, TaskIDs: []string{item.Entry}, FailureIDs: []string{item.Entry}})
+		}
+		return input, nil
+	}
+	fixPrepare := wf.NewCompute[DesignFixScopePrepare](d, func(c wf.Ctx) (designFixGradeCapture, error) {
+		req, err := fixGradeInput(c)
+		return designFixGradeCapture{Request: req}, err
+	}).Observes(fixHead, scopeSpec)
+	fixGrade := wf.NewSub[DesignFixScopeGrade](d, scopeGradeGate(scopeEnabled), func(c wf.Ctx) scopeGateInput {
+		records, _ := wf.ResolvePath(c, inRecords(""))
+		return scopeGateInput{Request: wf.ComputedOf(c, fixPrepare).Request, Records: records}
+	})
+	fixPrepare.ThenTo(fixGrade, "scope-grade the effective design fix plan")
+	fixPrepare.Retry(wf.Attempts(1, fixPrepare.To(tStopped, "effective local plan unavailable for scope grading")))
+	fixAccepted, fixCurrent := scopeGradeBaselineObservation(), topScopeSpecRead()
+	fixVerify := wf.NewCompute[DesignFixScopeVerify](d, func(c wf.Ctx) (bool, error) {
+		in, err := fixGradeInput(c)
+		if err != nil || !scopeGateMatches(in, wf.ChildResult(c, fixGrade).Receipt) {
+			return false, fmt.Errorf("effective design fix plan or HEAD changed after its scope grade")
+		}
+		if scopeEnabled {
+			if err := checkScopeGateRelease(c, in, wf.ChildResult(c, fixGrade), fixAccepted, fixCurrent); err != nil {
+				return false, err
+			}
+		}
+		return true, nil
+	}).Observes(fixHead, scopeSpec)
+	if scopeEnabled {
+		fixVerify.Observes(fixAccepted, fixCurrent)
+	}
+	fixVerify.ThenTo(fix, "exact approved plan: prepare the fixes")
+	fixVerify.Retry(wf.Attempts(1, fixVerify.To(tStopped, "effective plan does not match the scope approval")))
+	fixRedirect = wf.NewCompute[DesignFixScopeRedirect](d, func(c wf.Ctx) (localFixScopeRedirect, error) {
+		return localFixScopeRedirect{Prior: effectiveFix(c), Partition: wf.ChildResult(c, fixGrade).Receipt.Partition,
+			Round: c.Count(designFixRound)}, nil
+	})
+	fixRedirect.ThenTo(propose, "revise and cross-check the bounded design fix plan")
+	wf.MaxVisits(wf.Const(scopeGradeRedirectCap), fixRedirect.To(tStopped, "design fix scope redirect budget spent"))
+	fixGrade.Exits(
+		wf.OnExit[ScopeGradeProceed](fixGrade.To(fixVerify, "scope-approved design fix plan")),
+		wf.OnExit[ScopeGradeRedirect](fixGrade.To(fixRedirect, "return the bounded design fix partition")),
+		wf.OnExit[ScopeGradeStop](fixGrade.To(tStopped, "scope grader did not release the local design fix plan").Ends(scopeGraphHandback)),
+	)
+	scopeLocalFix := fixBaseline.To(fixPrepare, "hold all design fixes for the scope grading checkpoint")
+	legacyLocalFix := fixBaseline.To(fix, "fix write baseline read")
+	fixBaseline.Route(func(_ trackerBaseline, c wf.Ctx) wf.Edge[DesignFixBaseline] {
+		if designScope.enabled(c) {
+			return scopeLocalFix
+		}
+		return legacyLocalFix
+	}, scopeLocalFix, legacyLocalFix)
+	fixGraphScope := designScope
+	if scopeEnabled {
+		committedSpecs := readScopeDesignSpecTree()
+		fixGraphScope.SpecTree = &committedSpecs
+		fixGraphScope.Reads = append(fixGraphScope.Reads, committedSpecs)
+	}
+	fixGraphScope.ValidatePlan = func(c wf.Ctx, p designGraphPlan, tree gateTree) error {
+		if err := designScope.ValidatePlan(c, p, tree); err != nil {
+			return err
+		}
+		o := wf.OutputOf(c, fix)
+		plan := effectiveFix(c)
+		for _, edit := range p.SpecEdits {
+			for _, id := range edit.FindingIDs {
+				if !slices.ContainsFunc(plan.Fixes, func(f plannedFix) bool {
+					return id == f.Entry && slices.Contains(f.Files, edit.Path)
+				}) {
+					return fmt.Errorf("spec edit %s is outside the approved fix plan for %s", edit.Path, id)
+				}
+			}
+		}
+		for _, id := range o.Claimed {
+			if !slices.ContainsFunc(p.SpecEdits, func(edit designScopedSpecEdit) bool { return slices.Contains(edit.FindingIDs, id) }) {
+				return fmt.Errorf("fix %s claims a spec change without exact proposed bytes", id)
+			}
+		}
+		for _, handoff := range o.HandOff {
+			if !slices.ContainsFunc(p.Ops, func(op designGraphOp) bool {
+				return (op.Kind == "create-task" || op.Kind == "update-task") && op.ID == handoff.Bead && slices.Contains(op.FindingIDs, handoff.Entry)
+			}) {
+				return fmt.Errorf("fix %s hand-off names bead %s without a matching proposed write", handoff.Entry, handoff.Bead)
+			}
+		}
+		return nil
+	}
+	fixWriter := buildScopeGraphWriter[Fix](d, "DesignFixOperations", "{epicId}", fixGraphScope, tStopped,
+		func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, fixBaseline) },
+		func(c wf.Ctx) designGraphPlan {
+			o := wf.OutputOf(c, fix)
+			p := designGraphPlan{Ops: o.Operations, SpecEdits: o.SpecEdits}
+			if len(o.Items) != 0 || len(o.Edges) != 0 || len(o.Applied) != 0 {
+				p.Unavailable = "local design repair returned legacy write or claim fields"
+			}
+			return p
+		},
+		graphGate, requireDesignObligation, fix)
 	fixBaseline.Retry(wf.Attempts(1, fixBaseline.To(tStopped, "fix write baseline unavailable")))
 	fixAudit := trackerSpentAudit{Observe: promoTree, Active: requireDesignObligation, Baseline: func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, fixBaseline) }}
-	fixSpent := newStepSpentParking[FixSpent](d, "Fix", rootGate, auto, handBackSpent, func(c wf.Ctx) (string, []string, error) {
+	fixSpent := newStepSpentParking[FixSpent](d, "Fix", rootGate, func(c wf.Ctx) bool { return auto(c) && !designScope.enabled(c) }, handBackSpent, func(c wf.Ctx) (string, []string, error) {
 		if err := fixAudit.check(c); err != nil {
 			return "", nil, err
 		}
@@ -2749,7 +2991,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		// The gate lines an earlier repair could not clear reach the fix
 		// round as work, through the ledger they were recorded in.
 		wf.Bound("GATE_GAPS_PATH", inRecords(promoLedgerPath))),
-		spentRetry(fix.To, fixSpent.State(), "fix failed twice", "fix blocked: the round is spent"), graphGateCheck(boundEpic[fixOut], nil, fixOut{},
+		spentRetry(fix.To, fixSpent.State(), "fix failed twice", "fix blocked: the round is spent"), graphGateCheckWithMode(graphGate, boundEpic[fixOut], fixOut{}, designScope,
 			trackerAdmission(func(o fixOut) ([]WorkItem, []graphEdge) { return o.Items, o.Edges },
 				requireDesignObligation, func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, fixBaseline) }, func(fixOut, wf.Ctx) string { return "" })),
 		frozenScopeCheck(scopeRawTree, fixOut{}),
@@ -2757,14 +2999,9 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 			// Only a run adopted mid-fix from before the proposal step has
 			// no plan to hold the pass to: it never recorded a proposal (a
 			// recorded one always holds a fixes array, empty or not).
-			p := wf.OutputOf(c, propose)
+			p := effectiveFix(c)
 			if p.Fixes == nil {
 				return nil
-			}
-			// The recorded effective plan: the impasse's, when one ran after
-			// the latest proposal.
-			if c.Count(fixImpassedAt) == c.Count(fixPlanned) {
-				p = wf.ComputedOf(c, impasse).Plan
 			}
 			l, err := observedLedger(c, planLedger)
 			if err != nil {
@@ -2787,7 +3024,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	propose.Spec(tieredPromptFile(stateOf(d, "FixPropose"), SkillPrompt("super-design/fix-propose-prompt.md"), wf.ChildInput(),
 		wf.Bound("LEDGER_WORK_ITEMS", inRecords(LedgerWorkItemsPath)), wf.Bound("LEDGER_PATH", inRecords(designLedgerPath)),
 		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("STEP_BACK_PATH", inRecords(designStepBackPath)),
-		wf.Bound("REPORT_PATHS", "{reports}"), wf.Bound("RECORDS_PATH", inRecords(""))),
+		wf.Bound("REPORT_PATHS", "{reports}"), wf.Bound("RECORDS_PATH", inRecords("")), wf.As("SCOPE_REDIRECT", wf.Out(fixRedirect))),
 		spentRetry(propose.To, proposeSpent.State(), "fix proposal failed twice", "fix proposal blocked: the round is spent"),
 		wf.Checkf("fix-plan", func(p fixPlan, c wf.Ctx) error {
 			if err := checkFixPlan(p); err != nil {
@@ -2798,6 +3035,13 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 				return nil // an unreadable ledger is not the proposer's to fix; the structural check stands
 			}
 			l.requireObligation = requireDesignObligation(c)
+			skipped, err := checkLocalFixScopeRedirect(activeFixRedirect(c), p)
+			if err != nil {
+				return err
+			}
+			if len(skipped) > 0 {
+				l.Entries = slices.DeleteFunc(l.Entries, func(entry LedgerEntry) bool { return skipped[entry.ID] })
+			}
 			return planCoverage(p, l)
 		}).Observes(planLedger).
 			Accepts(fixPlan{Fixes: []plannedFix{}}, wf.ExampleObserved(planLedger, shell.Result{Stdout: ""})).
@@ -2924,7 +3168,32 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// (h3c: eleven inline spec fixes were never committed and were lost). A
 	// round that edited no spec commits nothing.
 	fixNext := fix.To(fixClaims, "fixed: record the claims").With(fixSpecs)
-	fix.Then(fixNext)
+	fixScopeOperations := fix.To(fixWriter.Prepare, "scope-grade the exact tracker fix delta")
+	fix.Route(func(_ fixOut, c wf.Ctx) wf.Edge[Fix] {
+		if designScope.enabled(c) {
+			return fixScopeOperations
+		}
+		return fixNext
+	}, fixScopeOperations, fixNext)
+	fixCommit := wf.NewCompute[DesignFixSpecCommit](d, func(c wf.Ctx) (string, error) {
+		tip, err := wf.Observed(c, fixHead)
+		capture := wf.ComputedOf(c, fixWriter.Prepare)
+		if err != nil || tip != capture.Input.Head {
+			return "", fmt.Errorf("approved design fix head changed before spec commit")
+		}
+		return tip, nil
+	}).Observes(fixHead)
+	fixWriter.Done.ThenTo(fixCommit, "approved design operations verified")
+	fixCommit.Retry(wf.Attempts(1, fixCommit.To(tStopped, "approved design spec commit unavailable")).
+		OnClass(wf.Blocked, fixCommit.To(tStopped, "approved design spec commit failed")))
+	claimsAfterScope := fixCommit.To(fixClaims, "approved design fixes committed: record the claims")
+	fixCommit.Route(func(head string, c wf.Ctx) wf.Edge[DesignFixSpecCommit] {
+		edits := wf.ComputedOf(c, fixWriter.Prepare).Plan.SpecEdits
+		if len(edits) == 0 {
+			return claimsAfterScope
+		}
+		return claimsAfterScope.With(scopeDesignSpecCommitEffect(head, edits))
+	}, claimsAfterScope, claimsAfterScope.With(scopeDesignSpecCommitEffect("reviewed-head", nil)))
 	claimsBase := fixClaims.To(designRoast, "fixed: re-roast")
 	fixClaims.Route(func(l Ledger, c wf.Ctx) wf.Edge[DesignFixClaims] {
 		return claimsBase.With(append(scheduleBackfill(c), ledgerWriteEffect(wf.KeyWith("ledger", "design-fix", wf.Template("{round}"), strconv.Itoa(l.Seq)), l), roastDesignRound.Inc(), designFixRound.Inc())...)
@@ -3000,24 +3269,46 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 			o.Adds = slices.DeleteFunc(slices.Clone(o.Adds), func(e graphEdge) bool { return !e.Obligation.complete() })
 			o.Applied = len(o.Adds)
 		}
+		if designScope.enabled(c) {
+			tree, err := readGateTree(c, gateTreeObs("{epicId}"))
+			if err != nil {
+				return graphProposal{}, err
+			}
+			o.Baseline = scopedTrackerBaseline(tree)
+		}
 		return o, nil
-	})
+	}).Observes(gateTreeObs("{epicId}"))
 	judge.ThenTo(passApply, "graph pass proposed")
 	judgeChk := graphGateRouted[GraphPassGated, GraphPassGateRepair, GraphPassGateSpent](graphGate, d, "{epicId}", ready, rootGate)
 	applyNext := passApply.To(judgeChk, "graph pass recorded")
+	graphScopePass := buildScopeGraphWriter[GraphPassApply](d, "GraphPassApply", "{epicId}", designScope, tStopped,
+		func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, passApply).Baseline },
+		func(c wf.Ctx) designGraphPlan {
+			var p designGraphPlan
+			for _, e := range wf.ComputedOf(c, passApply).Adds {
+				p.Ops = append(p.Ops, designGraphOp{Kind: "add-dependency", ID: e.Dependent, Endpoint: e.Blocker, Artifact: e.Artifact,
+					Behavior: "Wait for the task that produces " + e.Artifact + ".", Obligation: e.Obligation})
+			}
+			return p
+		}, graphGate, requireDesignObligation, nil)
+	graphPassGraded := passApply.To(graphScopePass.Prepare, "scope-grade proposed graph dependencies")
+	graphScopePass.Done.ThenTo(judgeChk, "approved graph pass dependencies verified")
 	passApply.Retry(wf.Attempts(1, passApply.To(tStopped, "graph pass not recorded")).
 		OnClass(wf.Blocked, passApply.To(trackerRepairRouted[GraphPassTrackerRefused, GraphPassTrackerRepair, GraphPassTrackerSpent](d, "{epicId}", passApply, judgeChk, rootGate), TrackerRefusedLabel)))
 	addEdge := func(e graphEdge) wf.Effect {
 		return bd.DepAdd(wf.KeyOf("graph-pass", "dep", e.Dependent, e.Blocker), e.Dependent, e.Blocker,
 			"blocked-by "+e.Blocker+": consumes "+e.Artifact)
 	}
-	passApply.Route(func(o graphProposal, _ wf.Ctx) wf.Edge[GraphPassApply] {
+	passApply.Route(func(o graphProposal, c wf.Ctx) wf.Edge[GraphPassApply] {
+		if designScope.enabled(c) {
+			return graphPassGraded
+		}
 		effs := make([]wf.Effect, len(o.Adds))
 		for i, e := range o.Adds {
 			effs[i] = addEdge(e)
 		}
 		return applyNext.With(effs...)
-	}, applyNext.With(addEdge(graphEdge{Dependent: "{add.dependent}", Blocker: "{add.blocker}", Artifact: "{add.artifact}"})))
+	}, graphPassGraded, applyNext.With(addEdge(graphEdge{Dependent: "{add.dependent}", Blocker: "{add.blocker}", Artifact: "{add.artifact}"})))
 
 	// DESIGN_READY: planOneShot and not autonomous stops for design review
 	// Recheck the complete tree after coverage, roast fixes and graph edits.
@@ -3067,4 +3358,132 @@ func designRoastCap(iteration int, depth FixDepth, done int) int {
 		return iteration
 	}
 	return 0
+}
+
+func scopeCoveragePlan(o coverageApplied, adoptedHumanChange bool) designGraphPlan {
+	p := designGraphPlan{Ops: o.Operations, RecordBinding: designGraphDigest(o)}
+	if err := validateScopeCoverageDispositions(o, adoptedHumanChange); err != nil {
+		p.Unavailable = err.Error()
+		return p
+	}
+	if len(o.Items) != 0 || len(o.Edges) != 0 || (o.TreeChanged && len(o.Operations) == 0) {
+		p.Unavailable = "coverage returned a legacy writer result without the exact tracker proposal"
+	}
+	return p
+}
+
+type scopeCoverageDisposition struct {
+	Kind        string `json:"kind"`
+	Subject     string `json:"subject"`
+	Disposition string `json:"disposition"`
+	Evidence    string `json:"evidence"`
+}
+
+func validateScopeCoverageDispositions(o coverageApplied, adoptedHumanChange bool) error {
+	seen := make(map[string]bool)
+	for _, entry := range o.Dispositions {
+		key := entry.Kind + ":" + entry.Subject
+		switch entry.Disposition {
+		case "applied":
+			if len(o.Operations) == 0 && !adoptedHumanChange {
+				return fmt.Errorf("scoped coverage disposition %q claims application without proposed work", key)
+			}
+		case "rejected", "escalated", "degraded":
+		default:
+			return fmt.Errorf("unknown scoped coverage disposition %q", entry.Disposition)
+		}
+		if !designGraphID(entry.Kind) || strings.TrimSpace(entry.Subject) == "" ||
+			strings.TrimSpace(entry.Evidence) == "" || strings.ContainsAny(entry.Subject+entry.Evidence, "\n\r\x00") ||
+			strings.Contains(entry.Subject+entry.Evidence, " · ") || seen[key] {
+			return fmt.Errorf("invalid or repeated scoped coverage disposition %q", key)
+		}
+		seen[key] = true
+	}
+	return nil
+}
+
+const scopeCoverageLedgerScript = `set -euo pipefail
+path=$1 id=$2
+mkdir -p -- "$(dirname -- "$path")"
+touch -- "$path"
+if grep -qF -- "$id · " "$path"; then exit 0; fi
+tmp=$(mktemp -- "${path}.XXXXXX")
+trap 'rm -f -- "$tmp"' EXIT
+{ cat -- "$path"; base64 -d; } > "$tmp"
+chmod 644 "$tmp"
+mv -f -- "$tmp" "$path"`
+
+func scopeCoverageLedgerEffect(id, line string) wf.Effect {
+	return shell.Effect(wf.KeyOf("scope-coverage-ledger", id),
+		shell.RunWith("bash", "-c", scopeCoverageLedgerScript, "scope-coverage-ledger", effectRecordPath(coverageLedgerPath), id).
+			WithStdin(base64.StdEncoding.EncodeToString([]byte(line))).InTemplate(wf.Template("{workdir}")))
+}
+
+func scopeCoverageLedgerEffects(round int, o coverageApplied) []wf.Effect {
+	var effects []wf.Effect
+	for _, entry := range o.Dispositions {
+		id := "C" + designGraphDigest([]string{fmt.Sprint(round), entry.Kind, entry.Subject, entry.Disposition})[:12]
+		line := fmt.Sprintf("%s · r%d · %s · %s · %s — treeChanged=%t %s\n", id, round, entry.Kind, entry.Subject,
+			entry.Disposition, len(o.Operations) > 0, entry.Evidence)
+		effects = append(effects, scopeCoverageLedgerEffect(id, line))
+	}
+	return effects
+}
+
+func scopeCoverageLedgerDeclared() wf.Effect {
+	return scopeCoverageLedgerEffect("{coverage.disposition}", "{coverage.line}")
+}
+
+type designFixGradeCapture struct {
+	Request ScopeGradeInput `json:"designFixScopeRequest"`
+}
+
+type localFixScopeRedirect struct {
+	Prior     fixPlan              `json:"prior"`
+	Partition *ScopeGradePartition `json:"partition,omitempty"`
+	Round     int                  `json:"round"`
+}
+
+func checkLocalFixScopeRedirect(note localFixScopeRedirect, plan fixPlan) (map[string]bool, error) {
+	if note.Partition == nil {
+		return nil, nil
+	}
+	prior := make(map[string]plannedFix, len(note.Prior.Fixes))
+	for _, fix := range note.Prior.Fixes {
+		prior[fix.Entry] = fix
+	}
+	current := make(map[string]plannedFix, len(plan.Fixes))
+	for _, fix := range plan.Fixes {
+		current[fix.Entry] = fix
+	}
+	equal := func(a, b plannedFix) bool {
+		return a.Entry == b.Entry && a.Change == b.Change && slices.Equal(a.Files, b.Files)
+	}
+	for _, id := range note.Partition.Kept {
+		if a, ok := prior[id]; !ok || !equal(a, current[id]) {
+			return nil, fmt.Errorf("scope redirect changed or dropped kept local design fix %s", id)
+		}
+	}
+	skipped := make(map[string]bool)
+	for _, id := range note.Partition.Deferred {
+		if _, present := current[id]; present {
+			return nil, fmt.Errorf("scope redirect reintroduced deferred design finding %s", id)
+		}
+		skipped[id] = true
+	}
+	replacements := 0
+	for _, id := range note.Partition.Replaced {
+		if fix, present := current[id]; present {
+			if equal(prior[id], fix) {
+				return nil, fmt.Errorf("scope redirect retained the unrevised local design fix %s", id)
+			}
+			replacements++
+		} else {
+			skipped[id] = true
+		}
+	}
+	if replacements > 1 {
+		return nil, fmt.Errorf("scope redirect introduced more than one local design replacement")
+	}
+	return skipped, nil
 }

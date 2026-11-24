@@ -36,6 +36,34 @@ func commits(e wf.EdgeView) bool {
 	return slices.ContainsFunc(e.Effects, func(ef string) bool { return strings.HasPrefix(ef, "git.commit") })
 }
 
+// Scoped Fix submits read-only proposals. Its grade's approval path must
+// reach the verified spec commit before claims. Legacy Fix still commits
+// directly on each ordinary success edge.
+func scopedFixReachesCheckedSpecCommit(v wf.DefView, e wf.EdgeView) bool {
+	if v.Name != "super-design" || e.To != "ScopeGraphPrepare[Fix]" {
+		return false
+	}
+	for _, step := range []struct {
+		from, to string
+		requires string
+	}{
+		{"ScopeGraphPrepare[Fix]", "ScopeGraphGrade[Fix]", ""},
+		{"ScopeGraphGrade[Fix]", "ScopeGraphApply[Fix]", "scope approved the exact tracker delta"},
+		{"ScopeGraphApply[Fix]", "ScopeGraphReadBack[Fix]", ""},
+		{"ScopeGraphReadBack[Fix]", "DesignFixSpecCommit", ""},
+		{"DesignFixSpecCommit", "DesignFixClaims", "scope-design-spec-commit"},
+	} {
+		index := slices.IndexFunc(v.States, func(s wf.StateView) bool { return s.Name == step.from })
+		if index < 0 || !slices.ContainsFunc(v.States[index].Edges, func(next wf.EdgeView) bool {
+			return next.To == step.to && (step.requires == "" || next.Label == step.requires ||
+				slices.ContainsFunc(next.Effects, func(effect string) bool { return strings.Contains(effect, step.requires) }))
+		}) {
+			return false
+		}
+	}
+	return true
+}
+
 // Every agent that edits a spec in the integration worktree commits it on
 // each of its success edges (h3c: the design fix's inline spec amendments
 // were never committed, and a later merge lost them).
@@ -65,7 +93,7 @@ func TestSpecEditorsCommit(t *testing.T) {
 				if e.Fallback != "" || e.Class != "" || e.Unreachable {
 					continue
 				}
-				if !commits(e) {
+				if !commits(e) && !(s.Name == "Fix" && scopedFixReachesCheckedSpecCommit(v, e)) {
 					t.Errorf("%s/%s: its prompt %s edits a spec (%q), and its edge %q commits nothing", v.Name, s.Name, rel, m, e.Label)
 				}
 			}

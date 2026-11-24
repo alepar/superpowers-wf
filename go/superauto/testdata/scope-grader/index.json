@@ -1,0 +1,122 @@
+[
+  {
+    "version": "v2",
+    "case": "r2-history",
+    "model": "gpt-6.2-astra",
+    "packet": "v2-r2-history.packet.json",
+    "response": "v2-r2-history.astra.json",
+    "packetSHA256": "97dbed1d8889e1cb5a6300ce00d11db13444423ca6270c9a63e7f2ec1ab5975a",
+    "inputSHA256": "017e8be5316edc98ba753cebc4b6909feb47df8f40ab06af169c517e5fc22311",
+    "originalRequestSHA256": ""
+  },
+  {
+    "version": "v2",
+    "case": "r17",
+    "model": "gpt-6.2-astra",
+    "packet": "v2-r17.packet.json",
+    "response": "v2-r17.astra.json",
+    "packetSHA256": "f21ce6517e8fac080bae737cf80e86f7e5d3b5d88a8b41090906ec58be92c832",
+    "inputSHA256": "701524ea98c8c8794e303f038a84364c30c9398f4936b0aabf7bae15b0d62547",
+    "originalRequestSHA256": ""
+  },
+  {
+    "version": "v2",
+    "case": "r2-first-review",
+    "model": "gpt-6.2-astra",
+    "packet": "v2-r2-first-review.packet.json",
+    "response": "v2-r2-first-review.astra.json",
+    "packetSHA256": "be6c33179c148a5468988f9598e7973bdca0be42112d27fecd5d4c41613b42a0",
+    "inputSHA256": "b2b7eb8f5cdc1f2398e496051b07fe45ecb2a03fe01c7b7ace5f8234ce41893b",
+    "originalRequestSHA256": ""
+  },
+  {
+    "version": "v2",
+    "case": "r2-late-repair",
+    "model": "gpt-6.2-astra",
+    "packet": "v2-r2-late-repair.packet.json",
+    "response": "v2-r2-late-repair.astra.json",
+    "packetSHA256": "bb09fdd54edb9a50c2d4acbab7856637814b94ca71fa47f4795a515f0067f3e8",
+    "inputSHA256": "35777eb9c2165bdd630c33e7d345d531ee48b81bdc88449188917bf777a75395",
+    "originalRequestSHA256": ""
+  },
+  {
+    "version": "v2",
+    "case": "r2-history",
+    "model": "gpt-6.2-sol",
+    "packet": "v2-r2-history.packet.json",
+    "response": "v2-r2-history.sol.json",
+    "packetSHA256": "97dbed1d8889e1cb5a6300ce00d11db13444423ca6270c9a63e7f2ec1ab5975a",
+    "inputSHA256": "017e8be5316edc98ba753cebc4b6909feb47df8f40ab06af169c517e5fc22311",
+    "originalRequestSHA256": ""
+  },
+  {
+    "version": "v2",
+    "case": "r17",
+    "model": "gpt-6.2-sol",
+    "packet": "v2-r17.packet.json",
+    "response": "v2-r17.sol.json",
+    "packetSHA256": "f21ce6517e8fac080bae737cf80e86f7e5d3b5d88a8b41090906ec58be92c832",
+    "inputSHA256": "701524ea98c8c8794e303f038a84364c30c9398f4936b0aabf7bae15b0d62547",
+    "originalRequestSHA256": ""
+  },
+  {
+    "version": "v2",
+    "case": "r2-first-review",
+    "model": "gpt-6.2-sol",
+    "packet": "v2-r2-first-review.packet.json",
+    "response": "v2-r2-first-review.sol.json",
+    "packetSHA256": "be6c33179c148a5468988f9598e7973bdca0be42112d27fecd5d4c41613b42a0",
+    "inputSHA256": "b2b7eb8f5cdc1f2398e496051b07fe45ecb2a03fe01c7b7ace5f8234ce41893b",
+    "originalRequestSHA256": ""
+  },
+  {
+    "version": "v2",
+    "case": "r2-late-repair",
+    "model": "gpt-6.2-sol",
+    "packet": "v2-r2-late-repair.packet.json",
+    "response": "v2-r2-late-repair.sol.json",
+    "packetSHA256": "bb09fdd54edb9a50c2d4acbab7856637814b94ca71fa47f4795a515f0067f3e8",
+    "inputSHA256": "35777eb9c2165bdd630c33e7d345d531ee48b81bdc88449188917bf777a75395",
+    "originalRequestSHA256": ""
+  },
+  {
+    "version": "v3",
+    "case": "r17",
+    "model": "gpt-6.2-astra",
+    "packet": "v3-r17.packet.json",
+    "response": "v3-r17.astra.json",
+    "packetSHA256": "0253d84f2a39568ad48bd00668fd671cbae82f6a7e493fc2b55b1850276278fd",
+    "inputSHA256": "73cc37572d8ce05ffa9c8671a49785f6fcb72f00302d8e07e10ec6c0cb969ea2",
+    "originalRequestSHA256": "cccff0be29a987789ccf35ccfe145cb507979793e024aaacd192c0303c61beb5"
+  },
+  {
+    "version": "v3",
+    "case": "r2-history",
+    "model": "gpt-6.2-astra",
+    "packet": "v3-r2-history.packet.json",
+    "response": "v3-r2-history.astra.json",
+    "packetSHA256": "f8257e46d69521e46df610269861aa6aa50ea194644712bed9add342ac06189a",
+    "inputSHA256": "add926b0d1acc9bc6e28896efcdad4a487bc376aa19a758992556d671ad65c1f",
+    "originalRequestSHA256": "3f9a6e7dee1da737c768f9e779f574c83632fe2869bb93a5528962414548d44b"
+  },
+  {
+    "version": "v3",
+    "case": "r17",
+    "model": "gpt-6.2-sol",
+    "packet": "v3-r17.packet.json",
+    "response": "v3-r17.sol.json",
+    "packetSHA256": "0253d84f2a39568ad48bd00668fd671cbae82f6a7e493fc2b55b1850276278fd",
+    "inputSHA256": "73cc37572d8ce05ffa9c8671a49785f6fcb72f00302d8e07e10ec6c0cb969ea2",
+    "originalRequestSHA256": "cccff0be29a987789ccf35ccfe145cb507979793e024aaacd192c0303c61beb5"
+  },
+  {
+    "version": "v3",
+    "case": "r2-history",
+    "model": "gpt-6.2-sol",
+    "packet": "v3-r2-history.packet.json",
+    "response": "v3-r2-history.sol.json",
+    "packetSHA256": "f8257e46d69521e46df610269861aa6aa50ea194644712bed9add342ac06189a",
+    "inputSHA256": "add926b0d1acc9bc6e28896efcdad4a487bc376aa19a758992556d671ad65c1f",
+    "originalRequestSHA256": "3f9a6e7dee1da737c768f9e779f574c83632fe2869bb93a5528962414548d44b"
+  }
+]

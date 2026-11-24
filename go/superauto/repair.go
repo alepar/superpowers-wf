@@ -35,16 +35,49 @@ import (
 // spent is where a round goes that could not hand back a sound tree (refused
 // twice, or blocked): the level's gateSpentState, which returns the gate
 // lines to the next fix round or parks them. A repair never stops the design.
-func repairState[S any](d *wf.Def, name string, review, spent wf.State, round wf.Counter, inputs []wf.Input, repairMode, retryLabel, label string,
+func repairState[S any](d *wf.Def, name string, review, spent wf.State, round wf.Counter, inputs []wf.Input, scope designPlanScope, repairMode, retryLabel, label string,
 	dump func(o designPlan, c wf.Ctx) []wf.Effect, declared []wf.Effect, checks ...wf.Check[designPlan]) *wf.Agent[S, designPlan] {
 	repair := wf.NewAgent[S, designPlan](d).Dispatch(wf.ModelTier(wf.TierStrong))
+	scoped := buildScopeGraphWriter[S](d, name, scope.Epic, scope.Graph, scope.Stop, scope.Baseline, func(c wf.Ctx) designGraphPlan {
+		o := wf.OutputOf(c, repair)
+		p := designGraphPlan{Ops: o.Operations, Drop: o.Drop, Parent: scope.Parent(c)}
+		if len(o.Items) != 0 || len(o.Edges) != 0 {
+			p.Unavailable = "promotion repair returned legacy write fields instead of proposed operations"
+		}
+		return p
+	}, scope.Gate, scope.Require, repair)
 	repair.Spec(tieredPromptFile(stateOf(d, name), SkillPrompt("super-design/decompose-prompt.md"),
-		append(append([]wf.Input{}, inputs...), wf.Out(review), wf.Bound("REPAIR_MODE", repairMode))...),
+		append(append([]wf.Input{}, inputs...), wf.Out(review), wf.Bound("REPAIR_MODE", repairMode), wf.As("SCOPE_REDIRECT", wf.Out(scoped.Redirect)))...),
 		wf.Attempts(2, repair.To(spent, retryLabel)).
 			OnClass(wf.Blocked, repair.To(spent, "repair blocked: route the gate lines by the level's rounds")), checks...)
 	next := repair.To(review, label)
+	grade := repair.To(scoped.Prepare, "scope-grade the exact proposed promotion repair")
 	repair.Route(func(o designPlan, c wf.Ctx) wf.Edge[S] {
+		if scope.Graph.enabled(c) {
+			return grade
+		}
 		return next.With(append([]wf.Effect{round.Inc()}, dump(o, c)...)...)
-	}, next.With(append([]wf.Effect{round.Inc()}, declared...)...))
+	}, grade, next.With(append([]wf.Effect{round.Inc()}, declared...)...))
+	verified := scoped.Done.To(review, label)
+	scoped.Done.Route(func(_ bool, c wf.Ctx) wf.Edge[ScopeGraphReadBack[S]] {
+		o := wf.OutputOf(c, repair)
+		o.Drop = nil // the approved drop operations were already applied and re-read
+		return verified.With(append([]wf.Effect{round.Inc()}, dump(o, c)...)...)
+	}, verified.With(append([]wf.Effect{round.Inc()}, declared...)...))
 	return repair
+}
+
+type designPlanScope struct {
+	Epic     string
+	Graph    designGraphScope
+	Stop     wf.State
+	Baseline func(wf.Ctx) trackerBaseline
+	Parent   func(wf.Ctx) string
+	Gate     func(gateTree) []gateFinding
+	Require  func(wf.Ctx) bool
+}
+
+func newDesignPlanScope(epic string, scope designGraphScope, stop wf.State, baseline func(wf.Ctx) trackerBaseline,
+	parent func(wf.Ctx) string, gate func(gateTree) []gateFinding, require func(wf.Ctx) bool) designPlanScope {
+	return designPlanScope{Epic: epic, Graph: scope, Stop: stop, Baseline: baseline, Parent: parent, Gate: gate, Require: require}
 }

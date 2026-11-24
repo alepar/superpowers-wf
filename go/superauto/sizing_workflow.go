@@ -151,6 +151,10 @@ func validateDecompositionSizes(items []WorkItem, tree gateTree, parent string) 
 	return nil
 }
 func decompositionSizeCheck(epicOf func(designPlan) string, parent ...string) wf.Check[designPlan] {
+	return decompositionSizeCheckMode(epicOf, designGraphScope{}, parent...)
+}
+
+func decompositionSizeCheckMode(epicOf func(designPlan) string, scope designGraphScope, parent ...string) wf.Check[designPlan] {
 	obsOf := func(p designPlan) wf.Observation[shell.Result] {
 		epic := epicOf(p)
 		if len(parent) == 0 {
@@ -163,7 +167,7 @@ func decompositionSizeCheck(epicOf func(designPlan) string, parent ...string) wf
 	bad := designPlan{EpicID: "example-root", Items: []WorkItem{{Title: "worker"}}}
 	example := `{"root":"example-root","reviewParent":"example-root","tree":[{"id":"example-task","title":"worker","parent":"example-root","metadata":{"sp_size":{"files":["worker.go"],"criteria":1,"interfaces":[],"open_questions":[]}}}]}`
 	return wf.Checkf("decompose-size", func(p designPlan, c wf.Ctx) error {
-		if epicOf(p) == "" {
+		if scope.enabled(c) || epicOf(p) == "" {
 			return nil
 		}
 		tree, err := readGateTree(c, obsOf(p))

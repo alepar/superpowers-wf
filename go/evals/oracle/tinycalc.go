@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -51,10 +52,35 @@ func TinyCalc(exp verify.Expectation) Table {
 		"CodeFixPropose":               a.fixed(map[string]any{"fixes": []any{}}),
 		"CodeFixCrossCheck":            a.fixed(map[string]any{"conflicts": []any{}}),
 	}
+	ans["scope-grade/scope-grade-unit/ScopeGradeReview"] = a.gradeScope
 	a.roast(ans, "super-design/super-roast", true)
 	a.roast(ans, "super-roast", false)
 	ans["super-roast/RoastAssembler"] = a.assembler // PR mode only: a design roast assembles nothing
 	return Table{Answers: ans, Gates: map[string]string{"finish/Menu": "coordinator"}}
+}
+
+// gradeScope answers the actual sealed packet. Tinycalc's prescribed work
+// implements the request and carries its focused tests, so every proposed
+// operation can proceed through the production scope gate.
+func (a tinycalc) gradeScope(in wf.Instruction, _ Env) (json.RawMessage, error) {
+	var packet superauto.ScopeGradePacket
+	raw := in.Inputs["SCOPE_PACKET"]
+	if err := json.Unmarshal([]byte(raw), &packet); err != nil {
+		return nil, fmt.Errorf("scope packet: %w", err)
+	}
+	out := superauto.ScopeGradeResult{PacketID: packet.PacketID, Route: "proceed",
+		Rows: []superauto.ScopeGradeRow{}, Gaps: []string{}}
+	for _, mechanism := range packet.Mechanisms {
+		row := superauto.ScopeGradeRow{MechanismID: mechanism.ID, Action: "keep",
+			RequirementIDs: []string{}, UnresolvedFailureIDs: slices.Clone(mechanism.FailureIDs),
+			Check:        "The bounded tinycalc implementation and focused tests cover the requested arithmetic behavior.",
+			Attributions: map[string]string{}}
+		for _, id := range append(slices.Clone(mechanism.TaskIDs), mechanism.HunkIDs...) {
+			row.Attributions[id] = "direct"
+		}
+		out.Rows = append(out.Rows, row)
+	}
+	return json.Marshal(out)
 }
 
 // roast adds the answers of one super-roast run mounted at prefix. Triage
@@ -614,7 +640,8 @@ func (a tinycalc) decompose(in wf.Instruction, env Env) (json.RawMessage, error)
 	}
 	ids := map[string]string{}
 	for _, title := range a.exp.Leaves {
-		desc := "Acceptance: " + title + "; see the idea."
+		operation := strings.TrimSuffix(title, " with tests")
+		desc := "Acceptance:\n- [ ] " + operation + " returns the requested result.\n- [ ] Focused tests exercise " + operation + "."
 		blockedBy := []string{}
 		for _, e := range a.exp.Edges {
 			if e.Dependent == title {
@@ -869,11 +896,11 @@ func (a tinycalc) review(in wf.Instruction, env Env) (json.RawMessage, error) {
 	return reply(in, map[string]any{"verdict": "CLEAN", "head": head})
 }
 
-// specText is the root spec with the sections the coverage scripts read: the
-// goal and the requirement baseline rows R1..R3.
+// specText keeps the launch baseline separate from the fixture's acceptance
+// scenarios, which the coverage oracle addresses as R1 through R3.
 func specText(goal, baseline string) string {
 	var b strings.Builder
-	b.WriteString("# tinycalc design\n\n## Goal\n\n" + goal + "\n\n" + baseline + "\n## Acceptance scenarios\n\n| id | requirement |\n|---|---|\n")
+	b.WriteString("# tinycalc design\n\n## Goal\n\n" + goal + "\n\n" + baseline + "\n## Acceptance\n\n| id | requirement |\n|---|---|\n")
 	for i, r := range requirementRows {
 		fmt.Fprintf(&b, "| R%d | %s |\n", i+1, r.text)
 	}

@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -370,6 +371,7 @@ func TestOfflineSuperAuto(t *testing.T) {
 		t.Fatal(err)
 	}
 	var auto, designRoast, codeRoast, readinessRecords int
+	scopeGrades := map[string]int{}
 	var computed superauto.FinalReview
 	var answers []string
 	for _, rec := range recs {
@@ -410,7 +412,17 @@ func TestOfflineSuperAuto(t *testing.T) {
 				designRoast++
 			case "RoastCode":
 				codeRoast++
+			case "ScopeGradeDesign", "ScopeGradeFirstReview":
+				if d.Terminal != "ScopeGradeProceed" {
+					t.Errorf("%s settled at %s, want ScopeGradeProceed: %s", d.State, d.Terminal, d.Result)
+				}
+				scopeGrades[d.State]++
 			}
+		}
+	}
+	for _, state := range []string{"ScopeGradeDesign", "ScopeGradeFirstReview"} {
+		if scopeGrades[state] != 1 {
+			t.Errorf("%s settled %d times, want exactly one scope grade", state, scopeGrades[state])
 		}
 	}
 	// Every gate is green in the scripted run: Go computes ready, and the finish menu
@@ -480,6 +492,7 @@ func TestSweepMeasuresTheRunBranch(t *testing.T) {
 	var workspaceSeq int64
 	dirs := map[string][]string{}
 	agents := 0
+	gradeDirs := map[string]bool{}
 	for _, rec := range recs {
 		switch rec.Kind {
 		case wf.JournalAccepted:
@@ -502,18 +515,31 @@ func TestSweepMeasuresTheRunBranch(t *testing.T) {
 			if workspaceSeq == 0 || rec.Seq < workspaceSeq {
 				t.Errorf("%s was issued at seq %d, before the Workspace state (seq %d)", rec.State, rec.Seq, workspaceSeq)
 			}
-			// A task's agents work in the task worktree the engine cut; every
-			// other agent in the integration worktree.
+			// Task agents use their task worktrees. Graders receive isolated
+			// unit directories in run state. The other agents work in the
+			// integration worktree.
 			want := filepath.Join(r.dir, worktree)
-			if rec.State == "Implement" || rec.State == "Review" || rec.State == "Rebase" {
+			switch rec.State {
+			case "ScopeGradeReview":
+				parent := filepath.Join(r.stateDir, "runs", string(r.run), "scope-grader-units")
+				if filepath.Dir(d.Workspace) != parent || gradeDirs[d.Workspace] {
+					t.Errorf("%s is told to work in %q, want a fresh unit directory under %q", rec.State, d.Workspace, parent)
+				}
+				gradeDirs[d.Workspace] = true
+			case "Implement", "Review", "Rebase":
 				want += "--task-"
 				if !strings.HasPrefix(d.Workspace, want) {
 					t.Errorf("%s is told to work in %q, want a task worktree %s<id>", rec.State, d.Workspace, want)
 				}
-			} else if d.Workspace != want {
-				t.Errorf("%s is told to work in %q, want the integration worktree %q", rec.State, d.Workspace, want)
+			default:
+				if d.Workspace != want {
+					t.Errorf("%s is told to work in %q, want the integration worktree %q", rec.State, d.Workspace, want)
+				}
 			}
 		}
+	}
+	if len(gradeDirs) < 2 {
+		t.Errorf("scope grades used %d isolated unit workspaces, want at least one for each checkpoint", len(gradeDirs))
 	}
 	if agents == 0 {
 		t.Fatal("no agent instruction was issued")
@@ -794,6 +820,7 @@ func TestOfflineSuperAutoRealRoot(t *testing.T) {
 	before := snapshotTree(t, root)
 
 	table := oracle.TinyCalc(tinycalc.Expectation)
+	placeholder := regexp.MustCompile(`\{\{[A-Za-z][A-Za-z0-9_]*\}\}`)
 	var bad []string
 	for state, ans := range table.Answers {
 		table.Answers[state] = func(in wf.Instruction, env oracle.Env) (json.RawMessage, error) {
@@ -802,9 +829,8 @@ func TestOfflineSuperAutoRealRoot(t *testing.T) {
 			}
 			// The reporter prompt documents the unrendered form of its independence line
 			// in prose (the literal text `{{INDEPENDENCE}}`); that mention is guidance, not a hole.
-			if i := strings.Index(strings.ReplaceAll(in.Prompt, "`{{INDEPENDENCE}}`", ""), "{{"); i >= 0 {
-				in.Prompt = strings.ReplaceAll(in.Prompt, "`{{INDEPENDENCE}}`", "")
-				bad = append(bad, fmt.Sprintf("%s: unfilled {{ placeholder near %q", in.State, in.Prompt[i:min(len(in.Prompt), i+40)]))
+			if token := placeholder.FindString(strings.ReplaceAll(in.Prompt, "`{{INDEPENDENCE}}`", "")); token != "" {
+				bad = append(bad, fmt.Sprintf("%s: unfilled placeholder %q", in.State, token))
 			}
 			return ans(in, env)
 		}

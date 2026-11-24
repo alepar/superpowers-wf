@@ -359,6 +359,106 @@ func TestReportSweepRegressionBound(t *testing.T) {
 	})
 }
 
+func TestScopedReportSweepRegressionGradesEveryOperationInCombinedBead(t *testing.T) {
+	r := newTopRun(t)
+	repairWorld(t, r, "fail", "fail", "pass")
+	initial := repairDiagnosis(false)
+	initial.Groups[0].Work = "Return the parser error."
+	initial.Groups[0].Paths = []string{"parser.go"}
+	initial.Tests = append(initial.Tests, sweepTest{ID: "TestTimeout", Status: "pass", Evidence: "initial.log:3"})
+
+	goal := r.params["goal"]
+	spec := checkerBaselineSpec(goal)
+	baselineIdentity := scopeBaselineFixtureIdentity(goal, spec)
+	mockScopeBaseline(t, r.world, "tip1", goal, spec)
+	graded := 0
+	wftest.WrapRead(r.world, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
+		return func(d wf.ObservationDesc) (json.RawMessage, bool) {
+			if isArgvRead(d, topReviewPatchScript) {
+				return marshalCheckerExample(shell.Result{Stdout: "base1\ntip1\n0\n\n"}), true
+			}
+			if args := scopedGradeRead(d); args != nil {
+				graded++
+				checkpoint := "before-report-sweep-filing"
+				if graded == 1 {
+					checkpoint = "pre-code"
+				}
+				receipt := scopeGateOutput{BaselineIdentity: baselineIdentity, Receipt: ScopeGradeReceipt{
+					CandidateID: args[5], Head: "tip1", Checkpoint: checkpoint, Route: "proceed",
+				}}
+				return marshalCheckerExample(shell.Result{Stdout: "0\n" + string(marshalCheckerExample(receipt))}), true
+			}
+			if raw, ok := checkerScopeObservation(d); ok {
+				return raw, true
+			}
+			return next(d)
+		}
+	})
+	const (
+		flushWork   = "Flush the buffered reply before returning."
+		timeoutWork = "Return the timeout error to the caller."
+	)
+	regression := topSweepFixOut{
+		Tests: []sweepTest{
+			{ID: "TestOther", Status: "fail", Evidence: "sweep.log:1"},
+			{ID: "TestTimeout", Status: "fail", Evidence: "sweep.log:2"},
+		},
+		Groups: []sweepCause{
+			{Key: "flush", Title: "Fix reply flush", Description: "The reply disappears.", Work: flushWork,
+				Paths: []string{"reply.go"}, Tests: []string{"TestOther"}, Evidence: []string{"sweep.log:1"}, InScope: true, Attribution: "run"},
+			{Key: "timeout", Title: "Fix timeout error", Description: "The caller sees success.", Work: timeoutWork,
+				Paths: []string{"timeout.go", "request.go"}, Tests: []string{"TestTimeout"}, Evidence: []string{"sweep.log:2"}, InScope: true, Attribution: "run"},
+		},
+	}
+	stalled := drainedCodeResult()
+	stalled.Outcome = CodeStalledOutcome
+	def := buildDefinition(fakeDesign(), fakeCode(), fakeRoast(), fakeRedesign(), Finish(), false, true)
+	tr := wftest.New(def, wftest.WithOptions(Options{Autonomous: true, SkipCodeRoast: true}),
+		wftest.WithAssets(r.skills), wftest.WithParams(r.params), wftest.WithWorld(r.world), wftest.WithTB(t)).
+		Run(designDone(), wftest.SubmitAt("fakeCodeRun", stalled),
+			wftest.SubmitAt("SweepFix", initial), codeDrained(), wftest.SubmitAt("SweepFix", regression))
+	var request ScopeGradeInput
+	for _, event := range tr.Journal() {
+		if event.Kind != wf.JournalChildSpawned {
+			continue
+		}
+		var data wf.ChildSpawnedData
+		if err := json.Unmarshal(event.Data, &data); err != nil || data.State != "ScopeGradeSweep" {
+			continue
+		}
+		var input scopeGateInput
+		if err := json.Unmarshal(data.Input, &input); err != nil {
+			t.Fatal(err)
+		}
+		request = input.Request
+	}
+	if len(request.UnresolvedIDs) != 0 || len(request.Next) != 2 {
+		t.Fatalf("scope request lost the individual regression operations: next=%+v unresolved=%v, route=%v", request.Next, request.UnresolvedIDs, tr.Route())
+	}
+	for i, want := range []struct {
+		id, behavior, test string
+		paths              []string
+	}{
+		{"sweep:flush", flushWork, "TestOther", []string{"reply.go"}},
+		{"sweep:timeout", timeoutWork, "TestTimeout", []string{"timeout.go", "request.go"}},
+	} {
+		got := request.Next[i]
+		if got.ID != want.id || got.Behavior != want.behavior || !slices.Equal(got.Paths, want.paths) || !slices.Equal(got.FindingIDs, []string{want.test}) {
+			t.Errorf("scope request operation %d = %+v, want %+v", i, got, want)
+		}
+	}
+	issues, _ := regressionEffects(r)
+	if len(issues) != 2 || issues[1].Title != "sweep-sweep-repair-2/regression: Repair sweep regressions" ||
+		count(tr.Route(), "SweepRepairCode") != 2 {
+		t.Fatalf("expected one executable regression bead and its Code invocation, got %+v, route=%v", issues, tr.Route())
+	}
+	for _, work := range request.Next {
+		if operation := work.Behavior + "\nAllowed paths: " + strings.Join(work.Paths, ", "); !strings.Contains(issues[1].Description, operation) {
+			t.Errorf("approved operation %q missing from filed bead %q", operation, issues[1].Description)
+		}
+	}
+}
+
 func TestReportSweepInvalidMeasurement(t *testing.T) {
 	for _, status := range []string{"invalid", "unavailable"} {
 		t.Run(status, func(t *testing.T) {
@@ -448,7 +548,7 @@ func TestRepairGroupsRequirePositiveRegressionEvidence(t *testing.T) {
 	}
 	diagnosis = repairDiagnosis(true)
 	diagnosis.Tests = diagnosis.Tests[:1]
-	if got := repairGroups(record, diagnosis); len(got) != 1 || got[0].Key != "regression" {
+	if got := repairGroups(record, diagnosis); len(got) != 1 || !slices.Equal(got[0].Tests, []string{"TestOther"}) {
 		t.Fatalf("positive regression missing: %+v", got)
 	}
 	record.Invocations = append(record.Invocations, "sweep-repair-2")

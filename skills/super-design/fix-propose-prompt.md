@@ -1,5 +1,7 @@
 # Design fix proposal prompt
 
+If the engine supplies a scope redirect, carry forward every kept finding and its current executable fix. Revise only the replaced work against the direct check and leave deferred work open. This overrides the general direction below to plan every work item. Use at most one revised fix for the replaced group, using an original replaced entry ID if a narrowed fix is still needed. The revised effective plan is cross-checked and graded before any writer runs.
+
 You plan this round's design fixes. You change nothing: no spec edit, no bead, no file. A fresh
 reviewer checks your plan against the findings already fixed, and only then does the run apply
 it.

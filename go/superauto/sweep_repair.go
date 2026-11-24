@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
@@ -32,14 +33,40 @@ type sweepTest struct {
 	Evidence string `json:"evidence"`
 }
 
-type sweepCause struct {
+type sweepCauseSubmission struct {
 	Key         string   `json:"key"`
 	Title       string   `json:"title"`
 	Description string   `json:"description"`
+	Work        string   `json:"scopeWork,omitempty"`
+	Paths       []string `json:"scopePaths,omitempty"`
 	Tests       []string `json:"tests"`
 	Evidence    []string `json:"evidence"`
 	InScope     bool     `json:"inScope"`
-	Attribution string   `json:"attribution"` // run, pre-run, unconfirmed
+	Attribution string   `json:"attribution"`
+}
+
+func submittedSweepDiagnosis(in sweepFixSubmission) topSweepFixOut {
+	out := topSweepFixOut{Fixed: in.Fixed, Tests: in.Tests, InvocationID: in.InvocationID}
+	for _, group := range in.Groups {
+		out.Groups = append(out.Groups, sweepCause{Key: group.Key, Title: group.Title, Description: group.Description,
+			Work: group.Work, Paths: group.Paths, Tests: group.Tests, Evidence: group.Evidence,
+			InScope: group.InScope, Attribution: group.Attribution})
+	}
+	return out
+}
+
+type sweepCause struct {
+	Key         string                  `json:"key"`
+	Title       string                  `json:"title"`
+	Description string                  `json:"description"`
+	Work        string                  `json:"scopeWork,omitempty"`
+	Paths       []string                `json:"scopePaths,omitempty"`
+	BlockedBy   []string                `json:"scopeBlockedBy,omitempty"`
+	ScopeRepair *scopeRepairReplacement `json:"scopeRepair,omitempty"`
+	Tests       []string                `json:"tests"`
+	Evidence    []string                `json:"evidence"`
+	InScope     bool                    `json:"inScope"`
+	Attribution string                  `json:"attribution"` // run, pre-run, unconfirmed
 }
 
 // sweepSuiteRead is the report sweep's reading of its suite receipt
@@ -52,8 +79,8 @@ type sweepSuiteRead struct {
 	Record      sweepRepairRecord `json:"record"`
 }
 
-// repairGroups authorizes work only from an attributed, measured failure. The
-// second repair is one regression bead covering only initially passing tests.
+// repairGroups authorizes separate operations from attributed, measured failures.
+// On the second repair, only initially passing tests are eligible.
 func repairGroups(record sweepRepairRecord, diagnosis topSweepFixOut) []sweepCause {
 	if record.Pending != "" || len(record.Invocations) >= 2 || len(record.Measurements) == 0 || len(record.Measurements) > 2 {
 		return nil
@@ -99,16 +126,38 @@ func repairGroups(record sweepRepairRecord, diagnosis topSweepFixOut) []sweepCau
 			groups = append(groups, group)
 		}
 	}
-	if len(record.Invocations) == 1 && len(groups) > 0 {
-		combined := sweepCause{Key: "regression", Title: "Repair sweep regressions", Description: "Repair only newly failing previously-green tests within the approved spec.", InScope: true, Attribution: "run"}
-		for _, g := range groups {
-			combined.Tests = append(combined.Tests, g.Tests...)
-			combined.Evidence = append(combined.Evidence, g.Evidence...)
-			combined.Description += "\n" + g.Description
-		}
-		return []sweepCause{combined}
-	}
 	return groups
+}
+
+// The second invocation files one bead after scope has graded each operation.
+func sweepRepairIssues(epic, invocation string, groups []sweepCause, scoped bool) []bd.Issue {
+	if invocation == "sweep-repair-2" && len(groups) > 0 {
+		combined := sweepCause{
+			Key: "regression", Title: "Repair sweep regressions",
+			Description: "Repair only newly failing previously-green tests within the approved spec.",
+		}
+		for _, group := range groups {
+			combined.Tests = append(combined.Tests, group.Tests...)
+			combined.Evidence = append(combined.Evidence, group.Evidence...)
+			if scoped {
+				combined.Description += "\n\n" + group.Work + "\nAllowed paths: " + strings.Join(group.Paths, ", ")
+				if group.ScopeRepair != nil {
+					combined.Description += "\nDirect check at accepted head: " + group.ScopeRepair.Check
+				}
+			} else {
+				combined.Description += "\n" + group.Description
+			}
+		}
+		groups = []sweepCause{combined}
+	}
+	var issues []bd.Issue
+	for _, group := range groups {
+		title := "sweep-" + invocation + "/" + group.Key + ": " + group.Title
+		body := group.Description + "\nScope fence: approved spec only; preserve Goal.\nTests: " + strings.Join(group.Tests, ", ") +
+			"\nEvidence: " + strings.Join(group.Evidence, ", ") + "\nCovers: " + group.Key
+		issues = append(issues, designIssueIn(epic, title, body, "sp:"+epic))
+	}
+	return issues
 }
 
 func repairInvocation(record sweepRepairRecord) string {
@@ -342,6 +391,11 @@ func maskSweepDiagnosis(d topSweepFixOut, ids ...SuiteIdentity) topSweepFixOut {
 	d.Groups = slices.Clone(d.Groups)
 	for i := range d.Groups {
 		d.Groups[i].Description = maskSuiteRoots(d.Groups[i].Description, ids...)
+		d.Groups[i].Work = maskSuiteRoots(d.Groups[i].Work, ids...)
+		d.Groups[i].Paths = slices.Clone(d.Groups[i].Paths)
+		for j := range d.Groups[i].Paths {
+			d.Groups[i].Paths[j] = maskSuiteRoots(d.Groups[i].Paths[j], ids...)
+		}
 		d.Groups[i].Evidence = slices.Clone(d.Groups[i].Evidence)
 		for j := range d.Groups[i].Evidence {
 			d.Groups[i].Evidence[j] = maskSuiteRoots(d.Groups[i].Evidence[j], ids...)

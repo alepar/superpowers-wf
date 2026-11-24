@@ -422,7 +422,8 @@ func buildCode(requireObligation bool) wf.Child[CodeInput, CodeResult] {
 	return buildCodeWithRedesign(requireObligation, Redesign())
 }
 
-func buildCodeWithRedesign(requireObligation bool, redesign wf.Child[RedesignInput, RedesignResult]) wf.Child[CodeInput, CodeResult] {
+func buildCodeWithRedesign(requireObligation bool, redesign wf.Child[RedesignInput, RedesignResult], scopeMode ...bool) wf.Child[CodeInput, CodeResult] {
+	scopeReviewEnabled := len(scopeMode) > 0 && scopeMode[0]
 	d := wf.New("super-code")
 	suite := d.Param(SuiteParam)
 	build := d.Param(BuildParam)
@@ -452,6 +453,7 @@ func buildCodeWithRedesign(requireObligation bool, redesign wf.Child[RedesignInp
 		RoundSnapshotWritten   struct{}
 		Finish                 struct{}
 		Sweep                  struct{}
+		ScopedReviewSource     struct{}
 		FinalRev               struct{}
 		FinalRevLedger         struct{}
 		ReviewShape            struct{}
@@ -543,6 +545,21 @@ func buildCodeWithRedesign(requireObligation bool, redesign wf.Child[RedesignInp
 	})
 	sweep := wf.NewAgent[Sweep, codeSweepOut](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Effort("low"))
 	final := wf.NewAgent[FinalRev, FinalReviewSubmission](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Effort("high"))
+	var reviewSource *wf.Compute[ScopedReviewSource, scopedReviewSource]
+	reviewHead := git.Head("{worktree}")
+	if scopeReviewEnabled {
+		reviewBase := git.MergeBase("{worktree}", "{base}", "HEAD")
+		reviewSource = wf.NewCompute[ScopedReviewSource](d, func(c wf.Ctx) (scopedReviewSource, error) {
+			base, err := wf.Observed(c, reviewBase)
+			if err != nil {
+				return scopedReviewSource{}, err
+			}
+			head, err := wf.Observed(c, reviewHead)
+			return scopedReviewSource{Base: base, Head: head}, err
+		})
+		reviewSource.Observes(reviewBase, reviewHead)
+	}
+
 	// The stamp observation prints the absolute final-review path on its first
 	// line (inRecords resolves {records} at run time) and, once the file exists,
 	// its identity.
@@ -557,6 +574,15 @@ func buildCodeWithRedesign(requireObligation bool, redesign wf.Child[RedesignInp
 		if err != nil {
 			return codeReviewOut{}, err
 		}
+		if reviewSource != nil {
+			head, err := wf.Observed(c, reviewHead)
+			if err != nil {
+				return codeReviewOut{}, err
+			}
+			if source := wf.ComputedOf(c, reviewSource); source.Head == "" || source.Head != head {
+				return codeReviewOut{}, fmt.Errorf("integrated review source changed")
+			}
+		}
 		return codeReviewOut{
 			Path:    wf.PathTemplate(stampedReviewPath(stamped.Stdout)),
 			Verdict: verdictText(archiveReview(review)),
@@ -564,6 +590,9 @@ func buildCodeWithRedesign(requireObligation bool, redesign wf.Child[RedesignInp
 		}, nil
 	})
 	shape.Observes(stamp)
+	if reviewSource != nil {
+		shape.Observes(reviewHead)
+	}
 	// Standalone suites use the same SuiteStep as caller finish: the measurement
 	// is the last line of its own effect result, carried to this run's later
 	// steps by the suite receipt. The identity observed now says whether the
@@ -756,7 +785,14 @@ func buildCodeWithRedesign(requireObligation bool, redesign wf.Child[RedesignInp
 	outage := codeSnapshotBefore[OutageSnapshot](d, outageT, outageT, result(CodeOutageOutcome))
 	blocked := codeSnapshotBefore[BlockedSnapshot](d, blockedT, outageT, result(CodeBlockedOutcome))
 	stalled := codeSnapshotBefore[StalledSnapshot](d, stalledT, outageT, result(CodeStalledOutcome))
-	beforeReview := codeSnapshotBefore[ReviewSnapshot](d, final, outageT, result(CodeOutcome("review")))
+	var reviewTarget wf.State = final
+	if reviewSource != nil {
+		reviewSource.ThenTo(final, "integrated review source recorded")
+		reviewSource.Retry(wf.Attempts(1, reviewSource.To(blocked, "integrated review source unreadable")).
+			OnClass(wf.Unavailable, reviewSource.To(blocked, "integrated review source unavailable")))
+		reviewTarget = reviewSource
+	}
+	beforeReview := codeSnapshotBefore[ReviewSnapshot](d, reviewTarget, outageT, result(CodeOutcome("review")))
 	// ExternalRepair opens every round after the first. A task whose bead was
 	// claimed or closed outside the workflow leaves bd ready, so the Map never
 	// offers it again and the run would end Blocked with the work undone, or
@@ -1433,13 +1469,28 @@ func buildCodeWithRedesign(requireObligation bool, redesign wf.Child[RedesignInp
 	}, written.With(writeFinalReviewMD(FinalReview{Checks: []ReviewCheck{}, Findings: []ReviewFinding{}})))
 	reviewed := shape.To(drained, "reviewed")
 	toAcceptance := shape.To(acceptance, "standalone acceptance")
-	shape.Route(func(_ codeReviewOut, c wf.Ctx) wf.Edge[ReviewShape] {
-		if wf.InputOf[CodeInput](c).RootAcceptance == "caller" {
-			return reviewed
+	reviewRoute := func(rev codeReviewOut, c wf.Ctx) wf.Edge[ReviewShape] {
+		in := wf.InputOf[CodeInput](c)
+		if in.RootAcceptance != "caller" {
+			return toAcceptance
 		}
-		return toAcceptance
-	}, reviewed, toAcceptance)
-	shape.Retry(wf.Attempts(1, shape.To(blocked, "final review path unavailable")))
+		if reviewSource != nil && in.InvocationID == "code" {
+			source := wf.ComputedOf(c, reviewSource)
+			source.ReviewSHA256 = topScopeDigest(rev.Review)
+			return reviewed.With(scopedReviewSourceEffect(source))
+		}
+		return reviewed
+	}
+	if reviewSource != nil {
+		shape.Route(reviewRoute, reviewed, reviewed.With(scopedReviewSourceEffect(scopedReviewSource{})), toAcceptance)
+	} else {
+		shape.Route(reviewRoute, reviewed, toAcceptance)
+	}
+	shapeRetry := wf.Attempts(1, shape.To(blocked, "final review path unavailable"))
+	if reviewSource != nil {
+		shapeRetry = shapeRetry.OnClass(wf.Blocked, shape.To(blocked, "review source receipt could not be recorded"))
+	}
+	shape.Retry(shapeRetry)
 	// The site's Route hands the suite's own RunResult to the receipt effect; a
 	// nonzero exit also counts against the standalone measurement budget.
 	suiteGreen := measured.To(source, "retain standalone suite receipt")

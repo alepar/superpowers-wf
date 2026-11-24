@@ -37,8 +37,9 @@ func TestRedesignLintsAndRenders(t *testing.T) {
 			n++
 		}
 	}
-	if n != len(RedesignOutcomes) {
-		t.Errorf("%d terminals, want %d", n, len(RedesignOutcomes))
+	// Ordinary and scoped unfiled cycles share the same terminal.
+	if n != 4 {
+		t.Errorf("%d terminals, want 4", n)
 	}
 }
 
@@ -194,12 +195,12 @@ func redesignHarnessFor(epic string, loop LoopKind) *wf.Def {
 	return redesignHarnessIn(epic, loop, "/wt")
 }
 
-func redesignHarnessIn(epic string, loop LoopKind, worktree string) *wf.Def {
+func redesignHarnessIn(epic string, loop LoopKind, worktree string, scoped ...bool) *wf.Def {
 	d := wf.New("redesign-harness")
 	opts := wf.Options[Options](d)
 	// The top level binds {workdir} at P5; the harness stands in for it.
 	bind := wf.NewCompute[redesignBind, finishBound](d, func(wf.Ctx) (finishBound, error) { return finishBound{Workdir: worktree}, nil })
-	sub := wf.NewSub[redesignRun](d, buildRedesign(fakeRoast()), func(c wf.Ctx) RedesignInput {
+	sub := wf.NewSub[redesignRun](d, buildRedesign(fakeRoast(), scoped...), func(c wf.Ctx) RedesignInput {
 		return RedesignInput{Loop: loop, Cycle: 1, Round: redesignHarnessBase + redesignHarnessRounds, RoundBase: redesignHarnessBase, EpicID: epic, IntegrationWorktree: worktree, Options: wf.OptionsOf(c, opts)}
 	})
 	applied := wf.NewTerminal[RedesignApplied](d, wf.Success)
@@ -361,11 +362,15 @@ func redesignSim(t *testing.T, w *wftest.World, filed shell.Result, options Opti
 	return redesignSimAt(t, w, filed, options, skillsRootFor(t))
 }
 
-func redesignSimAt(t *testing.T, w *wftest.World, filed shell.Result, options Options, root string) *wftest.Sim {
+func redesignSimAt(t *testing.T, w *wftest.World, filed shell.Result, options Options, root string, original ...string) *wftest.Sim {
 	t.Helper()
 	wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.md").In("/wt")), filed)
 	params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}
-	return wftest.New(redesignHarness(), wftest.WithAssets(root), wftest.WithParams(params), wftest.WithOptions(options), wftest.WithWorld(w), wftest.WithTB(t))
+	scoped := len(original) != 0
+	if scoped {
+		params["goal"] = original[0]
+	}
+	return wftest.New(redesignHarnessIn("e1", LoopDesign, "/wt", scoped), wftest.WithAssets(root), wftest.WithParams(params), wftest.WithOptions(options), wftest.WithWorld(w), wftest.WithTB(t))
 }
 
 func TestRedesignExits(t *testing.T) {
@@ -1845,5 +1850,124 @@ func TestUnblockScriptAgainstRealBd(t *testing.T) {
 	}
 	if got := unblock(); strings.TrimSpace(got) != "" {
 		t.Errorf("replay printed %q, want nothing", got)
+	}
+}
+
+func TestRedesignScopeReceiptControlsPublicationAndClaim(t *testing.T) {
+	for _, tc := range []struct {
+		name, route, terminal string
+		stale, wrongBaseline  bool
+		wantClaims            bool
+		wantRestores          int
+	}{
+		{name: "exact recorded approval", route: "proceed", terminal: "RedesignApplied", wantClaims: true},
+		{name: "publication changed after approval", route: "proceed", terminal: "RedesignUnfiled", stale: true},
+		{name: "cached approval cannot release a different launch baseline", route: "proceed", terminal: "RedesignUnfiled", wrongBaseline: true, wantRestores: 1},
+		{name: "stop restores the checked draft", route: "stop", terminal: "RedesignUnfiled", wantRestores: 1},
+		{name: "identical redirected draft stops", route: "redirect", terminal: "RedesignUnfiled", wantRestores: 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			const original = "Update the parsing contract."
+			baseline := checkerBaselineSpec(original)
+			candidate := frozenAmendCandidateOut{Digest: strings.Repeat("a", 64), Record: strings.Repeat("b", 64), Parent: amendLastGood, Base: baseline,
+				Diff:  "diff --git a/root-design.md b/root-design.md\nindex 1111111..2222222 100644\n@@ -2 +2 @@\n-Parse one input.\n+Parse two inputs.\n",
+				Blobs: map[string][]byte{"1111111": []byte("## Behavior\nParse one input.\n"), "2222222": []byte("## Behavior\nParse two inputs.\n")}}
+			draft := AmendDraft{Status: AmendWritten, LastGood: amendLastGood, Amend: AmendRecord{Loop: LoopDesign, Cycle: 1}}
+			request := frozenAmendScopeRequest(original, RedesignInput{EpicID: "e1"}, candidate, draft)
+			packets, err := packScopeGrade(request)
+			if err != nil {
+				t.Fatal(err)
+			}
+			out := scopeGateOutput{BaselineIdentity: scopeBaselineFixtureIdentity(original, baseline), Receipt: ScopeGradeReceipt{CandidateID: packets[0].CandidateID,
+				Head: request.Head, Checkpoint: request.Checkpoint, Route: tc.route}}
+			if tc.route == "redirect" {
+				out.Receipt.Partition = &ScopeGradePartition{}
+			}
+			rawCandidate, _ := json.Marshal(candidate)
+			rawReceipt, _ := json.Marshal(out)
+			receipt := frozenAmendPublicationOut{Digest: candidate.Digest, Record: candidate.Record,
+				Message: "redesign design-1: amend specs\n\nEffect-Key: redesign/design/1/specs/" + amendLastGood, Head: "approved-head"}
+			rawPublication, _ := json.Marshal(receipt)
+			receipt.Digest = strings.Repeat("c", 64)
+			stalePublication, _ := json.Marshal(receipt)
+			publicationReads := 0
+			restores, publishes := 0, 0
+			w := redesignWorld()
+			if tc.wrongBaseline {
+				const anotherRequest = "Persist a parsing history."
+				mockScopeBaseline(t, w, amendLastGood, anotherRequest, checkerBaselineSpec(anotherRequest))
+			} else {
+				mockScopeBaseline(t, w, amendLastGood, original, baseline)
+			}
+			fallback := func(d wf.ObservationDesc) (json.RawMessage, bool) {
+				raw, _ := json.Marshal(d.Args["argv"])
+				var argv []string
+				if d.Adapter != "shell" || json.Unmarshal(raw, &argv) != nil || len(argv) == 0 {
+					return nil, false
+				}
+				var stdout string
+				switch {
+				case fmt.Sprint(argv[0]) == "cat" && strings.HasSuffix(fmt.Sprint(argv[len(argv)-1]), "/amend-design-1-scope/current.json"):
+					stdout = string(rawCandidate)
+				case len(argv) > 3 && argv[3] == "scope-grade-read":
+					count := "0"
+					if tc.route == "redirect" {
+						count = "1"
+					}
+					stdout = count + "\n" + string(rawReceipt)
+				case publishes > 0 && isArgvRead(d, topScopeSpecScript):
+					stdout = "approved-head\n" + baseline
+				case len(argv) > 3 && argv[3] == "check-amend-publication":
+					publicationReads++
+					stdout = string(rawPublication)
+					if tc.stale && publicationReads > 1 {
+						stdout = string(stalePublication)
+					}
+				default:
+					return nil, false
+				}
+				raw, _ = json.Marshal(shell.Result{Stdout: stdout})
+				return raw, true
+			}
+			wftest.WrapRead(w, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
+				return func(d wf.ObservationDesc) (json.RawMessage, bool) {
+					if result, ok := fallback(d); ok {
+						return result, true
+					}
+					return next(d)
+				}
+			})
+			wftest.OnApply(w, func(e wf.ExternalEffect) {
+				raw, _ := json.Marshal(e.Args["argv"])
+				var argv []string
+				if json.Unmarshal(raw, &argv) == nil && len(argv) > 3 {
+					switch argv[3] {
+					case "restore-frozen-amend":
+						restores++
+					case "publish-frozen-amend":
+						publishes++
+					}
+				}
+				if e.Adapter == "git" && e.Op == "commit" {
+					t.Errorf("graded amendment fell back to the live Git commit adapter")
+				}
+			})
+			steps := []wftest.Step{wftest.SubmitAt("Started", draft)}
+			switch tc.route {
+			case "redirect":
+				steps = append(steps, wftest.SubmitAt("Started", draft))
+			case "proceed":
+				if !tc.stale && !tc.wrongBaseline {
+					steps = append(steps, roastRound(Converged, 0, "r.md"))
+				}
+			}
+			tr := redesignSimAt(t, w, planOut(t, BeadPlan{}), Options{}, skillsRootFor(t), original).Run(steps...)
+			if tr.Terminal() != tc.terminal || slices.Contains(tr.Route(), "redesign-cycle/AmendClaims") != tc.wantClaims {
+				t.Fatalf("terminal and claim route = %s, %v", tr.Terminal(), tr.Route())
+			}
+			if restores != tc.wantRestores || (publishes == 1) != (tc.route == "proceed" && !tc.wrongBaseline) {
+				t.Fatalf("restores=%d, publications=%d", restores, publishes)
+			}
+		})
 	}
 }

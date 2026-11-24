@@ -156,16 +156,17 @@ func containsLabel(labels []string, want string) bool {
 	return false
 }
 
-func localDesign() wf.Child[LocalDesignInput, LocalDesignResult] {
-	return buildLocalDesign(graphGate)
+func localDesign(scopeMode ...bool) wf.Child[LocalDesignInput, LocalDesignResult] {
+	return buildLocalDesign(graphGate, scopeMode...)
 }
 
 // buildLocalDesign builds the local child over the given graph-gate rules
 // (a mutation test lifts no-progress).
 // Production passes graphGate; the rules are not part of the definition's
 // hash, so only the 2b descent mutation test passes anything else.
-func buildLocalDesign(gate func(gateTree) []gateFinding) wf.Child[LocalDesignInput, LocalDesignResult] {
+func buildLocalDesign(gate func(gateTree) []gateFinding, scopeMode ...bool) wf.Child[LocalDesignInput, LocalDesignResult] {
 	d := wf.New("design-local-s1")
+	scopeEnabled, scopeRequest := scopeRequestFor(d, scopeMode)
 	limitsOf := declareLeafSizeParams(d)
 	type LocalLeafSizeLimits struct{}
 	sizeLimits := wf.NewCompute[LocalLeafSizeLimits](d, func(c wf.Ctx) (sizeLimitsOutput, error) { l, err := limitsOf(c); return sizeLimitsValue(l), err })
@@ -218,6 +219,13 @@ func buildLocalDesign(gate func(gateTree) []gateFinding) wf.Child[LocalDesignInp
 	// recorded in the level's promotion ledger.
 	localGateRoute := newGateRoute(d, "{localEpicId}", localPromoLedgerPath, "localGateLedgerEntries", stopped)
 	localGateRoute.RequireObligation = func(c wf.Ctx) bool { return wf.InputOf[LocalDesignInput](c).Options.RequireObligation }
+	localGraphScope := designGraphScope{
+		VerifyBaseline: scopeEnabled,
+		Enabled:        func(c wf.Ctx) bool { return scopeEnabled },
+		PersonRequest:  func(c wf.Ctx) string { return scopeRequest(c) },
+		Worktree:       "{integrationWorktree}",
+	}
+	localGateRoute.Scope = localGraphScope
 	localGateRoute.runtimeIdentity = func(c wf.Ctx) (level, instance string) {
 		return wf.InputOf[LocalDesignInput](c).LocalEpicID, ""
 	}
@@ -339,17 +347,21 @@ func buildLocalDesign(gate func(gateTree) []gateFinding) wf.Child[LocalDesignInp
 	requiresLocalObligation := func(c wf.Ctx) bool { return wf.InputOf[LocalDesignInput](c).Options.RequireObligation }
 	open := wf.NewCompute[LocalPromoRoundOpen](d, func(c wf.Ctx) (promoRoundOut, error) {
 		o := promoRoundOut{Issues: wf.OutputOf(c, promo).requiredIssues(requiresLocalObligation(c)), StepBack: fixDepthOf(c, depthP).Step(c.Count(repairRound)) == fixStepBack}
-		if requiresLocalObligation(c) {
+		if requiresLocalObligation(c) || localGraphScope.enabled(c) {
 			t, err := readGateTree(c, promoTree)
 			if err != nil {
 				return promoRoundOut{}, err
 			}
-			o.Baseline = snapshotTracker(t)
+			if localGraphScope.enabled(c) {
+				o.Baseline = scopedTrackerBaseline(t)
+			} else {
+				o.Baseline = snapshotTracker(t)
+			}
 		}
 		return o, nil
 	}).Observes(promoTree)
 	open.Retry(wf.Attempts(1, open.To(stopped, "local promotion repair baseline unavailable")).OnClass(wf.Unavailable, open.To(stopped, "local promotion repair baseline unavailable")))
-	localRepairGate := graphGateCheckWith(gate, func(designPlan) string { return "{treeRootId}" }, nil, admittedDecomposeExample(), trackerAdmission(
+	localRepairGate := graphGateCheckWithMode(gate, func(designPlan) string { return "{treeRootId}" }, admittedDecomposeExample(), localGraphScope, trackerAdmission(
 		func(p designPlan) ([]WorkItem, []graphEdge) { return p.Items, p.Edges }, requiresLocalObligation,
 		func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, open).Baseline },
 		func(_ designPlan, c wf.Ctx) string { return wf.InputOf[LocalDesignInput](c).LocalEpicID }))
@@ -363,16 +375,19 @@ func buildLocalDesign(gate func(gateTree) []gateFinding) wf.Child[LocalDesignInp
 		}
 		return checkTrackerAdmission(wf.ComputedOf(c, open).Baseline, t, wf.InputOf[LocalDesignInput](c).LocalEpicID, nil, nil)
 	})
+	localRepairScope := newDesignPlanScope("{treeRootId}", localGraphScope, stopped,
+		func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, open).Baseline },
+		func(c wf.Ctx) string { return wf.InputOf[LocalDesignInput](c).LocalEpicID }, gate, requiresLocalObligation)
 	repairDump, repairDeclared := fixRound(ledgerRepaired)
-	repair := repairState[LocalRepair](d, "LocalRepair", promo, repairSpent, repairRound, inputs(),
+	repair := repairState[LocalRepair](d, "LocalRepair", promo, repairSpent, repairRound, inputs(), localRepairScope,
 		"Repair only the preceding promotion review ISSUES. Adopt all existing local children by title and spec; never duplicate or create a sweep."+promoLedgerRead(localPromoLedgerPath)+gateLinesRead,
 		"local repair failed", "local issues repaired: fresh review", repairDump, repairDeclared,
-		decompositionSizeCheck(func(designPlan) string { return "{treeRootId}" }, "{localEpicId}"), localRepairGate)
+		decompositionSizeCheckMode(func(designPlan) string { return "{treeRootId}" }, localGraphScope, "{localEpicId}"), localRepairGate)
 	stepBackDump, stepBackDeclared := fixRound(ledgerSteppedBak)
-	stepBack := repairState[LocalStepBack](d, "LocalStepBack", promo, repairSpent, repairRound, inputs(),
+	stepBack := repairState[LocalStepBack](d, "LocalStepBack", promo, repairSpent, repairRound, inputs(), localRepairScope,
 		promoStepBackMode("{localEpicId}", localPromoLedgerPath),
 		"local step-back failed", "local step-back: fresh review", stepBackDump, stepBackDeclared,
-		decompositionSizeCheck(func(designPlan) string { return "{treeRootId}" }, "{localEpicId}"), localRepairGate)
+		decompositionSizeCheckMode(func(designPlan) string { return "{treeRootId}" }, localGraphScope, "{localEpicId}"), localRepairGate)
 	parked := park.To(promote, "local "+promoIssuesParkedLabel)
 	park.Route(func(o promoStopOut, c wf.Ctx) wf.Edge[LocalPromoPark] {
 		return parked.With(promoLedgerEffect(wf.InputOf[LocalDesignInput](c).LocalEpicID, localPromoLedgerPath, c.Count(repairRound)+1, ledgerParked, o.Issues))

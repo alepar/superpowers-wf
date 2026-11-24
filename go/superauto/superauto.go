@@ -386,6 +386,12 @@ type (
 	topConflictOut struct {
 		Resolved bool `json:"resolved"`
 	}
+	sweepFixSubmission struct {
+		Fixed        bool                   `json:"fixed,omitempty"`
+		Groups       []sweepCauseSubmission `json:"groups"`
+		Tests        []sweepTest            `json:"tests"`
+		InvocationID string                 `json:"invocationId,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
+	}
 	topSweepFixOut struct {
 		Fixed        bool         `json:"fixed,omitempty"` // legacy wire field; never authorizes edits or routing
 		Groups       []sweepCause `json:"groups"`
@@ -416,8 +422,10 @@ type (
 		// Entry is the ledger entry the item fixes (the caller resolves it; FixLoop
 		// never hashes an item), Seq the ledger event its bead is filed under (an
 		// attempt): the bead's description carries `entry: <id> seq: <seq>`.
-		Entry string `json:"entry,omitempty"`
-		Seq   int    `json:"seq,omitempty"`
+		Entry       string                  `json:"entry,omitempty"`
+		Seq         int                     `json:"seq,omitempty"`
+		ScopeWork   *ScopeGradeWork         `json:"scopeWork,omitempty"`
+		ScopeRepair *scopeRepairReplacement `json:"scopeRepair,omitempty"`
 	}
 	// topFixBeads is FileFixBeads' output: the findings to file and the sweep
 	// bead they block.
@@ -773,8 +781,10 @@ func phaseNeedsEpic(p Phase) bool { return p != PhaseDesign && p != PhaseRoastDe
 // regressionItem is one confirmed finding the report tags [fix-regression]:
 // the key is its first item line, the text the line with its continuations.
 type regressionItem struct {
-	Key  string `json:"key"`
-	Text string `json:"text"`
+	Key         string                  `json:"key"`
+	Text        string                  `json:"text"`
+	Work        *ScopeGradeWork         `json:"scopeWork,omitempty"`
+	ScopeRepair *scopeRepairReplacement `json:"scopeRepair,omitempty"`
 }
 
 // regressionTag marks a confirmed finding as a regression of the run.
@@ -802,17 +812,34 @@ func regressionBead(epic string, round int, it regressionItem) wf.Effect {
 func Definition() *wf.Def {
 	// The sub-definition constructors share names with state markers below;
 	// call them first.
-	return buildDefinition(Design(), buildCode(true), Roast(), Redesign(), Finish(), true)
+	redesign := buildRedesign(Roast(), true)
+	return buildDefinition(buildDesign(Roast(), true), buildCodeWithRedesign(true, redesign, true), Roast(), redesign, Finish(), true, true)
 }
+
+type regressionScopeRevision topRepairRevision[[]regressionItem]
+type sweepScopeRevision topRepairRevision[topSweepFixOut]
 
 func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild wf.Child[CodeInput, CodeResult],
 	roastChild wf.Child[RoastInput, RoastResult], redesignChild wf.Child[RedesignInput, RedesignResult],
 	finishChild wf.Child[FinishInput, FinishResult], obligationMode ...bool) *wf.Def {
 	requireObligation := len(obligationMode) != 0 && obligationMode[0]
+	scopeEnabled := len(obligationMode) > 1 && obligationMode[1]
 	graphObligation := func(wf.Ctx) bool { return requireObligation }
 	d := wf.New("superauto").Version(1).Assets(buildAssets()).Describe(describeDevelopment)
 	wf.Typed[EntryInput, EntryResult](d)
 	opts := wf.Options[Options](d)
+	goal := d.Param("goal")
+	var gradeChild wf.Child[scopeGateInput, scopeGateOutput]
+	var scopeStopped, scopeRepairPending wf.Counter
+	if scopeEnabled {
+		gradeChild = scopeGradeGate(true)
+		scopeStopped = d.Counter("scopeGradeStopped")
+		scopeRepairPending = d.Counter("scopeReplacementPending")
+	}
+	var scopeGraph designGraphScope
+	if scopeEnabled {
+		scopeGraph = designGraphScope{VerifyBaseline: true, Enabled: func(wf.Ctx) bool { return true }, PersonRequest: func(c wf.Ctx) string { return c.Param(goal) }, Worktree: "{integrationWorktree}"}
+	}
 	obligationOption := wf.Field(opts, func(o *Options) *bool { return &o.RequireObligation })
 	childOptions := func(c wf.Ctx) Options {
 		o := wf.OptionsOf(c, opts)
@@ -820,7 +847,6 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		return o
 	}
 	slug := d.Param("slug")
-	goal := d.Param("goal")
 	runTag := d.Param("runTag")
 	tools := d.Param("tools")
 	depthP := d.Param(DepthParam)
@@ -1222,7 +1248,12 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	})
 
 	// ------------------------------------------------ S4: code roast
-	roastHead := git.Head("{integrationWorktree}")
+	roastHead := scopeTopHead()
+	scopeSpec := topScopeSpecRead()
+	scopePatch := scopeReviewPatch()
+	scopeRequest := func(c wf.Ctx, checkpoint string) ScopeGradeInput {
+		return topScopeSpecIndex(c, scopeSpec, topScopeRequest(c, roastHead, c.Param(goal), checkpoint))
+	}
 	productSpec := shell.Observe(shell.Run("cat", SpecPath).In("{integrationWorktree}"))
 	// The epic's beads: the integration sweep the fix beads block and the gate
 	// bead the loop exit closes are found here by title, and a fix bead's
@@ -1437,7 +1468,21 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			}
 			rep = admittedRoastReport(rep, settledMidLoop(c, l))
 		}
-		return regressionItemsFrom(rep), nil
+		items := regressionItemsFrom(rep)
+		if scopeEnabled {
+			for i := range items {
+				for _, finding := range rep.Confirmed {
+					if items[i].Key == roastFindingKey(finding) {
+						items[i].Work = topScopeObservedFix(finding.Obligation, finding.Location)
+						if items[i].Work != nil {
+							items[i].Work.ID = finding.FindingID
+						}
+						break
+					}
+				}
+			}
+		}
+		return items, nil
 	}).Observes(roastJSON, convLedger, gateBeads, roastHead, progressRead)
 	keys := wf.NewCompute[StepKeys](d, func(c wf.Ctx) (topKeysOut, error) {
 		rep, err := readRoast(c)
@@ -1645,7 +1690,15 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}
 		final := finalReviewPunchItems(l, items, deferred)
 		final = slices.DeleteFunc(final, func(it topPunchItem) bool { return slices.Contains(work.Excluded, it.Entry) })
-		return append(items, final...), deferred, nil
+		items = append(items, final...)
+		if scopeEnabled {
+			for i := range items {
+				if entry, ok := l.Entry(items[i].Entry); ok {
+					items[i].ScopeWork = topScopeObservedFix(entry.Obligation, entry.Anchor)
+				}
+			}
+		}
+		return items, deferred, nil
 	})
 	redesignCode = wf.NewSub[AmendDesign](d, redesignChild, func(c wf.Ctx) RedesignInput {
 		return RedesignInput{
@@ -1683,7 +1736,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 
 	// ------------------------------------------------ S6: report
 	sweep := SuiteStep[ReportSweep](d, reportSuite)
-	sweepFix := wf.NewAgent[SweepFix, topSweepFixOut](d).Dispatch(wf.ModelTier(wf.TierStandard)).GitAuthority(GitAuthorityFor())
+	sweepFix := wf.NewAgent[SweepFix, sweepFixSubmission](d).Dispatch(wf.ModelTier(wf.TierStandard)).GitAuthority(GitAuthorityFor())
 	// A run that skips the code roast (or stalls before it) has no report and
 	// never bound {mode} or {round}; the report's roast pointer is computed here.
 	// The engine writes this run's status, with its predecessor chain, to
@@ -1781,6 +1834,10 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			Collection: collection.Stdout, Deferrals: deferrals.Stdout, ScopeRounds: rounds.Stdout, LatestRoast: latestRoast.Stdout,
 			RoastDegraded: roast.Verdict == Degraded, FinishFollows: true, Parked: parked.Stdout, FinishBuild: finishBuildFact.Stdout, Gaps: gaps.Stdout, GapsUnreadable: gapsUnreadable(gaps, gapsErr),
 			Coverage: coverage, CoverageUnreadable: coverageBad})
+		if scopeEnabled && c.Count(scopeStopped) > 0 {
+			out.Readiness.Ready = false
+			out.Readiness.ReadyReasons = append(out.Readiness.ReadyReasons, "scope grading held the candidate for hand-back")
+		}
 		if reviewOf(c) == nil {
 			out.Readiness.Ready = false
 			out.Readiness.ReadyReasons = append([]string{"no final review ran"}, out.Readiness.ReadyReasons...)
@@ -1860,7 +1917,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		if !check.Usable || check.Measurement != prior.Measurement {
 			return topSweepFixOut{}, nil
 		}
-		out := maskSweepDiagnosis(wf.OutputOf(c, sweepFix), rawSuiteRoots(receipt, identity)...)
+		out := maskSweepDiagnosis(submittedSweepDiagnosis(wf.OutputOf(c, sweepFix)), rawSuiteRoots(receipt, identity)...)
 		out.InvocationID = repairInvocation(prior.Record)
 		return out, nil
 	}
@@ -1868,22 +1925,25 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	diagnosis.Observes(receiptFile, identityNow)
 	diagnosis.Retry(wf.Attempts(1, diagnosis.To(stalled.Cmd, "repair evidence unreadable")).OnClass(wf.Unavailable, diagnosis.To(stalled.Cmd, "repair evidence unavailable")).
 		OnClass(wf.Blocked, diagnosis.To(stalled.Cmd, "repair record not written: stalled").Ends(endsTrackerUnrepaired)))
+	sweepProposal := func(c wf.Ctx) topSweepFixOut {
+		return maskSweepDiagnosis(wf.ComputedOf(c, diagnosis), sweepReadRoots(wf.ComputedOf(c, sweepRead))...)
+	}
+	sweepEffective := sweepProposal
 	repairBeadsValue := func(c wf.Ctx) (sweepRepairRecord, error) {
 		prior := sweepReadOf(c).Record
 		// A diagnosis journaled before diagnoses were masked is masked by the
 		// roots its sweep read names.
-		out := maskSweepDiagnosis(wf.ComputedOf(c, diagnosis), sweepReadRoots(wf.ComputedOf(c, sweepRead))...)
+		out := sweepEffective(c)
 		record := diagnosedRepairRecord(prior, out)
 		record.Pending = repairInvocation(prior)
 		beads, err := wf.Observed(c, gateBeads)
 		if err != nil {
 			return record, err
 		}
-		for _, group := range repairGroups(prior, out) {
-			title := "sweep-" + record.Pending + "/" + group.Key + ": " + group.Title
-			id := beadIDByExactTitle(beads, title)
+		for _, issue := range sweepRepairIssues(epicOf(c), record.Pending, repairGroups(prior, out), scopeEnabled) {
+			id := beadIDByExactTitle(beads, issue.Title)
 			if id == "" {
-				return record, fmt.Errorf("filed sweep bead unresolved: %s", title)
+				return record, fmt.Errorf("filed sweep bead unresolved: %s", issue.Title)
 			}
 			record.BeadIDs = append(record.BeadIDs, id)
 		}
@@ -1940,6 +2000,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		return ""
 	}
 	conflictHistory := conflictHistoryObservation()
+	scopeHoldRead := shell.Observe(shell.Run("bash", "-c", receiptReadScript, "scope-grade-handback", inRecords(RunMDPath)).In("{workdir}"))
 	renderValue := func(c wf.Ctx) (topReportOut, error) {
 		observe := func(o wf.Observation[shell.Result]) (string, error) {
 			r, err := wf.Observed(c, o)
@@ -2053,9 +2114,25 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}
 		elsewhere, _ := wf.Observed(c, verifyElsewhere("{epicId}"))
 		in.NotVerified = notVerifiedLines(elsewhere)
+		if scopeEnabled && c.Count(scopeStopped) > 0 {
+			in.StatusLine = "status: stalled (scope grading)"
+			note := "Scope grading held the candidate. See the scope receipts for the reviewed head and remaining IDs."
+			if record, err := wf.Observed(c, scopeHoldRead); err == nil && record.Exit == 0 {
+				for _, line := range strings.Split(record.Stdout, "\n") {
+					if text, ok := strings.CutPrefix(line, "scopeGrade: "); ok && text != "" {
+						note = text
+						break
+					}
+				}
+			}
+			in.Escalations = append(in.Escalations, note)
+		}
 		return topReportOut{Report: portableReportText(composeReport(in), records), Handback: portableReportText(composeHandback(in), records), Status: in.StatusLine}, nil
 	}
 	render := wf.NewCompute[ReportRender](d, renderValue)
+	if scopeEnabled {
+		render.Observes(scopeHoldRead)
+	}
 	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, gateBeads, roastResultObs, statusFile, blockerBeads, reportLedgerObs, reportScopeObs, verifyElsewhere("{epicId}"), promoLedgersObs, parkedObs, conflictHistory)
 	// Rendering may add run artifacts, but may not silently change either tested
 	// product input before the successful report. The fresh shared observation
@@ -2429,7 +2506,12 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 
 	// The fix round's shared core (S5.4 and the re-entry). The exits of
 	// ReenterCode are routed below.
+	var scopedFix *fixScopeGate
+	if scopeEnabled {
+		scopedFix = &fixScopeGate{Child: gradeChild, Graph: scopeGraph, Head: roastHead, Spec: scopeSpec, Patch: scopePatch, Stop: statusSnapshot, Stopped: scopeStopped, Pending: scopeRepairPending}
+	}
 	fixLoop := FixLoop(d, FixLoopInputs{
+		Scope:             scopedFix,
 		RequireObligation: graphObligation,
 		Round:             roastCodeRound,
 		RoundBase:         codeRoundBase,
@@ -2874,6 +2956,38 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// finish entries also write the phase they enter at, over whatever phase
 	// the predecessor reached (done, say).
 	resume.Observes(runWorktrees, resumePhase, resumeEpic, carriedRounds, carriedDesignRounds)
+	var preCode wf.State = code
+	var preCodeEffects = []wf.Effect{setPredecessor(), setPhase(string(PhaseCode)), persistSweepRepair(sweepRepairRecord{})}
+	freshCodeEffects := []wf.Effect{topSetField("epic", "{epicId}"), setPhase(string(PhaseCode))}
+	if scopeEnabled {
+		tree := gateTreeObs("{epicId}")
+		members := gateMembersObs("{epicId}")
+		gate, apply := topScopeGate[ScopeGradeDesign, ScopeApplyDesign](d, gradeChild, func(c wf.Ctx) ScopeGradeInput {
+			out := scopeRequest(c, "pre-code")
+			return topScopeDesign(c, tree, members, epicOf(c), out)
+		}, roastHead, scopeSpec, tree, members)
+		fresh := apply.To(code, "scope-approved design ready").With(freshCodeEffects...)
+		resumed := apply.To(code, "scope-approved successor at code").With(preCodeEffects...)
+		hold := apply.To(stopDesign, "scope decision holds the design hand-back").Ends(endsBlocked)
+		correction := topScopeDesignCorrection(d, apply, scopeGraph, epicOf, gate, stopDesign, graphObligation)
+		correct := apply.To(correction, "return the design to a bounded graph correction")
+		apply.Route(func(o topScopeDecision, c wf.Ctx) wf.Edge[ScopeApplyDesign] {
+			if o.Redirect {
+				return correct.With(topSetField("scopeGrade", topScopeHandback(o)))
+			}
+			if !o.Approved {
+				return hold.With(topSetField("scopeGrade", topScopeHandback(o)))
+			}
+			if wf.ComputedOf(c, resume).Key == resumeCode {
+				return resumed
+			}
+			return fresh
+		}, fresh, resumed, correct.With(topSetField("scopeGrade", "{scopeGrade}")), hold.With(topSetField("scopeGrade", "{scopeGrade}")))
+		apply.Retry(wf.Attempts(1, hold).OnClass(wf.Unavailable, hold).OnClass(wf.Blocked, hold))
+		preCode = gate
+		preCodeEffects = []wf.Effect{setPredecessor()}
+		freshCodeEffects = []wf.Effect{topSetField("epic", "{epicId}")}
+	}
 	resume.Retry(wf.Attempts(1, resume.To(stopHard, "ResumeDiscovery failed x1")).
 		OnClass(wf.Unavailable, resume.To(stopHard, "worktree list unavailable: stop (hard)")))
 	resume.RouteCases(wf.Cases(func(r topResumeRecord) topResume { return r.Key }, resumes,
@@ -2882,8 +2996,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		wf.On(resumeUnrecorded, resume.To(stopAsk, "run.md records no epic past design: stop and ask").Ends(endsHuman)),
 		wf.On(resumeDesign, resume.To(design, "successor at design: super-design re-enters at step 1 (no epic yet: a known limit)").Optional().With(setPredecessor())),
 		wf.On(resumeRoastDesign, resume.To(design, "successor at roast-design: super-design re-enters (no epic yet: a known limit)").Optional().With(setPredecessor())),
-		wf.On(resumeCode, resume.To(code, "successor at code: super-code over the epic, bd ready decides what runs").Optional().
-			With(setPredecessor(), setPhase(string(PhaseCode)), persistSweepRepair(sweepRepairRecord{}))),
+		wf.On(resumeCode, resume.To(preCode, "successor at code: recover the current design receipt before launching").Optional().
+			With(preCodeEffects...)),
 	))
 
 	flags.RouteCases(topNext[Flags, Options](flags.To(workspace, "flags resolved")))
@@ -2909,7 +3023,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	design.Exits(
 		// The epic is known once the design is ready: written before the phase,
 		// so a run.md at phase code always names it (resume reads both).
-		wf.OnExit[DesignReady](design.To(code, "design ready").Optional().With(topSetField("epic", "{epicId}"), setPhase(string(PhaseCode)))),
+		wf.OnExit[DesignReady](design.To(preCode, "design ready").Optional().With(freshCodeEffects...)),
 		wf.OnExit[DesignReview](design.To(stopDesignReview, "plan one-shot: design-review pending").Ends(endsHuman).Optional()),
 		wf.OnExit[DesignCappedBlocking](design.To(stopCapped, "design roast capped with Blocking findings").Optional()),
 		wf.OnExit[DesignStopped](design.To(stopDesign, "super-design stopped").Optional()),
@@ -2957,6 +3071,26 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	checkedFixes := codeLanded.To(afterFix, "collect the batch's landed fixes")
 	collectionFailed := codeLanded.To(stopHard, "collection call never repaired").Ends(endsEnvironment)
 	nextRoast := codeLanded.To(roastCycle, "code landed: roast round").Optional().With(setPhase(string(PhaseRoastCode)), roastCodeRound.Inc())
+	firstRoast := nextRoast
+	if scopeEnabled {
+		source := observeScopedReviewSource()
+		gate, apply := topScopeGate[ScopeGradeFirstReview, ScopeApplyReview](d, gradeChild, func(c wf.Ctx) ScopeGradeInput {
+			out := scopeRequest(c, "first-integrated-review")
+			return topScopeReview(c, scopePatch, source, wf.ChildResult(c, code), out)
+		}, roastHead, scopeSpec, scopePatch, source)
+		roast := apply.To(roastCycle, "scope-approved first integrated review").
+			With(setPhase(string(PhaseRoastCode)), roastCodeRound.Inc())
+		stop := apply.To(statusSnapshot, "scope decision holds code review for hand-back").
+			With(scopeStopped.Inc(), setPhase(string(PhaseReport)))
+		apply.Route(func(o topScopeDecision, _ wf.Ctx) wf.Edge[ScopeApplyReview] {
+			if o.Approved {
+				return roast
+			}
+			return stop.With(topSetField("scopeGrade", topScopeHandback(o)))
+		}, roast, stop.With(topSetField("scopeGrade", "{scopeGrade}")))
+		apply.Retry(wf.Attempts(1, stop).OnClass(wf.Unavailable, stop).OnClass(wf.Blocked, stop))
+		firstRoast = codeLanded.To(gate, "grade first integrated review before starting the roast")
+	}
 	roastCycle.ThenTo(roastCode, "dispatch the frozen code roast")
 	baselineNoFix := codeLanded.To(codeExit.Check, "no accepted baseline fix: finish the batch").Optional().
 		With(codeRepeatClosed.Inc(), topSetField("roastCodeExit", "baseline-fix-unverified"))
@@ -2971,8 +3105,22 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}
 		return fallback
 	}
+	var scopeRepairCollected []wf.Edge[CodeLanded]
+	if scopeEnabled {
+		scopeRepairCollected = append(scopeRepairCollected, codeLanded.To(statusSnapshot, "collected scope replacement: verify and hand back").
+			With(setPhase(string(PhaseReport))))
+		scopeHold := codeLanded.To(statusSnapshot, "scope replacement phase unavailable: retain hand-back")
+		scopeBlocked := codeLanded.To(statusSnapshot, "scope replacement phase blocked: retain hand-back")
+		codeLanded.Retry(wf.Attempts(1, scopeHold).OnClass(wf.Blocked, scopeBlocked).OnClass(wf.Unavailable, scopeHold))
+	}
+	collectedScopeRepair := func(c wf.Ctx) bool {
+		return scopeEnabled && c.Count(scopeRepairPending) != 0
+	}
 	wf.RouteValue(codeLanded, landed,
 		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[CodeLanded] {
+			if collectedScopeRepair(c) {
+				return scopeRepairCollected[0]
+			}
 			if c.Count(roastCodeRound) > 0 && wf.ComputedOf(c, roastCycle).Cycle == nil && c.Count(codeCollectionFailed) == 0 {
 				if c.Count(collectionGaps) != 0 {
 					return baselineGap
@@ -2981,14 +3129,25 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 					return baselineNoFix
 				}
 			}
+			if c.Count(roastCodeRound) == 0 {
+				return codeLandingRoute(c, firstRoast)
+			}
 			return codeLandingRoute(c, nextRoast)
-		}, nextRoast, checkedFixes, collectionFailed, baselineNoFix, baselineGap),
+		}, slices.Concat([]wf.Edge[CodeLanded]{nextRoast, checkedFixes, collectionFailed, baselineNoFix, baselineGap}, scopeRepairCollected, func() []wf.Edge[CodeLanded] {
+			if scopeEnabled {
+				return []wf.Edge[CodeLanded]{firstRoast}
+			}
+			return nil
+		}())...),
 		wf.OnRoute(false, func(c wf.Ctx) wf.Edge[CodeLanded] {
+			if collectedScopeRepair(c) {
+				return scopeRepairCollected[0]
+			}
 			if roasted(c) {
 				return codeLandingRoute(c, reentryStuck)
 			}
 			return codeLandingRoute(c, notLanded)
-		}, notLanded, reentryStuck, checkedFixes, collectionFailed),
+		}, append([]wf.Edge[CodeLanded]{notLanded, reentryStuck, checkedFixes, collectionFailed}, scopeRepairCollected...)...),
 	)
 
 	verifyFixes := afterFix.To(verification, "verify only the landed Blocking fixes")
@@ -3061,28 +3220,119 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// it to the final-SHA gate, the fix-regression bead still filed.
 	// A fix-regression bead that failed to file leaves the regression pass with
 	// nothing to fix: the run stops for a restart, as for the fix beads below.
-	regFiledChk := graphGateState[RegressionGated, RegressionGateRepair](d, "{epicId}", regression, stopRestart, graphObligation)
-	regBlockedFiledChk := graphGateState[RegressionBlockedGated, RegressionBlockedGateRepair](d, "{epicId}", codeExit.Check, stopRestart, graphObligation)
-	toRegression := regItems.To(regFiledChk, "converged with [fix-regression]: file only those")
-	regressionBlocked := regItems.To(regBlockedFiledChk, "converged with [fix-regression], collection gap retained: re-entry blocked")
-	// The declared candidates keep the template bead for render and hash; the
-	// closure returns the same edges with one concrete bead per tagged finding.
+	var regFiledChk *wf.Compute[RegressionGated, gateOut]
+	var regBlockedFiledChk *wf.Compute[RegressionBlockedGated, gateOut]
+	if scopeEnabled {
+		regFiledChk = scopeGraphGateState[RegressionGated, RegressionGateRepair](d, "{epicId}", regression, stopRestart, scopeGraph, graphObligation)
+		regBlockedFiledChk = scopeGraphGateState[RegressionBlockedGated, RegressionBlockedGateRepair](d, "{epicId}", codeExit.Check, stopRestart, scopeGraph, graphObligation)
+	} else {
+		regFiledChk = graphGateState[RegressionGated, RegressionGateRepair](d, "{epicId}", regression, stopRestart, graphObligation)
+		regBlockedFiledChk = graphGateState[RegressionBlockedGated, RegressionBlockedGateRepair](d, "{epicId}", codeExit.Check, stopRestart, graphObligation)
+	}
 	regressionBead0 := bd.Create(bd.IssueKey("sp:{epicId}", "fix-regression-{round}: {finding.title}"),
 		designIssueIn("{epicId}", "fix-regression-{round}: {finding.title}", "{finding.description}", "sp:{epicId}"))
 	regItems.Retry(wf.Attempts(1, regItems.To(codeExit.Check, "unreadable report: the findings cannot be filed, degrade").Optional().
 		With(topSetField("roastCodeExit", "degraded-regression"))).
 		OnClass(wf.Blocked, regItems.To(stopRestart, "regression filing failed: restart").Ends(endsTrackerUnrepaired)))
-	regItems.Route(func(items []regressionItem, c wf.Ctx) wf.Edge[RegressionItems] {
-		epic, round := epicOf(c), codeRoundBase(c)+c.Count(roastCodeRound)
+	regressionRound := func(c wf.Ctx) int { return codeRoundBase(c) + c.Count(roastCodeRound) }
+	regressionEffects := func(items []regressionItem, c wf.Ctx) []wf.Effect {
+		epic, round := epicOf(c), regressionRound(c)
 		effs := make([]wf.Effect, len(items))
 		for i, it := range items {
 			effs[i] = regressionBead(epic, round, it)
 		}
-		if reentryBlocked(c.Count(collectionGaps)) {
-			return regressionBlocked.With(effs...)
+		return effs
+	}
+	if scopeEnabled {
+		var revision *wf.Compute[ScopeReviseRegression, regressionScopeRevision]
+		idOf := func(c wf.Ctx, original []regressionItem) string {
+			return topScopeDigest(struct {
+				Round int
+				Items []regressionItem
+			}{regressionRound(c), original})
 		}
-		return toRegression.With(effs...)
-	}, toRegression.With(regressionBead0), regressionBlocked.With(regressionBead0))
+		effective := func(c wf.Ctx) []regressionItem {
+			items := wf.ComputedOf(c, regItems)
+			revised := wf.ComputedOf(c, revision)
+			if revised.Original == idOf(c, items) {
+				return revised.Batch
+			}
+			return items
+		}
+		gate, apply := topScopeGate[ScopeGradeRegression, ScopeApplyRegression](d, gradeChild, func(c wf.Ctx) ScopeGradeInput {
+			items, epic := effective(c), epicOf(c)
+			out := scopeRequest(c, "before-regression-filing")
+			var work []ScopeGradeWork
+			for _, item := range items {
+				if item.Work == nil {
+					out.UnresolvedIDs = append(out.UnresolvedIDs, item.Key)
+					continue
+				}
+				work = append(work, topScopeRegressionWork(item, epic))
+			}
+			out = topScopeProposal(out, struct {
+				Epic  string
+				Round int
+				Items []regressionItem
+			}{epic, regressionRound(c), items}, work)
+			return topScopeRepairDiff(c, scopePatch, out)
+		}, roastHead, scopeSpec, scopePatch)
+		regItems.ThenTo(gate, "grade the exact regression batch")
+		toRegression := apply.To(regFiledChk, "scope-approved regression repairs filed")
+		regressionBlocked := apply.To(regBlockedFiledChk, "scope-approved regression repairs filed, collection gap retained")
+		stop := apply.To(statusSnapshot, "scope decision holds the regressions for hand-back").
+			With(scopeStopped.Inc(), setPhase(string(PhaseReport)))
+		revision = wf.NewCompute[ScopeReviseRegression](d, func(c wf.Ctx) (regressionScopeRevision, error) {
+			current := effective(c)
+			next, err := reviseTopScopeRegression(wf.ComputedOf(c, apply), current, epicOf(c))
+			if err == nil && topScopeDigest(current) == topScopeDigest(next) {
+				err = fmt.Errorf("scope correction did not change the regression work")
+			}
+			return regressionScopeRevision{Original: idOf(c, wf.ComputedOf(c, regItems)), Batch: next}, err
+		})
+		revision.ThenTo(gate, "grade the bounded regression repair and retained work")
+		wf.Measure(revision, "Each regression correction consumes a distinct committed receipt under the shared redirect budget.")
+		unresolved := revision.To(statusSnapshot, "no safe scope correction for the regressions").
+			With(scopeStopped.Inc(), setPhase(string(PhaseReport)))
+		revision.Retry(wf.Attempts(1, unresolved).OnClass(wf.Unavailable, unresolved).
+			OnClass(wf.Blocked, revision.To(stopRestart, "scope repair hold could not be recorded")))
+		correct := apply.To(revision, "replace only the scope-disapproved regressions")
+		apply.Route(func(o topScopeDecision, c wf.Ctx) wf.Edge[ScopeApplyRegression] {
+			items := effective(c)
+			var filed []scopeFiledReplacement
+			for _, item := range items {
+				title := fmt.Sprintf("fix-regression-%d: %s", regressionRound(c), item.Key)
+				filed = append(filed, scopeFiledRepair(title, item.Text, item.ScopeRepair)...)
+			}
+			if o.Redirect {
+				return correct.With(scopeRepairHold(o, filed))
+			}
+			if !o.Approved {
+				return stop.With(scopeRepairHold(o, filed))
+			}
+			effs := scopeRepairFiling(o, filed, scopeRepairPending, scopeStopped)
+			effs = append(effs, regressionEffects(items, c)...)
+			if reentryBlocked(c.Count(collectionGaps)) {
+				if len(filed) != 0 {
+					return stop.With(scopeRepairHold(o, filed))
+				}
+				return regressionBlocked.With(effs...)
+			}
+			return toRegression.With(effs...)
+		}, toRegression.With(regressionBead0), regressionBlocked.With(regressionBead0),
+			correct.With(topSetField("scopeGrade", "{scopeGrade}")), stop.With(topSetField("scopeGrade", "{scopeGrade}")))
+		apply.Retry(wf.Attempts(1, stop).OnClass(wf.Unavailable, stop).OnClass(wf.Blocked, stop))
+	} else {
+		toRegression := regItems.To(regFiledChk, "converged with [fix-regression]: file only those")
+		regressionBlocked := regItems.To(regBlockedFiledChk, "converged with [fix-regression], collection gap retained: re-entry blocked")
+		regItems.Route(func(items []regressionItem, c wf.Ctx) wf.Edge[RegressionItems] {
+			effs := regressionEffects(items, c)
+			if reentryBlocked(c.Count(collectionGaps)) {
+				return regressionBlocked.With(effs...)
+			}
+			return toRegression.With(effs...)
+		}, toRegression.With(regressionBead0), regressionBlocked.With(regressionBead0))
+	}
 	wf.RouteValue(converged, verdicts,
 		wf.On(verdictConverged, converged.To(codeExit.Check, "converged, no regressions: roastCodeExit written").Optional().
 			With(topSetField("roastCodeExit", topRoastCodeExitConverged))),
@@ -3332,26 +3582,58 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}
 		return reEnter.With(count...)
 	}, reEnter.With(roastDesignRound.Inc()), fixCarried.With(roastDesignRound.Inc()))
+	type ScopeAmendmentHandback struct{}
+	unfiled := redesignCode.To(codeExit.Check, "specs committed, beads not filed: the loop exits, redesign recorded").Optional().
+		With(topSetField("roastCodeExit", "redesign-unfiled"))
+	if scopeEnabled {
+		amendmentResult := wf.NewCompute[ScopeAmendmentHandback](d, func(c wf.Ctx) (bool, error) {
+			return wf.ChildResult(c, redesignCode).Outcome == ScopeUnfiled, nil
+		})
+		hold := amendmentResult.To(statusSnapshot, "scope stopped the amendment: hand back with original findings open").
+			With(scopeStopped.Inc(), setPhase(string(PhaseReport)),
+				topSetField("scopeGrade", "Scope grading held the checked amendment. See the amendment and scope receipts for the reviewed head and open work."))
+		ordinary := amendmentResult.To(codeExit.Check, "ordinary unfiled amendment: existing ledger exit").
+			Optional().With(topSetField("roastCodeExit", "redesign-unfiled"))
+		amendmentResult.RouteCases(wf.Cases(func(stopped bool) bool { return stopped }, landed,
+			wf.On(true, hold), wf.On(false, ordinary)))
+		amendmentResult.Retry(wf.Attempts(1, amendmentResult.To(stopStalled, "amendment scope hold could not be checked")).
+			OnClass(wf.Blocked, amendmentResult.To(stopStalled, "amendment scope hold could not be recorded")))
+		wf.NewArtifact[RunMD](amendmentResult, "run.md", inRecords(RunMDPath))
+		unfiled = redesignCode.To(amendmentResult, "classify unfiled amendment or scope hold")
+	}
 	redesignCode.Exits(
 		wf.OnExit[RedesignApplied](redesignCode.To(amendRounds, "amend applied: count its rounds")),
 		wf.OnExit[RedesignAborted](redesignCode.To(scopeAgent, "aborted: local fix")),
 		wf.OnExit[RedesignThrash](redesignCode.To(codeExit.Check, "thrash: the loop exits").Optional().With(topSetField("roastCodeExit", "thrash"))),
-		wf.OnExit[RedesignUnfiled](redesignCode.To(codeExit.Check, "specs committed, beads not filed: the loop exits, redesign recorded").Optional().With(topSetField("roastCodeExit", "redesign-unfiled"))),
+		wf.OnExit[RedesignUnfiled](unfiled),
 	)
 	// One redesign per cycle of the depth schedule, at most MaxFixDepthCycles
 	// (CapThrashTest's StepBackAllowed keeps this edge a backstop).
 	wf.MaxVisits(wf.Const(MaxFixDepthCycles), redesignCode.To(scopeAgent, "redesign budget spent: park, local fix"))
 
+	var regressionDone wf.State = codeExit.Check
+	if scopeEnabled {
+		settled := wf.NewCompute[ScopeRegressionSettled](d, func(c wf.Ctx) (bool, error) {
+			return c.Count(scopeRepairPending) != 0, nil
+		})
+		settled.RouteCases(wf.Cases(func(pending bool) bool { return pending }, landed,
+			wf.On(true, settled.To(statusSnapshot, "verify a collected scope replacement and hand back").With(setPhase(string(PhaseReport)))),
+			wf.On(false, settled.To(codeExit.Check, "ordinary regressions settle in the ledger"))))
+		unavailable := settled.To(statusSnapshot, "regression settlement unavailable: retain hand-back")
+		blocked := settled.To(statusSnapshot, "regression settlement blocked: retain hand-back")
+		settled.Retry(wf.Attempts(1, unavailable).OnClass(wf.Blocked, blocked).OnClass(wf.Unavailable, unavailable))
+		regressionDone = settled
+	}
 	regression.Exits(
-		wf.OnExit[CodeDrained](regression.To(codeExit.Check, "regression pass done").Optional().With(setCodeBuckets(false))),
+		wf.OnExit[CodeDrained](regression.To(regressionDone, "regression pass done").Optional().With(setCodeBuckets(false))),
 		wf.OnExit[CodeBudget](regression.To(regression, "budget stop: relaunch")),
 		wf.OnExit[CodeOutage](regression.To(regression, "outage stop: relaunch")),
-		wf.OnExit[CodeBlocked](regression.To(codeExit.Check, "blocked: reported at the gate").Optional().With(setCodeBuckets(true))),
+		wf.OnExit[CodeBlocked](regression.To(regressionDone, "blocked: reported at the gate").Optional().With(setCodeBuckets(true))),
 		wf.OnExit[CodeConflictUnresolved](regression.To(statusSnapshot, "requirement conflict: report with acceptance open").Optional().With(setCodeBuckets(true), setPhase(string(PhaseReport)))),
-		wf.OnExit[CodeStalled](regression.To(codeExit.Check, "stalled: reported at the gate").Optional().With(setCodeBuckets(true))),
+		wf.OnExit[CodeStalled](regression.To(regressionDone, "stalled: reported at the gate").Optional().With(setCodeBuckets(true))),
 	)
 	// Arrivals 1..3 launch the regression pass (the launch and two relaunches).
-	wf.MaxVisits(wf.Const(3), regression.To(codeExit.Check, "relaunch bound spent"))
+	wf.MaxVisits(wf.Const(3), regression.To(regressionDone, "relaunch bound spent"))
 
 	// ------------------------------------------------ edges: S5.G
 	// Closing the "Gate: fix loop exited" bead, when the epic has one, releases the
@@ -3492,7 +3774,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			facts[0] = persistSweepRepair(check.Record)
 			return sweepGreen.With(facts...)
 		}
-		if check.Measurement.Status == "fail" && len(check.Record.Measurements) <= 2 && len(check.Record.Invocations) < 2 && c.Count(collectionGaps) == 0 {
+		if (!scopeEnabled || c.Count(scopeStopped) == 0) && check.Measurement.Status == "fail" && len(check.Record.Measurements) <= 2 && len(check.Record.Invocations) < 2 && c.Count(collectionGaps) == 0 {
 			return sweepRed.With(facts...)
 		}
 		return sweepInvalid.With(facts...)
@@ -3501,33 +3783,137 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		sweepInvalid.With(persistSweepRepair(sweepRepairRecord{}), sweepFacts(SuiteMeasurement{}), topSetField("sweepFix", "")))).Otherwise(sweepInvalid))
 	sweepFix.Spec(tieredPromptFile(stateOf(d, "SweepFix"), SkillPrompt("super-auto/sweep-fix-prompt.md"), codeLedgerArt, wf.Out(sweepRead), wf.Bound("SUITE_COMMAND", "{suite-command}"), wf.Bound("WORKTREE", "{workspace}/{integrationWorktree}"), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("MEASUREMENT", inRecords("suite-receipt.json"))), wf.Attempts(2, sweepFix.To(stalled.Cmd, "diagnosis unavailable")).
 		OnClass(wf.Blocked, sweepFix.To(stalled.Cmd, "sweep fix blocked: diagnosis unavailable")))
-	sweepFix.RouteCases(topNext[SweepFix, topSweepFixOut](sweepFix.To(diagnosis, "diagnosis only; re-read the receipt before filing")))
-	filedCheck := graphGateState[SweepRepairGated, SweepRepairGateRepair](d, "{epicId}", repairBeads, stalled.Cmd, graphObligation)
+	sweepFix.RouteCases(topNext[SweepFix, sweepFixSubmission](sweepFix.To(diagnosis, "diagnosis only; re-read the receipt before filing")))
+	var filedCheck *wf.Compute[SweepRepairGated, gateOut]
+	if scopeEnabled {
+		filedCheck = scopeGraphGateState[SweepRepairGated, SweepRepairGateRepair](d, "{epicId}", repairBeads, stalled.Cmd, scopeGraph, graphObligation)
+	} else {
+		filedCheck = graphGateState[SweepRepairGated, SweepRepairGateRepair](d, "{epicId}", repairBeads, stalled.Cmd, graphObligation)
+	}
 	wf.Consumes(filedCheck, sweepRepairArt)
-	fileRepair := diagnosis.To(filedCheck, "cause-grouped sweep repairs filed")
-	// A red sweep with nothing eligible to repair is reported not ready (its
-	// FAIL fact is already written), never a stall (fix-loop-depth §8).
 	noRepair := diagnosis.To(statusSnapshot, "no eligible repair or regression: report it not ready")
-	fileDeclared := fileRepair.With(bd.UpdateStatus(wf.KeyOf("sweep-reopen", "{epicId}", "{invocationId}"), "{epicId}", bd.Open), bd.Create(bd.IssueKey("sp:{epicId}", "sweep-{invocationId}: {finding.title}"), designIssueIn("{epicId}", "sweep-{invocationId}: {finding.title}", "{finding.description}", "sp:{epicId}")))
-	diagnosis.RouteCases(wf.CasesOpen(func(topSweepFixOut) bool { return true }, wf.OnRoute(true, func(c wf.Ctx) wf.Edge[SweepDiagnosis] {
-		out, _ := diagnosisValue(c)
-		check := sweepReadOf(c)
-		groups := repairGroups(check.Record, out)
-		if !check.Usable || c.Count(collectionGaps) > 0 || len(groups) == 0 {
-			record := diagnosedRepairRecord(check.Record, out)
-			return noRepair.With(persistSweepRepair(record), topSetField("sweepFix", "no eligible repair; diagnosis retained in sweep-repair.json"))
-		}
-		record := diagnosedRepairRecord(check.Record, out)
+	noRepairEffects := func(record sweepRepairRecord) []wf.Effect {
+		return []wf.Effect{persistSweepRepair(record), topSetField("sweepFix", "no eligible repair; diagnosis retained in sweep-repair.json")}
+	}
+	sweepEffects := func(c wf.Ctx, record sweepRepairRecord, groups []sweepCause) []wf.Effect {
+		epic := epicOf(c)
 		invocation := repairInvocation(record)
 		record.Pending = invocation
-		effects := []wf.Effect{persistSweepRepair(record), topSetField("sweepFix", invocation+" · reviewed repair pending"), bd.UpdateStatus(wf.KeyOf("sweep-reopen", epicOf(c), invocation), epicOf(c), bd.Open)}
-		for _, group := range groups {
-			title := "sweep-" + invocation + "/" + group.Key + ": " + group.Title
-			body := group.Description + "\nScope fence: approved spec only; preserve Goal.\nTests: " + strings.Join(group.Tests, ", ") + "\nEvidence: " + strings.Join(group.Evidence, ", ") + "\nCovers: " + group.Key
-			effects = append(effects, bd.Create(bd.IssueKey("sp:"+epicOf(c), title), designIssueIn(epicOf(c), title, body, "sp:"+epicOf(c))))
+		effects := []wf.Effect{persistSweepRepair(record), topSetField("sweepFix", invocation+" · reviewed repair pending"),
+			bd.UpdateStatus(wf.KeyOf("sweep-reopen", epic, invocation), epic, bd.Open)}
+		for _, issue := range sweepRepairIssues(epic, invocation, groups, scopeEnabled) {
+			effects = append(effects, bd.Create(bd.IssueKey("sp:"+epic, issue.Title), issue))
 		}
-		return fileRepair.With(effects...)
-	}, fileDeclared, noRepair.With(persistSweepRepair(sweepRepairRecord{}), topSetField("sweepFix", "")))).Otherwise(noRepair))
+		return effects
+	}
+	sweepBead0 := []wf.Effect{
+		bd.UpdateStatus(wf.KeyOf("sweep-reopen", "{epicId}", "{invocationId}"), "{epicId}", bd.Open),
+		bd.Create(bd.IssueKey("sp:{epicId}", "sweep-{invocationId}: {finding.title}"), designIssueIn("{epicId}", "sweep-{invocationId}: {finding.title}", "{finding.description}", "sp:{epicId}")),
+	}
+	if scopeEnabled {
+		var revision *wf.Compute[ScopeReviseSweep, sweepScopeRevision]
+		idOf := func(c wf.Ctx, original topSweepFixOut) string {
+			return topScopeDigest(struct {
+				Prior     sweepRepairRecord
+				Diagnosis topSweepFixOut
+			}{sweepReadOf(c).Record, original})
+		}
+		sweepEffective = func(c wf.Ctx) topSweepFixOut {
+			original := sweepProposal(c)
+			revised := wf.ComputedOf(c, revision)
+			if revised.Original == idOf(c, original) {
+				return revised.Batch
+			}
+			return original
+		}
+		gate, apply := topScopeGate[ScopeGradeSweep, ScopeApplySweep](d, gradeChild, func(c wf.Ctx) ScopeGradeInput {
+			out := scopeRequest(c, "before-report-sweep-filing")
+			prior := sweepReadOf(c).Record
+			diagnosed := sweepEffective(c)
+			groups := repairGroups(prior, diagnosed)
+			var work []ScopeGradeWork
+			for _, group := range groups {
+				projected := topScopeSweepWork(group, epicOf(c))
+				work = append(work, projected)
+				if group.Work == "" || len(group.Paths) == 0 {
+					out.UnresolvedIDs = append(out.UnresolvedIDs, projected.ID)
+				}
+			}
+			if len(groups) == 0 {
+				out.UnresolvedIDs = append(out.UnresolvedIDs, "sweep-repair-candidate")
+			}
+			out = topScopeProposal(out, struct {
+				Epic      string
+				Prior     sweepRepairRecord
+				Diagnosis topSweepFixOut
+				Groups    []sweepCause
+			}{epicOf(c), prior, diagnosed, groups}, work)
+			return topScopeRepairDiff(c, scopePatch, out)
+		}, roastHead, scopeSpec, scopePatch)
+		grade := diagnosis.To(gate, "grade the exact measured sweep repair batch")
+		diagnosis.RouteCases(wf.CasesOpen(func(topSweepFixOut) bool { return true }, wf.OnRoute(true, func(c wf.Ctx) wf.Edge[SweepDiagnosis] {
+			out, _ := diagnosisValue(c)
+			check := sweepReadOf(c)
+			if !check.Usable || c.Count(collectionGaps) > 0 || c.Count(scopeStopped) > 0 || len(repairGroups(check.Record, out)) == 0 {
+				return noRepair.With(noRepairEffects(diagnosedRepairRecord(check.Record, out))...)
+			}
+			return grade
+		}, grade, noRepair.With(noRepairEffects(sweepRepairRecord{})...))).Otherwise(noRepair))
+		file := apply.To(filedCheck, "scope-approved cause-grouped sweep repairs filed")
+		stop := apply.To(statusSnapshot, "scope decision holds the sweep repair for hand-back").With(scopeStopped.Inc())
+		revision = wf.NewCompute[ScopeReviseSweep](d, func(c wf.Ctx) (sweepScopeRevision, error) {
+			current := sweepEffective(c)
+			next, err := reviseTopScopeSweep(wf.ComputedOf(c, apply), sweepReadOf(c).Record, current, epicOf(c))
+			if err == nil && topScopeDigest(current) == topScopeDigest(next) {
+				err = fmt.Errorf("scope correction did not change the measured repair work")
+			}
+			return sweepScopeRevision{Original: idOf(c, sweepProposal(c)), Batch: next}, err
+		})
+		revision.ThenTo(gate, "grade the bounded sweep replacement and retained causes")
+		wf.Measure(revision, "Each sweep correction consumes a distinct committed receipt under the shared redirect budget.")
+		unresolved := revision.To(statusSnapshot, "no safe scope correction for the sweep repair").With(scopeStopped.Inc())
+		revision.Retry(wf.Attempts(1, unresolved).OnClass(wf.Unavailable, unresolved).
+			OnClass(wf.Blocked, revision.To(stopRestart, "scope repair hold could not be recorded")))
+		correct := apply.To(revision, "replace only the scope-disapproved sweep work")
+		apply.Route(func(o topScopeDecision, c wf.Ctx) wf.Edge[ScopeApplySweep] {
+			prior := sweepReadOf(c).Record
+			diagnosed := sweepEffective(c)
+			groups := repairGroups(prior, diagnosed)
+			issues := sweepRepairIssues(epicOf(c), repairInvocation(prior), groups, scopeEnabled)
+			var filed []scopeFiledReplacement
+			for i, group := range groups {
+				if group.ScopeRepair == nil || len(issues) == 0 {
+					continue
+				}
+				if len(issues) == 1 {
+					i = 0 // The second sweep invocation coalesces its causes into one bead.
+				}
+				issue := issues[i]
+				filed = append(filed, scopeFiledRepair(issue.Title, issue.Description, group.ScopeRepair)...)
+			}
+			if o.Redirect {
+				return correct.With(scopeRepairHold(o, filed))
+			}
+			if !o.Approved {
+				return stop.With(scopeRepairHold(o, filed))
+			}
+			effects := scopeRepairFiling(o, filed, scopeRepairPending, scopeStopped)
+			return file.With(append(effects, sweepEffects(c, diagnosedRepairRecord(prior, diagnosed), groups)...)...)
+		}, file.With(sweepBead0...), correct.With(topSetField("scopeGrade", "{scopeGrade}")), stop.With(topSetField("scopeGrade", "{scopeGrade}")))
+		apply.Retry(wf.Attempts(1, stop).OnClass(wf.Unavailable, stop).OnClass(wf.Blocked, stop))
+	} else {
+		fileRepair := diagnosis.To(filedCheck, "cause-grouped sweep repairs filed")
+		diagnosis.RouteCases(wf.CasesOpen(func(topSweepFixOut) bool { return true }, wf.OnRoute(true, func(c wf.Ctx) wf.Edge[SweepDiagnosis] {
+			out, _ := diagnosisValue(c)
+			check := sweepReadOf(c)
+			groups := repairGroups(check.Record, out)
+			record := diagnosedRepairRecord(check.Record, out)
+			if !check.Usable || c.Count(collectionGaps) > 0 || len(groups) == 0 {
+				return noRepair.With(noRepairEffects(record)...)
+			}
+			return fileRepair.With(sweepEffects(c, record, groups)...)
+		}, fileRepair.With(sweepBead0...), noRepair.With(noRepairEffects(sweepRepairRecord{})...))).Otherwise(noRepair))
+	}
 	wf.Consumes(repairBeads, epicArt, sweepRepairArt)
 	recorded := repairBeads.To(repairIntent, "actual sweep bead IDs recorded")
 	repairBeads.RouteCases(wf.CasesOpen(func(sweepRepairRecord) bool { return true }, wf.OnRoute(true, func(c wf.Ctx) wf.Edge[SweepRepairBeads] {
@@ -3554,9 +3940,19 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	repairSettled.Retry(wf.Attempts(1, repairSettled.To(stalled.Cmd, "SweepRepairSettled failed x1")).
 		OnClass(wf.Blocked, repairSettled.To(stalled.Cmd, "settled repair record not written: stalled")))
 
-	statusSnapshot.Retry(wf.Attempts(2, statusSnapshot.To(reportInputs, "status snapshot failed twice: context modes unverified")).
-		OnClass(wf.Blocked, statusSnapshot.To(reportInputs, "status snapshot blocked: context modes unverified")))
-	statusSnapshot.RouteCases(wf.CasesOpen(func(r wf.RunResult) bool { return r.Exit == 0 }, wf.On(true, statusSnapshot.To(reportInputs, "status snapshot written").With(wf.StatusSnapshot(wf.KeyOf("status-snapshot", "{run}"), inRecords(statusFileName), true)))).Otherwise(statusSnapshot.To(reportInputs, "status snapshot unavailable: context modes unverified")))
+	var statusNext wf.State = reportInputs
+	if scopeEnabled {
+		statusNext = scopeRepairReview(d, observeScopeReplacement(), roastHead, gateBeads, epicOf, func(c wf.Ctx) []TaskLanding {
+			var accepted []TaskLanding
+			for _, result := range codeResultsLatestFirst(c) {
+				accepted = append(accepted, result.Landings...)
+			}
+			return append(accepted, collectedLandings(c).Landings...)
+		}, scopeStopped, reportInputs)
+	}
+	statusSnapshot.Retry(wf.Attempts(2, statusSnapshot.To(statusNext, "status snapshot failed twice: context modes unverified")).
+		OnClass(wf.Blocked, statusSnapshot.To(statusNext, "status snapshot blocked: context modes unverified")))
+	statusSnapshot.RouteCases(wf.CasesOpen(func(r wf.RunResult) bool { return r.Exit == 0 }, wf.On(true, statusSnapshot.To(statusNext, "status snapshot written").With(wf.StatusSnapshot(wf.KeyOf("status-snapshot", "{run}"), inRecords(statusFileName), true)))).Otherwise(statusSnapshot.To(statusNext, "status snapshot unavailable: context modes unverified")))
 	toDraft := reportInputs.To(head, "report inputs computed")
 	reportInputs.RouteCases(wf.CasesOpen(func(topReportInputs) bool { return true },
 		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[ReportInputs] {
@@ -3571,11 +3967,11 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	render.Retry(wf.Attempts(1, render.To(stalled.Cmd, "report inputs unreadable")).OnClass(wf.Unavailable, render.To(stalled.Cmd, "report inputs unavailable")).
 		OnClass(wf.Blocked, render.To(stalled.Cmd, "report not written: stalled")))
 	rendered := render.To(reportPair, "report rendered: write report.md")
-	conflictReported := render.To(stalled.Cmd, "unresolved requirement conflict: hand back with acceptance open").Ends(endsBlocked)
+	conflictReported := render.To(stalled.Cmd, "unresolved requirement or scope decision: hand back with acceptance open").Ends(endsBlocked)
 	render.RouteCases(wf.CasesOpen(func(topReportOut) bool { return true },
 		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[ReportRender] {
 			out, _ := renderValue(c)
-			if unresolvedCodeConflict(c) != "" {
+			if unresolvedCodeConflict(c) != "" || (scopeEnabled && c.Count(scopeStopped) > 0) {
 				return conflictReported.With(writeReport(out.Report), writeHandback(out.Handback))
 			}
 			return rendered.With(writeReport(out.Report), writeHandback(out.Handback))

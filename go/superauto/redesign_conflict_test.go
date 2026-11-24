@@ -129,6 +129,10 @@ func TestConflictAmendmentUsesFocusedVerificationAndNeverRoutesBack(t *testing.T
 		want      string
 	}{
 		{"verified", 0, FixVerified, "conflictVerifiedMarker"},
+		{"verified-scoped", 0, FixVerified, "conflictVerifiedMarker"},
+		{"verified-scoped-with-work", 0, FixVerified, "conflictVerifiedMarker"},
+		{"stale-postcommit-scoped-with-work", 0, FixVerified, "conflictUnresolvedMarker"},
+		{"stopped-scoped", 0, "", "conflictUnresolvedMarker"},
 		{"verified-with-work", 0, FixVerified, "conflictVerifiedMarker"},
 		{"regressed-with-work", 0, FixRegressed, "conflictUnresolvedMarker"},
 		{"wire-refused-with-work", 0, FixVerified, "conflictUnresolvedMarker"},
@@ -152,7 +156,10 @@ func TestConflictAmendmentUsesFocusedVerificationAndNeverRoutesBack(t *testing.T
 					Condition: "permanent stall", SupportedCondition: "writable output",
 					ExceptionalLimitation: "A terminal that never accepts bytes cannot guarantee restoration before exit or the deadline.",
 					Evidence:              "A permanently stalled output accepts zero bytes.", AffectedTasks: []string{"e1.9"}}}
-			sub := wf.NewSub[redesignRun](d, buildRedesign(fakeRoast()), func(wf.Ctx) RedesignInput { return input })
+			const original = "With writable output, finish before the deadline and restore the terminal."
+			scoped := strings.Contains(tc.name, "-scoped")
+			stalePostcommit := tc.name == "stale-postcommit-scoped-with-work"
+			sub := wf.NewSub[redesignRun](d, buildRedesign(fakeRoast(), scoped), func(wf.Ctx) RedesignInput { return input })
 			type conflictReadResult struct{}
 			type conflictVerifiedMarker struct{}
 			type conflictUnresolvedMarker struct{}
@@ -160,6 +167,9 @@ func TestConflictAmendmentUsesFocusedVerificationAndNeverRoutesBack(t *testing.T
 				result := wf.ChildResult(c, sub)
 				if result.ConflictVerified && (result.Outcome != Applied || result.Base != amendLastGood || result.Head != amendSecondLastGood || result.Amend.Path != "/records/amend-requirement-conflict-conflict-123.md") {
 					t.Errorf("verified result = %+v", result)
+				}
+				if (result.Outcome == ScopeUnfiled) != (tc.name == "stopped-scoped" || stalePostcommit) {
+					t.Errorf("unexpected amendment scope hand-back: %+v", result)
 				}
 				return result.ConflictVerified, nil
 			})
@@ -190,6 +200,10 @@ func TestConflictAmendmentUsesFocusedVerificationAndNeverRoutesBack(t *testing.T
 					{Title: "Complete bounded exit", Parent: "e1", Description: "Consume restoration in the bounded exit.", Obligation: deadline,
 						BlockedBy: []string{producer}, EdgeObligations: []WorkDependency{{Blocker: producer, Obligation: restore}}},
 				}
+				if scoped {
+					plan.Items[0].Description += " | files: output.go | covers: conflict-123"
+					plan.Items[1].Description += " | files: exit.go | covers: conflict-123"
+				}
 			}
 			if tc.name == "wire-refused-with-work" {
 				wftest.FailApply(w, "bd", "dep_add", "tracker refused the dependency")
@@ -200,9 +214,36 @@ func TestConflictAmendmentUsesFocusedVerificationAndNeverRoutesBack(t *testing.T
 				After: "# Spec\n\n## Output\n\nUnder writable output, restore before exit and make the deadline.\n" +
 					input.Conflict.ExceptionalLimitation + "\n",
 			}
-			var receiptRecorded, wireAttempted bool
+			var receiptRecorded, wireAttempted, approvedWiring bool
+			candidate := frozenAmendCandidateOut{
+				Digest: strings.Repeat("a", 64), Record: strings.Repeat("b", 64), Parent: fixture.Base, Plan: plan,
+				Diff: fmt.Sprintf("diff --git a/%s b/%s\nindex 1111111..2222222 100644\n@@ -5 +5,2 @@\n-Require restoration.\n+Under writable output, restore before exit and make the deadline.\n+%s\n",
+					amendFixturePath, amendFixturePath, input.Conflict.ExceptionalLimitation),
+				Blobs: map[string][]byte{"1111111": []byte(fixture.Before), "2222222": []byte(fixture.After)},
+			}
+			var candidateReceipt scopeGateOutput
+			if scoped {
+				candidate.Base = checkerBaselineSpec(original)
+				request := frozenAmendScopeRequest(original, input, candidate, AmendDraft{})
+				packets, err := packScopeGrade(request)
+				if err != nil {
+					t.Fatal(err)
+				}
+				route := "proceed"
+				if tc.name == "stopped-scoped" {
+					route = "stop"
+				}
+				candidateReceipt = scopeGateOutput{BaselineIdentity: scopeBaselineFixtureIdentity(original, candidate.Base), Receipt: ScopeGradeReceipt{
+					CandidateID: packets[0].CandidateID, Head: request.Head, Checkpoint: request.Checkpoint, Route: route}}
+			}
 			wftest.OnApply(w, func(e wf.ExternalEffect) {
 				fixture.apply(e)
+				if scoped && e.Adapter == "git" && e.Op == "commit" {
+					t.Errorf("scope-graded requirement conflict used the legacy live commit")
+				}
+				if scoped && strings.HasPrefix(e.KeyID(), "amend-scope-publish/amend-requirement-conflict-") {
+					fixture.Committed = true
+				}
 				if strings.HasSuffix(e.KeyID(), "/verification") {
 					receiptRecorded = true
 				}
@@ -212,6 +253,36 @@ func TestConflictAmendmentUsesFocusedVerificationAndNeverRoutesBack(t *testing.T
 				}
 			})
 			gateOnRead(w, func(o wf.ObservationDesc) (json.RawMessage, bool) {
+				if scoped && o.Adapter == "shell" {
+					raw, _ := json.Marshal(o.Args["argv"])
+					var argv []string
+					_ = json.Unmarshal(raw, &argv)
+					var stdout string
+					switch {
+					case len(argv) == 3 && argv[0] == "cat" && strings.HasSuffix(argv[2], "/amend-requirement-conflict-conflict-123-scope/current.json"):
+						data, _ := json.Marshal(candidate)
+						stdout = string(data)
+					case len(argv) > 5 && argv[3] == "scope-grade-read":
+						receipt := candidateReceipt
+						if withWork && fixture.Committed {
+							approvedWiring = true
+							receipt = scopeGateOutput{BaselineIdentity: scopeBaselineFixtureIdentity(original, candidate.Base), Receipt: ScopeGradeReceipt{
+								CandidateID: argv[5], Head: fixture.Head, Checkpoint: "amendment-wiring", Route: "proceed",
+							}}
+						}
+						data, _ := json.Marshal(receipt)
+						stdout = "0\n" + string(data)
+					case len(argv) > 3 && argv[3] == "check-amend-publication":
+						data, _ := json.Marshal(frozenAmendPublicationOut{
+							Digest: candidate.Digest, Record: candidate.Record, Head: fixture.Head,
+							Message: "Resolve requirement conflict conflict-123\n\nEffect-Key: redesign-conflict/e1/conflict-123/specs"})
+						stdout = string(data)
+					}
+					if stdout != "" {
+						data, _ := json.Marshal(shell.Result{Stdout: stdout})
+						return data, true
+					}
+				}
 				if tc.name == "invalid-graph-with-work" && wireAttempted && gateReadArgs(o) != nil {
 					return gateRead(o,
 						dumpBead("e1.1", "replaced output", func(b map[string]any) {
@@ -233,6 +304,18 @@ func TestConflictAmendmentUsesFocusedVerificationAndNeverRoutesBack(t *testing.T
 				return redesignLedgerReads(o)
 			})
 			params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}
+			if scoped {
+				params["goal"] = original
+				mockScopeBaseline(t, w, fixture.Base, original, candidate.Base)
+				wftest.WrapRead(w, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
+					return func(o wf.ObservationDesc) (json.RawMessage, bool) {
+						if fixture.Committed && (!stalePostcommit || len(fixture.filed) == 0) && isArgvRead(o, topScopeSpecScript) {
+							return marshalCheckerExample(shell.Result{Stdout: fixture.Head + "\n" + candidate.Base}), true
+						}
+						return next(o)
+					}
+				})
+			}
 			sim := wftest.New(d, wftest.WithAssets(root), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t))
 			steps := []wftest.Step{fixture.draft()}
 			if tc.receipt != "" {
@@ -275,9 +358,16 @@ func TestConflictAmendmentUsesFocusedVerificationAndNeverRoutesBack(t *testing.T
 			tr := sim.Run(steps...)
 			if withWork {
 				wantWrites := tc.receipt == FixVerified
-				if (len(fixture.filed) != 0) != wantWrites || (wantWrites && len(fixture.filed) != len(plan.Items)) || wireAttempted != wantWrites {
+				wantWiring := wantWrites && !stalePostcommit
+				if (len(fixture.filed) != 0) != wantWrites || (wantWrites && len(fixture.filed) != len(plan.Items)) || wireAttempted != wantWiring {
 					t.Errorf("filed work = %v, wiring attempted = %v, disposition = %s", fixture.filed, wireAttempted, tc.receipt)
 				}
+			}
+			if scoped && withWork && approvedWiring != !stalePostcommit {
+				t.Errorf("postcommit scope receipt was consulted=%v with stale baseline HEAD=%v", approvedWiring, stalePostcommit)
+			}
+			if scoped && (countRoute(tr.Route(), "redesign-cycle/AmendScopeFreeze") != 1 || fixture.Committed != (tc.receipt == FixVerified)) {
+				t.Fatalf("scoped conflict crossed the wrong publication boundary: %v", tr.Route())
 			}
 			if tr.Terminal() != tc.want {
 				t.Fatalf("terminal %q, want %s: %v", tr.Terminal(), tc.want, tr.Route())

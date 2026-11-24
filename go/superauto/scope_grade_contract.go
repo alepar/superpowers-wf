@@ -1,0 +1,875 @@
+package superauto
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"reflect"
+	"slices"
+	"sort"
+	"strings"
+	"unicode/utf8"
+)
+
+const (
+	scopeGradePacketBytes  = 32 * 1024
+	scopeGradeResultBytes  = 8 * 1024
+	scopeGradeMechanisms   = 12
+	scopeGradeAttributions = 48
+	scopeGradeGaps         = 8
+	scopeGradeTextBytes    = 256
+	scopeGradeMaxPackets   = 8
+)
+
+type ScopeGradeInput struct {
+	Checkpoint    string                `json:"checkpoint"`
+	Head          string                `json:"head"`
+	Binding       string                `json:"binding,omitempty"`
+	PersonRequest string                `json:"personRequest"`
+	Baseline      []ScopeGradeBaseline  `json:"baseline"`
+	Current       ScopeGradeCurrent     `json:"current"`
+	Next          []ScopeGradeWork      `json:"next"`
+	Mechanisms    []ScopeGradeMechanism `json:"mechanisms"`
+	UnresolvedIDs []string              `json:"unresolvedIds,omitempty"`
+}
+
+type ScopeGradeBaseline struct {
+	ID     string `json:"id"`
+	Text   string `json:"text"`
+	Source string `json:"source,omitempty"`
+	Order  int    `json:"order,omitempty"`
+}
+
+type ScopeGradeCurrent struct {
+	Plan []ScopeGradeWork `json:"plan"`
+	Diff []ScopeGradeHunk `json:"diff"`
+}
+
+type ScopeGradeWork struct {
+	ID           string                  `json:"id"`
+	TaskID       string                  `json:"taskId,omitempty"`
+	Operation    string                  `json:"operation"`
+	Behavior     string                  `json:"behavior,omitempty"`
+	Owner        string                  `json:"owner,omitempty"`
+	FindingIDs   []string                `json:"findingIds,omitempty"`
+	Paths        []string                `json:"paths,omitempty"`
+	BlockedBy    []string                `json:"blockedBy,omitempty"`
+	Actual       string                  `json:"actual,omitempty"`
+	Expected     string                  `json:"expected,omitempty"`
+	CheckStatus  string                  `json:"checkStatus,omitempty"`
+	TaskContract *ScopeGradeTaskContract `json:"taskContract,omitempty"`
+}
+
+type ScopeGradeTaskContract struct {
+	PreviousOwner string                 `json:"previousOwner,omitempty"`
+	Before        []ScopeGradeTaskDetail `json:"before,omitempty"`
+	Proposed      []ScopeGradeTaskDetail `json:"proposed"`
+}
+
+type ScopeGradeTaskDetail struct {
+	Operation string   `json:"operation"`
+	Behavior  string   `json:"behavior,omitempty"`
+	Check     string   `json:"check,omitempty"`
+	Paths     []string `json:"paths,omitempty"`
+}
+
+type ScopeGradeHunk struct {
+	ID       string `json:"id"`
+	Path     string `json:"path"`
+	Status   string `json:"status,omitempty"`
+	Excerpt  string `json:"excerpt,omitempty"`
+	Behavior string `json:"behavior,omitempty"`
+	Category string `json:"category"`
+	Added    int    `json:"added"`
+	Deleted  int    `json:"deleted"`
+}
+
+type ScopeGradeMechanism struct {
+	ID         string   `json:"id"`
+	TaskIDs    []string `json:"taskIds"`
+	HunkIDs    []string `json:"hunkIds"`
+	FailureIDs []string `json:"failureIds,omitempty"`
+}
+
+type ScopeGradePacket struct {
+	PacketID    string `json:"packetId"`
+	CandidateID string `json:"candidateId"`
+	UnitCount   int    `json:"unitCount"`
+	ScopeGradeInput
+}
+
+type ScopeGradeResult struct {
+	PacketID  string               `json:"packetId"`
+	Rows      []ScopeGradeRow      `json:"rows"`
+	Route     string               `json:"route"`
+	Gaps      []string             `json:"gaps"`
+	Partition *ScopeGradePartition `json:"partition,omitempty"`
+}
+
+type ScopeGradeRow struct {
+	MechanismID          string                 `json:"mechanismId"`
+	Action               string                 `json:"action"`
+	RequirementIDs       []string               `json:"requirementIds"`
+	RequestQuote         string                 `json:"requestQuote,omitempty"`
+	Check                string                 `json:"check"`
+	UnresolvedFailureIDs []string               `json:"unresolvedFailureIds"`
+	Attributions         map[string]string      `json:"attributions"`
+	Replacement          *ScopeGradeReplacement `json:"replacement,omitempty"`
+}
+
+type ScopeGradeReplacement struct {
+	Operation        string `json:"operation"`
+	RetainedBehavior string `json:"retainedBehavior"`
+	DirectCheck      string `json:"directCheck"`
+}
+
+type ScopeGradePartition struct {
+	Kept         []string               `json:"kept"`
+	Replaced     []string               `json:"replaced"`
+	Deferred     []string               `json:"deferred"`
+	Replacement  string                 `json:"replacement"`
+	DirectCheck  string                 `json:"directCheck"`
+	Dependencies []ScopeGradeDependency `json:"dependencies"`
+	Deferrals    []ScopeGradeDeferral   `json:"deferrals,omitempty"`
+}
+
+type ScopeGradeDependency struct {
+	From string `json:"from"`
+	To   string `json:"to"`
+}
+
+type ScopeGradeDeferral struct {
+	ID           string `json:"id"`
+	Prerequisite string `json:"prerequisite"`
+	Reason       string `json:"reason"`
+	Reentry      string `json:"reentry"`
+}
+
+type ScopeGradeReceipt struct {
+	CandidateID  string                 `json:"candidateId"`
+	Checkpoint   string                 `json:"checkpoint"`
+	Head         string                 `json:"head"`
+	Route        string                 `json:"route"`
+	Partition    *ScopeGradePartition   `json:"partition,omitempty"`
+	Traceability ScopeGradeTraceability `json:"traceability"`
+	Growth       ScopeGradeGrowth       `json:"growth"`
+	Results      []ScopeGradeResult     `json:"results"`
+}
+
+type ScopeGradeTraceability struct {
+	Tasks          ScopeGradeCounts `json:"tasks"`
+	Lines          ScopeGradeCounts `json:"lines"`
+	LinesAvailable bool             `json:"linesAvailable"`
+}
+
+type ScopeGradeCounts struct {
+	Direct       int `json:"direct"`
+	Indirect     int `json:"indirect"`
+	Unsupported  int `json:"unsupported"`
+	MixedUnknown int `json:"mixedUnknown"`
+	Total        int `json:"total"`
+}
+
+type ScopeGradeGrowth struct {
+	Product                     ScopeGradeLines `json:"product"`
+	Test                        ScopeGradeLines `json:"test"`
+	Mock                        ScopeGradeLines `json:"mock"`
+	Mixed                       ScopeGradeLines `json:"mixed"`
+	Unknown                     ScopeGradeLines `json:"unknown"`
+	TestMockToProductAddedRatio *float64        `json:"testMockToProductAddedRatio,omitempty"`
+}
+
+type ScopeGradeLines struct {
+	Added   int `json:"added"`
+	Deleted int `json:"deleted"`
+}
+
+type scopeGradeInventoryError struct {
+	Problem       string
+	Inventory     []string
+	UnresolvedIDs []string
+}
+
+func (e *scopeGradeInventoryError) Error() string {
+	return fmt.Sprintf("%s (unresolved IDs: %v; inventory: %v)", e.Problem, e.UnresolvedIDs, e.Inventory)
+}
+
+func scopeGradeDigest(body []byte) string {
+	digest := sha256.Sum256(body)
+	return hex.EncodeToString(digest[:])
+}
+
+// packScopeGrade checks the complete inventory before emitting any grading unit.
+func packScopeGrade(input ScopeGradeInput) ([]ScopeGradePacket, error) {
+	inventory, err := inspectScopeGradeInput(input)
+	if err != nil {
+		return nil, err
+	}
+
+	input.Mechanisms = slices.Clone(input.Mechanisms)
+	sort.Slice(input.Mechanisms, func(i, j int) bool { return input.Mechanisms[i].ID < input.Mechanisms[j].ID })
+	body, err := json.Marshal(input)
+	if err != nil {
+		return nil, err
+	}
+	candidateID := scopeGradeDigest(body)
+	if len(input.Mechanisms) == 0 {
+		input.Mechanisms = []ScopeGradeMechanism{}
+	}
+	remaining := input.Mechanisms
+	var packets []ScopeGradePacket
+	for {
+		var fitted ScopeGradePacket
+		count := 0
+		units := 0
+		for end := 0; end <= min(len(remaining), scopeGradeMechanisms); end++ {
+			if end > 0 {
+				m := remaining[end-1]
+				units += len(m.TaskIDs) + len(m.HunkIDs)
+			}
+			if units > scopeGradeAttributions {
+				break
+			}
+			projected := projectScopeGradeUnit(input, remaining[:end])
+			// Bound the final envelope with the fixed ID width and one-digit unit count.
+			packet := ScopeGradePacket{PacketID: candidateID, CandidateID: candidateID, UnitCount: scopeGradeMaxPackets, ScopeGradeInput: projected}
+			bound, err := json.Marshal(packet)
+			if err != nil {
+				return nil, err
+			}
+			if len(bound) > scopeGradePacketBytes {
+				break
+			}
+			fitted, count = packet, end
+		}
+		if fitted.PacketID == "" || count == 0 && len(remaining) > 0 || len(packets) == scopeGradeMaxPackets {
+			unresolved := make([]string, 0, len(remaining))
+			for _, m := range remaining {
+				unresolved = append(unresolved, m.ID)
+			}
+			return nil, &scopeGradeInventoryError{"scope grader packet bounds exceeded", inventory.ids(), unresolved}
+		}
+		packets = append(packets, fitted)
+		remaining = remaining[count:]
+		if len(remaining) == 0 {
+			break
+		}
+	}
+	for i := range packets {
+		packets[i].UnitCount = len(packets)
+		body, err := json.Marshal(packets[i])
+		if err != nil {
+			return nil, err
+		}
+		packets[i].PacketID = scopeGradeDigest(body)
+	}
+	return packets, nil
+}
+
+type scopeGradeInventory struct {
+	works      map[string]ScopeGradeWork
+	hunks      map[string]ScopeGradeHunk
+	findings   map[string]bool
+	mechanisms map[string]bool
+}
+
+func (i scopeGradeInventory) ids() []string {
+	var ids []string
+	for id := range i.works {
+		ids = append(ids, id)
+	}
+	for id := range i.hunks {
+		ids = append(ids, id)
+	}
+	for id := range i.findings {
+		ids = append(ids, id)
+	}
+	for id := range i.mechanisms {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	return slices.Compact(ids)
+}
+
+func inspectScopeGradeInput(input ScopeGradeInput) (scopeGradeInventory, error) {
+	inventory := scopeGradeInventory{map[string]ScopeGradeWork{}, map[string]ScopeGradeHunk{}, map[string]bool{}, map[string]bool{}}
+	var problems []string
+	var unresolved []string
+	inputProblem := func(problem, id string) {
+		problems = append(problems, problem)
+		if id != "" {
+			unresolved = append(unresolved, id)
+		}
+	}
+	if strings.TrimSpace(input.PersonRequest) == "" || !utf8.ValidString(input.PersonRequest) {
+		inputProblem("original person request is missing or invalid UTF-8", "personRequest")
+	}
+	if input.Head == "" || input.Checkpoint == "" {
+		inputProblem("scope grader requires a reviewed head and checkpoint", "")
+	}
+	baseline := map[string]bool{}
+	for _, row := range input.Baseline {
+		if row.ID == "" || strings.TrimSpace(row.Text) == "" || baseline[row.ID] {
+			inputProblem("invalid baseline row", row.ID)
+		}
+		baseline[row.ID] = true
+	}
+	for _, roster := range [][]ScopeGradeWork{input.Current.Plan, input.Next} {
+		seen := map[string]bool{}
+		for _, work := range roster {
+			if work.ID == "" || seen[work.ID] || strings.TrimSpace(work.Operation) == "" {
+				inputProblem("invalid projected work", work.ID)
+			}
+			seen[work.ID] = true
+			inventory.works[work.ID] = work
+			for _, failure := range work.FindingIDs {
+				if failure == "" {
+					inputProblem("empty work finding ID", work.ID)
+				}
+				inventory.findings[failure] = true
+			}
+		}
+	}
+	for _, hunk := range input.Current.Diff {
+		_, duplicate := inventory.hunks[hunk.ID]
+		if hunk.ID == "" || duplicate || hunk.Path == "" || hunk.Added < 0 || hunk.Deleted < 0 {
+			inputProblem("invalid projected hunk", hunk.ID)
+		}
+		if _, collision := inventory.works[hunk.ID]; collision {
+			inputProblem("work and hunk IDs collide", hunk.ID)
+		}
+		switch hunk.Category {
+		case "product", "test", "mock", "mixed", "unknown", "":
+		default:
+			inputProblem("unknown hunk category", hunk.ID)
+		}
+		inventory.hunks[hunk.ID] = hunk
+	}
+	assigned := map[string]bool{}
+	for _, mechanism := range input.Mechanisms {
+		if mechanism.ID == "" || inventory.mechanisms[mechanism.ID] {
+			inputProblem("invalid mechanism ID", mechanism.ID)
+		}
+		inventory.mechanisms[mechanism.ID] = true
+		for _, task := range mechanism.TaskIDs {
+			if _, known := inventory.works[task]; !known || assigned[task] {
+				inputProblem("unknown or repeatedly assigned work", task)
+			}
+			assigned[task] = true
+		}
+		for _, hunk := range mechanism.HunkIDs {
+			if _, known := inventory.hunks[hunk]; !known || assigned[hunk] {
+				inputProblem("unknown or repeatedly assigned hunk", hunk)
+			}
+			assigned[hunk] = true
+		}
+		for _, failure := range mechanism.FailureIDs {
+			// A mechanism can carry an observed product failure with no proposed work yet.
+			if failure == "" {
+				inputProblem("empty mechanism failure ID", mechanism.ID)
+			}
+			inventory.findings[failure] = true
+		}
+	}
+	for id := range inventory.works {
+		if !assigned[id] {
+			inputProblem("unassigned work", id)
+		}
+	}
+	for id := range inventory.hunks {
+		if !assigned[id] {
+			inputProblem("unassigned hunk", id)
+		}
+	}
+	for _, id := range input.UnresolvedIDs {
+		inputProblem("unprojected candidate evidence", id)
+	}
+	if len(problems) != 0 {
+		slices.Sort(problems)
+		slices.Sort(unresolved)
+		return inventory, &scopeGradeInventoryError{strings.Join(slices.Compact(problems), ", "), inventory.ids(), slices.Compact(unresolved)}
+	}
+	return inventory, nil
+}
+
+func projectScopeGradeUnit(input ScopeGradeInput, roster []ScopeGradeMechanism) ScopeGradeInput {
+	local := input
+	local.UnresolvedIDs = nil
+	local.Mechanisms = slices.Clone(roster)
+	local.Next, local.Current = []ScopeGradeWork{}, ScopeGradeCurrent{Plan: []ScopeGradeWork{}, Diff: []ScopeGradeHunk{}}
+	tasks, hunks := map[string]bool{}, map[string]bool{}
+	for _, mechanism := range roster {
+		for _, id := range mechanism.TaskIDs {
+			tasks[id] = true
+		}
+		for _, id := range mechanism.HunkIDs {
+			hunks[id] = true
+		}
+	}
+	for _, work := range input.Current.Plan {
+		if tasks[work.ID] {
+			local.Current.Plan = append(local.Current.Plan, work)
+		}
+	}
+	for _, hunk := range input.Current.Diff {
+		if hunks[hunk.ID] {
+			local.Current.Diff = append(local.Current.Diff, hunk)
+		}
+	}
+	for _, work := range input.Next {
+		if tasks[work.ID] {
+			local.Next = append(local.Next, work)
+		}
+	}
+	return local
+}
+
+// decodeScopeGradeResult validates the actual response bytes before typed use.
+func decodeScopeGradeResult(raw []byte) (ScopeGradeResult, error) {
+	var result ScopeGradeResult
+	if len(raw) > scopeGradeResultBytes || !utf8.Valid(raw) {
+		return result, errors.New("scope grader result exceeds byte limit or is not UTF-8")
+	}
+	keys := json.NewDecoder(bytes.NewReader(raw))
+	if err := checkScopeGradeJSONKeys(keys); err != nil {
+		return result, err
+	}
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&result); err != nil {
+		return result, err
+	}
+	if err := decoder.Decode(new(json.RawMessage)); err != io.EOF {
+		return result, errors.New("expected one scope grader result")
+	}
+	return result, nil
+}
+
+func checkScopeGradeJSONKeys(decoder *json.Decoder) error {
+	token, err := decoder.Token()
+	if err != nil {
+		return err
+	}
+	switch token {
+	case json.Delim('{'):
+		seen := map[string]bool{}
+		for decoder.More() {
+			key, err := decoder.Token()
+			if err != nil {
+				return err
+			}
+			// The typed decoder accepts case-insensitive aliases.
+			name := strings.ToLower(key.(string))
+			if seen[name] {
+				return fmt.Errorf("duplicate JSON key %q", key)
+			}
+			seen[name] = true
+			if err := checkScopeGradeJSONKeys(decoder); err != nil {
+				return err
+			}
+		}
+	case json.Delim('['):
+		for decoder.More() {
+			if err := checkScopeGradeJSONKeys(decoder); err != nil {
+				return err
+			}
+		}
+	default:
+		return nil
+	}
+	_, err = decoder.Token()
+	return err
+}
+
+func scopeGradeLiteralQuote(request, quote string) bool {
+	quote = strings.Join(strings.Fields(quote), " ")
+	return quote != "" && strings.Contains(strings.Join(strings.Fields(request), " "), quote)
+}
+
+func scopeGradeBoundedText(text string) bool {
+	return len(text) <= scopeGradeTextBytes && utf8.ValidString(text) && strings.TrimSpace(text) != ""
+}
+
+func checkScopeGrade(packet ScopeGradePacket, result ScopeGradeResult) error {
+	body, err := json.Marshal(result)
+	if err != nil || len(body) > scopeGradeResultBytes {
+		return errors.New("scope grader result exceeds byte limit")
+	}
+	if result.PacketID == "" || result.PacketID != packet.PacketID {
+		return errors.New("scope grader result has stale packet ID")
+	}
+	switch result.Route {
+	case "proceed", "redirect", "stop":
+	default:
+		return fmt.Errorf("invalid scope grader route %q", result.Route)
+	}
+	if len(result.Gaps) > scopeGradeGaps {
+		return errors.New("scope grader result has too many gaps")
+	}
+	for _, gap := range result.Gaps {
+		if !scopeGradeBoundedText(gap) {
+			return errors.New("invalid scope grader gap")
+		}
+	}
+	if len(result.Rows) != len(packet.Mechanisms) {
+		return errors.New("scope grader result does not cover the mechanism roster")
+	}
+	indexed := map[string]bool{}
+	for _, baseline := range packet.Baseline {
+		indexed[baseline.ID] = true
+	}
+	mechanisms := map[string]ScopeGradeMechanism{}
+	for _, mechanism := range packet.Mechanisms {
+		mechanisms[mechanism.ID] = mechanism
+	}
+	count := 0
+	for _, row := range result.Rows {
+		mechanism, known := mechanisms[row.MechanismID]
+		if !known {
+			return fmt.Errorf("unknown or duplicate scope grader mechanism %q", row.MechanismID)
+		}
+		delete(mechanisms, row.MechanismID)
+		if err := checkScopeGradeRow(packet, row, mechanism, indexed); err != nil {
+			return fmt.Errorf("scope grader mechanism %s: %w", mechanism.ID, err)
+		}
+		count += len(row.Attributions)
+	}
+	if count > scopeGradeAttributions {
+		return errors.New("scope grader result has too many attributions")
+	}
+	if result.Partition == nil {
+		if result.Route == "redirect" {
+			return errors.New("scope grader redirect lacks work partition")
+		}
+		return nil
+	}
+	return checkScopeGradePartition(packet.Next, *result.Partition, packet.UnitCount > 1)
+}
+
+func checkScopeGradeRow(packet ScopeGradePacket, row ScopeGradeRow, mechanism ScopeGradeMechanism, indexed map[string]bool) error {
+	switch row.Action {
+	case "keep":
+		if row.Replacement != nil {
+			return errors.New("keep cites a replacement")
+		}
+	case "narrow", "remove":
+		replacement := row.Replacement
+		if replacement == nil || !scopeGradeBoundedText(replacement.Operation) ||
+			!scopeGradeBoundedText(replacement.RetainedBehavior) || !scopeGradeBoundedText(replacement.DirectCheck) {
+			return errors.New("replacement requires bounded operation, retained behavior and direct check")
+		}
+	default:
+		return fmt.Errorf("invalid action %q", row.Action)
+	}
+	if !scopeGradeBoundedText(row.Check) {
+		return errors.New("invalid comparison")
+	}
+	if row.RequestQuote != "" && (!scopeGradeBoundedText(row.RequestQuote) || !scopeGradeLiteralQuote(packet.PersonRequest, row.RequestQuote)) {
+		return errors.New("request quote is not a literal citation")
+	}
+	if err := checkScopeGradeRefs(row.RequirementIDs, func(id string) bool { return indexed[id] }); err != nil {
+		return fmt.Errorf("requirements: %w", err)
+	}
+	if err := checkScopeGradeRefs(row.UnresolvedFailureIDs, func(id string) bool { return slices.Contains(mechanism.FailureIDs, id) }); err != nil {
+		return fmt.Errorf("unresolved failures: %w", err)
+	}
+	if len(row.Attributions) != len(mechanism.TaskIDs)+len(mechanism.HunkIDs) {
+		return errors.New("incomplete attribution roster")
+	}
+	for id, class := range row.Attributions {
+		if !slices.Contains(mechanism.TaskIDs, id) && !slices.Contains(mechanism.HunkIDs, id) {
+			return fmt.Errorf("unexpected attribution ID %q", id)
+		}
+		switch class {
+		case "direct", "indirect", "unsupported", "mixed", "unknown":
+		default:
+			return fmt.Errorf("invalid attribution %q", class)
+		}
+	}
+	return nil
+}
+
+func checkScopeGradeRefs(ids []string, known func(string) bool) error {
+	seen := map[string]bool{}
+	for _, id := range ids {
+		if !known(id) || seen[id] {
+			return fmt.Errorf("unknown or duplicate ID %q", id)
+		}
+		seen[id] = true
+	}
+	return nil
+}
+
+func scopeGradePartitionMembers(work []ScopeGradeWork) map[string][]ScopeGradeWork {
+	members := map[string][]ScopeGradeWork{}
+	for _, op := range work {
+		members[op.ID] = append(members[op.ID], op)
+		for _, finding := range op.FindingIDs {
+			if finding != op.ID {
+				members[finding] = append(members[finding], op)
+			}
+		}
+	}
+	return members
+}
+
+func scopeGradePartitionAllocation(partition ScopeGradePartition) (map[string]string, error) {
+	allocation := map[string]string{}
+	for kind, ids := range map[string][]string{"kept": partition.Kept, "replaced": partition.Replaced, "deferred": partition.Deferred} {
+		for _, id := range ids {
+			if _, seen := allocation[id]; seen {
+				return nil, fmt.Errorf("duplicate scope grader partition ID %q", id)
+			}
+			allocation[id] = kind
+		}
+	}
+	return allocation, nil
+}
+
+func checkScopeGradePartition(work []ScopeGradeWork, partition ScopeGradePartition, allowDeferOnly bool) error {
+	members := scopeGradePartitionMembers(work)
+	allocation, err := scopeGradePartitionAllocation(partition)
+	if err != nil {
+		return err
+	}
+	if len(allocation) != len(members) {
+		return errors.New("scope grader partition does not cover the proposed work and findings")
+	}
+	for id := range allocation {
+		if len(members[id]) == 0 {
+			return fmt.Errorf("unknown scope grader partition ID %q", id)
+		}
+	}
+	replacesWork := slices.ContainsFunc(work, func(op ScopeGradeWork) bool { return allocation[op.ID] == "replaced" })
+	if replacesWork {
+		if !scopeGradeBoundedText(partition.Replacement) || !scopeGradeBoundedText(partition.DirectCheck) {
+			return errors.New("scope grader redirect lacks a bounded replacement and direct check")
+		}
+	} else {
+		defersWork := slices.ContainsFunc(work, func(op ScopeGradeWork) bool { return allocation[op.ID] == "deferred" })
+		if !allowDeferOnly || !defersWork || len(partition.Replaced) != 0 || partition.Replacement != "" || partition.DirectCheck != "" {
+			return errors.New("scope grader redirect replaces no proposed operation")
+		}
+	}
+	deferrals := map[string]bool{}
+	for _, deferred := range partition.Deferrals {
+		if !scopeGradeBoundedText(deferred.Reason) || !scopeGradeBoundedText(deferred.Reentry) ||
+			allocation[deferred.ID] != "deferred" || deferrals[deferred.ID] {
+			return fmt.Errorf("invalid scope grader deferral for %q", deferred.ID)
+		}
+		blocked := false
+		for _, op := range members[deferred.ID] {
+			blocked = blocked || slices.Contains(op.BlockedBy, deferred.Prerequisite)
+		}
+		if !blocked || allocation[deferred.Prerequisite] == "kept" {
+			return fmt.Errorf("scope grader deferral for %q lacks a blocked prerequisite", deferred.ID)
+		}
+		deferrals[deferred.ID] = true
+	}
+	if len(deferrals) != len(partition.Deferred) {
+		return errors.New("scope grader deferral lacks prerequisite, reason or reentry")
+	}
+	dependencies := map[ScopeGradeDependency]bool{}
+	for _, dependency := range partition.Dependencies {
+		ops := members[dependency.From]
+		if len(ops) != 1 || !slices.Contains(ops[0].BlockedBy, dependency.To) || dependencies[dependency] {
+			return fmt.Errorf("scope grader partition invented or repeated dependency %q to %q", dependency.From, dependency.To)
+		}
+		dependencies[dependency] = true
+	}
+	return nil
+}
+
+// scopeGradeReceipt checks the complete aggregate roster against the candidate.
+func scopeGradeReceipt(input ScopeGradeInput, packets []ScopeGradePacket, results []ScopeGradeResult) (ScopeGradeReceipt, error) {
+	var receipt ScopeGradeReceipt
+	expected, err := packScopeGrade(input)
+	if err != nil {
+		return receipt, err
+	}
+	if !reflect.DeepEqual(expected, packets) || len(results) != len(expected) {
+		return receipt, errors.New("scope grader receipt does not match the complete candidate")
+	}
+	byPacket := map[string]ScopeGradeResult{}
+	for _, result := range results {
+		if _, duplicate := byPacket[result.PacketID]; duplicate {
+			return receipt, fmt.Errorf("duplicate scope grader unit %q", result.PacketID)
+		}
+		byPacket[result.PacketID] = result
+	}
+	receipt = ScopeGradeReceipt{CandidateID: expected[0].CandidateID, Checkpoint: input.Checkpoint, Head: input.Head, Route: "proceed"}
+	var parts []*ScopeGradePartition
+	for _, packet := range expected {
+		result := byPacket[packet.PacketID]
+		if err := checkScopeGrade(packet, result); err != nil {
+			return ScopeGradeReceipt{}, err
+		}
+		receipt.Results = append(receipt.Results, result)
+		parts = append(parts, result.Partition)
+		if result.Route == "stop" {
+			receipt.Route = "stop"
+		}
+	}
+	measureScopeGrade(input, &receipt)
+	if receipt.Route == "stop" {
+		return receipt, nil
+	}
+	partition, err := mergeScopeGradePartitions(expected, parts, input.Next)
+	if err != nil {
+		return ScopeGradeReceipt{}, err
+	}
+	if partition != nil {
+		receipt.Route, receipt.Partition = "redirect", partition
+	}
+	return receipt, nil
+}
+
+func mergeScopeGradePartitions(packets []ScopeGradePacket, parts []*ScopeGradePartition, work []ScopeGradeWork) (*ScopeGradePartition, error) {
+	var merged *ScopeGradePartition
+	hasRedirect := false
+	for _, partition := range parts {
+		if partition == nil {
+			continue
+		}
+		hasRedirect = true
+		if partition.Replacement == "" {
+			continue
+		}
+		if merged == nil {
+			merged = &ScopeGradePartition{Replacement: partition.Replacement, DirectCheck: partition.DirectCheck}
+		}
+		if merged.Replacement != partition.Replacement || merged.DirectCheck != partition.DirectCheck {
+			return nil, errors.New("scope grader units propose different replacements")
+		}
+	}
+	if merged == nil {
+		if hasRedirect {
+			return nil, errors.New("scope grader redirect replaces no proposed operation across the candidate")
+		}
+		return nil, nil
+	}
+	allocation := map[string]string{}
+	deferrals := map[string]ScopeGradeDeferral{}
+	for i, partition := range parts {
+		if partition == nil {
+			partition = &ScopeGradePartition{}
+			for id := range scopeGradePartitionMembers(packets[i].Next) {
+				partition.Kept = append(partition.Kept, id)
+			}
+		}
+		members, err := scopeGradePartitionAllocation(*partition)
+		if err != nil {
+			return nil, err
+		}
+		for id, class := range members {
+			if prior, seen := allocation[id]; seen && prior != class {
+				return nil, fmt.Errorf("scope grader units disagree on partition ID %q", id)
+			}
+			allocation[id] = class
+		}
+		for _, deferral := range partition.Deferrals {
+			if prior, seen := deferrals[deferral.ID]; seen && prior != deferral {
+				return nil, fmt.Errorf("scope grader units disagree on deferral %q", deferral.ID)
+			}
+			deferrals[deferral.ID] = deferral
+		}
+	}
+	for id, class := range allocation {
+		switch class {
+		case "kept":
+			merged.Kept = append(merged.Kept, id)
+		case "replaced":
+			merged.Replaced = append(merged.Replaced, id)
+		case "deferred":
+			merged.Deferred = append(merged.Deferred, id)
+			merged.Deferrals = append(merged.Deferrals, deferrals[id])
+		}
+	}
+	for _, op := range work {
+		if allocation[op.ID] != "kept" {
+			continue
+		}
+		for _, prerequisite := range op.BlockedBy {
+			if class := allocation[prerequisite]; class == "replaced" || class == "deferred" {
+				return nil, fmt.Errorf("scope grader partition leaves %q without prerequisite %q", op.ID, prerequisite)
+			}
+			merged.Dependencies = append(merged.Dependencies, ScopeGradeDependency{From: op.ID, To: prerequisite})
+		}
+	}
+	slices.Sort(merged.Kept)
+	slices.Sort(merged.Replaced)
+	slices.Sort(merged.Deferred)
+	sort.Slice(merged.Deferrals, func(i, j int) bool { return merged.Deferrals[i].ID < merged.Deferrals[j].ID })
+	if err := checkScopeGradePartition(work, *merged, false); err != nil {
+		return nil, err
+	}
+	return merged, nil
+}
+
+func measureScopeGrade(input ScopeGradeInput, receipt *ScopeGradeReceipt) {
+	classes := map[string]string{}
+	for _, result := range receipt.Results {
+		for _, row := range result.Rows {
+			for id, class := range row.Attributions {
+				classes[id] = class
+			}
+		}
+	}
+	tasks := map[string]string{}
+	for _, work := range append(slices.Clone(input.Current.Plan), input.Next...) {
+		id := work.TaskID
+		if id == "" {
+			id = work.ID
+		}
+		class := classes[work.ID]
+		if prior, seen := tasks[id]; seen && prior != class {
+			class = "mixed"
+		}
+		tasks[id] = class
+	}
+	for _, class := range tasks {
+		receipt.Traceability.Tasks.add(class, 1)
+	}
+	receipt.Traceability.LinesAvailable = !strings.HasPrefix(input.Checkpoint, "design") && len(input.Current.Diff) > 0
+	if !receipt.Traceability.LinesAvailable {
+		return
+	}
+	for _, hunk := range input.Current.Diff {
+		receipt.Traceability.Lines.add(classes[hunk.ID], hunk.Added+hunk.Deleted)
+		lines := &receipt.Growth.Unknown
+		switch hunk.Category {
+		case "product":
+			lines = &receipt.Growth.Product
+		case "test":
+			lines = &receipt.Growth.Test
+		case "mock":
+			lines = &receipt.Growth.Mock
+		case "mixed":
+			lines = &receipt.Growth.Mixed
+		}
+		lines.Added += hunk.Added
+		lines.Deleted += hunk.Deleted
+	}
+	if product := receipt.Growth.Product.Added; product > 0 {
+		ratio := float64(receipt.Growth.Test.Added+receipt.Growth.Mock.Added) / float64(product)
+		receipt.Growth.TestMockToProductAddedRatio = &ratio
+	}
+}
+
+func (counts *ScopeGradeCounts) add(class string, count int) {
+	counts.Total += count
+	switch class {
+	case "direct":
+		counts.Direct += count
+	case "indirect":
+		counts.Indirect += count
+	case "unsupported":
+		counts.Unsupported += count
+	default:
+		counts.MixedUnknown += count
+	}
+}

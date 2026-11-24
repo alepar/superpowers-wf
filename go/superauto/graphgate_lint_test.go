@@ -1,6 +1,7 @@
 package superauto
 
 import (
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -56,7 +57,7 @@ func reachesGate(states []wf.StateView, to string, seen map[string]bool) bool {
 	}
 	s := states[i]
 	switch {
-	case isGraphGate(s):
+	case isGraphGate(s), s.Kind == "compute" && strings.HasPrefix(s.Name, "ScopeGraphReadBack["):
 		return true
 	}
 	// A further writer (the wiring after a filing) passes the gate for both
@@ -67,7 +68,19 @@ func reachesGate(states []wf.StateView, to string, seen map[string]bool) bool {
 		if e.Fallback != "" || e.Class != "" {
 			continue
 		}
-		if !treeWrites(e) || !reachesGate(states, e.To, seen) {
+		if s.Name == "BeadsWire" && e.To == "AmendScopeWiring" {
+			// The bounded grade can return only to the same wiring plan
+			// or stop the amendment. The apply path still reaches the gate.
+			i := slices.IndexFunc(states, func(s wf.StateView) bool { return s.Name == e.To })
+			if i < 0 || len(states[i].Edges) == 0 || slices.ContainsFunc(states[i].Edges, func(edge wf.EdgeView) bool {
+				return treeWrites(edge) || edge.To != s.Name && edge.To != "RedesignUnfiled"
+			}) {
+				return false
+			}
+			continue
+		}
+		checksAmendment := s.Name == "BeadsWire" && e.To == "AmendScopeWireApply"
+		if (!treeWrites(e) && !checksAmendment) || !reachesGate(states, e.To, maps.Clone(seen)) {
 			return false
 		}
 		any = true

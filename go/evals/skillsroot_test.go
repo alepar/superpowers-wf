@@ -1248,12 +1248,13 @@ func writes(s wf.StateView, r runFile) bool {
 }
 
 const (
-	runDir = "{records}/"
-	sddDir = "{records}/sdd/{epic}-plan/"
-	top    = "superauto/"
-	design = top + "super-design/"
-	roast  = design + "super-roast/"
-	code   = top + "super-code/"
+	runDir          = "{records}/"
+	sddDir          = "{records}/sdd/{epic}-plan/"
+	top             = "superauto/"
+	design          = top + "super-design/"
+	localScopeGrade = design + "design-local-s1/scope-grade/"
+	roast           = design + "super-roast/"
+	code            = top + "super-code/"
 )
 
 // runFiles is every file of the run tree the definitions read, with the state
@@ -1293,6 +1294,14 @@ var runFiles = []runFile{
 	{path: runDir + "scopeFilter-round-{round}.txt", producer: top + "ScopeFilter", via: "effect"},
 	{path: runDir + "{slug}-roast-{mode}-{round}-punch-list.txt", producer: top + "PunchProject", via: "argv"},
 	{path: runDir + "{amendRecordStem}.md", producer: design + "redesign-cycle/Started", via: "agent"},
+	{path: runDir + "{amendRecordStem}-scope", producer: design + "redesign-cycle/AmendScopeFreeze", via: "argv"},
+	{path: runDir + "{amendRecordStem}-scope/current.json", producer: design + "redesign-cycle/AmendScopeFreeze", via: "argv", evidence: "{amendRecordStem}-scope"},
+	{path: runDir + "{amendRecordStem}-scope/publication.json", producer: design + "redesign-cycle/AmendScopeSettle", via: "effect"},
+	{path: runDir + "scope-first-final-review.json", producer: code + "ReviewShape", via: "effect"},
+	{path: runDir + "scope-grade/{scopeCandidate}.incomplete.json", producer: localScopeGrade + "scopeGradeCollect", via: "effect"},
+	{path: runDir + "scope-grade/{scopeCandidate}.proceed.json", producer: localScopeGrade + "scopeGradeCollect", via: "effect"},
+	{path: runDir + "scope-grade/{scopeCandidate}.redirect.json", producer: localScopeGrade + "scopeGradeCollect", via: "effect"},
+	{path: runDir + "scope-grade/{scopeCandidate}.stop.json", producer: localScopeGrade + "scopeGradeCollect", via: "effect"},
 	{path: runDir + "review-coverage", optional: true},
 	{path: runDir + "review-coverage/amend-{loop}-{cycle}-{lastGood}.json", producer: design + "redesign-cycle/AmendChecked", via: "effect"},
 	{path: runDir + "review-coverage/amend-{loop}-{cycle}-{lastGood}.json", producer: design + "redesign-cycle/AmendCoverageApproval", via: "effect"},
@@ -1389,6 +1398,7 @@ var runFiles = []runFile{
 	{path: runDir + "suite-receipt.json", producer: top + "ReportSweep", via: "artifact", artifact: "suite-receipt"},
 	{path: runDir + "dropped-nit-close.txt", producer: top + "finish/FinalizeDroppedNits", via: "effect"},
 	{path: runDir + "sweep-repair.json", producer: top + "SweepMeasurementRead", via: "artifact", artifact: "sweep-repair"},
+	{path: runDir + "scope-repair.json", producer: top + "ScopeSettleReplacement", via: "artifact", artifact: "scope-repair.json"},
 	{path: sddDir + "progress.md", producer: code + "DrainedSnapshot", via: "effect", evidence: "{codeProgressPath}"},
 	// The same ledger as superauto spells it (the code-roast settlement reads its merge records).
 	{path: "{records}/sdd/{epicId}-plan/progress.md", producer: code + "DrainedSnapshot", via: "effect", evidence: "{codeProgressPath}"},
