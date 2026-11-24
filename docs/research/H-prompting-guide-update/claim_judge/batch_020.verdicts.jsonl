@@ -1,0 +1,16 @@
+{"claim_id": "7f695bbb42401531", "digest": "2d5fce3c78744451", "verdict": "supported", "reason": "A passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "8c0d4a100839fab3", "digest": "cb5259d2d52201c6", "verdict": "supported", "reason": "A passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "525791cd4f4029bb", "digest": "9a20e6cd2dc5bf34", "verdict": "supported", "reason": "A passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "5a22e386f9562ea3", "digest": "4acdc37015791d82", "verdict": "supported", "reason": "Template snippet reads \"Stop when all fields supported. If evidence unavailable, return [explicit unknown].\"", "model": "claude-sonnet-5-5"}
+{"claim_id": "25bf847500cb5a58", "digest": "69fa38fa53800d94", "verdict": "supported", "reason": "A passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "570df34036983c16", "digest": "6785262f9704a321", "verdict": "supported", "reason": "A passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "464d676c68870259", "digest": "582b19f716ce30f7", "verdict": "supported", "reason": "A passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "abb7c1214b136410", "digest": "8a3acbf39fe1a515", "verdict": "supported", "reason": "A passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "0f7344113570af2e", "digest": "c6351ec8b9a2e605", "verdict": "supported", "reason": "A passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "759ba8c4a5b75190", "digest": "95a32eb51871c71a", "verdict": "supported", "reason": "A passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "bb71f2f844bc81ff", "digest": "84fdf6af71decf80", "verdict": "supported", "reason": "A passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "2b968c4b724e5728", "digest": "b14a16fce6ed9799", "verdict": "supported", "reason": "A passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "5f55142298464a2b", "digest": "396a52a59ffddcf8", "verdict": "supported", "reason": "A passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "e8e7595f408f5c72", "digest": "b8de4bda65d02942", "verdict": "supported", "reason": "A passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "782936776113dce8", "digest": "7a4a8e66fbde5fea", "verdict": "supported", "reason": "A passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "bcc22dc1fe94cd54", "digest": "d84a9ea806dc7661", "verdict": "supported", "reason": "A passage states this directly.", "model": "claude-sonnet-5-5"}

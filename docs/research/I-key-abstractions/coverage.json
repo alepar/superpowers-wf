@@ -1,0 +1,764 @@
+{
+ "schema_version": 1,
+ "question": "How should the 'key abstractions' design stage of an LLM-agent software workflow be reimplemented so it fixes real seams upfront for parallel implementation without inventing abstractions (seams upfront vs YAGNI)?",
+ "initial_facets": [
+  {
+   "id": "F1",
+   "question": "What do empirical studies and foundational/practitioner literature say about deciding abstractions and seams upfront versus letting them emerge (information hiding, deep modules, seams, hexagonal, rule of three, wrong abstraction, evolutionary architecture, ADRs, volatility-based decomposition, design for testability), with empirical evidence separated from opinion?",
+   "priority": "high"
+  },
+  {
+   "id": "F2",
+   "question": "Which seams reliably pay for themselves when placed upfront (external effects, persistence and wire formats, platform differences, pure core vs effects) and which abstractions are usually premature, and what decision tests do authors propose?",
+   "priority": "high"
+  },
+  {
+   "id": "F3",
+   "question": "How do LLM coding agents handle architecture and abstraction decisions: over-engineering or under-structuring, spec-first and interface-first workflows, and which design artefact form (prose, type signatures, tests, diagrams) agents follow most reliably?",
+   "priority": "high"
+  },
+  {
+   "id": "F4",
+   "question": "What do comparable agentic development systems (spec-driven tools, multi-agent frameworks with an architecture or interface step) do at this point, and what is reported to work and to fail?",
+   "priority": "high"
+  },
+  {
+   "id": "F5",
+   "question": "What does evidence say about interface contracts as the coordination mechanism for parallel implementation (human teams and agents), and about the cost of getting them wrong early?",
+   "priority": "high"
+  }
+ ],
+ "facets": [
+  {
+   "id": "F1",
+   "question": "What do empirical studies and foundational/practitioner literature say about deciding abstractions and seams upfront versus letting them emerge (information hiding, deep modules, seams, hexagonal, rule of three, wrong abstraction, evolutionary architecture, ADRs, volatility-based decomposition, design for testability), with empirical evidence separated from opinion?",
+   "priority": "high",
+   "source_types": [
+    "academic",
+    "book",
+    "web"
+   ],
+   "status": "contested",
+   "active": true,
+   "query_ids": [
+    "F1-Q0",
+    "F1-Q1",
+    "F1-Q2",
+    "F1-Q3",
+    "F1-Q4",
+    "F1-Q5",
+    "F1-Q6",
+    "F1-Q7",
+    "F1-Q8",
+    "F1-Q9",
+    "F1-Q10",
+    "F1-Q11",
+    "F1-Q12",
+    "F1-Q13",
+    "F1-Q14"
+   ],
+   "evidence_ids": [
+    "03f2b2e8d3c9f26a",
+    "05895d180032eb36",
+    "06b2fc621aca98c9",
+    "13ce963ac5ff348e",
+    "16822744621711ed",
+    "202a1c7dbd074c32",
+    "2a7427f9bb515bb8",
+    "3b8c63283c641418",
+    "3d713eb22624dec9",
+    "45c10baf79754eea",
+    "4697b436f08a546d",
+    "475ef1579684cb82",
+    "49db5945571f10ce",
+    "4ddbea4bac975fa1",
+    "629eeee1fef49d0a",
+    "65c26d16d02ff332",
+    "7139b78e0cd6d9fe",
+    "7ab537858704f362",
+    "8a3fbd0f14574bcf",
+    "90d0be02c9971e1d",
+    "91a8e074280f6880",
+    "a1fd1bd9dc64b2b0",
+    "a53eac4146fe77fa",
+    "ad839291f054eaa0",
+    "ae7671e14996fd51",
+    "c15a0a460578d787",
+    "c3b8ab3c6d6d460c",
+    "d43fdc9c8047e228",
+    "d7b0c8259c131520",
+    "dac1af0cf54419b2",
+    "f8c07cb98bcc9bcb",
+    "f8f267de5e48504c"
+   ],
+   "contested_positions": [
+    {
+     "position": "Upfront architecture and modular structure reduce later change cost, increasingly with system size",
+     "evidence_ids": [
+      "2a7427f9bb515bb8",
+      "202a1c7dbd074c32",
+      "16822744621711ed",
+      "90d0be02c9971e1d"
+     ]
+    },
+    {
+     "position": "Structure added without a present need costs maintenance effort, and late change is not reliably more expensive",
+     "evidence_ids": [
+      "91a8e074280f6880",
+      "629eeee1fef49d0a",
+      "d43fdc9c8047e228",
+      "4697b436f08a546d",
+      "3b8c63283c641418"
+     ]
+    }
+   ],
+   "counterevidence": "found",
+   "gap_note": "Contested: Boehm's calibrated model and one firm's data favour upfront architecture at scale, while controlled pattern experiments, the interface co-change study and the delayed-issue study show unneeded structure and deferral are often cheap. The positions reconcile on size and on whether the variation is present now. No empirical test of the rule of three, fitness functions or last responsible moment was found.",
+   "scope_change": null
+  },
+  {
+   "id": "F2",
+   "question": "Which seams reliably pay for themselves when placed upfront (external effects, persistence and wire formats, platform differences, pure core vs effects) and which abstractions are usually premature, and what decision tests do authors propose?",
+   "priority": "high",
+   "source_types": [
+    "book",
+    "web",
+    "academic"
+   ],
+   "status": "supported",
+   "active": true,
+   "query_ids": [
+    "F2-Q1",
+    "F2-Q2",
+    "F2-Q3",
+    "F2-Q4",
+    "F2-Q5",
+    "F2-Q6",
+    "F2-Q7",
+    "F2-Q8",
+    "F2-Q9",
+    "F2-Q10",
+    "F2-Q11"
+   ],
+   "evidence_ids": [
+    "09e370e87434dc98",
+    "0ac77e16754cfe4e",
+    "0ebad6a6f0d5134d",
+    "104b867ed6ba0965",
+    "1a9ccab6a1ee9631",
+    "2621ea9e9169eb39",
+    "2f52f20b055227a9",
+    "32e007f4b0cc18e8",
+    "46e944b8f5858c7d",
+    "486d69fba76825c1",
+    "52e170d0b3cd62c3",
+    "577266d09162db04",
+    "58a33b3dd7071751",
+    "78658a56ca88578c",
+    "7f76a75c8771041c",
+    "98a2f25347a5d6bf",
+    "9f30c5583272eab4",
+    "a000615dd0580b73",
+    "a065863b0cee2e1c",
+    "a318321e43a8107b",
+    "a34eaf1141a7c860",
+    "a905c70a6e3644f8",
+    "b2a4021809051378",
+    "c08f34d6fc1955b6",
+    "d2bef83d968aeb8f",
+    "d87ab2c2eba58cfa",
+    "fc093b4d89ef5624",
+    "fdc91ec4dfd2b61b"
+   ],
+   "contested_positions": [],
+   "counterevidence": "found",
+   "gap_note": "Supported mainly by practitioner and vendor guidance plus one empirical mocking study; counterevidence (design damage, mock overuse) found. No controlled study compares upfront effect seams with retrofitted ones.",
+   "scope_change": null
+  },
+  {
+   "id": "F3",
+   "question": "How do LLM coding agents handle architecture and abstraction decisions: over-engineering or under-structuring, spec-first and interface-first workflows, and which design artefact form (prose, type signatures, tests, diagrams) agents follow most reliably?",
+   "priority": "high",
+   "source_types": [
+    "academic",
+    "documentation",
+    "web"
+   ],
+   "status": "contested",
+   "active": true,
+   "query_ids": [
+    "F3-Q1",
+    "F3-Q2",
+    "F3-Q3",
+    "F3-Q4",
+    "F3-Q5",
+    "F3-Q6",
+    "F3-Q7",
+    "F3-Q8",
+    "F3-Q9",
+    "F3-Q10",
+    "F3-Q11",
+    "F3-Q12",
+    "F3-Q13",
+    "F3-Q14",
+    "L-Q1",
+    "L-Q2",
+    "L-Q3",
+    "L-Q4"
+   ],
+   "evidence_ids": [
+    "041d3d311933afb2",
+    "0510be5a17fba6fc",
+    "0671a1724e4c2e8e",
+    "08567199f786513d",
+    "0aaa0de0e7a8d4dd",
+    "23d4df70ef49bf82",
+    "2bfc7ff56652ba2c",
+    "307bf9b5c8cdbebf",
+    "31937e42da1ab741",
+    "3c6f76f2c20319e5",
+    "3e92b7a6e58cc10c",
+    "63c13e7e3f903b47",
+    "6476e9844bd90fa7",
+    "6e9a3783d15991f8",
+    "72db99ade305b75d",
+    "7bc7ccd4bfe7d99c",
+    "8e9598c0e5aac821",
+    "9741965ff4e658e1",
+    "9a30dcbbcc906be7",
+    "9ff15f1d3fb357a3",
+    "a6e97b83a8e21439",
+    "acb450f70e41c973",
+    "b189c2c91cc4f77e",
+    "be3ad4c920fe9b55",
+    "c1facff8ccd6bd8d",
+    "c7c40af0d08507f6",
+    "c9bc2d64b42d0d84",
+    "cd5ca9045e63569c",
+    "cf4ecfc9cb2accce",
+    "d0ddda68e73c3095",
+    "d1b4eb05851ddfbe",
+    "d326975019397fc4",
+    "d361eaa7fe7aedda",
+    "d53f6a2640e143ad",
+    "dfdeaf87033c0f4b",
+    "e1ced41aef4b10f9",
+    "e598e1259bedfdeb",
+    "f2ffba55192ed911",
+    "f46c62cb9360d923",
+    "f66e11ca71cc8a9a",
+    "f7f842990e21897f"
+   ],
+   "contested_positions": [
+    {
+     "position": "Coding agents over-build: extra files, abstractions and out-of-scope work unless told to stay minimal",
+     "evidence_ids": [
+      "f2ffba55192ed911",
+      "9ff15f1d3fb357a3",
+      "9741965ff4e658e1"
+     ]
+    },
+    {
+     "position": "Coding agents under-structure: duplication, God Classes and monoliths without structural constraints",
+     "evidence_ids": [
+      "3e92b7a6e58cc10c",
+      "8e9598c0e5aac821",
+      "3c6f76f2c20319e5",
+      "acb450f70e41c973"
+     ]
+    }
+   ],
+   "counterevidence": "found",
+   "gap_note": "Contested: vendor guidance and a scope benchmark show over-building; smell studies show under-structuring. Both occur; which dominates depends on model, prompt and task size. No study measures unrequested abstractions directly; one such paper was blocked.",
+   "scope_change": null
+  },
+  {
+   "id": "F4",
+   "question": "What do comparable agentic development systems (spec-driven tools, multi-agent frameworks with an architecture or interface step) do at this point, and what is reported to work and to fail?",
+   "priority": "high",
+   "source_types": [
+    "documentation",
+    "academic",
+    "web",
+    "code"
+   ],
+   "status": "supported",
+   "active": true,
+   "query_ids": [
+    "F4-Q1",
+    "F4-Q2",
+    "F4-Q3",
+    "F4-Q4",
+    "F4-Q5",
+    "F4-Q6",
+    "F4-Q7",
+    "F4-Q8",
+    "F4-Q9",
+    "F4-Q10",
+    "F4-Q11",
+    "F4-Q12",
+    "F4-Q13",
+    "F4-Q14"
+   ],
+   "evidence_ids": [
+    "01237f3ba7d875ff",
+    "06c32cc72b45db9b",
+    "0a8ae178ded27437",
+    "0ecfc024e9697f4e",
+    "15320fa765c7f0f9",
+    "1536c477635a4293",
+    "17eb8247a0fd5f14",
+    "1e493882fb38641d",
+    "2414e70da2942ed9",
+    "2ce673d2b5de128d",
+    "30cac75b1f634896",
+    "370ef858cc3ebab3",
+    "3e654bf08dc86751",
+    "40a5e0631254475a",
+    "40c27237638b5de7",
+    "471e719810fc9afb",
+    "488ba344df00c218",
+    "4f8e7bdb01ca4a1e",
+    "544d5ffd6eedc157",
+    "58c743c6c4681351",
+    "5a4dcb38e9ac0a8e",
+    "5c1a898df5a9f6fb",
+    "5e15b29374904834",
+    "745d1ae83f15c3f7",
+    "806436b5c064207c",
+    "8069efc6d5d0a22c",
+    "819cf22b880f9f88",
+    "830bb03be5b4a2c5",
+    "835ee11b745d6d68",
+    "84c46636c193e72e",
+    "89497538b2576141",
+    "899ff96ed6cab539",
+    "89f0d2982fe03455",
+    "8a94bcf242b154f7",
+    "8bac7421e2ee5f0a",
+    "8be01509566d6cf8",
+    "8d9ed408907f4470",
+    "8eccd8424f871d93",
+    "9c38d1d16700a398",
+    "9f412521e6c75afa",
+    "b788dde393424470",
+    "b856cec65c80a26f",
+    "bee97f7a8f29522b",
+    "c0dc0f28d064d034",
+    "c6f2d949edac6d91",
+    "cf8fdbd1f7754652",
+    "d73110fd33d2f2e6",
+    "d8382acde3002feb",
+    "d84872a46a198543",
+    "deda127f93a0579b",
+    "e03f1dc4f4ef5609",
+    "e0b35981047c974f",
+    "e0f79c7f16ba2df1",
+    "e95a94eb437b0b2d",
+    "ec473a8d435a0aa8",
+    "f496d23fa8d6ba37",
+    "ff37012ff8f28a80"
+   ],
+   "contested_positions": [],
+   "counterevidence": "found",
+   "gap_note": "Supported from vendor documentation and a few papers; counterevidence found (heavy spec workflows, simple pipelines competitive). Primary docs for several tools were not fetched.",
+   "scope_change": null
+  },
+  {
+   "id": "F5",
+   "question": "What does evidence say about interface contracts as the coordination mechanism for parallel implementation (human teams and agents), and about the cost of getting them wrong early?",
+   "priority": "high",
+   "source_types": [
+    "academic",
+    "web",
+    "documentation"
+   ],
+   "status": "contested",
+   "active": true,
+   "query_ids": [
+    "F5-Q1",
+    "F5-Q2",
+    "F5-Q3",
+    "F5-Q4",
+    "F5-Q5",
+    "F5-Q6",
+    "F5-Q7",
+    "F5-Q8",
+    "F5-Q9",
+    "F5-Q10",
+    "F5-Q11",
+    "F5-Q12",
+    "F5-Q13",
+    "F5-Q14",
+    "L-Q3"
+   ],
+   "evidence_ids": [
+    "1cca524a0916e23d",
+    "209ae3125fd9d99e",
+    "25914755435916cc",
+    "292408540e7a6932",
+    "3024ac745e5f5630",
+    "4b6944b600eb57ad",
+    "550c898ff75daa58",
+    "56219260d2d65464",
+    "5d6dbda75d3afeea",
+    "5e5b5d5e69f370b0",
+    "63c13e7e3f903b47",
+    "7210093b537c6726",
+    "89a8021963ec75c3",
+    "8aa3c7c0805e9d7e",
+    "91287ad01b229390",
+    "989abb7d82b3e56f",
+    "98a8bc9880203292",
+    "9c77e7820cb7ea10",
+    "9ce5415e80b5a1b3",
+    "aa0f0ccb02ae5934",
+    "ab95b9332d5f8532",
+    "af6413e3df3a819e",
+    "b1fc8ae7b6eb1c1b",
+    "b526d2ce2bc99a28",
+    "cfea3d68bb8d1b07",
+    "d2220b1ceddde209",
+    "d361eaa7fe7aedda",
+    "d54c5915f9aa038c",
+    "d575b262d36d8afe",
+    "d6f2e277656dde51",
+    "dc037d4b37d0e978",
+    "e517ed140c179d95",
+    "fe3da9aacf19687c"
+   ],
+   "contested_positions": [
+    {
+     "position": "Explicit interface specifications are what lets parallel workers integrate",
+     "evidence_ids": [
+      "d6f2e277656dde51",
+      "5d6dbda75d3afeea",
+      "989abb7d82b3e56f",
+      "d575b262d36d8afe",
+      "d361eaa7fe7aedda"
+     ]
+    },
+    {
+     "position": "Specifications alone are insufficient or unnecessary; frequent integration, single-threaded writes or planner-issued tasks coordinate better",
+     "evidence_ids": [
+      "7210093b537c6726",
+      "89a8021963ec75c3",
+      "5e5b5d5e69f370b0",
+      "98a8bc9880203292",
+      "dc037d4b37d0e978"
+     ]
+    }
+   ],
+   "counterevidence": "found",
+   "gap_note": "Contested: specification detail strongly affects multi-agent integration in constructed tasks, but real PR pairs rarely interfere and several write-ups prefer frequent merging or single-writer designs. No study prices a wrong early interface in parallel agent builds.",
+   "scope_change": null
+  }
+ ],
+ "completed_rounds": [
+  {
+   "round": 1,
+   "query_ids": [
+    "F5-Q1",
+    "F5-Q2",
+    "F5-Q3",
+    "F5-Q4",
+    "F5-Q5",
+    "F5-Q6",
+    "F5-Q7",
+    "F5-Q8",
+    "F3-Q1",
+    "F3-Q2",
+    "F3-Q3",
+    "F3-Q4",
+    "F3-Q5",
+    "F3-Q6",
+    "F3-Q7",
+    "F3-Q8",
+    "F4-Q1",
+    "F4-Q2",
+    "F4-Q3",
+    "F4-Q4",
+    "F4-Q5",
+    "F4-Q6",
+    "F4-Q7",
+    "F4-Q8",
+    "F2-Q1",
+    "F2-Q2",
+    "F2-Q3",
+    "F2-Q4",
+    "F2-Q5",
+    "F2-Q6",
+    "F1-Q0",
+    "F1-Q1",
+    "F1-Q2",
+    "F1-Q3",
+    "F1-Q4",
+    "F1-Q5",
+    "F1-Q6",
+    "F1-Q7"
+   ],
+   "families": [
+    "disciplinary",
+    "entity",
+    "literal",
+    "source-specific",
+    "synonym"
+   ],
+   "target_high_priority_facet_ids": [
+    "F1",
+    "F2",
+    "F3",
+    "F4",
+    "F5"
+   ],
+   "new_relevant_source_ids": [
+    "014bb757ba61d8fb",
+    "04b8eb6aceb2875e",
+    "0f7130f1f3dd3518",
+    "15fe8ddeeb5d2b59",
+    "16aed63490dc2748",
+    "1cfd7fdacc18351e",
+    "1e22b1ce9983ad01",
+    "21ad18ff4229ffc4",
+    "26acc4f20e9a6448",
+    "288ade8083b2c392",
+    "2d4a93bd89452372",
+    "3b0934f189b46df0",
+    "3b529f85325578a8",
+    "3cde73258e78ca70",
+    "3fea5085ad0bc272",
+    "40befda3a857a3fd",
+    "4208025611e8d899",
+    "4344399fa750f0a4",
+    "499f551e99ad3181",
+    "6c7ab336cef42098",
+    "8434923f45730e4e",
+    "85dac3f5550871f7",
+    "8adc916348538b66",
+    "8b8b74bdb5b3ac0f",
+    "9128f17e80deff2a",
+    "93870f1cf619337d",
+    "9674175d11a5e150",
+    "9d8eee023d0e4fd5",
+    "9e7d52a4bdb8244d",
+    "a2e9fbf9eabff708",
+    "b4f01b8a3a3a9332",
+    "c1c50697dbe94c0d",
+    "cdff0b9c276516c0",
+    "cfdfad095074f7aa",
+    "d2ed8622dde5741c",
+    "d436f617163b2337",
+    "da45de5646cbbc5b",
+    "e6955152a11a3956",
+    "ef8032e2ac681eec",
+    "f00f8a459b288952",
+    "f23ce3744eebc564",
+    "f8c1590db097a721",
+    "fb6ac09ec3e21f73"
+   ],
+   "material_changes": [
+    {
+     "facet_id": "F1",
+     "kind": "status",
+     "before": "unsearched",
+     "after": "supported"
+    },
+    {
+     "facet_id": "F2",
+     "kind": "status",
+     "before": "unsearched",
+     "after": "supported"
+    },
+    {
+     "facet_id": "F3",
+     "kind": "status",
+     "before": "unsearched",
+     "after": "supported"
+    },
+    {
+     "facet_id": "F4",
+     "kind": "status",
+     "before": "unsearched",
+     "after": "supported"
+    },
+    {
+     "facet_id": "F5",
+     "kind": "status",
+     "before": "unsearched",
+     "after": "supported"
+    }
+   ],
+   "coverage_ready_after": false
+  },
+  {
+   "round": 2,
+   "query_ids": [
+    "F5-Q9",
+    "F5-Q10",
+    "F5-Q11",
+    "F5-Q12",
+    "F5-Q13",
+    "F5-Q14",
+    "F3-Q9",
+    "F3-Q10",
+    "F3-Q11",
+    "F3-Q12",
+    "F3-Q13",
+    "F3-Q14",
+    "F4-Q9",
+    "F4-Q10",
+    "F4-Q11",
+    "F4-Q12",
+    "F4-Q13",
+    "F4-Q14",
+    "F2-Q7",
+    "F2-Q8",
+    "F2-Q9",
+    "F2-Q10",
+    "F2-Q11",
+    "F1-Q8",
+    "F1-Q9",
+    "F1-Q10",
+    "F1-Q11",
+    "F1-Q12",
+    "F1-Q13",
+    "F1-Q14"
+   ],
+   "families": [
+    "counterevidence",
+    "disciplinary",
+    "entity",
+    "literal",
+    "synonym"
+   ],
+   "target_high_priority_facet_ids": [
+    "F1",
+    "F2",
+    "F3",
+    "F4",
+    "F5"
+   ],
+   "new_relevant_source_ids": [
+    "0a78fa6e90092cff",
+    "0c1654845eec2edd",
+    "1f034eb6ac303c27",
+    "2515a5071b87ba3e",
+    "2e17504fc9fe793f",
+    "300f944a86583631",
+    "315b3640dedf2ea5",
+    "332976243f91b91a",
+    "38ca4e406d176f01",
+    "493a729891bdb057",
+    "49df408b2e8262a4",
+    "4a35c7b8ffe85b2b",
+    "507523ef041892a3",
+    "55edc7624f3f8937",
+    "617941c2afc01b5e",
+    "643282b96ef2f98c",
+    "7860c17e74e10190",
+    "7e40aa0f354a6ade",
+    "8884956ecd54ad5e",
+    "8c0ed7394cf6be49",
+    "a56392870169b7a4",
+    "c44f3df33a5ea035",
+    "de02c29beeb748f9",
+    "e15fd5aef307641e",
+    "e98502228d46343e",
+    "ed30392eadf5bbd0",
+    "f55dd0c9b79d929b",
+    "fbb43d1851a3fd8a",
+    "ff96c9fb144d149c"
+   ],
+   "material_changes": [
+    {
+     "facet_id": "F1",
+     "kind": "counterevidence",
+     "before": "unchecked",
+     "after": "found"
+    },
+    {
+     "facet_id": "F2",
+     "kind": "counterevidence",
+     "before": "unchecked",
+     "after": "found"
+    },
+    {
+     "facet_id": "F3",
+     "kind": "counterevidence",
+     "before": "unchecked",
+     "after": "found"
+    },
+    {
+     "facet_id": "F4",
+     "kind": "counterevidence",
+     "before": "unchecked",
+     "after": "found"
+    },
+    {
+     "facet_id": "F5",
+     "kind": "counterevidence",
+     "before": "unchecked",
+     "after": "found"
+    },
+    {
+     "facet_id": "F1",
+     "kind": "status",
+     "before": "supported",
+     "after": "contested"
+    },
+    {
+     "facet_id": "F3",
+     "kind": "status",
+     "before": "supported",
+     "after": "contested"
+    },
+    {
+     "facet_id": "F5",
+     "kind": "status",
+     "before": "supported",
+     "after": "contested"
+    }
+   ],
+   "coverage_ready_after": true
+  },
+  {
+   "round": 3,
+   "query_ids": [
+    "L-Q1",
+    "L-Q2",
+    "L-Q3",
+    "L-Q4"
+   ],
+   "families": [
+    "delta",
+    "entity",
+    "synonym"
+   ],
+   "target_high_priority_facet_ids": [
+    "F3",
+    "F5"
+   ],
+   "new_relevant_source_ids": [
+    "4ebb2984f2924da8",
+    "5e2306a3cada3a37",
+    "d7c589cec57b79dd"
+   ],
+   "material_changes": [],
+   "coverage_ready_after": true
+  }
+ ],
+ "stop": {
+  "reason": "budget-exhausted",
+  "at": "2026-11-22T20:00:02.282202+00:00",
+  "round": 3,
+  "unresolved_high_priority_facet_ids": [],
+  "remaining_gaps": [
+   "No retrieved study measures unrequested abstractions by coding agents directly; one candidate paper was behind a verification wall and one failed to extract.",
+   "No ablation compares prose, type signatures, tests and diagrams as the design artefact handed to agents.",
+   "No study prices a wrong early interface in parallel agent builds; Baldwin and Clark's design-rules text was blocked.",
+   "No empirical test of the rule of three, fitness functions or last responsible moment was found.",
+   "Primary documentation for several comparable tools (OpenSpec, Tessl, Agent OS, Devin, OpenHands, plan modes) was not fetched."
+  ],
+  "basis": "Two worker rounds per facet reached readiness (direct evidence and counterevidence for every high-priority facet). The single lead residual round still added three relevant sources, so saturation is not claimed and retrieval stopped on budget."
+ }
+}

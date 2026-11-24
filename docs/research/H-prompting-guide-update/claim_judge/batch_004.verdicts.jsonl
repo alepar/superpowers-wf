@@ -1,0 +1,16 @@
+{"claim_id": "8d0af3c3fe3dedb9", "digest": "3e98f5108605d53b", "verdict": "supported", "reason": "Skill structure passage: description maximum 1,024 characters.", "model": "claude-sonnet-5-5"}
+{"claim_id": "1d52a93c3a45ddf8", "digest": "f5eb68b08ec0f945", "verdict": "supported", "reason": "Context passage states fresh isolated window; no conversation history, invoked skills, or files read.", "model": "claude-sonnet-5-5"}
+{"claim_id": "c2cec6ae8c993f4e", "digest": "92ffc9b32260c44c", "verdict": "supported", "reason": "Nesting passage states this verbatim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "6ec2510d313aca02", "digest": "22b8da12b5d2f850", "verdict": "supported", "reason": "Descriptions passage: combined descriptions of non-built-in subagents over 15,000 tokens trigger a startup warning.", "model": "claude-sonnet-5-5"}
+{"claim_id": "48122b5353cefd44", "digest": "0aee74f3c647609b", "verdict": "supported", "reason": "Delegation passage recommends phrases like 'use proactively' in the description field.", "model": "claude-sonnet-5-5"}
+{"claim_id": "6038296e94d96eb8", "digest": "e89d2876e86f97da", "verdict": "supported", "reason": "Intro passage states single agent with skills frequently outperformed both designs on quality, often at lower cost and latency.", "model": "claude-sonnet-5-5"}
+{"claim_id": "03022146fb6c77a7", "digest": "42d1edf8f2b72b51", "verdict": "supported", "reason": "'Use them when' list matches the three cases (context bloat, parallel fresh contexts, tool selection or conflicting instructions).", "model": "claude-sonnet-5-5"}
+{"claim_id": "6bb654da04334e6d", "digest": "f09e0a340f89c22d", "verdict": "supported", "reason": "Failure modes passage defines the Frankenprompt as stated.", "model": "claude-sonnet-5-5"}
+{"claim_id": "b8b29cf730e27c99", "digest": "9fd3d1882ef50c30", "verdict": "supported", "reason": "Models more capable passage states this verbatim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "157df3dc4cba7554", "digest": "fb32bf9d1d21bb95", "verdict": "supported", "reason": "Passage: running the app end to end matters more than tests.", "model": "claude-sonnet-5-5"}
+{"claim_id": "051a69635c3e2fa9", "digest": "45d5e8a0dba8258e", "verdict": "supported", "reason": "Failing tests passage states this verbatim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "e816a562e54855b3", "digest": "44197788e4df6196", "verdict": "supported", "reason": "Passage states this verbatim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "adba72f956fd5905", "digest": "1e444a2de803a7e9", "verdict": "supported", "reason": "One reviewer passage states this nearly verbatim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "2acef1d654897f38", "digest": "e0b1bb42160e42ef", "verdict": "supported", "reason": "Passage: rules need cleaning up; test suites, verification steps and .md files only grow if you let them.", "model": "claude-sonnet-5-5"}
+{"claim_id": "4cfae050a31083a6", "digest": "6482abf8d796c45a", "verdict": "supported", "reason": "Choosing passage states this verbatim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "45d2e81df6c026e5", "digest": "a0a2348fa8cfd1a8", "verdict": "supported", "reason": "Subagents passage: 'Put subagents on smaller models'.", "model": "claude-sonnet-5-5"}

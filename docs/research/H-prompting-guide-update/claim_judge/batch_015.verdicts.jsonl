@@ -1,0 +1,16 @@
+{"claim_id": "4ba609c39916e63b", "digest": "dea8487990e82bea", "verdict": "supported", "reason": "Passage \u5341 states single GLM-agent smoke test, behaved as expected, not a statistical benchmark.", "model": "claude-sonnet-5-5"}
+{"claim_id": "5dabd41e28d55697", "digest": "5a899d30c91c7b7c", "verdict": "supported", "reason": "Quote states temporary instructions in prompt, long-lived rules in project-level config files.", "model": "claude-sonnet-5-5"}
+{"claim_id": "36e58517c33ad862", "digest": "b2e6e8cc1b4defd4", "verdict": "supported", "reason": "Quote: for GLM models context management is most important.", "model": "claude-sonnet-5-5"}
+{"claim_id": "aa396b4737a2a431", "digest": "e32f24520083c8ee", "verdict": "supported", "reason": "Quote: model limited to glm-5.", "model": "claude-sonnet-5-5"}
+{"claim_id": "3c93005f83788f74", "digest": "0fac828f6e4ec99b", "verdict": "supported", "reason": "Summary describes drift into repeated tokens until max_tokens for GLM-5.3-Flash.", "model": "claude-sonnet-5-5"}
+{"claim_id": "bad24de52e5f9ef6", "digest": "73aff2311ccea328", "verdict": "supported", "reason": "Quote: with GLM 5.3 parallel tool calls in one step, arguments never reach the tools.", "model": "claude-sonnet-5-5"}
+{"claim_id": "a97315c1c38c7930", "digest": "f0a8e1b21b9740f6", "verdict": "supported", "reason": "Repro steps give the line: make exactly ONE tool call per step; never call tools in parallel.", "model": "claude-sonnet-5-5"}
+{"claim_id": "64520afc1dff4769", "digest": "d1210cea2cd2a523", "verdict": "supported", "reason": "Root cause: reasoning_content contains only ! characters (1800+), content empty.", "model": "claude-sonnet-5-5"}
+{"claim_id": "2eeb465ea40bd856", "digest": "52341112732a57e2", "verdict": "supported", "reason": "Changelog entry: August 26, 2026 qwen3.8-flash.", "model": "claude-sonnet-5-5"}
+{"claim_id": "5d6d0091d5ec04d4", "digest": "23fb2cbf244f0771", "verdict": "supported", "reason": "Intro states Qwen3.8-Flash is official version based on Flash-Next with 1M context by default.", "model": "claude-sonnet-5-5"}
+{"claim_id": "a30a867dec4389fd", "digest": "04e1019839c6d2da", "verdict": "supported", "reason": "Changelog: November 16, 2026 qwen4-max, flagship multimodal model.", "model": "claude-sonnet-5-5"}
+{"claim_id": "a278779aa1b806ff", "digest": "959fab3f2ee916a8", "verdict": "supported", "reason": "Lede: Alibaba launched Qwen4-Max and is keeping its weights closed.", "model": "claude-sonnet-5-5"}
+{"claim_id": "ab560dbb31817987", "digest": "32862e7a95443e18", "verdict": "supported", "reason": "Quote: Flash-Next models operate in thinking mode by default.", "model": "claude-sonnet-5-5"}
+{"claim_id": "2a9e91f396b8fad2", "digest": "55611e8ff1c973a2", "verdict": "supported", "reason": "Quote: thinking controlled via enable_thinking, preserve_thinking, reasoning_effort.", "model": "claude-sonnet-5-5"}
+{"claim_id": "49487e1b8c32a21a", "digest": "39535359465d8db6", "verdict": "supported", "reason": "Example comment: xhigh by default; supported levels xhigh, medium, low.", "model": "claude-sonnet-5-5"}
+{"claim_id": "9aa239410ca70ce3", "digest": "8f3d310a8eb2f7ab", "verdict": "supported", "reason": "Quote: by default retains thinking blocks from all historical messages.", "model": "claude-sonnet-5-5"}

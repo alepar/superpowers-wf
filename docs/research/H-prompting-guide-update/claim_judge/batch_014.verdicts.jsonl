@@ -1,0 +1,16 @@
+{"claim_id": "9e560623f2aa6bf9", "digest": "f3cd1e7554474d62", "verdict": "supported", "reason": "Directly stated in the cited passage.", "model": "claude-sonnet-5-5"}
+{"claim_id": "a6a62e533025d0eb", "digest": "f4d90aab9849c05c", "verdict": "supported", "reason": "Directly stated in the cited passage.", "model": "claude-sonnet-5-5"}
+{"claim_id": "0f85e1a335d954d0", "digest": "0f48a68ea69e588e", "verdict": "supported", "reason": "Directly stated in the cited passage.", "model": "claude-sonnet-5-5"}
+{"claim_id": "756520f954402739", "digest": "5c896627f0b04ae8", "verdict": "supported", "reason": "Directly stated in the cited passage.", "model": "claude-sonnet-5-5"}
+{"claim_id": "46e1bb713eb9a54b", "digest": "29e1b3f11c4bb7ac", "verdict": "supported", "reason": "Directly stated in the cited passage.", "model": "claude-sonnet-5-5"}
+{"claim_id": "0208426cc27a244c", "digest": "e9ec646bb798aefc", "verdict": "supported", "reason": "Passage says local reversible low-risk ops can run directly and the following operations need confirmation or platform permission (list itself truncated).", "model": "claude-sonnet-5-5"}
+{"claim_id": "5024d876cc96421c", "digest": "ef5c63b7e8cde482", "verdict": "supported", "reason": "Directly stated in the cited passage.", "model": "claude-sonnet-5-5"}
+{"claim_id": "7af0491ad8c52653", "digest": "1c22eb8a4827dc77", "verdict": "supported", "reason": "Directly stated in the cited passage.", "model": "claude-sonnet-5-5"}
+{"claim_id": "022ba9e731916968", "digest": "dfa68b0b46ee30f4", "verdict": "supported", "reason": "Directly stated in the cited passage.", "model": "claude-sonnet-5-5"}
+{"claim_id": "e9aabce247ab18d2", "digest": "b84d9c2c4d4b48db", "verdict": "supported", "reason": "Directly stated in the cited passage.", "model": "claude-sonnet-5-5"}
+{"claim_id": "e189a87fc90c57ba", "digest": "bb11ff8a8fd8722c", "verdict": "supported", "reason": "Directly stated in the cited passage.", "model": "claude-sonnet-5-5"}
+{"claim_id": "0de8e16572557eda", "digest": "aad279f5c8404082", "verdict": "supported", "reason": "Directly stated in the cited passage.", "model": "claude-sonnet-5-5"}
+{"claim_id": "e4e4cdb7c7ecbd70", "digest": "7d3bc49de8472579", "verdict": "supported", "reason": "Directly stated in the cited passage.", "model": "claude-sonnet-5-5"}
+{"claim_id": "d2ea5bc5af403a85", "digest": "559f6e0d4cfbab16", "verdict": "supported", "reason": "Directly stated in the cited passage.", "model": "claude-sonnet-5-5"}
+{"claim_id": "1da4e564eb1de480", "digest": "d515e2cc4d1fea21", "verdict": "supported", "reason": "Directly stated in the cited passage.", "model": "claude-sonnet-5-5"}
+{"claim_id": "38407349d010fc3e", "digest": "5392e1dfe1a85f99", "verdict": "supported", "reason": "Directly stated in the cited passage.", "model": "claude-sonnet-5-5"}

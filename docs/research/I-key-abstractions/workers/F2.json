@@ -1,0 +1,965 @@
+{
+ "facet": "F2",
+ "queries": [
+  {
+   "query_id": "F2-Q1",
+   "round": 1,
+   "family": "literal",
+   "mode": "academic",
+   "query": "Spadini To Mock or Not To Mock empirical study mocking practices",
+   "gap": "empirical mocking evidence",
+   "expected_evidence": "empirical mocking evidence",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://sback.it/publications/msr2017b.pdf"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F2-Q2",
+   "round": 1,
+   "family": "literal",
+   "mode": "general",
+   "query": "Software Engineering at Google test doubles prefer real implementations fakes",
+   "gap": "Google guidance",
+   "expected_evidence": "Google guidance",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://abseil.io/resources/swe-book/html/ch13.html",
+    "https://testing.googleblog.com/2024/02/increase-test-fidelity-by-avoiding-mocks.html"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F2-Q3",
+   "round": 1,
+   "family": "entity",
+   "mode": "general",
+   "query": "test-induced design damage DHH",
+   "gap": "counterevidence on testability seams",
+   "expected_evidence": "counterevidence on testability seams",
+   "status": "partial",
+   "error": null,
+   "provider_failures": [
+    {
+     "provider": "jina",
+     "category": "timeout"
+    }
+   ],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://dhh.dk/2014/test-induced-design-damage.html"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F2-Q4",
+   "round": 1,
+   "family": "entity",
+   "mode": "general",
+   "query": "Seemann stable volatile dependencies Dependency Injection",
+   "gap": "decision test",
+   "expected_evidence": "decision test",
+   "status": "partial",
+   "error": null,
+   "provider_failures": [
+    {
+     "provider": "jina",
+     "category": "timeout"
+    }
+   ],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://manning-content.s3.amazonaws.com/download/a/f2d01b6-2110-412b-a928-28604a346847/Seemann2_DE2E_MEAP_V13_ch1.pdf"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F2-Q5",
+   "round": 1,
+   "family": "entity",
+   "mode": "general",
+   "query": "Goodbye Clean Code Dan Abramov",
+   "gap": "premature abstraction",
+   "expected_evidence": "premature abstraction",
+   "status": "partial",
+   "error": null,
+   "provider_failures": [
+    {
+     "provider": "jina",
+     "category": "timeout"
+    }
+   ],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://overreacted.io/goodbye-clean-code/"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F2-Q6",
+   "round": 1,
+   "family": "synonym",
+   "mode": "general",
+   "query": "AHA programming avoid hasty abstractions Kent C. Dodds",
+   "gap": "premature DRY",
+   "expected_evidence": "premature DRY",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://kentcdodds.com/blog/aha-programming"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F2-Q7",
+   "round": 2,
+   "family": "literal",
+   "mode": "general",
+   "query": "Feathers seam definition place where you can alter behavior without editing in that place enabling point",
+   "gap": "seam definition",
+   "expected_evidence": "seam definition",
+   "status": "partial",
+   "error": null,
+   "provider_failures": [
+    {
+     "provider": "jina",
+     "category": "timeout"
+    }
+   ],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://www.informit.com/articles/article.aspx?p=359417&seqNum=3",
+    "https://martinfowler.com/bliki/LegacySeam.html"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F2-Q8",
+   "round": 2,
+   "family": "literal",
+   "mode": "general",
+   "query": "don't mock what you don't own Growing Object-Oriented Software wrap third-party",
+   "gap": "GOOS rule",
+   "expected_evidence": "GOOS rule",
+   "status": "partial",
+   "error": null,
+   "provider_failures": [
+    {
+     "provider": "jina",
+     "category": "timeout"
+    }
+   ],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://testing.googleblog.com/2020/07/testing-on-toilet-dont-mock-types-you.html"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F2-Q9",
+   "round": 2,
+   "family": "synonym",
+   "mode": "general",
+   "query": "Seemann volatile dependency stable dependency definition DI when to use",
+   "gap": "decision test",
+   "expected_evidence": "decision test",
+   "status": "partial",
+   "error": null,
+   "provider_failures": [
+    {
+     "provider": "jina",
+     "category": "timeout"
+    }
+   ],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://manning-content.s3.amazonaws.com/download/a/f2d01b6-2110-412b-a928-28604a346847/Seemann2_DE2E_MEAP_V13_ch1.pdf"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F2-Q10",
+   "round": 2,
+   "family": "counterevidence",
+   "mode": "general",
+   "query": "unnecessary interface abstraction one implementation harmful Ousterhout deep modules",
+   "gap": "interface-count tests",
+   "expected_evidence": "interface-count tests",
+   "status": "partial",
+   "error": null,
+   "provider_failures": [
+    {
+     "provider": "jina",
+     "category": "timeout"
+    }
+   ],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://softengbook.org/articles/deep-modules",
+    "https://blog.ploeh.dk/2010/12/02/Interfacesarenotabstractions/"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F2-Q11",
+   "round": 2,
+   "family": "counterevidence",
+   "mode": "general",
+   "query": "hexagonal architecture over-engineering criticism too many layers",
+   "gap": "counter to ports/adapters",
+   "expected_evidence": "counter to ports/adapters",
+   "status": "partial",
+   "error": null,
+   "provider_failures": [
+    {
+     "provider": "jina",
+     "category": "timeout"
+    }
+   ],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://victorrentea.ro/blog/overengineering-in-onion-hexagonal-architectures/"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  }
+ ],
+ "retrievals": [
+  {
+   "retrieval_id": "F2-R1",
+   "query_id": "F2-Q1",
+   "tool": "search -m extract",
+   "url": "https://sback.it/publications/msr2017b.pdf",
+   "document_key": "https://sback.it/publications/msr2017b.pdf",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F2-R2",
+   "query_id": "F2-Q1",
+   "tool": "search -m extract",
+   "url": "https://abseil.io/resources/swe-book/html/ch13.html",
+   "document_key": "https://abseil.io/resources/swe-book/html/ch13.html",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F2-R3",
+   "query_id": "F2-Q2",
+   "tool": "search -m extract",
+   "url": "https://dhh.dk/2014/test-induced-design-damage.html",
+   "document_key": "https://dhh.dk/2014/test-induced-design-damage.html",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F2-R4",
+   "query_id": "F2-Q2",
+   "tool": "search -m extract",
+   "url": "https://overreacted.io/goodbye-clean-code/",
+   "document_key": "https://overreacted.io/goodbye-clean-code/",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F2-R5",
+   "query_id": "F2-Q3",
+   "tool": "search -m extract",
+   "url": "https://kentcdodds.com/blog/aha-programming",
+   "document_key": "https://kentcdodds.com/blog/aha-programming",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F2-R6",
+   "query_id": "F2-Q3",
+   "tool": "search -m extract",
+   "url": "https://alistair.cockburn.us/hexagonal-architecture/",
+   "document_key": "https://alistair.cockburn.us/hexagonal-architecture/",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F2-R7",
+   "query_id": "F2-Q4",
+   "tool": "search -m extract",
+   "url": "https://go.dev/wiki/CodeReviewComments",
+   "document_key": "https://go.dev/wiki/CodeReviewComments",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F2-R8",
+   "query_id": "F2-Q4",
+   "tool": "search -m extract",
+   "url": "https://go-proverbs.github.io/",
+   "document_key": "https://go-proverbs.github.io/",
+   "status": "retrieved",
+   "content_scope": "partial",
+   "error": "extract returned only the page header, proverb list absent",
+   "error_category": "empty"
+  },
+  {
+   "retrieval_id": "F2-R9",
+   "query_id": "F2-Q5",
+   "tool": "search -m extract",
+   "url": "https://martinfowler.com/bliki/Yagni.html",
+   "document_key": "https://martinfowler.com/bliki/Yagni.html",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F2-R10",
+   "query_id": "F2-Q5",
+   "tool": "search -m extract",
+   "url": "https://www.computerenhance.com/p/semantic-compression",
+   "document_key": "https://www.computerenhance.com/p/semantic-compression",
+   "status": "failed",
+   "content_scope": "none",
+   "error": "extract returned the site index, not the article",
+   "error_category": "empty"
+  },
+  {
+   "retrieval_id": "F2-R11",
+   "query_id": "F2-Q6",
+   "tool": "search -m extract",
+   "url": "https://blog.ploeh.dk/2010/12/02/Interfacesarenotabstractions/",
+   "document_key": "https://blog.ploeh.dk/2010/12/02/Interfacesarenotabstractions/",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F2-R12",
+   "query_id": "F2-Q6",
+   "tool": "search -m extract",
+   "url": "https://www.destroyallsoftware.com/talks/boundaries",
+   "document_key": "https://www.destroyallsoftware.com/talks/boundaries",
+   "status": "retrieved",
+   "content_scope": "partial",
+   "error": null,
+   "error_category": "empty"
+  },
+  {
+   "retrieval_id": "F2-R13",
+   "query_id": "F2-Q7",
+   "tool": "search -m extract",
+   "url": "https://www.informit.com/articles/article.aspx?p=359417&seqNum=3",
+   "document_key": "https://www.informit.com/articles/article.aspx?p=359417&seqNum=3",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F2-R14",
+   "query_id": "F2-Q7",
+   "tool": "search -m extract",
+   "url": "https://testing.googleblog.com/2020/07/testing-on-toilet-dont-mock-types-you.html",
+   "document_key": "https://testing.googleblog.com/2020/07/testing-on-toilet-dont-mock-types-you.html",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F2-R15",
+   "query_id": "F2-Q8",
+   "tool": "search -m extract",
+   "url": "https://victorrentea.ro/blog/overengineering-in-onion-hexagonal-architectures/",
+   "document_key": "https://victorrentea.ro/blog/overengineering-in-onion-hexagonal-architectures/",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F2-R16",
+   "query_id": "F2-Q8",
+   "tool": "search -m extract",
+   "url": "https://softengbook.org/articles/deep-modules",
+   "document_key": "https://softengbook.org/articles/deep-modules",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F2-R17",
+   "query_id": "F2-Q9",
+   "tool": "search -m extract",
+   "url": "https://martinfowler.com/bliki/LegacySeam.html",
+   "document_key": "https://martinfowler.com/bliki/LegacySeam.html",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F2-R18",
+   "query_id": "F2-Q9",
+   "tool": "search -m extract",
+   "url": "https://manning-content.s3.amazonaws.com/download/a/f2d01b6-2110-412b-a928-28604a346847/Seemann2_DE2E_MEAP_V13_ch1.pdf",
+   "document_key": "https://manning-content.s3.amazonaws.com/download/a/f2d01b6-2110-412b-a928-28604a346847/Seemann2_DE2E_MEAP_V13_ch1.pdf",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F2-R19",
+   "query_id": "F2-Q10",
+   "tool": "search -m extract",
+   "url": "https://testing.googleblog.com/2024/02/increase-test-fidelity-by-avoiding-mocks.html",
+   "document_key": "https://testing.googleblog.com/2024/02/increase-test-fidelity-by-avoiding-mocks.html",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F2-R20",
+   "query_id": "F2-Q10",
+   "tool": "search -m extract",
+   "url": "https://www.joelonsoftware.com/2001/04/21/dont-let-architecture-astronauts-scare-you/",
+   "document_key": "https://www.joelonsoftware.com/2001/04/21/dont-let-architecture-astronauts-scare-you/",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  }
+ ],
+ "sources": [
+  {
+   "url": "https://sback.it/publications/msr2017b.pdf",
+   "title": "To Mock or Not To Mock? An Empirical Study on Mocking Practices",
+   "authors": [
+    "Spadini",
+    "Aniche",
+    "Bruntink",
+    "Bacchelli"
+   ],
+   "year": "2017",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "MSR 2017: quantitative analysis of mocking in three OSS systems and one industrial system, interviews and a survey of 105 developers."
+  },
+  {
+   "url": "https://abseil.io/resources/swe-book/html/ch13.html",
+   "title": "Software Engineering at Google, ch.13 Test Doubles",
+   "authors": [
+    "Andrew Trenk"
+   ],
+   "year": "2020",
+   "source_type": "book",
+   "label": "engineering-writeup",
+   "note": "Google practice account; no controlled study."
+  },
+  {
+   "url": "https://dhh.dk/2014/test-induced-design-damage.html",
+   "title": "Test-induced design damage",
+   "authors": [
+    "David Heinemeier Hansson"
+   ],
+   "year": "2014",
+   "source_type": "web",
+   "label": "practitioner-opinion",
+   "note": "Opinion post criticising hexagonal decoupling and TDD-driven indirection."
+  },
+  {
+   "url": "https://overreacted.io/goodbye-clean-code/",
+   "title": "Goodbye, Clean Code",
+   "authors": [
+    "Dan Abramov"
+   ],
+   "year": "2020",
+   "source_type": "web",
+   "label": "practitioner-opinion",
+   "note": "Personal anecdote about a premature DRY refactor."
+  },
+  {
+   "url": "https://kentcdodds.com/blog/aha-programming",
+   "title": "AHA Programming",
+   "authors": [
+    "Kent C. Dodds"
+   ],
+   "year": "2020",
+   "source_type": "web",
+   "label": "practitioner-opinion",
+   "note": "Opinion: avoid hasty abstractions; contrasts DRY and WET."
+  },
+  {
+   "url": "https://alistair.cockburn.us/hexagonal-architecture/",
+   "title": "Hexagonal Architecture (Ports and Adapters)",
+   "authors": [
+    "Alistair Cockburn"
+   ],
+   "year": "2005",
+   "source_type": "web",
+   "label": "foundational",
+   "note": "Original pattern description."
+  },
+  {
+   "url": "https://go.dev/wiki/CodeReviewComments",
+   "title": "Go Code Review Comments",
+   "authors": [
+    "Go project"
+   ],
+   "year": "",
+   "source_type": "documentation",
+   "label": "vendor-guidance",
+   "note": "Official Go wiki style guidance."
+  },
+  {
+   "url": "https://martinfowler.com/bliki/Yagni.html",
+   "title": "Yagni",
+   "authors": [
+    "Martin Fowler"
+   ],
+   "year": "2015",
+   "source_type": "web",
+   "label": "practitioner-opinion",
+   "note": "Cites Kohavi et al. (empirical, secondhand) for the one-third figure."
+  },
+  {
+   "url": "https://blog.ploeh.dk/2010/12/02/Interfacesarenotabstractions/",
+   "title": "Interfaces are not abstractions",
+   "authors": [
+    "Mark Seemann"
+   ],
+   "year": "2010",
+   "source_type": "web",
+   "label": "practitioner-opinion",
+   "note": "Argues 1:1 interface/class pairs violate Reused Abstractions Principle."
+  },
+  {
+   "url": "https://www.informit.com/articles/article.aspx?p=359417&seqNum=3",
+   "title": "Seam Types, Working Effectively with Legacy Code (excerpt)",
+   "authors": [
+    "Michael Feathers"
+   ],
+   "year": "2004",
+   "source_type": "book",
+   "label": "foundational",
+   "note": "Definition of seam and enabling point."
+  },
+  {
+   "url": "https://testing.googleblog.com/2020/07/testing-on-toilet-dont-mock-types-you.html",
+   "title": "Testing on the Toilet: Don't Mock Types You Don't Own",
+   "authors": [
+    "Stefan Kennedy",
+    "Andrew Trenk"
+   ],
+   "year": "2020",
+   "source_type": "web",
+   "label": "vendor-guidance",
+   "note": "Google internal guidance."
+  },
+  {
+   "url": "https://victorrentea.ro/blog/overengineering-in-onion-hexagonal-architectures/",
+   "title": "Overengineering in Onion/Hexagonal Architectures",
+   "authors": [
+    "Victor Rentea"
+   ],
+   "year": "",
+   "source_type": "web",
+   "label": "practitioner-opinion",
+   "note": "Criticism and an interface-existence test."
+  },
+  {
+   "url": "https://softengbook.org/articles/deep-modules",
+   "title": "Modules Should Be Deep",
+   "authors": [
+    "Marco Tulio Valente"
+   ],
+   "year": "",
+   "source_type": "web",
+   "label": "practitioner-opinion",
+   "note": "Secondary summary of Ousterhout's deep-module idea."
+  },
+  {
+   "url": "https://martinfowler.com/bliki/LegacySeam.html",
+   "title": "Legacy Seam",
+   "authors": [
+    "Martin Fowler"
+   ],
+   "year": "2024",
+   "source_type": "web",
+   "label": "foundational",
+   "note": "Fowler summary of Feathers's seam."
+  },
+  {
+   "url": "https://manning-content.s3.amazonaws.com/download/a/f2d01b6-2110-412b-a928-28604a346847/Seemann2_DE2E_MEAP_V13_ch1.pdf",
+   "title": "Dependency Injection Principles, Practices, and Patterns ch.1 (MEAP)",
+   "authors": [
+    "Mark Seemann",
+    "Steven van Deursen"
+   ],
+   "year": "2017",
+   "source_type": "book",
+   "label": "foundational",
+   "note": "Stable vs volatile dependency criteria; MEAP draft."
+  },
+  {
+   "url": "https://testing.googleblog.com/2024/02/increase-test-fidelity-by-avoiding-mocks.html",
+   "title": "Testing on the Toilet: Increase Test Fidelity By Avoiding Mocks",
+   "authors": [
+    "Google Testing Blog"
+   ],
+   "year": "2024",
+   "source_type": "web",
+   "label": "vendor-guidance",
+   "note": "Google guidance."
+  },
+  {
+   "url": "https://www.joelonsoftware.com/2001/04/21/dont-let-architecture-astronauts-scare-you/",
+   "title": "Don't Let Architecture Astronauts Scare You",
+   "authors": [
+    "Joel Spolsky"
+   ],
+   "year": "2001",
+   "source_type": "web",
+   "label": "practitioner-opinion",
+   "note": "Essay."
+  },
+  {
+   "url": "https://www.destroyallsoftware.com/talks/boundaries",
+   "title": "Boundaries (talk page)",
+   "authors": [
+    "Gary Bernhardt"
+   ],
+   "year": "2012",
+   "source_type": "web",
+   "label": "foundational",
+   "note": "Page blurb only: values as boundaries, isolated unit testing; no quotable argument."
+  }
+ ],
+ "passages": [
+  {
+   "url": "https://www.informit.com/articles/article.aspx?p=359417&seqNum=3",
+   "quote": "A seam is a place where you can alter behavior in your program without editing in that place.",
+   "locator": "Seam Types (Feathers, WELC excerpt)",
+   "retrieval_id": "F2-R13",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Feathers defines a seam as a place where behaviour can change without editing in that place, and says every seam has an enabling point.",
+   "stance": "context"
+  },
+  {
+   "url": "https://martinfowler.com/bliki/LegacySeam.html",
+   "quote": "we can use it to break dependencies to simplify testing, insert probes to gain observability, and redirect program flow to new modules as part of legacy displacement.",
+   "locator": "intro",
+   "retrieval_id": "F2-R17",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Fowler's summary of Feathers lists three uses of a seam: simpler testing, observability probes and redirecting flow to new modules.",
+   "stance": "context"
+  },
+  {
+   "url": "https://alistair.cockburn.us/hexagonal-architecture/",
+   "quote": "Allow an application to equally be driven by users, programs, automated test or batch scripts, and to be developed and tested in isolation from its eventual run-time devices and databases.",
+   "locator": "Intent",
+   "retrieval_id": "F2-R6",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Cockburn states the intent of ports and adapters as driving the application equally from users, programs and tests, and isolating it from run-time devices and databases.",
+   "stance": "support"
+  },
+  {
+   "url": "https://manning-content.s3.amazonaws.com/download/a/f2d01b6-2110-412b-a928-28604a346847/Seemann2_DE2E_MEAP_V13_ch1.pdf",
+   "quote": "Introducing Seams into an application is extra work, so you should only do it when it’s necessary.",
+   "locator": "1.3.2 Volatile Dependencies",
+   "retrieval_id": "F2-R18",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Seemann says a seam costs extra work and should be introduced only when needed, namely for volatile dependencies.",
+   "stance": "support"
+  },
+  {
+   "url": "https://manning-content.s3.amazonaws.com/download/a/f2d01b6-2110-412b-a928-28604a346847/Seemann2_DE2E_MEAP_V13_ch1.pdf",
+   "quote": "Other out-of-process resources like message queues, web services, and even the filesystem fall into this category.",
+   "locator": "1.3.2 Volatile Dependencies",
+   "retrieval_id": "F2-R18",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Seemann lists relational databases, queues, web services and the filesystem as volatile dependencies that belong behind a seam.",
+   "stance": "support"
+  },
+  {
+   "url": "https://manning-content.s3.amazonaws.com/download/a/f2d01b6-2110-412b-a928-28604a346847/Seemann2_DE2E_MEAP_V13_ch1.pdf",
+   "quote": "The Dependency contains nondeterministic behavior. This is particularly important in unit tests because all tests must be deterministic.",
+   "locator": "1.3.2 Volatile Dependencies",
+   "retrieval_id": "F2-R18",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Seemann's volatile criteria include nondeterminism, with random numbers and current date or time named as typical sources.",
+   "stance": "support"
+  },
+  {
+   "url": "https://blog.ploeh.dk/2010/12/02/Interfacesarenotabstractions/",
+   "quote": "Having only one implementation of a given interface is a code smell.",
+   "locator": "body",
+   "retrieval_id": "F2-R11",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Seemann (quoting an earlier source) holds that a one-implementation interface is a smell and violates the Reused Abstractions Principle.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://blog.ploeh.dk/2010/12/02/Interfacesarenotabstractions/",
+   "quote": "Interfaces are not abstractions.",
+   "locator": "body",
+   "retrieval_id": "F2-R11",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Seemann argues that programming to an interface does not guarantee coding against an abstraction, since an interface is only a language construct.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://go.dev/wiki/CodeReviewComments",
+   "quote": "Do not define interfaces on the implementor side of an API “for mocking”; instead, design the API so that it can be tested using the public API of the real implementation.",
+   "locator": "Interfaces",
+   "retrieval_id": "F2-R7",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Go Code Review Comments say not to define implementor-side interfaces for mocking.",
+   "stance": "support"
+  },
+  {
+   "url": "https://go.dev/wiki/CodeReviewComments",
+   "quote": "Do not define interfaces before they are used: without a realistic example of usage, it is too difficult to see whether an interface is even necessary, let alone what methods it ought to contain.",
+   "locator": "Interfaces",
+   "retrieval_id": "F2-R7",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Go Code Review Comments say not to define an interface before a realistic use exists.",
+   "stance": "support"
+  },
+  {
+   "url": "https://go.dev/wiki/CodeReviewComments",
+   "quote": "Go interfaces generally belong in the package that uses values of the interface type, not the package that implements those values.",
+   "locator": "Interfaces",
+   "retrieval_id": "F2-R7",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Go Code Review Comments place interfaces in the consumer package; implementers return concrete types.",
+   "stance": "support"
+  },
+  {
+   "url": "https://sback.it/publications/msr2017b.pdf",
+   "quote": "Developers report to frequently mock dependencies that make testing difficult and prefer to not mock classes that encapsulate domain concepts/rules of the system.",
+   "locator": "Abstract",
+   "retrieval_id": "F2-R1",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Spadini et al. interviewed and surveyed developers: they mock dependencies that make testing difficult and avoid mocking domain-rule classes.",
+   "stance": "support"
+  },
+  {
+   "url": "https://sback.it/publications/msr2017b.pdf",
+   "quote": "We observe that Web Services and Databases are the most mocked dependencies. On the other hand, there is no clear trend in Domain objects : numbers show that 36% of them are mocked.",
+   "locator": "RQ1 results",
+   "retrieval_id": "F2-R1",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "In the studied systems (three OSS plus one industrial), web services and databases were the most mocked dependencies and 36% of domain objects were mocked.",
+   "stance": "support"
+  },
+  {
+   "url": "https://sback.it/publications/msr2017b.pdf",
+   "quote": "developers report that maintaining the behavior of the mock compatible with the behavior of original class is hard and that mocking increases the coupling between the test and the production code.",
+   "locator": "Abstract",
+   "retrieval_id": "F2-R1",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Surveyed developers report that keeping mocks in sync with real behaviour is hard and that mocking couples tests to production code.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://abseil.io/resources/swe-book/html/ch13.html",
+   "quote": "At Google, the preference for real implementations developed over time as we saw that overuse of mocking frameworks had a tendency to pollute tests with repetitive code that got out of sync with the real implementation and made refactoring difficult.",
+   "locator": "Ch.13 Test Doubles",
+   "retrieval_id": "F2-R2",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Google reports preferring real implementations because mock overuse produced repetitive test code that drifted from the real implementation and hindered refactoring.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://abseil.io/resources/swe-book/html/ch13.html",
+   "quote": "though these tests were easy to write, we suffered greatly given that they required constant effort to maintain while rarely finding bugs.",
+   "locator": "Ch.13 Test Doubles",
+   "retrieval_id": "F2-R2",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Google reports early mock-framework tests were costly to maintain and rarely found bugs.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://abseil.io/resources/swe-book/html/ch13.html",
+   "quote": "If the codebase isn’t designed with testing in mind and you later decide that tests are needed, it can require a major commitment to refactor the code to support the use of test doubles.",
+   "locator": "Ch.13, Testability",
+   "retrieval_id": "F2-R2",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "The Google chapter warns that retrofitting seams for test doubles into code not designed for testing can need a major refactor.",
+   "stance": "support"
+  },
+  {
+   "url": "https://testing.googleblog.com/2024/02/increase-test-fidelity-by-avoiding-mocks.html",
+   "quote": "When specifying a dependency to use in a test,prefer the highest-fidelity option.",
+   "locator": "Testing on the Toilet 2024",
+   "retrieval_id": "F2-R19",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Google's 2024 testing-blog guidance prefers the highest-fidelity dependency in tests, mocks last.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://testing.googleblog.com/2020/07/testing-on-toilet-dont-mock-types-you.html",
+   "quote": "If you can’t use the real implementation and a fake implementation doesn’t exist (and library owners aren’t able to create one), create a wrapper class that calls the type, and mock this instead.",
+   "locator": "Don't Mock Types You Don't Own",
+   "retrieval_id": "F2-R14",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Google's guidance: prefer real or fake third-party types, and only if neither is feasible wrap the type in an owned class and mock that.",
+   "stance": "support"
+  },
+  {
+   "url": "https://dhh.dk/2014/test-induced-design-damage.html",
+   "quote": "Such damage is defined as changes to your code that either facilitates a) easier test-first, b) speedy tests, or c) unit tests, but does so by harming the clarity of the code through — usually through needless indirection and conceptual overhead.",
+   "locator": "Test-induced design damage",
+   "retrieval_id": "F2-R3",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "DHH defines test-induced design damage as indirection added for testability that harms code clarity, and criticises hexagonal decoupling in Rails.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://overreacted.io/goodbye-clean-code/",
+   "quote": "My code traded the ability to change requirements for reduced duplication, and it was not a good trade.",
+   "locator": "Goodbye, Clean Code",
+   "retrieval_id": "F2-R4",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Abramov describes an abstraction that removed duplication but became harder to change when new special cases arrived.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://kentcdodds.com/blog/aha-programming",
+   "quote": "there was some over-abstraction that was even more harmful than duplication.",
+   "locator": "AHA Programming",
+   "retrieval_id": "F2-R5",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Dodds reports over-abstraction he inherited was more harmful than duplication, motivating AHA over strict DRY or WET.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://martinfowler.com/bliki/Yagni.html",
+   "quote": "Yagni only applies to capabilities built into the software to support a presumptive feature, it does not apply to effort to make the software easier to modify.",
+   "locator": "Yagni",
+   "retrieval_id": "F2-R9",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Fowler restricts YAGNI to presumptive features and exempts effort that makes software easier to change (refactoring, tests, delivery practices).",
+   "stance": "context"
+  },
+  {
+   "url": "https://martinfowler.com/bliki/Yagni.html",
+   "quote": "even with careful up-front analysis, only ⅓ of them improved the metrics they were designed to improve.",
+   "locator": "footnote 3",
+   "retrieval_id": "F2-R9",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Fowler cites Kohavi et al.: of features built and deployed at Microsoft, only a third improved the metrics they targeted.",
+   "stance": "support"
+  },
+  {
+   "url": "https://victorrentea.ro/blog/overengineering-in-onion-hexagonal-architectures/",
+   "quote": "Useless Interfaces** => remove them unless ≥2 implementations or Dependency Inversion",
+   "locator": "Conclusion",
+   "retrieval_id": "F2-R15",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Rentea proposes a three-part decision test for keeping an interface in hexagonal/onion codebases.",
+   "stance": "support"
+  },
+  {
+   "url": "https://victorrentea.ro/blog/overengineering-in-onion-hexagonal-architectures/",
+   "quote": "Applying these architectures ‘by the book’ can lead to overengineering that causes useless development effort and risks and can impede a deep strategical refactoring on a different axis tomorrow.",
+   "locator": "Intro",
+   "retrieval_id": "F2-R15",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Rentea argues that applying concentric architectures by the book causes overengineering.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://softengbook.org/articles/deep-modules",
+   "quote": "In software design, a module is any code element that has both an implementation and an interface.",
+   "locator": "Intro",
+   "retrieval_id": "F2-R16",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Summary of Ousterhout's definition of module (interface plus implementation) on which his deep-module criterion rests.",
+   "stance": "context"
+  },
+  {
+   "url": "https://www.joelonsoftware.com/2001/04/21/dont-let-architecture-astronauts-scare-you/",
+   "quote": "They’re astronauts because they are above the oxygen level,",
+   "locator": "Don't Let Architecture Astronauts Scare You",
+   "retrieval_id": "F2-R20",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Spolsky criticises over-abstract architects who stop producing concrete designs.",
+   "stance": "counter"
+  }
+ ],
+ "counterevidence": "found",
+ "counter_summary": "Opinion: DHH (dhh.dk/2014/test-induced-design-damage.html) says testability-driven indirection harms clarity; Abramov and Dodds say premature abstraction costs more than duplication; Rentea (victorrentea.ro) says hexagonal layering by the book is overengineering and allows interfaces only with 2+ implementations, dependency inversion or a client-library role. Empirical-ish: Spadini et al. developer survey reports mocks are hard to keep compatible and couple tests to code; Google reports early mock overuse produced costly, low-yield tests and now prefers real implementations or fakes. Note Seemann and Google do not oppose seams at volatile external dependencies; they oppose mocking and one-implementation interfaces.",
+ "gaps": [
+  "Go Proverbs text (bigger interface, little copying) not captured: extract returned only the page header; no quote recorded.",
+  "Muratori semantic compression: extract returned the site index, not the article.",
+  "Bernhardt Boundaries: only the talk blurb retrieved, no argument text; no GOOS book text (only Google TOTT on the same rule).",
+  "Cockburn's own criticism of over-application and Kent Beck Test Desiderata, Carmack inlining, DDD anti-corruption layer, repository-pattern critics, Dave Cheney not retrieved (budget).",
+  "Seemann text is a MEAP draft, not final edition; the stable/volatile list was captured only for 4 of its criteria."
+ ],
+ "summary": "EMPIRICAL: Spadini et al. (MSR 2017; 3 OSS + 1 industrial system, interviews, 105-developer survey) found web services and databases are the most mocked dependencies, 36% of domain objects were mocked, developers avoid mocking domain-rule classes, and report mocks are hard to keep consistent and couple tests to code. Fowler cites Kohavi et al.: only one third of built features improved their target metrics (secondhand, general to features, not to abstractions).\nFOUNDATIONAL: Feathers defines a seam as a place to alter behaviour without editing there, with an enabling point; Cockburn's ports and adapters isolates the application from run-time devices and databases and lets tests drive it like users.\nDECISION TESTS (opinion/vendor guidance): Seemann: a seam is extra work, add it only for volatile dependencies: out-of-process resources (database, queue, web service, filesystem), nondeterminism (random, date/time), not-yet-existing or not-installed dependencies, environment setup. Go Code Review Comments: define the interface in the consumer, only once a realistic use exists, never on the implementor side for mocking. Rentea: keep an interface only with 2+ implementations, dependency inversion, or client-library role. Seemann: one-implementation interface is a smell (Reused Abstractions Principle). Google: prefer real, then fake, then wrapper-around-unowned-type with mock; mock last.\nPREMATURE ABSTRACTION (opinion): Abramov's DRY-driven refactor became harder to change; Dodds' AHA (over-abstraction worse than duplication); Spolsky's architecture astronauts; Fowler's Yagni covers presumptive features but exempts changeability-enhancing practice, and suggests imagining the later refactor to test whether to defer.\nCOUNTER: DHH calls testability indirection (hexagonal in Rails) design damage; Google notes retrofitting seams is expensive, which cuts the other way and supports a small number of upfront seams at external effects.\nNet: sources converge on seams at external, nondeterministic or out-of-process effects, and against interfaces without a second implementation or a consumer; they disagree on whether to wrap everything for tests."
+}

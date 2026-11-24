@@ -1,0 +1,16 @@
+{"claim_id": "01a836b0f560e565", "digest": "396ed039cc476315", "verdict": "supported", "reason": "Cited passages state the claim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "aeb8e7687bbe6703", "digest": "8bfc78eea80984a6", "verdict": "supported", "reason": "Cited passages state the claim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "8d12bba20e016e93", "digest": "22088d515e81dad6", "verdict": "supported", "reason": "Cited passages state the claim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "3c930741e834482c", "digest": "7be1f5033f5ca6d9", "verdict": "supported", "reason": "Cited passages state the claim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "0901d0ded5bab804", "digest": "f95682a754431839", "verdict": "supported", "reason": "Cited passages state the claim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "a8510caa81337216", "digest": "98951c06a51db54c", "verdict": "supported", "reason": "Cited passages state the claim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "d0389f7e9166714c", "digest": "dd9b797db31baf34", "verdict": "supported", "reason": "Cited passages state the claim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "62e2529ae009b496", "digest": "c0dc6c1184246d43", "verdict": "supported", "reason": "Cited passages state the claim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "532fe531ddf9db49", "digest": "d94e958b93165a7e", "verdict": "supported", "reason": "Cited passages state the claim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "fb7b1485593364e1", "digest": "d2d77e385c13f491", "verdict": "supported", "reason": "Cited passages state the claim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "0b27179e9c2cb750", "digest": "f3c6a886c8b625f0", "verdict": "partial", "reason": "Passage says directives and dense conditional chains are calibrated for \"this family\"; DeepSeek V4 is not named in the quoted passages.", "model": "claude-sonnet-5-5"}
+{"claim_id": "1b5ec12206773178", "digest": "877c8b82c1349194", "verdict": "supported", "reason": "Cited passages state the claim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "e12fa8dc7269b2b0", "digest": "57fd2520ac85414f", "verdict": "supported", "reason": "Cited passages state the claim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "07877ee0f10dca47", "digest": "591b86a5efff81da", "verdict": "supported", "reason": "Cited passages state the claim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "5b66a91b2f68eaa6", "digest": "c0e4500e64c009c6", "verdict": "supported", "reason": "Cited passages state the claim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "bbdaad4db3a22752", "digest": "398e71acbfa12463", "verdict": "supported", "reason": "Cited passages state the claim.", "model": "claude-sonnet-5-5"}

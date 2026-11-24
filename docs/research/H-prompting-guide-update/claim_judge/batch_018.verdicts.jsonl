@@ -1,0 +1,16 @@
+{"claim_id": "b1bad6cdea2ec26d", "digest": "30b7e538772e8f6d", "verdict": "supported", "reason": "Passages state the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "af175d07306a2ff7", "digest": "fc8f01ba046ef355", "verdict": "supported", "reason": "Passages state the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "de68a581c2e69983", "digest": "b300ce3aa51086dc", "verdict": "supported", "reason": "Passages state the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "2396d4926a539bfb", "digest": "395a5295e66f8efe", "verdict": "partial", "reason": "Passage says it searched for .env files in both cases, but does not mention an agent harness or name the model.", "model": "claude-sonnet-5-5"}
+{"claim_id": "3a24c1b5ddca00f9", "digest": "0faf83d8cbedffe3", "verdict": "supported", "reason": "Passages state the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "7d52d929a07a03d8", "digest": "acd4d2c9edbd09ec", "verdict": "supported", "reason": "Passages state the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "4321739e3ee7795f", "digest": "ab40b0686af304c5", "verdict": "supported", "reason": "Passages state the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "d5f7a46495047761", "digest": "a71c61cab5272995", "verdict": "supported", "reason": "Passages state the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "4e3bf93b93b2a959", "digest": "5e02060372859102", "verdict": "supported", "reason": "Passages state the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "4a7c32900bf86c14", "digest": "71c6c04307bb2065", "verdict": "supported", "reason": "Passages state the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "1819cb019312b125", "digest": "a53f2b5d439dc554", "verdict": "supported", "reason": "Passages state the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "02cbaf6829cb7932", "digest": "7154f45d93358af7", "verdict": "supported", "reason": "Passages state the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "eef52a788954d291", "digest": "cba67690fb69e1d1", "verdict": "supported", "reason": "Passages state the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "a472ee6c8796a5e4", "digest": "9286b08adc5c177e", "verdict": "supported", "reason": "Passages state the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "954f1f6faba9b990", "digest": "6acc3ad1fb305b51", "verdict": "supported", "reason": "Passages state the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "5f7d750cab1978fe", "digest": "a3e1899eb91b4eeb", "verdict": "supported", "reason": "Passages state the claim directly.", "model": "claude-sonnet-5-5"}

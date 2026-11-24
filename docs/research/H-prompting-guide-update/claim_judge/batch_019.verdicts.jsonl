@@ -1,0 +1,16 @@
+{"claim_id": "e0c31be7bf503eed", "digest": "244893b51468e037", "verdict": "supported", "reason": "Cited passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "a4c93283c04566d5", "digest": "be3d1cf5d01d6fad", "verdict": "supported", "reason": "Cited passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "9c1a4543c8930e34", "digest": "2d4d48a73294c4f7", "verdict": "supported", "reason": "Cited passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "9c0bca5b994b5ed2", "digest": "a966bb424c03538c", "verdict": "supported", "reason": "Cited passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "3cd5e60af5620153", "digest": "f41661a92a5e6d99", "verdict": "supported", "reason": "Cited passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "92ac4076e936045a", "digest": "d9e5231be3a20e74", "verdict": "supported", "reason": "Cited passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "f407c2877f6a3ba5", "digest": "9afe988b16d0ce99", "verdict": "supported", "reason": "Cited passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "90a5911d27e39665", "digest": "89a89264cc4dd491", "verdict": "supported", "reason": "Template line \"Remember to think step-by-step before answering.\" present; position as final line not shown but plausible.", "model": "claude-sonnet-5-5"}
+{"claim_id": "f62dc529dea5a2bf", "digest": "043f9b601734d237", "verdict": "supported", "reason": "Cited passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "e59572998594dc36", "digest": "bc17cb561e41c9d1", "verdict": "supported", "reason": "Cited passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "792620dd69492d34", "digest": "9ffef78025047449", "verdict": "supported", "reason": "Cited passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "9797252a4b78eb17", "digest": "fd6cc819a086ec88", "verdict": "supported", "reason": "Cited passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "67508fa53d6a4c85", "digest": "e0e486a6077cea58", "verdict": "supported", "reason": "Cited passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "361ba45a6a934dd7", "digest": "b99b1bd992ab26f1", "verdict": "supported", "reason": "Cited passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "a6f0bcc62bf24f8f", "digest": "d31d38de56333ba1", "verdict": "supported", "reason": "Cited passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "459e7654953e9870", "digest": "c800ba15436eef77", "verdict": "supported", "reason": "Cited passage states this directly.", "model": "claude-sonnet-5-5"}

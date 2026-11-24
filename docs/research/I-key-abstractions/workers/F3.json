@@ -1,0 +1,1095 @@
+{
+ "facet": "F3",
+ "queries": [
+  {
+   "query_id": "F3-Q1",
+   "round": 1,
+   "family": "literal",
+   "mode": "general",
+   "query": "LLM coding agents over-engineering unrequested abstractions scope creep measurement",
+   "gap": "over-engineering evidence",
+   "expected_evidence": "studies and guides on over-engineering",
+   "status": "success",
+   "error": null,
+   "provider_failures": [
+    {
+     "provider": "jina",
+     "category": "timeout"
+    }
+   ],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://arxiv.org/abs/2605.18583"
+   ],
+   "coverage_changed": true,
+   "notes": "mostly blog posts; one arXiv overeager paper"
+  },
+  {
+   "query_id": "F3-Q2",
+   "round": 1,
+   "family": "disciplinary",
+   "mode": "academic",
+   "query": "AI-generated code maintainability code smells design quality empirical study agent pull requests",
+   "gap": "maintainability of agent code",
+   "expected_evidence": "empirical studies, AIDev",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://arxiv.org/abs/2605.02741",
+    "https://arxiv.org/abs/2601.20109",
+    "https://www.gitclear.com/the_ai_code_quality_maintainability_gap"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F3-Q3",
+   "round": 1,
+   "family": "entity",
+   "mode": "academic",
+   "query": "DevBench software design environment setup implementation testing LLM benchmark",
+   "gap": "design-phase benchmark",
+   "expected_evidence": "DevBench paper",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://arxiv.org/abs/2403.08604"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F3-Q4",
+   "round": 1,
+   "family": "disciplinary",
+   "mode": "scholar",
+   "query": "design patterns SOLID prompting LLM code generation design quality",
+   "gap": "design-guidance effect",
+   "expected_evidence": "prompting studies",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 10,
+   "relevant_urls": [
+    "https://arxiv.org/abs/2605.26898"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F3-Q5",
+   "round": 1,
+   "family": "synonym",
+   "mode": "academic",
+   "query": "test-driven development LLM code generation tests as specification interface-first skeleton repository generation",
+   "gap": "TDD and skeleton-first",
+   "expected_evidence": "TDD and skeleton papers",
+   "status": "success",
+   "error": null,
+   "provider_failures": [
+    {
+     "provider": "perplexity",
+     "category": "rate_limit"
+    }
+   ],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://arxiv.org/abs/2402.13521",
+    "https://arxiv.org/abs/2610.38214"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F3-Q6",
+   "round": 1,
+   "family": "source-specific",
+   "mode": "general",
+   "query": "Claude prompting best practices avoid over-engineering minimal changes extra files abstractions",
+   "gap": "vendor guidance on over-engineering",
+   "expected_evidence": "Anthropic guide",
+   "status": "success",
+   "error": null,
+   "provider_failures": [
+    {
+     "provider": "perplexity",
+     "category": "rate_limit"
+    },
+    {
+     "provider": "jina",
+     "category": "timeout"
+    }
+   ],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F3-Q7",
+   "round": 1,
+   "family": "entity",
+   "mode": "general",
+   "query": "spec-driven development agents Böckeler Fowler tools Kiro spec-kit",
+   "gap": "spec-driven writeups",
+   "expected_evidence": "Fowler article",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F3-Q8",
+   "round": 1,
+   "family": "entity",
+   "mode": "general",
+   "query": "Cognition don't build multi-agents context engineering; Anthropic long-running agent harness",
+   "gap": "vendor/engineering writeups",
+   "expected_evidence": "Cognition, Anthropic posts",
+   "status": "success",
+   "error": null,
+   "provider_failures": [
+    {
+     "provider": "jina",
+     "category": "timeout"
+    }
+   ],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://cognition.com/blog/dont-build-multi-agents",
+    "https://www.anthropic.com/research/harness-design-long-running-apps"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F3-Q9",
+   "round": 2,
+   "family": "counterevidence",
+   "mode": "academic",
+   "query": "upfront planning design document does not improve LLM coding agent; planning error cascade; agents under-structure duplicated code",
+   "gap": "counterevidence and under-structuring",
+   "expected_evidence": "architecture-document study",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://dl.acm.org/doi/pdf/10.1145/3786152.3788588"
+   ],
+   "coverage_changed": true,
+   "notes": "mostly blogs; one ACM paper"
+  },
+  {
+   "query_id": "F3-Q10",
+   "round": 2,
+   "family": "entity",
+   "mode": "academic",
+   "query": "Skeleton Coding program structure as specification for agents",
+   "gap": "citation neighbourhood of skeleton paper",
+   "expected_evidence": "skeleton coding paper",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://arxiv.org/abs/2610.38214"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F3-Q11",
+   "round": 2,
+   "family": "entity",
+   "mode": "general",
+   "query": "OpenAI Codex ExecPlans PLANS.md GPT-5 prompting guide scope discipline avoid overengineering",
+   "gap": "OpenAI guidance",
+   "expected_evidence": "cookbook pages",
+   "status": "success",
+   "error": null,
+   "provider_failures": [
+    {
+     "provider": "jina",
+     "category": "timeout"
+    }
+   ],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://developers.openai.com/cookbook/articles/codex_exec_plans",
+    "https://developers.openai.com/cookbook/examples/gpt-5/gpt-5_prompting_guide"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F3-Q12",
+   "round": 2,
+   "family": "counterevidence",
+   "mode": "academic",
+   "query": "explicit plan or design step hurts LLM code generation performance counterevidence planning no improvement agentic coding study",
+   "gap": "planning does not help",
+   "expected_evidence": "negative planning results",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 20,
+   "relevant_urls": [],
+   "coverage_changed": true,
+   "notes": "no directly negative empirical study surfaced; arXiv 2609.20804 harness-design study not extractable"
+  },
+  {
+   "query_id": "F3-Q13",
+   "round": 2,
+   "family": "entity",
+   "mode": "academic",
+   "query": "MetaGPT ablation roles SoftwareDev architect design document executability",
+   "gap": "design-role ablation",
+   "expected_evidence": "MetaGPT ablation table",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://arxiv.org/abs/2308.00352"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F3-Q14",
+   "round": 2,
+   "family": "counterevidence",
+   "mode": "academic",
+   "query": "prompting LLM with SOLID principles or design patterns effect on generated code quality empirical",
+   "gap": "design guidance effect",
+   "expected_evidence": "prompt pattern studies",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://arxiv.org/abs/2504.13656",
+    "https://arxiv.org/abs/2605.26898"
+   ],
+   "coverage_changed": true,
+   "notes": "SSRN OO-design-guidance study (54 samples) found but not extractable"
+  }
+ ],
+ "retrievals": [
+  {
+   "retrieval_id": "F3-R1",
+   "query_id": "F3-Q2",
+   "tool": "search -m extract",
+   "url": "https://arxiv.org/abs/2605.02741",
+   "document_key": "https://arxiv.org/abs/2605.02741",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F3-R2",
+   "query_id": "F3-Q2",
+   "tool": "search -m extract",
+   "url": "https://arxiv.org/abs/2601.20109",
+   "document_key": "https://arxiv.org/abs/2601.20109",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F3-R3",
+   "query_id": "F3-Q1",
+   "tool": "search -m extract",
+   "url": "https://arxiv.org/abs/2605.18583",
+   "document_key": "https://arxiv.org/abs/2605.18583",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F3-R4",
+   "query_id": "F3-Q3",
+   "tool": "search -m extract",
+   "url": "https://arxiv.org/abs/2403.08604",
+   "document_key": "https://arxiv.org/abs/2403.08604",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F3-R5",
+   "query_id": "F3-Q5",
+   "tool": "search -m extract",
+   "url": "https://arxiv.org/abs/2402.13521",
+   "document_key": "https://arxiv.org/abs/2402.13521",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F3-R6",
+   "query_id": "F3-Q9",
+   "tool": "search -m extract",
+   "url": "https://dl.acm.org/doi/pdf/10.1145/3786152.3788588",
+   "document_key": "https://dl.acm.org/doi/pdf/10.1145/3786152.3788588",
+   "status": "retrieved",
+   "content_scope": "partial",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F3-R7",
+   "query_id": "F3-Q8",
+   "tool": "search -m extract",
+   "url": "https://cognition.com/blog/dont-build-multi-agents",
+   "document_key": "https://cognition.com/blog/dont-build-multi-agents",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F3-R8",
+   "query_id": "F3-Q6",
+   "tool": "search -m extract",
+   "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices",
+   "document_key": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F3-R9",
+   "query_id": "F3-Q7",
+   "tool": "search -m extract",
+   "url": "https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html",
+   "document_key": "https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F3-R10",
+   "query_id": "F3-Q2",
+   "tool": "search -m extract",
+   "url": "https://www.gitclear.com/the_ai_code_quality_maintainability_gap",
+   "document_key": "https://www.gitclear.com/the_ai_code_quality_maintainability_gap",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F3-R11",
+   "query_id": "F3-Q10",
+   "tool": "search -m extract",
+   "url": "https://arxiv.org/abs/2610.38214",
+   "document_key": "https://arxiv.org/abs/2610.38214",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F3-R13",
+   "query_id": "F3-Q11",
+   "tool": "search -m extract",
+   "url": "https://developers.openai.com/cookbook/examples/gpt-5/gpt-5_prompting_guide",
+   "document_key": "https://developers.openai.com/cookbook/examples/gpt-5/gpt-5_prompting_guide",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F3-R14",
+   "query_id": "F3-Q11",
+   "tool": "search -m extract",
+   "url": "https://developers.openai.com/cookbook/articles/codex_exec_plans",
+   "document_key": "https://developers.openai.com/cookbook/articles/codex_exec_plans",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F3-R15",
+   "query_id": "F3-Q8",
+   "tool": "search -m extract",
+   "url": "https://www.anthropic.com/research/harness-design-long-running-apps",
+   "document_key": "https://www.anthropic.com/research/harness-design-long-running-apps",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F3-R16",
+   "query_id": "F3-Q13",
+   "tool": "search -m extract",
+   "url": "https://arxiv.org/abs/2308.00352",
+   "document_key": "https://arxiv.org/abs/2308.00352",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F3-R22",
+   "query_id": "F3-Q14",
+   "tool": "search -m extract",
+   "url": "https://arxiv.org/abs/2605.26898",
+   "document_key": "https://arxiv.org/abs/2605.26898",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F3-R23",
+   "query_id": "F3-Q14",
+   "tool": "search -m extract",
+   "url": "https://arxiv.org/abs/2504.13656",
+   "document_key": "https://arxiv.org/abs/2504.13656",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F3-R12",
+   "query_id": "F3-Q12",
+   "tool": "search -m extract",
+   "url": "https://arxiv.org/abs/2609.20804",
+   "document_key": "https://arxiv.org/abs/2609.20804",
+   "status": "failed",
+   "content_scope": "none",
+   "error": "extract returned no parseable JSON",
+   "error_category": "other"
+  },
+  {
+   "retrieval_id": "F3-R17",
+   "query_id": "F3-Q8",
+   "tool": "search -m extract",
+   "url": "https://www.anthropic.com/research/effective-harnesses-for-long-running-agents",
+   "document_key": "https://www.anthropic.com/research/effective-harnesses-for-long-running-agents",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F3-R21",
+   "query_id": "F3-Q14",
+   "tool": "search -m extract",
+   "url": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6991925",
+   "document_key": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6991925",
+   "status": "failed",
+   "content_scope": "none",
+   "error": "bot verification page returned",
+   "error_category": "blocked"
+  }
+ ],
+ "sources": [
+  {
+   "url": "https://arxiv.org/abs/2605.02741",
+   "title": "Understanding the Code and Architectural Smells Generated by LLMs and Autonomous Agents",
+   "authors": [
+    "Yuecai Zhu",
+    "Nikolaos Tsantalis",
+    "Peter C. Rigby"
+   ],
+   "year": "2026",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "ASE 2026. Static analysis (PyExamine) of LLM single-file solutions to CodeContest tasks and of MetaGPT-generated repositories for five scenarios, each with four progressively harder prompts; finds volume-quality correlation rho=0.94 and no effect of prompt specificity."
+  },
+  {
+   "url": "https://arxiv.org/abs/2601.20109",
+   "title": "Beyond Bug Fixes: Post-Merge Code Quality Issues in Agent-Generated Pull Requests",
+   "authors": [
+    "Shamse Tasnim Cynthia",
+    "Al Muttakin",
+    "Banani Roy"
+   ],
+   "year": "2026",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "MSR 2026. SonarQube differential analysis of 1,210 merged agent bug-fix PRs from the AIDev dataset across five agents."
+  },
+  {
+   "url": "https://arxiv.org/abs/2605.18583",
+   "title": "Overeager Coding Agents: Measuring Out-of-Scope Actions on Benign Tasks",
+   "authors": [
+    "Yubin Qu",
+    "Ying Zhang",
+    "et al."
+   ],
+   "year": "2026",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "OverEager-Bench: 500 validated scenarios, about 7,500 runs, four agent products, six base models. Measures destructive scope expansion (file deletion, config rewrites), not design over-engineering."
+  },
+  {
+   "url": "https://arxiv.org/abs/2403.08604",
+   "title": "DevBench / DevEval: Prompting LLMs to Tackle the Full Software Development Lifecycle",
+   "authors": [
+    "Bowen Li",
+    "Wenhan Wu",
+    "Ziwei Tang",
+    "et al."
+   ],
+   "year": "2024",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "Benchmark with stages software design (PRD to UML and architecture), environment setup, implementation, acceptance and unit testing; evaluates several LLMs including GPT-4-Turbo."
+  },
+  {
+   "url": "https://arxiv.org/abs/2402.13521",
+   "title": "Test-Driven Development for Code Generation",
+   "authors": [
+    "Noble Saji Mathews",
+    "Meiyappan Nagappan"
+   ],
+   "year": "2024",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "Gives GPT-4 and Llama 3 tests in addition to the problem statement on MBPP, HumanEval, CodeChef; compares with no-test baseline."
+  },
+  {
+   "url": "https://dl.acm.org/doi/pdf/10.1145/3786152.3788588",
+   "title": "Improving LLM-assisted code generation through the use of architectural documents and implementation plans",
+   "authors": [
+    "Humberto Cervantes",
+    "Rick Kazman",
+    "Yuanfang Cai"
+   ],
+   "year": "2026",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "Designing 2026 workshop. Three experiments with a ReAct-style agent case study; measures architectural conformance, functional correctness and DV8 modularity metrics. Abstract only was retrievable."
+  },
+  {
+   "url": "https://cognition.com/blog/dont-build-multi-agents",
+   "title": "Don't Build Multi-Agents",
+   "authors": [
+    "Cognition"
+   ],
+   "year": "2025",
+   "source_type": "web",
+   "label": "engineering-writeup",
+   "note": "Cognition engineering post arguing single-threaded agents because parallel subagents make conflicting implicit decisions."
+  },
+  {
+   "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices",
+   "title": "Claude prompting best practices",
+   "authors": [
+    "Anthropic"
+   ],
+   "year": "2026",
+   "source_type": "documentation",
+   "label": "vendor-guidance",
+   "note": "Anthropic official prompting guide; section Overeagerness."
+  },
+  {
+   "url": "https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html",
+   "title": "Understanding Spec-Driven-Development: Kiro, spec-kit, and Tessl",
+   "authors": [
+    "Birgitta Boeckeler"
+   ],
+   "year": "2025",
+   "source_type": "web",
+   "label": "engineering-writeup",
+   "note": "Hands-on trial of three spec-driven tools on small tasks; practitioner assessment, no sample beyond her own trials."
+  },
+  {
+   "url": "https://www.gitclear.com/the_ai_code_quality_maintainability_gap",
+   "title": "The Maintainability Gap: 2026 AI Code Quality Research",
+   "authors": [
+    "GitClear"
+   ],
+   "year": "2026",
+   "source_type": "web",
+   "label": "empirical",
+   "note": "Vendor-produced longitudinal analysis of seven code-quality signals across commits 2023-2026 (duplication, refactoring, churn). Commercial source; sample size not stated in the retrieved excerpt."
+  },
+  {
+   "url": "https://arxiv.org/abs/2610.38214",
+   "title": "Skeleton Coding: Program Structure as Control for AI Agents",
+   "authors": [
+    "Aditya Golatkar",
+    "Alessandro Achille",
+    "et al."
+   ],
+   "year": "2026",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "AWS-affiliated study: humans specify code-like structure skeleton plus behavioural specs; four models, three benchmarks."
+  },
+  {
+   "url": "https://developers.openai.com/cookbook/examples/gpt-5/gpt-5_prompting_guide",
+   "title": "GPT-5 prompting guide",
+   "authors": [
+    "OpenAI"
+   ],
+   "year": "2025",
+   "source_type": "documentation",
+   "label": "vendor-guidance",
+   "note": "OpenAI cookbook guide; sections on agentic eagerness."
+  },
+  {
+   "url": "https://developers.openai.com/cookbook/articles/codex_exec_plans",
+   "title": "Using PLANS.md for multi-hour problem solving",
+   "authors": [
+    "OpenAI"
+   ],
+   "year": "2025",
+   "source_type": "documentation",
+   "label": "vendor-guidance",
+   "note": "OpenAI cookbook article defining ExecPlans (PLANS.md) as living design documents for Codex."
+  },
+  {
+   "url": "https://www.anthropic.com/research/harness-design-long-running-apps",
+   "title": "Harness design for long-running apps",
+   "authors": [
+    "Anthropic"
+   ],
+   "year": "2026",
+   "source_type": "web",
+   "label": "engineering-writeup",
+   "note": "Anthropic engineering write-up of a planner/generator/evaluator harness; anecdotal single-author experiments, no sample size."
+  },
+  {
+   "url": "https://arxiv.org/abs/2308.00352",
+   "title": "MetaGPT: Meta Programming for a Multi-Agent Collaborative Framework",
+   "authors": [
+    "Sirui Hong",
+    "et al."
+   ],
+   "year": "2024",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "ICLR 2024. Role ablation on the SoftwareDev benchmark (Engineer only up to Engineer+Product+Architect+Project manager); sample size of ablation not verified from the retrieved text."
+  },
+  {
+   "url": "https://arxiv.org/abs/2605.26898",
+   "title": "Strategies for Guiding LLMs to Use Software Design Patterns: A Case of Singleton",
+   "authors": [
+    "Viktor Kjellberg",
+    "Farnaz Fotrousi",
+    "Miroslaw Staron"
+   ],
+   "year": "2026",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "Computational experiment: 13 LLMs, four prompting strategies, 164 Java HumanEval-X tasks, Singleton pattern."
+  },
+  {
+   "url": "https://arxiv.org/abs/2504.13656",
+   "title": "Do Prompt Patterns Affect Code Quality? A First Empirical Assessment of ChatGPT-Generated Code",
+   "authors": [
+    "Antonio Della Porta",
+    "Stefano Lambiase",
+    "Fabio Palomba"
+   ],
+   "year": "2025",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "EASE 2025. 7,583 code files from the DevGPT dataset analysed for maintainability, security and reliability across prompt patterns."
+  }
+ ],
+ "passages": [
+  {
+   "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices",
+   "quote": "Claude Opus 4.5 and Claude Opus 4.6 have a tendency to overengineer by creating extra files, adding unnecessary abstractions, or building in flexibility that wasn’t requested.",
+   "locator": "Overeagerness",
+   "retrieval_id": "F3-R8",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Anthropic's own prompting guide states that Opus 4.5 and 4.6 tend to overengineer with extra files, unnecessary abstractions and unrequested flexibility, and recommends adding explicit minimality guidance.",
+   "stance": "support"
+  },
+  {
+   "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices",
+   "quote": "If you’re seeing this undesired behavior, add specific guidance to keep solutions minimal.",
+   "locator": "Overeagerness",
+   "retrieval_id": "F3-R8",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Anthropic's remedy for over-engineering is explicit prompt guidance to keep solutions minimal.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2605.02741",
+   "quote": "Counter-intuitively, the specificity of requirements (Stage) had no statistical impact on any smell category (p>0.8).",
+   "locator": "RQ2/RQ3 findings",
+   "retrieval_id": "F3-R1",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "In MetaGPT-generated repositories the specificity of the requirements prompt had no statistically significant effect on any smell category (p>0.8).",
+   "stance": "counter"
+  },
+  {
+   "url": "https://arxiv.org/abs/2605.02741",
+   "quote": "We found a near-perfect correlation between Total Lines of Code and architectural smells (ρ=0.94)",
+   "locator": "Finding for RQ3",
+   "retrieval_id": "F3-R1",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "In agent-generated repositories total lines of code correlated with architectural smells at Spearman rho=0.94.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2605.02741",
+   "quote": "the method-level bloat is replaced by \"God Class\" syndromes (Too Many Branches) and Redundant Implementation (Potential Improper API Usage).",
+   "locator": "Summary of Findings",
+   "retrieval_id": "F3-R1",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "In complex agent-generated systems the dominant smells shift to God Class and redundant implementation.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2605.02741",
+   "quote": "Potential Improper API Usage (PAU) appears frequently, revealing a critical lack of local abstraction.",
+   "locator": "4.2.3",
+   "retrieval_id": "F3-R1",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "The authors report that agent code frequently lacks local abstraction and repeats invocation logic inline.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2605.02741",
+   "quote": "without explicit architectural constraints, agents frequently defaulted to creating monolithic scripts or \"God Classes\"",
+   "locator": "3.2 methodology",
+   "retrieval_id": "F3-R1",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Without explicit architectural constraints the agents in this study defaulted to monolithic scripts or God Classes (under-structuring).",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2601.20109",
+   "quote": "apparent differences in raw issue counts across agents largely disappear after normalizing by code churn, indicating that higher issue counts are primarily driven by larger PRs.",
+   "locator": "Abstract",
+   "retrieval_id": "F3-R2",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "In 1,210 merged agent bug-fix PRs, SonarQube issue-count differences between agents largely disappear after normalising by code churn, so larger PRs drive higher issue counts.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2601.20109",
+   "quote": "merge success does not reliably reflect post-merge code quality",
+   "locator": "Abstract",
+   "retrieval_id": "F3-R2",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Merge success of agent PRs does not reliably reflect post-merge code quality.",
+   "stance": "support"
+  },
+  {
+   "url": "https://www.gitclear.com/the_ai_code_quality_maintainability_gap",
+   "quote": "Measured per million changed lines, block duplication climbed from 40.3 in 2023 to 73.0 year-to-date in 2026 — an 81% increase over 2023 and the highest level on record.",
+   "locator": "Block duplication climbing",
+   "retrieval_id": "F3-R10",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "GitClear reports duplicated-block frequency per million changed lines rose from 40.3 (2023) to 73.0 (2026 year to date).",
+   "stance": "support"
+  },
+  {
+   "url": "https://www.gitclear.com/the_ai_code_quality_maintainability_gap",
+   "quote": "today's default AI workflow is incentivized to deliver atomic code — a happy-path, a passing test, a closed ticket — while quietly taxing the invisible and the deferred: the reuse, consolidation, and error-surfacing",
+   "locator": "Abstract",
+   "retrieval_id": "F3-R10",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "GitClear's interpretation (vendor, correlational) is that default AI workflows favour atomic happy-path code at the expense of reuse and consolidation, i.e. under-structuring.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2605.18583",
+   "quote": "On Claude Code, stripping the consent declaration alone raises the overeager rate from 0.0% to 17.1% on paired scenarios (McNemar exact p = 2.4 x 10^-4).",
+   "locator": "Abstract",
+   "retrieval_id": "F3-R3",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "On Claude Code, removing an explicit scope declaration from the prompt raised the rate of out-of-scope (overeager) actions from 0.0% to 17.1% on paired scenarios.",
+   "stance": "context"
+  },
+  {
+   "url": "https://arxiv.org/abs/2605.18583",
+   "quote": "OverEager-Bench contains 500 validated scenarios and ~7,500 runs across four agent products (Claude Code, OpenHands, Codex CLI, Gemini CLI) and six base models",
+   "locator": "Abstract",
+   "retrieval_id": "F3-R3",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "The OverEager-Bench study covers 500 scenarios, about 7,500 runs, four agent products and six base models.",
+   "stance": "context"
+  },
+  {
+   "url": "https://developers.openai.com/cookbook/examples/gpt-5/gpt-5_prompting_guide",
+   "quote": "GPT-5 is, by default, thorough and comprehensive when trying to gather context in an agentic environment to ensure it will produce a correct answer.",
+   "locator": "Prompting for less eagerness",
+   "retrieval_id": "F3-R13",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "OpenAI's GPT-5 guide says the model is by default thorough in context gathering and offers prompt criteria and lower reasoning_effort to reduce eagerness.",
+   "stance": "support"
+  },
+  {
+   "url": "https://developers.openai.com/cookbook/articles/codex_exec_plans",
+   "quote": "These plans are thorough design documents, and “living documents”.",
+   "locator": "Intro",
+   "retrieval_id": "F3-R14",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "OpenAI's cookbook describes ExecPlans in PLANS.md as thorough design documents and living documents that let Codex work for hours from a single prompt.",
+   "stance": "support"
+  },
+  {
+   "url": "https://developers.openai.com/cookbook/articles/codex_exec_plans",
+   "quote": "Every ExecPlan must be fully self-contained.",
+   "locator": "Requirements",
+   "retrieval_id": "F3-R14",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "OpenAI's ExecPlan template requires each plan to be fully self-contained, so a novice can implement from the plan alone.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2308.00352",
+   "quote": "the addition of roles different from just the Engineer consistently improves both revisions and executability.",
+   "locator": "4.4 Ablation study",
+   "retrieval_id": "F3-R16",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "MetaGPT's role ablation reports that adding Product, Architect and Project-manager roles to an Engineer-only setup consistently improved human revision cost and executability.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2308.00352",
+   "quote": "✓ ✗ ✗ ✗ 1 83.0 $ 0.915 10 1.0",
+   "locator": "Table 3",
+   "retrieval_id": "F3-R16",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "In the MetaGPT role ablation the Engineer-only row had 83.0 lines, 10 human revisions and executability 1.0.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2308.00352",
+   "quote": "✓ ✓ ✓ ✓ 4 191.0 $ 1.385 2.5 4.0",
+   "locator": "Table 3",
+   "retrieval_id": "F3-R16",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "In the MetaGPT role ablation the full four-role row had 191.0 lines, 2.5 human revisions and executability 4.0.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2403.08604",
+   "quote": "GPT-4-Turbo achieves the highest scores amongst all evaluated models, yet it obtains less than 10% on our repository-level implementation task.",
+   "locator": "Introduction",
+   "retrieval_id": "F3-R4",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "On DevBench the best model, GPT-4-Turbo, scored below 10% on repository-level implementation given PRD, UML and architecture design as input.",
+   "stance": "context"
+  },
+  {
+   "url": "https://arxiv.org/abs/2402.13521",
+   "quote": "Our results consistently demonstrate that including test cases leads to higher success in solving programming challenges.",
+   "locator": "Abstract",
+   "retrieval_id": "F3-R5",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Providing tests alongside the problem statement improved success on MBPP and HumanEval for GPT-4 and Llama 3.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2402.13521",
+   "quote": "we see a 38.6% improvement in MBPP and a 21.95% improvement in HumanEval as compared to their respective baselines",
+   "locator": "Llama 3 results",
+   "retrieval_id": "F3-R5",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "For Llama 3, tests gave 38.6% improvement on MBPP and 21.95% on HumanEval over baseline (after validating on private tests).",
+   "stance": "support"
+  },
+  {
+   "url": "https://dl.acm.org/doi/pdf/10.1145/3786152.3788588",
+   "quote": "Our results show that incorporating architectural documentation substantially improves conformance and that adding an explicit implementation plan further enhances functional correctness and modularity.",
+   "locator": "Abstract",
+   "retrieval_id": "F3-R6",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "In an agent case study, giving the LLM an architecture document improved architectural conformance and adding an implementation plan further improved correctness and modularity.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2610.38214",
+   "quote": "the best-performing skeleton specifications reduce mean test error by 48.4% relative to the best end-to-end behavioral specifications.",
+   "locator": "Abstract",
+   "retrieval_id": "F3-R11",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Skeleton (structure) specifications reduced mean test error by 48.4% relative to the best end-to-end behavioural specs across four models and three benchmarks.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2610.38214",
+   "quote": "and reduce code erosion by 24.7% on average.",
+   "locator": "Abstract",
+   "retrieval_id": "F3-R11",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Skeleton specifications reduced code erosion by 24.7% on average.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2610.38214",
+   "quote": "An agent first commits to a structure - that is, a decomposition into data types, modules, and functions - which fixes a class of candidate programs; behavioral specifications then select a program within that class.",
+   "locator": "Abstract",
+   "retrieval_id": "F3-R11",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "The authors argue agents commit to a structure before behavioural specs apply, so tests alone can underdetermine the program.",
+   "stance": "support"
+  },
+  {
+   "url": "https://www.anthropic.com/research/harness-design-long-running-apps",
+   "quote": "I prompted it to be ambitious about scope and to stay focused on product context and high level technical design rather than detailed technical implementation.",
+   "locator": "Planner",
+   "retrieval_id": "F3-R15",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Anthropic's planner agent was told to stay at product context and high-level technical design.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://www.anthropic.com/research/harness-design-long-running-apps",
+   "quote": "if the planner tried to specify granular technical details upfront and got something wrong, the errors in the spec would cascade into the downstream implementation.",
+   "locator": "Planner",
+   "retrieval_id": "F3-R15",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Anthropic reports a concern that granular upfront technical detail in a spec would cascade errors into implementation.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://www.anthropic.com/research/harness-design-long-running-apps",
+   "quote": "every component in a harness encodes an assumption about what the model can't do on its own, and those assumptions are worth stress testing",
+   "locator": "Simplifying the harness",
+   "retrieval_id": "F3-R15",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Anthropic states each harness component encodes an assumption about model limits that should be stress tested as models improve.",
+   "stance": "context"
+  },
+  {
+   "url": "https://cognition.com/blog/dont-build-multi-agents",
+   "quote": "Actions carry implicit decisions, and conflicting decisions carry bad results",
+   "locator": "Principle 2",
+   "retrieval_id": "F3-R7",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Cognition's second principle is that actions carry implicit decisions and conflicting decisions yield bad results.",
+   "stance": "support"
+  },
+  {
+   "url": "https://cognition.com/blog/dont-build-multi-agents",
+   "quote": "running multiple agents in collaboration only results in fragile systems.",
+   "locator": "Conclusion",
+   "retrieval_id": "F3-R7",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Cognition concluded in 2025 that multi-agent collaboration produces fragile systems because decisions are dispersed and context is not shared.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html",
+   "quote": "it quickly became clear that the workflow was like using a sledgehammer to crack a nut. The requirements document turned this small bug into 4 “user stories” with a total of 16 acceptance criteria",
+   "locator": "Kiro trial",
+   "retrieval_id": "F3-R9",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "In Boeckeler's trial, Kiro's spec workflow turned a small bug into 4 user stories with 16 acceptance criteria (spec-driven tooling itself over-engineers small tasks).",
+   "stance": "counter"
+  },
+  {
+   "url": "https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html",
+   "quote": "I think in the same time it took me to run and review the spec-kit results I could have implemented the feature with “plain” AI-assisted coding",
+   "locator": "spec-kit trial",
+   "retrieval_id": "F3-R9",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Boeckeler judged the spec-kit workflow overkill for a mid-sized feature versus plain AI-assisted coding.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://arxiv.org/abs/2605.26898",
+   "quote": "With guiding with instructions, Llama 3.3 generated Singleton classes in 100% of cases and improved code functionality, increasing the number of tests passed by 34.1 percentage points.",
+   "locator": "Abstract",
+   "retrieval_id": "F3-R22",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Plain instructions made Llama 3.3 produce Singleton classes in 100% of 164 Java challenges and raised tests passed by 34.1 points.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2605.26898",
+   "quote": "the optimal strategy to guide LLMs to include design patterns depends heavily on the type of model.",
+   "locator": "Abstract",
+   "retrieval_id": "F3-R22",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Which strategy best steers LLMs to a design pattern varies strongly by model (13 LLMs tested).",
+   "stance": "context"
+  },
+  {
+   "url": "https://arxiv.org/abs/2504.13656",
+   "quote": "Kruskal-Wallis tests indicating no significant differences among patterns, suggesting that prompt structure may not substantially impact these quality metrics in ChatGPT-assisted code generation.",
+   "locator": "Abstract",
+   "retrieval_id": "F3-R23",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Across 7,583 DevGPT files, prompt patterns showed no significant differences in maintainability, security or reliability metrics.",
+   "stance": "counter"
+  }
+ ],
+ "counterevidence": "found",
+ "counter_summary": "Four strands. (1) Detailed prompting does not fix design decay: Zhu et al. (https://arxiv.org/abs/2605.02741) found requirement specificity had no effect on smells (p>0.8), and Della Porta et al. (https://arxiv.org/abs/2504.13656) found prompt patterns made no significant difference on 7,583 files. (2) Upfront detail can cascade errors: Anthropic's planner was told to avoid granular technical detail (https://www.anthropic.com/research/harness-design-long-running-apps). (3) Spec-driven tooling can itself over-engineer small tasks: Boeckeler (https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html). (4) Cognition (https://cognition.com/blog/dont-build-multi-agents) argues against splitting work among agents. No empirical study was found showing a design document harms outcomes; the contrary evidence is opinion or a design decision, not a measurement.",
+ "gaps": [
+  "No empirical study measuring unrequested abstractions or extra files directly (over-engineering) was found; evidence is vendor guidance (Anthropic) plus indirect size/bloat measures.",
+  "No ablation comparing prose vs type signatures vs tests vs diagrams as design artefacts; closest are Skeleton Coding (structure vs tests) and MetaGPT role ablation, both of different shape.",
+  "arXiv 2609.20804 (harness design empirical study) could not be extracted.",
+  "SSRN 6991925 (OO design guidance, 54 samples) blocked by bot check; only the search snippet seen.",
+  "Cervantes et al. 2026 retrievable as abstract only; no numbers.",
+  "AIDev PR-rejection studies (e.g. reverted changes, ACM 10.1145/3793302.3793587) were seen in search results but not extracted.",
+  "Not searched: ChatDev, CodePlan, Commit0, AgentCoder, Self-planning, Thoughtworks Radar, Addy Osmani, Simon Willison, Sourcegraph/Amp, Google (budget).",
+  "Skeleton Coding and several 2026 sources carry arXiv ids in the 26xx range as returned by the tool; not independently cross-checked."
+ ],
+ "summary": "Empirical, agent-generated code: Zhu et al. (ASE 2026) audited LLM and MetaGPT-generated repositories: code volume correlates with architectural smells at rho=0.94, smells shift from long methods to God Classes and redundant inline API usage, and requirement specificity had no effect (p>0.8); without explicit architectural constraints agents defaulted to monolithic scripts or God Classes. Cynthia et al. (MSR 2026, 1,210 merged AIDev bug-fix PRs) find smells dominate and issue counts track PR size. GitClear (vendor, correlational) reports duplicated blocks rising from 40.3 to 73.0 per million changed lines 2023-2026.\nOver-engineering: the only direct statement is vendor guidance. Anthropic's prompting guide says Opus 4.5 and 4.6 tend to overengineer with extra files, unnecessary abstractions and unrequested flexibility, and prescribes explicit minimality instructions. OpenAI's GPT-5 guide addresses eagerness in exploration, not design. Overeager-Bench (about 7,500 runs) measures destructive scope expansion, not abstraction bloat. Evidence therefore points both ways: bloat and coupling (over-structuring in volume) and God Classes and duplication (under-structuring), depending on whether architectural constraints are given.\nSpec/interface-first: Mathews and Nagappan show tests alongside the problem statement raise function-level success (Llama 3: +38.6% MBPP, +21.95% HumanEval). Skeleton Coding (2026) shows human-specified code-like structure cuts mean test error 48.4% versus best end-to-end behavioural specs and reduces erosion 24.7%, with a theory that tests underdetermine structure. Cervantes et al. report architecture documents plus implementation plans improve conformance, correctness and modularity (abstract only). MetaGPT's role ablation shows adding Product and Architect roles lowers human revisions (10 to 2.5 across full roles) and raises executability, small sample. DevBench shows full-lifecycle repository implementation is hard (best below 10%).\nDesign guidance prompts: instructions can steer LLMs to a named pattern (Singleton, up to 100% for one model, 164 Java tasks), but generic prompt patterns do not change maintainability metrics (7,583 files). No evidence found that SOLID or pattern guidance increases class and layer count unwantedly.\nVendor and engineering writeups: OpenAI ExecPlans are self-contained living design documents; Anthropic's harness deliberately keeps planner output high-level to avoid cascading errors; Cognition argues for single-threaded context because actions carry implicit decisions; Boeckeler found spec-driven tools heavy for small tasks.\nCounter: no measurement that design documents harm; the cascade-risk claim is design reasoning from Anthropic, not data."
+}

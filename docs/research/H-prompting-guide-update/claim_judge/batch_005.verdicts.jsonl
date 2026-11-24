@@ -1,0 +1,16 @@
+{"claim_id": "bea6d82e8a4461a9", "digest": "fa086aef67921f00", "verdict": "supported", "reason": "A verbatim passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "5b99eb710a5ff605", "digest": "6e1c8ba912eec1be", "verdict": "supported", "reason": "A verbatim passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "7bfaf0f65142de05", "digest": "ce831a74d433fb03", "verdict": "supported", "reason": "A verbatim passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "285056201deef3f6", "digest": "4732794ae389e77d", "verdict": "supported", "reason": "A verbatim passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "8c1c8c8c51be1381", "digest": "1d99bb83399c6366", "verdict": "supported", "reason": "A verbatim passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "ec22b7defd5d1e95", "digest": "1cf84289982cc102", "verdict": "supported", "reason": "GPT-6 lead passage matches; \"earlier framing\" is a relative comparison the passages do not contradict.", "model": "claude-sonnet-5-5"}
+{"claim_id": "703acef6122d4206", "digest": "c3cf31bf7952d595", "verdict": "supported", "reason": "A verbatim passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "7d80cc2e04ac55f8", "digest": "65476010dd78bb51", "verdict": "supported", "reason": "A verbatim passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "b8bb2c3f19c6efd1", "digest": "82a1009ffb246afb", "verdict": "supported", "reason": "A verbatim passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "8965c15eb9a6fc98", "digest": "0fd346b9c1a11d11", "verdict": "supported", "reason": "A verbatim passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "ca192344a99c55bc", "digest": "3c57f3ef12aaf28f", "verdict": "supported", "reason": "A verbatim passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "c492e7d7d9f9b9ea", "digest": "ea3324bcdd5c977d", "verdict": "supported", "reason": "A verbatim passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "529c68b300bc144a", "digest": "180650374e1c199f", "verdict": "supported", "reason": "A verbatim passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "99db57d16b11b7ce", "digest": "4a4205fe3ab5b482", "verdict": "supported", "reason": "A verbatim passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "ab0afb317ae27481", "digest": "886137be0caf1811", "verdict": "supported", "reason": "A verbatim passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "26340b2066b1f2c4", "digest": "ee7ad96d92d3823d", "verdict": "supported", "reason": "A verbatim passage states this directly.", "model": "claude-sonnet-5-5"}

@@ -1,0 +1,246 @@
+{
+  "version": "1",
+  "status": "partial_success",
+  "query": "empirical study premature abstraction speculative generality refactoring cost change-proneness",
+  "mode": "general",
+  "results": [
+    {
+      "title": "Analyzing the ripple effects of refactoring | Empirical Software Engineering | Springer Nature Link",
+      "url": "https://link.springer.com/article/10.1007/s10664-025-10801-3",
+      "snippet": "Developers continuously contribute to software projects by implementing or maintaining new features. Each software entity, therefore, is subject to change. <strong>The likelihood of changing a software entity is commonly referred to as change proneness</strong> ...\nEmpirical Software Engineering - Short development cycles and continuous delivery pressure often push developers toward expedients that lead to poor design and hard-to-maintain systems. A common...\nThe state-of-the-art focus is on th…",
+      "source": "brave",
+      "published": "2026-05-07T00:00:00.000Z",
+      "extra": {
+        "also_found_by": [
+          "exa",
+          "kagi",
+          "serper",
+          "tavily"
+        ]
+      }
+    },
+    {
+      "title": "An Exploratory Study of the Impact of Code Smells on Software Change- ...",
+      "url": "https://swat.polymtl.ca/~foutsekh/docs/TechReport.pdf",
+      "snippet": "by F Khomh · Cited by 442 — In this <strong>study</strong> we focused on the following code smells: AbstractClass: This code smell is characteristic of the <strong>Speculative</strong> <strong>Generality</strong> Antipattern. This odor ...",
+      "source": "kagi",
+      "extra": {
+        "also_found_by": [
+          "perplexity",
+          "serper",
+          "tavily"
+        ]
+      }
+    },
+    {
+      "title": "Speculative Generality",
+      "url": "https://refactoring.guru/smells/speculative-generality",
+      "snippet": "For removing unused abstract classes, try Collapse Hierarchy. · Unnecessary delegation of functionality to another class can be eliminated via Inline Class. ... <strong>Speculative</strong> <strong>Generality</strong> Signs and Symptoms There’s an unused class, method, field or parameter. Reasons for the Problem Sometimes code is created “just in case” to support anticipated future features that never get implemented. As a result, code becomes hard to understand and support. Treatment For remov…",
+      "source": "kagi",
+      "extra": {
+        "also_found_by": [
+          "serper",
+          "tavily"
+        ]
+      }
+    },
+    {
+      "title": "Speculative Generality Code Smell – DevIQ",
+      "url": "https://deviq.com/code-smells/speculative-generality/",
+      "snippet": "This instinct is good, but premature flexibility can backfire: The speculation is often wrong. The future requirement imagined is not the one that actually arrives. The generalization built for it does not fit the real need. The added complexity makes the real change harder. Layers of abstraction built for the wrong future add friction when the actual future arrives.\nInline the abstraction. The Inline Class and Inline Method refactorings are the primary tools for reversing speculative generalit…",
+      "source": "brave",
+      "published": "Mon, 09 Mar 2026 00:00:00 GMT",
+      "extra": {
+        "also_found_by": [
+          "kagi",
+          "tavily"
+        ]
+      }
+    },
+    {
+      "title": "YAGNI and designing ahead - n14n.dev",
+      "url": "https://w.n14n.dev/designing-ahead/",
+      "snippet": "In a 2026 cohort study of three Java systems, the significant association between Speculative Generality and change-proneness disappeared after ...",
+      "source": "serper",
+      "published": "3 days ago",
+      "extra": {
+        "also_found_by": [
+          "tavily"
+        ]
+      }
+    },
+    {
+      "title": "Code Smells and Refactoring: A Tertiary Systematic Review of ...",
+      "url": "https://arxiv.org/html/2004.10777v1",
+      "snippet": "We chose to perform a tertiary <strong>study</strong> to investigate the relationship between code smells and <strong>refactoring</strong> because it is one of the ways used by ...",
+      "source": "kagi",
+      "published": "2020-04-22T00:00:00Z",
+      "extra": {
+        "also_found_by": [
+          "tavily"
+        ]
+      }
+    },
+    {
+      "title": "Exploring Software Refactoring Decisions in a Lean Startup",
+      "url": "https://aaltodoc.aalto.fi/bitstreams/88bf97da-4abf-43c8-8119-8c58ea1e61fe/download",
+      "snippet": "To achieve its objective, this <strong>study</strong> initially conducts a literature review on the drivers for <strong>refactoring</strong> decisions, i.e., code smells and anti-patterns.",
+      "source": "kagi",
+      "published": "by Ö Tercan · 2015",
+      "extra": {
+        "also_found_by": [
+          "serper"
+        ]
+      }
+    },
+    {
+      "title": "Toward Technical Debt Aware Software Modeling",
+      "url": "https://www.cs.montana.edu/izurieta/pubs/cibse_2017.pdf",
+      "snippet": "by G Rojas · Cited by 8 — To address RQ2 and RQ3, we carried out an <strong>empirical</strong> <strong>study</strong> to analyze the effects that model <strong>refactoring</strong> ... <strong>Speculative</strong> <strong>generality</strong> (abstract class).",
+      "source": "kagi",
+      "extra": {
+        "also_found_by": [
+          "tavily"
+        ]
+      }
+    },
+    {
+      "title": "Speculative Generality",
+      "url": "https://xp123.com/speculative-generality/",
+      "snippet": "If we engage in <strong>speculative</strong> <strong>generality</strong>, generalizing solutions beyond what&#39;s needed today, we complicate the system and risk delays.",
+      "source": "kagi",
+      "published": "2020-08-19T00:00:00Z",
+      "extra": {
+        "also_found_by": [
+          "tavily"
+        ]
+      }
+    },
+    {
+      "title": "An Empirical Study on Refactoring Activity Mohammad Iftekharul Hoque, Vijay Nag",
+      "url": "https://arxiv.org/pdf/1412.6359",
+      "snippet": "Some refactorings like the Pull up method or Inline Temp were identified which can induce more bug fixes. Considering the source and the target classes, it was identified that the Move Field and the Move method are prone to induce errors in target classes, while the Replace Method with Method Object and Pull Up method induce bugs in the source classes.\nSome refactorings like the Pull up method or Inline Temp were identified which can induce more bug fixes. Considering the source and the target …",
+      "source": "brave",
+      "extra": {
+        "also_found_by": [
+          "kagi"
+        ]
+      }
+    },
+    {
+      "title": "Exploring the Impact of Code Smells on Fine-Grained Structural Change- ...",
+      "url": "https://www.researchgate.net/publication/327870299_Exploring_the_Impact_of_Code_Smells_on_Fine-Grained_Structural_Change-Proneness",
+      "snippet": "<strong>Empirical</strong> studies have shown that smelly code is often associated with increased fault-proneness, higher maintenance costs, and reduced comprehensibility of ...",
+      "source": "kagi",
+      "extra": {
+        "also_found_by": [
+          "tavily"
+        ]
+      }
+    },
+    {
+      "title": "When Abstraction Becomes a Bottleneck: The Real Cost of Overengineering - DEV Community",
+      "url": "https://dev.to/nsikanadaowo/when-abstraction-becomes-a-bottleneck-the-real-cost-of-overengineering-c57",
+      "snippet": "It means that <strong>premature generalization is often more expensive than waiting until the pattern is clear</strong>.\nAbstraction is one of the most powerful tools in software engineering. It hides complexity. It... Tagged with softwareengineering, architecture, systemdesign.\nDo not repeat yourself unnecessarily, but do not abstract prematurely. WET before DRY Another useful perspective is “WET before DRY.” ... The idea is that duplicating code once or twice is not costly. It allows you to u…",
+      "source": "brave",
+      "extra": {
+        "also_found_by": [
+          "kagi"
+        ]
+      }
+    },
+    {
+      "title": "The abstraction you add before you need it — Ionut Dumitru",
+      "url": "https://www.ionutdumitru.com/writing/abstraction-before-you-need-it",
+      "snippet": "Why premature abstraction costs more than duplication in software architecture — the rule of three, when to generalize, and how speculative design slows teams down.\nNobody adds speculative abstraction out of laziness. It comes from the opposite impulse — wanting to be the engineer who saw it coming. Generality reads as seniority.\nThe future you were defending against is the cheapest thing to imagine and the most expensive thing to carry. Imagining it costs an afternoon. Carrying it costs every …",
+      "source": "brave"
+    },
+    {
+      "title": "Does Code Smell Frequency Have a Relationship with Fault-proneness?",
+      "url": "https://arxiv.org/abs/2305.05572",
+      "snippet": "## Abstract.\n\nFault-proneness is an indication of programming errors that decreases software quality and maintainability. On the contrary, code smell is a symptom of potential design problems which has impact on fault-proneness. In the literature, negative impact of code smells on fault-proneness has been investigated. However, it is still unclear that how frequency of each code smell type impacts on the fault-proneness. To mitigate this research gap, we present an empirical study to identify w…",
+      "source": "exa",
+      "published": "2023-04-28T17:38:31.000Z"
+    },
+    {
+      "title": "Code Smells & Refactoring — A Music Streaming App",
+      "url": "https://tobiasduerschmid.github.io/SEBook/tools/code-smells-refactoring-tutorial/print",
+      "snippet": "**Same diagnostic, different host.** Step 6’s Feature Envy (“uses zero state of host class”) generalized: each branch of the conditional uses only state of its respective subclass.\n...\nWith six refactorings under your belt, every line of code starts to look like a nail.\nIt isn’t.\n“Always refactor” produces speculative generality; “never refactor” lets hotspots compound debt until the code becomes write-only.\nThis step is the calibration: where investment of refactoring effort earns its keep, an…",
+      "source": "perplexity_fast_result"
+    },
+    {
+      "title": "How Early Custom Abstractions Hurt Platform Teams (And What to Do Instead)",
+      "url": "https://www.ai-infra-link.com/how-early-custom-abstractions-hurt-platform-teams-and-what-to-do-instead/",
+      "snippet": "In software engineering, the pursuit of reusable, generalized solutions frequently results in premature abstraction—<strong>designing interfaces and components before their necessity is validated</strong>.\nIn software engineering, the pursuit of reusable, generalized solutions frequently results in premature abstraction—designing interfaces and components before their necessity is validated. By 2026, this practice has been extensively analyzed, particularly within platform engineering, where it…",
+      "source": "brave"
+    },
+    {
+      "title": "Empirical Study of Programming to an Interface (ASE 2019 Research Papers) - ASE 2019",
+      "url": "https://www.se.cs.uni-saarland.de/conferences/ASE/ase2019/details/ase-2019-papers/14/Empirical-Study-of-Programming-to-an-Interface.html",
+      "snippet": "## Empirical Study of Programming to an Interface\n\nWho\n\nBenoît Verhaeghe, Christopher Fuhrman, Nicolas Anquetil, Latifa Guerrouj, Stéphane Ducasse\n\nTrack\n\nASE 2019 Research Papers\n\nWhen\n\nThu 14 Nov 2019 12:10 - 12:20 at Hillcrest - Refactoring and Software Production Chair(s): Cyrille Artho\n\nAbstract\n\nA popular recommendation to programmers in object-oriented software is to “program to an interface, not an implementation” (PTI). Expected benefits include increased simplicity from abstraction, d…",
+      "source": "exa"
+    },
+    {
+      "title": "Received: 8 May 2025 / Accepted: 17 December 2025 / Published online: 7 May 2026",
+      "url": "https://link.springer.com/content/pdf/10.1007/s10664-025-10801-3.pdf",
+      "snippet": "Results Most refactorings have short-lived effects, persisting for fewer than 10 changes.\nStructural refactorings may last over 190 changes, with significant differences across families.\nMedium-lived refactorings (9–19 changes) prove the most stable and efficient, while longer-lasting ones become increasingly defect-prone and costly.\n...\nMedium-duration refactorings strike the best balance between stability and maintenance cost, while structural ones, though impactful, pose higher long-term ris…",
+      "source": "perplexity_fast_result"
+    },
+    {
+      "title": "On the diffuseness and the impact on maintainability of code smells",
+      "url": "https://www.researchgate.net/publication/318961634_On_the_diffuseness_and_the_impact_on_maintainability_of_code_smells_a_large_scale_empirical_investigation",
+      "snippet": "In this paper we present a large scale empirical investigation on the diffuseness of code smells and their impact on code change- and fault- ...",
+      "source": "serper",
+      "published": "Jun 1, 2026"
+    },
+    {
+      "title": "An Empirical Study on the Impact of Change Granularity in Refactoring ...",
+      "url": "https://arxiv.org/pdf/2609.07482",
+      "snippet": "lead to incomplete or incorrect conclusions in <strong>empirical</strong> studies, such as <strong>refactoring</strong> type and software evolution analysis. Also, uncovering those refactorings can help developers gain a better understanding of code evolution. To investigate the features and causes of CGRs and EPRs, we conduct an <strong>empirical</strong> <strong>study</strong> on open-source Java repositories.",
+      "source": "kagi"
+    }
+  ],
+  "answers": [
+    {
+      "provider": "perplexity_fast",
+      "text": "The most relevant empirical evidence is **Palomba et al. (2018), “On the diffuseness and the impact on maintainability of code smells: a large-scale empirical investigation.”** Across 395 releases of 30 projects, classes with code smells were more change-prone than smell-free classes; median changes rose from 12 for clean classes to 22 with one smell, 32 with two, and 54 with three.[6]\n\nThe study reports **Speculative Generality** among the smells whose removal was associated with substantial i…"
+    },
+    {
+      "provider": "tavily_answer",
+      "text": "Studies disagree on whether speculative generality causes harm. A study of 395 releases found removing speculative generality highly beneficial for change-proneness but of limited benefit for faults (Palomba et al., 2018). In three open-source systems, speculative generality was linked to fewer faults in Eclipse only, and every significant smell effect on faults was under 10% (Hall et al., 2014). A 2026 cohort study of three Java systems found no significant association between speculative gene…"
+    }
+  ],
+  "metadata": {
+    "elapsed_ms": 15002,
+    "result_count": 20,
+    "providers_queried": [
+      "brave",
+      "serper",
+      "exa",
+      "jina",
+      "kagi",
+      "tavily",
+      "perplexity"
+    ],
+    "providers_failed": [
+      "jina"
+    ],
+    "provider_results": {
+      "brave": 20,
+      "exa": 20,
+      "kagi": 19,
+      "perplexity": 10,
+      "serper": 10,
+      "tavily": 20
+    },
+    "provider_failures": [
+      {
+        "provider": "jina",
+        "category": "timeout",
+        "code": "timeout",
+        "reason": "jina timed out",
+        "retryable": true
+      }
+    ]
+  }
+}

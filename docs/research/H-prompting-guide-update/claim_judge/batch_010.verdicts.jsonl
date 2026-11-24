@@ -1,0 +1,16 @@
+{"claim_id": "e8ba6c58a4a08176", "digest": "9dca00548db686c9", "verdict": "supported", "reason": "Market share by author table gives exactly this ranking and 31.8% for DeepSeek.", "model": "claude-sonnet-5-5"}
+{"claim_id": "97a1f05e677ec153", "digest": "2b2cfaff32db3b64", "verdict": "supported", "reason": "Passage states higher token total shows usage, not which model is best for a task.", "model": "claude-sonnet-5-5"}
+{"claim_id": "a5b03227fa802f54", "digest": "85d1177086b1549f", "verdict": "supported", "reason": "Quick start table lists deepseek-flash and deepseek-v4-pro.", "model": "claude-sonnet-5-5"}
+{"claim_id": "2dd461525828c0f7", "digest": "e9acf305a95ac6bd", "verdict": "supported", "reason": "Footnote states legacy names still accepted, models retired, served by DeepSeek-V4.1-Flash-1017.", "model": "claude-sonnet-5-5"}
+{"claim_id": "faed1c7a94d267fd", "digest": "0cb607bacb41f129", "verdict": "supported", "reason": "Model Details row lists DeepSeek-V4.1-Flash-1017 and DeepSeek-V4-Pro-0813.", "model": "claude-sonnet-5-5"}
+{"claim_id": "c4e6c323391fb2cc", "digest": "3070fd9b52f8030c", "verdict": "supported", "reason": "Release note says: Set your model to deepseek-flash.", "model": "claude-sonnet-5-5"}
+{"claim_id": "bcf017d205251caa", "digest": "6a8320da297e6a09", "verdict": "supported", "reason": "Change log dated 2026-10-17 states the upgrade to DeepSeek-V4.1-Flash-1017.", "model": "claude-sonnet-5-5"}
+{"claim_id": "7fb456ac955c78db", "digest": "de8e49ac7de5fcb0", "verdict": "supported", "reason": "Header states Context 1.0M and Released Oct 17, 2026.", "model": "claude-sonnet-5-5"}
+{"claim_id": "cbc8546451c76fa8", "digest": "99a76581bc73784e", "verdict": "supported", "reason": "Model Details states context length 1M and max output 384K.", "model": "claude-sonnet-5-5"}
+{"claim_id": "6e3f2906e4722097", "digest": "146698212f897b22", "verdict": "supported", "reason": "Model card License section: repository and weights licensed under MIT License.", "model": "claude-sonnet-5-5"}
+{"claim_id": "efc00bac8cd49d12", "digest": "87029ef8fac3cbb1", "verdict": "supported", "reason": "Footnote states thinking mode enabled by default with default effort high.", "model": "claude-sonnet-5-5"}
+{"claim_id": "5a155ea6b9114460", "digest": "547bdbb898cc5d39", "verdict": "supported", "reason": "reasoning_effort description matches: none disables; low/high/max enable thinking.", "model": "claude-sonnet-5-5"}
+{"claim_id": "f0560697b65ef3e6", "digest": "0eb0a66025a8a079", "verdict": "supported", "reason": "Passage says these params unsupported in thinking mode, no error, no effect.", "model": "claude-sonnet-5-5"}
+{"claim_id": "48cd5e9a58286b4a", "digest": "8c87de7aace9d353", "verdict": "supported", "reason": "Passage states reasoning_content need not be passed back and is ignored without tools.", "model": "claude-sonnet-5-5"}
+{"claim_id": "8ea4b9d8a2147322", "digest": "28d3bc91f841723f", "verdict": "supported", "reason": "Passage states prior turns reasoning_content should be passed back when tools carried.", "model": "claude-sonnet-5-5"}
+{"claim_id": "0df63e05026e56d7", "digest": "9936fa4f215f23aa", "verdict": "supported", "reason": "Tool Calls passage states a 400 error if reasoning_content not passed back correctly.", "model": "claude-sonnet-5-5"}

@@ -1,0 +1,1279 @@
+{
+ "facet": "F4",
+ "queries": [
+  {
+   "query_id": "F4-Q1",
+   "round": 1,
+   "family": "literal",
+   "mode": "general",
+   "query": "spec-driven development Kiro spec-kit Tessl understanding",
+   "gap": "Thoughtworks assessment",
+   "expected_evidence": "Fowler article",
+   "status": "partial",
+   "error": null,
+   "provider_failures": [
+    {
+     "provider": "jina",
+     "category": "timeout"
+    }
+   ],
+   "results_considered": 10,
+   "relevant_urls": [
+    "https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html"
+   ],
+   "coverage_changed": true,
+   "notes": "top 10 of 20 results inspected"
+  },
+  {
+   "query_id": "F4-Q2",
+   "round": 1,
+   "family": "entity",
+   "mode": "general",
+   "query": "spec-kit spec-driven.md Simplicity Gate Anti-Abstraction Gate",
+   "gap": "verbatim gates",
+   "expected_evidence": "spec-driven.md",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 10,
+   "relevant_urls": [
+    "https://raw.githubusercontent.com/github/spec-kit/main/spec-driven.md"
+   ],
+   "coverage_changed": true,
+   "notes": "top 10 of 20 results inspected"
+  },
+  {
+   "query_id": "F4-Q3",
+   "round": 1,
+   "family": "entity",
+   "mode": "general",
+   "query": "Kiro design.md requirements.md EARS tasks.md specs documentation",
+   "gap": "Kiro artefacts",
+   "expected_evidence": "Kiro docs",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 10,
+   "relevant_urls": [
+    "https://kiro.dev/docs/specs/feature-specs/",
+    "https://kiro.dev/docs/specs/feature-specs/requirements-first/"
+   ],
+   "coverage_changed": true,
+   "notes": "top 10 of 20 results inspected"
+  },
+  {
+   "query_id": "F4-Q4",
+   "round": 1,
+   "family": "entity",
+   "mode": "academic",
+   "query": "MetaGPT meta programming multi-agent collaborative framework architect",
+   "gap": "MetaGPT architect output and ablation",
+   "expected_evidence": "paper",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 10,
+   "relevant_urls": [
+    "https://arxiv.org/abs/2308.00352"
+   ],
+   "coverage_changed": true,
+   "notes": "top 10 of 20 results inspected"
+  },
+  {
+   "query_id": "F4-Q5",
+   "round": 1,
+   "family": "disciplinary",
+   "mode": "academic",
+   "query": "Why Do Multi-Agent LLM Systems Fail MAST taxonomy",
+   "gap": "failure taxonomy rates",
+   "expected_evidence": "MAST paper",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 10,
+   "relevant_urls": [
+    "https://arxiv.org/abs/2503.13657"
+   ],
+   "coverage_changed": true,
+   "notes": "top 10 of 20 results inspected"
+  },
+  {
+   "query_id": "F4-Q6",
+   "round": 1,
+   "family": "entity",
+   "mode": "general",
+   "query": "Don't Build Multi-Agents Cognition context engineering",
+   "gap": "counterevidence single agent",
+   "expected_evidence": "Cognition essay",
+   "status": "partial",
+   "error": null,
+   "provider_failures": [
+    {
+     "provider": "jina",
+     "category": "timeout"
+    }
+   ],
+   "results_considered": 10,
+   "relevant_urls": [
+    "https://cognition.com/blog/dont-build-multi-agents",
+    "https://cognition.com/blog/multi-agents-working"
+   ],
+   "coverage_changed": true,
+   "notes": "top 10 of 20 results inspected"
+  },
+  {
+   "query_id": "F4-Q7",
+   "round": 1,
+   "family": "entity",
+   "mode": "general",
+   "query": "Aider architect editor mode benchmark SOTA",
+   "gap": "architect/editor result",
+   "expected_evidence": "Aider post",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 10,
+   "relevant_urls": [
+    "https://aider.chat/2024/09/26/architect.html"
+   ],
+   "coverage_changed": true,
+   "notes": "top 10 of 20 results inspected"
+  },
+  {
+   "query_id": "F4-Q8",
+   "round": 1,
+   "family": "entity",
+   "mode": "general",
+   "query": "Cursor scaling long-running autonomous coding planners workers",
+   "gap": "planner/worker write-up",
+   "expected_evidence": "Cursor blog",
+   "status": "partial",
+   "error": null,
+   "provider_failures": [
+    {
+     "provider": "jina",
+     "category": "timeout"
+    }
+   ],
+   "results_considered": 10,
+   "relevant_urls": [
+    "https://cursor.com/blog/scaling-agents"
+   ],
+   "coverage_changed": true,
+   "notes": "top 10 of 20 results inspected"
+  },
+  {
+   "query_id": "F4-Q9",
+   "round": 2,
+   "family": "entity",
+   "mode": "general",
+   "query": "Building a C compiler with a team of parallel Claudes Anthropic engineering",
+   "gap": "parallel agent team write-up",
+   "expected_evidence": "Anthropic post",
+   "status": "partial",
+   "error": null,
+   "provider_failures": [
+    {
+     "provider": "jina",
+     "category": "timeout"
+    }
+   ],
+   "results_considered": 10,
+   "relevant_urls": [
+    "https://www.anthropic.com/research/building-c-compiler"
+   ],
+   "coverage_changed": true,
+   "notes": "top 10 of 20 results inspected"
+  },
+  {
+   "query_id": "F4-Q10",
+   "round": 2,
+   "family": "entity",
+   "mode": "general",
+   "query": "BMAD-METHOD architect agent architecture document story files",
+   "gap": "BMAD architect",
+   "expected_evidence": "BMAD docs",
+   "status": "partial",
+   "error": null,
+   "provider_failures": [
+    {
+     "provider": "jina",
+     "category": "timeout"
+    }
+   ],
+   "results_considered": 10,
+   "relevant_urls": [
+    "https://docs.bmad-method.org/plan/design-ux-and-architecture/"
+   ],
+   "coverage_changed": true,
+   "notes": "top 10 of 20 results inspected"
+  },
+  {
+   "query_id": "F4-Q11",
+   "round": 2,
+   "family": "counterevidence",
+   "mode": "academic",
+   "query": "Agentless demystifying LLM-based software engineering agents simple approach outperforms",
+   "gap": "simple beats complex",
+   "expected_evidence": "Agentless paper",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 10,
+   "relevant_urls": [
+    "https://arxiv.org/abs/2407.01489"
+   ],
+   "coverage_changed": true,
+   "notes": "top 10 of 20 results inspected"
+  },
+  {
+   "query_id": "F4-Q12",
+   "round": 2,
+   "family": "literal",
+   "mode": "general",
+   "query": "spec-kit plan-template.md Constitution Check Complexity Tracking Phase 0 research Phase 1 data-model contracts",
+   "gap": "plan template",
+   "expected_evidence": "template",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 10,
+   "relevant_urls": [
+    "https://raw.githubusercontent.com/github/spec-kit/main/templates/plan-template.md"
+   ],
+   "coverage_changed": true,
+   "notes": "top 10 of 20 results inspected"
+  },
+  {
+   "query_id": "F4-Q13",
+   "round": 2,
+   "family": "entity",
+   "mode": "academic",
+   "query": "ChatDev communicative agents software development communicative dehallucination",
+   "gap": "ChatDev design phase",
+   "expected_evidence": "ChatDev paper",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 10,
+   "relevant_urls": [
+    "https://arxiv.org/abs/2307.07924"
+   ],
+   "coverage_changed": true,
+   "notes": "top 10 of 20 results inspected"
+  },
+  {
+   "query_id": "F4-Q14",
+   "round": 2,
+   "family": "counterevidence",
+   "mode": "general",
+   "query": "spec-driven development fails drift over-specification single agent beats multi-agent pipeline cost",
+   "gap": "empirical evidence on SDD cost and spec effect",
+   "expected_evidence": "research aggregate",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 10,
+   "relevant_urls": [
+    "https://specroot.io/notes/does-spec-driven-development-work/"
+   ],
+   "coverage_changed": true,
+   "notes": "top 10 of 20 results inspected"
+  }
+ ],
+ "retrievals": [
+  {
+   "retrieval_id": "F4-R1",
+   "query_id": "F4-Q1",
+   "tool": "search -m extract",
+   "url": "https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html",
+   "document_key": "https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F4-R2",
+   "query_id": "F4-Q2",
+   "tool": "search -m extract",
+   "url": "https://raw.githubusercontent.com/github/spec-kit/main/spec-driven.md",
+   "document_key": "https://raw.githubusercontent.com/github/spec-kit/main/spec-driven.md",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F4-R3",
+   "query_id": "F4-Q3",
+   "tool": "search -m extract",
+   "url": "https://kiro.dev/docs/specs/feature-specs/",
+   "document_key": "https://kiro.dev/docs/specs/feature-specs/",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F4-R4",
+   "query_id": "F4-Q4",
+   "tool": "search -m extract",
+   "url": "https://arxiv.org/abs/2308.00352",
+   "document_key": "https://arxiv.org/abs/2308.00352",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F4-R5",
+   "query_id": "F4-Q5",
+   "tool": "search -m extract",
+   "url": "https://arxiv.org/abs/2503.13657",
+   "document_key": "https://arxiv.org/abs/2503.13657",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F4-R6",
+   "query_id": "F4-Q6",
+   "tool": "search -m extract",
+   "url": "https://cognition.com/blog/dont-build-multi-agents",
+   "document_key": "https://cognition.com/blog/dont-build-multi-agents",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F4-R7",
+   "query_id": "F4-Q7",
+   "tool": "search -m extract",
+   "url": "https://aider.chat/2024/09/26/architect.html",
+   "document_key": "https://aider.chat/2024/09/26/architect.html",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F4-R8",
+   "query_id": "F4-Q8",
+   "tool": "search -m extract",
+   "url": "https://cursor.com/blog/scaling-agents",
+   "document_key": "https://cursor.com/blog/scaling-agents",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F4-R9",
+   "query_id": "F4-Q9",
+   "tool": "search -m extract",
+   "url": "https://www.anthropic.com/research/building-c-compiler",
+   "document_key": "https://www.anthropic.com/research/building-c-compiler",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F4-R10",
+   "query_id": "F4-Q12",
+   "tool": "search -m extract",
+   "url": "https://raw.githubusercontent.com/github/spec-kit/main/templates/plan-template.md",
+   "document_key": "https://raw.githubusercontent.com/github/spec-kit/main/templates/plan-template.md",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F4-R11",
+   "query_id": "F4-Q11",
+   "tool": "search -m extract",
+   "url": "https://arxiv.org/abs/2407.01489",
+   "document_key": "https://arxiv.org/abs/2407.01489",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F4-R12",
+   "query_id": "F4-Q10",
+   "tool": "search -m extract",
+   "url": "https://docs.bmad-method.org/plan/design-ux-and-architecture/",
+   "document_key": "https://docs.bmad-method.org/plan/design-ux-and-architecture/",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F4-R13",
+   "query_id": "F4-Q3",
+   "tool": "search -m extract",
+   "url": "https://kiro.dev/docs/specs/feature-specs/requirements-first/",
+   "document_key": "https://kiro.dev/docs/specs/feature-specs/requirements-first/",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F4-R14",
+   "query_id": "F4-Q13",
+   "tool": "search -m extract",
+   "url": "https://arxiv.org/abs/2307.07924",
+   "document_key": "https://arxiv.org/abs/2307.07924",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F4-R15",
+   "query_id": "F4-Q14",
+   "tool": "search -m extract",
+   "url": "https://specroot.io/notes/does-spec-driven-development-work/",
+   "document_key": "https://specroot.io/notes/does-spec-driven-development-work/",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F4-R16",
+   "query_id": "F4-Q6",
+   "tool": "search -m extract",
+   "url": "https://cognition.com/blog/multi-agents-working",
+   "document_key": "https://cognition.com/blog/multi-agents-working",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F4-R17",
+   "query_id": "F4-Q14",
+   "tool": "search -m extract",
+   "url": "https://arxiv.org/abs/2603.24284",
+   "document_key": "https://arxiv.org/abs/2603.24284",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  }
+ ],
+ "sources": [
+  {
+   "url": "https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html",
+   "title": "Understanding Spec-Driven-Development: Kiro, spec-kit, and Tessl",
+   "authors": [
+    "Birgitta Böckeler"
+   ],
+   "year": "2025",
+   "source_type": "web",
+   "label": "practitioner-opinion",
+   "note": "Thoughtworks/martinfowler.com hands-on trial of three SDD tools on small and mid-size tasks; qualitative, n=1 author."
+  },
+  {
+   "url": "https://raw.githubusercontent.com/github/spec-kit/main/spec-driven.md",
+   "title": "Specification-Driven Development (spec-driven.md)",
+   "authors": [
+    "GitHub Spec Kit maintainers"
+   ],
+   "year": "2025",
+   "source_type": "documentation",
+   "label": "vendor-guidance",
+   "note": "Spec Kit's own methodology doc; contains the constitution articles and Phase -1 gates verbatim."
+  },
+  {
+   "url": "https://raw.githubusercontent.com/github/spec-kit/main/templates/plan-template.md",
+   "title": "Spec Kit plan-template.md",
+   "authors": [
+    "GitHub Spec Kit"
+   ],
+   "year": "2026",
+   "source_type": "code",
+   "label": "vendor-guidance",
+   "note": "Current plan template on main: Constitution Check, Complexity Tracking, plan-step output files."
+  },
+  {
+   "url": "https://kiro.dev/docs/specs/feature-specs/",
+   "title": "Kiro Feature Specs",
+   "authors": [
+    "AWS Kiro"
+   ],
+   "year": "2026",
+   "source_type": "documentation",
+   "label": "vendor-guidance",
+   "note": "Kiro docs: workflow variants and fit guidance."
+  },
+  {
+   "url": "https://kiro.dev/docs/specs/feature-specs/requirements-first/",
+   "title": "Kiro Requirements-First feature specs",
+   "authors": [
+    "AWS Kiro"
+   ],
+   "year": "2026",
+   "source_type": "documentation",
+   "label": "vendor-guidance",
+   "note": "Kiro docs: what design.md contains."
+  },
+  {
+   "url": "https://docs.bmad-method.org/plan/design-ux-and-architecture/",
+   "title": "BMad Method: Design UX and Architecture",
+   "authors": [
+    "BMad Method"
+   ],
+   "year": "2026",
+   "source_type": "documentation",
+   "label": "vendor-guidance",
+   "note": "BMAD docs on when to run the architecture step and what the architecture 'spine' holds."
+  },
+  {
+   "url": "https://arxiv.org/abs/2308.00352",
+   "title": "MetaGPT: Meta Programming for A Multi-Agent Collaborative Framework",
+   "authors": [
+    "Sirui Hong",
+    "et al."
+   ],
+   "year": "2023",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "ICLR 2024 paper; SoftwareDev benchmark, role ablation (Table 3), compared with ChatDev."
+  },
+  {
+   "url": "https://arxiv.org/abs/2307.07924",
+   "title": "ChatDev: Communicative Agents for Software Development",
+   "authors": [
+    "Chen Qian",
+    "et al."
+   ],
+   "year": "2023",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "ACL 2024 paper; chat-chain design/coding/testing phases."
+  },
+  {
+   "url": "https://arxiv.org/abs/2503.13657",
+   "title": "Why Do Multi-Agent LLM Systems Fail?",
+   "authors": [
+    "Mert Cemri",
+    "et al."
+   ],
+   "year": "2025",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "MAST taxonomy; 1642 annotated traces across 7 MAS frameworks including ChatDev and MetaGPT; failure-mode percentages and intervention studies."
+  },
+  {
+   "url": "https://cognition.com/blog/dont-build-multi-agents",
+   "title": "Don't Build Multi-Agents",
+   "authors": [
+    "Walden Yan (Cognition)"
+   ],
+   "year": "2025",
+   "source_type": "web",
+   "label": "engineering-writeup",
+   "note": "Cognition essay arguing for single-threaded context-sharing agents; no quantitative data."
+  },
+  {
+   "url": "https://cognition.com/blog/multi-agents-working",
+   "title": "Multi-Agents: What's Actually Working",
+   "authors": [
+    "Cognition"
+   ],
+   "year": "2026",
+   "source_type": "web",
+   "label": "engineering-writeup",
+   "note": "Cognition follow-up: patterns that work keep writes single-threaded."
+  },
+  {
+   "url": "https://aider.chat/2024/09/26/architect.html",
+   "title": "Separating code reasoning and editing (Aider architect mode)",
+   "authors": [
+    "Paul Gauthier"
+   ],
+   "year": "2024",
+   "source_type": "web",
+   "label": "engineering-writeup",
+   "note": "Aider's benchmark results for architect/editor model pairs on its code-editing benchmark."
+  },
+  {
+   "url": "https://cursor.com/blog/scaling-agents",
+   "title": "Scaling long-running autonomous coding",
+   "authors": [
+    "Cursor"
+   ],
+   "year": "2026",
+   "source_type": "web",
+   "label": "engineering-writeup",
+   "note": "Cursor write-up of hundreds of concurrent agents (planners/workers/judge) building a browser; qualitative."
+  },
+  {
+   "url": "https://www.anthropic.com/research/building-c-compiler",
+   "title": "Building a C compiler with a team of parallel Claudes",
+   "authors": [
+    "Nicholas Carlini (Anthropic)"
+   ],
+   "year": "2026",
+   "source_type": "web",
+   "label": "engineering-writeup",
+   "note": "Anthropic write-up: 16 parallel agents with lock files and test suites; ~100,000-line compiler."
+  },
+  {
+   "url": "https://arxiv.org/abs/2407.01489",
+   "title": "Agentless: Demystifying LLM-based Software Engineering Agents",
+   "authors": [
+    "Chunqiu Steven Xia",
+    "et al."
+   ],
+   "year": "2024",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "SWE-bench Lite comparison of a fixed three-phase pipeline to autonomous agents."
+  },
+  {
+   "url": "https://arxiv.org/abs/2603.24284",
+   "title": "The Specification Gap: Coordination Failure Under Partial Knowledge in Code Agents",
+   "authors": [
+    "Camilo Chacón Sartori"
+   ],
+   "year": "2026",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "Preprint; 51 class-generation tasks, two Claude models, three runs; two-agent vs single-agent integration under stripped specs."
+  },
+  {
+   "url": "https://specroot.io/notes/does-spec-driven-development-work/",
+   "title": "Does Spec-Driven Development Work? What the Research Says",
+   "authors": [
+    "specroot.io"
+   ],
+   "year": "2026",
+   "source_type": "web",
+   "label": "practitioner-opinion",
+   "note": "Secondary aggregator of 2026 preprints on SDD; numbers are the aggregator's reports of other studies, not primary."
+  }
+ ],
+ "passages": [
+  {
+   "url": "https://raw.githubusercontent.com/github/spec-kit/main/spec-driven.md",
+   "quote": "#### Simplicity Gate (Article VII)\n\n- [ ] Using ≤3 projects?\n- [ ] No future-proofing?\n\n#### Anti-Abstraction Gate (Article VIII)\n\n- [ ] Using framework directly?\n- [ ] Single model representation?",
+   "locator": "Constitutional Compliance Through Gates",
+   "retrieval_id": "F4-R2",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Spec Kit's plan template carries a Simplicity Gate (at most 3 projects, no future-proofing) and an Anti-Abstraction Gate (use the framework directly, single model representation).",
+   "stance": "support"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/github/spec-kit/main/spec-driven.md",
+   "quote": "These gates prevent over-engineering by making the LLM explicitly justify any complexity. If a gate fails, the LLM must document why in the \"Complexity Tracking\" section, creating accountability for architectural decisions.",
+   "locator": "Constitutional Compliance Through Gates",
+   "retrieval_id": "F4-R2",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "A failed Spec Kit gate does not block; the LLM must justify the exception in a Complexity Tracking section.",
+   "stance": "support"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/github/spec-kit/main/spec-driven.md",
+   "quote": "#### Integration-First Gate (Article IX)\n\n- [ ] Contracts defined?\n- [ ] Contract tests written?",
+   "locator": "Phase -1 Gates",
+   "retrieval_id": "F4-R2",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Spec Kit also has an Integration-First Gate requiring contracts defined and contract tests written before implementation.",
+   "stance": "support"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/github/spec-kit/main/spec-driven.md",
+   "quote": "1. **Inputs**: Reads `plan.md` (required) and, if present, `data-model.md`, `contracts/`, and `research.md`\n2. **Task Derivation**: Converts contracts, entities, and scenarios into specific tasks\n3. **Parallelization**: Marks independent tasks `[P]` and outlines safe parallel groups",
+   "locator": "The /speckit.tasks Command",
+   "retrieval_id": "F4-R2",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Spec Kit's task step derives tasks from plan.md, data-model.md, contracts/ and research.md and marks independent tasks [P].",
+   "stance": "support"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/github/spec-kit/main/spec-driven.md",
+   "quote": "Every feature in Specify MUST begin its existence as a standalone library.\nNo feature shall be implemented directly within application code without\nfirst being abstracted into a reusable library component.",
+   "locator": "Article I: Library-First Principle",
+   "retrieval_id": "F4-R2",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "The Spec Kit constitution's Article I mandates library-first.",
+   "stance": "support"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/github/spec-kit/main/spec-driven.md",
+   "quote": "Section 7.3: Minimal Project Structure\n- Maximum 3 projects for initial implementation\n- Additional projects require documented justification\n\nSection 8.1: Framework Trust\n- Use framework features directly rather than wrapping them",
+   "locator": "Articles VII & VIII",
+   "retrieval_id": "F4-R2",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Spec Kit's constitution Articles VII and VIII cap initial projects at 3 and forbid wrapping framework features.",
+   "stance": "support"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/github/spec-kit/main/spec-driven.md",
+   "quote": "1. Create `contracts/` with API specifications\n2. Create test files in order: contract → integration → e2e → unit\n3. Create source files to make tests pass",
+   "locator": "Test-First Thinking",
+   "retrieval_id": "F4-R2",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Spec Kit's plan template orders file creation as contracts first, then tests, then source.",
+   "stance": "support"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/github/spec-kit/main/templates/plan-template.md",
+   "quote": "├── research.md          # Phase 0 output (__SPECKIT_COMMAND_PLAN__ command)\n├── data-model.md        # Phase 1 output (__SPECKIT_COMMAND_PLAN__ command)\n├── quickstart.md        # Phase 1 output (__SPECKIT_COMMAND_PLAN__ command)\n├── contracts/           # Phase 1 output (__SPECKIT_COMMAND_PLAN__ command)",
+   "locator": "Project Structure / Documentation",
+   "retrieval_id": "F4-R10",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "The current Spec Kit plan template lists research.md, data-model.md, quickstart.md and contracts/ as plan-step outputs.",
+   "stance": "support"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/github/spec-kit/main/templates/plan-template.md",
+   "quote": "*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*\n\n[Gates determined based on constitution file]",
+   "locator": "Constitution Check",
+   "retrieval_id": "F4-R10",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "In the current plan template the Constitution Check gate is derived from the constitution file and checked before Phase 0 and again after Phase 1 design.",
+   "stance": "context"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/github/spec-kit/main/templates/plan-template.md",
+   "quote": "| [e.g., 4th project] | [current need] | [why 3 projects insufficient] |\n| [e.g., Repository pattern] | [specific problem] | [why direct DB access insufficient] |",
+   "locator": "Complexity Tracking",
+   "retrieval_id": "F4-R10",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "The current plan template's Complexity Tracking table gives a 4th project and the Repository pattern as examples of violations to justify.",
+   "stance": "support"
+  },
+  {
+   "url": "https://kiro.dev/docs/specs/feature-specs/",
+   "quote": "Start with technical design (architecture or low-level design), then derive feasible requirements and implementation tasks.",
+   "locator": "Design-First",
+   "retrieval_id": "F4-R3",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Kiro offers a Design-First variant (Design, then Requirements, then Tasks) alongside Requirements-First.",
+   "stance": "support"
+  },
+  {
+   "url": "https://kiro.dev/docs/specs/feature-specs/requirements-first/",
+   "quote": "Once you confirm the requirements, Kiro generates a `design.md` document that describes how to implement them.",
+   "locator": "Design generation",
+   "retrieval_id": "F4-R13",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Kiro's design step generates design.md after the user confirms requirements.",
+   "stance": "support"
+  },
+  {
+   "url": "https://kiro.dev/docs/specs/feature-specs/requirements-first/",
+   "quote": "*   System architecture and components\n*   Sequence diagrams showing interactions\n*   Data models and interfaces\n*   Technology stack recommendations\n*   Error handling approach\n*   Testing strategy",
+   "locator": "What's generated",
+   "retrieval_id": "F4-R13",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Kiro's design.md contains architecture and components, sequence diagrams, data models and interfaces, stack, error handling and testing strategy; no simplicity rule is listed.",
+   "stance": "support"
+  },
+  {
+   "url": "https://kiro.dev/docs/specs/feature-specs/",
+   "quote": "*   Bug fixes (use Bugfix Specs instead)\n*   Exploratory coding without clear goals",
+   "locator": "Not ideal for",
+   "retrieval_id": "F4-R3",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Kiro's own docs say Feature Specs are not ideal for bug fixes or exploratory coding.",
+   "stance": "context"
+  },
+  {
+   "url": "https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html",
+   "quote": "it quickly became clear that the workflow was like using a sledgehammer to crack a nut. The requirements document turned this small bug into 4 “user stories” with a total of 16 acceptance criteria",
+   "locator": "Kiro trial",
+   "retrieval_id": "F4-R1",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Kiro turned a small bug fix into 4 user stories with 16 acceptance criteria.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html",
+   "quote": "With the amount of steps spec-kit took, and the amount of markdown files it created for me to review, this again felt like overkill for the size of the problem.",
+   "locator": "Spec-kit trial",
+   "retrieval_id": "F4-R1",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "One practitioner judged spec-kit overkill for a 3-5 point story because of the number of markdown files to review.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html",
+   "quote": "To be honest, I’d rather review code than all these markdown files. An effective SDD tool would have to provide a very good spec review experience.",
+   "locator": "Reviewing markdown over reviewing code?",
+   "retrieval_id": "F4-R1",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "The Thoughtworks author reports markdown-review burden as a core cost of SDD tools.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html",
+   "quote": "But I didn’t only see examples of ignoring instructions, I also saw the agent go way overboard because it was too eagerly following instructions (e.g. one of the constitution articles).",
+   "locator": "False sense of control?",
+   "retrieval_id": "F4-R1",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Agents were seen both ignoring instructions and over-following them, including a constitution article, in spec-kit.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html",
+   "quote": "But ultimately the agent ignored the notes that these were descriptions of existing classes, it just took them as a new specification and generated them all over again, creating duplicates.",
+   "locator": "False sense of control?",
+   "retrieval_id": "F4-R1",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Spec-kit's research output describing existing classes was taken as a new spec and regenerated, creating duplicates.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html",
+   "quote": "The API section shows the idea of defining at least the interfaces that get exposed to other parts of the codebase in the spec, presumably to make sure that these more crucial parts of the generated component are fully under the control of the maintainer.",
+   "locator": "Tessl",
+   "retrieval_id": "F4-R1",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Tessl specs define at least the interfaces exposed to other parts of the codebase.",
+   "stance": "support"
+  },
+  {
+   "url": "https://docs.bmad-method.org/plan/design-ux-and-architecture/",
+   "quote": "One test decides what belongs: if two units built this independently, could they choose incompatibly? A decision goes in only when the answer is yes, the call is non-obvious, and it is a real trade-off.",
+   "locator": "bmad-architecture",
+   "retrieval_id": "F4-R12",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "BMAD's architecture 'spine' document admits only decisions on which independently built units could choose incompatibly.",
+   "stance": "support"
+  },
+  {
+   "url": "https://docs.bmad-method.org/plan/design-ux-and-architecture/",
+   "quote": "Use this page to decide whether the work needs UX or architecture before stories are planned. Most changes need neither.",
+   "locator": "Design UX and Architecture",
+   "retrieval_id": "F4-R12",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "BMAD docs state most changes need neither a UX nor an architecture step.",
+   "stance": "support"
+  },
+  {
+   "url": "https://docs.bmad-method.org/plan/design-ux-and-architecture/",
+   "quote": "When several epics or agents build against the same system, each makes its own defensible choice, and the choices collide: REST here and GraphQL there, `snake_case` meeting `camelCase`, session cookies against JWT.",
+   "locator": "bmad-architecture",
+   "retrieval_id": "F4-R12",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "BMAD justifies its architecture step by collisions between independently built epics (REST vs GraphQL, naming, auth).",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2308.00352",
+   "quote": "MetaGPT requires agents to generate structured outputs, such as high-quality requirements documents, design artifacts, flowcharts, and interface specifications. The use of intermediate structured outputs significantly increases the success rate of target code generation.",
+   "locator": "Introduction",
+   "retrieval_id": "F4-R4",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "MetaGPT claims structured intermediate outputs including interface specifications raise code-generation success.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2308.00352",
+   "quote": "As indicated by Table 3, the addition of roles different from just the Engineer consistently improves both revisions and executability. While more roles slightly increase the expenses, the overall performance improves noticeably",
+   "locator": "Ablation on roles",
+   "retrieval_id": "F4-R4",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "MetaGPT's role ablation reports that adding roles beyond Engineer improves revisions and executability at slightly higher cost.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2308.00352",
+   "quote": "Engineer Product Architect Project #Agents #Lines Expense Revisions Executability  ✓ ✗ ✗ ✗ 1 83.0 $ 0.915 10 1.0  ✓ ✓ ✗ ✗ 2 112.0 $ 1.059 6.5 2.0  ✓ ✓ ✓ ✗ 3 143.0 $ 1.204 4.0 2.5  ✓ ✓ ✗ ✓ 3 205.0 $ 1.251 3.5 2.0  ✓ ✓ ✓ ✓ 4 191.0 $ 1.385 2.5 4.0",
+   "locator": "Table 3",
+   "retrieval_id": "F4-R4",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "In MetaGPT's ablation, adding Architect to Engineer+Product raised executability from 2.0 to 2.5 and cut revisions from 6.5 to 4.0, at $1.059 to $1.204.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2308.00352",
+   "quote": "Tenical design genenration ✗ ✗ ✗ ✗ ✓  API interface generation ✗ ✗ ✗ ✗ ✓",
+   "locator": "Table 2",
+   "retrieval_id": "F4-R4",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "MetaGPT's capability table lists technical design generation and API interface generation as MetaGPT-only features among compared systems.",
+   "stance": "context"
+  },
+  {
+   "url": "https://arxiv.org/abs/2307.07924",
+   "quote": "We found their utilization of natural language is advantageous for system design, and communicating in programming language proves helpful in debugging.",
+   "locator": "Abstract",
+   "retrieval_id": "F4-R14",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "ChatDev reports natural-language dialogue helps system design while programming-language communication helps debugging.",
+   "stance": "context"
+  },
+  {
+   "url": "https://arxiv.org/abs/2503.13657",
+   "quote": "FC1. System Design Issues. Failures originate from system design decisions, and poor or ambiguous prompt specifications.",
+   "locator": "§4 FC1",
+   "retrieval_id": "F4-R5",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "MAST names System Design Issues, including ambiguous specifications, as one of three failure categories.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2503.13657",
+   "quote": "These include failing to follow task requirements (FM-1.1, 11.8%) or agent roles (FM-1.2, 1.5%), step repetitions (FM-1.3, 15.7%), context loss (FM-1.4, 2.80%), or not recognizing task completion (FM-1.5, 12.4%).",
+   "locator": "§4 FC1",
+   "retrieval_id": "F4-R5",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "MAST reports FM-1.1 disobey task specification 11.8% and FM-1.3 step repetition 15.7% of annotated failures.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2503.13657",
+   "quote": "FC2 covers failures in agent coordination. These include unexpected conversation resets (FM-2.1, 2.20%), proceeding with wrong assumptions instead of seeking clarification (FM-2.2, 6.80%), task derailment (FM-2.3, 7.40%), withholding crucial information (FM-2.4, 0.85%), ignoring other agents’ input (FM-2.5, 1.90%), or mismatches between reasoning and action (FM-2.6, 13.2%).",
+   "locator": "§4 FC2",
+   "retrieval_id": "F4-R5",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "MAST reports inter-agent misalignment modes, e.g. proceeding with wrong assumptions 6.80% and reasoning-action mismatch 13.2%.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2503.13657",
+   "quote": "We demonstrate that a straightforward system workflow adjustment ensuring the CEO had the final say contributed to a +9.4% increase in overall task success rate.",
+   "locator": "Abstract/§5",
+   "retrieval_id": "F4-R5",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "A workflow change giving the CEO agent final say raised ChatDev task success by 9.4%.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2503.13657",
+   "quote": "adding a high-level task objective verification step to ChatDev yields a +15.6% improvement in task success on ProgramDev",
+   "locator": "§4",
+   "retrieval_id": "F4-R5",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Adding a high-level objective verification step to ChatDev raised ProgramDev success by 15.6%.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2503.13657",
+   "quote": "MetaGPT generally outperforms ChatDev by having 60-68% less failure in FC1 and FC2, it has 1.56x more FC3 failure than ChatDev.",
+   "locator": "§5.1",
+   "retrieval_id": "F4-R5",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "On ProgramDev MetaGPT (with fixed SOP roles) had 60-68% fewer design and misalignment failures than ChatDev but 1.56x more verification failures.",
+   "stance": "support"
+  },
+  {
+   "url": "https://cognition.com/blog/dont-build-multi-agents",
+   "quote": "> Suppose your **Task**is “build a Flappy Bird clone”. This gets divided into **Subtask 1**“build a moving game background with green pipes and hit boxes” and **Subtask 2**“build a bird that you can move up and down”.",
+   "locator": "Principles",
+   "retrieval_id": "F4-R6",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Cognition's example: parallel subagents given decomposed subtasks produce mismatched components.",
+   "stance": "support"
+  },
+  {
+   "url": "https://cognition.com/blog/dont-build-multi-agents",
+   "quote": "The actions subagent 1 took and the actions subagent 2 took were based on conflicting assumptions not prescribed upfront.\n\n> _Principle 2_ \n> Actions carry implicit decisions, and conflicting decisions carry bad results",
+   "locator": "Principle 2",
+   "retrieval_id": "F4-R6",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Cognition states that parallel subagents' actions carry implicit decisions that conflict when not prescribed upfront.",
+   "stance": "support"
+  },
+  {
+   "url": "https://cognition.com/blog/dont-build-multi-agents",
+   "quote": "The simplest way to follow the principles is to just use a single-threaded linear agent:",
+   "locator": "Principles",
+   "retrieval_id": "F4-R6",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Cognition recommends a single-threaded linear agent as the simplest architecture avoiding conflicting decisions.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://cognition.com/blog/multi-agents-working",
+   "quote": "multi-agent systems work best today when writes stay single-threaded and the additional agents contribute intelligence rather than actions.",
+   "locator": "What We Know Today",
+   "retrieval_id": "F4-R16",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Cognition's later write-up says multi-agent systems work best when writes stay single-threaded.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://aider.chat/2024/09/26/architect.html",
+   "quote": "Using o1-preview as the Architect with either DeepSeek or o1-mini as the Editor produced the SOTA score of 85%.",
+   "locator": "Intro",
+   "retrieval_id": "F4-R7",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Aider's architect/editor split with o1-preview architect reached 85% on its code-editing benchmark.",
+   "stance": "support"
+  },
+  {
+   "url": "https://aider.chat/2024/09/26/architect.html",
+   "quote": "Pairing many models with themselves in the Architect/Editor configuration can provide significant benefits. Sonnet, GPT-4o and GPT-4o-mini all scored higher when used as an Architect/Editor pair.",
+   "locator": "Results",
+   "retrieval_id": "F4-R7",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Aider reports Sonnet, GPT-4o and GPT-4o-mini scored higher as Architect/Editor pairs than solo.",
+   "stance": "support"
+  },
+  {
+   "url": "https://aider.chat/2024/09/26/architect.html",
+   "quote": "The Architect/Editor approach allows the Architect to focus on solving the coding problem and _describe the solution however comes naturally to it_.",
+   "locator": "Code reasoning and code editing",
+   "retrieval_id": "F4-R7",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "In aider the architect output is free-form solution description, not a structured interface artefact.",
+   "stance": "context"
+  },
+  {
+   "url": "https://cursor.com/blog/scaling-agents",
+   "quote": "Our first instinct was that planning ahead would be too rigid. The path through a large project is ambiguous, and the right division of work isn't obvious at the start.",
+   "locator": "Limits of a single agent",
+   "retrieval_id": "F4-R8",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Cursor initially avoided up-front planning as too rigid.",
+   "stance": "context"
+  },
+  {
+   "url": "https://cursor.com/blog/scaling-agents",
+   "quote": "With no hierarchy, agents became risk-averse. They avoided difficult tasks and made small, safe changes instead.",
+   "locator": "Learning to coordinate",
+   "retrieval_id": "F4-R8",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Cursor's flat self-coordinating agents became risk-averse without hierarchy.",
+   "stance": "support"
+  },
+  {
+   "url": "https://cursor.com/blog/scaling-agents",
+   "quote": "*   **Planners** continuously explore the codebase and create tasks. They can spawn sub-planners for specific areas, making planning itself parallel and recursive.",
+   "locator": "Planners and workers",
+   "retrieval_id": "F4-R8",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Cursor's planners continuously create tasks; the emitted artefact is a task, not an interface contract.",
+   "stance": "support"
+  },
+  {
+   "url": "https://cursor.com/blog/scaling-agents",
+   "quote": "The right amount of structure is somewhere in the middle. Too little structure and agents conflict, duplicate work, and drift. Too much structure creates fragility.",
+   "locator": "What we've learned",
+   "retrieval_id": "F4-R8",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Cursor reports too little structure causes conflict and drift and too much creates fragility.",
+   "stance": "support"
+  },
+  {
+   "url": "https://cursor.com/blog/scaling-agents",
+   "quote": "We initially built an integrator role for quality control and conflict resolution, but found it created more bottlenecks than it solved.",
+   "locator": "What we've learned",
+   "retrieval_id": "F4-R8",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Cursor removed an integrator role as a bottleneck.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://www.anthropic.com/research/building-c-compiler",
+   "quote": "While I specified some aspects of the design (e.g., that it should have an SSA IR to enable multiple optimization passes) I did not go into any detail on how to do so.",
+   "locator": "Opus 4.6 section",
+   "retrieval_id": "F4-R9",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "In Anthropic's 16-agent compiler build the human specified only high-level design (an SSA IR) and left detail to the agents.",
+   "stance": "support"
+  },
+  {
+   "url": "https://www.anthropic.com/research/building-c-compiler",
+   "quote": "Claude takes a \"lock\" on a task by writing a text file to current_tasks/",
+   "locator": "Parallel design",
+   "retrieval_id": "F4-R9",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Anthropic's parallel agents coordinated through lock files in current_tasks/ (task claiming via git).",
+   "stance": "support"
+  },
+  {
+   "url": "https://www.anthropic.com/research/building-c-compiler",
+   "quote": "Unlike a test suite with hundreds of independent tests, compiling the Linux kernel is one giant task. Every agent would hit the same bug, fix that bug, and then overwrite each other's changes.",
+   "locator": "Parallelism limits",
+   "retrieval_id": "F4-R9",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Parallel agents failed on a single monolithic task where decomposition into independent units was not available.",
+   "stance": "support"
+  },
+  {
+   "url": "https://www.anthropic.com/research/building-c-compiler",
+   "quote": "Claude will work autonomously to solve whatever problem I give it. So it’s important that the task verifier is nearly perfect, otherwise Claude will solve the wrong problem.",
+   "locator": "Verifier",
+   "retrieval_id": "F4-R9",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Anthropic says the test verifier, not a design document, was the main steering artefact.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2603.24284",
+   "quote": "two-agent integration accuracy drops from 58% to 25% as detail is removed, while a single-agent baseline degrades more gracefully (89% to 56%)",
+   "locator": "Abstract",
+   "retrieval_id": "F4-R17",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Across 51 class-generation tasks, two agents implementing parts of one class lose integration accuracy from 58% to 25% as spec detail is removed, versus 89% to 56% for a single agent.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2603.24284",
+   "quote": "restoring the full specification alone recovers the single-agent ceiling (89%)",
+   "locator": "Abstract",
+   "retrieval_id": "F4-R17",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Restoring the full specification recovers the single-agent ceiling of 89%.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2407.01489",
+   "quote": "Compared to the verbose and complex setup of agent-based approaches, Agentless employs a simplistic three-phase process of localization, repair, and patch validation, without letting the LLM decide future actions or operate with complex tools.",
+   "locator": "Abstract",
+   "retrieval_id": "F4-R11",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Agentless uses a fixed three-phase pipeline instead of an autonomous agent.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://arxiv.org/abs/2407.01489",
+   "quote": "the simplistic Agentless is able to achieve both the highest performance (32.00%, 96 correct fixes) and low cost ($0.70) compared with all existing open-source software agents at the time of paper submission!",
+   "locator": "Abstract",
+   "retrieval_id": "F4-R11",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Agentless reached 32.00% on SWE-bench Lite at $0.70, above all open-source agents at submission.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://specroot.io/notes/does-spec-driven-development-work/",
+   "quote": "two-agent integration accuracy drops from 58% to 25% as detail is removed",
+   "locator": "Several agents on one task",
+   "retrieval_id": "F4-R15",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "The aggregator's summary of the Specification Gap result (secondary).",
+   "stance": "context"
+  },
+  {
+   "url": "https://specroot.io/notes/does-spec-driven-development-work/",
+   "quote": "Repositories in the top third of specification quality spent 11.8% of their commits on bug fixes, compared with 20.4% in the bottom third.",
+   "locator": "Better specs correlate",
+   "retrieval_id": "F4-R15",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Across 114 spec-driven repos, top-third spec quality had 11.8% bug-fix commits vs 20.4% bottom third (correlation, preprint, as reported by the aggregator).",
+   "stance": "support"
+  },
+  {
+   "url": "https://specroot.io/notes/does-spec-driven-development-work/",
+   "quote": "None of the five hypotheses are supported.",
+   "locator": "The only peer-reviewed test",
+   "retrieval_id": "F4-R15",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "A study of 88,052 PRs in 119 repos found spec presence did not reduce defects, though tool-generated specs were not in the sample (aggregator quoting Hill, ESEM 2026).",
+   "stance": "counter"
+  },
+  {
+   "url": "https://specroot.io/notes/does-spec-driven-development-work/",
+   "quote": "77.6% of the specs judged contain implementation detail — class names, file paths, library versions — and in 58.2% it fills a section or more.",
+   "locator": "Agarwal et al.",
+   "retrieval_id": "F4-R15",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "In a preprint corpus study, 77.6% of specs contain implementation detail (aggregator quoting Agarwal et al.).",
+   "stance": "context"
+  },
+  {
+   "url": "https://specroot.io/notes/does-spec-driven-development-work/",
+   "quote": "cutting the spec to a bare user story raised the cost by 29.7% without a credible change in success.",
+   "locator": "Scenarios, not prose",
+   "retrieval_id": "F4-R15",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "In 2,700 runs with Spec Kit-template specs, cutting to a bare user story raised cost by 29.7% with no credible success change (single study, five tasks, one model; aggregator).",
+   "stance": "context"
+  },
+  {
+   "url": "https://specroot.io/notes/does-spec-driven-development-work/",
+   "quote": "the best of 11 agent setups delivered every requirement in 14.0% of tasks. Unfinished implementation and missing integration made up 72.0% of the lost points",
+   "locator": "Whole requirement documents",
+   "retrieval_id": "F4-R15",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "On 43 enterprise PRDs the best of 11 agent setups delivered every requirement in only 14.0% of tasks, 72.0% of lost points from unfinished work and missing integration (aggregator quoting PACE preprint).",
+   "stance": "context"
+  }
+ ],
+ "counterevidence": "found",
+ "counter_summary": "Thoughtworks/Fowler trial (https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html): Kiro and spec-kit were overkill for small tasks, produced many repetitive markdown files, and agents both ignored and over-followed instructions. Cognition (https://cognition.com/blog/dont-build-multi-agents, https://cognition.com/blog/multi-agents-working) argues parallel agents act on conflicting implicit decisions and prefers single-threaded writes. Agentless (https://arxiv.org/abs/2407.01489) matched or beat agent frameworks at low cost. Cursor (https://cursor.com/blog/scaling-agents) removed an integrator role and says too much structure creates fragility. The aggregator https://specroot.io/notes/does-spec-driven-development-work/ reports the one peer-reviewed defect study found no effect of spec presence, but it did not include tool-generated specs. Anthropic's compiler build (https://www.anthropic.com/research/building-c-compiler) used no architecture-contract step, only lock files and tests.",
+ "gaps": [
+  "Spec Kit's plan.md command prompt (templates/commands/plan.md) not fetched; plan-step output list taken from the plan template.",
+  "No primary doc fetched for OpenSpec, Tessl docs, Agent OS, Devin, OpenHands, Claude Code plan mode, Cursor planning mode, Amazon Q /dev, Jules, Factory, Augment (Tessl only via the Thoughtworks article).",
+  "MetaGPT's exact Architect output (file list, Mermaid diagrams) is not quoted; the extracted paper text gives only 'design artifacts ... interface specifications' and the ablation table.",
+  "MAST category-level percentages for FC2 not found as one number; only per-mode percentages quoted.",
+  "Numbers from specroot.io (Hill, Agarwal, PACE, Smekal) are secondary and not verified at the primary preprints.",
+  "No empirical study isolates the effect of an architecture/interface step on downstream parallel decomposition beyond MetaGPT's ablation (its own evaluation) and the Specification Gap study (class-level tasks)."
+ ],
+ "summary": "Artefacts emitted at the architecture step: Spec Kit /plan emits plan.md plus research.md, data-model.md, contracts/ and quickstart.md, gated by a Constitution Check with Simplicity (<=3 projects, no future-proofing) and Anti-Abstraction (use framework directly, single model representation) gates; failures are allowed if justified in a Complexity Tracking table (vendor docs). Spec Kit tasks.md derives tasks from contracts/entities and marks independent ones [P]. Kiro design.md holds architecture and components, sequence diagrams, data models and interfaces, stack, error handling, testing strategy; no simplicity rule is listed in the docs fetched. BMAD runs an optional Architect producing a short 'spine' of only those decisions on which independently built units could choose incompatibly (AD-n ids), and says most changes need no architecture step. MetaGPT's Architect yields design artefacts and interface specifications; its own ablation shows Architect adds executability 2.0->2.5 and cuts revisions 6.5->4.0 for +$0.145 per task (author-run, small scale). Aider's architect emits free-form solution text for an editor model; benchmark gains (85% SOTA, self-pairing gains) are for single-task editing, not parallel decomposition. Cursor planners emit tasks; Anthropic's compiler team used lock files and test suites, with no interface contract step.\nEmpirical: MAST (1642 traces) attributes failures to system design/ambiguous specs (FM-1.1 11.8%, FM-1.3 15.7%) and inter-agent misalignment (FM-2.2 6.80%, FM-2.6 13.2%); workflow fixes gave +9.4% and +15.6% on ChatDev. The Specification Gap study shows two agents' integration accuracy falls 58% to 25% as spec detail is removed vs 89% to 56% for one agent, and restoring the full specification recovers the single-agent ceiling: direct support for shared interface detail before parallel work. Agentless shows a fixed simple pipeline beating agents on SWE-bench Lite at $0.70.\nOpinion/engineering: Fowler's trial finds SDD tools heavyweight, review-burdensome and unreliable at instruction adherence; Cognition argues implicit decisions conflict across parallel agents; Cursor reports both too little and too much structure fail. Aggregator numbers (no defect effect of spec presence in one study; Spec Kit-template specs cut to a user story cost 29.7% more) are secondary."
+}

@@ -1,0 +1,1047 @@
+{
+ "facet": "F5",
+ "queries": [
+  {
+   "query_id": "F5-Q1",
+   "round": 1,
+   "family": "entity",
+   "mode": "academic",
+   "query": "Splitting the organization and integrating the code: Conway's law revisited Herbsleb Grinter",
+   "gap": "interface spec insufficiency in distributed integration",
+   "expected_evidence": "primary or empirical sources",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://herbsleb.org/web-pubs/pdfs/herbsleb-splitting-1999.pdf"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F5-Q2",
+   "round": 1,
+   "family": "entity",
+   "mode": "academic",
+   "query": "How a good software practice thwarts collaboration: the multiple roles of APIs in software development",
+   "gap": "APIs as coordination: enable and hinder",
+   "expected_evidence": "primary or empirical sources",
+   "status": "success",
+   "error": null,
+   "provider_failures": [
+    {
+     "provider": "perplexity",
+     "category": "rate_limit"
+    }
+   ],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://www.ics.uci.edu/~redmiles/publications/C054-deSRC+04.pdf"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F5-Q3",
+   "round": 1,
+   "family": "disciplinary",
+   "mode": "academic",
+   "query": "socio-technical congruence coordination requirements task resolution time Cataldo Herbsleb",
+   "gap": "coordination needs vs outcomes",
+   "expected_evidence": "primary or empirical sources",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://herbsleb.org/web-pubs/pdfs/cataldo-socio-2008.pdf"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F5-Q4",
+   "round": 1,
+   "family": "entity",
+   "mode": "general",
+   "query": "Don't Build Multi-Agents Cognition actions carry implicit decisions conflicting decisions",
+   "gap": "LLM parallel agent implicit decisions",
+   "expected_evidence": "primary or empirical sources",
+   "status": "success",
+   "error": null,
+   "provider_failures": [
+    {
+     "provider": "jina",
+     "category": "timeout"
+    }
+   ],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://cognition.com/blog/dont-build-multi-agents",
+    "https://cognition.com/blog/multi-agents-working"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F5-Q5",
+   "round": 1,
+   "family": "entity",
+   "mode": "academic",
+   "query": "CooperBench multi-agent cooperation shared codebase coding agents",
+   "gap": "parallel coding agent benchmark",
+   "expected_evidence": "primary or empirical sources",
+   "status": "success",
+   "error": null,
+   "provider_failures": [
+    {
+     "provider": "perplexity",
+     "category": "rate_limit"
+    }
+   ],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://arxiv.org/abs/2601.13295",
+    "https://cooperbench.com/blog/the-curious-case-of-miscoordination"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F5-Q6",
+   "round": 1,
+   "family": "literal",
+   "mode": "academic",
+   "query": "Why do multi-agent LLM systems fail MAST inter-agent misalignment",
+   "gap": "MAS failure taxonomy rates",
+   "expected_evidence": "primary or empirical sources",
+   "status": "success",
+   "error": null,
+   "provider_failures": [
+    {
+     "provider": "perplexity",
+     "category": "rate_limit"
+    }
+   ],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://arxiv.org/abs/2503.13657"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F5-Q7",
+   "round": 1,
+   "family": "entity",
+   "mode": "academic",
+   "query": "mirroring hypothesis MacCormack Rusnak Baldwin organizational structure product architecture",
+   "gap": "mirroring hypothesis evidence",
+   "expected_evidence": "primary or empirical sources",
+   "status": "success",
+   "error": null,
+   "provider_failures": [
+    {
+     "provider": "perplexity",
+     "category": "rate_limit"
+    }
+   ],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://www.hbs.edu/ris/Publication%20Files/08-039_1861e507-1dc1-4602-85b8-90d71559d85b.pdf"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F5-Q8",
+   "round": 1,
+   "family": "entity",
+   "mode": "general",
+   "query": "Cursor scaling agents long-running autonomous coding planners workers",
+   "gap": "large-scale parallel agent coordination",
+   "expected_evidence": "primary or empirical sources",
+   "status": "success",
+   "error": null,
+   "provider_failures": [
+    {
+     "provider": "perplexity",
+     "category": "rate_limit"
+    },
+    {
+     "provider": "jina",
+     "category": "timeout"
+    }
+   ],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://cursor.com/blog/scaling-agents"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F5-Q9",
+   "round": 2,
+   "family": "disciplinary",
+   "mode": "academic",
+   "query": "empirical study merge conflicts frequency semantic conflicts build test failures Brun proactive detection",
+   "gap": "merge conflict kinds",
+   "expected_evidence": "primary or empirical sources",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://people.cs.umass.edu/~brun/pubs/pubs/Brun11fse.pdf",
+    "https://dora.dev/capabilities/trunk-based-development/",
+    "https://epiclab.github.io/publications/emse19-nelson.pdf"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F5-Q10",
+   "round": 2,
+   "family": "synonym",
+   "mode": "academic",
+   "query": "how do APIs evolve breaking changes empirical study Maven semantic versioning Raemaekers",
+   "gap": "API change cost",
+   "expected_evidence": "primary or empirical sources",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://pure.tue.nl/ws/files/199634997/Ochoa2022_Article_BreakingBadSemanticVersioningA.pdf"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F5-Q11",
+   "round": 2,
+   "family": "entity",
+   "mode": "general",
+   "query": "consumer-driven contracts service evolution pattern",
+   "gap": "contract-first / CDC",
+   "expected_evidence": "primary or empirical sources",
+   "status": "success",
+   "error": null,
+   "provider_failures": [
+    {
+     "provider": "jina",
+     "category": "timeout"
+    }
+   ],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://martinfowler.com/articles/consumerDrivenContracts.html"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F5-Q12",
+   "round": 2,
+   "family": "entity",
+   "mode": "academic",
+   "query": "Baldwin Clark design rules modularity visible design rules option value",
+   "gap": "design rules theory",
+   "expected_evidence": "primary or empirical sources",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 20,
+   "relevant_urls": [],
+   "coverage_changed": true,
+   "notes": "Primary book not extractable; SSRN page blocked. Design Rules theory not captured as passage."
+  },
+  {
+   "query_id": "F5-Q13",
+   "round": 2,
+   "family": "counterevidence",
+   "mode": "academic",
+   "query": "parallel LLM agents code generation interface contract function signatures decomposition incompatible integration failure",
+   "gap": "spec-first agent evidence",
+   "expected_evidence": "primary or empirical sources",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://arxiv.org/abs/2603.24284",
+    "https://arxiv.org/abs/2609.25396"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F5-Q14",
+   "round": 2,
+   "family": "counterevidence",
+   "mode": "academic",
+   "query": "multi-agent coding worse than single agent sequential parallel evidence counter",
+   "gap": "parallel worse than sequential",
+   "expected_evidence": "primary or empirical sources",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 20,
+   "relevant_urls": [],
+   "coverage_changed": true,
+   "notes": ""
+  }
+ ],
+ "retrievals": [
+  {
+   "retrieval_id": "F5-R1",
+   "query_id": "F5-Q1",
+   "tool": "search -m extract",
+   "url": "https://herbsleb.org/web-pubs/pdfs/herbsleb-splitting-1999.pdf",
+   "document_key": "https://herbsleb.org/web-pubs/pdfs/herbsleb-splitting-1999.pdf",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F5-R2",
+   "query_id": "F5-Q2",
+   "tool": "search -m extract",
+   "url": "https://www.ics.uci.edu/~redmiles/publications/C054-deSRC+04.pdf",
+   "document_key": "https://www.ics.uci.edu/~redmiles/publications/C054-deSRC+04.pdf",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F5-R3",
+   "query_id": "F5-Q3",
+   "tool": "search -m extract",
+   "url": "https://herbsleb.org/web-pubs/pdfs/cataldo-socio-2008.pdf",
+   "document_key": "https://herbsleb.org/web-pubs/pdfs/cataldo-socio-2008.pdf",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F5-R4",
+   "query_id": "F5-Q5",
+   "tool": "search -m extract",
+   "url": "https://arxiv.org/abs/2601.13295",
+   "document_key": "https://arxiv.org/abs/2601.13295",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F5-R5",
+   "query_id": "F5-Q6",
+   "tool": "search -m extract",
+   "url": "https://arxiv.org/abs/2503.13657",
+   "document_key": "https://arxiv.org/abs/2503.13657",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F5-R6",
+   "query_id": "F5-Q4",
+   "tool": "search -m extract",
+   "url": "https://cognition.com/blog/dont-build-multi-agents",
+   "document_key": "https://cognition.com/blog/dont-build-multi-agents",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F5-R7",
+   "query_id": "F5-Q8",
+   "tool": "search -m extract",
+   "url": "https://cursor.com/blog/scaling-agents",
+   "document_key": "https://cursor.com/blog/scaling-agents",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F5-R8",
+   "query_id": "F5-Q7",
+   "tool": "search -m extract",
+   "url": "https://www.hbs.edu/ris/Publication%20Files/08-039_1861e507-1dc1-4602-85b8-90d71559d85b.pdf",
+   "document_key": "https://www.hbs.edu/ris/Publication%20Files/08-039_1861e507-1dc1-4602-85b8-90d71559d85b.pdf",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F5-R9",
+   "query_id": "F5-Q13",
+   "tool": "search -m extract",
+   "url": "https://arxiv.org/abs/2603.24284",
+   "document_key": "https://arxiv.org/abs/2603.24284",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F5-R10",
+   "query_id": "F5-Q13",
+   "tool": "search -m extract",
+   "url": "https://arxiv.org/abs/2609.25396",
+   "document_key": "https://arxiv.org/abs/2609.25396",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F5-R11",
+   "query_id": "F5-Q9",
+   "tool": "search -m extract",
+   "url": "https://people.cs.umass.edu/~brun/pubs/pubs/Brun11fse.pdf",
+   "document_key": "https://people.cs.umass.edu/~brun/pubs/pubs/Brun11fse.pdf",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F5-R12",
+   "query_id": "F5-Q11",
+   "tool": "search -m extract",
+   "url": "https://martinfowler.com/articles/consumerDrivenContracts.html",
+   "document_key": "https://martinfowler.com/articles/consumerDrivenContracts.html",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F5-R13",
+   "query_id": "F5-Q10",
+   "tool": "search -m extract",
+   "url": "https://www.semanticscholar.org/paper/Semantic-Versioning-versus-Breaking-Changes%3A-A-of-Raemaekers-Deursen/79840be0bb85ddd26b18aae8452d1ea1adf697de",
+   "document_key": "https://www.semanticscholar.org/paper/Semantic-Versioning-versus-Breaking-Changes%3A-A-of-Raemaekers-Deursen/79840be0bb85ddd26b18aae8452d1ea1adf697de",
+   "status": "failed",
+   "content_scope": "none",
+   "error": "bot-check page returned instead of content",
+   "error_category": "blocked"
+  },
+  {
+   "retrieval_id": "F5-R14",
+   "query_id": "F5-Q4",
+   "tool": "search -m extract",
+   "url": "https://cognition.com/blog/multi-agents-working",
+   "document_key": "https://cognition.com/blog/multi-agents-working",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F5-R15",
+   "query_id": "F5-Q10",
+   "tool": "search -m extract",
+   "url": "https://pure.tue.nl/ws/files/199634997/Ochoa2022_Article_BreakingBadSemanticVersioningA.pdf",
+   "document_key": "https://pure.tue.nl/ws/files/199634997/Ochoa2022_Article_BreakingBadSemanticVersioningA.pdf",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F5-R16",
+   "query_id": "F5-Q9",
+   "tool": "search -m extract",
+   "url": "https://dora.dev/capabilities/trunk-based-development/",
+   "document_key": "https://dora.dev/capabilities/trunk-based-development/",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F5-R17",
+   "query_id": "F5-Q12",
+   "tool": "search -m extract",
+   "url": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=312404",
+   "document_key": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=312404",
+   "status": "failed",
+   "content_scope": "none",
+   "error": "bot-check page returned instead of content",
+   "error_category": "blocked"
+  },
+  {
+   "retrieval_id": "F5-R18",
+   "query_id": "F5-Q9",
+   "tool": "search -m extract",
+   "url": "https://epiclab.github.io/publications/emse19-nelson.pdf",
+   "document_key": "https://epiclab.github.io/publications/emse19-nelson.pdf",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F5-R19",
+   "query_id": "F5-Q5",
+   "tool": "search -m extract",
+   "url": "https://cooperbench.com/blog/the-curious-case-of-miscoordination",
+   "document_key": "https://cooperbench.com/blog/the-curious-case-of-miscoordination",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  }
+ ],
+ "sources": [
+  {
+   "url": "https://herbsleb.org/web-pubs/pdfs/herbsleb-splitting-1999.pdf",
+   "title": "Splitting the Organization and Integrating the Code: Conway's Law Revisited",
+   "authors": [
+    "Herbsleb",
+    "Grinter"
+   ],
+   "year": "1999",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "Qualitative case study of a multi-site (UK/Germany/US) Lucent telecom product integration; interviews and observation."
+  },
+  {
+   "url": "https://www.ics.uci.edu/~redmiles/publications/C054-deSRC+04.pdf",
+   "title": "How a Good Software Practice Thwarts Collaboration: The Multiple Roles of APIs in Software Development",
+   "authors": [
+    "de Souza",
+    "Redmiles",
+    "Cheng",
+    "Millen",
+    "Patterson"
+   ],
+   "year": "2004",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "Grounded-theory field study (observation, interviews) of one industrial project using APIs between teams."
+  },
+  {
+   "url": "https://herbsleb.org/web-pubs/pdfs/cataldo-socio-2008.pdf",
+   "title": "Socio-Technical Congruence: A Framework for Assessing the Impact of Technical and Work Dependencies on Software Development Productivity",
+   "authors": [
+    "Cataldo",
+    "Wagstrom",
+    "Herbsleb",
+    "Carley"
+   ],
+   "year": "2008",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "Regression on 2375 multi-team modification requests from the first four releases of a commercial product; congruence measures vs resolution time."
+  },
+  {
+   "url": "https://arxiv.org/abs/2601.13295",
+   "title": "CooperBench: Why Coding Agents Cannot be Your Teammates Yet",
+   "authors": [
+    "Khatua",
+    "Zhu",
+    "Tran",
+    "et al."
+   ],
+   "year": "2026",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "600+ paired-feature tasks over 12 libraries, 4 languages; two agents each implement a feature independently, compared with solo baseline."
+  },
+  {
+   "url": "https://cooperbench.com/blog/the-curious-case-of-miscoordination",
+   "title": "The Curious Case of Miscoordination (CooperBench blog, git update)",
+   "authors": [
+    "CooperBench authors"
+   ],
+   "year": "2026",
+   "source_type": "web",
+   "label": "engineering-writeup",
+   "note": "Follow-up experiment giving CooperBench agents a shared git repo."
+  },
+  {
+   "url": "https://arxiv.org/abs/2503.13657",
+   "title": "Why Do Multi-Agent LLM Systems Fail?",
+   "authors": [
+    "Cemri",
+    "Pan",
+    "Yang",
+    "et al."
+   ],
+   "year": "2025",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "MAST taxonomy from 150 annotated traces (kappa 0.88), 14 failure modes; larger LLM-judged dataset across 7 MAS frameworks."
+  },
+  {
+   "url": "https://cognition.com/blog/dont-build-multi-agents",
+   "title": "Don't Build Multi-Agents",
+   "authors": [
+    "Cognition (Walden Yan)"
+   ],
+   "year": "2025",
+   "source_type": "web",
+   "label": "practitioner-opinion",
+   "note": "Vendor engineering essay arguing for shared context and single-threaded decisions; no quantitative data."
+  },
+  {
+   "url": "https://cognition.com/blog/multi-agents-working",
+   "title": "Multi-Agents: What's Actually Working",
+   "authors": [
+    "Cognition"
+   ],
+   "year": "2026",
+   "source_type": "web",
+   "label": "engineering-writeup",
+   "note": "Cognition follow-up reporting patterns that work: parallel contributors of intelligence, single-threaded writes."
+  },
+  {
+   "url": "https://cursor.com/blog/scaling-agents",
+   "title": "Scaling long-running autonomous coding",
+   "authors": [
+    "Cursor"
+   ],
+   "year": "2026",
+   "source_type": "web",
+   "label": "engineering-writeup",
+   "note": "Vendor write-up of experiments with hundreds of concurrent agents on one project; qualitative lessons on coordination structures."
+  },
+  {
+   "url": "https://www.hbs.edu/ris/Publication%20Files/08-039_1861e507-1dc1-4602-85b8-90d71559d85b.pdf",
+   "title": "Exploring the Duality between Product and Organizational Architectures: A Test of the Mirroring Hypothesis",
+   "authors": [
+    "MacCormack",
+    "Baldwin",
+    "Rusnak"
+   ],
+   "year": "2012",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "Matched-pair comparison of software products built by tightly vs loosely coupled organizations, design-structure-matrix coupling metrics."
+  },
+  {
+   "url": "https://arxiv.org/abs/2603.24284",
+   "title": "The Specification Gap: Coordination Failure Under Partial Knowledge in Code Agents",
+   "authors": [
+    "Chacon Sartori"
+   ],
+   "year": "2026",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "51 class-generation tasks, two Claude models, three runs; spec detail progressively stripped, two-agent vs single-agent accuracy."
+  },
+  {
+   "url": "https://arxiv.org/abs/2609.25396",
+   "title": "Passes Alone, Fails Together: Benchmarking Semantic Coordination in Parallel LLM-Agent Development",
+   "authors": [
+    "Xia",
+    "et al."
+   ],
+   "year": "2026",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "'stale' benchmark: 834 runs on 417 mined Django PR pairs plus constructed tasks on 12 Django helpers."
+  },
+  {
+   "url": "https://people.cs.umass.edu/~brun/pubs/pubs/Brun11fse.pdf",
+   "title": "Proactive Detection of Collaboration Conflicts",
+   "authors": [
+    "Brun",
+    "Holmes",
+    "Ernst",
+    "Notkin"
+   ],
+   "year": "2011",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "Study of nine open-source systems, 3.4 MLOC, 550,000 development versions; classifies textual, build and test conflicts."
+  },
+  {
+   "url": "https://epiclab.github.io/publications/emse19-nelson.pdf",
+   "title": "The life-cycle of merge conflicts: processes, barriers, and strategies",
+   "authors": [
+    "Nelson",
+    "Brindescu",
+    "McKee",
+    "Sarma",
+    "Dig"
+   ],
+   "year": "2019",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "Interviews with 10 developers in 7 organizations plus surveys of 162 and 102 developers."
+  },
+  {
+   "url": "https://martinfowler.com/articles/consumerDrivenContracts.html",
+   "title": "Consumer-Driven Contracts: A Service Evolution Pattern",
+   "authors": [
+    "Robinson"
+   ],
+   "year": "2006",
+   "source_type": "web",
+   "label": "practitioner-opinion",
+   "note": "martinfowler.com article; pattern description, no empirical data."
+  },
+  {
+   "url": "https://pure.tue.nl/ws/files/199634997/Ochoa2022_Article_BreakingBadSemanticVersioningA.pdf",
+   "title": "Breaking bad? Semantic versioning and impact of breaking changes in Maven Central",
+   "authors": [
+    "Ochoa",
+    "Degueule",
+    "Falleri",
+    "Vinju"
+   ],
+   "year": "2022",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "External replication of Raemaekers et al. on a larger Maven Central corpus with a static analysis tool (Maracas)."
+  },
+  {
+   "url": "https://dora.dev/capabilities/trunk-based-development/",
+   "title": "DORA capability: Trunk-based development",
+   "authors": [
+    "DORA / Google Cloud"
+   ],
+   "year": "2025",
+   "source_type": "documentation",
+   "label": "vendor-guidance",
+   "note": "Capability page summarizing DORA State of DevOps survey findings (2016, 2017)."
+  }
+ ],
+ "passages": [
+  {
+   "url": "https://herbsleb.org/web-pubs/pdfs/herbsleb-splitting-1999.pdf",
+   "quote": "In many cases, the incomplete specifications allowed the developers to proceed with different assumptions about what the other components were doing, and it was not until the initial attempts to make the pieces work together that these alternate assumptions were exposed.",
+   "locator": "4.1.2 Interface Specifications",
+   "retrieval_id": "F5-R1",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "In a multi-site product, incomplete interface specifications let teams proceed on different assumptions that surfaced only at integration.",
+   "stance": "support"
+  },
+  {
+   "url": "https://herbsleb.org/web-pubs/pdfs/herbsleb-splitting-1999.pdf",
+   "quote": "The results imply that multi-site development can benefit to some extent ti-om stable plans, processes, and specifications. The inherently unpredictable aspects of projects, however, require communication channelsthat can be invoked spontaneously, by developers, as needed.",
+   "locator": "Abstract",
+   "retrieval_id": "F5-R1",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Stable specifications help but cannot replace spontaneous communication for unpredictable aspects of a project.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://www.ics.uci.edu/~redmiles/publications/C054-deSRC+04.pdf",
+   "quote": "APIs serve as contracts among stakeholders, reifications of organizational boundaries, and as a common language among software developers. In these ways, APIs support developers collaborating on a common project yet allow them to work independently in isolation.",
+   "locator": "Introduction",
+   "retrieval_id": "F5-R2",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "APIs act as contracts that let developers work independently in isolation.",
+   "stance": "support"
+  },
+  {
+   "url": "https://www.ics.uci.edu/~redmiles/publications/C054-deSRC+04.pdf",
+   "quote": "there is a surprising side effect we observed, that the isolation hinders some forms of collaboration, particularly among members of different teams.",
+   "locator": "Introduction",
+   "retrieval_id": "F5-R2",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "The same API-enabled isolation hindered some collaboration across teams.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://herbsleb.org/web-pubs/pdfs/cataldo-socio-2008.pdf",
+   "quote": "Structural congruence is associated with shorter devel-opment times suggesting that when coordination requirements are contained within a formal team and appropriate communication paths exists, task performance increases.",
+   "locator": "Results, Model II",
+   "retrieval_id": "F5-R3",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Where coordination requirements match communication paths, tasks resolve faster (shorter resolution time).",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2601.13295",
+   "quote": "agents achieve on average 30% lower success rates when working together compared to performing both tasks individually",
+   "locator": "Abstract",
+   "retrieval_id": "F5-R4",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Two coding agents on independently implementable features achieve about 30% lower success than one agent doing both.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2601.13295",
+   "quote": "performance drops from 68.6% with 2 agents to 46.5% with 3 agents and further to 30.0% with 4 agents on the tasks",
+   "locator": "Scaling section",
+   "retrieval_id": "F5-R4",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "CooperBench success falls monotonically as the number of cooperating agents rises from 2 to 4.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2601.13295",
+   "quote": "(3) agents often hold incorrect expectations about others' plans and communication",
+   "locator": "Abstract",
+   "retrieval_id": "F5-R4",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "CooperBench identifies incorrect expectations about other agents' plans as one of three main failure issues.",
+   "stance": "support"
+  },
+  {
+   "url": "https://cooperbench.com/blog/the-curious-case-of-miscoordination",
+   "quote": "However, this improvement is not statistically significant on our benchmark, or anywhere close to closing the coordination gap.",
+   "locator": "Marginal Improvement",
+   "retrieval_id": "F5-R19",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Giving agents a shared git repo raised cooperative success only 1-2%, not significantly.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2503.13657",
+   "quote": "proceeding with wrong assumptions instead of seeking clarification (FM-2.2, 6.80%)",
+   "locator": "Insight 2 (FC2)",
+   "retrieval_id": "F5-R5",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "In MAST, proceeding on wrong assumptions rather than asking is a 6.8% failure mode within inter-agent misalignment.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2503.13657",
+   "quote": "Solutions focused on context or communication protocols are often insufficient for FC2 failures, which demand deeper ‘social reasoning’ abilities from agents.",
+   "locator": "Insight 2",
+   "retrieval_id": "F5-R5",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "MAST authors state that context/protocol fixes are often insufficient for inter-agent misalignment failures.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://cognition.com/blog/dont-build-multi-agents",
+   "quote": "Subagent 1 and subagent 2 cannot not see what the other was doing and so their work ends up being inconsistent with each other. The actions subagent 1 took and the actions subagent 2 took were based on conflicting assumptions not prescribed upfront.",
+   "locator": "Principle 2",
+   "retrieval_id": "F5-R6",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Cognition attributes inconsistent parallel subagent output to conflicting assumptions not prescribed upfront (anecdotal Flappy Bird example).",
+   "stance": "support"
+  },
+  {
+   "url": "https://cognition.com/blog/dont-build-multi-agents",
+   "quote": "Actions carry implicit decisions, and conflicting decisions carry bad results",
+   "locator": "Principle 2",
+   "retrieval_id": "F5-R6",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Cognition's stated principle: parallel actions embed implicit decisions that can conflict.",
+   "stance": "support"
+  },
+  {
+   "url": "https://cognition.com/blog/multi-agents-working",
+   "quote": "multi-agent systems work best today when writes stay single-threaded and the additional agents contribute intelligence rather than actions.",
+   "locator": "What We Know Today",
+   "retrieval_id": "F5-R14",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Cognition's 2026 position: multi-agent works best with single-threaded writes.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://cursor.com/blog/scaling-agents",
+   "quote": "Twenty agents would slow down to the effective throughput of two or three, with most time spent waiting.",
+   "locator": "Learning to coordinate",
+   "retrieval_id": "F5-R7",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "In Cursor's experiment, lock-based coordination made twenty agents as fast as two or three.",
+   "stance": "context"
+  },
+  {
+   "url": "https://cursor.com/blog/scaling-agents",
+   "quote": "pick up tasks and focus entirely on completing them. They don't coordinate with other workers or worry about the big picture.",
+   "locator": "Planners and workers",
+   "retrieval_id": "F5-R7",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Cursor's working design had workers not coordinate with each other, with planners creating the tasks.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://cursor.com/blog/scaling-agents",
+   "quote": "We initially built an integrator role for quality control and conflict resolution, but found it created more bottlenecks than it solved. Workers were already capable of handling conflicts themselves.",
+   "locator": "Lessons",
+   "retrieval_id": "F5-R7",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Cursor dropped a dedicated integrator role because workers could resolve conflicts themselves.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://www.hbs.edu/ris/Publication%20Files/08-039_1861e507-1dc1-4602-85b8-90d71559d85b.pdf",
+   "quote": "In all of the pairs we examine, the product developed by the loosely-coupled organization is significantly more modular than the product from the tightly-coupled organization.",
+   "locator": "Abstract",
+   "retrieval_id": "F5-R8",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Matched-pair test supports the mirroring hypothesis: loosely coupled organizations produce more modular products.",
+   "stance": "support"
+  },
+  {
+   "url": "https://www.hbs.edu/ris/Publication%20Files/08-039_1861e507-1dc1-4602-85b8-90d71559d85b.pdf",
+   "quote": "The magnitude of the differences is substantial – up to a factor of eight, in terms of the potential for a design change in one component to propagate to others.",
+   "locator": "Abstract",
+   "retrieval_id": "F5-R8",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Measured change-propagation potential differed up to eightfold between organizational forms.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2603.24284",
+   "quote": "two-agent integration accuracy drops from 58% to 25% as detail is removed, while a single-agent baseline degrades more gracefully (89% to 56%)",
+   "locator": "Abstract",
+   "retrieval_id": "F5-R9",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "As specification detail is stripped from docstrings to bare signatures, two-agent class integration accuracy falls from 58% to 25% versus 89% to 56% for one agent.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2603.24284",
+   "quote": "restoring the full specification alone recovers the single-agent ceiling (89%), while providing conflict reports adds no measurable benefit.",
+   "locator": "Abstract",
+   "retrieval_id": "F5-R9",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Restoring the full specification recovered single-agent accuracy; conflict reports did not help.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2609.25396",
+   "quote": "On constructed tasks using 12 Django helpers, interference occurred in 97% of runs. A message describing the completed concurrent change recovered 82% of runs.",
+   "locator": "Abstract",
+   "retrieval_id": "F5-R10",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "On constructed interface-change tasks parallel patches interfered in 97% of runs, and a message describing the other change recovered 82%.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2609.25396",
+   "quote": "Among 834 runs on 417 mined Django pairs, only one showed interference after correcting the grading procedure.",
+   "locator": "Abstract",
+   "retrieval_id": "F5-R10",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "On real merged Django PR pairs, semantic interference was nearly absent (1 of 834 runs).",
+   "stance": "counter"
+  },
+  {
+   "url": "https://people.cs.umass.edu/~brun/pubs/pubs/Brun11fse.pdf",
+   "quote": "First, a study of open-source systems establishes that conflicts are frequent, persistent, and appear not only as overlapping textual edits but also as subsequent build and test failures.",
+   "locator": "Abstract",
+   "retrieval_id": "F5-R11",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Merge conflicts appear as build and test failures as well as textual overlap (nine systems, 550,000 versions).",
+   "stance": "support"
+  },
+  {
+   "url": "https://people.cs.umass.edu/~brun/pubs/pubs/Brun11fse.pdf",
+   "quote": "76% of merges completed cleanly, 16% of merges re-sulted in a textual conflict (T EXTUAL 8), 1% of merges resulted in a build failure (B UILD 8), and 6% of merges resulted in a test failure (T EST 8).",
+   "locator": "Section 3 (Git, Perl5, Voldemort)",
+   "retrieval_id": "F5-R11",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "In three projects 76% of merges were clean, 16% textual conflicts, 1% build failures, 6% test failures.",
+   "stance": "support"
+  },
+  {
+   "url": "https://epiclab.github.io/publications/emse19-nelson.pdf",
+   "quote": "developers defer respond-ing to conflicts based on their perception of the complexity of the conflicting code and that deferring affects the workflow of the entire team.",
+   "locator": "Abstract",
+   "retrieval_id": "F5-R18",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Interviews/surveys show developers defer merge conflict resolution depending on perceived complexity, affecting the whole team.",
+   "stance": "support"
+  },
+  {
+   "url": "https://martinfowler.com/articles/consumerDrivenContracts.html",
+   "quote": "The ProductSearch service in this respect cannot evolve independently of its consumers: provider and consumers must all jump at the same time.",
+   "locator": "Provider contracts",
+   "retrieval_id": "F5-R12",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "With a provider-defined contract and naive consumer coupling, a contract change forces all consumers to change at once.",
+   "stance": "support"
+  },
+  {
+   "url": "https://martinfowler.com/articles/consumerDrivenContracts.html",
+   "quote": "service providers find themselves adopting a cautious approach to changing any element of the contract they offer their consumers; this, in part, because they cannot anticipate or gain insight into the ways in which consumers realise this contract.",
+   "locator": "Provider Contracts",
+   "retrieval_id": "F5-R12",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Providers become cautious about contract change because they cannot see how consumers use the contract.",
+   "stance": "support"
+  },
+  {
+   "url": "https://pure.tue.nl/ws/files/199634997/Ochoa2022_Article_BreakingBadSemanticVersioningA.pdf",
+   "quote": "20.1% of non-major releases are breaking, being a potential threat to their clients.",
+   "locator": "Results",
+   "retrieval_id": "F5-R15",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "In Maven Central, 20.1% of non-major releases introduced breaking changes.",
+   "stance": "support"
+  },
+  {
+   "url": "https://pure.tue.nl/ws/files/199634997/Ochoa2022_Article_BreakingBadSemanticVersioningA.pdf",
+   "quote": "only 7.9% of clients are actually impacted by BCs introduced in library releases. In most cases, clients do not use the breaking declarations (i.e., the library declarations affected by BCs)—but when they do, they are very likely to break.",
+   "locator": "Results",
+   "retrieval_id": "F5-R15",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Only 7.9% of Maven clients are affected by breaking changes, but affected clients are very likely to break.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://dora.dev/capabilities/trunk-based-development/",
+   "quote": "teams achieve higher levels of software delivery and operational performance (delivery speed, stability, and availability) if they follow these practices: * Have three or fewer active branches in the application’s code repository. * Merge branches to trunk at least once a day. * Don’t have code freezes and don’t have integration phases.",
+   "locator": "Trunk-based development",
+   "retrieval_id": "F5-R16",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "DORA survey research associates daily merging and few branches with higher delivery performance.",
+   "stance": "counter"
+  }
+ ],
+ "counterevidence": "found",
+ "counter_summary": "Frequent integration and shared context coordinate as well or better than fixed contracts in several sources. DORA (https://dora.dev/capabilities/trunk-based-development/) ties daily trunk merges and no integration phase to higher delivery performance. Cursor (https://cursor.com/blog/scaling-agents) found workers needing no peer coordination and a dedicated integrator role unnecessary. Cognition (https://cognition.com/blog/multi-agents-working) recommends single-threaded writes. Herbsleb and Grinter (https://herbsleb.org/web-pubs/pdfs/herbsleb-splitting-1999.pdf) and de Souza (https://www.ics.uci.edu/~redmiles/publications/C054-deSRC+04.pdf) show interface specs are insufficient or isolating. Xia et al. (https://arxiv.org/abs/2609.25396) found near-zero semantic interference on real merged Django PR pairs. Ochoa et al. (https://pure.tue.nl/ws/files/199634997/Ochoa2022_Article_BreakingBadSemanticVersioningA.pdf) found only 7.9% of Maven clients hit by breaking changes. No source found showing an early fixed interface was itself wrong and costly; Baldwin and Clark's design-rules theory could not be fetched.",
+ "gaps": [
+  "Baldwin and Clark Design Rules book/papers: SSRN extract blocked, no passage on cost of wrong design rules.",
+  "Raemaekers et al. original Maven paper: semanticscholar blocked; used Ochoa et al. replication instead.",
+  "Not covered: Parnas, Brooks, Dig and Johnson, Brito et al., Hyrum's law, Colfer and Baldwin, Pact docs, ICDs/NASA interface-defect data, Boehm cost-of-change and critics, Parsel/CodeChain/Self-Organized Agents, Anthropic multi-agent research system and C-compiler write-ups, OpenAPI-first evidence (query and extract budget).",
+  "No direct empirical study found of the cost of wrong early interfaces in LLM-agent parallel builds; evidence is about missing/underspecified shared decisions.",
+  "Merge-conflict studies found are older (2011, 2019) and human-only; no ownership/modularity-to-conflict-rate study captured.",
+  "Search ran with some providers rate-limited/timed out (perplexity, jina), so recall may be reduced."
+ ],
+ "summary": "Empirical, human teams: Herbsleb and Grinter (1999, case study) found incomplete interface specs let teams proceed on different assumptions, exposed only at integration; stubs/simulators hid discrepancies in unit tests. de Souza et al. (2004, field study) found APIs act as contracts enabling independent work, but isolation hinders some cross-team collaboration. Cataldo et al. (2008, 2375 modification requests) found congruence between coordination requirements and communication paths shortens resolution time. MacCormack, Baldwin and Rusnak (2012, matched pairs) support the mirroring hypothesis, with up to 8x differences in change-propagation potential.\nEmpirical, merge and integration: Brun et al. (2011, 9 systems) show conflicts include build and test failures beyond textual overlap (in three projects 16% textual, 1% build, 6% test, 76% clean). Nelson et al. (2019) show developers defer conflict resolution. DORA associates daily merges, few branches and no integration phase with better delivery performance (survey-based, vendor page).\nAPI change: Ochoa et al. (2022 replication) found 20.1% of non-major Maven releases break clients' API, yet only 7.9% of clients are affected; affected clients very likely break.\nEmpirical, LLM agents: CooperBench (600+ tasks) reports about 30% lower success for two agents than one agent doing both, falling to 30.0% with four agents; a shared git repo added only 1-2% (not significant). MAST (150 traces) lists inter-agent misalignment as one of three failure categories, with wrong-assumption proceeding at 6.8%. Chacon Sartori (2026, 51 tasks) shows two-agent integration accuracy dropping from 58% to 25% as specification detail is removed, against 89% to 56% for one agent; restoring the full spec recovers the single-agent ceiling, supporting spec-first coordination. Xia et al. (2026) show 97% interference on constructed interface-change tasks but near zero on real merged Django PRs; a message describing the other change recovered 82%.\nOpinion/engineering write-ups: Cognition argues for shared context and single-threaded writes; Cursor reports a planner/worker pipeline where workers do not coordinate, locks failed, and an integrator role was dropped; Fowler's consumer-driven contracts article argues providers cannot see consumer usage, so contract change is cautious.\nNet: evidence supports that unstated shared decisions are the main parallel-failure source and that richer specs reduce it, but interface specs alone are insufficient (Herbsleb, de Souza) and frequent integration is a competing mechanism. Direct evidence on the cost of wrong early interfaces is thin."
+}

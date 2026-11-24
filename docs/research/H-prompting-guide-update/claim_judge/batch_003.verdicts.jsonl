@@ -1,0 +1,16 @@
+{"claim_id": "0bc79af5428e2200", "digest": "a02d18568ced5e28", "verdict": "supported", "reason": "Guide passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "4b076b42d008901a", "digest": "fd34e1165bc87fc5", "verdict": "supported", "reason": "Guide passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "861667b2e2b0b3d9", "digest": "c1798382b5664487", "verdict": "supported", "reason": "Guide passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "caf10b02c4263881", "digest": "da5e580e7ee2f9d3", "verdict": "supported", "reason": "Guide passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "5b79920fc39b7e1a", "digest": "330be4069efc66c3", "verdict": "supported", "reason": "Guide passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "79df7bc05acd3979", "digest": "8b0a3e3b6ba3e781", "verdict": "supported", "reason": "Guide passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "3e3eaa20511f5ab0", "digest": "b6ff96a200fed8d5", "verdict": "supported", "reason": "Guide passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "b6128090cca2faff", "digest": "4db60d48d5948886", "verdict": "supported", "reason": "Guide passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "2830130ee8fbb09d", "digest": "795d9ea284e119f4", "verdict": "supported", "reason": "Guide passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "86c02e96ec329516", "digest": "8d8d2a4a215f593a", "verdict": "unsupported", "reason": "Claim is only \"Still present.\" with no assertable content; passages cannot establish what is present.", "model": "claude-sonnet-5-5"}
+{"claim_id": "ce3e5d532ed493da", "digest": "85d7ae9e18c7fc70", "verdict": "supported", "reason": "Tool usage passage says CRITICAL: You MUST use this tool when... can be replaced by normal prompting such as Use this tool when...", "model": "claude-sonnet-5-5"}
+{"claim_id": "0c0565a8d005a21a", "digest": "af3a91a8b9ee4913", "verdict": "unsupported", "reason": "Claim is only \"Still present in the Opus 5.5 guide.\" with no identifiable assertion to verify.", "model": "claude-sonnet-5-5"}
+{"claim_id": "d8bd79eb95c2c75a", "digest": "56a642977fdfeeab", "verdict": "unsupported", "reason": "Claim is only \"Still present in the Sonnet 5.5 guide.\" with no identifiable assertion to verify.", "model": "claude-sonnet-5-5"}
+{"claim_id": "0b710e5a5d2a4765", "digest": "e10fa23ad34d049b", "verdict": "unsupported", "reason": "Claim is only \"Still present in the Claude Code skills page.\" with no identifiable assertion to verify.", "model": "claude-sonnet-5-5"}
+{"claim_id": "697bcc737cc37732", "digest": "1980cc3a5726a908", "verdict": "supported", "reason": "Skill content lifecycle passage: re-attached skills share a combined budget of 25,000 tokens (first 5,000 tokens each).", "model": "claude-sonnet-5-5"}
+{"claim_id": "a447a7210050fc1a", "digest": "c29ce351adbd6a04", "verdict": "supported", "reason": "Skill listing budget passages: scales at 1% of context window; overflow drops descriptions starting with least-invoked skills.", "model": "claude-sonnet-5-5"}

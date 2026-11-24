@@ -1,0 +1,407 @@
+{
+ "3b0934f189b46df0": {
+  "label": "empirical",
+  "note": "Qualitative case study of a multi-site (UK/Germany/US) Lucent telecom product integration; interviews and observation.",
+  "facet": "F5"
+ },
+ "8434923f45730e4e": {
+  "label": "empirical",
+  "note": "Grounded-theory field study (observation, interviews) of one industrial project using APIs between teams.",
+  "facet": "F5"
+ },
+ "288ade8083b2c392": {
+  "label": "empirical",
+  "note": "Regression on 2375 multi-team modification requests from the first four releases of a commercial product; congruence measures vs resolution time.",
+  "facet": "F5"
+ },
+ "e6955152a11a3956": {
+  "label": "empirical",
+  "note": "600+ paired-feature tasks over 12 libraries, 4 languages; two agents each implement a feature independently, compared with solo baseline.",
+  "facet": "F5"
+ },
+ "f23ce3744eebc564": {
+  "label": "engineering-writeup",
+  "note": "Follow-up experiment giving CooperBench agents a shared git repo.",
+  "facet": "F5"
+ },
+ "499f551e99ad3181": {
+  "label": "empirical",
+  "note": "MAST taxonomy from 150 annotated traces (kappa 0.88), 14 failure modes; larger LLM-judged dataset across 7 MAS frameworks.",
+  "facet": "F5"
+ },
+ "3cde73258e78ca70": {
+  "label": "practitioner-opinion",
+  "note": "Vendor engineering essay arguing for shared context and single-threaded decisions; no quantitative data.",
+  "facet": "F5"
+ },
+ "93870f1cf619337d": {
+  "label": "engineering-writeup",
+  "note": "Cognition follow-up reporting patterns that work: parallel contributors of intelligence, single-threaded writes.",
+  "facet": "F5"
+ },
+ "8b8b74bdb5b3ac0f": {
+  "label": "engineering-writeup",
+  "note": "Vendor write-up of experiments with hundreds of concurrent agents on one project; qualitative lessons on coordination structures.",
+  "facet": "F5"
+ },
+ "04b8eb6aceb2875e": {
+  "label": "empirical",
+  "note": "Matched-pair comparison of software products built by tightly vs loosely coupled organizations, design-structure-matrix coupling metrics.",
+  "facet": "F5"
+ },
+ "2515a5071b87ba3e": {
+  "label": "empirical",
+  "note": "51 class-generation tasks, two Claude models, three runs; spec detail progressively stripped, two-agent vs single-agent accuracy.",
+  "facet": "F5"
+ },
+ "493a729891bdb057": {
+  "label": "empirical",
+  "note": "'stale' benchmark: 834 runs on 417 mined Django PR pairs plus constructed tasks on 12 Django helpers.",
+  "facet": "F5"
+ },
+ "a56392870169b7a4": {
+  "label": "empirical",
+  "note": "Study of nine open-source systems, 3.4 MLOC, 550,000 development versions; classifies textual, build and test conflicts.",
+  "facet": "F5"
+ },
+ "7860c17e74e10190": {
+  "label": "empirical",
+  "note": "Interviews with 10 developers in 7 organizations plus surveys of 162 and 102 developers.",
+  "facet": "F5"
+ },
+ "7e40aa0f354a6ade": {
+  "label": "practitioner-opinion",
+  "note": "martinfowler.com article; pattern description, no empirical data.",
+  "facet": "F5"
+ },
+ "8c0ed7394cf6be49": {
+  "label": "empirical",
+  "note": "External replication of Raemaekers et al. on a larger Maven Central corpus with a static analysis tool (Maracas).",
+  "facet": "F5"
+ },
+ "4a35c7b8ffe85b2b": {
+  "label": "vendor-guidance",
+  "note": "Capability page summarizing DORA State of DevOps survey findings (2016, 2017).",
+  "facet": "F5"
+ },
+ "f00f8a459b288952": {
+  "label": "empirical",
+  "note": "ASE 2026. Static analysis (PyExamine) of LLM single-file solutions to CodeContest tasks and of MetaGPT-generated repositories for five scenarios, each with four progressively harder prompts; finds volume-quality correlation rho=0.94 and no effect of prompt specificity.",
+  "facet": "F3"
+ },
+ "85dac3f5550871f7": {
+  "label": "empirical",
+  "note": "MSR 2026. SonarQube differential analysis of 1,210 merged agent bug-fix PRs from the AIDev dataset across five agents.",
+  "facet": "F3"
+ },
+ "21ad18ff4229ffc4": {
+  "label": "empirical",
+  "note": "OverEager-Bench: 500 validated scenarios, about 7,500 runs, four agent products, six base models. Measures destructive scope expansion (file deletion, config rewrites), not design over-engineering.",
+  "facet": "F3"
+ },
+ "f8c1590db097a721": {
+  "label": "empirical",
+  "note": "Benchmark with stages software design (PRD to UML and architecture), environment setup, implementation, acceptance and unit testing; evaluates several LLMs including GPT-4-Turbo.",
+  "facet": "F3"
+ },
+ "16aed63490dc2748": {
+  "label": "empirical",
+  "note": "Gives GPT-4 and Llama 3 tests in addition to the problem statement on MBPP, HumanEval, CodeChef; compares with no-test baseline.",
+  "facet": "F3"
+ },
+ "0a78fa6e90092cff": {
+  "label": "empirical",
+  "note": "Designing 2026 workshop. Three experiments with a ReAct-style agent case study; measures architectural conformance, functional correctness and DV8 modularity metrics. Abstract only was retrievable.",
+  "facet": "F3"
+ },
+ "da45de5646cbbc5b": {
+  "label": "vendor-guidance",
+  "note": "Anthropic official prompting guide; section Overeagerness.",
+  "facet": "F3"
+ },
+ "3fea5085ad0bc272": {
+  "label": "engineering-writeup",
+  "note": "Hands-on trial of three spec-driven tools on small tasks; practitioner assessment, no sample beyond her own trials.",
+  "facet": "F3"
+ },
+ "1cfd7fdacc18351e": {
+  "label": "empirical",
+  "note": "Vendor-produced longitudinal analysis of seven code-quality signals across commits 2023-2026 (duplication, refactoring, churn). Commercial source; sample size not stated in the retrieved excerpt.",
+  "facet": "F3"
+ },
+ "9128f17e80deff2a": {
+  "label": "empirical",
+  "note": "AWS-affiliated study: humans specify code-like structure skeleton plus behavioural specs; four models, three benchmarks.",
+  "facet": "F3"
+ },
+ "643282b96ef2f98c": {
+  "label": "vendor-guidance",
+  "note": "OpenAI cookbook guide; sections on agentic eagerness.",
+  "facet": "F3"
+ },
+ "507523ef041892a3": {
+  "label": "vendor-guidance",
+  "note": "OpenAI cookbook article defining ExecPlans (PLANS.md) as living design documents for Codex.",
+  "facet": "F3"
+ },
+ "9674175d11a5e150": {
+  "label": "engineering-writeup",
+  "note": "Anthropic engineering write-up of a planner/generator/evaluator harness; anecdotal single-author experiments, no sample size.",
+  "facet": "F3"
+ },
+ "9d8eee023d0e4fd5": {
+  "label": "empirical",
+  "note": "ICLR 2024. Role ablation on the SoftwareDev benchmark (Engineer only up to Engineer+Product+Architect+Project manager); sample size of ablation not verified from the retrieved text.",
+  "facet": "F3"
+ },
+ "b4f01b8a3a3a9332": {
+  "label": "empirical",
+  "note": "Computational experiment: 13 LLMs, four prompting strategies, 164 Java HumanEval-X tasks, Singleton pattern.",
+  "facet": "F3"
+ },
+ "300f944a86583631": {
+  "label": "empirical",
+  "note": "EASE 2025. 7,583 code files from the DevGPT dataset analysed for maintainability, security and reliability across prompt patterns.",
+  "facet": "F3"
+ },
+ "4344399fa750f0a4": {
+  "label": "vendor-guidance",
+  "note": "Spec Kit's own methodology doc; contains the constitution articles and Phase -1 gates verbatim.",
+  "facet": "F4"
+ },
+ "2e17504fc9fe793f": {
+  "label": "vendor-guidance",
+  "note": "Current plan template on main: Constitution Check, Complexity Tracking, plan-step output files.",
+  "facet": "F4"
+ },
+ "9e7d52a4bdb8244d": {
+  "label": "vendor-guidance",
+  "note": "Kiro docs: workflow variants and fit guidance.",
+  "facet": "F4"
+ },
+ "40befda3a857a3fd": {
+  "label": "vendor-guidance",
+  "note": "Kiro docs: what design.md contains.",
+  "facet": "F4"
+ },
+ "49df408b2e8262a4": {
+  "label": "vendor-guidance",
+  "note": "BMAD docs on when to run the architecture step and what the architecture 'spine' holds.",
+  "facet": "F4"
+ },
+ "e15fd5aef307641e": {
+  "label": "empirical",
+  "note": "ACL 2024 paper; chat-chain design/coding/testing phases.",
+  "facet": "F4"
+ },
+ "ef8032e2ac681eec": {
+  "label": "engineering-writeup",
+  "note": "Aider's benchmark results for architect/editor model pairs on its code-editing benchmark.",
+  "facet": "F4"
+ },
+ "de02c29beeb748f9": {
+  "label": "engineering-writeup",
+  "note": "Anthropic write-up: 16 parallel agents with lock files and test suites; ~100,000-line compiler.",
+  "facet": "F4"
+ },
+ "8884956ecd54ad5e": {
+  "label": "empirical",
+  "note": "SWE-bench Lite comparison of a fixed three-phase pipeline to autonomous agents.",
+  "facet": "F4"
+ },
+ "ed30392eadf5bbd0": {
+  "label": "practitioner-opinion",
+  "note": "Secondary aggregator of 2026 preprints on SDD; numbers are the aggregator's reports of other studies, not primary.",
+  "facet": "F4"
+ },
+ "26acc4f20e9a6448": {
+  "label": "empirical",
+  "note": "MSR 2017: quantitative analysis of mocking in three OSS systems and one industrial system, interviews and a survey of 105 developers.",
+  "facet": "F2"
+ },
+ "d436f617163b2337": {
+  "label": "engineering-writeup",
+  "note": "Google practice account; no controlled study.",
+  "facet": "F2"
+ },
+ "cdff0b9c276516c0": {
+  "label": "practitioner-opinion",
+  "note": "Opinion post criticising hexagonal decoupling and TDD-driven indirection.",
+  "facet": "F2"
+ },
+ "1e22b1ce9983ad01": {
+  "label": "practitioner-opinion",
+  "note": "Personal anecdote about a premature DRY refactor.",
+  "facet": "F2"
+ },
+ "2d4a93bd89452372": {
+  "label": "practitioner-opinion",
+  "note": "Opinion: avoid hasty abstractions; contrasts DRY and WET.",
+  "facet": "F2"
+ },
+ "861760b3599b99db": {
+  "label": "foundational",
+  "note": "Original pattern description.",
+  "facet": "F2"
+ },
+ "7d7209181e775e43": {
+  "label": "vendor-guidance",
+  "note": "Official Go wiki style guidance.",
+  "facet": "F2"
+ },
+ "a2e9fbf9eabff708": {
+  "label": "practitioner-opinion",
+  "note": "Cites Kohavi et al. (empirical, secondhand) for the one-third figure.",
+  "facet": "F2"
+ },
+ "e98502228d46343e": {
+  "label": "practitioner-opinion",
+  "note": "Argues 1:1 interface/class pairs violate Reused Abstractions Principle.",
+  "facet": "F2"
+ },
+ "55edc7624f3f8937": {
+  "label": "foundational",
+  "note": "Definition of seam and enabling point.",
+  "facet": "F2"
+ },
+ "38ca4e406d176f01": {
+  "label": "vendor-guidance",
+  "note": "Google internal guidance.",
+  "facet": "F2"
+ },
+ "ff96c9fb144d149c": {
+  "label": "practitioner-opinion",
+  "note": "Criticism and an interface-existence test.",
+  "facet": "F2"
+ },
+ "315b3640dedf2ea5": {
+  "label": "practitioner-opinion",
+  "note": "Secondary summary of Ousterhout's deep-module idea.",
+  "facet": "F2"
+ },
+ "fbb43d1851a3fd8a": {
+  "label": "foundational",
+  "note": "Fowler summary of Feathers's seam.",
+  "facet": "F2"
+ },
+ "6c7ab336cef42098": {
+  "label": "foundational",
+  "note": "Stable vs volatile dependency criteria; MEAP draft.",
+  "facet": "F2"
+ },
+ "fb6ac09ec3e21f73": {
+  "label": "vendor-guidance",
+  "note": "Google guidance.",
+  "facet": "F2"
+ },
+ "8d6b4b73af83c72c": {
+  "label": "practitioner-opinion",
+  "note": "Essay.",
+  "facet": "F2"
+ },
+ "940f082902eaa4a2": {
+  "label": "foundational",
+  "note": "Page blurb only: values as boundaries, isolated unit testing; no quotable argument.",
+  "facet": "F2"
+ },
+ "0f7130f1f3dd3518": {
+  "label": "foundational",
+  "note": "CACM paper; argues decomposition should hide design decisions likely to change, shown on a small KWIC example; no controlled data.",
+  "facet": "F1"
+ },
+ "15fe8ddeeb5d2b59": {
+  "label": "empirical",
+  "note": "ICSE 2015 grounded theory; 44 participants in 37 interviews; six forces and five strategies.",
+  "facet": "F1"
+ },
+ "3b529f85325578a8": {
+  "label": "empirical",
+  "note": "Reports COCOMO II RESL analysis (161 project calibration) of rework vs architecting effort and sweet spot under change and criticality.",
+  "facet": "F1"
+ },
+ "4208025611e8d899": {
+  "label": "empirical",
+  "note": "Controlled experiment, professional subjects, nine maintenance tasks, pattern vs simpler designs (TSE 27(12)); PDF text has dropped ligatures.",
+  "facet": "F1"
+ },
+ "c1c50697dbe94c0d": {
+  "label": "empirical",
+  "note": "EMSE replication with paid professionals in a real programming environment, regression analysis of time and correctness.",
+  "facet": "F1"
+ },
+ "cfdfad095074f7aa": {
+  "label": "empirical",
+  "note": "Management Science; design structure matrices of Linux and Mozilla, including Mozilla's redesign; exploratory.",
+  "facet": "F1"
+ },
+ "8adc916348538b66": {
+  "label": "empirical",
+  "note": "MIT PhD thesis; one software firm, eight product versions, architectural complexity vs defect density, productivity, turnover.",
+  "facet": "F1"
+ },
+ "d2ed8622dde5741c": {
+  "label": "practitioner-opinion",
+  "note": "Blog post from the author giving the 'duplication is far cheaper than the wrong abstraction' argument; experience only.",
+  "facet": "F1"
+ },
+ "617941c2afc01b5e": {
+  "label": "empirical",
+  "note": "ASE 2019 mining study of cochange in 126 Java projects on GitHub.",
+  "facet": "F1"
+ },
+ "014bb757ba61d8fb": {
+  "label": "empirical",
+  "note": "WCRE 2009 tech report; 29 smells in 9 Azureus and 13 Eclipse releases; includes Speculative Generality-type smell in the smell set.",
+  "facet": "F1"
+ },
+ "1f034eb6ac303c27": {
+  "label": "empirical",
+  "note": "ECSA 2024 action research at one microservice company; seven interviews then three months of observation.",
+  "facet": "F1"
+ },
+ "f55dd0c9b79d929b": {
+  "label": "practitioner-opinion",
+  "note": "Book chapter excerpt on InformIT stating the volatility-based decomposition directive and argument against functional decomposition.",
+  "facet": "F1"
+ },
+ "49d833a5eee25161": {
+  "label": "engineering-writeup",
+  "note": "Thoughtworks article citing Ford, Parsons and Kua's definition of evolutionary architecture and fitness functions.",
+  "facet": "F1"
+ },
+ "b2be041ecec3c50e": {
+  "label": "practitioner-opinion",
+  "note": "GitHub repository transcript of a debate between the two authors on method length, deep versus shallow modules and TDD.",
+  "facet": "F1"
+ },
+ "c44f3df33a5ea035": {
+  "label": "practitioner-opinion",
+  "note": "Critical book review arguing deep modules claim is wrong in cases such as POSIX open.",
+  "facet": "F1"
+ },
+ "0c1654845eec2edd": {
+  "label": "empirical",
+  "note": "171 software projects 2006-2014; tests the delayed issue effect; found no consistent evidence.",
+  "facet": "F1"
+ },
+ "332976243f91b91a": {
+  "label": "empirical",
+  "note": "ECSA 2020 grounded theory from interviews with architects and senior technical staff.",
+  "facet": "F1"
+ },
+ "d7c589cec57b79dd": {
+  "label": "empirical",
+  "note": "preprint; 36 problems, 196 checkpoints, 15 agents; agents extend their own solutions",
+  "facet": "F3"
+ },
+ "5e2306a3cada3a37": {
+  "label": "empirical",
+  "note": "preprint; leader-worker agent team with contract artifacts screened by the harness; three repo-level benchmarks",
+  "facet": "F3"
+ },
+ "4ebb2984f2924da8": {
+  "label": "empirical",
+  "note": "MSR 2026; 1.2M commits in 2,168 repositories",
+  "facet": "F3"
+ }
+}

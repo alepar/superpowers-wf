@@ -1,0 +1,16 @@
+{"claim_id": "5aecc866f3e33a44", "digest": "ce1f4485fcbd393d", "verdict": "supported", "reason": "Cited passages state each part of the claim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "ce3cf42f3550ce55", "digest": "b42f65db32863a2c", "verdict": "supported", "reason": "Cited passages state each part of the claim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "a2707470127cb185", "digest": "14feb179f3a173ff", "verdict": "supported", "reason": "Cited passages state each part of the claim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "6fceeadfe20c3e6a", "digest": "3cd191c12da252b6", "verdict": "supported", "reason": "Cited passages state each part of the claim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "da2516b62623d8ef", "digest": "025ea6b587f6207d", "verdict": "supported", "reason": "Cited passages state each part of the claim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "d4174367c05e519e", "digest": "bb3d277f011d0c8c", "verdict": "supported", "reason": "Cited passages state each part of the claim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "c5effcb952d5d6b2", "digest": "8d5613821d523d04", "verdict": "supported", "reason": "Cited passages state each part of the claim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "ab8fdec7822c7299", "digest": "a676b6a705e94b99", "verdict": "supported", "reason": "Claude Code docs: include phrases like use proactively in subagent description to encourage proactive delegation.", "model": "claude-sonnet-5-5"}
+{"claim_id": "b9a53040d574354e", "digest": "72b45c646502a88c", "verdict": "supported", "reason": "Cited passages state each part of the claim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "c1e17f978ac2ef58", "digest": "aa3a26406dcaa093", "verdict": "supported", "reason": "Cited passages state each part of the claim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "4f92c84eada1d444", "digest": "8fb5cc65616c94ed", "verdict": "supported", "reason": "Cited passages state each part of the claim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "009113f67cc6f9fb", "digest": "aea93ef31fa2b9e4", "verdict": "supported", "reason": "Cited passages state each part of the claim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "4366a65e5869f08f", "digest": "1603751aa7b859c6", "verdict": "supported", "reason": "Cited passages state each part of the claim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "f093b6aea5331348", "digest": "f570a132468945fe", "verdict": "supported", "reason": "Cited passages state each part of the claim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "6f92b3770ac6298c", "digest": "0c62310f35b91bf3", "verdict": "supported", "reason": "Third-party issue says GLM-5.3-Flash reasoning drifts turn by turn and collapses into repetition until max_tokens; matches claim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "ad74881855321922", "digest": "ca267d5d4cb3c6d3", "verdict": "supported", "reason": "Cited passages state each part of the claim.", "model": "claude-sonnet-5-5"}

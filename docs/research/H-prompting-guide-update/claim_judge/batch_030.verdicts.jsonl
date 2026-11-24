@@ -1,0 +1,17 @@
+{"claim_id": "c057f70f494bb4f3", "digest": "fb0cf74507eafcad", "verdict": "supported", "reason": "0.166.0 entry on 2026-10-29 states the option verbatim, nothing more", "model": "claude-sonnet-5-5"}
+{"claim_id": "cb0fc4aee3976b47", "digest": "1b053d816750c8e0", "verdict": "supported", "reason": "Page quote names gpt-6.2-astra with plan, explain major tool calls, task list tool", "model": "claude-sonnet-5-5"}
+{"claim_id": "5c291b445a6897d7", "digest": "55b0ff60c1a5058a", "verdict": "supported", "reason": "Listing shows Codex Prompting Guide, Codex, Feb 25, 2026", "model": "claude-sonnet-5-5"}
+{"claim_id": "e47fc223165533f4", "digest": "192eec2f8b63c067", "verdict": "supported", "reason": "Quote states keep verification out of quick loop, tests and checks at the end", "model": "claude-sonnet-5-5"}
+{"claim_id": "21196d9db0f7832a", "digest": "87bf14c35aadd793", "verdict": "supported", "reason": "Quote matches the clarification instruction exactly", "model": "claude-sonnet-5-5"}
+{"claim_id": "684619f61f8e5109", "digest": "d2de901eefe35efb", "verdict": "supported", "reason": "Quote lists require thorough testing for correctness for gpt-6.2-astra coding", "model": "claude-sonnet-5-5"}
+{"claim_id": "20b6039381b94540", "digest": "ab16f29619a5d6ed", "verdict": "supported", "reason": "Weekly table ranks 1-5 as claimed", "model": "claude-sonnet-5-5"}
+{"claim_id": "12d70c620dcf2069", "digest": "21ce4c0f49d726e6", "verdict": "supported", "reason": "Implementation task view lists Kimi K3.1 Pro at 10.0%", "model": "claude-sonnet-5-5"}
+{"claim_id": "a37b97bff6257e37", "digest": "f33d51aa1abb14c6", "verdict": "supported", "reason": "Passage states the failure condition verbatim", "model": "claude-sonnet-5-5"}
+{"claim_id": "41e4ad7902855047", "digest": "cefa4dfad4c43aee", "verdict": "supported", "reason": "Passage states model ignored tool-calling instruction twice, plain text", "model": "claude-sonnet-5-5"}
+{"claim_id": "3c9bfd02a6a82fd4", "digest": "15f3b81ae341692e", "verdict": "supported", "reason": "Post states directives and dense chains calibrated for this family, others may need adjusting", "model": "claude-sonnet-5-5"}
+{"claim_id": "db234c8b58fdad1e", "digest": "5f5655361a210477", "verdict": "supported", "reason": "Post gives Input 168 tokens, Output 74,558 tokens", "model": "claude-sonnet-5-5"}
+{"claim_id": "59468c9d75120115", "digest": "9b23084a16ae956b", "verdict": "supported", "reason": "Post says in both cases it searched for .env files", "model": "claude-sonnet-5-5"}
+{"claim_id": "86e652143993c73f", "digest": "cb6fd2e34bc55ff2", "verdict": "supported", "reason": "Post says dense conditional chains are calibrated for this family", "model": "claude-sonnet-5-5"}
+{"claim_id": "48d2239f68cbe6f1", "digest": "8042df76a9daa2a4", "verdict": "supported", "reason": "Lead states prompts address behaviors seen with GPT-6.2 Astra and Sol", "model": "claude-sonnet-5-5"}
+{"claim_id": "7b9705a70d491db9", "digest": "b509a77f054f3892", "verdict": "supported", "reason": "Template comment states root->system high, system/developer->developer low", "model": "claude-sonnet-5-5"}
+{"claim_id": "35af1baa8e1ddaef", "digest": "a9a3bcf51945ff83", "verdict": "supported", "reason": "All four statements appear in the respective passages", "model": "claude-sonnet-5-5"}

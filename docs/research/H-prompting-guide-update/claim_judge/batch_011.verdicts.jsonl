@@ -1,0 +1,16 @@
+{"claim_id": "7a85203df7e69ddc", "digest": "d7c7e5695e2c058b", "verdict": "supported", "reason": "Passages state this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "cbd619cf1bdee5f4", "digest": "9108c351b30f4243", "verdict": "supported", "reason": "Passages state this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "23eb9ec261fda5b0", "digest": "59762caa484a000b", "verdict": "supported", "reason": "Passages state this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "eff3a952ab39cf2f", "digest": "fbf178ee6b8a7463", "verdict": "supported", "reason": "Passages state this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "67bffb8f590f1ab7", "digest": "c666c5d5acd077f2", "verdict": "supported", "reason": "Passages state this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "f5a42e8b6c7510ee", "digest": "5b488ea89fec25d2", "verdict": "supported", "reason": "Passages state this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "3b36f3445ecf7148", "digest": "0150ccab8b7d011c", "verdict": "supported", "reason": "Passages state this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "b71fc9b1945f4f04", "digest": "9d535bf518a66f1e", "verdict": "supported", "reason": "Passages state this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "337bf065351301d7", "digest": "cc00be111a9a41e4", "verdict": "supported", "reason": "Passages state this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "f7e6a66c5b90a280", "digest": "4f9376393cbfc4ef", "verdict": "supported", "reason": "Passages state this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "a0d6d64d9fea8711", "digest": "9afbd95996185194", "verdict": "supported", "reason": "Passages state this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "3603acc604bad85e", "digest": "f6dba639ce3ca835", "verdict": "supported", "reason": "Passages state this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "47803d20585a87e2", "digest": "74debecb6b4b874a", "verdict": "supported", "reason": "Passages state this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "8c172153fd23d501", "digest": "66cf0bbdbcf1f88d", "verdict": "supported", "reason": "Passages state this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "aa93b0cfb7addff3", "digest": "433e9ce3c1a7da60", "verdict": "supported", "reason": "Passages state this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "95c84ba8cd1bb991", "digest": "35b4f6b22d240946", "verdict": "partial", "reason": "Passage gives the failure condition but never names reasoning_content or a proxy library; the failure itself is not described.", "model": "claude-sonnet-5-5"}

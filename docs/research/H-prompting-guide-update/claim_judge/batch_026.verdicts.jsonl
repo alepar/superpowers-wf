@@ -1,0 +1,16 @@
+{"claim_id": "8ac149946892ae0e", "digest": "ceb6eb862388913e", "verdict": "supported", "reason": "Passage states writing is more concise and direct by default; revisit be concise.", "model": "claude-sonnet-5-5"}
+{"claim_id": "9853cd8da49b21d1", "digest": "214bc5b183ca7579", "verdict": "supported", "reason": "Writing style passage states this verbatim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "0d7b75bd3c0cea1b", "digest": "47a6d3fd368a1471", "verdict": "supported", "reason": "Task completion passage lists exactly these conditions.", "model": "claude-sonnet-5-5"}
+{"claim_id": "74c77bbb4deb5c3a", "digest": "a660c0ada3040183", "verdict": "supported", "reason": "Coding style item (b) matches.", "model": "claude-sonnet-5-5"}
+{"claim_id": "8949793a16d3baf3", "digest": "8bb03ee55e9ed0c8", "verdict": "supported", "reason": "Passage says start with medium for a new integration.", "model": "claude-sonnet-5-5"}
+{"claim_id": "92991c98ced0f239", "digest": "542558d58df68ea5", "verdict": "supported", "reason": "Lead passage states this.", "model": "claude-sonnet-5-5"}
+{"claim_id": "16f933ff0af7d708", "digest": "f6de86a934456efd", "verdict": "supported", "reason": "Update API passage states this.", "model": "claude-sonnet-5-5"}
+{"claim_id": "a835589afb3ef9b4", "digest": "38ca93f1455e58a8", "verdict": "supported", "reason": "Lead says techniques apply across GPT-6.2 family; AGENTS.md lean passage matches. \"New\" page not checkable but immaterial.", "model": "claude-sonnet-5-5"}
+{"claim_id": "652cc83792a43b21", "digest": "4afda745148b551c", "verdict": "supported", "reason": "Both inheritance and default-effort rules stated verbatim.", "model": "claude-sonnet-5-5"}
+{"claim_id": "18d2e35fe4419abf", "digest": "943d230b9f66141f", "verdict": "supported", "reason": "Commit list shows 2026-08-13 commit refining skill creation guidance.", "model": "claude-sonnet-5-5"}
+{"claim_id": "ffe19319c1f7d10b", "digest": "c3c92a39b8219ccf", "verdict": "supported", "reason": "Quick start table lists deepseek-flash and deepseek-v4-pro.", "model": "claude-sonnet-5-5"}
+{"claim_id": "8206c0c0da0278f1", "digest": "d593ec1419e3f3e7", "verdict": "supported", "reason": "Footnote: legacy name still accepted, served by DeepSeek-V4.1-Flash-1017.", "model": "claude-sonnet-5-5"}
+{"claim_id": "a2fb657d65cb2bce", "digest": "1f3e383e1e590297", "verdict": "supported", "reason": "Vendor page states 1M-token context for GLM-5.3.", "model": "claude-sonnet-5-5"}
+{"claim_id": "b74c52dee483bd0a", "digest": "d80376c10c953077", "verdict": "supported", "reason": "Changelog entry Aug 26, 2026 for qwen3.8-flash.", "model": "claude-sonnet-5-5"}
+{"claim_id": "f16c57c604e21cde", "digest": "649d334558f7b979", "verdict": "supported", "reason": "Changelog lists qwen4-max (Nov 16, 2026), later than qwen3.8-flash (Aug 26, 2026).", "model": "claude-sonnet-5-5"}
+{"claim_id": "7261512f041f30e5", "digest": "74476c8a99418e97", "verdict": "supported", "reason": "MiniMax blog announces M3.1 Flash rollout.", "model": "claude-sonnet-5-5"}

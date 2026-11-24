@@ -1,0 +1,16 @@
+{"claim_id": "dbf85842dc8b6bf3", "digest": "e6172e2341c90c36", "verdict": "supported", "reason": "Passages state the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "40fc54e83dbde7d3", "digest": "18060fde7cadaeed", "verdict": "supported", "reason": "Passages state the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "a81a087f2ebef05e", "digest": "a6c938b788738070", "verdict": "supported", "reason": "Passages state the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "6246e838c56095e3", "digest": "3b0ce59e5ae3a38a", "verdict": "supported", "reason": "Passages state the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "1232face4a56a798", "digest": "f595ad5fda5882aa", "verdict": "supported", "reason": "Passages state the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "1dd14e506ffb6fe8", "digest": "dab2c38b85854393", "verdict": "supported", "reason": "Passages state the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "e30e3065a5e05b51", "digest": "3d51a48986564c9e", "verdict": "supported", "reason": "Passages state the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "74dcd37213363e82", "digest": "5c5dea74e9b7a7e7", "verdict": "supported", "reason": "Passages state the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "329561939fea51a3", "digest": "47338e0d3b279a35", "verdict": "supported", "reason": "Passages state the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "7888899e1c4ffde8", "digest": "d39656651eff88f9", "verdict": "supported", "reason": "Passages state the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "9c6e811408b16a5b", "digest": "f06d1036d6e56f68", "verdict": "supported", "reason": "Passages state the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "c0d37ee13e1838cd", "digest": "c1dafa827ce1f50f", "verdict": "supported", "reason": "Passages state the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "bfaa9686e188c6d1", "digest": "0be6a69c9f7d9f65", "verdict": "supported", "reason": "Passages state the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "c5b1bdfd51297e91", "digest": "77c2766e691b1954", "verdict": "partial", "reason": "Passage gives 168 input and 74,558 output tokens, but does not mention Qwen3.8-Flash or that the prompt was a coding prompt.", "model": "claude-sonnet-5-5"}
+{"claim_id": "64f08012b5c36d7f", "digest": "eb09cb6c5b5299b1", "verdict": "supported", "reason": "Passages state the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "ab05a88119cd72d8", "digest": "6fb14d7f89915f9f", "verdict": "supported", "reason": "Passages state the claim directly.", "model": "claude-sonnet-5-5"}

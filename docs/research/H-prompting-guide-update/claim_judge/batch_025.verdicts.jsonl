@@ -1,0 +1,16 @@
+{"claim_id": "41c1362857f324a8", "digest": "81d8a1356ddf65aa", "verdict": "supported", "reason": "Quoted verbatim in the Fable 5.2 guide.", "model": "claude-sonnet-5-5"}
+{"claim_id": "253dfb9e0ef6d076", "digest": "8db655d040c9f5f5", "verdict": "supported", "reason": "Haiku 5.5 passage says telling the model to answer directly did not stop it thinking.", "model": "claude-sonnet-5-5"}
+{"claim_id": "41600ec24fddde5d", "digest": "5362e052f8fdd888", "verdict": "supported", "reason": "Both ownership and scope-limit statements are in the passages.", "model": "claude-sonnet-5-5"}
+{"claim_id": "ca0966a229ea6901", "digest": "f61f3fac8aa3ce65", "verdict": "supported", "reason": "Passage states the rule led to holding back about half of routine requests.", "model": "claude-sonnet-5-5"}
+{"claim_id": "fd08e1901574d1be", "digest": "73c998b7bde648b1", "verdict": "supported", "reason": "Passage states the model treats an instruction with never as absolute.", "model": "claude-sonnet-5-5"}
+{"claim_id": "5da0c248e0b66cad", "digest": "28be9714675a6f7e", "verdict": "supported", "reason": "Passage reports lower cost with equivalent performance on coding tasks at high and xhigh.", "model": "claude-sonnet-5-5"}
+{"claim_id": "bc67a64909d19a8a", "digest": "84358dd7b1dd81da", "verdict": "supported", "reason": "Passage matches: xhigh and max, subagent review, not seen in 5.1.", "model": "claude-sonnet-5-5"}
+{"claim_id": "7e39d9c3111f242c", "digest": "a7f61ff6338a81b4", "verdict": "supported", "reason": "Passage states those instructions reduced Fable 5.2 thinking on follow-ups.", "model": "claude-sonnet-5-5"}
+{"claim_id": "3634f89c78d216c7", "digest": "22121e70fb2bc16a", "verdict": "supported", "reason": "Haiku 5.5 passage states this at low and medium effort.", "model": "claude-sonnet-5-5"}
+{"claim_id": "6f58df098728efca", "digest": "f25762fa90df5a01", "verdict": "supported", "reason": "Passage states the blanket instruction made it search on half of prompts needing no search.", "model": "claude-sonnet-5-5"}
+{"claim_id": "7f7f080747a02975", "digest": "e2af4bc7b4c9d1a7", "verdict": "supported", "reason": "Passage states re-attached skills share a combined 25,000 token budget.", "model": "claude-sonnet-5-5"}
+{"claim_id": "d88a39cf0e84bfd6", "digest": "422462ae02d6e1d4", "verdict": "supported", "reason": "Passage states the budget scales at 1% of the context window.", "model": "claude-sonnet-5-5"}
+{"claim_id": "1b71eecaffcbd67c", "digest": "e28c0970aa3b5ec0", "verdict": "supported", "reason": "Passage states single agent with skills frequently outperformed subagent design, often cheaper and faster.", "model": "claude-sonnet-5-5"}
+{"claim_id": "8a007c2670f98358", "digest": "d597e143cdf67b4f", "verdict": "supported", "reason": "Passage states exactly that.", "model": "claude-sonnet-5-5"}
+{"claim_id": "5fbb7ccfa01fb3f6", "digest": "651b7d15a4715c02", "verdict": "partial", "reason": "Passages show GPT-6.2 prompts address Astra and Sol behaviours, but not that it is the default tab or that this is new.", "model": "claude-sonnet-5-5"}
+{"claim_id": "2417e34677bc15aa", "digest": "447cb1743cf25f87", "verdict": "supported", "reason": "Lead passage says the prompts address behavior observed with GPT-6 Astra.", "model": "claude-sonnet-5-5"}

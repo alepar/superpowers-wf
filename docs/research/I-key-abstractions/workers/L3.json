@@ -1,0 +1,259 @@
+{
+ "facet": "F3",
+ "queries": [
+  {
+   "query_id": "L-Q1",
+   "round": 3,
+   "family": "delta",
+   "mode": "academic",
+   "query": "LLM coding agent over-engineering unnecessary abstraction unrequested code measured empirical study",
+   "gap": "no direct measurement of agent over-engineering",
+   "expected_evidence": "empirical study measuring unrequested code or abstractions",
+   "status": "success",
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://arxiv.org/abs/2603.24755",
+    "https://andrehora.github.io/pub/2026-msr-agents-over-mocked-tests.pdf"
+   ],
+   "coverage_changed": true,
+   "notes": "lead residual probe"
+  },
+  {
+   "query_id": "L-Q2",
+   "round": 3,
+   "family": "synonym",
+   "mode": "general",
+   "query": "coding agents add unnecessary complexity over-engineered patches compared to human patches SWE-bench study",
+   "gap": "patch bloat versus human patches",
+   "expected_evidence": "patch size comparison",
+   "status": "success",
+   "results_considered": 20,
+   "relevant_urls": [],
+   "coverage_changed": false,
+   "notes": "leads only; not fetched within budget"
+  },
+  {
+   "query_id": "L-Q3",
+   "round": 3,
+   "family": "delta",
+   "mode": "academic",
+   "query": "interface-first decomposition parallel LLM agents shared type stubs contract empirical benchmark merge integration failure",
+   "gap": "interface contracts for parallel agents, enforcement",
+   "expected_evidence": "benchmark of contract-coordinated agent teams",
+   "status": "success",
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://arxiv.org/abs/2610.06481"
+   ],
+   "coverage_changed": true,
+   "notes": "lead residual probe; also serves F5"
+  },
+  {
+   "query_id": "L-Q4",
+   "round": 3,
+   "family": "entity",
+   "mode": "general",
+   "query": "\"Don't Over-Engineer It\" \"Why AI Coding Agents Write Too Much Code\" arxiv",
+   "gap": "open copy of a blocked paper",
+   "expected_evidence": "arXiv copy",
+   "status": "success",
+   "results_considered": 10,
+   "relevant_urls": [],
+   "coverage_changed": false,
+   "notes": "no open copy found"
+  }
+ ],
+ "retrievals": [
+  {
+   "retrieval_id": "L-R1",
+   "query_id": "L-Q1",
+   "tool": "search -m extract",
+   "url": "https://openreview.net/forum?id=p2tQ3GG6QL",
+   "document_key": "https://openreview.net/forum?id=p2tQ3GG6QL",
+   "status": "failed",
+   "content_scope": "none",
+   "error": "browser verification wall",
+   "error_category": "blocked"
+  },
+  {
+   "retrieval_id": "L-R2",
+   "query_id": "L-Q1",
+   "tool": "search -m extract",
+   "url": "https://arxiv.org/abs/2605.30777",
+   "document_key": "arxiv:2605.30777",
+   "status": "failed",
+   "content_scope": "none",
+   "error": "extract exited 101 with no JSON",
+   "error_category": "parse"
+  },
+  {
+   "retrieval_id": "L-R3",
+   "query_id": "L-Q1",
+   "tool": "search -m extract",
+   "url": "https://arxiv.org/abs/2603.24755",
+   "document_key": "https://arxiv.org/abs/2603.24755",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null
+  },
+  {
+   "retrieval_id": "L-R4",
+   "query_id": "L-Q3",
+   "tool": "search -m extract",
+   "url": "https://arxiv.org/abs/2610.06481",
+   "document_key": "https://arxiv.org/abs/2610.06481",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null
+  },
+  {
+   "retrieval_id": "L-R5",
+   "query_id": "L-Q1",
+   "tool": "search -m extract",
+   "url": "https://andrehora.github.io/pub/2026-msr-agents-over-mocked-tests.pdf",
+   "document_key": "https://andrehora.github.io/pub/2026-msr-agents-over-mocked-tests.pdf",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null
+  },
+  {
+   "retrieval_id": "L-R6",
+   "query_id": "L-Q1",
+   "tool": "search -m extract",
+   "url": "https://arxiv.org/html/2605.30777v3",
+   "document_key": "arxiv:2605.30777",
+   "status": "failed",
+   "content_scope": "none",
+   "error": "extract exited 101 with no JSON (retry)",
+   "error_category": "parse"
+  },
+  {
+   "retrieval_id": "L-R7",
+   "query_id": "L-Q4",
+   "tool": "search -m extract",
+   "url": "https://arxiv.org/abs/2602.17091",
+   "document_key": "arxiv:2602.17091",
+   "status": "failed",
+   "content_scope": "none",
+   "error": "empty result",
+   "error_category": "empty"
+  }
+ ],
+ "sources": [
+  {
+   "url": "https://arxiv.org/abs/2603.24755",
+   "title": "SlopCodeBench: Benchmarking How Coding Agents Degrade Over Long-Horizon Iterative Tasks",
+   "authors": [
+    "Orlanski",
+    "Roy",
+    "Yun",
+    "Shin",
+    "Gu",
+    "Ge",
+    "Adila",
+    "Roberts",
+    "Sala",
+    "Albarghouthi"
+   ],
+   "year": "2026",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "preprint; 36 problems, 196 checkpoints, 15 agents; agents extend their own solutions"
+  },
+  {
+   "url": "https://arxiv.org/abs/2610.06481",
+   "title": "AECP: Artifact-Exclusive Communication Protocol for Multi-Agent Code Generation",
+   "authors": [
+    "Xue",
+    "Wang",
+    "Li",
+    "Mo",
+    "Sengupta",
+    "Garg",
+    "Ramanathan",
+    "Kim"
+   ],
+   "year": "2026",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "preprint; leader-worker agent team with contract artifacts screened by the harness; three repo-level benchmarks"
+  },
+  {
+   "url": "https://andrehora.github.io/pub/2026-msr-agents-over-mocked-tests.pdf",
+   "title": "Are Coding Agents Generating Over-Mocked Tests? An Empirical Study",
+   "authors": [
+    "Hora",
+    "Robbes"
+   ],
+   "year": "2026",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "MSR 2026; 1.2M commits in 2,168 repositories"
+  }
+ ],
+ "passages": [
+  {
+   "url": "https://arxiv.org/abs/2603.24755",
+   "quote": "Quality degrades across checkpoints, with structural erosion rising in 77% of trajectories and verbosity in 75.5%. Compared to 473 open-source Python repositories, agent code is 2.3x more verbose and 2.0x more eroded",
+   "locator": "Abstract",
+   "retrieval_id": "L-R3",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "On SlopCodeBench, structural erosion rose in 77% of agent trajectories and verbosity in 75.5%, and agent code was 2.3x more verbose and 2.0x more eroded than 473 open-source Python repositories.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2603.24755",
+   "quote": "Explicit quality guidance reduces initial verbosity and erosion by up to a third, without affecting degradation rates.",
+   "locator": "Abstract",
+   "retrieval_id": "L-R3",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "On SlopCodeBench, explicit quality guidance in the prompt reduced initial verbosity and erosion by up to a third but did not change the rate of degradation over later iterations.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2603.24755",
+   "quote": "Across models, the base just-solve prompt has the best strict performance with an average drop of 2.4 pp for anti-slop and 3.6 pp for plan-first. Core pass rate improves by 0.8 pp for plan-first. Both prompts raise the cost per checkpoint by 12.1% on average.",
+   "locator": "\u00a73 prompt strategies, Table 3 discussion",
+   "retrieval_id": "L-R3",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "On SlopCodeBench, a plan-first prompt lowered strict pass rate by 3.6 percentage points on average and an anti-over-engineering prompt by 2.4, and both raised cost per checkpoint by 12.1%.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://arxiv.org/abs/2610.06481",
+   "quote": "exchanged information often serves only as context, leaving individual agents to interpret it and incorporate it into subsequent work. Consequently, shared findings may go unused and deviations from interface agreements may go undetected",
+   "locator": "Abstract",
+   "retrieval_id": "L-R4",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "The AECP authors state that when interface agreements between coding agents are shared only as context, deviations from them may go undetected.",
+   "stance": "support"
+  },
+  {
+   "url": "https://arxiv.org/abs/2610.06481",
+   "quote": "AECP improves average test pass rate by 28.2% and reduces average wall time by 16.5% relative to an agent team using free-form inter-agent messages.",
+   "locator": "Abstract",
+   "retrieval_id": "L-R4",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "AECP, in which the harness screens implementations against recorded interface commitments, improved average test pass rate by 28.2% and cut wall time by 16.5% relative to an agent team using free-form messages.",
+   "stance": "support"
+  },
+  {
+   "url": "https://andrehora.github.io/pub/2026-msr-agents-over-mocked-tests.pdf",
+   "quote": "36% of commits made by coding agents add mocks to tests, compared with 26% by non-agents",
+   "locator": "Abstract",
+   "retrieval_id": "L-R5",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "In a study of 2,168 repositories, 36% of commits made by coding agents added mocks to tests, compared with 26% of commits by non-agents.",
+   "stance": "support"
+  }
+ ],
+ "counterevidence": "found",
+ "gaps": [],
+ "summary": ""
+}

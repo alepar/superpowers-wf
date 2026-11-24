@@ -1,0 +1,1122 @@
+{
+ "facet": "F1",
+ "queries": [
+  {
+   "query_id": "F1-Q0",
+   "round": 1,
+   "family": "literal",
+   "mode": "general",
+   "query": "empirical study premature abstraction speculative generality refactoring cost change-proneness",
+   "gap": "preflight: empirical evidence on premature abstraction and change-proneness",
+   "expected_evidence": "empirical studies on smells and change",
+   "status": "partial",
+   "error": null,
+   "provider_failures": [
+    {
+     "provider": "jina",
+     "category": "timeout"
+    }
+   ],
+   "results_considered": 19,
+   "relevant_urls": [
+    "https://www.se.cs.uni-saarland.de/conferences/ASE/ase2019/details/ase-2019-papers/14/Empirical-Study-of-Programming-to-an-Interface.html",
+    "https://swat.polymtl.ca/~foutsekh/docs/TechReport.pdf"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F1-Q1",
+   "round": 1,
+   "family": "entity",
+   "mode": "general",
+   "query": "Parnas On the criteria to be used in decomposing systems into modules information hiding",
+   "gap": "Parnas primary text",
+   "expected_evidence": "the 1972 paper",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://wstomv.win.tue.nl/edu/2ip30/references/criteria_for_modularization.pdf"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F1-Q2",
+   "round": 1,
+   "family": "entity",
+   "mode": "academic",
+   "query": "How much up-front? A grounded theory of agile architecture",
+   "gap": "Waterman et al. ICSE 2015",
+   "expected_evidence": "paper text",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://ecs.wgtn.ac.nz/foswiki/pub/Main/TechnicalReportSeries/ECSTR15-01.pdf"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F1-Q3",
+   "round": 1,
+   "family": "disciplinary",
+   "mode": "general",
+   "query": "Boehm architecting sweet spot COCOMO II RESL architecture risk resolution up-front effort",
+   "gap": "Boehm sweet spot evidence",
+   "expected_evidence": "RESL / sweet spot analysis",
+   "status": "partial",
+   "error": null,
+   "provider_failures": [
+    {
+     "provider": "jina",
+     "category": "timeout"
+    }
+   ],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://web.mst.edu/lib-circ/files/Special%20Collections/INCOSE2010/Architected%20Agile%20Solutions%20for%20Software%20Reliant%20Systems.pdf"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F1-Q4",
+   "round": 1,
+   "family": "entity",
+   "mode": "academic",
+   "query": "Prechelt controlled experiment maintenance design patterns versus simpler solutions",
+   "gap": "pattern maintenance experiment",
+   "expected_evidence": "Prechelt 2001 text",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 20,
+   "relevant_urls": [
+    "http://page.mi.fu-berlin.de/prechelt/Biblio/patmain_tse2001.pdf",
+    "https://web-backend.simula.no/sites/default/files/publications/Vokac.2004.2.pdf"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F1-Q5",
+   "round": 1,
+   "family": "disciplinary",
+   "mode": "academic",
+   "query": "Exploring the structure of complex software designs propagation cost design structure matrix MacCormack Baldwin Rusnak",
+   "gap": "DSM modularity and cost",
+   "expected_evidence": "MacCormack 2006 and cost studies",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://www.hbs.edu/ris/Publication%20Files/05-016.pdf",
+    "https://dsmsuite.github.io/external/CostOfComplexityReport.pdf"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F1-Q6",
+   "round": 1,
+   "family": "literal",
+   "mode": "general",
+   "query": "Sandi Metz The Wrong Abstraction duplication is far cheaper than the wrong abstraction",
+   "gap": "wrong abstraction primary text",
+   "expected_evidence": "Metz blog",
+   "status": "partial",
+   "error": null,
+   "provider_failures": [
+    {
+     "provider": "jina",
+     "category": "timeout"
+    }
+   ],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F1-Q7",
+   "round": 1,
+   "family": "literal",
+   "mode": "general",
+   "query": "Fowler Yagni cost of build cost of delay cost of carry",
+   "gap": "YAGNI primary text",
+   "expected_evidence": "Fowler bliki",
+   "status": "partial",
+   "error": null,
+   "provider_failures": [
+    {
+     "provider": "jina",
+     "category": "timeout"
+    }
+   ],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://martinfowler.com/bliki/Yagni.html"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F1-Q8",
+   "round": 2,
+   "family": "counterevidence",
+   "mode": "general",
+   "query": "Ousterhout A Philosophy of Software Design deep modules classitis shallow modules critique",
+   "gap": "Ousterhout and critiques",
+   "expected_evidence": "critical reviews",
+   "status": "partial",
+   "error": null,
+   "provider_failures": [
+    {
+     "provider": "jina",
+     "category": "timeout"
+    }
+   ],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://www.pathsensitive.com/2018/10/book-review-philosophy-of-software.html"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F1-Q9",
+   "round": 2,
+   "family": "entity",
+   "mode": "academic",
+   "query": "Empirical Study of Programming to an Interface single implementation interfaces",
+   "gap": "ASE 2019 paper text",
+   "expected_evidence": "full text",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://espace2.etsmtl.ca/id/eprint/19359/1/Fuhrman%202019%2019359.pdf"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F1-Q10",
+   "round": 2,
+   "family": "synonym",
+   "mode": "academic",
+   "query": "architecture decision records empirical study practitioners use",
+   "gap": "ADR empirical studies",
+   "expected_evidence": "action research / MSR",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://rebekkaa.github.io/files/2024_ECSA.pdf"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F1-Q11",
+   "round": 2,
+   "family": "entity",
+   "mode": "general",
+   "query": "Löwy Righting Software volatility-based decomposition",
+   "gap": "Löwy primary text",
+   "expected_evidence": "book chapter",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://www.informit.com/articles/article.aspx?p=2995357&seqNum=2"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F1-Q12",
+   "round": 2,
+   "family": "counterevidence",
+   "mode": "academic",
+   "query": "design patterns maintainability replication experiment negative results patterns harm maintenance",
+   "gap": "evidence patterns hurt or help",
+   "expected_evidence": "replications",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://web-backend.simula.no/sites/default/files/publications/Vokac.2004.2.pdf"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F1-Q13",
+   "round": 2,
+   "family": "disciplinary",
+   "mode": "academic",
+   "query": "architectural technical debt cost of late architecture change empirical study interviews",
+   "gap": "architectural debt evidence",
+   "expected_evidence": "grounded theory / case studies",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://robertoverdecchia.github.io/papers/ECSA_2020.pdf"
+   ],
+   "coverage_changed": true,
+   "notes": ""
+  },
+  {
+   "query_id": "F1-Q14",
+   "round": 2,
+   "family": "counterevidence",
+   "mode": "general",
+   "query": "evidence architecture up-front investment pays off shorter schedule rework Boehm cost-to-fix architecting",
+   "gap": "upfront pays vs cost-of-change curve doubts",
+   "expected_evidence": "Boehm data and Menzies revisit",
+   "status": "success",
+   "error": null,
+   "provider_failures": [],
+   "results_considered": 20,
+   "relevant_urls": [
+    "https://arxiv.org/abs/1609.04886"
+   ],
+   "coverage_changed": true,
+   "notes": "counts toward search budget in addition to the lead's Q0 (15 total)"
+  }
+ ],
+ "retrievals": [
+  {
+   "retrieval_id": "F1-R1",
+   "query_id": "F1-Q1",
+   "tool": "search -m extract",
+   "url": "https://wstomv.win.tue.nl/edu/2ip30/references/criteria_for_modularization.pdf",
+   "document_key": "https://wstomv.win.tue.nl/edu/2ip30/references/criteria_for_modularization.pdf",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F1-R2",
+   "query_id": "F1-Q2",
+   "tool": "search -m extract",
+   "url": "https://www.uio.no/studier/emner/matnat/ifi/IN5140/h20/book-and-literature/2020-10-07-large-scale-agile-architecture/HowMuchUpfront.pdf",
+   "document_key": "https://www.uio.no/studier/emner/matnat/ifi/IN5140/h20/book-and-literature/2020-10-07-large-scale-agile-architecture/HowMuchUpfront.pdf",
+   "status": "failed",
+   "content_scope": "none",
+   "error": "page returned 'This web page is not published', no paper text",
+   "error_category": "empty"
+  },
+  {
+   "retrieval_id": "F1-R3",
+   "query_id": "F1-Q3",
+   "tool": "search -m extract",
+   "url": "https://www.oreilly.com/library/view/making-software/9780596808310/ch10s03.html",
+   "document_key": "https://www.oreilly.com/library/view/making-software/9780596808310/ch10s03.html",
+   "status": "failed",
+   "content_scope": "none",
+   "error": "extract returned empty output",
+   "error_category": "empty"
+  },
+  {
+   "retrieval_id": "F1-R4",
+   "query_id": "F1-Q4",
+   "tool": "search -m extract",
+   "url": "http://page.mi.fu-berlin.de/prechelt/Biblio/patmain_tse2001.pdf",
+   "document_key": "http://page.mi.fu-berlin.de/prechelt/Biblio/patmain_tse2001.pdf",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F1-R5",
+   "query_id": "F1-Q5",
+   "tool": "search -m extract",
+   "url": "https://www.hbs.edu/ris/Publication%20Files/05-016.pdf",
+   "document_key": "https://www.hbs.edu/ris/Publication%20Files/05-016.pdf",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F1-R6",
+   "query_id": "F1-Q6",
+   "tool": "search -m extract",
+   "url": "https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction",
+   "document_key": "https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F1-R7",
+   "query_id": "F1-Q7",
+   "tool": "search -m extract",
+   "url": "https://martinfowler.com/bliki/Yagni.html",
+   "document_key": "https://martinfowler.com/bliki/Yagni.html",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F1-R8",
+   "query_id": "F1-Q9",
+   "tool": "search -m extract",
+   "url": "https://inria.hal.science/hal-02353681/document",
+   "document_key": "https://inria.hal.science/hal-02353681/document",
+   "status": "failed",
+   "content_scope": "none",
+   "error": "Anubis proof-of-work bot challenge page returned instead of paper",
+   "error_category": "blocked"
+  },
+  {
+   "retrieval_id": "F1-R9",
+   "query_id": "F1-Q10",
+   "tool": "search -m extract",
+   "url": "https://rebekkaa.github.io/files/2024_ECSA.pdf",
+   "document_key": "https://rebekkaa.github.io/files/2024_ECSA.pdf",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F1-R10",
+   "query_id": "F1-Q11",
+   "tool": "search -m extract",
+   "url": "https://www.informit.com/articles/article.aspx?p=2995357&seqNum=2",
+   "document_key": "https://www.informit.com/articles/article.aspx?p=2995357&seqNum=2",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F1-R11",
+   "query_id": "F1-Q12",
+   "tool": "search -m extract",
+   "url": "https://web-backend.simula.no/sites/default/files/publications/Vokac.2004.2.pdf",
+   "document_key": "https://web-backend.simula.no/sites/default/files/publications/Vokac.2004.2.pdf",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F1-R12",
+   "query_id": "F1-Q8",
+   "tool": "search -m extract",
+   "url": "https://www.pathsensitive.com/2018/10/book-review-philosophy-of-software.html",
+   "document_key": "https://www.pathsensitive.com/2018/10/book-review-philosophy-of-software.html",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F1-R13",
+   "query_id": "F1-Q2",
+   "tool": "search -m extract",
+   "url": "https://ecs.wgtn.ac.nz/foswiki/pub/Main/TechnicalReportSeries/ECSTR15-01.pdf",
+   "document_key": "https://ecs.wgtn.ac.nz/foswiki/pub/Main/TechnicalReportSeries/ECSTR15-01.pdf",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F1-R14",
+   "query_id": "F1-Q9",
+   "tool": "search -m extract",
+   "url": "https://espace2.etsmtl.ca/id/eprint/19359/1/Fuhrman%202019%2019359.pdf",
+   "document_key": "https://espace2.etsmtl.ca/id/eprint/19359/1/Fuhrman%202019%2019359.pdf",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F1-R15",
+   "query_id": "F1-Q14",
+   "tool": "search -m extract",
+   "url": "https://www.oreilly.com/library/view/making-software/9780596808310/ch10s02.html",
+   "document_key": "https://www.oreilly.com/library/view/making-software/9780596808310/ch10s02.html",
+   "status": "failed",
+   "content_scope": "none",
+   "error": "extract returned empty output",
+   "error_category": "empty"
+  },
+  {
+   "retrieval_id": "F1-R16",
+   "query_id": "F1-Q14",
+   "tool": "search -m extract",
+   "url": "https://arxiv.org/abs/1609.04886",
+   "document_key": "https://arxiv.org/abs/1609.04886",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F1-R17",
+   "query_id": "F1-Q13",
+   "tool": "search -m extract",
+   "url": "https://robertoverdecchia.github.io/papers/ECSA_2020.pdf",
+   "document_key": "https://robertoverdecchia.github.io/papers/ECSA_2020.pdf",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F1-R18",
+   "query_id": "F1-Q0",
+   "tool": "search -m extract",
+   "url": "https://swat.polymtl.ca/~foutsekh/docs/TechReport.pdf",
+   "document_key": "https://swat.polymtl.ca/~foutsekh/docs/TechReport.pdf",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F1-R19",
+   "query_id": "F1-Q0",
+   "tool": "search -m extract",
+   "url": "https://www.thoughtworks.com/insights/articles/fitness-function-driven-development",
+   "document_key": "https://www.thoughtworks.com/insights/articles/fitness-function-driven-development",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F1-R20",
+   "query_id": "F1-Q8",
+   "tool": "search -m extract",
+   "url": "https://github.com/johnousterhout/aposd-vs-clean-code",
+   "document_key": "https://github.com/johnousterhout/aposd-vs-clean-code",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F1-R21",
+   "query_id": "F1-Q3",
+   "tool": "search -m extract",
+   "url": "https://web.mst.edu/lib-circ/files/Special%20Collections/INCOSE2010/Architected%20Agile%20Solutions%20for%20Software%20Reliant%20Systems.pdf",
+   "document_key": "https://web.mst.edu/lib-circ/files/Special%20Collections/INCOSE2010/Architected%20Agile%20Solutions%20for%20Software%20Reliant%20Systems.pdf",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  },
+  {
+   "retrieval_id": "F1-R22",
+   "query_id": "F1-Q5",
+   "tool": "search -m extract",
+   "url": "https://dsmsuite.github.io/external/CostOfComplexityReport.pdf",
+   "document_key": "https://dsmsuite.github.io/external/CostOfComplexityReport.pdf",
+   "status": "retrieved",
+   "content_scope": "full",
+   "error": null,
+   "error_category": null
+  }
+ ],
+ "sources": [
+  {
+   "url": "https://wstomv.win.tue.nl/edu/2ip30/references/criteria_for_modularization.pdf",
+   "title": "On the criteria to be used in decomposing systems into modules",
+   "authors": [
+    "D. L. Parnas"
+   ],
+   "year": "1972",
+   "source_type": "academic",
+   "label": "foundational",
+   "note": "CACM paper; argues decomposition should hide design decisions likely to change, shown on a small KWIC example; no controlled data."
+  },
+  {
+   "url": "https://ecs.wgtn.ac.nz/foswiki/pub/Main/TechnicalReportSeries/ECSTR15-01.pdf",
+   "title": "How Much Up-Front? A Grounded Theory of Agile Architecture",
+   "authors": [
+    "M. Waterman",
+    "J. Noble",
+    "G. Allan"
+   ],
+   "year": "2015",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "ICSE 2015 grounded theory; 44 participants in 37 interviews; six forces and five strategies."
+  },
+  {
+   "url": "https://web.mst.edu/lib-circ/files/Special%20Collections/INCOSE2010/Architected%20Agile%20Solutions%20for%20Software%20Reliant%20Systems.pdf",
+   "title": "Architected Agile Solutions for Software-Reliant Systems",
+   "authors": [
+    "B. Boehm",
+    "J. Lane",
+    "S. Koolmanojwong",
+    "R. Turner"
+   ],
+   "year": "2010",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "Reports COCOMO II RESL analysis (161 project calibration) of rework vs architecting effort and sweet spot under change and criticality."
+  },
+  {
+   "url": "http://page.mi.fu-berlin.de/prechelt/Biblio/patmain_tse2001.pdf",
+   "title": "A controlled experiment in maintenance comparing design patterns to simpler solutions",
+   "authors": [
+    "L. Prechelt",
+    "B. Unger-Lamprecht",
+    "M. Philippsen",
+    "W. Tichy"
+   ],
+   "year": "2001",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "Controlled experiment, professional subjects, nine maintenance tasks, pattern vs simpler designs (TSE 27(12)); PDF text has dropped ligatures."
+  },
+  {
+   "url": "https://web-backend.simula.no/sites/default/files/publications/Vokac.2004.2.pdf",
+   "title": "A controlled experiment comparing the maintainability of programs designed with and without design patterns: a replication in a real programming environment",
+   "authors": [
+    "M. Vokáč",
+    "W. Tichy",
+    "D. Sjøberg",
+    "E. Arisholm",
+    "M. Aldrin"
+   ],
+   "year": "2004",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "EMSE replication with paid professionals in a real programming environment, regression analysis of time and correctness."
+  },
+  {
+   "url": "https://www.hbs.edu/ris/Publication%20Files/05-016.pdf",
+   "title": "Exploring the Structure of Complex Software Designs: An Empirical Study of Open Source and Proprietary Code",
+   "authors": [
+    "A. MacCormack",
+    "J. Rusnak",
+    "C. Baldwin"
+   ],
+   "year": "2006",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "Management Science; design structure matrices of Linux and Mozilla, including Mozilla's redesign; exploratory."
+  },
+  {
+   "url": "https://dsmsuite.github.io/external/CostOfComplexityReport.pdf",
+   "title": "System Design and the Cost of Architectural Complexity",
+   "authors": [
+    "D. Sturtevant"
+   ],
+   "year": "2013",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "MIT PhD thesis; one software firm, eight product versions, architectural complexity vs defect density, productivity, turnover."
+  },
+  {
+   "url": "https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction",
+   "title": "The Wrong Abstraction",
+   "authors": [
+    "S. Metz"
+   ],
+   "year": "2016",
+   "source_type": "web",
+   "label": "practitioner-opinion",
+   "note": "Blog post from the author giving the 'duplication is far cheaper than the wrong abstraction' argument; experience only."
+  },
+  {
+   "url": "https://martinfowler.com/bliki/Yagni.html",
+   "title": "Yagni",
+   "authors": [
+    "M. Fowler"
+   ],
+   "year": "2015",
+   "source_type": "web",
+   "label": "practitioner-opinion",
+   "note": "Fowler bliki: cost of build, delay, carry; exemption for refactoring effort; cites a Microsoft experimentation study for the two-thirds figure."
+  },
+  {
+   "url": "https://espace2.etsmtl.ca/id/eprint/19359/1/Fuhrman%202019%2019359.pdf",
+   "title": "Empirical Study of Programming to an Interface",
+   "authors": [
+    "B. Verhaeghe",
+    "C. Fuhrman",
+    "L. Guerrouj",
+    "N. Anquetil",
+    "S. Ducasse"
+   ],
+   "year": "2019",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "ASE 2019 mining study of cochange in 126 Java projects on GitHub."
+  },
+  {
+   "url": "https://swat.polymtl.ca/~foutsekh/docs/TechReport.pdf",
+   "title": "An Exploratory Study of the Impact of Code Smells on Software Change-proneness",
+   "authors": [
+    "F. Khomh",
+    "M. Di Penta",
+    "Y.-G. Guéhéneuc"
+   ],
+   "year": "2009",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "WCRE 2009 tech report; 29 smells in 9 Azureus and 13 Eclipse releases; includes Speculative Generality-type smell in the smell set."
+  },
+  {
+   "url": "https://rebekkaa.github.io/files/2024_ECSA.pdf",
+   "title": "Architecture Decision Records in Practice: An Action Research Study",
+   "authors": [
+    "A. Bhat",
+    "K. Almas",
+    "R. Heldal",
+    "R. Wohlrab"
+   ],
+   "year": "2024",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "ECSA 2024 action research at one microservice company; seven interviews then three months of observation."
+  },
+  {
+   "url": "https://www.informit.com/articles/article.aspx?p=2995357&seqNum=2",
+   "title": "Volatility-Based Decomposition (Righting Software)",
+   "authors": [
+    "J. Löwy"
+   ],
+   "year": "2019",
+   "source_type": "book",
+   "label": "practitioner-opinion",
+   "note": "Book chapter excerpt on InformIT stating the volatility-based decomposition directive and argument against functional decomposition."
+  },
+  {
+   "url": "https://www.thoughtworks.com/insights/articles/fitness-function-driven-development",
+   "title": "Fitness function-driven development",
+   "authors": [
+    "P. Paul",
+    "R. Wang"
+   ],
+   "year": "2022",
+   "source_type": "web",
+   "label": "engineering-writeup",
+   "note": "Thoughtworks article citing Ford, Parsons and Kua's definition of evolutionary architecture and fitness functions."
+  },
+  {
+   "url": "https://github.com/johnousterhout/aposd-vs-clean-code",
+   "title": "aposd-vs-clean-code",
+   "authors": [
+    "J. Ousterhout",
+    "R. Martin"
+   ],
+   "year": "2025",
+   "source_type": "code",
+   "label": "practitioner-opinion",
+   "note": "GitHub repository transcript of a debate between the two authors on method length, deep versus shallow modules and TDD."
+  },
+  {
+   "url": "https://www.pathsensitive.com/2018/10/book-review-philosophy-of-software.html",
+   "title": "Book Review: A Philosophy of Software Design",
+   "authors": [
+    "J. Koppel"
+   ],
+   "year": "2018",
+   "source_type": "web",
+   "label": "practitioner-opinion",
+   "note": "Critical book review arguing deep modules claim is wrong in cases such as POSIX open."
+  },
+  {
+   "url": "https://arxiv.org/abs/1609.04886",
+   "title": "Are delayed issues harder to resolve? Revisiting cost-to-fix of defects throughout the lifecycle",
+   "authors": [
+    "T. Menzies",
+    "W. Nichols",
+    "F. Shull",
+    "L. Layman"
+   ],
+   "year": "2016",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "171 software projects 2006-2014; tests the delayed issue effect; found no consistent evidence."
+  },
+  {
+   "url": "https://robertoverdecchia.github.io/papers/ECSA_2020.pdf",
+   "title": "Architectural Technical Debt: A Grounded Theory",
+   "authors": [
+    "R. Verdecchia",
+    "P. Kruchten",
+    "P. Lago"
+   ],
+   "year": "2020",
+   "source_type": "academic",
+   "label": "empirical",
+   "note": "ECSA 2020 grounded theory from interviews with architects and senior technical staff."
+  }
+ ],
+ "passages": [
+  {
+   "url": "https://wstomv.win.tue.nl/edu/2ip30/references/criteria_for_modularization.pdf",
+   "quote": "Every module in the second decomposition is characterized by its knowledge of a design decision which it hides from all others.",
+   "locator": "Parnas 1972, Decomposition 2 discussion",
+   "retrieval_id": "F1-R1",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Parnas's information-hiding decomposition makes each module hide one design decision from all others.",
+   "stance": "support"
+  },
+  {
+   "url": "https://wstomv.win.tue.nl/edu/2ip30/references/criteria_for_modularization.pdf",
+   "quote": "There are a number of design de-cisions which are questionable and likely to change under many circumstances.",
+   "locator": "Parnas 1972, Changeability list",
+   "retrieval_id": "F1-R1",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Parnas defines the changeability criterion as design decisions that are questionable and likely to change.",
+   "stance": "support"
+  },
+  {
+   "url": "https://ecs.wgtn.ac.nz/foswiki/pub/Main/TechnicalReportSeries/ECSTR15-01.pdf",
+   "quote": "This theory, based on grounded theory research involving 44 participants, presents six forces that affect the team’s context and five strategies that teams use to help them determine how much effort they should put into up-front design.",
+   "locator": "Abstract",
+   "retrieval_id": "F1-R13",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Waterman et al. derived six forces and five strategies for deciding up-front architecture effort from a grounded theory study with 44 participants.",
+   "stance": "context"
+  },
+  {
+   "url": "https://ecs.wgtn.ac.nz/foswiki/pub/Main/TechnicalReportSeries/ECSTR15-01.pdf",
+   "quote": "S3 ( EMERGENT ARCHITECTURE ) produces an architecture in which the team makes only the minimum architecture decisions up-front, such as selecting the technology stack and the highest level architectural styles and patterns.",
+   "locator": "V. Strategies, S3",
+   "retrieval_id": "F1-R13",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Emergent architecture is one of five observed agile strategies, with only minimum decisions (stack, top-level styles) made up-front.",
+   "stance": "context"
+  },
+  {
+   "url": "https://web.mst.edu/lib-circ/files/Special%20Collections/INCOSE2010/Architected%20Agile%20Solutions%20for%20Software%20Reliant%20Systems.pdf",
+   "quote": "It relates the amount of extra rework effort on a project to the percent of project effort devoted to software-intensive system architecting.",
+   "locator": "Fig. 5 discussion, RESL factor",
+   "retrieval_id": "F1-R21",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "The COCOMO II RESL factor, calibrated with 22 others on 161 projects, relates rework effort to the share of effort spent on architecting.",
+   "stance": "support"
+  },
+  {
+   "url": "https://web.mst.edu/lib-circ/files/Special%20Collections/INCOSE2010/Architected%20Agile%20Solutions%20for%20Software%20Reliant%20Systems.pdf",
+   "quote": "A small (10 thousand equivalent source lines of code, or KSLOC) could fairly easily adapt its architecture to rapid change via refactoring or its equivalent, with a rework penalty of 14% between minimal and extremely thorough architecture and risk resolution. However, a very large (10,000 KSLOC) project would incur a corresponding rework penalty of 91%",
+   "locator": "Fig. 5 discussion",
+   "retrieval_id": "F1-R21",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "In Boehm's RESL-based analysis the rework penalty from minimal architecting is 14% for a 10 KSLOC project but 91% for a 10,000 KSLOC project.",
+   "stance": "support"
+  },
+  {
+   "url": "https://web.mst.edu/lib-circ/files/Special%20Collections/INCOSE2010/Architected%20Agile%20Solutions%20for%20Software%20Reliant%20Systems.pdf",
+   "quote": "Quantitatively, this moves the sweet spot from roughly 20% to 10% of effective architecture investment (but actually 15% due to the 50% cost penalty).",
+   "locator": "Fig. 5 discussion, rapid change",
+   "retrieval_id": "F1-R21",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Under rapid change the modelled architecting sweet spot falls from about 20% to about 10-15% of effort, so high up-front architecture investment stops paying.",
+   "stance": "counter"
+  },
+  {
+   "url": "http://page.mi.fu-berlin.de/prechelt/Biblio/patmain_tse2001.pdf",
+   "quote": "In most of our nine main tenance tasks we found p os-itiv e e ects from using a design pattern: either its inheren t additional exibilit y was ac hiev ed without requiring more main tenance time or main tenance time was reduced compared to the simpler alterna-tiv e.",
+   "locator": "Abstract (raw PDF text, ligatures dropped)",
+   "retrieval_id": "F1-R4",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "In Prechelt et al.'s controlled experiment with professional engineers, patterns gave positive maintenance effects in most of nine tasks despite simpler alternatives.",
+   "stance": "counter"
+  },
+  {
+   "url": "http://page.mi.fu-berlin.de/prechelt/Biblio/patmain_tse2001.pdf",
+   "quote": "In a few cases we found negativ e e ects: the alternativ e solution was less error-prone or required less main tenance time.",
+   "locator": "Abstract (raw PDF text, ligatures dropped)",
+   "retrieval_id": "F1-R4",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "The same experiment found negative effects from patterns in a few tasks, where the simpler alternative was less error-prone or faster to maintain.",
+   "stance": "support"
+  },
+  {
+   "url": "http://page.mi.fu-berlin.de/prechelt/Biblio/patmain_tse2001.pdf",
+   "quote": "Actual result: A negativ e e ect from unneces-sary application of the Obser ver pattern, par-ticularly for sub jects with lo w pattern kno wl-edge.",
+   "locator": "Section 3, Stock Ticker (ST) results",
+   "retrieval_id": "F1-R4",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Unnecessary application of the Observer pattern slowed maintenance, especially for subjects with low pattern knowledge.",
+   "stance": "support"
+  },
+  {
+   "url": "http://page.mi.fu-berlin.de/prechelt/Biblio/patmain_tse2001.pdf",
+   "quote": "Hence, if in doubt, using the pattern rather than the simpler solution app ears to b e a go o d default approac h.",
+   "locator": "Lessons learned",
+   "retrieval_id": "F1-R4",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Prechelt et al. concluded that when in doubt using the pattern is a good default, because unexpected new requirements often appear.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://web-backend.simula.no/sites/default/files/publications/Vokac.2004.2.pdf",
+   "quote": "The implication is that Design Patterns are not universally good or bad, but must be used in a way that matches the problem and the people.",
+   "locator": "Abstract",
+   "retrieval_id": "F1-R11",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "The Vokáč-Prechelt replication with paid professionals in a real environment found patterns neither universally good nor bad; the Visitor pattern caused much confusion.",
+   "stance": "context"
+  },
+  {
+   "url": "https://www.hbs.edu/ris/Publication%20Files/05-016.pdf",
+   "quote": "Yet we also find that the re-design of Mozilla resulted in an architecture that was significantly more modular than that of its predecessor, and indeed, than that of Linux.",
+   "locator": "Abstract",
+   "retrieval_id": "F1-R5",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "MacCormack et al. found a deliberate redesign made Mozilla's dependency structure significantly more modular, so structure can be changed after the fact (exploratory study of two products).",
+   "stance": "context"
+  },
+  {
+   "url": "https://dsmsuite.github.io/external/CostOfComplexityReport.pdf",
+   "quote": "differences in architectural complexity could account for 50% drops in productivity, three-fold increases in defect density, and order-of-magnitude increases in staff turnover.",
+   "locator": "Abstract",
+   "retrieval_id": "F1-R22",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "In one firm's product (eight versions) architectural complexity measured by MacCormack-Baldwin-Rusnak methods accounted for 50% productivity drops, 3x defect density and 10x staff turnover.",
+   "stance": "support"
+  },
+  {
+   "url": "https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction",
+   "quote": "duplication is far cheaper than the wrong abstraction",
+   "locator": "Opening, quoting RailsConf 2014 talk",
+   "retrieval_id": "F1-R6",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Metz's claim that duplication is far cheaper than the wrong abstraction originates in her RailsConf 2014 talk.",
+   "stance": "support"
+  },
+  {
+   "url": "https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction",
+   "quote": "Once an abstraction is proved wrong the best strategy is to re-introduce duplication and let it show you what's right.",
+   "locator": "The moral of the story",
+   "retrieval_id": "F1-R6",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Metz advises inlining a wrong abstraction back into duplication and re-extracting once requirements show what is shared; this is an experience-based opinion, not a measured result.",
+   "stance": "support"
+  },
+  {
+   "url": "https://martinfowler.com/bliki/Yagni.html",
+   "quote": "Yagni only applies to capabilities built into the software to support a presumptive feature, it does not apply to effort to make the software easier to modify.",
+   "locator": "Yagni bliki",
+   "retrieval_id": "F1-R7",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Fowler limits YAGNI to presumptive-feature capabilities and exempts effort that makes software easier to modify, such as refactoring.",
+   "stance": "support"
+  },
+  {
+   "url": "https://martinfowler.com/bliki/Yagni.html",
+   "quote": "The code for the presumptive feature adds some complexity to the software, this complexity makes it harder to modify and debug that software, thus increasing the cost of other features.",
+   "locator": "Cost of carry",
+   "retrieval_id": "F1-R7",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Fowler names three costs of a presumptive feature (build, delay, carry); carry is the added complexity that raises the cost of every other feature.",
+   "stance": "support"
+  },
+  {
+   "url": "https://martinfowler.com/bliki/Yagni.html",
+   "quote": "preferably factoring in the probability that you're building an unnecessary feature, for which your odds are at least ⅔.",
+   "locator": "Cost of delay, footnote 3",
+   "retrieval_id": "F1-R7",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Fowler cites Kohavi et al. at Microsoft for the claim that only a third of built features improved their target metrics, so presumptive features are at least two-thirds likely to be unnecessary.",
+   "stance": "support"
+  },
+  {
+   "url": "https://espace2.etsmtl.ca/id/eprint/19359/1/Fuhrman%202019%2019359.pdf",
+   "quote": "Abstracting a service with an interface when there is but one implementation is a smell called “Speculative Generality“ [5].",
+   "locator": "I. Introduction",
+   "retrieval_id": "F1-R14",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "The ASE 2019 authors classify an interface with one implementation as the Speculative Generality smell.",
+   "stance": "context"
+  },
+  {
+   "url": "https://espace2.etsmtl.ca/id/eprint/19359/1/Fuhrman%202019%2019359.pdf",
+   "quote": "Our results on a set of 126 open-source Java projects show that the directly coupled client-implementation (unprotected) pairs are less likely to be involved in cochanges than their indirectly coupled (protected) counterparts.",
+   "locator": "Conclusion",
+   "retrieval_id": "F1-R14",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Across 126 Java projects, client-implementation pairs that are directly coupled were less likely to cochange than pairs coupled through an interface, a result the authors present as counter to the expected benefit of programming to an interface.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://swat.polymtl.ca/~foutsekh/docs/TechReport.pdf",
+   "quote": "We show that, in almost all releases of Azureus and Eclipse, classes with code smells are more change-prone than others, and that specific smells are more correlated than others to change-proneness.",
+   "locator": "Abstract",
+   "retrieval_id": "F1-R18",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "In 9 Azureus and 13 Eclipse releases, classes with code smells (29 smells studied) were generally more change-prone than classes without.",
+   "stance": "support"
+  },
+  {
+   "url": "https://swat.polymtl.ca/~foutsekh/docs/TechReport.pdf",
+   "quote": "AbstractClass: This code smell is characteristic of the Speculative Generality Antipattern. This odor exists when we have generic or abstract code that isn’t actually needed today.",
+   "locator": "Appendix A, definitions",
+   "retrieval_id": "F1-R18",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Khomh et al. define their AbstractClass smell as the Speculative Generality antipattern, generic code not needed today.",
+   "stance": "context"
+  },
+  {
+   "url": "https://rebekkaa.github.io/files/2024_ECSA.pdf",
+   "quote": "Afterward, we introduced Architecture Decision Records as a means of documentation. Over the course of three months, we ob-served whether this markdown-based documentation approach addresses the identified challenges.",
+   "locator": "Abstract",
+   "retrieval_id": "F1-R9",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "The ADR action research study introduced ADRs at one microservice company after seven interviews and observed them for three months.",
+   "stance": "context"
+  },
+  {
+   "url": "https://rebekkaa.github.io/files/2024_ECSA.pdf",
+   "quote": "We found that cooperation among the teams was improved after the introduction of Architecture Deci-sion Records.",
+   "locator": "Abstract",
+   "retrieval_id": "F1-R9",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "In that single-company action research study, cooperation among teams improved after ADRs were introduced.",
+   "stance": "support"
+  },
+  {
+   "url": "https://www.informit.com/articles/article.aspx?p=2995357&seqNum=2",
+   "quote": "Volatility-based decomposition** identifies areas of potential change and encapsulates those into services or system building blocks.",
+   "locator": "Righting Software, Volatility-Based Decomposition",
+   "retrieval_id": "F1-R10",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Löwy's method decomposes by areas of potential change, encapsulating each in a building block.",
+   "stance": "support"
+  },
+  {
+   "url": "https://www.informit.com/articles/article.aspx?p=2995357&seqNum=2",
+   "quote": "Functional decomposition therefore tends to maximize the effect of the change.",
+   "locator": "Righting Software",
+   "retrieval_id": "F1-R10",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Löwy argues (as opinion, without data in this excerpt) that functional decomposition maximizes the blast radius of a change.",
+   "stance": "support"
+  },
+  {
+   "url": "https://www.thoughtworks.com/insights/articles/fitness-function-driven-development",
+   "quote": "“An evolutionary architecture supports guided, incremental change as the first principle across multiple dimensions.”",
+   "locator": "Fitness function-driven development",
+   "retrieval_id": "F1-R19",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Ford, Parsons and Kua define evolutionary architecture as supporting guided, incremental change as the first principle; fitness functions are the guiding mechanism.",
+   "stance": "context"
+  },
+  {
+   "url": "https://github.com/johnousterhout/aposd-vs-clean-code",
+   "quote": "As methods get smaller and smaller there is less and less\nbenefit to further subdivision.",
+   "locator": "John Ousterhout, Method Length",
+   "retrieval_id": "F1-R20",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Ousterhout argues decomposition can be taken too far, producing shallow interfaces that hide little.",
+   "stance": "support"
+  },
+  {
+   "url": "https://github.com/johnousterhout/aposd-vs-clean-code",
+   "quote": "One of the reasons I use the deep/shallow characterization is that it\ncaptures both sides of the tradeoff; it will tell you when a decomposition\nis good and also when decomposition makes things worse.",
+   "locator": "John Ousterhout",
+   "retrieval_id": "F1-R20",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "Ousterhout presents deep versus shallow as a criterion for judging a decomposition in both directions.",
+   "stance": "support"
+  },
+  {
+   "url": "https://www.pathsensitive.com/2018/10/book-review-philosophy-of-software.html",
+   "quote": "Beautiful, obvious, and impossible to disagree with. Unfortunately, it’s also objectively wrong.",
+   "locator": "Review, deep modules section",
+   "retrieval_id": "F1-R12",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "A published critique argues Ousterhout's claim that a module interface should be much simpler than its implementation fails for general-purpose specifications such as POSIX open.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://arxiv.org/abs/1609.04886",
+   "quote": "We found no evidence for the delayed issue effect; i.e. the effort to resolve issues in a later phase was not consistently or substantially greater than when issues were resolved soon after their introduction.",
+   "locator": "Abstract",
+   "retrieval_id": "F1-R16",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "A study of 171 projects (2006-2014) found no consistent evidence that issues cost more to resolve the later they are fixed, undermining the classic cost-of-change argument for up-front work.",
+   "stance": "counter"
+  },
+  {
+   "url": "https://robertoverdecchia.github.io/papers/ECSA_2020.pdf",
+   "quote": "Unlike code-level technical debt, which can be readily detected by static analysers, and can often be refactored with minimal efforts, architectural debt is hard to detect, and its remediation is wide-ranging, daunting, and often avoided.",
+   "locator": "Abstract",
+   "retrieval_id": "F1-R17",
+   "capture_tool": "search -m extract",
+   "verbatim": true,
+   "supports": "A grounded-theory study of practitioners characterises architectural debt as hard to detect and its remediation as wide-ranging and often avoided, unlike code-level debt.",
+   "stance": "support"
+  }
+ ],
+ "counterevidence": "found",
+ "counter_summary": "Both directions found. For emergent/no speculative abstraction: Metz and Fowler (opinion), Prechelt's Observer result, Verhaeghe et al. (interface-mediated pairs cochange more), Menzies et al. (no delayed-issue effect, https://arxiv.org/abs/1609.04886), Boehm sweet spot shrinking under rapid change (INCOSE 2010 paper). For up-front design: Boehm RESL 14% vs 91% rework penalty by size, Sturtevant's complexity costs, Prechelt's 'if in doubt use the pattern' default.",
+ "gaps": [
+  "Ousterhout's own text on 'design it twice' and classitis not retrieved (book is not freely available); only the Ousterhout-Martin debate and a critique were used.",
+  "Boehm 'Making Software' chapters (O'Reilly) failed to extract; Boehm evidence taken from the INCOSE 2010 paper instead.",
+  "Waterman PDF at uio.no unpublished; used the Victoria University tech report version (same title, ECSTR15-01).",
+  "ASE 2019 Verhaeghe paper retrieved from the ETS repository because HAL returned an Anubis bot challenge.",
+  "No empirical study of the Rule of Three, Ford/Parsons/Kua fitness functions, or last responsible moment found; evolutionary architecture is engineering-writeup only.",
+  "No prevalence study of speculative generality or unused-abstraction found beyond Khomh et al. smell set and Verhaeghe et al.",
+  "Search budget: 14 queries plus preflight Q0 (15 total), one over the stated 14; 22 extract calls used (4 failed).",
+  "Fowler Refactoring text on Speculative Generality not fetched; Khomh et al. tech report used to anchor the smell."
+ ],
+ "summary": "Empirical evidence: (1) No controlled study directly tests 'decide seams up-front vs emergent'. The closest quantitative evidence is Boehm's COCOMO II RESL analysis (161-project calibration): the rework penalty for minimal architecting is 14% at 10 KSLOC but 91% at 10,000 KSLOC, with a sweet spot near 20% of effort that falls to 10-15% under rapid change. (2) Waterman et al. (44 practitioners) find teams size up-front architecture by six forces and five strategies, 'emergent architecture' being one valid strategy. (3) Sturtevant (one firm, 8 versions) ties architectural complexity to 50% productivity drops, 3x defect density, 10x turnover; MacCormack et al. show a redesign can make Mozilla significantly more modular (exploratory, two products). (4) Menzies et al. (171 projects) found no consistent delayed-issue effect, weakening the classic cost-of-late-change argument. (5) Prechelt et al. and Vokac et al. controlled experiments with professionals: patterns mostly helped maintenance even when simpler solutions would do, but caused harm in a few tasks (Observer applied unnecessarily; Visitor confusing), so effects depend on problem and people. (6) Verhaeghe et al. (126 Java projects): directly coupled client-implementation pairs cochanged less than interface-mediated ones, contrary to the expected benefit of programming to an interface; Khomh et al.: smelly classes are more change-prone. (7) Verdecchia et al.: architectural debt is hard to detect and remediation often avoided. (8) ADR study: single-company action research, improved team cooperation; thin evidence.\nOpinion/foundational: Parnas 1972 (decompose around decisions likely to change; demonstrated on one small example), Lowy (volatility-based decomposition; functional decomposition 'maximizes the effect of the change'), Ousterhout (deep modules; decomposition can go too far), Koppel's critique of deep modules, Metz ('duplication far cheaper than the wrong abstraction'; experience only), Fowler's Yagni (build/delay/carry costs; refactoring effort is exempt, so YAGNI presumes changeable code), Ford/Parsons/Kua evolutionary architecture (guided incremental change; fitness functions). Net: evidence supports small up-front effort on the few seams that are costly to change, scaled with system size and criticality, with other abstractions deferred; no source supports speculative abstraction as cheap, and none supports skipping architecture for large systems."
+}

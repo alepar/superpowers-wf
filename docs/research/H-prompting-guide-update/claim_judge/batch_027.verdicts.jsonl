@@ -1,0 +1,16 @@
+{"claim_id": "33bcefec65c7c707", "digest": "a828db7d91349c70", "verdict": "supported", "reason": "Cited passages state this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "3d1341ac166a6b1e", "digest": "c1926c9f566c9069", "verdict": "supported", "reason": "Cited passages state this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "88455d8e544f7066", "digest": "f577deded8c0012b", "verdict": "supported", "reason": "Cited passages state this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "63ac00e71dead8ac", "digest": "311ef776dfcef195", "verdict": "supported", "reason": "Cited passages state this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "0f2972c9c98a7907", "digest": "d787453bbeaedb37", "verdict": "supported", "reason": "Cited passages state this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "77cd1ac3a670b6f3", "digest": "1acf70922e6837b2", "verdict": "supported", "reason": "Cited passages state this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "b184d20646374df3", "digest": "204c2b8e68480709", "verdict": "supported", "reason": "Cited passages state this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "34c7c3b8c94a02b4", "digest": "1dcd6a873a1e08c1", "verdict": "supported", "reason": "Cited passages state this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "953dd4c9a1617c1d", "digest": "518ad5d11764980a", "verdict": "supported", "reason": "Cited passages state this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "1a39b924bf311d67", "digest": "c8145f9f534653c2", "verdict": "supported", "reason": "Cited passages state this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "d1603f36cc1b8cc2", "digest": "da563ec1b63b365a", "verdict": "supported", "reason": "Cited passages state this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "b1eb2c29e3702d6b", "digest": "eeee62fce04dd215", "verdict": "supported", "reason": "Cited passages state this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "32d288ee4387039f", "digest": "c3e619241a0f6d26", "verdict": "supported", "reason": "Cited passages state this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "6e71f1ef078bc042", "digest": "4a1f249e36a0e25a", "verdict": "supported", "reason": "Cited passages state this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "f00b6783393e41c1", "digest": "8ba5e058269fd02c", "verdict": "partial", "reason": "Template maps system/developer to a low-priority developer slot and root to a high-priority system slot; a vendor prompt is only implied by the identity text, not stated.", "model": "claude-sonnet-5-5"}
+{"claim_id": "c68c429c50c8ec4a", "digest": "69e2f2346d9c31a1", "verdict": "supported", "reason": "Cited passages state this directly.", "model": "claude-sonnet-5-5"}

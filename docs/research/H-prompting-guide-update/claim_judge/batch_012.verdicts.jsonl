@@ -1,0 +1,16 @@
+{"claim_id": "ad5a441b448ae35c", "digest": "fa559f08e182defe", "verdict": "partial", "reason": "Passage shows the model ignoring the tool-calling instruction twice and giving plain text, but does not say it is a Flash build, an earlier one, or a model-card discussion.", "model": "claude-sonnet-5-5"}
+{"claim_id": "81d44a8525fd2673", "digest": "bf561f7aef761e35", "verdict": "supported", "reason": "Quote recommends an agent prompt to tone down DeepSeek flattery, hastiness and inaccuracy, especially with Flash.", "model": "claude-sonnet-5-5"}
+{"claim_id": "13940e46833692ef", "digest": "7ae2178f2d7a98ad", "verdict": "supported", "reason": "Passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "87eb740c23bd8387", "digest": "0459dc3da198992c", "verdict": "supported", "reason": "Passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "b4c0c6d871fdcd99", "digest": "65779f5f0722c8f6", "verdict": "supported", "reason": "Passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "61901b30ebf58a93", "digest": "1a5f6aef070f2b19", "verdict": "supported", "reason": "Passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "1d4f7fbe13b8c4fa", "digest": "6b9ed6cc863df166", "verdict": "supported", "reason": "Passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "af48439aa137f3b1", "digest": "ac3ec8d619b0df90", "verdict": "supported", "reason": "Passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "cf5dcfd8130067c6", "digest": "404ab5b12f33ef59", "verdict": "supported", "reason": "Passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "3eb9e378f121be65", "digest": "9ecd77e389da6781", "verdict": "supported", "reason": "Passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "73ea5d973242deaa", "digest": "5fd2d97a524d9c7d", "verdict": "supported", "reason": "Passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "e94aa0fad71a8319", "digest": "ab3434ac994541b3", "verdict": "supported", "reason": "Passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "2423ff63a7574f47", "digest": "1533c419a028c26f", "verdict": "supported", "reason": "Passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "d0bc02f938cfa721", "digest": "31530d0da8b89a86", "verdict": "supported", "reason": "Passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "9598019924da35a2", "digest": "ab134e4e7a7ca228", "verdict": "supported", "reason": "Passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "690b2bf7ca51679a", "digest": "af3f806f8d44227c", "verdict": "supported", "reason": "Passage states this directly.", "model": "claude-sonnet-5-5"}

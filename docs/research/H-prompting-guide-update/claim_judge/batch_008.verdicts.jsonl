@@ -1,0 +1,16 @@
+{"claim_id": "4da04171aa1258b6", "digest": "42be7b4b45668980", "verdict": "supported", "reason": "Passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "3bf61ef0bf86af78", "digest": "384bc55185d02020", "verdict": "supported", "reason": "Passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "3f30185d2784e45b", "digest": "e7a68d2754f02b2e", "verdict": "supported", "reason": "Passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "fc50f061fcaf41ab", "digest": "3a7f9db03fbdba72", "verdict": "supported", "reason": "Passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "6c4126fa3b8adef0", "digest": "53b76de8fb37074c", "verdict": "supported", "reason": "Passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "bc92b39a348c6d40", "digest": "490cee54fddfc085", "verdict": "supported", "reason": "Passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "6a901823e5180fd7", "digest": "da74423bb3bf0b50", "verdict": "partial", "reason": "Passage shows a 2026-08-13 commit but nothing establishes it is the last one touching the file.", "model": "claude-sonnet-5-5"}
+{"claim_id": "23436fb868e33da7", "digest": "1bf0b23abbaa0a03", "verdict": "partial", "reason": "Passage shows the 2026-09-01 formatting commit but not that it is the only later commit in the directory.", "model": "claude-sonnet-5-5"}
+{"claim_id": "f9a48dc85ff13b6c", "digest": "71504bde7b8dad2d", "verdict": "supported", "reason": "Passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "0dece8aa4ae22761", "digest": "0f6e2d6a4a6012ee", "verdict": "supported", "reason": "Passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "e44ffa0eafa4ba66", "digest": "b07df1d05fedf8f4", "verdict": "supported", "reason": "Passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "7c09a7a568302d72", "digest": "f2d923c8fcd5669b", "verdict": "supported", "reason": "Passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "c20a7bc809bee10e", "digest": "e2e4dde0aa4b4c08", "verdict": "supported", "reason": "Passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "53935cec4316769f", "digest": "5a6ca60c37e82db7", "verdict": "supported", "reason": "Passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "7cd99f3a7b5c1899", "digest": "7e1fb97f80564599", "verdict": "supported", "reason": "Passage states this directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "9b706ad4b0752d51", "digest": "06563bc4aaa3a8b8", "verdict": "supported", "reason": "Passage states this directly.", "model": "claude-sonnet-5-5"}

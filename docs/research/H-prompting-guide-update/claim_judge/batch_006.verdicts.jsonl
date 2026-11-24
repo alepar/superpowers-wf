@@ -1,0 +1,16 @@
+{"claim_id": "d9ee5ddfc86c7727", "digest": "f18713eb15f97702", "verdict": "supported", "reason": "Passage states the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "c1d547313167aee2", "digest": "25bcde136d3694ac", "verdict": "supported", "reason": "Passage states the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "fa60a32b9f3b3e8c", "digest": "5eb28f472d865839", "verdict": "supported", "reason": "Passage states the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "3a03194197514707", "digest": "8f05bee0b4b0f01e", "verdict": "partial", "reason": "Testing text is present on the GPT-6 page, but no passage shows the 6.2 text, so \"unchanged\" cannot be checked.", "model": "claude-sonnet-5-5"}
+{"claim_id": "ba6b6d750a3ead12", "digest": "e7200e6235b9977b", "verdict": "supported", "reason": "Passage states the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "a54ede00482e1e88", "digest": "a89ac51854d62483", "verdict": "supported", "reason": "Passage states the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "b96f29843bdc3549", "digest": "1fd1c67af28d411d", "verdict": "supported", "reason": "Passage states the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "96f16284a42dd64f", "digest": "53aa23c97b47c808", "verdict": "supported", "reason": "Passage states the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "7d9d0dca2ab2321d", "digest": "fb566db153d7e058", "verdict": "supported", "reason": "Passage states the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "9b514a2beae00891", "digest": "9e08f08e63ffcc4a", "verdict": "supported", "reason": "Passage states the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "de45f44befaefe2a", "digest": "226cb686bfc54cfd", "verdict": "supported", "reason": "Passage states the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "35fc314861687252", "digest": "86be7cb5d5700430", "verdict": "supported", "reason": "Passage states the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "087906fc0f74112e", "digest": "0b75b576e1c4abdb", "verdict": "supported", "reason": "Passage states the claim directly.", "model": "claude-sonnet-5-5"}
+{"claim_id": "79a87af55e5033ff", "digest": "15e1897f3a559ec5", "verdict": "supported", "reason": "Changelog says 6.2 changes how the Responses API preserves reasoning on prefix edits and handles top-level instructions.", "model": "claude-sonnet-5-5"}
+{"claim_id": "a7865bb946979371", "digest": "62568a25d62f92b0", "verdict": "partial", "reason": "Lead sentence matches, but no passage gives the page title \"Prompting GPT-6.2 in Codex\".", "model": "claude-sonnet-5-5"}
+{"claim_id": "c46d5a5412bf72ee", "digest": "5610a50584fd149b", "verdict": "supported", "reason": "Passage states the claim directly.", "model": "claude-sonnet-5-5"}
