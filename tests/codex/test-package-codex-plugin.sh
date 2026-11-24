@@ -122,8 +122,6 @@ write_metadata_fixture() {
   local skill
 
   while IFS= read -r skill; do
-    # A previous package has no metadata for the newly added authoring skill.
-    [[ "$skill" != "super-workflow" ]] || continue
     mkdir -p "$destination/skills/$skill/agents"
     cat >"$destination/skills/$skill/agents/openai.yaml" <<EOF
 interface:
@@ -141,6 +139,13 @@ tar_archive="$TEST_ROOT/superpowers.tar.gz"
 extracted="$TEST_ROOT/extracted"
 tar_extracted="$TEST_ROOT/tar-extracted"
 write_metadata_fixture "$metadata_source"
+# The prior Superpowers package still contains the relocated skill.
+mkdir -p "$metadata_source/skills/super-workflow/agents"
+cat >"$metadata_source/skills/super-workflow/agents/openai.yaml" <<'EOF'
+interface:
+  display_name: "Super-workflow"
+  short_description: "Prior package metadata for the relocated skill"
+EOF
 
 source_hooks="$(python3 -c 'import json; print(json.load(open("'"$REPO_ROOT"'/.codex-plugin/plugin.json")).get("hooks"))')"
 assert_equals "$source_hooks" "./hooks/hooks-codex.json" "source Codex manifest names the Codex-only hook file"
@@ -177,42 +182,12 @@ done
 assert_not_matches "$archive_paths" '^hooks/(hooks\.json|session-start|session-start-runblock|hooks-cursor\.json)$' "archive excludes the Claude Code hook files"
 assert_contains "$archive_paths" "skills/brainstorming/SKILL.md" "archive includes skills"
 assert_contains "$archive_paths" "skills/brainstorming/agents/openai.yaml" "archive includes OpenAI skill metadata"
-bootstrap="skills/super-workflow/agents/openai.yaml"
-assert_contains "$archive_paths" "$bootstrap" "archive bootstraps the new skill from the packaged ref"
-assert_equals "$(read_archive_file "$archive" "$bootstrap")" \
-  "$(git -C "$REPO_ROOT" show "HEAD:$bootstrap")" "bootstrap metadata matches the packaged ref"
+assert_not_matches "$archive_paths" '^skills/super-workflow(/|$)' "archive excludes the relocated authoring skill"
+assert_contains "$archive_paths" "skills/super-workflow.md" "archive includes the authoring skill pointer"
+assert_equals "$(read_archive_file "$archive" skills/super-workflow.md)" \
+  "$(git -C "$REPO_ROOT" show HEAD:skills/super-workflow.md)" "archive preserves the authoring skill pointer"
 assert_contains "$(read_archive_file "$archive" skills/brainstorming/agents/openai.yaml)" \
   "Fixture metadata for brainstorming" "existing skill metadata comes from the prior package"
-if python3 - "$extracted/skills/super-workflow" "$REPO_ROOT" <<'PYTEST'
-from pathlib import Path
-import re
-import subprocess
-import sys
-from textwrap import dedent
-
-skill, repo = map(Path, sys.argv[1:])
-entry = skill / "SKILL.md"
-reference = skill / "workflow-checks.md"
-assert re.search(r"^name: super-workflow$", entry.read_text(), re.M), "packaged skill has the wrong trigger name"
-metadata = (skill / "agents/openai.yaml").read_text()
-assert re.search(r"\$super-workflow(?![\w-])", metadata), "metadata uses the wrong explicit invocation"
-for path in (entry, reference):
-    for target in re.findall(r"\]\(([^)]+)\)", path.read_text()):
-        assert (path.parent / target).is_file(), f"{path.name}: archive is missing {target}"
-
-source = subprocess.check_output(
-    ["git", "-C", str(repo), "show", "HEAD:go/superauto/superauto.go"], text=True,
-)
-snippet, = re.findall(r"```go\n(.*?)```", reference.read_text(), re.S)
-start = source.index("\ttracker.Observes(trackerProbe)")
-end = source.index("\n\n", start)
-assert snippet.rstrip("\n") == dedent(source[start:end]), "tracker preflight excerpt differs from the definition"
-PYTEST
-then
-  pass "packaged authoring docs link locally and preserve the real tracker preflight"
-else
-  fail "packaged authoring docs link locally and preserve the real tracker preflight"
-fi
 assert_contains "$archive_paths" "assets/app-icon.png" "archive includes app icon"
 assert_contains "$archive_paths" "assets/superpowers-small.svg" "archive includes composer icon"
 
@@ -319,14 +294,14 @@ assert_contains "$missing_output" "ERROR: metadata source is incomplete" "incomp
 
 present_metadata="$TEST_ROOT/present-without-metadata"
 cp -R "$metadata_source" "$present_metadata"
-mkdir -p "$present_metadata/skills/super-workflow"
+rm -f "$present_metadata/skills/brainstorming/agents/openai.yaml"
 if present_output="$("$SCRIPT_UNDER_TEST" --allow-dirty --metadata-source "$present_metadata" --output "$TEST_ROOT/present.tar.gz" 2>&1)"; then
   fail "packager refuses bootstrap for an existing skill missing prior metadata"
 else
   pass "packager refuses bootstrap for an existing skill missing prior metadata"
 fi
-assert_contains "$present_output" "Missing OpenAI agent metadata for skill: super-workflow" \
-  "incomplete prior authoring metadata names the skill"
+assert_contains "$present_output" "Missing OpenAI agent metadata for skill: brainstorming" \
+  "incomplete prior metadata names the skill"
 
 dirty_repo="$TEST_ROOT/dirty-repo"
 git clone -q --no-local "$REPO_ROOT" "$dirty_repo"
