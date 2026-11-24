@@ -211,7 +211,7 @@ func TestSuperAutoOverASetAsideLevelHandsOffPartial(t *testing.T) {
 	})
 	wftest.Set(r.world, shell.Observe(shell.Run("bash", r.skills+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "tip1").In(topWT)),
 		shell.Result{Stdout: status + "\n"})
-	def := buildDefinition(fakeDesign(), Code(), fakeRoast(), fakeRedesign(), Finish())
+	def := buildDefinition(fakeDesign(), Code(), fakeRoastNamed("fake-super-roast"), fakeRedesignNamed("fake-redesign-cycle"), Finish())
 	tr := wftest.New(def, wftest.WithOptions(Options{Autonomous: true, SkipCodeRoast: true}), wftest.WithAssets(r.skills), wftest.WithParams(r.params), wftest.WithWorld(r.world), wftest.WithTB(t)).
 		Run(append([]wftest.Step{designDone(), wftest.SubmitAt("FinalRev", cleanReview())}, reportSteps()...)...)
 	endsPartialOverTheSetAside(t, tr, "Done", status, appliedReport(t, r.world))

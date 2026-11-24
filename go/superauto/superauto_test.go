@@ -647,7 +647,13 @@ func fakeCode() wf.Child[CodeInput, CodeResult] {
 }
 
 func fakeRedesign() wf.Child[RedesignInput, RedesignResult] {
-	d := wf.New("redesign-cycle")
+	return fakeRedesignNamed("redesign-cycle")
+}
+
+// fakeRedesignNamed is fakeRedesign under name, for a definition that also
+// runs the real redesign-cycle (inside the real Code).
+func fakeRedesignNamed(name string) wf.Child[RedesignInput, RedesignResult] {
+	d := wf.New(name)
 	run := wf.NewAgent[fakeRedesignRun, RedesignResult](d)
 	applied := wf.NewTerminal[RedesignApplied](d, wf.Success)
 	aborted := wf.NewTerminal[RedesignAborted](d, wf.Stopped)

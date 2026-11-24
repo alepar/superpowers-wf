@@ -232,8 +232,13 @@ type fakeRoastRound struct{}
 // fakeRoast stands in for super-roast: one agent whose submitted RoastResult
 // picks the terminal and is the child's result. The real roast runs in its own
 // task's tests.
-func fakeRoast() wf.Child[RoastInput, RoastResult] {
-	d := wf.New("super-roast")
+func fakeRoast() wf.Child[RoastInput, RoastResult] { return fakeRoastNamed("super-roast") }
+
+// fakeRoastNamed is fakeRoast under name, for a definition that also runs the
+// real super-roast (inside the real Code): two differing definitions may not
+// share a name.
+func fakeRoastNamed(name string) wf.Child[RoastInput, RoastResult] {
+	d := wf.New(name)
 	verdicts := roastOutcomes(d)
 	round := wf.NewAgent[fakeRoastRound, RoastResult](d)
 	conv := wf.NewTerminal[RoastConverged](d, wf.Success)
