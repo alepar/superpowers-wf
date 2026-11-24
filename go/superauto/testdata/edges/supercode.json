@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:dd65d25d51776055",
+ "hash": "sha256:e7872627bca37018",
  "sources": {
   "journals": [
    "flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
@@ -1333,7 +1333,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fanout-sweep/models/hp-smoke/hermes/supercode-finish-UpstreamFeedback/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl@1251",
-      "source": "go/superauto/entries.go:710",
+      "source": "go/superauto/entries.go:716",
       "step": {
        "op": "compute",
        "state": "supercode/ReportEntry",
@@ -3958,7 +3958,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fanout-sweep/models/hp-smoke/hermes/supercode-finish-UpstreamFeedback/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl@1265",
-      "source": "go/superauto/entries.go:721",
+      "source": "go/superauto/entries.go:727",
       "step": {
        "op": "compute",
        "state": "supercode/ReportInputs",
@@ -4317,7 +4317,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fanout-sweep/models/hp-smoke/hermes/supercode-finish-UpstreamFeedback/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl@1285",
-      "source": "go/superauto/entries.go:734",
+      "source": "go/superauto/entries.go:740",
       "step": {
        "op": "compute",
        "state": "supercode/ReportRender",
@@ -4375,7 +4375,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/entries.go:735",
+      "source": "go/superauto/entries.go:741",
       "step": {
        "op": "compute",
        "state": "supercode/ReportRender",
@@ -8511,7 +8511,14 @@
    "path": "supercode/super-code/FinishBuild",
    "kind": "command",
    "retry": "2",
+   "default": {
+    "op": "settle",
+    "state": "supercode/super-code/FinishBuild",
+    "path": "Code#1",
+    "exit": 0
+   },
    "defaultEdge": "supercode/super-code/FinishBuild/edge[0]",
+   "defaultSource": "recorded via superauto/super-code/FinishBuild",
    "edges": [
     {
      "id": "supercode/super-code/FinishBuild/edge[0]",
@@ -8728,7 +8735,14 @@
    "kind": "compute",
    "output": "string",
    "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "supercode/super-code/FinishSmokeGate",
+    "path": "Code#1",
+    "output": ""
+   },
    "defaultEdge": "supercode/super-code/FinishSmokeGate/edge[0]",
+   "defaultSource": "recorded via superauto/super-code/FinishSmokeGate",
    "edges": [
     {
      "id": "supercode/super-code/FinishSmokeGate/edge[0]",
@@ -8986,7 +9000,14 @@
    "kind": "compute",
    "output": "string",
    "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "supercode/super-code/CodeRequirementConflictHold",
+    "path": "Code#1",
+    "output": ""
+   },
    "defaultEdge": "supercode/super-code/CodeRequirementConflictHold/edge[0]",
+   "defaultSource": "recorded via superauto/super-code/CodeRequirementConflictHold",
    "edges": [
     {
      "id": "supercode/super-code/CodeRequirementConflictHold/edge[0]",

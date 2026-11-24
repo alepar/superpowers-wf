@@ -488,9 +488,15 @@ var handReadRoutes = map[string]struct {
 	usual                 bool // the golden-run edge: the state's default when nothing recorded or checked it
 }{
 	"RootBrainstorm\x00spec committed: decompose": {
-		"no handed-in root or obligation checks disabled", `{"spec":{"goal":"example goal"}}`, "go/superauto/design.go brainstorm.Route", true},
+		"no frozen goal and no handed-in root with obligation checks", `{"spec":{"goal":"example goal"}}`, "go/superauto/design.go brainstorm.Route", false},
 	"RootBrainstorm\x00spec committed: read the existing root": {
-		"handed-in root with obligation checks enabled", `{"spec":{"goal":"example goal"}}`, "go/superauto/design.go brainstorm.Route", false},
+		"no frozen goal and a handed-in root with obligation checks", `{"spec":{"goal":"example goal"}}`, "go/superauto/design.go brainstorm.Route", false},
+	"RootBrainstorm\x00checked spec committed: freeze it and file the root": {
+		"a checked frozen goal", `{"spec":{"goal":"example goal"},"baselineCommit":"<commit>","baselineSpecSHA256":"<digest>","baselineLaunchSHA256":"<digest>"}`, "go/superauto/design.go brainstorm.Route", true},
+	"VerifyBaselineDelivery\x00checked snapshot verified: decompose": {
+		"matching checked snapshot and no handed-in root with obligation checks", `true`, "go/superauto/design.go verifyBaseline.Route", true},
+	"VerifyBaselineDelivery\x00checked snapshot verified: read the existing root": {
+		"matching checked snapshot and a handed-in root with obligation checks", `true`, "go/superauto/design.go verifyBaseline.Route", false},
 	"LocalBrainstorm\x00local spec committed: decompose": {
 		"obligation checks disabled", `{"spec":{"goal":"example goal"}}`, "go/superauto/design_local.go brainstorm.Route", false},
 	"LocalBrainstorm\x00local spec committed: read the tracker baseline": {

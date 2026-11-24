@@ -501,10 +501,11 @@ type DesignResult struct {
 
 // Terminal markers of the super-design sub-definition, one per DesignOutcome.
 type (
-	DesignReady          struct{}
-	DesignReview         struct{}
-	DesignCappedBlocking struct{}
-	DesignStopped        struct{}
+	DesignReady           struct{}
+	DesignReview          struct{}
+	DesignCappedBlocking  struct{}
+	DesignStopped         struct{}
+	DesignBaselineStopped struct{}
 )
 
 // CodeOutcome is super-code's stop reason (S3, S5.5).

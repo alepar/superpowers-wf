@@ -30,7 +30,7 @@ func TestStandaloneDesignWithAGapEndsPartial(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			w := designWorld(bd.Issue{ID: "l1"})
-			wftest.Exit(w, 0, "bash", "-c", runMDCreateScript)
+			stubRunMD(w)
 			wftest.Set(w, bd.Ready(""), []bd.Issue{})
 			wftest.Set(w, git.MergeBase(".", "main", "HEAD"), "base")
 			// The entries as the run applies them (the read hook runs under
@@ -53,9 +53,11 @@ func TestStandaloneDesignWithAGapEndsPartial(t *testing.T) {
 					return next(d)
 				}
 			})
+			params := entryParamsFor(t)
+			params["goal"] = ""
 			steps := append(append(designThroughCoverage()[:2], tc.review), designThroughCoverage()[3:]...)
 			tr := wftest.New(SuperDesign(), wftest.WithOptions(Options{Autonomous: true, SkipPlanRoast: true}), wftest.WithAssets(skillsRootDir(t)),
-				wftest.WithParams(entryParamsFor(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(append(steps, wftest.SubmitAt("GraphJudge", graphProposal{}))...)
+				wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(append(steps, wftest.SubmitAt("GraphJudge", graphProposal{}))...)
 			if tr.Terminal() != "Ready" || len(gateLedgerEntries(w)) != tc.gaps {
 				t.Fatalf("terminal %q with %d gate entries, want Ready with %d: %v", tr.Terminal(), len(gateLedgerEntries(w)), tc.gaps, tr.Route())
 			}

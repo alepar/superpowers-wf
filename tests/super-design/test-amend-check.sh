@@ -76,6 +76,7 @@ assert_eq "$code" 3 "a baseline with no requirements: field: exit 3"
 assert_has "$out" "reject: requirements: the root spec has a requirement baseline and the record has no requirements: field" "missing accounting named"
 BASE_SPEC=spec-baseline-base.md case_run bb code req-bad.md spec-baseline-ok.md
 assert_has "$out" "reject: requirements: no baseline row B9" "unknown row named"
+assert_has "$out" "reject: requirements: no baseline row S2" "scope-shaped text outside the scope section grants no approval"
 assert_has "$out" "reject: requirements: not <id>: preserved|changed|unmet — <reason>: S1: changed" "missing reason named"
 assert_has "$out" "reject: requirements: not <id>: preserved|changed|unmet — <reason>: B1 kept" "malformed row named"
 BASE_SPEC=spec-baseline-base.md case_run be code req-ok.md spec-baseline-edited.md

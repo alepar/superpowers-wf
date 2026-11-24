@@ -25,6 +25,7 @@ import (
 func TestGraphGateRefusesDecomposeAndRepairOnTheSameAttempt(t *testing.T) {
 	d := buildDefinition(Design(), Code(), Roast(), Redesign(), Finish())
 	r := newTopRun(t)
+	r.params["goal"] = ""
 	r.skills = skillsRootFor(t)
 	// tree is the tracker as the writer agents leave it.
 	var tree []map[string]any
@@ -181,6 +182,7 @@ func blocks(ids ...string) func(map[string]any) {
 func TestPromotingAnOwnerBeadPassesTheGate(t *testing.T) {
 	d := buildDefinition(Design(), Code(), Roast(), Redesign(), Finish())
 	r := newTopRun(t)
+	r.params["goal"] = ""
 	r.skills = skillsRootFor(t)
 	tree := []map[string]any{
 		dumpBead("e1.4", "probes", meta(metaOwns, "ColorDetector", "SyncOutputProbe")),
@@ -344,6 +346,7 @@ func TestGraphGateRepairExhaustionNamesTheCause(t *testing.T) {
 func TestDecomposeRefusesAnEmptyEpicID(t *testing.T) {
 	d := buildDefinition(Design(), Code(), Roast(), Redesign(), Finish())
 	r := newTopRun(t)
+	r.params["goal"] = ""
 	r.skills = skillsRootFor(t)
 	tree := []map[string]any{dumpBead("e1.1", "store")}
 	gateOnRead(r.world, func(d wf.ObservationDesc) (json.RawMessage, bool) {

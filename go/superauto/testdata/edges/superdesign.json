@@ -1,6 +1,6 @@
 {
  "definition": "superdesign",
- "hash": "sha256:e1f37a5c7ccd5ae9",
+ "hash": "sha256:47441d8cd795267a",
  "sources": {
   "journals": [
    "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
@@ -179,11 +179,11 @@
   "checker": "wftest.Check MaxRuns=16 Seeds=4 MaxSteps=16 (TestRegisteredWorkflowCheck)"
  },
  "summary": {
-  "states": 362,
-  "edges": 1156,
-  "denominator": 1143,
+  "states": 365,
+  "edges": 1168,
+  "denominator": 1155,
   "triggers": {
-   "derived": 981,
+   "derived": 993,
    "n/a": 3,
    "recorded": 13,
    "unknown": 149,
@@ -191,29 +191,29 @@
   },
   "drivers": {
    "budget": 30,
-   "child-exit": 45,
+   "child-exit": 46,
    "command-exit": 58,
-   "failure-class": 332,
-   "observation": 341,
+   "failure-class": 337,
+   "observation": 344,
    "person-gate": 27,
-   "retry-exhausted": 226,
-   "unit-result": 84
+   "retry-exhausted": 228,
+   "unit-result": 85
   },
   "covered": {
-   "any": 111,
-   "checker": 90,
-   "recorded": 72,
-   "replay": 28
+   "any": 113,
+   "checker": 92,
+   "recorded": 71,
+   "replay": 27
   },
   "tiers": {
    "engine": {
-    "edges": 872,
-    "known": 733,
-    "covered": 88
+    "edges": 883,
+    "known": 744,
+    "covered": 90
    },
    "model": {
-    "edges": 271,
-    "known": 261,
+    "edges": 272,
+    "known": 262,
     "covered": 23
    }
   }
@@ -874,6 +874,31 @@
       "checker": false,
       "recorded": 1
      }
+    },
+    {
+     "id": "superdesign/Design/edge[4]",
+     "from": "superdesign/Design",
+     "to": "Stopped",
+     "label": "RootBrainstorm could not complete baseline admission or root filing. Read the failing preparation, submission, or delivery diagnostic in this run's journal. The source and checked snapshot, when published, are under records/baseline-source-v1. Resume from before the failed phase after correcting its input or file.",
+     "index": 4,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "child ends at DesignBaselineStopped",
+     "effects": [
+      "shell.run key=run-field/{slug}/epic/{epicId} argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$3.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$2\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$3\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$3\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"epic\", \"{epicId}\", \"{records}/run.md\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"6\"],\"Spans\":[{\"Text\":\"{records}/run.md\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"run-field\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"epic\"},{\"Text\":\"/\"},{\"Text\":\"{epicId}\"}]",
+      "shell.run key=design-status/{slug} argv=[\"bash\", \"-c\", \"mkdir -p \\\"$(dirname \\\"$1\\\")\\\" \u0026\u0026 t=$(mktemp \\\"$1.XXXXXX\\\") || exit 1\\nrecords=()\\nif [ \\\"$3\\\" = stopped ] \u0026\u0026 [ -f \\\"$4\\\" ]; then records+=(\\\"$4\\\"); fi\\nif [ \\\"$3\\\" = stopped ] \u0026\u0026 [ -n \\\"${5:-}\\\" ] \u0026\u0026 [ -f \\\"$5\\\" ]; then records+=(\\\"$5\\\"); fi\\ndecisions=/dev/null\\nif [ -n \\\"${6:-}\\\" ] \u0026\u0026 [ -f \\\"$6\\\" ]; then decisions=$6; fi\\njq -n --arg epic \\\"$2\\\" --arg outcome \\\"$3\\\" --slurpfile decisions \\\"$decisions\\\" '\\n  (reduce inputs as $r ({}; . + $r)) as $extra\\n  | ($decisions | (map(select(.id == \\\"scope-initial\\\") | .record) | last) as $initial\\n    | if $initial == null then null else\\n      (map(select(.id | startswith(\\\"scope/\\\")) | .record)) as $ds\\n      | {initial: $initial, limits: (reduce $ds[] as $d ($initial; if $d.answer == \\\"extend\\\" then .[$d.dimension] = $d.value else . end)), frozen: any($ds[]; .answer == \\\"freeze\\\"), decisions: $ds}\\n      end) as $scope\\n  | {epic: $epic, outcome: $outcome} + $extra + (if $scope == null then {} else {scope: $scope} end)' \\\"${records[@]}\\\" /dev/null \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"design-status\", \"{records}/design-status.json\", \"{epicId}\", \"stopped\", \"{records}/promo-stop.json\", \"{records}/graph-gate-stop.json\", \"{records}/design-scope-{run}-decisions.jsonl\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/design-status.json\",\"Path\":true}]},{\"Path\":[\"argv\",\"7\"],\"Spans\":[{\"Text\":\"{records}/promo-stop.json\",\"Path\":true}]},{\"Path\":[\"argv\",\"8\"],\"Spans\":[{\"Text\":\"{records}/graph-gate-stop.json\",\"Path\":true}]},{\"Path\":[\"argv\",\"9\"],\"Spans\":[{\"Text\":\"{records}/design-scope-{run}-decisions.jsonl\",\"Path\":true}]}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "child",
+       "state": "superdesign/Design",
+       "marker": "DesignBaselineStopped"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -1079,11 +1104,11 @@
    "default": {
     "op": "compute",
     "state": "superdesign/super-design/Launch",
-    "path": "Design#1",
-    "output": false
+    "value": "false",
+    "partial": true
    },
    "defaultEdge": "superdesign/super-design/Launch/edge[1]",
-   "defaultSource": "recorded",
+   "defaultSource": "derived",
    "edges": [
     {
      "id": "superdesign/super-design/Launch/edge[0]",
@@ -1111,8 +1136,8 @@
     {
      "id": "superdesign/super-design/Launch/edge[1]",
      "from": "superdesign/super-design/Launch",
-     "to": "RootBrainstorm",
-     "label": "fresh run: no root epic yet",
+     "to": "PrepareBaselineSource",
+     "label": "fresh run: prepare the frozen launch goal",
      "index": 1,
      "driver": "observation",
      "tier": "engine",
@@ -1127,24 +1152,8 @@
        "partial": true
       }
      },
-     "examples": [
-      {
-       "source": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz",
-       "seq": 35,
-       "step": {
-        "op": "compute",
-        "state": "superdesign/super-design/Launch",
-        "path": "Design#1",
-        "output": false
-       }
-      }
-     ],
      "coverage": {
-      "checker": true,
-      "replay": [
-       "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
-      ],
-      "recorded": 164
+      "checker": true
      }
     },
     {
@@ -1235,8 +1244,8 @@
     {
      "id": "superdesign/super-design/LaunchRoot/edge[2]",
      "from": "superdesign/super-design/LaunchRoot",
-     "to": "RootBrainstorm",
-     "label": "root closable",
+     "to": "PrepareBaselineSource",
+     "label": "root closable: prepare the frozen launch goal",
      "index": 2,
      "driver": "observation",
      "tier": "engine",
@@ -1314,20 +1323,31 @@
     "output": {
      "spec": {
       "goal": "example goal"
-     }
+     },
+     "baselineCommit": "\u003ccommit\u003e",
+     "baselineSpecSHA256": "\u003cdigest\u003e",
+     "baselineLaunchSHA256": "\u003cdigest\u003e"
     },
     "partial": true
    },
-   "defaultEdge": "superdesign/super-design/RootBrainstorm/edge[1]",
+   "defaultEdge": "superdesign/super-design/RootBrainstorm/edge[6]",
    "defaultSource": "derived",
    "outcomes": [
     {
      "outcome": "refused",
      "step": {
       "op": "refuse",
-      "state": "superdesign/super-design/RootBrainstorm"
+      "state": "superdesign/super-design/RootBrainstorm",
+      "output": {
+       "spec": {
+        "goal": "demo goal"
+       },
+       "baselineSpecSHA256": "e06b355de7e679de26f482fb270675506e23e88f0cbef0a20a67022486c4bc77",
+       "baselineLaunchSHA256": "f6082e294956fde77e855d83c72336415feb2a828d7e8d669e825851c17fb77c"
+      },
+      "refusal": "report baselineCommit as the full integration HEAD commit"
      },
-     "note": "no check declares a refused example; any output its checks or schema refuse"
+     "note": "check baseline-source-coverage-v1 refuses it; the unit is re-offered and the attempt is spent"
     },
     {
      "outcome": "failed",
@@ -1357,15 +1377,15 @@
       "class": "blocked",
       "times": 1
      },
-     "edge": "superdesign/super-design/RootBrainstorm/edge[4]"
+     "edge": "superdesign/super-design/RootBrainstorm/edge[2]"
     }
    ],
    "edges": [
     {
      "id": "superdesign/super-design/RootBrainstorm/edge[0]",
      "from": "superdesign/super-design/RootBrainstorm",
-     "to": "DesignStopped",
-     "label": "brainstorm failed twice",
+     "to": "DesignBaselineStopped",
+     "label": "baseline submission attempts exhausted: see the RootBrainstorm journal diagnostic and records/baseline-source-v1",
      "index": 0,
      "driver": "retry-exhausted",
      "tier": "model",
@@ -1386,44 +1406,57 @@
     {
      "id": "superdesign/super-design/RootBrainstorm/edge[1]",
      "from": "superdesign/super-design/RootBrainstorm",
-     "to": "Decompose",
-     "label": "spec committed: decompose",
+     "to": "DesignBaselineStopped",
+     "label": "baseline source or spec could not be read: see the RootBrainstorm journal diagnostic and records/baseline-source-v1",
      "index": 1,
-     "driver": "unit-result",
-     "tier": "model",
-     "usual": true,
-     "guard": "no handed-in root or obligation checks disabled",
-     "effects": [
-      "bd.create key=bd/design-root/{slug} issue=bd.Issue{ID: \"\", Title: \"{slug}\", Description: \"{goal}\", Type: \"epic\", Status: \"\", Priority: 0, Labels: nil, Parent: \"\", NoInheritLabels: false, RootLabel: \"\"}"
-     ],
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
      "trigger": {
       "status": "derived",
-      "reason": "hand-read route closure",
-      "source": "go/superauto/design.go brainstorm.Route",
       "step": {
-       "op": "submit",
+       "op": "fail",
        "state": "superdesign/super-design/RootBrainstorm",
-       "output": {
-        "spec": {
-         "goal": "example goal"
-        }
-       },
-       "partial": true
+       "class": "unavailable",
+       "times": 1
       }
      },
      "coverage": {
-      "checker": true
+      "checker": false
      }
     },
     {
      "id": "superdesign/super-design/RootBrainstorm/edge[2]",
      "from": "superdesign/super-design/RootBrainstorm",
-     "to": "DecomposeBaseline",
-     "label": "spec committed: read the existing root",
+     "to": "DesignBaselineStopped",
+     "label": "could not deliver the checked baseline spec: see the RootBrainstorm journal diagnostic and records/baseline-source-v1",
      "index": 2,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/RootBrainstorm",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/RootBrainstorm/edge[3]",
+     "from": "superdesign/super-design/RootBrainstorm",
+     "to": "Decompose",
+     "label": "spec committed: decompose",
+     "index": 3,
      "driver": "unit-result",
      "tier": "model",
-     "guard": "handed-in root with obligation checks enabled",
+     "guard": "no frozen goal and no handed-in root with obligation checks",
      "effects": [
       "bd.create key=bd/design-root/{slug} issue=bd.Issue{ID: \"\", Title: \"{slug}\", Description: \"{goal}\", Type: \"epic\", Status: \"\", Priority: 0, Labels: nil, Parent: \"\", NoInheritLabels: false, RootLabel: \"\"}"
      ],
@@ -1447,11 +1480,42 @@
      }
     },
     {
-     "id": "superdesign/super-design/RootBrainstorm/edge[3]",
+     "id": "superdesign/super-design/RootBrainstorm/edge[4]",
+     "from": "superdesign/super-design/RootBrainstorm",
+     "to": "DecomposeBaseline",
+     "label": "spec committed: read the existing root",
+     "index": 4,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "no frozen goal and a handed-in root with obligation checks",
+     "effects": [
+      "bd.create key=bd/design-root/{slug} issue=bd.Issue{ID: \"\", Title: \"{slug}\", Description: \"{goal}\", Type: \"epic\", Status: \"\", Priority: 0, Labels: nil, Parent: \"\", NoInheritLabels: false, RootLabel: \"\"}"
+     ],
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/design.go brainstorm.Route",
+      "step": {
+       "op": "submit",
+       "state": "superdesign/super-design/RootBrainstorm",
+       "output": {
+        "spec": {
+         "goal": "example goal"
+        }
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/RootBrainstorm/edge[5]",
      "from": "superdesign/super-design/RootBrainstorm",
      "to": "KeyAbs",
      "label": "spec committed",
-     "index": 3,
+     "index": 5,
      "driver": "unit-result",
      "tier": "model",
      "guard": "route closure returns this candidate",
@@ -1514,19 +1578,119 @@
      }
     },
     {
-     "id": "superdesign/super-design/RootBrainstorm/edge[4]",
+     "id": "superdesign/super-design/RootBrainstorm/edge[6]",
      "from": "superdesign/super-design/RootBrainstorm",
-     "to": "DesignStopped",
-     "label": "default blocked route",
-     "index": 4,
-     "driver": "failure-class",
+     "to": "VerifyBaselineDelivery",
+     "label": "checked spec committed: freeze it and file the root",
+     "index": 6,
+     "driver": "unit-result",
      "tier": "model",
-     "guard": "attempt fails with class blocked",
+     "usual": true,
+     "guard": "a checked frozen goal",
+     "effects": [
+      "shell.run key=baseline-spec-v1/{baselineSpecSHA256} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nrecord=$1\\ndigest=$2\\nmanifest=$3\\nsource=$4\\nlaunch=$5\\nshift 5\\nmkdir -p \\\"$(dirname \\\"$record\\\")\\\"\\ntmp=$(mktemp \\\"$record.XXXXXX\\\")\\nmeta=$(mktemp \\\"$manifest.XXXXXX\\\") || { rm -f \\\"$tmp\\\"; exit 1; }\\ntrap 'rm -f \\\"$tmp\\\" \\\"$meta\\\"' EXIT\\nbash -c \\\"$1\\\" baseline-spec-v1 \\\"$2\\\" \\\"$3\\\" \\\"$4\\\" | base64 -d \u003e \\\"$tmp\\\"\\nactual=$(node -e 'process.stdout.write(require(\\\"node:crypto\\\").createHash(\\\"sha256\\\").update(require(\\\"node:fs\\\").readFileSync(process.argv[1])).digest(\\\"hex\\\"))' \\\"$tmp\\\")\\nif [ \\\"$actual\\\" != \\\"$digest\\\" ]; then\\n printf '%s\\\\n' 'Committed root spec digest changed before decomposition.' \u003e\u00262\\n exit 2\\nfi\\nprintf '{\\\"commit\\\":\\\"%s\\\",\\\"specSHA256\\\":\\\"%s\\\",\\\"sourceSHA256\\\":\\\"%s\\\",\\\"launchBaselineSHA256\\\":\\\"%s\\\"}\\\\n' \\\"$3\\\" \\\"$digest\\\" \\\"$source\\\" \\\"$launch\\\" \u003e \\\"$meta\\\"\\nchmod 444 \\\"$tmp\\\" \\\"$meta\\\"\\nmv -f \\\"$tmp\\\" \\\"$record\\\"\\nmv -f \\\"$meta\\\" \\\"$manifest\\\"\", \"freeze-baseline-spec-v1\", \"{records}/baseline-source-v1/spec-{baselineSpecSHA256}.md\", \"{baselineSpecSHA256}\", \"{records}/baseline-source-v1/accepted.json\", \"{baselineSourceSHA256}\", \"{baselineLaunchSHA256}\", \"set -uo pipefail\\npath=$1\\ncommit=$2\\nlimit=$3\\nhead=$(git rev-parse --verify HEAD) || exit 3\\nif [ \\\"$head\\\" != \\\"$commit\\\" ]; then\\n printf '%s\\\\n' 'Report the current integration HEAD after committing the root spec.' \u003e\u00262\\n exit 2\\nfi\\nif ! git cat-file -e \\\"$commit:$path\\\" 2\u003e/dev/null; then\\n printf '%s\\\\n' 'The root spec is missing from the submitted commit.' \u003e\u00262\\n exit 2\\nfi\\nsize=$(git cat-file -s \\\"$commit:$path\\\") || exit 3\\nif [ \\\"$size\\\" -gt \\\"$limit\\\" ]; then\\n printf 'Root spec exceeds the %s-byte transport limit (%s bytes).\\\\n' \\\"$limit\\\" \\\"$size\\\" \u003e\u00262\\n exit 3\\nfi\\nif [ ! -f \\\"$path\\\" ] || [ -L \\\"$path\\\" ]; then\\n printf '%s\\\\n' 'Restore the committed root spec as a regular file at the delivered path.' \u003e\u00262\\n exit 2\\nfi\\nfile_size=$(wc -c \u003c \\\"$path\\\") || exit 3\\nif [ \\\"$file_size\\\" -gt \\\"$limit\\\" ]; then\\n printf 'Delivered spec exceeds the %s-byte transport limit (%s bytes).\\\\n' \\\"$limit\\\" \\\"$file_size\\\" \u003e\u00262\\n exit 3\\nfi\\nblob=$(git rev-parse --verify \\\"$commit:$path\\\") || exit 3\\nfile=$(git hash-object --no-filters -- \\\"$path\\\") || exit 3\\nif [ \\\"$file\\\" != \\\"$blob\\\" ]; then\\n printf '%s\\\\n' 'The delivered root spec differs from the committed blob. Commit the intended spec or restore it.' \u003e\u00262\\n exit 2\\nfi\\ngit cat-file blob \\\"$blob\\\" | base64 || exit 3\", \"docs/superpowers/specs/{slug}/{slug}-design.md\", \"{baselineCommit}\", \"524288\"] dir=\"{integrationWorktree}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/baseline-source-v1/spec-{baselineSpecSHA256}.md\",\"Path\":true}]},{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{baselineSpecSHA256}\",\"Expand\":true}]},{\"Path\":[\"argv\",\"6\"],\"Spans\":[{\"Text\":\"{records}/baseline-source-v1/accepted.json\",\"Path\":true}]},{\"Path\":[\"argv\",\"7\"],\"Spans\":[{\"Text\":\"{baselineSourceSHA256}\",\"Expand\":true}]},{\"Path\":[\"argv\",\"8\"],\"Spans\":[{\"Text\":\"{baselineLaunchSHA256}\",\"Expand\":true}]},{\"Path\":[\"argv\",\"10\"],\"Spans\":[{\"Text\":\"docs/superpowers/specs/{slug}/{slug}-design.md\",\"Expand\":true}]},{\"Path\":[\"argv\",\"11\"],\"Spans\":[{\"Text\":\"{baselineCommit}\",\"Expand\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Path\":true}]}] keyTemplate=[{\"Text\":\"baseline-spec-v1\"},{\"Text\":\"/\"},{\"Text\":\"{baselineSpecSHA256}\",\"Expand\":true}]",
+      "bd.create key=bd/design-root/{slug} issue=bd.Issue{ID: \"\", Title: \"{slug}\", Description: \"{baselineRootDescription}\", Type: \"epic\", Status: \"\", Priority: 0, Labels: nil, Parent: \"\", NoInheritLabels: false, RootLabel: \"\"} argTemplates=[{\"Path\":[\"issue\",\"Title\"],\"Spans\":[{\"Text\":\"{slug}\",\"Expand\":true}]},{\"Path\":[\"issue\",\"Description\"],\"Spans\":[{\"Text\":\"{baselineRootDescription}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"bd\"},{\"Text\":\"/\"},{\"Text\":\"design-root\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/design.go brainstorm.Route",
+      "step": {
+       "op": "submit",
+       "state": "superdesign/super-design/RootBrainstorm",
+       "output": {
+        "spec": {
+         "goal": "example goal"
+        },
+        "baselineCommit": "\u003ccommit\u003e",
+        "baselineSpecSHA256": "\u003cdigest\u003e",
+        "baselineLaunchSHA256": "\u003cdigest\u003e"
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": true
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/PrepareBaselineSource",
+   "kind": "compute",
+   "output": "baselineSourceInput",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superdesign/super-design/PrepareBaselineSource",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/PrepareBaselineSource/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superdesign/super-design/PrepareBaselineSource/edge[0]",
+     "from": "superdesign/super-design/PrepareBaselineSource",
+     "to": "RootBrainstorm",
+     "label": "frozen launch source prepared",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=baseline-source-v1/{baselineSourceSHA256} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"baseline-source-v1\", \"{records}/baseline-source-v1/{baselineSourceSHA256}.txt\"] dir=\"\" stdin=\"{encodedSource}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/baseline-source-v1/{baselineSourceSHA256}.txt\",\"Path\":true}]}] keyTemplate=[{\"Text\":\"baseline-source-v1\"},{\"Text\":\"/\"},{\"Text\":\"{baselineSourceSHA256}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/super-design/PrepareBaselineSource",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": true
+     }
+    },
+    {
+     "id": "superdesign/super-design/PrepareBaselineSource/edge[1]",
+     "from": "superdesign/super-design/PrepareBaselineSource",
+     "to": "DesignBaselineStopped",
+     "label": "PrepareBaselineSource: launch text must be UTF-8 and at most 262144 bytes; see the actual input size in the journal",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
      "trigger": {
       "status": "derived",
       "step": {
        "op": "fail",
-       "state": "superdesign/super-design/RootBrainstorm",
+       "state": "superdesign/super-design/PrepareBaselineSource",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/PrepareBaselineSource/edge[2]",
+     "from": "superdesign/super-design/PrepareBaselineSource",
+     "to": "DesignBaselineStopped",
+     "label": "PrepareBaselineSource: could not publish records/baseline-source-v1/\u003csource-sha256\u003e.txt; see the exact path in the journal",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/PrepareBaselineSource",
        "class": "blocked",
        "times": 1
       }
@@ -1684,7 +1848,7 @@
     "path": "Design#1",
     "outputRef": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@69 (40512 bytes, sha256:d66b67456e2017af)"
    },
-   "defaultEdge": "superdesign/super-design/Decompose/edge[1]",
+   "defaultEdge": "superdesign/super-design/Decompose/edge[3]",
    "defaultSource": "recorded",
    "outcomes": [
     {
@@ -1760,9 +1924,54 @@
     {
      "id": "superdesign/super-design/Decompose/edge[1]",
      "from": "superdesign/super-design/Decompose",
+     "to": "DesignBaselineStopped",
+     "label": "Decompose: checked spec unavailable; see records/baseline-source-v1/accepted.json",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/Decompose",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/Decompose/edge[2]",
+     "from": "superdesign/super-design/Decompose",
+     "to": "DesignBaselineStopped",
+     "label": "Decompose: could not read checked spec or file the tree; see the journal",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/Decompose",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/Decompose/edge[3]",
+     "from": "superdesign/super-design/Decompose",
      "to": "PromoReview",
      "label": "tree filed",
-     "index": 1,
+     "index": 3,
      "driver": "unit-result",
      "tier": "model",
      "guard": "route closure's only candidate: any accepted result",
@@ -1818,28 +2027,6 @@
        "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
       ],
       "recorded": 121
-     }
-    },
-    {
-     "id": "superdesign/super-design/Decompose/edge[2]",
-     "from": "superdesign/super-design/Decompose",
-     "to": "DesignStopped",
-     "label": "default blocked route",
-     "index": 2,
-     "driver": "failure-class",
-     "tier": "model",
-     "guard": "attempt fails with class blocked",
-     "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "fail",
-       "state": "superdesign/super-design/Decompose",
-       "class": "blocked",
-       "times": 1
-      }
-     },
-     "coverage": {
-      "checker": false
      }
     }
    ]
@@ -1978,7 +2165,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@83",
-      "source": "go/superauto/design.go:1755",
+      "source": "go/superauto/design.go:1808",
       "step": {
        "op": "submit",
        "state": "superdesign/super-design/PromoReview",
@@ -2045,7 +2232,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1765"
+      "source": "go/superauto/design.go:1818"
      },
      "coverage": {
       "checker": false
@@ -2066,7 +2253,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2980"
+      "source": "go/superauto/design.go:3033"
      },
      "coverage": {
       "checker": false
@@ -2800,7 +2987,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1866"
+      "source": "go/superauto/design.go:1919"
      },
      "coverage": {
       "checker": false
@@ -2819,7 +3006,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@113",
-      "source": "go/superauto/design.go:1867",
+      "source": "go/superauto/design.go:1920",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/ScopeAdmission",
@@ -2880,7 +3067,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1868"
+      "source": "go/superauto/design.go:1921"
      },
      "coverage": {
       "checker": false
@@ -2899,7 +3086,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1869"
+      "source": "go/superauto/design.go:1922"
      },
      "coverage": {
       "checker": true
@@ -2918,7 +3105,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1870"
+      "source": "go/superauto/design.go:1923"
      },
      "coverage": {
       "checker": false
@@ -2937,7 +3124,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1871"
+      "source": "go/superauto/design.go:1924"
      },
      "coverage": {
       "checker": false
@@ -2956,7 +3143,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1872"
+      "source": "go/superauto/design.go:1925"
      },
      "coverage": {
       "checker": false
@@ -3031,7 +3218,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1996"
+      "source": "go/superauto/design.go:2049"
      },
      "coverage": {
       "checker": false
@@ -3050,7 +3237,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1997"
+      "source": "go/superauto/design.go:2050"
      },
      "coverage": {
       "checker": false
@@ -3091,7 +3278,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:2004"
+      "source": "go/superauto/design.go:2057"
      },
      "coverage": {
       "checker": false
@@ -3517,7 +3704,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2065",
+      "source": "go/superauto/design.go:2118",
       "step": {
        "op": "answer",
        "state": "superdesign/super-design/ScopeExtension",
@@ -3544,7 +3731,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2066",
+      "source": "go/superauto/design.go:2119",
       "step": {
        "op": "answer",
        "state": "superdesign/super-design/ScopeExtension",
@@ -5410,7 +5597,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@153",
-      "source": "go/superauto/design.go:2319",
+      "source": "go/superauto/design.go:2372",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageScope",
@@ -5515,7 +5702,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2333"
+      "source": "go/superauto/design.go:2386"
      },
      "coverage": {
       "checker": false
@@ -5537,7 +5724,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@205",
-      "source": "go/superauto/design.go:2334",
+      "source": "go/superauto/design.go:2387",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageScope",
@@ -6272,7 +6459,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@256",
-      "source": "go/superauto/design.go:2396",
+      "source": "go/superauto/design.go:2449",
       "step": {
        "op": "submit",
        "state": "superdesign/super-design/CoverageDisposition",
@@ -6315,7 +6502,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2397"
+      "source": "go/superauto/design.go:2450"
      },
      "coverage": {
       "checker": false
@@ -6357,7 +6544,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@155",
-      "source": "go/superauto/design.go:2415",
+      "source": "go/superauto/design.go:2468",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageSettled",
@@ -6405,7 +6592,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@263",
-      "source": "go/superauto/design.go:2416",
+      "source": "go/superauto/design.go:2469",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageSettled",
@@ -6483,7 +6670,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at p1r5-design-codex/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@291",
-      "source": "go/superauto/design.go:2420",
+      "source": "go/superauto/design.go:2473",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageSettled",
@@ -6582,7 +6769,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fanout-sweep/models/m4-ds/worlds/superdesign-super-design-GraphJudge/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@215",
-      "source": "go/superauto/design.go:2448",
+      "source": "go/superauto/design.go:2501",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/Sweep",
@@ -6892,7 +7079,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "guarded by a predicate closure; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@311",
-      "source": "go/superauto/design.go:2494",
+      "source": "go/superauto/design.go:2547",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/RoastOffer",
@@ -6939,7 +7126,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "guarded by a predicate closure; recorded at fanout-sweep/models/m4-ds/worlds/superdesign-super-design-GraphJudge/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@252",
-      "source": "go/superauto/design.go:2496",
+      "source": "go/superauto/design.go:2549",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/RoastOffer",
@@ -7218,7 +7405,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@1562",
-      "source": "go/superauto/design.go:2520",
+      "source": "go/superauto/design.go:2573",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/ReportsArg",
@@ -7313,7 +7500,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2521"
+      "source": "go/superauto/design.go:2574"
      },
      "coverage": {
       "checker": false
@@ -7697,7 +7884,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2598",
+      "source": "go/superauto/design.go:2651",
       "step": {
        "op": "settle",
        "state": "superdesign/super-design/StepCheck",
@@ -7722,7 +7909,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2599",
+      "source": "go/superauto/design.go:2652",
       "step": {
        "op": "settle",
        "state": "superdesign/super-design/StepCheck",
@@ -7982,7 +8169,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2610",
+      "source": "go/superauto/design.go:2663",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/StepBranch",
@@ -8007,7 +8194,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2611",
+      "source": "go/superauto/design.go:2664",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/StepBranch",
@@ -8548,7 +8735,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2789",
+      "source": "go/superauto/design.go:2842",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/FixConflicts",
@@ -9038,7 +9225,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2843",
+      "source": "go/superauto/design.go:2896",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/ConflictBranch",
@@ -9957,6 +10144,10 @@
   },
   {
    "path": "superdesign/super-design/DesignStopped",
+   "kind": "terminal"
+  },
+  {
+   "path": "superdesign/super-design/DesignBaselineStopped",
    "kind": "terminal"
   },
   {
@@ -12338,6 +12529,142 @@
    ]
   },
   {
+   "path": "superdesign/super-design/VerifyBaselineDelivery",
+   "kind": "compute",
+   "output": "bool",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superdesign/super-design/VerifyBaselineDelivery",
+    "output": true,
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/VerifyBaselineDelivery/edge[2]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superdesign/super-design/VerifyBaselineDelivery/edge[0]",
+     "from": "superdesign/super-design/VerifyBaselineDelivery",
+     "to": "DesignBaselineStopped",
+     "label": "VerifyBaselineDelivery: checked spec or identity missing or changed; see records/baseline-source-v1/accepted.json and journal",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/VerifyBaselineDelivery",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/VerifyBaselineDelivery/edge[1]",
+     "from": "superdesign/super-design/VerifyBaselineDelivery",
+     "to": "DesignBaselineStopped",
+     "label": "VerifyBaselineDelivery: cannot read records/baseline-source-v1/accepted.json and its named spec",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/VerifyBaselineDelivery",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/VerifyBaselineDelivery/edge[2]",
+     "from": "superdesign/super-design/VerifyBaselineDelivery",
+     "to": "Decompose",
+     "label": "checked snapshot verified: decompose",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "usual": true,
+     "guard": "matching checked snapshot and no handed-in root with obligation checks",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/design.go verifyBaseline.Route",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/super-design/VerifyBaselineDelivery",
+       "output": true,
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": true
+     }
+    },
+    {
+     "id": "superdesign/super-design/VerifyBaselineDelivery/edge[3]",
+     "from": "superdesign/super-design/VerifyBaselineDelivery",
+     "to": "DecomposeBaseline",
+     "label": "checked snapshot verified: read the existing root",
+     "index": 3,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "matching checked snapshot and a handed-in root with obligation checks",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/design.go verifyBaseline.Route",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/super-design/VerifyBaselineDelivery",
+       "output": true,
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/VerifyBaselineDelivery/edge[4]",
+     "from": "superdesign/super-design/VerifyBaselineDelivery",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/VerifyBaselineDelivery",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "superdesign/super-design/PromoReviewSpent",
    "kind": "compute",
    "output": "stepSpentOut",
@@ -12361,7 +12688,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1819"
+      "source": "go/superauto/design.go:1872"
      },
      "coverage": {
       "checker": false
@@ -12652,7 +12979,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1756"
+      "source": "go/superauto/design.go:1809"
      },
      "coverage": {
       "checker": false
@@ -12674,7 +13001,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1757"
+      "source": "go/superauto/design.go:1810"
      },
      "coverage": {
       "checker": false
@@ -15632,7 +15959,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1936"
+      "source": "go/superauto/design.go:1989"
      },
      "coverage": {
       "checker": false
@@ -15654,7 +15981,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1937"
+      "source": "go/superauto/design.go:1990"
      },
      "coverage": {
       "checker": false
@@ -16484,7 +16811,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2118"
+      "source": "go/superauto/design.go:2171"
      },
      "coverage": {
       "checker": false
@@ -16508,7 +16835,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2119"
+      "source": "go/superauto/design.go:2172"
      },
      "coverage": {
       "checker": false
@@ -16589,7 +16916,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2174"
+      "source": "go/superauto/design.go:2227"
      },
      "coverage": {
       "checker": false
@@ -17728,7 +18055,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2321"
+      "source": "go/superauto/design.go:2374"
      },
      "coverage": {
       "checker": false
@@ -17747,7 +18074,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@210",
-      "source": "go/superauto/design.go:2322",
+      "source": "go/superauto/design.go:2375",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageRequestChecked",
@@ -17788,7 +18115,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2323"
+      "source": "go/superauto/design.go:2376"
      },
      "coverage": {
       "checker": false
@@ -17844,7 +18171,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2388"
+      "source": "go/superauto/design.go:2441"
      },
      "coverage": {
       "checker": false
@@ -19114,7 +19441,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2537"
+      "source": "go/superauto/design.go:2590"
      },
      "coverage": {
       "checker": false
@@ -19251,7 +19578,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2569"
+      "source": "go/superauto/design.go:2622"
      },
      "coverage": {
       "checker": false
@@ -19477,7 +19804,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2677"
+      "source": "go/superauto/design.go:2730"
      },
      "coverage": {
       "checker": false
@@ -19710,7 +20037,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2684"
+      "source": "go/superauto/design.go:2737"
      },
      "coverage": {
       "checker": false
@@ -21467,7 +21794,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1765"
+      "source": "go/superauto/design.go:1818"
      },
      "coverage": {
       "checker": false
@@ -22195,7 +22522,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1756"
+      "source": "go/superauto/design.go:1809"
      },
      "coverage": {
       "checker": false
@@ -22217,7 +22544,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1757"
+      "source": "go/superauto/design.go:1810"
      },
      "coverage": {
       "checker": false

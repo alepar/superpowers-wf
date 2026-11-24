@@ -358,7 +358,7 @@ func TestEntriesRunMDHeaderArgs(t *testing.T) {
 func designExitEffects(t *testing.T, res DesignResult) (route []string, argvs [][]string) {
 	t.Helper()
 	w := newGateWorld()
-	wftest.Exit(w, 0, "bash", "-c", runMDCreateScript)
+	stubRunMD(w)
 	wftest.Set(w, bd.Ready(""), []bd.Issue{})
 	wftest.Set(w, git.MergeBase(".", "main", "HEAD"), "base")
 	assetsRoot := skillsRootDir(t)
@@ -505,7 +505,7 @@ func TestSuperCodeResultCarriesTheEpic(t *testing.T) {
 	wf.Yield(s, func(c wf.Ctx) CodeResult { return CodeResult{Outcome: CodeBudgetOutcome} })
 	child := wf.Typed[CodeInput, CodeResult](d)
 	w := newGateWorld()
-	wftest.Exit(w, 0, "bash", "-c", runMDCreateScript)
+	stubRunMD(w)
 	wftest.Set(w, bd.Ready(""), []bd.Issue{})
 	wftest.Set(w, git.MergeBase(".", "main", "HEAD"), "base")
 	tr := wftest.New(buildSuperCode(child, Finish()), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(entryParamsFor(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(wftest.Resume())
@@ -520,7 +520,7 @@ func TestSuperDesignResultCarriesTheEpic(t *testing.T) {
 	wf.Yield(s, func(c wf.Ctx) DesignResult { return DesignResult{Outcome: DesignReadyOutcome, EpicID: "E7"} })
 	child := wf.Typed[DesignInput, DesignResult](d)
 	w := newGateWorld()
-	wftest.Exit(w, 0, "bash", "-c", runMDCreateScript)
+	stubRunMD(w)
 	wftest.Set(w, bd.Ready(""), []bd.Issue{})
 	wftest.Set(w, git.MergeBase(".", "main", "HEAD"), "base")
 	tr := wftest.New(buildSuperDesign(child), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(entryParamsFor(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(wftest.Resume())
@@ -544,8 +544,8 @@ func TestSuperDesignWritesTheEpicToRunMD(t *testing.T) {
 				withEpic++
 			}
 		}
-		if withEpic != 4 {
-			t.Errorf("%d Design exits write epic to run.md, want 4 (every exit, stopped included)", withEpic)
+		if withEpic != 5 {
+			t.Errorf("%d Design exits write epic to run.md, want 5 (every exit, stopped included)", withEpic)
 		}
 		return
 	}
@@ -1122,7 +1122,7 @@ func TestStandaloneDesignWithParkedFindingsEndsPartial(t *testing.T) {
 			wf.Yield(s, func(c wf.Ctx) DesignResult { return DesignResult{Outcome: DesignReadyOutcome, EpicID: "E7"} })
 			child := wf.Typed[DesignInput, DesignResult](d)
 			w := newGateWorld()
-			wftest.Exit(w, 0, "bash", "-c", runMDCreateScript)
+			stubRunMD(w)
 			wftest.Set(w, bd.Ready(""), []bd.Issue{})
 			wftest.Set(w, git.MergeBase(".", "main", "HEAD"), "base")
 			f := roastIn("§ Rollback", "the rollback path is undefined", "Blocking")

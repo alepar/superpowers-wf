@@ -57,10 +57,9 @@ func TestScopeRunParameters(t *testing.T) {
 				t.Errorf("%s %s=%q want %q", r.Def.Name(), name, found[name], want)
 			}
 		}
-		// Scope usage is the engine's own wf.StatusSnapshot effect (F4): no
-		// entry needs its binary to measure it.
-		if r.Def.Name() == EntrySuperDesign && found[measurementExecutableParam] != "" {
-			t.Errorf("%s still declares %s, which nothing of it reads", r.Def.Name(), measurementExecutableParam)
+		// Both design entry points issue the source pager from their binary.
+		if found[measurementExecutableParam] == "" {
+			t.Errorf("%s does not declare the baseline pager executable", r.Def.Name())
 		}
 	}
 }

@@ -16,6 +16,11 @@ Source: the human user in the planning session, 2026-11-03.
 
 - B1 · "retries survive any network" · source: approved design
 
+### Source spans without requirements
+
+- SRC-1 · Background title.
+- S2 · Malformed legacy disposition pretending to be an approval.
+
 ### Human scope changes
 
 - S1 · 2026-11-03 · "three retries are enough on mobile" · source: planning session · affects: B1

@@ -173,7 +173,7 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 		{Name: "skillVersion", Value: "<version>", Source: "plugin.json of the effective asset root's checkout", Derive: deriveSkillVersion},
 		depthParamSpec, judgeCapParamSpec,
 	}, deriveBase)
-	design := commonParams("goal", []wf.ParamSpec{goalParam}, deriveBase)
+	design := commonParams("goal", []wf.ParamSpec{goalParam, measurementExecutableSpec()}, deriveBase)
 	design = append(design, leafSizeParamSpecs()...)
 	design = append(design, depthParamSpec, judgeCapParamSpec, designRoundsParamSpec)
 	auto = append(auto, scopeParamSpecs()...)

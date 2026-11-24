@@ -89,11 +89,11 @@ func TestReplayH3RefusesLegacyPromotion(t *testing.T) {
 	if rep.Died != "Design / PromoGated" {
 		t.Fatalf("the kept run died at %q, want Design / PromoGated:\n%s", rep.Died, rep)
 	}
-	// The complete replay now stops before promotion: historical decompositions
-	// predate sp_size. The original promotion output is checked separately above
-	// rather than inventing size declarations for the recorded run.
-	if rep.Stop.Kind != "unit" || rep.Stop.State != "Decompose" || rep.Verdict != wf.VerdictInconclusive || !strings.Contains(rep.String(), "decompose-size: decompose size:") || !strings.Contains(rep.String(), "has no declaration") {
-		t.Fatalf("historical decomposition without size was not refused precisely:\n%s", rep)
+	// Replaying from launch reaches the new source transport before the
+	// archived decomposition. The original promotion output is checked
+	// separately against the current contract.
+	if rep.Stop.Kind != "effect" || rep.Stop.State != "WriteRunMD" || rep.Verdict != wf.VerdictInconclusive {
+		t.Fatalf("pre-v1 history did not stop at the new source transport:\n%s", rep)
 	}
 
 	t.Log(rep)
@@ -166,7 +166,7 @@ func observeFirst(fs ...func(wf.ObservationDesc) (json.RawMessage, bool)) func(w
 
 // The kept h3c run promoted a sweep and later failed at SweepWire. Its old
 // independent split/promoted answer is refused by the production promotion
-// contract, while full replay stops at its unsized decomposition. The journal
+// contract, while full replay stops at the new launch source transport. The journal
 // stays unchanged. Check the original SweepWire leaf set separately.
 func TestReplayH3cRefusesLegacyPromotion(t *testing.T) {
 	journal := keptJournal(t, "h3c-auto-hermes")
@@ -187,8 +187,8 @@ func TestReplayH3cRefusesLegacyPromotion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if rep.Stop.Kind != "unit" || rep.Stop.State != "Decompose" || rep.Verdict != wf.VerdictInconclusive || !strings.Contains(rep.String(), "decompose-size: decompose size:") || !strings.Contains(rep.String(), "has no declaration") {
-		t.Fatalf("historical decomposition without size was not refused precisely:\n%s", rep)
+	if rep.Stop.Kind != "effect" || rep.Stop.State != "WriteRunMD" || rep.Verdict != wf.VerdictInconclusive {
+		t.Fatalf("pre-v1 history did not stop at the new source transport:\n%s", rep)
 	}
 	for _, k := range rep.Injected {
 		if !strings.Contains(k, `"carried-rounds"`) && !strings.Contains(k, `"graph-gate-tree"`) {

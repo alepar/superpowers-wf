@@ -1319,8 +1319,45 @@ func TestPhaseOneLinkedDriverContract(t *testing.T) {
 				if code := wf.CLI(config(), []string{"wf", "validate", "--state-dir", state, "--run-id", string(run), "--claim", handedClaim(t, in)}, &missingOut, &missingErr); code != 5 || !strings.Contains(missingErr.String(), "no output file at "+in.Output) {
 					t.Fatalf("missing output accepted: exit %d %s%s", code, missingOut.String(), missingErr.String())
 				}
-				// The root brainstorm's real typed output settles this allocated attempt.
-				if err := os.WriteFile(in.Output, []byte(`{"Spec":{"Goal":"Contract"}}`), 0600); err != nil {
+				// Settle the allocated attempt with the root brainstorm’s committed
+				// baseline and the same identities its prompt asks a real agent to send.
+				specPath := filepath.Join(in.Workspace, strings.ReplaceAll(superauto.SpecPath, "{slug}", filepath.Base(in.Workspace)))
+				if err := os.MkdirAll(filepath.Dir(specPath), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				const spec = "# Contract\n\n## Requirement baseline\n\nSource: test launch\n\n### Human request\n\n> Contract\n\n" +
+					"### Requirements\n\n- B1 · \"Contract\" · source: test launch · cites: SRC-1\n\n" +
+					"### Source spans without requirements\n\n- none\n\n### Human scope changes\n\n- none\n"
+				if err := os.WriteFile(specPath, []byte(spec), 0o644); err != nil {
+					t.Fatal(err)
+				}
+				git := func(args ...string) string {
+					t.Helper()
+					c := exec.Command("git", args...)
+					c.Dir = in.Workspace
+					raw, err := c.CombinedOutput()
+					if err != nil {
+						t.Fatalf("git %v: %v: %s", args, err, raw)
+					}
+					return strings.TrimSpace(string(raw))
+				}
+				git("add", "--", specPath)
+				git("commit", "-m", "test: project the launch baseline")
+				var identity, identityError bytes.Buffer
+				if superauto.BaselineSourceCommand([]string{"identity", specPath}, &identity, &identityError) != 0 {
+					t.Fatal(identityError.String())
+				}
+				var output map[string]any
+				if err := json.Unmarshal(identity.Bytes(), &output); err != nil {
+					t.Fatal(err)
+				}
+				output["spec"] = superauto.Spec{Goal: "Contract"}
+				output["baselineCommit"] = git("rev-parse", "HEAD")
+				raw, err = json.Marshal(output)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(in.Output, raw, 0o600); err != nil {
 					t.Fatal(err)
 				}
 				call("done", "--claim", handedClaim(t, in))

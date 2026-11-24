@@ -369,11 +369,36 @@ awk -F'\t' -v loop="$loop" -v sweeps="$sweeps" -v closed="$closed" -v dir="$tmp"
 # --- section helpers ---
 # ranges FILE TEXT [LEVEL]: "start-end" per heading whose text equals TEXT; a section runs to the next
 # heading of the same or a higher level (code fences are skipped).
+# Track fence marker, width and quote depth. Backticks in an opening info
+# string are inline prose. Fenced examples never supply baseline authority.
+markdown_fence_awk='
+    function fence_line(s,   depth, mark, width, tail) {
+      depth = 0
+      while (s ~ /^[ \t]*>/) { sub(/^[ \t]*>/, "", s); depth++ }
+      sub(/^[ \t]+/, "", s)
+      mark = substr(s, 1, 1)
+      width = 0
+      if (mark == "`" || mark == "~")
+        while (substr(s, width + 1, 1) == mark) width++
+      tail = substr(s, width + 1)
+      if (fence_mark != "") {
+        if (mark == fence_mark && width >= fence_width && depth == fence_depth && tail ~ /^[ \t\r]*$/)
+          fence_mark = ""
+        return 1
+      }
+      if (width >= 3 && (mark != "`" || index(tail, "`") == 0) && index(tail, substr(s, 1, width)) == 0) {
+        fence_mark = mark; fence_width = width; fence_depth = depth
+        return 1
+      }
+      return 0
+    }
+'
+
 ranges() {
-  awk -v want="$2" -v lvl="${3:-}" '
+  awk -v want="$2" -v lvl="${3:-}" "$markdown_fence_awk"'
     function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t\r]+$/, "", s); return s }
-    /^(```|~~~)/ { fence = !fence }
-    !fence && /^#+[ \t]/ {
+    { fenced = fence_line($0) }
+    !fenced && /^#+[ \t]/ {
       match($0, /^#+/); l = RLENGTH
       if (l <= 6) {
         if (cur && l <= curlvl) { print cur "-" (NR - 1); cur = 0 }
@@ -388,9 +413,9 @@ ranges() {
 goal_body() { section_body "$1" Goal; }
 # section_body FILE NAME: the same for any level-2 section.
 section_body() {
-  awk -v want="$2" '
-    /^(```|~~~)/ { fence = !fence }
-    !fence && /^#+[ \t]/ {
+  awk -v want="$2" "$markdown_fence_awk"'
+    { fenced = fence_line($0) }
+    !fenced && /^#+[ \t]/ {
       match($0, /^#+/); l = RLENGTH
       t = substr($0, l + 1); sub(/^[ \t]+/, "", t); sub(/[ \t\r]+$/, "", t)
       if (ing && l <= 2) ing = 0
@@ -474,7 +499,13 @@ fi
 # --- check 7: with a baseline, the record accounts for affected requirements. Shape only: the
 # claim is the designer's, and the coverage reviewer judges it. ---
 if [ -n "$nr" ]; then
-  section_body "${specs[0]}" "Requirement baseline" | sed -nE 's/^- ([BS][0-9]+) · .*/\1/p' > "$tmp/ids"
+  section_body "${specs[0]}" "Requirement baseline" | awk "$markdown_fence_awk"'
+    fence_line($0) { next }
+    /^### Requirements[[:space:]]*$/ { family = "B"; next }
+    /^### Human scope changes[[:space:]]*$/ { family = "S"; next }
+    /^### / { family = ""; next }
+    /^- [BS][0-9]+ · / && family != "" && substr($2, 1, 1) == family { print $2 }
+  ' > "$tmp/ids"
   awk -v ids="$tmp/ids" '
     BEGIN { while ((getline l < ids) > 0) known[l] = 1 }
     { sub(/\r$/, "") }

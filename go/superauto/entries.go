@@ -124,10 +124,14 @@ func newEntryPrelude(d *wf.Def, slug wf.Param, base wf.Param, skill string, phas
 		return BaseRecord{Branch: c.Param(base), Commit: mb, Worktree: tree(c), Workdir: tree(c)}, err
 	})
 	wf.DoneWhen(workspace, git.WorktreeList("{repo}"), "the integration worktree is already listed on its super-auto/ branch")
-	writeRunMD := shell.Command[WriteRunMD](d, shell.Run("bash", "-c", runMDCreateScript, "run-md", inRecords(RunMDPath), "{slug}",
+	script, ideaArg, ideaStdin := runMDCreateScript, "{goal}", ""
+	if phase == PhaseDesign {
+		script, ideaArg, ideaStdin = runMDCreateFromStdinScript, "", "{goal}"
+	}
+	writeRunMD := shell.Command[WriteRunMD](d, shell.Run("bash", "-c", script, "run-md", inRecords(RunMDPath), "{slug}",
 		"{planOneShot}", "{skipPlanRoast}", "{skipCodeRoast}", "{autonomous}", "{tools}", "{runTag}",
-		"{assets}/super-code/scripts/context-preflight", "{goal}", "{base}", "{repo}/"+topWorktreePath+"/docs/superpowers/runs/{slug}/run.md",
-		skill, string(phase), epic))
+		"{assets}/super-code/scripts/context-preflight", ideaArg, "{base}", "{repo}/"+topWorktreePath+"/docs/superpowers/runs/{slug}/run.md",
+		skill, string(phase), epic).WithStdin(ideaStdin))
 	createRunMD := Invoke[CreateRunMD](d, RunMarkerRegister,
 		"--skill", "super-auto", "--worktree", wf.PathTemplate("{integrationWorktree}"), "--run-md", inRecords(RunMDPath), "--run-tag", "{runTag}")
 	stopHard := wf.NewTerminal[StopHard](d, wf.Stopped)
@@ -188,6 +192,7 @@ func SuperDesign() *wf.Def { return buildSuperDesign(Design()) }
 
 func buildSuperDesign(designChild wf.Child[DesignInput, DesignResult]) *wf.Def {
 	d := wf.New(EntrySuperDesign).Version(1).Assets(buildAssets()).Describe(describeDesign)
+	d.Param(measurementExecutableParam).Path(wf.WorkspaceRelative)
 	ps := declareEntryParams(d)
 	goal := d.Param("goal")
 	p := newEntryPrelude(d, ps.slug, ps.base, "super-design", PhaseDesign, "")
@@ -251,6 +256,7 @@ func buildSuperDesign(designChild wf.Child[DesignInput, DesignResult]) *wf.Def {
 		wf.OnExit[DesignReview](design.To(review, "plan one-shot: design-review pending").Ends(endsHuman).Optional().With(designEpicRecord("review")...)),
 		wf.OnExit[DesignCappedBlocking](design.To(capped, "design roast capped with Blocking findings").Optional().With(designEpicRecord("capped-blocking")...)),
 		wf.OnExit[DesignStopped](design.To(stopped, "super-design stopped").Optional().With(designEpicRecord("stopped")...)),
+		wf.OnExit[DesignBaselineStopped](design.To(stopped, baselineStopReason).Optional().Ends(baselineStopReason).With(designEpicRecord("stopped")...)),
 	)
 	parkedEnum := wf.NewEnum(d, "design-parked", true, false)
 	parked.RouteCases(wf.Cases(func(o designParkedOut) bool { return o.Parked }, parkedEnum,

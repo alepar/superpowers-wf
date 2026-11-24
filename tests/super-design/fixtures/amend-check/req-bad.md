@@ -15,3 +15,4 @@ requirements:
 - B9: preserved — no such row
 - S1: changed
 - B1 kept
+- S2: changed — this ID appears outside the human scope section

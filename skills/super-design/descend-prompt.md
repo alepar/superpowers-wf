@@ -38,3 +38,5 @@ Return one JSON object and nothing else:
   - `goal`: string (required), the local goal in one or two sentences
 
 The engine records the spec artifact at `[SPEC_FILE_PATH]`. The result contains its goal only; the artifact location stays in engine metadata.
+
+Return only the local spec. Omit `baselineCommit`, `baselineSpecSHA256` and `baselineLaunchSHA256`, which are reserved for root brainstorm.

@@ -37,11 +37,12 @@ func config() wf.MainConfig {
 		Adapters:     registry(),
 		EffectRunner: shell.DetachedRunner(exe),
 		Extra: map[string]func(args []string, stdout, stderr io.Writer) int{
-			shell.DetachedVerb: shell.RunDetached,
-			installVerb:        install,
-			evalVerb:           evalCommand,
-			modelsVerb:         models,
-			contain.Verb:       contain.Main,
+			shell.DetachedVerb:           shell.RunDetached,
+			installVerb:                  install,
+			evalVerb:                     evalCommand,
+			modelsVerb:                   models,
+			contain.Verb:                 contain.Main,
+			superauto.BaselineSourceVerb: superauto.BaselineSourceCommand,
 		},
 		Binary: "super",
 		// Only run selects an entry (StateDirFor). Driving verbs use the

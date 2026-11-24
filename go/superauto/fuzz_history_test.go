@@ -33,6 +33,9 @@ func promotionStopSeed(t *testing.T) (func() *wftest.Sim, wftest.FuzzConfig) {
 			dumpBead("e1.2", "scene", meta(metaConsumes, "ColorDetector"), blocks("e1.1")),
 		}
 		gateOnRead(r.world, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+			if raw, ok := checkerBaselineRead(d, r.params["goal"]); ok {
+				return raw, true
+			}
 			if gateReadArgs(d) != nil {
 				return gateRead(d, tree...)
 			}
@@ -79,7 +82,7 @@ func promotionStopSeed(t *testing.T) (func() *wftest.Sim, wftest.FuzzConfig) {
 	// It used to end early by accident, when CoverageScope stopped the run on
 	// a malformed scope subject that CoverageApply now refuses and retries.
 	config := wftest.FuzzConfig{Seed: 3001, MaxSteps: 20, Prefix: []wftest.FuzzAction{
-		{State: "RootBrainstorm", Kind: wftest.FuzzSubmit, Output: json.RawMessage(`{"spec":{"path":"docs/superpowers/specs/demo/demo-design.md","goal":"demo goal"}}`)},
+		{State: "RootBrainstorm", Kind: wftest.FuzzSubmit, Output: marshalCheckerExample(checkerRootBrainstorm("demo goal"))},
 		{State: "Decompose", Kind: wftest.FuzzSubmit, Output: decomposition},
 		{State: "PromoReview", Kind: wftest.FuzzSubmit, Output: json.RawMessage(`{"status":"complete","rows":[{"id":"e1.1","verdict":"promote","test":"size","reason":"detector and probe","obligation":{"requirement":"color detection in the fixture","failure":"the single leaf cannot own both independently checked stages","directCheck":"checked the leaf size against the scenario"}},{"id":"e1.2","verdict":"leaf","test":"none","reason":"one scene feature"}],"issues":[]}`)},
 	}}

@@ -1170,12 +1170,12 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// commit run.md (phase: design). Only the fresh path reaches it, so a
 	// run.md already there was carried from a predecessor whose worktree is
 	// gone (ResumeDiscovery found none): the fresh mode writes over it, and the
-	// written edge records the predecessor line. Every value is argv; the flags
-	// come from the Flags computed output, the rest from run params.
-	writeRunMD := shell.Command[WriteRunMD](d, shell.Run("bash", "-c", runMDCreateScript, "run-md", inRecords(RunMDPath), "{slug}",
+	// written edge records the predecessor line. Stream the goal on stdin so
+	// a long launch request reaches the workflow without an argv size limit.
+	writeRunMD := shell.Command[WriteRunMD](d, shell.Run("bash", "-c", runMDCreateFromStdinScript, "run-md", inRecords(RunMDPath), "{slug}",
 		"{planOneShot}", "{skipPlanRoast}", "{skipCodeRoast}", "{autonomous}", "{tools}", "{runTag}",
-		"{assets}/super-code/scripts/context-preflight", "{goal}", "{base}", "{repo}/"+topWorktreePath+"/docs/superpowers/runs/{slug}/run.md",
-		"super-auto", string(PhaseDesign), "", "fresh"))
+		"{assets}/super-code/scripts/context-preflight", "", "{base}", "{repo}/"+topWorktreePath+"/docs/superpowers/runs/{slug}/run.md",
+		"super-auto", string(PhaseDesign), "", "fresh").WithStdin("{goal}"))
 	wrote := wf.NewEnum(d, "run-md-written", true, false)
 	createRunMD := Invoke[CreateRunMD](d, RunMarkerRegister,
 		"--skill", "super-auto", "--worktree", wf.PathTemplate("{integrationWorktree}"), "--run-md", inRecords(RunMDPath), "--run-tag", "{runTag}")
@@ -2913,6 +2913,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		wf.OnExit[DesignReview](design.To(stopDesignReview, "plan one-shot: design-review pending").Ends(endsHuman).Optional()),
 		wf.OnExit[DesignCappedBlocking](design.To(stopCapped, "design roast capped with Blocking findings").Optional()),
 		wf.OnExit[DesignStopped](design.To(stopDesign, "super-design stopped").Optional()),
+		wf.OnExit[DesignBaselineStopped](design.To(stopDesign, baselineStopReason).Optional().Ends(baselineStopReason)),
 	)
 
 	// Budget and outage stops relaunch the coordinator (lane A S3); the relaunch

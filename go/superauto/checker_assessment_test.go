@@ -1,6 +1,7 @@
 package superauto
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"maps"
 	"os"
@@ -118,7 +119,7 @@ func checkRootFilingFault(t *testing.T, factory func() *wftest.Sim) *wftest.Fuzz
 	}
 	covered := wftest.NewFuzzCoverage(factory, nil)
 	covered.Add(result)
-	if covered.EdgesReached["superauto/super-design/RootBrainstorm/edge[4]"] == 0 {
+	if covered.EdgesReached["superauto/super-design/RootBrainstorm/edge[2]"] == 0 {
 		t.Fatalf("root filing failure did not take the brainstorm's blocked route: %s", result)
 	}
 	return result
@@ -134,6 +135,39 @@ func TestRootFilingFaultFixture(t *testing.T) {
 	t.Fatal("superauto registration is missing")
 }
 
+func checkerBaselineSpec(goal string) string {
+	return "# Design\n\n## Requirement baseline\n\nSource: run input\n\n### Human request\n\n> " + goal +
+		"\n\n### Requirements\n\n- B1 · \"" + goal + "\" · source: run input · cites: SRC-1\n" +
+		"\n### Source spans without requirements\n\n- none\n\n### Human scope changes\n\n- none\n"
+}
+
+func checkerRootBrainstorm(goal string) brainstormOut {
+	spec := checkerBaselineSpec(goal)
+	return brainstormOut{Spec: Spec{Goal: goal}, BaselineCommit: checkExampleHead,
+		BaselineSpecSHA256: baselineDigest(spec), BaselineLaunchSHA256: baselineLaunchIdentity(spec)}
+}
+
+func checkerBaselineRead(d wf.ObservationDesc, goal string) (json.RawMessage, bool) {
+	switch {
+	case isArgvRead(d, baselineSpecReadScript):
+		encoded := base64.StdEncoding.EncodeToString([]byte(checkerBaselineSpec(goal)))
+		return marshalCheckerExample(shell.Result{Stdout: encoded}), true
+	case isArgvRead(d, baselineDeliveryCommand):
+		argv := argvOfRead(d)
+		read := baselineDelivery{Path: argv[4]}
+		if goal != "" {
+			out := checkerRootBrainstorm(goal)
+			read = baselineDelivery{
+				Path:   filepath.Join(filepath.Dir(argv[3]), "spec-"+out.BaselineSpecSHA256+".md"),
+				Commit: out.BaselineCommit, SpecSHA256: out.BaselineSpecSHA256,
+				SourceSHA256: baselineDigest(goal), LaunchBaselineSHA256: out.BaselineLaunchSHA256,
+			}
+		}
+		return marshalCheckerExample(shell.Result{Stdout: string(marshalCheckerExample(read))}), true
+	}
+	return nil, false
+}
+
 // Progress fixtures are explicit successful answers, separate from the hostile
 // harvested output pool. Each world uses the same heads and tracker IDs.
 func checkerProgress(entry string) map[string][]json.RawMessage {
@@ -145,7 +179,7 @@ func checkerProgress(entry string) map[string][]json.RawMessage {
 	}
 	if entry == EntrySuperAuto || entry == EntrySuperDesign {
 		for name, value := range map[string]any{
-			"RootBrainstorm": brainstormOut{Spec: Spec{Goal: "demo goal"}},
+			"RootBrainstorm": checkerRootBrainstorm("demo goal"),
 			"Decompose":      designPlan{EpicID: "e1"},
 			"PromoReview":    promoOut{Status: promoComplete},
 			"CoverageCanon":  coverageCanonSample, "CoverageReview": coverageReviewSample,
@@ -286,6 +320,7 @@ func registeredCheckerFactory(t *testing.T, registration wf.Registration, codeBe
 			wftest.Set(world, shell.Observe(shell.Run("bash", assets+"/super-code/scripts/stop-run-processes", "--check", "/wt").In(".")), shell.Result{})
 		case EntrySuperDesign:
 			runParams = maps.Clone(params)
+			runParams["goal"] = "demo goal"
 			runParams["records"] = t.TempDir()
 			world = designWorld(bd.Issue{ID: "l1"})
 			wftest.OnApply(world, nested.apply)
@@ -326,6 +361,9 @@ func registeredCheckerFactory(t *testing.T, registration wf.Registration, codeBe
 		if registration.Def.Name() == EntrySuperAuto || registration.Def.Name() == EntrySuperDesign {
 			wftest.WrapRead(world, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
 				return func(d wf.ObservationDesc) (json.RawMessage, bool) {
+					if raw, ok := checkerBaselineRead(d, runParams["goal"]); ok {
+						return raw, true
+					}
 					if raw, ok := nested.read(d); ok {
 						return raw, true
 					}

@@ -206,7 +206,10 @@ type (
 	}
 	// brainstormOut is the root brainstorm: the committed spec.
 	brainstormOut struct {
-		Spec Spec `json:"spec"`
+		Spec                 Spec   `json:"spec"`
+		BaselineCommit       string `json:"baselineCommit,omitempty" pattern:"^[a-f0-9]{40}([a-f0-9]{24})?$"`
+		BaselineSpecSHA256   string `json:"baselineSpecSHA256,omitempty" pattern:"^[a-f0-9]{64}$"`
+		BaselineLaunchSHA256 string `json:"baselineLaunchSHA256,omitempty" pattern:"^[a-f0-9]{64}$"`
 	}
 	// keyAbsOut keeps the result shape recorded by the retired agents.
 	keyAbsOut struct {
@@ -787,37 +790,38 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// Marker types are local so the state names (Launch, Fix, Sweep, ...) do
 	// not collide with package-level identifiers of the other sub-definitions.
 	type (
-		Launch              struct{}
-		LaunchRoot          struct{}
-		RootBrainstorm      struct{}
-		KeyAbs              struct{}
-		Decompose           struct{}
-		PromoReview         struct{}
-		PromoRepair         struct{}
-		PromoStepBack       struct{}
-		PromoStopWrite      struct{}
-		PromoRoundOpen      struct{}
-		ApplyPromo          struct{}
-		TopSplit            struct{}
-		Descend             struct{}
-		DescendCursor       struct{}
-		ScopeStart          struct{}
-		ScopeAdmission      struct{}
-		ScopeSizeRepair     struct{}
-		ScopeRepairFailed   struct{}
-		ScopeBriefPark      struct{}
-		ScopeBriefHold      struct{}
-		ScopeBriefClose     struct{}
-		ScopeSizeGated      struct{}
-		ScopeSizeGateRepair struct{}
-		ScopeSizeHold       struct{}
-		ScopeSizeDefault    struct{}
-		ScopeUsage          struct{}
-		ScopeMeasured       struct{}
-		ScopeReason         struct{}
-		ScopeExtension      struct{}
-		ScopeExtended       struct{}
-		ScopeFrozen         struct{}
+		Launch                struct{}
+		LaunchRoot            struct{}
+		PrepareBaselineSource struct{}
+		RootBrainstorm        struct{}
+		KeyAbs                struct{}
+		Decompose             struct{}
+		PromoReview           struct{}
+		PromoRepair           struct{}
+		PromoStepBack         struct{}
+		PromoStopWrite        struct{}
+		PromoRoundOpen        struct{}
+		ApplyPromo            struct{}
+		TopSplit              struct{}
+		Descend               struct{}
+		DescendCursor         struct{}
+		ScopeStart            struct{}
+		ScopeAdmission        struct{}
+		ScopeSizeRepair       struct{}
+		ScopeRepairFailed     struct{}
+		ScopeBriefPark        struct{}
+		ScopeBriefHold        struct{}
+		ScopeBriefClose       struct{}
+		ScopeSizeGated        struct{}
+		ScopeSizeGateRepair   struct{}
+		ScopeSizeHold         struct{}
+		ScopeSizeDefault      struct{}
+		ScopeUsage            struct{}
+		ScopeMeasured         struct{}
+		ScopeReason           struct{}
+		ScopeExtension        struct{}
+		ScopeExtended         struct{}
+		ScopeFrozen           struct{}
 		// ScopeFreezeChecked reads the tree back after the freeze's script
 		// and records what it converted and what it could not.
 		ScopeFreezeChecked struct{}
@@ -896,6 +900,9 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// The agents run on opus (the 6.8 design hints); the script states are
 	// Commands and carry no model.
 	brainstorm := wf.NewAgent[RootBrainstorm, brainstormOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
+	source := wf.NewCompute[PrepareBaselineSource](d, func(c wf.Ctx) (baselineSourceInput, error) {
+		return prepareBaselineSource(wf.InputOf[DesignInput](c))
+	})
 	spec := wf.NewArtifact[Spec](brainstorm, "spec", SpecPath)
 	keyabs := wf.NewAgent[KeyAbs, keyAbsOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	decompose := wf.NewAgent[Decompose, designPlan](d).Dispatch(wf.ModelTier(wf.TierStrong))
@@ -1452,6 +1459,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	tReview := wf.NewTerminal[DesignReview](d, wf.Success)
 	tCapped := wf.NewTerminal[DesignCappedBlocking](d, wf.Stopped)
 	tStopped := wf.NewTerminal[DesignStopped](d, wf.Stopped)
+	baselineStopped := wf.NewTerminal[DesignBaselineStopped](d, wf.Stopped)
 	// auto reports an autonomous run: a spent step's Spent state goes on only
 	// then (design_spent.go).
 	auto := func(c wf.Ctx) bool { return wf.OptionsOf(c, opts).Autonomous }
@@ -1472,6 +1480,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		return func(c wf.Ctx) DesignResult {
 			r := DesignResult{Outcome: o, EpicID: epicIDOf(c),
 				Spec: wf.RefOf(c, spec), Epic: wf.RefOf(c, epic), Ledger: wf.RefOf(c, ledger)}
+
 			return r
 		}
 	}
@@ -1481,6 +1490,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// Stopped is reached before the spec, the epic or any ledger may exist: the
 	// refs are then empty.
 	wf.Yield(tStopped, result(DesignStoppedOutcome))
+	wf.Yield(baselineStopped, result(DesignStoppedOutcome))
 
 	// Site 1 of the findings contract (spec I3): the Design -> Code exit, on the
 	// done route before the graph pass. The spec fixer is its fixer, handed the
@@ -1568,16 +1578,29 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 			30*time.Second, time.Minute, 2*time.Minute))
 	wf.RouteValue(launch, handedIn,
 		wf.On(true, launch.To(launchRoot, "handed-in root: check it is closable")),
-		wf.On(false, launch.To(brainstorm, "fresh run: no root epic yet")),
+		wf.On(false, launch.To(source, "fresh run: prepare the frozen launch goal")),
 	)
 	wf.RouteValue(launchRoot, closable,
-		wf.On(true, launchRoot.To(brainstorm, "root closable")),
+		wf.On(true, launchRoot.To(source, "root closable: prepare the frozen launch goal")),
 		wf.On(false, launchRoot.To(tStopped, "handed-in root is not closable by this run: stop").Ends(endsBadInput)),
 	)
 
-	brainstorm.Spec(tieredPromptFile(stateOf(d, "RootBrainstorm"), SkillPrompt("super-design/root-brainstorm-prompt.md"), wf.ChildInput(), spec,
+	writeSource := source.To(brainstorm, "frozen launch source prepared")
+	source.Route(func(_ baselineSourceInput, c wf.Ctx) wf.Edge[PrepareBaselineSource] {
+		goal := wf.InputOf[DesignInput](c).Goal
+		return writeSource.With(writeBaselineSource(base64.StdEncoding.EncodeToString([]byte(goal))))
+	}, writeSource.With(writeBaselineSource("{encodedSource}")))
+	source.Retry(wf.Attempts(1, source.To(baselineStopped, "PrepareBaselineSource: launch text must be UTF-8 and at most 262144 bytes; see the actual input size in the journal").Ends(baselineStopReason)).
+		OnClass(wf.Blocked, source.To(baselineStopped, "PrepareBaselineSource: could not publish records/baseline-source-v1/<source-sha256>.txt; see the exact path in the journal").Ends(baselineStopReason)))
+
+	brainstorm.Spec(tieredPromptFile(stateOf(d, "RootBrainstorm"), SkillPrompt("super-design/root-brainstorm-prompt.md"), spec,
+		wf.As("BASELINE_INPUT", wf.Out(source)), wf.Bound("BASELINE_RECORDS", inRecords("baseline-source-v1")),
+		wf.Bound("SUPER", measurementExecutable),
 		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("REPO_ROOT", "{workspace}/{integrationWorktree}"), networkInput),
-		wf.Attempts(2, brainstorm.To(tStopped, "brainstorm failed twice")))
+		wf.Attempts(2, brainstorm.To(baselineStopped, "baseline submission attempts exhausted: see the RootBrainstorm journal diagnostic and records/baseline-source-v1").Ends(baselineStopReason)).NoRecovery().
+			OnClass(wf.Unavailable, brainstorm.To(baselineStopped, "baseline source or spec could not be read: see the RootBrainstorm journal diagnostic and records/baseline-source-v1").Ends(baselineStopReason)).
+			OnClass(wf.Blocked, brainstorm.To(baselineStopped, "could not deliver the checked baseline spec: see the RootBrainstorm journal diagnostic and records/baseline-source-v1").Ends(baselineStopReason)),
+		baselineSourceCheck())
 	keyabs.Spec(tieredPromptFile(stateOf(d, "KeyAbs"), SkillPrompt("super-design/key-abstractions-prompt.md")),
 		wf.Attempts(2, keyabs.To(tStopped, "key abstractions failed twice")),
 		legacyKeyAbsCheck())
@@ -1605,12 +1628,36 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	fresh := brainstorm.To(decompose, "spec committed: decompose").With(createRoot)
 	freshExisting := brainstorm.To(decomposeBaseline, "spec committed: read the existing root").With(createRoot)
 	legacyEntry := brainstorm.To(keyabs, "spec committed").Unreachable(legacyKeyAbsEntry)
-	brainstorm.Route(func(_ brainstormOut, c wf.Ctx) wf.Edge[RootBrainstorm] {
+	type VerifyBaselineDelivery struct{}
+	delivery := baselineDeliveryObservation()
+	verifyBaseline := wf.NewCompute[VerifyBaselineDelivery](d, func(c wf.Ctx) (bool, error) {
+		return checkedBaselineDelivery(c, wf.OutputOf(c, brainstorm), delivery)
+	}).Observes(delivery)
+	verifyBaseline.Retry(wf.Attempts(1, verifyBaseline.To(baselineStopped, "VerifyBaselineDelivery: checked spec or identity missing or changed; see records/baseline-source-v1/accepted.json and journal").Ends(baselineStopReason)).
+		OnClass(wf.Unavailable, verifyBaseline.To(baselineStopped, "VerifyBaselineDelivery: cannot read records/baseline-source-v1/accepted.json and its named spec").Ends(baselineStopReason)))
+	verified := verifyBaseline.To(decompose, "checked snapshot verified: decompose")
+	verifiedExisting := verifyBaseline.To(decomposeBaseline, "checked snapshot verified: read the existing root")
+	verifyBaseline.Route(func(_ bool, c wf.Ctx) wf.Edge[VerifyBaselineDelivery] {
+		if existingRoot(c) {
+			return verifiedExisting
+		}
+		return verified
+	}, verified, verifiedExisting)
+	rootTitle := wf.Template("{slug}")
+	rootDescription := wf.Template("{baselineRootDescription}")
+	createBoundedRoot := bd.Create(wf.KeyWith("bd", "design-root", rootTitle), bd.Issue{
+		Title: rootTitle.Raw(), Description: rootDescription.Raw(), Type: "epic",
+	}).WithTemplateArg(rootTitle, "issue", "Title").WithTemplateArg(rootDescription, "issue", "Description")
+	frozenSpec := brainstorm.To(verifyBaseline, "checked spec committed: freeze it and file the root").With(freezeBaselineSpec(), createBoundedRoot)
+	brainstorm.Route(func(out brainstormOut, c wf.Ctx) wf.Edge[RootBrainstorm] {
+		if out.BaselineCommit != "" {
+			return frozenSpec
+		}
 		if existingRoot(c) {
 			return freshExisting
 		}
 		return fresh
-	}, fresh, freshExisting, legacyEntry)
+	}, fresh, freshExisting, legacyEntry, frozenSpec)
 
 	afterLegacy := keyabs.To(decompose, "retired key abstractions: decompose").Unreachable(legacyKeyAbsEntry).With(createRoot)
 	afterLegacyExisting := keyabs.To(decomposeBaseline, "retired key abstractions: read the existing root").Unreachable(legacyKeyAbsEntry).With(createRoot)
@@ -1623,12 +1670,18 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 
 	// DECOMPOSE: every bead carries the flag triple (invariant 2); every
 	// blocking edge carries its blocked-by reason line (invariant 3).
-	decomposeInputs := []wf.Input{wf.ChildInput(), spec, leafFilesInput, leafCriteriaInput, leafInterfacesInput,
-		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("ROOT_EPIC_TITLE", "{slug}"),
+	decomposeInputs := []wf.Input{wf.As("DESIGN_PARAMETERS", wf.Out(source)),
+		leafFilesInput, leafCriteriaInput, leafInterfacesInput,
+		wf.ObservedAs("SPEC_FILE_PATH", delivery, func(result shell.Result) (string, error) {
+			checked, err := parseBaselineDelivery(result)
+			return checked.Path, err
+		}), wf.Bound("ROOT_EPIC_TITLE", "{slug}"),
 		wf.Bound("GRAPH_SHAPE_SCRIPT", "{assets}/super-design/scripts/graph-shape"),
 		wf.Bound("EDGE_RULES_PATH", "{assets}/super-design/edge-rules.md"), networkInput, environmentInput}
 	decompose.Spec(tieredPromptFile(stateOf(d, "Decompose"), SkillPrompt("super-design/decompose-prompt.md"), decomposeInputs...),
-		wf.Attempts(2, decompose.To(tStopped, "decomposition failed twice")),
+		wf.Attempts(2, decompose.To(tStopped, "decomposition failed twice")).
+			OnClass(wf.Unavailable, decompose.To(baselineStopped, "Decompose: checked spec unavailable; see records/baseline-source-v1/accepted.json").Ends(baselineStopReason)).
+			OnClass(wf.Blocked, decompose.To(baselineStopped, "Decompose: could not read checked spec or file the tree; see the journal").Ends(baselineStopReason)),
 		// The graph gate reads the filed tree back (graphgate.go): the
 		// ownership closure, the order of producers and consumers, the
 		// environment's needs, and that the typed items match their beads.

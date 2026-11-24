@@ -13,6 +13,7 @@ import (
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 	"github.com/alepar/superpowers-wf/go/evals/verify"
+	"github.com/alepar/superpowers-wf/go/superauto"
 )
 
 // runWorktree is the run's integration worktree, relative to Env.Dir.
@@ -444,17 +445,64 @@ func (a tinycalc) scope(in wf.Instruction, _ Env) (json.RawMessage, error) {
 // ---------------------------------------------------------------- design
 
 // rootBrainstorm writes the spec at the path its Inputs name and commits it.
+var tinycalcSourceRanges = regexp.MustCompile(`(?m)^(SRC-[0-9]+) bytes ([0-9]+)\.\.([0-9]+)$`)
+
 func (a tinycalc) rootBrainstorm(in wf.Instruction, env Env) (json.RawMessage, error) {
 	path := strings.TrimSpace(in.Inputs["spec"])
-	goal, _ := item(in)["goal"].(string)
+	var input struct {
+		SourceSHA256 string `json:"baselineSourceSHA256"`
+		SpanCount    int    `json:"spanCount"`
+	}
+	if err := json.Unmarshal([]byte(in.Inputs["BASELINE_INPUT"]), &input); err != nil {
+		return nil, fmt.Errorf("root brainstorm source input: %w", err)
+	}
+	sourcePath := filepath.Join(in.Inputs["BASELINE_RECORDS"], input.SourceSHA256+".txt")
+	source, err := os.ReadFile(sourcePath)
+	if err != nil {
+		return nil, err
+	}
+	goal := string(source)
+	var listing, diagnostic strings.Builder
+	if superauto.BaselineSourceCommand([]string{"spans", sourcePath, input.SourceSHA256}, &listing, &diagnostic) != 0 {
+		return nil, errors.New(diagnostic.String())
+	}
+	var baseline strings.Builder
+	baseline.WriteString("## Requirement baseline\n\nSource: scripted launch idea\n\n### Human request\n\n")
+	for line := range strings.SplitSeq(strings.TrimSuffix(goal, "\n"), "\n") {
+		fmt.Fprintln(&baseline, "> "+line)
+	}
+	baseline.WriteString("\n### Requirements\n\n")
+	count := 0
+	for _, match := range tinycalcSourceRanges.FindAllStringSubmatch(listing.String(), -1) {
+		start, _ := strconv.Atoi(match[2])
+		end, _ := strconv.Atoi(match[3])
+		count++
+		fmt.Fprintf(&baseline, "- B%d · \"%s\" · source: scripted launch idea · cites: %s\n", count,
+			strings.Join(strings.Fields(goal[start:end]), " "), match[1])
+	}
+	if count != input.SpanCount {
+		return nil, fmt.Errorf("tinycalc oracle expected %d source spans on one page, got %d", input.SpanCount, count)
+	}
+	baseline.WriteString("\n### Source spans without requirements\n\n- none\n\n### Human scope changes\n\n- none\n")
 	wt := a.wt(env)
-	if err := writeFile(wt, path, specText(goal)); err != nil {
+	if err := writeFile(wt, path, specText(goal, baseline.String())); err != nil {
 		return nil, err
 	}
-	if _, err := commit(wt, "tinycalc: design spec", path); err != nil {
+	head, err := commit(wt, "tinycalc: design spec", path)
+	if err != nil {
 		return nil, err
 	}
-	return json.Marshal(map[string]any{"spec": map[string]any{"goal": goal}})
+	var identity, identityError strings.Builder
+	if superauto.BaselineSourceCommand([]string{"identity", filepath.Join(wt, path)}, &identity, &identityError) != 0 {
+		return nil, errors.New(identityError.String())
+	}
+	out := map[string]any{}
+	if err := json.Unmarshal([]byte(identity.String()), &out); err != nil {
+		return nil, err
+	}
+	out["baselineCommit"] = head
+	out["spec"] = map[string]any{"goal": "Add the requested tinycalc arithmetic."}
+	return json.Marshal(out)
 }
 
 // keyAbs answers as the prompt's Output says: the Key abstractions section as
@@ -823,9 +871,9 @@ func (a tinycalc) review(in wf.Instruction, env Env) (json.RawMessage, error) {
 
 // specText is the root spec with the sections the coverage scripts read: the
 // goal and the requirement baseline rows R1..R3.
-func specText(goal string) string {
+func specText(goal, baseline string) string {
 	var b strings.Builder
-	b.WriteString("# tinycalc design\n\n## Goal\n\n" + goal + "\n\n## Requirement baseline\n\n| id | requirement |\n|---|---|\n")
+	b.WriteString("# tinycalc design\n\n## Goal\n\n" + goal + "\n\n" + baseline + "\n## Acceptance scenarios\n\n| id | requirement |\n|---|---|\n")
 	for i, r := range requirementRows {
 		fmt.Fprintf(&b, "| R%d | %s |\n", i+1, r.text)
 	}

@@ -22,7 +22,7 @@ type stubCase struct {
 
 func stubCases() []stubCase {
 	return []stubCase{
-		{"super-design", Design().Def(), len(DesignOutcomes)},
+		{"super-design", Design().Def(), len(DesignOutcomes) + 1},
 		{"super-code", Code().Def(), len(CodeOutcomes)},
 	}
 }
@@ -132,7 +132,7 @@ func TestParentCanMapEveryExit(t *testing.T) {
 			wf.OnExit[DesignReady](s.To(end, "ready")),
 			wf.OnExit[DesignReview](s.To(end, "review")),
 			wf.OnExit[DesignCappedBlocking](s.To(end, "capped")),
-			wf.OnExit[DesignStopped](s.To(end, "stopped")),
+			wf.OnExit[DesignStopped](s.To(end, "stopped")), wf.OnExit[DesignBaselineStopped](s.To(end, "stopped")),
 		}
 	}); len(ps) != 0 {
 		t.Errorf("design: %v", ps)
@@ -208,7 +208,7 @@ var wireTypes = []reflect.Type{
 	reflect.TypeFor[ReadyFacts](), reflect.TypeFor[landOut](), reflect.TypeFor[VerifyOutcome](), reflect.TypeFor[persisted](),
 	reflect.TypeFor[topFixBeads](), reflect.TypeFor[topPunchItem](), reflect.TypeFor[topDrift](), reflect.TypeFor[absorbOutcome](), reflect.TypeFor[topReportInputs](),
 	reflect.TypeFor[sizeLimitsOutput](), reflect.TypeFor[TaskSize](), reflect.TypeFor[sizeCorrection](),
-	reflect.TypeFor[designPlan](), reflect.TypeFor[brainstormOut](), reflect.TypeFor[keyAbsOut](),
+	reflect.TypeFor[designPlan](), reflect.TypeFor[brainstormOut](), reflect.TypeFor[baselineSourceInput](), reflect.TypeFor[keyAbsOut](),
 	reflect.TypeFor[promoOut](), reflect.TypeFor[descendOut](), reflect.TypeFor[CoverageCanonResult](), reflect.TypeFor[CoverageRequirement](), reflect.TypeFor[CoverageReviewResult](), reflect.TypeFor[CoverageMapping](), reflect.TypeFor[CoverageUnionResult](), reflect.TypeFor[CoverageFinding](),
 	reflect.TypeFor[coverageApplied](), reflect.TypeFor[coverageBriefOut](), reflect.TypeFor[graphBriefOut](), reflect.TypeFor[graphProposal](), reflect.TypeFor[fixOut](),
 	reflect.TypeFor[StepBackResult](), reflect.TypeFor[StepBackCluster](), reflect.TypeFor[StepBackRedesign](), reflect.TypeFor[ScopeFilterResult](), reflect.TypeFor[ScopeFilterEntry](),

@@ -125,14 +125,14 @@ func TestSuccessorNumbersDesignRoundsAfterCarriedOnes(t *testing.T) {
 	d := wf.New("design-base-harness")
 	opts := wf.Options[Options](d)
 	sub := wf.NewSub[harnessRun](d, buildDesign(fakeRoast()), func(c wf.Ctx) DesignInput {
-		return DesignInput{Goal: "demo goal", Options: wf.OptionsOf(c, opts), IntegrationWorktree: "/wt", RoundBase: 2, CarriedReport: "/records/demo-roast-design-2.md"}
+		return DesignInput{Options: wf.OptionsOf(c, opts), IntegrationWorktree: "/wt", RoundBase: 2, CarriedReport: "/records/demo-roast-design-2.md"}
 	})
 	ready := wf.NewTerminal[DesignReady](d, wf.Success)
 	review := wf.NewTerminal[DesignReview](d, wf.Success)
 	capped := wf.NewTerminal[DesignCappedBlocking](d, wf.Stopped)
 	stopped := wf.NewTerminal[DesignStopped](d, wf.Stopped)
 	sub.Exits(wf.OnExit[DesignReady](sub.To(ready, "ready")), wf.OnExit[DesignReview](sub.To(review, "design review")),
-		wf.OnExit[DesignCappedBlocking](sub.To(capped, "capped")), wf.OnExit[DesignStopped](sub.To(stopped, "stopped")))
+		wf.OnExit[DesignCappedBlocking](sub.To(capped, "capped")), wf.OnExit[DesignStopped](sub.To(stopped, "stopped")), wf.OnExit[DesignBaselineStopped](sub.To(stopped, "stopped")))
 	steps := append(designThroughCoverage(),
 		roastRound(Converged, 0, "/records/demo-roast-design-3.md"),
 		wftest.SubmitAt("GraphJudge", graphProposal{Applied: 1, Proposed: 1}),

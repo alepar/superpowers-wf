@@ -52,11 +52,14 @@ func TestEngineStatusSuperautoFutureAndLowerBound(t *testing.T) {
 		if o.Adapter == "gh" {
 			return json.RawMessage(`{"version":"v"}`), true
 		}
+		if isArgvRead(o, baselineDeliveryCommand) {
+			return checkerBaselineRead(o, "")
+		}
 		return json.RawMessage(`[]`), true
 	})
 	h := newHarness(t, d, skillsRootDir(t), w)
 	run := h.run(d, map[string]string{
-		"slug": "s1", "goal": "g", "runTag": "t1", "coordinatorSource": "none: test run", "tools": "workflow", "skillVersion": "v", "records": "/records",
+		"slug": "s1", "goal": "", measurementExecutableParam: "/super", "runTag": "t1", "coordinatorSource": "none: test run", "tools": "workflow", "skillVersion": "v", "records": "/records",
 		NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "",
 		"repo": ".", "base": "main", "pluginRepo": "p", "pluginRef": "r", "test-command": "go test ./..."})
 	if ins := h.next(run); len(ins) == 0 {

@@ -252,6 +252,10 @@ func gateRead(d wf.ObservationDesc, tree ...map[string]any) (json.RawMessage, bo
 // soundGateRead answers a graph gate tree read with an empty, sound tree, and
 // a repair's membership read with no bead lost.
 func soundGateRead(d wf.ObservationDesc) (json.RawMessage, bool) {
+	if isArgvRead(d, baselineDeliveryCommand) {
+		return checkerBaselineRead(d, "")
+	}
+
 	if out, ok := soundMembersRead(d); ok {
 		return out, true
 	}

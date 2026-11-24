@@ -7,7 +7,8 @@ stops and hand-offs do not end the step.
 
 ## Inputs
 
-- The run input: the goal (or raw idea) to design, and `options.autonomous` and `options.planOneShot`. The human's literal request and any requirements the human approved before launch are part of the goal text.
+- The supplied `BASELINE_INPUT` contains the design options, source SHA-256, and number of source spans.
+- `[BASELINE_RECORDS]`: the run directory containing the frozen launch goal as `<source-sha256>.txt`. Read the source and every numbered span with `[SUPER] baseline-source-v1 spans <source-file> <source-sha256>`. Pass each printed next offset until you reach the last page. A span can continue across pages.
 - `[SPEC_FILE_PATH]`: the absolute path the root spec must be written to. Write it there, not under `docs/superpowers/specs/`.
 - `[REPO_ROOT]`: the integration worktree. Work and commit inside it. It already exists and holds the run's branch.
 - `[NETWORK]`: whether the run can reach its toolchain's package registry, probed when the run started: `available`, `unavailable` or `unknown`.
@@ -20,15 +21,19 @@ stops and hand-offs do not end the step.
 4. Requirement baseline. When the run input carries the human's literal request (and any requirements the human approved before launch), the spec carries them in a `## Requirement baseline` section after `## Goal`:
    - a `Source:` line saying where and when the human said it;
    - `### Human request`: the words verbatim, every line prefixed `> `;
-   - `### Requirements`: one line per approved outcome, `- B<n> · "<the human's words>" · source: <where>`;
-   - `### Human scope changes`: `- none` until a human changes scope.
+   - `### Requirements` with one physical line per separately stated outcome. Use a unique positive B ID at column zero and the format `- B<n> · "<the human's words>" · source: <where> · cites: SRC-<n>, SRC-<m>`. Flatten soft wraps within a row, and keep the separate Human request quote verbatim.
+   - `### Source spans without requirements` with `- SRC-<n> · <specific reason>` for each span that carries no requirement. Use `- none` when each span has a row citation.
+   - `### Human scope changes` with `- none` in the initial spec. Newly approved scope outside launch uses the existing human approval and scope-change record after admission.
+
+   A citation attests that **every separately stated outcome** in the span has a row. Give separable outcomes their own rows and cite the same span on each. For example, a span saying that a lantern has run out of fuel and that only a ship can refuel it needs a row for each constraint. Review spans in the whole launch goal, including story, examples, headings, lists, limits, and non-goals.
    Only words a human said or approved go in, never an agent's gloss or spec text no human approved. Without handed-in words, the spec has no such section.
    Keep research suggestions identified as proposals. Walk the smallest path through the existing code, including any supported fallback that could change the outcome. Adopt an optional mechanism only if you can show a worked case where that path fails a stated requirement and the mechanism addresses that failure. Write acceptance for the observable requirement, including meaningful examples when required.
 5. **Root spec walk-through.** Before committing, check that the spec states the run's goal and
-   preserves any supplied requirement baseline verbatim. Walk each accepted outcome through the
+   quotes the frozen goal verbatim. Walk each accepted outcome through the
    design once. Keep the acceptance checks this run can make and record each unavailable check
    as a limitation. Fix mismatches found in this pass, then commit the spec file in `[REPO_ROOT]`.
-6. Leave the adversarial review, planning and any human review of the committed spec to the
+6. Report the integration HEAD commit and both identities printed by `[SUPER] baseline-source-v1 identity [SPEC_FILE_PATH]` after committing the spec. If the coverage check lists uncovered spans, open the full report with `[SUPER] baseline-source-v1 report <source-file> <source-sha256> <integration-worktree> <commit> <relative-spec-path>`. Fix each span, commit the corrected spec and validate before resubmitting.
+7. Leave the adversarial review, planning and any human review of the committed spec to the
    run. Use the existing integration worktree.
 
 **A requirement the run cannot verify is a limitation, not acceptance.** A check that needs a person, or a host, device, account or service this run does not have, is not verifiable in this run; record it as a limitation. The spec states it with how it will be reported, as `not verified: no host: <what, and why it needs that host>`, and keeps as acceptance only checks an agent can run in this run.
@@ -42,4 +47,9 @@ Return one JSON object and nothing else:
 - `spec`: object (required)
   - `goal`: string (required), the spec's goal in one or two sentences
 
-The engine records the spec artifact at `[SPEC_FILE_PATH]`. The result contains its goal only; the artifact location stays in engine metadata.
+- `baselineCommit`: string, the full integration HEAD commit after you commit the spec
+- `baselineSpecSHA256`: string, the SHA-256 of the committed spec bytes
+
+- `baselineLaunchSHA256`: string, the launch baseline identity printed by the same command
+
+When the source has no spans, omit all three baseline identity fields. The engine records the spec artifact at `[SPEC_FILE_PATH]`.

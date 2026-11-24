@@ -49,7 +49,7 @@ func TestStandaloneCodeEntryOwnsAcceptance(t *testing.T) {
 	child := wf.Typed[CodeInput, CodeResult](d)
 	w := newGateWorld()
 	noLedgerYet(w, "/records", "/wt", "client1")
-	wftest.Exit(w, 0, "bash", "-c", runMDCreateScript)
+	stubRunMD(w)
 	wftest.Set(w, bd.Ready(""), []bd.Issue{})
 	wftest.Set(w, git.MergeBase(".", "main", "HEAD"), "base")
 	assetsRoot := skillsRootDir(t)

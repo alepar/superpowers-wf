@@ -61,8 +61,8 @@ func TestDesignLintsAndRenders(t *testing.T) {
 			n++
 		}
 	}
-	if n != len(DesignOutcomes) {
-		t.Errorf("%d terminals, want %d", n, len(DesignOutcomes))
+	if n != len(DesignOutcomes)+1 {
+		t.Errorf("%d terminals, want %d", n, len(DesignOutcomes)+1)
 	}
 }
 
@@ -308,6 +308,13 @@ func designWorld(leaves ...bd.Issue) *wftest.World {
 // designScriptReads answers the read-only scripts whose stdout the reviewers'
 // and the judge's prompts hold.
 func designScriptReads(d wf.ObservationDesc) (json.RawMessage, bool) {
+	if isArgvRead(d, baselineSpecReadScript) {
+		return marshalCheckerExample(shell.Result{Exit: 2, Stderr: "Submitted commit does not match fixture HEAD."}), true
+	}
+	if isArgvRead(d, baselineDeliveryCommand) {
+		return checkerBaselineRead(d, "")
+	}
+
 	if d.Adapter == "git" && d.Op == "rev_parse" {
 		return json.RawMessage(`"headsha"`), true
 	}
@@ -397,7 +404,7 @@ func designHarness(handedIn string, configure ...func(DesignInput) DesignInput) 
 	d := wf.New("design-harness")
 	opts := wf.Options[Options](d)
 	sub := wf.NewSub[harnessRun](d, buildDesign(fakeRoast()), func(c wf.Ctx) DesignInput {
-		in := DesignInput{Goal: "demo goal", EpicID: handedIn, Options: wf.OptionsOf(c, opts), IntegrationWorktree: "/wt"}
+		in := DesignInput{EpicID: handedIn, Options: wf.OptionsOf(c, opts), IntegrationWorktree: "/wt"}
 		if len(configure) != 0 {
 			return configure[0](in)
 		}
@@ -411,7 +418,7 @@ func designHarness(handedIn string, configure ...func(DesignInput) DesignInput) 
 		wf.OnExit[DesignReady](sub.To(ready, "ready")),
 		wf.OnExit[DesignReview](sub.To(review, "design review")),
 		wf.OnExit[DesignCappedBlocking](sub.To(capped, "capped")),
-		wf.OnExit[DesignStopped](sub.To(stopped, "stopped")),
+		wf.OnExit[DesignStopped](sub.To(stopped, "stopped")), wf.OnExit[DesignBaselineStopped](sub.To(stopped, "stopped")),
 	)
 	return d
 }
@@ -567,6 +574,7 @@ func argvString(e wf.ExternalEffect) string {
 	a = strings.ReplaceAll(a, runBucketsScript, "<run-buckets-script>")
 	a = strings.ReplaceAll(a, treeDumpScript, "<tree-dump-script>")
 	a = strings.ReplaceAll(a, progressLaunchScript, "<progress-launch-script>")
+	a = strings.ReplaceAll(a, runMDCreateFromStdinScript, "<run-md-script>")
 	return strings.ReplaceAll(a, runMDCreateScript, "<run-md-script>")
 }
 

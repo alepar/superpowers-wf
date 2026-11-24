@@ -393,7 +393,7 @@ func TestPreflightUsesAdapters(t *testing.T) {
 		}
 	}
 	write := topState(t, "WriteRunMD")
-	if write.Kind != "command" || !slices.Contains(write.Argv, runMDCreateScript) {
+	if write.Kind != "command" || !slices.Contains(write.Argv, runMDCreateFromStdinScript) {
 		t.Errorf("WriteRunMD kind %q argv %v: want a command running the run.md create script", write.Kind, write.Argv)
 	}
 	if write.Dir != "" && write.Dir != "{workdir}" {

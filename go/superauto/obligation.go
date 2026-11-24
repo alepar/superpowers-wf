@@ -2,7 +2,6 @@ package superauto
 
 import (
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
 
@@ -187,24 +186,11 @@ func observedProductDone(c wf.Ctx, r StepBackResult, obs, specObs wf.Observation
 	})
 }
 
-var acceptedRequirementRow = regexp.MustCompile(`^- (B[0-9]+) · `)
-
 func acceptedRequirementIDs(spec string) []string {
-	var inBaseline, inRequirements bool
 	var ids []string
-	for line := range strings.SplitSeq(spec, "\n") {
-		line = strings.TrimSpace(line)
-		switch {
-		case line == "## Requirement baseline":
-			inBaseline = true
-		case strings.HasPrefix(line, "## "):
-			inBaseline, inRequirements = false, false
-		case strings.HasPrefix(line, "### "):
-			inRequirements = inBaseline && line == "### Requirements"
-		case inRequirements:
-			if m := acceptedRequirementRow.FindStringSubmatch(line); m != nil {
-				ids = append(ids, m[1])
-			}
+	for _, row := range requirementBaselineRows(spec) {
+		if strings.HasPrefix(row.ID, "B") {
+			ids = append(ids, row.ID)
 		}
 	}
 	return ids

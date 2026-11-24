@@ -181,7 +181,7 @@ func TestCappedDesignRunsCodeAndEndsPartial(t *testing.T) {
 func TestSuperDesignEntryEndsACappedDesignReady(t *testing.T) {
 	for outcome, want := range map[DesignOutcome]string{DesignReadyOutcome: "Ready", DesignCappedBlockingOutcome: "CappedBlocking"} {
 		w := newGateWorld()
-		wftest.Exit(w, 0, "bash", "-c", runMDCreateScript)
+		stubRunMD(w)
 		wftest.Set(w, bd.Ready(""), []bd.Issue{})
 		wftest.Set(w, git.MergeBase(".", "main", "HEAD"), "base")
 		tr := wftest.New(buildSuperDesign(fakeDesign()), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(entryParamsFor(t)), wftest.WithWorld(w), wftest.WithTB(t)).

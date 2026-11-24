@@ -1,6 +1,8 @@
 package superauto
 
 import (
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
+
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -518,5 +520,30 @@ func TestRunPhaseRecordsTheResolvedModels(t *testing.T) {
 		if got := runPhase(t, c.carried, token, c.models); got != c.want {
 			t.Errorf("%s:\n%s\nwant:\n%s", name, got, c.want)
 		}
+	}
+}
+
+func stubRunMD(world *wftest.World) {
+	wftest.Exit(world, 0, "bash", "-c", runMDCreateScript)
+	wftest.Exit(world, 0, "bash", "-c", runMDCreateFromStdinScript)
+}
+
+func TestRunMDCreateStreamsLaunchTextPastArgvLimit(t *testing.T) {
+	needBash(t)
+	path := filepath.Join(t.TempDir(), "run.md")
+	goal := strings.Repeat("one sentence. ", 12_000) + "\nfinal outcome.\n"
+	command := exec.Command("bash", "-c", runMDCreateFromStdinScript, "run-md", path, "overflow",
+		"false", "false", "false", "true", "workflow", "test", "/does-not-exist",
+		"", "main", "", "super-auto", "design", "", "fresh")
+	command.Stdin = strings.NewReader(goal)
+	if raw, err := command.CombinedOutput(); err != nil {
+		t.Fatalf("stream launch goal: %v: %s", err, raw)
+	}
+	body, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(body), "idea: "+strings.ReplaceAll(goal, "\n", " ")+"\n") {
+		t.Fatal("run.md lost part of the streamed goal")
 	}
 }

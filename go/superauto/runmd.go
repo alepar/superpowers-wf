@@ -34,9 +34,11 @@ END { if (!done) print f ": " v }' "$3" > "$t" && chmod 644 "$t" && mv "$t" "$3"
 // path writes a new run.md over one carried from a predecessor, whose phase,
 // epic and roastCodeExit describe a run this one does not continue. Only the
 // predecessor line survives, and it is written after (setPredecessor).
-const runMDCreateScript = `p=$1; slug=$2; plan=$3; skipplan=$4; skipcode=$5; auto=$6; tools=$7; tag=$8; ctxscript=$9
+const runMDCreatePrefix = `p=$1; slug=$2; plan=$3; skipplan=$4; skipcode=$5; auto=$6; tools=$7; tag=$8; ctxscript=$9
 shift 9
-idea=$1; base=$2; legacy=$3; skill=${4:-super-auto}; phase=${5:-design}; epic=$6; mode=$7
+idea=$1; base=$2; legacy=$3; skill=${4:-super-auto}; phase=${5:-design}; epic=$6; mode=$7`
+
+const runMDCreateBody = `
 if [ -e "$p" ]; then [ "$mode" = fresh ] || exit 0
 elif [ -n "$legacy" ] && [ -e "$legacy" ]; then echo "run predates the records root (sw-2ku I1): finish it on the previous binary or start a new run" >&2; exit 1; fi
 tf() { case "$1" in true) printf t ;; *) printf f ;; esac; }
@@ -63,6 +65,12 @@ printf 'idea: %s\n' "$idea"
 printf 'branch: super-auto/%s\n' "$slug"
 printf 'base: %s\n' "$base"
 } > "$t" && chmod 644 "$t" && mv "$t" "$p" || { rm -f "$t"; exit 1; }`
+
+const runMDCreateScript = runMDCreatePrefix + runMDCreateBody
+
+// The design entries have person-supplied goals larger than one argv element.
+const runMDCreateFromStdinScript = runMDCreatePrefix + `
+idea=$(tr '\n' ' ') || exit 1` + runMDCreateBody
 
 // runBucketsScript is the legacy outer-collection fallback. A child-produced
 // complete block is authoritative. Legacy updates retain unknown cleanup and

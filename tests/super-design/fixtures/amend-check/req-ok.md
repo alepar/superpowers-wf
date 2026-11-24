@@ -13,3 +13,4 @@ unchanged:
 - Existing CLI stays the same
 requirements:
 - B1: preserved — five retries still cover a flaky network
+- S1: preserved — the person’s mobile exception still applies

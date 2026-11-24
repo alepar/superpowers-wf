@@ -1262,6 +1262,10 @@ const (
 var runFiles = []runFile{
 	{path: runDir + "run.md", producer: top + "WriteRunMD", via: "argv"},
 	{path: superauto.SpecPath, producer: design + "RootBrainstorm", via: "agent", artifact: "spec"},
+	{path: runDir + "baseline-source-v1", producer: design + "PrepareBaselineSource", via: "effect", evidence: "baseline-source-v1/{baselineSourceSHA256}.txt"},
+	{path: runDir + "baseline-source-v1/{baselineSourceSHA256}.txt", producer: design + "PrepareBaselineSource", via: "effect"},
+	{path: runDir + "baseline-source-v1/spec-{baselineSpecSHA256}.md", producer: design + "RootBrainstorm", via: "effect"},
+	{path: runDir + "baseline-source-v1/accepted.json", producer: design + "RootBrainstorm", via: "effect"},
 	{path: runDir + "{slug}-roast-{mode}-{round}-args.json", producer: roast + "RoastAssembleArgs", via: "argv"},
 	{path: runDir + "epic-task-coverage-{run}-{mode}-{round}.txt", producer: roast + "RoastRunFacts", via: "effect"},
 	{path: runDir + "{slug}-roast-{mode}-{round}-assemble.md", producer: roast + "RoastAssembleText", via: "argv"},

@@ -19,6 +19,7 @@ import (
 func TestCoverageRefusalRecoversOnSameAttempt(t *testing.T) {
 	d := Definition()
 	r := newTopRun(t)
+	r.params["goal"] = ""
 	r.skills = skillsRootFor(t)
 	gateOnRead(r.world, designScriptReads)
 	wftest.Set(r.world, bd.ListByLabel("sp:e1"), []bd.Issue{{ID: "e1", Type: "epic", Status: bd.Open}})
