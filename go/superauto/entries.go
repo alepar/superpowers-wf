@@ -591,6 +591,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 	statusLineObs := shell.Observe(shell.Run("bash", "{assets}/super-auto/scripts/report-status", inRecords(RunMDPath), "--tip", "{tip}").In("{workdir}"))
 	commitsObs := shell.Observe(shell.Run("git", "log", "--format=%H %s", reportRange).In("{integrationWorktree}"))
 	diffObs := shell.Observe(shell.Run(append([]string{"git", "diff", "--stat=4096,4000", reportRange, "--", "."}, reviewPathspec()...)...).In("{integrationWorktree}"))
+	conflictHistory := conflictHistoryObservation()
 	renderValue := func(c wf.Ctx) (topReportOut, error) {
 		observe := func(o wf.Observation[shell.Result]) (string, error) {
 			r, err := wf.Observed(c, o)
@@ -641,6 +642,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 		reportLedger(c, &in)
 		in.UnbriefedCapBlockers = capUnbriefedBlockers(in.Ledger, beads, c.Param(epic))
 		reportScope(c, &in)
+		in.RequirementDecisions = verifiedConflictNotes(c, c.Param(epic), conflictHistory)
 		if err := reportParkedPromotions(c, &in); err != nil {
 			return topReportOut{}, err
 		}
@@ -654,6 +656,11 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 			in.Untested = append(in.Untested, "no final review ran; the branch's scope is unreviewed")
 		}
 		in.Escalations = append(in.Escalations, result.Counts.Escalated...)
+		if result.Outcome == CodeConflictUnresolvedOutcome {
+			in.Escalations = append(in.Escalations, result.ConflictSummary)
+			in.Review.Ready = false
+			in.Review.ReadyReasons = append(in.Review.ReadyReasons, "unresolved requirement conflict")
+		}
 		if held := heldTasks(result); len(held) > 0 {
 			blockers, _ := wf.Observed(c, blockerBeads)
 			in.Resume = heldResumeLine(EntrySuperCode, held, blockers)
@@ -663,7 +670,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 		return topReportOut{Report: portableReportText(composeReport(in), records), Handback: portableReportText(composeHandback(in), records), Status: in.StatusLine}, nil
 	}
 	render := wf.NewCompute[ReportRender](d, renderValue)
-	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, treeBeadsObs, blockerBeads, reportLedgerObs, reportScopeObs, verifyElsewhere("{epic}"), promoLedgersObs, parkedObs)
+	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, treeBeadsObs, blockerBeads, reportLedgerObs, reportScopeObs, verifyElsewhere("{epic}"), promoLedgersObs, parkedObs, conflictHistory)
 	report := Invoke[Report](d, ReportStatus, inRecords(RunMDPath), "--tip", "{tip}")
 
 	reportArt := wf.NewArtifact[FinalReport](render, "report", inRecords(ReportPath))
@@ -725,11 +732,15 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 	render.Retry(wf.Attempts(1, render.To(reportStalled.Cmd, "report inputs unreadable")).OnClass(wf.Unavailable, render.To(reportStalled.Cmd, "report inputs unavailable")).
 		OnClass(wf.Blocked, render.To(reportStalled.Cmd, "report not written: stalled")))
 	rendered := render.To(report.Cmd, "report rendered: write report.md")
+	conflictReported := render.To(reportStalled.Cmd, "unresolved requirement conflict: hand back with acceptance open").Ends(endsBlocked)
 	render.RouteCases(wf.CasesOpen(func(topReportOut) bool { return true },
 		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[ReportRender] {
 			out, _ := renderValue(c)
+			if lastCode(c).Outcome == CodeConflictUnresolvedOutcome {
+				return conflictReported.With(writeReport(out.Report), writeHandback(out.Handback))
+			}
 			return rendered.With(writeReport(out.Report), writeHandback(out.Handback))
-		}, rendered.With(writeReport(""), writeHandback("")))).Otherwise(rendered))
+		}, rendered.With(writeReport(""), writeHandback("")), conflictReported.With(writeReport(""), writeHandback("")))).Otherwise(rendered))
 	// Finish writes no phase: its first state, gate I2, reads phase == report.
 	report.Route(
 		wf.On(StatusOK, report.To(finish, "status line spliced; gate I2 holds")),
@@ -780,6 +791,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 		wf.OnExit[CodeBudget](reenter.To(budget, "budget stop: run next again to relaunch")),
 		wf.OnExit[CodeOutage](reenter.To(outage, "outage stop: run next again to relaunch")),
 		wf.OnExit[CodeBlocked](reenter.To(blocked, "blocked: blocker beads filed")),
+		wf.OnExit[CodeConflictUnresolved](reenter.To(reportEntry, "requirement conflict: report with acceptance open")),
 		wf.OnExit[CodeStalled](reenter.To(stalled, "stalled: no progress")),
 	)
 	code.Exits(
@@ -787,6 +799,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 		wf.OnExit[CodeBudget](code.To(budget, "budget stop: run next again to relaunch")),
 		wf.OnExit[CodeOutage](code.To(outage, "outage stop: run next again to relaunch")),
 		wf.OnExit[CodeBlocked](code.To(blocked, "blocked: blocker beads filed")),
+		wf.OnExit[CodeConflictUnresolved](code.To(reportEntry, "requirement conflict: report with acceptance open")),
 		wf.OnExit[CodeStalled](code.To(stalled, "stalled: no progress")),
 	)
 	return d

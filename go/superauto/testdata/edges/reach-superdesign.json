@@ -1,6 +1,6 @@
 {
  "definition": "superdesign",
- "hash": "sha256:cd8f146e10f189e7",
+ "hash": "sha256:e1f37a5c7ccd5ae9",
  "agents": {
   "total": 72,
   "noStub": 40,
@@ -50,10 +50,10 @@
    ]
   },
   {
-   "edge": "superdesign/super-design/CoverageApplyDecision/edge[1]",
-   "from": "superdesign/super-design/CoverageApplyDecision",
-   "to": "CoverageDispositionBaseline",
-   "label": "apply answer recorded",
+   "edge": "superdesign/super-design/CoverageDispositionBaseline/edge[0]",
+   "from": "superdesign/super-design/CoverageDispositionBaseline",
+   "to": "CoverageDisposition",
+   "label": "disposition write baseline read",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
@@ -62,10 +62,10 @@
    ]
   },
   {
-   "edge": "superdesign/super-design/CoverageDispositionBaseline/edge[0]",
-   "from": "superdesign/super-design/CoverageDispositionBaseline",
-   "to": "CoverageDisposition",
-   "label": "disposition write baseline read",
+   "edge": "superdesign/super-design/CoverageParkDecision/edge[1]",
+   "from": "superdesign/super-design/CoverageParkDecision",
+   "to": "CoverageDispositionBaseline",
+   "label": "park answer recorded",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,

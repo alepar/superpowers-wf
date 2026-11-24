@@ -251,6 +251,12 @@ func TestFuzzCodeTasks(t *testing.T) {
 	assetsRoot := skillsRootDir(t)
 	params := harnessParams(t)
 	writeRepairPrompt(t, assetsRoot)
+	const (
+		conflictFixture = "fixture limit: Code's task corpus does not attest a requirement conflict; exercised by TestR17ConflictCodeReentryThroughVerifiedCLIRepair"
+		redesignFixture = "the Code task corpus does not model amendment tracker refusals; fuzzed by TestFuzzRedesign"
+		ordinaryLedger  = "the conflict-scoped amendment does not enter the ordinary findings-ledger loop; see TestFuzzRedesign"
+		ordinaryRoast   = "the conflict-scoped amendment uses focused verification; ordinary Roast is fuzzed by TestFuzzRoast"
+	)
 	fuzzSuite{
 		// Odd seeds start from a base the task branch is behind, the
 		// fixture of the rebase scenario, so Rebase is reachable.
@@ -277,7 +283,27 @@ func TestFuzzCodeTasks(t *testing.T) {
 		unreachable: map[string]string{
 			// The world's round suite is never measured red and its tracker never
 			// refuses a create; TestRoundSuiteRefusedFixBeadIsRepaired covers it.
-			"super-code/RoundSuiteTrackerRepair": "needs a red round suite and a refused fix bead; covered by TestRoundSuiteRefusedFixBeadIsRepaired",
+			"super-code/RoundSuiteTrackerRepair":                                                                  "needs a red round suite and a refused fix bead; covered by TestRoundSuiteRefusedFixBeadIsRepaired",
+			"super-code/RederiveConflictTasks":                                                                    conflictFixture,
+			"super-code/redesign-cycle/Started":                                                                   conflictFixture,
+			"super-code/redesign-cycle/fix-verification/ReviewFixes":                                              conflictFixture,
+			"super-code/redesign-cycle/BeadsFiledRepair":                                                          "the Code task corpus does not model amendment identity repairs; exercised by TestAmendIdentityRepairAppliesStructuredEditsOnly",
+			"super-code/redesign-cycle/BeadsFiledTrackerRepair":                                                   redesignFixture,
+			"super-code/redesign-cycle/BeadsWireTrackerRepair":                                                    redesignFixture,
+			"super-code/redesign-cycle/RedesignGateRepair":                                                        "the conflict-scoped amendment does not enter the ordinary redesign graph gate; fuzzed by TestFuzzRedesign",
+			"super-code/redesign-cycle/LedgerDecisionGateRepair":                                                  ordinaryLedger,
+			"super-code/redesign-cycle/LedgerFixerGateRepair":                                                     ordinaryLedger,
+			"super-code/redesign-cycle/LedgerOnwardGateRepair":                                                    ordinaryLedger,
+			"super-code/redesign-cycle/super-roast/RoastAssembler":                                                ordinaryRoast,
+			"super-code/redesign-cycle/super-roast/RoastDedupe":                                                   ordinaryRoast,
+			"super-code/redesign-cycle/super-roast/RoastHandAssemble":                                             ordinaryRoast,
+			"super-code/redesign-cycle/super-roast/RoastProvenanceJudge":                                          ordinaryRoast,
+			"super-code/redesign-cycle/super-roast/RoastReporter":                                                 ordinaryRoast,
+			"super-code/redesign-cycle/super-roast/RoastTriage":                                                   ordinaryRoast,
+			"super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun":                          ordinaryRoast,
+			"super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun":                         ordinaryRoast,
+			"super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge":                       ordinaryRoast,
+			"super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge": ordinaryRoast,
 		},
 	}.run(t)
 }

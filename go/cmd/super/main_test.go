@@ -229,8 +229,8 @@ func prepare(t *testing.T, bin string, overrides ...map[string]string) *smoke {
 	return s
 }
 
-// cli runs ./super with args in the repo and returns stdout (stderr too on a
-// non-zero exit) and the exit code.
+// cli runs ./super with args in the repo and returns stdout and the exit code.
+// It adds stderr on failure, but wf next --json uses exit 7 for a normal end.
 func (s *smoke) cli(args ...string) (string, int) {
 	if len(args) > 0 && (args[0] == "run" || args[0] == "next" || args[0] == "wf") && s.assets != "" && !slices.Contains(args, "--assets") {
 		args = append(slices.Clone(args), "--assets", s.assets)
@@ -241,7 +241,11 @@ func (s *smoke) cli(args ...string) (string, int) {
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	err := cmd.Run()
 	if ee, ok := err.(*exec.ExitError); ok {
-		return stdout.String() + stderr.String(), ee.ExitCode()
+		code := ee.ExitCode()
+		if code == 7 && len(args) >= 2 && args[0] == "wf" && args[1] == "next" && slices.Contains(args, "--json") {
+			return stdout.String(), code
+		}
+		return stdout.String() + stderr.String(), code
 	} else if err != nil {
 		s.t.Errorf("%s %v: %v", s.bin, args, err)
 		return "", -1

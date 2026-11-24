@@ -30,9 +30,9 @@ func journalReplay(t *testing.T, records []wf.JournalRecord) wf.Journal {
 }
 
 // openReplayBehavior first checks the actual recording against the candidate,
-// then exercises the recorded branch in a separate synthetic journal. Only
-// the additive type descriptors are updated in the synthetic copy. The
-// historical replay itself remains pinned.
+// then exercises the recorded branch in a separate synthetic journal. It
+// updates known descriptors and the saved redesign hold inputs in the copy.
+// The historical replay itself remains pinned.
 func openReplayBehavior(t *testing.T, records []wf.JournalRecord, adapters *wf.Adapters,
 	opts wf.EngineOptions, pinReason string) (wf.Journal, wf.Executor) {
 	t.Helper()
@@ -64,6 +64,11 @@ func openReplayBehavior(t *testing.T, records []wf.JournalRecord, adapters *wf.A
 	if err := json.Unmarshal(start["Shape"], &shape); err != nil {
 		t.Fatal(err)
 	}
+	legacyRedesignHold := string(start["Def"]) == `"redesign-harness"` && shape["redesign-cycle/SpecsCommitted"] == "compute bool"
+	const taskResult = "superauto.TaskResult{Status superauto.TaskStatus; Head string; "
+	const resultDisputes = "Disputes []superauto.codeDispute"
+	const resultLanding = "Base string; Review superauto.TaskLandingReview; "
+	const resultConflict = "; RequirementConflict *superauto.requirementConflict}"
 	addFields := strings.NewReplacer(
 		"; Delta []string; Source superauto.Source}", "; Delta []string; Cycle *superauto.RoastCycle; Source superauto.Source}",
 		"; Findings wf.Ref[github.com/alepar/superpowers-wf/go/superauto.FindingsLedger]; Disposition superauto.FindingDisposition; ReviewInputsUnavailable string}",
@@ -71,9 +76,17 @@ func openReplayBehavior(t *testing.T, records []wf.JournalRecord, adapters *wf.A
 		"; Amend wf.Ref[github.com/alepar/superpowers-wf/go/superauto.AmendRecord]; AmendRounds int}",
 		"; Amend wf.Ref[github.com/alepar/superpowers-wf/go/superauto.AmendRecord]; Base string; Head string; AmendRounds int}",
 		"; Measurement *superauto.SuiteMeasurement; ReviewVerdict string", "; Measurement *superauto.SuiteMeasurement; Landings []superauto.TaskLanding; ReviewVerdict string",
-		"superauto.TaskResult{Status superauto.TaskStatus; Head string; Disputes", "superauto.TaskResult{Status superauto.TaskStatus; Head string; Base string; Review superauto.TaskLandingReview; Disputes",
+		taskResult+resultDisputes+"}", taskResult+resultLanding+resultDisputes+resultConflict,
+		taskResult+resultLanding+resultDisputes+"}", taskResult+resultLanding+resultDisputes+resultConflict,
+		"superauto.CodeResult{Outcome superauto.CodeOutcome", "superauto.CodeResult{ConflictSummary string; Outcome superauto.CodeOutcome",
+		"superauto.RedesignInput{Loop superauto.LoopKind", "superauto.RedesignInput{Conflict *superauto.ConflictAmendment; Loop superauto.LoopKind",
+		"superauto.RedesignResult{Outcome superauto.RedesignOutcome", "superauto.RedesignResult{ConflictVerified bool; Outcome superauto.RedesignOutcome",
 	)
 	for state, descriptor := range shape {
+		if state == "redesign-cycle/SpecsCommitted" && descriptor == "compute bool" {
+			shape[state] = "compute string"
+			continue
+		}
 		shape[state] = addFields.Replace(descriptor)
 	}
 	if start["Shape"], err = json.Marshal(shape); err != nil {
@@ -82,6 +95,34 @@ func openReplayBehavior(t *testing.T, records []wf.JournalRecord, adapters *wf.A
 	derived := slices.Clone(records)
 	if derived[0].Data, err = json.Marshal(start); err != nil {
 		t.Fatal(err)
+	}
+	if legacyRedesignHold {
+		for i, record := range derived {
+			if record.Kind != wf.JournalAccepted || (record.State != "AmendItems" && record.State != "SpecsCommitted") {
+				continue
+			}
+			var data wf.AcceptedData
+			if err := json.Unmarshal(record.Data, &data); err != nil {
+				t.Fatal(err)
+			}
+			// The hold fixtures are for the first design amendment and
+			// recorded head-after in their SpecsCommitted git observation.
+			if record.State == "SpecsCommitted" {
+				data.Output = json.RawMessage(`"head-after"`)
+			} else {
+				var items amendItemsOut
+				if err := json.Unmarshal(data.Output, &items); err != nil {
+					t.Fatal(err)
+				}
+				items.RecordStem, items.BeadLabel, items.EffectPart = "amend-design-1", "sp:redesign-design-1", "1"
+				if data.Output, err = json.Marshal(items); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if derived[i].Data, err = json.Marshal(data); err != nil {
+				t.Fatal(err)
+			}
+		}
 	}
 	j = journalReplay(t, derived)
 	return j, wf.NewEngine(j, adapters, opts)

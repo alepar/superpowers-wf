@@ -31,6 +31,27 @@ You may also cite an independent regression caused within the cycle in your
 evidence and identify its own causal fix. Keep the named fix's disposition
 tied to its claim and behavior.
 
+For an item whose `site` is `requirement-conflict`, check the accepted reading against its
+exact base-to-tip spec diff and the relevant prior regression evidence. Use the selected
+`supportedCondition` from the decision. Name a direct check or worked case under that
+condition and show that both canonical guarantees hold there. Separately locate the
+baseline conflict's exceptional trigger and verify the exact exceptional limitation the
+decision requires the spec to state. Evidence about the exceptional trigger alone is
+insufficient for a positive receipt.
+
+For a verified conflict receipt, encode `evidence` as a JSON string containing:
+
+- `supportedCondition` copied verbatim from the decision.
+- `check` naming the direct check or worked case performed under that supported condition.
+- `outcomes` keyed by the two canonical references, each with its realized outcome under
+  the supported condition.
+- `exceptionalTrigger` copied verbatim from the decision's `condition`.
+- `exceptionalLimitation` copied verbatim from the separately pinned limitation once the
+  spec attests it for that trigger.
+
+Use `unverified` if the evidence for the check, either guarantee, or the exceptional
+limitation is unavailable.
+
 Return one JSON object with a `receipts` array and exactly one receipt per item.
 Copy `id`, `claimSeq`, `attemptSeq`, and `tip` verbatim. Supply `disposition`
 and brief `evidence` that lets a reader verify both lenses from the cited path, test, commit

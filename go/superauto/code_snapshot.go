@@ -57,7 +57,7 @@ func snapshotCode(r CodeResult) codeSnapshot {
 			fmt.Fprintf(&tasks, "%s\t%s\n", id, category.state)
 		}
 	}
-	fmt.Fprintf(&b, "  stalled: %t\n  review: %s\n", r.Outcome == CodeBlockedOutcome || r.Outcome == CodeStalledOutcome, r.ReviewVerdict)
+	fmt.Fprintf(&b, "  stalled: %t\n  review: %s\n", r.Outcome == CodeBlockedOutcome || r.Outcome == CodeStalledOutcome || r.Outcome == CodeConflictUnresolvedOutcome, r.ReviewVerdict)
 	// Keep the legacy summary/stamp scalar readable by report-status.
 	sweep := strings.ReplaceAll(r.Sweep, "\n", " ")
 	evidenceHex := ""

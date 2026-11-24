@@ -1,11 +1,12 @@
 package superauto
 
 import (
+	"encoding/json"
 	"reflect"
-
 	"strings"
 	"testing"
 
+	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
 )
@@ -60,6 +61,7 @@ func TestEveryRegisteredReservedGateHasDeliveryScenario(t *testing.T) {
 	tested["ScopeExtension"] = designState(t, "ScopeExtension")
 	tested["CursorRepairHold"] = designState(t, "CursorRepairHold")
 	tested["AmendCoverageApproval"] = redesignState(t, "AmendCoverageApproval")
+	tested["RequirementConflictDecision"] = findState(t, wf.Inspect(Code().Def()), "RequirementConflictDecision")
 	for _, entry := range Registrations() {
 		var walk func(wf.DefView)
 		walk = func(def wf.DefView) {
@@ -78,6 +80,51 @@ func TestEveryRegisteredReservedGateHasDeliveryScenario(t *testing.T) {
 			}
 		}
 		walk(wf.Inspect(entry.Def))
+	}
+}
+
+func TestReservedRequirementConflictGateDelivery(t *testing.T) {
+	const spec = "## Requirement baseline\n### Requirements\n- B1 · Scheduled exit\n- B3 · Restore terminal\n"
+	const canon = "R12 [design: B1] Scheduled exit in a permanent stall\n"
+	factory := func() *wftest.Sim {
+		world := newGateWorld()
+		tracker := newTracker(world, trackedBead{ID: "t1"}, trackedBead{ID: "t2"}, trackedBead{ID: "t3", BlockedBy: "t2"})
+		tracker.liveTree = true
+		tracker.extraRead = func(desc wf.ObservationDesc) (json.RawMessage, bool) {
+			var result shell.Result
+			switch {
+			case isArgvRead(desc, conflictSourcesScript):
+				result.Stdout = strings.Join([]string{headH1, spec, canon, "", "", ""}, "\x00")
+			case isArgvRead(desc, gateTreeScript):
+				result.Stdout = `{"root":"E1","os":"linux","arch":"amd64","network":"available","tree":[{"id":"E1","issue_type":"epic","status":"open"},{"id":"t2","issue_type":"task","status":"open","parent":"E1"},{"id":"t3","issue_type":"task","status":"open","parent":"E1","dependencies":[{"type":"blocks","depends_on_id":"t2"}]}]}`
+			default:
+				return nil, false
+			}
+			raw, _ := json.Marshal(result)
+			return raw, true
+		}
+		return wftest.New(codeHarness(false), wftest.WithAssets(skillsRootDir(t)),
+			wftest.WithParams(harnessParams(t)), wftest.WithOptions(Options{}), wftest.WithWorld(withNoLedger(world)))
+	}
+	conflict := requirementConflict{
+		Requirements: []conflictGuarantee{
+			{Ref: "B3", Guarantee: "restore the display before returning"},
+			{Ref: "R12", Guarantee: "return on time even when output never accepts bytes"},
+		},
+		Condition:             "permanent output stall",
+		DirectCheck:           "restoring the display requires writing to the output that accepts zero bytes",
+		SupportedCondition:    "output accepts restoration writes",
+		ExceptionalLimitation: "display restoration can remain unconfirmed if output never returns",
+	}
+	steps := script(taskScript(headH1), exhaust(2, wftest.SubmitAt("Implement", codeImplOut{})),
+		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate, RequirementConflict: &conflict}))
+	for _, answer := range []string{"ordinary", "direction"} {
+		t.Run(answer, func(t *testing.T) {
+			report := wftest.CheckReservedGateDelivery(factory, "super-code/RequirementConflictDecision", answer, steps...)
+			if report.PositiveControls != 8 || len(report.FixtureGaps) > 0 || len(report.Problems) > 0 {
+				t.Fatal(report)
+			}
+		})
 	}
 }
 

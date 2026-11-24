@@ -175,23 +175,24 @@ func TestSuperCodeFixGateGraph(t *testing.T) {
 	}
 	superCodeEdgeTo(t, findState(t, v, "FileFixBeads"), "LedgerCheck") // FixLoop's no-work target: the ledger exit
 
-	// ReenterCode: drained back to the gate check, the rest to the first Code
-	// call's terminals.
+	// A drained re-entry checks the review again. An unresolved requirement
+	// conflict reports with acceptance open. Other exits keep the Code stops.
 	re := findState(t, v, "ReenterCode")
-	want := map[string]string{"CodeDrained": "FixGateCheck", "CodeBudget": "Budget", "CodeOutage": "Outage", "CodeBlocked": "Blocked", "CodeStalled": "Stalled"}
-	if len(re.Exits) != len(want) {
-		t.Errorf("ReenterCode exits %v", re.Exits)
+	want := map[string]string{
+		"CodeDrained": "FixGateCheck", "CodeConflictUnresolved": "ReportEntry",
+		"CodeBudget": "Budget", "CodeOutage": "Outage", "CodeBlocked": "Blocked", "CodeStalled": "Stalled",
 	}
+	if len(re.Exits) != len(want) || len(re.Edges) != len(want) {
+		t.Errorf("ReenterCode exits %v, edges %v", re.Exits, re.Edges)
+	}
+	byLabel := make(map[string]string, len(re.Edges))
 	for _, e := range re.Edges {
-		if !slices.Contains([]string{"FixGateCheck", "Budget", "Outage", "Blocked", "Stalled"}, e.To) {
-			t.Errorf("ReenterCode edge %q targets %s", e.Label, e.To)
-		}
+		byLabel[e.Label] = e.To
 	}
 	for exit, to := range want {
-		if _, ok := re.Exits[exit]; !ok {
-			t.Errorf("ReenterCode has no %s exit", exit)
+		if got := byLabel[re.Exits[exit]]; got != to {
+			t.Errorf("ReenterCode exit %s targets %q, want %s", exit, got, to)
 		}
-		superCodeEdgeTo(t, re, to)
 	}
 	// Filing and wiring failures stop at Blocked (FixLoop's restart stop): the
 	// edges that file and wire are not Optional, and their sources' Blocked

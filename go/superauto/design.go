@@ -2228,7 +2228,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		}
 		return checkCoverageCanonReuse(r, previous, requireDesignObligation(c))
 	})
-	reviewCheck := coverageReviewResultCheck(requireDesignObligation)
+	reviewCheck := coverageReviewResultCheck(true)
 	covCanon.Spec(tieredPromptFile(stateOf(d, "CoverageCanon"), SkillPrompt("super-design/coverage-canon-prompt.md"),
 		wf.ChildInput(), spec, wf.Bound("ROUND", "{round}"),
 		wf.Bound("ROUND1_REQUIREMENTS_FILE", strings.ReplaceAll(inRecords(coverageCanonPath), "{round}", "1")),
@@ -2273,7 +2273,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		return []wf.Effect{
 			coverageFileEffect(wf.KeyWith("coverage-file", "review-1", wf.Template("{round}")), review1Art.Path(), renderCoverageReview(r1)),
 			coverageFileEffect(wf.KeyWith("coverage-file", "review-2", wf.Template("{round}")), review2Art.Path(), renderCoverageReview(r2)),
-			coverageFileEffect(wf.KeyWith("coverage-file", "findings", wf.Template("{round}")), findingsArt.Path(), renderCoverageUnion(u, canon)),
+			coverageFileEffect(wf.KeyWith("coverage-file", "findings", wf.Template("{round}")), findingsArt.Path(), renderCoverageUnion(u, canon, r1, r2)),
 		}
 	}
 	covUnion.Route(func(u CoverageUnionResult, c wf.Ctx) wf.Edge[CoverageUnion] {
@@ -2308,7 +2308,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.On(DesignOK, covDiverge.To(covApplyBaseline, "divergence computed")),
 		wf.On(DesignBadInput, covDiverge.To(covSpentScript, "coverage-divergence: bad input")),
 	)
-	covApply.Spec(tieredPromptFile(stateOf(d, "CoverageApply"), SkillPrompt("super-design/coverage-apply-prompt.md"), wf.As("decompositionFrozen", wf.Out(frozen)), wf.ChildInput(), spec,
+	covApply.Spec(tieredPromptFile(stateOf(d, "CoverageApply"), SkillPrompt("super-design/coverage-apply-prompt.md"), wf.As("decompositionFrozen", wf.Out(frozen)), wf.ChildInput(), spec, wf.Out(covCanon),
 		wf.Bound("ROUND", "{round}"), wf.Bound("FINDINGS_FILE", inRecords(coverageFindingsPath)),
 		wf.Bound("COVERAGE_LEDGER", inRecords(coverageLedgerPath)), wf.Bound("ROOT_EPIC_ID", "{epicId}"),
 		wf.Bound("DUMP_PATH", inRecords(treeDumpPath)), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)),

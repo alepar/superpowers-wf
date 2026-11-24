@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Validates one amend record before Amend Mode, or a resume, acts on it.
 #
-#   amend-check --loop code|design --amend AMEND_FILE --ledger LEDGER_FILE [--open OPEN_FILE] [--sweeps SWEEP_IDS] [--closed CLOSED] --specs SPEC... [--base REV]
+#   amend-check --loop code|design|requirement-conflict --amend AMEND_FILE --ledger LEDGER_FILE [--open OPEN_FILE] [--conflict ID] [--sweeps SWEEP_IDS] [--closed CLOSED] --specs SPEC... [--base REV]
 #
 # AMEND_FILE: the amend designer's record, `amend-<loop>-<K>.md`. LEDGER_FILE: the findings ledger
 # findings-ledger wrote. OPEN_FILE: the canonical open set, when the run wrote one: one open item per
@@ -10,6 +10,8 @@
 # alone decides what is open, even when it lists nothing, and LEDGER_FILE's rows are not read (B3,
 # 2026-11-18: the two had drifted apart and the check rejected the designer's exact keys). Only an
 # absent OPEN_FILE falls back to LEDGER_FILE (the code loop writes none). SPEC...: the spec paths the designer may edit; the first is the root spec.
+# Conflict amendments take an explicit ID and its one-item open set. The ID must own an edited
+# section, and each work line must cover that ID alone. A spec-only resolution can have no work.
 # SWEEP_IDS: the run's open Integration sweep beads, comma-separated (empty or absent: none).
 # CLOSED: the tree's closed beads, comma-separated, each `<id>` or `<id>><replacement>` when a
 # supersedes link names its replacement (empty or absent: none).
@@ -86,14 +88,15 @@
 # Exit 0 ok, 3 rejected, 2 bad input; a git failure is exit 2, never a reject.
 set -euo pipefail
 
-usage() { echo "usage: amend-check --loop code|design --amend AMEND_FILE --ledger LEDGER_FILE [--open OPEN_FILE] [--sweeps SWEEP_IDS] [--closed CLOSED] --specs SPEC... [--base REV]" >&2; exit 2; }
-loop='' amend='' ledger='' openset='' sweeps='' closed='' base=HEAD specs=()
+usage() { echo "usage: amend-check --loop code|design|requirement-conflict --amend AMEND_FILE --ledger LEDGER_FILE [--open OPEN_FILE] [--conflict ID] [--sweeps SWEEP_IDS] [--closed CLOSED] --specs SPEC... [--base REV]" >&2; exit 2; }
+loop='' amend='' ledger='' openset='' conflict='' sweeps='' closed='' base=HEAD specs=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --loop) [ $# -ge 2 ] || usage; loop=$2; shift 2 ;;
     --amend) [ $# -ge 2 ] || usage; amend=$2; shift 2 ;;
     --ledger) [ $# -ge 2 ] || usage; ledger=$2; shift 2 ;;
     --open) [ $# -ge 2 ] || usage; openset=$2; shift 2 ;;
+    --conflict) [ $# -ge 2 ] || usage; conflict=$2; shift 2 ;;
     --sweeps) [ $# -ge 2 ] || usage; sweeps=$2; shift 2 ;;
     --closed) [ $# -ge 2 ] || usage; closed=$2; shift 2 ;;
     --base) [ $# -ge 2 ] || usage; base=$2; shift 2 ;;
@@ -103,10 +106,15 @@ while [ $# -gt 0 ]; do
     *) usage ;;
   esac
 done
-case "$loop" in code|design) ;; *) usage ;; esac
+case "$loop" in
+  code|design) [ -z "$conflict" ] || usage ;;
+  requirement-conflict) [[ "$conflict" =~ ^[A-Za-z0-9][A-Za-z0-9._:-]*$ ]] || usage ;;
+  *) usage ;;
+esac
 [ -n "$amend" ] && [ -n "$ledger" ] && [ "${#specs[@]}" -gt 0 ] || usage
 [ -f "$amend" ] || { echo "amend file not found: $amend" >&2; exit 2; }
 [ -n "$openset" ] && [ -f "$openset" ] || openset=''
+[ -z "$conflict" ] || [ -n "$openset" ] || usage
 [ -n "$openset" ] || [ -f "$ledger" ] || { echo "ledger not found: $ledger" >&2; exit 2; }
 for sp in "${specs[@]}"; do [ -f "$sp" ] || { echo "spec not found: $sp" >&2; exit 2; }; done
 
@@ -160,7 +168,7 @@ fi
 
 canon=0; [ -z "$openset" ] || canon=1
 # --- parse the record into owners.txt, amended.txt, work.txt (tab-separated); malformed lines reject ---
-awk -v dir="$tmp" -v canon="$canon" '
+awk -v dir="$tmp" -v canon="$canon" -v conflict="$conflict" '
   function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t\r]+$/, "", s); return s }
   function stripr(k) { k = trim(k); sub(/^r[0-9]+ /, "", k); return k }
   function reject(r) { print "reject: " r >> (dir "/rejects.parse") }
@@ -256,7 +264,7 @@ done < "$tmp/amended.txt" > "$tmp/amended.norm"
 
 # --- checks 1-3: owners both ways, work covers, reverse rule ---
 # Bytes, not characters: norm() names the curly quotes by their UTF-8 bytes.
-LC_ALL=C awk -F'\t' -v loop="$loop" -v dir="$tmp" -v canon="$canon" '
+LC_ALL=C awk -F'\t' -v loop="$loop" -v dir="$tmp" -v canon="$canon" -v conflict="$conflict" '
   function reject(r) { print "reject: " r >> (dir "/rejects") }
   function norm(k) { k = stripr(k); gsub(/[`"\047]|\342\200[\230\231\234\235]/, "\047", k); gsub(/[ \t]+/, " ", k); return k }
   function stripr(k) { sub(/^[ \t]+/, "", k); sub(/[ \t\r]+$/, "", k); sub(/^r[0-9]+ /, "", k); return k }
@@ -296,6 +304,10 @@ LC_ALL=C awk -F'\t' -v loop="$loop" -v dir="$tmp" -v canon="$canon" '
   }
   FILENAME == ARGV[2] {
     it = resolve($1)
+    if (conflict != "" && ($1 != conflict || $2 != "owner")) {
+      reject("owners: conflict " conflict " must own an edited spec section: " $1)
+      next
+    }
     if (amb != "") { reject("owners: ambiguous key, held by " amb " (name the item by its id): " $1); next }
     if (it == "") { bad[++nb] = $1; next }
     if ((it in okind) && !(it in dup)) { dup[it] = 1; reject("owners: duplicate key: " $1) }
@@ -304,17 +316,24 @@ LC_ALL=C awk -F'\t' -v loop="$loop" -v dir="$tmp" -v canon="$canon" '
   FILENAME == ARGV[3] { amended[$1 SUBSEP $2] = 1; next }
   FILENAME == ARGV[4] {
     if ($2 == "") nocover[$1] = 1
+    else if (conflict != "" && $2 != conflict) reject("work: covers: must name only conflict " conflict)
     else cover($2)
     titles[++nt] = $1; next
   }
   END {
+    if (conflict != "") {
+      if (no != 1 || order[1] != conflict)
+        reject("owners: the open set must contain only conflict " conflict)
+      if ((conflict in okind) && !((ospec[conflict] SUBSEP osec[conflict]) in amended))
+        reject("owners: the conflict owner must appear in amended: " conflict)
+    }
     for (i = 1; i <= no; i++) if (!(order[i] in okind)) reject("owners: open item missing from owners: " disp[order[i]])
     for (i = 1; i <= nb; i++) print "warning: owners: not an open ledger key: " bad[i] " (line ignored)" > "/dev/stderr"
     for (i = 1; i <= nt; i++) if ((titles[i] in nocover) && !(titles[i] in shown)) { shown[titles[i]] = 1; reject("work: no covers: " titles[i]) }
     for (i = 1; i <= no; i++) {
       k = order[i]
       if (!(k in okind) || okind[k] == "disputed" || (k in covered)) continue
-      if (loop == "design" && okind[k] == "owner" && ((ospec[k] SUBSEP osec[k]) in amended)) continue
+      if ((loop == "design" || conflict != "") && okind[k] == "owner" && ((ospec[k] SUBSEP osec[k]) in amended)) continue
       reject("reverse: open item not covered by a work: line: " disp[k])
     }
   }
@@ -330,7 +349,7 @@ awk -F'\t' -v loop="$loop" -v sweeps="$sweeps" -v closed="$closed" -v dir="$tmp"
   }
   FILENAME == ARGV[1] { wt[$1] = 1; next }
   {
-    if (loop == "code") { print "reject: supersedes: code loop supersedes nothing: " $1 >> (dir "/rejects"); next }
+    if (loop != "design") { print "reject: supersedes: " loop " loop supersedes nothing: " $1 >> (dir "/rejects"); next }
     if (!($2 in wt)) print "reject: supersedes: no work: line titled: " $2 >> (dir "/rejects")
     if ($1 in shut) { print "warning: supersedes: " $1 " is already closed" (shut[$1] != "" ? " (superseded by " shut[$1] ")" : "") ", line ignored" > "/dev/stderr"; next }
     gone[$1] = 1
@@ -410,6 +429,24 @@ while IFS=$'\t' read -r aspec asec; do
   if [ -z "$nr$br" ]; then echo "warning: amended: section not found in $aspec: §$asec" >&2; continue; fi
   [ "$(touched "$tmp/diff.$idx" "$nr" "$br")" = 1 ] || echo "warning: amended: no changed line in section: $aspec §$asec" >&2
 done < <(awk '!seen[$0]++' "$tmp/amended.txt")
+
+if [ -n "$conflict" ]; then
+  # Unlike ordinary review, the conflict ID cannot be settled by creating work
+  # while its owning decision remains unchanged.
+  while IFS=$'\t' read -r id kind owner_spec owner_heading; do
+    [ "$id" = "$conflict" ] && [ "$kind" = owner ] || continue
+    idx=$(spec_index "$owner_spec")
+    if [ -z "$idx" ]; then
+      echo "reject: owners: conflict spec is outside the amend spec set: $owner_spec" >> "$rejects"
+      continue
+    fi
+    nr=$(ranges "${specs[$((idx - 1))]}" "$owner_heading" | tr '\n' ' ')
+    br=$(ranges "$tmp/base.$idx" "$owner_heading" | tr '\n' ' ')
+    if [ "$(touched "$tmp/diff.$idx" "$nr" "$br")" != 1 ]; then
+      echo "reject: owners: conflict owner has no edited line: $owner_spec §$owner_heading" >> "$rejects"
+    fi
+  done < "$tmp/owners.txt"
+fi
 
 # --- check 5: the root spec's ## Goal body is unchanged: same text, and no diff line inside it.
 # The root Goal is the person's words; a nested spec's Goal is the design's own and is not checked. ---

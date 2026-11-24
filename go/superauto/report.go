@@ -103,7 +103,8 @@ type ReportInput struct {
 	// ScopeFrozen is one line per scope freeze an autonomous run recorded
 	// without asking (policyFreezeLines). Needs your decision lists it, so
 	// report.md and the handback show the same text.
-	ScopeFrozen []string `json:"scopeFrozen,omitempty"`
+	ScopeFrozen          []string `json:"scopeFrozen,omitempty"`
+	RequirementDecisions []string `json:"requirementDecisions,omitempty"`
 	// Resume is the hand-back's resume line (heldResumeLine), shown after the
 	// held items in Needs your decision and never cut; "" when nothing is held.
 	Resume string `json:"resume,omitempty"`
@@ -242,7 +243,7 @@ func reportSections(in ReportInput) []reportSection {
 		{heading: "What changed", lines: changedLines(in.Changes)},
 		gateSection(in),
 		issueSection(issues, in),
-		decisionSection(slices.Concat(in.ScopeFrozen, in.Escalations, ledgerDecisionLines(in.Ledger)), in.Resume, rec),
+		decisionSection(slices.Concat(in.ScopeFrozen, in.RequirementDecisions, in.Escalations, ledgerDecisionLines(in.Ledger)), in.Resume, rec),
 	}
 	if len(in.UnbriefedCapBlockers) > 0 {
 		secs = append(secs, reportSection{heading: "Unbriefed Blocking findings", lines: in.UnbriefedCapBlockers})

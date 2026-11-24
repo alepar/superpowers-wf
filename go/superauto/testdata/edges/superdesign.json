@@ -1,6 +1,6 @@
 {
  "definition": "superdesign",
- "hash": "sha256:cd8f146e10f189e7",
+ "hash": "sha256:e1f37a5c7ccd5ae9",
  "sources": {
   "journals": [
    "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
@@ -179,24 +179,24 @@
   "checker": "wftest.Check MaxRuns=16 Seeds=4 MaxSteps=16 (TestRegisteredWorkflowCheck)"
  },
  "summary": {
-  "states": 360,
-  "edges": 1139,
-  "denominator": 1126,
+  "states": 362,
+  "edges": 1156,
+  "denominator": 1143,
   "triggers": {
-   "derived": 975,
+   "derived": 981,
    "n/a": 3,
    "recorded": 13,
-   "unknown": 138,
+   "unknown": 149,
    "unreachable": 10
   },
   "drivers": {
-   "budget": 29,
+   "budget": 30,
    "child-exit": 45,
-   "command-exit": 57,
-   "failure-class": 329,
-   "observation": 331,
+   "command-exit": 58,
+   "failure-class": 332,
+   "observation": 341,
    "person-gate": 27,
-   "retry-exhausted": 224,
+   "retry-exhausted": 226,
    "unit-result": 84
   },
   "covered": {
@@ -207,8 +207,8 @@
   },
   "tiers": {
    "engine": {
-    "edges": 855,
-    "known": 727,
+    "edges": 872,
+    "known": 733,
     "covered": 88
    },
    "model": {
@@ -470,7 +470,7 @@
       }
      },
      "coverage": {
-      "checker": true
+      "checker": false
      }
     },
     {
@@ -493,7 +493,7 @@
       }
      },
      "coverage": {
-      "checker": false
+      "checker": true
      }
     },
     {
@@ -12547,9 +12547,42 @@
     "state": "superdesign/super-design/PromoRoundOpen",
     "path": "Design#1",
     "output": {
+     "baseline": {
+      "tasks": {
+       "ev38d2af-ae2": null,
+       "ev38d2af-ae2.1": null,
+       "ev38d2af-ae2.2": null,
+       "ev38d2af-ae2.3": null,
+       "ev38d2af-ae2.4": null,
+       "ev38d2af-ae2.5": null,
+       "ev38d2af-ae2.6": [
+        "ev38d2af-ae2.4",
+        "ev38d2af-ae2.3",
+        "ev38d2af-ae2.1",
+        "ev38d2af-ae2.2",
+        "ev38d2af-ae2.5"
+       ],
+       "ev38d2af-ae2.7": [
+        "ev38d2af-ae2.6"
+       ],
+       "ev38d2af-ae2.8": [
+        "ev38d2af-ae2.6"
+       ],
+       "ev38d2af-ae2.9": [
+        "ev38d2af-ae2.8",
+        "ev38d2af-ae2.4",
+        "ev38d2af-ae2.1",
+        "ev38d2af-ae2.7",
+        "ev38d2af-ae2.3",
+        "ev38d2af-ae2.2",
+        "ev38d2af-ae2.6",
+        "ev38d2af-ae2.5"
+       ]
+      }
+     },
      "issues": [
-      "r1s-jzt.24 asserts every sampled (0.5 s grid) frame of the flyby, murk and close spans is non-blank, but r1s-jzt.11 requires every scene except the crawl to fade in from black through gfx.FadeFrame over its first 0.4 s, and r1s-jzt.1/.3 define FadeFrame at k=0 as an all-black frame. The 0.5 s sweep samples each span start exactly (50.0, 110.0, 180.0, 260.0 s), where local time is 0 and the frame is black by design (the Murk scene at 110.0 has no overlay text or stars to survive in Mono). .24 excludes only the crawl tail, the last-0.4 s fades and 4:58-5:00, not the first 0.4 s of each scene, so the criterion as written fails.",
-      "r1s-jzt.24 also asserts every sampled crawl-span frame outside 0:48-0:50 is non-blank, but the crawl scene (r1s-jzt.18) draws stars only during the 0:00-0:07 title card, and r1s-jzt.16/.17 only require the last line to be beyond the far cutoff 'at or before 48 s', drop rows with brightness below 0.12 (smoothstep(0.12,0.7,d) falls below that well before the far cutoff), and draw nothing after the last line passes. Frames shortly before 0:48 can therefore be legitimately blank. Either ScrollAt must be pinned so the last visible line vanishes exactly at 48 s, or .24's exclusion window must start where the last line fades."
+      "Specify and run a portable launch verification through the production CLI parser and injected native launch boundary, plus distinguish the positive built-binary stand-in scenario that requires macOS. The stand-in needs to handle and record agent.start before it can demonstrate a correlated start.",
+      "Add the AGENTS.md leak gate to the structural sweep and record its run-scoped outcome."
      ],
      "stepBack": false
     }
@@ -28786,7 +28819,9 @@
      "world": "needs-stub",
      "effects": [
       "shell.run key=ledger-work/amend-{loop}-{cycle}/{attempt} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/ledger-work-items.md\"] dir=\"{workdir}\" stdin=\"e2l0ZW1zfQ==\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/ledger-work-items.md\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"ledger-work\"},{\"Text\":\"/\"},{\"Text\":\"amend-{loop}-{cycle}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{attempt}\"}]",
-      "shell.run key=amend-open/amend-{loop}-{cycle}/{attempt} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/amend-{loop}-{cycle}-open.tsv\"] dir=\"{workdir}\" stdin=\"e29wZW59\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/amend-{loop}-{cycle}-open.tsv\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"amend-open\"},{\"Text\":\"/\"},{\"Text\":\"amend-{loop}-{cycle}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{attempt}\"}]"
+      "shell.run key=amend-open/{amendRecordStem}/{attempt} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/{amendRecordStem}-open.tsv\"] dir=\"{workdir}\" stdin=\"e29wZW59\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/{amendRecordStem}-open.tsv\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"amend-open\"},{\"Text\":\"/\"},{\"Text\":\"{amendRecordStem}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{attempt}\"}]",
+      "shell.run key=amend-open/{amendRecordStem}/0 argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/{amendRecordStem}-open.tsv\"] dir=\"{workdir}\" stdin=\"e29wZW59\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/{amendRecordStem}-open.tsv\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"amend-open\"},{\"Text\":\"/\"},{\"Text\":\"{amendRecordStem}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"0\"}]",
+      "shell.run key=redesign-conflict/{epic}/{amendConflictID}/decision argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/{amendRecordStem}-decision.json\"] dir=\"{workdir}\" stdin=\"Cg==\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/{amendRecordStem}-decision.json\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"redesign-conflict\"},{\"Text\":\"/\"},{\"Text\":\"{epic}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{amendConflictID}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"decision\"}]"
      ],
      "trigger": {
       "status": "derived",
@@ -28928,7 +28963,7 @@
      "tier": "model",
      "guard": "retry exhausted",
      "effects": [
-      "shell.run key=redesign/{loop}/{cycle}/restore/no-amend argv=[\"bash\", \"-c\", \"git checkout -q HEAD -- \\\"$1\\\" \u0026\u0026 git clean -fq -- \\\"$1\\\"\", \"restore-specs\", \"docs/superpowers/specs/{slug}/*-design.md\"] dir=\"{integrationWorktree}\""
+      "shell.run key=redesign/{loop}/{amendEffectPart}/restore/no-amend argv=[\"bash\", \"-c\", \"git checkout -q HEAD -- \\\"$1\\\" \u0026\u0026 git clean -fq -- \\\"$1\\\"\", \"restore-specs\", \"docs/superpowers/specs/{slug}/*-design.md\"] dir=\"{integrationWorktree}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"docs/superpowers/specs/{slug}/*-design.md\",\"Expand\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"redesign\"},{\"Text\":\"/\"},{\"Text\":\"{loop}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{amendEffectPart}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"restore\"},{\"Text\":\"/\"},{\"Text\":\"no-amend\"}]"
      ],
      "trigger": {
       "status": "derived",
@@ -28953,7 +28988,7 @@
      "tier": "model",
      "guard": "attempt fails with class blocked",
      "effects": [
-      "shell.run key=redesign/{loop}/{cycle}/restore/no-amend argv=[\"bash\", \"-c\", \"git checkout -q HEAD -- \\\"$1\\\" \u0026\u0026 git clean -fq -- \\\"$1\\\"\", \"restore-specs\", \"docs/superpowers/specs/{slug}/*-design.md\"] dir=\"{integrationWorktree}\""
+      "shell.run key=redesign/{loop}/{amendEffectPart}/restore/no-amend argv=[\"bash\", \"-c\", \"git checkout -q HEAD -- \\\"$1\\\" \u0026\u0026 git clean -fq -- \\\"$1\\\"\", \"restore-specs\", \"docs/superpowers/specs/{slug}/*-design.md\"] dir=\"{integrationWorktree}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"docs/superpowers/specs/{slug}/*-design.md\",\"Expand\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"redesign\"},{\"Text\":\"/\"},{\"Text\":\"{loop}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{amendEffectPart}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"restore\"},{\"Text\":\"/\"},{\"Text\":\"no-amend\"}]"
      ],
      "trigger": {
       "status": "derived",
@@ -28997,12 +29032,13 @@
      "effects": [
       "git.commit key=redesign/{loop}/{cycle}/specs/{lastGood} message=\"redesign {loop}-{cycle}: amend specs\" paths=[\"docs/superpowers/specs/{slug}/*-design.md\"] worktree=\"{integrationWorktree}\" argTemplates=[{\"Path\":[\"worktree\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]},{\"Path\":[\"message\"],\"Spans\":[{\"Text\":\"redesign {loop}-{cycle}: amend specs\",\"Expand\":true},{\"Text\":\"\"}]},{\"Path\":[\"paths\",\"0\"],\"Spans\":[{\"Text\":\"docs/superpowers/specs/{slug}/*-design.md\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"redesign/{loop}/{cycle}/specs/{lastGood}\",\"Expand\":true}]",
       "git.commit key=redesign/{loop}/{cycle}/specs/{lastGood} message=\"redesign {loop}-{cycle}: amend specs\\n\\nCoverage-SHA256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\" paths=[\"docs/superpowers/specs/{slug}/*-design.md\"] worktree=\"{integrationWorktree}\" argTemplates=[{\"Path\":[\"worktree\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]},{\"Path\":[\"message\"],\"Spans\":[{\"Text\":\"redesign {loop}-{cycle}: amend specs\",\"Expand\":true},{\"Text\":\"\\n\\nCoverage-SHA256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}]},{\"Path\":[\"paths\",\"0\"],\"Spans\":[{\"Text\":\"docs/superpowers/specs/{slug}/*-design.md\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"redesign/{loop}/{cycle}/specs/{lastGood}\",\"Expand\":true}]",
-      "shell.run key=review-coverage/amend/{loop}/{cycle}/{lastGood} argv=[\"bash\", \"-c\", \"set -e\\ncommit=$(git log --format=%B -n 1 --fixed-strings --grep=\\\"Effect-Key: $2\\\")\\nif ! grep -Fqx -- \\\"Effect-Key: $2\\\" \u003c\u003c\u003c \\\"$commit\\\"; then\\n  [ -z \\\"$5\\\" ] \u0026\u0026 exit 0\\n  echo \\\"the spec commit for this coverage proposal is missing\\\" \u003e\u00262\\n  exit 1\\nfi\\ngrep -Fqx -- \\\"Coverage-SHA256: $3\\\" \u003c\u003c\u003c \\\"$commit\\\" || {\\n  echo \\\"the spec commit has a different validated coverage digest\\\" \u003e\u00262\\n  exit 1\\n}\\nif [ -n \\\"$5\\\" ]; then\\n  sum=$(sha256sum -- \\\"$4\\\")\\n  [ \\\"${sum%% *}\\\" = \\\"$5\\\" ] || { echo \\\"the presented coverage proposal changed\\\" \u003e\u00262; exit 1; }\\nfi\\nset -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"review-coverage\", \"{records}/review-coverage/amend-{loop}-{cycle}-{lastGood}.json\", \"redesign/{loop}/{cycle}/specs/{lastGood}\", \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\", \"{records}/amend-{loop}-{cycle}-{lastGood}-coverage-proposal.json\", \"\"] dir=\"{integrationWorktree}\" stdin=\"W10K\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/review-coverage/amend-{loop}-{cycle}-{lastGood}.json\",\"Path\":true}]},{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"redesign/{loop}/{cycle}/specs/{lastGood}\",\"Expand\":true}]},{\"Path\":[\"argv\",\"7\"],\"Spans\":[{\"Text\":\"{records}/amend-{loop}-{cycle}-{lastGood}-coverage-proposal.json\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"review-coverage\"},{\"Text\":\"/\"},{\"Text\":\"amend\"},{\"Text\":\"/\"},{\"Text\":\"{loop}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{cycle}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{lastGood}\",\"Expand\":true}]"
+      "shell.run key=review-coverage/amend/{loop}/{cycle}/{lastGood} argv=[\"bash\", \"-c\", \"set -e\\ncommit=$(git log --format=%B -n 1 --fixed-strings --grep=\\\"Effect-Key: $2\\\")\\nif ! grep -Fqx -- \\\"Effect-Key: $2\\\" \u003c\u003c\u003c \\\"$commit\\\"; then\\n  [ -z \\\"$5\\\" ] \u0026\u0026 exit 0\\n  echo \\\"the spec commit for this coverage proposal is missing\\\" \u003e\u00262\\n  exit 1\\nfi\\ngrep -Fqx -- \\\"Coverage-SHA256: $3\\\" \u003c\u003c\u003c \\\"$commit\\\" || {\\n  echo \\\"the spec commit has a different validated coverage digest\\\" \u003e\u00262\\n  exit 1\\n}\\nif [ -n \\\"$5\\\" ]; then\\n  sum=$(sha256sum -- \\\"$4\\\")\\n  [ \\\"${sum%% *}\\\" = \\\"$5\\\" ] || { echo \\\"the presented coverage proposal changed\\\" \u003e\u00262; exit 1; }\\nfi\\nset -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"review-coverage\", \"{records}/review-coverage/amend-{loop}-{cycle}-{lastGood}.json\", \"redesign/{loop}/{cycle}/specs/{lastGood}\", \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\", \"{records}/amend-{loop}-{cycle}-{lastGood}-coverage-proposal.json\", \"\"] dir=\"{integrationWorktree}\" stdin=\"W10K\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/review-coverage/amend-{loop}-{cycle}-{lastGood}.json\",\"Path\":true}]},{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"redesign/{loop}/{cycle}/specs/{lastGood}\",\"Expand\":true}]},{\"Path\":[\"argv\",\"7\"],\"Spans\":[{\"Text\":\"{records}/amend-{loop}-{cycle}-{lastGood}-coverage-proposal.json\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"review-coverage\"},{\"Text\":\"/\"},{\"Text\":\"amend\"},{\"Text\":\"/\"},{\"Text\":\"{loop}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{cycle}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{lastGood}\",\"Expand\":true}]",
+      "git.commit key=redesign-conflict/{epic}/{amendConflictID}/specs message=\"Resolve requirement conflict {amendConflictID}\" paths=[\"docs/superpowers/specs/{slug}/*-design.md\"] worktree=\"{integrationWorktree}\" argTemplates=[{\"Path\":[\"worktree\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]},{\"Path\":[\"message\"],\"Spans\":[{\"Text\":\"Resolve requirement conflict {amendConflictID}\",\"Expand\":true}]},{\"Path\":[\"paths\",\"0\"],\"Spans\":[{\"Text\":\"docs/superpowers/specs/{slug}/*-design.md\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"redesign-conflict\"},{\"Text\":\"/\"},{\"Text\":\"{epic}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{amendConflictID}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"specs\"}]"
      ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:782"
+      "source": "go/superauto/code.go:826"
      },
      "coverage": {
       "checker": false
@@ -29020,12 +29056,12 @@
      "world": "needs-stub",
      "effects": [
       "inc amendRejects",
-      "shell.run key=redesign/{loop}/{cycle}/restore/reject argv=[\"bash\", \"-c\", \"git checkout -q HEAD -- \\\"$1\\\" \u0026\u0026 git clean -fq -- \\\"$1\\\"\", \"restore-specs\", \"docs/superpowers/specs/{slug}/*-design.md\"] dir=\"{integrationWorktree}\""
+      "shell.run key=redesign/{loop}/{cycle}/restore/reject argv=[\"bash\", \"-c\", \"git checkout -q HEAD -- \\\"$1\\\" \u0026\u0026 git clean -fq -- \\\"$1\\\"\", \"restore-specs\", \"docs/superpowers/specs/{slug}/*-design.md\"] dir=\"{integrationWorktree}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"docs/superpowers/specs/{slug}/*-design.md\",\"Expand\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]}]"
      ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1271"
+      "source": "go/superauto/redesign.go:1401"
      },
      "coverage": {
       "checker": false
@@ -29042,12 +29078,12 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=redesign/{loop}/{cycle}/restore/rejected-twice argv=[\"bash\", \"-c\", \"git checkout -q HEAD -- \\\"$1\\\" \u0026\u0026 git clean -fq -- \\\"$1\\\"\", \"restore-specs\", \"docs/superpowers/specs/{slug}/*-design.md\"] dir=\"{integrationWorktree}\""
+      "shell.run key=redesign/{loop}/{cycle}/restore/rejected-twice argv=[\"bash\", \"-c\", \"git checkout -q HEAD -- \\\"$1\\\" \u0026\u0026 git clean -fq -- \\\"$1\\\"\", \"restore-specs\", \"docs/superpowers/specs/{slug}/*-design.md\"] dir=\"{integrationWorktree}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"docs/superpowers/specs/{slug}/*-design.md\",\"Expand\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]}]"
      ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1272"
+      "source": "go/superauto/redesign.go:1402"
      },
      "coverage": {
       "checker": false
@@ -29064,12 +29100,12 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=redesign/{loop}/{cycle}/restore/rejected-twice argv=[\"bash\", \"-c\", \"git checkout -q HEAD -- \\\"$1\\\" \u0026\u0026 git clean -fq -- \\\"$1\\\"\", \"restore-specs\", \"docs/superpowers/specs/{slug}/*-design.md\"] dir=\"{integrationWorktree}\""
+      "shell.run key=redesign/{loop}/{cycle}/restore/rejected-twice argv=[\"bash\", \"-c\", \"git checkout -q HEAD -- \\\"$1\\\" \u0026\u0026 git clean -fq -- \\\"$1\\\"\", \"restore-specs\", \"docs/superpowers/specs/{slug}/*-design.md\"] dir=\"{integrationWorktree}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"docs/superpowers/specs/{slug}/*-design.md\",\"Expand\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]}]"
      ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1273"
+      "source": "go/superauto/redesign.go:1403"
      },
      "coverage": {
       "checker": false
@@ -29088,7 +29124,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1275"
+      "source": "go/superauto/redesign.go:1405"
      },
      "coverage": {
       "checker": false
@@ -29104,7 +29140,7 @@
      "tier": "engine",
      "guard": "MaxVisits 2 + amendRejects + amendRouteBacks spent",
      "effects": [
-      "shell.run key=redesign/{loop}/{cycle}/restore/bad-call argv=[\"bash\", \"-c\", \"git checkout -q HEAD -- \\\"$1\\\" \u0026\u0026 git clean -fq -- \\\"$1\\\"\", \"restore-specs\", \"docs/superpowers/specs/{slug}/*-design.md\"] dir=\"{integrationWorktree}\""
+      "shell.run key=redesign/{loop}/{cycle}/restore/bad-call argv=[\"bash\", \"-c\", \"git checkout -q HEAD -- \\\"$1\\\" \u0026\u0026 git clean -fq -- \\\"$1\\\"\", \"restore-specs\", \"docs/superpowers/specs/{slug}/*-design.md\"] dir=\"{integrationWorktree}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"docs/superpowers/specs/{slug}/*-design.md\",\"Expand\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]}]"
      ],
      "trigger": {
       "status": "derived",
@@ -29135,7 +29171,29 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1277"
+      "source": "go/superauto/redesign.go:1407"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendChecked/edge[7]",
+     "from": "superdesign/super-design/redesign-cycle/AmendChecked",
+     "to": "AmendGiveUp",
+     "label": "conflict amendment failed its one scoped check",
+     "index": 7,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=redesign-conflict/{epic}/{amendConflictID}/restore/rejected argv=[\"bash\", \"-c\", \"git checkout -q HEAD -- \\\"$1\\\" \u0026\u0026 git clean -fq -- \\\"$1\\\"\", \"restore-specs\", \"docs/superpowers/specs/{slug}/*-design.md\"] dir=\"{integrationWorktree}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"docs/superpowers/specs/{slug}/*-design.md\",\"Expand\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"redesign-conflict\"},{\"Text\":\"/\"},{\"Text\":\"{epic}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{amendConflictID}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"restore\"},{\"Text\":\"/\"},{\"Text\":\"rejected\"}]"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/redesign.go:1418"
      },
      "coverage": {
       "checker": false
@@ -29146,15 +29204,16 @@
   {
    "path": "superdesign/super-design/redesign-cycle/SpecsCommitted",
    "kind": "compute",
-   "output": "bool",
+   "output": "string",
    "retry": "1",
    "default": {
     "op": "compute",
     "state": "superdesign/super-design/redesign-cycle/SpecsCommitted",
-    "partial": true
+    "path": "Design#1/Amend#2",
+    "output": true
    },
    "defaultEdge": "superdesign/super-design/redesign-cycle/SpecsCommitted/edge[2]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded via superauto/super-design/redesign-cycle/SpecsCommitted",
    "edges": [
     {
      "id": "superdesign/super-design/redesign-cycle/SpecsCommitted/edge[0]",
@@ -29210,15 +29269,50 @@
      "index": 2,
      "driver": "observation",
      "tier": "engine",
-     "guard": "route closure's only candidate: any accepted result",
+     "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "compute",
-       "state": "superdesign/super-design/redesign-cycle/SpecsCommitted",
-       "partial": true
-      }
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/redesign.go:1462"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/SpecsCommitted/edge[3]",
+     "from": "superdesign/super-design/redesign-cycle/SpecsCommitted",
+     "to": "AmendDelta",
+     "label": "conflict specs at HEAD: verify before filing work",
+     "index": 3,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/redesign.go:1463"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/SpecsCommitted/edge[4]",
+     "from": "superdesign/super-design/redesign-cycle/SpecsCommitted",
+     "to": "RedesignUnfiled",
+     "label": "the conflict amendment did not commit a spec change",
+     "index": 4,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/redesign.go:1464"
      },
      "coverage": {
       "checker": false
@@ -29351,7 +29445,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1406"
+      "source": "go/superauto/redesign.go:1555"
      },
      "coverage": {
       "checker": false
@@ -29413,6 +29507,48 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/BeadsFiled/edge[6]",
+     "from": "superdesign/super-design/redesign-cycle/BeadsFiled",
+     "to": "RedesignApplied",
+     "label": "conflict verified: no work items to file",
+     "index": 6,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/redesign.go:1567"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/BeadsFiled/edge[7]",
+     "from": "superdesign/super-design/redesign-cycle/BeadsFiled",
+     "to": "BeadsWire",
+     "label": "conflict work filed",
+     "index": 7,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "bd.update_status key=redesign/{epic}/{loop}/{amendEffectPart}/reopen id=\"{epic}\" status=\"open\"",
+      "bd.create key=bd/{amendBeadLabel}/{epic}/{work.parent}/{work.title} issue=bd.Issue{ID: \"\", Title: \"{work.title}\", Description: \"{work.description}\", Type: \"\", Status: \"\", Priority: 0, Labels: [\"{amendBeadLabel}\"], Parent: \"{work.parent}\", NoInheritLabels: true, RootLabel: \"sp:{epic}\"}"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/redesign.go:1568"
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -29424,10 +29560,85 @@
    "default": {
     "op": "compute",
     "state": "superdesign/super-design/redesign-cycle/BeadsWire",
-    "partial": true
+    "path": "Design#1/Amend#2",
+    "output": {
+     "deps": [
+      {
+       "blocker": "all leaves (integration sweep)",
+       "blockerId": "blc-v3i.17",
+       "work": "Integration sweep",
+       "workId": "blc-v3i.14"
+      },
+      {
+       "blocker": "replacement of blc-v3i.11",
+       "blockerId": "blc-v3i.17",
+       "work": "Configuration smoke: color, NO_COLOR, dumb, resize, 24 Hz and 2 Hz",
+       "workId": "blc-v3i.12"
+      },
+      {
+       "blocker": "replacement of blc-v3i.11",
+       "blockerId": "blc-v3i.17",
+       "work": "Command: CLI validation, signals and lifetime composition",
+       "workId": "blc-v3i.13"
+      }
+     ],
+     "facts": [
+      {
+       "consumes": [
+        "Session",
+        "Event",
+        "Frame",
+        "Cell",
+        "captureConsoleModes",
+        "windowsConsoleModeCalls",
+        "plainPageBytes"
+       ],
+       "id": "blc-v3i.17",
+       "owns": [
+        "go.mod",
+        "go.sum",
+        "internal/terminal/terminal.go",
+        "internal/terminal/screen.go",
+        "internal/terminal/platform_unix.go",
+        "internal/terminal/platform_windows.go",
+        "internal/terminal/terminal_test.go",
+        "internal/terminal/screen_test.go",
+        "terminal",
+        "terminal.Open",
+        "terminal.Handle",
+        "terminal.Handle.Close"
+       ],
+       "size": {
+        "criteria": 11,
+        "files": [
+         "go.mod",
+         "go.sum",
+         "internal/terminal/terminal.go",
+         "internal/terminal/screen.go",
+         "internal/terminal/platform_unix.go",
+         "internal/terminal/platform_windows.go",
+         "internal/terminal/terminal_test.go",
+         "internal/terminal/screen_test.go"
+        ],
+        "interfaces": [
+         "terminal.Open",
+         "terminal.Handle",
+         "terminal.Handle.Close"
+        ],
+        "open_questions": []
+       }
+      }
+     ],
+     "supersedes": [
+      {
+       "old": "blc-v3i.11",
+       "replacement": "blc-v3i.17"
+      }
+     ]
+    }
    },
    "defaultEdge": "superdesign/super-design/redesign-cycle/BeadsWire/edge[2]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded via superauto/super-design/redesign-cycle/BeadsWire",
    "edges": [
     {
      "id": "superdesign/super-design/redesign-cycle/BeadsWire/edge[0]",
@@ -29483,7 +29694,7 @@
      "index": 2,
      "driver": "observation",
      "tier": "engine",
-     "guard": "route closure's only candidate: any accepted result",
+     "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
       "bd.dep_add key=redesign/{epic}/{loop}/{cycle}/dep/{work.id}/{blocker.id} blocker=\"{blocker.id}\" dependent=\"{work.id}\" reason=\"blocked-by {blocker.id}: consumes {blocker.title}\"",
@@ -29492,12 +29703,31 @@
       "bd.set_metadata key=redesign/{epic}/{loop}/{cycle}/facts/{work.id} fields={\"sp_consumes\": \"[]\", \"sp_owns\": \"[]\", \"sp_replaces\": \"[]\"} id=\"{work.id}\""
      ],
      "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "compute",
-       "state": "superdesign/super-design/redesign-cycle/BeadsWire",
-       "partial": true
-      }
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/redesign.go:1612"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/BeadsWire/edge[3]",
+     "from": "superdesign/super-design/redesign-cycle/BeadsWire",
+     "to": "AmendConflictWired",
+     "label": "conflict work wired",
+     "index": 3,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "bd.dep_add key=redesign/{epic}/{loop}/{amendEffectPart}/dep/{work.id}/{blocker.id} blocker=\"{blocker.id}\" dependent=\"{work.id}\" reason=\"blocked-by {blocker.id}: consumes {blocker.title}\""
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/redesign.go:1631"
      },
      "coverage": {
       "checker": false
@@ -29706,7 +29936,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1565"
+      "source": "go/superauto/redesign.go:1830"
      },
      "coverage": {
       "checker": false
@@ -29728,7 +29958,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1566"
+      "source": "go/superauto/redesign.go:1831"
      },
      "coverage": {
       "checker": false
@@ -29747,7 +29977,26 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1567"
+      "source": "go/superauto/redesign.go:1832"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendDelta/edge[5]",
+     "from": "superdesign/super-design/redesign-cycle/AmendDelta",
+     "to": "RedesignUnfiled",
+     "label": "the conflict amends no spec section",
+     "index": 5,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/redesign.go:1833"
      },
      "coverage": {
       "checker": false
@@ -30490,7 +30739,7 @@
     "op": "compute",
     "state": "superdesign/super-design/redesign-cycle/LedgerSpentKeep",
     "path": "Design#1/Amend#1",
-    "outputRef": "r1-sol-ha/repo/.superpowers/state/superauto/runs/superauto-645de1938cbe/journal.jsonl@1951 (62060 bytes, sha256:40209e2f0a1bf8e7)"
+    "outputRef": "ep6m-a-tr-1/repo/.superpowers/state/superauto/runs/superauto-ffcb82a3d14a/journal.jsonl@1743 (59906 bytes, sha256:5a02ca19abde2130)"
    },
    "defaultEdge": "superdesign/super-design/redesign-cycle/LedgerSpentKeep/edge[3]",
    "defaultSource": "recorded via superauto/super-design/redesign-cycle/LedgerSpentKeep",
@@ -32163,7 +32412,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1228"
+      "source": "go/superauto/redesign.go:1358"
      },
      "coverage": {
       "checker": false
@@ -32182,7 +32431,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1229"
+      "source": "go/superauto/redesign.go:1359"
      },
      "coverage": {
       "checker": false
@@ -32216,7 +32465,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/redesign.go:1239",
+      "source": "go/superauto/redesign.go:1369",
       "step": {
        "op": "answer",
        "state": "superdesign/super-design/redesign-cycle/AmendCoverageApproval",
@@ -32242,7 +32491,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/redesign.go:1240",
+      "source": "go/superauto/redesign.go:1370",
       "step": {
        "op": "answer",
        "state": "superdesign/super-design/redesign-cycle/AmendCoverageApproval",
@@ -33615,6 +33864,114 @@
    ]
   },
   {
+   "path": "superdesign/super-design/redesign-cycle/AmendConflictWired",
+   "kind": "compute",
+   "output": "bool",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superdesign/super-design/redesign-cycle/AmendConflictWired",
+    "value": "true",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/redesign-cycle/AmendConflictWired/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendConflictWired/edge[0]",
+     "from": "superdesign/super-design/redesign-cycle/AmendConflictWired",
+     "to": "RedesignApplied",
+     "label": "graph gate: tree sound",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case conflict-work-wired = true",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/super-design/redesign-cycle/AmendConflictWired",
+       "value": "true",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendConflictWired/edge[1]",
+     "from": "superdesign/super-design/redesign-cycle/AmendConflictWired",
+     "to": "RedesignUnfiled",
+     "label": "verified conflict work wiring failed",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case conflict-work-wired = false",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/super-design/redesign-cycle/AmendConflictWired",
+       "value": "false",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendConflictWired/edge[2]",
+     "from": "superdesign/super-design/redesign-cycle/AmendConflictWired",
+     "to": "RedesignUnfiled",
+     "label": "verified conflict work failed the graph gate",
+     "index": 2,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/AmendConflictWired",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendConflictWired/edge[3]",
+     "from": "superdesign/super-design/redesign-cycle/AmendConflictWired",
+     "to": "RedesignUnfiled",
+     "label": "verified conflict work graph unavailable",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/AmendConflictWired",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "superdesign/super-design/redesign-cycle/AmendVerificationItems",
    "kind": "compute",
    "output": "amendVerificationPlan",
@@ -33623,7 +33980,7 @@
     "op": "compute",
     "state": "superdesign/super-design/redesign-cycle/AmendVerificationItems",
     "path": "Design#1/Amend#1",
-    "outputRef": "r1-sol-ha/repo/.superpowers/state/superauto/runs/superauto-645de1938cbe/journal.jsonl@1915 (154889 bytes, sha256:10e72dee29d9eca0)"
+    "outputRef": "ep6m-a-n-1/repo/.superpowers/state/superauto/runs/superauto-d4603d30dea3/journal.jsonl@1863 (136042 bytes, sha256:9346dcdf0f52aee1)"
    },
    "defaultEdge": "superdesign/super-design/redesign-cycle/AmendVerificationItems/edge[0]",
    "defaultSource": "recorded via superauto/super-design/redesign-cycle/AmendVerificationItems",
@@ -33645,7 +34002,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1530"
+      "source": "go/superauto/redesign.go:1742"
      },
      "coverage": {
       "checker": false
@@ -33664,7 +34021,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1535"
+      "source": "go/superauto/redesign.go:1747"
      },
      "coverage": {
       "checker": false
@@ -33875,10 +34232,11 @@
    "default": {
     "op": "compute",
     "state": "superdesign/super-design/redesign-cycle/AmendVerificationSettled",
-    "partial": true
+    "path": "Design#1/Amend#1",
+    "outputRef": "ep6m-a-n-1/repo/.superpowers/state/superauto/runs/superauto-d4603d30dea3/journal.jsonl@1884 (55590 bytes, sha256:bbd08f7a1ad23b0b)"
    },
    "defaultEdge": "superdesign/super-design/redesign-cycle/AmendVerificationSettled/edge[0]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded via superauto/super-design/redesign-cycle/AmendVerificationSettled",
    "edges": [
     {
      "id": "superdesign/super-design/redesign-cycle/AmendVerificationSettled/edge[0]",
@@ -33888,18 +34246,15 @@
      "index": 0,
      "driver": "observation",
      "tier": "engine",
-     "guard": "route closure's only candidate: any accepted result",
+     "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
       "shell.run key=ledger/amend-verification-receipts/amend-{loop}-{cycle} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/findings.json\",\"Path\":true}]}] keyTemplate=[{\"Text\":\"ledger\"},{\"Text\":\"/\"},{\"Text\":\"amend-verification-receipts\"},{\"Text\":\"/\"},{\"Text\":\"amend-{loop}-{cycle}\",\"Expand\":true}]"
      ],
      "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "compute",
-       "state": "superdesign/super-design/redesign-cycle/AmendVerificationSettled",
-       "partial": true
-      }
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/redesign.go:1767"
      },
      "coverage": {
       "checker": false
@@ -33908,9 +34263,28 @@
     {
      "id": "superdesign/super-design/redesign-cycle/AmendVerificationSettled/edge[1]",
      "from": "superdesign/super-design/redesign-cycle/AmendVerificationSettled",
+     "to": "AmendConflictSettled",
+     "label": "check the conflict receipt",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/redesign.go:1797"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendVerificationSettled/edge[2]",
+     "from": "superdesign/super-design/redesign-cycle/AmendVerificationSettled",
      "to": "RedesignUnfiled",
      "label": "focused receipts could not be recorded",
-     "index": 1,
+     "index": 2,
      "driver": "retry-exhausted",
      "tier": "engine",
      "guard": "retry exhausted",
@@ -33929,11 +34303,11 @@
      }
     },
     {
-     "id": "superdesign/super-design/redesign-cycle/AmendVerificationSettled/edge[2]",
+     "id": "superdesign/super-design/redesign-cycle/AmendVerificationSettled/edge[3]",
      "from": "superdesign/super-design/redesign-cycle/AmendVerificationSettled",
      "to": "RedesignUnfiled",
      "label": "focused receipts unavailable",
-     "index": 2,
+     "index": 3,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class unavailable",
@@ -33952,11 +34326,11 @@
      }
     },
     {
-     "id": "superdesign/super-design/redesign-cycle/AmendVerificationSettled/edge[3]",
+     "id": "superdesign/super-design/redesign-cycle/AmendVerificationSettled/edge[4]",
      "from": "superdesign/super-design/redesign-cycle/AmendVerificationSettled",
      "to": "RedesignUnfiled",
      "label": "focused receipts not written: stop forward",
-     "index": 3,
+     "index": 4,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class blocked",
@@ -33967,6 +34341,140 @@
        "op": "fail",
        "state": "superdesign/super-design/redesign-cycle/AmendVerificationSettled",
        "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/redesign-cycle/AmendConflictSettled",
+   "kind": "compute",
+   "output": "conflictVerificationMark",
+   "retry": "1",
+   "maxVisits": "1",
+   "default": {
+    "op": "compute",
+    "state": "superdesign/super-design/redesign-cycle/AmendConflictSettled",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/redesign-cycle/AmendConflictSettled/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendConflictSettled/edge[0]",
+     "from": "superdesign/super-design/redesign-cycle/AmendConflictSettled",
+     "to": "BeadsFiled",
+     "label": "the conflict amendment is verified: file and wire its work",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=redesign-conflict/{epic}/{amendConflictID}/verification argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/{amendRecordStem}-verification.json\"] dir=\"{workdir}\" stdin=\"eyJkZWNpc2lvbiI6bnVsbCwiYmFzZSI6IiIsImhlYWQiOiIiLCJkaWZmU2hhMjU2IjoiIn0K\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/{amendRecordStem}-verification.json\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"redesign-conflict\"},{\"Text\":\"/\"},{\"Text\":\"{epic}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{amendConflictID}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"verification\"}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/super-design/redesign-cycle/AmendConflictSettled",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendConflictSettled/edge[1]",
+     "from": "superdesign/super-design/redesign-cycle/AmendConflictSettled",
+     "to": "RedesignUnfiled",
+     "label": "no positive receipt for the committed conflict amendment",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "effects": [
+      "shell.run key=redesign-conflict/{epic}/{amendConflictID}/verification argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/{amendRecordStem}-verification.json\"] dir=\"{workdir}\" stdin=\"eyJkZWNpc2lvbiI6bnVsbCwiYmFzZSI6IiIsImhlYWQiOiIiLCJkaWZmU2hhMjU2IjoiIn0K\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/{amendRecordStem}-verification.json\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"redesign-conflict\"},{\"Text\":\"/\"},{\"Text\":\"{epic}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{amendConflictID}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"verification\"}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/AmendConflictSettled",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendConflictSettled/edge[2]",
+     "from": "superdesign/super-design/redesign-cycle/AmendConflictSettled",
+     "to": "RedesignUnfiled",
+     "label": "the conflict verification slot already settled",
+     "index": 2,
+     "driver": "budget",
+     "tier": "engine",
+     "guard": "MaxVisits 1 spent",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "visit",
+       "state": "superdesign/super-design/redesign-cycle/AmendConflictSettled",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendConflictSettled/edge[3]",
+     "from": "superdesign/super-design/redesign-cycle/AmendConflictSettled",
+     "to": "RedesignUnfiled",
+     "label": "conflict verification record could not be written",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/AmendConflictSettled",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendConflictSettled/edge[4]",
+     "from": "superdesign/super-design/redesign-cycle/AmendConflictSettled",
+     "to": "RedesignUnfiled",
+     "label": "conflict verification evidence unavailable",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/AmendConflictSettled",
+       "class": "unavailable",
        "times": 1
       }
      },

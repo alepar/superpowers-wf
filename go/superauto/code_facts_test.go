@@ -595,7 +595,7 @@ func TestCodeRoundSnapshotProducingEdges(t *testing.T) {
 			t.Errorf("%s accepts unchecked producing snapshot at %s", edge.Label, edge.To)
 		}
 	}
-	if producers != 8 { // one per RoundEnd route, the partial one included
+	if producers != len(codeRounds) { // one per RoundEnd route
 		t.Fatalf("got %d producers", producers)
 	}
 	for _, scenario := range []string{"progress", "drained", "blocked", "null-outage", "no-progress"} {

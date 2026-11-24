@@ -40,16 +40,40 @@ func coverageRowText(source, ref, text string) string {
 }
 
 // renderCoverageFindingLines is `<TYPE> · <subject> · <evidence> | fix: <proposedFix>`
-// per finding, or the single `# no findings` line.
+// per finding, with provenance after the fix, or the single `# no findings` line.
 func renderCoverageFindingLines(fs []CoverageFinding) string {
+	return renderCoverageFindings(fs, nil)
+}
+
+func renderCoverageFindings(fs []CoverageFinding, canon map[string]CoverageRequirement) string {
 	if len(fs) == 0 {
 		return "# no findings\n"
 	}
 	var b strings.Builder
 	for _, f := range fs {
-		fmt.Fprintf(&b, "%s · %s · %s | fix: %s\n", f.Type, oneLine(f.subject()), oneLine(f.Evidence), oneLine(f.ProposedFix))
+		fmt.Fprintf(&b, "%s · %s · %s | fix: %s", f.Type, oneLine(f.subject()), oneLine(f.Evidence), oneLine(f.ProposedFix))
+		q, found := canon[f.Requirement]
+		if !found && f.BaselineRow != "" {
+			q.Source, q.SourceRef = "human", f.BaselineRow
+		}
+		writeCoverageAttestation(&b, q.Source, q.SourceRef, f.Claim, f.HumanQuote)
+		b.WriteByte('\n')
 	}
 	return b.String()
+}
+
+func writeCoverageAttestation(b *strings.Builder, source, ref, claim, quote string) {
+	if quote == "" {
+		return
+	}
+	if claim != "" {
+		fmt.Fprintf(b, " | claim: %s", claim)
+	}
+	provenance := "unverified"
+	if source != "" {
+		provenance = fmt.Sprintf("[%s: %s]", source, oneLine(ref))
+	}
+	fmt.Fprintf(b, " | source: %s | human quote: %q", provenance, quote)
 }
 
 // renderCoverageReview is the `requirements:` block, then the findings and the
@@ -63,12 +87,17 @@ func renderCoverageReview(r CoverageReviewResult) string {
 			ids = strings.Join(m.Tasks, ", ")
 		}
 		if m.ID == "R-new" {
+			m = recordCoverageProposal(m)
 			row := coverageRowText(m.Source, m.SourceRef, m.Text)
 			if retiredAbstractionSource(m.Source, m.SourceRef) {
-				fmt.Fprintf(&archive, "# archived · R-new: %s → %s\n", row, ids)
+				fmt.Fprintf(&archive, "# archived · R-new: %s → %s", row, ids)
+				writeCoverageAttestation(&archive, m.Source, m.SourceRef, m.Claim, m.HumanQuote)
+				archive.WriteByte('\n')
 				continue
 			}
-			fmt.Fprintf(&b, "R-new: %s → %s\n", row, ids)
+			fmt.Fprintf(&b, "R-new: %s → %s", row, ids)
+			writeCoverageAttestation(&b, m.Source, m.SourceRef, m.Claim, m.HumanQuote)
+			b.WriteByte('\n')
 		} else {
 			fmt.Fprintf(&b, "%s → %s\n", m.ID, ids)
 		}
@@ -85,20 +114,31 @@ func renderCoverageReview(r CoverageReviewResult) string {
 // renderCoverageUnion keeps draft-only findings in the record as comments.
 // Apply and divergence process only the actionable lines. A real failure must
 // be reported against its own accepted row, even if a draft artifact exposed it.
-func renderCoverageUnion(r CoverageUnionResult, canon CoverageCanonResult) string {
-	draft, archived := make(map[string]bool), make(map[string]bool)
+func renderCoverageUnion(r CoverageUnionResult, canon CoverageCanonResult, reviews ...CoverageReviewResult) string {
+	canonical := make(map[string]CoverageRequirement, len(canon.Requirements))
 	for _, q := range canon.Requirements {
-		if q.archived() {
-			archived[q.ID] = true
-		} else if q.Source == coverageSourceDesign {
-			draft[q.ID] = true
+		canonical[q.ID] = q
+	}
+	type slot struct{ kind, subject string }
+	attestations := make(map[slot]CoverageFinding)
+	for _, review := range reviews {
+		for _, f := range review.Findings {
+			key := slot{f.Type, f.subject()}
+			if f.HumanQuote != "" && attestations[key].HumanQuote == "" {
+				attestations[key] = f
+			}
 		}
 	}
 	var actionable, advisory, history []CoverageFinding
 	for _, f := range r.Findings {
-		if archived[f.Requirement] {
+		if f.HumanQuote == "" {
+			attestation := attestations[slot{f.Type, f.subject()}]
+			f.Claim, f.HumanQuote = attestation.Claim, attestation.HumanQuote
+		}
+		q := canonical[f.Requirement]
+		if q.archived() {
 			history = append(history, f)
-		} else if draft[f.Requirement] {
+		} else if q.Source == coverageSourceDesign {
 			advisory = append(advisory, f)
 		} else {
 			actionable = append(actionable, f)
@@ -106,16 +146,42 @@ func renderCoverageUnion(r CoverageUnionResult, canon CoverageCanonResult) strin
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "# valid reviews: %d\n", r.Valid)
-	b.WriteString(renderCoverageFindingLines(actionable))
+	b.WriteString(renderCoverageFindings(actionable, canonical))
 	for _, f := range advisory {
 		b.WriteString("# advisory · ")
-		b.WriteString(renderCoverageFindingLines([]CoverageFinding{f}))
+		b.WriteString(renderCoverageFindings([]CoverageFinding{f}, canonical))
 	}
 	for _, f := range history {
 		b.WriteString("# archived · ")
-		b.WriteString(renderCoverageFindingLines([]CoverageFinding{f}))
+		b.WriteString(renderCoverageFindings([]CoverageFinding{f}, canonical))
+	}
+	proposals := make(map[string]bool)
+	for _, review := range reviews {
+		for _, m := range review.Requirements {
+			if m.ID != "R-new" || retiredAbstractionSource(m.Source, m.SourceRef) {
+				continue
+			}
+			m = recordCoverageProposal(m)
+			var row strings.Builder
+			fmt.Fprintf(&row, "# proposal · %s", coverageRowText(m.Source, m.SourceRef, m.Text))
+			writeCoverageAttestation(&row, m.Source, m.SourceRef, m.Claim, m.HumanQuote)
+			if line := row.String(); !proposals[line] {
+				proposals[line] = true
+				b.WriteString(line)
+				b.WriteByte('\n')
+			}
+		}
 	}
 	return b.String()
+}
+
+// recordCoverageProposal supplies provenance for a proposal with neither a source
+// nor an attestation. The collected quote alone never changes an established source.
+func recordCoverageProposal(m CoverageMapping) CoverageMapping {
+	if m.Source == "" && m.HumanQuote == "" {
+		m.Source, m.SourceRef = coverageSourceDesign, "coverage proposal"
+	}
+	return m
 }
 
 // coverageFileEffect writes a rendered coverage file atomically at path.

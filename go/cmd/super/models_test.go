@@ -19,6 +19,7 @@ func TestModelsVerbListsTheEntrysTiers(t *testing.T) {
 		t.Fatalf("exit %d: %s", code, errb.String())
 	}
 	for _, want := range []string{modelMapForm, modelMapKeys, modelMapVerbs, modelMapScope, "tiers supercode uses",
+		"  top       RoastDedupe, RoastReporter\n",
 		"steps with their own effort, which <tier>.effort and all.effort do not change: FinalRev=high, Sweep=low, Triage=high", "'" + wf.EffortHarnessDefault + "'"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("output lacks %q:\n%s", want, out.String())
@@ -32,8 +33,8 @@ func TestModelsVerbListsTheEntrysTiers(t *testing.T) {
 		if !slices.Contains(steps[wf.TierStandard], "Implement") || !slices.Contains(steps[wf.TierStrong], "FinalRev") {
 			t.Errorf("tiers: %v", steps)
 		}
-		if len(steps[wf.TierTop]) > 0 || strings.Contains(out.String(), "  top ") {
-			t.Errorf("supercode uses no top tier, yet it is listed: %v", steps[wf.TierTop])
+		if want := []string{"RoastDedupe", "RoastReporter"}; !slices.Equal(steps[wf.TierTop], want) {
+			t.Errorf("supercode top tier = %v, want %v", steps[wf.TierTop], want)
 		}
 	}
 	for _, args := range [][]string{nil, {"nosuch"}, {"--help"}} {

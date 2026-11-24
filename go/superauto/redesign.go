@@ -17,6 +17,19 @@ import (
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
 
+// ConflictAmendment carries the decision that scopes one requirement-conflict amendment.
+type ConflictAmendment struct {
+	ID                    string   `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
+	CanonicalRefs         []string `json:"canonicalRefs"`
+	AcceptedReading       string   `json:"acceptedReading"`
+	Rationale             string   `json:"rationale"`
+	Condition             string   `json:"condition"` // the exceptional trigger reported by Triage
+	SupportedCondition    string   `json:"supportedCondition"`
+	ExceptionalLimitation string   `json:"exceptionalLimitation"`
+	Evidence              string   `json:"evidence"`
+	AffectedTasks         []string `json:"affectedTasks"`
+}
+
 // The redesign cycle (lane A §3 row S5.D; resume.md "Redesign cycle replay";
 // D2 Amend Mode). Shared by the design and code loops: the caller passes the
 // LoopKind and the cycle number K in RedesignInput.
@@ -87,7 +100,12 @@ type AmendDraft struct {
 
 // amendItemsOut is the work and tracker context for one amendment attempt.
 type amendItemsOut struct {
-	Items string `json:"items"`
+	RecordStem   string `json:"amendRecordStem" pattern:"^amend-[A-Za-z0-9][A-Za-z0-9._:-]*$"`
+	BeadLabel    string `json:"amendBeadLabel" pattern:"^sp:redesign-[A-Za-z0-9][A-Za-z0-9._:-]*$"`
+	EffectPart   string `json:"amendEffectPart" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
+	ConflictID   string `json:"amendConflictID" pattern:"^([A-Za-z0-9][A-Za-z0-9._:-]*)?$"`
+	ConflictBase string `json:"amendConflictBase,omitempty" pattern:"^[0-9a-f]{40}([0-9a-f]{24})?$"`
+	Items        string `json:"items"`
 	// Open is the canonical open set for the designer and amend-check. The
 	// initial code-loop attempt uses its Markdown ledger. Every follow-up
 	// uses only the frozen design findings selected by the scoped roast.
@@ -292,6 +310,8 @@ type (
 	AmendVerificationItems   struct{}
 	AmendVerifyFixes         struct{}
 	AmendVerificationSettled struct{}
+	AmendConflictSettled     struct{}
+	AmendConflictWired       struct{}
 	AmendRejectedAttempt     struct{}
 	// AmendRouteBack is the site-2 exit's fixer target: it counts the route-back
 	// and re-dispatches the designer.
@@ -463,6 +483,43 @@ func amendRoundWork(l Ledger, findings []RoundFinding, site string) []RoundFindi
 		batch = append(batch, f)
 	}
 	return batch
+}
+
+type conflictVerificationMark struct {
+	Scope      *ConflictAmendment      `json:"decision"`
+	Base       string                  `json:"base"`
+	Head       string                  `json:"head"`
+	DiffSHA256 string                  `json:"diffSha256"`
+	Receipt    *FixVerificationReceipt `json:"receipt,omitempty"`
+	Gap        string                  `json:"gap,omitempty"`
+}
+
+func (m conflictVerificationMark) verified() bool {
+	return m.Receipt != nil && m.Receipt.Disposition == FixVerified && m.Gap == ""
+}
+
+// conflictVerificationEvidence is the form of a positive conflict receipt.
+type conflictVerificationEvidence struct {
+	Check                 string            `json:"check"`
+	SupportedCondition    string            `json:"supportedCondition"`
+	Outcomes              map[string]string `json:"outcomes"`
+	ExceptionalTrigger    string            `json:"exceptionalTrigger"`
+	ExceptionalLimitation string            `json:"exceptionalLimitation"`
+}
+
+func namedConflictEvidence(raw string, scope ConflictAmendment) bool {
+	var evidence conflictVerificationEvidence
+	if json.Unmarshal([]byte(raw), &evidence) != nil || strings.TrimSpace(evidence.Check) == "" ||
+		evidence.SupportedCondition != scope.SupportedCondition ||
+		evidence.ExceptionalTrigger != scope.Condition ||
+		evidence.ExceptionalLimitation != scope.ExceptionalLimitation {
+		return false
+	}
+	refs := scope.CanonicalRefs
+	if len(refs) != 2 || refs[0] == refs[1] || len(evidence.Outcomes) != len(refs) {
+		return false
+	}
+	return strings.TrimSpace(evidence.Outcomes[refs[0]]) != "" && strings.TrimSpace(evidence.Outcomes[refs[1]]) != ""
 }
 
 type amendVerificationPlan struct {
@@ -703,7 +760,26 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	amendRoasts := d.Counter("amendRoasts")
 	amendVerifications := d.Counter("amendVerifications")
 	var rb *wf.Compute[AmendRouteBack, []RoundFinding]
+	amendHead := git.Head("{integrationWorktree}")
 	items := wf.NewCompute[AmendItems](d, func(c wf.Ctx) (amendItemsOut, error) {
+		in := wf.InputOf[RedesignInput](c)
+		part := amendEffectIdentity(in)
+		id := string(in.Loop) + "-" + part
+		if in.Conflict != nil {
+			if in.Loop != LoopRequirementConflict {
+				return amendItemsOut{}, errors.New("conflict amendment requires the requirement-conflict loop")
+			}
+			selected, trigger := strings.TrimSpace(in.Conflict.SupportedCondition), strings.TrimSpace(in.Conflict.Condition)
+			if selected == "" || trigger == "" || selected == trigger || strings.TrimSpace(in.Conflict.ExceptionalLimitation) == "" {
+				return amendItemsOut{}, errors.New("the conflict needs a selected supported condition and a distinct exceptional trigger with a limitation")
+			}
+			head, err := wf.Observed(c, amendHead)
+			if err != nil {
+				return amendItemsOut{}, err
+			}
+			return amendItemsOut{RecordStem: "amend-" + id, BeadLabel: "sp:redesign-" + id, EffectPart: part,
+				ConflictID: in.Conflict.ID, ConflictBase: head, Open: amendOpenHeader + in.Conflict.ID + "\n"}, nil
+		}
 		l, err := observedLedger(c, ledgerRead)
 		if err != nil {
 			return amendItemsOut{}, err
@@ -714,8 +790,8 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 				return !slices.ContainsFunc(wf.ComputedOf(c, rb), func(f RoundFinding) bool { return f.ID == e.ID })
 			})
 		}
-		out := amendItemsOut{Items: WorkItems(entries)}
-		loop := wf.InputOf[RedesignInput](c).Loop
+		out := amendItemsOut{Items: WorkItems(entries), RecordStem: "amend-" + id, BeadLabel: "sp:redesign-" + id, EffectPart: part}
+		loop := in.Loop
 		if loop == LoopDesign || c.Count(routeBacks) > 0 {
 			out.Open = amendOpenFile(entries)
 		}
@@ -738,24 +814,28 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	})
 	started := wf.NewAgent[Started, AmendDraft](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	chk := Invoke[AmendChecked](d, amendCheckOverSpecs,
-		inRecords(AmendPath), "--loop", "{loop}", "--ledger", inRecords(FindingsLedgerPath), "--open", inRecords(amendOpenPath), "--sweeps", "{amendSweeps}", "--closed", "{amendClosed}")
-	committed := wf.NewCompute[SpecsCommitted](d, func(c wf.Ctx) (bool, error) {
+		inRecords(amendScopedPath), "--loop", "{loop}", "--ledger", inRecords(FindingsLedgerPath), "--open", inRecords(amendScopedOpenPath), "--conflict", "{amendConflictID}", "--sweeps", "{amendSweeps}", "--closed", "{amendClosed}")
+	committed := wf.NewCompute[SpecsCommitted](d, func(c wf.Ctx) (string, error) {
 		if r := wf.EdgeOutcome(c); r.Failed() {
-			return false, errors.New("the specs commit or its coverage publication failed")
+			return "", errors.New("the specs commit or its coverage publication failed")
 		}
-		head, err := wf.Observed(c, git.Head("{integrationWorktree}"))
+		head, err := wf.Observed(c, amendHead)
 		if err != nil {
-			return false, err
+			return "", err
 		}
 		last, err := wf.Observed(c, git.RevParse("{integrationWorktree}", "{lastGood}"))
-		return head != last, err
+		if err != nil || head == last {
+			return "", err
+		}
+		return head, nil
 	})
-	amendFileBeads := shell.Observe(shell.Run(append(slices.Clone(AmendFileBeads.Argv), "--amend", inRecords(AmendPath))...).In("{workdir}"))
+	amendFileBeads := shell.Observe(shell.Run(append(slices.Clone(AmendFileBeads.Argv), "--amend", inRecords(amendScopedPath))...).In("{workdir}"))
 	// The compute reads its own previous output (a held record), so the
 	// variable is declared before the state it holds.
 	var filed *wf.Compute[BeadsFiled, beadFiling]
+	var conflictSettled *wf.Compute[AmendConflictSettled, conflictVerificationMark]
 	var identityRepair *wf.Agent[BeadsFiledRepair, identityRepairOut]
-	recordSum := shell.Observe(shell.Run("bash", "-c", amendRecordSumScript, "amend-record-sum", inRecords(AmendPath)).In("{workdir}"))
+	recordSum := shell.Observe(shell.Run("bash", "-c", amendRecordSumScript, "amend-record-sum", inRecords(amendScopedPath)).In("{workdir}"))
 	// identityRedo counts the identity repairs of the cycle: one, after which
 	// BeadsFiled drops what it still cannot resolve.
 	identityRedo := d.Counter("beadsFiledRedo")
@@ -781,10 +861,18 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		if err := json.Unmarshal([]byte(res.Stdout), &plan); err != nil {
 			return beadFiling{}, fmt.Errorf("amend-file-beads stdout is not a BeadPlan: %w", err)
 		}
-		if wf.InputOf[RedesignInput](c).Options.RequireObligation {
+		in := wf.InputOf[RedesignInput](c)
+		if in.Conflict != nil {
+			if !wf.ComputedOf(c, conflictSettled).verified() {
+				return beadFiling{}, errors.New("conflict work filing requires a positive verification receipt")
+			}
+			if err := validateConflictWork(plan); err != nil {
+				return beadFiling{}, err
+			}
+		} else if in.Options.RequireObligation {
 			plan = admittedAmendPlan(plan)
 		}
-		existing, err := wf.Observed(c, bd.ListByLabel("sp:redesign-{loop}-{cycle}"))
+		existing, err := wf.Observed(c, bd.ListByLabel("{amendBeadLabel}"))
 		if err != nil {
 			return beadFiling{}, err
 		}
@@ -814,7 +902,6 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 			plan, repairs = applyIdentityEdits(plan, wf.OutputOf(c, identityRepair))
 		}
 		if len(original.Items) != 0 || len(original.Supersedes) != 0 {
-			in := wf.InputOf[RedesignInput](c)
 			root, err := wf.Observed(c, bd.Show("{epic}"))
 			if err != nil {
 				return beadFiling{}, err
@@ -876,11 +963,14 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	})
 	wireTree := gateTreeObs("{epic}")
 	wire := wf.NewCompute[BeadsWire](d, func(c wf.Ctx) (beadWiring, error) {
-		beads, err := wf.Observed(c, bd.ListByLabel("sp:redesign-{loop}-{cycle}"))
+		in := wf.InputOf[RedesignInput](c)
+		if in.Conflict != nil && wf.EdgeOutcome(c).Failed() {
+			return beadWiring{}, errors.New("the conflict amendment's work could not be filed")
+		}
+		beads, err := wf.Observed(c, bd.ListByLabel("{amendBeadLabel}"))
 		if err != nil {
 			return beadWiring{}, err
 		}
-		in := wf.InputOf[RedesignInput](c)
 		var tree []bd.Issue
 		if len(wf.ComputedOf(c, filed).Plan.Items) != 0 || in.Loop == LoopDesign {
 			tree, err = wf.Observed(c, bd.ListByLabel("sp:{epic}"))
@@ -942,7 +1032,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		if err != nil {
 			return Ledger{}, err
 		}
-		hasCommit := wf.ComputedOf(c, committed)
+		hasCommit := wf.ComputedOf(c, committed) != ""
 		if c.Count(routeBacks) > 0 {
 			outcome := "no spec changes committed"
 			if hasCommit {
@@ -957,6 +1047,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	})
 	var delta *wf.Compute[AmendDelta, amendDeltaOut]
 	delta = wf.NewCompute[AmendDelta](d, func(c wf.Ctx) (amendDeltaOut, error) {
+		in := wf.InputOf[RedesignInput](c)
 		diff, err := wf.Observed(c, diffRead)
 		if err != nil {
 			return amendDeltaOut{}, err
@@ -964,13 +1055,22 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		if diff.Exit != 0 {
 			return amendDeltaOut{}, fmt.Errorf("amend spec diff exited %d: %s", diff.Exit, strings.TrimSpace(diff.Stderr))
 		}
-		l, err := observedLedger(c, ledgerRead)
+		var l Ledger
+		var claimed []string
+		if in.Conflict == nil {
+			l, err = observedLedger(c, ledgerRead)
+			if err != nil {
+				return amendDeltaOut{}, err
+			}
+			claimed = amendFixOut(c).Claimed
+		}
+		out, err := amendSpecChanges(diff.Stdout, l, claimed)
 		if err != nil {
 			return amendDeltaOut{}, err
 		}
-		out, err := amendSpecChanges(diff.Stdout, l, amendFixOut(c).Claimed)
-		if err != nil {
-			return amendDeltaOut{}, err
+		if in.Conflict != nil && (out.Base != wf.ComputedOf(c, items).ConflictBase ||
+			out.Head != wf.ComputedOf(c, committed) || len(out.Fixes) != 1 || out.Fixes[0] != out.Head) {
+			return amendDeltaOut{}, errors.New("conflict amendment is missing its exact committed base-to-head change")
 		}
 		previous := wf.ComputedOf(c, delta)
 		out.CycleBase = previous.CycleBase
@@ -984,14 +1084,19 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		if out.NoChange || c.Count(routeBacks) > 0 {
 			return out, nil
 		}
-		in := wf.InputOf[RedesignInput](c)
 		out.Round = in.Round + 1
-		if in.Round > 0 {
+		if in.Round > 0 || in.Conflict != nil {
 			have, err := reportRounds(c)
 			if err != nil {
 				return amendDeltaOut{}, err
 			}
-			for round := in.Round; round >= 1; round-- {
+			latest := in.Round
+			if in.Conflict != nil {
+				for round := range have {
+					latest = max(latest, round)
+				}
+			}
+			for round := latest; round >= 1; round-- {
 				if have[round] {
 					out.Prior = designRoastReportRef(round)
 					break
@@ -1077,18 +1182,25 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	}
 	routeGates(d, cycleGate)
 
-	amend := wf.NewArtifact[AmendRecord](started, "amend", inRecords(AmendPath))
+	amend := wf.NewArtifact[AmendRecord](started, "amend", inRecords(amendScopedPath))
 	for _, t := range []wf.State{applied, aborted, thrash, unfiled} {
 		wf.Consumes(t, amend)
 	}
 	wf.Yield(applied, func(c wf.Ctx) RedesignResult {
 		change := wf.ComputedOf(c, delta)
 		return RedesignResult{Outcome: Applied, Amend: wf.RefOf(c, amend), AmendRounds: c.Count(amendRoasts),
-			Base: change.CycleBase, Head: change.LandedHead}
+			Base: change.CycleBase, Head: change.LandedHead,
+			ConflictVerified: wf.InputOf[RedesignInput](c).Conflict != nil && wf.ComputedOf(c, conflictSettled).verified()}
 	})
 	wf.Yield(aborted, func(c wf.Ctx) RedesignResult { return RedesignResult{Outcome: Aborted, Amend: wf.RefOf(c, amend)} })
 	wf.Yield(thrash, func(c wf.Ctx) RedesignResult { return RedesignResult{Outcome: Thrash, Amend: wf.RefOf(c, amend)} })
-	wf.Yield(unfiled, func(c wf.Ctx) RedesignResult { return RedesignResult{Outcome: Unfiled, Amend: wf.RefOf(c, amend)} })
+	wf.Yield(unfiled, func(c wf.Ctx) RedesignResult {
+		result := RedesignResult{Outcome: Unfiled, Amend: wf.RefOf(c, amend)}
+		if wf.InputOf[RedesignInput](c).Conflict != nil {
+			result.Base, result.Head = wf.ComputedOf(c, items).ConflictBase, wf.ComputedOf(c, committed)
+		}
+		return result
+	})
 
 	// Route-back carries exactly the canonical IDs selected by the exit.
 	var exit LedgerExitStates
@@ -1134,7 +1246,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		wf.On(true, giveUp.To(exit.Check, "route-back attempt: no amend, back to the exit")))
 
 	// AmendItems: the work items, then the designer.
-	items.Observes(ledgerRead, bd.ListByLabel("sp:{epic}"), amendTreeObs)
+	items.Observes(ledgerRead, bd.ListByLabel("sp:{epic}"), amendTreeObs, amendHead)
 	items.Retry(wf.Attempts(1, items.To(giveUp, "AmendItems failed x1: ledger unreadable")).
 		OnClass(wf.Unavailable, items.To(giveUp, "ledger unavailable: give up the attempt")).
 		OnClass(wf.Blocked, items.To(giveUp, "work items not written: give up")))
@@ -1144,12 +1256,23 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	// The designer and amend-check both consume the scope of this attempt.
 	// The initial code-loop attempt uses the Markdown ledger.
 	openFile := func(attempt, content string) wf.Effect {
-		return coverageFileEffect(wf.KeyWith("amend-open", wf.Template("amend-{loop}-{cycle}"), attempt), inRecords(amendOpenPath), content)
+		return coverageFileEffect(wf.KeyWith("amend-open", wf.Template("{amendRecordStem}"), attempt), inRecords(amendScopedOpenPath), content)
 	}
 	workFile := func(attempt, content string) wf.Effect {
 		return coverageFileEffect(wf.KeyWith("ledger-work", wf.Template("amend-{loop}-{cycle}"), attempt), inRecords(LedgerWorkItemsPath), content)
 	}
+	conflictRecord := func(name, value string) wf.Effect {
+		return coverageFileEffect(wf.KeyWith("redesign-conflict", wf.Template("{epic}"), wf.Template("{amendConflictID}"), name),
+			inRecords("{amendRecordStem}-"+name+".json"), value+"\n")
+	}
 	items.Route(func(o amendItemsOut, c wf.Ctx) wf.Edge[AmendItems] {
+		if scope := wf.InputOf[RedesignInput](c).Conflict; scope != nil {
+			raw, _ := json.Marshal(struct {
+				Conflict *ConflictAmendment `json:"decision"`
+				Base     string             `json:"base"`
+			}{scope, o.ConflictBase})
+			return itemsBase.With(openFile("0", o.Open), conflictRecord("decision", string(raw)))
+		}
 		var effs []wf.Effect
 		if c.Count(routeBacks) == 0 {
 			effs = append(effs, workFile("0", o.Items))
@@ -1159,25 +1282,27 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		}
 		return itemsBase.With(effs...)
 	}, itemsBase, itemsBase.With(workFile("{attempt}", "{items}")), itemsBase.With(openFile("{attempt}", "{open}")),
-		itemsBase.With(workFile("{attempt}", "{items}"), openFile("{attempt}", "{open}")))
+		itemsBase.With(workFile("{attempt}", "{items}"), openFile("{attempt}", "{open}")),
+		itemsBase.With(openFile("0", "{open}"), conflictRecord("decision", "")))
 
 	// started
 	toCheck := started.To(chk.Cmd, "amend written")
 	startThrash := started.To(thrash, "lastGood breach")
-	noAmend := started.To(giveUp, "aborted — no amend produced").Optional().With(restoreSpecs("no-amend"))
-	blockedAmend := started.To(giveUp, "amend blocked: aborted, specs restored").Optional().With(restoreSpecs("no-amend"))
+	restoreDraft := restoreAmendSpecs(wf.KeyWith("redesign", wf.Template("{loop}"), wf.Template("{amendEffectPart}"), "restore", "no-amend"))
+	noAmend := started.To(giveUp, "aborted — no amend produced").Optional().With(restoreDraft)
+	blockedAmend := started.To(giveUp, "amend blocked: aborted, specs restored").Optional().With(restoreDraft)
 	started.Spec(tieredPromptFile(stateOf(d, "Started"), SkillPrompt("super-design/amend-prompt.md"), wf.ChildInput(), amend,
 		wf.Bound("LOOP", "{loop}"), wf.Bound("K", "{cycle}"),
 		// The spec files the amend may edit: the root spec, then any nested spec beside it.
 		wf.Bound("SPEC_PATHS", "the root spec "+inWorktree(SpecPath)+", then every nested spec matching "+inWorktree(amendSpecPathspec)),
-		wf.Bound("ROOT_SPEC_PATH", inWorktree(SpecPath)), wf.Bound("AMEND_RECORD_PATH", inRecords(AmendPath)),
+		wf.Bound("ROOT_SPEC_PATH", inWorktree(SpecPath)), wf.Bound("AMEND_RECORD_PATH", inRecords(amendScopedPath)),
 		wf.Bound("LEDGER_PATH", inRecords(FindingsLedgerPath)),
-		wf.Bound("OPEN_ITEMS", inRecords(amendOpenPath)),
+		wf.Bound("OPEN_ITEMS", inRecords(amendScopedOpenPath)),
 		wf.Bound("STEP_BACK_PATH", "the step-back record of round {round} in "+inRecords("")+
 			" ({slug}-roast-<mode>-{round}-step-back.md; mode design for the design loop, pr for the code loop)"),
 		wf.Bound("TASK_TREE_DUMP_PATH", inRecords(treeDumpPath)),
 		wf.Bound("REPORT_PATHS", "the roast reports in "+inRecords("")+", oldest first ({slug}-roast-<mode>-<round>.md)"),
-		wf.Bound("REJECTS", "the reject: lines of the failed amend-check run in "+inRecords(amendRejectsPath)+
+		wf.Bound("REJECTS", "the reject: lines of the failed amend-check run in "+inRecords(amendScopedRejectsPath)+
 			" (none when that file is absent or empty: the first attempt)"),
 		wf.Bound("LEDGER_WORK_ITEMS", inRecords(LedgerWorkItemsPath))),
 		wf.Attempts(2, noAmend).OnClass(wf.Blocked, blockedAmend),
@@ -1188,14 +1313,19 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 
 	// amend-checked
 	commitEdge := chk.To(committed, "ok").Optional()
-	specCommit := func(coverage string) wf.Effect {
-		message := wf.TextOf(wf.Template("redesign {loop}-{cycle}: amend specs"), coverage)
-		return git.Commit(wf.KeyWith(wf.Template(amendSpecCommitKey)), "{integrationWorktree}", message.Raw(), amendSpecPathspec).
+	commitSpecs := func(key wf.Key, message wf.Text) wf.Effect {
+		return git.Commit(key, "{integrationWorktree}", message.Raw(), amendSpecPathspec).
 			WithTemplateArg(wf.Template("{integrationWorktree}"), "worktree").
 			WithTemplateArg(message, "message").
 			WithTemplateArg(wf.Template(amendSpecPathspec), "paths", "0")
 	}
+	specCommit := func(coverage string) wf.Effect {
+		return commitSpecs(wf.KeyWith(wf.Template(amendSpecCommitKey)), wf.TextOf(wf.Template("redesign {loop}-{cycle}: amend specs"), coverage))
+	}
 	toCommit := commitEdge.With(specCommit(""))
+	conflictCommit := commitEdge.With(commitSpecs(
+		wf.KeyWith("redesign-conflict", wf.Template("{epic}"), wf.Template("{amendConflictID}"), "specs"),
+		wf.TextOf(wf.Template("Resolve requirement conflict {amendConflictID}"))))
 	withCoverage := func(checked string, entries []coverageDisposition) wf.Edge[AmendChecked] {
 		digest := amendCoverageDigest(checked)
 		return commitEdge.With(specCommit("\n\nCoverage-SHA256: "+digest), amendReviewCoverageEffect(digest, publishAmendedCoverage(entries, ""), ""))
@@ -1285,7 +1415,15 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	// arrival 2 the repaired call, the third takes the over edge. Each site-2
 	// route-back is one more attempt with its own check.
 	wf.MaxVisits(wf.Const(2).Plus(wf.Count(rejects)).Plus(wf.Count(routeBacks)), badCall)
+	conflictReject := chk.To(giveUp, "conflict amendment failed its one scoped check").Optional().With(restoreConflictSpecs("rejected"))
 	chk.Cmd.Route(func(r wf.RunResult, c wf.Ctx) wf.Edge[AmendChecked] {
+		if wf.InputOf[RedesignInput](c).Conflict != nil {
+			if AmendExit(r.Exit) != AmendOK || (r.Output != "" && strings.HasPrefix(r.Stdout, "... <")) ||
+				wf.ComputedOf(c, items).ConflictBase != wf.OutputOf(c, started).LastGood {
+				return conflictReject
+			}
+			return conflictCommit
+		}
 		switch AmendExit(r.Exit) {
 		case AmendOK:
 			if r.Output != "" && strings.HasPrefix(r.Stdout, "... <") {
@@ -1313,7 +1451,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		default:
 			return fixCall
 		}
-	}, toCommit, rejectedTwice, rejectedFix, redispatch, fixCall, withCoverage("", nil), withProposal(""))
+	}, toCommit, rejectedTwice, rejectedFix, redispatch, fixCall, withCoverage("", nil), withProposal(""), conflictReject, conflictCommit)
 
 	// specs-committed
 	// SpecsCommitted reads git: past the specs commit an unreachable read stops
@@ -1321,7 +1459,18 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	committed.Observes(git.Head("{integrationWorktree}"), git.RevParse("{integrationWorktree}", "{lastGood}"))
 	committed.Retry(wf.Attempts(1, committed.To(unfiled, "SpecsCommitted failed x1")).
 		OnClass(wf.Unavailable, committed.To(unfiled, "git read unavailable after the specs commit: stop forward")))
-	committed.ThenTo(claims, "specs at HEAD")
+	ordinaryCommit := committed.To(claims, "specs at HEAD")
+	conflictCommitted := committed.To(delta, "conflict specs at HEAD: verify before filing work")
+	conflictNoCommit := committed.To(unfiled, "the conflict amendment did not commit a spec change").Ends(wf.Stalled, endsStalled)
+	committed.Route(func(head string, c wf.Ctx) wf.Edge[SpecsCommitted] {
+		if wf.InputOf[RedesignInput](c).Conflict == nil {
+			return ordinaryCommit
+		}
+		if head == "" {
+			return conflictNoCommit
+		}
+		return conflictCommitted
+	}, ordinaryCommit, conflictCommitted, conflictNoCommit)
 
 	// amend claims (writer 4): after the commit, never before, so a restored
 	// amend claims nothing.
@@ -1353,7 +1502,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	wireBase := filed.To(wire, "beads filed")
 	toWire := wireBase.With(bd.UpdateStatus(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "reopen"), "{epic}", bd.Open), bd.Create(wf.KeyOf("bd", label, "{epic}", "{work.parent}", "{work.title}"), issue))
 	filedGiveUp := filed.To(unfiled, "bead filing exhausted after the specs commit: stop, record stays specs-committed")
-	filed.Observes(amendFileBeads, bd.ListByLabel(label), bd.Show("{epic}"), bd.ListByLabel("sp:{epic}"), ledgerRead, recordSum, amendTreeObs)
+	filed.Observes(amendFileBeads, bd.ListByLabel("{amendBeadLabel}"), bd.Show("{epic}"), bd.ListByLabel("sp:{epic}"), ledgerRead, recordSum, amendTreeObs)
 	holdAnswers := wf.NewEnum(d, "beads-filed-hold-answer", beadsFiledRetry, beadsFiledStop)
 	hold := wf.NewGate[BeadsFiledHold, beadsFiledHoldAnswer](d, "The amendment names a parent or superseded bead outside the run's task tree. Read the BeadsFiled journal hold reason, then repair the tree, or only the parent: fields and supersedes: lines of the amend record (any other change to its work is refused), and retry; stop ends the cycle unfiled. Only a person may answer.", holdAnswers, wf.Reserved)
 	hold.Answers(wf.On(beadsFiledRetry, hold.To(filed, "identities repaired: file the beads again")),
@@ -1367,7 +1516,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	toHold := filed.To(hold, "unresolvable amendment tracker identity: hold for a person").Unreachable(legacyHoldReason)
 	identityRepair = wf.NewAgent[BeadsFiledRepair, identityRepairOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	identityRepair.Spec(tieredPromptFile(stateOf(d, "BeadsFiledRepair"), SkillPrompt("super-design/amend-identity-prompt.md"),
-		wf.As("FILING", wf.Out(filed)), wf.Bound("AMEND_RECORD_PATH", inRecords(AmendPath)), wf.Bound("ROOT_EPIC_ID", "{epic}")),
+		wf.As("FILING", wf.Out(filed)), wf.Bound("AMEND_RECORD_PATH", inRecords(amendScopedPath)), wf.Bound("ROOT_EPIC_ID", "{epic}")),
 		wf.Attempts(2, identityRepair.To(filed, "identity repair failed twice: file with the unresolvable identities dropped")).
 			OnClass(wf.Blocked, identityRepair.To(filed, "identity repair blocked: file with the unresolvable identities dropped")),
 		// The unit returns its edits; it does not touch the record, whose
@@ -1415,16 +1564,27 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	filed.Retry(wf.Attempts(2, filedGiveUp).
 		OnClass(wf.Blocked, filed.To(trackerRepairRouted[BeadsFiledTrackerRefused, BeadsFiledTrackerRepair, BeadsFiledTrackerSpent](d, "{epic}", filed, delta, cycleGate), TrackerRefusedLabel)))
 	noWork := filed.To(delta, "no work items")
+	conflictNoWork := filed.To(applied, "conflict verified: no work items to file")
+	conflictFiling := filed.To(wire, "conflict work filed").OptionalRoutedBy("BeadsWire checks that filing succeeded")
+	conflictIssue := issue
+	conflictIssue.Labels = []string{"{amendBeadLabel}"}
 	filed.Route(func(p beadFiling, c wf.Ctx) wf.Edge[BeadsFiled] {
 		if p.Hold != "" {
+			if wf.InputOf[RedesignInput](c).Conflict != nil {
+				return filedGiveUp
+			}
 			return toRepair
 		}
+		in := wf.InputOf[RedesignInput](c)
 		if len(p.Plan.Items) == 0 {
+			if in.Conflict != nil {
+				return conflictNoWork
+			}
 			return noWork.With(droppedNote(p, c)...)
 		}
-		in := wf.InputOf[RedesignInput](c)
-		lbl := fmt.Sprintf("sp:redesign-%s-%d", in.Loop, in.Cycle)
-		effs := []wf.Effect{bd.UpdateStatus(wf.KeyOf("redesign", in.EpicID, string(in.Loop), fmt.Sprint(in.Cycle), "reopen"), in.EpicID, bd.Open)}
+		lbl := wf.ComputedOf(c, items).BeadLabel
+		cycleKey := amendEffectIdentity(in)
+		effs := []wf.Effect{bd.UpdateStatus(wf.KeyOf("redesign", in.EpicID, string(in.Loop), cycleKey, "reopen"), in.EpicID, bd.Open)}
 		// Adopt existing cycle-label/title records only under the selected parent.
 		// New keys include root and parent so equal titles in other trees cannot
 		// satisfy the adapter replay check.
@@ -1436,20 +1596,45 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 			effs = append(effs, bd.Create(wf.KeyOf("bd", lbl, in.EpicID, parent, it.Title), bd.Issue{Title: it.Title, Description: it.Description,
 				Labels: []string{lbl}, Parent: parent, NoInheritLabels: true, RootLabel: "sp:" + in.EpicID}))
 		}
+		if in.Conflict != nil {
+			return conflictFiling.With(effs...)
+		}
 		return wireBase.With(append(effs, droppedNote(p, c)...)...)
-	}, toWire, noWork, toHold, toRepair, toWire.With(droppedDeclared...), noWork.With(droppedDeclared...))
+	}, toWire, noWork, toHold, toRepair, toWire.With(droppedDeclared...), noWork.With(droppedDeclared...), conflictNoWork,
+		conflictFiling.With(bd.UpdateStatus(wf.KeyOf("redesign", "{epic}", "{loop}", "{amendEffectPart}", "reopen"), "{epic}", bd.Open),
+			bd.Create(wf.KeyOf("bd", "{amendBeadLabel}", "{epic}", "{work.parent}", "{work.title}"), conflictIssue)))
 
 	// beads-wire
-	wire.Observes(bd.ListByLabel(label), bd.ListByLabel("sp:{epic}"), wireTree)
+	wire.Observes(bd.ListByLabel("{amendBeadLabel}"), bd.ListByLabel("sp:{epic}"), wireTree)
 	wireGiveUp := wire.To(unfiled, "bead wiring exhausted after the specs commit: stop, record stays specs-committed")
 	wire.Retry(wf.Attempts(2, wireGiveUp).
 		OnClass(wf.Blocked, wire.To(trackerRepairRouted[BeadsWireTrackerRefused, BeadsWireTrackerRepair, BeadsWireTrackerSpent](d, "{epic}", wire, wiredChk, cycleGate), TrackerRefusedLabel)))
 	roastBase := wire.To(wiredChk, "beads blocked on the items they consume")
+	confirmConflictWiring := wf.NewCompute[AmendConflictWired](d, func(c wf.Ctx) (bool, error) {
+		if wf.EdgeOutcome(c).Failed() {
+			return false, nil
+		}
+		tree, err := readGateTree(c, wireTree)
+		if err != nil {
+			return false, err
+		}
+		if findings := graphGate(tree); len(findings) != 0 {
+			return false, errors.New(gateRefusalText(gateLinesOf(findings)))
+		}
+		return true, nil
+	}).Observes(wireTree)
+	wf.RouteValue(confirmConflictWiring, wf.NewEnum(d, "conflict-work-wired", true, false),
+		wf.On(true, confirmConflictWiring.To(applied, GraphGateSoundLabel)),
+		wf.On(false, confirmConflictWiring.To(unfiled, "verified conflict work wiring failed").Ends(wf.Stalled, endsStalled)))
+	confirmConflictWiring.Retry(wf.Attempts(1, confirmConflictWiring.To(unfiled, "verified conflict work failed the graph gate")).
+		OnClass(wf.Unavailable, confirmConflictWiring.To(unfiled, "verified conflict work graph unavailable")))
+	conflictWired := wire.To(confirmConflictWiring, "conflict work wired").OptionalRoutedBy("AmendConflictWired checks the write and graph")
 	wire.Route(func(w beadWiring, c wf.Ctx) wf.Edge[BeadsWire] {
 		in := wf.InputOf[RedesignInput](c)
+		cycleKey := amendEffectIdentity(in)
 		var effs []wf.Effect
 		for _, d := range w.Deps {
-			effs = append(effs, bd.DepAdd(wf.KeyOf("redesign", in.EpicID, string(in.Loop), fmt.Sprint(in.Cycle), "dep", d.WorkID, d.BlockerID),
+			effs = append(effs, bd.DepAdd(wf.KeyOf("redesign", in.EpicID, string(in.Loop), cycleKey, "dep", d.WorkID, d.BlockerID),
 				d.WorkID, d.BlockerID, "blocked-by "+d.BlockerID+": consumes "+d.Blocker))
 		}
 		// A stale edge is retired only after its dependent's own supersede
@@ -1457,17 +1642,21 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		// supersede leaves every edge after it in place.
 		for _, s := range wiringOrder(w) {
 			if u := s.unblock; u != nil {
-				effs = append(effs, unblockEffect(wf.KeyOf("redesign", in.EpicID, string(in.Loop), fmt.Sprint(in.Cycle), "unblock", u.WorkID, u.BlockerID), u.WorkID, u.BlockerID))
+				effs = append(effs, unblockEffect(wf.KeyOf("redesign", in.EpicID, string(in.Loop), cycleKey, "unblock", u.WorkID, u.BlockerID), u.WorkID, u.BlockerID))
 				continue
 			}
 			r := s.supersede
-			effs = append(effs, bd.Supersede(wf.KeyOf("redesign", in.EpicID, string(in.Loop), fmt.Sprint(in.Cycle), "supersede", r.Old, r.Replacement), r.Old, r.Replacement))
+			effs = append(effs, bd.Supersede(wf.KeyOf("redesign", in.EpicID, string(in.Loop), cycleKey, "supersede", r.Old, r.Replacement), r.Old, r.Replacement))
 		}
 		for _, f := range w.Facts {
-			effs = append(effs, factsEffect(wf.KeyOf("redesign", in.EpicID, string(in.Loop), fmt.Sprint(in.Cycle), "facts", f.ID), f))
+			effs = append(effs, factsEffect(wf.KeyOf("redesign", in.EpicID, string(in.Loop), cycleKey, "facts", f.ID), f))
+		}
+		if in.Conflict != nil {
+			return conflictWired.With(effs...)
 		}
 		return roastBase.With(effs...)
-	}, roastBase.With(bd.DepAdd(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "dep", "{work.id}", "{blocker.id}"),
+	}, conflictWired.With(bd.DepAdd(wf.KeyOf("redesign", "{epic}", "{loop}", "{amendEffectPart}", "dep", "{work.id}", "{blocker.id}"),
+		"{work.id}", "{blocker.id}", "blocked-by {blocker.id}: consumes {blocker.title}")), roastBase.With(bd.DepAdd(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "dep", "{work.id}", "{blocker.id}"),
 		"{work.id}", "{blocker.id}", "blocked-by {blocker.id}: consumes {blocker.title}"),
 		bd.Supersede(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "supersede", "{old.id}", "{replacement.id}"), "{old.id}", "{replacement.id}"),
 		unblockEffect(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "unblock", "{work.id}", "{old.id}"), "{work.id}", "{old.id}"),
@@ -1476,11 +1665,31 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	cycleDiffRead := shell.Observe(shell.Run("bash", "-c", amendCycleDiffScript, "amend-cycle-diff",
 		"{amendCycleBase}", "{amendTip}", amendSpecPathspec).In("{integrationWorktree}"))
 	verificationItems := wf.NewCompute[AmendVerificationItems](d, func(c wf.Ctx) (amendVerificationPlan, error) {
+		change := wf.ComputedOf(c, delta)
+		if scope := wf.InputOf[RedesignInput](c).Conflict; scope != nil {
+			// The durable ID and the sole commit bind this receipt to the
+			// frozen decision and exact base-to-head patch, without a ledger row.
+			key := FixVerificationKey{ID: scope.ID, ClaimSeq: 1, AttemptSeq: 1, Tip: change.Head}
+			decision, _ := json.Marshal(scope)
+			sections, _ := json.Marshal(change.Sections)
+			claim := "The amended design follows the accepted reading. A named direct check or worked case establishes " +
+				"that both guarantees hold under supportedCondition. The amended spec separately states exceptionalLimitation " +
+				"for the exceptional trigger in condition." +
+				"\nDecision: " + string(decision) + "\nChanged sections: " + string(sections)
+			if change.Prior.Path != "" {
+				claim += "\nPrior design regression evidence: " + change.Prior.Path
+			} else {
+				claim += "\n" + change.Gap
+			}
+			input := FixVerificationInput{CycleBase: change.Base, CycleTip: change.Head, CycleDiff: change.Diff,
+				Items: []FixVerificationItem{{FixVerificationKey: key, Site: "requirement-conflict", Cycle: scope.ID,
+					Base: change.Base, Changes: change.Diff, Claim: claim}}}
+			return amendVerificationPlan{Input: input}, nil
+		}
 		l, err := observedLedger(c, ledgerRead)
 		if err != nil {
 			return amendVerificationPlan{}, err
 		}
-		change := wf.ComputedOf(c, delta)
 		claimed := amendFixOut(c).Claimed
 		site := amendSite(c)
 		var input FixVerificationInput
@@ -1514,6 +1723,9 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		return wf.ComputedOf(c, verificationItems).Input
 	})
 	verificationSettled := wf.NewCompute[AmendVerificationSettled](d, func(c wf.Ctx) (Ledger, error) {
+		if wf.InputOf[RedesignInput](c).Conflict != nil {
+			return Ledger{}, nil
+		}
 		l, err := observedLedger(c, ledgerRead)
 		if err != nil {
 			return Ledger{}, err
@@ -1533,12 +1745,16 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 			ledgerWriteEffect(wf.KeyWith("ledger", "amend-verification-binds", wf.Template("amend-{loop}-{cycle}")), l))
 	}
 	noLandedFixes := verificationItems.To(exit.Check, "no landed amend fixes: settle the batch")
-	verificationItems.Route(func(p amendVerificationPlan, _ wf.Ctx) wf.Edge[AmendVerificationItems] {
+	verifyConflict := verifyBase.With(amendVerifications.Inc())
+	verificationItems.Route(func(p amendVerificationPlan, c wf.Ctx) wf.Edge[AmendVerificationItems] {
+		if wf.InputOf[RedesignInput](c).Conflict != nil {
+			return verifyConflict
+		}
 		if len(p.Input.Items) == 0 {
 			return noLandedFixes
 		}
 		return verifyWrite(p.Ledger)
-	}, noLandedFixes, verifyWrite(NewLedger()))
+	}, noLandedFixes, verifyWrite(NewLedger()), verifyConflict)
 	verificationItems.Retry(wf.Attempts(1, verificationItems.To(unfiled, "verification inputs could not be recorded")).
 		OnClass(wf.Unavailable, verificationItems.To(unfiled, "verification inputs unavailable")).
 		OnClass(wf.Blocked, verificationItems.To(unfiled, "verification pins not written: stop forward")))
@@ -1552,7 +1768,56 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	verificationWrite := func(l Ledger) wf.Edge[AmendVerificationSettled] {
 		return verificationBase.With(ledgerWriteEffect(wf.KeyWith("ledger", "amend-verification-receipts", wf.Template("amend-{loop}-{cycle}")), l))
 	}
-	verificationSettled.Route(func(l Ledger, _ wf.Ctx) wf.Edge[AmendVerificationSettled] { return verificationWrite(l) }, verificationWrite(NewLedger()))
+	conflictSettled = wf.NewCompute[AmendConflictSettled](d, func(c wf.Ctx) (conflictVerificationMark, error) {
+		change := wf.ComputedOf(c, delta)
+		scope := wf.InputOf[RedesignInput](c).Conflict
+		out := conflictVerificationMark{Scope: scope, Base: change.Base, Head: change.Head, DiffSHA256: amendCoverageDigest(change.Diff)}
+		request := wf.ComputedOf(c, verificationItems).Input
+		proof := wf.ChildResult(c, verify)
+		if err := checkFixVerification(proof, request); err != nil || len(proof.Receipts) != 1 {
+			out.Gap = "No receipt matched the frozen conflict amendment."
+			return out, nil
+		}
+		receipt := proof.Receipts[0]
+		out.Receipt = &receipt
+		if receipt.Disposition != FixVerified {
+			out.Gap = receipt.Evidence
+			return out, nil
+		}
+		if !namedConflictEvidence(receipt.Evidence, *scope) {
+			out.Gap = "The receipt needs both canonical outcomes from a named check under the selected supported condition and the separately pinned exceptional limitation."
+			return out, nil
+		}
+		head, err := wf.Observed(c, amendHead)
+		if err != nil || head != change.Head {
+			out.Gap = "The verified spec head is no longer confirmed as the integration head."
+		}
+		return out, nil
+	}).Observes(amendHead)
+	settleConflict := verificationSettled.To(conflictSettled, "check the conflict receipt")
+	verificationSettled.Route(func(l Ledger, c wf.Ctx) wf.Edge[AmendVerificationSettled] {
+		if wf.InputOf[RedesignInput](c).Conflict != nil {
+			return settleConflict
+		}
+		return verificationWrite(l)
+	}, verificationWrite(NewLedger()), settleConflict)
+	fileVerifiedConflict := conflictSettled.To(filed, "the conflict amendment is verified: file and wire its work")
+	unresolvedConflict := conflictSettled.To(unfiled, "no positive receipt for the committed conflict amendment").Ends(wf.Stalled, endsStalled)
+	recordConflict := func(e wf.Edge[AmendConflictSettled], out conflictVerificationMark) wf.Edge[AmendConflictSettled] {
+		raw, _ := json.Marshal(out)
+		return e.With(conflictRecord("verification", string(raw)))
+	}
+	conflictSettled.Route(func(out conflictVerificationMark, _ wf.Ctx) wf.Edge[AmendConflictSettled] {
+		if !out.verified() {
+			return recordConflict(unresolvedConflict, out)
+		}
+		return recordConflict(fileVerifiedConflict, out)
+	}, recordConflict(fileVerifiedConflict, conflictVerificationMark{}), recordConflict(unresolvedConflict, conflictVerificationMark{}))
+	wf.MaxVisits(wf.Const(1), conflictSettled.To(unfiled, "the conflict verification slot already settled").Ends(wf.Stalled, endsCap))
+	receiptBlocked := conflictSettled.To(unfiled, "conflict verification record could not be written")
+	conflictSettled.Retry(wf.Attempts(1, unresolvedConflict).
+		OnClass(wf.Blocked, receiptBlocked).
+		OnClass(wf.Unavailable, conflictSettled.To(unfiled, "conflict verification evidence unavailable")))
 	verificationSettled.Retry(wf.Attempts(1, verificationSettled.To(unfiled, "focused receipts could not be recorded")).
 		OnClass(wf.Unavailable, verificationSettled.To(unfiled, "focused receipts unavailable")).
 		OnClass(wf.Blocked, verificationSettled.To(unfiled, "focused receipts not written: stop forward")))
@@ -1565,8 +1830,14 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	noChange := delta.To(exit.Check, "no-op amend: no roast, the ledger exit")
 	toRoast := delta.To(roast, "delta computed: the amend roast").With(amendRoasts.Inc())
 	toVerify := delta.To(verificationItems, "delta computed: verify the frozen amendment batch")
+	conflictNoChange := delta.To(unfiled, "the conflict amends no spec section").Ends(wf.Stalled, endsStalled)
 	delta.Route(func(o amendDeltaOut, c wf.Ctx) wf.Edge[AmendDelta] {
 		switch {
+		case wf.InputOf[RedesignInput](c).Conflict != nil:
+			if o.NoChange || c.Count(amendVerifications) != 0 {
+				return conflictNoChange
+			}
+			return toVerify
 		case o.NoChange:
 			return noChange
 		case c.Count(routeBacks) > 0 && c.Count(amendVerifications) == 0:
@@ -1576,7 +1847,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		default:
 			return noChange
 		}
-	}, noChange, toRoast, toVerify)
+	}, noChange, toRoast, toVerify, conflictNoChange)
 
 	// The amend roast's verdicts all go through the site-2 exit (spec I3: not
 	// converged no longer means applied); its onward route is applied.
@@ -1613,13 +1884,19 @@ const (
 	amendSpecGlob      = "*-design.md" // relative to SpecDirPath
 	amendSpecPathspec  = SpecDirPath + "/" + amendSpecGlob
 	amendSpecCommitKey = "redesign/{loop}/{cycle}/specs/{lastGood}"
-	// amendRejectsPath holds the reject: lines of the latest amend-check run,
-	// truncated on every run, so the re-dispatch's REJECTS reads the failed run.
-	amendRejectsPath = "amend-{loop}-{cycle}-rejects.txt"
-	// amendOpenPath holds the attempt's canonical open set (amendOpenFile).
-	// It is absent for the initial code-loop attempt.
-	amendOpenPath = "amend-{loop}-{cycle}-open.tsv"
+	amendScopedPath    = "{amendRecordStem}.md"
+	// The open set is absent for the initial ordinary code-loop attempt.
+	amendScopedOpenPath = "{amendRecordStem}-open.tsv"
+	// The latest amend-check truncates the rejects file before writing its lines.
+	amendScopedRejectsPath = "{amendRecordStem}-rejects.txt"
 )
+
+func amendEffectIdentity(in RedesignInput) string {
+	if in.Conflict != nil {
+		return in.Conflict.ID
+	}
+	return fmt.Sprint(in.Cycle)
+}
 
 // amendCheckSpecsScript runs amend-check over the spec set. $1 amend-check,
 // $2 the spec glob, $3 the root spec, $4 the rejects file, $5 the amend record,
@@ -1653,7 +1930,7 @@ exit $rc`
 var amendCheckOverSpecs = func() Script[AmendExit] {
 	s := AmendCheck
 	s.Argv = []string{"bash", "-c", amendCheckSpecsScript, "amend-check-specs",
-		AmendCheck.Argv[1], amendSpecPathspec, SpecPath, inRecords(amendRejectsPath)}
+		AmendCheck.Argv[1], amendSpecPathspec, SpecPath, inRecords(amendScopedRejectsPath)}
 	return s
 }()
 
@@ -1661,8 +1938,16 @@ var amendCheckOverSpecs = func() Script[AmendExit] {
 // untracked ones the amend created are removed. A clean set is a no-op, so
 // re-running after a crash is safe; attempt tells the edges apart.
 func restoreSpecs(attempt string) wf.ExternalEffect {
-	return shell.Effect(wf.KeyOf("redesign", "{loop}", "{cycle}", "restore", attempt),
-		shell.Run("bash", "-c", `git checkout -q HEAD -- "$1" && git clean -fq -- "$1"`, "restore-specs", amendSpecPathspec).In("{integrationWorktree}"))
+	return restoreAmendSpecs(wf.KeyOf("redesign", "{loop}", "{cycle}", "restore", attempt))
+}
+
+func restoreConflictSpecs(attempt string) wf.ExternalEffect {
+	return restoreAmendSpecs(wf.KeyWith("redesign-conflict", wf.Template("{epic}"), wf.Template("{amendConflictID}"), "restore", attempt))
+}
+
+func restoreAmendSpecs(key wf.Key) wf.ExternalEffect {
+	return shell.Effect(key, shell.RunWith("bash", "-c", `git checkout -q HEAD -- "$1" && git clean -fq -- "$1"`, "restore-specs", wf.Template(amendSpecPathspec)).
+		InTemplate(wf.Template("{integrationWorktree}")))
 }
 
 // beadDep is one blocked-by edge between filed beads, with their real ids.
@@ -2009,6 +2294,23 @@ func validateAmendTrackerIdentities(plan BeadPlan, tree []bd.Issue, in RedesignI
 	return nil
 }
 
+func validateConflictWork(plan BeadPlan) error {
+	if len(plan.Supersedes) != 0 {
+		return errors.New("a conflict amendment cannot supersede an existing task")
+	}
+	for _, item := range plan.Items {
+		if !item.Obligation.complete() {
+			return fmt.Errorf("conflict work %q needs an obligation", item.Title)
+		}
+		for _, blocker := range item.BlockedBy {
+			if !item.admitsDependency(blocker) {
+				return fmt.Errorf("conflict work %q needs an obligation for prerequisite %q", item.Title, blocker)
+			}
+		}
+	}
+	return nil
+}
+
 func resolveBeadWiring(plan BeadPlan, beads, tree []bd.Issue, in RedesignInput) (beadWiring, error) {
 	if err := validateAmendTrackerIdentities(plan, tree, in); err != nil {
 		return beadWiring{}, err
@@ -2027,7 +2329,7 @@ func resolveBeadWiring(plan BeadPlan, beads, tree []bd.Issue, in RedesignInput) 
 			out.Facts = append(out.Facts, beadFacts{ID: ids[it.Title], Owns: it.Owns, Consumes: it.Consumes, Replaces: it.Replaces, Size: it.Size, SeamClass: it.SeamClass})
 		}
 	}
-	if in.Loop != LoopDesign {
+	if in.Loop != LoopDesign && in.Conflict == nil {
 		return out, nil
 	}
 	for _, r := range plan.Supersedes {

@@ -122,13 +122,20 @@ func TestReplayCode2ShapeRequiresPinForLandingEvidence(t *testing.T) {
 			t.Errorf("%s: missing landing evidence field %q", state, field)
 			continue
 		}
-		now[state] = strings.Replace(current, field, "", 1)
+		current = strings.Replace(current, field, "", 1)
+		current = strings.Replace(current, "superauto.CodeResult{ConflictSummary string; ", "superauto.CodeResult{", 1)
+		now[state] = strings.Replace(current, "; RequirementConflict *superauto.requirementConflict", "", 1)
 	}
 	added, problems := adoptableShape(was, now)
+	// This fixture pins Code and Finish. The amendment child and its nested
+	// verifier and roast have their own pinned B3 shape check.
+	added = slices.DeleteFunc(added, func(key string) bool {
+		return !strings.HasPrefix(key, "finish/") && !strings.HasPrefix(key, "super-code/") && !strings.HasPrefix(key, "task/")
+	})
 	for _, p := range problems {
 		t.Error(p)
 	}
-	if !slices.Equal(added, []string{"finish/CoordinatorCheck", "finish/FinalizeDroppedNits", "finish/FinishHandedOff", "finish/HandOff", "finish/HandOffCheck", "finish/HandedOff", "super-code/ExternalChange", "super-code/ExternalRecord", "super-code/ExternalReopen", "super-code/ExternalRepair", "super-code/FinishBuild", "super-code/FinishBuildGate", "super-code/FinishSmoke", "super-code/ParkGate", "super-code/ParkTasks", "super-code/ParkedOnlyCheck", "super-code/RefixPlan", "task/ClosedCheck", "task/ClosedReopen", "task/ClosedUnmerged", "task/RebaseCleanup", "task/RebaseReset", "task/ReviewPackage", "task/TaskLeftClosed"}) {
+	if !slices.Equal(added, []string{"finish/CoordinatorCheck", "finish/FinalizeDroppedNits", "finish/FinishHandedOff", "finish/HandOff", "finish/HandOffCheck", "finish/HandedOff", "super-code/AmendRequirementConflict", "super-code/CodeConflictUnresolved", "super-code/CodeRequirementConflictHold", "super-code/ConflictFinishDependenciesChecked", "super-code/ConflictTasksRewired", "super-code/ExternalChange", "super-code/ExternalRecord", "super-code/ExternalReopen", "super-code/ExternalRepair", "super-code/FinishBuild", "super-code/FinishBuildGate", "super-code/FinishSmoke", "super-code/FinishSmokeGate", "super-code/ParkGate", "super-code/ParkTasks", "super-code/ParkedOnlyCheck", "super-code/PinRequirementConflict", "super-code/RecordRequirementConflictDirection", "super-code/RederiveConflictTasks", "super-code/RefixPlan", "super-code/RequirementConflictDecision", "super-code/RequirementConflictSnapshot", "super-code/ResolveRequirementConflict", "super-code/ResumeAfterRequirementConflict", "super-code/codeSnapshotWritten[RequirementConflictSnapshot]", "task/ClosedCheck", "task/ClosedReopen", "task/ClosedUnmerged", "task/RebaseCleanup", "task/RebaseReset", "task/ReviewPackage", "task/TaskLeftClosed", "task/TaskRequirementConflict"}) {
 		t.Errorf("shape entries added since Code2: %v", added)
 	}
 }

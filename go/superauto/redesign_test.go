@@ -75,7 +75,8 @@ func TestRedesignBeadsKeyed(t *testing.T) {
 				switch {
 				case strings.HasPrefix(ef, "bd.create"):
 					creates++
-					if !strings.Contains(ef, "key=bd/sp:redesign-{loop}-{cycle}/") {
+					if !strings.Contains(ef, "key=bd/sp:redesign-{loop}-{cycle}/") &&
+						!strings.Contains(ef, "key=bd/{amendBeadLabel}/") {
 						t.Errorf("bd.create effect lacks its label+title key: %q", ef)
 					}
 				case strings.HasPrefix(ef, "bd.dep_add"):
@@ -87,8 +88,8 @@ func TestRedesignBeadsKeyed(t *testing.T) {
 			}
 		}
 	}
-	if creates != 1 || deps != 1 {
-		t.Errorf("BeadsFiled and BeadsWire edges carry %d bd.create and %d bd.dep_add effects, want 1 each", creates, deps)
+	if creates != 2 || deps != 2 {
+		t.Errorf("BeadsFiled and BeadsWire edges carry %d bd.create and %d bd.dep_add effects, want 2 each for ordinary and conflict amendments", creates, deps)
 	}
 }
 

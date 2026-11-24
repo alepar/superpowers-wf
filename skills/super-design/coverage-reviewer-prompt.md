@@ -70,8 +70,9 @@ Task tool (general-purpose):
        generated `## Key abstractions` section. They contribute no mappings, findings, or
        proposals. For a genuinely new outcome, propose `R-new` with `source`
        (`human`, `repository`, `design`) and `sourceRef` (the baseline row or request, repository
-       path and clause, or proposal section). Never renumber an existing id or change its source.
-       A design `R-new` stays in the proposal mapping until it has a numbered ID.
+       path and clause, or proposal section) when known. Leave them out when the source is
+       unknown. Include `humanQuote` for a human-sourced proposal. Never renumber an existing id
+       or change its source. A design `R-new` stays in the proposal mapping until it has a numbered ID.
        Do not emit a label-only GAP for an unnumbered design proposal.
     1. **GAP.** A goal outcome or canonical requirement that no task delivers. Use a premortem
        to look for it: the whole tree was executed and the goal still was not met — why? Check
@@ -80,6 +81,13 @@ Task tool (general-purpose):
        fails independently, report a separate GAP against its own human or repository row.
        Show which direct check fails in the supported product path with the optional mechanism
        or artifact removed. For a required example or check, show the obligation it serves.
+       When you claim a gap in the person's scope, set `claim: scope-gap` and quote the
+       person's exact words in `humanQuote`. A baseline-row GAP always needs that quote.
+       When you propose converting a stated limit into a requirement, set
+       `claim: converts-limit` and quote the words stating the limit. Use these fields on
+       the finding or the `R-new` proposal that makes the claim. Quote text already available
+       in the request or approved scope. Record unsupported exceptional conditions as
+       observations without a new required task or acceptance check.
     2. **ORPHAN.** Check what the task delivers. For every newly filed task that introduces a
        separate boundary, verify its declared class and evidence regardless of its title. Read
        the full bead when the task-tree summary lacks its metadata or evidence.
@@ -127,7 +135,7 @@ Task tool (general-purpose):
     - `requirements`: array, one entry per active canonical id, as `{"id": "R1", "tasks": ["bd-101", "bd-104"]}`.
       An unmapped active numbered requirement has `"tasks": []` and also appears as a GAP finding.
       An unmapped design proposal has `"tasks": []` on its `R-new` mapping. Report an independent
-      accepted failure under its canonical id or actual baseline row. Each outcome the list lacks is `{"id": "R-new", "text": "<text>", "source": "human", "sourceRef": "B1", "tasks": ["bd-107"]}`.
+      accepted failure under its canonical id or actual baseline row. Each outcome the list lacks is `{"id": "R-new", "text": "<text>", "source": "human", "sourceRef": "B1", "claim": "scope-gap", "humanQuote": "<person's exact words>", "tasks": ["bd-107"]}`.
     - `findings`: array, one entry per finding, each `{"type", "requirement", "baselineRow", "label", "evidence", "proposedFix"}`; put the R-id in `requirement` and a baseline row id in `baselineRow`, and write any words in `label`, for example `{"type": "GAP", "requirement": "R2", "baselineRow": "B1", "label": "cross-platform terminal", ...}`:
       - **type:** `GAP` | `ORPHAN` | `UNOWNED-SEAM`
       - **requirement:** the R-id (`R<n>`) the finding is about; omit it when there is none
@@ -136,6 +144,8 @@ Task tool (general-purpose):
       - **evidence:** the unmapped outcome, or for a baseline row the human's words, the
         constraint the revision or tasks add and why the tasks cannot deliver the outcome; the orphaned task's line; the two task ids, the
         exchanged thing and the quoted text implying it; or `not checked: <reason>`
+      - **claim and humanQuote:** `scope-gap` or `converts-limit` and the person's exact
+        words as specified in the GAP check. Omit both when making neither claim.
       - **proposedFix:** a new leaf under a named epic, or a new subepic needing design; for
         ORPHAN, delete the task or name the goal outcome it serves; for UNOWNED-SEAM, the
         boundary to contract

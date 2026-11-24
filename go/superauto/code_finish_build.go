@@ -3,6 +3,7 @@ package superauto
 import (
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"strconv"
 	"strings"
@@ -31,6 +32,7 @@ import (
 type (
 	FinishBuildGate struct{}
 	FinishBuild     struct{}
+	FinishSmokeGate struct{}
 	FinishSmoke     struct{}
 )
 
@@ -38,8 +40,7 @@ type (
 // the round with a fix bead.
 const FinishBuildRedCap = 2
 
-// FinishBuildPath is the finish build's fact under the run's records: its
-// first line is "build-command exit <n>", then the output tail.
+// FinishBuildPath records the latest result or waiting reason for each finish check.
 const FinishBuildPath = "finish-build.log"
 
 // finishBuildTitle is the fix bead a red finish build files.
@@ -80,14 +81,50 @@ rc=$?
 case $rc in 90|91) exit 1 ;; esac
 exit "$rc"`
 
+type finishProducerReadiness struct {
+	waiting         func(wf.Ctx, string) ([]string, error)
+	observes        []wf.Reader
+	onRecordFailure wf.State
+}
+
+func (r finishProducerReadiness) reason(c wf.Ctx, check string) string {
+	if r.waiting == nil {
+		return ""
+	}
+	ids, err := r.waiting(c, check)
+	if err != nil {
+		return "producer landings could not be verified: " + oneLine(err.Error())
+	}
+	if len(ids) != 0 {
+		return "waiting for producers " + strings.Join(ids, ", ")
+	}
+	return ""
+}
+
+type buildReadiness struct {
+	Configured bool   `json:"configured"`
+	Waiting    string `json:"waiting,omitempty"`
+}
+
 // wireFinishBuild declares the gate between Code's round loop and its Finish
 // (next) and returns the state the drained and parked edges enter, and the
 // count of red finish builds; round is where a red build goes with its fix
 // bead.
-func wireFinishBuild(d *wf.Def, build wf.Param, next, round wf.State) (wf.State, wf.Counter) {
-	gate := wf.NewCompute[FinishBuildGate](d, func(c wf.Ctx) (bool, error) {
-		return strings.TrimSpace(c.Param(build)) != "", nil
-	})
+func wireFinishBuild(d *wf.Def, build wf.Param, next, round wf.State, readiness ...finishProducerReadiness) (wf.State, wf.Counter) {
+	var producers finishProducerReadiness
+	if len(readiness) != 0 {
+		producers = readiness[0]
+	}
+	recordFailed := producers.onRecordFailure
+	if recordFailed == nil {
+		recordFailed = next
+	}
+	gate := wf.NewCompute[FinishBuildGate](d, func(c wf.Ctx) (buildReadiness, error) {
+		if strings.TrimSpace(c.Param(build)) == "" {
+			return buildReadiness{}, nil
+		}
+		return buildReadiness{Configured: true, Waiting: producers.reason(c, "build")}, nil
+	}).Observes(producers.observes...)
 	run := wf.NewCommand[FinishBuild](d, "bash", "-c", "{"+BuildParam+"}").In("{integrationWorktree}")
 	// Every reader of the integration tip holds the run's merge lock.
 	wf.Hold(run, d.Lock("merge", wf.LockRunKey))
@@ -98,15 +135,38 @@ func wireFinishBuild(d *wf.Def, build wf.Param, next, round wf.State) (wf.State,
 	// outside the lock, like its red edges').
 	smoke := wf.NewCommand[FinishSmoke](d, "bash", "-c", finishSmokeScript, "finish-smoke", "{epic}", smokeLimit, measurementExecutable).In("{integrationWorktree}")
 
-	check, skip := gate.To(run, "build-command set: build the integration tip before Finish"), gate.To(smoke, "no build-command: the build is not checked")
-	gate.Route(func(set bool, _ wf.Ctx) wf.Edge[FinishBuildGate] {
-		if set {
+	smokeGate := wf.NewCompute[FinishSmokeGate](d, func(c wf.Ctx) (string, error) {
+		return producers.reason(c, "smoke"), nil
+	}).Observes(producers.observes...)
+
+	check := gate.To(run, "build-command set: build the integration tip before Finish")
+	skip := gate.To(smokeGate, "no build-command: the build is not checked")
+	buildWaiting := gate.To(smokeGate, "build producer evidence incomplete: check smoke")
+	gate.Route(func(r buildReadiness, _ wf.Ctx) wf.Edge[FinishBuildGate] {
+		switch {
+		case r.Waiting != "":
+			return buildWaiting.With(finishBuildUnchecked(r.Waiting))
+		case r.Configured:
 			return check
 		}
 		return skip
-	}, check, skip)
+	}, check, skip, buildWaiting.With(finishBuildUnchecked("{reason}")))
 
-	green := run.To(smoke, "integration tip builds: the design's smoke command")
+	smokeCheck := smokeGate.To(smoke, "smoke producer evidence complete: the design's smoke command")
+	smokeWaiting := smokeGate.To(next, "smoke producer evidence incomplete: Finish, not ready")
+	smokeGate.Route(func(why string, _ wf.Ctx) wf.Edge[FinishSmokeGate] {
+		if why != "" {
+			return smokeWaiting.With(finishSmokeUnchecked(why))
+		}
+		return smokeCheck
+	}, smokeCheck, smokeWaiting.With(finishSmokeUnchecked("{reason}")))
+
+	buildRecordFailed := gate.To(recordFailed, "could not record missing build producer evidence")
+	gate.Retry(wf.Attempts(1, buildRecordFailed).OnClass(wf.Blocked, buildRecordFailed))
+	smokeRecordFailed := smokeGate.To(recordFailed, "could not record missing smoke producer evidence")
+	smokeGate.Retry(wf.Attempts(1, smokeRecordFailed).OnClass(wf.Blocked, smokeRecordFailed))
+
+	green := run.To(smokeGate, "integration tip builds: the design's smoke command")
 	again := run.To(round, "integration tip does not build: a fix bead, back to the round").With(reds.Inc())
 	spent := run.To(next, "integration tip still does not build after its fix rounds: Finish, not ready")
 	run.Route(func(r wf.RunResult, c wf.Ctx) wf.Edge[FinishBuild] {
@@ -125,6 +185,9 @@ func wireFinishBuild(d *wf.Def, build wf.Param, next, round wf.State) (wf.State,
 		OnClass(wf.Blocked, spent.With(finishBuildFact(wf.RunResult{Exit: -1, Stderr: "the build command was blocked"}))))
 
 	none := smoke.To(next, "no smoke command: Finish")
+	if producers.waiting != nil {
+		none = none.With(finishFact("finish-smoke-unset", "smoke", ""))
+	}
 	unchecked := smoke.To(next, "the smoke command was not checked: Finish, not ready")
 	smokeGreen := smoke.To(next, "the smoke command passes on the integration tip: Finish")
 	smokeAgain := smoke.To(round, "the smoke command fails: a fix bead, back to the round").With(reds.Inc())
@@ -161,31 +224,58 @@ func finishOutput(what string, r wf.RunResult) string {
 	return fmt.Sprintf("%s exit %d\n\n%s", what, r.Exit, out)
 }
 
-// finishBuildFact writes the build's exit and output tail to FinishBuildPath,
-// keyed by its content, so each build of the gate is recorded.
+// Finish records share a file so the existing readiness reader can see both
+// checks. Update only the current check so a green check cannot erase a
+// waiting or red fact for its neighbor. Import the legacy single-check log
+// when updating older run records.
+const finishFactScript = `set -eu
+mkdir -p -- "$(dirname -- "$1")"
+t=$(mktemp "$1.XXXXXX")
+trap 'rm -f -- "$t"' EXIT
+node -e '
+const fs = require("node:fs");
+const [path, check] = process.argv.slice(1);
+const next = Buffer.from(fs.readFileSync(0, "utf8"), "base64").toString("utf8");
+const prior = fs.existsSync(path) ? fs.readFileSync(path, "utf8") : "";
+let facts = {};
+if (prior.startsWith("{")) {
+    facts = JSON.parse(prior);
+} else if (prior) {
+    facts[prior.startsWith("smoke ") ? "smoke" : "build"] = prior;
+}
+if (next) {
+    facts[check] = next;
+} else if (!Object.hasOwn(facts, check)) {
+    process.exit(0);
+} else {
+    delete facts[check];
+}
+process.stdout.write(JSON.stringify(facts, null, 2) + "\n");
+' "$1" "$2" > "$t"
+if [ -s "$t" ]; then
+    mv -- "$t" "$1"
+fi`
+
+func finishFact(key, check, text string) wf.Effect {
+	return shell.Effect(wf.KeyWith(key, wf.Template("{epic}"), wf.Template("{invocationId}"), fmt.Sprintf("%x", sha256.Sum256([]byte(text)))[:12]),
+		shell.RunWith("bash", "-c", finishFactScript, key, effectRecordPath(FinishBuildPath), check).
+			WithStdin(base64.StdEncoding.EncodeToString([]byte(text))).InTemplate(wf.Template("{integrationWorktree}")))
+}
+
 func finishBuildFact(r wf.RunResult) wf.Effect {
-	text := finishBuildOutput(r)
-	return shell.Effect(wf.KeyWith("finish-build", wf.Template("{epic}"), wf.Template("{invocationId}"), fmt.Sprintf("%x", sha256.Sum256([]byte(text)))[:12]),
-		shell.RunWith("bash", "-c", suiteReceiptScript, "finish-build", effectRecordPath(FinishBuildPath)).
-			WithStdin(base64.StdEncoding.EncodeToString([]byte(text))).InTemplate(wf.Template("{integrationWorktree}")))
+	return finishFact("finish-build", "build", finishBuildOutput(r))
 }
 
-// finishSmokeFact records the smoke's exit and output tail at FinishBuildPath,
-// after the build's: the last check's fact is the one readiness reads.
+func finishBuildUnchecked(why string) wf.Effect {
+	return finishFact("finish-build", "build", "build-command unchecked: "+why)
+}
+
 func finishSmokeFact(r wf.RunResult) wf.Effect {
-	text := finishOutput("smoke", r)
-	return shell.Effect(wf.KeyWith("finish-smoke", wf.Template("{epic}"), wf.Template("{invocationId}"), fmt.Sprintf("%x", sha256.Sum256([]byte(text)))[:12]),
-		shell.RunWith("bash", "-c", suiteReceiptScript, "finish-smoke", effectRecordPath(FinishBuildPath)).
-			WithStdin(base64.StdEncoding.EncodeToString([]byte(text))).InTemplate(wf.Template("{integrationWorktree}")))
+	return finishFact("finish-smoke", "smoke", finishOutput("smoke", r))
 }
 
-// finishSmokeUnchecked records at FinishBuildPath that a configured smoke
-// was not checked, and why; readiness reads it as not ready.
 func finishSmokeUnchecked(why string) wf.Effect {
-	text := "smoke unchecked: " + why
-	return shell.Effect(wf.KeyWith("finish-smoke", wf.Template("{epic}"), wf.Template("{invocationId}"), fmt.Sprintf("%x", sha256.Sum256([]byte(text)))[:12]),
-		shell.RunWith("bash", "-c", suiteReceiptScript, "finish-smoke", effectRecordPath(FinishBuildPath)).
-			WithStdin(base64.StdEncoding.EncodeToString([]byte(text))).InTemplate(wf.Template("{integrationWorktree}")))
+	return finishFact("finish-smoke", "smoke", "smoke unchecked: "+why)
 }
 
 // finishSmokeFixBead files the n-th red finish check's fix bead for the smoke
@@ -222,11 +312,30 @@ func codeFixIssue(key wf.Key, issue bd.Issue) wf.ExternalEffect {
 		WithTemplateArg(wf.Template("sp:{epic}"), "issue", "Labels", "0")
 }
 
-// FinishBuildRed reads the finish build fact (FinishBuildPath's text): the
-// reason the run is not ready when the last finish build was red, "" when it
-// was green or never ran.
+// FinishBuildRed reads the current or legacy finish record and returns the
+// reasons any red or unchecked finish checks make the run incomplete.
 func FinishBuildRed(fact string) string {
+	var checks struct{ Build, Smoke string }
+	if strings.HasPrefix(strings.TrimSpace(fact), "{") {
+		if err := json.Unmarshal([]byte(fact), &checks); err != nil {
+			return "the finish check record could not be read (" + FinishBuildPath + ")"
+		}
+		var reasons []string
+		for _, check := range []string{checks.Build, checks.Smoke} {
+			if reason := finishCheckRed(check); reason != "" {
+				reasons = append(reasons, reason)
+			}
+		}
+		return strings.Join(reasons, ". ")
+	}
+	return finishCheckRed(fact)
+}
+
+func finishCheckRed(fact string) string {
 	first, _, _ := strings.Cut(strings.TrimSpace(fact), "\n")
+	if why, ok := strings.CutPrefix(first, "build-command unchecked: "); ok {
+		return "the build command was not checked at finish: " + why + " (" + FinishBuildPath + ")"
+	}
 	if why, ok := strings.CutPrefix(first, "smoke unchecked: "); ok {
 		return "the design's smoke command was not checked at finish: " + why + " (" + FinishBuildPath + ")"
 	}

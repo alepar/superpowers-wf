@@ -62,7 +62,7 @@ func TestCodeLintsAndRenders(t *testing.T) {
 		}
 	}
 	slices.Sort(terms)
-	want := []string{"CodeBlocked", "CodeBudget", "CodeDrained", "CodeOutage", "CodeStalled"}
+	want := []string{"CodeBlocked", "CodeBudget", "CodeConflictUnresolved", "CodeDrained", "CodeOutage", "CodeStalled"}
 	if !slices.Equal(terms, want) {
 		t.Errorf("terminals %v, want %v", terms, want)
 	}
@@ -265,7 +265,7 @@ func TestReduceRound(t *testing.T) {
 		seen[r.want] = true
 	}
 	for _, r := range codeRounds {
-		if !seen[r] && r != roundPartial { // RoundEnd's, from a blocked round (partialRound)
+		if !seen[r] && r != roundPartial && r != roundRequirementConflict { // RoundEnd's, from a blocked round (partialRound)
 			t.Errorf("no row produces %q", r)
 		}
 	}
@@ -283,8 +283,8 @@ func TestRoundEndUnavailableBacksOffThenOutage(t *testing.T) {
 	requireCheckedSnapshot(t, v, "OutageSnapshot", "CodeOutage")
 	for name, obs := range map[string]string{"RootState": "bd.show", "RoundEnd": "bd.epic_close_eligible"} {
 		s := findState(t, v, name)
-		// RoundEnd also observes the findings ledger (the task-fix dispute write).
-		if want := map[string]int{"RootState": 1, "RoundEnd": 2}[name]; len(s.Observes) != want || !strings.HasPrefix(s.Observes[0], obs) {
+		// RoundEnd also observes the findings ledger and the conflict producer history.
+		if want := map[string]int{"RootState": 1, "RoundEnd": 3}[name]; len(s.Observes) != want || !strings.HasPrefix(s.Observes[0], obs) {
 			t.Errorf("%s observes %v, want %d starting with %s", name, s.Observes, want, obs)
 		}
 		if s.Retry == nil {
@@ -327,11 +327,15 @@ type (
 func codeHarness(deferSweep bool) *wf.Def { return codeHarnessOwner(deferSweep, "caller") }
 
 func codeHarnessOwner(deferSweep bool, owner string, requireObligation ...bool) *wf.Def {
-	h := wf.New("code-harness")
 	code := Code()
 	if len(requireObligation) != 0 {
 		code = buildCode(requireObligation[0])
 	}
+	return codeHarnessChild(deferSweep, owner, code)
+}
+
+func codeHarnessChild(deferSweep bool, owner string, code wf.Child[CodeInput, CodeResult]) *wf.Def {
+	h := wf.New("code-harness")
 	epic, worktree, tag, ledger := h.Param("epic"), h.Param("worktree"), h.Param("runTag"), h.Param("ledger")
 	h.Param("slug")
 	h.Param("integrationWorktree")
@@ -351,6 +355,7 @@ func codeHarnessOwner(deferSweep bool, owner string, requireObligation ...bool) 
 		wf.OnExit[CodeBudget](sub.To(end(b), "budget")),
 		wf.OnExit[CodeOutage](sub.To(end(o), "outage")),
 		wf.OnExit[CodeBlocked](sub.To(end(bl), "blocked")),
+		wf.OnExit[CodeConflictUnresolved](sub.To(end(bl), "requirement conflict unresolved")),
 		wf.OnExit[CodeStalled](sub.To(end(st), "stalled")),
 	)
 	return h
@@ -537,8 +542,9 @@ func (files codeSnapshotFiles) read(d wf.ObservationDesc) (json.RawMessage, bool
 // open beads whose blockers are closed and nobody claimed, close-eligible
 // lists the epic once nothing is open, and applying bd.close closes a bead.
 type tracker struct {
-	beads  []trackedBead
-	closed map[string]bool
+	extraRead func(wf.ObservationDesc) (json.RawMessage, bool)
+	beads     []trackedBead
+	closed    map[string]bool
 	// blockerFor holds each task a blocker bead was filed for; with
 	// blockersHold set, as in the real tracker, the blocker keeps it out of bd
 	// ready (opt-in: other tests script a blocked task being offered again).
@@ -597,6 +603,17 @@ func newTracker(w *wftest.World, beads ...trackedBead) *tracker {
 		wftest.Set(w, bd.Show(b.ID), bd.Issue{ID: b.ID, Title: "Task " + b.ID, Description: "Body of " + b.ID, Status: bd.Open})
 	}
 	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		if tr.extraRead != nil {
+			if raw, ok := tr.extraRead(d); ok {
+				return raw, true
+			}
+		}
+		if isArgvRead(d, finishConflictProducersScript) {
+			// These tracker fixtures do not carry a producer hold unless a
+			// test supplies it explicitly through extraRead.
+			raw, _ := json.Marshal(shell.Result{})
+			return raw, true
+		}
 		if raw, ok := tr.files.read(d); ok {
 			return raw, true
 		}

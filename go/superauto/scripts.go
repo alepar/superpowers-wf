@@ -157,7 +157,7 @@ func (e AmendExit) String() string {
 var AmendCheck = Script[AmendExit]{
 	Name: "amend-check", Source: design + "amend-check", Exit: "AmendExit",
 	Argv:  argv("super-design", "amend-check"),
-	Usage: "--loop code|design --amend FILE --ledger FILE [--open FILE] [--sweeps IDS] [--closed LIST] --specs SPEC... [--base REV]",
+	Usage: "--loop code|design|requirement-conflict --amend FILE --ledger FILE [--open FILE] [--conflict ID] [--sweeps IDS] [--closed LIST] --specs SPEC... [--base REV]",
 	Codes: []AmendExit{AmendOK, AmendBadInput, AmendRejected},
 }
 

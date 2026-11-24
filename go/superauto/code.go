@@ -48,10 +48,11 @@ type TaskStatus string
 
 // The task statuses.
 const (
-	TaskMergedStatus        TaskStatus = "merged"
-	TaskAlreadyMergedStatus TaskStatus = "already-merged"
-	TaskBlockedStatus       TaskStatus = "blocked"
-	TaskQuarantinedStatus   TaskStatus = "quarantined"
+	TaskMergedStatus              TaskStatus = "merged"
+	TaskAlreadyMergedStatus       TaskStatus = "already-merged"
+	TaskBlockedStatus             TaskStatus = "blocked"
+	TaskRequirementConflictStatus TaskStatus = "requirement-conflict"
+	TaskQuarantinedStatus         TaskStatus = "quarantined"
 	// TaskClosedElsewhereStatus is a task whose bead was closed outside the
 	// run (another agent, a human) and whose accepted head was already on the
 	// integration branch: done without this run's merge. A close whose work is
@@ -60,7 +61,7 @@ const (
 )
 
 // TaskStatuses lists every TaskStatus.
-var TaskStatuses = []TaskStatus{TaskMergedStatus, TaskAlreadyMergedStatus, TaskBlockedStatus, TaskQuarantinedStatus, TaskClosedElsewhereStatus}
+var TaskStatuses = []TaskStatus{TaskMergedStatus, TaskAlreadyMergedStatus, TaskBlockedStatus, TaskQuarantinedStatus, TaskClosedElsewhereStatus, TaskRequirementConflictStatus}
 
 // TaskResult is the typed result of one task instance, keyed by TaskItem.ID in
 // the Map's join result.
@@ -71,7 +72,8 @@ type TaskResult struct {
 	Review TaskLandingReview `json:"review,omitzero"`
 	// Fix findings travel in the existing Disputes field so old task
 	// results can be adopted. Each record can identify unfinished work.
-	Disputes []codeDispute `json:"disputes,omitempty"`
+	Disputes            []codeDispute        `json:"disputes,omitempty"`
+	RequirementConflict *requirementConflict `json:"requirementConflict,omitempty"`
 }
 
 // codeRound is how a super-code round ended (the stop-reason computation).
@@ -87,7 +89,8 @@ const (
 	roundNullOutage codeRound = "null-outage" // the third such round, most of its dispatches null: outage
 	// roundPartial is a blocked round after at least one task landed: the run
 	// parks what is left and carries on to Finish (fix-loop-depth.md §7).
-	roundPartial codeRound = "partial"
+	roundPartial             codeRound = "partial"
+	roundRequirementConflict codeRound = "requirement-conflict"
 )
 
 // externalChangeAnswer is a person's answer to tasks changed outside the run.
@@ -98,7 +101,7 @@ const (
 	externalReopenAns externalChangeAnswer = "reopen"
 )
 
-var codeRounds = []codeRound{roundProgress, roundDrained, roundBlocked, roundNoProgress, roundBudget, roundNullRetry, roundNullOutage, roundPartial}
+var codeRounds = []codeRound{roundProgress, roundDrained, roundBlocked, roundNoProgress, roundBudget, roundNullRetry, roundNullOutage, roundPartial, roundRequirementConflict}
 
 // nullRetryRounds is the bounded null-retry of coordinator-workflow.md: a
 // round with no forward progress that swallowed a null is retried up to two
@@ -134,6 +137,7 @@ func isNull(in wf.Instance[TaskResult]) bool {
 // (a lease expiry, say) is no-progress and stalls at once.
 func reduceRound(j wf.MapResult[string, TaskResult], rootEligible bool, nullRounds int) codeRound {
 	allStuck, progress, nulls := true, false, 0
+	conflict := false
 	for _, in := range j.Items {
 		if in.BudgetStopped {
 			return roundBudget
@@ -148,6 +152,8 @@ func reduceRound(j wf.MapResult[string, TaskResult], rootEligible bool, nullRoun
 		case TaskMergedStatus, TaskAlreadyMergedStatus, TaskClosedElsewhereStatus:
 			progress = true
 		case TaskBlockedStatus, TaskQuarantinedStatus:
+		case TaskRequirementConflictStatus:
+			conflict = in.Result.RequirementConflict != nil || conflict
 		default:
 			allStuck = false
 		}
@@ -159,6 +165,8 @@ func reduceRound(j wf.MapResult[string, TaskResult], rootEligible bool, nullRoun
 		allStuck = false
 	}
 	switch {
+	case conflict:
+		return roundRequirementConflict
 	case progress:
 		return roundProgress
 	case len(j.Items) == 0 && j.SourceError == "" && rootEligible:
@@ -411,6 +419,10 @@ var codeObligations = map[string]string{
 func Code() wf.Child[CodeInput, CodeResult] { return buildCode(false) }
 
 func buildCode(requireObligation bool) wf.Child[CodeInput, CodeResult] {
+	return buildCodeWithRedesign(requireObligation, Redesign())
+}
+
+func buildCodeWithRedesign(requireObligation bool, redesign wf.Child[RedesignInput, RedesignResult]) wf.Child[CodeInput, CodeResult] {
 	d := wf.New("super-code")
 	suite := d.Param(SuiteParam)
 	build := d.Param(BuildParam)
@@ -487,6 +499,7 @@ func buildCode(requireObligation bool) wf.Child[CodeInput, CodeResult] {
 		wf.FromObservation(readyTasks),
 		func(i TaskItem) string { return i.ID },
 		buildTask(requireObligation))
+	producerHistory := conflictHistoryObservation()
 	var roundEnd *wf.Compute[RoundEnd, codeRoundOut]
 	roundEnd = wf.NewCompute[RoundEnd](d, func(c wf.Ctx) (codeRoundOut, error) {
 		// Reduction of the join result by reduceRound. "No open work" is the
@@ -523,7 +536,7 @@ func buildCode(requireObligation bool) wf.Child[CodeInput, CodeResult] {
 		out.Evidence = snap.Evidence
 		return out, nil
 	})
-	roundEnd.Observes(bd.CloseEligible("{epic}"), ledgerObservation())
+	roundEnd.Observes(bd.CloseEligible("{epic}"), ledgerObservation(), producerHistory)
 
 	plan := wf.NewCompute[Finish](d, func(c wf.Ctx) (codePlan, error) {
 		return codePlan{Sweep: !wf.InputOf[CodeInput](c).DeferSweep}, nil
@@ -659,6 +672,8 @@ func buildCode(requireObligation bool) wf.Child[CodeInput, CodeResult] {
 	// Every yield carries the same facts: the ledger ref and the tallies from
 	// RoundEnd, the stop reason, and (when the final review ran) its ref and
 	// verdict.
+	var resolveConflict *wf.Compute[ResolveRequirementConflict, conflictDecision]
+	var conflictHold *wf.Compute[CodeRequirementConflictHold, string]
 	result := func(o CodeOutcome) func(wf.Ctx) CodeResult {
 		return func(c wf.Ctx) CodeResult {
 			tally := wf.ComputedOf(c, roundEnd)
@@ -691,7 +706,7 @@ func buildCode(requireObligation bool) wf.Child[CodeInput, CodeResult] {
 			if ledgerPath != "" {
 				ledgerPath = inRecords(ledgerPath)
 			}
-			return CodeResult{
+			out := CodeResult{
 				Outcome:       o,
 				Ledger:        wf.Ref[CodeLedger]{Path: ledgerPath},
 				Counts:        codeCounts(tally, string(o)),
@@ -705,6 +720,21 @@ func buildCode(requireObligation bool) wf.Child[CodeInput, CodeResult] {
 				InvocationID:  wf.InputOf[CodeInput](c).InvocationID,
 				EpicID:        wf.InputOf[CodeInput](c).EpicID,
 			}
+			if o == CodeConflictUnresolvedOutcome {
+				out.ConflictSummary = describeRequirementConflicts(roundRequirementConflicts(wf.Joined(c, taskMap)))
+				if held := wf.ComputedOf(c, conflictHold); held != "" {
+					out.ConflictSummary = held
+				}
+
+				if resolved := wf.ComputedOf(c, resolveConflict); resolved.Problem != "" {
+					out.ConflictSummary += "\n" + resolved.Problem
+				}
+				if strings.TrimSpace(out.ConflictSummary) == "" {
+					out.ConflictSummary = "Verify the pending requirement conflict before issuing affected work."
+				}
+			}
+			return out
+
 		}
 	}
 	drainedT := wf.NewTerminal[CodeDrained](d, wf.Success)
@@ -717,6 +747,9 @@ func buildCode(requireObligation bool) wf.Child[CodeInput, CodeResult] {
 	wf.Yield(blockedT, result(CodeBlockedOutcome))
 	stalledT := wf.NewTerminal[CodeStalled](d, wf.Stalled)
 	wf.Yield(stalledT, result(CodeStalledOutcome))
+	conflictT := wf.NewTerminal[CodeConflictUnresolved](d, wf.Stopped)
+	wf.Yield(conflictT, result(CodeConflictUnresolvedOutcome))
+	conflict := codeSnapshotBefore[RequirementConflictSnapshot](d, conflictT, outageT, result(CodeConflictUnresolvedOutcome))
 
 	drained := codeSnapshotBefore[DrainedSnapshot](d, drainedT, outageT, result(CodeDrainedOutcome))
 	budget := codeSnapshotBefore[BudgetSnapshot](d, budgetT, outageT, result(CodeBudgetOutcome))
@@ -771,7 +804,18 @@ func buildCode(requireObligation bool) wf.Child[CodeInput, CodeResult] {
 	}).Observes(repairTree)
 	// The finish build gate (spw-x5r C) sits between the round loop and
 	// Finish: a red build goes back to the round with a fix bead.
-	finishBuild, finishBuildReds := wireFinishBuild(d, build, plan, repair)
+	producerWait := finishConflictProducers()
+	finishBuild, finishBuildReds := wireFinishBuild(d, build, plan, repair, finishProducerReadiness{
+		observes:        []wf.Reader{producerWait},
+		onRecordFailure: blocked,
+		waiting: func(c wf.Ctx, check string) ([]string, error) {
+			read, err := wf.Observed(c, producerWait)
+			if err != nil {
+				return nil, err
+			}
+			return waitingConflictProducers(read, check)
+		},
+	})
 	externalRecord := wf.NewCommand[ExternalRecord](d, externalRepairArgv("record")...).In("{integrationWorktree}")
 	externalReopen := wf.NewCommand[ExternalReopen](d, externalRepairArgv("person")...).In("{integrationWorktree}")
 	externalAnswers := wf.NewEnum(d, "external-change", externalLeave, externalReopenAns)
@@ -784,7 +828,26 @@ func buildCode(requireObligation bool) wf.Child[CodeInput, CodeResult] {
 		wf.On(DigestOK, ledger.To(launch.Cmd, "ledger read (missing ledger is an observation, not an error)")),
 		wf.On(DigestBadInput, ledger.To(blocked, "bad ledger argument").Ends(endsBadInput)),
 	)
-	launch.Route(wf.On(MarkerOK, launch.To(closeReady.Cmd, "marker registered").Optional().With(launchLedgerEffect())))
+	conflictHold = wf.NewCompute[CodeRequirementConflictHold](d, func(c wf.Ctx) (string, error) {
+		read, err := wf.Observed(c, producerHistory)
+		if err != nil {
+			return "Requirement conflict history is unavailable. Verify the pending decision before issuing affected work.", nil
+		}
+		return pendingConflictReason(wf.InputOf[CodeInput](c).EpicID, read), nil
+	}).Observes(producerHistory)
+	launch.Route(wf.On(MarkerOK, launch.To(conflictHold, "marker registered").Optional().With(launchLedgerEffect())))
+	probeOpen := conflictHold.To(closeReady.Cmd, "no pending requirement conflict")
+	probeHeld := conflictHold.To(conflict, "requirement conflict holds affected work on re-entry").Ends(endsBlocked)
+	historyFault := conflictHold.To(conflict, "pending requirement conflict history could not be verified").Ends(endsEnvironment)
+	conflictHold.Retry(wf.Attempts(1, historyFault).
+		OnClass(wf.Unavailable, conflictHold.To(conflict, "pending requirement conflict history is unavailable").Ends(endsEnvironment)).
+		OnClass(wf.Blocked, conflictHold.To(conflict, "pending requirement conflict history read was blocked").Ends(endsEnvironment)))
+	conflictHold.Route(func(hold string, _ wf.Ctx) wf.Edge[CodeRequirementConflictHold] {
+		if hold != "" {
+			return probeHeld
+		}
+		return probeOpen
+	}, probeOpen, probeHeld)
 
 	// Helper closure pass, then the root check: a closed root ends the run as
 	// drained without a sweep (nothing left to sweep).
@@ -1022,7 +1085,194 @@ func buildCode(requireObligation bool) wf.Child[CodeInput, CodeResult] {
 		wf.On(parkSetAside, parkGate.To(parkTasks, "set aside: park the rest")),
 		wf.On(parkDirection, parkGate.To(blocked, "a person gives direction: stop blocked").Ends(endsBlocked)),
 	)
+
+	conflictTree := shell.Observe(shell.Run("bash", "-c", gateTreeScript, "graph-gate-tree", "{epic}",
+		"{"+HostOSParam+"}", "{"+HostArchParam+"}", "{"+NetworkParam+"}", "{"+DevicesParam+"}").In("{integrationWorktree}"))
+	sources := conflictSourcesObservation()
+	resolveConflict = wf.NewCompute[ResolveRequirementConflict](d, func(c wf.Ctx) (conflictDecision, error) {
+		reports := roundRequirementConflicts(wf.Joined(c, taskMap))
+		read, err := wf.Observed(c, sources)
+		if err != nil {
+			return conflictDecision{Reports: reports, Problem: err.Error()}, nil
+		}
+		decision, err := resolveConflictDecision(wf.InputOf[CodeInput](c).EpicID, reports, read)
+		if err == nil {
+			var tree gateTree
+			tree, err = readGateTree(c, conflictTree)
+			if err == nil {
+				err = checkConflictGraph(decision, tree)
+			}
+		}
+		if err != nil {
+			decision.Problem = err.Error()
+			decision.Disposition = "unresolved"
+		}
+		return decision, nil
+	}).Observes(sources, conflictTree)
+	conflictRecord := wf.NewArtifact[conflictCheckpointRecord](resolveConflict, "requirement-conflict", inRecords(conflictCheckpointPath))
+	conflictAnswers := wf.NewEnum(d, "requirement-conflict-decision", conflictOrdinary, conflictDirection)
+	askConflict := wf.NewGate[RequirementConflictDecision, conflictAnswer](d,
+		"Read the recorded guarantees and worked case. Choose ordinary to preserve both guarantees under ordinary supported conditions and record the exceptional limitation, or direction to stop with acceptance open.",
+		conflictAnswers, wf.Reserved).Presents(conflictRecord)
+	amendConflict := wf.NewSub[AmendRequirementConflict](d, redesign, func(c wf.Ctx) RedesignInput {
+		in := wf.InputOf[CodeInput](c)
+		decision := wf.ComputedOf(c, resolveConflict)
+		return RedesignInput{Loop: LoopRequirementConflict, Cycle: 1, EpicID: in.EpicID,
+			Spec: wf.Ref[Spec]{Path: inWorktree(SpecPath)}, Findings: wf.Ref[FindingsLedger]{Path: inRecords(strings.ReplaceAll(FindingsLedgerPath, "{loop}", "design"))},
+			Run: wf.Ref[RunMD]{Path: inRecords(RunMDPath)}, Options: in.Options, IntegrationWorktree: in.WorktreePath, Conflict: &decision.Amendment}
+	})
+	amendmentStarted := func(decision conflictDecision) wf.Effect {
+		decision.Disposition = "started"
+		return conflictDecisionEffect(decision, "started")
+	}
+	pinConflict := wf.NewCompute[PinRequirementConflict](d, func(c wf.Ctx) (conflictDecision, error) {
+		decision := wf.ComputedOf(c, resolveConflict)
+		switch {
+		case decision.Disposition == "amend":
+			decision.SelectedBy = "design provenance"
+		case wf.OptionsOf(c, wf.Options[Options](d)).Autonomous:
+			decision.SelectedBy = "unattended ordinary conditions"
+		default:
+			decision.SelectedBy = "person"
+		}
+		return decision, nil
+	})
+	startAmend := pinConflict.To(amendConflict, "one scoped conflict amendment")
+	pinFailed := pinConflict.To(conflict, "amendment budget could not be retained")
+	pinConflict.Route(func(decision conflictDecision, c wf.Ctx) wf.Edge[PinRequirementConflict] {
+		effects := []wf.Effect{amendmentStarted(decision)}
+		effects = append(effects, conflictLandingEffectsForDecision(decision, wf.Joined(c, taskMap))...)
+		return startAmend.With(effects...)
+	}, startAmend.With(amendmentStarted(conflictDecision{Amendment: ConflictAmendment{ID: "{conflictId}"}}),
+		conflictRecordEffect(conflictLandingsPath, "{producerLanding}", conflictLanding{})))
+	pinConflict.Retry(wf.Attempts(1, pinFailed).OnClass(wf.Blocked, pinConflict.To(conflict, "amendment budget record blocked")))
+	toScope := resolveConflict.To(pinConflict, "use the scoped conflict amendment")
+	toPerson := resolveConflict.To(askConflict, "requirement conflict needs a person decision")
+	toUnresolved := resolveConflict.To(conflict, "requirement conflict evidence unavailable or amendment already used")
+	resolveConflict.Route(func(decision conflictDecision, c wf.Ctx) wf.Edge[ResolveRequirementConflict] {
+		switch decision.Disposition {
+		case "amend", "decide":
+			if decision.Disposition == "decide" && !wf.OptionsOf(c, wf.Options[Options](d)).Autonomous {
+				return toPerson.With(writeConflictCheckpoint(decision))
+			}
+			return toScope
+		default:
+			return toUnresolved
+		}
+	}, toScope,
+		toPerson.With(writeConflictCheckpoint(conflictDecision{Amendment: ConflictAmendment{ID: "{conflictId}"}})), toUnresolved)
+	resolveConflict.Retry(wf.Attempts(1, toUnresolved).OnClass(wf.Blocked, resolveConflict.To(conflict, "conflict checkpoint write blocked")).OnClass(wf.Unavailable, resolveConflict.To(conflict, "conflict source read unavailable")))
+	recordDirection := wf.NewCompute[RecordRequirementConflictDirection](d, func(c wf.Ctx) (conflictDecision, error) {
+		decision := wf.ComputedOf(c, resolveConflict)
+		decision.Disposition = "direction"
+		decision.SelectedBy = "person"
+		return decision, nil
+	})
+	directed := recordDirection.To(conflict, "person requested direction with acceptance open")
+	recordDirection.Route(func(decision conflictDecision, _ wf.Ctx) wf.Edge[RecordRequirementConflictDirection] {
+		return directed.With(conflictDecisionEffect(decision, "direction"))
+	}, directed.With(conflictDecisionEffect(conflictDecision{Amendment: ConflictAmendment{ID: "{conflictId}"}}, "direction")))
+	recordDirection.Retry(wf.Attempts(1, recordDirection.To(conflict, "could not record the request for direction")).
+		OnClass(wf.Blocked, recordDirection.To(conflict, "request for direction record blocked")))
+	personAmend := askConflict.To(pinConflict, "person selected the ordinary conditions reading")
+	askConflict.Answers(
+		wf.On(conflictOrdinary, personAmend),
+		wf.On(conflictDirection, askConflict.To(recordDirection, "person requested direction")),
+	)
+	resumedConflict := wf.NewCompute[ResumeAfterRequirementConflict](d, func(c wf.Ctx) (conflictDecision, error) {
+		decision := wf.ComputedOf(c, pinConflict)
+		verified := wf.ChildResult(c, amendConflict)
+		decision.Head = verified.Head
+		if verified.ConflictVerified && verified.Base == decision.Base && fullCommitSHA.MatchString(verified.Head) && verified.Head != verified.Base {
+			decision.Disposition = "verified"
+		} else {
+			decision.Disposition = "unresolved"
+		}
+		return decision, nil
+	})
+	amendConflict.Exits(
+		wf.OnExit[RedesignApplied](amendConflict.To(resumedConflict, "scoped amendment returned: require its verification receipt")),
+		wf.OnExit[RedesignAborted](amendConflict.To(resumedConflict, "scoped amendment was aborted")),
+		wf.OnExit[RedesignThrash](amendConflict.To(resumedConflict, "scope did not settle")),
+		wf.OnExit[RedesignUnfiled](amendConflict.To(resumedConflict, "scoped amendment not accepted")),
+	)
+	amendConflict.Retry(wf.Attempts(1, amendConflict.To(conflict, "scoped amendment could not be dispatched")).
+		OnClass(wf.Unavailable, amendConflict.To(conflict, "scoped amendment unavailable")).
+		OnClass(wf.Blocked, amendConflict.To(conflict, "scoped amendment blocked")))
+
+	rederive := wf.NewAgent[RederiveConflictTasks, conflictBriefs](d).Dispatch(wf.ModelTier(wf.TierStrong))
+	rewired := wf.NewCompute[ConflictTasksRewired](d, func(c wf.Ctx) (conflictDecision, error) {
+		if outcome := wf.EdgeOutcome(c); outcome.Failed() {
+			return conflictDecision{}, fmt.Errorf("persist revised conflict briefs: %s", edgeError(outcome))
+		}
+		if err := checkObservedConflictGraph(c, conflictTree); err != nil {
+			return conflictDecision{}, err
+		}
+		return followConflictReplacements(wf.ComputedOf(c, resumedConflict), wf.OutputOf(c, rederive)), nil
+	}).Observes(conflictTree)
+	planned := resumedConflict.To(rederive, "verified requirements: re-derive the affected task briefs")
+	unresolved := resumedConflict.To(conflict, "no matching positive conflict verification").Optional()
+	resumedConflict.Route(func(decision conflictDecision, _ wf.Ctx) wf.Edge[ResumeAfterRequirementConflict] {
+		if decision.Disposition == "verified" {
+			return planned
+		}
+		return unresolved.With(conflictDecisionEffect(decision, "settled"))
+	}, planned, unresolved.With(conflictDecisionEffect(conflictDecision{Amendment: ConflictAmendment{ID: "{conflictId}"}}, "settled")))
+	resumedConflict.Retry(wf.Attempts(1, unresolved).OnClass(wf.Blocked, unresolved).OnClass(wf.Unavailable, unresolved))
+
+	briefsFailed := rederive.To(conflict, "revised task briefs unavailable")
+	briefExample := conflictBriefs{Revision: checkExampleHead, Tasks: []conflictTaskBrief{{Task: "E1.1", Description: "Implement the verified requirements under ordinary conditions"}}}
+	briefExampleDecision := wf.ExampleComputedOf(resumedConflict, conflictDecision{Head: checkExampleHead, Amendment: ConflictAmendment{AffectedTasks: []string{"E1.1"}}})
+	briefExampleTree := wf.ExampleObserved(conflictTree, shell.Result{Stdout: `{"root":"E1","os":"linux","arch":"amd64","network":"available","tree":[{"id":"E1","issue_type":"epic","status":"open"},{"id":"E1.1","issue_type":"task","status":"open","parent":"E1"}]}`})
+	rederive.Spec(tieredPromptFile(stateOf(d, "RederiveConflictTasks"), SkillPrompt("super-code/rederive-conflict-tasks-prompt.md"),
+		wf.Out(resumedConflict), wf.ChildInput()),
+		wf.Attempts(2, briefsFailed).OnClass(wf.Unavailable, briefsFailed).OnClass(wf.Blocked, briefsFailed),
+		wf.Checkf("requirement-conflict-revised-briefs", func(o conflictBriefs, c wf.Ctx) error {
+			tree, err := readGateTree(c, conflictTree)
+			if err != nil {
+				return err
+			}
+			return checkConflictBriefs(o, wf.ComputedOf(c, resumedConflict), tree)
+		}).Observes(conflictTree).
+			Accepts(briefExample, briefExampleDecision, briefExampleTree).
+			Refuses(conflictBriefs{Revision: checkExampleBase}, "conflict briefs must use verified revision "+checkExampleHead, briefExampleDecision, briefExampleTree))
+	applyBriefs := rederive.To(rewired, "revised affected briefs accepted")
+	rederive.Route(func(o conflictBriefs, c wf.Ctx) wf.Edge[RederiveConflictTasks] {
+		decision := wf.ComputedOf(c, resumedConflict)
+		return applyBriefs.With(conflictTaskBriefEffects(decision.Amendment.ID, o.Revision, o)...)
+	}, applyBriefs.With(conflictTaskBriefEffects("{conflictId}", "{revision}", conflictBriefs{
+		Tasks: []conflictTaskBrief{{Task: "{task}", Replacement: "{replacement}", WaitsFor: []string{"{prerequisite}"}, RemovePrerequisites: []string{"{obsolete}"}}},
+	})...))
+	finishDependenciesChecked := wf.NewCompute[ConflictFinishDependenciesChecked](d, func(c wf.Ctx) (conflictDecision, error) {
+		if err := checkObservedConflictGraph(c, conflictTree); err != nil {
+			return conflictDecision{}, err
+		}
+		return wf.ComputedOf(c, rewired), nil
+	}).Observes(conflictTree)
+	checkFinishDependencies := rewired.To(finishDependenciesChecked, GraphGateSoundLabel)
+	rewireFailed := rewired.To(conflict, "revised briefs could not be verified")
+	declaredRepair := bd.DepAdd(wf.KeyOf("requirement-conflict-finish-producer", "{conflictId}", "{repair}", "{producer}"), "{repair}", "{producer}", "finish producer").
+		WithTemplateArg(wf.Template("{repair}"), "dependent").
+		WithTemplateArg(wf.Template("{producer}"), "blocker")
+	rewired.Route(func(decision conflictDecision, c wf.Ctx) wf.Edge[ConflictTasksRewired] {
+		tree, err := readGateTree(c, conflictTree)
+		if err != nil {
+			return rewireFailed
+		}
+		return checkFinishDependencies.With(conflictRepairDependencies(tree, decision)...)
+	}, rewireFailed, checkFinishDependencies.With(declaredRepair))
+	rewired.Retry(wf.Attempts(1, rewireFailed).OnClass(wf.Unavailable, rewireFailed).OnClass(wf.Blocked, rewireFailed))
+	resume := finishDependenciesChecked.To(closeReady.Cmd, GraphGateSoundLabel)
+	finishDependenciesChecked.Route(func(decision conflictDecision, _ wf.Ctx) wf.Edge[ConflictFinishDependenciesChecked] {
+		return resume.With(conflictDecisionEffect(decision, "settled"))
+	}, resume.With(conflictDecisionEffect(conflictDecision{Amendment: ConflictAmendment{ID: "{conflictId}"}}, "settled")))
+	finishDependenciesFailed := finishDependenciesChecked.To(conflict, "finish dependencies could not be verified")
+	finishDependenciesChecked.Retry(wf.Attempts(1, finishDependenciesFailed).
+		OnClass(wf.Unavailable, finishDependenciesChecked.To(conflict, "finish dependency graph unavailable")).
+		OnClass(wf.Blocked, finishDependenciesChecked.To(conflict, "verified conflict could not be recorded")))
+
 	wf.RouteValue(roundSnapshot, rounds,
+		wf.On(roundRequirementConflict, roundSnapshot.To(resolveConflict, "requirement conflict snapshot persisted")),
 		wf.On(roundProgress, roundSnapshot.To(wireRoundSuite(d, suite, repair, stalled), "progress snapshot persisted")),
 		wf.On(roundDrained, roundSnapshot.To(finishBuild, "drained snapshot persisted")),
 		wf.On(roundBlocked, roundSnapshot.To(refixPlan, "blocked snapshot persisted: landed in an earlier launch?")),
@@ -1070,8 +1320,22 @@ func buildCode(requireObligation bool) wf.Child[CodeInput, CodeResult] {
 		wf.PolicyAnswer(parkGate, parkSetAside, autonomous).
 			Park("blocked and stranded tasks parked; the report lists them"),
 	))
+
+	landingEffects := func(c wf.Ctx) []wf.Effect {
+		history, err := wf.Observed(c, producerHistory)
+		if err != nil || history.Exit != 0 {
+			return nil
+		}
+		effects, _ := conflictLandingEffects(history.Stdout, wf.InputOf[CodeInput](c).EpicID, wf.Joined(c, taskMap))
+		return effects
+	}
+	progressSnapshot := roundEnd.To(roundSnapshot, "progress").Optional().With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc(), progressRounds.Inc())
+	conflictSnapshot := roundEnd.To(roundSnapshot, "requirement conflict").Optional().With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc())
+	// A landing receipt is retained before Finish can consult the producer.
+	landingCandidate := conflictRecordEffect(conflictLandingsPath, "{landingKey}", conflictLanding{})
 	roundEnd.RouteCases(wf.Cases(func(o codeRoundOut) codeRound { return o.Round }, rounds,
-		wf.On(roundProgress, roundEnd.To(roundSnapshot, "progress").Optional().With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc(), progressRounds.Inc())),
+		wf.OnRoute(roundRequirementConflict, func(c wf.Ctx) wf.Edge[RoundEnd] { return conflictSnapshot.With(landingEffects(c)...) }, conflictSnapshot, conflictSnapshot.With(landingCandidate)),
+		wf.OnRoute(roundProgress, func(c wf.Ctx) wf.Edge[RoundEnd] { return progressSnapshot.With(landingEffects(c)...) }, progressSnapshot, progressSnapshot.With(landingCandidate)),
 		wf.On(roundDrained, roundEnd.To(roundSnapshot, "ready drained").Optional().With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc())),
 		wf.On(roundBlocked, roundEnd.To(roundSnapshot, "only blocked work remains").Optional().With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc(), taskWorktreeSweep())),
 		wf.On(roundPartial, roundEnd.To(roundSnapshot, "only blocked work remains after some landed").Optional().With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc(), taskWorktreeSweep())),
@@ -1396,6 +1660,7 @@ type (
 		Verdict             codeTriage           `json:"verdict" enum:"RESOLVE,ESCALATE"`
 		Detail              string               `json:"detail"`
 		CoverageDisposition *coverageDisposition `json:"coverageDisposition,omitempty"`
+		RequirementConflict *requirementConflict `json:"requirementConflict,omitempty"`
 	}
 	// codeBriefOut is the bead the implementer works from.
 	codeBriefOut struct {
@@ -1895,6 +2160,14 @@ func buildTask(requireObligation bool) wf.Child[TaskItem, TaskResult] {
 	wf.Yield(blockedT, func(c wf.Ctx) TaskResult {
 		return TaskResult{Status: TaskBlockedStatus, Head: wf.OutputOf(c, impl).Head, Disputes: wf.OutputOf(c, fix).taskFixFindings(wf.ComputedOf(c, brief), wf.OutputOf(c, review))}
 	})
+	// A conflict delivers typed evidence to the Map. Its domain status keeps it
+	// outside the set of landed tasks.
+	conflictT := wf.NewTerminal[TaskRequirementConflict](d, wf.Success)
+	wf.Yield(conflictT, func(c wf.Ctx) TaskResult {
+		return TaskResult{Status: TaskRequirementConflictStatus, Head: wf.OutputOf(c, impl).Head,
+			RequirementConflict: wf.OutputOf(c, triage).RequirementConflict}
+	})
+
 	closedElsewhere := wf.NewTerminal[TaskClosedElsewhere](d, wf.Success)
 	wf.Yield(closedElsewhere, func(c wf.Ctx) TaskResult {
 		return TaskResult{Status: TaskClosedElsewhereStatus, Head: wf.OutputOf(c, impl).Head, Disputes: wf.OutputOf(c, fix).taskFixFindings(wf.ComputedOf(c, brief), wf.OutputOf(c, review))}
@@ -2425,7 +2698,8 @@ func buildTask(requireObligation bool) wf.Child[TaskItem, TaskResult] {
 			OnClass(wf.Blocked, triage.To(blockerEdge, "triage blocked: held")),
 		// The form of a RESOLVE: it carries the clarification the task is
 		// re-dispatched with. Without one the task's single resolve would be
-		// spent on the brief that already blocked. An ESCALATE may say anything.
+		// spent on the brief that already blocked. A typed ESCALATE must carry
+		// the evidence its conflict route needs.
 		wf.Checkf("triage-resolve-has-detail", func(o codeTriageOut, _ wf.Ctx) error {
 			if o.Verdict != triageResolve && o.Verdict != triageEscalate {
 				return fmt.Errorf("triage verdict must be RESOLVE or ESCALATE")
@@ -2437,6 +2711,13 @@ func buildTask(requireObligation bool) wf.Child[TaskItem, TaskResult] {
 				(strings.TrimSpace(d.ID) == "" || !d.bounded() || d.Status != "changed" && d.Status != "unmet") {
 				return fmt.Errorf("coverageDisposition needs an ID, changed or unmet status, authority, condition, behavior and guarantees")
 			}
+			if o.RequirementConflict != nil {
+				if o.Verdict != triageEscalate {
+					return fmt.Errorf("requirementConflict requires ESCALATE")
+				}
+				return o.RequirementConflict.check()
+			}
+
 			return nil
 		}).Accepts(codeTriageOut{Verdict: triageResolve, Detail: "the test pins the old rounding: change it"}).
 			Accepts(codeTriageOut{Verdict: triageEscalate}).
@@ -2447,8 +2728,12 @@ func buildTask(requireObligation bool) wf.Child[TaskItem, TaskResult] {
 			"triage-{id}-{run}", entries)
 	}
 	toEscalate := triage.To(blockerEdge, "ESCALATE").With(triageEscalation())
+	toConflict := triage.To(conflictT, "ESCALATE: incompatible requirements")
 	triage.Route(func(o codeTriageOut, c wf.Ctx) wf.Edge[Triage] {
 		if o.Verdict == triageEscalate {
+			if o.RequirementConflict != nil {
+				return toConflict
+			}
 			return toEscalate
 		}
 		if o.CoverageDisposition == nil {
@@ -2459,7 +2744,7 @@ func buildTask(requireObligation bool) wf.Child[TaskItem, TaskResult] {
 		entry.Status = "unmet"
 		entry.PersonDecision = ""
 		return toResolve.With(triageCoverageWrite([]coverageDisposition{entry}))
-	}, toResolve, toEscalate, toResolve.With(triageCoverageWrite(nil)))
+	}, toResolve, toEscalate, toConflict, toResolve.With(triageCoverageWrite(nil)))
 	wf.MaxVisits(wf.Const(1), triage.To(blockerEdge, "RESOLVE already used: quarantine").With(quarantines.Inc()))
 
 	return wf.Typed[TaskItem, TaskResult](d)

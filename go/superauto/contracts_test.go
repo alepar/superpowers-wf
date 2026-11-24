@@ -143,6 +143,7 @@ func TestParentCanMapEveryExit(t *testing.T) {
 			wf.OnExit[CodeBudget](s.To(end, "budget")),
 			wf.OnExit[CodeOutage](s.To(end, "outage")),
 			wf.OnExit[CodeBlocked](s.To(end, "blocked")),
+			wf.OnExit[CodeConflictUnresolved](s.To(end, "requirement conflict unresolved")),
 			wf.OnExit[CodeStalled](s.To(end, "stalled")),
 		}
 	}); len(ps) != 0 {
@@ -176,6 +177,7 @@ func TestParentMissingExitIsFlagged(t *testing.T) {
 // outputs, Sub and Map inputs and results, and the types they contain. A new
 // agent output type missing here fails TestEveryWireTypeRoundTripsWithTags.
 var wireTypes = []reflect.Type{
+	reflect.TypeFor[buildReadiness](), reflect.TypeFor[conflictBriefs](), reflect.TypeFor[conflictDecision](), reflect.TypeFor[conflictVerificationMark](),
 	reflect.TypeOf(trackerBaseline{}),
 	reflect.TypeFor[handoffPlan](), reflect.TypeFor[ledgerTriggers](),
 	reflect.TypeFor[amendCoverageProposal](), reflect.TypeFor[coverageDisposition](),

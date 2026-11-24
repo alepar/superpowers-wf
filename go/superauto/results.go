@@ -360,7 +360,11 @@ var ScopeFilterResultCheck = wf.Checkf("scope-filter-schema", func(r ScopeFilter
 
 // ------------------------------------------------------------------ coverage
 
-const coverageSourceDesign = "design"
+const (
+	coverageSourceDesign  = "design"
+	coverageScopeGap      = "scope-gap"
+	coverageConvertsLimit = "converts-limit"
+)
 
 // CoverageRequirement is one line of the round's canonical requirement list.
 type CoverageRequirement struct {
@@ -396,11 +400,13 @@ type CoverageCanonResult struct {
 // deliver it; no tasks means unmapped. A proposed requirement has the id R-new
 // and its text.
 type CoverageMapping struct {
-	ID        string   `json:"id" pattern:"^(R[0-9]+|R-new)$"`
-	Text      string   `json:"text,omitempty"`                                  // only for R-new
-	Source    string   `json:"source,omitempty" enum:"human,repository,design"` // only for R-new
-	SourceRef string   `json:"sourceRef,omitempty"`                             // only for R-new
-	Tasks     []string `json:"tasks"`
+	ID         string   `json:"id" pattern:"^(R[0-9]+|R-new)$"`
+	Text       string   `json:"text,omitempty"`                                  // only for R-new
+	Source     string   `json:"source,omitempty" enum:"human,repository,design"` // only for R-new
+	SourceRef  string   `json:"sourceRef,omitempty"`                             // only for R-new
+	Tasks      []string `json:"tasks"`
+	Claim      string   `json:"claim,omitempty" enum:"scope-gap,converts-limit"` // only for R-new
+	HumanQuote string   `json:"humanQuote,omitempty"`                            // only for R-new
 }
 
 // CoverageFinding is one coverage finding. Requirement and BaselineRow are the
@@ -413,6 +419,8 @@ type CoverageFinding struct {
 	Label       string `json:"label,omitempty"`
 	Evidence    string `json:"evidence"` // or `not checked: <reason>`
 	ProposedFix string `json:"proposedFix"`
+	Claim       string `json:"claim,omitempty" enum:"scope-gap,converts-limit"`
+	HumanQuote  string `json:"humanQuote,omitempty"`
 }
 
 // subject owns the finding's identity slot: the set parts of Requirement,
@@ -471,9 +479,25 @@ func checkCoverageFindings(fs []CoverageFinding, types []string) error {
 		case strings.TrimSpace(f.ProposedFix) == "":
 			return fmt.Errorf("finding %d has no proposedFix", i)
 		}
+		if err := checkCoverageClaim(f.Claim, f.HumanQuote); err != nil {
+			return fmt.Errorf("finding %d: %w", i, err)
+		}
 		if err := checkStated(fmt.Sprintf("finding %d evidence", i), f.Evidence); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// A quote attests to the claim. This check validates only its form.
+func checkCoverageClaim(claim, quote string) error {
+	switch claim {
+	case "", coverageScopeGap, coverageConvertsLimit:
+	default:
+		return fmt.Errorf("claim %q is not scope-gap or converts-limit", claim)
+	}
+	if strings.TrimSpace(quote) == "" && (claim != "" || quote != "") {
+		return fmt.Errorf("humanQuote must contain the person's quoted words")
 	}
 	return nil
 }
@@ -544,8 +568,13 @@ func checkCoverageReview(r CoverageReviewResult) error {
 			return fmt.Errorf("requirement %s is unmapped and has no GAP finding with \"requirement\": \"%s\"", m.ID, m.ID)
 		case m.ID != "R-new" && (m.Source != "" || m.SourceRef != ""):
 			return fmt.Errorf("requirement %s: source belongs to the canonical row", m.ID)
+		case m.ID != "R-new" && (m.Claim != "" || m.HumanQuote != ""):
+			return fmt.Errorf("requirement %s: claim and humanQuote belong on a finding or R-new", m.ID)
 		}
 		if err := checkCoverageSource(m.Source, m.SourceRef); err != nil {
+			return fmt.Errorf("proposed requirement: %w", err)
+		}
+		if err := checkCoverageClaim(m.Claim, m.HumanQuote); err != nil {
 			return fmt.Errorf("proposed requirement: %w", err)
 		}
 	}
@@ -617,14 +646,22 @@ func coverageCanonResultCheck(checkReuse func(CoverageCanonResult, wf.Ctx) error
 	}}).Refuses(CoverageCanonResult{}, "requirements is required")
 }
 
-func coverageReviewResultCheck(requireSource func(wf.Ctx) bool) wf.Check[CoverageReviewResult] {
-	return wf.Checkf("coverage-review-schema", func(r CoverageReviewResult, c wf.Ctx) error {
+func coverageReviewResultCheck(requireAttestation bool) wf.Check[CoverageReviewResult] {
+	return wf.Checkf("coverage-review-schema", func(r CoverageReviewResult, _ wf.Ctx) error {
 		if err := checkCoverageReview(r); err != nil {
 			return err
 		}
+		if !requireAttestation {
+			return nil
+		}
+		for _, f := range r.Findings {
+			if f.Type == "GAP" && f.BaselineRow != "" && strings.TrimSpace(f.HumanQuote) == "" {
+				return fmt.Errorf("baseline GAP %s needs humanQuote", f.BaselineRow)
+			}
+		}
 		for _, m := range r.Requirements {
-			if m.ID == "R-new" && m.Source == "" && requireSource != nil && requireSource(c) {
-				return fmt.Errorf("R-new %q needs source and sourceRef", m.Text)
+			if m.ID == "R-new" && m.Source == "human" && strings.TrimSpace(m.HumanQuote) == "" {
+				return fmt.Errorf("human-sourced R-new %q needs humanQuote", m.Text)
 			}
 		}
 		return nil
@@ -635,7 +672,7 @@ func coverageReviewResultCheck(requireSource func(wf.Ctx) bool) wf.Check[Coverag
 // The standalone shape checks also accept legacy coverage records.
 var (
 	CoverageCanonResultCheck  = coverageCanonResultCheck(nil)
-	CoverageReviewResultCheck = coverageReviewResultCheck(nil)
+	CoverageReviewResultCheck = coverageReviewResultCheck(false)
 	CoverageUnionResultCheck  = wf.Checkf("coverage-union-schema", func(r CoverageUnionResult, _ wf.Ctx) error { return checkCoverageUnion(r) }).
 					Accepts(CoverageUnionResult{Findings: []CoverageFinding{}}).
 					Refuses(CoverageUnionResult{}, "findings is required (an empty list for none)")

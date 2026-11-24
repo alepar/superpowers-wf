@@ -1,8 +1,10 @@
 package superauto
 
 import (
+	"encoding/json"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -177,6 +179,118 @@ func TestFinishSmokeUncheckedIsRecordedNotReady(t *testing.T) {
 	}
 	if r := FinishBuildRed("smoke unchecked: the epic's sp_smoke could not be read: bd show E1 failed"); !strings.Contains(r, "not checked") {
 		t.Errorf("an unchecked smoke reads as %q, want not ready", r)
+	}
+}
+
+func TestFinishCheckWaitsForItsProducer(t *testing.T) {
+	for _, tc := range []struct {
+		check, gated, independent, title string
+		argv                             []string
+	}{
+		{"build", "FinishBuild", "FinishSmoke", finishBuildTitle, []string{"bash", "-c", "make build"}},
+		{"smoke", "FinishSmoke", "FinishBuild", finishSmokeTitle, smokeArgv},
+	} {
+		t.Run(tc.check, func(t *testing.T) {
+			d := wf.New("finish-producer")
+			build := d.Param(BuildParam)
+			type (
+				start  struct{}
+				report struct{}
+				done   struct{}
+				repair struct{}
+			)
+			begin := wf.NewCompute[start, bool](d, func(wf.Ctx) (bool, error) { return true, nil })
+			var reds wf.Counter
+			redCount := -1
+			next := wf.NewCompute[report, bool](d, func(c wf.Ctx) (bool, error) {
+				redCount = c.Count(reds)
+				return true, nil
+			})
+			next.Then(next.To(wf.NewTerminal[done](d, wf.Success), "report finish"))
+			round := wf.NewTerminal[repair](d, wf.Partial)
+			landed := false
+			gate, counter := wireFinishBuild(d, build, next, round, finishProducerReadiness{
+				waiting: func(_ wf.Ctx, check string) ([]string, error) {
+					if !landed && check == tc.check {
+						return []string{"t-cli"}, nil
+					}
+					return nil, nil
+				},
+			})
+			reds = counter
+			begin.Then(begin.To(gate, "check finish"))
+			records := t.TempDir()
+			path := filepath.Join(records, "finish-build.log")
+			run := func(red bool) (*wftest.World, *wftest.Trace) {
+				w := wftest.NewWorld()
+				if red {
+					wftest.Exit(w, 1, tc.argv...)
+				}
+				wftest.OnApply(w, func(e wf.ExternalEffect) {
+					var argv []string
+					raw, _ := json.Marshal(e.Args["argv"])
+					_ = json.Unmarshal(raw, &argv)
+					if len(argv) < 5 || !strings.HasSuffix(argv[4], "/finish-build.log") {
+						return
+					}
+					argv[4] = path
+					cmd := exec.Command(argv[0], argv[1:]...)
+					cmd.Stdin = strings.NewReader(e.Args["stdin"].(string))
+					if out, err := cmd.CombinedOutput(); err != nil {
+						t.Fatalf("publish finish fact: %v: %s", err, out)
+					}
+				})
+				params := map[string]string{BuildParam: "make build", "epic": "E1", "integrationWorktree": "/w", "recordsRoot": records, "invocationId": "i1", measurementExecutableParam: "/fixture/super"}
+				return w, wftest.New(d, wftest.WithWorld(w), wftest.WithParams(params), wftest.WithTB(t)).Run(wftest.Resume())
+			}
+			readiness := func() FinalReview {
+				raw, err := os.ReadFile(path)
+				if err != nil {
+					t.Fatal(err)
+				}
+				return ComputeReadiness(ReadinessSources{
+					Suite: SuiteGreen{Pass: true, After: "a", Current: "a"}, NoCollection: true, FinishBuild: string(raw),
+				})
+			}
+
+			w, tr := run(true)
+			if tr.Terminal() != "done" || routeVisits(tr, tc.gated) != 0 || routeVisits(tr, tc.independent) != 1 {
+				t.Fatalf("waiting route %v: only the independent check should run before report", tr.Route())
+			}
+			if redCount != 0 {
+				t.Errorf("finish reds = %d, want zero while waiting", redCount)
+			}
+			for _, e := range wftest.Applied(w) {
+				if e.Adapter == "bd" && e.Op == "create" {
+					t.Errorf("finish filed a repair while waiting: %s", e.KeyID())
+				}
+			}
+			got := readiness()
+			if got.Ready || !strings.Contains(strings.Join(got.ReadyReasons, "\n"), "t-cli") {
+				t.Errorf("waiting producer absent from readiness: %+v", got)
+			}
+
+			landed = true
+			w, tr = run(true)
+			if tr.Terminal() != "repair" || routeVisits(tr, tc.gated) != 1 {
+				t.Fatalf("landed route %v: the original check failure should reach repair", tr.Route())
+			}
+			var repairs []string
+			for _, e := range wftest.Applied(w) {
+				if e.Adapter == "bd" && e.Op == "create" {
+					repairs = append(repairs, e.KeyID())
+				}
+			}
+			if len(repairs) != 1 || !strings.HasSuffix(repairs[0], tc.title+" (1)") {
+				t.Errorf("repair beads %v, want first repair for %s", repairs, tc.check)
+			}
+			if got := readiness(); got.Ready || strings.Contains(strings.Join(got.ReadyReasons, "\n"), "t-cli") {
+				t.Errorf("landed producer still appears as waiting: %+v", got)
+			}
+			if _, tr := run(false); tr.Terminal() != "done" || !readiness().Ready {
+				t.Errorf("successful recheck should be ready (route %v)", tr.Route())
+			}
+		})
 	}
 }
 

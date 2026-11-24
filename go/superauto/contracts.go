@@ -390,8 +390,9 @@ type LoopKind string
 
 // The loop kinds.
 const (
-	LoopDesign LoopKind = "design"
-	LoopCode   LoopKind = "code"
+	LoopDesign              LoopKind = "design"
+	LoopCode                LoopKind = "code"
+	LoopRequirementConflict LoopKind = "requirement-conflict"
 )
 
 // RedesignOutcome is how a redesign cycle ended (S5.D).
@@ -414,9 +415,10 @@ func redesignOutcomes(d *wf.Def) wf.Enum[RedesignOutcome] {
 
 // RedesignInput is the input of the redesign-cycle sub-definition.
 type RedesignInput struct {
-	Loop  LoopKind `json:"loop" pattern:"^[a-z][a-z0-9-]*$"`
-	Cycle int      `json:"cycle"`
-	Round int      `json:"round"` // the caller's design roast rounds so far, after RoundBase
+	Conflict *ConflictAmendment `json:"conflict,omitempty"`
+	Loop     LoopKind           `json:"loop" pattern:"^[a-z][a-z0-9-]*$"`
+	Cycle    int                `json:"cycle"`
+	Round    int                `json:"round"` // the caller's design roast rounds so far, after RoundBase
 	// RoundBase is the carried design rounds the caller's numbering starts
 	// after (spw-666): the amend roast's cap is counted from it.
 	RoundBase int                    `json:"roundBase,omitempty"`
@@ -431,8 +433,9 @@ type RedesignInput struct {
 
 // RedesignResult is the result of the redesign-cycle sub-definition.
 type RedesignResult struct {
-	Outcome RedesignOutcome     `json:"outcome"`
-	Amend   wf.Ref[AmendRecord] `json:"amend"`
+	ConflictVerified bool                `json:"conflictVerified,omitempty"`
+	Outcome          RedesignOutcome     `json:"outcome"`
+	Amend            wf.Ref[AmendRecord] `json:"amend"`
 	// Base is the pre-amendment revision. Head is the last committed spec
 	// change of the applied cycle, which can be empty for a no-op.
 	Base string `json:"redesignBase,omitempty" pattern:"^[0-9a-f]{40}([0-9a-f]{24})?$"`
@@ -509,15 +512,16 @@ type CodeOutcome string
 
 // The super-code outcomes.
 const (
-	CodeDrainedOutcome CodeOutcome = "drained"
-	CodeBudgetOutcome  CodeOutcome = "budget"
-	CodeOutageOutcome  CodeOutcome = "outage"
-	CodeBlockedOutcome CodeOutcome = "blocked"
-	CodeStalledOutcome CodeOutcome = "stalled"
+	CodeDrainedOutcome            CodeOutcome = "drained"
+	CodeBudgetOutcome             CodeOutcome = "budget"
+	CodeOutageOutcome             CodeOutcome = "outage"
+	CodeBlockedOutcome            CodeOutcome = "blocked"
+	CodeStalledOutcome            CodeOutcome = "stalled"
+	CodeConflictUnresolvedOutcome CodeOutcome = "requirement-conflict-unresolved"
 )
 
 // CodeOutcomes lists every CodeOutcome.
-var CodeOutcomes = []CodeOutcome{CodeDrainedOutcome, CodeBudgetOutcome, CodeOutageOutcome, CodeBlockedOutcome, CodeStalledOutcome}
+var CodeOutcomes = []CodeOutcome{CodeDrainedOutcome, CodeBudgetOutcome, CodeOutageOutcome, CodeBlockedOutcome, CodeStalledOutcome, CodeConflictUnresolvedOutcome}
 
 func codeOutcomes(d *wf.Def) wf.Enum[CodeOutcome] {
 	return wf.NewEnum(d, "code-outcome", CodeOutcomes...)
@@ -557,9 +561,10 @@ type TaskLandingReview struct {
 
 // CodeResult is the result of the super-code sub-definition.
 type CodeResult struct {
-	Outcome CodeOutcome         `json:"outcome"`
-	Ledger  wf.Ref[CodeLedger]  `json:"ledger"`
-	Review  wf.Ref[FinalReview] `json:"review"`
+	ConflictSummary string              `json:"conflictSummary,omitempty"`
+	Outcome         CodeOutcome         `json:"outcome"`
+	Ledger          wf.Ref[CodeLedger]  `json:"ledger"`
+	Review          wf.Ref[FinalReview] `json:"review"`
 	// Counts are the codeBuckets facts of the launch: tasks closed, blocked and
 	// deferred as unique latest task identities, and the stop reason.
 	Counts      CodeLedger        `json:"counts"`
@@ -591,11 +596,12 @@ type CodeResult struct {
 
 // Terminal markers of the super-code sub-definition, one per CodeOutcome.
 type (
-	CodeDrained struct{}
-	CodeBudget  struct{}
-	CodeOutage  struct{}
-	CodeBlocked struct{}
-	CodeStalled struct{}
+	CodeDrained            struct{}
+	CodeBudget             struct{}
+	CodeOutage             struct{}
+	CodeBlocked            struct{}
+	CodeStalled            struct{}
+	CodeConflictUnresolved struct{}
 )
 
 // FinishOutcome is how the phase-7 finish ended.

@@ -1,6 +1,7 @@
 package superauto
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -1930,6 +1931,15 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	commitsObs := shell.Observe(shell.Run("git", "log", "--format=%H %s", reportRange).In("{integrationWorktree}"))
 	roastResultObs := shell.Observe(shell.Run("bash", "-c", receiptReadScript, "roast-result", "{roastResultPath}").In("{workdir}"))
 	diffObs := shell.Observe(shell.Run(append([]string{"git", "diff", "--stat=4096,4000", reportRange, "--", "."}, reviewPathspec()...)...).In("{integrationWorktree}"))
+	unresolvedCodeConflict := func(c wf.Ctx) string {
+		for _, result := range codeResultsLatestFirst(c) {
+			if result.Outcome == CodeConflictUnresolvedOutcome {
+				return cmp.Or(result.ConflictSummary, "Requirement conflict needs direction before acceptance.")
+			}
+		}
+		return ""
+	}
+	conflictHistory := conflictHistoryObservation()
 	renderValue := func(c wf.Ctx) (topReportOut, error) {
 		observe := func(o wf.Observation[shell.Result]) (string, error) {
 			r, err := wf.Observed(c, o)
@@ -1981,6 +1991,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		reportLedger(c, &in)
 		in.UnbriefedCapBlockers = capUnbriefedBlockers(in.Ledger, beads, epicOf(c))
 		reportScope(c, &in)
+		in.RequirementDecisions = verifiedConflictNotes(c, epicOf(c), conflictHistory)
 		results := codeResultsLatestFirst(c)
 		for _, r := range results {
 			if r.Measurement != nil {
@@ -2021,6 +2032,11 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 				}
 			}
 		}
+		if conflict := unresolvedCodeConflict(c); conflict != "" {
+			escalations = append(escalations, conflict)
+			in.Review.Ready = false
+			in.Review.ReadyReasons = append(in.Review.ReadyReasons, "unresolved requirement conflict")
+		}
 		in.Escalations = escalations
 		// Parked promotion findings: known issues the design set aside.
 		if err := reportParkedPromotions(c, &in); err != nil {
@@ -2040,7 +2056,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		return topReportOut{Report: portableReportText(composeReport(in), records), Handback: portableReportText(composeHandback(in), records), Status: in.StatusLine}, nil
 	}
 	render := wf.NewCompute[ReportRender](d, renderValue)
-	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, gateBeads, roastResultObs, statusFile, blockerBeads, reportLedgerObs, reportScopeObs, verifyElsewhere("{epicId}"), promoLedgersObs, parkedObs)
+	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, gateBeads, roastResultObs, statusFile, blockerBeads, reportLedgerObs, reportScopeObs, verifyElsewhere("{epicId}"), promoLedgersObs, parkedObs, conflictHistory)
 	// Rendering may add run artifacts, but may not silently change either tested
 	// product input before the successful report. The fresh shared observation
 	// journals its proof without mutating the captured measurement.
@@ -2906,6 +2922,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		wf.OnExit[CodeBudget](code.To(code, "budget stop: relaunch")),
 		wf.OnExit[CodeOutage](code.To(code, "outage stop: relaunch")),
 		wf.OnExit[CodeBlocked](code.To(collect.Cmd, "blocked: collect with the stalled status").Optional().With(setCodeBuckets(true))),
+		wf.OnExit[CodeConflictUnresolved](code.To(statusSnapshot, "requirement conflict: report with acceptance open").Optional().With(setCodeBuckets(true), setPhase(string(PhaseReport)))),
 		wf.OnExit[CodeStalled](code.To(collect.Cmd, "stalled: collect with the stalled status").Optional().With(setCodeBuckets(true))),
 	)
 	// Arrivals 1..3 launch super-code (the first launch and two relaunches); the
@@ -3294,6 +3311,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		wf.OnExit[CodeBudget](reenter.To(landingHistory, "budget stop: retain task ranges")),
 		wf.OnExit[CodeOutage](reenter.To(landingHistory, "outage stop: retain task ranges")),
 		wf.OnExit[CodeBlocked](reenter.To(collect.Cmd, "blocked: collect with the stalled status").Optional().With(setCodeBuckets(true))),
+		wf.OnExit[CodeConflictUnresolved](reenter.To(statusSnapshot, "requirement conflict: report with acceptance open").Optional().With(setCodeBuckets(true), setPhase(string(PhaseReport)))),
 		wf.OnExit[CodeStalled](reenter.To(collect.Cmd, "stalled: collect with the stalled status").Optional().With(setCodeBuckets(true))),
 	)
 	// Once per run, growing with rounds: cap = 2 + roastCodeRound arrivals in the
@@ -3328,6 +3346,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		wf.OnExit[CodeBudget](regression.To(regression, "budget stop: relaunch")),
 		wf.OnExit[CodeOutage](regression.To(regression, "outage stop: relaunch")),
 		wf.OnExit[CodeBlocked](regression.To(codeExit.Check, "blocked: reported at the gate").Optional().With(setCodeBuckets(true))),
+		wf.OnExit[CodeConflictUnresolved](regression.To(statusSnapshot, "requirement conflict: report with acceptance open").Optional().With(setCodeBuckets(true), setPhase(string(PhaseReport)))),
 		wf.OnExit[CodeStalled](regression.To(codeExit.Check, "stalled: reported at the gate").Optional().With(setCodeBuckets(true))),
 	)
 	// Arrivals 1..3 launch the regression pass (the launch and two relaunches).
@@ -3522,6 +3541,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		wf.OnExit[CodeBudget](repairCode.To(repairCollect.Cmd, "repair budget stop: collect").Optional().With(setCodeBuckets(true))),
 		wf.OnExit[CodeOutage](repairCode.To(repairCollect.Cmd, "repair outage: collect").Optional().With(setCodeBuckets(true))),
 		wf.OnExit[CodeBlocked](repairCode.To(repairCollect.Cmd, "repair blocked: collect").Optional().With(setCodeBuckets(true))),
+		wf.OnExit[CodeConflictUnresolved](repairCode.To(statusSnapshot, "requirement conflict: report with acceptance open").Optional().With(setCodeBuckets(true), setPhase(string(PhaseReport)))),
 		wf.OnExit[CodeStalled](repairCode.To(repairCollect.Cmd, "repair stalled: collect").Optional().With(setCodeBuckets(true))),
 	)
 	repairCollect.Route(wf.On(CollectPreserved, repairCollect.To(repairSettled, "review collection complete")), wf.On(CollectBadInput, repairCollect.To(stalled.Cmd, "invalid repair collection").Ends(endsStalled)), wf.On(CollectGaps, repairCollect.To(stalled.Cmd, "repair collection gaps block further invocation").Ends(endsStalled)), wf.On(CollectNodeUnavailable, repairCollect.To(stalled.Cmd, "repair collection unavailable").Ends(endsStalled)))
@@ -3550,11 +3570,15 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	render.Retry(wf.Attempts(1, render.To(stalled.Cmd, "report inputs unreadable")).OnClass(wf.Unavailable, render.To(stalled.Cmd, "report inputs unavailable")).
 		OnClass(wf.Blocked, render.To(stalled.Cmd, "report not written: stalled")))
 	rendered := render.To(reportPair, "report rendered: write report.md")
+	conflictReported := render.To(stalled.Cmd, "unresolved requirement conflict: hand back with acceptance open").Ends(endsBlocked)
 	render.RouteCases(wf.CasesOpen(func(topReportOut) bool { return true },
 		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[ReportRender] {
 			out, _ := renderValue(c)
+			if unresolvedCodeConflict(c) != "" {
+				return conflictReported.With(writeReport(out.Report), writeHandback(out.Handback))
+			}
 			return rendered.With(writeReport(out.Report), writeHandback(out.Handback))
-		}, rendered.With(writeReport(""), writeHandback("")))).Otherwise(rendered))
+		}, rendered.With(writeReport(""), writeHandback("")), conflictReported.With(writeReport(""), writeHandback("")))).Otherwise(rendered))
 
 	// The status line is computed, never composed (invariant 18). The edge into
 	// Finish writes no phase: the Finish child's first state is gate I2, which

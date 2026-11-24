@@ -429,6 +429,10 @@ func packageOperandsRead(d wf.ObservationDesc) (json.RawMessage, bool) {
 	if d.Adapter != "shell" || json.Unmarshal(raw, &argv) != nil {
 		return nil, false
 	}
+	if len(argv) > 3 && argv[2] == conflictHistoryReadScript {
+		out, _ := json.Marshal(shell.Result{})
+		return out, true
+	}
 	if (len(argv) == 2 && argv[0] == "cat" && strings.HasSuffix(argv[1], "-rebase-blocked.txt")) || (len(argv) == 5 && argv[3] == "build-output-tail") {
 		out, _ := json.Marshal(shell.Result{Exit: 1})
 		return out, true

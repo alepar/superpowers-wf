@@ -499,6 +499,7 @@ var sixEightModels = map[string]string{
 	"redesign-cycle/Started":                  "opus",
 	"redesign-cycle/BeadsFiledRepair":         "opus",
 	"fix-verification/ReviewFixes":            "opus",
+	"super-code/RederiveConflictTasks":        "opus",
 	"super-code/Sweep":                        "sonnet", "super-code/FinalRev": "opus",
 	"task/Implement": "sonnet", "task/Review": "sonnet", "task/Fix": "sonnet", "task/Rebase": "sonnet", "task/Triage": "opus",
 }
@@ -620,11 +621,13 @@ func fakeCode() wf.Child[CodeInput, CodeResult] {
 	drained := wf.NewTerminal[CodeDrained](d, wf.Success)
 	stalled := wf.NewTerminal[CodeStalled](d, wf.Stalled)
 	budget := wf.NewTerminal[CodeBudget](d, wf.Stopped)
+	conflict := wf.NewTerminal[CodeConflictUnresolved](d, wf.Stopped)
 	run.Spec(wf.PromptText("fake code"), wf.Retry[fakeCodeRun](wf.Const(1), run.To(stalled, "dead")))
 	run.RouteCases(wf.Cases[fakeCodeRun, CodeResult](func(o CodeResult) CodeOutcome { return o.Outcome }, codeOutcomes(d),
 		wf.On(CodeDrainedOutcome, run.To(drained, "drained")), wf.On(CodeStalledOutcome, run.To(stalled, "stalled")),
 		wf.On(CodeBudgetOutcome, run.To(budget, "budget")), wf.On(CodeOutageOutcome, run.To(stalled, "outage")),
-		wf.On(CodeBlockedOutcome, run.To(stalled, "blocked"))))
+		wf.On(CodeBlockedOutcome, run.To(stalled, "blocked")),
+		wf.On(CodeConflictUnresolvedOutcome, run.To(conflict, "unresolved conflict"))))
 	out := func(c wf.Ctx) CodeResult {
 		r := wf.OutputOf(c, run)
 		r.InvocationID = wf.InputOf[CodeInput](c).InvocationID
@@ -633,6 +636,7 @@ func fakeCode() wf.Child[CodeInput, CodeResult] {
 	wf.Yield(drained, out)
 	wf.Yield(stalled, out)
 	wf.Yield(budget, out)
+	wf.Yield(conflict, out)
 	return wf.Typed[CodeInput, CodeResult](d)
 }
 

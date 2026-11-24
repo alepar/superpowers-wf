@@ -34,7 +34,7 @@ func TestRenderedCoverageFilesFeedTheScripts(t *testing.T) {
 		t.Fatalf("tally: %v\n%s", err, out)
 	}
 	// R2 is unmapped in reviewer 1: both counts are kept. Both reviews have a block.
-	if want := "requirements: 2 · mapped: 2 · unmapped: 1 (R2)\nr-new: extra\n"; string(out) != want {
+	if want := "requirements: 2 · mapped: 2 · unmapped: 1 (R2)\nr-new: [design: coverage proposal] extra\n"; string(out) != want {
 		t.Errorf("tally output %q, want %q", out, want)
 	}
 	f1 := write("f1.md", renderCoverageUnion(CoverageUnionResult{Findings: review.Findings}, CoverageCanonResult{}))
@@ -209,5 +209,60 @@ func TestRetiredCoverageRowsStayReadableWithoutRouting(t *testing.T) {
 	out, err := exec.Command("bash", "../../skills/super-design/scripts/requirements-tally", canonPath, reviewPath).CombinedOutput()
 	if want := "requirements: 0 · mapped: 0 · unmapped: 0\n"; err != nil || string(out) != want {
 		t.Errorf("archive-only tally = %q (%v), want %q", out, err, want)
+	}
+}
+
+func TestCoverageUnionRendersAttestationWithoutPromotingDraft(t *testing.T) {
+	canon := CoverageCanonResult{Requirements: []CoverageRequirement{
+		{ID: "R1", Source: "design", SourceRef: "Terminal notes", Text: "retry after the deadline"},
+	}}
+	var union CoverageUnionResult
+	if err := json.Unmarshal([]byte(`{"valid":2,"findings":[
+		{"type":"GAP","requirement":"R1","baselineRow":"B1","evidence":"retry missing",
+		 "proposedFix":"add retry","claim":"converts-limit","humanQuote":"Wait at most one second."},
+		{"type":"GAP","baselineRow":"B1","evidence":"the direct path fails",
+		 "proposedFix":"fix path","claim":"scope-gap","humanQuote":"Complete normal work."}
+	]}`), &union); err != nil {
+		t.Fatal(err)
+	}
+	got := renderCoverageUnion(union, canon)
+	for _, want := range []string{
+		"# advisory · GAP · R1 / B1",
+		`source: [design: Terminal notes] | human quote: "Wait at most one second."`,
+		"\nGAP · B1",
+		`source: [human: B1] | human quote: "Complete normal work."`,
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("findings missing %q: %s", want, got)
+		}
+	}
+	if strings.Contains(got, "\nGAP · R1") {
+		t.Errorf("quote made a draft source actionable: %s", got)
+	}
+}
+
+func TestCoverageApplyReceivesReviewProvenance(t *testing.T) {
+	finding := CoverageFinding{Type: "GAP", BaselineRow: "B1", Evidence: "missing", ProposedFix: "fix"}
+	copied := finding
+	copied.Claim, copied.HumanQuote = coverageScopeGap, "Complete normal work."
+	r1 := CoverageReviewResult{
+		Findings: []CoverageFinding{copied},
+		Requirements: []CoverageMapping{
+			{ID: "R-new", Text: "retry forever"},
+			{ID: "R-new", Text: "keep required examples", Source: "repository", SourceRef: "AGENTS.md"},
+			{ID: "R-new", Text: "bound waits", HumanQuote: "Wait at most one second."},
+		},
+	}
+	r2 := CoverageReviewResult{Requirements: []CoverageMapping{{ID: "R-new", Text: "retry forever"}}}
+	got := renderCoverageUnion(CoverageUnionResult{Valid: 2, Findings: []CoverageFinding{finding}}, CoverageCanonResult{}, r1, r2)
+	for _, want := range []string{
+		`claim: scope-gap | source: [human: B1] | human quote: "Complete normal work."`,
+		"# proposal · [design: coverage proposal] retry forever\n",
+		"# proposal · [repository: AGENTS.md] keep required examples\n",
+		`# proposal · bound waits | source: unverified | human quote: "Wait at most one second."`,
+	} {
+		if strings.Count(got, want) != 1 {
+			t.Errorf("Apply input should contain %q once:\n%s", want, got)
+		}
 	}
 }

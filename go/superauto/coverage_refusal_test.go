@@ -1,6 +1,7 @@
 package superauto
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"strings"
 	"testing"
@@ -131,17 +132,65 @@ func TestCoverageRefusalRecoversOnSameAttempt(t *testing.T) {
 	typed.Requirement = "R2"
 	proposal := review(typed)
 	proposal.Requirements = append(proposal.Requirements, CoverageMapping{ID: "R-new", Text: "classifier", Tasks: []string{}})
-	if res, _ := validate("CoverageReview", proposal); res.Class != wf.Refused ||
-		!strings.Contains(strings.Join(res.Refusal, " "), "needs source and sourceRef") {
-		t.Fatalf("new proposal without a source: %+v, want source refusal", res)
+	if res, _ := validate("CoverageReview", proposal); res.Class == wf.Refused {
+		t.Errorf("new proposal without a source: %+v, want accepted for design attribution", res)
 	}
-	proposal.Requirements[2].Source = "design"
-	proposal.Requirements[2].SourceRef = "draft proposal"
+	typed.BaselineRow = "B1"
+	if res, _ := validate("CoverageReview", review(typed)); res.Class != wf.Refused ||
+		!strings.Contains(strings.Join(res.Refusal, " "), "humanQuote") {
+		t.Errorf("unquoted baseline gap: %+v, want humanQuote refusal", res)
+	}
 	res, second := submit("CoverageReview", proposal)
 	if res.Class == wf.Refused {
 		t.Fatalf("typed requirement R2: %+v, want accepted", res)
 	}
+	// The second seat uses the same form check. Evidence prose cannot substitute
+	// for an explicit attestation, and its wording is for Apply to evaluate.
+	raw := func(quote string) json.RawMessage {
+		t.Helper()
+		out, err := json.Marshal(map[string]any{
+			"requirements": proposal.Requirements[:2], "needsSpec": []string{},
+			"findings": []map[string]string{{"type": "GAP", "requirement": "R2",
+				"evidence": "no task waits", "proposedFix": "require an indefinite wait",
+				"claim": "converts-limit", "humanQuote": quote}},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	if res, _ := validate("CoverageReview2", raw(" ")); res.Class != wf.Refused ||
+		!strings.Contains(strings.Join(res.Refusal, " "), "humanQuote") {
+		t.Errorf("unquoted conversion: %+v, want humanQuote refusal", res)
+	}
+	if res, _ := validate("CoverageReview2", raw("Wait for at most one second.")); res.Class == wf.Refused {
+		t.Errorf("quoted conversion: %+v, want accepted for later evidence review", res)
+	}
 	if second.Token != first.Token || second.Attempt != 1 {
 		t.Errorf("accepted on token %q attempt %d, want the first attempt's token %q", second.Token, second.Attempt, first.Token)
+	}
+	accepted("CoverageReview2", raw("Wait for at most one second."))
+	accepted("CoverageUnion", CoverageUnionResult{Valid: 2, Findings: []CoverageFinding{{
+		Type: "GAP", Requirement: "R2", Evidence: "no task waits", ProposedFix: "require an indefinite wait",
+	}}})
+	var findings string
+	for _, e := range wftest.Applied(r.world) {
+		if a := argvOf(e); e.Adapter == "shell" && len(a) == 5 &&
+			a[3] == "coverage-file" && strings.HasSuffix(a[4], "/coverage-findings-round-1.md") {
+			encoded, _ := e.Args["stdin"].(string)
+			b, err := base64.StdEncoding.DecodeString(encoded)
+			if err != nil {
+				t.Fatal(err)
+			}
+			findings = string(b)
+		}
+	}
+	for _, want := range []string{
+		`claim: converts-limit | source: [human: goal] | human quote: "Wait for at most one second."`,
+		`# proposal · [design: coverage proposal] classifier`,
+	} {
+		if !strings.Contains(findings, want) {
+			t.Errorf("Apply input missing %q:\n%s", want, findings)
+		}
 	}
 }

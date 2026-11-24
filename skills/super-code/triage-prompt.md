@@ -6,10 +6,10 @@ can this be resolved from what we already have, or does it need the user?
 This is the blocker path's one judgment call. Its output drives whether the run re-dispatches the
 task or escalates.
 
-**Autonomous-mode contract:** a blocked task is never dropped. It is returned to the ready queue
-with a changed approach (RESOLVE), or left quarantined with the reason recorded on the bead
-(ESCALATE). The run writes the bead's state from your decision; triage does not close, abandon or
-reprioritize the bead itself.
+**Autonomous-mode contract:** a blocked task stays in the run's accounting. RESOLVE sends it
+back with a changed approach. ESCALATE records the reason and routes a reported requirement
+conflict to a scoped design decision. Ordinary escalations keep the blocker route. The run
+writes bead state from your decision. Triage is read-only.
 
 ```
 Task tool (general-purpose):
@@ -99,13 +99,20 @@ Task tool (general-purpose):
       failed, and a check this host cannot make, keep their own routes. An unavailable
       environment is never a reason to escalate.
 
+    - **Requirement conflict** — use ESCALATE with `requirementConflict` when two distinct
+      accepted guarantees both apply under the same supported condition and a direct check
+      or worked case establishes that their required outcomes are incompatible. If a
+      conforming implementation can satisfy both guarantees in that condition, use the
+      ordinary route for the defect, missing prerequisite or capability, or refused effect.
+      Two requirement references alone do not establish a conflict.
+
     Bias: prefer RESOLVE when a reasonable reading of the plan and spec lets the task proceed,
     and state the assumption in the clarification; the task is reviewed after it is
     re-implemented. ESCALATE when the choice is the user's.
 
     ## Output Contract (exact)
 
-    Return structured output with `verdict`, `detail`, and optionally `coverageDisposition`:
+    Return `verdict` and `detail`, with `coverageDisposition` or `requirementConflict` when applicable:
 
     - `verdict`: `RESOLVE` or `ESCALATE`.
     - `detail`:
@@ -124,4 +131,17 @@ Task tool (general-purpose):
       The workflow records the task source and publishes triage dispositions as known unmet
       coverage. A missing test host alone is never a coverage disposition. A changed coverage
       disposition is made in a design amendment. Escalate a request to waive a human baseline.
+    - `requirementConflict`: include only for the same-condition incompatibility above.
+      Supply `requirements` with two entries containing `ref` (accepted baseline,
+      decision, repository requirement or coverage alias) and `guarantee` (required
+      outcome). Give `condition` (the shared trigger), `directCheck` (what establishes
+      the incompatibility), `supportedCondition` (where both guarantees can hold under
+      the proposed reading), and `exceptionalLimitation` (what cannot be guaranteed
+      under the original trigger). When the accepted spec lists the pair and trigger under
+      `## Requirement conflict conditions`, use its exact ID in `conditionRef`.
+      Cite protected B rows directly. A D row under `## Design guarantees` is a direct
+      design source. An ordinary heading or coverage label alone gives no such authority.
+      List other affected open briefs in `affectedTasks`. If finish commands need a
+      producer, include `finishProducers` entries with `check` (`build` or `smoke`)
+      and the actual producer's task ID in `task`, even when another task reports the conflict.
 ```

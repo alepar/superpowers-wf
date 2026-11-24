@@ -1288,7 +1288,7 @@ var runFiles = []runFile{
 	{path: runDir + superauto.ScopeFilterPath, producer: top + "ScopeFilter", via: "effect"},
 	{path: runDir + "scopeFilter-round-{round}.txt", producer: top + "ScopeFilter", via: "effect"},
 	{path: runDir + "{slug}-roast-{mode}-{round}-punch-list.txt", producer: top + "PunchProject", via: "argv"},
-	{path: runDir + "amend-{loop}-{cycle}.md", producer: design + "redesign-cycle/Started", via: "agent"},
+	{path: runDir + "{amendRecordStem}.md", producer: design + "redesign-cycle/Started", via: "agent"},
 	{path: runDir + "review-coverage", optional: true},
 	{path: runDir + "review-coverage/amend-{loop}-{cycle}-{lastGood}.json", producer: design + "redesign-cycle/AmendChecked", via: "effect"},
 	{path: runDir + "review-coverage/amend-{loop}-{cycle}-{lastGood}.json", producer: design + "redesign-cycle/AmendCoverageApproval", via: "effect"},
@@ -1296,9 +1296,14 @@ var runFiles = []runFile{
 	{path: runDir + "review-coverage/triage-{id}-{run}.json", producer: code + "task/Triage", via: "effect"},
 	// The amend-check wrapper writes the reject: lines the re-dispatch reads, and expands the spec glob (the path
 	// prefix before its `*`) into the root and nested specs it checks.
-	{path: runDir + "amend-{loop}-{cycle}-rejects.txt", producer: design + "redesign-cycle/AmendChecked", via: "argv"},
+	{path: runDir + "{amendRecordStem}-rejects.txt", producer: design + "redesign-cycle/AmendChecked", via: "argv"},
 	// The canonical open set the amend designer and amend-check both read (B3, 2026-11-18).
-	{path: runDir + "amend-{loop}-{cycle}-open.tsv", producer: design + "redesign-cycle/AmendItems", via: "effect"},
+	{path: runDir + "{amendRecordStem}-open.tsv", producer: design + "redesign-cycle/AmendItems", via: "effect"},
+	{path: runDir + "{amendRecordStem}-decision.json", producer: design + "redesign-cycle/AmendItems", via: "effect"},
+	{path: runDir + "{amendRecordStem}-verification.json", producer: design + "redesign-cycle/AmendConflictSettled", via: "effect"},
+	{path: runDir + "requirement-conflict-checkpoint.json", producer: code + "ResolveRequirementConflict", via: "effect"},
+	{path: runDir + "requirement-conflicts.jsonl", producer: code + "PinRequirementConflict", via: "effect"},
+	{path: runDir + "requirement-conflict-landings.jsonl", producer: code + "RoundEnd", via: "effect"},
 	{path: "docs/superpowers/specs/{slug}/*-design.md", producer: design + "redesign-cycle/AmendChecked", via: "argv", evidence: "*-design.md"},
 	{path: runDir + superauto.ReportPath, producer: top + "ReportRender", via: "effect", artifact: "report"},
 	{path: runDir + superauto.HandbackPath, producer: top + "ReportRender", via: "effect"},

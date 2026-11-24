@@ -560,6 +560,7 @@ func TestInvariant08ValidatedRouting(t *testing.T) {
 		"aborted — amend rejected twice":                           "AmendGiveUp",
 		"rejected follow-up: restore specs and record the outcome": "AmendRejectedAttempt",
 		"bad invocation: fix the call and re-run, no restore":      "AmendChecked",
+		"conflict amendment failed its one scoped check":           "AmendGiveUp",
 	}
 	if routes := slices.Compact(slices.Sorted(slices.Values(amend.Route))); len(routes) != len(wantAmendRoutes) {
 		t.Errorf("AmendChecked routes = %v, want only the validator outcomes", routes)
@@ -874,11 +875,57 @@ func TestInvariant12WriteFences(t *testing.T) {
 	if code.Kind != "sub" || code.Child != "super-code" {
 		t.Fatalf("Code is %s over %q, want a Sub over super-code", code.Kind, code.Child)
 	}
-	// The exits are taken once the coordinator is done; the one write on them is the
-	// codeBuckets block of run.md that report-status reads.
-	for _, ef := range invEffects(code) {
-		if !strings.HasPrefix(ef, "shell.run key=run-buckets/") {
-			t.Errorf("Code Sub edge carries effect %q: the parent writes nothing while the coordinator runs", ef)
+	shellWrite := func(effect, key, script, dir string, args ...string) bool {
+		argv := []string{`"bash"`, `"-c"`, strconv.Quote(script)}
+		for _, arg := range args {
+			argv = append(argv, strconv.Quote(arg))
+		}
+		want := fmt.Sprintf("shell.run key=%s argv=[%s] dir=%q", key, strings.Join(argv, ", "), dir)
+		return effect == want || strings.HasPrefix(effect, want+" ")
+	}
+	// These exits write the code buckets, and the unresolved conflict exit
+	// also records the report phase, after the coordinator has returned.
+	for _, edge := range code.Edges {
+		for _, ef := range edge.Effects {
+			reportPhase := edge.To == "ReportStatusSnapshot" && edge.Label == "requirement conflict: report with acceptance open" &&
+				shellWrite(ef, "run-phase/{slug}/report", runPhaseScript, "{workdir}", "run-field", "phase", "report", "{records}/run.md")
+			if !reportPhase && !strings.HasPrefix(ef, "shell.run key=run-buckets/") {
+				t.Errorf("Code Sub edge carries effect %q: the parent writes nothing while the coordinator runs", ef)
+			}
+		}
+	}
+	conflictRecord := func(effect, key, path string) bool {
+		return shellWrite(effect, "requirement-conflict-record/"+key, scopeRecordScript, "{integrationWorktree}",
+			"requirement-conflict-record", path, key)
+	}
+	codeRecordOrTrackerWrite := func(state, effect string) bool {
+		const history = "{records}/requirement-conflicts.jsonl"
+		const landings = "{records}/requirement-conflict-landings.jsonl"
+		switch state {
+		case "RoundEnd":
+			return conflictRecord(effect, "{landingKey}", landings)
+		case "ResolveRequirementConflict":
+			return shellWrite(effect, "requirement-conflict-checkpoint/{conflictId}", scopePresentScript, "{integrationWorktree}",
+				"requirement-conflict-checkpoint", "{records}/requirement-conflict-checkpoint.json")
+		case "PinRequirementConflict":
+			return conflictRecord(effect, "{conflictId}-started", history) || conflictRecord(effect, "{producerLanding}", landings)
+		case "RecordRequirementConflictDirection":
+			return conflictRecord(effect, "{conflictId}-direction", history)
+		case "ResumeAfterRequirementConflict", "ConflictFinishDependenciesChecked":
+			return conflictRecord(effect, "{conflictId}-settled", history)
+		case "RederiveConflictTasks":
+			dropDependency := strings.Contains(conflictDropPrerequisiteScript, `bd dep remove "$task" "$prerequisite"`) &&
+				shellWrite(effect, "requirement-conflict-drop-dependency/{conflictId}/{replacement}/{obsolete}", conflictDropPrerequisiteScript,
+					"{integrationWorktree}", "requirement-conflict-drop-dependency", "{replacement}", "{obsolete}", "{revision}")
+			updateBrief := strings.Contains(conflictBriefUpdateScript, `bd update "$task" --body-file "$brief"`) &&
+				shellWrite(effect, "requirement-conflict-brief/{conflictId}/{replacement}", conflictBriefUpdateScript,
+					"{integrationWorktree}", "requirement-conflict-brief", "{replacement}", "{revision}")
+			return dropDependency || updateBrief
+		case "FinishSmoke":
+			return shellWrite(effect, "finish-smoke-unset/{epic}/{invocationId}/e3b0c44298fc", finishFactScript, "{integrationWorktree}",
+				"finish-smoke-unset", "{records}/finish-build.log", "smoke")
+		default:
+			return false
 		}
 	}
 	sc := findDef(t, v, "super-code")
@@ -902,6 +949,7 @@ func TestInvariant12WriteFences(t *testing.T) {
 				integrationAttach := dv.Name == "task" && s.Name == "MergeGuard" &&
 					strings.HasPrefix(ef, "shell.run key=integration-attach/{id}/{head} ")
 				ok := strings.HasPrefix(ef, "bd.") || strings.HasPrefix(ef, "inc ") || strings.HasPrefix(ef, "git.merge key=") ||
+					dv.Name == "super-code" && codeRecordOrTrackerWrite(s.Name, ef) ||
 					integrationAttach || // the locked merge edge can reattach HEAD at its unchanged configured tip
 					strings.HasPrefix(ef, "git.worktree_add key=task-worktree/") || strings.HasPrefix(ef, "shell.run key=task-worktree-rm/") || strings.HasPrefix(ef, "shell.run key=task-worktree-mark/") ||
 					strings.HasPrefix(ef, "shell.run key=task-brief/") || strings.HasPrefix(ef, "shell.run key=task-diff/") ||

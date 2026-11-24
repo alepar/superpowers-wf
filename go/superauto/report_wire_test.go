@@ -401,3 +401,19 @@ func TestReportTextRecordsReference(t *testing.T) {
 		t.Errorf("report.md:\n%q\nwant:\n%q", got, text)
 	}
 }
+
+func TestUnresolvedRequirementConflictWritesHandbackWithoutFinish(t *testing.T) {
+	r := newTopRun(t)
+	detail := "B1 and B3 need a decision under permanent terminal output stall"
+	trace := r.run(t, Options{Autonomous: true}, designDone(),
+		wftest.SubmitAt("fakeCodeRun", CodeResult{
+			Outcome: CodeConflictUnresolvedOutcome, ConflictSummary: detail, EpicID: "E1",
+			ReviewVerdict: "not-run", ReviewArg: "none",
+		}))
+	if trace.Terminal() != "StopStalled" || routeHas(trace, "Finish") || routeHas(trace, "RoastCode") {
+		t.Fatalf("want unresolved handback before review and Finish, terminal %q, route %v", trace.Terminal(), trace.Route())
+	}
+	if handback := deliveredHandback(t, r.world); !strings.Contains(handback, detail) {
+		t.Fatalf("handback omitted the requirement conflict:\n%s", handback)
+	}
+}

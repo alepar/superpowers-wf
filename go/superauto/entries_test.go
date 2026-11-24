@@ -631,7 +631,8 @@ func TestSuperCodeReportStepGraph(t *testing.T) {
 		for _, e := range s.Edges {
 			// LedgerOnwardGated is the graph gate behind the site-4 ledger exit's
 			// onward edge, and LedgerOnwardGateRepair its repair.
-			if e.To == "ReportEntry" && !slices.Contains([]string{"FixGateCheck", "FixGate", "FileFixBeads", "LedgerOnwardGated", "LedgerOnwardGateRepair"}, s.Name) {
+			if e.To == "ReportEntry" && e.Label != "requirement conflict: report with acceptance open" &&
+				!slices.Contains([]string{"FixGateCheck", "FixGate", "FileFixBeads", "LedgerOnwardGated", "LedgerOnwardGateRepair"}, s.Name) {
 				t.Errorf("%s routes into ReportEntry", s.Name)
 			}
 		}
