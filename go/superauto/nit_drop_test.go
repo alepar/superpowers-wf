@@ -494,10 +494,11 @@ func TestFinalizeDroppedNitsOnRealBd(t *testing.T) {
 	t.Parallel()
 	r := newRealBd(t)
 	for _, tc := range []struct {
-		name, otherStatus string
-		blocked, wrongKey bool
+		name, otherStatus         string
+		blocked, wrongKey, legacy bool
 	}{
 		{name: "only dropped Nit"},
+		{name: "filed under the legacy key label", legacy: true},
 		{name: "Nit still blocked", blocked: true},
 		{name: "ordinary open child", otherStatus: "open"},
 		{name: "ordinary deferred child", otherStatus: "deferred"},
@@ -509,7 +510,16 @@ func TestFinalizeDroppedNitsOnRealBd(t *testing.T) {
 			r.run("bd", "update", epic, "--type", "epic")
 			title := "fix-code-2: [Nit] a.go:1"
 			labels := "sp:" + epic
-			if !tc.wrongKey {
+			switch {
+			case tc.legacy:
+				// Filed before sink.Label: the key holds a %, stamped raw.
+				title = "fix-code-2: [Nit] 100% a.go:1"
+				legacy, ok := keptLegacyKeyLabel(issueKeyID("sp:"+epic, title))
+				if !ok {
+					t.Fatal("no legacy label to consult")
+				}
+				labels += "," + legacy
+			case !tc.wrongKey:
 				labels += "," + keptKeyLabel(issueKeyID("sp:"+epic, title))
 			}
 			id := r.create(title, epic, labels, "Covers: [Nit] a.go:1")

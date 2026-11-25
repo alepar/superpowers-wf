@@ -5,10 +5,12 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
@@ -484,6 +486,48 @@ func keptKeyLabel(keyID string) string {
 	return l.String()
 }
 
+// keptLegacyKeyLabel is the key label the bd adapter stamped under keyID
+// before sink.Label, which encoded only a comma, a double quote, CR and LF,
+// and false where it is not consulted. That mirrors the engine's bd Check
+// (legacyKeyLookup): it is the current label, bd trimmed its trailing
+// whitespace into another key's stamp, it holds a sequence the old escaper
+// wrote (two old keys share it), or it is another key's current label. A
+// bead carrying it in any of those cases may be another key's; not looking
+// costs at most a duplicate bead for a key filed before the change.
+// legacykeylabel (keyLabelSH) computes the same in shell.
+func keptLegacyKeyLabel(keyID string) (string, bool) {
+	l := "key:" + legacyKeyEscaper.Replace(keyID)
+	if len(l) > 200 || l == keptKeyLabel(keyID) || strings.TrimRightFunc(l, unicode.IsSpace) != l {
+		return "", false // a long one was hashed, as the current label is
+	}
+	for _, seq := range []string{"%2C", "%22", "%0D", "%0A"} {
+		if strings.Contains(l, seq) {
+			return "", false
+		}
+	}
+	if d, err := url.PathUnescape(l); err == nil {
+		if other, err := sink.NewLabel(d); err == nil && other.String() == l {
+			return "", false
+		}
+	}
+	return l, true
+}
+
+var legacyKeyEscaper = strings.NewReplacer(",", "%2C", `"`, "%22", "\r", "%0D", "\n", "%0A")
+
+// hasKeptKeyLabel is true when labels carry keyID's key label, or its
+// pre-sink.Label form where that is consulted (keptLegacyKeyLabel), and
+// returns the label found.
+func hasKeptKeyLabel(labels []string, keyID string) (string, bool) {
+	if k := keptKeyLabel(keyID); slices.Contains(labels, k) {
+		return k, true
+	}
+	if l, ok := keptLegacyKeyLabel(keyID); ok && slices.Contains(labels, l) {
+		return l, true
+	}
+	return "", false
+}
+
 // keptSizedJQ is true for a bd row whose sp_size is declared: not missing,
 // not null, and not the "null" string bd stores for sp_size=null (as
 // metaTaskSize reads it).
@@ -491,8 +535,10 @@ const keptSizedJQ = `((.metadata // {}).sp_size // null) as $s | ($s != null and
 
 // keptCreateScript files or reconciles the kept bead: $1 the bound key ID,
 // $2 title (within bd's limit), $3 parent epic, and on stdin the size object
-// and the description (keptStdin), which bd reads from files. No bead with
-// the key label, title and parent: create it with the size as metadata; an
+// and the description (keptStdin), which bd reads from files. A bead matches
+// by key label, title and parent; when none carries the key label, the
+// label's form before sink.Label is tried where that is consulted
+// (legacykeylabel), as the bd adapter's Check finds a create. No match: create it with the size as metadata; an
 // unsized one (keptUnsizedMarker) is created already labelled needs-brief and
 // blocked by its brief gate (keptGateSH), in one bd create, so no reader ever
 // sees it ready. One such bead: reconcile it against what it stores
@@ -508,11 +554,18 @@ cat > "$in"
 head -n 1 "$in" | jq -c '{sp_size: .}' > "$meta"
 tail -n +2 "$in" > "$desc"
 ` + keptGateSH + keptOwnerDepsSH + `
-` + keyLabelSH + `key=$(keylabel "$kid")
+` + keyLabelSH + `key=$(keylabel "$kid") legacy=$(legacykeylabel "$kid")
 bkey="key:needs-brief/sha256-$(printf %s "$kid" | sha256sum | cut -c1-40)"
+found=$key
 listed=$(bd list --label "$key" --all --limit 0 --json)
 match=$(printf '%s' "$listed" | jq -c --arg t "$title" --arg p "$epic" '[.[] | select(.title == $t and (.parent // "") == $p)]')
 n=$(printf '%s' "$match" | jq length)
+if [ "$n" = 0 ] && [ -n "$legacy" ]; then
+  found=$legacy
+  listed=$(bd list --label "$legacy" --all --limit 0 --json)
+  match=$(printf '%s' "$listed" | jq -c --arg t "$title" --arg p "$epic" '[.[] | select(.title == $t and (.parent // "") == $p)]')
+  n=$(printf '%s' "$match" | jq length)
+fi
 if [ "$n" = 0 ]; then
   if kept_unsized "$meta"; then
     gate=$(gate_blocker "$bkey" "$epic")
@@ -525,7 +578,7 @@ elif [ "$n" = 1 ]; then
   id=$(printf '%s' "$row" | jq -er .id)
   reconcile_kept "$id" "$row" "$meta" "$bkey" "$epic"
 else
-  echo "ledger-kept: more than one bead carries $key" >&2; exit 1
+  echo "ledger-kept: more than one bead carries $found" >&2; exit 1
 fi
 own_deps "$id" "$epic"
 printf '%s\n' "$id"`

@@ -400,8 +400,9 @@ func blockerRetire() wf.Effect {
 // fix-loop title, and the key label the bd adapter stamps on a bead it
 // creates under bd.IssueKey("sp:<epic>", title), recomputed for the bead's
 // own epic label and title (keptKeyLabel: the CSV escaping and the sha256
-// form past 200 bytes). A plain task or a kept-finding bead may carry an
-// entry line too; neither has that key.
+// form past 200 bytes), or its form before sink.Label where that is
+// consulted (hasKeptKeyLabel). A plain task or a kept-finding bead may carry
+// an entry line too; neither has that key.
 // nitOnlyFixBead is the creation key label of a Nit or FYI fix bead the run
 // filed under the active epic, "" for any other bead: the one permitted key,
 // derived from that epic and the bead's title (never another sp: label's: a
@@ -414,8 +415,8 @@ func nitOnlyFixBead(r treeRow, epic string) string {
 		!slices.ContainsFunc(structuralFixPrefixes, func(p string) bool { return strings.HasPrefix(r.Title, p) }) {
 		return ""
 	}
-	key := keptKeyLabel(issueKeyID("sp:"+epic, r.Title))
-	if !slices.Contains(r.Labels, "sp:"+epic) || !slices.Contains(r.Labels, key) {
+	key, ok := hasKeptKeyLabel(r.Labels, issueKeyID("sp:"+epic, r.Title))
+	if !slices.Contains(r.Labels, "sp:"+epic) || !ok {
 		return ""
 	}
 	for _, c := range r.Covers {
@@ -428,7 +429,8 @@ func nitOnlyFixBead(r treeRow, epic string) string {
 
 // runFixKey is the creation key label of a fix bead the run's fix loop filed
 // (a structural fix prefix, and the key label bd.IssueKey stamps for its
-// title under its epic), "" for any other bead.
+// title under its epic, in either form: hasKeptKeyLabel), "" for any other
+// bead.
 func runFixKey(r treeRow) string {
 	if !slices.ContainsFunc(structuralFixPrefixes, func(p string) bool { return strings.HasPrefix(r.Title, p) }) {
 		return ""
@@ -438,7 +440,7 @@ func runFixKey(r treeRow) string {
 		if !ok || strings.Contains(epic, ":") {
 			continue
 		}
-		if k := keptKeyLabel(issueKeyID("sp:"+epic, r.Title)); slices.Contains(r.Labels, k) {
+		if k, ok := hasKeptKeyLabel(r.Labels, issueKeyID("sp:"+epic, r.Title)); ok {
 			return k
 		}
 	}

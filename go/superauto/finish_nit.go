@@ -12,7 +12,7 @@ epic=$1 records=$2
 children=$(bd list --parent "$epic" --all --include-gates --include-ephemeral --limit 0 --json |
   jq -er '[.[] | select(.status != "closed") | .id] | join(" ")') || exit 1
 is_dropped_nit() {
-  local row title fixkey
+  local row title k
   row=$(bd show "$id" --json | jq -ce 'if type == "array" then .[0] else . end') || return 1
   title=$(printf '%s' "$row" | jq -er .title) || return 1
   case "$title" in
@@ -20,9 +20,13 @@ is_dropped_nit() {
     *) return 1 ;;
   esac
   jq -e --arg id "$id" 'any(.[]; .id == $id and .kind == "` + ParkNitDropped + `" and .parked == false)' "$records" >/dev/null || return 1
-  fixkey=$(keylabel "bd/sp:$epic/$title") || return 1
-  printf '%s' "$row" | jq -e --arg e "$epic" --arg k "$fixkey" '
-    .status == "deferred" and (.assignee // "") == "" and (` + nitIdentityJQ + `)' >/dev/null
+  # The fix key in either form, as nitOnlyFixBead accepts it (hasKeptKeyLabel).
+  for k in "$(keylabel "bd/sp:$epic/$title")" "$(legacykeylabel "bd/sp:$epic/$title")"; do
+    [ -n "$k" ] || continue
+    printf '%s' "$row" | jq -e --arg e "$epic" --arg k "$k" '
+      .status == "deferred" and (.assignee // "") == "" and (` + nitIdentityJQ + `)' >/dev/null && return 0
+  done
+  return 1
 }
 for id in $children; do
   is_dropped_nit || exit 0

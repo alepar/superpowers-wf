@@ -1871,19 +1871,40 @@ func blockerKeyLabelFor(id, run string) string {
 // The trailing run of Unicode whitespace (unicode.IsSpace, matched byte-wise
 // on the raw ID) is percent-encoded byte by byte; in the rest %, a comma, a
 // double quote, CR and LF are ("key:" never starts with whitespace).
-const keyLabelSH = `keylabel() {
+//
+// It also defines legacykeylabel <key id>: the key label the runtime stamped
+// before sink.Label, printed only where it is consulted, as
+// keptLegacyKeyLabel decides (tests hold the two equal). It percent-decodes
+// the label with printf %b, except one holding %00: no label holds a NUL, so
+// that one is never another key's and is consulted, as in Go.
+const keyLabelSH = `keylabel_ws=($'\x09' $'\x0a' $'\x0b' $'\x0c' $'\x0d' ' ' $'\xc2\x85' $'\xc2\xa0' $'\xe1\x9a\x80' $'\xe2\x80\x80' $'\xe2\x80\x81' $'\xe2\x80\x82' $'\xe2\x80\x83' $'\xe2\x80\x84' $'\xe2\x80\x85' $'\xe2\x80\x86' $'\xe2\x80\x87' $'\xe2\x80\x88' $'\xe2\x80\x89' $'\xe2\x80\x8a' $'\xe2\x80\xa8' $'\xe2\x80\xa9' $'\xe2\x80\xaf' $'\xe2\x81\x9f' $'\xe3\x80\x80')
+keylabel_enc=(%09 %0A %0B %0C %0D %20 %C2%85 %C2%A0 %E1%9A%80 %E2%80%80 %E2%80%81 %E2%80%82 %E2%80%83 %E2%80%84 %E2%80%85 %E2%80%86 %E2%80%87 %E2%80%88 %E2%80%89 %E2%80%8A %E2%80%A8 %E2%80%A9 %E2%80%AF %E2%81%9F %E3%80%80)
+keylabel() {
   local LC_ALL=C raw=$1 tail='' i
-  local -a ws=($'\x09' $'\x0a' $'\x0b' $'\x0c' $'\x0d' ' ' $'\xc2\x85' $'\xc2\xa0' $'\xe1\x9a\x80' $'\xe2\x80\x80' $'\xe2\x80\x81' $'\xe2\x80\x82' $'\xe2\x80\x83' $'\xe2\x80\x84' $'\xe2\x80\x85' $'\xe2\x80\x86' $'\xe2\x80\x87' $'\xe2\x80\x88' $'\xe2\x80\x89' $'\xe2\x80\x8a' $'\xe2\x80\xa8' $'\xe2\x80\xa9' $'\xe2\x80\xaf' $'\xe2\x81\x9f' $'\xe3\x80\x80')
-  local -a enc=(%09 %0A %0B %0C %0D %20 %C2%85 %C2%A0 %E1%9A%80 %E2%80%80 %E2%80%81 %E2%80%82 %E2%80%83 %E2%80%84 %E2%80%85 %E2%80%86 %E2%80%87 %E2%80%88 %E2%80%89 %E2%80%8A %E2%80%A8 %E2%80%A9 %E2%80%AF %E2%81%9F %E3%80%80)
   while :; do
-    for i in "${!ws[@]}"; do
-      if [[ $raw == *"${ws[i]}" ]]; then raw=${raw%"${ws[i]}"}; tail=${enc[i]}$tail; continue 2; fi
+    for i in "${!keylabel_ws[@]}"; do
+      if [[ $raw == *"${keylabel_ws[i]}" ]]; then raw=${raw%"${keylabel_ws[i]}"}; tail=${keylabel_enc[i]}$tail; continue 2; fi
     done
     break
   done
   local e=${raw//[%]/%25}; e=${e//,/%2C}; e=${e//\"/%22}; e=${e//$'\r'/%0D}; e=${e//$'\n'/%0A}
   local l="key:$e$tail"
   if [ "$(printf %s "$l" | LC_ALL=C wc -c)" -gt 200 ]; then l="key:sha256-$(printf %s "$1" | sha256sum | cut -d' ' -f1)"; fi
+  printf %s "$l"
+}
+legacykeylabel() {
+  local LC_ALL=C l w d body re='%([^0-9A-Fa-f]|[0-9A-Fa-f][^0-9A-Fa-f]|[0-9A-Fa-f]?$)'
+  l=${1//,/%2C}; l=${l//\"/%22}; l=${l//$'\r'/%0D}; l="key:${l//$'\n'/%0A}"
+  [ "$(printf %s "$l" | wc -c)" -le 200 ] || return 0
+  [ "$l" != "$(keylabel "$1")" ] || return 0
+  for w in "${keylabel_ws[@]}"; do [[ $l != *"$w" ]] || return 0; done
+  case $l in *%2C* | *%22* | *%0D* | *%0A*) return 0 ;; esac
+  body=${l#key:}
+  if ! [[ $body =~ $re || $body == *%00* ]]; then
+    d=${body//\\/\\\\}
+    d=$(printf "%b." "${d//%/\\x}")
+    [ "$(keylabel "${d%.}")" != "$l" ] || return 0
+  fi
   printf %s "$l"
 }
 `
