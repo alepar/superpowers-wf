@@ -57,11 +57,14 @@ func TestCarriedReviewRequiresPinAndRetainsLegacyPackageBuild(t *testing.T) {
 		t.Fatal(err)
 	}
 	runDir := t.TempDir()
+	// A state root makes the engine read the recording's path tokens as
+	// this workspace, as a real run does: the Review's WORKTREE is a shell
+	// word, which no unresolved token (it holds NUL) can be.
 	skills, err := filepath.Abs("../../skills") // the real prompts: the carried Review renders the shipped template
 	if err != nil {
 		t.Fatal(err)
 	}
-	j, e := openReplayBehavior(t, recs, reg, wf.EngineOptions{Workspace: absoluteTestPath(t, "."), Assets: skills, Defs: []*wf.Def{def}, Adopt: true, RunDir: func(wf.RunID) string { return runDir }}, "Code (child super-code")
+	j, e := openReplayBehavior(t, recs, reg, wf.EngineOptions{Workspace: absoluteTestPath(t, "."), StateRoot: t.TempDir(), Assets: skills, Defs: []*wf.Def{def}, Adopt: true, RunDir: func(wf.RunID) string { return runDir }}, "Code (child super-code")
 	var review *wf.Instruction
 	for step := 0; step < 5 && review == nil; step++ {
 		ins, err := e.Next(run, "")

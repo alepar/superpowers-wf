@@ -1639,7 +1639,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 
 	brainstorm.Spec(tieredPromptFile(stateOf(d, "RootBrainstorm"), SkillPrompt("super-design/root-brainstorm-prompt.md"), spec,
 		wf.As("BASELINE_INPUT", wf.Out(source)), wf.Bound("BASELINE_RECORDS", inRecords("baseline-source-v1")),
-		wf.Bound("SUPER", measurementExecutable),
+		wf.ShellBound("SUPER", measurementExecutable), // [SUPER] baseline-source-v1 ...
 		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("REPO_ROOT", "{workspace}/{integrationWorktree}"), networkInput),
 		wf.Attempts(2, brainstorm.To(baselineStopped, "baseline submission attempts exhausted: see the RootBrainstorm journal diagnostic and records/baseline-source-v1").Ends(baselineStopReason)).NoRecovery().
 			OnClass(wf.Unavailable, brainstorm.To(baselineStopped, "baseline source or spec could not be read: see the RootBrainstorm journal diagnostic and records/baseline-source-v1").Ends(baselineStopReason)).
@@ -1720,7 +1720,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 			checked, err := parseBaselineDelivery(result)
 			return checked.Path, err
 		}), wf.Bound("ROOT_EPIC_TITLE", "{slug}"),
-		wf.Bound("GRAPH_SHAPE_SCRIPT", "{assets}/super-design/scripts/graph-shape"),
+		wf.ShellBound("GRAPH_SHAPE_SCRIPT", "{assets}/super-design/scripts/graph-shape"), // bash [GRAPH_SHAPE_SCRIPT] ...
 		wf.Bound("EDGE_RULES_PATH", "{assets}/super-design/edge-rules.md"), networkInput, environmentInput}
 	decompose.Spec(tieredPromptFile(stateOf(d, "Decompose"), SkillPrompt("super-design/decompose-prompt.md"), decomposeInputs...),
 		wf.Attempts(2, decompose.To(tStopped, "decomposition failed twice")).

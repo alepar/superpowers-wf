@@ -1,6 +1,6 @@
 {
  "definition": "superauto",
- "hash": "sha256:dfb8ed520e806b92",
+ "hash": "sha256:6a6287512f5bee28",
  "sources": {
   "journals": [
    "_canary-round-1122d-r7-pi-v41-rrt8mspe/lane/repo/.superpowers/state/superauto/runs/superauto-e6f16a80470e/journal.jsonl",
@@ -2554,7 +2554,7 @@
      "index": 2,
      "driver": "observation",
      "tier": "engine",
-     "guard": "case code-landed = true, then a route closure picks this candidate",
+     "guard": "case code-landed = false, then a route closure picks this candidate",
      "world": "needs-stub",
      "trigger": {
       "status": "recorded",
@@ -2738,7 +2738,7 @@
      "index": 8,
      "driver": "observation",
      "tier": "engine",
-     "guard": "case code-landed = false, then a route closure picks this candidate",
+     "guard": "case code-landed = true, then a route closure picks this candidate",
      "world": "needs-stub",
      "effects": [
       "shell.run key=run-phase/{slug}/report argv=[\"bash\", \"-c\", \"f=$1 p=$3\\nraw=$(cat)\\nmodels=\\nif [ -n \\\"$raw\\\" ]; then\\n models=$(printf '%s' \\\"$raw\\\" | jq -r '. as $m | [\\\"light\\\", \\\"standard\\\", \\\"strong\\\", \\\"top\\\"] | map(select($m[.] != null) | \\\"\\\\(.)=\\\\($m[.])\\\") | join(\\\" \\\")' 2\u003e/dev/null) || models=$(printf '%s' \\\"$raw\\\" | tr '\\\\n' ' ')\\n [ -n \\\"$models\\\" ] || models=\\\"harness defaults\\\"\\nfi\\nt=$(mktemp \\\"$p.XXXXXX\\\") || exit 1\\nF=\\\"$f\\\" P=\\\"$2\\\" M=\\\"$models\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"] \\\":\\\"; ph = f \\\" \\\" ENVIRON[\\\"P\\\"]; m = ENVIRON[\\\"M\\\"]; ml = \\\"models: \\\" m \\\" (as of phase \\\" ENVIRON[\\\"P\\\"] \\\"; wf status shows the current map)\\\" }\\nindex($0, f) == 1 \u0026\u0026 !pd { print ph; pd = 1; if (m != \\\"\\\" \u0026\u0026 !hasm) { print ml; md = 1 }; next }\\n/^models:/ \u0026\u0026 m != \\\"\\\" { if (!md) print ml; md = 1; next }\\n{ print }\\nEND { if (!pd) print ph; if (m != \\\"\\\" \u0026\u0026 !md) print ml }' hasm=$(grep -c '^models:' \\\"$p\\\") \\\"$p\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$p\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"phase\", \"report\", \"{records}/run.md\"] dir=\"{workdir}\" stdin=\"{resolvedModels}\" argTemplates=[{\"Path\":[\"argv\",\"6\"],\"Spans\":[{\"Text\":\"{records}/run.md\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{resolvedModels}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"run-phase\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"report\"}]"
@@ -2750,7 +2750,7 @@
       "step": {
        "op": "compute",
        "state": "superauto/CodeLanded",
-       "value": "false",
+       "value": "true",
        "partial": true
       }
      },
@@ -91628,7 +91628,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at r1-hermes-flash/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@7933",
-      "source": "go/superauto/code.go:2343",
+      "source": "go/superauto/code.go:2347",
       "step": {
        "op": "settle",
        "state": "superauto/super-code/task/ReviewPackage",
@@ -91669,7 +91669,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at r4-sonnet/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@8820",
-      "source": "go/superauto/code.go:2344",
+      "source": "go/superauto/code.go:2348",
       "step": {
        "op": "settle",
        "state": "superauto/super-code/task/ReviewPackage",
@@ -92707,7 +92707,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3590",
-      "source": "go/superauto/code.go:2573",
+      "source": "go/superauto/code.go:2577",
       "step": {
        "op": "settle",
        "state": "superauto/super-code/task/Merge",
@@ -92745,7 +92745,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2574"
+      "source": "go/superauto/code.go:2578"
      },
      "coverage": {
       "checker": false
@@ -92767,7 +92767,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at r1-hermes-flash/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@4373",
-      "source": "go/superauto/code.go:2575",
+      "source": "go/superauto/code.go:2579",
       "step": {
        "op": "settle",
        "state": "superauto/super-code/task/Merge",
@@ -92808,7 +92808,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5066",
-      "source": "go/superauto/code.go:2576",
+      "source": "go/superauto/code.go:2580",
       "step": {
        "op": "settle",
        "state": "superauto/super-code/task/Merge",
@@ -92849,7 +92849,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2577"
+      "source": "go/superauto/code.go:2581"
      },
      "coverage": {
       "checker": false
@@ -92888,7 +92888,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3583",
-      "source": "go/superauto/code.go:2491",
+      "source": "go/superauto/code.go:2495",
       "step": {
        "op": "compute",
        "state": "superauto/super-code/task/MergeGuard",
@@ -92926,7 +92926,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fo2-b3-rewind-hermes/state/runs/superauto-158eea91b436/journal.jsonl@6986",
-      "source": "go/superauto/code.go:2494",
+      "source": "go/superauto/code.go:2498",
       "step": {
        "op": "compute",
        "state": "superauto/super-code/task/MergeGuard",
@@ -93417,7 +93417,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3595",
-      "source": "go/superauto/code.go:2598",
+      "source": "go/superauto/code.go:2602",
       "step": {
        "op": "settle",
        "state": "superauto/super-code/task/BuildCheck",
@@ -93458,7 +93458,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h3c-auto-hermes/.superpowers/state/superauto/runs/superauto-158eea91b436.hr1/journal.jsonl@3819",
-      "source": "go/superauto/code.go:2599",
+      "source": "go/superauto/code.go:2603",
       "step": {
        "op": "settle",
        "state": "superauto/super-code/task/BuildCheck",
@@ -93514,7 +93514,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at r3-sonnet/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@6019",
-      "source": "go/superauto/code.go:2613",
+      "source": "go/superauto/code.go:2617",
       "step": {
        "op": "settle",
        "state": "superauto/super-code/task/BuildReset",
@@ -93579,7 +93579,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at r1-hermes-flash/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@4632",
-      "source": "go/superauto/code.go:2614",
+      "source": "go/superauto/code.go:2618",
       "step": {
        "op": "settle",
        "state": "superauto/super-code/task/BuildReset",
@@ -93656,7 +93656,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at r1-hermes-flash/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@4378",
-      "source": "go/superauto/code.go:2634",
+      "source": "go/superauto/code.go:2638",
       "step": {
        "op": "settle",
        "state": "superauto/super-code/task/RebaseReset",
@@ -93721,7 +93721,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2635"
+      "source": "go/superauto/code.go:2639"
      },
      "coverage": {
       "checker": false
@@ -93755,7 +93755,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2642"
+      "source": "go/superauto/code.go:2646"
      },
      "coverage": {
       "checker": false
@@ -93777,7 +93777,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2643"
+      "source": "go/superauto/code.go:2647"
      },
      "coverage": {
       "checker": false
@@ -93799,7 +93799,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2644"
+      "source": "go/superauto/code.go:2648"
      },
      "coverage": {
       "checker": false
@@ -93818,7 +93818,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at r1-terra-confirm/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@4861",
-      "source": "go/superauto/code.go:2645",
+      "source": "go/superauto/code.go:2649",
       "step": {
        "op": "settle",
        "state": "superauto/super-code/task/RebaseCleanup",
@@ -93937,7 +93937,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at r1-hermes-flash/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@4730",
-      "source": "go/superauto/code.go:2705",
+      "source": "go/superauto/code.go:2709",
       "step": {
        "op": "compute",
        "state": "superauto/super-code/task/Close",
@@ -93982,7 +93982,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at r2-sol-g8mv/repo/.superpowers/state/superauto/runs/superauto-ffcb82a3d14a/journal.jsonl@11787",
-      "source": "go/superauto/code.go:2706",
+      "source": "go/superauto/code.go:2710",
       "step": {
        "op": "compute",
        "state": "superauto/super-code/task/Close",
@@ -94101,7 +94101,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5083",
-      "source": "go/superauto/code.go:2728",
+      "source": "go/superauto/code.go:2732",
       "step": {
        "op": "compute",
        "state": "superauto/super-code/task/Blocker",
@@ -94171,7 +94171,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at r1-hermes-flash/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@5327",
-      "source": "go/superauto/code.go:2737",
+      "source": "go/superauto/code.go:2741",
       "step": {
        "op": "compute",
        "state": "superauto/super-code/task/Blocker",
@@ -94412,7 +94412,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5207",
-      "source": "go/superauto/code.go:2810",
+      "source": "go/superauto/code.go:2814",
       "step": {
        "op": "submit",
        "state": "superauto/super-code/task/Triage",
@@ -94546,7 +94546,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2816"
+      "source": "go/superauto/code.go:2820"
      },
      "coverage": {
       "checker": false
@@ -94648,7 +94648,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-terra2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@2207",
-      "source": "go/superauto/code.go:2753",
+      "source": "go/superauto/code.go:2757",
       "step": {
        "op": "compute",
        "state": "superauto/super-code/task/BlockerEdge",
@@ -94726,7 +94726,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2754"
+      "source": "go/superauto/code.go:2758"
      },
      "coverage": {
       "checker": false
@@ -94748,7 +94748,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h3c-auto-hermes/.superpowers/state/superauto/runs/superauto-158eea91b436.hr1/journal.jsonl@4133",
-      "source": "go/superauto/code.go:2755",
+      "source": "go/superauto/code.go:2759",
       "step": {
        "op": "compute",
        "state": "superauto/super-code/task/BlockerEdge",
@@ -94826,7 +94826,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2756"
+      "source": "go/superauto/code.go:2760"
      },
      "coverage": {
       "checker": false
@@ -99880,7 +99880,7 @@
      "index": 2,
      "driver": "observation",
      "tier": "engine",
-     "guard": "case amend-give-up/route-back = false, then a route closure picks this candidate",
+     "guard": "case amend-give-up/route-back = true, then a route closure picks this candidate",
      "world": "needs-stub",
      "trigger": {
       "status": "unknown",
@@ -99889,7 +99889,7 @@
       "step": {
        "op": "compute",
        "state": "superauto/super-code/redesign-cycle/AmendGiveUp",
-       "value": "false",
+       "value": "true",
        "partial": true
       }
      },
@@ -120497,7 +120497,7 @@
      "index": 2,
      "driver": "observation",
      "tier": "engine",
-     "guard": "case amend-give-up/route-back = false, then a route closure picks this candidate",
+     "guard": "case amend-give-up/route-back = true, then a route closure picks this candidate",
      "world": "needs-stub",
      "trigger": {
       "status": "unknown",
@@ -120506,7 +120506,7 @@
       "step": {
        "op": "compute",
        "state": "superauto/redesign-cycle/AmendGiveUp",
-       "value": "false",
+       "value": "true",
        "partial": true
       }
      },

@@ -460,10 +460,12 @@ func unbound(text string, inputs, params, scope []string) []string {
 	return out
 }
 
-// boundName is the name of a view input line "bound NAME = template".
+// boundName is the name of a view input line "bound NAME = template", or
+// "bound NAME (shell word) = template" for wf.ShellBound and ShellWords.
 func boundName(line string) string {
 	name, _, _ := strings.Cut(strings.TrimPrefix(line, "bound "), " = ")
-	return name
+	name = strings.TrimSuffix(name, " (shell word)")
+	return strings.TrimSuffix(name, " (shell words)")
 }
 
 // bracketProblems lists the [..] parameter tokens of text that no bound input

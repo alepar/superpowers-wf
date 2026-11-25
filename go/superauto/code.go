@@ -1640,9 +1640,13 @@ type (
 		Status codeImplStatus `json:"status"`
 		Head   string         `json:"head" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$" maxlen:"1000"`
 		// CompletionKind and TestPathspecs fill the reviewer prompt's
-		// [COMPLETION_KIND] and [TEST_PATHSPECS].
+		// [COMPLETION_KIND] and [TEST_PATHSPECS]. TestPathspecs is
+		// whitespace-separated, unquoted pathspecs the reviewer's git diff
+		// takes as shell words (wf.ShellWords): a backtick or a control byte
+		// (C0 other than tab and line breaks, DEL, C1), which no prompt line
+		// carries as one, is refused at submission, as the engine refuses it.
 		CompletionKind string `json:"completionKind" maxlen:"1000"`
-		TestPathspecs  string `json:"testPathspecs" maxlen:"1000"`
+		TestPathspecs  string `json:"testPathspecs" pattern:"^[^\\x60\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f\u0080-\u009f]*$" maxlen:"1000"`
 		// Unverified lists each acceptance check this run's environment
 		// cannot meet (a host or service it lacks), as UnverifiedPrefix +
 		// what and why: the task does the rest and completes (vision A1).
@@ -3036,7 +3040,7 @@ func implementerParams() []wf.Input {
 		wf.Bound("INTEGRATION_BRANCH", "{integrationBranch}"),
 		wf.Bound("BASE", "{taskBase}"),
 		wf.Bound("TASK_ID", "{id}"),
-		wf.Bound("WORKSPACE_SETUP", "No setup steps: the engine cut the worktree and branch and wrote the brief. Check `git -C {workspace}/{taskWorktree} status`, then continue."),
+		wf.Bound("WORKSPACE_SETUP", "No setup steps: the engine cut the worktree and branch and wrote the brief. Check `git status` in the task worktree (WORKTREE, named above), then continue."),
 		wf.Bound("BRIEF_FILE", taskAbs("brief.md")),
 		wf.Bound("REPORT_FILE", taskAbs("report.md")),
 		wf.Bound("REVIEW_FILE", taskAbs("review.md")),
@@ -3395,7 +3399,9 @@ var fullCommitSHA = regexp.MustCompile(`^[0-9a-f]{40}([0-9a-f]{24})?$`)
 // built; a definition run has no plan file, so the brief is its plan.
 func reviewerParams() []wf.Input {
 	return []wf.Input{
-		wf.Bound("WORKTREE", "{workspace}/{taskWorktree}"),
+		// The reviewer runs cd [WORKTREE] and git diff -- [TEST_PATHSPECS]:
+		// each value is pasted into a shell, so each is shell words.
+		wf.ShellBound("WORKTREE", "{workspace}/{taskWorktree}"),
 		wf.Bound("BASE", "{taskBase}"),
 		wf.Bound("HEAD", "{head}"),
 		wf.Bound("BRIEF_FILE", taskAbs("brief.md")),
@@ -3403,7 +3409,7 @@ func reviewerParams() []wf.Input {
 		wf.Bound("REVIEW_FILE", taskAbs("review.md")),
 		wf.Bound("DIFF_FILE", taskAbs("diff.patch")),
 		wf.Bound("COMPLETION_KIND", "{completionKind}"),
-		wf.Bound("TEST_PATHSPECS", "{testPathspecs}"),
+		wf.ShellWords("TEST_PATHSPECS", "{testPathspecs}"),
 		// Legacy only: a Review carried by adoption from a definition whose
 		// Implement edge wrote a plain git diff (no ReviewPackage) builds the
 		// package itself (task-reviewer-prompt.md "Legacy only"), with the

@@ -265,7 +265,9 @@ Give the outcome first, then enough detail to support the review.
 
 Then return: `id`, `status` IMPLEMENTED (a BLOCKED or BLOCKED_AUTH outcome is not returned: it goes
 to `wf failed --class blocked`, see "Blocked"), `files` touched, `base` (from step 0, or after the rebase in "Commit"), `head`, `stacked` / `reopened` when step 0
-reported them, the `completionKind` (and `sourceTree` for verification-only), the report's optional `evidence` and
+reported them, the `completionKind` (and `sourceTree` for verification-only), `testPathspecs` (the
+test files you added or changed, as git pathspecs separated by spaces and not quoted: the reviewer's
+`git diff` quotes each one, so a quote you add becomes part of the path), the report's optional `evidence` and
 `requiredLiveChecks` arrays, and `unverified`: one line per check this run could not perform for lack
 of a host, each starting exactly `not verified: no host: `; omit it when there is none. Never list a
 check you could have run.

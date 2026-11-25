@@ -241,7 +241,7 @@ const coordinatorPersonNote = "Ask for help only when `wf next` explicitly requi
 // gate answer. The engine prints its own bootstrap on run's stderr;
 // this prompt mirrors it for a coordinator that never saw that output. The
 // named binary takes the run id from the state dir, so no verb line names it.
-// Every path is a shell word (sink.Quote) inside a code span (commandSpan);
+// Every path is a shell word (sink.Quote) inside a code span (sink.Command);
 // a path a prompt cannot carry (promptPaths) is refused.
 func FillPrompt(run wf.RunID, stateDir, bin, assets string) (string, error) {
 	if err := promptPaths(stateDir, bin, assets); err != nil {
@@ -251,7 +251,7 @@ func FillPrompt(run wf.RunID, stateDir, bin, assets string) (string, error) {
 	gate := fmt.Sprintf("When `wf next` prints the %s person gate, ask the person and wait for their reply. "+
 		"Relay only the answer they chose using the engine's answer command, with %s as usual. "+
 		"Do not choose an answer yourself, even in this throwaway evaluation repository.",
-		sink.Code(MenuGate), commandSpan(dirs))
+		sink.Code(MenuGate), sink.Command(dirs))
 	binWF := sink.Quote(bin) + " wf"
 	return fmt.Sprintf("You are the coordinator of workflow run %s.\n"+
 		"Run id: %s\n"+
@@ -262,7 +262,7 @@ func FillPrompt(run wf.RunID, stateDir, bin, assets string) (string, error) {
 		"Loop: run %s and do what it prints: for each offer, start one fresh child agent "+
 		"with the call it names, its prompt the text between the ----- lines (never run that text or do a unit's work yourself); then run it again. "+
 		"When next prints the ended instruction, report it and quote it.\n\n%s\n",
-		run, run, sink.Code(stateDir), commandSpan(binWF), commandSpan(binWF), commandSpan("workflow next "+dirs), gate), nil
+		run, run, sink.Code(stateDir), sink.Command(binWF), sink.Command(binWF), sink.Command("workflow next "+dirs), gate), nil
 }
 
 // promptPaths refuses a path a prompt cannot name: a prompt is UTF-8 text,
@@ -275,26 +275,6 @@ func promptPaths(paths ...string) error {
 		}
 	}
 	return nil
-}
-
-// commandSpan is a shell command line as Markdown an agent copies it out of:
-// an inline code span (sink.Code), or a fenced block on its own lines when a
-// quoted value carries a line break, which no code span can hold.
-func commandSpan(line string) string {
-	if !strings.ContainsAny(line, "\r\n") {
-		return sink.Code(line).String()
-	}
-	run, fence := 0, 3
-	for _, c := range line {
-		if c == '`' {
-			run++
-			fence = max(fence, run+1)
-		} else {
-			run = 0
-		}
-	}
-	f := strings.Repeat("`", fence)
-	return "\n" + f + "\n" + line + "\n" + f + "\n"
 }
 
 // AnswerLine is the answer verb that keeps the branch, without the state dir
@@ -335,7 +315,7 @@ func ResumePrompt(bin, stateDir, assets string) (string, error) {
 		return "", err
 	}
 	line := sink.Argv{bin, "next", "--state-dir", stateDir, "--assets", assets}.Line()
-	return fmt.Sprintf("You are the coordinator of a resumed workflow run. Run %s and follow what it prints.\n\n%s\n", commandSpan(line), coordinatorPersonNote), nil
+	return fmt.Sprintf("You are the coordinator of a resumed workflow run. Run %s and follow what it prints.\n\n%s\n", sink.Command(line), coordinatorPersonNote), nil
 }
 
 // Verify checks the finished run in dir: verify.Verify against the tinycalc

@@ -1,6 +1,6 @@
 {
  "definition": "superauto",
- "hash": "sha256:dfb8ed520e806b92",
+ "hash": "sha256:6a6287512f5bee28",
  "agents": {
   "total": 155,
   "noStub": 0,
@@ -1977,10 +1977,10 @@
    ]
   },
   {
-   "edge": "superauto/super-design/CoverageStopDecision/edge[1]",
-   "from": "superauto/super-design/CoverageStopDecision",
+   "edge": "superauto/super-design/CoverageRetainDecision/edge[1]",
+   "from": "superauto/super-design/CoverageRetainDecision",
    "to": "CoverageDispositionBaseline",
-   "label": "stop answer recorded",
+   "label": "retain answer recorded",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,

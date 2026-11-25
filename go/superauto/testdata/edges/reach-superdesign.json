@@ -1,6 +1,6 @@
 {
  "definition": "superdesign",
- "hash": "sha256:517d5fc31aeee7c6",
+ "hash": "sha256:0f77ef7293346260",
  "agents": {
   "total": 75,
   "noStub": 0,
@@ -218,10 +218,10 @@
    ]
   },
   {
-   "edge": "superdesign/super-design/CoverageDispositionBaseline/edge[0]",
-   "from": "superdesign/super-design/CoverageDispositionBaseline",
-   "to": "CoverageDisposition",
-   "label": "disposition write baseline read",
+   "edge": "superdesign/super-design/CoverageApplyDecision/edge[1]",
+   "from": "superdesign/super-design/CoverageApplyDecision",
+   "to": "CoverageDispositionBaseline",
+   "label": "apply answer recorded",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
@@ -230,10 +230,10 @@
    ]
   },
   {
-   "edge": "superdesign/super-design/CoverageRetainDecision/edge[1]",
-   "from": "superdesign/super-design/CoverageRetainDecision",
-   "to": "CoverageDispositionBaseline",
-   "label": "retain answer recorded",
+   "edge": "superdesign/super-design/CoverageDispositionBaseline/edge[0]",
+   "from": "superdesign/super-design/CoverageDispositionBaseline",
+   "to": "CoverageDisposition",
+   "label": "disposition write baseline read",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
@@ -422,9 +422,9 @@
    ]
   },
   {
-   "edge": "superdesign/super-design/ScopeGraphPrepare[PromoStepBack]/edge[0]",
-   "from": "superdesign/super-design/ScopeGraphPrepare[PromoStepBack]",
-   "to": "ScopeGraphGrade[PromoStepBack]",
+   "edge": "superdesign/super-design/ScopeGraphPrepare[PromoRepair]/edge[0]",
+   "from": "superdesign/super-design/ScopeGraphPrepare[PromoRepair]",
+   "to": "ScopeGraphGrade[PromoRepair]",
    "label": "grade the exact proposed tracker delta",
    "driver": "observation",
    "world": "needs-stub",

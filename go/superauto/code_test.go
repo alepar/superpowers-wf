@@ -1577,8 +1577,13 @@ func TestTaskPromptsGetEveryBracketParameter(t *testing.T) {
 		if !strings.HasSuffix(ins.Workspace, ".worktrees/super-auto/s1--task-t1") {
 			t.Errorf("%s workspace %q, want the task worktree", state, ins.Workspace)
 		}
-		if got := ins.Inputs["WORKTREE"]; got != ins.Workspace {
-			t.Errorf("%s WORKTREE %q, want the absolute task worktree %q", state, got, ins.Workspace)
+		// The reviewer's WORKTREE is a shell word (cd [WORKTREE]).
+		want := ins.Workspace
+		if state == "Review" {
+			want = sink.Quote(want)
+		}
+		if got := ins.Inputs["WORKTREE"]; got != want {
+			t.Errorf("%s WORKTREE %q, want the absolute task worktree %q", state, got, want)
 		}
 	}
 	rev := by["Review"].Inputs
