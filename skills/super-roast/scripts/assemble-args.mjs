@@ -173,6 +173,13 @@ function stanceBlocks(secs, file) {
 
 // ---- inputs for the artifact under review ----
 const shell = s => "'" + String(s).replaceAll("'", "'\\''") + "'"
+// A Markdown code span: the fence is one backtick longer than the longest run inside, padded
+// with a space when the text starts or ends with a backtick or space (CommonMark strips one).
+const code = s => {
+  const t = String(s), fence = '`'.repeat(Math.max(0, ...(t.match(/`+/g) ?? []).map(r => r.length)) + 1)
+  const pad = /^[` ]|[` ]$/.test(t) ? ' ' : ''
+  return fence + pad + t + pad + fence
+}
 // A git failure's first message line plus the first line of git's own stderr (its `fatal:` reason).
 const gitError = e => [e.message.split('\n')[0], String(e.stderr ?? '').trim().split('\n')[0]].filter(Boolean).join(': ')
 let source = null
@@ -186,7 +193,7 @@ if (mode === 'pr' && (opt.repo || opt.base || opt.head)) {
 const pathspec = excludes.length ? [':(top)', ...excludes.map(g => `:(top,exclude,glob)${g}`)] : []
 const diffCmd = source ? `git -C ${shell(source.repo)} diff ${source.base}...${source.head}${pathspec.length ? ' -- ' + pathspec.map(shell).join(' ') : ''}` : null
 const sourceInput = source
-  ? `Captured source: base ${source.base}, head ${source.head}. Read source with \`git -C ${shell(source.repo)} show ${source.head}:<path>\`; all diffs use \`${diffCmd}\`.`
+  ? `Captured source: base ${source.base}, head ${source.head}. Read source with ${code(`git -C ${shell(source.repo)} show ${source.head}:<path>`)}; all diffs use ${code(diffCmd)}.`
   : 'The caller supplied patch data without a repository source pair. Review that data; obtain captured base/head commit identities before opening repository source or running a reproduction.'
 const artifact = opt.artifact ?? opt.inputs
 function triageInput() {
@@ -359,6 +366,11 @@ const args = {
 }
 const json = JSON.stringify(args, null, 2)
 
+// --topic and --date become part of one file name under --report-dir.
+const component = (what, v) => {
+  if (typeof v !== 'string' || v === '' || v === '.' || v === '..' || v.includes('/') || v.includes('\0')) die(2, `${what} must be a single path component (no /, ., .., NUL or empty), got ${JSON.stringify(v)}`)
+}
+if (opt.reportDir) { component('--topic', opt.topic); if (opt.date !== undefined) component('--date', opt.date) }
 const report = opt.reportDir ? (() => {
   const d = new Date(), pad = n => String(n).padStart(2, '0')
   const date = opt.date ?? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`

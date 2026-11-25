@@ -330,6 +330,28 @@ run bash "$D" --ledger "$T/ws/rtargs.md" --stdout assemble --consumer assess --i
 assert_has "$out" "[OUT_DIR] = $T/ws/assembled/assess-rt-2-audit" "the Launch: args form carries runTag"
 run bash "$D" --ledger "$L" --stdout assemble --consumer final-review --instance final
 assert_has "$out" "assembled/final-review-ep-final" "final-review assembly uses the persisted identity without runTag"
+# Hostile path components (wftest/hostile slash-dotdot and friends): an --instance, --id,
+# --n or run tag that names a file is refused before any path is built from it, so the
+# recursive empty of the instance directory never reaches outside the workspace.
+mkdir -p "$T/victim" && : > "$T/victim/keep"
+# The instance directory exists, so an unrefused traversal would really be emptied.
+mkdir -p "$T/ws/assembled/history-rt-x"
+for v in 'x/../../../victim' '../../etc/x/./y//z' '..' '.' ''; do
+  run bash "$D" --ledger "$T/ws/rt.md" --stdout assemble --consumer history --instance "$v"
+  assert_eq "$code" 2 "assemble refuses --instance $(printf %q "$v")"
+done
+[ -e "$T/victim/keep" ] && [ ! -e "$T/victim/slices" ] && pass "a traversing --instance deletes nothing outside the workspace" || fail "a traversing --instance deletes nothing outside the workspace"
+run bash "$D" --ledger "$T/ws/rt.md" --stdout --run-tag ../../victim assemble --consumer history --instance i
+assert_eq "$code" 2 "assemble refuses a traversing run tag"
+run bash "$D" --ledger "$T/ws/rt.md" implement --id ../../../escape --n 2
+assert_eq "$code" 2 "implement refuses a traversing --id"
+[ ! -e "$T/escape.md" ] && [ ! -e "$T/ws/escape.md" ] && [ ! -e "$T/ws/dispatch/escape.md" ] && pass "a traversing --id writes no dispatch file" || fail "a traversing --id writes no dispatch file"
+run bash "$D" --ledger "$T/ws/rt.md" --stdout implement --id ep.2 --n '2/../../x'
+assert_eq "$code" 2 "implement refuses a traversing --n"
+for v in 'plain value' "it's O'Brien's" '$(echo pwned)' 'a,b,,c' '*.go ?x [ab]'; do
+  run bash "$D" --ledger "$T/ws/rt.md" --stdout assemble --consumer history --instance "$v"
+  assert_eq "$code" 0 "assemble keeps a one-component --instance $(printf %q "$v")"
+done
 ASMT="$REPO_ROOT/skills/super-code/assembler-prompt.md"
 has_f "assembler-prompt.md states it judges nothing" "judges nothing" "$ASMT"
 has_f "assembler-prompt.md says the workflow emptied the instance dir" 'The workflow has emptied the instance directory [OUT_DIR] and created [OUT_DIR]/slices' "$ASMT"

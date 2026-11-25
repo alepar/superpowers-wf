@@ -565,6 +565,17 @@ const B = await loadBuilders({
 })
 
 const need = (...ks) => { for (const k of ks) if (!o[k]) fail(`${kind} needs --${k}`) }
+// A value that becomes one file or directory name must stay one path component:
+// --instance names a directory this script empties recursively.
+const component = (what, v) => {
+  const s = String(v)
+  if (s === '' || s === '.' || s === '..' || s.includes('/') || s.includes('\0')) fail(`${what} must be a single path component (no /, ., .., NUL or empty), got ${JSON.stringify(s)}`)
+  return s
+}
+for (const k of ['id', 'n', 'instance']) if (o[k] !== undefined && o[k] !== true) component('--' + k, o[k])
+// final-review assembles under its persisted identity, without the run tag.
+if (kind === 'assemble' && o.consumer !== 'final-review') component('run tag', runTag)
+component('epic', epic)
 const commitId = value => {
   if (!/^[0-9a-f]{7,64}$/.test(String(value))) fail(`captured commit id required, got ${value}`)
   return value

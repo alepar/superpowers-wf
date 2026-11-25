@@ -291,6 +291,29 @@ assert_eq "$(q "$T/x-ex.json" "Object.values(d.prompts.scouts).every(p => p.incl
 run bash "$A" --mode pr --inputs x --repo "$XR" --base "$xbase" --head HEAD --out "$T/x-one.json" --exclude 'evidence/**'
 assert_eq "$(q "$T/x-one.json" "d.prompts.triage.includes('run.md') && !d.prompts.triage.includes('log.txt')")" "true" "excludes exactly what it is passed"
 
+echo "assemble-args: hostile inputs"
+# wftest/hostile slash-dotdot: --topic and --date name one report file, never a path.
+for v in '../../etc/x/./y//z' 'a/../../../victim' '' '..'; do
+  run bash "$A" --mode pr --inputs x --diff-stat "M a.js" --out "$T/h.json" --report-dir "$T/r" --topic "$v"
+  assert_eq "$code" 2 "--topic $(printf %q "$v") is refused"
+done
+run bash "$A" --mode pr --inputs x --diff-stat "M a.js" --out "$T/h.json" --report-dir "$T/r" --topic t --date '../x'
+assert_eq "$code" 2 "a traversing --date is refused"
+run bash "$A" --mode pr --inputs x --diff-stat "M a.js" --out "$T/h.json" --report-dir "$T/r" --topic "it's \$(echo pwned) a,b"
+assert_eq "$code" 0 "a one-component hostile --topic is kept"
+# wftest/hostile backtick: a glob holding backtick runs stays inside one code span, whose
+# fence is longer than any run in it.
+run bash "$A" --mode pr --inputs x --repo "$XR" --base "$xbase" --head HEAD --out "$T/x-bt.json" --exclude 'run `make` then ``code``/**'
+assert_eq "$code" 0 "a backtick glob assembles"
+assert_eq "$(node -e '
+const d = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))
+const p = d.prompts.scouts.correctness, at = p.indexOf("all diffs use ") + 14
+const fence = p.slice(at).match(/^`+/)[0], end = p.indexOf(fence + ".", at + fence.length)
+let body = p.slice(at + fence.length, end)
+if (body.startsWith(" ") && body.endsWith(" ")) body = body.slice(1, -1)
+console.log(fence.length === 3 && body.startsWith("git -C ") && body.endsWith("'"'"':(top,exclude,glob)run `make` then ``code``/**'"'"'"))
+' "$T/x-bt.json")" "true" "the diff command code span is fenced past its longest backtick run"
+
 echo "assemble-args: no node"
 nonode=$(mktemp -d)
 for b in bash dirname; do ln -s "$(command -v "$b")" "$nonode/$b"; done
