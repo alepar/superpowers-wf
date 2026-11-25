@@ -1,8 +1,10 @@
 package superauto
 
 import (
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
+	"strings"
 	"testing"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
 )
 
 func TestRoastPanelRequiresTiebreak(t *testing.T) {
@@ -11,16 +13,21 @@ func TestRoastPanelRequiresTiebreak(t *testing.T) {
 		first []wftest.Step
 		want  string
 	}{
-		{"severity split", []wftest.Step{wftest.SubmitAt("RoastSeatJudge", RoastSeatVote{Verdict: "CONFIRM", Severity: "Blocking", Evidence: "ground", Command: "go run probe.go", Output: "panic: nil pointer dereference", Scenario: "Input nil; specified dereference produces panic instead of error"}), wftest.SubmitAt("RoastSeatJudge", RoastSeatVote{Verdict: "CONFIRM", Severity: "Nit", Evidence: "reproduce", Command: "go run probe.go", Output: "panic: nil pointer dereference", Scenario: "Input nil; specified dereference produces panic instead of error"})}, "confirmed"},
-		{"both inconclusive", []wftest.Step{wftest.SubmitAt("RoastSeatJudge", RoastSeatVote{Verdict: "UNVERIFIED", Severity: "FYI", Evidence: "unknown", Command: "go run probe.go", Output: "panic: nil pointer dereference", Scenario: "Input nil; specified dereference produces panic instead of error"}), wftest.SubmitAt("RoastSeatJudge", RoastSeatVote{Verdict: "UNVERIFIED", Severity: "FYI", Evidence: "unknown", Command: "go run probe.go", Output: "panic: nil pointer dereference", Scenario: "Input nil; specified dereference produces panic instead of error"})}, "unverified"},
-		{"lost ground", script(exhaust(2, wftest.SubmitAt("RoastSeatJudge", RoastSeatVote{})), wftest.SubmitAt("RoastSeatJudge", RoastSeatVote{Verdict: "REJECT", Severity: "FYI", Evidence: "passes", Command: "go run probe.go", Output: "panic: nil pointer dereference", Scenario: "Input nil; specified dereference produces panic instead of error"})), "rejected"},
+		{"severity split", []wftest.Step{seatStep(RoastSeatVote{Verdict: "CONFIRM", Severity: "Blocking", Evidence: "ground"}), seatStep(RoastSeatVote{Verdict: "CONFIRM", Severity: "Nit", Evidence: "reproduce"})}, "confirmed"},
+		{"both inconclusive", []wftest.Step{seatStep(RoastSeatVote{Verdict: "UNVERIFIED", Severity: "FYI", Evidence: "unknown"}), seatStep(RoastSeatVote{Verdict: "UNVERIFIED", Severity: "FYI", Evidence: "unknown"})}, "unverified"},
+		{"lost ground", script(exhaust(2, seatStep(RoastSeatVote{})), seatStep(RoastSeatVote{Verdict: "REJECT", Severity: "FYI", Evidence: "passes"})), "rejected"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
-			steps := append(tc.first, wftest.SubmitAt("RoastSeatJudge", RoastSeatVote{Verdict: "REJECT", Severity: "FYI", Evidence: "refuted", Command: "go run probe.go", Output: "panic: nil pointer dereference", Scenario: "Input nil; specified dereference produces panic instead of error"}))
+			steps := append(tc.first, seatStep(RoastSeatVote{Verdict: "REJECT", Severity: "FYI", Evidence: "refuted"}))
 			tr := r.run(prRound(steps, okReport)...)
 			seats := issued(t, tr, "RoastSeatJudge")
 			mustContain(t, "last seat", seats[len(seats)-1].Prompt, "SEAT refute")
+			if tc.name == "severity split" {
+				if n := strings.Count(seats[len(seats)-1].Prompt, `/vote.md"`); n != 2 {
+					t.Errorf("refute's priorVotes name %d vote.md files, want ground's and reproduce's", n)
+				}
+			}
 			rep := issued(t, tr, "RoastReporter")
 			if len(rep) != 1 {
 				t.Fatalf("reporters=%d route=%v", len(rep), tr.Route())
@@ -54,44 +61,28 @@ func TestStandaloneCleanRoastConvergesFirstRound(t *testing.T) {
 }
 
 // A static proof is not an executable reproduction, even when ground agrees.
-func TestReproduceConfirmationNeedsExecutableEvidence(t *testing.T) {
+// A seat's full evidence is its vote.md (sw-kjlr): a vote submitted without
+// it is refused and the seat retried, and the reporter's packets carry each
+// accepted vote's file.
+func TestSeatVoteNeedsItsEvidenceFile(t *testing.T) {
 	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
 	steps := []wftest.Step{
-		wftest.SubmitAt("RoastSeatJudge", RoastSeatVote{Verdict: "CONFIRM", Severity: "Blocking", Evidence: "read proof", Command: "go run probe.go", Output: "panic: nil pointer dereference", Scenario: "Input nil; specified dereference produces panic instead of error"}),
-		wftest.SubmitAt("RoastSeatJudge", RoastSeatVote{Verdict: "CONFIRM", Severity: "Blocking", Evidence: "static proof only"}),
-		wftest.SubmitAt("RoastSeatJudge", RoastSeatVote{Verdict: "CONFIRM", Severity: "Blocking", Evidence: "reproduced", Command: "go run ./probe.go", Output: "panic: nil pointer dereference"}),
+		seatStep(RoastSeatVote{Verdict: "CONFIRM", Severity: "Blocking", Evidence: "read proof"}),
+		wftest.SubmitAt("RoastSeatJudge", RoastSeatVote{Verdict: "CONFIRM", Severity: "Blocking", Evidence: "no file"}),
+		seatStep(RoastSeatVote{Verdict: "CONFIRM", Severity: "Blocking", Evidence: "reproduced"}),
 	}
 	tr := r.run(prRound(steps, okReport)...)
 	seats := issued(t, tr, "RoastSeatJudge")
 	if len(seats) != 3 {
-		t.Fatalf("got %d instructions, want ground plus rejected/retried reproduce", len(seats))
+		t.Fatalf("got %d instructions, want ground plus refused/retried reproduce", len(seats))
 	}
 	mustContain(t, "retried reproduce", seats[2].Prompt, "SEAT reproduce")
-}
-
-func TestReproductionEvidenceContract(t *testing.T) {
-	t.Parallel()
-	for _, tc := range []struct {
-		name, seat string
-		mode       RoastMode
-		vote       RoastSeatVote
-		valid      bool
-	}{
-		{"ground can reason", "ground", ModePR, RoastSeatVote{Verdict: "CONFIRM", Severity: "Blocking", Evidence: "source proof"}, true},
-		{"PR cannot reason only", "reproduce", ModePR, RoastSeatVote{Verdict: "CONFIRM", Severity: "Blocking", Evidence: "source proof"}, false},
-		{"PR cannot omit output", "reproduce", ModePR, RoastSeatVote{Verdict: "CONFIRM", Severity: "Blocking", Evidence: "proof", Command: "go run probe.go"}, false},
-		{"PR cannot spoof seat", "reproduce", ModePR, RoastSeatVote{Seat: "ground", Verdict: "CONFIRM", Severity: "Blocking", Evidence: "proof"}, false},
-		{"PR run evidence", "reproduce", ModePR, RoastSeatVote{Verdict: "CONFIRM", Severity: "Blocking", Evidence: "proof", Command: "go run probe.go", Output: "panic: nil dereference"}, true},
-		{"design needs scenario", "reproduce", ModeDesign, RoastSeatVote{Verdict: "CONFIRM", Severity: "Blocking", Evidence: "unsupported assertion"}, false},
-		{"design worked scenario", "reproduce", ModeDesign, RoastSeatVote{Verdict: "CONFIRM", Severity: "Blocking", Evidence: "spec section 2", Scenario: "Input two writers. Both read 0 per step 1, then both write 1 per step 2; expected 2, actual 1."}, true},
-		{"inconclusive is accepted", "reproduce", ModePR, RoastSeatVote{Verdict: "UNVERIFIED", Severity: "FYI", Evidence: "could not construct fair probe"}, true},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			err := checkSeatEvidence(tc.vote, RoastSeat{Name: tc.seat, Mode: tc.mode})
-			if (err == nil) != tc.valid {
-				t.Fatalf("valid=%v error=%v", tc.valid, err)
-			}
-		})
+	reporters := issued(t, tr, "RoastReporter")
+	if len(reporters) == 0 {
+		t.Fatal("no reporter instruction")
+	}
+	if n := strings.Count(reporters[0].Prompt, `/vote.md"`); n != 2 {
+		t.Errorf("reporter packets name %d vote.md files, want one per accepted vote (2)", n)
 	}
 }
 
@@ -160,4 +151,10 @@ func TestRoastJudgeScratchIsPerFindingAndSeat(t *testing.T) {
 		}
 		seen[scratch] = true
 	}
+}
+
+// seatStep scripts one judge seat's vote with the vote.md its contract
+// requires: the full evidence lives there, the JSON carries the summary.
+func seatStep(v RoastSeatVote) wftest.Step {
+	return wftest.SubmitAt("RoastSeatJudge", v).WithArtifacts(map[string]string{"vote.md": "## Evidence\n\n" + v.Evidence + "\n"})
 }

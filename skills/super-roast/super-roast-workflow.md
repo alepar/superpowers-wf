@@ -172,8 +172,8 @@ second round or changing its report's iteration number.
 `{{PACKETS_JSON}}` is `{finding, votes, tier, valid, severity, defaultRoute}`; `severity` is
 the engine-selected confirming severity and is omitted for other routes. `tier` is `panel`
 or `unjudged`; `defaultRoute` is `confirmed`, `rejected`, `unverified` or `unjudged`.
-Votes preserve seat identity and evidence, including reproduction fields and any
-`preExisting` flag. A merged finding carries its member lanes for the reporter; initial
+Votes preserve seat identity, the evidence summary, any `preExisting` flag and `doc`,
+the seat's `vote.md` with its full evidence and reproduction. A merged finding carries its member lanes for the reporter; initial
 judges see a blind finding without lanes or suggested severity. Refute also sees the
 actual initial vote rows. The reporter follows the engine's default route and reports
 every unresolved finding.

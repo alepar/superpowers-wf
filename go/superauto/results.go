@@ -90,13 +90,13 @@ import (
 // (reproduce ✓ / refute ✗-survived / ground ✓)`; FixShape is one advisory line.
 type ReportFinding struct {
 	Obligation *Obligation `json:"obligation,omitempty"`
-	FindingID  string      `json:"findingId,omitempty"`
-	Severity   string      `json:"severity"`
-	Location   string      `json:"location"`
-	Claim      string      `json:"claim"`
-	Evidence   string      `json:"evidence"`
-	Votes      string      `json:"votes,omitempty"`
-	FixShape   string      `json:"fixShape,omitempty"`
+	FindingID  string      `json:"findingId,omitempty" maxlen:"2000"`
+	Severity   string      `json:"severity" maxlen:"1000"`
+	Location   string      `json:"location" maxlen:"5000"`
+	Claim      string      `json:"claim" maxlen:"2600"`
+	Evidence   string      `json:"evidence" maxlen:"6700"`
+	Votes      string      `json:"votes,omitempty" maxlen:"1000"`
+	FixShape   string      `json:"fixShape,omitempty" maxlen:"1300"`
 	ledgerID   string      // judge-stage ledger match, omitted from the report contract
 }
 
@@ -109,27 +109,27 @@ type RoastReportResult struct {
 	BelowBar       int  `json:"belowBar,omitempty"` // engine-owned count of late-round drops
 	// Verdict is the headline severity of the report: a severity label, or
 	// "clean" when nothing was confirmed above Nit.
-	Verdict    string          `json:"verdict"`
-	Qualifiers []string        `json:"qualifiers"` // e.g. "low coverage", "converged"; the engine sets them
+	Verdict    string          `json:"verdict" maxlen:"1000"`
+	Qualifiers []string        `json:"qualifiers" maxlen:"1000"` // e.g. "low coverage", "converged"; the engine sets them
 	Confirmed  []ReportFinding `json:"confirmed"`
 	// Rejected is one `<location> — <claim>: <reason>` line per rejected
 	// finding, so a later round does not re-litigate it. Nits is one
 	// `[suggested Nit|FYI] <location> — <claim> (unjudged)` line per unjudged
 	// candidate.
-	Rejected      []string `json:"rejected"`
-	Nits          []string `json:"nits"`
-	Escalations   []string `json:"escalations"`
-	SeatAgreement string   `json:"seatAgreement"`
+	Rejected      []string `json:"rejected" maxlen:"7000"`
+	Nits          []string `json:"nits" maxlen:"6500"`
+	Escalations   []string `json:"escalations" maxlen:"4400"`
+	SeatAgreement string   `json:"seatAgreement" maxlen:"20000"`
 	// Delta is the `delta vs prior` line's text: omitted on round 1.
-	Delta string `json:"delta,omitempty"`
+	Delta string `json:"delta,omitempty" maxlen:"1000"`
 	// PriorHistory records statuses of earlier claims without current confirmation.
-	PriorHistory []string `json:"priorHistory,omitempty"`
-	Notes        string   `json:"notes,omitempty"`
+	PriorHistory []string `json:"priorHistory,omitempty" maxlen:"1000"`
+	Notes        string   `json:"notes,omitempty" maxlen:"7800"`
 	// Profile is the environment profile the header shows: the reporter's
 	// inference, or the caller's supplied text. ProfileSource is set by the
 	// engine from RoastInput.Profile, never by the reporter.
-	Profile       string        `json:"profile,omitempty"`
-	ProfileSource ProfileSource `json:"profileSource,omitempty"`
+	Profile       string        `json:"profile,omitempty" maxlen:"1900"`
+	ProfileSource ProfileSource `json:"profileSource,omitempty" maxlen:"1000"`
 }
 
 // roastReportVerdicts is the headline verdicts of a roast report.
@@ -215,37 +215,37 @@ var RoastDedupeGroupsCheck = wf.Checkf("roast-dedupe-schema", func(g RoastDedupe
 
 // StepBackCluster is findings that share one cause and one fix.
 type StepBackCluster struct {
-	ID      string   `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
-	Members []string `json:"members"` // `rN [SEV] <location>` keys
-	Rule    string   `json:"rule"`    // the one fix that applies to every instance
+	ID      string   `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$" maxlen:"1000"`
+	Members []string `json:"members" maxlen:"2800"` // `rN [SEV] <location>` keys
+	Rule    string   `json:"rule" maxlen:"4300"`    // the one fix that applies to every instance
 }
 
 // StepBackRedesign is the part of a redesign decision.
 type StepBackRedesign struct {
-	Changes        string   `json:"changes"` // the owning decision that changes, and where it is stated
-	To             string   `json:"to"`      // what replaces it
-	Dissolves      []string `json:"dissolves"`
-	Remains        []string `json:"remains"`
-	Scope          string   `json:"scope"` // inside | outside the root goal
-	Recommendation string   `json:"recommendation"`
+	Changes        string   `json:"changes" maxlen:"2400"` // the owning decision that changes, and where it is stated
+	To             string   `json:"to" maxlen:"5900"`      // what replaces it
+	Dissolves      []string `json:"dissolves" maxlen:"1500"`
+	Remains        []string `json:"remains" maxlen:"1500"`
+	Scope          string   `json:"scope" maxlen:"1000"` // inside | outside the root goal
+	Recommendation string   `json:"recommendation" maxlen:"1500"`
 }
 
 // StepBackResult is the step-back agent's decision: local fixes or a redesign.
 type StepBackReceipt struct {
-	Requirement string `json:"requirement"`
-	Evidence    string `json:"evidence"`
-	Identity    string `json:"identity"`
+	Requirement string `json:"requirement" maxlen:"2000"`
+	Evidence    string `json:"evidence" maxlen:"2000"`
+	Identity    string `json:"identity" maxlen:"2000"`
 }
 
 type StepBackResult struct {
 	Receipts []StepBackReceipt `json:"receipts,omitempty"`
-	Decision string            `json:"decision"`
-	Triggers []string          `json:"triggers"` // empty for none
-	Summary  string            `json:"summary"`
-	Pattern  string            `json:"pattern"`
+	Decision string            `json:"decision" maxlen:"1000"`
+	Triggers []string          `json:"triggers" maxlen:"1000"` // empty for none
+	Summary  string            `json:"summary" maxlen:"1300"`
+	Pattern  string            `json:"pattern" maxlen:"5200"`
 	Clusters []StepBackCluster `json:"clusters"`
 	Redesign *StepBackRedesign `json:"redesign,omitempty"` // required when Decision is redesign
-	Notes    string            `json:"notes,omitempty"`
+	Notes    string            `json:"notes,omitempty" maxlen:"3900"`
 }
 
 var (
@@ -318,16 +318,16 @@ var StepBackResultCheck = wf.Checkf("step-back-schema", func(r StepBackResult, _
 
 // ScopeFilterEntry is the scope filter's disposition of one finding key.
 type ScopeFilterEntry struct {
-	Key             string `json:"key"` // `[SEV] <location>`
-	Disposition     string `json:"disposition"`
-	Reason          string `json:"reason"`
-	ClusterOverride string `json:"clusterOverride,omitempty"` // only on a punch-list cluster member
+	Key             string `json:"key" maxlen:"5100"` // `[SEV] <location>`
+	Disposition     string `json:"disposition" maxlen:"1000"`
+	Reason          string `json:"reason" maxlen:"1000"`
+	ClusterOverride string `json:"clusterOverride,omitempty" maxlen:"2000"` // only on a punch-list cluster member
 }
 
 // ScopeFilterResult is the scope filter's answer.
 type ScopeFilterResult struct {
 	Findings []ScopeFilterEntry `json:"findings"`
-	Notes    string             `json:"notes,omitempty"`
+	Notes    string             `json:"notes,omitempty" maxlen:"2000"`
 }
 
 var scopeDispositions = []string{"in-scope", "punch-list"}
@@ -366,10 +366,10 @@ const (
 
 // CoverageRequirement is one line of the round's canonical requirement list.
 type CoverageRequirement struct {
-	ID        string `json:"id" pattern:"^R[0-9]+$"`
-	Text      string `json:"text"`
-	Source    string `json:"source,omitempty" enum:"human,repository,design"`
-	SourceRef string `json:"sourceRef,omitempty"`
+	ID        string `json:"id" pattern:"^R[0-9]+$" maxlen:"1000"`
+	Text      string `json:"text" maxlen:"1300"`
+	Source    string `json:"source,omitempty" enum:"human,repository,design" maxlen:"1000"`
+	SourceRef string `json:"sourceRef,omitempty" maxlen:"1000"`
 	Archived  bool   `json:"archived,omitempty"`
 }
 
@@ -391,34 +391,34 @@ func (q CoverageRequirement) archived() bool {
 // CoverageCanonResult is the canonical requirement list.
 type CoverageCanonResult struct {
 	Requirements []CoverageRequirement `json:"requirements"`
-	Notes        string                `json:"notes,omitempty"`
+	Notes        string                `json:"notes,omitempty" maxlen:"2500"`
 }
 
 // CoverageMapping is one reviewer's mapping of a requirement to the tasks that
 // deliver it; no tasks means unmapped. A proposed requirement has the id R-new
 // and its text.
 type CoverageMapping struct {
-	ID         string   `json:"id" pattern:"^(R[0-9]+|R-new)$"`
-	Text       string   `json:"text,omitempty"`                                  // only for R-new
-	Source     string   `json:"source,omitempty" enum:"human,repository,design"` // only for R-new
-	SourceRef  string   `json:"sourceRef,omitempty"`                             // only for R-new
-	Tasks      []string `json:"tasks"`
-	Claim      string   `json:"claim,omitempty" enum:"scope-gap,converts-limit"` // only for R-new
-	HumanQuote string   `json:"humanQuote,omitempty"`                            // only for R-new
+	ID         string   `json:"id" pattern:"^(R[0-9]+|R-new)$" maxlen:"1000"`
+	Text       string   `json:"text,omitempty" maxlen:"1100"`                                  // only for R-new
+	Source     string   `json:"source,omitempty" enum:"human,repository,design" maxlen:"2000"` // only for R-new
+	SourceRef  string   `json:"sourceRef,omitempty" maxlen:"2000"`                             // only for R-new
+	Tasks      []string `json:"tasks" maxlen:"1000"`
+	Claim      string   `json:"claim,omitempty" enum:"scope-gap,converts-limit" maxlen:"2000"` // only for R-new
+	HumanQuote string   `json:"humanQuote,omitempty" maxlen:"2000"`                            // only for R-new
 }
 
 // CoverageFinding is one coverage finding. Requirement and BaselineRow are the
 // typed ids a finding about a requirement or a baseline row carries (both
 // optional); Label is free words. At least one of the three is set.
 type CoverageFinding struct {
-	Type        string `json:"type"`
-	Requirement string `json:"requirement,omitempty" pattern:"^R[0-9]+$"`
-	BaselineRow string `json:"baselineRow,omitempty" pattern:"^B[0-9]+$"`
-	Label       string `json:"label,omitempty"`
-	Evidence    string `json:"evidence"` // or `not checked: <reason>`
-	ProposedFix string `json:"proposedFix"`
-	Claim       string `json:"claim,omitempty" enum:"scope-gap,converts-limit"`
-	HumanQuote  string `json:"humanQuote,omitempty"`
+	Type        string `json:"type" maxlen:"1000"`
+	Requirement string `json:"requirement,omitempty" pattern:"^R[0-9]+$" maxlen:"1000"`
+	BaselineRow string `json:"baselineRow,omitempty" pattern:"^B[0-9]+$" maxlen:"1000"`
+	Label       string `json:"label,omitempty" maxlen:"1000"`
+	Evidence    string `json:"evidence" maxlen:"4300"` // or `not checked: <reason>`
+	ProposedFix string `json:"proposedFix" maxlen:"2000"`
+	Claim       string `json:"claim,omitempty" enum:"scope-gap,converts-limit" maxlen:"1000"`
+	HumanQuote  string `json:"humanQuote,omitempty" maxlen:"2000"`
 }
 
 // subject owns the finding's identity slot: the set parts of Requirement,
@@ -443,15 +443,15 @@ func (f CoverageFinding) subject() string {
 type CoverageReviewResult struct {
 	Requirements []CoverageMapping `json:"requirements"`
 	Findings     []CoverageFinding `json:"findings"`
-	NeedsSpec    []string          `json:"needsSpec"` // `<subepic id> — <what could not be judged>`
-	Notes        string            `json:"notes,omitempty"`
+	NeedsSpec    []string          `json:"needsSpec" maxlen:"1000"` // `<subepic id> — <what could not be judged>`
+	Notes        string            `json:"notes,omitempty" maxlen:"4700"`
 }
 
 // CoverageUnionResult is the union of the round's valid reviews.
 type CoverageUnionResult struct {
 	Valid    int               `json:"valid"`
 	Findings []CoverageFinding `json:"findings"`
-	Notes    string            `json:"notes,omitempty"`
+	Notes    string            `json:"notes,omitempty" maxlen:"5900"`
 }
 
 var (

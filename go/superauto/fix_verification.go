@@ -15,10 +15,10 @@ const (
 
 // FixVerificationKey joins a finding and precisely one claimed, landed attempt.
 type FixVerificationKey struct {
-	ID         string `json:"id"`
+	ID         string `json:"id" maxlen:"1000"`
 	ClaimSeq   int    `json:"claimSeq"`
 	AttemptSeq int    `json:"attemptSeq"`
-	Tip        string `json:"tip"`
+	Tip        string `json:"tip" maxlen:"1000"`
 }
 
 func (k FixVerificationKey) valid() bool {
@@ -48,8 +48,8 @@ type FixVerificationInput struct {
 // Evidence can describe a problem directly caused by the named fix.
 type FixVerificationReceipt struct {
 	FixVerificationKey
-	Disposition string `json:"disposition" enum:"verified,unverified,regressed"`
-	Evidence    string `json:"evidence"`
+	Disposition string `json:"disposition" enum:"verified,unverified,regressed" maxlen:"1000"`
+	Evidence    string `json:"evidence" maxlen:"2700"`
 }
 
 func (r FixVerificationReceipt) valid() bool {

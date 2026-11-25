@@ -3602,6 +3602,28 @@ func TestDisputedFixWithMovedHeadIsAccepted(t *testing.T) {
 	}
 }
 
+// A review reason at its cap, copied into the dispute by the workflow's own
+// code, still lands the task: maxlen bounds what an agent submits, not what
+// the definition builds from it (sw-kjlr).
+func TestLongReviewReasonDisputeLands(t *testing.T) {
+	t.Parallel()
+	reason := strings.Repeat("r", 4700)
+	dispute := []codeDispute{{Finding: "the cache is unbounded", Reason: "the bound lives in the caller"}}
+	tr, w, _, l := disputeRun(t, false, []string{"t1"},
+		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}),
+		wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictNeedsFix, Head: headH1, Reason: reason}),
+		wftest.SubmitAt("Fix", codeFixOut{Status: fixDisputed, Head: headH2, Disputes: dispute}))
+	if got := refusals(t, tr, "Fix"); len(got) != 0 {
+		t.Errorf("Fix refusals %v, want none", got)
+	}
+	if got := mergeCommits(w); !slices.Equal(got, []string{headH2}) {
+		t.Errorf("merged commits %v, want the reported head h2: the task must land", got)
+	}
+	if len(l.Entries) != 1 {
+		t.Errorf("ledger %+v, want the dispute escalated", l.Entries)
+	}
+}
+
 func TestDisputeWithoutReasonIsRefused(t *testing.T) {
 	t.Parallel()
 	good := []codeDispute{{Finding: "the cache is unbounded", Reason: "the bound lives in the caller"}}

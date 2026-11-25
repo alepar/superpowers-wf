@@ -27,19 +27,19 @@ type (
 )
 
 type conflictGuarantee struct {
-	Ref       string `json:"ref"`
-	Guarantee string `json:"guarantee"`
+	Ref       string `json:"ref" maxlen:"2000"`
+	Guarantee string `json:"guarantee" maxlen:"2000"`
 }
 
 type requirementConflict struct {
 	Requirements          []conflictGuarantee      `json:"requirements"`
-	Condition             string                   `json:"condition"`
-	ConditionRef          string                   `json:"conditionRef,omitempty"`
-	SupportedCondition    string                   `json:"supportedCondition"`
-	ExceptionalLimitation string                   `json:"exceptionalLimitation"`
-	DirectCheck           string                   `json:"directCheck"`
-	AffectedTasks         []string                 `json:"affectedTasks,omitempty"`
-	FinishChecks          []string                 `json:"finishChecks,omitempty"`
+	Condition             string                   `json:"condition" maxlen:"2000"`
+	ConditionRef          string                   `json:"conditionRef,omitempty" maxlen:"2000"`
+	SupportedCondition    string                   `json:"supportedCondition" maxlen:"2000"`
+	ExceptionalLimitation string                   `json:"exceptionalLimitation" maxlen:"2000"`
+	DirectCheck           string                   `json:"directCheck" maxlen:"2000"`
+	AffectedTasks         []string                 `json:"affectedTasks,omitempty" maxlen:"2000"`
+	FinishChecks          []string                 `json:"finishChecks,omitempty" maxlen:"2000"`
 	FinishProducers       []conflictFinishProducer `json:"finishProducers,omitempty"`
 }
 
@@ -464,8 +464,8 @@ func conflictHistoryObservation() wf.Observation[shell.Result] {
 }
 
 type conflictFinishProducer struct {
-	Check string `json:"check"`
-	Task  string `json:"task"`
+	Check string `json:"check" maxlen:"2000"`
+	Task  string `json:"task" maxlen:"2000"`
 }
 
 type conflictLanding struct {
@@ -588,11 +588,11 @@ type (
 )
 
 type conflictTaskBrief struct {
-	Task                string   `json:"task" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
-	Replacement         string   `json:"replacement,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
-	Description         string   `json:"description"`
-	WaitsFor            []string `json:"waitsFor,omitempty"`
-	RemovePrerequisites []string `json:"removePrerequisites,omitempty"`
+	Task                string   `json:"task" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$" maxlen:"2000"`
+	Replacement         string   `json:"replacement,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$" maxlen:"2000"`
+	Description         string   `json:"description" maxlen:"2000"`
+	WaitsFor            []string `json:"waitsFor,omitempty" maxlen:"2000"`
+	RemovePrerequisites []string `json:"removePrerequisites,omitempty" maxlen:"2000"`
 }
 
 func (b conflictTaskBrief) effectiveTask() string {
@@ -603,7 +603,7 @@ func (b conflictTaskBrief) effectiveTask() string {
 }
 
 type conflictBriefs struct {
-	Revision string              `json:"revision" pattern:"^[0-9a-f]{40}([0-9a-f]{24})?$"`
+	Revision string              `json:"revision" pattern:"^[0-9a-f]{40}([0-9a-f]{24})?$" maxlen:"2000"`
 	Tasks    []conflictTaskBrief `json:"tasks"`
 }
 

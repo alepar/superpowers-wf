@@ -212,11 +212,11 @@ func frozenMarkerRemovals(epic, rawTree string) []string {
 }
 
 type coverageScopeRequest struct {
-	Kind string `json:"kind"`
+	Kind string `json:"kind" maxlen:"1000"`
 	// Subject is the orphaned task ID or the baseline GAP row ID (Bn).
-	Subject  string `json:"subject"`
-	Evidence string `json:"evidence"`
-	Proposal string `json:"proposal"`
+	Subject  string `json:"subject" maxlen:"1000"`
+	Evidence string `json:"evidence" maxlen:"2500"`
+	Proposal string `json:"proposal" maxlen:"2900"`
 }
 type coverageScopeSelection struct {
 	Done          bool                 `json:"done"`

@@ -12,10 +12,10 @@ import (
 // suiteDirtyCap paths git status lists, one per line, quoted ASCII, within
 // 4096 bytes, and DirtyCount all of them. Both are empty on a clean tree, so a clean identity reads as before.
 type SuiteRepository struct {
-	Root       string `json:"root"`
-	Revision   string `json:"revision"`
+	Root       string `json:"root" maxlen:"2000"`
+	Revision   string `json:"revision" maxlen:"2000"`
 	Clean      bool   `json:"clean"`
-	Dirty      string `json:"dirty,omitempty"`
+	Dirty      string `json:"dirty,omitempty" maxlen:"2000"`
 	DirtyCount int    `json:"dirtyCount,omitempty"`
 }
 
@@ -26,9 +26,9 @@ const suiteDirtyCap = 10
 type SuiteIdentity struct {
 	Client            SuiteRepository `json:"client"`
 	Engine            SuiteRepository `json:"engine"`
-	EngineTarget      string          `json:"engineTarget"`
+	EngineTarget      string          `json:"engineTarget" maxlen:"2000"`
 	Available         bool            `json:"available"`
-	ArtifactDirectory string          `json:"artifactDirectory"`
+	ArtifactDirectory string          `json:"artifactDirectory" maxlen:"2000"`
 }
 
 // SuiteMeasurement is what the suite script prints as its last stdout line
@@ -39,11 +39,11 @@ type SuiteIdentity struct {
 type SuiteMeasurement struct {
 	Before     SuiteIdentity `json:"before"`
 	After      SuiteIdentity `json:"after"`
-	Command    string        `json:"command"`
+	Command    string        `json:"command" maxlen:"2000"`
 	Exit       int           `json:"exit"`
-	Status     string        `json:"status"` // pass, fail, invalid, unavailable
+	Status     string        `json:"status" maxlen:"2000"` // pass, fail, invalid, unavailable
 	DurationMs int64         `json:"durationMs"`
-	Tip        string        `json:"tip" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
+	Tip        string        `json:"tip" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$" maxlen:"2000"`
 }
 
 // CaptureSuiteIdentity resolves the actual link on every observation; missing or

@@ -165,15 +165,15 @@ const keptBriefDeclinedPath = "kept-brief-declined.json"
 // keptBrief is the repair's brief for one kept bead: the description that
 // replaces the finding's, and the complete size of the work it describes.
 type keptBrief struct {
-	ID          string   `json:"id"`
-	Description string   `json:"description"`
+	ID          string   `json:"id" maxlen:"1000"`
+	Description string   `json:"description" maxlen:"12000"`
 	Size        TaskSize `json:"size"`
 }
 
 // keptUnbriefed is a kept bead the repair could not brief, with its reason.
 type keptUnbriefed struct {
-	ID     string `json:"id"`
-	Reason string `json:"reason"`
+	ID     string `json:"id" maxlen:"1000"`
+	Reason string `json:"reason" maxlen:"4500"`
 }
 
 // keptBriefFailed is ScopeRepairFailed's output: the kept beads the failed

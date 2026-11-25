@@ -58,7 +58,7 @@ var leafCriteriaInput = wf.Bound("LEAF_MAX_CRITERIA", "{leafMaxCriteria}")
 var leafInterfacesInput = wf.Bound("LEAF_MAX_INTERFACES", "{leafMaxInterfaces}")
 
 type sizeCorrection struct {
-	ID   string   `json:"id"`
+	ID   string   `json:"id" maxlen:"2000"`
 	Size TaskSize `json:"size"`
 }
 

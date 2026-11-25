@@ -55,8 +55,8 @@ type ReviewAcceptance struct {
 // ReviewCheck is one check the reviewer ran. Result is "pass", "fail" or
 // "not checked: <reason>".
 type ReviewCheck struct {
-	Name   string `json:"name"`
-	Result string `json:"result"`
+	Name   string `json:"name" maxlen:"1000"`
+	Result string `json:"result" maxlen:"1000"`
 }
 
 // ReviewFinding is one finding: the agent sets all four fields. The key is
@@ -64,15 +64,15 @@ type ReviewCheck struct {
 type ReviewFinding struct {
 	LedgerAdmitted bool        `json:"ledgerAdmitted,omitempty"`
 	Obligation     *Obligation `json:"obligation,omitempty"`
-	Severity       string      `json:"severity"`
-	Path           string      `json:"path"`
-	Title          string      `json:"title"`
-	Detail         string      `json:"detail"`
+	Severity       string      `json:"severity" maxlen:"1000"`
+	Path           string      `json:"path" maxlen:"1000"`
+	Title          string      `json:"title" maxlen:"1000"`
+	Detail         string      `json:"detail" maxlen:"4500"`
 	// LedgerID is set when the final review re-reports a finding the findings
 	// ledger already holds open: the entry's id, cited from the ledger the
 	// reviewer is given, so a reworded title keeps its identity. Empty for a
 	// new finding.
-	LedgerID string `json:"ledgerId,omitempty" pattern:"^([0-9a-f]{12})?$"`
+	LedgerID string `json:"ledgerId,omitempty" pattern:"^([0-9a-f]{12})?$" maxlen:"1000"`
 	// New marks a Blocking or Should-fix finding as not any open ledger entry
 	// on its path: required when its path has one and it cites none.
 	New bool `json:"new,omitempty"`
@@ -93,7 +93,7 @@ func FindingKey(path, title string) string {
 type FinalReviewSubmission struct {
 	Checks   []ReviewCheck   `json:"checks"`
 	Findings []ReviewFinding `json:"findings"`
-	Notes    string          `json:"notes"`
+	Notes    string          `json:"notes" maxlen:"11000"`
 }
 
 // Review is the FinalReview Go builds from the submission, before Readiness.

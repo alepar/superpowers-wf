@@ -144,7 +144,29 @@ func (a tinycalc) seat(in wf.Instruction, _ Env) (json.RawMessage, error) {
 	if s.Finding.Claim == "" || s.Finding.Evidence == "" {
 		return nil, fmt.Errorf("FINDING_JSON carries no claim or evidence: %s", in.Inputs["FINDING_JSON"])
 	}
+	if err := writeAllocated(in, "vote.md", "## Evidence\n\nThe oracle refutes its scripted finding.\n"); err != nil {
+		return nil, err
+	}
 	return json.Marshal(map[string]any{"verdict": "REJECT", "severity": "FYI", "evidence": "the oracle refutes its scripted finding"})
+}
+
+// writeAllocated writes the instruction's allocated artifact name at the path
+// the engine's own Artifacts section of the prompt names (the last one: the
+// user-authored prompt above it may quote an example).
+func writeAllocated(in wf.Instruction, name, text string) error {
+	const marker = "\n## Artifacts\n"
+	i := strings.LastIndex(in.Prompt, marker)
+	if i < 0 {
+		return fmt.Errorf("%s has no allocated artifacts", in.State)
+	}
+	block, _, _ := strings.Cut(in.Prompt[i+len(marker):], "\n## ")
+	for _, line := range strings.Split(block, "\n") {
+		if p, ok := strings.CutPrefix(line, "- "+name+": "); ok {
+			p, _, _ = strings.Cut(p, " (optional")
+			return writeFile("", p, text)
+		}
+	}
+	return fmt.Errorf("%s does not allocate %s", in.State, name)
 }
 
 type tinycalc struct{ exp verify.Expectation }

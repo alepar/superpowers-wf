@@ -91,9 +91,9 @@ type fixPlan struct {
 // plannedFix is one finding's planned fix: the ledger entry id, the change
 // in a sentence or two, and the files it touches.
 type plannedFix struct {
-	Entry  string   `json:"entry"`
-	Change string   `json:"change"`
-	Files  []string `json:"files"`
+	Entry  string   `json:"entry" maxlen:"1000"`
+	Change string   `json:"change" maxlen:"7900"`
+	Files  []string `json:"files" maxlen:"1000"`
 }
 
 // crossCheckOut is FixCrossCheck's output: every planned fix that would
@@ -106,9 +106,9 @@ type crossCheckOut struct {
 // planConflict pairs a planned fix (its entry id) with the earlier entry it
 // would reopen, and why.
 type planConflict struct {
-	Fix     string `json:"fix"`
-	Reopens string `json:"reopens"`
-	Reason  string `json:"reason"`
+	Fix     string `json:"fix" maxlen:"2000"`
+	Reopens string `json:"reopens" maxlen:"2000"`
+	Reason  string `json:"reason" maxlen:"2000"`
 	// Repeats is the code cross-check's judgment that this conflict has the
 	// same cause as one the previous round refused (equivalent wording
 	// counts): only a repeat can be an impasse (fix-loop-depth §5).

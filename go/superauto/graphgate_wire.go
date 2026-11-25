@@ -289,7 +289,7 @@ type gateOut struct {
 // gateRepairOut is a gate repair's answer.
 type gateRepairOut struct {
 	Operations []designGraphOp `json:"operations,omitempty"`
-	Summary    string          `json:"summary"`
+	Summary    string          `json:"summary" maxlen:"1100"`
 	Items      []WorkItem      `json:"items,omitempty"`
 	Edges      []graphEdge     `json:"edges,omitempty"`
 }

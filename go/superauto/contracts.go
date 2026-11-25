@@ -130,12 +130,12 @@ type RunMD struct {
 
 // Spec is the committed design spec (S1 output).
 type Spec struct {
-	Goal string `json:"goal"`
+	Goal string `json:"goal" maxlen:"1400"`
 }
 
 // EpicRecord is the root epic super-design filed (the run.md `epic:` line).
 type EpicRecord struct {
-	ID string `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
+	ID string `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$" maxlen:"1000"`
 }
 
 // BaseRecord is the base branch and merge-base commit observed at P5.
@@ -192,7 +192,7 @@ type ScopeFilter struct {
 
 // AmendRecord is a redesign cycle's amend record (amend-check exit 0).
 type AmendRecord struct {
-	Loop  LoopKind `json:"loop" pattern:"^[a-z][a-z0-9-]*$"`
+	Loop  LoopKind `json:"loop" pattern:"^[a-z][a-z0-9-]*$" maxlen:"1000"`
 	Cycle int      `json:"cycle"`
 }
 

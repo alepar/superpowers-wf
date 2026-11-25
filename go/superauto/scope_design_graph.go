@@ -51,27 +51,27 @@ func (s designGraphScope) enabled(c wf.Ctx) bool {
 // designGraphOp is the exact proposed tracker operation. The write payload
 // stays with the caller. Only its operation and behavior inventory is graded.
 type designGraphOp struct {
-	Kind       string           `json:"kind"`
-	ID         string           `json:"id"`
-	Parent     string           `json:"parent,omitempty"`
-	Endpoint   string           `json:"endpoint,omitempty"`
-	Artifact   string           `json:"artifact,omitempty"`
-	FindingIDs []string         `json:"findingIds,omitempty"`
-	Needs      []string         `json:"needs,omitempty"`
-	Behavior   string           `json:"behavior"`
-	Acceptance string           `json:"acceptance,omitempty"`
+	Kind       string           `json:"kind" maxlen:"2000"`
+	ID         string           `json:"id" maxlen:"2000"`
+	Parent     string           `json:"parent,omitempty" maxlen:"2000"`
+	Endpoint   string           `json:"endpoint,omitempty" maxlen:"2000"`
+	Artifact   string           `json:"artifact,omitempty" maxlen:"2000"`
+	FindingIDs []string         `json:"findingIds,omitempty" maxlen:"2000"`
+	Needs      []string         `json:"needs,omitempty" maxlen:"2000"`
+	Behavior   string           `json:"behavior" maxlen:"2000"`
+	Acceptance string           `json:"acceptance,omitempty" maxlen:"2000"`
 	Item       *designGraphTask `json:"item,omitempty"`
 	Obligation *Obligation      `json:"obligation,omitempty"`
 }
 
 type designGraphTask struct {
-	Title       string                      `json:"title"`
-	Description string                      `json:"description"`
+	Title       string                      `json:"title" maxlen:"2000"`
+	Description string                      `json:"description" maxlen:"2000"`
 	Size        *TaskSize                   `json:"size"`
-	Owns        []string                    `json:"owns,omitempty"`
-	Consumes    []string                    `json:"consumes,omitempty"`
+	Owns        []string                    `json:"owns,omitempty" maxlen:"2000"`
+	Consumes    []string                    `json:"consumes,omitempty" maxlen:"2000"`
 	Replaces    designGraphStubReplacements `json:"replaces,omitempty"`
-	SeamClass   string                      `json:"seamClass,omitempty"`
+	SeamClass   string                      `json:"seamClass,omitempty" maxlen:"2000"`
 	Obligation  *Obligation                 `json:"obligation,omitempty"`
 }
 
@@ -116,11 +116,11 @@ func (edit designScopedSpecEdit) MarshalJSON() ([]byte, error) {
 
 type designGraphPlan struct {
 	SpecEdits     []designScopedSpecEdit `json:"specEdits,omitempty"`
-	RecordBinding string                 `json:"recordBinding,omitempty"`
+	RecordBinding string                 `json:"recordBinding,omitempty" maxlen:"2000"`
 	Ops           []designGraphOp        `json:"operations"`
-	Drop          []string               `json:"drop,omitempty"`
-	Parent        string                 `json:"parent,omitempty"`
-	Unavailable   string                 `json:"unavailable,omitempty"`
+	Drop          []string               `json:"drop,omitempty" maxlen:"2000"`
+	Parent        string                 `json:"parent,omitempty" maxlen:"2000"`
+	Unavailable   string                 `json:"unavailable,omitempty" maxlen:"2000"`
 }
 
 type designGraphCapture struct {

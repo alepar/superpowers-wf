@@ -354,6 +354,7 @@ func TestScopedRoastShapeRequiresPinnedB3Definition(t *testing.T) {
 		"super-roast-judge-seat/:seam",
 		"super-roast-judge-seat/RoastSeatConfirmed",
 		"super-roast-judge-seat/RoastSeatDead",
+		"super-roast-judge-seat/RoastSeatJudge",
 		"super-roast-judge-seat/RoastSeatRefuted",
 		"super-roast-judge-seat/RoastSeatUnverified",
 		"super-roast/:seam",

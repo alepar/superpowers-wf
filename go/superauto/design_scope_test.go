@@ -378,6 +378,10 @@ func TestDescendCursorThresholds(t *testing.T) {
 func TestDesignScopeLargePayloadPersistence(t *testing.T) {
 	isolate(t)
 	payload := strings.Repeat("quoted \" evidence\n{ literal } ", 8192)
+	// A request's evidence is agent output, capped by its maxlen (sw-kjlr):
+	// the request record stays past the argument limit through its tree
+	// snapshot.
+	requestEvidence := payload[:2400]
 	if err := exec.Command("/bin/true", payload).Run(); !errors.Is(err, syscall.E2BIG) {
 		t.Fatalf("fixture must exceed actual process-start argument limit: %v", err)
 	}
@@ -429,7 +433,7 @@ func TestDesignScopeLargePayloadPersistence(t *testing.T) {
 		steps = append([]wftest.Step{}, designThroughCoverage()[:3]...)
 		steps = append(steps, wftest.AnswerAt("TopSplit", "apply"))
 		rest := designThroughCoverage()[3:]
-		rest[4] = wftest.SubmitAt("CoverageApply", coverageApplied{Requests: []coverageScopeRequest{{Kind: kind, Subject: subject, Evidence: payload, Proposal: "reviewer proposal"}}})
+		rest[4] = wftest.SubmitAt("CoverageApply", coverageApplied{Requests: []coverageScopeRequest{{Kind: kind, Subject: subject, Evidence: requestEvidence, Proposal: "reviewer proposal"}}})
 		steps = append(steps, rest...)
 		steps = append(steps, wftest.AnswerAt(gate, answer))
 		runDesign(t, Options{}, w, steps...)
@@ -517,7 +521,7 @@ func TestDesignScopeLargePayloadPersistence(t *testing.T) {
 						t.Fatal("checkpoint lost raw tree bytes")
 					}
 				case "request":
-					if doc.Request.Evidence != payload || !scopeSnapshotMatches(doc.Input, string(rawTree)) {
+					if doc.Request.Evidence != requestEvidence || !scopeSnapshotMatches(doc.Input, string(rawTree)) {
 						t.Fatal("request lost evidence/snapshot")
 					}
 				case "scope-record":
@@ -531,7 +535,7 @@ func TestDesignScopeLargePayloadPersistence(t *testing.T) {
 						if answer == "park" || answer == "stop" {
 							identity = "r1/GAP/B7"
 						}
-						if doc.ID != identity || doc.Record.Request.Evidence != payload || doc.Record.Decision != answer || !scopeSnapshotMatches(doc.Record.Input, string(rawTree)) {
+						if doc.ID != identity || doc.Record.Request.Evidence != requestEvidence || doc.Record.Decision != answer || !scopeSnapshotMatches(doc.Record.Input, string(rawTree)) {
 							t.Fatal("coverage decision lost identity/answer/snapshot")
 						}
 					}

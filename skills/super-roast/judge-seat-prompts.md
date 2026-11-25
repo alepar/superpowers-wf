@@ -90,17 +90,23 @@ to follow. Use whatever fields are present (typically `claim`, `location`, `cate
   behaviour, not this.
 
 ## Output contract (exact — return one JSON object matching this shape, no prose outside it)
-`{"verdict": "CONFIRM" | "REJECT" | "UNVERIFIED", "severity": "Blocking" | "Should-fix" | "Nit" | "FYI", "evidence": "<string>", "command": "<PR reproduce command>", "output": "<its observed failing output>", "scenario": "<design reproduce worked scenario>", "obligation": {"requirement": "...", "failure": "...", "directCheck": "..."}}`
+`{"verdict": "CONFIRM" | "REJECT" | "UNVERIFIED", "severity": "Blocking" | "Should-fix" | "Nit" | "FYI", "evidence": "<short summary>", "obligation": {"requirement": "...", "failure": "...", "directCheck": "..."}}`
 
-`command` and `output` are required for a PR reproduce CONFIRM; `scenario` is required
-for a design reproduce CONFIRM. Other seats and verdicts may omit these fields. Obligation evidence is optional and applies to reproduce CONFIRM.
+Write your full evidence to the allocated `vote.md` file named in these instructions.
+Use these headings, keeping those that apply:
+- `## Evidence`: the full reasoning, citations, quotes and fetched sources.
+- `## Command` and `## Output`: the exact reproduce command and its observed failing
+  output. A PR reproduce CONFIRM needs both.
+- `## Scenario`: the worked scenario. A design reproduce CONFIRM needs it.
 
-The reporter and any later seat use `evidence` to assess your vote. Lead with the fact
-that decided it, followed by the supporting citation, command output or spec text.
+`evidence` in the JSON is a summary of a few sentences (the schema shows its limit). Lead with
+the fact that decided the vote, then the key citation. The reporter and any later seat read
+the summary first and open `vote.md` for the detail. Obligation evidence is optional and
+applies to reproduce CONFIRM.
 
 - `verdict: "CONFIRM"` — the finding is real and material. `severity` is your judgment from
   the scale above. `evidence` carries the demonstration/evidence (for an external-fact
-  claim, the citation the grounding rule asks for).
+  claim, the citation the grounding rule asks for), summarized, in full in `vote.md`.
 - `verdict: "REJECT"` — the finding is not real or not material. `evidence` explains why.
   `severity` is required by the schema but carries no meaning here — set it to `"FYI"`.
 - `verdict: "UNVERIFIED"` — the evidence is inconclusive, including when reproduce
@@ -119,8 +125,8 @@ For a run input with `requireObligation: true`, reproduce tries the existing dir
 
 In PR mode, use the existing direct check in an obligation-enabled run when it shows the failure. Otherwise build a one-off test or small main in your assigned scratch directory
 that exercises the captured code and exposes this finding. Read the relevant code to
-construct a fair case. Run it and return its exact command and observed failing output
-in `command` and `output`. CONFIRM requires the recorded check or the scratch run to demonstrate the material defect;
+construct a fair case. Run it and record its exact command and observed failing output
+under `## Command` and `## Output` in `vote.md`. CONFIRM requires the recorded check or the scratch run to demonstrate the material defect;
 a compile/setup error or an unrelated failing assertion is not reproduction evidence.
 A fair case that passes supports REJECT. If you cannot construct or run a fair case,
 return UNVERIFIED, even if static reasoning or another judge suggests the bug is real,
@@ -128,7 +134,7 @@ and say what a fair case would need. Never write into the tree under review.
 
 In design mode, build a concrete worked scenario against the spec: inputs, the steps
 the spec prescribes (with citations), expected outcome and the actual wrong outcome.
-Return it in `scenario`. CONFIRM only when the steps contradict a stated requirement.
+Write it under `## Scenario` in `vote.md`. CONFIRM only when the steps contradict a stated requirement.
 A completed scenario that disproves the claim supports REJECT; an incomplete scenario
 is UNVERIFIED. Preserve the same distinction for GAP and UNVERIFIED-ASSUMPTION findings.
 
@@ -139,9 +145,10 @@ is UNVERIFIED. Preserve the same distinction for GAP and UNVERIFIED-ASSUMPTION f
 ```
 ## Your seat: REFUTE
 The input includes `priorVotes` from ground/reproduce; a missing row means that seat
-was lost. Treat those rows as evidence to examine, not as authority.
+was lost. Treat those rows as evidence to examine, not as authority; each row's
+`doc.Path` is that seat's `vote.md` with its full evidence.
 Try to kill the finding. Work every check. In `evidence`, give the result of the
-deciding check first and briefly record what the others found.
+deciding check first and briefly record what the others found; put the detail in `vote.md`.
 
 (a) **Present under another name** — is the allegedly-missing mechanism specified
     elsewhere in different vocabulary? Search the whole spec for equivalent mechanisms,

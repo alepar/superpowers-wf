@@ -323,7 +323,7 @@ func TestRoastDedupeProposalWithUnverifiedOrNitPanelKeepsPriorEntry(t *testing.T
 	const claim = "The caller-owned handle is closed by the helper."
 	prior := RoastFindingInput(anchor, "The console input queue is shared.", "Should-fix")
 	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{prior})
-	unverified := wftest.SubmitAt("RoastSeatJudge", RoastSeatVote{Verdict: "UNVERIFIED", Severity: "FYI", Evidence: "need access to console"})
+	unverified := seatStep(RoastSeatVote{Verdict: "UNVERIFIED", Severity: "FYI", Evidence: "need access to console"})
 	for _, tc := range []struct {
 		name     string
 		panel    []wftest.Step

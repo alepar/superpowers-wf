@@ -201,13 +201,13 @@ type RoastSeat struct {
 // findings, and no severity, because scouts never rate: the deduper
 // suggests a severity, then the seats and the reporter rate it.
 type RoastScoutFinding struct {
-	Claim              string `json:"claim"`
-	Location           string `json:"location"`
-	Category           string `json:"category"`
+	Claim              string `json:"claim" maxlen:"2500"`
+	Location           string `json:"location" maxlen:"2300"`
+	Category           string `json:"category" maxlen:"1000"`
 	External           bool   `json:"external"`
-	Evidence           string `json:"evidence"`
-	Kind               string `json:"kind,omitempty"`
-	Spike              string `json:"spike,omitempty"`
+	Evidence           string `json:"evidence" maxlen:"8100"`
+	Kind               string `json:"kind,omitempty" maxlen:"1000"`
+	Spike              string `json:"spike,omitempty" maxlen:"2000"`
 	PreviouslyRejected bool   `json:"previouslyRejected,omitempty"`
 	// ChangedSincePrior describes the cited text, not the claim's novelty or importance.
 	ChangedSincePrior *bool           `json:"changedSincePrior,omitempty"`
@@ -217,7 +217,7 @@ type RoastScoutFinding struct {
 // RoastFailedFix marks evidence that a previously confirmed defect survived an
 // attempted fix. ID names the requested fix in a scoped regression review.
 type RoastFailedFix struct {
-	ID string `json:"id,omitempty"`
+	ID string `json:"id,omitempty" maxlen:"1000"`
 }
 
 // RoastRawFinding is one pooled scout finding: its raw id is its position in
@@ -235,14 +235,14 @@ type RoastRawFinding struct {
 type RoastDedupeGroups struct {
 	Groups  []RoastDedupeGroup `json:"groups"`
 	Dropped []RoastDedupeDrop  `json:"dropped,omitempty"`
-	Notes   string             `json:"notes,omitempty"`
+	Notes   string             `json:"notes,omitempty" maxlen:"4100"`
 }
 
 // RoastDedupeDrop assigns a reason to a raw finding excluded by the late-round bar.
 type RoastDedupeDrop struct {
 	ID       *int    `json:"id"`
-	Reason   string  `json:"reason"`
-	LedgerID *string `json:"ledgerId,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
+	Reason   string  `json:"reason" maxlen:"1000"`
+	LedgerID *string `json:"ledgerId,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$" maxlen:"1000"`
 }
 
 // RoastDedupeGroup is one group: its raw ids, the severity the deduper
@@ -250,10 +250,10 @@ type RoastDedupeDrop struct {
 // (1 = most important), an optional shared claim, and an optional ledger match.
 type RoastDedupeGroup struct {
 	IDs               []int   `json:"ids"`
-	SuggestedSeverity string  `json:"suggestedSeverity"`
+	SuggestedSeverity string  `json:"suggestedSeverity" maxlen:"1000"`
 	Rank              int     `json:"rank"`
-	MergedClaim       string  `json:"mergedClaim,omitempty"`
-	LedgerID          *string `json:"ledgerId,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
+	MergedClaim       string  `json:"mergedClaim,omitempty" maxlen:"1300"`
+	LedgerID          *string `json:"ledgerId,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$" maxlen:"1000"`
 }
 
 // RoastLedgerCandidate is an unresolved ledger entry on a file in the raw pool.
@@ -270,7 +270,7 @@ type RoastIdentityPair struct {
 }
 
 type RoastIdentityVote struct {
-	SameDefect string `json:"sameDefect"`
+	SameDefect string `json:"sameDefect" maxlen:"1000"`
 }
 
 // RoastFinding is one finding after dedupe, assembled from its group's raw
@@ -318,9 +318,9 @@ func (f RoastFinding) blind() RoastBlindFinding {
 // RoastScoutResult is one scout lane's raw findings. The prompt does not ask
 // for the lane; the Yields set it.
 type RoastScoutResult struct {
-	Lane     string              `json:"lane,omitempty"`
+	Lane     string              `json:"lane,omitempty" maxlen:"1000"`
 	Findings []RoastScoutFinding `json:"findings"`
-	Reviewed []string            `json:"reviewed,omitempty"`
+	Reviewed []string            `json:"reviewed,omitempty" maxlen:"1000"`
 }
 
 // RoastTriageResult is the triage agent's answer, in the shape the output
@@ -328,9 +328,9 @@ type RoastScoutResult struct {
 // Lanes, design-mode domain labels in Domains. Both are required; the
 // prompt leaves the other one empty.
 type RoastTriageResult struct {
-	Lanes   []string `json:"lanes"`
-	Domains []string `json:"domains"`
-	Notes   string   `json:"notes,omitempty"`
+	Lanes   []string `json:"lanes" maxlen:"1000"`
+	Domains []string `json:"domains" maxlen:"1000"`
+	Notes   string   `json:"notes,omitempty" maxlen:"3500"`
 }
 
 // activated is the extra lanes the triage answer asks for: each named lane,
@@ -430,8 +430,8 @@ func assemblyFailed(r RoastAssembled) bool {
 // and a cause when a step could not finish.
 type RoastAssembled struct {
 	Exit  int    `json:"exit"`
-	Fits  string `json:"fits"`
-	Cause string `json:"cause"`
+	Fits  string `json:"fits" maxlen:"1000"`
+	Cause string `json:"cause" maxlen:"1300"`
 }
 
 // RoastSelection is the part of the assembler's review-inputs.json that decides
@@ -530,19 +530,34 @@ func findingFiles(fs []RoastFinding) (string, error) {
 func findingKey(rank int) string { return fmt.Sprintf("f%09d", rank+1) }
 
 // RoastSeatVote is one seat's judgment, the 6.8 VERDICT contract
-// (judge-seat-prompts.md "Output contract"). A REJECT or UNVERIFIED vote
-// carries severity FYI. Seat is not asked of the agent: the seat's Yields
-// set it from the seat's input.
+// (judge-seat-prompts.md "Output contract"): the seat's RoastSeatAnswer plus
+// the seat's name and its vote.md, which the seat's Yields set. A REJECT or
+// UNVERIFIED vote carries severity FYI.
 type RoastSeatVote struct {
+	Obligation  *Obligation    `json:"obligation,omitempty"`
+	Seat        string         `json:"seat,omitempty"`
+	Verdict     string         `json:"verdict"`
+	Severity    string         `json:"severity"`
+	Evidence    string         `json:"evidence"`
+	PreExisting bool           `json:"preExisting,omitempty"`
+	Doc         wf.Ref[string] `json:"doc,omitzero"`
+}
+
+// answer is the part of v its seat's agent returned.
+func (v RoastSeatVote) answer() RoastSeatAnswer {
+	return RoastSeatAnswer{Obligation: v.Obligation, Verdict: v.Verdict, Severity: v.Severity, Evidence: v.Evidence, PreExisting: v.PreExisting}
+}
+
+// RoastSeatAnswer is what a judge seat's agent returns. Evidence is a short
+// summary; the full evidence (a reproduce seat's command and its output, or
+// its worked scenario) is in the seat's vote.md artifact, so long prose stays
+// out of the JSON (sw-kjlr).
+type RoastSeatAnswer struct {
 	Obligation  *Obligation `json:"obligation,omitempty"`
-	Seat        string      `json:"seat,omitempty"`
-	Verdict     string      `json:"verdict"`
-	Severity    string      `json:"severity"`
-	Evidence    string      `json:"evidence"`
+	Verdict     string      `json:"verdict" maxlen:"1000"`
+	Severity    string      `json:"severity" maxlen:"1000"`
+	Evidence    string      `json:"evidence" maxlen:"1500"`
 	PreExisting bool        `json:"preExisting,omitempty"`
-	Command     string      `json:"command,omitempty"`
-	Output      string      `json:"output,omitempty"`
-	Scenario    string      `json:"scenario,omitempty"`
 }
 
 // RoastPanelVerdict carries agreement or the refute tiebreak decision.
@@ -602,9 +617,9 @@ type RoastProvenanceRequest struct {
 }
 
 type RoastProvenanceRow struct {
-	Group      string            `json:"group,omitempty"`
-	Provenance FindingProvenance `json:"provenance,omitempty"`
-	Evidence   string            `json:"evidence,omitempty"`
+	Group      string            `json:"group,omitempty" maxlen:"1000"`
+	Provenance FindingProvenance `json:"provenance,omitempty" maxlen:"1000"`
+	Evidence   string            `json:"evidence,omitempty" maxlen:"2700"`
 }
 
 type RoastProvenanceResult struct {
@@ -980,7 +995,7 @@ func checkDedupeLedger(groups []RoastDedupeGroup, raw []RoastRawFinding, candida
 
 // checkSeatVote is the seat's rule, the 6.8 VERDICT schema: a verdict, a
 // severity and evidence, all required.
-func checkSeatVote(v RoastSeatVote) error {
+func checkSeatVote(v RoastSeatAnswer) error {
 	switch {
 	case !slices.Contains(roastVerdicts, v.Verdict):
 		return fmt.Errorf("verdict %q is not one of %v", v.Verdict, roastVerdicts)
@@ -988,25 +1003,6 @@ func checkSeatVote(v RoastSeatVote) error {
 		return fmt.Errorf("severity %q is not one of %v", v.Severity, roastSeverities)
 	case strings.TrimSpace(v.Evidence) == "":
 		return fmt.Errorf("vote has no evidence")
-	}
-	return nil
-}
-
-// checkSeatEvidence binds reproduction requirements to the assigned seat and
-// review mode, never to a seat name supplied by the agent.
-func checkSeatEvidence(v RoastSeatVote, seat RoastSeat) error {
-	if err := checkSeatVote(v); err != nil {
-		return err
-	}
-	if seat.Name != "reproduce" || v.Verdict != "CONFIRM" {
-		return nil
-	}
-	if seat.Mode == ModeDesign {
-		if strings.TrimSpace(v.Scenario) == "" {
-			return fmt.Errorf("confirmed design reproduction needs a worked scenario")
-		}
-	} else if strings.TrimSpace(v.Command) == "" || strings.TrimSpace(v.Output) == "" {
-		return fmt.Errorf("confirmed PR reproduction needs a command and failing output")
 	}
 	return nil
 }
@@ -1072,7 +1068,9 @@ func scoutChild(name string) wf.Child[RoastLane, RoastScoutResult] {
 // prompt's {{FINDING_JSON}}.
 func seatChild() wf.Child[RoastSeat, RoastSeatVote] {
 	d := wf.New("super-roast-judge-seat")
-	judge := wf.NewAgent[RoastSeatJudge, RoastSeatVote](d)
+	judge := wf.NewAgent[RoastSeatJudge, RoastSeatAnswer](d)
+	// The seat's full evidence: long prose stays out of the vote's JSON.
+	voteDoc := wf.NewArtifact[string](judge, "vote.md")
 	confirmed := wf.NewTerminal[RoastSeatConfirmed](d, wf.Success)
 	refuted := wf.NewTerminal[RoastSeatRefuted](d, wf.Stopped)
 	unverified := wf.NewTerminal[RoastSeatUnverified](d, wf.Stopped)
@@ -1085,10 +1083,10 @@ func seatChild() wf.Child[RoastSeat, RoastSeatVote] {
 		wf.Bound(taskCoverageInput, inRecords(roastTaskCoveragePath))),
 		wf.Attempts(2, judge.To(dead, "seat dead twice: judge lost")).
 			OnClass(wf.Blocked, judge.To(dead, "seat blocked: judge lost")),
-		wf.Checkf("vote-schema", func(v RoastSeatVote, c wf.Ctx) error { return checkSeatEvidence(v, wf.InputOf[RoastSeat](c)) }).
-			Accepts(RoastSeatVote{Verdict: "CONFIRM", Severity: "Blocking", Evidence: "nil reaches dereference", Command: "go run probe.go", Output: "panic: nil pointer dereference", Scenario: "Input nil; step 2 dereferences it; expected error, actual panic"}).
-			Refuses(RoastSeatVote{Verdict: "CONFIRM", Severity: "Blocking"}, "vote has no evidence"))
-	judge.Route(func(v RoastSeatVote, _ wf.Ctx) wf.Edge[RoastSeatJudge] {
+		wf.Checkf("vote-schema", func(v RoastSeatAnswer, _ wf.Ctx) error { return checkSeatVote(v) }).
+			Accepts(RoastSeatAnswer{Verdict: "CONFIRM", Severity: "Blocking", Evidence: "nil reaches dereference"}).
+			Refuses(RoastSeatAnswer{Verdict: "CONFIRM", Severity: "Blocking"}, "vote has no evidence"))
+	judge.Route(func(v RoastSeatAnswer, _ wf.Ctx) wf.Edge[RoastSeatJudge] {
 		switch v.Verdict {
 		case "CONFIRM":
 			return toConfirmed
@@ -1098,9 +1096,9 @@ func seatChild() wf.Child[RoastSeat, RoastSeatVote] {
 		return toRefuted
 	}, toConfirmed, toRefuted, toUnverified)
 	vote := func(c wf.Ctx) RoastSeatVote {
-		v := wf.OutputOf(c, judge)
-		v.Seat = wf.InputOf[RoastSeat](c).Name
-		return v
+		a := wf.OutputOf(c, judge)
+		return RoastSeatVote{Obligation: a.Obligation, Seat: wf.InputOf[RoastSeat](c).Name, Verdict: a.Verdict,
+			Severity: a.Severity, Evidence: a.Evidence, PreExisting: a.PreExisting, Doc: wf.RefOf(c, voteDoc)}
 	}
 	wf.Yield(confirmed, vote)
 	wf.Yield(refuted, vote)
@@ -1314,7 +1312,7 @@ func seatVotes(j wf.MapResult[string, RoastSeatVote]) []RoastSeatVote {
 	votes := []RoastSeatVote{}
 	for _, name := range []string{"ground", "reproduce", "refute"} {
 		in, ok := j.Items[name]
-		if ok && !in.BudgetStopped && in.Class != wf.Unavailable && in.Terminal != reflect.TypeFor[RoastSeatDead]().Name() && checkSeatVote(in.Result) == nil {
+		if ok && !in.BudgetStopped && in.Class != wf.Unavailable && in.Terminal != reflect.TypeFor[RoastSeatDead]().Name() && checkSeatVote(in.Result.answer()) == nil {
 			votes = append(votes, in.Result)
 		}
 	}

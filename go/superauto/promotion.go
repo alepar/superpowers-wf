@@ -44,12 +44,12 @@ const (
 type promoRow struct {
 	Obligation *Obligation  `json:"obligation,omitempty"`
 	Size       *TaskSize    `json:"size,omitempty"`
-	ID         string       `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
+	ID         string       `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$" maxlen:"1000"`
 	Verdict    promoVerdict `json:"verdict"`
 	Test       promoTest    `json:"test"`
-	Reason     string       `json:"reason"`
-	Artifact   string       `json:"artifact,omitempty"`
-	Remainder  string       `json:"remainder,omitempty"`
+	Reason     string       `json:"reason" maxlen:"1400"`
+	Artifact   string       `json:"artifact,omitempty" maxlen:"1000"`
+	Remainder  string       `json:"remainder,omitempty" maxlen:"1000"`
 }
 
 func promotionEnums(d *wf.Def) {

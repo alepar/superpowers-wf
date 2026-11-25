@@ -191,6 +191,8 @@ func buildLocalDesign(gate func(gateTree) []gateFinding, scopeMode ...bool) wf.C
 	keyabs := wf.NewAgent[LocalKeyAbs, keyAbsOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	decompose := wf.NewAgent[LocalDecompose, designPlan](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	promo := wf.NewAgent[LocalPromoReview, promoOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
+	// Reasoning for the record; the repair reads the issues (sw-kjlr).
+	wf.NewArtifact[string](promo, "notes.md").Optional()
 	promoTree := shell.Observe(shell.Run("bash", "-c", localPromotionTreeScript, "graph-gate-tree", "{treeRootId}", "{"+HostOSParam+"}", "{"+HostArchParam+"}", "{"+NetworkParam+"}", "{"+DevicesParam+"}", "{localEpicId}").In("{workdir}"))
 	promote := wf.NewCompute[LocalPromote](d, func(c wf.Ctx) (applyOut, error) {
 		tree, err := readGateTree(c, promoTree)

@@ -17,10 +17,10 @@ const (
 // fixDisputeVerdict is the code cross-check's decision on one requested
 // dispute. Entry binds the verdict to the ledger snapshot it was asked about.
 type fixDisputeVerdict struct {
-	Entry    string `json:"entry"`
-	Verdict  string `json:"verdict"`
-	Reason   string `json:"reason"`
-	Severity string `json:"severity,omitempty"`
+	Entry    string `json:"entry" maxlen:"2000"`
+	Verdict  string `json:"verdict" maxlen:"2000"`
+	Reason   string `json:"reason" maxlen:"2000"`
+	Severity string `json:"severity,omitempty" maxlen:"2000"`
 }
 
 // reviewedDisputeSeverity recognizes a match to a labelled line of the

@@ -205,7 +205,7 @@ var wireTypes = []reflect.Type{
 	reflect.TypeFor[RoastAssembled](), reflect.TypeFor[RoastReadinessOut](),
 	reflect.TypeFor[RoastProvenanceRequest](), reflect.TypeFor[RoastProvenanceResult](), reflect.TypeFor[RoundFinding](),
 	reflect.TypeFor[FixVerificationInput](), reflect.TypeFor[FixVerificationResult](), reflect.TypeFor[amendVerificationPlan](),
-	reflect.TypeFor[RoastSeatVote](), reflect.TypeFor[RoastPanelVerdict](), reflect.TypeFor[RoastCoverage](),
+	reflect.TypeFor[RoastSeatVote](), reflect.TypeFor[RoastSeatAnswer](), reflect.TypeFor[RoastPanelVerdict](), reflect.TypeFor[RoastCoverage](),
 	reflect.TypeFor[RoastIdentityPair](), reflect.TypeFor[RoastIdentityVote](),
 	reflect.TypeFor[RoastEnforced](), reflect.TypeFor[RoastReportResult](), reflect.TypeFor[ReportFinding](),
 	reflect.TypeFor[AmendDraft](), reflect.TypeFor[WorkItem](), reflect.TypeFor[BeadPlan](), reflect.TypeFor[beadFiling](), reflect.TypeFor[beadWiring](), reflect.TypeFor[beadDep](), reflect.TypeFor[beadExtension](), reflect.TypeFor[amendRoastMark](), reflect.TypeFor[scopeSizeRepairOut](), reflect.TypeFor[sizeCorrection](), reflect.TypeFor[regressionItem](),

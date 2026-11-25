@@ -124,14 +124,14 @@ func amendCoverageSource(c wf.Ctx) string {
 // coverageDisposition records the decision boundary and its provenance. The
 // workflow sets Source from the actual amendment or triage that published it.
 type coverageDisposition struct {
-	ID             string `json:"id"`
-	Status         string `json:"status" enum:"changed,unmet"`
-	Source         string `json:"source,omitempty"`
-	Authority      string `json:"authority"`
-	Condition      string `json:"condition"`
-	Behavior       string `json:"behavior"`
-	Guarantees     string `json:"guarantees"`
-	PersonDecision string `json:"personDecision,omitempty"`
+	ID             string `json:"id" maxlen:"2000"`
+	Status         string `json:"status" enum:"changed,unmet" maxlen:"2000"`
+	Source         string `json:"source,omitempty" maxlen:"2000"`
+	Authority      string `json:"authority" maxlen:"2000"`
+	Condition      string `json:"condition" maxlen:"2000"`
+	Behavior       string `json:"behavior" maxlen:"2000"`
+	Guarantees     string `json:"guarantees" maxlen:"2000"`
+	PersonDecision string `json:"personDecision,omitempty" maxlen:"2000"`
 }
 
 func (d coverageDisposition) bounded() bool {

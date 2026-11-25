@@ -599,8 +599,7 @@ func TestFuzzRoast(t *testing.T) {
 			"RoastTriage":   {RoastTriageResult{Lanes: []string{"security"}, Domains: []string{}}, RoastTriageResult{Lanes: []string{}, Domains: []string{"queueing"}}},
 			"RoastScoutRun": {RoastScoutResult{Findings: []RoastScoutFinding{sfA}}, RoastScoutResult{Findings: []RoastScoutFinding{sfB}}, RoastScoutResult{}},
 			"RoastDedupe":   {groupOf(group("Should-fix", 1, 0, 1)), groupOf(group("Should-fix", 1, 0), group("Nit", 2, 1)), groupOf(linked), RoastDedupeGroups{Groups: []RoastDedupeGroup{}}},
-			"RoastSeatJudge": {RoastSeatVote{Verdict: "CONFIRM", Severity: "Should-fix", Evidence: "seat evidence",
-				Command: "go test ./...", Output: "guard accepts a nil value", Scenario: "A nil reaches the guard and is accepted."}, RoastSeatVote{Verdict: "REJECT", Severity: "FYI", Evidence: "seat evidence"},
+			"RoastSeatJudge": {RoastSeatVote{Verdict: "CONFIRM", Severity: "Should-fix", Evidence: "seat evidence"}, RoastSeatVote{Verdict: "REJECT", Severity: "FYI", Evidence: "seat evidence"},
 				RoastSeatVote{Verdict: "UNVERIFIED", Severity: "FYI", Evidence: "e"}},
 			"RoastIdentityJudge": {RoastIdentityVote{SameDefect: "yes"}, RoastIdentityVote{SameDefect: "no"}},
 			"RoastProvenanceJudge": {

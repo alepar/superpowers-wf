@@ -39,7 +39,10 @@ Each packet is `{finding, votes, tier, valid, severity, defaultRoute}`:
   the scout lanes that raised it. The engine appends `[fix-regression]` to the entry line of any
   finding a `regression` lane raised; leave that tag in place if you see it. Only
   `suggestedSeverity` is an unverified routing suggestion, never a confirmed severity.
-- `votes`: actual valid seat verdicts, each `{seat, verdict, severity, evidence}`.
+- `votes`: actual valid seat verdicts, each `{seat, verdict, severity, evidence, doc}`.
+  `evidence` is the seat's summary; `doc.Path` is its `vote.md` with the full evidence
+  (reproduce command and output, or worked scenario). Open it when the summary does not
+  settle a route or an overrule.
   Initial votes are ground then reproduce. A refute vote appears only after disagreement,
   as the final vote. Missing or invalid votes are absent, never counted as agreement.
 - `tier`: `"panel"` for judged candidates, or `"unjudged"` for Nit/FYI candidates.

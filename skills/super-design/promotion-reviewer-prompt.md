@@ -21,7 +21,10 @@ including structural sweep children (as leaves). Each row has `id`, `verdict`
 `interfaces` and `open_questions`; omission accepts the persisted declaration. Explain
 any correction in `reason`. The engine computes promotions from the accepted or corrected size.
 `issues` carries every ISSUES finding with its evidence for
-the separate repair unit. Reviews are read-only; the engine applies promotions
+the separate repair unit. Keep each `reason` to one line. Each issue must stand on its own with the evidence the
+repair needs, in a few sentences (the schema shows the limits): the repair reads the issues,
+not your notes. Reasoning for the record that the repair does not need may go in the optional
+`notes.md` file named in these instructions; leave it unwritten when there is nothing to add. Reviews are read-only; the engine applies promotions
 and clears the local marker after checked effects succeed.
 
 ```

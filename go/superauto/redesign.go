@@ -89,12 +89,12 @@ var StartStatuses = []StartStatus{AmendWritten, LastGoodBreach}
 // AmendDraft is the Amend Mode designer's output (output of Started).
 type AmendDraft struct {
 	Status   StartStatus `json:"status"`
-	LastGood string      `json:"lastGood" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"` // HEAD before the amendment, recorded in redesign-<loop>-<K>
+	LastGood string      `json:"lastGood" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$" maxlen:"1000"` // HEAD before the amendment, recorded in redesign-<loop>-<K>
 	Amend    AmendRecord `json:"amend"`
 	// The ledger (spec I2, writer 4): Claimed names the work-item entry ids the
 	// amend fixes, Deferrals the ones it sets aside with a classed reason. They
 	// are written after the specs commit, so a restored amend claims nothing.
-	Claimed   []string      `json:"claimed,omitempty"`
+	Claimed   []string      `json:"claimed,omitempty" maxlen:"1000"`
 	Deferrals []fixDeferral `json:"deferrals,omitempty"`
 }
 
@@ -530,24 +530,24 @@ type amendVerificationPlan struct {
 
 // WorkItem is one `work:` item of the amend record, filed as a bead.
 type WorkDependency struct {
-	Blocker    string      `json:"blocker"`
+	Blocker    string      `json:"blocker" maxlen:"2000"`
 	Obligation *Obligation `json:"obligation,omitempty"`
 }
 
 type WorkItem struct {
 	EdgeObligations []WorkDependency `json:"edgeObligations,omitempty"`
-	ID              string           `json:"id,omitempty" pattern:"^([A-Za-z0-9][A-Za-z0-9._:-]*)?$"`
+	ID              string           `json:"id,omitempty" pattern:"^([A-Za-z0-9][A-Za-z0-9._:-]*)?$" maxlen:"1000"`
 	Obligation      *Obligation      `json:"obligation,omitempty"`
-	SeamClass       string           `json:"seamClass,omitempty" enum:"P,V,N"`
-	Title           string           `json:"title"`
-	Parent          string           `json:"parent,omitempty"` // selected subepic; empty means the run epic
-	Description     string           `json:"description"`
-	BlockedBy       []string         `json:"blockedBy"` // titles of the items it consumes from
+	SeamClass       string           `json:"seamClass,omitempty" enum:"P,V,N" maxlen:"2000"`
+	Title           string           `json:"title" maxlen:"1000"`
+	Parent          string           `json:"parent,omitempty" maxlen:"1000"` // selected subepic; empty means the run epic
+	Description     string           `json:"description" maxlen:"22000"`
+	BlockedBy       []string         `json:"blockedBy" maxlen:"1000"` // titles of the items it consumes from
 	// The typed allocation the ownership-closure check reads (ownership.go):
 	// the boundaries (files, exported symbols, config fields) the item owns
 	// and consumes, and the stubs it replaces with the tests that assert them.
-	Owns     []string          `json:"owns,omitempty"`
-	Consumes []string          `json:"consumes,omitempty"`
+	Owns     []string          `json:"owns,omitempty" maxlen:"1000"`
+	Consumes []string          `json:"consumes,omitempty" maxlen:"1000"`
 	Replaces []StubReplacement `json:"replaces,omitempty"`
 	Size     *TaskSize         `json:"size,omitempty"`
 }
@@ -606,13 +606,13 @@ type identityRepairOut struct {
 	// Parents gives a work item (by its title) the epic to file it under.
 	Parents []identityParent `json:"parents"`
 	// DropSupersedes lists the old bead ids whose supersedes line is given up.
-	DropSupersedes []string `json:"dropSupersedes"`
-	Summary        string   `json:"summary"`
+	DropSupersedes []string `json:"dropSupersedes" maxlen:"2000"`
+	Summary        string   `json:"summary" maxlen:"2000"`
 }
 
 type identityParent struct {
-	Title  string `json:"title"`
-	Parent string `json:"parent" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
+	Title  string `json:"title" maxlen:"2000"`
+	Parent string `json:"parent" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$" maxlen:"2000"`
 }
 
 // amendRecordSumScript prints the checksum of the amend record $1.

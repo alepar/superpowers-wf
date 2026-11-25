@@ -194,33 +194,33 @@ type (
 	// designPlan is the Decompose agent's output: the bead list to file.
 	designPlan struct {
 		Operations []designGraphOp `json:"operations,omitempty"`
-		Advisory   []string        `json:"advisory,omitempty"`
+		Advisory   []string        `json:"advisory,omitempty" maxlen:"1900"`
 		Epic       EpicRecord      `json:"epic"`
-		EpicID     string          `json:"epicId" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
+		EpicID     string          `json:"epicId" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$" maxlen:"1000"`
 		Items      []WorkItem      `json:"items"`
 		Edges      []graphEdge     `json:"edges,omitempty"`
 		// Drop is a step-back's children of the level that its new
 		// decomposition drops. The step-back never closes them itself: the
 		// engine records the plan, then closes each one only while it is
 		// unstarted (stepBackEffects).
-		Drop []string `json:"drop,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
+		Drop []string `json:"drop,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$" maxlen:"2000"`
 	}
 	// brainstormOut is the root brainstorm: the committed spec.
 	brainstormOut struct {
 		Spec                 Spec   `json:"spec"`
-		BaselineCommit       string `json:"baselineCommit,omitempty" pattern:"^[a-f0-9]{40}([a-f0-9]{24})?$"`
-		BaselineSpecSHA256   string `json:"baselineSpecSHA256,omitempty" pattern:"^[a-f0-9]{64}$"`
-		BaselineLaunchSHA256 string `json:"baselineLaunchSHA256,omitempty" pattern:"^[a-f0-9]{64}$"`
+		BaselineCommit       string `json:"baselineCommit,omitempty" pattern:"^[a-f0-9]{40}([a-f0-9]{24})?$" maxlen:"2000"`
+		BaselineSpecSHA256   string `json:"baselineSpecSHA256,omitempty" pattern:"^[a-f0-9]{64}$" maxlen:"2000"`
+		BaselineLaunchSHA256 string `json:"baselineLaunchSHA256,omitempty" pattern:"^[a-f0-9]{64}$" maxlen:"2000"`
 	}
 	// keyAbsOut keeps the result shape recorded by the retired agents.
 	keyAbsOut struct {
-		Section string `json:"keyAbstractions"`
+		Section string `json:"keyAbstractions" maxlen:"33000"`
 	}
 	// promoOut records one checked verdict for each direct child.
 	promoOut struct {
-		Status  promoStatus        `json:"status"`
+		Status  promoStatus        `json:"status" maxlen:"1000"`
 		Rows    []promoRow         `json:"rows"`
-		Issues  []string           `json:"issues,omitempty"`
+		Issues  []string           `json:"issues,omitempty" maxlen:"3100"`
 		Demands []taskReviewDemand `json:"demands,omitempty"`
 	}
 	// applyOut is what ApplyPromo hands TopSplit to present.
@@ -305,9 +305,9 @@ type (
 	// produces Artifact.
 	graphEdge struct {
 		Obligation *Obligation `json:"obligation,omitempty"`
-		Dependent  string      `json:"dependent"`
-		Blocker    string      `json:"blocker"`
-		Artifact   string      `json:"artifact"`
+		Dependent  string      `json:"dependent" maxlen:"1000"`
+		Blocker    string      `json:"blocker" maxlen:"1000"`
+		Artifact   string      `json:"artifact" maxlen:"1000"`
 	}
 	// fixOut is the local fix pass. Applied and Deferred name ledger entries
 	// by stable ID or legacy finding key. The next roast receives the recorded
@@ -318,27 +318,27 @@ type (
 		Items      []WorkItem             `json:"items,omitempty"`
 		Edges      []graphEdge            `json:"edges,omitempty"`
 		Fixed      bool                   `json:"fixed"`
-		Applied    []string               `json:"applied,omitempty"`
-		Deferred   []string               `json:"deferred,omitempty"`
+		Applied    []string               `json:"applied,omitempty" maxlen:"5000"`
+		Deferred   []string               `json:"deferred,omitempty" maxlen:"2000"`
 		// The ledger (spec I2, writer 3): Claimed names the work-item entry ids
 		// the pass fixed in the spec, HandOff the ones it filed as fix tasks
 		// (each task's description carries `entry: <id>`), Deferrals the ones
 		// it set aside with a classed reason.
-		Claimed   []string      `json:"claimed,omitempty"`
+		Claimed   []string      `json:"claimed,omitempty" maxlen:"1000"`
 		HandOff   []fixHandOff  `json:"handoff,omitempty"`
 		Deferrals []fixDeferral `json:"deferrals,omitempty"`
 	}
 	// fixHandOff is a design entry filed as code fix work: the bead the fixer
 	// filed for it.
 	fixHandOff struct {
-		Entry string `json:"entry"`
-		Bead  string `json:"bead"`
+		Entry string `json:"entry" maxlen:"1000"`
+		Bead  string `json:"bead" maxlen:"1000"`
 	}
 	// fixDeferral is a design entry the fixer set aside, with a reason in one of
 	// the three classes.
 	fixDeferral struct {
-		Entry  string `json:"entry"`
-		Reason string `json:"reason"`
+		Entry  string `json:"entry" maxlen:"1000"`
+		Reason string `json:"reason" maxlen:"1000"`
 	}
 	// stepBackOut is Step 1's decision after the breach test.
 	stepBackOut struct {
@@ -923,6 +923,8 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 		return wf.InputOf[DesignInput](c).EpicID
 	}
 	promo := wf.NewAgent[PromoReview, promoOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
+	// Reasoning for the record; the repair reads the issues (sw-kjlr).
+	wf.NewArtifact[string](promo, "notes.md").Optional()
 	promoTree := gateTreeObs("{epicId}")
 	apply := wf.NewCompute[ApplyPromo](d, func(c wf.Ctx) (applyOut, error) {
 		o := wf.OutputOf(c, promo)
@@ -3373,10 +3375,10 @@ func scopeCoveragePlan(o coverageApplied, adoptedHumanChange bool) designGraphPl
 }
 
 type scopeCoverageDisposition struct {
-	Kind        string `json:"kind"`
-	Subject     string `json:"subject"`
-	Disposition string `json:"disposition"`
-	Evidence    string `json:"evidence"`
+	Kind        string `json:"kind" maxlen:"2000"`
+	Subject     string `json:"subject" maxlen:"2000"`
+	Disposition string `json:"disposition" maxlen:"2000"`
+	Evidence    string `json:"evidence" maxlen:"2000"`
 }
 
 func validateScopeCoverageDispositions(o coverageApplied, adoptedHumanChange bool) error {

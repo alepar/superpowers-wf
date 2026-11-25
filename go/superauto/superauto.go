@@ -390,7 +390,7 @@ type (
 		Fixed        bool                   `json:"fixed,omitempty"`
 		Groups       []sweepCauseSubmission `json:"groups"`
 		Tests        []sweepTest            `json:"tests"`
-		InvocationID string                 `json:"invocationId,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
+		InvocationID string                 `json:"invocationId,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$" maxlen:"2000"`
 	}
 	topSweepFixOut struct {
 		Fixed        bool         `json:"fixed,omitempty"` // legacy wire field; never authorizes edits or routing

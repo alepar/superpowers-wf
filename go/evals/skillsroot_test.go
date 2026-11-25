@@ -589,7 +589,7 @@ var contractOutputs = []struct {
 	ty   reflect.Type
 }{
 	{"super-roast/dedupe-prompt.md", reflect.TypeFor[superauto.RoastDedupeGroups]()},
-	{"super-roast/judge-seat-prompts.md", reflect.TypeFor[superauto.RoastSeatVote]()},
+	{"super-roast/judge-seat-prompts.md", reflect.TypeFor[superauto.RoastSeatAnswer]()},
 }
 
 // contractRE matches a field an output contract names: `name`:, "name": or **name:**.
@@ -678,8 +678,8 @@ func TestContractProblemsFlagTheOldShapes(t *testing.T) {
 		t.Error("the pre-fix {seat, confirm} vote passed the seat contract")
 	}
 	currentSeat := seat + "\n- `obligation`: evidence\n- `requirement`: name\n- `failure`: observed\n- `directCheck`: existing check"
-	if p := contractProblems(currentSeat, reflect.TypeFor[superauto.RoastSeatVote]()); len(p) != 0 {
-		t.Errorf("RoastSeatVote: %v", p)
+	if p := contractProblems(currentSeat, reflect.TypeFor[superauto.RoastSeatAnswer]()); len(p) != 0 {
+		t.Errorf("RoastSeatAnswer: %v", p)
 	}
 	if p := contractProblems(dedupe, reflect.TypeFor[superauto.RoastDedupeGroups]()); len(p) != 0 {
 		t.Errorf("RoastDedupeGroups: %v", p)

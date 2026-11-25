@@ -28,21 +28,21 @@ type sweepRepairRecord struct {
 }
 
 type sweepTest struct {
-	ID       string `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
-	Status   string `json:"status"`
-	Evidence string `json:"evidence"`
+	ID       string `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$" maxlen:"2000"`
+	Status   string `json:"status" maxlen:"2000"`
+	Evidence string `json:"evidence" maxlen:"2000"`
 }
 
 type sweepCauseSubmission struct {
-	Key         string   `json:"key"`
-	Title       string   `json:"title"`
-	Description string   `json:"description"`
-	Work        string   `json:"scopeWork,omitempty"`
-	Paths       []string `json:"scopePaths,omitempty"`
-	Tests       []string `json:"tests"`
-	Evidence    []string `json:"evidence"`
+	Key         string   `json:"key" maxlen:"2000"`
+	Title       string   `json:"title" maxlen:"2000"`
+	Description string   `json:"description" maxlen:"2000"`
+	Work        string   `json:"scopeWork,omitempty" maxlen:"2000"`
+	Paths       []string `json:"scopePaths,omitempty" maxlen:"2000"`
+	Tests       []string `json:"tests" maxlen:"2000"`
+	Evidence    []string `json:"evidence" maxlen:"2000"`
 	InScope     bool     `json:"inScope"`
-	Attribution string   `json:"attribution"`
+	Attribution string   `json:"attribution" maxlen:"2000"`
 }
 
 func submittedSweepDiagnosis(in sweepFixSubmission) topSweepFixOut {

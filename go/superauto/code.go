@@ -375,8 +375,8 @@ const (
 type (
 	codeLaunchOut struct{}
 	codeSweepOut  struct { // the `sweep @ <sha>` ledger line
-		Tip         string            `json:"tip" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
-		Line        string            `json:"line"`
+		Tip         string            `json:"tip" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$" maxlen:"2000"`
+		Line        string            `json:"line" maxlen:"2000"`
 		Measurement *SuiteMeasurement `json:"measurement,omitempty"`
 	}
 	// codeReviewOut is ReviewShape's output, all derived by Go from the
@@ -1638,33 +1638,33 @@ const (
 type (
 	codeImplOut struct {
 		Status codeImplStatus `json:"status"`
-		Head   string         `json:"head" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
+		Head   string         `json:"head" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$" maxlen:"1000"`
 		// CompletionKind and TestPathspecs fill the reviewer prompt's
 		// [COMPLETION_KIND] and [TEST_PATHSPECS].
-		CompletionKind string `json:"completionKind"`
-		TestPathspecs  string `json:"testPathspecs"`
+		CompletionKind string `json:"completionKind" maxlen:"1000"`
+		TestPathspecs  string `json:"testPathspecs" maxlen:"1000"`
 		// Unverified lists each acceptance check this run's environment
 		// cannot meet (a host or service it lacks), as UnverifiedPrefix +
 		// what and why: the task does the rest and completes (vision A1).
-		Unverified []string `json:"unverified,omitempty"`
+		Unverified []string `json:"unverified,omitempty" maxlen:"1000"`
 	}
 	taskReviewDemand struct {
-		Reason     string      `json:"reason"`
+		Reason     string      `json:"reason" maxlen:"2000"`
 		Obligation *Obligation `json:"obligation,omitempty"`
 	}
 	codeReviewVerdict struct {
 		Demands []taskReviewDemand `json:"demands,omitempty"`
 		Verdict codeVerdict        `json:"verdict"`
-		Head    string             `json:"head" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
+		Head    string             `json:"head" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$" maxlen:"1000"`
 		// Reason is the findings of a NEEDS_FIX verdict, which the fix pass works
 		// from, and why an INVALID one could not review (required then).
-		Reason string `json:"reason,omitempty"`
+		Reason string `json:"reason,omitempty" maxlen:"4700"`
 	}
 	// codeFixOut is the Fix agent's answer: Head is the task branch's head
 	// after the fix commit, the commit the Fix -> Merge edge merges.
 	codeFixOut struct {
 		Status codeFixStatus `json:"status"`
-		Head   string        `json:"head" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
+		Head   string        `json:"head" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$" maxlen:"1000"`
 		// Disputes are the review findings the fixer disputes: every finding
 		// for fixDisputed (head unchanged), the rest for a partial fixDone.
 		Disputes []codeDispute `json:"disputes,omitempty"`
@@ -1674,34 +1674,34 @@ type (
 		// task that committed nothing (head stays the task base). Nothing reads
 		// it: the head check does not treat a head equal to the task base
 		// specially.
-		CompletionKind string `json:"completionKind,omitempty"`
+		CompletionKind string `json:"completionKind,omitempty" maxlen:"1000"`
 		// Unverified is as codeImplOut's: checks this environment cannot run.
-		Unverified []string `json:"unverified,omitempty"`
+		Unverified []string `json:"unverified,omitempty" maxlen:"1000"`
 	}
 	// codeDispute carries one review finding and the fixer's reason.
 	codeDispute struct {
-		Finding string `json:"finding"`
-		Reason  string `json:"reason"`
+		Finding string `json:"finding" maxlen:"4700"`
+		Reason  string `json:"reason" maxlen:"2100"`
 		// Severity is accepted for compatibility with earlier Fix submissions.
 		// Dispute severity is computed from ReviewReason.
-		Severity string `json:"severity,omitempty"`
+		Severity string `json:"severity,omitempty" maxlen:"2000"`
 		// Assigned by taskFixFindings from the fixer's choice of output array.
 		Unfinished   bool   `json:"unfinished,omitempty"`
-		FixEntry     string `json:"fixEntry,omitempty"`
+		FixEntry     string `json:"fixEntry,omitempty" maxlen:"2000"`
 		FixSeq       int    `json:"fixSeq,omitempty"`
-		ReviewReason string `json:"reviewReason,omitempty"`
+		ReviewReason string `json:"reviewReason,omitempty" maxlen:"4700"`
 	}
 	// codeRebaseOut is the Rebase agent's answer: the task branch's new head
 	// after rebasing onto the integration branch, and Onto, the integration
 	// commit it rebased onto.
 	codeRebaseOut struct {
 		Status codeRebase `json:"status"`
-		Head   string     `json:"head" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
-		Onto   string     `json:"onto"`
-		By     string     `json:"by,omitempty"` // superseded: the integration commit (SHA and subject) that carries the change
+		Head   string     `json:"head" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$" maxlen:"1000"`
+		Onto   string     `json:"onto" maxlen:"1000"`
+		By     string     `json:"by,omitempty" maxlen:"2000"` // superseded: the integration commit (SHA and subject) that carries the change
 		// Notes lists what the agent edited outside the conflicted hunks, the
 		// tests it changed and why (rebase-prompt.md); nothing reads it.
-		Notes string `json:"notes,omitempty"`
+		Notes string `json:"notes,omitempty" maxlen:"7800"`
 	}
 	// codeTriageOut is the Triage agent's answer. Detail is the clarification
 	// a RESOLVE re-dispatches the task with: the RESOLVE edge records it on
@@ -1709,8 +1709,8 @@ type (
 	// starts. It is always serialized ("" when the agent gave none), so the
 	// edge's {detail} binds; an empty one records nothing.
 	codeTriageOut struct {
-		Verdict             codeTriage           `json:"verdict" enum:"RESOLVE,ESCALATE"`
-		Detail              string               `json:"detail"`
+		Verdict             codeTriage           `json:"verdict" enum:"RESOLVE,ESCALATE" maxlen:"1000"`
+		Detail              string               `json:"detail" maxlen:"17000"`
 		CoverageDisposition *coverageDisposition `json:"coverageDisposition,omitempty"`
 		RequirementConflict *requirementConflict `json:"requirementConflict,omitempty"`
 	}

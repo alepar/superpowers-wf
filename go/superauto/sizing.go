@@ -10,10 +10,10 @@ import (
 
 // TaskSize records the concrete scope used to decide whether a task can remain a leaf.
 type TaskSize struct {
-	Files         []string `json:"files"`
+	Files         []string `json:"files" maxlen:"1000"`
 	Criteria      int      `json:"criteria"`
-	Interfaces    []string `json:"interfaces"`
-	OpenQuestions []string `json:"open_questions"`
+	Interfaces    []string `json:"interfaces" maxlen:"1000"`
+	OpenQuestions []string `json:"open_questions" maxlen:"1000"`
 }
 
 // UnmarshalJSON accepts the size object, and the same object JSON-encoded

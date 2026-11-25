@@ -29,8 +29,8 @@ import (
 // asserting that stub (for example ErrNotImplemented) that it therefore owns
 // (escalation E3).
 type StubReplacement struct {
-	Stub  string   `json:"stub"`
-	Tests []string `json:"tests"`
+	Stub  string   `json:"stub" maxlen:"1000"`
+	Tests []string `json:"tests" maxlen:"2000"`
 }
 
 // Bead metadata keys the gate reads.

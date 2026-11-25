@@ -28,7 +28,7 @@ type scopeCheckpoint struct {
 }
 
 type scopeProposal struct {
-	Reason   string `json:"reason"`
+	Reason   string `json:"reason" maxlen:"2000"`
 	Proposed int    `json:"proposed"`
 }
 
