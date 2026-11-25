@@ -22,6 +22,7 @@ import (
 // (no parent, labelled for the epic), which the report lists under Not
 // verified in this environment.
 func TestUnverifiedCheckCompletesAndIsFiledForTheReport(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	tk := newTracker(w, trackedBead{ID: "t1"}, trackedBead{ID: "t2", BlockedBy: "t1"})
 	tk.liveTree = true
@@ -49,6 +50,7 @@ func TestUnverifiedCheckCompletesAndIsFiledForTheReport(t *testing.T) {
 
 // The form check: every line opens with UnverifiedPrefix and says what.
 func TestUnverifiedFormIsChecked(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	bad := wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1, Unverified: []string{"macOS not checked"}})
@@ -66,6 +68,7 @@ func TestUnverifiedFormIsChecked(t *testing.T) {
 // task's stated limitations, not only a merge: a task superseded by a landed
 // sibling, and one closed elsewhere with its head integrated.
 func TestUnverifiedIsFiledOnEveryIntegratedExit(t *testing.T) {
+	t.Parallel()
 	impl := wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1, Unverified: []string{unverifiedExample}})
 	review := wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictClean, Head: headH1})
 	filed := func(w *wftest.World) int {
@@ -103,6 +106,7 @@ func TestUnverifiedIsFiledOnEveryIntegratedExit(t *testing.T) {
 // two lines with one long opening distinct, and keeps the whole line in the
 // description.
 func TestUnverifiedTitleIsCapped(t *testing.T) {
+	t.Parallel()
 	long := UnverifiedPrefix + strings.Repeat("é", 400)
 	a, b := unverifiedTitle(long+" a"), unverifiedTitle(long+" b")
 	if len(a) > 300 || a == b || !utf8.ValidString(a) {
@@ -120,6 +124,7 @@ func TestUnverifiedTitleIsCapped(t *testing.T) {
 // prefix, that a host-only check is not a block, and that a check this run
 // can run is never put there.
 func TestImplementerPromptTeachesUnverified(t *testing.T) {
+	t.Parallel()
 	raw, err := os.ReadFile(filepath.Join("..", "..", "skills", "super-code", "implementer-prompt.md"))
 	if err != nil {
 		t.Fatal(err)
@@ -155,6 +160,7 @@ func TestImplementerPromptTeachesUnverified(t *testing.T) {
 // whether the effect is needed, and never re-opens a permission denial.
 // Triage says the same, and never names an alternative for any other refusal.
 func TestRefusalAndPlatformCodeGuidance(t *testing.T) {
+	t.Parallel()
 	read := func(name string) string {
 		raw, err := os.ReadFile(filepath.Join("..", "..", "skills", "super-code", name))
 		if err != nil {
@@ -259,6 +265,7 @@ func TestRefusalAndPlatformCodeGuidance(t *testing.T) {
 // per-platform library capability before it becomes acceptance, splitting
 // what cannot be built or tested here into a verify-elsewhere follow-up.
 func TestPlatformCodeAndLibraryCapabilityGuidance(t *testing.T) {
+	t.Parallel()
 	read := func(rel string) string {
 		raw, err := os.ReadFile(filepath.Join("..", "..", "skills", rel))
 		if err != nil {
@@ -311,6 +318,7 @@ func TestPlatformCodeAndLibraryCapabilityGuidance(t *testing.T) {
 // already normal keeps the exact title and key it had, so a bead filed from
 // one is found again.
 func TestUnverifiedLinesNormaliseBeforeTheirKey(t *testing.T) {
+	t.Parallel()
 	base := UnverifiedPrefix + "five-minute wall-clock playback needs a responsive interactive terminal"
 	variants := []string{base, base + ".", "  " + base + " . ", strings.Replace(base, "wall-clock playback", "wall-clock\n  playback", 1) + ";", base + "..."}
 	keys := map[string]bool{}
@@ -339,6 +347,7 @@ func TestUnverifiedLinesNormaliseBeforeTheirKey(t *testing.T) {
 // found by the normalised check text in its description, open or closed, and
 // no second follow-up is filed. Another task's identical check still files.
 func TestUnverifiedFilingMatchesALegacyFollowUp(t *testing.T) {
+	t.Parallel()
 	for _, tool := range []string{"bd", "jq", "git"} {
 		if _, err := exec.LookPath(tool); err != nil {
 			t.Skipf("%s not on PATH", tool)
@@ -433,6 +442,7 @@ func unverifiedFilings(w *wftest.World) []unverifiedFiling {
 // A legacy follow-up with a spaced-brace key is still found by its key
 // alone after its verify-elsewhere label is removed, open or closed.
 func TestUnverifiedFilingFindsTheExactKeyAlone(t *testing.T) {
+	t.Parallel()
 	for _, tool := range []string{"bd", "jq", "git"} {
 		if _, err := exec.LookPath(tool); err != nil {
 			t.Skipf("%s not on PATH", tool)

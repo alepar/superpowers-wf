@@ -9,8 +9,6 @@ import (
 	"testing"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
-	"github.com/alepar/superpowers-wf/go/evals/oracle"
-	"github.com/alepar/superpowers-wf/go/evals/tinycalc"
 	"github.com/alepar/superpowers-wf/go/evals/verify"
 	"github.com/alepar/superpowers-wf/go/superauto"
 )
@@ -69,14 +67,13 @@ func ended(t *testing.T, r evalRun, terminals ...string) {
 	t.Fatalf("%s ended at %s (%s), want one of %v", r.run, r.status.Terminal, r.status.Outcome, terminals)
 }
 
+// TestOfflineEntries: the design, code and roast entries chained in one fixture
+// repo (the shared claude entry runs: superdesign files the epic, supercode
+// drains it, a standalone superroast reviews the code alone).
 func TestOfflineEntries(t *testing.T) {
-	root := skillsRoot(t)
-	table := oracle.TinyCalc(tinycalc.Expectation)
-	dir := fixtureRepo(t)
-	state := func(entry string) string { return filepath.Join(dir, ".workflow", entry) }
-
-	design := driveDef(t, table, dir, state(superauto.EntrySuperDesign), superauto.SuperDesign(), root,
-		entryParams("goal", tinycalc.Idea()))
+	t.Parallel()
+	runs := claudeEntryRuns(t)
+	design := runs[superauto.EntrySuperDesign]
 	ended(t, design, "Ready")
 	var dr superauto.DesignResult
 	settled(t, design, "Design", &dr)
@@ -84,8 +81,7 @@ func TestOfflineEntries(t *testing.T) {
 		t.Fatal("superdesign settled with no epic id")
 	}
 
-	code := driveDef(t, table, dir, state(superauto.EntrySuperCode), superauto.SuperCode(), root,
-		entryParams("epic", dr.EpicID, "goal", "Execute epic "+dr.EpicID, superauto.SuiteParam, "go test ./..."))
+	code := runs[superauto.EntrySuperCode]
 	ended(t, code, "Drained")
 	var cr superauto.CodeResult
 	settled(t, code, "Code", &cr)
@@ -93,11 +89,9 @@ func TestOfflineEntries(t *testing.T) {
 		t.Errorf("supercode outcome %q, want %q", cr.Outcome, superauto.CodeDrainedOutcome)
 	}
 
-	// The roast reviews the code alone: super-auto/tinycalc also holds the
-	// design and run records, which a standalone round cannot vouch for.
-	target := codeOnlyRange(t, dir, "super-auto/tinycalc")
-	roast := driveDef(t, table, dir, state(superauto.EntrySuperRoast), superauto.SuperRoast(), root,
-		entryParams("slug", "tinycalc-roast", "mode", "pr", "target", target))
+	// The roast reviews the code alone (codeOnlyRange): super-auto/tinycalc also
+	// holds the design and run records, which a standalone round cannot vouch for.
+	roast := runs[superauto.EntrySuperRoast]
 	ended(t, roast, "Converged", "NotConverged")
 	var rr superauto.RoastResult
 	settled(t, roast, "Roast", &rr)

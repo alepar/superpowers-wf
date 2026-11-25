@@ -19,6 +19,7 @@ import (
 // entry is deferred as superseded by its Nit re-report, and a later Should-fix
 // re-report leaves it deferred. A later Blocking re-report reopens it.
 func TestShouldFixDowngradedToNitCountsAsNit(t *testing.T) {
+	t.Parallel()
 	x := ReportFinding{Location: "x.go:1", Claim: "the retry loop never backs off", Severity: "Should-fix"}
 	id := RoastID(x.Location, x.Claim)
 	l := roastLedgerMerge(NewLedger(), SourceCodeRoast, 2, []ReportFinding{x}, nil)
@@ -51,6 +52,7 @@ func TestShouldFixDowngradedToNitCountsAsNit(t *testing.T) {
 
 // nitReports are the ids of a round's candidates re-reported at Nit or FYI.
 func TestNitReports(t *testing.T) {
+	t.Parallel()
 	got := nitReports([]RoastFinding{
 		{Location: "a.go:1", Claim: "c1", SuggestedSeverity: "Nit"},
 		{Location: "b.go:2", Claim: "c2", SuggestedSeverity: "FYI"},
@@ -101,6 +103,7 @@ func TestRoastRoundDowngradesAShouldFixReReportedAtNit(t *testing.T) {
 // downgrades; a Nit mergeGroups synthesized for a raw finding the deduper
 // left out is not, and neither is a disputed or unjudged finding.
 func TestDowngradeIDsNeedThePanelsEvidence(t *testing.T) {
+	t.Parallel()
 	affirmed := RoastFinding{Location: "a.go:1", Claim: "affirmed", SuggestedSeverity: "Nit"}
 	synth := RoastFinding{Location: "b.go:2", Claim: "left out", SuggestedSeverity: "Nit"}
 	judgedNit := ReportFinding{Location: "c.go:3", Claim: "judged", Severity: "Nit"}
@@ -115,6 +118,7 @@ func TestDowngradeIDsNeedThePanelsEvidence(t *testing.T) {
 // mergeGroups names the findings it synthesized for raw findings the deduper
 // left out.
 func TestMergeGroupsNamesSynthesizedFindings(t *testing.T) {
+	t.Parallel()
 	raw := []RoastRawFinding{{ID: 0, RoastScoutFinding: RoastScoutFinding{Claim: "claim 0", Location: "f0.go:1"}}, {ID: 1, RoastScoutFinding: RoastScoutFinding{Claim: "claim 1", Location: "f1.go:1"}}}
 	fs, synth := mergeGroupsSynth(raw, []RoastDedupeGroup{{IDs: []int{1}, SuggestedSeverity: "Nit", Rank: 1}}, nil)
 	if len(fs) != 2 || !slices.Equal(synth, []string{RoastID("f0.go:1", "claim 0")}) {
@@ -125,6 +129,7 @@ func TestMergeGroupsNamesSynthesizedFindings(t *testing.T) {
 // A Blocking candidate for a drift-deferred id reaches the judges (so the
 // merge can reopen it); any other deferred id is still filtered.
 func TestJudgeFilterLetsABlockingReReportOfADowngradeThrough(t *testing.T) {
+	t.Parallel()
 	x := ReportFinding{Location: "x.go:1", Claim: "drifted", Severity: "Should-fix"}
 	y := Finding{ID: RoastID("y.go:2", "deferred otherwise"), Anchor: "y.go:2", Text: "deferred otherwise", Severity: "Should-fix", Keys: []string{"[Should-fix] y.go:2"}}
 	l := roastLedgerMerge(NewLedger(), SourceCodeRoast, 1, []ReportFinding{x}, nil).Merge(SourceCodeRoast, 1, []Finding{y})
@@ -185,6 +190,7 @@ func TestRoastRoundDoesNotDowngradeASynthesizedNit(t *testing.T) {
 // suggested Nit (unjudged), the other was judged and confirmed Should-fix.
 // The confirmed Should-fix vetoes the weaker suggestion: no downgrade.
 func TestDowngradeIDsLetAStrongerVerdictVetoAWeakerSuggestion(t *testing.T) {
+	t.Parallel()
 	nit := RoastFinding{Location: "s.go:1", Claim: "same claim", SuggestedSeverity: "Nit"}
 	sf := ReportFinding{Location: "s.go:1", Claim: "same claim", Severity: "Should-fix"}
 	if got := downgradeIDs([]RoastFinding{nit}, nil, []ReportFinding{sf}); len(got) != 0 {

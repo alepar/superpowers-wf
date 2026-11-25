@@ -9,9 +9,8 @@ T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
 FAILURES=0
 
-node "$SCRIPT_DIR/multi-source-correspondence.mjs"
-node "$SCRIPT_DIR/cluster-state-fixtures.mjs"
-bash "$SCRIPT_DIR/review-inputs-range-scope.sh"
+# multi-source-correspondence.mjs, cluster-state-fixtures.mjs and review-inputs-range-scope.sh
+# are suites of their own in scripts/test-suite, so the runner's pool runs them beside this one.
 
 pass() { echo "  [PASS] $1"; }
 fail() { echo "  [FAIL] $1"; FAILURES=$((FAILURES + 1)); }

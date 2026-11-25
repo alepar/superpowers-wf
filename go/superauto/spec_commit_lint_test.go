@@ -68,6 +68,7 @@ func scopedFixReachesCheckedSpecCommit(v wf.DefView, e wf.EdgeView) bool {
 // each of its success edges (h3c: the design fix's inline spec amendments
 // were never committed, and a later merge lost them).
 func TestSpecEditorsCommit(t *testing.T) {
+	t.Parallel()
 	root := "../../skills"
 	walkDefs(topView(t), func(v wf.DefView) {
 		for _, s := range v.States {

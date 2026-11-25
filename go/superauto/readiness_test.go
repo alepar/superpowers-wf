@@ -29,11 +29,13 @@ func wantReasons(t *testing.T, got FinalReview, n int, sub string) {
 }
 
 func TestReadinessAllGatesHold(t *testing.T) {
+	t.Parallel()
 	got := Readiness(FinalReview{Findings: []ReviewFinding{{Severity: SeverityNit, Path: "a", Title: "t", Detail: "d"}}}, greenFacts())
 	wantReasons(t, got, 0, "")
 }
 
 func TestReadinessIgnoresAcceptanceAndNotChecked(t *testing.T) {
+	t.Parallel()
 	r := FinalReview{
 		Ready:      false,
 		Acceptance: ReviewAcceptance{State: AcceptancePending},
@@ -45,6 +47,7 @@ func TestReadinessIgnoresAcceptanceAndNotChecked(t *testing.T) {
 }
 
 func TestReadinessSuiteGate(t *testing.T) {
+	t.Parallel()
 	f := greenFacts()
 	f.SuiteGreen.Pass = false
 	wantReasons(t, Readiness(FinalReview{}, f), 1, "suite is not green")
@@ -57,6 +60,7 @@ func TestReadinessSuiteGate(t *testing.T) {
 }
 
 func TestReadinessCollectionNamesEachMissingCluster(t *testing.T) {
+	t.Parallel()
 	f := greenFacts()
 	f.Collection = Collection{Complete: false, Missing: []string{"c1", "c2"}}
 	got := Readiness(FinalReview{}, f)
@@ -69,12 +73,14 @@ func TestReadinessCollectionNamesEachMissingCluster(t *testing.T) {
 }
 
 func TestReadinessScopeGateUnmet(t *testing.T) {
+	t.Parallel()
 	f := greenFacts()
 	f.ScopeGates = []ScopeGate{{Name: "g", Met: true}, {Name: "h", Met: false, Reason: "because"}}
 	wantReasons(t, Readiness(FinalReview{}, f), 1, "scope gate h unmet: because")
 }
 
 func TestReadinessFindingsGate(t *testing.T) {
+	t.Parallel()
 	still := blocking("still open")
 	key := FindingKey(still.Path, still.Title)
 	f := greenFacts()
@@ -95,6 +101,7 @@ func TestReadinessFindingsGate(t *testing.T) {
 }
 
 func TestReadinessSetsAcceptanceInGo(t *testing.T) {
+	t.Parallel()
 	agent := FinalReview{Acceptance: ReviewAcceptance{State: "bogus"}}
 	f := greenFacts()
 	f.FinishFollows = true
@@ -108,6 +115,7 @@ func TestReadinessSetsAcceptanceInGo(t *testing.T) {
 }
 
 func TestScopeGateFrom(t *testing.T) {
+	t.Parallel()
 	ka, kb := "[Blocking] a.go:1", "[Should-fix] b.go:2"
 	roast := LatestRoast{Readable: true, Keys: []string{ka, kb}}
 	// punch-listed keys never block, even while the latest roast confirms them
@@ -165,6 +173,7 @@ func validReview() FinalReviewSubmission {
 }
 
 func TestCheckFinalReview(t *testing.T) {
+	t.Parallel()
 	if err := CheckFinalReview(validReview()); err != nil {
 		t.Fatal(err)
 	}
@@ -192,6 +201,7 @@ func TestCheckFinalReview(t *testing.T) {
 // Go's JSON decoding ignores unknown keys, so a misspelled "findings" key leaves
 // the slice nil. Check must refuse that and accept an explicit [].
 func TestCheckFinalReviewFindingsPresence(t *testing.T) {
+	t.Parallel()
 	var misspelled FinalReviewSubmission
 	if err := json.Unmarshal([]byte(`{"checks":[],"finding":[{"severity":"Blocking","path":"p","title":"t","detail":"d"}],"notes":""}`), &misspelled); err != nil {
 		t.Fatal(err)
@@ -209,6 +219,7 @@ func TestCheckFinalReviewFindingsPresence(t *testing.T) {
 }
 
 func TestFinalReviewSubmissionBuildsReview(t *testing.T) {
+	t.Parallel()
 	s := validReview()
 	s.Notes = "n"
 	r := s.Review()

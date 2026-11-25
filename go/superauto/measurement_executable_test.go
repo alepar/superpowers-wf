@@ -14,6 +14,7 @@ import (
 // Missing CLI derivation previously sent direct external drivers to a
 // nonexistent workspace installation. Inspect the actual RunStarted params.
 func TestMeasurementExecutableBinding(t *testing.T) {
+	t.Parallel()
 	ws := gitRepo(t, "main")
 	exe, err := os.Executable()
 	if err != nil {
@@ -40,6 +41,7 @@ func TestMeasurementExecutableBinding(t *testing.T) {
 // engine's own wf.status_snapshot effect, writing {records}/status.json with
 // the predecessor chain, and no effect of the step names the embedding param.
 func TestReportStatusSnapshotIsTheEnginesEffect(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	r.params["measurementExecutable"] = "/external driver/super"
 	repairWorld(t, r, "fail", "pass")
@@ -71,6 +73,7 @@ func TestReportStatusSnapshotIsTheEnginesEffect(t *testing.T) {
 // The executable is runtime data: changing its location must not alter the
 // definition or turn one slug into two runs. Resume must retain the first path.
 func TestMeasurementExecutableDefinitionIdentity(t *testing.T) {
+	t.Parallel()
 	for _, makeDef := range []func() *wf.Def{Definition} {
 		first, second := makeDef(), makeDef()
 		if first.Hash() != second.Hash() {
@@ -111,6 +114,7 @@ func TestMeasurementExecutableDefinitionIdentity(t *testing.T) {
 // A shipped executable inside the workspace must be durable-relative so a
 // snapshot fork can resolve it against its own workspace.
 func TestOwnedMeasurementExecutableStoredRelative(t *testing.T) {
+	t.Parallel()
 	for _, entry := range []string{EntrySuperAuto, EntrySuperCode} {
 		t.Run(entry, func(t *testing.T) {
 			ws := gitRepo(t, "main")

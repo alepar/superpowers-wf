@@ -15,6 +15,7 @@ import (
 // The first usable GOPROXY entry is what `go get` would reach; off means no
 // network for modules at all.
 func TestGoproxyURL(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		list, url string
 		off       bool
@@ -35,6 +36,7 @@ func TestGoproxyURL(t *testing.T) {
 // Any HTTP answer means the registry is reachable; only a failed connection
 // is unavailable.
 func TestProbeURL(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNotFound) }))
 	if got := probeURL(srv.URL); got != networkAvailable {
 		t.Errorf("reachable server: %q, want %q", got, networkAvailable)
@@ -51,6 +53,7 @@ func TestProbeURL(t *testing.T) {
 // The registry follows the workspace's toolchain; a workspace with none is
 // unknown, never a guess.
 func TestRegistryFor(t *testing.T) {
+	t.Parallel()
 	for marker, want := range map[string]string{"package.json": "https://registry.npmjs.org/", "Cargo.toml": "https://index.crates.io/config.json", "pyproject.toml": "https://pypi.org/simple/"} {
 		ws := t.TempDir()
 		if err := os.WriteFile(filepath.Join(ws, marker), nil, 0o644); err != nil {
@@ -69,6 +72,7 @@ func TestRegistryFor(t *testing.T) {
 }
 
 func TestCacheWritable(t *testing.T) {
+	t.Parallel()
 	dir := filepath.Join(t.TempDir(), "cache")
 	if got := cacheWritable(dir); got != cacheWritableFact {
 		t.Errorf("fresh dir: %q, want %q", got, cacheWritableFact)
@@ -91,6 +95,7 @@ func TestCacheWritable(t *testing.T) {
 // Every entry derives both facts, so every run journals them and every
 // prompt may bind them.
 func TestEveryEntryDerivesEnvFacts(t *testing.T) {
+	t.Parallel()
 	for _, r := range paramsWith(BuildCheckout{}, false) {
 		for _, name := range []string{NetworkParam, ToolchainCacheParam} {
 			found := false
@@ -126,6 +131,7 @@ func TestGoWorkspaceProxyOff(t *testing.T) {
 // The network fact reaches the text of the design prompts that choose
 // dependencies: the root brainstorm and the decomposition.
 func TestNetworkFactReachesDesignPrompts(t *testing.T) {
+	t.Parallel()
 	w := designWorld()
 	params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "unavailable", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "workdir": "/wt"}
 	tr := wftest.New(designHarness(""), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootFor(t)), wftest.WithParams(params),

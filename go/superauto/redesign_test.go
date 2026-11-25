@@ -21,6 +21,7 @@ import (
 )
 
 func TestRedesignLintsAndRenders(t *testing.T) {
+	t.Parallel()
 	d := Redesign().Def()
 	if d.Name() != "redesign-cycle" || strings.HasPrefix(d.Name(), "stub-") {
 		t.Fatalf("def name %q, want redesign-cycle", d.Name())
@@ -44,6 +45,7 @@ func TestRedesignLintsAndRenders(t *testing.T) {
 }
 
 func TestRedesignSevenStates(t *testing.T) {
+	t.Parallel()
 	have := map[string]bool{}
 	for _, s := range wf.Inspect(Redesign().Def()).States {
 		have[s.Name] = true
@@ -66,6 +68,7 @@ func TestRedesignSevenStates(t *testing.T) {
 }
 
 func TestRedesignBeadsKeyed(t *testing.T) {
+	t.Parallel()
 	var creates, deps int
 	for _, s := range wf.Inspect(Redesign().Def()).States {
 		if s.Name != "BeadsFiled" && s.Name != "BeadsWire" {
@@ -98,6 +101,7 @@ func TestRedesignBeadsKeyed(t *testing.T) {
 // the parents and rises on their RedesignApplied exits, the only exit reached
 // after the amend roast ran.
 func TestRoastDesignRoundRaisedByParents(t *testing.T) {
+	t.Parallel()
 	const inc = "inc roastDesignRound"
 	count := func(effs []string) int {
 		n := 0
@@ -149,6 +153,7 @@ func TestRoastDesignRoundRaisedByParents(t *testing.T) {
 // only on the Amend applied exit: roastDesignRound also rises on fix and
 // extension edges and would reset the carried findings without a redesign.
 func TestRedesignsAppliedRaisedOnlyByAmendApplied(t *testing.T) {
+	t.Parallel()
 	const inc = "inc redesignsApplied"
 	design := findDef(t, topView(t), "super-design")
 	for _, s := range design.States {
@@ -224,6 +229,7 @@ const (
 )
 
 func TestAmendRejectsTruncatedLastGoodAndAcceptsCorrection(t *testing.T) {
+	t.Parallel()
 	for _, format := range []string{"sha1", "sha256"} {
 		t.Run(format, func(t *testing.T) {
 			isolate(t)
@@ -374,6 +380,7 @@ func redesignSimAt(t *testing.T, w *wftest.World, filed shell.Result, options Op
 }
 
 func TestRedesignExits(t *testing.T) {
+	t.Parallel()
 	one := BeadPlan{Items: []WorkItem{{Title: "t1", Description: "d1", BlockedBy: []string{"t0"}}}}
 	tests := []struct {
 		name     string
@@ -429,6 +436,7 @@ func TestRedesignExits(t *testing.T) {
 }
 
 func TestRedesignFilesBeadsAndCommitsSpecs(t *testing.T) {
+	t.Parallel()
 	w := redesignWorld()
 	tr := runRedesign(t, w, planOut(t, BeadPlan{Items: []WorkItem{{Title: "t1"}}}), amendDraft(AmendWritten, amendLastGood),
 		roastRound(Converged, 0, "r.md"))
@@ -460,6 +468,7 @@ var unboundPlaceholder = regexp.MustCompile(`\{[A-Za-z][A-Za-z.]*\}`)
 // Two items, one blocked by the other: each is filed concretely, then the
 // dependency is added between the real ids with the reason line.
 func TestRedesignFilesConcreteBeadsAndDeps(t *testing.T) {
+	t.Parallel()
 	w := redesignWorld()
 	tr := runRedesign(t, w, planOut(t, BeadPlan{Items: []WorkItem{
 		{Title: "t0", Description: "d0"}, {Title: "t1", Description: "d1", BlockedBy: []string{"t0"}}}}),
@@ -499,6 +508,7 @@ func TestRedesignFilesConcreteBeadsAndDeps(t *testing.T) {
 // A blocked-by title with no filed bead cannot be wired: the cycle stops
 // forward as unfiled.
 func TestRedesignUnknownBlockerStopsUnfiled(t *testing.T) {
+	t.Parallel()
 	w := redesignWorld()
 	tr := runRedesign(t, w, planOut(t, BeadPlan{Items: []WorkItem{{Title: "t1", BlockedBy: []string{"ghost"}}}}),
 		amendDraft(AmendWritten, amendLastGood), wftest.Resume(), wftest.Resume())
@@ -510,6 +520,7 @@ func TestRedesignUnknownBlockerStopsUnfiled(t *testing.T) {
 // amend-file-beads failing (bad input, no jq) is retried, then the cycle stops
 // forward as unfiled: past the specs commit nothing aborts.
 func TestRedesignFilingFailureStopsUnfiled(t *testing.T) {
+	t.Parallel()
 	for _, exit := range []int{int(AmendFileBeadsBadInput), int(AmendFileBeadsNoJQ)} {
 		w := redesignWorld()
 		tr := runRedesign(t, w, shell.Result{Exit: exit, Stderr: "amend-file-beads: boom\n"},
@@ -526,6 +537,7 @@ func TestRedesignFilingFailureStopsUnfiled(t *testing.T) {
 }
 
 func TestNoStubYieldInRedesign(t *testing.T) {
+	t.Parallel()
 	if stubs := stubScan(t, "redesign.go"); len(stubs) != 0 {
 		t.Errorf("stub yields or always-nil checks in redesign.go: %v", stubs)
 	}
@@ -585,6 +597,7 @@ const (
 // amend-check is not given the root spec alone: the call carries the run dir's
 // spec glob, which the wrapper expands to the root and every nested spec.
 func TestRedesignAmendCheckCoversNestedSpecs(t *testing.T) {
+	t.Parallel()
 	w := redesignWorld()
 	runRedesign(t, w, planOut(t, BeadPlan{}), amendDraft(AmendWritten, amendLastGood), roastRound(Converged, 0, "r.md"))
 	argvs, _ := appliedShell(w)
@@ -604,6 +617,7 @@ func TestRedesignAmendCheckCoversNestedSpecs(t *testing.T) {
 
 // The specs commit stages the same set, root and nested alike.
 func TestRedesignCommitsNestedSpecs(t *testing.T) {
+	t.Parallel()
 	w := redesignWorld()
 	runRedesign(t, w, planOut(t, BeadPlan{}), amendDraft(AmendWritten, amendLastGood), roastRound(Converged, 0, "r.md"))
 	n := 0
@@ -624,6 +638,7 @@ func TestRedesignCommitsNestedSpecs(t *testing.T) {
 // A first rejection restores the spec set before the re-dispatch, and the
 // re-dispatch's REJECTS names the file holding the failed run's reject: lines.
 func TestRedesignRejectRestoresAndPassesRejects(t *testing.T) {
+	t.Parallel()
 	w2 := redesignWorld() // reject once, then ok
 	wftest.ExitOnce(w2, int(AmendRejected), "bash", "-c", amendCheckSpecsScript)
 	tr := runRedesign(t, w2, planOut(t, BeadPlan{}), amendDraft(AmendWritten, amendLastGood), amendDraft(AmendWritten, amendLastGood),
@@ -653,6 +668,7 @@ func TestRedesignRejectRestoresAndPassesRejects(t *testing.T) {
 // Every abort edge restores the spec set: a second rejection, a bad call that
 // stays bad, and an amend that was never produced.
 func TestRedesignAbortsRestore(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name  string
 		code  int
@@ -715,6 +731,7 @@ func writeFile(t *testing.T, path, body string) {
 // nested spec, never a roast report or other file; the reject: lines of the
 // latest run are kept and an ok run empties them; no root is bad input.
 func TestAmendCheckSpecsScript(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	run := "docs/superpowers/specs/demo/"
 	for _, f := range []string{"demo-design.md", "demo--a-design.md", "demo--b-design.md", "demo-roast-design-1.md", "demo-roast-pr-1-step-back.md"} {
@@ -765,6 +782,7 @@ func TestAmendCheckSpecsScript(t *testing.T) {
 // HEAD, a nested spec the amend created is removed, and files outside the spec
 // set (the rejects file, a roast report) are left alone.
 func TestRestoreSpecsRestoresTheWholeSet(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	run := filepath.Join(dir, "docs/superpowers/specs/demo")
 	writeFile(t, filepath.Join(run, "demo-design.md"), "root\n")
@@ -800,6 +818,7 @@ func TestRestoreSpecsRestoresTheWholeSet(t *testing.T) {
 // These assertions fail if filing drops the subepic, reopens too late, resolves
 // supersedes by a title from another subtree, or adds design edges in code mode.
 func TestRedesignAmendEffects(t *testing.T) {
+	t.Parallel()
 	for _, loop := range []LoopKind{LoopDesign, LoopCode} {
 		t.Run(string(loop), func(t *testing.T) {
 			w := redesignWorld()
@@ -864,6 +883,7 @@ func TestRedesignAmendEffects(t *testing.T) {
 }
 
 func TestWireDepsRejectsMissingWorkItem(t *testing.T) {
+	t.Parallel()
 	if _, err := wireDeps(BeadPlan{Items: []WorkItem{{Title: "missing"}}}, nil, RedesignInput{EpicID: "e1", Loop: LoopDesign, Cycle: 1}); err == nil {
 		t.Fatal("accepted unresolved work item with no dependencies")
 	}
@@ -931,6 +951,7 @@ func producerAmendPlan(t *testing.T) BeadPlan {
 // Exercise the client-produced effects through the actual bd runtime. The CLI
 // fixture records argv and persists just the tracker evidence Check consumes.
 func TestRedesignAmendEffectsAdapterCallsAndReplay(t *testing.T) {
+	t.Parallel()
 	needJQ(t)
 	dir := t.TempDir()
 	bin := filepath.Join(dir, "bd")
@@ -1057,6 +1078,7 @@ esac
 }
 
 func TestRedesignRejectsUnresolvedSupersedes(t *testing.T) {
+	t.Parallel()
 	for _, raw := range []string{
 		`{"items":[{"title":"Replace"}],"supersedes":[{"old":"old","replacement":"missing"}]}`,
 		`{"items":[{"title":"Replace"}],"supersedes":[{"old":"new","replacement":"Replace"}]}`,
@@ -1073,6 +1095,7 @@ func TestRedesignRejectsUnresolvedSupersedes(t *testing.T) {
 }
 
 func TestRedesignReplayAdoptsParentQualifiedCycleTitle(t *testing.T) {
+	t.Parallel()
 	w := redesignWorld()
 	gateOnRead(w, redesignLedgerReads)
 	wftest.Set(w, bd.ListByLabel("sp:redesign-design-1"), []bd.Issue{{ID: "already-filed", Title: "Replace", Parent: "e1.2"}, {ID: "other", Title: "Replace", Parent: "other"}})
@@ -1106,6 +1129,7 @@ func TestRedesignReplayAdoptsParentQualifiedCycleTitle(t *testing.T) {
 // person after one BeadsFiled attempt instead of being retried identically
 // into RedesignUnfiled (spw-8qw); the person's stop still ends it unfiled.
 func TestAmendRejectsForeignTrackerIdentities(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, parent, old string
 		tree              []bd.Issue
@@ -1182,6 +1206,7 @@ func countRoute(route []string, state string) int {
 // leaf; the leaf keeps its type. Under a nested epic the item stays there, and
 // the Integration sweep never gets a reverse edge.
 func TestAmendLeafParentFilesUnderItsEpic(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, leaf, epic, blocker string
 		tree                      []bd.Issue
@@ -1237,6 +1262,7 @@ func TestAmendLeafParentFilesUnderItsEpic(t *testing.T) {
 }
 
 func TestAmendSupersededReplayPreservesTreeMembership(t *testing.T) {
+	t.Parallel()
 	for _, parent := range []string{"", "e1", "e1.2"} {
 		t.Run("parent="+parent, func(t *testing.T) {
 			w := redesignWorld()
@@ -1292,6 +1318,7 @@ func TestAmendSupersededReplayPreservesTreeMembership(t *testing.T) {
 // spec, the local specs descent writes beside it and the nested specs the
 // amend creates match amendSpecPathspec; a run record never does.
 func TestAmendSpecPathspecMatchesTheSpecDir(t *testing.T) {
+	t.Parallel()
 	slug := func(p string) string { return strings.ReplaceAll(p, "{slug}", "demo") }
 	pathspec := slug(amendSpecPathspec)
 	root := slug(SpecPath)
@@ -1337,6 +1364,7 @@ func designRoastInputs(t *testing.T, tr *wftest.Trace) []RoastInput {
 // An aborted attempt still takes the local fix path and carries its prior
 // findings to the next full roast.
 func TestDesignRoastAfterRedesignAttempt(t *testing.T) {
+	t.Parallel()
 	finding := roastFinding("Blocking", "spec.md:1")
 	redesignStep := wftest.SubmitAt("Step1", StepBackResult{
 		Decision: "redesign", Triggers: []string{"recurrence"}, Summary: "s", Pattern: "p", Clusters: []StepBackCluster{},
@@ -1389,6 +1417,7 @@ func TestDesignRoastAfterRedesignAttempt(t *testing.T) {
 // is recorded as a gap in the design ledger and the cycle goes on to its
 // roast and ends applied.
 func TestRedesignDanglingDependencyIsRecordedAsAGapAfterTheGateRepair(t *testing.T) {
+	t.Parallel()
 	w := redesignWorld()
 	created := false
 	wftest.OnApply(w, func(e wf.ExternalEffect) { created = created || e.Op == "create" })
@@ -1441,6 +1470,7 @@ func TestRedesignDanglingDependencyIsRecordedAsAGapAfterTheGateRepair(t *testing
 // exists with type supersedes"). The fact that move wanted already holds, so
 // the wiring drops .11's edge onto .20 first and never asks for it.
 func TestWiringDropsABlockerOntoABeadReplacedByTheSameBead(t *testing.T) {
+	t.Parallel()
 	gt := linuxTree(gb("r.11", func(b *gateBead) { b.Blocks = []string{"r.20"} }), gb("r.20"), gb("r.24"),
 		gb("r.30", func(b *gateBead) { b.Blocks = []string{"r.20"} }),
 		gb("r.9", func(b *gateBead) { b.Status = "closed"; b.SupersededBy = "r.24"; b.Blocks = []string{"r.20"} }))
@@ -1502,6 +1532,7 @@ func r2SolWorld(t *testing.T) (*wftest.World, BeadPlan) {
 // routed the same way, and the cycle ends applied with the gate lines in the
 // design ledger.
 func TestRedesignR2SolShapeCompletesWithTheGapInTheLedger(t *testing.T) {
+	t.Parallel()
 	w, plan := r2SolWorld(t)
 	refused := false
 	wftest.FailApplyIf(w, func(e wf.ExternalEffect) string {
@@ -1547,6 +1578,7 @@ func TestRedesignR2SolShapeCompletesWithTheGapInTheLedger(t *testing.T) {
 // A write the tracker refuses after its repair too is left out, recorded as a
 // gap, and the cycle goes on: a tracker refusal never stalls it.
 func TestRedesignTrackerRefusalPastItsRepairIsEscalatedNotStalled(t *testing.T) {
+	t.Parallel()
 	w, plan := r2SolWorld(t)
 	wftest.FailApplyIf(w, func(e wf.ExternalEffect) string {
 		if e.Op == "supersede" {
@@ -1579,6 +1611,7 @@ func TestRedesignTrackerRefusalPastItsRepairIsEscalatedNotStalled(t *testing.T) 
 // after .11 itself is confirmed superseded: with every supersede refused, no
 // unblock is ever issued and the original ordering stands.
 func TestRefusedSupersedesKeepTheOriginalOrdering(t *testing.T) {
+	t.Parallel()
 	w, plan := r2SolWorld(t)
 	wftest.FailApplyIf(w, func(e wf.ExternalEffect) string {
 		if e.Op == "supersede" {
@@ -1606,6 +1639,7 @@ func TestRefusedSupersedesKeepTheOriginalOrdering(t *testing.T) {
 // it stale (its dependent's) and before the supersede it would otherwise make
 // the tracker refuse (its blocker's).
 func TestWiringOrderRetiresAnEdgeOnlyAfterItsDependentIsSuperseded(t *testing.T) {
+	t.Parallel()
 	w := beadWiring{
 		Supersedes: []beadReplacement{{Old: "r.20", Replacement: "r.24"}, {Old: "r.11", Replacement: "r.24"}},
 		Unblock:    []beadDep{{WorkID: "r.11", BlockerID: "r.20"}, {WorkID: "r.9", BlockerID: "r.20"}},
@@ -1627,6 +1661,7 @@ func TestWiringOrderRetiresAnEdgeOnlyAfterItsDependentIsSuperseded(t *testing.T)
 // An environment outage still stops the cycle forward as unfiled: the tree
 // the gate must read is unreachable.
 func TestRedesignUnreadableTreeStillStopsUnfiled(t *testing.T) {
+	t.Parallel()
 	w := redesignWorld()
 	wftest.Unavailable(w, shell.Observe(shell.Run("bash", "-c", gateTreeScript, "graph-gate-tree", "e1", "linux", "amd64", "available", "").In("/wt")))
 	one := BeadPlan{Items: []WorkItem{{Title: "t1", Description: "d1", BlockedBy: []string{"t0"}}}}
@@ -1646,6 +1681,7 @@ func TestRedesignUnreadableTreeStillStopsUnfiled(t *testing.T) {
 // filed as ordinary work. The tracker identity check still refuses a plan
 // that reaches it with the line, as a backstop.
 func TestRedesignDropsSupersedingTheSweep(t *testing.T) {
+	t.Parallel()
 	sweep := bd.Issue{ID: "r1x-8gp.14", Title: sweepTitlePrefix + " demo", Parent: "r1x-8gp"}
 	tree := []bd.Issue{{ID: "r1x-8gp", Type: "epic"}, sweep, {ID: "r1x-8gp.2", Title: "Leaf", Parent: "r1x-8gp"}}
 	if got := openSweeps(tree, "r1x-8gp"); !slices.Equal(got, []string{sweep.ID}) {
@@ -1697,6 +1733,7 @@ func TestRedesignDropsSupersedingTheSweep(t *testing.T) {
 // from the tracker at AmendItems: --sweeps binds the id in the issued argv,
 // and a labelled sweep whose parent chain leaves the epic is not among them.
 func TestRedesignPassesTheSweepToAmendCheck(t *testing.T) {
+	t.Parallel()
 	w := redesignWorld()
 	wftest.Set(w, bd.ListByLabel("sp:e1"), []bd.Issue{{ID: "e1.2", Type: "epic", Parent: "e1"}, {ID: "e1.3", Type: "epic", Parent: "e1"},
 		{ID: "old", Parent: "e1.2"}, {ID: "e1.9", Title: sweepTitlePrefix + " demo", Parent: "e1"},
@@ -1721,6 +1758,7 @@ func TestRedesignPassesTheSweepToAmendCheck(t *testing.T) {
 // round listed .1 again. AmendItems hands amend-check every closed bead with
 // its replacement (--closed), which warns; BeadsFiled drops the line.
 func TestRedesignDropsSupersedingAClosedBead(t *testing.T) {
+	t.Parallel()
 	gt := linuxTree(gb("r.1", func(b *gateBead) { b.Status = "closed"; b.SupersededBy = "r.17" }),
 		gb("r.4", func(b *gateBead) { b.Status = "closed" }), gb("r.2"), gb("r.17"))
 	if got, want := amendClosedList(gt), "r.1>r.17,r.4"; got != want {
@@ -1790,6 +1828,7 @@ func TestRedesignDropsSupersedingAClosedBead(t *testing.T) {
 // edge is kept and `bd ready` is unchanged; once it is superseded the edge is
 // retired, and a replay changes nothing.
 func TestUnblockScriptAgainstRealBd(t *testing.T) {
+	t.Parallel()
 	for _, tool := range []string{"bd", "git", "jq"} {
 		if _, err := exec.LookPath(tool); err != nil {
 			t.Skipf("%s not on PATH", tool)
@@ -1857,6 +1896,7 @@ func TestUnblockScriptAgainstRealBd(t *testing.T) {
 }
 
 func TestRedesignScopeReceiptControlsPublicationAndClaim(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, route, terminal string
 		stale, wrongBaseline  bool

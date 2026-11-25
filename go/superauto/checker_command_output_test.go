@@ -24,6 +24,7 @@ type commandOutputProbe struct{}
 // at bind time, inside the engine), while a typed path into the source state
 // root in the same recorded output still is.
 func TestCheckerRecordedCommandOutput(t *testing.T) {
+	t.Parallel()
 	b, err := os.ReadFile("testdata/replay/fanout2-repeat-command.json")
 	if err != nil {
 		t.Fatal(err)
@@ -66,6 +67,7 @@ func TestCheckerRecordedCommandOutput(t *testing.T) {
 // stdout. Execute the real script contracts here before feeding their output to
 // the checker: a fake success cannot detect a path printed by a shipped script.
 func TestCheckerRealCommandOutputRelocation(t *testing.T) {
+	t.Parallel()
 	_, source, _, _ := runtime.Caller(0)
 	assets := filepath.Join(filepath.Dir(source), "..", "..", "skills")
 	for _, name := range []string{"assemble-args", "dispatch-text", "run-marker", "run-marker-fallback", "run-marker-failed", "coverage-no-jq", "stub-assemble-args", "stub-dispatch-text"} {

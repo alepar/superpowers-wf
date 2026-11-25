@@ -131,6 +131,7 @@ func section(report, heading string) string {
 //     it (never Add or Mul again), merges Sub and reaches Finish, and its
 //     run.md names the predecessor.
 func TestSuperBlockedTaskHandsBackThenSuccessorMergesIt(t *testing.T) {
+	t.Parallel()
 	bin := setup(t)
 	s := prepare(t, bin)
 	first := s.run

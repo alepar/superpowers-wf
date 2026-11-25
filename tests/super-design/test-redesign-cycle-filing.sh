@@ -23,7 +23,7 @@ assert_eq() {
 }
 
 assert_has() {
-  if printf '%s\n' "$1" | grep -qF -- "$2"; then pass "$3"; else
+  if grep -qF -- "$2" <<<"$1"; then pass "$3"; else
     fail "$3"
     echo "    expected a line containing: $2"
     echo "    got:"; printf '%s\n' "$1" | sed 's/^/      /'

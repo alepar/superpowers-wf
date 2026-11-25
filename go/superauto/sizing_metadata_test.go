@@ -9,6 +9,7 @@ import (
 )
 
 func TestSizeMetadataMalformed(t *testing.T) {
+	t.Parallel()
 	for _, value := range []string{`[]`, `true`, `12`, `"bad json"`, `{"criteria":"two"}`, `{"files":true}`} {
 		t.Run(value, func(t *testing.T) {
 			_, err := parseGateDump([]byte(`{"root":"r","tree":[{"id":"task-1","metadata":{"sp_size":` + value + `}}]}`))
@@ -20,6 +21,7 @@ func TestSizeMetadataMalformed(t *testing.T) {
 }
 
 func TestSizeMetadataRoundTrip(t *testing.T) {
+	t.Parallel()
 	const sizeJSON = `{"files":["api.go"],"criteria":2,"interfaces":["API"],"open_questions":[]}`
 	var item WorkItem
 	if err := json.Unmarshal([]byte(`{"title":"Add API","size":`+sizeJSON+`}`), &item); err != nil {
@@ -56,6 +58,7 @@ func TestSizeMetadataRoundTrip(t *testing.T) {
 }
 
 func TestSizeMetadataUnknownAndUnvalidated(t *testing.T) {
+	t.Parallel()
 	for _, metadata := range []string{`{}`, `{"sp_size":null}`, `{"sp_size":"null"}`} {
 		tree, err := parseGateDump([]byte(`{"root":"r","tree":[{"id":"task-1","metadata":` + metadata + `}]}`))
 		if err != nil {
@@ -76,6 +79,7 @@ func TestSizeMetadataUnknownAndUnvalidated(t *testing.T) {
 }
 
 func TestSizeMetadataWiring(t *testing.T) {
+	t.Parallel()
 	size := &TaskSize{Files: []string{"api.go"}, Criteria: 2, Interfaces: []string{}, OpenQuestions: []string{}}
 	for _, owns := range [][]string{nil, {"api.go"}} {
 		plan := BeadPlan{Items: []WorkItem{{Title: "Add API", Owns: owns, Size: size}}}

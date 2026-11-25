@@ -8,6 +8,7 @@ import (
 )
 
 func TestTrackerReviewStampFollowsWriter(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w)
 	desc := wf.ObservationDesc{Adapter: "shell", Op: "run", Args: map[string]any{"argv": []string{"bash", "-c", "stamp", "review-stamp", "/records/final-review.md"}, "dir": "/wt"}}

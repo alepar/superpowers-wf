@@ -48,6 +48,7 @@ func runDesignAt(t *testing.T, root string, o Options, w *wftest.World, override
 // ledger exit ("fix budget spent (round N)") and goes on to ready: no
 // extension round, no CappedGate, no FindingDecision.
 func TestDesignRoastFollowsTheDepthSchedule(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		depth  string
 		fixes  int
@@ -132,6 +133,7 @@ func TestDesignRoastFollowsTheDepthSchedule(t *testing.T) {
 // line per level and round; a schedule-spent finding reads "parked" in Needs
 // your decision, a real escalation still "escalated".
 func TestDegradedCoverageAndParkedFindingsReachTheReport(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	records := t.TempDir()
 	for _, n := range []struct{ epic, round string }{{"e1", "1"}, {"e1.2", "2"}} {
@@ -175,6 +177,7 @@ func TestDegradedCoverageAndParkedFindingsReachTheReport(t *testing.T) {
 // The CoverageSettled edge of a degraded round (one valid review) writes the
 // round's note; a round with two valid reviews writes none.
 func TestDegradedCoverageRoundWritesItsNote(t *testing.T) {
+	t.Parallel()
 	for _, valid := range []int{1, 2} {
 		steps := designThroughCoverage()
 		steps[6] = wftest.SubmitAt("CoverageUnion", CoverageUnionResult{Valid: valid, Findings: []CoverageFinding{}})
@@ -350,6 +353,7 @@ func adoptDesignJournal(t *testing.T, root string, w *wftest.World, old []wf.Jou
 // one (two fix rounds read back from roastDesignRound), its first fix edge
 // journals the backfill, and the roast is capped at round 6, not 8.
 func TestAdoptedDesignLoopKeepsItsSpentFixRounds(t *testing.T) {
+	t.Parallel()
 	f := roastIn("§ Rollback", "the rollback path is undefined", "Blocking")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
 	w, _ := designLedgerWorld(t, &l, func(*Ledger) {}, bd.Issue{ID: "l1"})
@@ -384,6 +388,7 @@ func TestAdoptedDesignLoopKeepsItsSpentFixRounds(t *testing.T) {
 // step-back is counted on that completing edge, so cycle 1 offers no second
 // one: rounds 2 to 5 are all ordinary, and the roast is capped at round 6.
 func TestAdoptedMidRedesignCountsItsStepBack(t *testing.T) {
+	t.Parallel()
 	type Started struct{} // the redesign designer's marker name
 	f := roastIn("§ Rollback", "the rollback path is undefined", "Blocking")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
@@ -414,6 +419,7 @@ func TestAdoptedMidRedesignCountsItsStepBack(t *testing.T) {
 // round 4's redesign is cycle 2's own, and its edge journals cycle 2 as the
 // latest step-back's, so cycle 2 takes no second one (StepBackAllowed).
 func TestDesignStepBackIsJournaledPerCycle(t *testing.T) {
+	t.Parallel()
 	f := roastIn("§ Rollback", "the rollback path is undefined", "Blocking")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
 	w, _ := designLedgerWorld(t, &l, func(*Ledger) {}, bd.Issue{ID: "l1"})
@@ -473,6 +479,7 @@ func crossCheckClean() wftest.Step {
 // at most 2 rounds, whatever the depth. The second is the capped round, and
 // the design goes on with the open finding parked ("fix budget spent").
 func TestDesignRoastRunsTwoRoundsByDefault(t *testing.T) {
+	t.Parallel()
 	f := roastIn("§ Rollback", "the rollback path is undefined", "Blocking")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
 	w, _ := designLedgerWorld(t, &l, func(*Ledger) {}, bd.Issue{ID: "l1"})
@@ -494,6 +501,7 @@ func TestDesignRoastRunsTwoRoundsByDefault(t *testing.T) {
 // 57049267 review round 1, finding 3: design-rounds=1 is one round: the
 // first design roast round is the capped one, and the open finding is parked.
 func TestDesignRoastRunsOneRoundWhenAsked(t *testing.T) {
+	t.Parallel()
 	f := roastIn("§ Rollback", "the rollback path is undefined", "Blocking")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
 	w, _ := designLedgerWorld(t, &l, func(*Ledger) {}, bd.Issue{ID: "l1"})
@@ -526,6 +534,7 @@ func TestDesignRoastRunsOneRoundWhenAsked(t *testing.T) {
 // default budget of two: the round already under way finishes, and the next
 // design roast round is the capped one.
 func TestAdoptedDesignPastTwoRoundsReadsTheDefaultBudget(t *testing.T) {
+	t.Parallel()
 	f := roastIn("§ Rollback", "the rollback path is undefined", "Blocking")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
 	w, _ := designLedgerWorld(t, &l, func(*Ledger) {}, bd.Issue{ID: "l1"})

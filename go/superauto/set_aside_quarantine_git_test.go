@@ -264,6 +264,7 @@ func symlink(t *testing.T, target, path string) {
 // environment's. Here something that is neither a file, a symlink nor a
 // directory sits at the path.
 func TestSetAsideQuarantineFailsWhenThePathIsNotAtHead(t *testing.T) {
+	t.Parallel()
 	for _, tool := range []string{"git", "mkfifo"} {
 		if _, err := exec.LookPath(tool); err != nil {
 			t.Skipf("%s not on PATH", tool)
@@ -295,6 +296,7 @@ func TestSetAsideQuarantineFailsWhenThePathIsNotAtHead(t *testing.T) {
 // file, not a design file of another run's directory. On a real repository,
 // with the real git adapter.
 func TestAmendSpecGlobCommitStagesOnlyTheSpecDirDesigns(t *testing.T) {
+	t.Parallel()
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not on PATH")
 	}

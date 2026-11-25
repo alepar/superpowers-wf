@@ -14,8 +14,8 @@ FAILURES=0
 pass() { echo "  [PASS] $1"; }
 fail() { echo "  [FAIL] $1"; FAILURES=$((FAILURES + 1)); }
 assert_eq() { if [ "$1" = "$2" ]; then pass "$3"; else fail "$3"; echo "    expected: $2"; echo "    got:      $1"; fi; }
-assert_has() { if printf '%s\n' "$1" | grep -qF -- "$2"; then pass "$3"; else fail "$3"; echo "    missing: $2"; echo "    in:      $1"; fi; }
-assert_lacks() { if printf '%s\n' "$1" | grep -qF -- "$2"; then fail "$3"; echo "    unexpected: $2"; else pass "$3"; fi; }
+assert_has() { if grep -qF -- "$2" <<<"$1"; then pass "$3"; else fail "$3"; echo "    missing: $2"; echo "    in:      $1"; fi; }
+assert_lacks() { if grep -qF -- "$2" <<<"$1"; then fail "$3"; echo "    unexpected: $2"; else pass "$3"; fi; }
 
 mkdir -p "$T/home" "$T/empty"
 # run <env assignments…> -- <script args…>; sets out, code, err
@@ -31,7 +31,11 @@ run() {
 }
 expect_clean() { assert_eq "$code" 0 "$1: exits 0"; assert_eq "$err" "" "$1: no stderr"; }
 
-touch "$T/stamp"; sleep 1
+# Everything the fixture wrote so far predates the stamp, and the stamp predates now, so
+# anything the runs below write is -newer than it, with no wait for the clock to tick.
+now=$(date +%s)
+find "$T" -mindepth 1 -exec touch -h -d "@$((now - 2))" {} +
+touch -d "@$((now - 1))" "$T/stamp"
 
 echo "context-preflight: codex"
 run CODEX_HOME="$FX/codex-ok" -- --harness codex

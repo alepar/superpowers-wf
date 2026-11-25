@@ -7,6 +7,7 @@ import (
 )
 
 func TestRegistrationsOwnAssetIdentity(t *testing.T) {
+	t.Parallel()
 	for _, r := range Registrations() {
 		v := wf.Inspect(r.Def)
 		if countAssets(t, v) == 0 {

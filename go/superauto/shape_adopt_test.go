@@ -218,6 +218,7 @@ func legacyRename(key string, was, now map[string]string) (string, bool) {
 }
 
 func TestAdoptableShapeCarriesLegacyNames(t *testing.T) {
+	t.Parallel()
 	was := map[string]string{"c/": "Start", "c/Start": "agent out", "c/Drained·19]": "compute persisted", "c/Nested·3]]": "compute persisted"}
 	now := map[string]string{"c/": "Start", "c/Start": "agent out", "c/write[Drained]": "compute persisted", "c/wrap[inner[Nested]]": "compute persisted", "c/flat[Nested]": "compute persisted", "c/New": "agent out"}
 	added, problems := adoptableShape(was, now)

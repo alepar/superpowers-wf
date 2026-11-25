@@ -38,6 +38,7 @@ func scopeDecisionJQRead(t *testing.T, history, id, kind string) string {
 // decision that is truly absent degrades instead of abandoning, which is what
 // golden returned ({treeChanged:false, degraded:true}).
 func TestCoverageDispositionDecisionLookupFromB3(t *testing.T) {
+	t.Parallel()
 	raw, err := os.ReadFile("testdata/replay/b3-coverage-disposition.json")
 	if err != nil {
 		t.Fatal(err)

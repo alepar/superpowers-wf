@@ -303,6 +303,7 @@ func TestRoastDedupeKeepsDistinctFindingWhenItCitesParkedEntry(t *testing.T) {
 }
 
 func TestRoastDedupeProposalCannotHideFindingOutsideDesignDelta(t *testing.T) {
+	t.Parallel()
 	location := "Beta, para 2; docs/spec.md:8"
 	prior := RoastFindingInput(location, "the old known issue", "Should-fix")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{prior})
@@ -392,6 +393,7 @@ func TestRoastDedupeProposalOnOverflowUsesOwnID(t *testing.T) {
 }
 
 func TestRoastDedupeUnjudgedExactMatchStillUsesOwnID(t *testing.T) {
+	t.Parallel()
 	location, claim := "console.rs:29", "The console input queue is shared."
 	id := RoastID(location, claim)
 	f := RoastFinding{Location: location, Claim: claim, LedgerID: id, SuggestedSeverity: "Nit"}
@@ -477,6 +479,7 @@ func TestRoastPostVoteIDsKeepCaseSensitiveDefectsSeparate(t *testing.T) {
 }
 
 func TestRoastJudgeFilterDoesNotApplyKnownStatusThroughProposalCollision(t *testing.T) {
+	t.Parallel()
 	const anchor = "Beta, config.go:29"
 	prior := RoastFindingInput(anchor, "API_KEY is logged", "Should-fix")
 	candidate := RoastFindingInput(anchor, "The logger prints the wrong timestamp.", "Should-fix")

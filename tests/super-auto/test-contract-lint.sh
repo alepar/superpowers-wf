@@ -271,11 +271,11 @@ copy() {
 }
 expect_caught() { # DESCRIPTION EXPECTED_SUBSTRING
   local got; got=$(lint "$T/skills" "$REPO_ROOT")
-  if printf '%s\n' "$got" | grep -qF -- "$2"; then pass "$1"; else fail "$1"; echo "    expected a problem containing: $2"; fi
+  if grep -qF -- "$2" <<<"$got"; then pass "$1"; else fail "$1"; echo "    expected a problem containing: $2"; fi
 }
 expect_not_caught() { # DESCRIPTION UNEXPECTED_SUBSTRING
   local got; got=$(lint "$T/skills" "$REPO_ROOT")
-  if printf '%s\n' "$got" | grep -qF -- "$2"; then fail "$1"; echo "    unexpected problem containing: $2"; else pass "$1"; fi
+  if grep -qF -- "$2" <<<"$got"; then fail "$1"; echo "    unexpected problem containing: $2"; else pass "$1"; fi
 }
 SA="$T/skills/super-auto"
 

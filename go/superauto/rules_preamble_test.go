@@ -17,6 +17,7 @@ import (
 // writes wf.RulesForAnyAgent ahead of the definition's text, and the fork
 // binds no second copy.
 func TestIssuedProductionPromptsCarryTheEngineRules(t *testing.T) {
+	t.Parallel()
 	root := realRoot(t)
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
@@ -48,6 +49,7 @@ func TestIssuedProductionPromptsCarryTheEngineRules(t *testing.T) {
 // the engine-only RULES binding (tests/super-code/test-dispatch-text.sh
 // checks the raw dispatch's full binding set).
 func TestTemplatesNameNoEngineOnlyRulesToken(t *testing.T) {
+	t.Parallel()
 	root := filepath.Join("..", "..", "skills")
 	err := filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(p, ".md") {

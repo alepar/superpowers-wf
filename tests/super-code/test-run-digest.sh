@@ -14,9 +14,9 @@ FAILURES=0
 pass() { echo "  [PASS] $1"; }
 fail() { echo "  [FAIL] $1"; FAILURES=$((FAILURES + 1)); }
 assert_eq() { if [ "$1" = "$2" ]; then pass "$3"; else fail "$3"; echo "    expected: $2"; echo "    got:      $1"; fi; }
-assert_has() { if printf '%s\n' "$1" | grep -qxF -- "$2"; then pass "$3"; else fail "$3"; echo "    missing line: $2"; fi; }
-assert_hasp() { if printf '%s\n' "$1" | grep -qF -- "$2"; then pass "$3"; else fail "$3"; echo "    missing text: $2"; fi; }
-assert_lacks() { if printf '%s\n' "$1" | grep -qF -- "$2"; then fail "$3"; echo "    unexpected: $2"; else pass "$3"; fi; }
+assert_has() { if grep -qxF -- "$2" <<<"$1"; then pass "$3"; else fail "$3"; echo "    missing line: $2"; fi; }
+assert_hasp() { if grep -qF -- "$2" <<<"$1"; then pass "$3"; else fail "$3"; echo "    missing text: $2"; fi; }
+assert_lacks() { if grep -qF -- "$2" <<<"$1"; then fail "$3"; echo "    unexpected: $2"; else pass "$3"; fi; }
 assert_le() { if [ "$1" -le "$2" ]; then pass "$3 ($1 <= $2)"; else fail "$3"; echo "    $1 > $2"; fi; }
 
 # A scripts dir next to a copy of the card, with the real ledger-digest/epic-tree and stubs.

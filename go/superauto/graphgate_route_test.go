@@ -78,6 +78,7 @@ func journalOf(t *testing.T, h *harness, run wf.RunID) []wf.JournalRecord {
 // rounds spent they are recorded as a gap in the design ledger and the gate's
 // ok edge is taken.
 func TestRoutedGateRepairReturnsToTheFixRoundThenProceedsWithTheGap(t *testing.T) {
+	t.Parallel()
 	type (
 		fixRound  struct{}
 		gateSpent struct{}
@@ -137,6 +138,7 @@ func TestRoutedGateRepairReturnsToTheFixRoundThenProceedsWithTheGap(t *testing.T
 // A gate whose every line is one the design already proceeded past here does
 // not run its repair over them again.
 func TestRoutedGateSkipsTheRepairOverAGapAlreadyRecorded(t *testing.T) {
+	t.Parallel()
 	type (
 		again     struct{}
 		gateSpent struct{}
@@ -188,6 +190,7 @@ func TestRoutedGateSkipsTheRepairOverAGapAlreadyRecorded(t *testing.T) {
 // and with the depth's rounds spent the review's findings are parked and its
 // settled verdicts applied, as exhaustion always did.
 func TestBlockedPromotionRepairParksItsFindingsAndCarriesOn(t *testing.T) {
+	t.Parallel()
 	type PromoRepair struct{} // the design state's marker name
 	blocked := wftest.Fail[PromoRepair, designPlan](nil, wf.FailBlocked, "the review names a bead that does not exist")
 	w := designWorld()
@@ -225,6 +228,7 @@ func TestBlockedPromotionRepairParksItsFindingsAndCarriesOn(t *testing.T) {
 // write), and when the tracker still refuses, the write is skipped with the
 // gap recorded and the design goes on.
 func TestRoutedTrackerRepairSkipsAWriteTheTrackerKeepsRefusing(t *testing.T) {
+	t.Parallel()
 	type (
 		tWriter  struct{}
 		tRefused struct{}
@@ -278,6 +282,7 @@ func TestRoutedTrackerRepairSkipsAWriteTheTrackerKeepsRefusing(t *testing.T) {
 // The report lists every gap the design proceeded past under the issues that
 // need a decision, beside the parked promotion findings.
 func TestReportListsGapsTheDesignProceededPast(t *testing.T) {
+	t.Parallel()
 	out := "== promotion-ledger.md\n## Graph gate at RedesignGateSpent (1): " + gateGap + "\n" +
 		"- [gap] graph gate: no-producer Clock · r1x-u0a.10 \"Monotonic playback\"\n" +
 		"## Graph gate at PromoRepairSpent (2): " + gateReturned + "\n- [open] graph gate: cycle\n"
@@ -291,6 +296,7 @@ func TestReportListsGapsTheDesignProceededPast(t *testing.T) {
 // The gate entry is written with the promotion ledger's own writer, so the
 // file the later reviews, the fix rounds and the report read holds it.
 func TestGateLedgerEffectWritesTheLevelsLedger(t *testing.T) {
+	t.Parallel()
 	r := gateRoute{Level: "{localEpicId}", Ledger: localPromoLedgerPath}
 	e, ok := gateLedgerEffect(r, "LocalPromoteGateSpent", "3", gateGap, gateSpentOut{Lines: []string{"gate: cycle  a -> b"}, Cause: "no owner\nfound"}).(wf.ExternalEffect)
 	if !ok {
@@ -315,6 +321,7 @@ func TestGateLedgerEffectWritesTheLevelsLedger(t *testing.T) {
 // report, so the status line, report.md and the run's terminal outcome agree
 // that the run is not ready.
 func TestRecordedGapEndsTheRunPartialEverywhere(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	ledger := "## Graph gate at RedesignGateSpent (1): " + gateGap + "\n" +
 		"- [gap] graph gate: no-producer Clock · E1.10 \"Monotonic playback\"\n" +
@@ -384,6 +391,7 @@ func TestRecordedGapEndsTheRunPartialEverywhere(t *testing.T) {
 // Readiness is not ready, with the reason, when the listing itself failed and
 // when the listing names a ledger it could not read; the report says so too.
 func TestUnreadableGapLedgerIsNotReady(t *testing.T) {
+	t.Parallel()
 	green := SuiteGreen{Pass: true, After: "a", Current: "a"}
 	if r := ComputeReadiness(ReadinessSources{Suite: green, NoCollection: true}); !r.Ready {
 		t.Fatalf("no ledger at all: %q, want ready", r.ReadyReasons)
@@ -409,6 +417,7 @@ func TestUnreadableGapLedgerIsNotReady(t *testing.T) {
 // The reports' ledger read marks a ledger it cannot read instead of passing
 // over it.
 func TestPromoLedgersScriptMarksAnUnreadableLedger(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	if os.Getuid() == 0 {
 		t.Skip("running as root: a ledger cannot be made unreadable")

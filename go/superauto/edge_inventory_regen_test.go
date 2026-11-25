@@ -545,6 +545,7 @@ func TestEdgeInventoryRegenerateRequiresJournalSources(t *testing.T) {
 // WF_EDGES_CHECKER=0 skips the checker and keeps no checker coverage;
 // WF_EDGES_CHECKER=keep reuses the committed files' checker coverage.
 func TestEdgeInventoryRegenerate(t *testing.T) {
+	t.Parallel()
 	if os.Getenv("WF_EDGES_REGEN") != "1" {
 		t.Skip("set WF_EDGES_REGEN=1 to regenerate testdata/edges")
 	}
@@ -893,6 +894,7 @@ func checkerBudget(name string) (runs, steps int) {
 // TestEdgeInventoryLegacyStateNames pins the mapping of state names recorded
 // before stable names to today's: journals from those runs still count.
 func TestEdgeInventoryLegacyStateNames(t *testing.T) {
+	t.Parallel()
 	ix := &edgeIndex{byDef: map[string][]string{"superauto/super-code": {
 		"codeSnapshotWritten[DrainedSnapshot]", "codeSnapshotWritten[BlockedSnapshot]", "Drain",
 	}}}

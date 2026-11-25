@@ -37,6 +37,7 @@ func leftovers(t *testing.T, repo, wt, branch, base, prev string) {
 // is kept under the prev ref, one without is deleted; the cut that follows
 // starts from the current tip.
 func TestTaskLeftoversAreSetAside(t *testing.T) {
+	t.Parallel()
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not on PATH")
 	}
@@ -107,6 +108,7 @@ func TestTaskLeftoversAreSetAside(t *testing.T) {
 // The effect runs in the integration worktree, never the task worktree (which
 // does not exist yet for a fresh task), and before the worktree is cut.
 func TestTaskLeftoversRunsBeforeTheCutInTheWorkspace(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.New(codeHarness(false), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(taskScript(headH1)...)

@@ -11,6 +11,7 @@ import (
 )
 
 func TestTargetedReceiptSettlesWithoutLaterRound(t *testing.T) {
+	t.Parallel()
 	for _, severity := range []string{"Should-fix", "Blocking"} {
 		t.Run(severity, func(t *testing.T) {
 			finding := roastIn("a.go:1", "earlier defect", severity)
@@ -41,6 +42,7 @@ func TestTargetedReceiptSettlesWithoutLaterRound(t *testing.T) {
 }
 
 func TestTargetedReceiptCannotBeReplacedByCleanRound(t *testing.T) {
+	t.Parallel()
 	for _, badField := range []string{"missing", "id", "claimSeq", "attemptSeq", "tip", "disposition"} {
 		t.Run(badField, func(t *testing.T) {
 			blocking := roastIn("a.go:1", "earlier blocker", "Blocking")
@@ -101,6 +103,7 @@ func ledgerWithVerification(t *testing.T, ledger Ledger, key, receipt map[string
 }
 
 func TestScopedAmendRoundSettlesOnlyReviewedClaims(t *testing.T) {
+	t.Parallel()
 	reviewed := roastIn("Goal", "reviewed design issue", "Should-fix")
 	other := roastIn("Rollback", "unrelated design issue", "Blocking")
 	ledger := NewLedger().Merge(SourceDesignRoast, 1, []Finding{reviewed, other}).
@@ -117,6 +120,7 @@ func TestScopedAmendRoundSettlesOnlyReviewedClaims(t *testing.T) {
 }
 
 func TestCompletedAmendAttemptCanEstablishLimitation(t *testing.T) {
+	t.Parallel()
 	tried := roastIn("Goal", "amend did not solve this", "Should-fix")
 	offered := roastIn("Rollback", "amend offered this", "Should-fix")
 	ledger := NewLedger().Merge(SourceAmendRoast, 2, []Finding{tried, offered}).
@@ -142,6 +146,7 @@ func TestCompletedAmendAttemptCanEstablishLimitation(t *testing.T) {
 }
 
 func TestTargetedReceiptExpiresWhenSuperseded(t *testing.T) {
+	t.Parallel()
 	finding := roastIn("a.go:1", "earlier issue", "Blocking")
 	ledger := NewLedger().Merge(SourceCodeRoast, 2, []Finding{finding}).
 		RequireFixVerification([]string{finding.ID}).Attempt("code-roast", []string{finding.ID})
@@ -174,6 +179,7 @@ func TestTargetedReceiptExpiresWhenSuperseded(t *testing.T) {
 }
 
 func TestFixVerificationRoutesExactReceipts(t *testing.T) {
+	t.Parallel()
 	type (
 		verifySub        struct{}
 		verifyOK         struct{}
@@ -262,6 +268,7 @@ func TestFixVerificationRoutesExactReceipts(t *testing.T) {
 }
 
 func TestAppliedTargetedFixCanReopenAsAnOrdinaryRegression(t *testing.T) {
+	t.Parallel()
 	finding := roastIn("a.go:1", "early blocker", "Blocking")
 	ledger := NewLedger().Merge(SourceCodeRoast, 2, []Finding{finding}).
 		RequireFixVerification([]string{finding.ID}).Attempt("code-roast", []string{finding.ID})

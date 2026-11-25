@@ -23,6 +23,7 @@ import (
 // changed is judged against the whole tree, and a repair that files a producer
 // after its consumer (item 95) is refused.
 func TestGraphGateRefusesDecomposeAndRepairOnTheSameAttempt(t *testing.T) {
+	t.Parallel()
 	d := buildDefinition(Design(), Code(), Roast(), Redesign(), Finish())
 	r := newTopRun(t)
 	r.params["goal"] = ""
@@ -180,6 +181,7 @@ func blocks(ids ...string) func(map[string]any) {
 // the run goes on to the split; a promotion of a one-file task is refused on
 // the reviewer's answer, in place.
 func TestPromotingAnOwnerBeadPassesTheGate(t *testing.T) {
+	t.Parallel()
 	d := buildDefinition(Design(), Code(), Roast(), Redesign(), Finish())
 	r := newTopRun(t)
 	r.params["goal"] = ""
@@ -246,6 +248,7 @@ func TestPromotingAnOwnerBeadPassesTheGate(t *testing.T) {
 // outside the refused beads and their neighbours. The accepted
 // fix goes on to the gate's ok state and clears the refusal record.
 func TestGraphGateRepairAcceptsSoundTreeOutsideScope(t *testing.T) {
+	t.Parallel()
 	d := wf.New("gate-repair-probe")
 	write := wf.NewCompute[lintWrite, bool](d, func(wf.Ctx) (bool, error) { return true, nil })
 	done := wf.NewTerminal[lintDone](d, wf.Success)
@@ -299,6 +302,7 @@ func TestGraphGateRepairAcceptsSoundTreeOutsideScope(t *testing.T) {
 // cause names the rule, the beads and the record the findings are in, so the
 // coordinator cannot report a clean design.
 func TestGraphGateRepairExhaustionNamesTheCause(t *testing.T) {
+	t.Parallel()
 	d := wf.New("gate-exhaust-probe")
 	write := wf.NewCompute[lintWrite, bool](d, func(wf.Ctx) (bool, error) { return true, nil })
 	done := wf.NewTerminal[lintDone](d, wf.Success)
@@ -344,6 +348,7 @@ func TestGraphGateRepairExhaustionNamesTheCause(t *testing.T) {
 // halted the run on a definition error. It is refused on the attempt, and the
 // answer with the id goes on.
 func TestDecomposeRefusesAnEmptyEpicID(t *testing.T) {
+	t.Parallel()
 	d := buildDefinition(Design(), Code(), Roast(), Redesign(), Finish())
 	r := newTopRun(t)
 	r.params["goal"] = ""
@@ -375,6 +380,7 @@ func TestDecomposeRefusesAnEmptyEpicID(t *testing.T) {
 // unrelated bead is refused in place, and the scoped one goes back to the
 // writer, which applies the write again.
 func TestTrackerRepairAcceptsSoundTreeOutsideScope(t *testing.T) {
+	t.Parallel()
 	type (
 		tWriter  struct{}
 		tRefused struct{}
@@ -426,6 +432,7 @@ func TestTrackerRepairAcceptsSoundTreeOutsideScope(t *testing.T) {
 }
 
 func TestMentionsIDIsWholeToken(t *testing.T) {
+	t.Parallel()
 	text := "bd dep add h3c-ju3.13 h3c-ju3.13.1: Error: h3c-ju3.13 cannot be blocked by its descendant h3c-ju3.13.1."
 	for id, want := range map[string]bool{"h3c-ju3.13": true, "h3c-ju3.13.1": true, "h3c-ju3.1": false, "h3c-ju3": false} {
 		if got := mentionsID(text, id); got != want {
@@ -450,6 +457,7 @@ func membersRead(d wf.ObservationDesc, lost string) (json.RawMessage, bool) {
 // from the gate and the descent alike. The repair is refused, naming the
 // bead; closing it, or a bead that was never in the tree, is no refusal.
 func TestGraphGateRepairRefusesAnOpenBeadThatLostItsLabel(t *testing.T) {
+	t.Parallel()
 	d := wf.New("gate-membership-probe")
 	write := wf.NewCompute[lintWrite, bool](d, func(wf.Ctx) (bool, error) { return true, nil })
 	done := wf.NewTerminal[lintDone](d, wf.Success)
@@ -503,6 +511,7 @@ func TestGraphGateRepairRefusesAnOpenBeadThatLostItsLabel(t *testing.T) {
 // root and which lacks the root's label; a closed one, a labelled one, one
 // outside the root and the root itself are not listed.
 func TestGateMembersScript(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	stub := `#!/usr/bin/env bash
 [ "$1" = list ] || exit 2

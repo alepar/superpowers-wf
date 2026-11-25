@@ -95,6 +95,7 @@ func spentRoute(t *testing.T, tr *wftest.Trace, w *wftest.World, tc spentCase, c
 }
 
 func TestBlockedDesignStepProceedsWithItsGapRecorded(t *testing.T) {
+	t.Parallel()
 	for _, tc := range rootSpentCases {
 		t.Run(tc.state, func(t *testing.T) {
 			w := designWorld(bd.Issue{ID: "l1"})
@@ -105,6 +106,7 @@ func TestBlockedDesignStepProceedsWithItsGapRecorded(t *testing.T) {
 }
 
 func TestDesignStepFailedTwiceProceedsWithItsGapRecorded(t *testing.T) {
+	t.Parallel()
 	for _, tc := range rootSpentCases {
 		t.Run(tc.state, func(t *testing.T) {
 			w := designWorld(bd.Issue{ID: "l1"})
@@ -118,6 +120,7 @@ func TestDesignStepFailedTwiceProceedsWithItsGapRecorded(t *testing.T) {
 // A person present keeps the stop: the Spent state ends the design as the
 // step's own edge did, and records no gap.
 func TestAttendedDesignStepStillStops(t *testing.T) {
+	t.Parallel()
 	for _, tc := range rootSpentCases {
 		t.Run(tc.state, func(t *testing.T) {
 			w := designWorld(bd.Issue{ID: "l1"})
@@ -137,6 +140,7 @@ func TestAttendedDesignStepStillStops(t *testing.T) {
 // A scope disposition that cannot be had leaves its request as it stands: the
 // gap names the request and the next request is taken.
 func TestSpentCoverageDispositionTakesTheNextRequest(t *testing.T) {
+	t.Parallel()
 	requests := []coverageScopeRequest{{Kind: "ORPHAN", Subject: "task", Evidence: "no goal", Proposal: "delete"}, {Kind: "ORPHAN", Subject: "other", Evidence: "no goal", Proposal: "delete"}}
 	for name, fails := range map[string][]wftest.Step{
 		"blocked":      {failAt("CoverageDisposition", wf.FailBlocked, "the request names a bead that is gone")},
@@ -172,6 +176,7 @@ func TestSpentCoverageDispositionTakesTheNextRequest(t *testing.T) {
 // and the parent decides (TestUnfinishedLocalLevelIsSetAside). Its marker
 // stays.
 func TestLocalAgentSpentLeavesTheLevelUnfinished(t *testing.T) {
+	t.Parallel()
 	type (
 		LocalBrainstorm struct{}
 		LocalDecompose  struct{}
@@ -191,6 +196,7 @@ func TestLocalAgentSpentLeavesTheLevelUnfinished(t *testing.T) {
 // A local promotion review that cannot be had promotes nothing: the gap goes
 // into the level's ledger and the level completes as decomposed.
 func TestSpentLocalPromotionReviewPromotesNothing(t *testing.T) {
+	t.Parallel()
 	type LocalPromoReview struct{}
 	for name, fails := range map[string][]wftest.Step{
 		"blocked":      {wftest.Fail[LocalPromoReview, promoOut](nil, wf.FailBlocked, "the tree dump is gone")},
@@ -219,6 +225,7 @@ func TestSpentLocalPromotionReviewPromotesNothing(t *testing.T) {
 // excluded from the run's descent, the gap is recorded, and the descent goes
 // on. An attended run stops.
 func TestUnfinishedLocalLevelIsSetAside(t *testing.T) {
+	t.Parallel()
 	type LocalBrainstorm struct{}
 	crashed := wftest.Fail[LocalBrainstorm, brainstormOut](nil, wf.FailTransient, "crashed")
 	run := func(o Options, pre ...wftest.Step) (*wftest.Trace, *wftest.World) {

@@ -121,12 +121,14 @@ func guardCommandShapes(t *testing.T, root string) []string {
 }
 
 func TestCommandShapeGuard(t *testing.T) {
+	t.Parallel()
 	if bad := guardCommandShapes(t, guardRepoRoot); len(bad) != 0 {
 		t.Errorf("shipped prompts show commands a permission checker refuses; write one plain command per line, with absolute paths and no wait loop:\n%s", strings.Join(bad, "\n"))
 	}
 }
 
 func TestCommandShapeGuardPlanted(t *testing.T) {
+	t.Parallel()
 	root := guardPlant(t, map[string]string{
 		"skills/super-code/new-prompt.md": "Wait with `until test -f done.txt; do sleep 5; done`.\n\n" +
 			"Run it under `$TMPDIR/base`, then\n`git log $(git merge-base\n  HEAD main)..HEAD`.\n\n" +

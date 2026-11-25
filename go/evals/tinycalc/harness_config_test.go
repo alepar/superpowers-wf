@@ -2,9 +2,11 @@ package tinycalc_test
 
 import (
 	"encoding/json"
+	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
@@ -31,11 +33,17 @@ var claudeNames = regexp.MustCompile(`(?i)sonnet|opus|haiku|fable`)
 // three chain in one fixture repo as TestOfflineEntries does.
 func entryRuns(t *testing.T, harness string, modelMap map[string]string) map[string]evalRun {
 	t.Helper()
+	return entryRunsIn(t, t.TempDir(), harness, modelMap)
+}
+
+// entryRunsIn is entryRuns with its two fixture repos under root.
+func entryRunsIn(t *testing.T, base, harness string, modelMap map[string]string) map[string]evalRun {
+	t.Helper()
 	root := skillsRoot(t)
 	table := oracle.TinyCalc(tinycalc.Expectation)
 	runs := map[string]evalRun{}
 
-	adir := fixtureRepo(t)
+	adir := fixtureRepoIn(t, filepath.Join(base, "auto"))
 	auto := driveDefOn(t, table, adir, filepath.Join(adir, ".workflow"), superauto.Definition(), root, map[string]string{
 		"slug": "tinycalc", "goal": tinycalc.Idea(), "runTag": "t1", "tools": "subagents",
 		"skillVersion": "6.8", "pluginRepo": "offline/none", "pluginRef": "main", "repo": ".", "base": "main",
@@ -47,7 +55,7 @@ func entryRuns(t *testing.T, harness string, modelMap map[string]string) map[str
 	}
 	runs[superauto.EntrySuperAuto] = auto
 
-	dir := fixtureRepo(t)
+	dir := fixtureRepoIn(t, filepath.Join(base, "entries"))
 	state := func(entry string) string { return filepath.Join(dir, ".workflow", entry) }
 	design := driveDefOn(t, table, dir, state(superauto.EntrySuperDesign), superauto.SuperDesign(), root,
 		entryParams("goal", tinycalc.Idea()), harness, modelMap)
@@ -67,6 +75,40 @@ func entryRuns(t *testing.T, harness string, modelMap map[string]string) map[str
 	ended(t, roast, "Converged", "NotConverged")
 	runs[superauto.EntrySuperRoast] = roast
 	return runs
+}
+
+var (
+	claudeOnce sync.Once
+	claudeRuns map[string]evalRun
+)
+
+// claudeEntryRuns are entryRuns on claude with no model map, made once per
+// test binary under the shared root: the default super-auto run (runEval's)
+// and the design, code and roast entries chained in one fixture repo
+// (TestOfflineEntries'). Tests only read them.
+func claudeEntryRuns(t *testing.T) map[string]evalRun {
+	t.Helper()
+	claudeOnce.Do(func() {
+		base, err := os.MkdirTemp(sharedRoot, "claude-entries-")
+		if err != nil {
+			t.Fatal(err)
+		}
+		claudeRuns = entryRunsIn(t, base, "claude", nil)
+	})
+	if claudeRuns == nil {
+		t.Fatal("the shared claude entry runs did not complete")
+	}
+	return claudeRuns
+}
+
+// sharedRun is the default offline super-auto run, shared: runEval with the
+// tinycalc table, the stub skills root and claude.
+func sharedRun(t *testing.T) evalRun {
+	t.Helper()
+	if testing.Short() {
+		t.Skip("long scenario; the pin gate runs it without -short")
+	}
+	return claudeEntryRuns(t)[superauto.EntrySuperAuto]
 }
 
 // checkIssuedModels requires run_started to journal models, every issued
@@ -129,10 +171,17 @@ func TestHarnessConfigurationPerEntry(t *testing.T) {
 	if testing.Short() {
 		t.Skip("long scenario; the pin gate runs it without -short")
 	}
+	t.Parallel()
 	for _, harness := range []string{"claude", "codex"} {
 		t.Run(harness, func(t *testing.T) {
+			t.Parallel()
 			models := rowModels(harness)
-			runs := entryRuns(t, harness, nil)
+			runs := map[string]evalRun{}
+			if harness == "claude" {
+				runs = claudeEntryRuns(t)
+			} else {
+				runs = entryRuns(t, harness, nil)
+			}
 			for _, entry := range []string{superauto.EntrySuperAuto, superauto.EntrySuperDesign, superauto.EntrySuperCode, superauto.EntrySuperRoast} {
 				issued := checkIssuedModels(t, entry, runs[entry], models)
 				checkReviewUnitsFresh(t, entry, runs[entry])
@@ -180,6 +229,7 @@ func TestHarnessConfigurationPerEntry(t *testing.T) {
 // A generic harness has no row: a --model-map naming every tier is the only way
 // to run, and every dispatch.model then comes from the map.
 func TestGenericHarnessWithFullModelMap(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("long scenario; the pin gate runs it without -short")
 	}

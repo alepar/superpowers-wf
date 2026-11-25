@@ -12,7 +12,6 @@ import (
 	"testing"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
-	"github.com/alepar/superpowers-wf/go/evals/evalenv"
 	"github.com/alepar/superpowers-wf/go/superauto"
 )
 
@@ -37,6 +36,7 @@ func superRun(t *testing.T, bin, home, dir string, args ...string) (stdout, stde
 // derived skillsRoot, and an offline superauto start whose first agent state
 // binds a fork-owned prompt file from the build checkout.
 func TestConfigurationSmoke(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("builds the super binary")
 	}
@@ -49,31 +49,13 @@ func TestConfigurationSmoke(t *testing.T) {
 			t.Skipf("%s is not on PATH", tool)
 		}
 	}
-	cache, err := exec.Command("go", "env", "GOCACHE").Output() // before Isolate pins HOME
-	if err != nil {
-		t.Fatal(err)
-	}
-	evalenv.Isolate(t)
-	t.Setenv("GOCACHE", strings.TrimSpace(string(cache)))
+	// setup's binary is the plain `go build` of this package (no -trimpath), and
+	// TestMain already isolated the process environment.
+	bin := setup(t)
 	tmp := t.TempDir()
-	// evalenv.Isolate's root can hold a read-only Go module cache that the
-	// build populates; make the whole test temp tree removable before the
-	// TempDir cleanups run (they were registered earlier, so run later).
-	t.Cleanup(func() {
-		filepath.WalkDir(filepath.Dir(tmp), func(p string, d os.DirEntry, err error) error {
-			if err == nil && d.IsDir() {
-				os.Chmod(p, 0o755)
-			}
-			return nil
-		})
-	})
 	home := filepath.Join(tmp, "home")
 	if err := os.MkdirAll(home, 0o755); err != nil {
 		t.Fatal(err)
-	}
-	bin := filepath.Join(tmp, "super")
-	if out, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput(); err != nil { // plain: no -trimpath
-		t.Fatalf("go build: %v\n%s", err, out)
 	}
 
 	// Install with no --skills-root: the drivers come from the build checkout.

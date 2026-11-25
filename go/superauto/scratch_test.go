@@ -12,6 +12,7 @@ import (
 // (file, PromptFor candidates or inline text). The scope grader uses a
 // private workspace and binds only its packet. Contract stub children are skipped.
 func TestEveryAgentPromptBindsScratch(t *testing.T) {
+	t.Parallel()
 	bound := 0
 	var walk func(v wf.DefView)
 	walk = func(v wf.DefView) {

@@ -78,6 +78,7 @@ func requireSpecDelta(t *testing.T, diff, spec string, claimed ...string) SpecDe
 }
 
 func TestSpecDeltaClosureOneHopBothWays(t *testing.T) {
+	t.Parallel()
 	// Gamma changes. Gamma links Alpha (forward); Delta Section names Gamma
 	// (reverse). Alpha names Beta, which is two hops from Gamma: out.
 	spec := strings.Replace(deltaSpec, "only.", "only, changed.", 1)
@@ -94,6 +95,7 @@ func TestSpecDeltaClosureOneHopBothWays(t *testing.T) {
 }
 
 func TestSpecDeltaOwnBodyNeverAncestor(t *testing.T) {
+	t.Parallel()
 	spec := strings.Replace(deltaSpec, "child body", "child body2", 1)
 	got := requireSpecDelta(t, diffOf(deltaSpec, spec), spec)
 	// Neither Alpha (H2 above) nor Title (H1) enters: only the H3 changed and
@@ -104,6 +106,7 @@ func TestSpecDeltaOwnBodyNeverAncestor(t *testing.T) {
 }
 
 func TestSpecDeltaAddedSection(t *testing.T) {
+	t.Parallel()
 	spec := strings.Replace(deltaSpec, "## Epsilon\n", "## Zeta\n\nnew\n\n## Epsilon\n", 1)
 	got := requireSpecDelta(t, diffOf(deltaSpec, spec), spec)
 	if want := []string{"Zeta"}; !reflect.DeepEqual(got.Changed, want) {
@@ -112,6 +115,7 @@ func TestSpecDeltaAddedSection(t *testing.T) {
 }
 
 func TestSpecDeltaRenamedHeading(t *testing.T) {
+	t.Parallel()
 	spec := strings.Replace(deltaSpec, "## Beta\n", "## Beta Renamed\n", 1)
 	got := requireSpecDelta(t, diffOf(deltaSpec, spec), spec)
 	if want := []string{"Beta Renamed"}; !reflect.DeepEqual(got.Changed, want) {
@@ -120,6 +124,7 @@ func TestSpecDeltaRenamedHeading(t *testing.T) {
 }
 
 func TestSpecDeltaDeletedHeadingChangesHolder(t *testing.T) {
+	t.Parallel()
 	// "## Beta" is removed; its body now sits in Inner Part's own body.
 	spec := strings.Replace(deltaSpec, "## Beta\n\n", "", 1)
 	got := requireSpecDelta(t, diffOf(deltaSpec, spec), spec)
@@ -129,6 +134,7 @@ func TestSpecDeltaDeletedHeadingChangesHolder(t *testing.T) {
 }
 
 func TestSpecDeltaFencedHashIsNotAHeading(t *testing.T) {
+	t.Parallel()
 	for _, s := range specSections(deltaSpec) {
 		if s.name == "not a heading" {
 			t.Fatal("fenced # line parsed as a heading")
@@ -137,6 +143,7 @@ func TestSpecDeltaFencedHashIsNotAHeading(t *testing.T) {
 }
 
 func TestSpecDeltaRejectsUnmappableChanges(t *testing.T) {
+	t.Parallel()
 	for name, d := range map[string]string{
 		"garbage":      "this is not a diff\n",
 		"deleted file": "diff --git a/s.md b/s.md\ndeleted file mode 100644\n--- a/s.md\n+++ /dev/null\n@@ -1,2 +0,0 @@\n-a\n-b\n",
@@ -152,6 +159,7 @@ func TestSpecDeltaRejectsUnmappableChanges(t *testing.T) {
 }
 
 func TestSpecDeltaEmptyDiffIsNoChange(t *testing.T) {
+	t.Parallel()
 	for _, d := range []string{"", "\n  \n"} {
 		got := requireSpecDelta(t, d, deltaSpec)
 		if !got.NoChange || got.Delta != nil || got.Changed != nil {
@@ -161,6 +169,7 @@ func TestSpecDeltaEmptyDiffIsNoChange(t *testing.T) {
 }
 
 func TestAnchorInDelta(t *testing.T) {
+	t.Parallel()
 	delta := []string{"Gamma"}
 	cases := []struct {
 		loc  string
@@ -188,6 +197,7 @@ func contains(xs []string, s string) bool {
 }
 
 func TestSpecDeltaClaimedAnchors(t *testing.T) {
+	t.Parallel()
 	spec := strings.Replace(deltaSpec, "child body", "child body2", 1)
 	diff := diffOf(deltaSpec, spec)
 	// Epsilon was not touched; its claim adds it, with no closure of its own.
@@ -240,6 +250,7 @@ const labelSpec = `# Findings contract
 // spw-1b4.36: a Location resolves by heading text and by decision label (the
 // label of a "**<label>." paragraph maps to its enclosing ATX section).
 func TestSpecResolveDecisionLabels(t *testing.T) {
+	t.Parallel()
 	secs := specSections(labelSpec)
 	names := func(loc string) []string {
 		var out []string
@@ -276,6 +287,7 @@ func TestSpecResolveDecisionLabels(t *testing.T) {
 // I2's enclosing section to the delta (the entry's Locations come from its
 // keys, not its identity anchor).
 func TestSpecDeltaClaimedLocationFromKeys(t *testing.T) {
+	t.Parallel()
 	f := RoastFindingInput("go/x.go:120; I2 cond. 1 (code)", "claim", "Should-fix")
 	e := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f}).Entries[0]
 	if e.Anchor != "go/x.go:120" {

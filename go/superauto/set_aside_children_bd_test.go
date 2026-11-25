@@ -29,13 +29,13 @@ import (
 // close-eligible; and parked.json makes report-status and readiness read not
 // ready, naming them.
 func TestSetAsideLevelChildrenAgainstRealBd(t *testing.T) {
+	t.Parallel()
 	for _, tool := range []string{"bd", "git", "jq"} {
 		if _, err := exec.LookPath(tool); err != nil {
 			t.Skipf("%s not on PATH", tool)
 		}
 	}
 	dir := t.TempDir()
-	t.Setenv("HOME", t.TempDir())
 	runIn := func(stdin, name string, args ...string) string {
 		t.Helper()
 		cmd := exec.Command(name, args...)

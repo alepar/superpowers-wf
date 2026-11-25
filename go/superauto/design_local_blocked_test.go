@@ -62,6 +62,7 @@ func levelDesigned(w *wftest.World) bool {
 // aside, the root goes on to the end of the design, one gap names the level,
 // nothing marks the level designed, and the run's end reads not ready.
 func TestBlockedLocalAgentSetsTheLevelAside(t *testing.T) {
+	t.Parallel()
 	for _, tc := range localAgentCases() {
 		t.Run(tc.name, func(t *testing.T) {
 			w := setAsideWorld()
@@ -124,6 +125,7 @@ func stopsAsEnvironment(t *testing.T, tr *wftest.Trace, w *wftest.World) {
 // and settled as not applied: the level stops as the environment's, also in
 // an autonomous run.
 func TestWriteFaultOnALocalAgentsEdgeStillStops(t *testing.T) {
+	t.Parallel()
 	for _, tc := range localAgentCases() {
 		reach := append(append(designThroughCoverage()[:3], tc.before...), tc.done)
 		t.Run(tc.name+"/the write fails", func(t *testing.T) {
@@ -152,6 +154,7 @@ func TestWriteFaultOnALocalAgentsEdgeStillStops(t *testing.T) {
 // (d) An attended run stops at an agent's blocked report, as it did: nothing
 // is recorded and nothing is set aside.
 func TestBlockedLocalAgentStopsAnAttendedRun(t *testing.T) {
+	t.Parallel()
 	for _, tc := range localAgentCases() {
 		t.Run(tc.name, func(t *testing.T) {
 			w := setAsideWorld()
@@ -167,6 +170,7 @@ func TestBlockedLocalAgentStopsAnAttendedRun(t *testing.T) {
 // and the spec the blocked agent may have left in the worktree was never
 // committed.
 func TestSetAsideLevelIsNotASiblingSpec(t *testing.T) {
+	t.Parallel()
 	pending := func(id string) bd.Issue {
 		return bd.Issue{ID: id, Parent: "e1", Type: "epic", Status: bd.Open, Labels: []string{"sp:e1", "sp:needs-design"}}
 	}
@@ -254,6 +258,7 @@ func setAsideWithFiledChildren(t *testing.T) (*wftest.Trace, *wftest.World) {
 // own edge: every open, unassigned work bead under the level at any depth,
 // never one somebody holds, and the gap names both lists.
 func TestSetAsideParksTheLevelsFiledChildren(t *testing.T) {
+	t.Parallel()
 	tr, w := setAsideWithFiledChildren(t)
 	if !slices.Contains(tr.Route(), "super-design/DescendSpent") || tr.Terminal() == "DesignStopped" {
 		t.Fatalf("terminal %q, want the level set aside: %v", tr.Terminal(), tr.Route())
@@ -288,6 +293,7 @@ func TestSetAsideParksTheLevelsFiledChildren(t *testing.T) {
 
 // A level with nothing filed under it parks nothing, and the gap says so.
 func TestSetAsideWithNoFiledChildParksNothing(t *testing.T) {
+	t.Parallel()
 	w := setAsideWorld()
 	tc := localAgentCases()[0]
 	tr := runDesign(t, Options{Autonomous: true, SkipPlanRoast: true}, w, append(designThroughCoverage()[:3], tc.blocked)...)
@@ -304,6 +310,7 @@ func TestSetAsideWithNoFiledChildParksNothing(t *testing.T) {
 // leaves it out; a committed spec keeps its committed text; and a replay
 // changes nothing.
 func TestSetAsideQuarantinesTheUncommittedSpec(t *testing.T) {
+	t.Parallel()
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not on PATH")
 	}
@@ -330,10 +337,6 @@ func TestSetAsideQuarantinesTheUncommittedSpec(t *testing.T) {
 	// The fix round's commit, as the design declares it, over the real adapter.
 	fixCommit := func(t *testing.T, dir string) {
 		t.Helper()
-		t.Setenv("GIT_AUTHOR_NAME", "t")
-		t.Setenv("GIT_AUTHOR_EMAIL", "t@t")
-		t.Setenv("GIT_COMMITTER_NAME", "t")
-		t.Setenv("GIT_COMMITTER_EMAIL", "t@t")
 		write(t, filepath.Join(dir, specs, "demo-design.md"), "# root, fixed\n")
 		if _, err := git.Runtime(git.Config{}).Apply(dir, git.Commit(wf.KeyOf("design-fix-specs", "demo", "1"), ".", "demo: design fix, round 1", specs)); err != nil {
 			t.Fatalf("fix specs commit: %v", err)

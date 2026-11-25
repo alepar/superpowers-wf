@@ -37,6 +37,7 @@ func suiteExit(w *wftest.World, code int) {
 }
 
 func TestBothSitesUseSuiteStep(t *testing.T) {
+	t.Parallel()
 	sweep, verify := topState(t, "ReportSweep"), finishState(t, "VerifyTests")
 	if got, want := sweep.Argv, helperArgv(t, reportSuite); !slices.Equal(got, want) {
 		t.Errorf("ReportSweep argv %q, want the helper's %q", got, want)
@@ -55,6 +56,7 @@ func TestBothSitesUseSuiteStep(t *testing.T) {
 }
 
 func TestSuiteIsOnlyDetachedEffect(t *testing.T) {
+	t.Parallel()
 	var got []string
 	var walk func(v wf.DefView, path string)
 	walk = func(v wf.DefView, path string) {
@@ -77,6 +79,7 @@ func TestSuiteIsOnlyDetachedEffect(t *testing.T) {
 }
 
 func TestSuiteKeyedIdempotentDetached(t *testing.T) {
+	t.Parallel()
 	for _, s := range []wf.StateView{topState(t, "ReportSweep"), finishState(t, "VerifyTests")} {
 		if !slices.Equal(s.CommandKey, []string{"suite", "{run}"}) || !s.Idempotent || s.Detached != 60*time.Minute {
 			t.Errorf("%s: key %v idempotent %v detached %v, want suite/{run}, idempotent, 60m", s.Name, s.CommandKey, s.Idempotent, s.Detached)
@@ -87,6 +90,7 @@ func TestSuiteKeyedIdempotentDetached(t *testing.T) {
 // A runner that died without a result file is replaced by a fresh launch: the
 // keyed, idempotent suite is re-run with no manual verification.
 func TestDeadSuiteRunnerReRunsWithoutManualVerification(t *testing.T) {
+	t.Parallel()
 	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
 	w := finishWorld(assetsRoot)
@@ -134,6 +138,7 @@ func runnerFailedResults(tr *wftest.Trace) []string {
 
 // Three dead launches settle unavailable evidence, which stalls without repair.
 func TestDeadSuiteRunnerRunsOutTakesOnRed(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	repairWorld(t, r, "unavailable")
 	fr := wftest.NewFakeRunner()
@@ -156,6 +161,7 @@ func TestDeadSuiteRunnerRunsOutTakesOnRed(t *testing.T) {
 // ---------------------------------------------------------------- the sites
 
 func TestFinishSkipsAfterGreenSweepAtSameTip(t *testing.T) {
+	t.Parallel()
 	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
 	w := finishWorld(assetsRoot)
@@ -171,6 +177,7 @@ func TestFinishSkipsAfterGreenSweepAtSameTip(t *testing.T) {
 }
 
 func TestFinishRunsAfterCodeChange(t *testing.T) {
+	t.Parallel()
 	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
 	w := finishWorld(assetsRoot)
@@ -193,6 +200,7 @@ func TestFinishRunsAfterCodeChange(t *testing.T) {
 // A red or timed-out suite at a standalone finish goes on to the menu,
 // reported, never a stall (fix-loop-depth §8).
 func TestStandaloneFinishReportsRed(t *testing.T) {
+	t.Parallel()
 	for _, code := range []int{1, 124} {
 		assetsRoot := skillsRootDir(t)
 		params := finishParams(t)
@@ -234,6 +242,7 @@ func count(route []string, state string) int {
 // A red sweep gets one repair; still red, it is reported not ready and the
 // run goes on to the finish menu (fix-loop-depth §8).
 func TestRedSweepFixesOnceThenReportsNotReady(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	repairWorld(t, r, "fail", "fail")
 	tr := sweepRun(t, r, nil, wftest.SubmitAt("SweepFix", repairDiagnosis(false)), codeDrained(), wftest.SubmitAt("SweepFix", repairDiagnosis(false)))
@@ -247,6 +256,7 @@ func TestRedSweepFixesOnceThenReportsNotReady(t *testing.T) {
 // A diagnosis that proposes no reviewed repair cannot rerun or inherit green:
 // the report says not ready.
 func TestSweepFixNotFixedReSweepsOnce(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	repairWorld(t, r, "fail", "pass")
 	tr := sweepRun(t, r, nil, wftest.SubmitAt("SweepFix", topSweepFixOut{Fixed: false}))
@@ -258,6 +268,7 @@ func TestSweepFixNotFixedReSweepsOnce(t *testing.T) {
 
 // The obsolete fixed bit cannot authorize direct edits or another measurement.
 func TestSweepFixNotFixedThenRedReportsNotReady(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	repairWorld(t, r, "fail")
 	tr := sweepRun(t, r, nil, wftest.SubmitAt("SweepFix", topSweepFixOut{Fixed: true}))
@@ -268,6 +279,7 @@ func TestSweepFixNotFixedThenRedReportsNotReady(t *testing.T) {
 }
 
 func TestTimedOutSuiteTakesOnRed(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	repairWorld(t, r, "unavailable")
 	fr := wftest.NewFakeRunner()
@@ -419,6 +431,7 @@ var (
 // new tip. A skip prints the reused measurement again, so its own receipt still
 // carries the green measurement and a later finish skips as well.
 func TestSuiteScriptSkipsAtTheGreenTipOnly(t *testing.T) {
+	t.Parallel()
 	r := newScriptRepo(t)
 	if code, _ := r.suite(finishFlags, "true"); code != 0 || r.runs() != 1 {
 		t.Fatalf("first finish: exit %d, runs %d, want a real run (no receipt)", code, r.runs())
@@ -447,6 +460,7 @@ func TestSuiteScriptSkipsAtTheGreenTipOnly(t *testing.T) {
 // Any new commit re-runs: the run records live outside the tree, so a commit
 // under the run directory is a change to the tree like any other.
 func TestSuiteScriptEveryCommitRuns(t *testing.T) {
+	t.Parallel()
 	r := newScriptRepo(t)
 	r.suite(finishFlags, "true")
 	r.commit(scriptRunDir+"/report.md", "report\n")
@@ -457,6 +471,7 @@ func TestSuiteScriptEveryCommitRuns(t *testing.T) {
 
 // The sweep never skips: it is the run that measures.
 func TestSuiteScriptSweepNeverSkips(t *testing.T) {
+	t.Parallel()
 	r := newScriptRepo(t)
 	for i := 1; i <= 2; i++ {
 		if code, _ := r.suite(sweepFlags, "true"); code != 0 || r.runs() != i {
@@ -469,6 +484,7 @@ func TestSuiteScriptSweepNeverSkips(t *testing.T) {
 // 10 itself is red, never mistaken for a skip. No red receipt lets a later
 // finish skip.
 func TestSuiteScriptRedNeverSkips(t *testing.T) {
+	t.Parallel()
 	r := newScriptRepo(t)
 	for _, tc := range []struct {
 		cmd    string
@@ -503,6 +519,7 @@ func (r *scriptRepo) write(path, text string) {
 // exits 0 but measures invalid: the tip would vouch for HEAD, not for the tree
 // that was tested. Invalid never skips.
 func TestSuiteScriptDirtyTreeIsInvalid(t *testing.T) {
+	t.Parallel()
 	r := newScriptRepo(t)
 	r.write("a.go", "package a // edited\n")
 	if code, _ := r.suite(finishFlags, "true"); code != 0 || r.runs() != 1 {
@@ -525,6 +542,7 @@ func TestSuiteScriptDirtyTreeIsInvalid(t *testing.T) {
 // path named); a clean tree's identity carries neither field, so receipts
 // written before the fields existed still compare equal for the skip.
 func TestSuiteScriptDirtyTreeNamesPaths(t *testing.T) {
+	t.Parallel()
 	r := newScriptRepo(t)
 	for i := range 12 {
 		r.commit(fmt.Sprintf(".beads/f%02d", i), "x\n")
@@ -559,6 +577,7 @@ func TestSuiteScriptDirtyTreeNamesPaths(t *testing.T) {
 // However long the dirty paths, an identity's list stays within 4096 bytes of
 // whole quoted ASCII lines; the count is still every path.
 func TestSuiteScriptDirtyListBounded(t *testing.T) {
+	t.Parallel()
 	r := newScriptRepo(t)
 	deep := strings.Repeat("каталог-длинное-имя/", 15)
 	for i := range 10 {
@@ -586,6 +605,7 @@ func TestSuiteScriptDirtyListBounded(t *testing.T) {
 // A passing receipt does not skip a tree that has since gained an uncommitted
 // change.
 func TestSuiteScriptDirtyTreeNeverSkips(t *testing.T) {
+	t.Parallel()
 	r := newScriptRepo(t)
 	if code, _ := r.suite(finishFlags, "true"); code != 0 || r.runs() != 1 || r.measurement().Status != "pass" {
 		t.Fatalf("clean finish: exit %d, runs %d, want a run that passes", code, r.runs())
@@ -602,6 +622,7 @@ func TestSuiteScriptDirtyTreeNeverSkips(t *testing.T) {
 // The suite writes no file: the receipt, which the site writes from the result,
 // is the only carrier, and the tree stays clean.
 func TestSuiteScriptWritesNoFile(t *testing.T) {
+	t.Parallel()
 	r := newScriptRepo(t)
 	if code, _ := r.suite(sweepFlags, "true"); code != 0 {
 		t.Fatalf("exit %d", code)
@@ -619,6 +640,7 @@ func TestSuiteScriptWritesNoFile(t *testing.T) {
 
 // The measurement carries the command's wall time and the tip it tested.
 func TestSuiteMeasurementCarriesDurationAndTip(t *testing.T) {
+	t.Parallel()
 	r := newScriptRepo(t)
 	if code, _ := r.suite(sweepFlags, "sleep 0.3"); code != 0 {
 		t.Fatalf("exit %d", code)
@@ -640,6 +662,7 @@ func TestSuiteMeasurementCarriesDurationAndTip(t *testing.T) {
 // the fresh identity skips, with no measurement file anywhere; a receipt that
 // says fail, or names another identity, runs. Resume reads the same file.
 func TestSuiteScriptSkipIsDrivenByTheReceipt(t *testing.T) {
+	t.Parallel()
 	r := newScriptRepo(t)
 	identity, err := CaptureSuiteIdentity(context.Background(), r.dir, r.records)
 	if err != nil {
@@ -682,6 +705,7 @@ func TestSuiteScriptSkipIsDrivenByTheReceipt(t *testing.T) {
 // The old param names still bind the suite for one release: a run given only
 // sweepCommand and test-command runs the same command at both sites.
 func TestSuiteParamOldNamesStillBind(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	delete(r.params, SuiteParam)
 	r.params["sweepCommand"], r.params["test-command"] = "make check", "make check"

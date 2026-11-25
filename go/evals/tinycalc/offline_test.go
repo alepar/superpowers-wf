@@ -38,10 +38,24 @@ func TestMain(m *testing.M) {
 	for _, k := range []string{"CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CODEX_THREAD_ID"} {
 		os.Unsetenv(k)
 	}
+	// git, bd and gh run under one isolated root for the whole binary, so the
+	// whole-run tests need no per-test t.Setenv and run in parallel.
+	root, err := evalenv.IsolateProcess()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "tinycalc tests: isolating the process environment:", err)
+		os.Exit(1)
+	}
+	sharedRoot = root
 	code := m.Run()
 	testroot.CleanupSuperBinary()
+	evalenv.RemoveRoot(root)
 	os.Exit(code)
 }
+
+// sharedRoot is the process root of TestMain's isolation; shared runs live
+// under it, outside any one test's TempDir, so every test reading them may
+// outlive the test that started them.
+var sharedRoot string
 
 func skipWithout(t *testing.T) {
 	t.Helper()
@@ -99,12 +113,20 @@ func runEvalAt(t *testing.T, table oracle.Table, root string) evalRun {
 }
 
 // fixtureRepo builds the tinycalc fixture repo (git, bd tracker, local
-// origin) under a temp dir with the env of git and bd pinned under a temp HOME.
+// origin) under a temp dir; TestMain pinned the env of git and bd.
 func fixtureRepo(t *testing.T) string {
 	t.Helper()
+	return fixtureRepoIn(t, t.TempDir())
+}
+
+// fixtureRepoIn is fixtureRepo under root.
+func fixtureRepoIn(t *testing.T, root string) string {
+	t.Helper()
 	skipWithout(t)
-	dir := t.TempDir()
-	evalenv.Isolate(t)
+	dir := filepath.Join(root, "repo")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
 	if err := tinycalc.WriteFixture(dir); err != nil {
 		t.Fatal(err)
 	}
@@ -113,7 +135,7 @@ func fixtureRepo(t *testing.T) string {
 	sh(t, dir, "git", "add", "-A")
 	sh(t, dir, "git", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "fixture")
 	// A local bare origin, as a real project has.
-	origin := filepath.Join(t.TempDir(), "origin.git")
+	origin := filepath.Join(root, "origin.git")
 	sh(t, dir, "git", "init", "-q", "--bare", "-b", "main", origin)
 	sh(t, dir, "git", "remote", "add", "origin", origin)
 	sh(t, dir, "git", "push", "-q", "origin", "main")
@@ -344,10 +366,11 @@ func checkRoastJudgesSawClaims(t *testing.T, r evalRun) {
 }
 
 func TestOfflineSuperAuto(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("long scenario; the pin gate runs it without -short")
 	}
-	r := runEval(t, oracle.TinyCalc(tinycalc.Expectation))
+	r := sharedRun(t)
 	if r.err != nil {
 		t.Fatalf("driving the run: %v", r.err)
 	}
@@ -450,10 +473,11 @@ func TestOfflineSuperAuto(t *testing.T) {
 }
 
 func TestOfflineDeterministic(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("long scenario; the pin gate runs it without -short")
 	}
-	a := kinds(t, runEval(t, oracle.TinyCalc(tinycalc.Expectation)))
+	a := kinds(t, sharedRun(t))
 	b := kinds(t, runEval(t, oracle.TinyCalc(tinycalc.Expectation)))
 	if !slices.Equal(a, b) {
 		t.Errorf("two runs differ: %d vs %d records", len(a), len(b))
@@ -477,10 +501,11 @@ func TestUnansweredInstructionFailsNamingState(t *testing.T) {
 // run in the integration worktree (the run branch), not the workspace root, and
 // no agent after the Workspace state is told to work in the root.
 func TestSweepMeasuresTheRunBranch(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("long scenario; the pin gate runs it without -short")
 	}
-	r := runEval(t, oracle.TinyCalc(tinycalc.Expectation))
+	r := sharedRun(t)
 	if r.err != nil {
 		t.Fatalf("driving the run: %v", r.err)
 	}
@@ -563,10 +588,11 @@ func TestSweepMeasuresTheRunBranch(t *testing.T) {
 // aborted by the git runtime and the task takes its Rebase route, and the
 // finished tree still verifies clean with all three functions merged.
 func TestOfflinePrescribedTreeLandsWithoutScaffold(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("long scenario; the pin gate runs it without -short")
 	}
-	r := runEval(t, oracle.TinyCalc(tinycalc.Expectation))
+	r := sharedRun(t)
 	if r.err != nil {
 		t.Fatalf("driving the run: %v", r.err)
 	}
@@ -659,10 +685,11 @@ func TestOfflinePrescribedTreeLandsWithoutScaffold(t *testing.T) {
 
 // TestOfflineSpecSkipsKeyAbstractions checks the spec committed on the run branch.
 func TestOfflineSpecSkipsKeyAbstractions(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("long scenario; the pin gate runs it without -short")
 	}
-	r := runEval(t, oracle.TinyCalc(tinycalc.Expectation))
+	r := sharedRun(t)
 	if r.err != nil {
 		t.Fatalf("driving the run: %v", r.err)
 	}
@@ -683,10 +710,11 @@ func TestOfflineSpecSkipsKeyAbstractions(t *testing.T) {
 // branch, and no run.md write fails (the phase and field writes and the
 // create).
 func TestOfflineRunMDLivesInRecords(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("long scenario; the pin gate runs it without -short")
 	}
-	r := runEval(t, oracle.TinyCalc(tinycalc.Expectation))
+	r := sharedRun(t)
 	if r.err != nil {
 		t.Fatalf("driving the run: %v", r.err)
 	}
@@ -805,6 +833,7 @@ func snapshotTree(t *testing.T, root string) []string {
 // not merely at some terminal: a missing producer or an unfilled parameter
 // stops the run at a Stopped terminal, and that is what this test exists to find.
 func TestOfflineSuperAutoRealRoot(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("long scenario; the pin gate runs it without -short")
 	}

@@ -9,6 +9,7 @@ import (
 
 // Missing either side of a check's contract must fail the ordinary test suite.
 func TestRegisteredCheckExamples(t *testing.T) {
+	t.Parallel()
 	for _, registration := range Registrations() {
 		t.Run(registration.Def.Name(), func(t *testing.T) {
 			for _, problem := range registration.Def.LintChecks() {
@@ -60,6 +61,7 @@ func checkOpenContracts(t *testing.T, h *harness, run wf.RunID, d *wf.Def, name 
 }
 
 func TestTaskContextCheckContracts(t *testing.T) {
+	t.Parallel()
 	d := codeHarness(false)
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
@@ -119,6 +121,7 @@ func checkExampleContract[O any](t *testing.T, check wf.Check[O]) {
 }
 
 func TestIndependentCheckContracts(t *testing.T) {
+	t.Parallel()
 	checkExampleContract(t, RoastReportResultCheck)
 	checkExampleContract(t, RoastTriageResultCheck)
 	checkExampleContract(t, RoastDedupeGroupsCheck)

@@ -14,6 +14,7 @@ import (
 // (its predecessor's) does not stop the successor's intent, and the intent
 // row it writes carries the successor's run.
 func TestSweepCollectionIntentIgnoresAPredecessorsRows(t *testing.T) {
+	t.Parallel()
 	if _, err := exec.LookPath("node"); err != nil {
 		t.Skip("node not on PATH")
 	}

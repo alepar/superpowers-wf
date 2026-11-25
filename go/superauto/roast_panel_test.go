@@ -70,6 +70,7 @@ func TestReproduceConfirmationNeedsExecutableEvidence(t *testing.T) {
 }
 
 func TestReproductionEvidenceContract(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, seat string
 		mode       RoastMode
@@ -95,6 +96,7 @@ func TestReproductionEvidenceContract(t *testing.T) {
 }
 
 func TestStandaloneConvergenceStillRequiresCompleteCleanReview(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name     string
 		cov      RoastCoverage
@@ -116,6 +118,7 @@ func TestStandaloneConvergenceStillRequiresCompleteCleanReview(t *testing.T) {
 }
 
 func TestRoastPanelMajorityAndSeverity(t *testing.T) {
+	t.Parallel()
 	vote := func(verdict, severity string) RoastSeatVote {
 		return RoastSeatVote{Verdict: verdict, Severity: severity, Evidence: "e"}
 	}

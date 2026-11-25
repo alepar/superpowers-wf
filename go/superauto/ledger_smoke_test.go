@@ -45,6 +45,7 @@ func seedLedger(t *testing.T, w *wftest.World, workdir string, settled bool) {
 }
 
 func TestLedgerSmokeConfigurations(t *testing.T) {
+	t.Parallel()
 	for _, settled := range []bool{false, true} {
 		name := "ledger-absent"
 		if settled {
@@ -92,6 +93,7 @@ func TestLedgerSmokeConfigurations(t *testing.T) {
 
 // The settled ledger really is what a reader would parse: one applied entry.
 func TestLedgerSmokeSeedParses(t *testing.T) {
+	t.Parallel()
 	l, err := Parse(settledLedger(t))
 	if err != nil || len(l.Entries) != 1 || l.Entries[0].Status != StatusApplied {
 		t.Fatalf("seed = %+v, %v; want one applied entry", l, err)

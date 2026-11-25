@@ -21,6 +21,7 @@ import (
 // historical depth-five promotion never completed; this synthetic seed does.
 // Removing only no-progress must let real local S1 passes descend repeatedly.
 func TestFuzzDescentNoProgressMutation(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("long scenario; the pin gate runs it without -short")
 	}
@@ -44,7 +45,9 @@ func TestFuzzDescentNoProgressMutation(t *testing.T) {
 	if mutated.Finding == nil || mutated.Finding.Rule != "loops-unbounded" {
 		t.Fatalf("removing no-progress did not expose bounded repeated descent: %s", mutated)
 	}
-	if len(mutated.Refusals) != 0 || mutated.Agents <= config.MaxSteps {
+	// 20 was the former global step bound; the mutant must pass it whatever this
+	// config's own MaxSteps is.
+	if len(mutated.Refusals) != 0 || mutated.Agents <= max(config.MaxSteps, 20) {
 		t.Fatalf("mutation stopped before repeating valid local passes beyond the old global bound: %s", mutated)
 	}
 	depths := descentAdmissions(t, mutated)
@@ -92,7 +95,9 @@ func descentEffects(t *testing.T, result *wftest.FuzzResult) (promotes, clears i
 
 func descentFuzzConfig(t *testing.T) wftest.FuzzConfig {
 	t.Helper()
-	config := wftest.FuzzConfig{Seed: 2002, MaxSteps: 20}
+	// MaxSteps bounds the parent journal budget the mutant exhausts (32 records a
+	// step): 8 still lets it descend well past the former depth cap of 4.
+	config := wftest.FuzzConfig{Seed: 2002, MaxSteps: 8}
 	// Keep the hostile copy valid until the parent exhausts its own bound.
 	// Each local child gets an independent budget; a fixed 20-action prefix
 	// would fall through to random schema output before testing the cycle.

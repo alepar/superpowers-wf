@@ -30,6 +30,7 @@ func visits(tr *wftest.Trace, state string) int {
 // Invariant 13: two ready tasks merge one at a time. A merge intent is never
 // journaled while another merge's result is still outstanding.
 func TestScenarioSingleFlightMerge(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"}, trackedBead{ID: "t2"})
 	steps := append(append(taskScript(headH1), taskScript(headH2)...), finishScript()...)
@@ -82,6 +83,7 @@ func TestScenarioSingleFlightMerge(t *testing.T) {
 // before its result, and on resume the keyed effect reports already done, so it
 // is recognised and not run a second time.
 func TestScenarioCrashSafeIdempotentEffect(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	wftest.EffectDone(r.world, "git", "worktree_add", wf.KeyOf("worktree", "demo"))
 	tr := wftest.New(Definition(), wftest.WithAssets(r.skills), wftest.WithParams(r.params), wftest.WithWorld(r.world), wftest.WithOptions(Options{}), wftest.WithTB(t)).
@@ -128,6 +130,7 @@ func TestScenarioCrashSafeIdempotentEffect(t *testing.T) {
 // and routed to the blocker with its reason, and one triage pass escalates it.
 // Nothing merges.
 func TestScenarioInvalidBlocked(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	invalid := wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictInvalid, Head: headH1, Reason: "the review package is empty"})
@@ -184,6 +187,7 @@ func TestScenarioInvalidBlocked(t *testing.T) {
 // (TestReduceRound) pins those verdicts, and the stalled route itself runs in
 // TestScenarioStalledCodeEndsStopStalled.
 func TestScenarioUnlandedRoundEndsBlocked(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	files := make(codeSnapshotFiles)
 	wftest.OnApply(w, files.apply)
@@ -231,6 +235,7 @@ func TestScenarioUnlandedRoundEndsBlocked(t *testing.T) {
 // and reports, the report status is stalled, and the finish takes it to the
 // hand-off, here the menu (no coordinator recorded), never StopStalled.
 func TestScenarioStalledCodeHandsOff(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	wftest.Set(r.world, shell.Observe(shell.Run("bash", r.skills+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "tip1").In(topWT)),
 		shell.Result{Stdout: "status: stalled at phase code\n"})

@@ -48,6 +48,7 @@ func finalReviewLedger(t *testing.T, fixture string) Ledger {
 // item for the code fix loop with its ledger entry, unless the round's items
 // already cover that entry or the punch list deferred its key.
 func TestOpenFinalReviewFindingsAreFixLoopItems(t *testing.T) {
+	t.Parallel()
 	for fixture, path := range map[string]string{
 		"bl-sonnet-seq5600.json": "internal/scene/crawlmath.go",
 		"bl-sonnet-seq6814.json": "internal/player/player_test.go",
@@ -78,6 +79,7 @@ func TestOpenFinalReviewFindingsAreFixLoopItems(t *testing.T) {
 // files a bead for it although the roast never re-found it. Once the ledger
 // shows it fixed, the next clean roast converges and the run finishes.
 func TestConvergedRoastStillFilesOpenFinalReviewFindings(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	r.fixRound(nil, ScopeFilterResult{}, "", bd.Issue{ID: "F1", Title: "fix-code-1: crawl"})
 	r.verdictClean(topReport1)
@@ -135,6 +137,7 @@ func TestConvergedRoastStillFilesOpenFinalReviewFindings(t *testing.T) {
 // The report's Gates name the final review's verdict and its failing checks,
 // from the Code run that ran last: a not-ready review is never silent.
 func TestFinalReviewGateRow(t *testing.T) {
+	t.Parallel()
 	raw, err := os.ReadFile(filepath.Join("testdata", "finalrev", "bl-sonnet-seq6814.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -159,6 +162,7 @@ func TestFinalReviewGateRow(t *testing.T) {
 // no decision; one the loop already attempted, and a roast finding, still
 // escalate "cap reached" for a decision.
 func TestLateFinalReviewFindingIsParkedAtTheCap(t *testing.T) {
+	t.Parallel()
 	l := finalReviewLedger(t, "bl-sonnet-seq5600.json")
 	late := openFinalReviewEntries(l)[0]
 	l = l.Merge(SourceCodeRoast, 1, []Finding{newFinding("r1a2b3c4d5e6", "a.go", SeverityShouldFix, "a roast finding", "a.go::a roast finding")})
@@ -193,6 +197,7 @@ func TestLateFinalReviewFindingIsParkedAtTheCap(t *testing.T) {
 // confirmed again is a final-review finding: its confirmation is in History,
 // not Source, and it still reaches the fix loop and the late-at-cap rule.
 func TestFinalReviewConfirmationOfARoastFinding(t *testing.T) {
+	t.Parallel()
 	raw, err := os.ReadFile(filepath.Join("testdata", "finalrev", "bl-sonnet-seq5600.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -226,6 +231,7 @@ func TestFinalReviewConfirmationOfARoastFinding(t *testing.T) {
 // citing the crawl entry is refused, so it can never take over that entry and
 // lose its own fix item.
 func TestFinalReviewCitedIDKeepsIdentity(t *testing.T) {
+	t.Parallel()
 	l := finalReviewLedger(t, "bl-sonnet-seq5600.json")
 	entry := openFinalReviewEntries(l)[0]
 	l = l.Attempt("code-fix", []string{entry.ID})

@@ -136,6 +136,7 @@ func keptStdinParts(e wf.ExternalEffect) (size, desc string) {
 // its size in one keyed step, under the bd adapter's identity, so the
 // recorded tree admits.
 func TestLedgerKeptBeadsCarryTheirSize(t *testing.T) {
+	t.Parallel()
 	rec := loadCodexScopeRecording(t)
 	if !strings.Contains(rec.Fault, "missing sp_size for blc-v3i.18, blc-v3i.19, blc-v3i.20, blc-v3i.21") {
 		t.Fatalf("fixture fault %q", rec.Fault)
@@ -194,6 +195,7 @@ func toStrings(v any) []string {
 // A kept entry's size carries its unresolved scope as an open sizing
 // question; its files are the repository paths its locations name.
 func TestKeptBeadSizeFiles(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		loc  string
 		want []string
@@ -217,6 +219,7 @@ func TestKeptBeadSizeFiles(t *testing.T) {
 // create whose size was never written); keeps a sized one; refuses two; and
 // never touches a lookalike without the key label.
 func TestKeptCreateScript(t *testing.T) {
+	t.Parallel()
 	const kid, key, title, epic, size = "bd/sp:e/ledger-kept: t", "key:bd/sp:e/ledger-kept: t", "ledger-kept: t", "e", `{"files":[],"criteria":1,"interfaces":[],"open_questions":["q"]}`
 	for _, tc := range []struct {
 		name, listed string
@@ -314,6 +317,7 @@ func missingSizeWorld(t *testing.T) *wftest.World {
 // declared sizes are written, admission passes and design goes on. It never
 // reaches DesignStopped.
 func TestScopeAdmissionRepairsRecordedMissingSizes(t *testing.T) {
+	t.Parallel()
 	rec := loadCodexScopeRecording(t)
 	tree := strings.ReplaceAll(rec.Tree, rec.Epic, "e1") // the harness's epic, same structure
 	w := missingSizeWorldWith(t, tree)
@@ -348,6 +352,7 @@ func TestScopeAdmissionRepairsRecordedMissingSizes(t *testing.T) {
 
 // The repair's output is checked against the admission's missing list.
 func TestScopeSizeRepairCheck(t *testing.T) {
+	t.Parallel()
 	good := TaskSize{Files: []string{"a.go"}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}}
 	for _, tc := range []struct {
 		name string
@@ -376,6 +381,7 @@ func TestScopeSizeRepairCheck(t *testing.T) {
 // A size repair whose tree the graph gate refuses goes to the gate's repair
 // agent, then admission runs again; it never stops design.
 func TestScopeSizeRepairGraphRefusal(t *testing.T) {
+	t.Parallel()
 	w := missingSizeWorld(t)
 	sized, refused := false, false
 	wftest.WrapRead(w, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
@@ -424,6 +430,7 @@ func scopeSizeWritten(e wf.ExternalEffect) (string, string, bool) {
 // run r2-sol): the gate line is recorded as a gap in the design ledger and
 // admission runs again on the tree as it is.
 func TestScopeSizeGateRefusalIsRecordedAsAGapNotHeld(t *testing.T) {
+	t.Parallel()
 	w := missingSizeWorld(t)
 	sized := false
 	wftest.WrapRead(w, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
@@ -469,13 +476,13 @@ func TestScopeSizeGateRefusalIsRecordedAsAGapNotHeld(t *testing.T) {
 // bd's limit with a hash of the whole; every path the entry names is kept;
 // and filing it again files nothing.
 func TestKeptCreateLargeEntry(t *testing.T) {
+	t.Parallel()
 	for _, tool := range []string{"bd", "jq", "git"} {
 		if _, err := exec.LookPath(tool); err != nil {
 			t.Skipf("%s not on PATH", tool)
 		}
 	}
 	dir := t.TempDir()
-	t.Setenv("HOME", t.TempDir())
 	for _, c := range [][]string{{"git", "init", "-q"}, {"bd", "init", "--quiet", "--prefix", "tl"}} {
 		cmd := exec.Command(c[0], c[1:]...)
 		cmd.Dir = dir
@@ -559,6 +566,7 @@ func TestKeptCreateLargeEntry(t *testing.T) {
 // behind the printed id (the old case ... || wrapper turned errexit off in
 // the matched branch).
 func TestKeptCreateScriptFailsLoudly(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	stub := `#!/bin/sh
 case "$1" in
@@ -585,6 +593,7 @@ esac
 // Review F5a-3: an extra size is ignored, so it is not written either: only
 // the leaves the recorded admission found missing get a size.
 func TestScopeSizeRepairWritesOnlyAdmittedMissingSizes(t *testing.T) {
+	t.Parallel()
 	w := missingSizeWorld(t)
 	var wrote []string
 	wftest.FailApplyIf(w, func(e wf.ExternalEffect) string {
@@ -608,6 +617,7 @@ func TestScopeSizeRepairWritesOnlyAdmittedMissingSizes(t *testing.T) {
 // carries the design rule for a check the run cannot make, and says how this
 // step, which runs no bd write, hands such a proof off in its result.
 func TestSizeRepairPromptKeepsUnrunnableChecksOutOfAcceptance(t *testing.T) {
+	t.Parallel()
 	raw, err := os.ReadFile(filepath.Join("..", "..", "skills", "super-design", "size-repair-prompt.md"))
 	if err != nil {
 		t.Fatal(err)
@@ -630,6 +640,7 @@ func TestSizeRepairPromptKeepsUnrunnableChecksOutOfAcceptance(t *testing.T) {
 // the bd runtime's keyLabel does, in Go and in keptCreateScript alike; a key
 // whose escaped label passes 200 bytes takes the sha256 form.
 func TestKeptKeyLabelEscapesEveryCSVSpecialCharacter(t *testing.T) {
+	t.Parallel()
 	const kid = "bd/sp:e/ledger-kept: say \"hi\", a\nb\r"
 	const key = "key:bd/sp:e/ledger-kept: say %22hi%22%2C a%0Ab%0D"
 	if got := keptKeyLabel(kid); got != key {
@@ -664,6 +675,7 @@ func TestKeptKeyLabelEscapesEveryCSVSpecialCharacter(t *testing.T) {
 // without one, marked undeclared, records it as a gap in the design ledger,
 // and admission passes.
 func TestScopeSizeDefaultAfterTheRepairFails(t *testing.T) {
+	t.Parallel()
 	w := missingSizeWorld(t)
 	steps := append(designThroughCoverage()[:3], exhaust(2, wftest.SubmitAt("ScopeSizeRepair", scopeSizeRepairOut{}))...)
 	steps = append(steps, designThroughCoverage()[3:]...)

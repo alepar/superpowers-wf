@@ -45,6 +45,7 @@ func fixBead(id, entry string, seq int, s bd.Status) bd.Issue {
 // filed closed and the progress ledger records it merged; anything less is
 // Unlanded (spw-dcs round 2: positive evidence only).
 func TestLegacyFixLandsOnlyWithMergeEvidence(t *testing.T) {
+	t.Parallel()
 	k := "[Nit] b.go:2"
 	fb := topFixBeads{Items: []topPunchItem{{Key: k, Title: k}}, DeferredKeys: []string{"[Nit] c.go:3"}}
 	closed := bd.Issue{ID: "F1", Title: "fix-code-2: " + k, Status: bd.Closed}
@@ -81,6 +82,7 @@ func TestLegacyFixLandsOnlyWithMergeEvidence(t *testing.T) {
 // The ledger judges entries the round's items do not list (route-back and
 // adopted beads, earlier rounds).
 func TestEntryFixLandsOnlyWhenEveryBeadMerged(t *testing.T) {
+	t.Parallel()
 	k := "[Blocking] a.go:1"
 	merged := map[string]bool{"B1": true, "B2": true, "B3": true}
 	for _, c := range []struct {
@@ -112,6 +114,7 @@ func TestEntryFixLandsOnlyWhenEveryBeadMerged(t *testing.T) {
 // finding was applied. Unlanded through the ledger entry and, without a
 // readable ledger, through the item's own entry line.
 func TestParkedTerraFixIsUnlanded(t *testing.T) {
+	t.Parallel()
 	key := "[Blocking] internal/terminal/dumb.go:77; internal/terminal/dumb.go:76"
 	fb := topFixBeads{Items: []topPunchItem{{Key: key, Title: key, Entry: "298b1d0e2bca", Seq: 26}}}
 	parked := bd.Issue{ID: "r1x-kxp.12", Title: "fix-code-2: " + key, Status: "deferred",
@@ -132,6 +135,7 @@ func TestParkedTerraFixIsUnlanded(t *testing.T) {
 // lands since takes the key out of Unlanded, one that did not land since takes
 // an earlier Applied back out.
 func TestUnlandedDispositionStaysOpen(t *testing.T) {
+	t.Parallel()
 	f := roastFinding("Blocking", "a.go:1")
 	k := roastFindingKey(f)
 	parked := FindingDisposition{Confirmed: []ReportFinding{f}}.merge(FindingDisposition{Unlanded: []string{k}})
@@ -156,6 +160,7 @@ func TestUnlandedDispositionStaysOpen(t *testing.T) {
 // Unlanded, not applied; with the bead closed and its merge in the progress
 // ledger it starts applied.
 func TestParkedFixBeadKeepsItsFindingOpen(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		name            string
 		status          bd.Status
@@ -206,6 +211,7 @@ func TestParkedFixBeadKeepsItsFindingOpen(t *testing.T) {
 // an adopted run with no unlanded file yet takes its parked fix beads' keys
 // from parked.json.
 func TestCodeLedgerCallKeepsUnlandedOpen(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	fixtures, err := filepath.Abs("../../tests/super-design/fixtures/findings-ledger/punch-list")
 	if err != nil {
@@ -276,6 +282,7 @@ func TestCodeLedgerCallKeepsUnlandedOpen(t *testing.T) {
 // not the newest one with a bead in view. Attempts 4 and 6, a landed bead for
 // 4 and none for 6, the round's item naming 6: not landed.
 func TestLatestLedgerAttemptGovernsLanding(t *testing.T) {
+	t.Parallel()
 	k := "[Blocking] a.go:1"
 	ev := landingEvidence{Ledger: Ledger{Entries: []LedgerEntry{codeEntry("e1e1e1e1e1e1", k, 4, 6)}}, LedgerOK: true,
 		Beads: []bd.Issue{fixBead("B1", "e1e1e1e1e1e1", 4, bd.Closed)}, BeadsOK: true, Merged: map[string]bool{"B1": true}}
@@ -290,6 +297,7 @@ func TestLatestLedgerAttemptGovernsLanding(t *testing.T) {
 // with no bead in view, and no item this round, is Unlanded, so the merge
 // takes back an Applied carried from before adoption.
 func TestAttemptWithoutBeadRetractsCarriedApplied(t *testing.T) {
+	t.Parallel()
 	k := "[Should-fix] b.go:2"
 	ev := landingEvidence{Ledger: Ledger{Entries: []LedgerEntry{codeEntry("e2e2e2e2e2e2", k, 4)}}, LedgerOK: true,
 		BeadsOK: true, Merged: map[string]bool{}}

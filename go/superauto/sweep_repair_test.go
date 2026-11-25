@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
@@ -84,7 +85,7 @@ func repairWorldWithWriteFailure(t *testing.T, r *topRun, failure sweepWriteFail
 		if r.onApply != nil {
 			r.onApply(e)
 		}
-		if hook := rInvalidFiles[r.world]; hook != nil {
+		if hook := rInvalidFiles.get(r.world); hook != nil {
 			hook(e)
 		}
 		if e.Adapter == "bd" && e.Op == "create" {
@@ -125,7 +126,7 @@ func repairWorldWithWriteFailure(t *testing.T, r *topRun, failure sweepWriteFail
 			_ = json.Unmarshal(payload, receipt)
 			// The world plays the suite script, the measurer: it prints the
 			// measurement of this visit as the last line of its stdout.
-			if hook := rReceipts[r.world]; hook != nil {
+			if hook := rReceipts.get(r.world); hook != nil {
 				*receipt = hook(*receipt)
 			} else if visits > 0 {
 				m := worldMeasurement(statuses, visits, worldCommand(r))
@@ -142,7 +143,7 @@ func repairWorldWithWriteFailure(t *testing.T, r *topRun, failure sweepWriteFail
 		}
 	})
 	gateOnRead(r.world, func(d wf.ObservationDesc) (json.RawMessage, bool) {
-		if hook := rInvalidReads[r.world]; hook != nil {
+		if hook := rInvalidReads.get(r.world); hook != nil {
 			if raw, ok := hook(d); ok {
 				return raw, true
 			}
@@ -245,6 +246,7 @@ func worldMeasurement(statuses []string, n int, command string) SuiteMeasurement
 
 // Removing Code reentry, the I3 filing triple, or collection must break this.
 func TestReportSweepReviewedRepair(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	record := repairWorld(t, r, "fail", "pass")
 	wftest.Stdout(r.world, "FAIL TestParser; PASS TestOther; literal {not_a_workflow_binding}", "bash", "-c", suiteScript, "suite")
@@ -323,6 +325,7 @@ func TestReportSweepReviewedRepair(t *testing.T) {
 }
 
 func TestReportSweepRegressionBound(t *testing.T) {
+	t.Parallel()
 	for _, last := range []string{"pass", "fail"} {
 		t.Run(last, func(t *testing.T) {
 			r := newTopRun(t)
@@ -360,6 +363,7 @@ func TestReportSweepRegressionBound(t *testing.T) {
 }
 
 func TestScopedReportSweepRegressionGradesEveryOperationInCombinedBead(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	repairWorld(t, r, "fail", "fail", "pass")
 	initial := repairDiagnosis(false)
@@ -460,6 +464,7 @@ func TestScopedReportSweepRegressionGradesEveryOperationInCombinedBead(t *testin
 }
 
 func TestReportSweepInvalidMeasurement(t *testing.T) {
+	t.Parallel()
 	for _, status := range []string{"invalid", "unavailable"} {
 		t.Run(status, func(t *testing.T) {
 			r := newTopRun(t)
@@ -474,6 +479,7 @@ func TestReportSweepInvalidMeasurement(t *testing.T) {
 }
 
 func TestReportSweepInvalidMeasurementPersistenceFailure(t *testing.T) {
+	t.Parallel()
 	for _, status := range []string{"invalid", "unavailable"} {
 		t.Run(status, func(t *testing.T) {
 			r := newTopRun(t)
@@ -526,6 +532,7 @@ func TestReportSweepInvalidMeasurementPersistenceFailure(t *testing.T) {
 }
 
 func TestReportSweepRepairReplay(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	record := repairWorld(t, r, "fail")
 	record.Pending = "sweep-repair-1"
@@ -541,6 +548,7 @@ func TestReportSweepRepairReplay(t *testing.T) {
 }
 
 func TestRepairGroupsRequirePositiveRegressionEvidence(t *testing.T) {
+	t.Parallel()
 	record := sweepRepairRecord{Measurements: []SuiteMeasurement{{}}, Invocations: []string{"sweep-repair-1"}, Diagnoses: []topSweepFixOut{repairDiagnosis(false)}}
 	diagnosis := repairDiagnosis(false)
 	if got := repairGroups(record, diagnosis); len(got) != 0 {
@@ -558,6 +566,7 @@ func TestRepairGroupsRequirePositiveRegressionEvidence(t *testing.T) {
 }
 
 func TestSweepFactsPreserveBuckets(t *testing.T) {
+	t.Parallel()
 	isolate(t)
 	dir := t.TempDir()
 	path := filepath.Join(dir, "run.md")
@@ -577,6 +586,7 @@ func TestSweepFactsPreserveBuckets(t *testing.T) {
 }
 
 func TestRepairGroupsRejectConflictingTestIdentity(t *testing.T) {
+	t.Parallel()
 	record := sweepRepairRecord{Measurements: []SuiteMeasurement{{}}, Invocations: []string{"sweep-repair-1"}, Diagnoses: []topSweepFixOut{repairDiagnosis(false)}}
 	record.Diagnoses[0].Tests = append(record.Diagnoses[0].Tests, sweepTest{ID: "TestOther", Status: "fail", Evidence: "same-suite.log:3"})
 	diagnosis := repairDiagnosis(true)
@@ -587,6 +597,7 @@ func TestRepairGroupsRejectConflictingTestIdentity(t *testing.T) {
 }
 
 func TestSweepRepairCollectionIntent(t *testing.T) {
+	t.Parallel()
 	isolate(t)
 	dir := t.TempDir()
 	run := filepath.Join(dir, "run.md")
@@ -637,6 +648,7 @@ func TestSweepRepairCollectionIntent(t *testing.T) {
 }
 
 func TestReportSweepRejectsGreenAfterUnavailableReceipt(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	repairWorld(t, r, "pass")
 	suiteExit(r.world, 124)
@@ -648,12 +660,13 @@ func TestReportSweepRejectsGreenAfterUnavailableReceipt(t *testing.T) {
 }
 
 func TestReportSweepRejectsStaleProof(t *testing.T) {
+	t.Parallel()
 	for _, status := range []string{"pass", "fail"} {
 		t.Run(status, func(t *testing.T) {
 			r := newTopRun(t)
 			repairWorld(t, r, status)
 			// The receipt measured commit1; the checkout now reads as another tree.
-			rInvalidReads[r.world] = func(d wf.ObservationDesc) (json.RawMessage, bool) {
+			rInvalidReads.set(r.world, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 				data, _ := json.Marshal(d.Args)
 				if !strings.Contains(string(data), "suite-identity") {
 					return nil, false
@@ -663,8 +676,8 @@ func TestReportSweepRejectsStaleProof(t *testing.T) {
 				raw, _ := json.Marshal(identity)
 				b, _ := json.Marshal(shell.Result{Stdout: string(raw)})
 				return b, true
-			}
-			t.Cleanup(func() { delete(rInvalidReads, r.world) })
+			})
+			t.Cleanup(func() { rInvalidReads.del(r.world) })
 			tr := sweepRun(t, r, nil)
 			if slices.Contains(tr.Route(), "SweepFix") {
 				t.Fatalf("stale proof allowed repair: %v", tr.Route())
@@ -684,6 +697,7 @@ func TestReportSweepRejectsStaleProof(t *testing.T) {
 }
 
 func TestReportSweepResumeRevalidatesFinalGreen(t *testing.T) {
+	t.Parallel()
 	first := newTopRun(t)
 	saved := repairWorld(t, first, "pass")
 	initial := sweepRun(t, first, nil)
@@ -710,6 +724,7 @@ func TestReportSweepResumeRevalidatesFinalGreen(t *testing.T) {
 }
 
 func TestReportSweepResumeRejectsUnacceptedGreen(t *testing.T) {
+	t.Parallel()
 	first := newTopRun(t)
 	saved := repairWorld(t, first, "pass")
 	sweepRun(t, first, nil)
@@ -738,6 +753,7 @@ func TestReportSweepResumeRejectsUnacceptedGreen(t *testing.T) {
 // successor: kept, it stalls the report on a green tree. The code entry's
 // edge empties the record, so the successor's report measures again and is accepted.
 func TestSuccessorRemeasuresInItsOwnRecordsDir(t *testing.T) {
+	t.Parallel()
 	first := newTopRun(t)
 	saved := repairWorld(t, first, "pass")
 	if !slices.Contains(sweepRun(t, first, nil).Route(), "ReportRender") {
@@ -800,6 +816,7 @@ func TestSuccessorRemeasuresInItsOwnRecordsDir(t *testing.T) {
 // fresh run's report on a green tree. The fresh path removes the carried
 // record on its edge into Flags, so the report measures again and is accepted.
 func TestSuccessorFreshRemeasuresInItsOwnRecordsDir(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	// The removal script: a carried record is removed, and with none (a fresh
 	// run with no predecessor) it does nothing and succeeds.
@@ -850,12 +867,12 @@ func TestSuccessorFreshRemeasuresInItsOwnRecordsDir(t *testing.T) {
 		} else {
 			// The world plays the removal: the carried record is gone, which
 			// reads as the empty record.
-			rInvalidFiles[r.world] = func(e wf.ExternalEffect) {
+			rInvalidFiles.set(r.world, func(e wf.ExternalEffect) {
 				if strings.Contains(argvString(e), "sweep-reset") {
 					*record = sweepRepairRecord{}
 				}
-			}
-			t.Cleanup(func() { delete(rInvalidFiles, r.world) })
+			})
+			t.Cleanup(func() { rInvalidFiles.del(r.world) })
 		}
 		return sweepRun(t, r, nil), record
 	}
@@ -880,6 +897,7 @@ func TestSuccessorFreshRemeasuresInItsOwnRecordsDir(t *testing.T) {
 }
 
 func TestReportSweepRevalidatesBeforeReport(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	repairWorld(t, r, "pass")
 	r.rejectFinalProof = true
@@ -890,6 +908,7 @@ func TestReportSweepRevalidatesBeforeReport(t *testing.T) {
 }
 
 func TestReportSweepRevalidatesBeforeRepair(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	repairWorld(t, r, "fail")
 	r.rejectDiagnosisProof = true
@@ -904,6 +923,7 @@ func TestReportSweepRevalidatesBeforeRepair(t *testing.T) {
 }
 
 func TestReportSweepRepairCollectionFailure(t *testing.T) {
+	t.Parallel()
 	for _, code := range []int{3, 4} {
 		t.Run(fmt.Sprint(code), func(t *testing.T) {
 			r := newTopRun(t)
@@ -920,6 +940,7 @@ func TestReportSweepRepairCollectionFailure(t *testing.T) {
 }
 
 func TestSweepReceiptTransport(t *testing.T) {
+	t.Parallel()
 	isolate(t)
 	path := filepath.Join(t.TempDir(), "receipt.json")
 	literal := `{"Exit":1,"Stdout":"FAIL literal {not_a_workflow_binding}","Stderr":"diagnostic"}`
@@ -940,6 +961,7 @@ func TestSweepReceiptTransport(t *testing.T) {
 // Missing invalidation facts must block at their producing edge, even when
 // the shell reports success. Reads come from actual writer output, never argv.
 func TestReportPairInvalidFactsChecked(t *testing.T) {
+	t.Parallel()
 	for _, damage := range []string{"", "sweep-effect", "fix-effect", "missing-sweep", "missing-fix", "stale-sweep", "stale-fix", "unreadable"} {
 		t.Run(damage, func(t *testing.T) {
 			r := newTopRun(t)
@@ -955,7 +977,7 @@ func TestReportPairInvalidFactsChecked(t *testing.T) {
 			}
 			// repairWorld owns the suite/repair boundary; its optional narrow file
 			// boundary models only post-draft invalidation writes and reads.
-			rInvalidFiles[r.world] = func(e wf.ExternalEffect) {
+			rInvalidFiles.set(r.world, func(e wf.ExternalEffect) {
 				var argv []string
 				raw, _ := json.Marshal(e.Args["argv"])
 				_ = json.Unmarshal(raw, &argv)
@@ -991,8 +1013,8 @@ func TestReportPairInvalidFactsChecked(t *testing.T) {
 				if err := os.WriteFile(path, []byte(text), 0600); err != nil {
 					t.Fatal(err)
 				}
-			}
-			rInvalidReads[r.world] = func(d wf.ObservationDesc) (json.RawMessage, bool) {
+			})
+			rInvalidReads.set(r.world, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 				var argv []string
 				raw, _ := json.Marshal(d.Args["argv"])
 				_ = json.Unmarshal(raw, &argv)
@@ -1012,8 +1034,8 @@ func TestReportPairInvalidFactsChecked(t *testing.T) {
 				}
 				raw, _ = json.Marshal(result)
 				return raw, true
-			}
-			t.Cleanup(func() { delete(rInvalidFiles, r.world); delete(rInvalidReads, r.world) })
+			})
+			t.Cleanup(func() { rInvalidFiles.del(r.world); rInvalidReads.del(r.world) })
 			if damage == "sweep-effect" {
 				wftest.Exit(r.world, 1, "bash", "-c", sweepFactsScript, "sweep-facts", rec(RunMDPath), "INVALID measurement")
 			}
@@ -1061,15 +1083,47 @@ func TestReportPairInvalidFactsChecked(t *testing.T) {
 	}
 }
 
-// rReceipts lets a test replace the scripted suite result with the real one.
-var rReceipts = map[*wftest.World]func(wf.RunResult) wf.RunResult{}
-var rInvalidFiles = map[*wftest.World]func(wf.ExternalEffect){}
-var rInvalidReads = map[*wftest.World]func(wf.ObservationDesc) (json.RawMessage, bool){}
+// rReceipts lets a test replace the scripted suite result with the real one;
+// rInvalidFiles and rInvalidReads hook a world's applies and reads. Parallel
+// tests share them, each under its own world, so access is locked.
+var (
+	rReceipts     = worldHooks[func(wf.RunResult) wf.RunResult]{}
+	rInvalidFiles = worldHooks[func(wf.ExternalEffect)]{}
+	rInvalidReads = worldHooks[func(wf.ObservationDesc) (json.RawMessage, bool)]{}
+)
+
+// worldHooks is a per-world hook table safe for parallel tests.
+type worldHooks[F any] struct {
+	mu sync.Mutex
+	m  map[*wftest.World]F
+}
+
+func (h *worldHooks[F]) get(w *wftest.World) F {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.m[w]
+}
+
+func (h *worldHooks[F]) set(w *wftest.World, f F) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.m == nil {
+		h.m = map[*wftest.World]F{}
+	}
+	h.m[w] = f
+}
+
+func (h *worldHooks[F]) del(w *wftest.World) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	delete(h.m, w)
+}
 
 // Executes the producer's real shell effect: an oversized argv payload must
 // fail here, while dropped streams, changed identity or replay corruption must
 // fail the durable-byte comparison.
 func TestSweepReceiptVerboseEffects(t *testing.T) {
+	t.Parallel()
 	isolate(t)
 	receipt := wf.RunResult{Exit: 1, Stdout: strings.Repeat("o", 65536), Stderr: strings.Repeat("e", 65536)}
 	record := sweepRepairRecord{Receipts: []wf.RunResult{receipt}, Measurements: []SuiteMeasurement{{Status: "fail", Command: "bash scripts/test-suite"}}, Invocations: []string{"sweep-repair-1"}}
@@ -1157,6 +1211,7 @@ func TestSweepReceiptVerboseEffects(t *testing.T) {
 // Removing the producer outcome checks must allow these failed writes to
 // reach validation, drafting, diagnosis or reprepare and fail this regression.
 func TestReportSweepPersistenceFailure(t *testing.T) {
+	t.Parallel()
 	for _, producer := range []string{"suite-receipt", "sweep-record"} {
 		for _, status := range []string{"pass", "fail"} {
 			for _, prior := range []string{"missing", "stale matching exit"} {
@@ -1229,6 +1284,7 @@ func assertSweepWriteFailed(t *testing.T, tr *wftest.Trace, state string) {
 }
 
 func TestReportSweepSettlementPersistenceFailure(t *testing.T) {
+	t.Parallel()
 	for _, scenario := range []struct {
 		name, state string
 		at          int
@@ -1242,15 +1298,15 @@ func TestReportSweepSettlementPersistenceFailure(t *testing.T) {
 			record := repairWorldWithWriteFailure(t, r, sweepWriteFailure{producer: "sweep-record", at: scenario.at}, "fail", "pass")
 			writes := 0
 			var before []byte
-			rInvalidFiles[r.world] = func(e wf.ExternalEffect) {
+			rInvalidFiles.set(r.world, func(e wf.ExternalEffect) {
 				if strings.Contains(argvString(e), "sweep-record") {
 					writes++
 					if writes == scenario.at {
 						before, _ = json.Marshal(record)
 					}
 				}
-			}
-			t.Cleanup(func() { delete(rInvalidFiles, r.world) })
+			})
+			t.Cleanup(func() { rInvalidFiles.del(r.world) })
 			steps := []wftest.Step{wftest.SubmitAt("SweepFix", scenario.diagnosis)}
 			if scenario.at == 4 {
 				steps = append(steps, codeDrained())
@@ -1283,6 +1339,7 @@ func TestReportSweepSettlementPersistenceFailure(t *testing.T) {
 }
 
 func TestSweepFactsFailureStopsContinuation(t *testing.T) {
+	t.Parallel()
 	for _, status := range []string{"pass", "fail"} {
 		t.Run(status, func(t *testing.T) {
 			r := newTopRun(t)
@@ -1308,6 +1365,7 @@ func TestSweepFactsFailureStopsContinuation(t *testing.T) {
 // identity boundaries against actual linked Git inputs: the receipt carries the
 // real suite output, and every identity observation is a real capture.
 func TestPhaseOneFinalPairAcceptance(t *testing.T) {
+	t.Parallel()
 	for _, checkpoint := range []string{"resume", "post-draft"} {
 		for _, mutation := range []string{"unchanged", "engine-commit", "retarget", "client-dirty", "engine-dirty", "client-commit", "product-remeasure"} {
 			t.Run(checkpoint+"/"+mutation, func(t *testing.T) {
@@ -1385,7 +1443,7 @@ func TestPhaseOneFinalPairAcceptance(t *testing.T) {
 						}
 						return result
 					}
-					rInvalidFiles[r.world] = func(e wf.ExternalEffect) {
+					rInvalidFiles.set(r.world, func(e wf.ExternalEffect) {
 						var argv []string
 						b, _ := json.Marshal(e.Args["argv"])
 						_ = json.Unmarshal(b, &argv)
@@ -1401,17 +1459,17 @@ func TestPhaseOneFinalPairAcceptance(t *testing.T) {
 						if len(argv) > 5 && (argv[3] == "sweep-facts" && strings.HasPrefix(argv[5], "INVALID measurement") || argv[3] == "run-field" && argv[4] == "sweepFix" && strings.HasPrefix(argv[5], "INVALID post-draft")) || len(argv) > 3 && argv[3] == "sweep-dirty-facts" {
 							execute(argv)
 						}
-					}
+					})
 					// The receipt effect is the world's: the real file is what a later
 					// suite step's skip reads.
-					rReceipts[r.world] = func(wf.RunResult) wf.RunResult {
+					rReceipts.set(r.world, func(wf.RunResult) wf.RunResult {
 						b, _ := json.Marshal(lastSuite)
 						if err := os.WriteFile(filepath.Join(recordsDir, "suite-receipt.json"), b, 0o644); err != nil {
 							t.Fatal(err)
 						}
 						return lastSuite
-					}
-					rInvalidReads[r.world] = func(d wf.ObservationDesc) (json.RawMessage, bool) {
+					})
+					rInvalidReads.set(r.world, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 						var argv []string
 						b, _ := json.Marshal(d.Args["argv"])
 						_ = json.Unmarshal(b, &argv)
@@ -1433,8 +1491,8 @@ func TestPhaseOneFinalPairAcceptance(t *testing.T) {
 						}
 						raw, _ := json.Marshal(result)
 						return raw, true
-					}
-					t.Cleanup(func() { delete(rInvalidFiles, r.world); delete(rInvalidReads, r.world); delete(rReceipts, r.world) })
+					})
+					t.Cleanup(func() { rInvalidFiles.del(r.world); rInvalidReads.del(r.world); rReceipts.del(r.world) })
 				}
 				first := newTopRun(t)
 				attach(first)
@@ -1614,6 +1672,7 @@ func runSweepDirtyFacts(t *testing.T, records, runmd string) string {
 // substituted or refused it), and nothing but record paths and fixed text is
 // in its argv.
 func TestSweepDirtyFactsLiteralBraces(t *testing.T) {
+	t.Parallel()
 	records, runmd := sweepDirtyWorld(t, SuiteRepository{Dirty: ".beads/{slug}-f00\n.beads/{run}", DirtyCount: 3})
 	got := runSweepDirtyFacts(t, records, runmd)
 	note := "client tree dirty, 3 paths: .beads/{slug}-f00, .beads/{run}, … (+1 more)"
@@ -1643,6 +1702,7 @@ func TestSweepDirtyFactsLiteralBraces(t *testing.T) {
 // The rendered note is bounded in bytes with a truncation marker, however long
 // the paths the identity names.
 func TestSweepDirtyFactsByteBound(t *testing.T) {
+	t.Parallel()
 	var paths []string
 	for i := range 10 {
 		paths = append(paths, fmt.Sprintf(`"%s/f%02d"`, strings.Repeat(`\320\272\320\260`, 100), i))
@@ -1664,6 +1724,7 @@ func TestSweepDirtyFactsByteBound(t *testing.T) {
 
 // A run.md with no dirt anywhere is left as it is.
 func TestSweepDirtyFactsCleanNoop(t *testing.T) {
+	t.Parallel()
 	records, runmd := sweepDirtyWorld(t, SuiteRepository{Clean: true})
 	before, _ := os.ReadFile(runmd)
 	if got := runSweepDirtyFacts(t, records, runmd); got != string(before) {
@@ -1674,9 +1735,10 @@ func TestSweepDirtyFactsCleanNoop(t *testing.T) {
 // The invalid edge over a dirty tree applies the writer that names its paths,
 // and no path, braces and all, is in any applied effect.
 func TestReportSweepInvalidAppliesDirtyFacts(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	repairWorld(t, r, "pass")
-	rInvalidReads[r.world] = func(d wf.ObservationDesc) (json.RawMessage, bool) {
+	rInvalidReads.set(r.world, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		data, _ := json.Marshal(d.Args)
 		if !strings.Contains(string(data), "suite-identity") {
 			return nil, false
@@ -1688,8 +1750,8 @@ func TestReportSweepInvalidAppliesDirtyFacts(t *testing.T) {
 		raw, _ := json.Marshal(identity)
 		b, _ := json.Marshal(shell.Result{Stdout: string(raw)})
 		return b, true
-	}
-	t.Cleanup(func() { delete(rInvalidReads, r.world) })
+	})
+	t.Cleanup(func() { rInvalidReads.del(r.world) })
 	tr := sweepRun(t, r, nil)
 	// A dirty tree is an invalid measurement: reported not ready, never a
 	// stall (fix-loop-depth §8).
@@ -1722,18 +1784,19 @@ func TestReportSweepInvalidAppliesDirtyFacts(t *testing.T) {
 // checkout is /client; the harness's {records} is a plain parameter, so it is
 // not a source root here.
 func TestReportSweepReadJournalRelocatable(t *testing.T) {
+	t.Parallel()
 	for _, status := range []string{"pass", "fail"} {
 		t.Run(status, func(t *testing.T) {
 			r := newTopRun(t)
 			repairWorld(t, r, status)
-			rReceipts[r.world] = func(receipt wf.RunResult) wf.RunResult {
+			rReceipts.set(r.world, func(receipt wf.RunResult) wf.RunResult {
 				m := worldMeasurement([]string{status}, 1, worldCommand(r))
 				line, _ := json.Marshal(m)
 				receipt.Stdout += "\n--- FAIL: TestX\n    /client/x_test.go:17: boom\n" + suiteMeasurementPrefix + string(line) + "\n"
 				receipt.Output = "/state/runs/r/results/suite.full"
 				return receipt
-			}
-			t.Cleanup(func() { delete(rReceipts, r.world) })
+			})
+			t.Cleanup(func() { rReceipts.del(r.world) })
 			tr := sweepRun(t, r, nil)
 			roots := wf.PathRoots{Workspace: "/client", State: "/state"}
 			start := wf.JournalRecord{Roots: &roots, Seq: 0, Kind: wf.JournalRunStarted, Run: "r", Data: json.RawMessage(`{}`)}

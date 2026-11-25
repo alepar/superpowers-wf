@@ -14,8 +14,8 @@ FAILURES=0
 pass() { echo "  [PASS] $1"; }
 fail() { echo "  [FAIL] $1"; FAILURES=$((FAILURES + 1)); }
 assert_eq() { if [ "$1" = "$2" ]; then pass "$3"; else fail "$3"; echo "    expected: $2"; echo "    got:      $1"; fi; }
-assert_has() { if printf '%s\n' "$1" | grep -qxF -- "$2"; then pass "$3"; else fail "$3"; echo "    missing line: $2"; fi; }
-assert_lacks() { if printf '%s\n' "$1" | grep -qF -- "$2"; then fail "$3"; echo "    unexpected: $2"; else pass "$3"; fi; }
+assert_has() { if grep -qxF -- "$2" <<<"$1"; then pass "$3"; else fail "$3"; echo "    missing line: $2"; fi; }
+assert_lacks() { if grep -qF -- "$2" <<<"$1"; then fail "$3"; echo "    unexpected: $2"; else pass "$3"; fi; }
 run() { set +e; out=$("$@" 2>"$T/err"); code=$?; set -e; }
 lines() { printf '%s\n' "$1" | wc -l | tr -d ' '; }
 
@@ -119,7 +119,7 @@ run bash "$REPO_ROOT/skills/super-code/scripts/dispatch-text" --ledger "$T/ledge
   --base 1111111111111111111111111111111111111111 --head 2222222222222222222222222222222222222222
 assert_eq "$code" 0 "dispatch-text builds the single-mode final-review prompt"
 for needle in '"## Verdict"' '"## Must fix before landing"' '"## Untested scope"' 'no numbered lists'; do
-  if printf '%s\n' "$out" | grep -qF -- "$needle"; then pass "prompt fixes $needle"; else fail "prompt fixes $needle"; fi
+  if grep -qF -- "$needle" <<<"$out"; then pass "prompt fixes $needle"; else fail "prompt fixes $needle"; fi
 done
 
 echo "report-verdict: review-file whole-file rule"
@@ -140,7 +140,7 @@ for mode in single cluster seam; do
   run bash "$REPO_ROOT/skills/super-code/scripts/dispatch-text" --ledger "$T/ledger.md" --stdout final-review --mode "$mode" \
     --base 1111111111111111111111111111111111111111 --head 2222222222222222222222222222222222222222 "${extra[@]}"
   for needle in 'mark extractable sections anywhere' '"- none"' 'no sub-headings, bold labels or prose preamble' 'report-verdict --complete --source format-check' 'only on exit 4' 'formatting only'; do
-    if printf '%s\n' "$out" | grep -qF -- "$needle"; then pass "$mode prompt carries: $needle"; else fail "$mode prompt carries: $needle"; fi
+    if grep -qF -- "$needle" <<<"$out"; then pass "$mode prompt carries: $needle"; else fail "$mode prompt carries: $needle"; fi
   done
 done
 
@@ -599,7 +599,7 @@ Escalations (need human)" "template-shaped: one occurrence per section"
 flat() { tr '\n' ' ' < "$1" | tr -s ' '; }
 RP=$(flat "$REPO_ROOT/skills/super-roast/reporter-prompt.md")
 FR=$(flat "$REPO_ROOT/skills/super-roast/format-repair-prompt.md")
-has() { if printf '%s\n' "$1" | grep -qF -- "$2"; then pass "$3"; else fail "$3"; echo "    missing: $2"; fi; }
+has() { if grep -qF -- "$2" <<<"$1"; then pass "$3"; else fail "$3"; echo "    missing: $2"; fi; }
 has "$RP" 'return one JSON object matching this schema' "reporter-prompt: one typed JSON object, no markdown report"
 has "$FR" '-format-repair' "format-repair-prompt: repair file name"
 

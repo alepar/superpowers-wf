@@ -103,6 +103,7 @@ func (s scratchBD) externalChange() string {
 // nothing more and keeps one note per task. A failed bd write and a failed
 // run.md write both fail the script.
 func TestExternalRepairScript(t *testing.T) {
+	t.Parallel()
 	s := newScratchBD(t)
 	closed, foreign, taken, deferred := s.create("closed"), s.create("foreign"), s.create("taken"), s.create("deferred")
 	s.run(nil, "bd", "close", closed)
@@ -173,6 +174,7 @@ func TestExternalRepairScript(t *testing.T) {
 // shows who closed it. Autonomous, the gate parks; the task is recorded under
 // externalChange and never reopened.
 func TestHumanCloseIsLeftAlone(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	tk := newTracker(w, trackedBead{ID: "t1"}, trackedBead{ID: "t2"})
 	tk.liveTree = true
@@ -202,6 +204,7 @@ func TestHumanCloseIsLeftAlone(t *testing.T) {
 // task runs. Autonomous, it is left claimed: the run ends blocked on it,
 // never in an outage.
 func TestForeignClaimGoesToAPerson(t *testing.T) {
+	t.Parallel()
 	run := func(autonomous bool, steps ...wftest.Step) (*wftest.Trace, *tracker, *wftest.World) {
 		w := newGateWorld()
 		tk := newTracker(w, trackedBead{ID: "t1"}, trackedBead{ID: "t2"})
@@ -255,6 +258,7 @@ func TestForeignClaimGoesToAPerson(t *testing.T) {
 // blocked instead of going round to a drain with the last task closed
 // outside the run.
 func TestFailedRepairStopsTheRun(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	tk := newTracker(w, trackedBead{ID: "t1"}, trackedBead{ID: "t2"})
 	tk.liveTree = true
@@ -277,6 +281,7 @@ func TestFailedRepairStopsTheRun(t *testing.T) {
 // A bead closed elsewhere again after ClosedCheck reopened it takes Blocker,
 // not a second reopen: one ClosedCheck visit per implementation pass.
 func TestClosedElsewhereTwiceGoesToBlocker(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	tk := newTracker(w, trackedBead{ID: "t1"})
 	tk.closedElsewhere["t1"] = true
@@ -300,6 +305,7 @@ func TestClosedElsewhereTwiceGoesToBlocker(t *testing.T) {
 // changed between MergeGuard and the reopen (bd exit 13) takes Blocker and
 // is not merged over.
 func TestClosedReopenGuardMismatchGoesToBlocker(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	tk := newTracker(w, trackedBead{ID: "t1"})
 	tk.closedElsewhere["t1"] = true
@@ -320,6 +326,7 @@ func TestClosedReopenGuardMismatchGoesToBlocker(t *testing.T) {
 // Only exit 1 (not an ancestor) authorizes a reopen; exit 128 (an unknown
 // object) is a failed check and goes to Blocker with the bead left closed.
 func TestClosedCheckGitErrorGoesToBlocker(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	tk := newTracker(w, trackedBead{ID: "t1"})
 	tk.closedElsewhere["t1"] = true
@@ -335,6 +342,7 @@ func TestClosedCheckGitErrorGoesToBlocker(t *testing.T) {
 // Merge, BuildCheck and BuildReset: a sibling's red merge that carries {head}
 // is merged and reset inside one lock span, never around this read.
 func TestClosedCheckHoldsTheMergeLock(t *testing.T) {
+	t.Parallel()
 	task := wf.Inspect(taskChild().Def())
 	for _, name := range []string{"ClosedCheck", "Merge", "BuildCheck", "BuildReset"} {
 		i := slices.IndexFunc(task.States, func(s wf.StateView) bool { return s.Name == name })
@@ -351,6 +359,7 @@ func TestClosedCheckHoldsTheMergeLock(t *testing.T) {
 // left closed and parked, no merge, no bd close, and run.md lists it under
 // externalChange.
 func TestPersonCancelIsNeverMerged(t *testing.T) {
+	t.Parallel()
 	for _, autonomous := range []bool{false, true} {
 		w := newGateWorld()
 		tk := newTracker(w, trackedBead{ID: "t1"})

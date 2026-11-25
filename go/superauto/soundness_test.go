@@ -40,6 +40,7 @@ func soundFindings(defs ...*wf.Def) map[string]string {
 // for stops with no reason, loops nothing can repair and cycles with no
 // measure.
 func TestSoundnessLint(t *testing.T) {
+	t.Parallel()
 	found := soundFindings(Definition(), SuperDesign(), SuperCode(), SuperRoast())
 	var sites []string
 	for s := range found {
@@ -61,6 +62,7 @@ func TestSoundnessLint(t *testing.T) {
 // D2 folded into A1: a graph gate whose refusal goes straight to a stop is an
 // unmarked stop, and graphGateState's refusal, which enters its repair, is not.
 func TestSoundnessLintCatchesAGateWiredToAStop(t *testing.T) {
+	t.Parallel()
 	d := wf.New("lint-probe-stop")
 	g := wf.NewCompute[lintGated, bool](d, func(wf.Ctx) (bool, error) { return true, nil })
 	done := wf.NewTerminal[lintDone](d, wf.Success)
@@ -102,6 +104,7 @@ var knownUnrepaired = []string{
 }
 
 func TestKnownUnrepairedTrackerWrites(t *testing.T) {
+	t.Parallel()
 	seen := map[string]bool{}
 	for _, d := range []*wf.Def{Definition(), SuperDesign(), SuperCode(), SuperRoast()} {
 		walkDefs(wf.Inspect(d), func(v wf.DefView) {

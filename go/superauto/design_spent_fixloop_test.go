@@ -20,6 +20,7 @@ func fixLoopSteps() []wftest.Step {
 // A step-back that cannot be had is not a stop: the round goes on as a local
 // fix without a record, and the entry is a gap: the round ran without one.
 func TestSpentStepBackGoesOnAsALocalFix(t *testing.T) {
+	t.Parallel()
 	for name, fails := range map[string][]wftest.Step{
 		"blocked":      {failAt("Step1", wf.FailBlocked, "the ledger names a report that is gone")},
 		"failed twice": {failAt("Step1", wf.FailTransient, "crashed"), failAt("Step1", wf.FailTransient, "crashed")},
@@ -51,6 +52,7 @@ func TestSpentStepBackGoesOnAsALocalFix(t *testing.T) {
 // rounds spent the re-roast is the capped round and the ledger exit parks the
 // open findings. The entry is a gap either way.
 func TestSpentFixRoundReRoasts(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, state string
 		before      func(f Finding) []wftest.Step
@@ -108,6 +110,7 @@ func TestSpentFixRoundReRoasts(t *testing.T) {
 // A conflict step-back that reports blocked is an impasse, as one that fails
 // twice already was: the conflicting fixes are escalated and the rest applies.
 func TestBlockedConflictStepBackIsAnImpasse(t *testing.T) {
+	t.Parallel()
 	w, _, f, h := crossCheckWorld(t)
 	steps := append(append(fixLoopSteps(), wftest.SubmitAt("Step1", stepBackLocal())), conflictSteps(f, h)...)
 	steps = append(steps, failAt("ConflictStepBack", wf.FailBlocked, "the conflicts file is gone"))

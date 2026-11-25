@@ -26,6 +26,7 @@ func entryDefs() []*wf.Def { return []*wf.Def{SuperCode(), SuperDesign(), SuperR
 // The entries pass the checks superauto passes: lint, render, every external
 // edge effect checked, and every step after Workspace resolved in the run tree.
 func TestEntriesLintAndCheckEdges(t *testing.T) {
+	t.Parallel()
 	for _, d := range entryDefs() {
 		if ps := d.Assets(fixtureAssets(t)).Lint(); len(ps) != 0 {
 			t.Errorf("%s: lint problems: %v", d.Name(), ps)
@@ -53,6 +54,7 @@ func TestEntriesLintAndCheckEdges(t *testing.T) {
 
 // Each wrapper maps every exit of its child to a terminal of the same outcome.
 func TestEntriesPassOutcomesThrough(t *testing.T) {
+	t.Parallel()
 	want := map[string]map[string]string{
 		EntrySuperDesign: {"Ready": "success", "Review": "stopped", "CappedBlocking": "stopped", "Stopped": "stopped"},
 		EntrySuperCode:   {"Drained": "success", "Budget": "stopped", "Outage": "stopped", "Blocked": "stopped", "Stalled": "stalled"},
@@ -80,6 +82,7 @@ func TestEntriesPassOutcomesThrough(t *testing.T) {
 // The roast's range is merge-base(base, head): the run's base branch, not
 // origin/HEAD, so a repo with no origin can be roasted.
 func TestRoastRangeFromBaseParam(t *testing.T) {
+	t.Parallel()
 	pre := findState(t, wf.Inspect(Roast().Def()), "RoastPreFlight")
 	if !slices.ContainsFunc(pre.Observes, func(o string) bool {
 		return strings.HasPrefix(o, "git.merge_base") && strings.Contains(o, `a="{base}"`) && strings.Contains(o, `b="{head}"`)
@@ -89,6 +92,7 @@ func TestRoastRangeFromBaseParam(t *testing.T) {
 }
 
 func TestSlug(t *testing.T) {
+	t.Parallel()
 	for in, want := range map[string]string{
 		"Add a tiny calculator":     "add-a-tiny-calculator",
 		"  --Fix: crash on N/A!":    "fix-crash-on-n-a",
@@ -165,6 +169,7 @@ func buildVersion(t *testing.T) string {
 }
 
 func TestEntryParamDerivation(t *testing.T) {
+	t.Parallel()
 	ws := gitRepo(t, "trunk")
 	gitIn(t, ws, "branch", "main") // the override cases name base=main; the git-authority preflight reads that ref
 	stamp := regexp.MustCompile(`^[a-z0-9-]+-\d{8}T\d{6}$`)
@@ -224,6 +229,7 @@ func TestEntryParamDerivation(t *testing.T) {
 // Off a branch (detached HEAD) the base cannot be derived: run says so and
 // names the param.
 func TestBaseNotDerivableWhenDetached(t *testing.T) {
+	t.Parallel()
 	ws := gitRepo(t, "main")
 	if out, err := exec.Command("git", "-C", ws, "checkout", "-q", "--detach").CombinedOutput(); err != nil {
 		t.Fatalf("%v: %s", err, out)
@@ -235,6 +241,7 @@ func TestBaseNotDerivableWhenDetached(t *testing.T) {
 }
 
 func TestRunTagFormat(t *testing.T) {
+	t.Parallel()
 	rc := wf.RunContext{Params: map[string]string{"slug": "s"}, Now: time.Date(2026, 11, 8, 13, 4, 5, 0, time.UTC)}
 	if got, _ := deriveRunTag(rc); got != "s-20261108T130405" {
 		t.Errorf("runTag = %q", got)
@@ -242,6 +249,7 @@ func TestRunTagFormat(t *testing.T) {
 }
 
 func TestRegistrationsOrder(t *testing.T) {
+	t.Parallel()
 	var names []string
 	for _, r := range Registrations() {
 		names = append(names, r.Def.Name())
@@ -288,6 +296,7 @@ func roastInputSpawned(t *testing.T, params map[string]string) RoastInput {
 // round never visits RoastAssembleText (TestRoastStandalonePRSkipsAssembleText).
 // Design mode and superauto's code roast leave the source empty (run-backed).
 func TestSuperRoastPRSkipsAssembleText(t *testing.T) {
+	t.Parallel()
 	base := map[string]string{"slug": "s", "base": "main", "workdir": ".", "integrationWorktree": ".", "records": "/records"}
 	with := func(kv ...string) map[string]string {
 		p := map[string]string{}
@@ -323,6 +332,7 @@ func TestSuperRoastPRSkipsAssembleText(t *testing.T) {
 // super-auto passes the fresh mode after them (its fresh path writes over a
 // carried run.md); the entries keep the run.md a successor carries.
 func TestEntriesRunMDHeaderArgs(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		def                      *wf.Def
 		skill, phase, epic, mode string
@@ -404,6 +414,7 @@ func designExitEffects(t *testing.T, res DesignResult) (route []string, argvs []
 // JSON, on every exit: the e2e r3 design run stopped with an epic and left
 // neither record.
 func TestDesignRunRecordsEpicIDOnEveryExit(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	if _, err := exec.LookPath("jq"); err != nil {
 		t.Skip("jq not installed")
@@ -456,6 +467,7 @@ func TestDesignRunRecordsEpicIDOnEveryExit(t *testing.T) {
 
 // Every terminal of an entry with an epic yields EntryResult.
 func TestEntriesWithAnEpicYieldIt(t *testing.T) {
+	t.Parallel()
 	for _, d := range []*wf.Def{SuperCode(), SuperDesign(), Definition()} {
 		n := 0
 		for _, s := range wf.Inspect(d).States {
@@ -499,6 +511,7 @@ func endedResult(t *testing.T, tr *wftest.Trace) EntryResult {
 }
 
 func TestSuperCodeResultCarriesTheEpic(t *testing.T) {
+	t.Parallel()
 	d := wf.New("capture-code")
 	// A budget stop ends supercode without the report step; its result carries the epic.
 	s := wf.NewTerminal[CodeBudget](d, wf.Stopped)
@@ -515,6 +528,7 @@ func TestSuperCodeResultCarriesTheEpic(t *testing.T) {
 }
 
 func TestSuperDesignResultCarriesTheEpic(t *testing.T) {
+	t.Parallel()
 	d := wf.New("capture-design")
 	s := wf.NewTerminal[DesignReady](d, wf.Success)
 	wf.Yield(s, func(c wf.Ctx) DesignResult { return DesignResult{Outcome: DesignReadyOutcome, EpicID: "E7"} })
@@ -534,6 +548,7 @@ func TestSuperDesignResultCarriesTheEpic(t *testing.T) {
 
 // superdesign writes the epic to run.md on the exits that follow decompose.
 func TestSuperDesignWritesTheEpicToRunMD(t *testing.T) {
+	t.Parallel()
 	for _, s := range wf.Inspect(SuperDesign()).States {
 		if s.Name != "Design" {
 			continue
@@ -553,6 +568,7 @@ func TestSuperDesignWritesTheEpicToRunMD(t *testing.T) {
 }
 
 func TestSuperAutoResultCarriesTheEpic(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	r.verdictClean(topReport1)
 	tr := r.run(t, Options{Autonomous: true}, happySteps()...)
@@ -593,6 +609,7 @@ func superCodeEdgeTo(t *testing.T, s wf.StateView, to string) wf.EdgeView {
 // The report step declares exactly spec D3's states, none of the suite-running
 // ones, and no setCodeBuckets effect; every drained route targets ReportEntry.
 func TestSuperCodeReportStepGraph(t *testing.T) {
+	t.Parallel()
 	v := wf.Inspect(SuperCode())
 	var got []string
 	for _, s := range v.States {
@@ -842,6 +859,7 @@ func atMenu(tr *wftest.Trace) bool {
 }
 
 func TestSuperCodeCleanRunEndsAtFinishMenu(t *testing.T) {
+	t.Parallel()
 	result := scResult(cleanReview(), scReportTip)
 	r := newSuperCodeReportWorld(t, result)
 	tr := r.run(t, Options{Autonomous: true}, result, wftest.Resume())
@@ -904,6 +922,7 @@ func scRootClosed(r *superCodeReportWorld) bool {
 // (RequireLandedTip) the landed tip is the reported tip. Every other case
 // leaves it open, and the run's result carries the gate's root line.
 func TestSuperCodeRootClosesOnlyOnAcceptedMenuAnswer(t *testing.T) {
+	t.Parallel()
 	const moved = "9999999"
 	for _, c := range []struct {
 		name, answer, suiteAt, landed string // landed "" leaves the landed tip unreadable
@@ -976,6 +995,7 @@ func TestSuperCodeRootClosesOnlyOnAcceptedMenuAnswer(t *testing.T) {
 }
 
 func TestSuperCodeInteractiveCleanRunAlsoStopsAtMenu(t *testing.T) {
+	t.Parallel()
 	result := scResult(cleanReview(), scReportTip)
 	r := newSuperCodeReportWorld(t, result)
 	tr := r.run(t, Options{}, result, wftest.Resume())
@@ -988,6 +1008,7 @@ func TestSuperCodeInteractiveCleanRunAlsoStopsAtMenu(t *testing.T) {
 // "Not ready." verdict with the reasons, the findings in Open issues and Needs
 // your decision, the epic left open, and no roast-report pointer.
 func TestSuperCodeNotReadyReport(t *testing.T) {
+	t.Parallel()
 	review := cleanReview()
 	review.Findings = []ReviewFinding{
 		{Severity: SeverityShouldFix, Path: "go/a.go", Title: "off by one", Detail: "d"},
@@ -1052,6 +1073,7 @@ func TestSuperCodeNotReadyReport(t *testing.T) {
 
 // A stale-suite-only not-ready run (nothing to file) reports the same way.
 func TestSuperCodeStaleSuiteNotReadyStatusLine(t *testing.T) {
+	t.Parallel()
 	result := scResult(cleanReview(), "3f9c2e0")
 	r := newSuperCodeReportWorld(t, result)
 	tr := r.run(t, Options{Autonomous: true}, result, wftest.Resume())
@@ -1066,6 +1088,7 @@ func TestSuperCodeStaleSuiteNotReadyStatusLine(t *testing.T) {
 
 // An unreadable report input or a failed render stalls through ReportStalled.
 func TestSuperCodeReportFailureStalls(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		name string
 		fail func(r *superCodeReportWorld)
@@ -1093,6 +1116,7 @@ func TestSuperCodeReportFailureStalls(t *testing.T) {
 // The standalone super-code report lists each degraded record of its status
 // snapshot under Friction (loud-failures D1).
 func TestSuperCodeReportCarriesFriction(t *testing.T) {
+	t.Parallel()
 	result := scResult(cleanReview(), scReportTip)
 	r := newSuperCodeReportWorld(t, result)
 	wftest.Set(r.world, shell.Observe(shell.Run("cat", "/records/"+statusFileName).In(scReportWT)), shell.Result{Stdout: degradedStatusDoc()})
@@ -1106,6 +1130,7 @@ func TestSuperCodeReportCarriesFriction(t *testing.T) {
 // not ready, when its design is ready with findings parked (the spent round
 // budget parks them), as super-auto does; with none parked it ends success.
 func TestStandaloneDesignWithParkedFindingsEndsPartial(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name    string
 		parked  bool

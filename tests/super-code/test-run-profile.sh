@@ -20,7 +20,7 @@ FAILURES=0
 pass() { echo "  [PASS] $1"; }
 fail() { echo "  [FAIL] $1"; FAILURES=$((FAILURES + 1)); }
 assert_eq() { if [ "$1" = "$2" ]; then pass "$3"; else fail "$3"; echo "    expected: $2"; echo "    got:      $1"; fi; }
-assert_has() { if printf '%s\n' "$1" | grep -qF -- "$2"; then pass "$3"; else fail "$3"; echo "    missing: $2"; echo "    in: $1"; fi; }
+assert_has() { if grep -qF -- "$2" <<<"$1"; then pass "$3"; else fail "$3"; echo "    missing: $2"; echo "    in: $1"; fi; }
 run() { set +e; out=$("$@" 2>"$T/err"); code=$?; set -e; }
 q() { node -e "const d=JSON.parse(require('fs').readFileSync('$1','utf8')); console.log($2)"; }
 build() { node "$BUILD" "$FX/$1.json" "$2"; }
@@ -241,7 +241,7 @@ assert_has "$out" "Profile: slow tests — cargo test --locked --lib store:: 5m 
 assert_eq "$(q "$T/st.json" "d.slowTests.map(e => e.cmd + ' ' + e.ms + ' ' + e.runs).join(' | ')")" "cargo test --locked --lib store:: 300000 2 | target/debug/deps/svc-* --test-threads 1 290000 1 | npm test 30000 1" "slow tests JSON: every test command, with summed time and runs"
 assert_has "$(cat "$T/chain-p.md")" "Profile: slow tests — cargo test --lib 3m (1 run, longest 3m)" "slow tests line: the cd prefix is dropped"
 run bash "$P" --workflow "$T/brief-step"
-if printf '%s\n' "$out" | grep -q "Profile: slow tests"; then fail "no slow tests line without test calls"; else pass "no slow tests line without test calls"; fi
+if grep -q "Profile: slow tests" <<<"$out"; then fail "no slow tests line without test calls"; else pass "no slow tests line without test calls"; fi
 run bash "$P" --summarize "$T/chain-p.json" "$T/st.json"
 assert_has "$out" "Baseline: slow tests — cargo test --locked --lib store:: 5m (2 runs, longest 3m) · target/debug/deps/svc-* --test-threads 1 5m (1 run, longest 5m) · cargo test --lib 3m (1 run, longest 3m)" "summarize: slow tests merged across profiles"
 
@@ -381,7 +381,7 @@ done < <(node "$SCRIPT_DIR/context-pass-unit.mjs" 2>&1 || echo "not ok context-p
 [ "$seen" -gt 0 ] || fail "context-pass: the unit driver ran no checks"
 
 echo "run-profile: context pass end to end (Workflow, ordinary subagents, Codex, context-only)"
-assert_not_has() { if printf '%s\n' "$1" | grep -qF -- "$2"; then fail "$3"; echo "    unexpected: $2"; else pass "$3"; fi; }
+assert_not_has() { if grep -qF -- "$2" <<<"$1"; then fail "$3"; echo "    unexpected: $2"; else pass "$3"; fi; }
 # yes when the first line starting $2 comes before the first line starting $3
 before() { printf '%s\n' "$1" | awk -v a="$2" -v b="$3" 'index($0, a) == 1 && !x { x = NR } index($0, b) == 1 && !y { y = NR } END { print (x && y && x < y) ? "yes" : "no" }'; }
 # Workflow: two run directories of session s9. Session rows 0–2 are an earlier super-auto run, row 3 the

@@ -193,6 +193,7 @@ func followFixLoop(special func(string, int, map[string]int) (string, bool)) fun
 // dispatched and where the arrival past the cap goes, by walking the declared
 // edges; it is the dispatch count that matters, not the Budget string.
 func TestCapDispatchCounts(t *testing.T) {
+	t.Parallel()
 	top := topView(t).States
 
 	// The persisted measurement/repair budgets are exercised by engine traces,
@@ -467,6 +468,7 @@ func TestCapDispatchCounts(t *testing.T) {
 
 // TestDesignCapDispatchCounts is the same walk over the super-design caps.
 func TestDesignCapDispatchCounts(t *testing.T) {
+	t.Parallel()
 	design := findDef(t, topView(t), "super-design").States
 	over := map[string]string{
 		"PromoReview":    promoIssuesParkedLabel,
@@ -626,6 +628,7 @@ func TestDesignCapDispatchCounts(t *testing.T) {
 // No state of the super-auto definition, at any depth, caps its own
 // throughput: the window is the coordinator's own limit (the n it passes to wf next).
 func TestNoThroughputCaps(t *testing.T) {
+	t.Parallel()
 	var walk func(v wf.DefView)
 	walk = func(v wf.DefView) {
 		for _, s := range v.States {
@@ -643,6 +646,7 @@ func TestNoThroughputCaps(t *testing.T) {
 // Exercise the executor, rather than a declaration walk: validation failures
 // spend Const(2)'s two attempts and keep malformed output within the same bound.
 func TestConflictCaps(t *testing.T) {
+	t.Parallel()
 	for _, output := range []any{topConflictOut{Resolved: false}, "malformed"} {
 		t.Run(fmt.Sprint(output), func(t *testing.T) {
 			r := newTopRun(t)

@@ -83,6 +83,7 @@ func (f *conflictAmendmentFixture) verification(scope ConflictAmendment, checked
 }
 
 func TestConflictAmendCheckRequiresOneOwnedEditedSection(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	const spec = "demo-design.md"
 	const before = "# Design\n\n## Output\n\nWait for restoration.\n\n## Unchanged behavior\n\nKeep responsive behavior.\n"
@@ -118,6 +119,7 @@ func TestConflictAmendCheckRequiresOneOwnedEditedSection(t *testing.T) {
 }
 
 func TestConflictAmendmentUsesFocusedVerificationAndNeverRoutesBack(t *testing.T) {
+	t.Parallel()
 	verifierPrompt, err := os.ReadFile("../../skills/super-auto/review-fixes-prompt.md")
 	if err != nil {
 		t.Fatal(err)

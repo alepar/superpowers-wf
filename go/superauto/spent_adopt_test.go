@@ -21,6 +21,7 @@ import (
 // In a synthetic copy updated for the new type descriptors, failing Fix
 // twice takes its new edge to FixSpent and on to the re-roast.
 func TestRunJournaledBeforeTheSpentStatesRequiresPin(t *testing.T) {
+	t.Parallel()
 	raw, err := os.ReadFile(filepath.Join("testdata", "replay", "spent-fix-b26dc659.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -94,6 +95,7 @@ func TestRunJournaledBeforeTheSpentStatesRequiresPin(t *testing.T) {
 // definition (testdata/replay/conflict-step-back-bb7fc610.json). A synthetic
 // copy exercises the blocked report path to the impasse.
 func TestRunWaitingAtTheConflictStepBackRequiresPin(t *testing.T) {
+	t.Parallel()
 	raw, err := os.ReadFile(filepath.Join("testdata", "replay", "conflict-step-back-bb7fc610.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -163,6 +165,7 @@ func TestRunWaitingAtTheConflictStepBackRequiresPin(t *testing.T) {
 // is offered again; its blocked report takes the new edge, the level ends
 // unfinished and the root sets it aside.
 func TestRunWaitingAtALocalAgentAdopts(t *testing.T) {
+	t.Parallel()
 	raw, err := os.ReadFile(filepath.Join("testdata", "replay", "local-brainstorm-1a1e04b3.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -245,6 +248,7 @@ func TestRunWaitingAtALocalAgentAdopts(t *testing.T) {
 // carries the current type descriptors, RefixPlan's recorded output and
 // edge to ParkGate remain answerable.
 func TestRunPastRefixPlanRequiresPin(t *testing.T) {
+	t.Parallel()
 	f, err := os.Open(filepath.Join("testdata", "replay", "refix-park-gate-be13c28a.json.gz"))
 	if err != nil {
 		t.Fatal(err)

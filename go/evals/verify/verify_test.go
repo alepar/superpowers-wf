@@ -2,6 +2,7 @@ package verify_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -160,10 +161,18 @@ func templateRepo(t *testing.T) string {
 }
 
 func TestMain(m *testing.M) {
+	// git, bd and gh run under one isolated root for the whole binary, so the
+	// tests need no per-test t.Setenv and run in parallel.
+	root, err := evalenv.IsolateProcess()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "verify tests: isolating the process environment:", err)
+		os.Exit(1)
+	}
 	code := m.Run()
 	if templateDir != "" {
 		os.RemoveAll(templateDir)
 	}
+	evalenv.RemoveRoot(root)
 	os.Exit(code)
 }
 
@@ -172,9 +181,6 @@ func build(t *testing.T, s spec) world {
 	t.Helper()
 	needTools(t)
 	s.fill()
-	cache := strings.TrimSpace(sh(t, ".", "go", "env", "GOCACHE"))
-	evalenv.Isolate(t)
-	t.Setenv("GOCACHE", cache)
 	repo := t.TempDir()
 	sh(t, ".", "cp", "-a", "--reflink=auto", templateRepo(t)+"/.", repo)
 	sh(t, repo, "git", "checkout", "-q", "-b", "run/demo")
@@ -232,7 +238,17 @@ func build(t *testing.T, s spec) world {
 	}
 	if s.mulBeforeAdd {
 		sh(t, repo, "bd", "close", mul.ID, "--force", "--reason", "early") // bd refuses a plain close of a blocked bead
-		time.Sleep(1100 * time.Millisecond)                                // bd stamps closed_at to the second
+		// bd stamps closed_at to the second: close Add once the clock is a whole
+		// second past Mul's stamp, so Add's stamp is later however bd rounds.
+		var shown []struct {
+			ClosedAt time.Time `json:"closed_at"`
+		}
+		if err := json.Unmarshal([]byte(sh(t, repo, "bd", "show", mul.ID, "--json")), &shown); err != nil || len(shown) != 1 || shown[0].ClosedAt.IsZero() {
+			t.Fatalf("bd show %s --json: no closed_at (%v)", mul.ID, err)
+		}
+		for later := shown[0].ClosedAt.Truncate(time.Second).Add(time.Second); time.Now().Before(later); {
+			time.Sleep(10 * time.Millisecond)
+		}
 		closeBead(add.ID)
 	} else {
 		if !isOpen(add.Title) {
@@ -324,6 +340,7 @@ func failsOnly(t *testing.T, r verify.Result, check string) {
 }
 
 func TestPassingSyntheticResult(t *testing.T) {
+	t.Parallel()
 	r := build(t, spec{}).verify(t)
 	if len(r.Failed) != 0 {
 		t.Fatalf("failed = %+v", r.Failed)
@@ -331,10 +348,12 @@ func TestPassingSyntheticResult(t *testing.T) {
 }
 
 func TestFailsTerminal(t *testing.T) {
+	t.Parallel()
 	failsOnly(t, build(t, spec{terminal: "Stopped"}).verify(t), verify.CheckTerminal)
 }
 
 func TestFailsEpicExists(t *testing.T) {
+	t.Parallel()
 	failsOnly(t, build(t, spec{noEpicBead: true}).verify(t), verify.CheckEpicExists)
 	// No epic id in the journal at all: the epic check fails and the bead
 	// checks that need it are not run (and so not reported twice).
@@ -343,6 +362,7 @@ func TestFailsEpicExists(t *testing.T) {
 }
 
 func TestFailsLeavesClosed(t *testing.T) {
+	t.Parallel()
 	r := build(t, spec{open: []string{"Sub with tests"}}).verify(t)
 	failsOnly(t, r, verify.CheckLeavesClosed)
 	if !strings.Contains(r.Failed[0].Detail, "Sub with tests") {
@@ -351,10 +371,12 @@ func TestFailsLeavesClosed(t *testing.T) {
 }
 
 func TestFailsSweepLeaf(t *testing.T) {
+	t.Parallel()
 	failsOnly(t, build(t, spec{noSweep: true}).verify(t), verify.CheckSweepLeaf)
 }
 
 func TestOtherLeafNeedsCovers(t *testing.T) {
+	t.Parallel()
 	fix := leaf{title: "Fix nil crash", desc: "Covers: Add handles overflow"}
 	if r := build(t, spec{extra: []leaf{fix}}).verify(t); len(r.Failed) != 0 {
 		t.Fatalf("fix bead with Covers: failed = %+v", r.Failed)
@@ -364,26 +386,31 @@ func TestOtherLeafNeedsCovers(t *testing.T) {
 }
 
 func TestFailsEdgeExists(t *testing.T) {
+	t.Parallel()
 	failsOnly(t, build(t, spec{noEdge: true}).verify(t), verify.CheckEdgeExists)
 	failsOnly(t, build(t, spec{noReason: true}).verify(t), verify.CheckEdgeExists)
 }
 
 func TestFailsEdgeOrder(t *testing.T) {
+	t.Parallel()
 	failsOnly(t, build(t, spec{mulBeforeAdd: true}).verify(t), verify.CheckEdgeOrder)
 }
 
 func TestFailsSignatures(t *testing.T) {
+	t.Parallel()
 	bad := strings.Replace(goodCalc, "func Sub(a, b int) int", "func Sub(a, b int64) int64", 1)
 	bad = strings.Replace(bad, "a - b", "int64(0)", 1)
 	failsOnly(t, build(t, spec{calc: bad, calcTest: "package calc\n"}).verify(t), verify.CheckSignatures)
 }
 
 func TestFailsGoTest(t *testing.T) {
+	t.Parallel()
 	bad := strings.Replace(goodTest, "Add(1, 2) != 3", "Add(1, 2) != 4", 1)
 	failsOnly(t, build(t, spec{calcTest: bad}).verify(t), verify.CheckGoTest)
 }
 
 func TestFailsWhenBranchMissing(t *testing.T) {
+	t.Parallel()
 	r := build(t, spec{noBranch: true}).verify(t)
 	if got := names(r); !slices.Equal(got, []string{verify.CheckGoTest, verify.CheckSignatures}) {
 		t.Fatalf("failed = %v, want signatures and go-test", got)
@@ -391,14 +418,17 @@ func TestFailsWhenBranchMissing(t *testing.T) {
 }
 
 func TestFailsJournalEffectsSettled(t *testing.T) {
+	t.Parallel()
 	failsOnly(t, build(t, spec{danglingIntent: true}).verify(t), verify.CheckJournalEffects)
 }
 
 func TestFailsJournalAttemptsSettled(t *testing.T) {
+	t.Parallel()
 	failsOnly(t, build(t, spec{unsettledAttempt: true}).verify(t), verify.CheckJournalAttempts)
 }
 
 func TestReportsEveryFailureByName(t *testing.T) {
+	t.Parallel()
 	r := build(t, spec{terminal: "Stopped", open: []string{"Add with tests"}, danglingIntent: true, noEdge: true}).verify(t)
 	want := []string{verify.CheckEdgeExists, verify.CheckEdgeOrder, verify.CheckJournalEffects, verify.CheckLeavesClosed, verify.CheckTerminal}
 	if got := names(r); !slices.Equal(got, want) {

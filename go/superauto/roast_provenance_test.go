@@ -139,6 +139,7 @@ func TestScopedAmendCannotSettleADroppedOrUnjudgedFix(t *testing.T) {
 }
 
 func TestScopedAmendAssembleKeepsTheDeltaWhenPriorIsMissing(t *testing.T) {
+	t.Parallel()
 	node, err := exec.LookPath("node")
 	if err != nil {
 		t.Skip("node unavailable")
@@ -169,6 +170,7 @@ func TestScopedAmendAssembleKeepsTheDeltaWhenPriorIsMissing(t *testing.T) {
 }
 
 func TestAssembledRoastPromptBoundaries(t *testing.T) {
+	t.Parallel()
 	node, err := exec.LookPath("node")
 	if err != nil {
 		t.Skip("node unavailable")

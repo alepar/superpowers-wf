@@ -30,7 +30,6 @@ func newRealBd(t *testing.T) *realBd {
 		}
 	}
 	r := &realBd{t, t.TempDir()}
-	t.Setenv("HOME", t.TempDir())
 	r.run("git", "init", "-q")
 	r.run("bd", "init", "--quiet", "--prefix", "tl")
 	return r
@@ -145,6 +144,7 @@ func newOwnerWorld(t *testing.T, kept func(r *realBd, epic string) string) (*own
 }
 
 func TestOwnerDepsOnARealBd(t *testing.T) {
+	t.Parallel()
 	size := `{"files":["./internal/tty/display.go"],"criteria":1,"interfaces":[],"open_questions":[]}`
 	t.Run("filed (create)", func(t *testing.T) {
 		w, _ := newOwnerWorld(t, nil)
@@ -196,6 +196,7 @@ func TestOwnerDepsOnARealBd(t *testing.T) {
 // the tree is walked through bd, so an unlabelled intermediate parent does
 // not hide an owner below it.
 func TestOwnerDepsFinalRoundOnARealBd(t *testing.T) {
+	t.Parallel()
 	size := `{"files":["internal/tty/display.go"],"criteria":1,"interfaces":[],"open_questions":[]}`
 	t.Run("a kept bead moved to another epic", func(t *testing.T) {
 		r := newRealBd(t)
@@ -238,6 +239,7 @@ func TestOwnerDepsFinalRoundOnARealBd(t *testing.T) {
 // The path normaliser compares repository paths as one: ./ and empty
 // components drop out, nothing else changes.
 func TestKeptPathNormaliser(t *testing.T) {
+	t.Parallel()
 	if _, err := exec.LookPath("jq"); err != nil {
 		t.Skip("jq not on PATH")
 	}

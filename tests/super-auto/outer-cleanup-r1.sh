@@ -139,11 +139,9 @@ grep -F "removed: $child" "$T/leaf-sweep.log" >/dev/null
 owned_process_root=$outer
 (cd "$outer" && exec node -e 'process.on("SIGTERM",()=>process.exit(0));require("node:fs").writeFileSync(process.argv[1],"ready\n");setInterval(()=>{},1000)' "$temp/process-ready") &
 owned_pid=$!
-for attempt in 1 2 3 4 5; do
-  [ -f "$temp/process-ready" ] && break
-  sleep 0.1
-done
-[ -f "$temp/process-ready" ]
+# Wait for the process to say it is ready: a 20ms condition poll with a 5s deadline.
+timeout --foreground 5 bash -c 'until [ -f "$1" ]; do sleep 0.02; done' _ "$temp/process-ready" ||
+  { echo "the fixture process never wrote $temp/process-ready within 5s" >&2; exit 1; }
 status=0
 (cd "$repo" && bash "$ROOT/skills/super-code/scripts/stop-run-processes" "$outer" "$temp") > "$T/parent-verification.log" 2>&1 || status=$?
 [ "$status" = 0 ]

@@ -64,6 +64,7 @@ func failedOutputReaders(v wf.DefView) []string {
 }
 
 func TestFailureRoutesReadNoFailedOutput(t *testing.T) {
+	t.Parallel()
 	got := failedOutputReaders(wf.Inspect(Definition()))
 	slices.Sort(got)
 	for _, p := range slices.Compact(got) {
@@ -72,6 +73,7 @@ func TestFailureRoutesReadNoFailedOutput(t *testing.T) {
 }
 
 func TestFailedOutputReadersFlagsAMapOverAFailedState(t *testing.T) {
+	t.Parallel()
 	v := wf.DefView{Name: "x", States: []wf.StateView{
 		{Name: "A", Edges: []wf.EdgeView{{Label: "dead", To: "M", Fallback: "exhausted"}}},
 		{Name: "M", Source: "output of A"},

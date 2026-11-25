@@ -44,6 +44,7 @@ func assertProbeClean(t *testing.T, dir string, worktreesExisted bool) {
 }
 
 func TestGitWritablePassesAndCleansUp(t *testing.T) {
+	t.Parallel()
 	dir := probeRepo(t)
 	if r := runGitWritable(dir, "claude"); r != nil {
 		t.Fatalf("refused a writable repo: %+v", r)
@@ -52,6 +53,7 @@ func TestGitWritablePassesAndCleansUp(t *testing.T) {
 }
 
 func TestGitWritableKeepsExistingWorktreesDir(t *testing.T) {
+	t.Parallel()
 	dir := probeRepo(t)
 	// A real linked worktree: git prunes a hand-made entry as stale.
 	linked := filepath.Join(t.TempDir(), "linked")
@@ -72,6 +74,7 @@ func TestGitWritableKeepsExistingWorktreesDir(t *testing.T) {
 }
 
 func TestGitWritableLinkedWorktreeUsesCommonDir(t *testing.T) {
+	t.Parallel()
 	dir := probeRepo(t)
 	linked := filepath.Join(t.TempDir(), "linked")
 	gitIn(t, dir, "worktree", "add", "-q", "--detach", linked)
@@ -88,6 +91,7 @@ func TestGitWritableLinkedWorktreeUsesCommonDir(t *testing.T) {
 }
 
 func TestGitWritableRefusesNotARepo(t *testing.T) {
+	t.Parallel()
 	r := runGitWritable(t.TempDir(), "claude")
 	if r == nil {
 		t.Fatal("accepted a directory that is not a git repo")
@@ -101,6 +105,7 @@ func TestGitWritableRefusesNotARepo(t *testing.T) {
 }
 
 func TestGitWritableRefusesReadOnlyRefs(t *testing.T) {
+	t.Parallel()
 	if os.Geteuid() == 0 {
 		t.Skip("root ignores directory permission bits")
 	}
@@ -124,6 +129,7 @@ func TestGitWritableRefusesReadOnlyRefs(t *testing.T) {
 
 // A failure after the ref was created must still delete the ref.
 func TestGitWritableCleansRefWhenWorktreesStepFails(t *testing.T) {
+	t.Parallel()
 	dir := probeRepo(t)
 	// A file where the worktrees dir belongs: stat succeeds, creating a file in it fails.
 	if err := os.WriteFile(filepath.Join(dir, ".git", "worktrees"), nil, 0o644); err != nil {
@@ -139,6 +145,7 @@ func TestGitWritableCleansRefWhenWorktreesStepFails(t *testing.T) {
 }
 
 func TestGitWritableRegistrations(t *testing.T) {
+	t.Parallel()
 	want := map[string]bool{"superauto": true, "supercode": true, "superdesign": true, "superroast": false}
 	for _, reg := range Registrations() {
 		has := false
@@ -165,6 +172,7 @@ func TestGitWritableRegistrations(t *testing.T) {
 // A fresh repo with no commits has no HEAD to point a ref at; the probe must
 // not mistake that for an unwritable .git.
 func TestGitWritablePassesUnbornHead(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	gitIn(t, dir, "init", "-q")
 	if r := runGitWritable(dir, "claude"); r != nil {
@@ -176,6 +184,7 @@ func TestGitWritablePassesUnbornHead(t *testing.T) {
 // Concurrent probes share <common-dir>/worktrees: none may refuse a writable
 // repo because another made or removed that dir under it.
 func TestGitWritableConcurrentProbes(t *testing.T) {
+	t.Parallel()
 	dir := probeRepo(t)
 	errs := make(chan *wf.Refusal, 16)
 	for i := 0; i < cap(errs); i++ {
@@ -215,6 +224,7 @@ func wantRefusal(t *testing.T, r *wf.Refusal, remedy string) {
 }
 
 func TestGitAuthorityPassesWithSection(t *testing.T) {
+	t.Parallel()
 	dir := probeRepo(t)
 	if r := runGitAuthority(dir, "main"); r != nil {
 		t.Fatalf("refused a repo with the committed section: %+v", r)
@@ -222,6 +232,7 @@ func TestGitAuthorityPassesWithSection(t *testing.T) {
 }
 
 func TestGitAuthorityRefusesWithoutSectionAndLeavesFilesAlone(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	gitIn(t, dir, "init", "-q", "-b", "main")
 	agents := "# agents\n"
@@ -257,6 +268,7 @@ func TestGitAuthorityRefusesWithoutSectionAndLeavesFilesAlone(t *testing.T) {
 }
 
 func TestGitAuthorityRefusesStaleSection(t *testing.T) {
+	t.Parallel()
 	dir := probeRepo(t)
 	stale := GitAuthorityBeginMarker + "\nold wording\n" + GitAuthorityEndMarker + "\n"
 	os.WriteFile(filepath.Join(dir, "AGENTS.md"), []byte(stale), 0o644)
@@ -269,6 +281,7 @@ func TestGitAuthorityRefusesStaleSection(t *testing.T) {
 }
 
 func TestGitAuthorityRegisteredRefusesStaleWithFixLine(t *testing.T) {
+	t.Parallel()
 	dir := probeRepo(t)
 	os.WriteFile(filepath.Join(dir, "AGENTS.md"), []byte(GitAuthorityBeginMarker+"\nold\n"+GitAuthorityEndMarker+"\n"), 0o644)
 	commitAll(t, dir, "stale")
@@ -289,6 +302,7 @@ func TestGitAuthorityRegisteredRefusesStaleWithFixLine(t *testing.T) {
 }
 
 func TestGitAuthorityUncommittedSectionRefusesWithCommitHint(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	gitIn(t, dir, "init", "-q", "-b", "main")
 	os.WriteFile(filepath.Join(dir, "README"), []byte("x"), 0o644)
@@ -302,6 +316,7 @@ func TestGitAuthorityUncommittedSectionRefusesWithCommitHint(t *testing.T) {
 }
 
 func TestGitAuthorityReadsExplicitBaseNotCheckedOutBranch(t *testing.T) {
+	t.Parallel()
 	dir := probeRepo(t) // main carries the section
 	gitIn(t, dir, "checkout", "-q", "-b", "bare")
 	gitIn(t, dir, "rm", "-q", "AGENTS.md")
@@ -313,6 +328,7 @@ func TestGitAuthorityReadsExplicitBaseNotCheckedOutBranch(t *testing.T) {
 }
 
 func TestGitAuthorityUnbornBaseRefusesWithCommitHint(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	gitIn(t, dir, "init", "-q", "-b", "main")
 	os.WriteFile(filepath.Join(dir, "AGENTS.md"), []byte(ApplyGitAuthority("")), 0o644)
@@ -320,6 +336,7 @@ func TestGitAuthorityUnbornBaseRefusesWithCommitHint(t *testing.T) {
 }
 
 func TestGitAuthorityRegistrations(t *testing.T) {
+	t.Parallel()
 	want := map[string]bool{"superauto": true, "supercode": true, "superdesign": true, "superroast": false}
 	for _, reg := range Registrations() {
 		has := false

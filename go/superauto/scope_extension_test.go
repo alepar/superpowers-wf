@@ -18,6 +18,7 @@ import (
 )
 
 func TestScopeStandaloneStatusCarriesBudget(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	history := filepath.Join(dir, "history.jsonl")
 	data := `{"id":"scope-initial","record":{"epics":10,"depth":3,"files":80}}
@@ -45,6 +46,7 @@ func TestScopeStandaloneStatusCarriesBudget(t *testing.T) {
 }
 
 func TestScopeSuccessorOwnsNewBudgetHistory(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	for _, tc := range []struct {
 		run            string
@@ -137,6 +139,7 @@ func attendedToScope() []wftest.Step {
 // An attended run over its scope budget asks the person and takes no
 // automatic answer.
 func TestScopeAttendedRunWaitsForPerson(t *testing.T) {
+	t.Parallel()
 	steps := append(attendedToScope(), wftest.SubmitAt("ScopeReason", scopeProposal{Reason: "The goal needs 81 file scopes.", Proposed: 100}))
 	tr := runDesign(t, Options{}, flatScopeWorld(t, 81), steps...)
 	if visitsOf(tr, "ScopeExtension") != 1 || visitsOf(tr, "CoverageRound") != 0 || tr.Terminal() != "" {
@@ -174,6 +177,7 @@ func scopeHistoryOf(t *testing.T, w *wftest.World) string {
 // made partial; the report and the handback show the same note. The
 // frozen-scope check then holds as after a person's freeze.
 func TestScopeAutonomousRunFreezesWithoutAskingAndProceeds(t *testing.T) {
+	t.Parallel()
 	w := flatScopeWorld(t, 81)
 	steps := append(designThroughCoverage(), wftest.SubmitAt("GraphJudge", graphProposal{}))
 	tr := runDesign(t, Options{Autonomous: true, SkipPlanRoast: true}, w, steps...)
@@ -249,6 +253,7 @@ func TestScopeAutonomousRunFreezesWithoutAskingAndProceeds(t *testing.T) {
 // row), never by a count taken before it; with no read-back it claims
 // nothing about them.
 func TestScopePolicyFreezeNoteNamesWhatStaysAsTasks(t *testing.T) {
+	t.Parallel()
 	person := `{"id":"scope/1","record":{"answer":"freeze","dimension":"depth","counts":{"epics":5,"depth":4,"files":90},"degraded":true}}`
 	if lines, err := policyFreezeLines(person); err != nil || len(lines) != 0 {
 		t.Fatalf("person's freeze noted as a policy freeze: %q %v", lines, err)
@@ -275,6 +280,7 @@ func TestScopePolicyFreezeNoteNamesWhatStaysAsTasks(t *testing.T) {
 }
 
 func TestScopeFreezeAndExtendContinueCoverage(t *testing.T) {
+	t.Parallel()
 	for _, answer := range []string{"extend", "freeze"} {
 		steps := append(attendedToScope(), wftest.SubmitAt("ScopeReason", scopeProposal{Reason: "The goal needs 81 file scopes.", Proposed: 100}), wftest.AnswerAt("ScopeExtension", answer))
 		tr := runDesign(t, Options{}, flatScopeWorld(t, 81), steps...)
@@ -290,6 +296,7 @@ func TestScopeFreezeAndExtendContinueCoverage(t *testing.T) {
 }
 
 func TestScopeFinalPassCatchesGrowthAfterCoverage(t *testing.T) {
+	t.Parallel()
 	steps := append(append(attendedToScope(), designThroughCoverage()[3:]...), wftest.SubmitAt("GraphJudge", graphProposal{}), wftest.SubmitAt("ScopeReason", scopeProposal{Reason: "The final tree now declares 81 files.", Proposed: 90}))
 	tr := runDesign(t, Options{SkipPlanRoast: true}, flatScopeWorldGrowing(t, 80, 81), steps...)
 	if visitsOf(tr, "ScopeExtension") != 1 || tr.Terminal() != "" {
@@ -298,6 +305,7 @@ func TestScopeFinalPassCatchesGrowthAfterCoverage(t *testing.T) {
 }
 
 func TestScopeStopEndsWithoutCoverage(t *testing.T) {
+	t.Parallel()
 	steps := append(attendedToScope(), wftest.SubmitAt("ScopeReason", scopeProposal{Reason: "The goal needs 81 file scopes.", Proposed: 100}), wftest.AnswerAt("ScopeExtension", "stop"))
 	tr := runDesign(t, Options{}, flatScopeWorld(t, 81), steps...)
 	if tr.Terminal() == "" || visitsOf(tr, "CoverageRound") != 0 || visitsOf(tr, "ScopeExtension") != 1 {
@@ -306,6 +314,7 @@ func TestScopeStopEndsWithoutCoverage(t *testing.T) {
 }
 
 func TestScopeMissingDeclarationRefusesAdmission(t *testing.T) {
+	t.Parallel()
 	w := flatScopeWorld(t, 1)
 	wftest.WrapRead(w, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
 		return func(d wf.ObservationDesc) (json.RawMessage, bool) {
@@ -335,6 +344,7 @@ func TestScopeMissingDeclarationRefusesAdmission(t *testing.T) {
 }
 
 func TestScopeAcceptedExtensionSurvivesRestart(t *testing.T) {
+	t.Parallel()
 	steps := append(attendedToScope(), wftest.SubmitAt("ScopeReason", scopeProposal{Reason: "Need 81 files.", Proposed: 90}), wftest.CrashAt(wf.JournalGateAnswered), wftest.AnswerAt("ScopeExtension", "extend"), wftest.Resume())
 	tr := runDesign(t, Options{}, flatScopeWorld(t, 81), steps...)
 	if visitsOf(tr, "ScopeExtension") != 1 || visitsOf(tr, "CoverageRound") != 1 {
@@ -343,6 +353,7 @@ func TestScopeAcceptedExtensionSurvivesRestart(t *testing.T) {
 }
 
 func TestScopePersonNumberAndRejectedMinimum(t *testing.T) {
+	t.Parallel()
 	d := designHarness("")
 	w := flatScopeWorld(t, 81)
 	h := newHarness(t, d, skillsRootFor(t), w)
@@ -423,6 +434,7 @@ func TestScopePersonNumberAndRejectedMinimum(t *testing.T) {
 }
 
 func TestScopeSixEpicsWithLimitFourShowsFacts(t *testing.T) {
+	t.Parallel()
 	w := flatScopeWorld(t, 1)
 	rows := []map[string]any{{"id": "e1", "issue_type": "epic", "status": "open"}}
 	for i := 0; i < 5; i++ {
@@ -464,6 +476,7 @@ func TestScopeSixEpicsWithLimitFourShowsFacts(t *testing.T) {
 }
 
 func TestScopeExtensionAdmitsPendingLocalDesign(t *testing.T) {
+	t.Parallel()
 	w := flatScopeWorld(t, 1)
 	wftest.Set(w, bd.ListByLabel("sp:e1"), []bd.Issue{{ID: "e1", Type: "epic", Status: bd.Open}, {ID: "local", Parent: "e1", Type: "epic", Status: bd.Open, Labels: []string{"sp:e1", "sp:needs-design"}}})
 	wftest.WrapRead(w, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
@@ -490,6 +503,7 @@ func TestScopeExtensionAdmitsPendingLocalDesign(t *testing.T) {
 }
 
 func TestScopeLateDescentUsesSecondCoverageRound(t *testing.T) {
+	t.Parallel()
 	w := designWorld()
 	pending, introduced := false, false
 	wftest.OnApply(w, func(e wf.ExternalEffect) {
@@ -538,6 +552,7 @@ func TestScopeLateDescentUsesSecondCoverageRound(t *testing.T) {
 }
 
 func TestScopeUsageFailureStillWaitsForPerson(t *testing.T) {
+	t.Parallel()
 	w := flatScopeWorld(t, 81)
 	wftest.FailApply(w, "wf", "status_snapshot", "status unavailable")
 	wftest.WrapRead(w, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
@@ -580,6 +595,7 @@ func TestScopeUsageFailureStillWaitsForPerson(t *testing.T) {
 // whose declared size the run writes over it (guard-audit ruling 8: not a
 // person's hold); it never retries into DesignStopped.
 func TestScopeMalformedSizeGoesToTheSizeRepair(t *testing.T) {
+	t.Parallel()
 	for _, raw := range []string{`"{not json"`, `false`, `{"files":[""]}`} {
 		w := flatScopeWorld(t, 1)
 		tree := `[{"id":"e1","issue_type":"epic","status":"open"},{"id":"t1","parent":"e1","issue_type":"task","status":"open","metadata":{"sp_size":` + raw + `}}]`

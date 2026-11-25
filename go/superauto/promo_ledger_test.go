@@ -55,6 +55,7 @@ func ledgerBeforeRepair(t *testing.T, tr *wftest.Trace, w *wftest.World, repairS
 // A first-round root promotion review with issues reaches PromoRepair with
 // the ledger already holding its findings.
 func TestFirstPromotionRepairHasItsLedger(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	w := designWorld()
 	tr := runDesign(t, Options{Autonomous: true}, w, promoIssuesSteps()...)
@@ -66,6 +67,7 @@ func TestFirstPromotionRepairHasItsLedger(t *testing.T) {
 
 // The same at a local level: the first LocalRepair has its level's ledger.
 func TestFirstLocalPromotionRepairHasItsLedger(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	w := newGateWorld()
 	steps := append(localDesignSteps()[:2], wftest.SubmitAt("LocalPromoReview", promoOut{Status: promoIssues, Issues: []string{"child.1 lacks a criterion"}}))

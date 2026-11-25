@@ -12,6 +12,7 @@ import (
 )
 
 func TestEveryScriptHasCodes(t *testing.T) {
+	t.Parallel()
 	seen := map[string]bool{}
 	names := map[string]bool{}
 	codesByExit := map[string][]int{}
@@ -49,6 +50,7 @@ func TestEveryScriptHasCodes(t *testing.T) {
 
 // TestAlwaysScripts pins the always-0 scripts named by the spec.
 func TestAlwaysScripts(t *testing.T) {
+	t.Parallel()
 	always := map[string]bool{}
 	for _, s := range allScripts() {
 		if s.always {
@@ -68,6 +70,7 @@ func TestAlwaysScripts(t *testing.T) {
 // TestRegistryComplete fails when a Script var is declared in scripts.go but
 // missing from allScripts, so the registry cannot silently drift.
 func TestRegistryComplete(t *testing.T) {
+	t.Parallel()
 	f, err := parser.ParseFile(token.NewFileSet(), "scripts.go", nil, 0)
 	if err != nil {
 		t.Fatal(err)
@@ -104,6 +107,7 @@ type (
 )
 
 func TestInvokeRoutes(t *testing.T) {
+	t.Parallel()
 	d := wf.New("t")
 	c := Invoke[testCmd](d, StepBackCheck, "<record>")
 	ok := wf.NewTerminal[endOK](d, wf.Success)
@@ -124,6 +128,7 @@ func TestInvokeRoutes(t *testing.T) {
 // TestInvokeRegistersEnumOnce checks the per-Def cache: two calls of scripts
 // sharing an exit type reuse one Enum; another Def gets its own.
 func TestInvokeRegistersEnumOnce(t *testing.T) {
+	t.Parallel()
 	d := wf.New("a")
 	a := Invoke[testCmd](d, RunMarkerRegister)
 	b := Invoke[endOK](d, RunMarkerClear)
@@ -140,6 +145,7 @@ func TestInvokeRegistersEnumOnce(t *testing.T) {
 }
 
 func TestExitStrings(t *testing.T) {
+	t.Parallel()
 	if got := StepBackRejected.String(); got != "rejected" {
 		t.Errorf("StepBackRejected = %q", got)
 	}

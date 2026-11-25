@@ -2493,7 +2493,7 @@ async function main() {
   {
     const ids = ['bd-101', 'bd-102', 'bd-103']
     // all three implement at once; the first merge returns only once the third is queued
-    const canned = manyTaskCanned(ids, { 'merge:bd-101': async ctx => { await ctx.waitFor('review:bd-103'); await new Promise(r => setTimeout(r, 5)); return { id: 'bd-101', merged: true, mergeExit: 0, mergeHead: true, head: SHA('b'), mergeBase: SHA('a'), rebaseConflictFiles: 0 } } })
+    const canned = manyTaskCanned(ids, { 'merge:bd-101': async ctx => { await ctx.waitFor('review:bd-103'); for (let n = -1, idle = 0; idle < 10; idle = ctx.trace.length === n ? idle + 1 : 0, n = ctx.trace.length) await new Promise(r => setImmediate(r)); return { id: 'bd-101', merged: true, mergeExit: 0, mergeHead: true, head: SHA('b'), mergeBase: SHA('a'), rebaseConflictFiles: 0 } } })
     const out = await run({ args: liveArgs({ config: cfg({ concurrency: 8 }) }), canned })
     assertNoThrow(out)
     const det = extractLedgerLine(promptOf(out.trace, 'ledger-append:detector'))
@@ -4247,14 +4247,16 @@ async function main() {
 
   scenario('merge-lane priority: a queued task its stacked or bounced dependents wait on merges ahead of earlier-queued tasks')
   {
-    const pause = ms => new Promise(r => setTimeout(r, ms))
+    // quiesce: let the coordinator script run until it is idle (no new dispatch over ten
+    // event-loop turns), so whatever an answer unblocks has queued: a condition, not a timer.
+    const quiesce = async ctx => { for (let n = -1, idle = 0; idle < 10; idle = ctx.trace.length === n ? idle + 1 : 0, n = ctx.trace.length) await new Promise(r => setImmediate(r)) }
     const mergeOrder = out => out.trace.map(t => t.label).filter(l => /^merge:bd-\d+$/.test(l))
     // bd-101's merge holds the lane until bd-102, then bd-103, have queued and bd-104 is stacked on bd-103.
     const stackedCanned = () => graphCanned([{ id: 'bd-101' }, { id: 'bd-102' }, { id: 'bd-103' }, { id: 'bd-104', deps: ['bd-103'] }], {
       'bd-ready': [{ ids: ['bd-101', 'bd-102', 'bd-103'] }, { ids: [] }],
-      'review:bd-103': async ctx => { await ctx.waitFor('review:bd-102'); await pause(20); return { id: 'bd-103', status: 'CLEAN' } },
+      'review:bd-103': async ctx => { await ctx.waitFor('review:bd-102'); await quiesce(ctx); return { id: 'bd-103', status: 'CLEAN' } },
       'impl:bd-104': async ctx => { await ctx.waitFor('merge:bd-103'); return { id: 'bd-104', status: 'IMPLEMENTED', base: SHA('e'), files: [], head: SHA('c'), stacked: true } },
-      'merge:bd-101': async ctx => { await ctx.waitFor('impl:bd-104'); await pause(60); return { id: 'bd-101', merged: true, mergeExit: 0, mergeHead: true, head: SHA('b'), mergeBase: SHA('a') } },
+      'merge:bd-101': async ctx => { await ctx.waitFor('impl:bd-104'); await quiesce(ctx); return { id: 'bd-101', merged: true, mergeExit: 0, mergeHead: true, head: SHA('b'), mergeBase: SHA('a') } },
     })
     const out = await run({ args: liveArgs(), canned: stackedCanned() })
     assertNoThrow(out)
@@ -4266,10 +4268,10 @@ async function main() {
     // bd-104 bounced on a stack conflict between bd-103 and bd-105 and waits for both; bd-102 has no waiter.
     const bounced = graphCanned([{ id: 'bd-101' }, { id: 'bd-102' }, { id: 'bd-103' }, { id: 'bd-105' }, { id: 'bd-104', deps: ['bd-103', 'bd-105'] }], {
       'bd-ready': [{ ids: ['bd-101', 'bd-102', 'bd-103', 'bd-105'] }, { ids: [] }],
-      'review:bd-103': async ctx => { await ctx.waitFor('review:bd-102'); await pause(20); return { id: 'bd-103', status: 'CLEAN' } },
-      'review:bd-105': async ctx => { await ctx.waitFor('review:bd-103'); await pause(20); return { id: 'bd-105', status: 'CLEAN' } },
+      'review:bd-103': async ctx => { await ctx.waitFor('review:bd-102'); await quiesce(ctx); return { id: 'bd-103', status: 'CLEAN' } },
+      'review:bd-105': async ctx => { await ctx.waitFor('review:bd-103'); await quiesce(ctx); return { id: 'bd-105', status: 'CLEAN' } },
       'impl:bd-104': [{ id: 'bd-104', status: 'STACK_CONFLICT', finding: 'task-bd-103 and task-bd-105 both rewrite src/x.js' }, tick({ id: 'bd-104', status: 'IMPLEMENTED', base: SHA('a'), files: [], head: SHA('c') })],
-      'merge:bd-101': async ctx => { await ctx.waitFor('impl:bd-104'); await ctx.waitFor('review:bd-105'); await pause(60); return { id: 'bd-101', merged: true, mergeExit: 0, mergeHead: true, head: SHA('b'), mergeBase: SHA('a') } },
+      'merge:bd-101': async ctx => { await ctx.waitFor('impl:bd-104'); await ctx.waitFor('review:bd-105'); await quiesce(ctx); return { id: 'bd-101', merged: true, mergeExit: 0, mergeHead: true, head: SHA('b'), mergeBase: SHA('a') } },
     })
     const o2 = await run({ args: liveArgs(), canned: bounced })
     assertNoThrow(o2)
@@ -4280,8 +4282,8 @@ async function main() {
 
     // No waiters anywhere: completion order, as before.
     const fifo = await run({ args: liveArgs(), canned: graphCanned([{ id: 'bd-101' }, { id: 'bd-102' }, { id: 'bd-103' }], {
-      'review:bd-103': async ctx => { await ctx.waitFor('review:bd-102'); await pause(20); return { id: 'bd-103', status: 'CLEAN' } },
-      'merge:bd-101': async ctx => { await ctx.waitFor('review:bd-103'); await pause(60); return { id: 'bd-101', merged: true, mergeExit: 0, mergeHead: true, head: SHA('b'), mergeBase: SHA('a') } },
+      'review:bd-103': async ctx => { await ctx.waitFor('review:bd-102'); await quiesce(ctx); return { id: 'bd-103', status: 'CLEAN' } },
+      'merge:bd-101': async ctx => { await ctx.waitFor('review:bd-103'); await quiesce(ctx); return { id: 'bd-101', merged: true, mergeExit: 0, mergeHead: true, head: SHA('b'), mergeBase: SHA('a') } },
     }) })
     assertNoThrow(fifo)
     check(JSON.stringify(mergeOrder(fifo)) === '["merge:bd-101","merge:bd-102","merge:bd-103"]' && !fifo.logs.some(l => l.startsWith('merge lane:')), 'without waiters the lane stays first-come', JSON.stringify(mergeOrder(fifo)))

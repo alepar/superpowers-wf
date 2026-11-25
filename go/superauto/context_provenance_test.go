@@ -25,6 +25,7 @@ func unit(name, class, state, ctx string) map[string]string {
 }
 
 func TestReviewContextGaps(t *testing.T) {
+	t.Parallel()
 	doc := statusDoc(
 		unit("Code/Round/t1/Review#1", "super-code/Round/Review", "done", "fresh"),
 		unit("Code/Round/t2/Review#1", "super-code/Round/Review", "done", "unrecorded"),
@@ -60,6 +61,7 @@ func TestReviewContextGaps(t *testing.T) {
 }
 
 func TestContextGapsTextNeverReadsUnavailableAsClean(t *testing.T) {
+	t.Parallel()
 	for name, text := range map[string]string{
 		"empty":   contextGapsText("", nil),
 		"garbage": contextGapsText("{", nil),
@@ -76,6 +78,7 @@ func TestContextGapsTextNeverReadsUnavailableAsClean(t *testing.T) {
 // Every name in reviewClassStates is a served agent state; the list cannot
 // drift from the definitions it classifies.
 func TestReviewClassStatesAreServedStates(t *testing.T) {
+	t.Parallel()
 	seen := map[string]bool{}
 	var walk func(v wf.DefView)
 	walk = func(v wf.DefView) {
@@ -110,6 +113,7 @@ func renderedReport(t *testing.T, r *topRun) string {
 }
 
 func TestReportCarriesContextGaps(t *testing.T) {
+	t.Parallel()
 	status := func(r *topRun, doc string) {
 		wftest.Set(r.world, shell.Observe(shell.Run("cat", "/records/status.json").In(topWT)), shell.Result{Stdout: doc})
 	}
@@ -153,6 +157,7 @@ func reportInputsComputed(t *testing.T, tr *wftest.Trace) topReportInputs {
 // ContextSnapshot is true only when the status snapshot was read, and the
 // review-contexts gate row then names it; the suite row names the receipt.
 func TestReportGatesNameTheirWrittenFiles(t *testing.T) {
+	t.Parallel()
 	run := func(r *topRun) topReportInputs {
 		steps := append([]wftest.Step{designDone(), codeDrained()}, reportSteps()...)
 		tr := r.run(t, Options{Autonomous: true, SkipCodeRoast: true}, steps...)
@@ -196,6 +201,7 @@ var degradedReportLine = mdItem("Code/Round/t1/Implement#1: escalated: go test .
 // The super-auto report lists each degraded record of its status snapshot
 // under Friction (loud-failures D1).
 func TestSuperAutoReportCarriesFriction(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	wftest.Set(r.world, shell.Observe(shell.Run("cat", "/records/status.json").In(topWT)), shell.Result{Stdout: degradedStatusDoc()})
 	p := renderedReport(t, r)
@@ -207,6 +213,7 @@ func TestSuperAutoReportCarriesFriction(t *testing.T) {
 // A successor's report lists its predecessors' friction too, each line
 // prefixed with that run's id.
 func TestSuccessorReportCarriesPredecessorFriction(t *testing.T) {
+	t.Parallel()
 	pred, _ := json.Marshal(wf.RunStatus{Run: "r0", Degraded: []wf.DegradedData{{Unit: "Review#3", Kind: wf.DegradedEscalated, Cause: "git fetch: refused", Action: "refused"}}})
 	r := newTopRun(t)
 	wftest.Set(r.world, shell.Observe(shell.Run("cat", "/records/status.json").In(topWT)), shell.Result{Stdout: `{"Run":"r0.2","Predecessors":[` + string(pred) + `]}`})
@@ -219,6 +226,7 @@ func TestSuccessorReportCarriesPredecessorFriction(t *testing.T) {
 // standalone super-code one) lists every parked promotion finding, root and
 // local, in its rendered report.md.
 func TestSuperAutoReportListsParkedPromotionFindings(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	ledgers := "== " + promoLedgerPath + "\n## Review 6: parked\n- [parked] UNIQ-ROOT the sweep owns no file\n<!-- end: ## Review 6: parked -->\n\n" +
 		"== E1.2-" + promoLedgerPath + "\n## Review 1: repaired\n- [open] UNIQ-REPAIRED fixed\n<!-- end: ## Review 1: repaired -->\n\n## Review 3: parked\n- [parked] UNIQ-LOCAL lacks a criterion\n<!-- end: ## Review 3: parked -->\n\n"
@@ -246,6 +254,7 @@ func TestSuperAutoReportListsParkedPromotionFindings(t *testing.T) {
 // parked in records/parked.json under Needs your decision, with its count, and
 // leaves out one that was un-parked.
 func TestSuperAutoReportListsParkedBeads(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	parked := `[{"id":"E1.4","title":"UNIQ-PARKED wire the CLI","kind":"task-blocked","step":"Blocker","reason":"BLOCKED_CONFLICT: main.go","parked":true,"prior":"open"},` +
 		`{"id":"E1.5","title":"UNIQ-UNPARKED","kind":"task-stranded","step":"Blocker","reason":"behind E1.4","parked":false,"unparked":"direction given","prior":"open"}]`

@@ -25,6 +25,7 @@ func scopeShellEnv(t *testing.T, dir string) []string {
 }
 
 func TestDesignScopeHistoryReplayAfterLaterRecord(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	history := filepath.Join(dir, "history.jsonl")
 	for _, id := range []string{"tripwire/1", "r1/ORPHAN/task", "tripwire/1"} {
@@ -46,6 +47,7 @@ func TestDesignScopeHistoryReplayAfterLaterRecord(t *testing.T) {
 }
 
 func TestDesignTripwireFreezeGuardsNonemptyEpics(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	log := filepath.Join(dir, "updates")
 	stub := `#!/usr/bin/env bash
@@ -97,6 +99,7 @@ esac
 }
 
 func TestDesignCoverageScopeSourceOrderReplayAndRoundCap(t *testing.T) {
+	t.Parallel()
 	requests := []coverageScopeRequest{{Kind: "ORPHAN", Subject: "task", Evidence: "no goal", Proposal: "delete"}, {Kind: "GAP", Subject: "B7", Evidence: "row text", Proposal: "no safe task"}}
 	w := designWorld()
 	steps := designThroughCoverage()
@@ -129,6 +132,7 @@ func TestDesignCoverageScopeSourceOrderReplayAndRoundCap(t *testing.T) {
 }
 
 func TestDesignCoverageScopeHumanInputReread(t *testing.T) {
+	t.Parallel()
 	w := designWorld()
 	changed := false
 	wftest.OnApply(w, func(e wf.ExternalEffect) {
@@ -163,6 +167,7 @@ func TestDesignCoverageScopeHumanInputReread(t *testing.T) {
 }
 
 func TestDesignCoverageScopeInteractiveAndAutonomous(t *testing.T) {
+	t.Parallel()
 	for _, kind := range []string{"ORPHAN", "GAP"} {
 		t.Run(kind, func(t *testing.T) {
 			subject := "task"
@@ -245,6 +250,7 @@ func TestDesignCoverageScopeInteractiveAndAutonomous(t *testing.T) {
 }
 
 func TestDesignCoverageApplyRefusesOrphanProseAndAcceptsCorrection(t *testing.T) {
+	t.Parallel()
 	const badSubject = "R30 / r1h-l6e.10 - render.Grid.Line, render.Grid.Circle and render.Grid.Blend are delivered but consumed by no scene"
 	bad := coverageScopeRequest{Kind: "ORPHAN", Subject: badSubject, Evidence: "the render primitives have no consumers", Proposal: "delete the task"}
 	corrected := bad
@@ -285,6 +291,7 @@ func TestDesignCoverageApplyRefusesOrphanProseAndAcceptsCorrection(t *testing.T)
 }
 
 func TestDesignCoverageRequestsRejectInvalidAndDeduplicate(t *testing.T) {
+	t.Parallel()
 	r := coverageScopeRequest{Kind: "ORPHAN", Subject: "task", Evidence: "verified quote", Proposal: "delete"}
 	first, err := selectCoverageScope([]coverageScopeRequest{r, r}, 2, 0)
 	if err != nil || first.Identity != "r2/ORPHAN/task" {
@@ -309,6 +316,7 @@ func TestDesignCoverageRequestsRejectInvalidAndDeduplicate(t *testing.T) {
 }
 
 func TestDesignCoverageSnapshotIncludesDependencyOnlyEdits(t *testing.T) {
+	t.Parallel()
 	w := designWorld()
 	changed := false
 	wftest.OnApply(w, func(e wf.ExternalEffect) {
@@ -341,6 +349,7 @@ func TestDesignCoverageSnapshotIncludesDependencyOnlyEdits(t *testing.T) {
 }
 
 func TestDesignCoverageScopeGates(t *testing.T) {
+	t.Parallel()
 	for _, name := range []string{"CoverageOrphan", "CoverageGap"} {
 		if s := designState(t, name); s.Kind != "gate" {
 			t.Fatalf("%s is %s", name, s.Kind)
@@ -349,6 +358,7 @@ func TestDesignCoverageScopeGates(t *testing.T) {
 }
 
 func TestDescendCursorThresholds(t *testing.T) {
+	t.Parallel()
 	tree := []cursorIssue{epic("root", "", 0, 0, "sp:root"), epic("child", "root", 3, 1, "sp:root", "sp:needs-design")}
 	bin, data := cursorStubBD(t, "root", tree)
 	out, errb, code := runCursor(t, bin, data, "root", true, "root", "6", "20")
@@ -570,6 +580,7 @@ func scopeSnapshotMatches(snapshot, rawTree string) bool {
 // A persistence failure must be checked before the presented gate or the
 // decision consumer can run. Exit 42 is also measured above from a real writer.
 func TestDesignScopePersistenceFailureStopsConsumers(t *testing.T) {
+	t.Parallel()
 	for _, target := range []string{"checkpoint", "request", "tripwire-record", "coverage-record"} {
 		t.Run(target, func(t *testing.T) {
 			w := designWorld()
@@ -643,6 +654,7 @@ func pendingMarker(b map[string]any) { b["labels"] = []string{"sp:e1", "sp:needs
 // disposition is not refused for the wording of its ledger line (no ledger
 // exists here at all).
 func TestCoverageWritersAcceptedWithStrayMarkerAndFreeLedgerWording(t *testing.T) {
+	t.Parallel()
 	var tree []map[string]any
 	h, run := coverageWriterRun(t, &tree)
 	tree = []map[string]any{dumpBead("e1.9", "stray", pendingMarker)}
@@ -659,6 +671,7 @@ func TestCoverageWritersAcceptedWithStrayMarkerAndFreeLedgerWording(t *testing.T
 // refusal with what to write, a self-correcting marker beside them is not,
 // and the same hand-back is accepted once the beads are fixed.
 func TestCoverageWriterRefusedForMarkersTheCursorCannotCorrect(t *testing.T) {
+	t.Parallel()
 	var tree []map[string]any
 	h, run := coverageWriterRun(t, &tree)
 	noSize := func(b map[string]any) { delete(b["metadata"].(map[string]any), metaSize) }
@@ -700,6 +713,7 @@ func TestCoverageWriterRefusedForMarkersTheCursorCannotCorrect(t *testing.T) {
 // designed: the writer is given the command. A marked epic whose parent chain
 // does not reach the root is not the writer's: the cursor excludes it.
 func TestCoverageWriterRefusedForMarkedEpicsTheCursorCannotDesign(t *testing.T) {
+	t.Parallel()
 	var tree []map[string]any
 	h, run := coverageWriterRun(t, &tree)
 	epic := func(b map[string]any) { b["issue_type"] = "epic" }
@@ -723,6 +737,7 @@ func TestCoverageWriterRefusedForMarkedEpicsTheCursorCannotDesign(t *testing.T) 
 // Review F5a-4: a size that does not decode is listed per bead with its
 // command, every offender in one refusal, not as the first parse error only.
 func TestCoverageWriterListsEveryUndecodableSize(t *testing.T) {
+	t.Parallel()
 	var tree []map[string]any
 	h, run := coverageWriterRun(t, &tree)
 	badSize := func(b map[string]any) { b["metadata"].(map[string]any)[metaSize] = "{files:" }
@@ -740,6 +755,7 @@ func TestCoverageWriterListsEveryUndecodableSize(t *testing.T) {
 // tasks behind it are never selected: they are the writer's. While the run
 // still descends they are CursorRepair's and not listed.
 func TestCursorHoldListsMarkedTasksTheCursorWillNotReach(t *testing.T) {
+	t.Parallel()
 	needs := []string{"sp:r", "sp:needs-design"}
 	size := leafSizeForTest()
 	tree := gateTree{Root: "r", Beads: []gateBead{
@@ -766,6 +782,7 @@ func TestCursorHoldListsMarkedTasksTheCursorWillNotReach(t *testing.T) {
 // sp_depth 0 can never be designed and only a person gate is left. The
 // writer is given the depth to set.
 func TestCoverageWriterRefusedForMarkedEpicWithUnusableDepth(t *testing.T) {
+	t.Parallel()
 	var tree []map[string]any
 	h, run := coverageWriterRun(t, &tree)
 	epic := func(b map[string]any) { b["issue_type"] = "epic" }
@@ -791,6 +808,7 @@ func TestCoverageWriterRefusedForMarkedEpicWithUnusableDepth(t *testing.T) {
 // after a pending epic in the cursor's own order are never selected. A task
 // ordered before the epic is selected and corrected by CursorRepair.
 func TestCursorHoldFollowsTheCursorOrder(t *testing.T) {
+	t.Parallel()
 	row := func(id, typ string, order int) string {
 		return fmt.Sprintf(`{"id":%q,"title":%q,"parent":"r","issue_type":%q,"status":"open","labels":["sp:r","sp:needs-design"],"metadata":{"sp_order":"%d","sp_size":{"files":["a.go"],"criteria":1,"interfaces":[],"open_questions":[]}}}`, id, id, typ, order)
 	}

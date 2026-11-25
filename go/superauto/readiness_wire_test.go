@@ -30,6 +30,7 @@ func reasons(r FinalReview) string { return strings.Join(r.ReadyReasons, "; ") }
 // One test per ReadinessFacts field: each fact is filled from its producer's
 // receipt, and breaking only that receipt flips ready.
 func TestComputeReadinessFillsEveryFact(t *testing.T) {
+	t.Parallel()
 	base := ReadinessSources{Review: cleanReview(), Suite: greenSuite(), Collection: `{"complete":true,"missing":[]}`, ScopeRounds: "[]", FinishFollows: true}
 	if got := ComputeReadiness(base); !got.Ready || got.Acceptance.State != AcceptancePending {
 		t.Fatalf("all gates green: ready=%v acceptance=%q reasons=%q", got.Ready, got.Acceptance.State, reasons(got))
@@ -113,6 +114,7 @@ func TestComputeReadinessFillsEveryFact(t *testing.T) {
 // The suite fact is the latest receipt's measurement against the identity
 // observed now: green only when it passed and its after identity is current.
 func TestSuiteGreenFromTreeIdentity(t *testing.T) {
+	t.Parallel()
 	old, now := testIdentity("old"), testIdentity("new")
 	m := &SuiteMeasurement{Status: "pass", Exit: 0, Before: old, After: old}
 	stale := SuiteEvidence{Measurement: m, Current: now}
@@ -138,6 +140,7 @@ func TestSuiteGreenFromTreeIdentity(t *testing.T) {
 // receipt as the observations return it, including after resume: the same
 // observations read back the same receipt.
 func TestSuiteGreenFromReceiptObservation(t *testing.T) {
+	t.Parallel()
 	id := testIdentity("abc")
 	receipt := receiptOf(t, "ok\n"+measurementLine(t, SuiteMeasurement{Before: id, After: id, Command: "t", Status: "pass", Tip: "abc", DurationMs: 5}))
 	for _, phase := range []string{"first run", "after resume"} {
@@ -153,6 +156,7 @@ func TestSuiteGreenFromReceiptObservation(t *testing.T) {
 // Nothing the agent says reaches ready: its ready, reasons, acceptance and a
 // "ready" in its notes are overwritten or ignored.
 func TestAgentVerdictNeverReachesReady(t *testing.T) {
+	t.Parallel()
 	r := blockingReview()
 	r.Ready, r.ReadyReasons, r.Notes = true, []string{}, "ready"
 	r.Acceptance = ReviewAcceptance{State: "accepted", Reason: "agent says so"}
@@ -163,6 +167,7 @@ func TestAgentVerdictNeverReachesReady(t *testing.T) {
 }
 
 func TestExcludedFindingsDroppedBeforeReadiness(t *testing.T) {
+	t.Parallel()
 	r := cleanReview()
 	r.Findings = []ReviewFinding{
 		{Severity: SeverityBlocking, Path: "docs/superpowers/runs/demo/report.md", Title: "run record", Detail: "d"},
@@ -182,6 +187,7 @@ func TestExcludedFindingsDroppedBeforeReadiness(t *testing.T) {
 // report-status --collect --receipt, pinned in tests/super-auto/test-scripts.sh)
 // makes the run not ready, with a reason that names the cluster.
 func TestManifestClusterWithoutStateIsNotReady(t *testing.T) {
+	t.Parallel()
 	receipt := `{"complete":false,"missing":["beta: no valid state (dispatched or skipped required; skip is never inferred from absence)"]}`
 	got := ComputeReadiness(ReadinessSources{Review: cleanReview(), Suite: greenSuite(), Collection: receipt, FinishFollows: true})
 	if got.Ready || !strings.Contains(reasons(got), "beta: no valid state") {
@@ -202,6 +208,7 @@ func roastJSONOf(t *testing.T, r RoastReportResult) string {
 // scope record, run through Readiness, is judged by roast key against the
 // latest roast, and final-review-deferrals.json is untouched.
 func TestFixLoopRoundFeedsReadinessWithoutDeferral(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	r.fixRound([]ReportFinding{roastFinding("Blocking", "a.go:1")}, ScopeFilterResult{}, "",
 		bd.Issue{ID: "F1", Title: "fix-code-1: [Blocking] a.go:1"})
@@ -253,6 +260,7 @@ func TestFixLoopRoundFeedsReadinessWithoutDeferral(t *testing.T) {
 
 // A deferral is keyed FindingKey(path, title) of the review finding, nothing else.
 func TestDeferralIsKeyedByFindingKey(t *testing.T) {
+	t.Parallel()
 	review := blockingReview()
 	s := ReadinessSources{Review: review, Suite: greenSuite(), Collection: `{"complete":true,"missing":[]}`, ScopeRounds: "[]", FinishFollows: true}
 	s.Deferrals = `[{"key":"[Blocking] a.go","issue":"spw-9"}]`
@@ -284,6 +292,7 @@ func appliedStdin(t *testing.T, w *wftest.World, marker string) string {
 // review ready:true and acceptance pending, recorded at ReadinessPath, and the
 // finish menu still asks the human.
 func TestScriptedRunComputesReadyAndAcceptancePending(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	tr := r.run(t, Options{Autonomous: true, SkipCodeRoast: true}, append([]wftest.Step{designDone(), codeDrained()}, reportSteps()...)...)
 	if tr.Terminal() != "Done" {
@@ -304,6 +313,7 @@ func TestScriptedRunComputesReadyAndAcceptancePending(t *testing.T) {
 }
 
 func TestScriptedRunKeepsUnmetCoverageInReadiness(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	wftest.Set(r.world, shell.Observe(shell.Run("bash", "-c", reviewCoverageReadScript, "review-coverage", "/records/"+reviewCoverageDir)),
 		shell.Result{Stdout: `[{"id":"B2","status":"unmet","source":"amend-code-2.md","condition":"Windows TTY","behavior":"synchronous cancellation"}]` + "\n"})
@@ -316,6 +326,7 @@ func TestScriptedRunKeepsUnmetCoverageInReadiness(t *testing.T) {
 }
 
 func TestScriptedRunKeepsClosedTaskDecisionInReadiness(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	setTaskCoverageNotes(r.world, "E1", taskCoverageFixtureResult(t))
 	tr := r.run(t, Options{Autonomous: true, SkipCodeRoast: true},
@@ -328,6 +339,7 @@ func TestScriptedRunKeepsClosedTaskDecisionInReadiness(t *testing.T) {
 }
 
 func TestScriptedRunIgnoresClosedTaskDecisionFromForeignParent(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	foreign := taskCoverageFixture()
 	foreign.Parent = "OTHER"
@@ -342,6 +354,7 @@ func TestScriptedRunIgnoresClosedTaskDecisionFromForeignParent(t *testing.T) {
 }
 
 func TestScriptedRunIsNotReadyWhenTaskAncestryIsUnreadable(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	task := taskCoverageFixture()
 	task.Parent = "UNAVAILABLE"
@@ -359,6 +372,7 @@ func TestScriptedRunIsNotReadyWhenTaskAncestryIsUnreadable(t *testing.T) {
 // A blocking finding in the typed review makes the run not ready, whatever the
 // agent's notes claim.
 func TestScriptedRunWithBlockingFindingIsNotReady(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	code := drainedCodeResult()
 	review := blockingReview()
@@ -378,6 +392,7 @@ func TestScriptedRunWithBlockingFindingIsNotReady(t *testing.T) {
 // With ready:true and acceptance:pending the finish still stops at the
 // reserved menu: human acceptance is not skipped.
 func TestFinishMenuOffersAcceptanceWhenReadyAndPending(t *testing.T) {
+	t.Parallel()
 	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
 	w := finishWorld(assetsRoot)
@@ -392,6 +407,7 @@ func TestFinishMenuOffersAcceptanceWhenReadyAndPending(t *testing.T) {
 // The step validates its output as a FinalReviewSubmission: an agent reply with a missing
 // required field is refused, not accepted.
 func TestFinalRevRejectsInvalidReview(t *testing.T) {
+	t.Parallel()
 	bad := FinalReviewSubmission{Checks: []ReviewCheck{}}
 	if err := CheckFinalReview(bad); err == nil {
 		t.Fatal("a submission without findings passed the check")
@@ -428,6 +444,7 @@ func roastFileName(slug string, mode RoastMode, round int) string {
 // The newest code-roast round's typed result is the one printed; design-mode
 // results and older rounds are ignored. The names are the producer's.
 func TestLatestRoastScriptPrintsNewestCodeRound(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	for name, body := range map[string]string{
 		roastFileName("x", ModePR, 2):      "two",
@@ -454,6 +471,7 @@ func TestLatestRoastScriptPrintsNewestCodeRound(t *testing.T) {
 // confirms. A pattern that misses the file leaves the roast unreadable and the
 // scope gate closed.
 func TestRealNamedRoastFileFeedsReadinessThroughObservation(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	clean := roastJSONOf(t, roastResult("clean", []string{"converged"}))
 	for name, body := range map[string]string{
@@ -514,6 +532,7 @@ func convergedTestVerdicts(t *testing.T, tr *wftest.Trace) []topVerdict {
 // round, and readiness over it is not ready: below the cap at round 2 (after a
 // fix round with an in-scope key) and at round 1 (no scope rounds yet).
 func TestDegradedCodeRoastIsNeverReady(t *testing.T) {
+	t.Parallel()
 	inScope := `[{"round":1,"dispositions":[{"key":"[Blocking] a.go:1","disposition":"in-scope"}]}]`
 	for _, c := range []struct {
 		name        string
@@ -597,6 +616,7 @@ func finalReadiness(t *testing.T, r *topRun, tr *wftest.Trace) FinalReview {
 // and no scope round: readiness is still not ready, because a roast ran. A run
 // that skips the code roast has neither either, and stays ready.
 func TestEarlyDegradedCodeRoastIsNeverReady(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	tr := r.run(t, Options{Autonomous: true}, append([]wftest.Step{designDone(), codeDrained(), roastRound(Degraded, 0, "")}, reportSteps()...)...)
 	if got := finalReadiness(t, r, tr); got.Ready || !strings.Contains(reasons(got), "degraded") {

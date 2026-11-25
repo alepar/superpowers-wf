@@ -11,6 +11,7 @@ import (
 )
 
 func TestRuntimeEffectBindings(t *testing.T) {
+	t.Parallel()
 	t.Run("sweep tracker fields", func(t *testing.T) {
 		w := designWorld(bd.Issue{ID: "l1"}, bd.Issue{ID: "l2"})
 		runDesign(t, Options{Autonomous: true, SkipPlanRoast: true}, w, designThroughCoverage()...)

@@ -17,6 +17,7 @@ import (
 // lost is retried once, then recorded absent; the panel decides on the seats
 // that answered, and a lost seat never holds up the round.
 func TestPanelDecidesOnTheSeatsThatAnswered(t *testing.T) {
+	t.Parallel()
 	confirm := RoastSeatVote{Verdict: "CONFIRM", Severity: "Blocking", Evidence: "e"}
 	reject := RoastSeatVote{Verdict: "REJECT", Evidence: "e"}
 	for _, c := range []struct {
@@ -47,6 +48,7 @@ func TestPanelDecidesOnTheSeatsThatAnswered(t *testing.T) {
 // A lost seat or an absent panel is recorded but leaves the round's
 // coverage whole: the round can converge on the panels that decided.
 func TestLostSeatsDoNotHoldUpTheRound(t *testing.T) {
+	t.Parallel()
 	var cov RoastCoverage
 	tallyJudges(&cov, wf.MapResult[string, RoastPanelVerdict]{Items: map[string]wf.Instance[RoastPanelVerdict]{
 		"f1": {Result: RoastPanelVerdict{Finding: "f1", LostSeat: true}},                    // decided (rejected) on the seats that answered
@@ -62,6 +64,7 @@ func TestLostSeatsDoNotHoldUpTheRound(t *testing.T) {
 // one round judges at most the top N by severity (rank order kept inside a
 // severity), and the rest are reported unjudged as overflow.
 func TestJudgeSelectGatesBySeverityAndCaps(t *testing.T) {
+	t.Parallel()
 	var fs []RoastFinding
 	add := func(n int, sev string) {
 		for range n {

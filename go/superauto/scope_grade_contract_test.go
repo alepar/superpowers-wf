@@ -41,6 +41,7 @@ func scopeContractResult(packet ScopeGradePacket) ScopeGradeResult {
 }
 
 func TestPackScopeGradePreservesExactRequestAndBounds(t *testing.T) {
+	t.Parallel()
 	in := scopeContractInput()
 	packets, err := packScopeGrade(in)
 	if err != nil || len(packets) != 1 {
@@ -70,6 +71,7 @@ func TestPackScopeGradePreservesExactRequestAndBounds(t *testing.T) {
 }
 
 func TestScopeGradeRejectsUnresolvedProjectionAfterWorkflowInputRoundTrip(t *testing.T) {
+	t.Parallel()
 	in := scopeContractInput()
 	in.UnresolvedIDs = []string{"a-redacted-hunk"}
 	raw, err := json.Marshal(in)
@@ -87,6 +89,7 @@ func TestScopeGradeRejectsUnresolvedProjectionAfterWorkflowInputRoundTrip(t *tes
 }
 
 func TestPackScopeGradeNeverReturnsAPartialRoster(t *testing.T) {
+	t.Parallel()
 	in := ScopeGradeInput{Checkpoint: "repair", Head: "head", PersonRequest: "Bound the replacement."}
 	for i := range 97 {
 		id := fmt.Sprintf("op-%03d", i)
@@ -108,6 +111,7 @@ func TestPackScopeGradeNeverReturnsAPartialRoster(t *testing.T) {
 }
 
 func TestScopeGradeReceiptUsesProposedWorkPartition(t *testing.T) {
+	t.Parallel()
 	in := scopeContractInput()
 	packets, err := packScopeGrade(in)
 	if err != nil {
@@ -145,6 +149,7 @@ func TestScopeGradeReceiptUsesProposedWorkPartition(t *testing.T) {
 }
 
 func TestScopeGradeRedirectRequiresAReplacedProposedOperation(t *testing.T) {
+	t.Parallel()
 	in := scopeContractInput()
 	packets, err := packScopeGrade(in)
 	if err != nil {
@@ -178,6 +183,7 @@ func TestScopeGradeRedirectRequiresAReplacedProposedOperation(t *testing.T) {
 }
 
 func TestScopeGradeMergesDeferredConsumerWithCrossUnitReplacement(t *testing.T) {
+	t.Parallel()
 	in := ScopeGradeInput{Checkpoint: "repair", Head: "head", PersonRequest: "Keep the work that can run."}
 	for i := range 13 {
 		id := fmt.Sprintf("op-%02d", i)
@@ -242,6 +248,7 @@ func TestScopeGradeMergesDeferredConsumerWithCrossUnitReplacement(t *testing.T) 
 }
 
 func TestScopeGradeRejectsMalformedResults(t *testing.T) {
+	t.Parallel()
 	in := scopeContractInput()
 	packets, err := packScopeGrade(in)
 	if err != nil {
@@ -288,6 +295,7 @@ func TestScopeGradeRejectsMalformedResults(t *testing.T) {
 }
 
 func TestScopeGradeChecksDependencyClosureAcrossMechanisms(t *testing.T) {
+	t.Parallel()
 	in := scopeContractInput()
 	in.Next[0].BlockedBy = []string{"stall"}
 	packets, err := packScopeGrade(in)
@@ -310,6 +318,7 @@ func TestScopeGradeChecksDependencyClosureAcrossMechanisms(t *testing.T) {
 }
 
 func TestScopeGraderPromptGroundsUnindexedOutcomes(t *testing.T) {
+	t.Parallel()
 	prompt, err := os.ReadFile("../../skills/super-auto/scope-grader-prompt.md")
 	if err != nil {
 		t.Fatal(err)
@@ -330,6 +339,7 @@ func TestScopeGraderPromptGroundsUnindexedOutcomes(t *testing.T) {
 }
 
 func TestScopeGraderRecordedReplay(t *testing.T) {
+	t.Parallel()
 	type entry struct {
 		Version, Case, Model, Packet, Response, PacketSHA256, InputSHA256, OriginalRequestSHA256 string
 	}
@@ -446,6 +456,7 @@ func containsScopeID(ids []string, id string) bool {
 }
 
 func TestScopeGraderRecordedV3DecisionsThroughRuntimeContract(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, head, specPath, checkRow string
 	}{

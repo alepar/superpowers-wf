@@ -48,6 +48,7 @@ var roastSteps = map[string]string{
 }
 
 func TestRoastLintsAndRenders(t *testing.T) {
+	t.Parallel()
 	d := Roast().Def()
 	if d.Name() != "super-roast" {
 		t.Errorf("name %q", d.Name())
@@ -64,6 +65,7 @@ func TestRoastLintsAndRenders(t *testing.T) {
 }
 
 func TestRoastBothModes(t *testing.T) {
+	t.Parallel()
 	var pre wf.StateView
 	for _, s := range wf.Inspect(Roast().Def()).States {
 		if s.Name == "RoastPreFlight" {
@@ -89,6 +91,7 @@ func TestRoastBothModes(t *testing.T) {
 }
 
 func TestRoastStepsNamed(t *testing.T) {
+	t.Parallel()
 	states := map[string]bool{}
 	for _, s := range wf.Inspect(Roast().Def()).States {
 		states[s.Name] = true
@@ -113,6 +116,7 @@ func TestRoastStepsNamed(t *testing.T) {
 }
 
 func TestRoastScriptsViaCases(t *testing.T) {
+	t.Parallel()
 	n := 0
 	for _, s := range wf.Inspect(Roast().Def()).States {
 		if s.Kind == "command" {
@@ -128,6 +132,7 @@ func TestRoastScriptsViaCases(t *testing.T) {
 }
 
 func TestRoastConvergedRule(t *testing.T) {
+	t.Parallel()
 	ok := RoastCoverage{ReadinessComplete: true}
 	cases := []struct {
 		name     string
@@ -181,6 +186,7 @@ func openRound(n int) ([]RoastFinding, wf.MapResult[string, RoastPanelVerdict]) 
 // (openConfirmed 2). The verdict was capped and the code loop stepped back;
 // convergence is tested before the cap, and a clean round converges.
 func TestRoastCleanFinalRoundAtTheCapConverges(t *testing.T) {
+	t.Parallel()
 	cov := RoastCoverage{ReadinessComplete: true, RejectedFindings: 1, UnjudgedFindings: 2, OpenConfirmed: 2}
 	if v := roastVerdict(RoastInput{Iteration: 3, Cap: 3}, false, cov); v != Converged {
 		t.Errorf("clean round 3 of 3: verdict %v, want converged", v)
@@ -205,6 +211,7 @@ func TestRoastCleanFinalRoundAtTheCapConverges(t *testing.T) {
 // bl-sonnet's journal (RoastCode#3, cap 3), recomputed under the current rule,
 // now converges where the run went capped at seq 7890.
 func TestBlSonnetRoastCode3Converges(t *testing.T) {
+	t.Parallel()
 	const recorded = `{"blocking":0,"confirmedFindings":0,"converged":false,"lowCoverage":false,"notVerifiedCount":0,"openConfirmed":2,"overflowedFindings":0,"panelCapped":false,"qualifiers":null,"readinessComplete":true,"rejectedFindings":1,"unjudgedFindings":2}`
 	var cov RoastCoverage
 	if err := json.Unmarshal([]byte(recorded), &cov); err != nil {
@@ -221,6 +228,7 @@ func TestBlSonnetRoastCode3Converges(t *testing.T) {
 // read only cov.Blocking and stamped it converged, so design routed past the
 // fix step; the open-confirmed set now holds it open.
 func TestRoastRoundTwoWithOpenConfirmedDoesNotConverge(t *testing.T) {
+	t.Parallel()
 	items, j := openRound(9)
 	cov := RoastCoverage{ReadinessComplete: true}
 	tallyJudges(&cov, j)
@@ -380,6 +388,7 @@ func TestRoastFixedFindingAcrossRounds(t *testing.T) {
 }
 
 func TestOpenConfirmedLeavesWhenAppliedOrDeferred(t *testing.T) {
+	t.Parallel()
 	fs := []ReportFinding{
 		{Severity: "Should-fix", Location: "a.go:1", Claim: "applied"},
 		{Severity: "Should-fix", Location: "b.go:2", Claim: "deferred"},
@@ -417,6 +426,7 @@ func TestOpenConfirmedLeavesWhenAppliedOrDeferred(t *testing.T) {
 }
 
 func TestSeatVotesLost(t *testing.T) {
+	t.Parallel()
 	mk := func(ins ...wf.Instance[RoastSeatVote]) wf.MapResult[string, RoastSeatVote] {
 		m := map[string]wf.Instance[RoastSeatVote]{}
 		for i, in := range ins {
@@ -437,6 +447,7 @@ func TestSeatVotesLost(t *testing.T) {
 }
 
 func TestTallyJudges(t *testing.T) {
+	t.Parallel()
 	j := wf.MapResult[string, RoastPanelVerdict]{Items: map[string]wf.Instance[RoastPanelVerdict]{
 		"a": {Result: RoastPanelVerdict{Confirmed: true}, Class: wf.Accepted},
 		"b": {Result: RoastPanelVerdict{NotVerified: true}, Class: wf.Accepted},
@@ -972,6 +983,7 @@ func writeFindings(t *testing.T, dir, stdin string) {
 // files: the findings of an earlier run do not outlive it. Files that are not
 // f*.json are not the writer's to remove.
 func TestRoastWriterRemovesStaleFindings(t *testing.T) {
+	t.Parallel()
 	dir := filepath.Join(t.TempDir(), "findings")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
@@ -1642,6 +1654,7 @@ func TestRoastDedupeGroupsAreChecked(t *testing.T) {
 }
 
 func TestMergeGroups(t *testing.T) {
+	t.Parallel()
 	raw := pooledFindings(nil, wf.MapResult[string, RoastScoutResult]{Items: map[string]wf.Instance[RoastScoutResult]{
 		"x": {Result: RoastScoutResult{Findings: []RoastScoutFinding{sfA, sfB, sfC, sfD}}},
 	}})
@@ -1783,6 +1796,7 @@ func TestRoastDesignNotConverged(t *testing.T) {
 // TestNoStubYieldInRoast scans roast.go for the shapes the stubs had: a
 // function literal that only returns a zero composite literal, or only nil.
 func TestNoStubYieldInRoast(t *testing.T) {
+	t.Parallel()
 	fset := token.NewFileSet()
 	f, err := parser.ParseFile(fset, "roast.go", nil, 0)
 	if err != nil {
@@ -1817,6 +1831,7 @@ func TestNoStubYieldInRoast(t *testing.T) {
 }
 
 func TestRoastRenderShowsDispatchAndOneOf(t *testing.T) {
+	t.Parallel()
 	out := Roast().Def().Render()
 	for _, want := range []string{"dispatch: tier=standard", "dispatch: tier=strong", "dispatch: tier=top", "dispatch: tier=light",
 		"prompt: one of ", "(by item)", "#/prompts/scouts/correctness", "#/prompts/seats/refute", "#/prompts/reporter"} {
@@ -1844,6 +1859,7 @@ func prEvidence(a RoastAssembled, sel RoastSelection, selErr error) roastEvidenc
 }
 
 func TestReadinessOfTable(t *testing.T) {
+	t.Parallel()
 	asm := RoastAssembled{Fits: "yes"}
 	sel := RoastSelection{Status: "complete", Base: rdBase, Head: rdHead}
 	complete := RoastReadiness{Coverage: "complete", Provenance: "available",
@@ -2183,6 +2199,7 @@ func TestRoastConvergesOnRound2(t *testing.T) {
 // The stub assemble-args writes the real reviewReadiness shape, from the flag
 // or its unknown default.
 func TestStubAssembleArgsWritesRealReadinessShape(t *testing.T) {
+	t.Parallel()
 	// Executable stub scripts live in the evals fixture, a sibling directory
 	// of this package.
 	script := filepath.Join("..", "evals", "testdata", "skills", "super-roast", "scripts", "assemble-args")
@@ -2394,6 +2411,7 @@ func standaloneEvidence(touched []string, touchedErr string) roastEvidence {
 }
 
 func TestStandaloneReadiness(t *testing.T) {
+	t.Parallel()
 	unavail := func(why string) RoastReadiness {
 		return RoastReadiness{Coverage: "unknown", Provenance: "unavailable", Basis: "standalone pr b..h: " + why}
 	}
@@ -2610,6 +2628,7 @@ func TestRoastDegradedResultNamesOnlyAWrittenReport(t *testing.T) {
 // A redesign cycle settles the carried findings once; the next round keeps its
 // own findings, and the stamp stops a second reset.
 func TestDispositionResetForRedesign(t *testing.T) {
+	t.Parallel()
 	f := ReportFinding{Severity: "HIGH", Location: "a.go:1", Claim: "c", Evidence: "e"}
 	carried := FindingDisposition{Confirmed: []ReportFinding{f}, Applied: []string{"x"}}
 	if got := carried.resetForRedesign(0); len(got.Confirmed) != 1 {
@@ -2628,15 +2647,15 @@ func TestDispositionResetForRedesign(t *testing.T) {
 	}
 }
 
-// pinClaudeHarness sets the harness markers explicitly: CLAUDECODE on, the
-// other two off, whatever session launched the test.
+// pinClaudeHarness checks the harness markers TestMain pins: CLAUDECODE on,
+// the other two off, whatever session launched the test.
 func pinClaudeHarness(t *testing.T) {
 	t.Helper()
 	for _, k := range harnessMarkers {
-		t.Setenv(k, "")
-		os.Unsetenv(k)
+		if want := map[bool]string{true: "1"}[k == "CLAUDECODE"]; os.Getenv(k) != want {
+			t.Fatalf("harness marker %s = %q, want %q (TestMain pins them)", k, os.Getenv(k), want)
+		}
 	}
-	t.Setenv("CLAUDECODE", "1")
 }
 
 // roastHeader runs one round and returns the rendered report markdown.
@@ -2858,6 +2877,7 @@ func TestRoastJudgeFilterDeltaKeepsAppliedAndUnresolvedLocations(t *testing.T) {
 }
 
 func TestRoastJudgeFilterPure(t *testing.T) {
+	t.Parallel()
 	l := filterLedger(t, [][2]string{{"Beta", "open"}, {"Beta", "deferred"}}, map[string]func(LedgerEntry) (LedgerEntry, error){"deferred": deferEntry})
 	gs := []RoastFinding{{Location: "Beta", Claim: "open"}, {Location: "Beta", Claim: "deferred"}, {Location: "Beta", Claim: "unseen"}}
 	kept, n := judgeFilter(gs, l, filterSpec, nil)

@@ -90,6 +90,7 @@ esac
 }
 
 func TestTaskCoverageReadFollowsUnlabelledParentsAndRejectsForeignTasks(t *testing.T) {
+	t.Parallel()
 	raw, err := taskCoverageResult(taskCoverageFixtureResult(t))
 	if err != nil || !strings.Contains(raw, "task spw-15 coverage-decision note") || strings.Contains(raw, "foreign-task") {
 		t.Fatalf("coverage = %s (%v)", raw, err)
@@ -97,6 +98,7 @@ func TestTaskCoverageReadFollowsUnlabelledParentsAndRejectsForeignTasks(t *testi
 }
 
 func TestTaskCoverageNotesAreKnownUnmet(t *testing.T) {
+	t.Parallel()
 	raw, err := taskCoverageJSON([]bd.Issue{taskCoverageFixture(), {ID: "other", Description: "Example mentions coverage-decision: in prose"}})
 	if err != nil {
 		t.Fatal(err)
@@ -118,6 +120,7 @@ func TestTaskCoverageNotesAreKnownUnmet(t *testing.T) {
 }
 
 func TestAmendedCoverage(t *testing.T) {
+	t.Parallel()
 	record := `summary:
 - B9: unmet — not a coverage row
 requirements:
@@ -151,6 +154,7 @@ work:
 }
 
 func TestCoverageDispositionReadiness(t *testing.T) {
+	t.Parallel()
 	src := ReadinessSources{Review: cleanReview(), Suite: greenSuite(), NoCollection: true}
 	entries := []coverageDisposition{
 		{ID: "B2", Status: "unmet", Source: "amend-code-2.md", Condition: "Windows native terminal", Behavior: "cancellation can wait for input"},
@@ -174,6 +178,7 @@ func TestCoverageDispositionReadiness(t *testing.T) {
 }
 
 func TestReviewCoveragePromptBoundaries(t *testing.T) {
+	t.Parallel()
 	for path, required := range map[string][]string{
 		"super-roast/judge-seat-prompts.md": {"{{COVERAGE_DISPOSITIONS}}", "cite its ID and source", "no host", "remaining guarantees"},
 		"super-code/final-review-prompt.md": {"[COVERAGE_DISPOSITIONS]", "cite its ID and source", "no host", "remaining guarantees", "readiness"},
@@ -192,6 +197,7 @@ func TestReviewCoveragePromptBoundaries(t *testing.T) {
 }
 
 func TestAmendPublishesOnlyValidatedCoverage(t *testing.T) {
+	t.Parallel()
 	for _, exit := range []AmendExit{AmendOK, AmendRejected, AmendBadInput, 9} {
 		t.Run(exit.String(), func(t *testing.T) {
 			w := redesignWorld()
@@ -228,6 +234,7 @@ func TestAmendPublishesOnlyValidatedCoverage(t *testing.T) {
 }
 
 func TestAmendPublishesChangedAfterPersonAnswer(t *testing.T) {
+	t.Parallel()
 	t.Run("accept", func(t *testing.T) { testAmendCoverageAnswer(t, "accept", "changed") })
 	t.Run("keep unmet", func(t *testing.T) { testAmendCoverageAnswer(t, "keep-unmet", "unmet") })
 }
@@ -304,6 +311,7 @@ func testAmendCoverageAnswer(t *testing.T, answer, status string) {
 }
 
 func TestAmendCoverageRequiresMatchingSpecCommit(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	commit := func(message string) {
 		t.Helper()

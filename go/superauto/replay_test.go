@@ -54,6 +54,7 @@ func keptJournal(t *testing.T, name string) []wf.JournalRecord {
 // decomposition; its original promotion answer is independently refused by the
 // production promotion contract, with the original journal unchanged.
 func TestReplayH3RefusesLegacyPromotion(t *testing.T) {
+	t.Parallel()
 	journal := keptJournal(t, "h3-auto-hermes")
 	requireKeptLegacyPromotionRefused(t, journal)
 	rep, err := wf.ReplayWith(journal, Definition(), "", wf.ReplayOptions{Observe: observeFirst(recordedGateTreeReads(journal), noCarriedRounds), SameKey: true})
@@ -169,6 +170,7 @@ func observeFirst(fs ...func(wf.ObservationDesc) (json.RawMessage, bool)) func(w
 // contract, while full replay stops at the new launch source transport. The journal
 // stays unchanged. Check the original SweepWire leaf set separately.
 func TestReplayH3cRefusesLegacyPromotion(t *testing.T) {
+	t.Parallel()
 	journal := keptJournal(t, "h3c-auto-hermes")
 	requireKeptLegacyPromotionRefused(t, journal)
 	bare, err := wf.Replay(journal, Definition(), "")

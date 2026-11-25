@@ -46,6 +46,7 @@ func gapLedgers(t *testing.T, dir string) string {
 // line, and Drained ends partial with a report.md whose verdict is not
 // ready and names the gap. The same run with no ledger ends a success.
 func TestStandaloneCodeOverADesignGapEndsPartial(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	const want = "PromoReview could not act"
 	for _, tc := range []struct {
@@ -186,6 +187,7 @@ func stepBackToRedesign() StepBackResult {
 // ledger the real script wrote, the real report-status reads not ready, and
 // a super-auto run over a design that ended ready ends partial.
 func TestRedesignAfterAGapKeepsItAndEndsNotReady(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	type Started struct{} // the redesign designer's marker name
 	const want = "PromoReview could not act"
@@ -297,6 +299,7 @@ type (
 // the first one's. (It was: both headings read "Graph gate at BeadsFiled
 // (1)", and the ledger kept only the first cycle's line.)
 func TestRedesignCyclesEachKeepTheirGap(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	d := wf.New("two-cycle-harness")
 	opts := wf.Options[Options](d)
@@ -371,6 +374,7 @@ func cycleEnding() wf.Child[RedesignInput, RedesignResult] {
 // ends at: readiness and the report read the ledgers the design left, with
 // the real status line over them.
 func TestCodeLoopRedesignOverADesignGapEndsPartial(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	const want = "PromoReview could not act"
 	dir := t.TempDir()

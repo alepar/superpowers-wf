@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -37,9 +38,6 @@ var (
 	binPath   string
 	buildErr  error
 	scratch   string // holds the binary
-	envOnce   sync.Once
-	envErr    error
-	goCache   string // the real go build cache, read before any test pins HOME
 )
 
 func TestMain(m *testing.M) {
@@ -47,10 +45,20 @@ func TestMain(m *testing.M) {
 	for _, k := range []string{"CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CODEX_THREAD_ID"} {
 		os.Unsetenv(k)
 	}
+	// The isolation keeps the real go build and module caches.
+	root, err := evalenv.IsolateProcess()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "cmd/super tests: isolating the process environment:", err)
+		os.Exit(1)
+	}
 	code := m.Run()
+	for _, dir := range processCleanup {
+		os.RemoveAll(dir)
+	}
 	if scratch != "" {
 		os.RemoveAll(scratch)
 	}
+	evalenv.RemoveRoot(root)
 	os.Exit(code)
 }
 
@@ -66,10 +74,10 @@ func scratchDir() string {
 
 // setup fails without git, bd or go (a runner missing them would otherwise
 // report green with the whole file skipped) unless
-// SUPER_SMOKE_ALLOW_MISSING_TOOLS=1 opts out, builds ./super once and isolates the
-// process environment for this test (evalenv.Isolate: temp HOME, pinned git
+// SUPER_SMOKE_ALLOW_MISSING_TOOLS=1 opts out, and builds ./super once. The
+// process environment is already isolated (TestMain: temp HOME, pinned git
 // identity, a gh that always fails so nothing reaches the network) with the
-// real go build cache, so each run does not rebuild the standard library.
+// real go build cache.
 func setup(t *testing.T) string {
 	t.Helper()
 	if testing.Short() {
@@ -92,15 +100,6 @@ func setup(t *testing.T) string {
 	if buildErr != nil {
 		t.Fatal(buildErr)
 	}
-	envOnce.Do(func() {
-		out, err := exec.Command("go", "env", "GOCACHE").Output()
-		goCache, envErr = strings.TrimSpace(string(out)), err
-	})
-	if envErr != nil {
-		t.Fatal(envErr)
-	}
-	evalenv.Isolate(t)
-	t.Setenv("GOCACHE", goCache)
 	return binPath
 }
 
@@ -145,7 +144,7 @@ func suiteScript(marks, stateDir string) string {
 		"echo end; } >> " + seen + "\n" +
 		"echo start >> " + filepath.Join(marks, "suite-runs") + "\n" +
 		"touch " + filepath.Join(marks, "suite-running") + "\n" +
-		"while [ -e " + filepath.Join(marks, "hold") + " ]; do sleep 0.1; done\n" +
+		"while [ -e " + filepath.Join(marks, "hold") + " ]; do sleep 0.02; done\n" +
 		"exec go test ./...\n"
 }
 
@@ -157,7 +156,12 @@ const attendedOverride = "option:attended"
 // suite-command param is a script the test can hold.
 func prepare(t *testing.T, bin string, overrides ...map[string]string) *smoke {
 	t.Helper()
-	root := t.TempDir()
+	return prepareIn(t, t.TempDir(), bin, overrides...)
+}
+
+// prepareIn is prepare under root.
+func prepareIn(t *testing.T, root, bin string, overrides ...map[string]string) *smoke {
+	t.Helper()
 	s := &smoke{t: t, bin: bin, dir: filepath.Join(root, "repo"), stateDir: filepath.Join(root, "state"), marks: filepath.Join(root, "marks")}
 	for _, d := range []string{s.dir, s.stateDir, s.marks} {
 		if err := os.MkdirAll(d, 0o755); err != nil {
@@ -270,16 +274,13 @@ func (s *smoke) status() wf.RunStatus {
 
 func (s *smoke) journal() []wf.JournalRecord {
 	s.t.Helper()
+	var recs []wf.JournalRecord
 	var err error
-	for range 5 {
-		var recs []wf.JournalRecord
-		if recs, err = verify.ReadJournal(s.stateDir, s.run); err == nil {
-			return recs
-		}
-		time.Sleep(50 * time.Millisecond)
+	// A read can race a record being appended: retry until it parses.
+	if !poll(time.Second, func() bool { recs, err = verify.ReadJournal(s.stateDir, s.run); return err == nil }) {
+		s.t.Fatalf("reading the journal: still unreadable after 1s: %v", err)
 	}
-	s.t.Fatalf("reading the journal: %v", err)
-	return nil
+	return recs
 }
 
 // inputsOf are the Inputs of the instruction a unit was handed out for, read
@@ -326,6 +327,7 @@ type coordinator struct {
 	rounds    atomic.Int32
 	agents    atomic.Int32
 	table     oracle.Table
+	kick      chan struct{} // a subagent finished: the loop has something to hand out
 	wg        sync.WaitGroup
 	live      sync.WaitGroup  // subagents claimed under another session
 	results   chan doneResult // every done a subagent sent
@@ -341,7 +343,58 @@ type doneResult struct {
 }
 
 func newCoordinator(s *smoke, session, harness string) *coordinator {
-	return &coordinator{s: s, session: session, harness: harness, cap: 6, table: oracle.TinyCalc(tinycalc.Expectation), results: make(chan doneResult, 256)}
+	return &coordinator{s: s, session: session, harness: harness, cap: 6, table: oracle.TinyCalc(tinycalc.Expectation), results: make(chan doneResult, 256), kick: make(chan struct{}, 1)}
+}
+
+// pollEvery is the interval of every condition poll in these tests: often
+// enough not to waste wall-clock time, sparse enough not to burn CPU.
+const pollEvery = 20 * time.Millisecond
+
+// poll checks cond every pollEvery until it holds (true) or timeout passes
+// (false, after one last check).
+func poll(timeout time.Duration, cond func() bool) bool {
+	deadline := time.Now().Add(timeout)
+	for !cond() {
+		if time.Now().After(deadline) {
+			return cond()
+		}
+		time.Sleep(pollEvery)
+	}
+	return true
+}
+
+// runActivity is a cheap fingerprint of the run's progress: the journal's
+// size and the number of files under its effects directory, where a detached
+// effect writes its result.
+func (s *smoke) runActivity() string {
+	dir := filepath.Join(s.stateDir, "runs", string(s.run))
+	var size int64
+	if fi, err := os.Stat(filepath.Join(dir, "journal.jsonl")); err == nil {
+		size = fi.Size()
+	}
+	effects, _ := os.ReadDir(filepath.Join(dir, "effects"))
+	return fmt.Sprint(size, len(effects))
+}
+
+// idle waits, at most max, for something the loop can act on: a subagent
+// finished (kick), the journal grew or a detached effect wrote its result.
+func (c *coordinator) idle(ctx context.Context, max time.Duration) {
+	before := c.s.runActivity()
+	deadline := time.Now().Add(max)
+	tick := time.NewTicker(pollEvery)
+	defer tick.Stop()
+	for time.Now().Before(deadline) {
+		select {
+		case <-ctx.Done():
+			return
+		case <-c.kick:
+			return
+		case <-tick.C:
+			if c.s.runActivity() != before {
+				return
+			}
+		}
+	}
 }
 
 func (c *coordinator) claimed() []string {
@@ -414,7 +467,7 @@ func (c *coordinator) loop(ctx context.Context) bool {
 				did = true
 			case wf.InstructionWait:
 				c.waits.Add(1)
-				time.Sleep(min(time.Duration(in.RetryAfterSeconds)*time.Second, time.Second))
+				c.idle(ctx, min(time.Duration(in.RetryAfterSeconds)*time.Second, time.Second))
 			default:
 				s.t.Errorf("coordinator %s: unexpected %s instruction at %s", c.session, in.Kind, in.State)
 				return false
@@ -427,7 +480,7 @@ func (c *coordinator) loop(ctx context.Context) bool {
 			return true
 		}
 		if !did {
-			time.Sleep(150 * time.Millisecond)
+			c.idle(ctx, 150*time.Millisecond)
 		}
 	}
 	return false
@@ -578,6 +631,10 @@ func (c *coordinator) subagent(ctx context.Context, in wf.Instruction, r role, t
 	o, code := s.wfCLI("done", "--claim", handedClaim(s.t, in))
 	if r.session == "" {
 		c.running.Add(-1)
+	}
+	select {
+	case c.kick <- struct{}{}:
+	default:
 	}
 	if code != 0 && r.release == nil {
 		s.fail("wf done %s: exit %d: %s", in.Name, code, o)
@@ -798,32 +855,84 @@ func (s *smoke) checkHandbackPointer() {
 
 var (
 	baseOnce sync.Once
-	baseline facts
+	baseline *baseRun
 )
 
-// uninterrupted is the reference: the same run driven to the end by one
-// coordinator that is never killed.
-func uninterrupted(t *testing.T, bin string) facts {
+// baseRun is the reference run every whole-run test compares with or reads:
+// one coordinator drives it to the end and is never killed. Its files live
+// under the process scratch directory, not one test's TempDir, so every test
+// that reads it may outlive the test that happened to start it.
+type baseRun struct {
+	facts     facts
+	records   []wf.JournalRecord
+	first     string // the driver that started the run
+	installed bool   // a workspace binary existed right after the start
+	s         *smoke
+}
+
+// smoke is the base run's files and run id, for test t.
+func (b *baseRun) smoke(t *testing.T) *smoke {
+	return &smoke{t: t, bin: b.s.bin, dir: b.s.dir, stateDir: b.s.stateDir, marks: b.s.marks, assets: b.s.assets, run: b.s.run, runArgs: b.s.runArgs}
+}
+
+// uninterrupted is the reference run, made once per test binary: the
+// tinycalc run started by one driver copy, resumed before any unit by a
+// fresh process at another path (the relocated measurement driver), and
+// driven to the end by one coordinator.
+func uninterrupted(t *testing.T, bin string) *baseRun {
 	t.Helper()
 	baseOnce.Do(func() {
-		s := prepare(t, bin)
+		first, second, dir, err := makeMeasurementDrivers(bin)
+		if dir != "" {
+			processCleanup = append(processCleanup, dir)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		root, err := os.MkdirTemp(scratchDir(), "baseline-")
+		if err != nil {
+			t.Fatal(err)
+		}
+		s := prepareIn(t, root, first)
+		_, statErr := os.Stat(filepath.Join(s.dir, ".superpowers/bin/super"))
+		installed := !os.IsNotExist(statErr)
+		// A fresh process at a different path reconstructs the same definition.
+		// Its newly derived executable must not replace the original persisted path.
+		s.bin = second
+		out, code := s.cli("run", "--state-dir", s.stateDir, "--workspace", s.dir,
+			"--param", "slug=tinycalc", "--param", "goal=measure", "--param", "suite-command=true")
+		if code != 0 || strings.TrimSpace(out) != string(s.run) {
+			t.Fatalf("relocated resume: %d %s", code, out)
+		}
 		s.finish("s0", "claude-code")
-		baseline = s.facts()
-		s.checkRun()
-		s.checkHandbackPointer()
+		baseline = &baseRun{facts: s.facts(), records: s.journal(), first: first, installed: installed, s: s}
 	})
-	if baseline.terminal == "" {
+	if baseline == nil || baseline.facts.terminal == "" {
 		t.Fatal("the uninterrupted run did not reach a terminal")
 	}
 	return baseline
+}
+
+// processCleanup are directories outside any test's TempDir that TestMain
+// removes when the tests end.
+var processCleanup []string
+
+// TestSuperUninterruptedRunVerifies: the reference run passes the offline
+// tiers' verification and its ended next points at the handback it delivered.
+func TestSuperUninterruptedRunVerifies(t *testing.T) {
+	t.Parallel()
+	s := uninterrupted(t, setup(t)).smoke(t)
+	s.checkRun()
+	s.checkHandbackPointer()
 }
 
 // TestSuperWritesProcBeforeSuite: the detached suite step's proc record is on
 // disk, with the group the suite command runs in, before the command's first
 // line runs.
 func TestSuperWritesProcBeforeSuite(t *testing.T) {
+	t.Parallel()
 	bin := setup(t)
-	base := uninterrupted(t, bin)
+	base := uninterrupted(t, bin).facts
 	if len(base.procAtStart) == 0 {
 		t.Fatal("the suite command never recorded a start")
 	}
@@ -857,8 +966,9 @@ func TestSuperWritesProcBeforeSuite(t *testing.T) {
 // RoastWriteFindings as its stdin payload (one `<id>\t{json}` line per
 // finding), never on argv, and the writer succeeds.
 func TestSuperRoastWriterReadsStdin(t *testing.T) {
+	t.Parallel()
 	bin := setup(t)
-	base := uninterrupted(t, bin)
+	base := uninterrupted(t, bin).facts
 	if len(base.writer) == 0 {
 		t.Fatal("the run journaled no RoastWriteFindings effect")
 	}
@@ -935,46 +1045,34 @@ func lostReissuedWithoutRetry(t *testing.T, s *smoke, cause string, wantLost []s
 func isJudge(in wf.Instruction) bool { return strings.HasSuffix(in.State, "RoastSeatJudge") }
 func isScout(in wf.Instruction) bool { return strings.HasSuffix(in.State, "RoastScoutRun") }
 
-func TestSuperKillAndResumeSameTerminal(t *testing.T) {
+// TestSuperKillsAndResumesReachTheSameTerminal is one run killed and resumed
+// three times, each kill a different coordinator death the engine must absorb,
+// and the run still reaches the uninterrupted run's terminal with the suite
+// started as often:
+//
+//  1. At the design roast's scouts, a claude-code coordinator dies with
+//     orphaned scouts while one scout belongs to a second, still living
+//     session of the same harness. A codex coordinator resumes: the orphans are
+//     marked lost and handed out again, the living session's unit is left
+//     alone (a stall is reported, never a reissue) and its done is accepted.
+//  2. At the roast's judges, that codex coordinator dies with a judge orphaned
+//     and its claimed units held; a claude-code coordinator resumes them.
+//  3. While the detached suite runs (held by the test), that coordinator dies.
+//     A fresh codex coordinator is told to wait on the running suite instead
+//     of starting it again, picks up its result and drives the run to its end;
+//     no unit is lost to this kill.
+//
+// Every lost attempt carries the orphan cause, is handed out again as the next
+// attempt of its unit, and spends no retry.
+func TestSuperKillsAndResumesReachTheSameTerminal(t *testing.T) {
+	t.Parallel()
 	bin := setup(t)
-	base := uninterrupted(t, bin)
-
 	s := prepare(t, bin)
-	s1 := newCoordinator(s, "s1", "claude-code")
-	s1.plan = func(in wf.Instruction) role { return role{orphan: isJudge(in)} }
-	s1.stop = func(c *coordinator) bool { return c.orphans.Load() > 0 }
-	ctx, cancel := context.WithCancel(context.Background())
-	if s1.loop(ctx) {
-		t.Fatal("the run ended before the kill point: no roast judge was handed out")
-	}
-	s1.kill(cancel)
-	var held []string
-	for _, u := range s.status().Units {
-		if u.Session == "s1" && (u.State == wf.UnitRunning.String() || u.State == wf.UnitStarted.String()) {
-			held = append(held, u.Name)
-		}
-	}
-	if len(held) == 0 {
-		t.Fatal("no unit was left claimed by the killed coordinator")
-	}
+	hold := filepath.Join(s.marks, "hold")
+	t.Cleanup(func() { os.Remove(hold) })
+	var wantLost []string
 
-	boot := s.resume("s1")
-	if !strings.Contains(boot, "You are the coordinator of workflow run "+string(s.run)) {
-		t.Errorf("the bootstrap does not name the run:\n%s", boot)
-	}
-	s.finish("s2", "claude-code")
-	if f := s.facts(); f.terminal != base.terminal {
-		t.Errorf("resumed run terminal = %q, uninterrupted = %q", f.terminal, base.terminal)
-	}
-	lostReissuedWithoutRetry(t, s, wf.LostCauseOrphan, held)
-	s.checkRun()
-}
-
-func TestSuperResumeAcrossHarnesses(t *testing.T) {
-	bin := setup(t)
-	base := uninterrupted(t, bin)
-
-	s := prepare(t, bin)
+	// 1. Scouts: a dead claude-code session and a living one; codex resumes.
 	live := make(chan struct{})
 	liveUnit := ""
 	a := newCoordinator(s, "a-dead", "claude-code")
@@ -990,38 +1088,36 @@ func TestSuperResumeAcrossHarnesses(t *testing.T) {
 		return role{orphan: true}
 	}
 	a.stop = func(c *coordinator) bool { return liveUnit != "" && c.orphans.Load() > 0 }
-	ctx, cancel := context.WithCancel(context.Background())
-	if a.loop(ctx) {
-		t.Fatal("the run ended before the kill point")
+	actx, acancel := context.WithCancel(context.Background())
+	if a.loop(actx) {
+		t.Fatal("the run ended before the first kill point: no roast scout was handed out")
 	}
 	a.startedMu.Lock()
 	orphans := slices.Clone(a.orphaned)
 	a.startedMu.Unlock()
+	wantLost = append(wantLost, orphans...)
 	// cancel the dead coordinator, but not the live one's subagent: it waits on its own release
-	cancel()
+	acancel()
 	s.resume("a-dead")
 
-	// B resumes, declaring another harness, and drives the run
 	b := newCoordinator(s, "b1", "codex")
+	b.plan = func(in wf.Instruction) role { return role{orphan: isJudge(in)} }
+	b.stop = func(c *coordinator) bool { return c.orphans.Load() > 0 }
 	bctx, bcancel := context.WithCancel(context.Background())
-	defer bcancel()
-	ended := make(chan bool, 1)
-	go func() { ended <- b.loop(bctx) }()
-
-	deadline := time.Now().Add(2 * time.Minute)
-	for len(orphans) > 0 && time.Now().Before(deadline) {
+	stopped := make(chan bool, 1)
+	go func() { stopped <- b.loop(bctx) }()
+	lostSoFar := func() int {
 		n := 0
 		for _, r := range s.journal() {
 			if r.Kind == wf.JournalAttemptLost {
 				n++
 			}
 		}
-		if n >= len(orphans) {
-			break
-		}
-		time.Sleep(100 * time.Millisecond)
+		return n
 	}
-	// the live unit of A is untouched while B works around it
+	if !poll(2*time.Minute, func() bool { return lostSoFar() >= len(orphans) }) {
+		t.Errorf("after 2m the codex coordinator had marked %d attempts lost, want the %d orphans %v", lostSoFar(), len(orphans), orphans)
+	}
 	var found bool
 	for _, u := range s.status().Units {
 		if u.Name == liveUnit {
@@ -1056,85 +1152,88 @@ liveResult:
 			t.Fatal("the live unit of A never finished")
 		}
 	}
-	if !<-ended {
-		t.Fatal("B did not reach the end of the run")
-	}
-	b.wg.Wait()
 	a.wg.Wait()
 	a.live.Wait()
-	s.checkErrs()
 
-	if f := s.facts(); f.terminal != base.terminal {
-		t.Errorf("cross-harness run terminal = %q, uninterrupted = %q", f.terminal, base.terminal)
+	// 2. Judges: the codex coordinator dies with a judge orphaned.
+	if <-stopped {
+		t.Fatal("the run ended before the second kill point: no roast judge was handed out")
 	}
-	lostReissuedWithoutRetry(t, s, wf.LostCauseOrphan, orphans)
-	for _, r := range s.journal() {
-		var d wf.AttemptLostData
-		if r.Kind == wf.JournalAttemptLost && json.Unmarshal(r.Data, &d) == nil && d.Name == liveUnit {
-			t.Errorf("the live unit %s of A was marked lost", liveUnit)
+	b.kill(bcancel)
+	var held []string
+	for _, u := range s.status().Units {
+		if u.Session == "b1" && (u.State == wf.UnitRunning.String() || u.State == wf.UnitStarted.String()) {
+			held = append(held, u.Name)
 		}
 	}
-	s.checkRun()
-}
-
-func TestSuperKillDuringDetachedSuite(t *testing.T) {
-	bin := setup(t)
-	base := uninterrupted(t, bin)
-	if base.suiteRuns == 0 {
-		t.Fatal("the uninterrupted run never ran the suite")
+	if len(held) == 0 {
+		t.Fatal("no unit was left claimed by the killed codex coordinator")
+	}
+	wantLost = append(wantLost, held...)
+	if boot := s.resume("b1"); !strings.Contains(boot, "You are the coordinator of workflow run "+string(s.run)) {
+		t.Errorf("the bootstrap does not name the run:\n%s", boot)
 	}
 
-	s := prepare(t, bin)
-	hold := filepath.Join(s.marks, "hold")
+	// 3. The detached suite: held at its first start, its coordinator dies.
+	suiteStarts := func() int {
+		raw, _ := os.ReadFile(filepath.Join(s.marks, "suite-runs"))
+		return strings.Count(string(raw), "start")
+	}
+	startsBefore := suiteStarts()
 	if err := os.WriteFile(hold, nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { os.Remove(hold) })
-	s1 := newCoordinator(s, "s1", "claude-code")
 	running := filepath.Join(s.marks, "suite-running")
-	s1.stop = func(*coordinator) bool { _, err := os.Stat(running); return err == nil }
-	ctx, cancel := context.WithCancel(context.Background())
-	if s1.loop(ctx) {
+	os.Remove(running)
+	c := newCoordinator(s, "c1", "claude-code")
+	c.stop = func(*coordinator) bool { _, err := os.Stat(running); return err == nil }
+	cctx, ccancel := context.WithCancel(context.Background())
+	if c.loop(cctx) {
 		t.Fatal("the run ended before the suite started")
 	}
-	s1.kill(cancel)
-	if raw, _ := os.ReadFile(filepath.Join(s.marks, "suite-runs")); strings.Count(string(raw), "start") != 1 {
-		t.Fatalf("suite starts at the kill = %q, want exactly one", raw)
+	c.kill(ccancel)
+	if n := suiteStarts() - startsBefore; n != 1 {
+		t.Fatalf("suite starts at the third kill = %d, want exactly one", n)
 	}
+	lostAtSuiteKill := lostSoFar()
 
 	s.resume()
-	s2 := newCoordinator(s, "s2", "claude-code")
-	ctx2, cancel2 := context.WithCancel(context.Background())
-	defer cancel2()
+	d := newCoordinator(s, "d1", "codex")
+	dctx, dcancel := context.WithCancel(context.Background())
+	defer dcancel()
 	ended := make(chan bool, 1)
-	go func() { ended <- s2.loop(ctx2) }()
+	go func() { ended <- d.loop(dctx) }()
 	// the suite is still running: the fresh coordinator must be told to wait
-	deadline := time.Now().Add(time.Minute)
-	for s2.waits.Load() == 0 && time.Now().Before(deadline) {
-		time.Sleep(100 * time.Millisecond)
+	if !poll(time.Minute, func() bool { return d.waits.Load() > 0 }) {
+		t.Error("after 1m the resumed coordinator had never been told to wait on the running suite")
 	}
-	if s2.waits.Load() == 0 {
-		t.Error("the resumed coordinator was never told to wait on the running suite")
-	}
-	if raw, _ := os.ReadFile(filepath.Join(s.marks, "suite-runs")); strings.Count(string(raw), "start") != 1 {
-		t.Errorf("the resume started the suite again while it ran: %q", raw)
+	if n := suiteStarts() - startsBefore; n != 1 {
+		t.Errorf("the resume started the suite again while it ran: %d starts", n)
 	}
 	os.Remove(hold)
 	if !<-ended {
-		t.Fatal("the resumed coordinator did not reach the end of the run")
+		t.Fatal("the last coordinator did not reach the end of the run")
 	}
-	s2.wg.Wait()
+	d.wg.Wait()
 	s.checkErrs()
 
+	base := uninterrupted(t, bin).facts
 	f := s.facts()
 	if f.terminal != base.terminal {
-		t.Errorf("terminal = %q, uninterrupted = %q", f.terminal, base.terminal)
+		t.Errorf("resumed run terminal = %q, uninterrupted = %q", f.terminal, base.terminal)
 	}
 	if f.suiteRuns != base.suiteRuns {
-		t.Errorf("the suite started %d times, the uninterrupted run %d: the result file was not picked up", f.suiteRuns, base.suiteRuns)
+		t.Errorf("the suite started %d times, the uninterrupted run %d: the held suite's result file was not picked up", f.suiteRuns, base.suiteRuns)
 	}
-	if len(f.lost) != 0 {
-		t.Errorf("a kill during the suite lost attempts %v; no unit was claimed", f.lost)
+	if n := len(f.lost) - lostAtSuiteKill; n != 0 {
+		t.Errorf("the kill during the suite lost %d attempts %v; no unit was claimed", n, f.lost[lostAtSuiteKill:])
+	}
+	lostReissuedWithoutRetry(t, s, wf.LostCauseOrphan, wantLost)
+	for _, r := range s.journal() {
+		var ld wf.AttemptLostData
+		if r.Kind == wf.JournalAttemptLost && json.Unmarshal(r.Data, &ld) == nil && ld.Name == liveUnit {
+			t.Errorf("the live unit %s of A was marked lost", liveUnit)
+		}
 	}
 	s.checkRun()
 }
@@ -1236,6 +1335,7 @@ func TestEntryDefaultStateDirectories(t *testing.T) {
 
 // Composes the shipped entry/config with the engine's prompt-first protocol.
 func TestPhaseOneLinkedDriverContract(t *testing.T) {
+	t.Parallel()
 	bin := setup(t)
 	build, ok := superauto.Build()
 	if !ok {
@@ -1244,23 +1344,35 @@ func TestPhaseOneLinkedDriverContract(t *testing.T) {
 	for _, harness := range []string{"codex", "claude"} {
 		for _, explicit := range []bool{false, true} {
 			t.Run(fmt.Sprintf("%s/override=%v", harness, explicit), func(t *testing.T) {
+				t.Parallel()
 				fixture := prepare(t, bin)
 				dir := fixture.dir
-				t.Chdir(dir)
+				// The binary runs in the repo, so a relative state dir resolves there.
 				state := ".superpowers/state/superauto"
 				if explicit {
 					state = "custom-state"
 				}
+				stateAbs := filepath.Join(dir, state)
+				invoke := func(args ...string) (string, string, int) {
+					t.Helper()
+					cmd := exec.Command(bin, args...)
+					cmd.Dir = dir
+					var out, er bytes.Buffer
+					cmd.Stdout, cmd.Stderr = &out, &er
+					err := cmd.Run()
+					var exit *exec.ExitError
+					if err != nil && !errors.As(err, &exit) {
+						t.Fatalf("%s %v: %v", bin, args, err)
+					}
+					return out.String(), er.String(), cmd.ProcessState.ExitCode()
+				}
 				cli := func(args ...string) string {
 					t.Helper()
-					old := os.Args
-					os.Args = append([]string{"super"}, args...)
-					defer func() { os.Args = old }()
-					var out, er bytes.Buffer
-					if code := wf.CLI(config(), args, &out, &er); code != 0 {
-						t.Fatalf("%v: exit %d: %s%s", args, code, out.String(), er.String())
+					out, er, code := invoke(args...)
+					if code != 0 {
+						t.Fatalf("%v: exit %d: %s%s", args, code, out, er)
 					}
-					return out.String()
+					return out
 				}
 				args := []string{"run", "superauto", "--workspace", dir, "--harness", harness, "--param", "base=main", "--param", "goal=Contract", "--param", "suite-command=true", "--assets", build.SkillsDir}
 				if explicit {
@@ -1270,7 +1382,7 @@ func TestPhaseOneLinkedDriverContract(t *testing.T) {
 				call := func(verb string, args ...string) string {
 					return cli(append(append([]string{"wf", verb}, args...), "--state-dir", state, "--run-id", string(run))...)
 				}
-				raw, err := os.ReadFile(filepath.Join(state, "run-id"))
+				raw, err := os.ReadFile(filepath.Join(stateAbs, "run-id"))
 				if err != nil || strings.TrimSpace(string(raw)) != string(run) {
 					t.Fatalf("state selection: %s %v", raw, err)
 				}
@@ -1315,9 +1427,8 @@ func TestPhaseOneLinkedDriverContract(t *testing.T) {
 				}
 				// Missing allocated data: validate's exit-5 refusal names the path
 				// and records nothing, so the attempt stays the child's (C5).
-				var missingOut, missingErr bytes.Buffer
-				if code := wf.CLI(config(), []string{"wf", "validate", "--state-dir", state, "--run-id", string(run), "--claim", handedClaim(t, in)}, &missingOut, &missingErr); code != 5 || !strings.Contains(missingErr.String(), "no output file at "+in.Output) {
-					t.Fatalf("missing output accepted: exit %d %s%s", code, missingOut.String(), missingErr.String())
+				if out, er, code := invoke("wf", "validate", "--state-dir", state, "--run-id", string(run), "--claim", handedClaim(t, in)); code != 5 || !strings.Contains(er, "no output file at "+in.Output) {
+					t.Fatalf("missing output accepted: exit %d %s%s", code, out, er)
 				}
 				// Settle the allocated attempt with the root brainstorm’s committed
 				// baseline and the same identities its prompt asks a real agent to send.
@@ -1371,7 +1482,7 @@ func TestPhaseOneLinkedDriverContract(t *testing.T) {
 				if !accepted {
 					t.Fatal("allocated-file completion was not accepted")
 				}
-				recs, err := verify.ReadJournal(state, run)
+				recs, err := verify.ReadJournal(stateAbs, run)
 				if err != nil {
 					t.Fatal(err)
 				}

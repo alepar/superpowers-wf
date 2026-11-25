@@ -25,7 +25,6 @@ func newScratchBd(t *testing.T) *scratchBd {
 		}
 	}
 	s := &scratchBd{t: t, dir: t.TempDir()}
-	t.Setenv("HOME", t.TempDir())
 	for _, c := range [][]string{{"git", "init", "-q"}, {"bd", "init", "--quiet", "--prefix", "ts"}} {
 		cmd := exec.Command(c[0], c[1:]...)
 		cmd.Dir = s.dir
@@ -96,6 +95,7 @@ func (s *scratchBd) parked(rec string) []ParkedEntry {
 // unclaimed guard) or no longer open is left as it is and recorded as not
 // parked. Un-parking brings a parked bead back to open with its notes intact.
 func TestParkAndUnparkAgainstRealBd(t *testing.T) {
+	t.Parallel()
 	s := newScratchBd(t)
 	rec := filepath.Join(t.TempDir(), "records", ParkedPath)
 	epic := s.create("E", "--type", "epic")
@@ -169,6 +169,7 @@ func TestParkAndUnparkAgainstRealBd(t *testing.T) {
 // readParked treats an absent record as no entries and a failed read as an
 // error.
 func TestReadParked(t *testing.T) {
+	t.Parallel()
 	if es, err := readParked(shell.Result{}); err != nil || es != nil {
 		t.Errorf("empty: %v %v", es, err)
 	}
@@ -186,6 +187,7 @@ const testParkMark = "sp:parked:r1"
 // park: parked.json says not parked, and the run never un-parks it. A path
 // that is not a regular file is a read failure, not "nothing parked".
 func TestParkNeedsTheRunMarker(t *testing.T) {
+	t.Parallel()
 	s := newScratchBd(t)
 	rec := filepath.Join(t.TempDir(), "records", ParkedPath)
 	epic := s.create("E", "--type", "epic")
@@ -221,6 +223,7 @@ func TestParkNeedsTheRunMarker(t *testing.T) {
 // epicCloseCheck allows the forced close only when every child not closed is
 // a kept finding this run parked and deferred now, against real bd.
 func TestEpicCloseCheckAgainstRealBd(t *testing.T) {
+	t.Parallel()
 	s := newScratchBd(t)
 	rec := filepath.Join(t.TempDir(), "records", ParkedPath)
 	epic := s.create("E", "--type", "epic")

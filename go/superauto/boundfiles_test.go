@@ -8,6 +8,7 @@ import (
 )
 
 func TestBoundSkillFilesCoversAllRegistrations(t *testing.T) {
+	t.Parallel()
 	got := BoundSkillFiles()
 	for _, c := range []struct{ rel, why string }{
 		{"super-auto/scope-filter-prompt.md", "a prompt file superauto's own states bind"},
@@ -24,6 +25,7 @@ func TestBoundSkillFilesCoversAllRegistrations(t *testing.T) {
 }
 
 func TestBoundSkillFilesShape(t *testing.T) {
+	t.Parallel()
 	got := BoundSkillFiles()
 	if len(got) < 12 {
 		t.Fatalf("BoundSkillFiles found %d files, want at least 12", len(got))

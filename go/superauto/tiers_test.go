@@ -38,6 +38,7 @@ func servedSources(t *testing.T) map[string]string {
 // sonnet->standard, opus->strong, fable->top. Roast identity and provenance
 // use standard, and focused fix verification uses strong.
 func TestModelSitesMapToTiers(t *testing.T) {
+	t.Parallel()
 	counts := map[string]int{}
 	tierRE := regexp.MustCompile(`wf\.ModelTier\(wf\.(Tier[A-Za-z]+)\)`)
 	for f, src := range servedSources(t) {
@@ -70,6 +71,7 @@ func TestModelSitesMapToTiers(t *testing.T) {
 // whose prompt file names a model binds {harness} and {resolvedModels}, and no
 // served dispatch hint names a literal model.
 func TestModelNamingPromptsBindHarnessAndResolvedModels(t *testing.T) {
+	t.Parallel()
 	naming := map[string]bool{}
 	for _, f := range []string{"super-code/sweep", "super-auto/scope-filter", "super-code/rebase", "super-design/step-back",
 		"super-design/amend", "super-design/key-abstractions", "super-auto/report", "super-code/final-review",
@@ -113,6 +115,7 @@ func TestModelNamingPromptsBindHarnessAndResolvedModels(t *testing.T) {
 // hands to agents name a tier and the bound {harness}/{resolvedModels}, never a
 // Claude model, so a codex run's prompt names only what the run resolved.
 func TestReachedPromptsNameNoLiteralClaudeModel(t *testing.T) {
+	t.Parallel()
 	claude := regexp.MustCompile(`(?i)\b(opus|sonnet|haiku|fable)\b`)
 	for _, f := range []string{"super-code/sweep", "super-auto/scope-filter", "super-code/rebase", "super-design/step-back",
 		"super-design/amend", "super-design/key-abstractions", "super-code/final-review", "super-roast/format-repair",

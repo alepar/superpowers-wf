@@ -104,6 +104,7 @@ func fixBeads(w *wftest.World) []bd.Issue {
 
 // B6: a round that merged is measured, keyed by its round; green goes on.
 func TestRoundSuiteGreenGoesOn(t *testing.T) {
+	t.Parallel()
 	tr, w := roundSuiteRun(t, suiteOutput("pass", "ok all"), nil, nil)
 	if tr.Terminal() != "harnessDrained" || !routed(tr, "super-code/RoundSuite") {
 		t.Fatalf("terminal %q, route %v", tr.Terminal(), tr.Route())
@@ -125,6 +126,7 @@ func TestRoundSuiteGreenGoesOn(t *testing.T) {
 // A red round suite files one sp-kind:fix bead under the epic, keyed by the
 // round, and the run goes on; braces in the output never bind.
 func TestRoundSuiteRedFilesAFixBead(t *testing.T) {
+	t.Parallel()
 	tr, w := roundSuiteRun(t, suiteOutput("fail", "FAIL TestParser {not_a_binding}"), nil, nil)
 	decided(t, tr)
 	if tr.Terminal() != "harnessDrained" {
@@ -143,6 +145,7 @@ func TestRoundSuiteRedFilesAFixBead(t *testing.T) {
 
 // While a fix bead is open a red suite files nothing more.
 func TestRoundSuiteRedWithAnOpenFixBeadFilesNothing(t *testing.T) {
+	t.Parallel()
 	open := bd.Issue{ID: "E1.9", Title: "Round suite red after round 0", Labels: []string{"sp:E1", kindLabel(kindFix)}, Status: bd.Open}
 	tr, w := roundSuiteRun(t, suiteOutput("fail", "FAIL TestParser"), []bd.Issue{open}, nil)
 	decided(t, tr)
@@ -154,6 +157,7 @@ func TestRoundSuiteRedWithAnOpenFixBeadFilesNothing(t *testing.T) {
 // A fix bead the tracker refuses goes through the tracker repair (graph-gate
 // E2) and RoundSuiteRed files it again on the repaired tree.
 func TestRoundSuiteRefusedFixBeadIsRepaired(t *testing.T) {
+	t.Parallel()
 	refused := false
 	setup := func(w *wftest.World) {
 		wftest.FailApplyIf(w, func(e wf.ExternalEffect) string {
@@ -186,6 +190,7 @@ func TestRoundSuiteRefusedFixBeadIsRepaired(t *testing.T) {
 
 // With no suite command the round is not measured.
 func TestRoundSuiteSkippedWithoutACommand(t *testing.T) {
+	t.Parallel()
 	tr, _ := roundSuiteRun(t, "", nil, map[string]string{SuiteParam: ""})
 	if routed(tr, "super-code/RoundSuite") || !routed(tr, "super-code/RoundSuiteGate") {
 		t.Fatalf("route %v, want the gate and no suite", tr.Route())
@@ -197,6 +202,7 @@ func TestRoundSuiteSkippedWithoutACommand(t *testing.T) {
 // (the reviewer's repro); a green round in between resets it, and with the
 // bead still open files nothing more.
 func TestRoundSuiteRedDecision(t *testing.T) {
+	t.Parallel()
 	r := wf.RunResult{Exit: 1, Stdout: suiteOutput("fail", "FAIL TestParser")}
 	fix := bd.Issue{ID: "E1.9", Title: "Round suite red after round 1", Labels: []string{kindLabel(kindFix)}, Status: bd.Open}
 	first := decideRoundSuiteRed(r, nil, roundSuiteRedOut{}, 1)

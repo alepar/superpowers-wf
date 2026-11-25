@@ -14,6 +14,7 @@ import (
 
 // A legacy list cannot contradict a checked leaf row.
 func TestPromotionRefusesContradictoryLegacyList(t *testing.T) {
+	t.Parallel()
 	d := wf.New("promotion-rows")
 	a := wf.NewAgent[resultAsk, promoOut](d)
 	end := wf.NewTerminal[resultAccepted](d, wf.Success)
@@ -35,6 +36,7 @@ func TestPromotionRefusesContradictoryLegacyList(t *testing.T) {
 // A field the schema does not name is ignored: the review is read from its
 // rows, and only the legacy promoted list is refused.
 func TestPromotionAcceptsUnknownField(t *testing.T) {
+	t.Parallel()
 	var out promoOut
 	raw := `{"status":"complete","rows":[{"id":"a","verdict":"leaf","test":"none","reason":"one feature","confidence":"high"}],"notes":"read twice"}`
 	if err := json.Unmarshal([]byte(raw), &out); err != nil {
@@ -57,6 +59,7 @@ func promotionRowsForTest(ids []string) []promoRow {
 }
 
 func TestPromotionRowsCoverageAndTests(t *testing.T) {
+	t.Parallel()
 	tree := gateTree{Root: "root", Beads: []gateBead{
 		{ID: "a", Parent: "root"}, {ID: "b", Parent: "root"},
 		{ID: "nested", Parent: "a"}, {ID: "closed", Parent: "root", Status: "closed"},
@@ -105,6 +108,7 @@ func leafRowsForTest(ids ...string) []promoRow {
 // Kept answers stay byte-identical. Replay/calibration must refuse their old
 // independent promoted list, including the flash runs that contradicted LEAF.
 func TestPromotionRefusesKeptLegacyOutputs(t *testing.T) {
+	t.Parallel()
 	files, err := filepath.Glob("testdata/checker/*/*.json")
 	if err != nil {
 		t.Fatal(err)
@@ -152,6 +156,7 @@ func TestPromotionRefusesKeptLegacyOutputs(t *testing.T) {
 }
 
 func TestPromotionSweepMustRemainLeaf(t *testing.T) {
+	t.Parallel()
 	tree := gateTree{Root: "r", Beads: []gateBead{{ID: "s", Parent: "r", Title: "Integration sweep: r", Type: "task"}}}
 	err := validatePromotionRows(promoOut{Rows: []promoRow{{ID: "s", Verdict: promoSplit, Test: promoBottleneck, Reason: "split the sweep", Artifact: "setup", Remainder: "checks"}}}, tree, "r")
 	if err == nil {
@@ -160,6 +165,7 @@ func TestPromotionSweepMustRemainLeaf(t *testing.T) {
 }
 
 func TestLocalPromotionObservationKeepsRootAndSelectsParent(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "bd"), []byte("#!/bin/sh\nprintf '%s\\n' '[{\"id\":\"local.child\",\"parent\":\"local\",\"issue_type\":\"task\"},{\"id\":\"sibling\",\"parent\":\"root\",\"issue_type\":\"task\"}]'\n"), 0700); err != nil {
 		t.Fatal(err)

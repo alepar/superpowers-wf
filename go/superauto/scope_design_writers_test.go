@@ -56,6 +56,7 @@ func scopedGradeRead(d wf.ObservationDesc) []string {
 }
 
 func TestAutoDesignCoverageOffersMaterialChangeBeforeRelease(t *testing.T) {
+	t.Parallel()
 	w := scopedRollbackWorld(t)
 	wftest.Exit(w, 0, "bash", "-c", scopeGradeWorkspaceScript, "scope-grade-workspace")
 	wftest.WrapRead(w, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
@@ -75,6 +76,7 @@ func TestAutoDesignCoverageOffersMaterialChangeBeforeRelease(t *testing.T) {
 }
 
 func TestAutoDesignCoverageReleasesOnlyAfterTheApprovedTaskIsReadBack(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name     string
 		readBack bool
@@ -129,6 +131,7 @@ func TestAutoDesignCoverageReleasesOnlyAfterTheApprovedTaskIsReadBack(t *testing
 }
 
 func TestScopeGraphQuarantinesConcurrentHumanChangesWithoutWrites(t *testing.T) {
+	t.Parallel()
 	producer := map[string]any{"id": "e1.producer", "title": "producer", "status": "open", "issue_type": "task", "parent": "e1"}
 	consumer := map[string]any{"id": "e1.consumer", "title": "consumer", "status": "open", "issue_type": "task", "parent": "e1"}
 	before := scopedTrackerBaseline(mustGateTree(`{"root":"e1","tree":[
@@ -186,6 +189,7 @@ func TestScopeGraphQuarantinesConcurrentHumanChangesWithoutWrites(t *testing.T) 
 }
 
 func TestScopeGraphReadBackAllowsOnlyApprovedDependencyAndRationale(t *testing.T) {
+	t.Parallel()
 	before := mustGateTree(`{"root":"e1","tree":[
 		{"id":"e1.producer","title":"producer","status":"open"},
 		{"id":"e1.consumer","title":"consumer","status":"open","description":"Read rollback state."}
@@ -207,6 +211,7 @@ func TestScopeGraphReadBackAllowsOnlyApprovedDependencyAndRationale(t *testing.T
 }
 
 func TestScopeGraphRejectsSpecSummaryWithoutCommittedDiff(t *testing.T) {
+	t.Parallel()
 	const before = "# Design\n\n## Requirements\n\n- Write results to stdout.\n"
 	edit := designScopedSpecEdit{
 		Path: "docs/superpowers/specs/demo/demo-design.md", BeforeSHA256: baselineDigest(before),
@@ -225,6 +230,7 @@ func TestScopeGraphRejectsSpecSummaryWithoutCommittedDiff(t *testing.T) {
 }
 
 func TestScopeGraphProjectsTheTaskContract(t *testing.T) {
+	t.Parallel()
 	const description = "Deliverable: Persist a database for every run.\nAcceptance:\n- [ ] Restart and inspect the durable row."
 	plan := designGraphPlan{Ops: []designGraphOp{{
 		Kind: "create-task", ID: "e1.storage", Parent: "e1", Behavior: "Clarify output wording.",
@@ -249,6 +255,7 @@ func TestScopeGraphProjectsTheTaskContract(t *testing.T) {
 }
 
 func TestScopeDesignSpecProjectionUsesCommittedBytesAndPreservesLaunchBaseline(t *testing.T) {
+	t.Parallel()
 	f := newAmendGitFixture(t)
 	const name = "docs/superpowers/specs/demo/demo-design.md"
 	const requirements = "\n## Requirements\n\n- Write results to stdout.\n"
@@ -295,6 +302,7 @@ func TestScopeDesignSpecProjectionUsesCommittedBytesAndPreservesLaunchBaseline(t
 }
 
 func TestScopeDesignSpecCommitChecksBytesAndLeavesUnrelatedIndex(t *testing.T) {
+	t.Parallel()
 	f := newAmendGitFixture(t)
 	const path, approved = "root-design.md", "approved root\n"
 	publish := func() error {

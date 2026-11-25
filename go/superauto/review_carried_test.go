@@ -20,6 +20,7 @@ import (
 // which requires a definition pin. A synthetic copy exercises the carried
 // Review and its legacy-only package build for that same diff file.
 func TestCarriedReviewRequiresPinAndRetainsLegacyPackageBuild(t *testing.T) {
+	t.Parallel()
 	f, err := os.Open("testdata/replay/review-carried-b6e1d3de.jsonl.gz")
 	if err != nil {
 		t.Fatal(err)

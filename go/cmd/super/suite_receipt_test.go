@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -28,27 +29,41 @@ func measurementGit(t *testing.T, dir string, args ...string) string {
 // Keep relocatable driver copies on disk, including structural argv with spaces.
 func measurementDrivers(t *testing.T, bin string) (string, string) {
 	t.Helper()
-	root := measurementGit(t, ".", "rev-parse", "--show-toplevel")
-	scratch := filepath.Join(root, ".superpowers", "bin")
-	if err := os.MkdirAll(scratch, 0755); err != nil {
-		t.Fatal(err)
+	first, second, dir, err := makeMeasurementDrivers(bin)
+	if dir != "" {
+		t.Cleanup(func() { os.RemoveAll(dir) })
 	}
-	dir, err := os.MkdirTemp(scratch, "measurement drivers ")
 	if err != nil {
 		t.Fatal(err)
-	}
-	t.Cleanup(func() { os.RemoveAll(dir) })
-	dir, err = filepath.Abs(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	first, second := filepath.Join(dir, "first super"), filepath.Join(dir, "second super")
-	for _, path := range []string{first, second} {
-		if err := copyBinary(bin, path); err != nil {
-			t.Fatal(err)
-		}
 	}
 	return first, second
+}
+
+// makeMeasurementDrivers copies bin to two driver paths with spaces under the
+// checkout's .superpowers/bin and returns them and their directory, which the
+// caller removes.
+func makeMeasurementDrivers(bin string) (first, second, dir string, err error) {
+	top, err := exec.Command("git", "rev-parse", "--show-toplevel").Output()
+	if err != nil {
+		return "", "", "", fmt.Errorf("git rev-parse --show-toplevel: %w", err)
+	}
+	scratch := filepath.Join(strings.TrimSpace(string(top)), ".superpowers", "bin")
+	if err := os.MkdirAll(scratch, 0755); err != nil {
+		return "", "", "", err
+	}
+	if dir, err = os.MkdirTemp(scratch, "measurement drivers "); err != nil {
+		return "", "", "", err
+	}
+	if dir, err = filepath.Abs(dir); err != nil {
+		return "", "", dir, err
+	}
+	first, second = filepath.Join(dir, "first super"), filepath.Join(dir, "second super")
+	for _, path := range []string{first, second} {
+		if err := copyBinary(bin, path); err != nil {
+			return "", "", dir, err
+		}
+	}
+	return first, second, dir, nil
 }
 
 // Populated driver copies must stay invisible to whole-checkout measurements.
@@ -166,49 +181,43 @@ func suiteReceiptContext(t *testing.T) (context.Context, context.CancelFunc) {
 
 // Exercise the production caller: no workspace install or substituted argv. The
 // suite script measures, the site writes its result as the receipt, and later
-// steps read the receipt; no verb of the binary produces a measurement.
+// steps read the receipt; no verb of the binary produces a measurement. The
+// relocated driver is the shared uninterrupted run (uninterrupted: a fresh
+// process at a different path resumed it before any unit, and its newly
+// derived executable did not replace the persisted one); the installed driver
+// is a run of its own.
 func TestSuiteReceiptExternalCLI(t *testing.T) {
-	first, second := measurementDrivers(t, setup(t))
-	bin := first
-	s := prepare(t, bin)
-	missing := filepath.Join(s.dir, ".superpowers/bin/super")
-	if _, err := os.Stat(missing); !os.IsNotExist(err) {
-		t.Fatalf("unexpected workspace binary: %v", err)
-	}
-	// A fresh process at a different path reconstructs the same definition.
-	// Its newly derived executable must not replace the original persisted path.
-	s.bin = second
-	out, code := s.cli("run", "--state-dir", s.stateDir, "--workspace", s.dir,
-		"--param", "slug=tinycalc", "--param", "goal=measure", "--param", "suite-command=true")
-	if code != 0 || strings.TrimSpace(out) != string(s.run) {
-		t.Fatalf("relocated resume: %d %s", code, out)
-	}
-	c := newCoordinator(s, "measurement", "claude-code")
-	ctx, cancel := suiteReceiptContext(t)
-	defer cancel()
-	finished := c.loop(ctx)
-	c.wg.Wait()
-	if !finished {
-		s.dumpTail()
-		t.Fatal("direct CLI did not finish")
-	}
-	if _, err := os.Stat(missing); !os.IsNotExist(err) {
-		t.Fatalf("measurement installed a binary: %v", err)
-	}
-	records := s.journal()
-	for _, r := range records {
-		if r.Kind == wf.JournalRunStarted {
-			var start wf.RunStartedData
-			if err := json.Unmarshal(r.Data, &start); err != nil {
-				t.Fatal(err)
-			}
-			if start.Params["measurementExecutable"] != bin {
-				t.Fatalf("wrong executable: %v", start.Params)
+	t.Parallel()
+	bin := setup(t)
+	t.Run("relocated", func(t *testing.T) {
+		t.Parallel()
+		base := uninterrupted(t, bin)
+		s := base.smoke(t)
+		if base.installed {
+			t.Fatal("unexpected workspace binary right after the run started")
+		}
+		missing := filepath.Join(s.dir, ".superpowers/bin/super")
+		if _, err := os.Stat(missing); !os.IsNotExist(err) {
+			t.Fatalf("measurement installed a binary: %v", err)
+		}
+		for _, r := range base.records {
+			if r.Kind == wf.JournalRunStarted {
+				var start wf.RunStartedData
+				if err := json.Unmarshal(r.Data, &start); err != nil {
+					t.Fatal(err)
+				}
+				if start.Params["measurementExecutable"] != base.first {
+					t.Fatalf("wrong executable: %v, want %s", start.Params, base.first)
+				}
 			}
 		}
-	}
-	requireSweepAndFinishSuites(t, s, records)
-	t.Run("installed", func(t *testing.T) { installedSuiteReceiptCLI(t, second) })
+		requireSweepAndFinishSuites(t, s, base.records)
+	})
+	t.Run("installed", func(t *testing.T) {
+		t.Parallel()
+		_, second := measurementDrivers(t, bin)
+		installedSuiteReceiptCLI(t, second)
+	})
 }
 
 // requireSweepAndFinishSuites: the sweep's result is a green measurement, and
@@ -283,6 +292,7 @@ func installedSuiteReceiptCLI(t *testing.T, bin string) {
 // receipt, and the review source read the receipt against the identity of the
 // tree.
 func TestStandaloneSuiteReceiptExternalCLI(t *testing.T) {
+	t.Parallel()
 	first, _ := measurementDrivers(t, setup(t))
 	s := prepare(t, first)
 	s.sh(s.dir, "bd", "create", "standalone", "--id", "tc-measure", "--type", "epic")
@@ -341,7 +351,9 @@ func TestStandaloneSuiteReceiptExternalCLI(t *testing.T) {
 		if s.status().Terminal != "" {
 			break
 		}
-		time.Sleep(100 * time.Millisecond)
+		// Ask again once the run moved (its journal grew or an effect settled).
+		before := s.runActivity()
+		poll(time.Second, func() bool { return s.runActivity() != before })
 	}
 	if !found {
 		s.dumpTail()

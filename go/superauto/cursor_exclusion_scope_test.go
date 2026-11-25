@@ -62,6 +62,7 @@ func foreignLabelledWorld() *wftest.World {
 // scope facts too: the run is admitted and goes on, with its gap recorded and
 // nothing written to the bead.
 func TestScopeAdmissionSkipsTheRunsExcludedBeads(t *testing.T) {
+	t.Parallel()
 	w := foreignLabelledWorld()
 	tr := runDesign(t, Options{Autonomous: true}, w, designThroughCoverage()...)
 	if !routeHas(tr, "CursorSetAside") {
@@ -81,6 +82,7 @@ func TestScopeAdmissionSkipsTheRunsExcludedBeads(t *testing.T) {
 }
 
 func TestScopeTreeWithoutExcluded(t *testing.T) {
+	t.Parallel()
 	raw := `[{"id":"r","issue_type":"epic","status":"open"},{"id":"x.task","parent":"x","issue_type":"task","status":"open","labels":["sp:r","sp:needs-design"]}]`
 	if _, err := collectScopeFacts("r", raw); err == nil {
 		t.Fatal("the fixture must fail the ancestry walk unfiltered")

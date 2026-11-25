@@ -56,6 +56,7 @@ func wantGate(t *testing.T, tree gateTree, want ...string) {
 }
 
 func TestGraphGateSoundTreePasses(t *testing.T) {
+	t.Parallel()
 	wantGate(t, linuxTree(
 		gb("a", owns("Codec", "codec.go")),
 		gb("b", consumes("Codec"), blockedOn("a")),
@@ -66,6 +67,7 @@ func TestGraphGateSoundTreePasses(t *testing.T) {
 // Item 95: a spec repair adds a producer that depends on its consumer. No bd
 // cycle, but the two deadlock.
 func TestGraphGateProducerAfterConsumer(t *testing.T) {
+	t.Parallel()
 	tree := linuxTree(
 		gb("t11", consumes("transport")),
 		gb("t15", owns("transport"), blockedOn("t11")),
@@ -79,6 +81,7 @@ func TestGraphGateProducerAfterConsumer(t *testing.T) {
 }
 
 func TestGraphGateMissingEdgeNoProducerTwoOwners(t *testing.T) {
+	t.Parallel()
 	wantGate(t, linuxTree(
 		gb("a", owns("x.go")),
 		gb("b", owns("x.go")),
@@ -95,6 +98,7 @@ func TestGraphGateMissingEdgeNoProducerTwoOwners(t *testing.T) {
 // A closed producer has delivered: no edge is owed. A closed task still owns
 // what it built, so a consumer of it has a producer.
 func TestGraphGateClosedProducerNeedsNoEdge(t *testing.T) {
+	t.Parallel()
 	wantGate(t, linuxTree(
 		gb("a", owns("Api"), func(b *gateBead) { b.Status = "closed" }),
 		gb("e", consumes("Api")),
@@ -104,6 +108,7 @@ func TestGraphGateClosedProducerNeedsNoEdge(t *testing.T) {
 // Item 85: a redesign superseded .12 and left .19 blocked by it, not by its
 // replacement.
 func TestGraphGateDanglingDependency(t *testing.T) {
+	t.Parallel()
 	tree := linuxTree(
 		gb("t12", closedAs("t20")),
 		gb("t20"),
@@ -115,6 +120,7 @@ func TestGraphGateDanglingDependency(t *testing.T) {
 
 // A superseded bead's allocation is withdrawn: its replacement owns alone.
 func TestGraphGateSupersededOwnerWithdrawn(t *testing.T) {
+	t.Parallel()
 	wantGate(t, linuxTree(
 		gb("old", owns("Api"), closedAs("new")),
 		gb("new", owns("Api")),
@@ -125,6 +131,7 @@ func TestGraphGateSupersededOwnerWithdrawn(t *testing.T) {
 // hermes-ds 2b: a single-file task promoted and re-decomposed into a copy of
 // itself.
 func TestGraphGateNoProgressDecomposition(t *testing.T) {
+	t.Parallel()
 	wantGate(t, linuxTree(
 		gb("e", asEpic(), owns("buffer.go")),
 		gb("e.1", under("e"), owns("buffer.go")),
@@ -143,6 +150,7 @@ func TestGraphGateNoProgressDecomposition(t *testing.T) {
 }
 
 func TestGraphGateCycleAndOutsideTree(t *testing.T) {
+	t.Parallel()
 	wantGate(t, linuxTree(
 		gb("a", blockedOn("b")),
 		gb("b", blockedOn("a")),
@@ -157,6 +165,7 @@ func TestGraphGateCycleAndOutsideTree(t *testing.T) {
 // The consumer under an epic waits on the epic's blockers; a bead blocked by
 // an epic waits on everything under it.
 func TestGraphGateEpicWaits(t *testing.T) {
+	t.Parallel()
 	wantGate(t, linuxTree(
 		gb("p", owns("Api")),
 		gb("e", asEpic(), blockedOn("p"), owns("a.go", "b.go")),
@@ -169,6 +178,7 @@ func TestGraphGateEpicWaits(t *testing.T) {
 // Item 97: a criterion needing three OSes on a Linux host is refused; the
 // split keeps the Linux proof and moves the rest to a verify-elsewhere bead.
 func TestGraphGateEnvironmentNeeds(t *testing.T) {
+	t.Parallel()
 	wantGate(t, linuxTree(gb("t15", needs("os:linux", "os:darwin", "os:windows", "network", "device:tty", "windows"))),
 		`gate: environment device:tty (not among the run's devices) · t15 "t15"`,
 		`gate: environment os:darwin (this run is on linux) · t15 "t15"`,
@@ -186,6 +196,7 @@ func TestGraphGateEnvironmentNeeds(t *testing.T) {
 }
 
 func TestParseGateDumpReadsBothMetadataForms(t *testing.T) {
+	t.Parallel()
 	dump := map[string]any{
 		"root": "r", "os": "linux", "arch": "amd64", "network": "unknown", "devices": "tty, gpu",
 		"tree": []any{
@@ -278,6 +289,7 @@ func replaces(stub string, tests ...string) func(*gateBead) {
 // helper, a consumer without an edge and a seam test outside its task give
 // all three lines; the repaired tree is sound.
 func TestGraphGateOwnershipFixture(t *testing.T) {
+	t.Parallel()
 	wantGate(t, linuxTree(
 		gb("seam", owns("store.Store", "store/stub.go")),
 		gb("pg", owns("store/pg.go"), consumes("store.Store", "util.Retry"), replaces("store/stub.go", "store/stub_test.go"), blockedOn("seam")),
@@ -298,6 +310,7 @@ func TestGraphGateOwnershipFixture(t *testing.T) {
 // A repeated consume is one line; a consumer of a seam test owned only
 // through replaces is held to the edge rule; self-use needs no edge.
 func TestGraphGateOwnershipEdgeCases(t *testing.T) {
+	t.Parallel()
 	wantGate(t, linuxTree(gb("a", owns("x")), gb("b", consumes("x", "x"))), `gate: missing-edge x · b "b"; a "a"`)
 	wantGate(t, linuxTree(gb("a", replaces("s", "s_test.go")), gb("b", consumes("s_test.go"))), `gate: missing-edge s_test.go · b "b"; a "a"`)
 	wantGate(t, linuxTree(gb("a", owns("x"), consumes("x"))))
@@ -451,6 +464,7 @@ func packageOperandsRead(d wf.ObservationDesc) (json.RawMessage, bool) {
 // A5: a judge-proposed missing edge passes and closes the gap; one that would
 // form a cycle, or make a producer wait on its consumer, is refused.
 func TestGraphGateJudgeEdges(t *testing.T) {
+	t.Parallel()
 	tree := linuxTree(
 		gb("a", owns("Api")),
 		gb("b", consumes("Api")),
@@ -473,6 +487,7 @@ func TestGraphGateJudgeEdges(t *testing.T) {
 // C3: the report lists each open verify-elsewhere bead under Not verified in
 // this environment; a closed one (the evidence arrived) is not listed.
 func TestReportListsNotVerifiedInThisEnvironment(t *testing.T) {
+	t.Parallel()
 	lines := notVerifiedLines([]bd.Issue{
 		{ID: "e1.20", Title: "verify elsewhere: live terminal proof on macOS and Windows (os:darwin, os:windows)", Status: bd.Open},
 		{ID: "e1.21", Title: "verify elsewhere: done", Status: bd.Closed},
@@ -490,6 +505,7 @@ func TestReportListsNotVerifiedInThisEnvironment(t *testing.T) {
 // The wait relation is bd ready's: a closed bead holds nothing, so a chain
 // through it does not order a consumer after its producer.
 func TestGraphGateWaitsFollowOpenBlockersOnly(t *testing.T) {
+	t.Parallel()
 	wantGate(t, linuxTree(
 		gb("p", owns("Api")),
 		gb("x", blockedOn("p"), func(b *gateBead) { b.Status = "closed" }),
@@ -503,6 +519,7 @@ func TestGraphGateWaitsFollowOpenBlockersOnly(t *testing.T) {
 // Item 85's root fix: a redesign that supersedes a bead moves its open
 // dependents onto the replacement, so the gate finds nothing dangling.
 func TestRepointDependentsOfASupersededBead(t *testing.T) {
+	t.Parallel()
 	tree := linuxTree(gb("t12"), gb("t20"), gb("t19", blockedOn("t12")), gb("t18", blockedOn("t12", "t20")),
 		gb("done", blockedOn("t12"), func(b *gateBead) { b.Status = "closed" }))
 	got := repointDependents(tree, []beadReplacement{{Old: "t12", Replacement: "t20"}}, nil)
@@ -516,6 +533,7 @@ func TestRepointDependentsOfASupersededBead(t *testing.T) {
 
 // A bead filed through bd.Create gets its facts by a metadata write.
 func TestFactsEffectWritesEveryKey(t *testing.T) {
+	t.Parallel()
 	// Through the typed bd adapter, which builds its own argv (S3a): the
 	// agent-written lists are never shell argv.
 	e := factsEffect(wf.KeyOf("k"), beadFacts{ID: "b1", Owns: []string{"a.go"}})
@@ -535,6 +553,7 @@ func TestFactsEffectWritesEveryKey(t *testing.T) {
 // bead's, so the consumers of what it owned keep a producer; and a repoint
 // that would close a cycle is skipped.
 func TestRedesignReplacementInheritsFacts(t *testing.T) {
+	t.Parallel()
 	tree := linuxTree(gb("t12", owns("transport")), gb("t20"), gb("t19", consumes("transport"), blockedOn("t12")))
 	sup := []beadReplacement{{Old: "t12", Replacement: "t20"}}
 	facts := inheritFacts(tree, sup, nil)
@@ -554,6 +573,7 @@ func TestRedesignReplacementInheritsFacts(t *testing.T) {
 // producing what it owns until it has children; then its children must own
 // all of it between them.
 func TestGraphGatePromotionIsProducerNeutral(t *testing.T) {
+	t.Parallel()
 	before := linuxTree(
 		gb("o", owns("ColorDetector", "SyncOutputProbe")),
 		gb("c1", consumes("ColorDetector"), blockedOn("o")),
@@ -584,6 +604,7 @@ func TestGraphGatePromotionIsProducerNeutral(t *testing.T) {
 // D1: a decomposition that drops an owned part is refused against the
 // decomposed epic, naming the part.
 func TestGraphGateDecompositionThatDropsAPartIsRefused(t *testing.T) {
+	t.Parallel()
 	wantGate(t, linuxTree(
 		gb("o", asEpic(), owns("ColorDetector", "SyncOutputProbe")),
 		gb("o.1", under("o"), owns("ColorDetector")),
@@ -608,6 +629,7 @@ func TestGraphGateDecompositionThatDropsAPartIsRefused(t *testing.T) {
 // tests of the widening). A part a grandchild owns covers the grandparent
 // through an epic that does not list it.
 func TestGraphGateWidensAParentToItsChildren(t *testing.T) {
+	t.Parallel()
 	wantGate(t, linuxTree(
 		gb("e", asEpic(), owns("A", "B")),
 		gb("e.1", under("e"), owns("A", "B", "C")),
@@ -637,6 +659,7 @@ func TestGraphGateWidensAParentToItsChildren(t *testing.T) {
 // are not design material. A promoted or decomposed sweep, blocker, fix or
 // verify-elsewhere bead is refused.
 func TestGraphGateStructuralBeadsAreNotDesignMaterial(t *testing.T) {
+	t.Parallel()
 	titled := func(t string) func(*gateBead) { return func(b *gateBead) { b.Title = t } }
 	wantGate(t, linuxTree(
 		gb("a", owns("A")), gb("b", owns("B")),
@@ -665,6 +688,7 @@ func TestGraphGateStructuralBeadsAreNotDesignMaterial(t *testing.T) {
 // E1: PromoReview's check refuses promoting the sweep bead, on the review's
 // answer, before ApplyPromo can retype it.
 func TestPromotionOfTheSweepIsRefused(t *testing.T) {
+	t.Parallel()
 	tree := linuxTree(gb("a", owns("A")), gb("b", owns("B")),
 		gb("s", func(b *gateBead) { b.Title = sweepTitlePrefix + " demo"; b.Blocks = []string{"a", "b"} }))
 	got := promotionFindings(tree, []string{"s"})

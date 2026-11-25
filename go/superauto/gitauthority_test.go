@@ -11,6 +11,7 @@ import (
 )
 
 func TestGitAuthoritySectionNamesScope(t *testing.T) {
+	t.Parallel()
 	s := GitAuthoritySection()
 	if !strings.HasPrefix(s, GitAuthorityBeginMarker) || !strings.HasSuffix(s, GitAuthorityEndMarker) {
 		t.Fatalf("section not delimited by markers:\n%s", s)
@@ -28,6 +29,7 @@ func TestGitAuthoritySectionNamesScope(t *testing.T) {
 }
 
 func TestApplyGitAuthorityIdempotentAndPreserving(t *testing.T) {
+	t.Parallel()
 	before := "# Agents\n\nintro text\n"
 	after := "\n## Later\n\nmore text\n"
 	once := ApplyGitAuthority(before)
@@ -56,6 +58,7 @@ func TestApplyGitAuthorityIdempotentAndPreserving(t *testing.T) {
 }
 
 func TestGitAuthorityCurrentDetectsAbsentStaleCurrent(t *testing.T) {
+	t.Parallel()
 	absent := "# Agents\n"
 	stale := "# Agents\n" + GitAuthorityBeginMarker + "\nold\n" + GitAuthorityEndMarker + "\n"
 	unterminated := "# Agents\n" + GitAuthorityBeginMarker + "\n"
@@ -81,6 +84,7 @@ func TestGitAuthorityCurrentDetectsAbsentStaleCurrent(t *testing.T) {
 }
 
 func TestGitAuthorityFiles(t *testing.T) {
+	t.Parallel()
 	if got := GitAuthorityFiles(""); len(got) != 1 || got[0] != "AGENTS.md" {
 		t.Fatalf("no CLAUDE.md: %v", got)
 	}
@@ -94,6 +98,7 @@ func TestGitAuthorityFiles(t *testing.T) {
 }
 
 func TestGitAuthorityForMatchesSection(t *testing.T) {
+	t.Parallel()
 	g := GitAuthorityFor()
 	if len(g.Refs) == 0 || len(g.Allowed) == 0 || len(g.Forbidden) == 0 {
 		t.Fatalf("GitAuthorityFor() = %+v, want non-empty refs, allowed and forbidden", g)
@@ -119,6 +124,7 @@ func TestGitAuthorityForMatchesSection(t *testing.T) {
 // Every git-writing instruction (Implement, Fix, Rebase, SweepFix, ConflictAgent) carries the value
 // GitAuthorityFor builds; every other agent instruction carries none.
 func TestGitWritingInstructionsCarryGitAuthority(t *testing.T) {
+	t.Parallel()
 	writing := map[string]bool{"Implement": true, "Fix": true, "Rebase": true, "SweepFix": true, "ConflictAgent": true}
 	seen := map[string]bool{}
 	check := func(tr *wftest.Trace) {

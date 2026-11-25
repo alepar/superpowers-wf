@@ -19,6 +19,7 @@ func rowOf(o ScopeOut, key string) ScopeRow {
 // A Blocking key is in-scope whatever the filter says; a key with no filter
 // entry is in-scope (unrouted); otherwise the filter's disposition stands.
 func TestComputeScopeRules(t *testing.T) {
+	t.Parallel()
 	keys := []string{"[Blocking] a.go:1", "[Should-fix] b.go:2", "[Nit] c.go:3", "[Nit] d.go:4"}
 	filter := ScopeFilterResult{Findings: []ScopeFilterEntry{
 		{Key: "[Blocking] a.go:1", Disposition: "punch-list", Reason: "the filter disagrees"},
@@ -53,6 +54,7 @@ func TestComputeScopeRules(t *testing.T) {
 // a member whose entry carries clusterOverride; a cluster with no in-scope
 // member is dropped.
 func TestComputeScopeClusters(t *testing.T) {
+	t.Parallel()
 	keys := []string{"[Blocking] a.go:1", "[Nit] b.go:2", "[Nit] c.go:3", "[Nit] d.go:4", "[Nit] e.go:5"}
 	filter := ScopeFilterResult{Findings: []ScopeFilterEntry{
 		{Key: "[Nit] b.go:2", Disposition: "punch-list", Reason: "style"},
@@ -91,6 +93,7 @@ func TestComputeScopeClusters(t *testing.T) {
 
 // Only this round's members count, with the `rN ` prefix dropped.
 func TestScopeClustersOfKeepsThisRoundsMembers(t *testing.T) {
+	t.Parallel()
 	sb := StepBackResult{Clusters: []StepBackCluster{
 		{ID: "c1", Rule: "r", Members: []string{"r1 [Nit] a.go:1", "r2 [Nit] b.go:2"}},
 		{ID: "c2", Rule: "r", Members: []string{"r1 [Nit] c.go:3"}},
@@ -106,6 +109,7 @@ func TestScopeClustersOfKeepsThisRoundsMembers(t *testing.T) {
 // in-scope key the roast still confirms fails the gate, a punch-listed one does
 // not, and a key the next roast no longer confirms is resolved.
 func TestScopeRecordFeedsTheScopeGate(t *testing.T) {
+	t.Parallel()
 	report := roastResult("Blocking", nil,
 		ReportFinding{Severity: "Blocking", Location: "a.go:1", Claim: "Nil deref", Evidence: "e"},
 		ReportFinding{Severity: "Should-fix", Location: "b.go:2", Claim: "Leaks a handle", Evidence: "e"})
@@ -148,6 +152,7 @@ func TestScopeRecordFeedsTheScopeGate(t *testing.T) {
 }
 
 func TestRenderStepBackIsWhatStepBackCheckReads(t *testing.T) {
+	t.Parallel()
 	r := StepBackResult{Decision: "redesign", Triggers: []string{"recurrence", "shared-cause"}, Summary: "one decision", Pattern: "r1 [Blocking] a",
 		Clusters: []StepBackCluster{{ID: "c1", Members: []string{"r1 [Blocking] a", "r1 [Nit] b"}, Rule: "apply the rule"}},
 		Redesign: &StepBackRedesign{Changes: "the owner", To: "the replacement", Dissolves: []string{"[Blocking] a", "[Nit] b"}, Remains: []string{}, Scope: "inside", Recommendation: "do it"}}
@@ -169,6 +174,7 @@ func TestRenderStepBackIsWhatStepBackCheckReads(t *testing.T) {
 // one-line cluster entry: the renderer folds it (lineField), so the check
 // accepts it.
 func TestStepBackClusterFieldsStaySingleLine(t *testing.T) {
+	t.Parallel()
 	base := func() StepBackResult {
 		return StepBackResult{Decision: "local", Triggers: []string{}, Summary: "s", Pattern: "none",
 			Clusters: []StepBackCluster{{ID: "c1", Members: []string{"r1 [Nit] a"}, Rule: "rule"}}}
@@ -207,6 +213,7 @@ func TestStepBackClusterFieldsStaySingleLine(t *testing.T) {
 // `triggers` list decides nothing mechanical, whatever it lists. Trigger is
 // any trigger, the ledger's or a semantic one of the seat's.
 func TestStepBackThrashAndTriggerAreDerivedFromTheLedgerTriggers(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		ledger string
 		seat   []string
@@ -241,6 +248,7 @@ func TestStepBackThrashAndTriggerAreDerivedFromTheLedgerTriggers(t *testing.T) {
 }
 
 func TestRoastFactsAreReadFromTheTypedResult(t *testing.T) {
+	t.Parallel()
 	rep := roastResult("Blocking", []string{"converged"},
 		ReportFinding{Severity: "Blocking", Location: "a.go:1", Claim: "[fix-regression] nil deref", Evidence: "e"},
 		ReportFinding{Severity: "Nit", Location: "b.go:2", Claim: "style", Evidence: "e"})
@@ -284,6 +292,7 @@ func TestRoastFactsAreReadFromTheTypedResult(t *testing.T) {
 // records key-ambiguous; a punch-list row naming a baseline row narrows its
 // entry (escalated), never defers it.
 func TestScopeLedgerRows(t *testing.T) {
+	t.Parallel()
 	a := RoastFindingInput("a.go:1", "claim a", "Should-fix")
 	b1, b2 := RoastFindingInput("b.go:2", "one", "Should-fix"), RoastFindingInput("b.go:2", "two", "Should-fix")
 	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{a, b1, b2})

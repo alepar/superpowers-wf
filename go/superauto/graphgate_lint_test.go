@@ -141,6 +141,7 @@ var notTreeWriters = map[string]string{
 }
 
 func TestGraphGateLint(t *testing.T) {
+	t.Parallel()
 	root := "../../skills"
 	walkDefs(topView(t), func(v wf.DefView) {
 		for _, b := range gatedEdgeRule(v) {
@@ -167,6 +168,7 @@ func TestGraphGateLint(t *testing.T) {
 
 // The lint fails on a tree-writing state that bypasses the gate.
 func TestGraphGateLintCatchesABypass(t *testing.T) {
+	t.Parallel()
 	d := wf.New("lint-probe")
 	write := wf.NewCompute[lintWrite, bool](d, func(wf.Ctx) (bool, error) { return true, nil })
 	done := wf.NewTerminal[lintDone](d, wf.Success)

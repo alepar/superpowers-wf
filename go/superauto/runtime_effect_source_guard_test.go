@@ -121,6 +121,7 @@ var legacyAdapterOperands = map[string][]string{
 // Check the authored dir, path and argv operands we can see in fork source.
 // Explicit spans can still carry literal agent data containing brace tokens.
 func TestRuntimeEffectSourceBindings(t *testing.T) {
+	t.Parallel()
 	list := exec.Command("go", "list", "-deps", "-export", "-buildvcs=false", "-json", "./...")
 	list.Dir = filepath.Join(guardRepoRoot, "go")
 	raw, err := list.Output()
@@ -700,6 +701,7 @@ func authoredPlaceholderOperand(value string) string {
 }
 
 func TestRuntimeEffectSourceBindingsPlanted(t *testing.T) {
+	t.Parallel()
 	source := `package superauto
 
 func promoLedgerDeclared() {
@@ -732,6 +734,7 @@ func promoLedgerEffect() {
 }
 
 func TestRuntimeEffectSourceBindingsCrossFileOperands(t *testing.T) {
+	t.Parallel()
 	set := token.NewFileSet()
 	files := []struct{ name, content string }{
 		{"operands.go", `package superauto

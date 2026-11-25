@@ -38,6 +38,7 @@ func fakeCheckout(t *testing.T, withDesign bool, version string) string {
 }
 
 func TestLocateCheckout(t *testing.T) {
+	t.Parallel()
 	root := fakeCheckout(t, true, "")
 	file := filepath.Join(root, "go", "superauto", "skills.go")
 	bc, ok := locateCheckout(file)
@@ -53,6 +54,7 @@ func TestLocateCheckout(t *testing.T) {
 }
 
 func TestBuildCheckoutIsThisFork(t *testing.T) {
+	t.Parallel()
 	bc, ok := Build()
 	want, _ := filepath.Abs(filepath.Join("..", "..", "skills"))
 	if !ok || bc.SkillsDir != want {
@@ -61,6 +63,7 @@ func TestBuildCheckoutIsThisFork(t *testing.T) {
 }
 
 func TestRegistrationsDoNotAdvertiseAssetRootParam(t *testing.T) {
+	t.Parallel()
 	for _, r := range paramsWith(BuildCheckout{}, false) {
 		for _, p := range r.Params {
 			if p.Name == "skillsRoot" || p.Name == "assets" {
@@ -93,6 +96,7 @@ func deriveWithAssets(t *testing.T, ws, root string) (map[string]string, int, st
 }
 
 func TestSkillVersionFollowsEffectiveAssets(t *testing.T) {
+	t.Parallel()
 	ws := gitRepo(t, "trunk")
 	root := fakeCheckout(t, true, "9.9.9-test")
 	if err := os.CopyFS(filepath.Join(root, "skills"), os.DirFS(fixtureAssets(t))); err != nil {

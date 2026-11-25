@@ -11,6 +11,7 @@ import (
 // through brainstorm to decomposition. Status lists the next unconditional
 // agent even when the state also declares a retry-exhausted edge.
 func TestSuperautoStatusListsFutureSteps(t *testing.T) {
+	t.Parallel()
 	d := Definition()
 	w := newGateWorld()
 	gateOnRead(w, func(o wf.ObservationDesc) (json.RawMessage, bool) {

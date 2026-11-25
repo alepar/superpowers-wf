@@ -16,6 +16,7 @@ import (
 // a restart is the one extra attempt the old delegated retry gave, and give up
 // takes the edge at once. ConflictAgent's budget is 2.
 func TestExhaustionTakesTheDeclaredRouteUnattended(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		choice   string
 		attempts int
@@ -59,6 +60,7 @@ func TestExhaustionTakesTheDeclaredRouteUnattended(t *testing.T) {
 // gates' declared autonomy policies (wf.PolicyAnswer) read it. The engine reads
 // no run option to decide an exhaustion.
 func TestEntriesDeclareTheAutonomousRunMode(t *testing.T) {
+	t.Parallel()
 	for name, d := range map[string]*wf.Def{"superauto": Definition(), "superdesign": SuperDesign(), "supercode": SuperCode(), "superroast": SuperRoast()} {
 		if v := wf.Inspect(d); !slices.Contains(v.Options, "Autonomous bool") {
 			t.Errorf("%s: options %v lack Autonomous", name, v.Options)

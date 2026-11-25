@@ -17,8 +17,8 @@ FAILURES=0
 pass() { echo "  [PASS] $1"; }
 fail() { echo "  [FAIL] $1"; FAILURES=$((FAILURES + 1)); }
 assert_eq() { if [ "$1" = "$2" ]; then pass "$3"; else fail "$3"; echo "    expected: $2"; echo "    got:      $1"; fi; }
-assert_hasp() { if printf '%s\n' "$1" | grep -qF -- "$2"; then pass "$3"; else fail "$3"; echo "    missing text: $2"; fi; }
-assert_lacks() { if printf '%s\n' "$1" | grep -qF -- "$2"; then fail "$3"; echo "    unexpected: $2"; else pass "$3"; fi; }
+assert_hasp() { if grep -qF -- "$2" <<<"$1"; then pass "$3"; else fail "$3"; echo "    missing text: $2"; fi; }
+assert_lacks() { if grep -qF -- "$2" <<<"$1"; then fail "$3"; echo "    unexpected: $2"; else pass "$3"; fi; }
 assert_lt() { if [ "$1" -lt "$2" ]; then pass "$3 ($1 < $2)"; else fail "$3"; echo "    $1 >= $2"; fi; }
 
 for tool in node jq; do

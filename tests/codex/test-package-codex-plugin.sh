@@ -41,7 +41,7 @@ assert_contains() {
   local needle="$2"
   local description="$3"
 
-  if printf '%s' "$haystack" | grep -Fq -- "$needle"; then
+  if grep -Fq -- "$needle" <<<"$haystack"; then
     pass "$description"
   else
     fail "$description"
@@ -54,7 +54,7 @@ assert_not_matches() {
   local pattern="$2"
   local description="$3"
 
-  if printf '%s' "$haystack" | grep -Eq -- "$pattern"; then
+  if grep -Eq -- "$pattern" <<<"$haystack"; then
     fail "$description"
     echo "    did not expect to match: $pattern"
   else

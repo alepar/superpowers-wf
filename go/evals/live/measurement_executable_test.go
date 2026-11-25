@@ -2,13 +2,9 @@ package live_test
 
 import (
 	"encoding/json"
-	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
-	"github.com/alepar/superpowers-wf/go/evals/oracle"
-	"github.com/alepar/superpowers-wf/go/evals/tinycalc"
 	"github.com/alepar/superpowers-wf/go/superauto"
 )
 
@@ -16,27 +12,21 @@ func TestPrepareMeasurementExecutableBinding(t *testing.T) {
 	if testing.Short() {
 		t.Skip("long scenario; the pin gate runs it without -short")
 	}
-	bin, root := setup(t)
-	p := prepare(t, bin, root)
-	records, err := wf.ReadJournal(p.stateDir, wf.RunID(p.run))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var start wf.RunStartedData
-	if err := json.Unmarshal(records[0].Data, &start); err != nil {
-		t.Fatal(err)
-	}
+	t.Parallel()
+	// The shared plain run: prepare journaled its executable, installed nothing,
+	// and one coordinator drove it to the end.
+	r := sharedPlainRun(t)
+	p, bin, start := r.p, r.bin, r.start
 	if start.Params["measurementExecutable"] != bin {
 		t.Fatalf("prepare executable=%q, want %q", start.Params["measurementExecutable"], bin)
 	}
-	if _, err := os.Stat(filepath.Join(p.dir, ".superpowers/bin/super")); !os.IsNotExist(err) {
-		t.Fatalf("unexpected install: %v", err)
+	if !r.prepped {
+		t.Fatal("unexpected install: prepare left a workspace binary")
 	}
-	table := oracle.TinyCalc(tinycalc.Expectation)
-	if _, err := table.Drive(newPaged(t, p, "measurement"), wf.RunID(p.run), offlineEnv(p)); err != nil {
-		t.Fatal(err)
+	if r.err != nil {
+		t.Fatal(r.err)
 	}
-	records, err = wf.ReadJournal(p.stateDir, wf.RunID(p.run))
+	records, err := wf.ReadJournal(p.stateDir, wf.RunID(p.run))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -42,6 +42,7 @@ func designState(t *testing.T, name string) wf.StateView {
 }
 
 func TestDesignLintsAndRenders(t *testing.T) {
+	t.Parallel()
 	d := Design().Def()
 	if d.Name() != "super-design" || strings.HasPrefix(d.Name(), "stub-") {
 		t.Fatalf("def name %q, want super-design", d.Name())
@@ -67,6 +68,7 @@ func TestDesignLintsAndRenders(t *testing.T) {
 }
 
 func TestDesignStatesNamed(t *testing.T) {
+	t.Parallel()
 	have := map[string]bool{}
 	for _, s := range designView(t).States {
 		have[s.Name] = true
@@ -95,6 +97,7 @@ func TestDesignStatesNamed(t *testing.T) {
 }
 
 func TestDesignRoastIsSub(t *testing.T) {
+	t.Parallel()
 	s := designState(t, "DesignRoast")
 	if s.Kind != "sub" || s.Child != "super-roast" {
 		t.Errorf("DesignRoast kind %q child %q, want sub over super-roast", s.Kind, s.Child)
@@ -132,6 +135,7 @@ func reaches(states []wf.StateView, src, dst string) bool {
 }
 
 func TestFindingsRouteIntoRedesign(t *testing.T) {
+	t.Parallel()
 	s := designState(t, "DesignRoast")
 	label, ok := s.Exits["RoastNotConverged"]
 	if !ok {
@@ -162,6 +166,7 @@ func TestFindingsRouteIntoRedesign(t *testing.T) {
 }
 
 func TestDesignCap(t *testing.T) {
+	t.Parallel()
 	// The depth schedule ends the roast loop (designRoastCap); the visit cap
 	// is a backstop past the deepest schedule.
 	if got, want := designState(t, "DesignRoast").MaxVisits, strconv.Itoa(maxFixRounds+1); got != want {
@@ -191,6 +196,7 @@ func TestDesignCap(t *testing.T) {
 }
 
 func TestDesignSkipAndReviewGuards(t *testing.T) {
+	t.Parallel()
 	var skip, review bool
 	for _, e := range designState(t, "RoastOffer").Edges {
 		if e.To == "GraphPass" && strings.Contains(e.When, "SkipPlanRoast=true") {
@@ -491,6 +497,7 @@ func autoAnswered(t *testing.T, tr *wftest.Trace) []string {
 }
 
 func TestDesignHandsOffReady(t *testing.T) {
+	t.Parallel()
 	steps := append(designThroughCoverage(),
 		roastRound(NotConverged, 1, "/records/demo-roast-design-1.md"),
 		wftest.SubmitAt("Step1", stepBackLocal()),
@@ -613,6 +620,7 @@ func assertOrder(t *testing.T, route []string, states ...string) {
 }
 
 func TestDesignSkipPlanRoast(t *testing.T) {
+	t.Parallel()
 	steps := append(designThroughCoverage(), wftest.SubmitAt("GraphJudge", graphProposal{}))
 	w := designWorld()
 	tr := runDesign(t, Options{Autonomous: true, SkipPlanRoast: true}, w, steps...)
@@ -638,6 +646,7 @@ func TestDesignSkipPlanRoast(t *testing.T) {
 }
 
 func TestDesignHandedInRoot(t *testing.T) {
+	t.Parallel()
 	root := func(status bd.Status) *wftest.World {
 		w := designWorld()
 		wftest.Set(w, bd.Show("e1"), bd.Issue{ID: "e1", Status: status})
@@ -654,6 +663,7 @@ func TestDesignHandedInRoot(t *testing.T) {
 }
 
 func TestDesignCoverageRoundTwo(t *testing.T) {
+	t.Parallel()
 	steps := designThroughCoverage()
 	steps = append(steps[:len(steps)-1],
 		wftest.SubmitAt("CoverageApply", coverageApplied{TreeChanged: true}),
@@ -687,6 +697,7 @@ func TestDesignCoverageRoundTwo(t *testing.T) {
 }
 
 func TestCoverageRoundTwoPreservesRecordedSources(t *testing.T) {
+	t.Parallel()
 	human := CoverageRequirement{ID: "R1", Text: "timeout preserves the permitted floor", Source: "human", SourceRef: "B4"}
 	draft := CoverageRequirement{ID: "R2", Text: "paired outcomes ledger", Source: "design", SourceRef: "Draft evidence"}
 	canon := func(draft CoverageRequirement, newRows ...CoverageRequirement) CoverageCanonResult {
@@ -735,6 +746,7 @@ func TestCoverageRoundTwoPreservesRecordedSources(t *testing.T) {
 }
 
 func TestCoverageRoundTwoCanReadTheCanonAfterReviewStops(t *testing.T) {
+	t.Parallel()
 	steps := append(designThroughCoverage()[:3],
 		wftest.SubmitAt("CoverageCanon", coverageCanonSample),
 		failAt("CoverageReview", wf.FailBlocked, "reviewer unavailable"),
@@ -816,6 +828,7 @@ func stubScan(t *testing.T, file string) []string {
 }
 
 func TestNoStubYieldInDesign(t *testing.T) {
+	t.Parallel()
 	if stubs := stubScan(t, "design.go"); len(stubs) != 0 {
 		t.Errorf("stub yields or always-nil checks in design.go: %v", stubs)
 	}
@@ -825,6 +838,7 @@ func TestNoStubYieldInDesign(t *testing.T) {
 // from typed results. The canon file precedes the reviewers. The remaining
 // records are written on the union's edge before the tally runs.
 func TestCoverageInputsProduced(t *testing.T) {
+	t.Parallel()
 	steps := append(designThroughCoverage(), wftest.SubmitAt("GraphJudge", graphProposal{}))
 	w := designWorld()
 	tr := runDesign(t, Options{Autonomous: true, SkipPlanRoast: true}, w, steps...)
@@ -893,6 +907,7 @@ func TestCoverageInputsProduced(t *testing.T) {
 }
 
 func TestDesignHintsAndPromptFiles(t *testing.T) {
+	t.Parallel()
 	files := map[string]string{
 		"RootBrainstorm": "root-brainstorm-prompt.md", "Decompose": "decompose-prompt.md", "Descend": "descend-prompt.md",
 		"KeyAbs": "key-abstractions-prompt.md", "PromoReview": "promotion-reviewer-prompt.md",
@@ -921,6 +936,7 @@ func TestDesignHintsAndPromptFiles(t *testing.T) {
 }
 
 func TestDesignSweepBead(t *testing.T) {
+	t.Parallel()
 	sweepIssue := bd.Issue{ID: "s1", Title: "Integration sweep: demo"}
 	// run returns the sweep titles the engine created and the dependency pairs
 	// (dependent, blocker) it added. A created sweep shows up in the next list.
@@ -1012,6 +1028,7 @@ func TestDesignSweepBead(t *testing.T) {
 }
 
 func TestDesignDegradedRoastKeysAreUnreadable(t *testing.T) {
+	t.Parallel()
 	steps := append(designThroughCoverage(), roastRound(Degraded, 0, "/records/demo-roast-design-1.md"))
 	w := designWorld(bd.Issue{ID: "l1"})
 	b, _ := json.Marshal(roastResult("Should-fix", []string{RoastDegradedQualifier}))
@@ -1041,6 +1058,7 @@ func promoIssuesSteps() []wftest.Step {
 }
 
 func TestDesignPromoIssuesRepairThenPromotion(t *testing.T) {
+	t.Parallel()
 	steps := append(promoIssuesSteps(),
 		wftest.SubmitAt("PromoRepair", designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1", Size: leafSizeForTest()}}}),
 		wftest.SubmitAt("PromoReview", promoOut{Status: promoComplete, Rows: promotionRowsForTest([]string{"c1"})}),
@@ -1100,6 +1118,7 @@ func TestDesignPromoIssuesRepairThenPromotion(t *testing.T) {
 // An off-spec promotion status (upper-case ISSUES, empty) matches no enum case:
 // the engine refuses it and the review retries; it never reaches ApplyPromo.
 func TestDesignPromoOffSpecStatusRefusedNotApplied(t *testing.T) {
+	t.Parallel()
 	for _, bad := range []promoStatus{"ISSUES", ""} {
 		steps := script(
 			wftest.SubmitAt("RootBrainstorm", brainstormOut{Spec: Spec{Goal: "demo goal"}}),
@@ -1128,6 +1147,7 @@ func TestDesignPromoOffSpecStatusRefusedNotApplied(t *testing.T) {
 // fix rounds, the cycle's third a forced step-back, then the open findings
 // are parked and the last review's verdicts applied. It never stops design.
 func TestPromotionLoopFollowsTheDepthSchedule(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		depth string
 		want  []string // the fix rounds, in order
@@ -1166,6 +1186,7 @@ func TestPromotionLoopFollowsTheDepthSchedule(t *testing.T) {
 
 // An adopted run has no depth param: it reads as standard.
 func TestPromotionLoopWithoutADepthIsStandard(t *testing.T) {
+	t.Parallel()
 	steps := promoIssuesSteps()
 	for _, state := range []string{"PromoRepair", "PromoRepair", "PromoStepBack"} {
 		steps = append(steps, wftest.SubmitAt(state, designPlan{EpicID: "e1"}), wftest.SubmitAt("PromoReview", promoOut{Status: promoIssues, Issues: []string{"x"}}))
@@ -1178,6 +1199,7 @@ func TestPromotionLoopWithoutADepthIsStandard(t *testing.T) {
 
 // The visit caps are backstops past the deepest schedule, and they park.
 func TestPromotionAndLocalReviewsCapsParkPastTheDeepestSchedule(t *testing.T) {
+	t.Parallel()
 	if got, want := designState(t, "PromoReview").MaxVisits, fmt.Sprint(maxFixRounds+1); got != want {
 		t.Errorf("PromoReview max visits %q, want %s", got, want)
 	}
@@ -1200,6 +1222,7 @@ func TestPromotionAndLocalReviewsCapsParkPastTheDeepestSchedule(t *testing.T) {
 // Every ISSUES review that a fix round handles, and the parked one, is
 // written to the promotion ledger with its disposition.
 func TestPromotionLedgerRecordsEveryReview(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	steps := promoIssuesSteps()
 	for _, state := range []string{"PromoRepair", "PromoRepair"} {
@@ -1266,6 +1289,7 @@ func argvStrings(v any) []string {
 // with its blocked-by reason, and the tree is gated again before the design
 // is ready.
 func TestDesignGraphPassAppliesJudgeEdges(t *testing.T) {
+	t.Parallel()
 	steps := append(designThroughCoverage(),
 		roastRound(Converged, 0, "/records/demo-roast-design-1.md"),
 		wftest.SubmitAt("GraphJudge", graphProposal{Proposed: 1, Adds: []graphEdge{{Dependent: "e1.2", Blocker: "e1.1", Artifact: "Api"}}}),
@@ -1302,6 +1326,7 @@ func TestDesignGraphPassAppliesJudgeEdges(t *testing.T) {
 // repaired tree, applying its edges again (bd dep add is idempotent), and the
 // design goes on to DesignReady.
 func TestSweepWireRefusedWriteIsRepaired(t *testing.T) {
+	t.Parallel()
 	leaves := []bd.Issue{{ID: "l1"}, {ID: "l2"}, {ID: "s1", Title: "Integration sweep: demo"}}
 	w := designWorld(leaves...)
 	wftest.Set(w, bd.ListByLabel("sp:e1"), leaves)
@@ -1348,6 +1373,7 @@ func TestSweepWireRefusedWriteIsRepaired(t *testing.T) {
 // quick (the old two repairs) it parks there, and at the default standard
 // depth the third review takes the cycle's step-back instead.
 func TestPromotionLoopRunsOnPastTheOpusBaseline(t *testing.T) {
+	t.Parallel()
 	b, err := os.ReadFile(filepath.Join("testdata", "replay", "bl-opus-promo.jsonl"))
 	if err != nil {
 		t.Fatal(err)
@@ -1397,6 +1423,7 @@ func TestPromotionLoopRunsOnPastTheOpusBaseline(t *testing.T) {
 // no-progress finding is parked. The same rows in a COMPLETE review still
 // promote (the check refuses that answer before it gets here).
 func TestParkedReviewPromotionsAreRevalidated(t *testing.T) {
+	t.Parallel()
 	tree, err := parseGateDump([]byte(strings.ReplaceAll(promotionExampleTree, "Worker", "worker.go")))
 	if err != nil {
 		t.Fatal(err)
@@ -1426,6 +1453,7 @@ func TestParkedReviewPromotionsAreRevalidated(t *testing.T) {
 // and both appear in report.md's Needs your decision; the coverage reviewers
 // are handed the promotion ledgers.
 func TestParkedPromotionFindingsReachCoverageAndTheReport(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	records := t.TempDir()
 	run := func(file string, e wf.Effect) {
@@ -1473,6 +1501,7 @@ func TestParkedPromotionFindingsReachCoverageAndTheReport(t *testing.T) {
 // interrupted after the plan record resumes the same plan: the record and
 // each close are applied once.
 func TestStepBackRecordsItsPlanBeforeAnyCloseAndResumes(t *testing.T) {
+	t.Parallel()
 	steps := promoIssuesSteps()
 	for _, state := range []string{"PromoRepair", "PromoRepair"} {
 		steps = append(steps, wftest.SubmitAt(state, designPlan{EpicID: "e1"}), wftest.SubmitAt("PromoReview", promoOut{Status: promoIssues, Issues: []string{"x"}}))

@@ -21,13 +21,13 @@ import (
 // the freeze turns it back into a task, leaves an epic with an open child and
 // an epic outside the root alone, and the read-back names what was converted.
 func TestScopeFreezeAgainstRealBd(t *testing.T) {
+	t.Parallel()
 	for _, tool := range []string{"bd", "git", "jq"} {
 		if _, err := exec.LookPath(tool); err != nil {
 			t.Skipf("%s not on PATH", tool)
 		}
 	}
 	dir := t.TempDir()
-	t.Setenv("HOME", t.TempDir())
 	run := func(name string, args ...string) string {
 		t.Helper()
 		cmd := exec.Command(name, args...)
@@ -169,6 +169,7 @@ func pendingEpicWorld(t *testing.T, converts bool, mods ...func(p1 map[string]an
 // is still an epic with its marker is a gap the run records (so the run is
 // not ready), never silence and never "kept as a task".
 func TestScopeFreezeIsReadBackAndReported(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name     string
 		converts bool
@@ -208,6 +209,7 @@ func TestScopeFreezeIsReadBackAndReported(t *testing.T) {
 // dropped") with the epic still unbuilt. The outcome reads only what it
 // needs of each bead, so the epic is still seen: a gap, and no clean claim.
 func TestScopeFreezeReadBackSeesAPendingEpicWithMalformedMetadata(t *testing.T) {
+	t.Parallel()
 	w := pendingEpicWorld(t, false, func(p1 map[string]any) { p1["metadata"].(map[string]any)["sp_owns"] = "not a list" })
 	tr := runDesign(t, Options{Autonomous: true}, w, designThroughCoverage()[:3]...)
 	if visitsOf(tr, "ScopeFreezeChecked") != 1 {
@@ -226,6 +228,7 @@ func TestScopeFreezeReadBackSeesAPendingEpicWithMalformedMetadata(t *testing.T) 
 // A read-back that cannot be read is an error, never an empty outcome; a
 // bead with malformed metadata is still judged.
 func TestFreezeOutcomeNeverReadsAnUnreadableTreeAsClean(t *testing.T) {
+	t.Parallel()
 	for name, raw := range map[string]string{
 		"not json":           "{broken",
 		"no tree":            `{"children":{}}`,

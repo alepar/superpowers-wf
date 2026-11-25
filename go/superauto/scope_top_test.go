@@ -17,6 +17,7 @@ import (
 )
 
 func TestTopScopeGatesInterceptProtectedRoutes(t *testing.T) {
+	t.Parallel()
 	view := topView(t)
 	for _, tc := range []struct {
 		from      string
@@ -57,6 +58,7 @@ func TestTopScopeGatesInterceptProtectedRoutes(t *testing.T) {
 }
 
 func TestTopScopePatchDoesNotProjectUnknownBlockCommentContext(t *testing.T) {
+	t.Parallel()
 	diff := "diff --git a/f.go b/f.go\nindex aaaa..bbbb 100644\n--- a/f.go\n+++ b/f.go\n@@ -5 +5 @@\n-* previous canary\n+* arbitrary rationale canary\n"
 	hunks, incomplete := topScopeHunks(diff)
 	if len(hunks) != 1 || hunks[0].Excerpt != "" || len(incomplete) != 1 {
@@ -65,6 +67,7 @@ func TestTopScopePatchDoesNotProjectUnknownBlockCommentContext(t *testing.T) {
 }
 
 func TestTopScopeFrozenPatchProjectsOperativeSource(t *testing.T) {
+	t.Parallel()
 	dir := gitRepo(t, "main")
 	git := func(args ...string) {
 		t.Helper()
@@ -124,6 +127,7 @@ func TestTopScopeFrozenPatchProjectsOperativeSource(t *testing.T) {
 }
 
 func TestTopScopeGateRevalidatesHeadAndBaselineBeforeTrackerWrite(t *testing.T) {
+	t.Parallel()
 	type (
 		ProbeGrade      struct{}
 		ProbeApply      struct{}
@@ -202,6 +206,7 @@ func TestTopScopeGateRevalidatesHeadAndBaselineBeforeTrackerWrite(t *testing.T) 
 }
 
 func TestTopScopeFixRejectsSplitDispositionOfReplacementAndItsFinding(t *testing.T) {
+	t.Parallel()
 	batch := topFixBeads{Items: []topPunchItem{{
 		Key: "replacement", ScopeWork: &ScopeGradeWork{Operation: "bounded scope correction",
 			Behavior: "Narrow the retry", Paths: []string{"retry.go"}, FindingIDs: []string{"original-finding"}},
@@ -218,6 +223,7 @@ func TestTopScopeFixRejectsSplitDispositionOfReplacementAndItsFinding(t *testing
 }
 
 func TestTopScopeIntegratedReviewProjectsEvidenceWithoutProposingRepairs(t *testing.T) {
+	t.Parallel()
 	type (
 		Projection struct{}
 		Done       struct{}
@@ -277,6 +283,7 @@ func TestTopScopeIntegratedReviewProjectsEvidenceWithoutProposingRepairs(t *test
 }
 
 func TestTopScopeEvidenceDeliveryIsFootprintOnly(t *testing.T) {
+	t.Parallel()
 	diff := `diff --git a/evidence/report.md b/evidence/report.md
 new file mode 100644
 index 0000000..1234567
@@ -294,6 +301,7 @@ index 0000000..1234567
 }
 
 func TestTopScopeFixRetainsDeferredPrerequisiteAndReentry(t *testing.T) {
+	t.Parallel()
 	kept := ScopeGradeWork{ID: "keep", Operation: "repair", Paths: []string{"other.go"}, Expected: "check other"}
 	replaced := ScopeGradeWork{ID: "replace", Operation: "repair", Paths: []string{"retry.go"}, Expected: "check retry"}
 	deferred := ScopeGradeWork{ID: "defer", Operation: "repair", Paths: []string{"downstream.go"},

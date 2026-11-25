@@ -83,6 +83,7 @@ func checkerCorpora(t *testing.T) map[string][]wf.CorpusEntry {
 }
 
 func TestKeptCheckerCorpora(t *testing.T) {
+	t.Parallel()
 	corpora := checkerCorpora(t)
 	for _, registration := range Registrations() {
 		if len(corpora[registration.Def.Name()]) == 0 {

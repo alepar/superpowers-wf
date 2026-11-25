@@ -8,6 +8,7 @@ import (
 )
 
 func TestValidateTaskSize(t *testing.T) {
+	t.Parallel()
 	tests := []struct{ name, raw, wantError string }{
 		{"read only", `{"files":[],"criteria":1,"interfaces":[],"open_questions":[]}`, ""},
 		{"bracket route", `{"files":["app/[id]/page.tsx"],"criteria":1,"interfaces":[],"open_questions":[]}`, ""},
@@ -47,6 +48,7 @@ func TestValidateTaskSize(t *testing.T) {
 }
 
 func TestValidateTaskSizeRejectsUncleanPaths(t *testing.T) {
+	t.Parallel()
 	for _, name := range []string{"", " ", ".", "..", "../a", "a/../b", "/a", "a//b", "./a", "a/./b", "a/", `a\b`, `C:\a`, "a\x00b"} {
 		t.Run(name, func(t *testing.T) {
 			size := TaskSize{Files: []string{name}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}}
@@ -58,6 +60,7 @@ func TestValidateTaskSizeRejectsUncleanPaths(t *testing.T) {
 }
 
 func TestValidateTaskSizeRejectsFilePatterns(t *testing.T) {
+	t.Parallel()
 	for _, name := range []string{"src/**/*.go", "src/{a,b,c}.go", "src/a?.go", "src/a}.go"} {
 		t.Run(name, func(t *testing.T) {
 			size := TaskSize{Files: []string{name}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}}
@@ -69,6 +72,7 @@ func TestValidateTaskSizeRejectsFilePatterns(t *testing.T) {
 }
 
 func TestClassifyTaskSize(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name                        string
 		files, criteria, interfaces int
@@ -106,6 +110,7 @@ func TestClassifyTaskSize(t *testing.T) {
 }
 
 func TestClassifyTaskSizeUsesProvidedLimits(t *testing.T) {
+	t.Parallel()
 	limits := leafSizeLimits{Files: 1, Criteria: 2, Interfaces: 1}
 	size := TaskSize{Files: []string{"a"}, Criteria: 2, Interfaces: []string{"API"}, OpenQuestions: []string{}}
 	if v, test := classifyTaskSize(size, limits); v != promoLeaf || test != promoNone {

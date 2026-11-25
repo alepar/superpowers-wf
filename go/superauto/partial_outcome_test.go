@@ -20,6 +20,7 @@ import (
 const terraStatus = "status: not ready: 1 Blocking unresolved, 2 escalations, final review not ready, partial: 13 of 17 tasks landed [degraded: outstanding findings: 7]"
 
 func TestRunOutcomeOfTheStatusLine(t *testing.T) {
+	t.Parallel()
 	for line, want := range map[string]wf.Outcome{
 		terraStatus: wf.Partial,
 		"status: not ready: code findings parked": wf.Partial,
@@ -52,6 +53,7 @@ func runEndedOutcome(t *testing.T, tr *wftest.Trace) wf.Outcome {
 }
 
 func TestNotReadyHandOffEndsPartial(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	wftest.Set(r.world, shell.Observe(shell.Run("bash", r.skills+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "tip1").In(topWT)),
 		shell.Result{Stdout: terraStatus + "\n"})
@@ -69,6 +71,7 @@ func TestNotReadyHandOffEndsPartial(t *testing.T) {
 }
 
 func TestReadyHandOffEndsSuccess(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	steps := append([]wftest.Step{designDone(), codeDrained()}, reportSteps()...)
 	tr := r.run(t, Options{Autonomous: true, SkipCodeRoast: true}, steps...)
@@ -84,6 +87,7 @@ func TestReadyHandOffEndsSuccess(t *testing.T) {
 }
 
 func TestHandoffMessageShowsTheOutcome(t *testing.T) {
+	t.Parallel()
 	in := FinishInput{Branch: "super-auto/demo", BaseBranch: "main", Tip: "abc123", EpicID: "E1"}
 	for status, want := range map[string]string{terraStatus: "outcome: partial", "status: clean": "outcome: success"} {
 		p := handoffPlanOf(in, "seatC", "deliver", shell.Result{Stdout: status + "\n"})
@@ -155,6 +159,7 @@ func syncedReport(t *testing.T, w *wftest.World, report string) string {
 // Round 1 (1): the outcome is the status the finish handed off, not the
 // report's earlier one, and report.md is brought in line with it.
 func TestTheHandedOffStatusDecidesTheOutcome(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		name, rendered, handed string
 		want                   wf.Outcome
@@ -192,6 +197,7 @@ func TestTheHandedOffStatusDecidesTheOutcome(t *testing.T) {
 // as an older definition journaled it, with no status field; the report text
 // it saved still opens with the status line, and that decides.
 func TestAnOutputSavedBeforeStatusStillDecides(t *testing.T) {
+	t.Parallel()
 	var render topReportOut
 	if err := json.Unmarshal([]byte(`{"report-text":"`+terraStatus+`\nqualifier: x\n\n## Verdict\n","handback":"h"}`), &render); err != nil {
 		t.Fatal(err)
@@ -235,6 +241,7 @@ const lateStall = "status: stalled at phase code"
 // without a hand-off either: it is sent not ready, with the stall as its
 // reason, and the run ends partial.
 func TestALateStallAtTheHandOffEndsPartial(t *testing.T) {
+	t.Parallel()
 	r, tr := handOffRun(t, "status: clean", lateStall)
 	if tr.Terminal() == "StopStalled" {
 		t.Errorf("terminal %q: a stall ended the run without a hand-off; route %v", tr.Terminal(), tr.Route())
@@ -251,6 +258,7 @@ func TestALateStallAtTheHandOffEndsPartial(t *testing.T) {
 // Post-cap (3): a hand-off plan an older definition saved has a message but
 // no Status; the status line it sent is in the message.
 func TestALegacyPlanStillNamesTheStatusItSent(t *testing.T) {
+	t.Parallel()
 	var p handoffPlan
 	if err := json.Unmarshal([]byte(`{"send":true,"handoffMessage":"Branch for merging (...):\nbranch: b\nbase: main\nhead: h\nreport: r\n`+terraStatus+`\nepic E stays open\n"}`), &p); err != nil {
 		t.Fatal(err)
@@ -270,6 +278,7 @@ func TestALegacyPlanStillNamesTheStatusItSent(t *testing.T) {
 // Post-cap (4): report.md is rewritten before the hand-off is delivered, and
 // a rewrite that fails stops the delivery.
 func TestReportIsRewrittenBeforeDelivery(t *testing.T) {
+	t.Parallel()
 	r, _ := handOffRun(t, "status: clean", terraStatus)
 	sync, deliver := -1, -1
 	for i, e := range wftest.Applied(r.world) {
@@ -303,6 +312,7 @@ func TestReportIsRewrittenBeforeDelivery(t *testing.T) {
 // gate's reason rides the hand-off: the message is not ready with the I2
 // stall, never clean, and the run ends partial, never success.
 func TestAnI2StallIsNotLostWhenTheHandOffRereadsClean(t *testing.T) {
+	t.Parallel()
 	r, tr := gateStallRun(t, true)
 	if got := runEndedOutcome(t, tr); got != wf.Partial {
 		t.Errorf("run_ended outcome = %s, want partial; route %v", got, tr.Route())
@@ -316,6 +326,7 @@ func TestAnI2StallIsNotLostWhenTheHandOffRereadsClean(t *testing.T) {
 // The same with no coordinator: the menu shows the run, report.md is
 // rewritten to the not-ready status, and an ending the menu offers is partial.
 func TestAnI2StallReachesTheMenuNotReady(t *testing.T) {
+	t.Parallel()
 	r, tr := gateStallRun(t, false)
 	if tr.Terminal() == "StopStalled" || !slices.Contains(tr.Route(), "finish/Menu") {
 		t.Fatalf("terminal %q route %v: want the menu", tr.Terminal(), tr.Route())
@@ -351,6 +362,7 @@ func gateStallRun(t *testing.T, coordinator bool, more ...wftest.Step) (*topRun,
 // probe took the menu's coordinator option with none recorded (kept), and the
 // run ended success over a report rewritten not ready.
 func TestAnI2StallKeptAtTheMenuEndsPartial(t *testing.T) {
+	t.Parallel()
 	_, tr := gateStallRun(t, false, wftest.AnswerAt("finish/Menu", "coordinator"))
 	if got := runEndedOutcome(t, tr); got != wf.Partial {
 		t.Errorf("run_ended outcome = %s, want partial; terminal %q route %v", got, tr.Terminal(), tr.Route())
@@ -359,6 +371,7 @@ func TestAnI2StallKeptAtTheMenuEndsPartial(t *testing.T) {
 
 // endsPartial keeps a partial Finish child whatever ending it chose.
 func TestEndsPartialHonoursEveryPartialFinishEnding(t *testing.T) {
+	t.Parallel()
 	clean := topReportOut{Status: "status: clean"}
 	for _, o := range []FinishOutcome{FinishHandedOffOutcome, FinishKeptOutcome, FinishMergedOutcome, FinishPROutcome} {
 		if !endsPartial(FinishResult{Outcome: o}, wf.Partial, clean) {
@@ -373,6 +386,7 @@ func TestEndsPartialHonoursEveryPartialFinishEnding(t *testing.T) {
 // A missing report.md (gate I2 not ready for it) is not synced by skipping:
 // the status sent is written as the report.
 func TestReportStatusSyncWritesAMissingReport(t *testing.T) {
+	t.Parallel()
 	f := filepath.Join(t.TempDir(), "records", "report.md")
 	cmd := exec.Command("bash", "-c", reportStatusSyncScript, "report-status-sync", f)
 	cmd.Stdin = strings.NewReader("status: not ready (finish gate: report.md is missing)\noutcome: partial")

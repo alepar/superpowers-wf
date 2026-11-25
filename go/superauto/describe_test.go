@@ -20,6 +20,7 @@ var entryDescribe = map[string]string{
 // characters (the engine's cap), and a development run's push is scoped to
 // the person's finish choice, as the driver skills say.
 func TestEntryDescribe(t *testing.T) {
+	t.Parallel()
 	regs := Registrations()
 	if len(regs) != len(entryDescribe) {
 		t.Errorf("%d registered entries, %d described", len(regs), len(entryDescribe))

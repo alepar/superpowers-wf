@@ -31,6 +31,7 @@ func loadReportFixture(t *testing.T) ReportInput {
 }
 
 func TestCapUnbriefedBlockingTitlesInReportAndHandback(t *testing.T) {
+	t.Parallel()
 	var findings []Finding
 	for _, title := range []string{"Windows cancellation", "Feasibility gate", "Dumb terminal frames", "Opening scroll", "Already briefed", "An ordinary kept finding", "A should-fix finding", "Closed kept bead", "Foreign kept bead"} {
 		severity := SeverityBlocking
@@ -99,6 +100,7 @@ func bodyLines(report string) []string {
 }
 
 func TestReportFixtureCaps(t *testing.T) {
+	t.Parallel()
 	in := loadReportFixture(t)
 	if n := utf8.RuneCountInString(in.StatusLine); n <= statusLineMax {
 		t.Fatalf("fixture status line is %d chars; it must exceed %d to exercise truncation", n, statusLineMax)
@@ -121,6 +123,7 @@ func TestReportFixtureCaps(t *testing.T) {
 }
 
 func TestReportSectionsInOrder(t *testing.T) {
+	t.Parallel()
 	out := renderReport(loadReportFixture(t))
 	var got []string
 	for _, m := range reportHeadingRE.FindAllStringSubmatch(out, -1) {
@@ -142,6 +145,7 @@ func TestReportSectionsInOrder(t *testing.T) {
 }
 
 func TestReportVerdictAndGatesFromReadiness(t *testing.T) {
+	t.Parallel()
 	in := loadReportFixture(t)
 	out := renderReport(in)
 	verdict := section(out, "Verdict")
@@ -169,6 +173,7 @@ func TestReportVerdictAndGatesFromReadiness(t *testing.T) {
 }
 
 func TestReportWhatChangedFromChangeFacts(t *testing.T) {
+	t.Parallel()
 	in := loadReportFixture(t)
 	w := section(renderReport(in), "What changed")
 	lines := strings.Split(w, "\n")
@@ -186,6 +191,7 @@ func TestReportWhatChangedFromChangeFacts(t *testing.T) {
 }
 
 func TestReportOpenIssuesCappedAndScoped(t *testing.T) {
+	t.Parallel()
 	out := renderReport(loadReportFixture(t))
 	o := section(out, "Open issues")
 	lines := strings.Split(o, "\n")
@@ -209,6 +215,7 @@ func TestReportOpenIssuesCappedAndScoped(t *testing.T) {
 }
 
 func TestReportDecisionsAndNone(t *testing.T) {
+	t.Parallel()
 	in := loadReportFixture(t)
 	d := section(renderReport(in), "Needs your decision")
 	if d != "- Keep the cache TTL at 60s or make it configurable?\n- Defer the exporter caller to a follow-up epic?" {
@@ -222,6 +229,7 @@ func TestReportDecisionsAndNone(t *testing.T) {
 }
 
 func TestReportHandbackIsSections1256(t *testing.T) {
+	t.Parallel()
 	in := loadReportFixture(t)
 	out := renderHandback(in)
 	var got []string
@@ -242,6 +250,7 @@ func TestReportHandbackIsSections1256(t *testing.T) {
 }
 
 func TestRenderReviewMarkdownScopeLineAndExclusions(t *testing.T) {
+	t.Parallel()
 	in := loadReportFixture(t)
 	fr := renderFinalReview(in.Review)
 	rr := renderRoastReport(in.Roasts[0], RoastReportHeader{Mode: "pr", Iteration: "2 of 3", Inputs: "main@abc", Profile: "internal tool", Coverage: "coverage: 1 confirmed"})
@@ -289,6 +298,7 @@ func section(report, name string) string {
 // A finding's seat tally and fix-shape hint render as the `verdict:` and
 // `fix-shape hint:` lines around its evidence; an empty one renders no line.
 func TestRoastReportRendersVotesAndFixShape(t *testing.T) {
+	t.Parallel()
 	rep := RoastReportResult{Verdict: "Should-fix", Rejected: []string{}, Nits: []string{}, Escalations: []string{},
 		Confirmed: []ReportFinding{
 			{Severity: "Should-fix", Location: "go/a.go:1", Claim: "claim a", Evidence: "ev a", Votes: "confirmed (reproduce \u2713 / ground \u2713)", FixShape: "guard the nil map"},
@@ -304,6 +314,7 @@ func TestRoastReportRendersVotesAndFixShape(t *testing.T) {
 // retired (findings-ledger, super-design): it must satisfy --complete and
 // yield the confirmed findings' keys.
 func TestRenderedRoastReportSatisfiesTheRecogniser(t *testing.T) {
+	t.Parallel()
 	for _, bin := range []string{"bash", "node"} {
 		if _, err := exec.LookPath(bin); err != nil {
 			t.Skipf("%s not on PATH", bin)
@@ -349,6 +360,7 @@ func overflowInput(t *testing.T) ReportInput {
 }
 
 func TestReportOverflowKeepsPriorityAndPointsAtRecords(t *testing.T) {
+	t.Parallel()
 	in := overflowInput(t)
 	out := renderReport(in)
 	if n := len(bodyLines(out)); n > reportBodyMax {
@@ -384,6 +396,7 @@ func TestReportOverflowKeepsPriorityAndPointsAtRecords(t *testing.T) {
 
 // A list no written file holds is left whole: the rule never invents a pointer.
 func TestReportOverflowWithoutARecordsFileCutsNothing(t *testing.T) {
+	t.Parallel()
 	in := overflowInput(t)
 	for i := range in.Gates {
 		in.Gates[i].File = ""
@@ -397,6 +410,7 @@ func TestReportOverflowWithoutARecordsFileCutsNothing(t *testing.T) {
 
 // Pointers name only files the run wrote.
 func TestReportDetailsListOnlyWrittenFiles(t *testing.T) {
+	t.Parallel()
 	in := loadReportFixture(t)
 	in.FinalReviewPath, in.RoastReportPath, in.SuiteReceiptPath = "", "", ""
 	in.Changes.Records = nil
@@ -414,6 +428,7 @@ func TestReportDetailsListOnlyWrittenFiles(t *testing.T) {
 // Open issues overflow cuts findings only and every Untested line survives,
 // both under the section cap and under fitBody's body budget.
 func TestReportOverflowKeepsUntestedLines(t *testing.T) {
+	t.Parallel()
 	untested := []string{"untested one", "untested two"}
 	assertKept := func(t *testing.T, out string) {
 		t.Helper()
@@ -463,6 +478,7 @@ func TestReportOverflowKeepsUntestedLines(t *testing.T) {
 // (whose checks are the reviewer's, not the gate rows). The review-contexts
 // row is held by the status snapshot; a row no file holds is never cut.
 func TestReportGatePointerNamesTheCutRowsFiles(t *testing.T) {
+	t.Parallel()
 	const statusFile = "/rec/" + statusFileName
 	in := overflowInput(t)
 	in.Gates = append(in.Gates, ReportGate{Name: "review contexts", Result: "none", File: statusFile})
@@ -483,6 +499,7 @@ func TestReportGatePointerNamesTheCutRowsFiles(t *testing.T) {
 }
 
 func TestAssembleOpenIssuesListsRoastFindings(t *testing.T) {
+	t.Parallel()
 	roast := []ReportFinding{{Severity: "Should-fix", Claim: "claim", Location: "go/a.go:1"}}
 	got := assembleOpenIssues(ReportInput{RoastReportPath: "/r/roast.md"}, roast)
 	if len(got) != 1 || got[0].summary != "claim (go/a.go:1)" {
@@ -494,6 +511,7 @@ func TestAssembleOpenIssuesListsRoastFindings(t *testing.T) {
 }
 
 func TestRenderRoastReportScopeLineFollowsMode(t *testing.T) {
+	t.Parallel()
 	in := loadReportFixture(t)
 	pr := RoastReportHeader{Mode: "pr", Iteration: "1", Inputs: "head vs base", Profile: "tool"}
 	design := RoastReportHeader{Mode: "design", Iteration: "1", Inputs: "docs/a.md, docs/b.md", Profile: "tool"}
@@ -509,6 +527,7 @@ func TestRenderRoastReportScopeLineFollowsMode(t *testing.T) {
 }
 
 func TestRenderRoastReportProfileSource(t *testing.T) {
+	t.Parallel()
 	in := loadReportFixture(t)
 	for src, want := range map[ProfileSource]string{
 		ProfileSupplied: "profile (assumed): tool (supplied)\n",
@@ -530,6 +549,7 @@ func TestRenderRoastReportProfileSource(t *testing.T) {
 // blocker beads of the held tasks, then the run's own command again (section
 // C4 of the escalation-and-recovery plan). It is never cut with the items.
 func TestReportResumeLineBesideHeldItems(t *testing.T) {
+	t.Parallel()
 	blockers := []bd.Issue{
 		{ID: "bd-9", Title: "blocker: E1.3", Status: bd.Open},
 		{ID: "bd-4", Title: "blocker: E1.3", Status: bd.Closed}, // cleared in an earlier run
@@ -571,6 +591,7 @@ func TestReportResumeLineBesideHeldItems(t *testing.T) {
 // sandbox escalation) is one line of the report's Friction section, which
 // sits before Details and stays out of the handback.
 func TestReportFrictionListsDegradedRecords(t *testing.T) {
+	t.Parallel()
 	snap, err := json.Marshal(wf.RunStatus{Run: "r1", Degraded: []wf.DegradedData{
 		{Unit: "Implement#3", Kind: wf.DegradedEscalated, Cause: "go test ./...: no network in the sandbox", Action: "approved, ran"},
 		{Unit: "Review#3", Kind: wf.DegradedEscalated, Cause: "git fetch origin: .git is read-only", Action: "refused"},
@@ -610,6 +631,7 @@ func TestReportFrictionListsDegradedRecords(t *testing.T) {
 // qualify the status line and keep it from clean; recovered ones (offered
 // again, a restart) are Friction lines only and leave it clean.
 func TestReportStatusDegradedOnUnrecoveredLoss(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	if _, err := exec.LookPath("node"); err != nil {
 		t.Skip("node not installed")
@@ -652,6 +674,7 @@ func TestReportStatusDegradedOnUnrecoveredLoss(t *testing.T) {
 }
 
 func TestReportPromptFetchCoverage(t *testing.T) {
+	t.Parallel()
 	in := loadReportFixture(t)
 	in.Friction = frictionLines(`{"Run":"r1","PromptDelivery":[{"Unit":"Review#1","Coverage":"2 of 3 required pages fetched"}]}`)
 	out := renderReport(in)

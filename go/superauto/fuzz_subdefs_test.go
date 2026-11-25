@@ -180,10 +180,13 @@ func (s fuzzSuite) run(t *testing.T) {
 	}
 	hits := map[string]int{}
 	workers := max(1, s.workers)
-	for first := 0; first < s.seeds; first += workers {
-		batch := make([]seedRun, min(workers, s.seeds-first))
+	seeds, mode := fuzzSeedsFor(t.Name(), s.seeds)
+	t.Logf("fuzz seeds: %s", mode)
+	var results []*wftest.FuzzResult
+	for first := 0; first < len(seeds); first += workers {
+		batch := make([]seedRun, min(workers, len(seeds)-first))
 		for i := range batch {
-			seed := int64(first + i)
+			seed := seeds[first+i]
 			factory := s.factoryFor(seed)
 			var extra map[string][]any
 			if s.validFor != nil {
@@ -220,7 +223,11 @@ func (s fuzzSuite) run(t *testing.T) {
 				hits[f.Site()]++
 			}
 			coverage.Add(run.result)
+			results = append(results, run.result)
 		}
+	}
+	if os.Getenv(fuzzCoverEnv) == "1" {
+		t.Logf("fuzz cover: %q: %s,", t.Name(), fuzzSeedCover(results))
 	}
 
 	for site, n := range hits {
@@ -229,6 +236,9 @@ func (s fuzzSuite) run(t *testing.T) {
 	t.Log(coverage)
 	for _, problem := range coverage.Problems() {
 		t.Error(problem)
+	}
+	if t.Failed() && mode != fuzzFullMode {
+		t.Logf("the pinned seed cover no longer reaches what it did: regenerate fuzzCovers in fuzz_cover_test.go with %s=1 go test -run '^%s$' ./superauto (it runs the full sweep and logs the new cover)", fuzzCoverEnv, t.Name())
 	}
 }
 
@@ -256,6 +266,7 @@ func with(maps ...map[string]string) map[string]string {
 }
 
 func TestFuzzLocalDesign(t *testing.T) {
+	t.Parallel()
 	params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "workdir": "/wt"}
 	fuzzSuite{
 		factoryFor: func(seed int64) func() *wftest.Sim {
@@ -277,6 +288,7 @@ func TestFuzzLocalDesign(t *testing.T) {
 }
 
 func TestFuzzCodeTasks(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("long scenario; the pin gate runs it without -short")
 	}
@@ -342,6 +354,7 @@ func TestFuzzCodeTasks(t *testing.T) {
 }
 
 func TestFuzzFinish(t *testing.T) {
+	t.Parallel()
 	fuzzSuite{
 		factoryFor: func(seed int64) func() *wftest.Sim {
 			return func() *wftest.Sim {
@@ -361,6 +374,7 @@ func TestFuzzFinish(t *testing.T) {
 }
 
 func TestFuzzDesign(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("long scenario; the pin gate runs it without -short")
 	}
@@ -470,6 +484,7 @@ func TestFuzzDesign(t *testing.T) {
 }
 
 func TestFuzzRedesign(t *testing.T) {
+	t.Parallel()
 	root := skillsRootFor(t)
 	one := BeadPlan{Items: []WorkItem{{Title: "t1", Description: "d1", BlockedBy: []string{"t0"}}}}
 	filed, err := json.Marshal(one)

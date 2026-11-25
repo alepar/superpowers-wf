@@ -56,6 +56,7 @@ func spawnedAmendRoastInputs(t *testing.T, tr *wftest.Trace) []string {
 // The first amend roast's prior is the caller's last design report, round
 // Round; the recorded failure is reproduced against the real script.
 func TestAmendRoastRecordedPrior(t *testing.T) {
+	t.Parallel()
 	raw, err := os.ReadFile("testdata/replay/fanout2-b3-amend-roast.json")
 	if err != nil {
 		t.Fatal(err)
@@ -122,6 +123,7 @@ func TestAmendRoastRecordedPrior(t *testing.T) {
 // A reportless scout still consumes its slot and uses an earlier report
 // when the most recent round supplied no report.
 func TestReportlessScopedAmendConsumesOneRound(t *testing.T) {
+	t.Parallel()
 	w := redesignWorld()
 	withDesignReports(w, func() []string { return []string{"demo-roast-design-1.md"} })
 	result := RoastResult{Verdict: Degraded, Findings: wf.Ref[FindingsLedger]{Path: "/records/demo-roast-design-3-findings.json"}}
@@ -137,6 +139,7 @@ func TestReportlessScopedAmendConsumesOneRound(t *testing.T) {
 }
 
 func TestAmendRoastResumeAfterReportlessChild(t *testing.T) {
+	t.Parallel()
 	for _, fail := range []bool{false, true} {
 		t.Run(strconv.FormatBool(fail), func(t *testing.T) {
 			w := redesignWorld()
@@ -165,6 +168,7 @@ func TestAmendRoastResumeAfterReportlessChild(t *testing.T) {
 // The scoped child input and outcome changed. A journal that used the
 // earlier roast definition must keep that definition pinned through resume.
 func TestAmendRoastOldJournalRequiresPinnedDefinition(t *testing.T) {
+	t.Parallel()
 	raw, err := os.ReadFile("testdata/replay/amend-roast-midflight-f501735b.json")
 	if err != nil {
 		t.Fatal(err)
@@ -198,6 +202,7 @@ func TestAmendRoastOldJournalRequiresPinnedDefinition(t *testing.T) {
 
 // The mark comes from the settling roast's own result alone.
 func TestAmendRoastSettledMark(t *testing.T) {
+	t.Parallel()
 	findings := func(round int) wf.Ref[FindingsLedger] {
 		return wf.Ref[FindingsLedger]{Path: "/records/demo-roast-design-" + strconv.Itoa(round) + "-findings.json"}
 	}
@@ -261,6 +266,7 @@ func designReportsObservation() wf.Observation[shell.Result] {
 
 // The real listing script names only this slug's design reports.
 func TestDesignReportsScriptListsOnlyReports(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	for _, f := range []string{"demo-roast-design-1.md", "demo-roast-design-3.md", "demo-roast-design-2-step-back.md", "demo-roast-design-2-findings.json", "demo-roast-design-4.report.json", "other-roast-design-2.md", "demo-roast-code-2.md",
 		// Another slug sharing the prefix, and a non-canonical round.
@@ -323,6 +329,7 @@ func TestCodeAmendWithSkippedDesignRoastUsesScopedFirstRound(t *testing.T) {
 // Use Git patches to verify the amendment observation preserves every changed
 // spec and reads the selected revisions even if the worktree has other edits.
 func TestAmendDiffScopesRootAndNestedSpecs(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	git := func(args ...string) string {
 		t.Helper()

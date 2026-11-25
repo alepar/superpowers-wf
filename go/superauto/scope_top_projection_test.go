@@ -46,6 +46,7 @@ func testTopDesignTask(root, id, title, description string, size TaskSize) map[s
 }
 
 func TestTopScopeDesignHandBackNamesUnprojectedBundledDeliverable(t *testing.T) {
+	t.Parallel()
 	const task = "r.1"
 	row := testTopDesignTask("r", task, "Build player", "Also check in a persistent terminal session archive.\n\nAcceptance:\n- [ ] Playback ends on schedule.",
 		TaskSize{Files: []string{"player.go"}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}})
@@ -61,6 +62,7 @@ func TestTopScopeDesignHandBackNamesUnprojectedBundledDeliverable(t *testing.T) 
 }
 
 func TestTopScopeDesignProjectsAtomicDeliverablesAndKeepsRationaleOut(t *testing.T) {
+	t.Parallel()
 	row := testTopDesignTask("r", "r.1", "title canary", "Deliverable: Play with elapsed-time frame selection.\nDeliverable: Check in a persistent terminal session archive.\n\nAcceptance:\n- [ ] Playback ends on schedule.\n\n## Rationale\nrationale canary\n### Alternatives\nDeliverable: nested rationale canary",
 		TaskSize{Files: []string{"player.go"}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}})
 	projected := testTopDesignProjection(t, "r", ScopeGradeInput{
@@ -85,6 +87,7 @@ func TestTopScopeDesignProjectsAtomicDeliverablesAndKeepsRationaleOut(t *testing
 // dump. File those spans in the current tracker shape and replay the observed
 // decision through the production pre-Code roster and correction boundaries.
 func TestTopScopeDesignReplaysKettleThroughCorrectedRoster(t *testing.T) {
+	t.Parallel()
 	const root = "ev56504d-yjw"
 	const playbackID, storyID = root + ".2", root + ".6"
 	var archive struct {
@@ -234,6 +237,7 @@ func passScopeProjection(t *testing.T, in ScopeGradeInput) ScopeGradeReceipt {
 }
 
 func TestTopScopeDesignCorrectionRefusesLostKeptDelivery(t *testing.T) {
+	t.Parallel()
 	const task = "r.1"
 	size := TaskSize{Files: []string{"player.go"}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}}
 	const check = "- [ ] Playback exits cleanly."

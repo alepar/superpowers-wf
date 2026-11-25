@@ -9,6 +9,7 @@ import (
 )
 
 func TestLedgerResolvesRelativeReportsAtUse(t *testing.T) {
+	t.Parallel()
 	records := t.TempDir()
 	script := filepath.Join(t.TempDir(), "capture")
 	if err := os.WriteFile(script, []byte("#!/bin/bash\nprintf '%s\\n' \"$@\"\n"), 0700); err != nil {

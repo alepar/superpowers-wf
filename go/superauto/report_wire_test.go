@@ -118,6 +118,7 @@ func scriptedReportRun(t *testing.T) (*topRun, *wftest.Trace) {
 // issued for it, and the text written to report.md is the renderer's output
 // over the observed change facts.
 func TestReportIsRenderedAndWrittenNotDrafted(t *testing.T) {
+	t.Parallel()
 	r, tr := scriptedReportRun(t)
 	if k := topState(t, "ReportRender").Kind; k != "compute" {
 		t.Fatalf("ReportRender kind %q, want compute", k)
@@ -149,6 +150,7 @@ func TestReportIsRenderedAndWrittenNotDrafted(t *testing.T) {
 // The report opens with the computed report-status line (section 1), and the
 // handback is sections 1, 2, 5 and 6 followed by the records and report lines.
 func TestHandbackIsSectionsOneTwoFiveSixThenLocations(t *testing.T) {
+	t.Parallel()
 	r, _ := scriptedReportRun(t)
 	report := appliedReport(t, r.world)
 	if !strings.HasPrefix(report, "status: clean\n") {
@@ -177,6 +179,7 @@ func TestHandbackIsSectionsOneTwoFiveSixThenLocations(t *testing.T) {
 // report-status --tip and FinishInput.Tip all read it. The scripted world
 // answers only for tip9, so any other binding leaves an observation unscripted.
 func TestTipIsBoundByTheHeadObservation(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	wftest.Set(r.world, git.Head(topWT), "tip9")
 	setReportFacts(r.world, "tip9", reportLog, reportStat)
@@ -200,6 +203,7 @@ func TestTipIsBoundByTheHeadObservation(t *testing.T) {
 // child's ReviewArg is the final-review pointer and the suite ran, so its
 // receipt is listed. Every pointer is built from the contract constants.
 func TestReportPointersAndRoastsFromStepResults(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	setReportFacts(r.world, "tip1", reportLog, reportStat)
 	wantReview := "/records/" + strings.NewReplacer("{epic}", "demo-1", "{invocationId}", "code").Replace(FinalReviewPath)
@@ -223,6 +227,7 @@ func TestReportPointersAndRoastsFromStepResults(t *testing.T) {
 // A run that skipped the code roast points at no roast report and nothing
 // hard-coded: the only final-review pointer is the one the code result carries.
 func TestReportPointsAtNoRoastWhenNoneRan(t *testing.T) {
+	t.Parallel()
 	r, _ := scriptedReportRun(t)
 	text := appliedReport(t, r.world)
 	if strings.Contains(text, "roast report") || strings.Contains(text, "roast-report") {
@@ -243,6 +248,7 @@ func mustJSONString(t *testing.T, v any) string {
 // a not-converged code roast reaches. A round-1 converged roast never wrote it,
 // so section 7 does not point at it.
 func TestReportListsNoLedgerWhenRoastConvergedFirstRound(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	setReportFacts(r.world, "tip1", reportLog, reportStat)
 	tr := regressionRun(t, r, shell.Result{Stdout: mustJSONString(t, roastResult("clean", []string{"converged"}))}, reportSteps()...)
@@ -261,6 +267,7 @@ func TestReportListsNoLedgerWhenRoastConvergedFirstRound(t *testing.T) {
 // A not-converged round rebuilds the ledger before the step-back, so the
 // report points at it.
 func TestReportListsLedgerAfterNotConvergedRound(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	r.verdictClean(topReport2)
 	r.fixRound([]ReportFinding{roastFinding("Blocking", "a.go:1")}, ScopeFilterResult{}, "", bd.Issue{ID: "F1", Title: "fix-code-1: [Blocking] a.go:1"})
@@ -287,6 +294,7 @@ func notConvergedThen(t *testing.T, r *topRun, last wftest.Step) *wftest.Trace {
 // A ledger rebuild that degrades past its MaxVisits cap wrote no ledger, so
 // the report does not point at one.
 func TestReportListsNoLedgerWhenLedgerDegraded(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	r.verdictClean(topReport2)
 	wftest.Exit(r.world, 2, "bash", "-c", ledgerCallScript("code"))
@@ -306,6 +314,7 @@ func TestReportListsNoLedgerWhenLedgerDegraded(t *testing.T) {
 // Round 2 degrades before writing its report: the report points at round 1's
 // written report and says the last round wrote none, never "no roast ran".
 func TestReportFallsBackToNewestWrittenRoundReport(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	tr := notConvergedThen(t, r, roastRound(Degraded, 0, ""))
 	if tr.Terminal() != "Done" {
@@ -324,6 +333,7 @@ func TestReportFallsBackToNewestWrittenRoundReport(t *testing.T) {
 // A code result that carries a measurement wrote the sweep evidence beside the
 // progress ledger; Details points at it. A run with no measurement does not.
 func TestReportPointsAtSweepEvidenceWhenMeasured(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	setReportFacts(r.world, "tip1", reportLog, reportStat)
 	res := drainedCodeResult()
@@ -349,6 +359,7 @@ func TestReportPointsAtSweepEvidenceWhenMeasured(t *testing.T) {
 // report.md and the delivered handback.md, and literal text (a "<records>",
 // a sentinel byte) survives the round trip unchanged.
 func TestReportTextRecordsReference(t *testing.T) {
+	t.Parallel()
 	r, tr := scriptedReportRun(t)
 	hand := computedHandback(t, tr)
 	if strings.Contains(hand, "/records") || !strings.HasSuffix(hand, "\nrecords: "+reportSentinel+"r\nreport: "+reportSentinel+"r/report.md\n") {
@@ -403,6 +414,7 @@ func TestReportTextRecordsReference(t *testing.T) {
 }
 
 func TestUnresolvedRequirementConflictWritesHandbackWithoutFinish(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	detail := "B1 and B3 need a decision under permanent terminal output stall"
 	trace := r.run(t, Options{Autonomous: true}, designDone(),

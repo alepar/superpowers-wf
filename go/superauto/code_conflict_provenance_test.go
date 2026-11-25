@@ -49,6 +49,7 @@ func provenanceInput(rev, spec, coverage string, prior ...conflictDecision) shel
 }
 
 func TestConflictProvenanceRequiresExplicitDesignGuarantee(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, coverage, ref, other, want string
 	}{
@@ -74,6 +75,7 @@ func TestConflictProvenanceRequiresExplicitDesignGuarantee(t *testing.T) {
 }
 
 func TestConflictProvenanceAmbiguityCarriesDecisionAcrossSuccessor(t *testing.T) {
+	t.Parallel()
 	const oldCoverage = "R7 [design: ## Behavior] Exit on time\n"
 	first, err := resolveConflictDecision("E1", provenanceReport("old-task", "B1", "R7", ""), provenanceInput(headH1, conflictProvenanceSpec, oldCoverage))
 	if err != nil {
@@ -93,6 +95,7 @@ func TestConflictProvenanceAmbiguityCarriesDecisionAcrossSuccessor(t *testing.T)
 }
 
 func TestConflictProvenanceBothUnresolvedAliasesCannotResetSameTask(t *testing.T) {
+	t.Parallel()
 	const oldCoverage = "R7 [design: ## Behavior] Timing\nR8 [design: ## Terminal] Restoration\n"
 	first, err := resolveConflictDecision("E1", provenanceReport("same-task", "R7", "R8", ""), provenanceInput(headH1, conflictProvenanceSpec, oldCoverage))
 	if err != nil {
@@ -105,6 +108,7 @@ func TestConflictProvenanceBothUnresolvedAliasesCannotResetSameTask(t *testing.T
 }
 
 func TestConflictProvenanceFullyBoundPairsKeepIndependentBudgets(t *testing.T) {
+	t.Parallel()
 	first, err := resolveConflictDecision("E1", provenanceReport("same-task", "B1", "D1", ""), provenanceInput(headH1, conflictProvenanceSpec, ""))
 	if err != nil {
 		t.Fatal(err)
@@ -118,6 +122,7 @@ func TestConflictProvenanceFullyBoundPairsKeepIndependentBudgets(t *testing.T) {
 }
 
 func TestConflictProvenanceAcceptedConditionsKeepIndependentBudgets(t *testing.T) {
+	t.Parallel()
 	const coverage = "R12 [design: D1] Use a synchronous display backend\n"
 	first, err := resolveConflictDecision("E1", provenanceReport("t1", "B1", "R12", "C1"), provenanceInput(headH1, conflictProvenanceSpec, coverage))
 	if err != nil || first.Disposition != "amend" {

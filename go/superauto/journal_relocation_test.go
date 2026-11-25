@@ -215,6 +215,7 @@ func relocationKey(r relocationRefusal) string {
 // complete. Journals of other definitions (the engine's own reference
 // workflows) are counted, not judged.
 func TestJournalRelocationSweep(t *testing.T) {
+	t.Parallel()
 	roots := os.Getenv("WF_RELOCATION_JOURNALS")
 	if roots == "" {
 		t.Skip("set WF_RELOCATION_JOURNALS to the e2e evidence roots to sweep recorded journals")
@@ -325,6 +326,7 @@ func TestJournalRelocationSweep(t *testing.T) {
 // The sweep fails closed: a truncated journal, a line that is not a record,
 // and a refusal past the cap are incomplete coverage, never a clean result.
 func TestReadRunJournalFailsClosed(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	write := func(name, text string) string {
 		p := filepath.Join(dir, name)

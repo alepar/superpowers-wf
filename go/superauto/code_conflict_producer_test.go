@@ -51,6 +51,7 @@ func r17SplitProducerDecision() conflictDecision {
 }
 
 func TestR17ReentryFinishWaitsForDerivedCLIProducer(t *testing.T) {
+	t.Parallel()
 	decision := r17SplitProducerDecision()
 	epic := decision.Epic
 	repo := preflightReadyRepo(t, "integration")
@@ -180,6 +181,7 @@ func main() { fmt.Println("04:59") }
 }
 
 func TestConflictFinishRepairDependsOnActualProducer(t *testing.T) {
+	t.Parallel()
 	decision := r17SplitProducerDecision()
 	const repair, title = "ev56504d-yjw.11", "Integration smoke red before finish (1)"
 	tree := gateTree{Root: decision.Epic, Beads: []gateBead{{ID: repair, Parent: decision.Epic, Status: "open", Title: title,
@@ -192,6 +194,7 @@ func TestConflictFinishRepairDependsOnActualProducer(t *testing.T) {
 }
 
 func TestInterimConflictFinishCheckFailsClosedWithoutProducerIdentity(t *testing.T) {
+	t.Parallel()
 	const epic = "ev56504d-yjw"
 	history := filepath.Join(t.TempDir(), conflictHistoryPath)
 	const old = `{"id":"rc-old-settled","record":{"epic":"ev56504d-yjw","amendment":{"id":"rc-old"},"reports":[{"taskID":"ev56504d-yjw.9","finishChecks":["smoke"]}]}}`
@@ -219,6 +222,7 @@ func TestInterimConflictFinishCheckFailsClosedWithoutProducerIdentity(t *testing
 // one invocation. The fixture adapters retain the durable records written by
 // Code so Finish can read the same proof that released the task work.
 func TestR17ConflictCodeReentryThroughVerifiedCLIRepair(t *testing.T) {
+	t.Parallel()
 	seed := r17SplitProducerDecision()
 	report := seed.Reports[0]
 	const spec = "# Design\n\n## Requirement baseline\n### Requirements\n- B9 · Timely exit\n- B11 · Restore the display\n"

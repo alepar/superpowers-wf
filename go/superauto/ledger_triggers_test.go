@@ -47,6 +47,7 @@ func thrashEdgeTaken(tr *wftest.Trace, state string) bool {
 }
 
 func TestDesignThrashReadsTheLedgerTriggers(t *testing.T) {
+	t.Parallel()
 	for _, tc := range ledgerTriggerCases {
 		t.Run(tc.name, func(t *testing.T) {
 			w := designWorld(bd.Issue{ID: "l1"})
@@ -74,6 +75,7 @@ func TestDesignThrashReadsTheLedgerTriggers(t *testing.T) {
 }
 
 func TestCodeThrashReadsTheLedgerTriggers(t *testing.T) {
+	t.Parallel()
 	for _, tc := range ledgerTriggerCases {
 		t.Run(tc.name, func(t *testing.T) {
 			rf := roastFinding("Blocking", "a.go:1")
@@ -81,13 +83,13 @@ func TestCodeThrashReadsTheLedgerTriggers(t *testing.T) {
 			ledger := NewLedger().Merge(SourceCodeRoast, 1, []Finding{f}).Render()
 			r := newTopRunRealStepBack(t)
 			codeLedgerWorld(t, r, &ledger)
-			findings := rInvalidReads[r.world]
-			rInvalidReads[r.world] = func(d wf.ObservationDesc) (json.RawMessage, bool) {
+			findings := rInvalidReads.get(r.world)
+			rInvalidReads.set(r.world, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 				if out, ok := ledgerTriggersAnswer(d, shell.Result{Stdout: tc.ledger + "\n"}); ok {
 					return out, true
 				}
 				return findings(d)
-			}
+			})
 			codeRoundsNeverConverge(r, 2, rf)
 			local := stepBackLocal()
 			local.Triggers = tc.seat
@@ -113,6 +115,7 @@ func TestCodeThrashReadsTheLedgerTriggers(t *testing.T) {
 // triggers were never read, so the breach test has none to act on for that
 // one round, whatever the seat lists; the next round reads its own.
 func TestRunJournaledBeforeStepTriggersAdopts(t *testing.T) {
+	t.Parallel()
 	w := designWorld(bd.Issue{ID: "l1"})
 	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		if out, ok := ledgerTriggersAnswer(d, shell.Result{Stdout: "triggers: none\n"}); ok {
@@ -245,6 +248,7 @@ func TestRunJournaledBeforeStepTriggersAdopts(t *testing.T) {
 // reads do. The code loop degrades as its ledger rebuild does: the step-back
 // runs without the triggers, on a journaled edge of its own.
 func TestUnreadableLedgerTriggersTakeTheirOwnEdge(t *testing.T) {
+	t.Parallel()
 	unreadable := shell.Result{Exit: 2, Stderr: "grep: /records/findings-ledger.md: No such file or directory"}
 	edgeTaken := func(tr *wftest.Trace, label string) bool {
 		for _, r := range tr.Journal() {
@@ -274,13 +278,13 @@ func TestUnreadableLedgerTriggersTakeTheirOwnEdge(t *testing.T) {
 		ledger := NewLedger().Merge(SourceCodeRoast, 1, []Finding{f}).Render()
 		r := newTopRunRealStepBack(t)
 		codeLedgerWorld(t, r, &ledger)
-		findings := rInvalidReads[r.world]
-		rInvalidReads[r.world] = func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		findings := rInvalidReads.get(r.world)
+		rInvalidReads.set(r.world, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 			if out, ok := ledgerTriggersAnswer(d, unreadable); ok {
 				return out, true
 			}
 			return findings(d)
-		}
+		})
 		codeRoundsNeverConverge(r, 2, rf)
 		tr := r.run(t, Options{Autonomous: true}, designDone(), codeDrained(),
 			roastRound(NotConverged, 1, "/records/demo-roast-pr-1.md"), wftest.SubmitAt("StepBackAgent", stepBackLocal()))
@@ -294,19 +298,20 @@ func TestUnreadableLedgerTriggersTakeTheirOwnEdge(t *testing.T) {
 }
 
 func TestCodeLedgerThrashSurvivesBlockedStepBack(t *testing.T) {
+	t.Parallel()
 	type StepBackAgent struct{}
 	rf := roastFinding("Blocking", "a.go:1")
 	ledger := NewLedger().Merge(SourceCodeRoast, 1, []Finding{roastIn(rf.Location, rf.Claim, "Blocking")}).Render()
 	r := newTopRunRealStepBack(t)
 	codeLedgerWorld(t, r, &ledger)
-	findings := rInvalidReads[r.world]
-	rInvalidReads[r.world] = func(d wf.ObservationDesc) (json.RawMessage, bool) {
+	findings := rInvalidReads.get(r.world)
+	rInvalidReads.set(r.world, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		triggers := "triggers: recurrence(regressedB=1, returned=2), no-progress(r1 Blocking keys all re-confirmed in r2: 1)\n"
 		if out, ok := ledgerTriggersAnswer(d, shell.Result{Stdout: triggers}); ok {
 			return out, true
 		}
 		return findings(d)
-	}
+	})
 	codeRoundsNeverConverge(r, 2, rf)
 	tr := r.run(t, Options{Autonomous: true}, designDone(), codeDrained(),
 		roastRound(NotConverged, 1, "/records/demo-roast-pr-1.md"),

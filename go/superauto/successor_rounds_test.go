@@ -18,6 +18,7 @@ import (
 // report names alone: numerically, ignoring other modes, slugs and the round
 // files beside the reports.
 func TestCarriedRoundsScript(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	for _, f := range []string{"demo-roast-pr-1.md", "demo-roast-pr-2.md", "demo-roast-pr-10.md", "demo-roast-pr-11.report.json",
 		"demo-roast-pr-12-punch-list.txt", "demo-roast-design-30.md", "other-roast-pr-40.md", "run.md"} {
@@ -53,6 +54,7 @@ func TestCarriedRoundsScript(t *testing.T) {
 // 3, while its own depth schedule (over roastCodeRound) is spent from zero: its
 // first round has fix rounds left, so it is not capped.
 func TestSuccessorNumbersRoundsAfterCarriedOnes(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	wftest.Set(r.world, shell.Observe(shell.Run("bash", "-c", carriedRoundsScript, "carried-rounds", "/records", "demo", "pr")), shell.Result{Stdout: "2 /records/demo-roast-pr-2.md\n"})
 	r.verdictClean(topReport1)
@@ -96,6 +98,7 @@ func TestSuccessorNumbersRoundsAfterCarriedOnes(t *testing.T) {
 // design roast is round 3 (iteration and cap move together), with the
 // carried report as its prior, so no {slug}-roast-design-<N> file is reused.
 func TestSuccessorNumbersDesignRoundsAfterCarriedOnes(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	wftest.Set(r.world, shell.Observe(shell.Run("bash", "-c", carriedRoundsScript, "carried-rounds", "/records", "demo", "design")), shell.Result{Stdout: "2 /records/demo-roast-design-2.md\n"})
 	r.verdictClean(topReport1)

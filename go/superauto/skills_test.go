@@ -13,6 +13,7 @@ import (
 )
 
 func TestSkillPrompt(t *testing.T) {
+	t.Parallel()
 	ref := SkillPrompt("super-roast/judge-seat-prompts.md")
 	if ref != "{assets}/super-roast/judge-seat-prompts.md" {
 		t.Fatalf("SkillPrompt = %q", ref)
@@ -41,6 +42,7 @@ func TestSkillPrompt(t *testing.T) {
 }
 
 func TestRoastArgsRefResolvesLanePointer(t *testing.T) {
+	t.Parallel()
 	ref := RoastArgsRef(ScoutPointer("security"))
 	pr, err := wf.ParsePromptRef(ref)
 	if err != nil {
@@ -65,6 +67,7 @@ func TestRoastArgsRefResolvesLanePointer(t *testing.T) {
 }
 
 func TestLaneSeatTableAgainstCheckedInList(t *testing.T) {
+	t.Parallel()
 	f, err := os.Open("testdata/roast-lanes.txt")
 	if err != nil {
 		t.Fatal(err)
@@ -103,6 +106,7 @@ func TestLaneSeatTableAgainstCheckedInList(t *testing.T) {
 }
 
 func TestRoastLaneUnmarshalAcceptsStringOrObject(t *testing.T) {
+	t.Parallel()
 	var lanes []RoastLane
 	if err := json.Unmarshal([]byte(`["correctness",{"name":"security","core":true}]`), &lanes); err != nil {
 		t.Fatal(err)
@@ -113,6 +117,7 @@ func TestRoastLaneUnmarshalAcceptsStringOrObject(t *testing.T) {
 }
 
 func TestBracketParams(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, text string
 		want       []string

@@ -8,6 +8,7 @@ import (
 )
 
 func TestScopeReportIncludesLimitsAndEveryDecision(t *testing.T) {
+	t.Parallel()
 	history := `{"id":"scope-initial","record":{"epics":10,"depth":3,"files":80}}
 {"id":"scope/1","record":{"answer":"extend","dimension":"files","value":100,"reason":"The goal needs 81 files.","counts":{"epics":1,"depth":0,"files":81}}}
 {"id":"scope/2","record":{"answer":"freeze","dimension":"depth","counts":{"epics":5,"depth":4,"files":90},"degraded":true}}`
@@ -27,6 +28,7 @@ func TestScopeReportIncludesLimitsAndEveryDecision(t *testing.T) {
 }
 
 func TestScopeExtensionIsPersonOnly(t *testing.T) {
+	t.Parallel()
 	s := designState(t, "ScopeExtension")
 	if s.Reservation != "reserved" {
 		t.Fatalf("scope gate reservation: %s", s.Reservation)
@@ -44,6 +46,7 @@ func TestScopeExtensionIsPersonOnly(t *testing.T) {
 }
 
 func TestScopeRunParameters(t *testing.T) {
+	t.Parallel()
 	for _, r := range paramsWith(BuildCheckout{}, false) {
 		if r.Def.Name() != EntrySuperAuto && r.Def.Name() != EntrySuperDesign {
 			continue
@@ -65,6 +68,7 @@ func TestScopeRunParameters(t *testing.T) {
 }
 
 func TestScopePersonLimitsAndHistory(t *testing.T) {
+	t.Parallel()
 	limits, err := parseScopeLimits("4", "3", "80")
 	if err != nil || limits != (scopeLimits{4, 3, 80}) {
 		t.Fatalf("limits %+v: %v", limits, err)
@@ -91,6 +95,7 @@ func TestScopePersonLimitsAndHistory(t *testing.T) {
 }
 
 func TestScopeFactsMissingAndEncodedDeclarations(t *testing.T) {
+	t.Parallel()
 	f, err := collectScopeFacts("r", `[{"id":"r","issue_type":"epic"},{"id":"a","parent":"r","issue_type":"task"},{"id":"b","parent":"r","issue_type":"task","metadata":{"sp_size":"{\"files\":[\"x.go\"]}"}},{"id":"c","parent":"r","issue_type":"task","metadata":{"sp_size":{"files":[]}}}]`)
 	if err != nil {
 		t.Fatal(err)
@@ -102,6 +107,7 @@ func TestScopeFactsMissingAndEncodedDeclarations(t *testing.T) {
 
 // Catch inclusive limits and a budget check that skips flat trees.
 func TestScopeBudgetBoundaries(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		counts scopeLimits
 		want   string
@@ -120,6 +126,7 @@ func TestScopeBudgetBoundaries(t *testing.T) {
 // Count current work once: decomposed epics must not double-count children;
 // pending promotions must retain their estimate until decomposition replaces it.
 func TestScopeFactsUseLeafDeclarations(t *testing.T) {
+	t.Parallel()
 	raw := `[
  {"id":"r","issue_type":"epic","status":"open"},
  {"id":"r.a","parent":"r","issue_type":"epic","status":"open","metadata":{"sp_size":{"files":["old1","old2","old3"]}}},
@@ -144,6 +151,7 @@ func TestScopeFactsUseLeafDeclarations(t *testing.T) {
 }
 
 func TestScopeFactsRejectMalformedTree(t *testing.T) {
+	t.Parallel()
 	for _, raw := range []string{`{}`, `[{"id":"r","issue_type":"epic"},{"id":"x","parent":"x","issue_type":"task"}]`} {
 		if _, err := collectScopeFacts("r", raw); err == nil {
 			t.Fatalf("accepted %s", raw)
@@ -152,6 +160,7 @@ func TestScopeFactsRejectMalformedTree(t *testing.T) {
 }
 
 func TestFrozenScopeRefusesDecomposition(t *testing.T) {
+	t.Parallel()
 	before := `[{"id":"r","issue_type":"epic"},{"id":"a","parent":"r","issue_type":"task"}]`
 	for _, after := range []string{
 		`[{"id":"r","issue_type":"epic"},{"id":"a","parent":"r","issue_type":"epic"}]`,
@@ -168,6 +177,7 @@ func TestFrozenScopeRefusesDecomposition(t *testing.T) {
 }
 
 func TestFrozenScopeCannotRevivePromotionOrReclassifyRows(t *testing.T) {
+	t.Parallel()
 	before := `[{"id":"r","issue_type":"epic"},{"id":"p","parent":"r","issue_type":"epic","labels":["sp:needs-design"]},{"id":"s","parent":"r","issue_type":"task","labels":["sp-kind:sweep"]}]`
 	if err := checkFrozenScope(before, before); err == nil {
 		t.Fatal("pending childless epic revived after freeze")
@@ -189,6 +199,7 @@ func TestFrozenScopeCannotRevivePromotionOrReclassifyRows(t *testing.T) {
 // follow-up or blocker bead is off the tree: the facts read the tree as if
 // it were not listed, as the graph gate does.
 func TestScopeFactsSkipOffTreeBeads(t *testing.T) {
+	t.Parallel()
 	size := `{"sp_size":{"files":["a.go"],"criteria":1,"interfaces":[],"open_questions":[]}}`
 	tree := func(extra string) string {
 		return `[{"id":"e1","title":"root","status":"open","issue_type":"epic","labels":["sp:e1"]},` +

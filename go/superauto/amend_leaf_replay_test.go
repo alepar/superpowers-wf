@@ -64,6 +64,7 @@ func loadAmendRecording(t *testing.T) amendRecording {
 // The real amend-file-beads parses the recorded record; full-journal replay is
 // not used for the same reason as TestCursorRecordedTreeContinues.
 func TestAmendRecordedLeafParentContinues(t *testing.T) {
+	t.Parallel()
 	rec := loadAmendRecording(t)
 	if rec.Fault != `amendment parent "fo2b3-yb8.3" is not an epic in fo2b3-yb8` {
 		t.Fatalf("fixture fault %q", rec.Fault)
@@ -166,6 +167,7 @@ func TestAmendRecordedLeafParentContinues(t *testing.T) {
 // premise (a written amend, a converged roast) runs over a leaf-parent
 // amendment, so liveness reports any route that ends unfiled or holds.
 func TestCheckerAmendLeafParent(t *testing.T) {
+	t.Parallel()
 	root := skillsRootFor(t)
 	factory := func() *wftest.Sim {
 		w := redesignWorld()
@@ -197,6 +199,7 @@ func TestCheckerAmendLeafParent(t *testing.T) {
 // cannot see it either. Coverage can: under the all-good premise the roast's
 // judging round must be issued.
 func TestCheckerAmendRoastGetsPrior(t *testing.T) {
+	t.Parallel()
 	root := skillsRootFor(t)
 	factory := func() *wftest.Sim {
 		w := redesignWorld()
@@ -292,6 +295,7 @@ func redesignCheckerHarness(root string) *wf.Def {
 // recorded runs keep their original executable and assets. The remaining
 // shape entries still carry over under the engine's stable state names.
 func TestScopedRoastShapeRequiresPinnedB3Definition(t *testing.T) {
+	t.Parallel()
 	rec := loadAmendRecording(t)
 	if len(rec.Shape) < 300 || rec.Shape["redesign-cycle/BeadsFiled"] != "compute beadFiling" {
 		t.Fatalf("fixture shape: %d entries", len(rec.Shape))

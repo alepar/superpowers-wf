@@ -20,6 +20,7 @@ import (
 )
 
 func TestCodeLatestTaskFacts(t *testing.T) {
+	t.Parallel()
 	first := wf.MapResult[string, TaskResult]{Items: map[string]wf.Instance[TaskResult]{
 		"actual-retry":    {Class: wf.Unavailable},
 		"actual-complete": {Result: TaskResult{Status: TaskMergedStatus}},
@@ -45,6 +46,7 @@ func TestCodeLatestTaskFacts(t *testing.T) {
 }
 
 func TestCodeOuterBucketsDoNotClobber(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	p := filepath.Join(dir, "run.md")
 	original := "phase: code\ncodeBuckets:\n  completed: actual-one\n  escalated: blocked\n  pendingRetry: retry\n  parked: parked\n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n  slowness: retained\\value\n  worktreesKept: /unknown\n  processes: unknown\n"
@@ -90,6 +92,7 @@ func readEvidenceFile(t *testing.T, ledger string) string {
 }
 
 func TestCodeSnapshotLargeEvidence(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	ledger := filepath.Join(dir, "progress.md")
 	paths := make([]string, 1800)
@@ -132,6 +135,7 @@ func TestCodeSnapshotLargeEvidence(t *testing.T) {
 }
 
 func TestCodeRealProgressLedger(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	ledger := filepath.Join(dir, "progress.md")
 	before := "Task 16 (actual-complete): minor (deferred): retained reviewer text\nRecovery: exact existing evidence\n"
@@ -168,6 +172,7 @@ func TestCodeRealProgressLedger(t *testing.T) {
 }
 
 func TestCodeBucketsPreserveCleanupAndIdentity(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	p := filepath.Join(dir, "run.md")
 	ledger := filepath.Join(dir, "progress.md")
@@ -214,6 +219,7 @@ func TestCodeBucketsPreserveCleanupAndIdentity(t *testing.T) {
 }
 
 func TestCodeProgressUsesPlanOrdinal(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	ledger := filepath.Join(dir, "progress.md")
 	plan := filepath.Join(dir, "E1-plan.md")
@@ -232,6 +238,7 @@ func TestCodeProgressUsesPlanOrdinal(t *testing.T) {
 }
 
 func TestCodeFailedSnapshotCannotClaimDrained(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w)
 	wftest.Set(w, bd.Show("E1"), bd.Issue{ID: "E1", Status: bd.Closed})
@@ -243,6 +250,7 @@ func TestCodeFailedSnapshotCannotClaimDrained(t *testing.T) {
 }
 
 func TestCodeSnapshotsAllTerminalPaths(t *testing.T) {
+	t.Parallel()
 	view := wf.Inspect(Code().Def())
 	for _, c := range []struct {
 		snapshot, terminal string
@@ -300,6 +308,7 @@ func TestCodeSnapshotsAllTerminalPaths(t *testing.T) {
 }
 
 func TestCodeFinalReviewUsesRealLedger(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	w := newGateWorld()
 	tracker := newTracker(w, trackedBead{ID: "t1"})
@@ -346,6 +355,7 @@ func TestCodeFinalReviewUsesRealLedger(t *testing.T) {
 }
 
 func TestCodeLegacyBucketsPreserveUnknownCleanup(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	p := filepath.Join(dir, "run.md")
 	retained := "  slowness: retained\\value\n  worktreesKept: /unknown\n  processes: unknown\n"
@@ -360,6 +370,7 @@ func TestCodeLegacyBucketsPreserveUnknownCleanup(t *testing.T) {
 }
 
 func TestCodeOutageRetainsJustSettledTaskIDs(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	tracker := newTracker(w, trackedBead{ID: "t1"})
 	wftest.Set(w, git.RevParse("/wt", "HEAD"), ontoO1)
@@ -395,6 +406,7 @@ func TestCodeOutageRetainsJustSettledTaskIDs(t *testing.T) {
 }
 
 func TestCodeProgressReplayRetainsEarlierInvocationTasks(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	ledger := filepath.Join(dir, "progress.md")
 	r := CodeResult{Counts: CodeLedger{Completed: []string{"earlier-task"}}, ReviewVerdict: "ready", Sweep: "old sweep"}
@@ -408,6 +420,7 @@ func TestCodeProgressReplayRetainsEarlierInvocationTasks(t *testing.T) {
 }
 
 func TestCodeProgressWorkspaceDoesNotDirtyProduct(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	run := func(argv ...string) string {
 		t.Helper()
@@ -435,6 +448,7 @@ func TestCodeProgressWorkspaceDoesNotDirtyProduct(t *testing.T) {
 }
 
 func TestCodeSweepReportStatusCompatibility(t *testing.T) {
+	t.Parallel()
 	for _, marker := range []string{"FAIL", "DEFERRED", "INVALID", "UNAVAILABLE"} {
 		t.Run(marker, func(t *testing.T) {
 			dir := t.TempDir()
@@ -580,6 +594,7 @@ func roundSnapshotFiles(t *testing.T, w *wftest.World, tracker *tracker, damage 
 }
 
 func TestCodeRoundSnapshotProducingEdges(t *testing.T) {
+	t.Parallel()
 	view := wf.Inspect(Code().Def())
 	ends := findState(t, view, "RoundEnd")
 	producers := 0
@@ -706,6 +721,7 @@ func TestCodeRoundSnapshotProducingEdges(t *testing.T) {
 }
 
 func TestCodeRoundSnapshotRejectsUnpersistedFacts(t *testing.T) {
+	t.Parallel()
 	for _, scenario := range []string{"drained", "progress", "blocked"} {
 		for _, damage := range []string{"effect-failed", "missing", "stale", "malformed", "unreadable", "ledger-missing", "ledger-stale", "ledger-malformed", "ledger-unreadable"} {
 			t.Run(scenario+"/"+damage, func(t *testing.T) {
@@ -757,6 +773,7 @@ func snapshotRoute(tr *wftest.Trace) []string {
 }
 
 func TestCodeSnapshotSemanticRecords(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	ledger := filepath.Join(dir, "progress.md")
 	result := CodeResult{Counts: CodeLedger{Completed: []string{"actual"}, Escalated: []string{"blocked"}, PendingRetry: []string{"retry"}, Parked: []string{"parked"}}, ReviewVerdict: "not-run", Sweep: "not-run: engine sweep follows"}
@@ -786,6 +803,7 @@ func TestCodeSnapshotSemanticRecords(t *testing.T) {
 // A failed ledger replacement must not leave new evidence beside sweep lines
 // that describe the previous measurement.
 func TestCodeSnapshotEvidenceWrittenAfterLedger(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	ledger := filepath.Join(dir, "progress.md")
 	evidencePath := filepath.Join(dir, evidenceFile)
@@ -816,6 +834,7 @@ func TestCodeSnapshotEvidenceWrittenAfterLedger(t *testing.T) {
 // keeps the earlier launches' ids before the new ones, the other bucket lines
 // are the latest launch's, and the snapshot check still accepts the block.
 func TestCodeSnapshotCompletedAccumulates(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	ledger := filepath.Join(dir, "progress.md")
 	first := CodeResult{Counts: CodeLedger{Completed: []string{"E1.1", "E1.2"}, Escalated: []string{"E1.3"}}, ReviewVerdict: "not-run", Sweep: "not-run: engine sweep follows"}

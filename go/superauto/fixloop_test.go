@@ -17,6 +17,7 @@ import (
 )
 
 func TestFixTitleTemplate(t *testing.T) {
+	t.Parallel()
 	got := fixTitleTemplate("fix-code-%d: %s")
 	want := "fix-code-{round}: {finding.title}"
 	if got != want {

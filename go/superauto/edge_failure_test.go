@@ -381,6 +381,7 @@ var wantFailureRoutes = []string{
 // definition, that each non-Optional edge with an external effect leaves a
 // state that resolves a Blocked route: none halts the run on a failed effect.
 func TestEdgeFailureRoutes(t *testing.T) {
+	t.Parallel()
 	var got []string
 	walkDefs(topView(t), func(v wf.DefView) {
 		for _, s := range v.States {
@@ -428,6 +429,7 @@ func routeHas(tr *wftest.Trace, name string) bool {
 // A bd.close that fails does not land the task: it goes to the blocker, never
 // to TaskDone.
 func TestFailedCloseGoesToBlocker(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.FailApply(w, "bd", "close", "bd close: database is locked")
@@ -449,6 +451,7 @@ func TestFailedCloseGoesToBlocker(t *testing.T) {
 
 // A blocker bead that fails to file leaves the task blocked without a triage.
 func TestFailedBlockerFilingStopsTheTask(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.FailApply(w, "bd", "create", "bd create: no database")
@@ -465,6 +468,7 @@ func TestFailedBlockerFilingStopsTheTask(t *testing.T) {
 
 // A worktree that was not cut stops the run hard, before run.md is written.
 func TestFailedWorktreeAddStopsHard(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	wftest.FailApply(r.world, "git", "worktree_add", "fatal: not a git repository")
 	tr := r.run(t, Options{}, wftest.Resume())
@@ -479,6 +483,7 @@ func TestFailedWorktreeAddStopsHard(t *testing.T) {
 
 // A gh pr create that exits non-zero is not a pull request: the finish stalls.
 func TestFailedPRStalls(t *testing.T) {
+	t.Parallel()
 	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
 	w := finishWorld(assetsRoot)
@@ -495,6 +500,7 @@ func TestFailedPRStalls(t *testing.T) {
 
 // A merge into the base that fails is not a merge: no cleanup runs, the finish stalls.
 func TestFailedFinishMergeStalls(t *testing.T) {
+	t.Parallel()
 	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
 	w := finishWorld(assetsRoot)
@@ -512,6 +518,7 @@ func TestFailedFinishMergeStalls(t *testing.T) {
 // Fix beads that fail to file must not send the run back into super-code over a
 // tracker that has none of them: the run stops for a restart.
 func TestFailedFixFilingRestarts(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	r.verdictClean(topReport2)
 	r.fixRound([]ReportFinding{roastFinding("Blocking", "a.go:1")}, ScopeFilterResult{}, "")
@@ -533,6 +540,7 @@ func TestFailedFixFilingRestarts(t *testing.T) {
 // A failed dependency edge means the sweep is not blocked on the fix beads:
 // the run stops for a restart instead of re-entering the code loop.
 func TestFailedFixWiringRestarts(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	r.verdictClean(topReport2)
 	r.fixRound([]ReportFinding{roastFinding("Blocking", "a.go:1")}, ScopeFilterResult{}, "",
@@ -563,6 +571,7 @@ func happySteps() []wftest.Step {
 // A base that moved and merged cleanly goes straight to the sweep: no conflict
 // agent is dispatched over a merge that worked.
 func TestBaseMovedCleanAbsorbSkipsConflictAgent(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	r.verdictClean(topReport1)
 	movedBase(r)
@@ -581,6 +590,7 @@ func TestBaseMovedCleanAbsorbSkipsConflictAgent(t *testing.T) {
 
 // A failed absorb merge is what the conflict agent is for.
 func TestBaseMovedFailedAbsorbGoesToConflictAgent(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	r.verdictClean(topReport1)
 	movedBase(r)
@@ -612,6 +622,7 @@ func appliedWrites(w *wftest.World, field string) bool {
 // A conflict agent that aborted the merge (resolved:false) absorbed nothing:
 // the run stalls and baseAbsorbed is never recorded.
 func TestConflictFalseExhaustsRetryBudget(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	r.verdictClean(topReport1)
 	movedBase(r)
@@ -635,6 +646,7 @@ func TestConflictFalseExhaustsRetryBudget(t *testing.T) {
 // Const(2) is two unsuccessful attempts, rather than two retries after the
 // initial dispatch. A refused false is retained in the journal for redispatch.
 func TestConflictFalseThenTrueRetries(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	r.verdictClean(topReport1)
 	movedBase(r)
@@ -719,6 +731,7 @@ func assertConflictAttempts(t *testing.T, tr *wftest.Trace, wantAttempts, wantFa
 // A gate close that fails on the moved path stalls, as on the unmoved one: the
 // run does not go on to the sweep with the gate bead open.
 func TestBaseMovedFailedGateCloseStalls(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	r.verdictClean(topReport1)
 	movedBase(r)
@@ -736,6 +749,7 @@ func TestBaseMovedFailedGateCloseStalls(t *testing.T) {
 // The adapter error of a failed edge effect reaches the blocker bead and the
 // triage prompt, not only the generic reason.
 func TestEdgeEffectErrorReachesTheBlocker(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.FailApply(w, "bd", "close", "bd close: database is locked")
@@ -830,6 +844,7 @@ func noFailurePassed(t *testing.T, tr *wftest.Trace) {
 // reader reports the missing file itself), and the failure stays in the
 // journal. Each test fails one and pins both halves.
 func TestTreeDumpFailureIsBestEffort(t *testing.T) {
+	t.Parallel()
 	steps := append(designThroughCoverage(),
 		roastRound(NotConverged, 1, "/records/demo-roast-design-1.md"),
 		wftest.SubmitAt("Step1", stepBackLocal()),
@@ -852,6 +867,7 @@ func TestTreeDumpFailureIsBestEffort(t *testing.T) {
 }
 
 func TestRunBucketsFailureIsBestEffort(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	r.verdictClean(topReport1)
 	wftest.Exit(r.world, 1, "bash", "-c", runBucketsScript)
@@ -865,6 +881,7 @@ func TestRunBucketsFailureIsBestEffort(t *testing.T) {
 }
 
 func TestTaskSweepFailureIsBestEffort(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.Exit(w, 2, "bash", "-c", taskSweepScript)
@@ -879,6 +896,7 @@ func TestTaskSweepFailureIsBestEffort(t *testing.T) {
 }
 
 func TestProgressLaunchFailureIsBestEffort(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.Exit(w, 1, "bash", "-c", progressLaunchScript)
@@ -895,6 +913,7 @@ func TestProgressLaunchFailureIsBestEffort(t *testing.T) {
 // A durable refusal survives coordinator loss without resetting its budget or
 // dropping the prior false submission needed by the next conflict agent.
 func TestConflictFalseRetrySurvivesResume(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	r.verdictClean(topReport1)
 	movedBase(r)

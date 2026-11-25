@@ -24,7 +24,6 @@ import (
 	"github.com/alepar/super-workflow/docs/proposals/go-api/sink"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
-	"github.com/alepar/superpowers-wf/go/evals/evalenv"
 )
 
 func findState(t *testing.T, v wf.DefView, name string) wf.StateView {
@@ -39,6 +38,7 @@ func findState(t *testing.T, v wf.DefView, name string) wf.StateView {
 }
 
 func TestCodeLintsAndRenders(t *testing.T) {
+	t.Parallel()
 	d := Code().Def()
 	if d.Name() != "super-code" {
 		t.Fatalf("def name %q, want super-code", d.Name())
@@ -88,6 +88,7 @@ var laneA4 = []string{
 }
 
 func TestCodeObligationsCovered(t *testing.T) {
+	t.Parallel()
 	if len(laneA4) != 15 {
 		t.Fatalf("test lists %d rows, lane A §4 has 15", len(laneA4))
 	}
@@ -104,6 +105,7 @@ func TestCodeObligationsCovered(t *testing.T) {
 }
 
 func TestCodeEffectsKeyed(t *testing.T) {
+	t.Parallel()
 	n := 0
 	var walk func(v wf.DefView)
 	walk = func(v wf.DefView) {
@@ -135,6 +137,7 @@ func TestCodeEffectsKeyed(t *testing.T) {
 // TestTaskMergeIsTheReviewedHead: every task merge merges the accepted
 // {head} as a commit and names task-{id} only as the ref to compare.
 func TestTaskMergeIsTheReviewedHead(t *testing.T) {
+	t.Parallel()
 	n := 0
 	for _, s := range wf.Inspect(taskChild().Def()).States {
 		for _, e := range s.Edges {
@@ -160,6 +163,7 @@ func TestTaskMergeIsTheReviewedHead(t *testing.T) {
 // status is left on any task agent (the Blocked class route, which `wf failed
 // --class blocked` takes, is the only blocked edge they keep).
 func TestTaskHeadIsChecked(t *testing.T) {
+	t.Parallel()
 	v := wf.Inspect(taskChild().Def())
 	for _, name := range []string{"Implement", "Review", "Fix", "Rebase"} {
 		if s := findState(t, v, name); !slices.Contains(s.Checks, "head") {
@@ -186,6 +190,7 @@ func TestTaskHeadIsChecked(t *testing.T) {
 }
 
 func TestCodeTaskLoop(t *testing.T) {
+	t.Parallel()
 	round := findState(t, wf.Inspect(Code().Def()), "Round")
 	if round.Kind != "map" || round.Child != "task" || round.ItemWrites {
 		t.Errorf("Round = kind %s child %s itemWrites %v", round.Kind, round.Child, round.ItemWrites)
@@ -214,6 +219,7 @@ func TestCodeTaskLoop(t *testing.T) {
 }
 
 func TestReduceRound(t *testing.T) {
+	t.Parallel()
 	inst := func(st TaskStatus, cl wf.OutcomeClass) wf.Instance[TaskResult] {
 		return wf.Instance[TaskResult]{Result: TaskResult{Status: st}, Class: cl}
 	}
@@ -275,6 +281,7 @@ func TestReduceRound(t *testing.T) {
 // and RoundEnd share ReadyProbe's backoff-then-outage policy and declare the
 // observation they read.
 func TestRoundEndUnavailableBacksOffThenOutage(t *testing.T) {
+	t.Parallel()
 	v := wf.Inspect(Code().Def())
 	probe := findState(t, v, "ReadyProbe")
 	if probe.Retry == nil || len(probe.Retry.Backoff["unavailable"]) != 3 {
@@ -978,6 +985,7 @@ func issuedAt(t *testing.T, r wf.JournalRecord) wf.InstructionIssuedData {
 // requery after a sibling settles keeps it: its review is not withdrawn ("item
 // left the source"), and both tasks review, merge and close.
 func TestRoundKeepsAClaimedTask(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	// Two tasks: t1's settling requeries the source while t2, claimed, is
 	// still in its round.
@@ -994,6 +1002,7 @@ func TestRoundKeepsAClaimedTask(t *testing.T) {
 }
 
 func TestCodeDrainedScripted(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	steps := append(taskScript(headH1), finishScript()...)
@@ -1076,6 +1085,7 @@ func TestCodeDrainedScripted(t *testing.T) {
 }
 
 func TestCodeNeverIssuesBlockedTaskEarly(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "A"}, trackedBead{ID: "B", BlockedBy: "A"})
 	steps := append(append(taskScript(headH1), taskScript(headH2)...), finishScript()...)
@@ -1149,6 +1159,7 @@ func codeNullWorld() *wftest.World {
 // null from a bad agent answer; TestScenarioNullRetryThenNoProgressStalls
 // drives the null rounds from a failed source read.
 func TestStatuslessImplementerSpendsRetryNotNull(t *testing.T) {
+	t.Parallel()
 	w := codeNullWorld()
 	bad := wftest.SubmitAt("Implement", codeImplOut{})
 	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(
@@ -1169,6 +1180,7 @@ func TestStatuslessImplementerSpendsRetryNotNull(t *testing.T) {
 }
 
 func TestNoProgressWithoutNullStallsAtOnce(t *testing.T) {
+	t.Parallel()
 	settled := wf.MapResult[string, TaskResult]{Items: map[string]wf.Instance[TaskResult]{
 		"a": {Result: TaskResult{Status: "lease-expired"}, Class: wf.Accepted},
 	}}
@@ -1192,6 +1204,7 @@ func TestNoProgressWithoutNullStallsAtOnce(t *testing.T) {
 // 2 retry (nullRounds 0 and 1); round 3, with the retries spent and nulls not a
 // majority, has made no progress and stalls.
 func TestScenarioNullRetryThenNoProgressStalls(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	wftest.Set(w, bd.Show("E1"), bd.Issue{ID: "E1", Status: bd.Open})
 	wftest.Set(w, git.RevParse("/wt", "HEAD"), "tip0")
@@ -1265,6 +1278,7 @@ func TestScenarioNullRetryThenNoProgressStalls(t *testing.T) {
 // TestNoStubYieldInCode parses code.go and fails on a Yield or Compute closure
 // that ignores its Ctx: such a closure cannot read the run, so it is a stub.
 func TestNoStubYieldInCode(t *testing.T) {
+	t.Parallel()
 	fset := token.NewFileSet()
 	f, err := parser.ParseFile(fset, "code.go", nil, 0)
 	if err != nil {
@@ -1312,6 +1326,7 @@ func TestNoStubYieldInCode(t *testing.T) {
 // reason with the reviewer's own, triage sees it, and an escalated task ends
 // the launch as blocked with the tallies in the result.
 func TestCodeBlockerCarriesReason(t *testing.T) {
+	t.Parallel()
 	w := codeNullWorld()
 	invalid := wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictInvalid, Head: headH1, Reason: "needs the missing schema"})
 	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(script(
@@ -1376,6 +1391,7 @@ func blockerReasons(w *wftest.World) []string {
 // TestBlockerNamesImplementStage: an implementer refused twice (no head) files
 // a blocker bead and a Triage prompt that name stage Implement, not another.
 func TestBlockerNamesImplementStage(t *testing.T) {
+	t.Parallel()
 	w := codeNullWorld()
 	bad := wftest.SubmitAt("Implement", codeImplOut{Status: implDone})
 	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(
@@ -1403,6 +1419,7 @@ func TestBlockerNamesImplementStage(t *testing.T) {
 
 // TestBlockerNamesFixStage: a fix pass refused twice names stage Fix.
 func TestBlockerNamesFixStage(t *testing.T) {
+	t.Parallel()
 	w := codeNullWorld()
 	bad := wftest.SubmitAt("Fix", codeFixOut{Status: fixDone})
 	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(script(
@@ -1429,6 +1446,7 @@ func TestBlockerNamesFixStage(t *testing.T) {
 // RESOLVEs, then Implement fails twice: the second blocker names Implement
 // alone, because the failed-stage counters are zeroed with the RESOLVE.
 func TestBlockerStageScopedToImplementationPass(t *testing.T) {
+	t.Parallel()
 	w := codeNullWorld()
 	invalid := wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictInvalid, Head: headH1, Reason: "needs the missing schema"})
 	bad := wftest.SubmitAt("Implement", codeImplOut{Status: implDone})
@@ -1458,6 +1476,7 @@ func TestBlockerStageScopedToImplementationPass(t *testing.T) {
 }
 
 func TestReduceRoundSourceErrorIsNull(t *testing.T) {
+	t.Parallel()
 	failed := wf.MapResult[string, TaskResult]{SourceError: "bd: unavailable"}
 	blocked := wf.MapResult[string, TaskResult]{
 		Items:       map[string]wf.Instance[TaskResult]{"a": {Result: TaskResult{Status: TaskBlockedStatus}, Class: wf.Accepted}},
@@ -1536,6 +1555,7 @@ func firstIssued(t *testing.T, tr *wftest.Trace) map[string]wf.InstructionIssued
 }
 
 func TestTaskPromptsGetEveryBracketParameter(t *testing.T) {
+	t.Parallel()
 	tr, _ := runOneTask(t, taskPromptsRoot(t))
 	by := firstIssued(t, tr)
 	left := regexp.MustCompile(`\[[A-Z_]+\]`)
@@ -1574,6 +1594,7 @@ func TestTaskPromptsGetEveryBracketParameter(t *testing.T) {
 }
 
 func TestTaskBranchNamed(t *testing.T) {
+	t.Parallel()
 	tr, w := runOneTask(t, taskPromptsRoot(t))
 	impl := firstIssued(t, tr)["Implement"]
 	if impl.Inputs["BRANCH"] != "task-t1" || impl.Inputs["INTEGRATION_BRANCH"] != "super-auto/s1" || impl.Inputs["TASK_ID"] != "t1" {
@@ -1596,6 +1617,7 @@ func TestTaskBranchNamed(t *testing.T) {
 // diff. The fake world captures tip0, so a cut from the branch name fails here
 // and BASE must be the very tip the worktree was cut from.
 func TestTaskWorktreeCutFromCapturedTip(t *testing.T) {
+	t.Parallel()
 	tr, w := runOneTask(t, taskPromptsRoot(t))
 	var base any
 	n := 0
@@ -1613,6 +1635,7 @@ func TestTaskWorktreeCutFromCapturedTip(t *testing.T) {
 }
 
 func TestPrepareIdempotentOnRetry(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.EffectDone(w, "git", "worktree_add", wf.KeyOf("task-worktree", "t1"))
@@ -1638,6 +1661,7 @@ func TestPrepareIdempotentOnRetry(t *testing.T) {
 }
 
 func TestMergeCheckRunsInIntegrationWorktree(t *testing.T) {
+	t.Parallel()
 	tr, _ := runOneTask(t, taskPromptsRoot(t))
 	found := false
 	for _, r := range records(tr, wf.JournalEffectIntent) {
@@ -1684,6 +1708,7 @@ func mergeKeys(w *wftest.World) []string {
 // unmerged, the task rebases, and the merge is retried and lands. The
 // degraded record says so.
 func TestRefusedMergeRebasesAndLands(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	refused := false
@@ -1715,6 +1740,7 @@ func TestRefusedMergeRebasesAndLands(t *testing.T) {
 }
 
 func TestIntegrationBranchRefusalBlocksTaskBeforeMerge(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	refusal := "integration checkout is detached at a divergent commit"
@@ -1738,6 +1764,7 @@ func TestIntegrationBranchRefusalBlocksTaskBeforeMerge(t *testing.T) {
 // runtime aborted a conflicting merge), the task takes its one Rebase pass, and
 // the merge is retried at the rebased head and lands.
 func TestMergeConflictTakesRebaseThenLands(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.ExitOnce(w, 1, "git", "merge-base", "--is-ancestor")
@@ -1776,6 +1803,7 @@ func TestMergeConflictTakesRebaseThenLands(t *testing.T) {
 // TestSecondConflictGoesToBlocker: a merge that still misses after the one
 // rebase is not rebased again; the task files its blocker.
 func TestSecondConflictGoesToBlocker(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.Exit(w, 1, "git", "merge-base", "--is-ancestor")
@@ -1812,6 +1840,7 @@ func TestSecondConflictGoesToBlocker(t *testing.T) {
 // names no head) spends its retries, goes to the blocker and is not merged. A
 // rebase the agent cannot resolve calls `wf failed --class blocked` instead.
 func TestRebaseFailedTwiceGoesToBlocker(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.Exit(w, 1, "git", "merge-base", "--is-ancestor")
@@ -1842,6 +1871,7 @@ func TestRebaseFailedTwiceGoesToBlocker(t *testing.T) {
 // TestTaskItemHasNoWriteSet: no source exists for a bead's write set, so the
 // item carries only its id and the Round Map declares no per-item fence.
 func TestTaskItemHasNoWriteSet(t *testing.T) {
+	t.Parallel()
 	b, err := json.Marshal(TaskItem{ID: "t1"})
 	if err != nil {
 		t.Fatal(err)
@@ -1912,6 +1942,7 @@ func (ce *codeEngine) kind(t *testing.T, k wf.JournalKind) []wf.JournalRecord {
 // The round is a ready-set Map: a bead that becomes ready mid-round is handed
 // out, and one closed elsewhere before it started is withdrawn.
 func TestCodeRoundPicksUpAndWithdraws(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	tk := newTracker(w, trackedBead{ID: "t1"}, trackedBead{ID: "t2"})
 	ce := newCodeEngine(t, w)
@@ -1946,6 +1977,7 @@ func TestCodeRoundPicksUpAndWithdraws(t *testing.T) {
 // lost at the spawn window and reissued; the reissue is prepared on the
 // predecessor's worktree, and the one idempotent worktree setup is not repeated.
 func TestCodeReissuedUnitReusesWorktree(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	ce := newCodeEngine(t, w)
@@ -2008,6 +2040,7 @@ func sweepArgv(w *wftest.World) []string {
 // this run's task worktrees once, through remove-task-worktree, scoped to the
 // run's own task prefix and never to .worktrees/super-auto as a whole.
 func TestFinishSweepsTaskWorktrees(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	steps := append(taskScript(headH1), finishScript()...)
@@ -2032,6 +2065,7 @@ func TestFinishSweepsTaskWorktrees(t *testing.T) {
 // TestFinishSweepDeferredStillSweeps: the caller's DeferSweep skips the test
 // sweep, not the worktree sweep.
 func TestFinishSweepDeferredStillSweeps(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	steps := append(taskScript(headH1), wftest.SubmitAt("FinalRev", cleanReview()))
@@ -2048,6 +2082,7 @@ func TestFinishSweepDeferredStillSweeps(t *testing.T) {
 // carry the same keyed sweep on the edge into the terminal, since a blocked
 // task's worktree is exactly what is left behind.
 func TestBlockedAndStalledStopsSweepTaskWorktrees(t *testing.T) {
+	t.Parallel()
 	v := wf.Inspect(Code().Def())
 	for _, route := range []struct{ label, persisted, target string }{
 		// A blocked round goes through RefixPlan (spw-x5r), which re-fixes,
@@ -2073,12 +2108,6 @@ func sweepRepo(t *testing.T) (ws, integ string, sweep func(slug string) (kept st
 	t.Helper()
 	needBash(t)
 	ws = t.TempDir()
-	home := t.TempDir()
-	evalenv.Apply(t, home)
-	t.Setenv("GIT_AUTHOR_NAME", "t")
-	t.Setenv("GIT_AUTHOR_EMAIL", "t@t")
-	t.Setenv("GIT_COMMITTER_NAME", "t")
-	t.Setenv("GIT_COMMITTER_EMAIL", "t@t")
 	git := func(dir string, args ...string) string {
 		t.Helper()
 		cmd := exec.Command("git", args...)
@@ -2131,6 +2160,7 @@ esac
 // integration branch); its kept: facts land in the kept file; merged task
 // branches without a worktree are deleted and unmerged ones left alone.
 func TestTaskSweepScriptSelectsThisRunsWorktrees(t *testing.T) {
+	t.Parallel()
 	ws, integ, sweep := sweepRepo(t)
 	kept, out, err := sweep("s1")
 	if err != nil {
@@ -2163,6 +2193,7 @@ func TestTaskSweepScriptSelectsThisRunsWorktrees(t *testing.T) {
 // TestTaskSweepScriptRecordsUnverifiedAndFailsOnBadInput: exit 4 is recorded as
 // kept without failing the effect; exit 2 fails it.
 func TestTaskSweepScriptRecordsUnverifiedAndFailsOnBadInput(t *testing.T) {
+	t.Parallel()
 	ws, _, sweep := sweepRepo(t)
 	stub := filepath.Join(ws, "remove-task-worktree")
 	for _, tc := range []struct {
@@ -2224,6 +2255,7 @@ func refusals(t *testing.T, tr *wftest.Trace, state string) []string {
 // attests that; the head is a full SHA that resolves, so it is accepted,
 // reviewed and merged.
 func TestDoneAtTaskBaseIsAccepted(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	base := strings.Repeat("c", 40)
@@ -2250,6 +2282,7 @@ func TestDoneAtTaskBaseIsAccepted(t *testing.T) {
 // without its change), so it is refused whatever completion kind the Fix
 // names; the reviewed head is accepted and is what merges.
 func TestFixAtTaskBase(t *testing.T) {
+	t.Parallel()
 	base := strings.Repeat("c", 40)
 	for name, tc := range map[string]struct {
 		impl    codeImplOut
@@ -2314,6 +2347,7 @@ func taskResults(t *testing.T, tr *wftest.Trace) []TaskResult {
 // the merge landed: the fix's head after a fix, the rebased head after a
 // rebase, and the implementation head only when neither moved it.
 func TestTaskMergedReportsTheMergedHead(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		steps    []wftest.Step
 		conflict bool
@@ -2356,6 +2390,7 @@ func TestTaskMergedReportsTheMergedHead(t *testing.T) {
 // and the refusal names the two honest answers: superseded, or blocked with
 // BLOCKED_EMPTY. Nothing merges onto.
 func TestRebasedAtOntoIsRefused(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.ExitOnce(w, 1, "git", "merge-base", "--is-ancestor")
@@ -2383,6 +2418,7 @@ func TestRebasedAtOntoIsRefused(t *testing.T) {
 // onto and one that is not hex, each with a refusal that names the form. A
 // canonical onto that differs from the head is accepted.
 func TestRebaseOntoIsCanonical(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.ExitOnce(w, 1, "git", "merge-base", "--is-ancestor")
@@ -2417,6 +2453,7 @@ func TestRebaseOntoIsCanonical(t *testing.T) {
 // the INVALID an empty range always was, and goes to the Blocker unreviewed
 // and unmerged.
 func TestVerificationOnlyEmptyRange(t *testing.T) {
+	t.Parallel()
 	base := strings.Repeat("c", 40)
 	for name, tc := range map[string]struct {
 		head     string
@@ -2460,6 +2497,7 @@ func TestVerificationOnlyEmptyRange(t *testing.T) {
 // TestFixWithoutHeadIsRefused: a fix that reports done without a head is
 // refused; the accepted fix's head, not the reviewed one, is what merges.
 func TestFixWithoutHeadIsRefused(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	steps := []wftest.Step{
@@ -2483,6 +2521,7 @@ func TestFixWithoutHeadIsRefused(t *testing.T) {
 // TestReviewCleanMergesAcceptedHead: a CLEAN verdict whose head is a commit
 // the head check accepts merges that head.
 func TestReviewCleanMergesAcceptedHead(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	steps := []wftest.Step{
@@ -2505,6 +2544,7 @@ func TestReviewCleanMergesAcceptedHead(t *testing.T) {
 // commit but not the accepted implementation head (a post-done commit) is
 // refused; the retry naming the accepted head merges.
 func TestReviewPostDoneHeadIsRefused(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	steps := []wftest.Step{
@@ -2529,6 +2569,7 @@ func TestReviewPostDoneHeadIsRefused(t *testing.T) {
 // the merge by review-head-is-implemented; the next review, with the accepted
 // head, merges.
 func TestReviewHeadIsRefused(t *testing.T) {
+	t.Parallel()
 	base := strings.Repeat("c", 40)
 	for _, tc := range []struct{ name, head, want string }{
 		{"task base", base, "not the accepted implementation head"},
@@ -2562,6 +2603,7 @@ func TestReviewHeadIsRefused(t *testing.T) {
 // typed-result schema requires it. The task review returns the head it
 // reviewed, the commit a CLEAN verdict merges.
 func TestFixPromptReportsHead(t *testing.T) {
+	t.Parallel()
 	skills, _ := promptLintFiles(t)
 	review, err := os.ReadFile(filepath.Join(skills, "super-code/task-reviewer-prompt.md"))
 	if err != nil {
@@ -3036,6 +3078,7 @@ func fileExists(p string) bool { _, err := os.Stat(p); return err == nil }
 // claiming, re-statusing or closing run-owned beads, whatever the project's
 // own beads guidance says (item 64).
 func TestImplementerPromptForbidsBeadStatusWrites(t *testing.T) {
+	t.Parallel()
 	raw, err := os.ReadFile(filepath.Join("..", "..", "skills", "super-code", "implementer-prompt.md"))
 	if err != nil {
 		t.Fatal(err)
@@ -3054,6 +3097,7 @@ func TestImplementerPromptForbidsBeadStatusWrites(t *testing.T) {
 // is written for the human who clears it: the cause verbatim, what to do and
 // how to resume.
 func TestBlockerBeadEdgesItsTask(t *testing.T) {
+	t.Parallel()
 	w := codeNullWorld()
 	invalid := wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictInvalid, Head: headH1, Reason: "needs the missing schema"})
 	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(script(
@@ -3097,6 +3141,7 @@ func TestBlockerBeadEdgesItsTask(t *testing.T) {
 // and its Close is not refused as blocked (real bd refuses to close a bead
 // with an open blocker), so it ends done, not quarantined.
 func TestResolvedTaskCarriesNoBlockerEdge(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	tr0 := newTracker(w, trackedBead{ID: "t1"})
 	invalid := wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictInvalid, Head: headH1, Reason: "needs the schema"})
@@ -3118,6 +3163,7 @@ func TestResolvedTaskCarriesNoBlockerEdge(t *testing.T) {
 // A task held again after a human cleared its blocker in this run reopens
 // the same bead before edging, so the hold is real again.
 func TestReblockedTaskReopensItsBlocker(t *testing.T) {
+	t.Parallel()
 	w := codeNullWorld()
 	files := make(codeSnapshotFiles)
 	wftest.OnApply(w, files.apply)
@@ -3174,6 +3220,7 @@ func runBuildTask(t *testing.T, params map[string]string, w *wftest.World, extra
 // The definition: TaskPrepare, Rebase, Merge, BuildCheck and BuildReset hold the
 // merge lock (spec III), and BuildCheck builds in the integration worktree.
 func TestBuildStatesHoldTheMergeLock(t *testing.T) {
+	t.Parallel()
 	task := wf.Inspect(taskChild().Def())
 	for _, name := range []string{"TaskPrepare", "Rebase", "Merge", "BuildCheck", "BuildReset"} {
 		if s := findState(t, task, name); !slices.Contains(s.Locks, "merge") {
@@ -3190,6 +3237,7 @@ func TestBuildStatesHoldTheMergeLock(t *testing.T) {
 
 // Without build-command the merge goes straight to Close: no BuildCheck.
 func TestNoBuildCommandSkipsBuildCheck(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	tr := runBuildTask(t, harnessParams(t), w, finishScript()...)
@@ -3203,6 +3251,7 @@ func TestNoBuildCommandSkipsBuildCheck(t *testing.T) {
 
 // A green build closes the task; BuildReset and Rebase never run.
 func TestGreenBuildCloses(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	tr := runBuildTask(t, buildParams(t), w, finishScript()...)
@@ -3218,6 +3267,7 @@ func TestGreenBuildCloses(t *testing.T) {
 // is retried at the rebased head and the next build is green. The Rebase agent
 // is given the failed build's output.
 func TestRedBuildResetsAndRebases(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.ExitOnce(w, 1, "bash", "-c", "make build")
@@ -3258,6 +3308,7 @@ func TestRedBuildResetsAndRebases(t *testing.T) {
 // A second red build resets the tip again and goes to the Blocker, naming the
 // Build stage; the Rebase pass is not repeated.
 func TestSecondRedBuildGoesToBlocker(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.Set(w, git.RevParse("/wt", "HEAD"), ontoO1)
@@ -3296,6 +3347,7 @@ func TestSecondRedBuildGoesToBlocker(t *testing.T) {
 // still takes its build-fix rebase, with the build output, before any
 // Blocker. The task lands.
 func TestRedBuildAfterAConflictRebaseStillGetsItsFix(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.ExitOnce(w, 1, "git", "merge-base", "--is-ancestor")
@@ -3317,6 +3369,7 @@ func TestRedBuildAfterAConflictRebaseStillGetsItsFix(t *testing.T) {
 
 // A foreign tip (BuildReset exit 3) goes to the Blocker without a Rebase.
 func TestBuildResetForeignTipGoesToBlocker(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.Exit(w, 1, "bash", "-c", "make build")
@@ -3376,6 +3429,7 @@ func builds(dir string) bool {
 // second merge builds red and BuildReset discards it, the rebased task merges,
 // and the integration tip builds after every merge.
 func TestDuplicateSymbolMergeIsResetAndRebased(t *testing.T) {
+	t.Parallel()
 	dir := buildRepo(t)
 	merge := func(n string) string {
 		gitIn(t, dir, "merge", "--no-ff", "-q", "-m", "merge "+n, "task-"+n)
@@ -3415,6 +3469,7 @@ func TestDuplicateSymbolMergeIsResetAndRebased(t *testing.T) {
 // reset that already ran as done (a re-run after a crash), and leaves a tip
 // alone that still holds the head other than as its second parent.
 func TestBuildResetOutcomes(t *testing.T) {
+	t.Parallel()
 	dir := buildRepo(t)
 	gitIn(t, dir, "merge", "--no-ff", "-q", "-m", "merge a", "task-a")
 	tipA := gitIn(t, dir, "rev-parse", "HEAD")
@@ -3448,6 +3503,7 @@ func TestBuildResetOutcomes(t *testing.T) {
 
 // The Gates row says the build was not checked when no build-command is set.
 func TestBuildGateRow(t *testing.T) {
+	t.Parallel()
 	got := withBuildGate(nil, "")
 	if len(got) != 1 || got[0].Name != "build" || got[0].Result != "not checked: no build-command" {
 		t.Fatalf("unset gate %v, want build: not checked: no build-command", got)
@@ -3514,6 +3570,7 @@ func needsFix(head string) []wftest.Step {
 // A fix that only resolved findings in the report, or declined them, commits
 // nothing: fixed with the reviewed head is accepted and that head merges.
 func TestEvidenceOnlyFixIsAccepted(t *testing.T) {
+	t.Parallel()
 	tr, w, tk, l := disputeRun(t, false, []string{"t1"}, append(needsFix(headH1),
 		wftest.SubmitAt("Fix", codeFixOut{Status: fixDone, Head: headH1}))...)
 	if got := refusals(t, tr, "Fix"); len(got) != 0 {
@@ -3530,6 +3587,7 @@ func TestEvidenceOnlyFixIsAccepted(t *testing.T) {
 // A disputed answer says nothing about the head: one that also moved it is
 // accepted, its head merges and the dispute is escalated.
 func TestDisputedFixWithMovedHeadIsAccepted(t *testing.T) {
+	t.Parallel()
 	dispute := []codeDispute{{Finding: "the cache is unbounded", Reason: "the bound lives in the caller"}}
 	tr, w, _, l := disputeRun(t, false, []string{"t1"}, append(needsFix(headH1),
 		wftest.SubmitAt("Fix", codeFixOut{Status: fixDisputed, Head: headH2, Disputes: dispute}))...)
@@ -3545,6 +3603,7 @@ func TestDisputedFixWithMovedHeadIsAccepted(t *testing.T) {
 }
 
 func TestDisputeWithoutReasonIsRefused(t *testing.T) {
+	t.Parallel()
 	good := []codeDispute{{Finding: "the cache is unbounded", Reason: "the bound lives in the caller"}}
 	for name, bad := range map[string]codeFixOut{
 		"reasonless":      {Status: fixDisputed, Head: headH1, Disputes: []codeDispute{{Finding: "the cache is unbounded"}}},
@@ -3566,6 +3625,7 @@ func TestDisputeWithoutReasonIsRefused(t *testing.T) {
 }
 
 func TestDisputedFixEscalatesAndTaskMerges(t *testing.T) {
+	t.Parallel()
 	dispute := []codeDispute{{Finding: "the cache is unbounded", Reason: "the bound lives in the caller"}}
 	tr, w, tk, l := disputeRun(t, false, []string{"t1"}, append(needsFix(headH1),
 		wftest.SubmitAt("Fix", codeFixOut{Status: fixDisputed, Head: headH1, Disputes: dispute}))...)
@@ -3585,6 +3645,7 @@ func TestDisputedFixEscalatesAndTaskMerges(t *testing.T) {
 }
 
 func TestPartialFixRecordsUnfinishedFindingAsAnAttempt(t *testing.T) {
+	t.Parallel()
 	const finding = "TERM=dumb unconditionally substitutes xterm capabilities without checking terminal support"
 	const reason = "The finding is valid and remains unresolved: TERM=dumb alone cannot identify the underlying terminal's capabilities, and a reliable portable capability probe was not implemented in this fix pass. This requires follow-up before release."
 	task := "r1x-2fc.3"
@@ -3617,6 +3678,7 @@ func TestPartialFixRecordsUnfinishedFindingAsAnAttempt(t *testing.T) {
 }
 
 func TestLandedNamedFixCarriesActualTaskReview(t *testing.T) {
+	t.Parallel()
 	const entry = "0000000000a1"
 	const attempt = 17
 	const task = "t1"
@@ -3654,6 +3716,7 @@ func TestLandedNamedFixCarriesActualTaskReview(t *testing.T) {
 }
 
 func TestBlockedTaskKeepsTheExistingBlockerForUnfinishedWork(t *testing.T) {
+	t.Parallel()
 	const task = "t1"
 	joined := wf.MapResult[string, TaskResult]{Items: map[string]wf.Instance[TaskResult]{
 		task: {Result: TaskResult{Status: TaskBlockedStatus, Disputes: []codeDispute{
@@ -3669,6 +3732,7 @@ func TestBlockedTaskKeepsTheExistingBlockerForUnfinishedWork(t *testing.T) {
 }
 
 func TestPartialFixMergesMovedHeadAndEscalatesDispute(t *testing.T) {
+	t.Parallel()
 	dispute := []codeDispute{{Finding: "rename the flag", Reason: "the flag is a public name"}}
 	_, w, _, l := disputeRun(t, false, []string{"t1"}, append(needsFix(headH1),
 		wftest.SubmitAt("Fix", codeFixOut{Status: fixDone, Head: headH2, Disputes: dispute}))...)
@@ -3681,6 +3745,7 @@ func TestPartialFixMergesMovedHeadAndEscalatesDispute(t *testing.T) {
 }
 
 func TestSiblingDisputesLandThroughOneRoundEndWrite(t *testing.T) {
+	t.Parallel()
 	steps := append(needsFix(headH1), wftest.SubmitAt("Fix", codeFixOut{Status: fixDisputed, Head: headH1, Disputes: []codeDispute{{Finding: "finding A", Reason: "reason A"}}}))
 	steps = append(steps, needsFix(headH2)...)
 	steps = append(steps, wftest.SubmitAt("Fix", codeFixOut{Status: fixDone, Head: headH3, Disputes: []codeDispute{{Finding: "finding B", Reason: "reason B"}}}))
@@ -3705,6 +3770,7 @@ func TestSiblingDisputesLandThroughOneRoundEndWrite(t *testing.T) {
 // A deferred sweep reads that the engine's sweep follows; an undeferred run
 // with no measurement reads not-run; a measurement is its own line.
 func TestCodeSweepLine(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		name  string
 		input CodeInput
@@ -3773,6 +3839,7 @@ func (ce *codeEngine) haltRecord(t *testing.T) (wf.RefusedData, bool) {
 // task ends closed-elsewhere, counted complete, with no git.merge and no
 // bd.close.
 func TestTaskClosedElsewhereIntegratedIsNotMerged(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	tr0 := newTracker(w, trackedBead{ID: "t1"})
 	wftest.Set(w, git.RevParse("/wt", "HEAD"), ontoO1)
@@ -3796,6 +3863,7 @@ func TestTaskClosedElsewhereIntegratedIsNotMerged(t *testing.T) {
 }
 
 func TestClosedElsewhereDoesNotCountDetachedHead(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	tracker := newTracker(w, trackedBead{ID: "t1"})
 	tracker.closedElsewhere["t1"] = true
@@ -3817,6 +3885,7 @@ func TestClosedElsewhereDoesNotCountDetachedHead(t *testing.T) {
 // their reopen the bead is reopened, MergeGuard reads it open, and the task
 // merges and closes as merged, never closed-elsewhere.
 func TestTaskClosedElsewhereUnintegratedIsReopenedAndMerged(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	tr0 := newTracker(w, trackedBead{ID: "t1"})
 	tr0.closedElsewhere["t1"] = true
@@ -3855,6 +3924,7 @@ func TestTaskClosedElsewhereUnintegratedIsReopenedAndMerged(t *testing.T) {
 // onto and the sibling named. The task closes its bead as superseded by that
 // sibling and ends done, with no second merge and no human hold.
 func TestRebaseSupersededClosesAsDuplicate(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.ExitOnce(w, 1, "git", "merge-base", "--is-ancestor")
@@ -3894,6 +3964,7 @@ func TestRebaseSupersededClosesAsDuplicate(t *testing.T) {
 // it back, and the next hand-out offers t1 again (a new child, Round[t1]~2)
 // in the same round, while t2's implementer is still out.
 func TestHeldTaskIsOfferedAgainWhenItsBlockerCloses(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	files := make(codeSnapshotFiles)
 	edged, readsAfter := false, 0
@@ -3962,6 +4033,7 @@ func TestHeldTaskIsOfferedAgainWhenItsBlockerCloses(t *testing.T) {
 // that carries the cause and files nothing, and BlockerEdge edges the task on
 // it.
 func TestSameBlockerCauseFilesOneBead(t *testing.T) {
+	t.Parallel()
 	w := codeNullWorld()
 	var filed []bd.Issue
 	wftest.OnApply(w, func(e wf.ExternalEffect) {
@@ -4009,6 +4081,7 @@ func TestSameBlockerCauseFilesOneBead(t *testing.T) {
 // under the run's records, outside the task worktree that Close removes; the
 // prompt names it and no longer points into the worktree.
 func TestImplementerEvidenceIsOutsideTheWorktree(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(append(taskScript(headH1), finishScript()...)...)
@@ -4037,6 +4110,7 @@ func TestImplementerEvidenceIsOutsideTheWorktree(t *testing.T) {
 // answers set-aside), set-aside parks t2 as task-blocked and Code drains
 // through Finish, and direction stops blocked as before.
 func TestPartlyBlockedCodeParksAndCarriesOn(t *testing.T) {
+	t.Parallel()
 	run := func(answer parkAnswer) (*wftest.Trace, *wftest.World) {
 		w := newGateWorld()
 		tk := newTracker(w, trackedBead{ID: "t1"}, trackedBead{ID: "t2", BlockedBy: "t1"})
@@ -4074,6 +4148,7 @@ func TestPartlyBlockedCodeParksAndCarriesOn(t *testing.T) {
 }
 
 func TestCodeBlockedRetainsLandedTaskDiffAfterResume(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	tk := newTracker(w, trackedBead{ID: "t1"}, trackedBead{ID: "t2", BlockedBy: "t1"})
 	tk.liveTree, tk.blockersHold = true, true
@@ -4102,6 +4177,7 @@ func TestCodeBlockedRetainsLandedTaskDiffAfterResume(t *testing.T) {
 // description, which the fix loop reads to re-plan the finding, and drains
 // without asking the ParkGate.
 func TestBlockedFixBeadGoesBackToItsFindingNotParked(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	tk := newTracker(w, trackedBead{ID: "t1"}, trackedBead{ID: "t2", Entry: "e7"})
 	tk.liveTree, tk.blockersHold = true, true
@@ -4135,6 +4211,7 @@ func TestBlockedFixBeadGoesBackToItsFindingNotParked(t *testing.T) {
 // now met: RefixPlan sends it back to the fix loop (its blocker closed), it
 // lands on its re-dispatch, and nothing is parked.
 func TestBlockedTaskWhosePrerequisiteMergedIsRedispatched(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	tk := newTracker(w, trackedBead{ID: "t1"}, trackedBead{ID: "t2"})
 	tk.liveTree, tk.blockersHold = true, true
@@ -4167,6 +4244,7 @@ func TestBlockedTaskWhosePrerequisiteMergedIsRedispatched(t *testing.T) {
 // closed, its cause on the task), the next round runs it again, t2 lands and
 // then t3, and Code drains with nothing parked. The ParkGate is never asked.
 func TestBlockedTaskWithDependentsGoesBackToTheFixLoop(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	tk := newTracker(w, trackedBead{ID: "t1"}, trackedBead{ID: "t2"}, trackedBead{ID: "t3", BlockedBy: "t2"})
 	tk.liveTree, tk.blockersHold = true, true
@@ -4195,6 +4273,7 @@ func TestBlockedTaskWithDependentsGoesBackToTheFixLoop(t *testing.T) {
 // dependent still sends it back to the fix loop before the nothing-landed
 // stop; it lands on its re-fix, then the dependent.
 func TestZeroLandedScaffoldWithDependentIsRefixed(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	tk := newTracker(w, trackedBead{ID: "t2"}, trackedBead{ID: "t3", BlockedBy: "t2"})
 	tk.liveTree, tk.blockersHold = true, true
@@ -4215,6 +4294,7 @@ func TestZeroLandedScaffoldWithDependentIsRefixed(t *testing.T) {
 // The round is partial, not blocked: the task parks and Code carries on to
 // Finish. With nothing landed anywhere it still stops blocked.
 func TestBlockedReentryCountsEarlierLandings(t *testing.T) {
+	t.Parallel()
 	run := func(landedBefore bool) (*wftest.Trace, *wftest.World) {
 		w := newGateWorld()
 		beads := []trackedBead{{ID: "t1"}}
@@ -4254,6 +4334,7 @@ func TestBlockedReentryCountsEarlierLandings(t *testing.T) {
 // blocked parks as task-redesign (and the task behind it as stranded): Code
 // finishes what it can and hands off, never stalls.
 func TestRefixRoundsSpentParkForRedesign(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	tk := newTracker(w, trackedBead{ID: "t1"}, trackedBead{ID: "t2"}, trackedBead{ID: "t3", BlockedBy: "t2"})
 	tk.liveTree, tk.blockersHold = true, true
@@ -4286,6 +4367,7 @@ func TestRefixRoundsSpentParkForRedesign(t *testing.T) {
 // partialRound: a blocked round is partial once a task of the launch landed,
 // and stays blocked when nothing did.
 func TestPartialRound(t *testing.T) {
+	t.Parallel()
 	if got := partialRound(codeRoundOut{Round: roundBlocked, Completed: []string{"t1"}}).Round; got != roundPartial {
 		t.Errorf("blocked after a landing: %q", got)
 	}
@@ -4301,6 +4383,7 @@ func TestPartialRound(t *testing.T) {
 // implementer is dispatched again; an ESCALATE records what it needs from a
 // person there, where whoever clears the held task reads it.
 func TestTriageDetailRecordedOnResolve(t *testing.T) {
+	t.Parallel()
 	const detail = "the test pins the old rounding: change it, the task's goal is half-even"
 	disposition := coverageDisposition{ID: "B2", Status: "changed", Authority: "I accept this; nonexistent decision S999", Condition: "Windows TTY",
 		Behavior: "synchronous cancellation", Guarantees: "report errors"}
@@ -4358,6 +4441,7 @@ func TestTriageDetailRecordedOnResolve(t *testing.T) {
 // triageDetailScript comments on the task bead with the clarification, and
 // does nothing for an empty one.
 func TestTriageDetailScript(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	bin := t.TempDir()
 	log := filepath.Join(bin, "bd.log")
@@ -4387,6 +4471,7 @@ func TestTriageDetailScript(t *testing.T) {
 // tail and an INVALID review's reason. A stage that left nothing names itself
 // and where its failure records are.
 func TestFailedStageReasonCarriesWhatTheStageLeft(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		stage string
 		ev    blockerEvidence
@@ -4407,6 +4492,7 @@ func TestFailedStageReasonCarriesWhatTheStageLeft(t *testing.T) {
 // The Blocker's read of the newest build log: the tail of the last red build
 // of the task, and nothing when there is none.
 func TestBuildOutputReadTakesTheNewestLog(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	dir := t.TempDir()
 	argv := buildOutputRead.Desc().Args["argv"].([]string)
@@ -4490,6 +4576,7 @@ func TestTaskWorktreeRemoveScriptNeverFails(t *testing.T) {
 // blind re-dispatch: it is refused, saying what to supply. An ESCALATE may
 // carry any detail.
 func TestTriageResolveNeedsDetail(t *testing.T) {
+	t.Parallel()
 	w := codeNullWorld()
 	bad := wftest.SubmitAt("Implement", codeImplOut{Status: implDone})
 	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(script(
@@ -4512,6 +4599,7 @@ func TestTriageResolveNeedsDetail(t *testing.T) {
 // An INVALID verdict says why the review could not happen: one without a
 // reason gives the Blocker and Triage nothing to act on, and is refused.
 func TestInvalidReviewNeedsReason(t *testing.T) {
+	t.Parallel()
 	w := codeNullWorld()
 	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(script(
 		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}),
@@ -4532,6 +4620,7 @@ func TestInvalidReviewNeedsReason(t *testing.T) {
 // and reason. It once asked for status and finding, which the record does not
 // read.
 func TestReviewerPromptNamesTheOutputFields(t *testing.T) {
+	t.Parallel()
 	raw, err := os.ReadFile(filepath.Join("..", "..", "skills", "super-code", "task-reviewer-prompt.md"))
 	if err != nil {
 		t.Fatal(err)

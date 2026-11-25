@@ -111,6 +111,7 @@ func scMenuSteps(Options) []wftest.Step {
 // ---------------------------------------------------------------- graph
 
 func TestSuperCodeFixGateGraph(t *testing.T) {
+	t.Parallel()
 	v := wf.Inspect(SuperCode())
 
 	gate := findState(t, v, "FixGate")
@@ -209,6 +210,7 @@ func TestSuperCodeFixGateGraph(t *testing.T) {
 }
 
 func TestFinalReviewItemsSelectBlockingAndShouldFixOnly(t *testing.T) {
+	t.Parallel()
 	r := CodeResult{ReviewResult: &FinalReview{Findings: []ReviewFinding{
 		{Severity: SeverityBlocking, Path: "go/b.go", Title: "drops errors", Detail: "d1"},
 		{Severity: SeverityShouldFix, Path: "go/a.go", Title: "off by one", Detail: "d2"},
@@ -234,6 +236,7 @@ func TestFinalReviewItemsSelectBlockingAndShouldFixOnly(t *testing.T) {
 // Test 1: autonomous, one Should-fix, one fix round, a ready re-review: the
 // finish menu with ready true. The answer is the engine's auto_answered record.
 func TestSuperCodeAutonomousFixRoundThenReady(t *testing.T) {
+	t.Parallel()
 	first := scResult(scShouldFix(), scReportTip)
 	ready := scResult(cleanReview(), scReportTip)
 	r := newSuperCodeReportWorld(t, ready)
@@ -273,6 +276,7 @@ func TestSuperCodeAutonomousFixRoundThenReady(t *testing.T) {
 // question; answered menu it goes to the finish menu with ready false and the
 // finding in Open issues.
 func TestSuperCodeInteractiveGateMenu(t *testing.T) {
+	t.Parallel()
 	first := scResult(scShouldFix(), scReportTip)
 	newRun := func() (*superCodeReportWorld, func(...wftest.Step) *wftest.Trace) {
 		r := newSuperCodeReportWorld(t, first)
@@ -314,6 +318,7 @@ func TestSuperCodeInteractiveGateMenu(t *testing.T) {
 // FixRoundCap times, runs FixRoundCap fix rounds and 3 final reviews, asks no
 // third question and ends at the finish menu with the finding listed.
 func TestSuperCodeFixRoundCap(t *testing.T) {
+	t.Parallel()
 	same := scResult(scShouldFix(), scReportTip)
 	r := newSuperCodeReportWorld(t, same)
 	tr := r.runBy(t, Options{Autonomous: true}, func(string) CodeResult { return same }, scMenuSteps(Options{Autonomous: true})...)
@@ -349,6 +354,7 @@ func TestSuperCodeFixRoundCap(t *testing.T) {
 
 // At the cap the gate is skipped: no question is emitted, whoever is running.
 func TestSuperCodeCappedRunAsksNoThirdQuestion(t *testing.T) {
+	t.Parallel()
 	same := scResult(scShouldFix(), scReportTip)
 	r := newSuperCodeReportWorld(t, same)
 	// Interactive: two menu-less "fix" answers, then straight to the menu.
@@ -367,6 +373,7 @@ func TestSuperCodeCappedRunAsksNoThirdQuestion(t *testing.T) {
 // the gate, leaves fixRound alone and ends at the menu with the reasons in the
 // Verdict.
 func TestSuperCodeNothingToFileSkipsTheGate(t *testing.T) {
+	t.Parallel()
 	review := cleanReview()
 	review.Findings = []ReviewFinding{{Severity: SeverityNit, Path: "go/c.go", Title: "naming", Detail: "d"}}
 	result := scResult(review, "3f9c2e0")
@@ -390,6 +397,7 @@ func TestSuperCodeNothingToFileSkipsTheGate(t *testing.T) {
 // A filing or wiring failure in a fix round reaches the Blocked terminal with
 // the cause, and re-enters Code over nothing.
 func TestSuperCodeFixLoopFailuresReachBlocked(t *testing.T) {
+	t.Parallel()
 	first := scResult(scShouldFix(), scReportTip)
 	cases := []struct {
 		name   string
@@ -429,6 +437,7 @@ func TestSuperCodeFixLoopFailuresReachBlocked(t *testing.T) {
 // Should-fix keeps its severity and is escalated contested; an applied entry
 // the review confirms again reopens.
 func TestFinalRevMergesIntoTheLedger(t *testing.T) {
+	t.Parallel()
 	blocking := ReviewFinding{Severity: "Blocking", Path: "a.go", Title: "stdin from /dev/null still plays", Detail: "d"}
 	fixed := ReviewFinding{Severity: "Should-fix", Path: "b.go", Title: "leaks the handle", Detail: "d"}
 	l := NewLedger().Merge(SourceFinalReview, 1, []Finding{ReviewInput(blocking), ReviewInput(fixed)})

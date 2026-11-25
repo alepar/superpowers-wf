@@ -7,6 +7,7 @@ import (
 
 // Artifact locations belong to the engine's references, not agent results.
 func TestAgentResultsDoNotEchoArtifactLocations(t *testing.T) {
+	t.Parallel()
 	for name, value := range map[string]any{
 		"brainstorm":    brainstormOut{},
 		"amend":         AmendDraft{},

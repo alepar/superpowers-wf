@@ -151,6 +151,7 @@ func setAsideWorld() *wftest.World {
 // Each family of Spent route, run to the end of the design, ends not ready
 // with its gap named: never ready, never "no work was dropped".
 func TestSpentRoutesEndNotReady(t *testing.T) {
+	t.Parallel()
 	type LocalBrainstorm struct{}
 	type LocalPromoReview struct{}
 	judge := wftest.SubmitAt("GraphJudge", graphProposal{})
@@ -231,6 +232,7 @@ func TestSpentRoutesEndNotReady(t *testing.T) {
 // nothing reads an open entry and the verdict does not read a parked design
 // finding.)
 func TestSpentStepBackAndFixRoundsNeverEndReady(t *testing.T) {
+	t.Parallel()
 	judge := wftest.SubmitAt("GraphJudge", graphProposal{})
 	blocked := func(state string) wftest.Step { return failAt(state, wf.FailBlocked, "its input is gone") }
 	statuses := func(w *wftest.World) string {
@@ -280,6 +282,7 @@ func TestSpentStepBackAndFixRoundsNeverEndReady(t *testing.T) {
 // when it is confined to the one file or commit and the ledger could be
 // written. Only an agent's refusal or exhaustion becomes a gap.
 func TestEnvironmentFaultAtASpentStepStillStops(t *testing.T) {
+	t.Parallel()
 	// recordsGone fails every write under the records dir from the first
 	// effect whose key starts with from.
 	// oneWriteFails fails only the writes whose key starts with prefix: the

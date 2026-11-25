@@ -1,6 +1,7 @@
 package superauto
 
 import (
+	"fmt"
 	"os"
 	"testing"
 
@@ -14,11 +15,20 @@ var harnessMarkers = []string{"CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CODEX_THR
 // TestMain makes the process look like a Claude Code session and nothing else:
 // wftest starts runs with no way to name a harness, so the engine detects one
 // from the environment, and these tests expect Claude's tier models whatever
-// session launched them.
+// session launched them. It also applies evalenv's isolation once for the
+// whole test binary (pinned HOME, XDG dirs and git identity under one temp
+// root, a gh that always fails first on PATH, bd metrics off), so tests that
+// exec git, bd or gh need no per-test t.Setenv and can run in parallel.
 func TestMain(m *testing.M) {
 	// The finish smoke script's tests run this binary as `super __contain`.
 	if os.Getenv("SP_CONTAIN_HELPER") == "1" && len(os.Args) > 1 && os.Args[1] == contain.Verb {
 		os.Exit(contain.Main(os.Args[2:], os.Stdout, os.Stderr))
+	}
+	root, err := evalenv.IsolateProcess()
+	isolatedRoot = root
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "superauto tests: isolating the process environment:", err)
+		os.Exit(1)
 	}
 	for _, k := range harnessMarkers {
 		os.Unsetenv(k)
@@ -28,14 +38,18 @@ func TestMain(m *testing.M) {
 	for _, k := range []string{"HERDR_PANE_ID", "HERDR_THREADS_SEAT_NAME", "HC_TERMINAL_ID"} {
 		os.Unsetenv(k)
 	}
-	os.Exit(m.Run())
+	code := m.Run()
+	evalenv.RemoveRoot(root)
+	os.Exit(code)
 }
 
-// isolate is evalenv.Isolate, which scrubs the harness markers, with the
-// Claude pin restored for the in-process engine.
+// isolatedRoot is the root TestMain isolated the process under.
+var isolatedRoot string
+
+// isolate returns the root TestMain isolated the process under. The process
+// already carries evalenv's scrub and pins and the Claude pin, so a test that
+// execs git, bd or gh needs nothing per test and may run in parallel.
 func isolate(t *testing.T) string {
 	t.Helper()
-	root := evalenv.Isolate(t)
-	t.Setenv("CLAUDECODE", "1")
-	return root
+	return isolatedRoot
 }

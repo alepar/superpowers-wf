@@ -43,6 +43,7 @@ func loadParkReplay(t *testing.T, name string) parkReplay {
 // read past the re-fix rounds (spw-x5r): a blocked task with open dependents
 // parks as task-redesign; before that it goes back to the fix loop instead.
 func TestReplayRecordedBlockedRoundsPark(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name             string
 		blocked, strands []string
@@ -98,6 +99,7 @@ func TestReplayRecordedBlockedRoundsPark(t *testing.T) {
 // report (which says the epic is left open for the parked tasks) and the
 // finish up to its menu, never a stall.
 func TestReplayPartialCodeReachesRoastAndFinish(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name   string
 		parked int

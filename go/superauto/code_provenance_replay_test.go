@@ -52,8 +52,8 @@ func newCodeProvenanceReplay(t *testing.T, initial string) *codeProvenanceReplay
 	r.params[DepthParam] = DepthStandard
 	r.setHead(initial)
 	codeLedgerWorld(t, r.topRun, &r.ledger)
-	applyLedger := rInvalidFiles[r.world]
-	rInvalidFiles[r.world] = func(e wf.ExternalEffect) {
+	applyLedger := rInvalidFiles.get(r.world)
+	rInvalidFiles.set(r.world, func(e wf.ExternalEffect) {
 		applyLedger(e)
 		if e.Adapter != "bd" || e.Op != "create" {
 			return
@@ -74,7 +74,7 @@ func newCodeProvenanceReplay(t *testing.T, initial string) *codeProvenanceReplay
 				r.filed[issue.ID] = issue
 			}
 		}
-	}
+	})
 	wftest.WrapRead(r.world, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
 		return func(d wf.ObservationDesc) (json.RawMessage, bool) {
 			if d.Adapter == "bd" && d.Op == "list" && d.Args["label"] == "sp:E1" {
@@ -221,6 +221,7 @@ func provenanceReplayChildInputs[I any](t *testing.T, tr *wftest.Trace, state st
 }
 
 func TestR7TerraCodeRegressionChainKeepsCumulativeFixEvidence(t *testing.T) {
+	t.Parallel()
 	// r7 journal 3529, 5347, 6308 and 7356 give the reviewed heads. Task
 	// settled records 4734, 5114, 6055, 6158, 7084, 7128, 7206 and 8213
 	// give the accepted task commits. Their parent SHAs come from Git.
@@ -345,6 +346,7 @@ func TestR7TerraCodeRegressionChainKeepsCumulativeFixEvidence(t *testing.T) {
 }
 
 func TestR10TerraEarlierInterruptMechanismStopsTheCodeLoop(t *testing.T) {
+	t.Parallel()
 	// r10 snapshot journal 2785, 4643, and 5542 and the PR2/PR3 confirmed
 	// findings. PR2's original call was unchanged, and the PR3 file move
 	// retained the original test's single-frame assertion.

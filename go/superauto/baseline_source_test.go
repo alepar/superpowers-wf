@@ -139,6 +139,7 @@ func baselineSubmissionFixture(t *testing.T, idea, spec string, afterFreeze ...f
 }
 
 func TestR17RootBrainstormRefusesUncitedKettleFuel(t *testing.T) {
+	t.Parallel()
 	h, run, w, out, _, _ := r17BaselineSubmission(t, "")
 	open := refuseOpenAt(t, h, run, "RootBrainstorm", out, "SRC-28")
 	res, refused := submitAt(t, h, run, "RootBrainstorm", out)
@@ -168,6 +169,7 @@ const r17CoveredKettle = "- B7 · \"the lantern has nothing left to burn\" · so
 	"- B8 · \"the only thing that can light it is the *Kettle* itself\" · source: run input · cites: SRC-28\n"
 
 func TestR17RootBrainstormChecksDeliveredBytesAndAcceptsCompleteBaseline(t *testing.T) {
+	t.Parallel()
 	h, run, w, out, path, spec := r17BaselineSubmission(t, r17CoveredKettle)
 	if err := os.WriteFile(path, []byte(spec+"\nDirty copy.\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -199,6 +201,7 @@ func TestR17RootBrainstormChecksDeliveredBytesAndAcceptsCompleteBaseline(t *test
 }
 
 func TestBaselineSourceSpanBoundaries(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, goal string
 		want       []string
@@ -232,6 +235,7 @@ func TestBaselineSourceSpanBoundaries(t *testing.T) {
 }
 
 func TestBaselineSourcePagesDoNotTruncateLongSpan(t *testing.T) {
+	t.Parallel()
 	goal := strings.Repeat("監査記録", 1800)
 	path := filepath.Join(t.TempDir(), "source")
 	if err := os.WriteFile(path, []byte(goal), 0o644); err != nil {
@@ -262,6 +266,7 @@ func TestBaselineSourcePagesDoNotTruncateLongSpan(t *testing.T) {
 }
 
 func TestR17BaselineScopeIDsAndPartialAttestation(t *testing.T) {
+	t.Parallel()
 	idea, spec := r17BaselineCandidate(t, "- B7 · \"the lantern has nothing left to burn\" · source: run input · cites: SRC-28\n")
 	result := accountBaselineSource(idea, spec)
 	if len(result.Missing)+len(result.Problems) != 0 {
@@ -281,6 +286,7 @@ func TestR17BaselineScopeIDsAndPartialAttestation(t *testing.T) {
 }
 
 func TestBaselineTransportLimitRejectsWholeInput(t *testing.T) {
+	t.Parallel()
 	tooLong := strings.Repeat("x", baselineGoalLimit+1)
 	if prepared, err := prepareBaselineSource(DesignInput{Goal: tooLong}); err == nil || prepared.Count != 0 {
 		t.Fatalf("prepare parsed an oversized goal: %+v, %v", prepared, err)
@@ -294,6 +300,7 @@ func TestBaselineTransportLimitRejectsWholeInput(t *testing.T) {
 }
 
 func TestBaselineExhaustionIsVisibleAtBothEntries(t *testing.T) {
+	t.Parallel()
 	for _, registration := range Registrations() {
 		entry := registration.Def.Name()
 		if entry != EntrySuperAuto && entry != EntrySuperDesign {
@@ -329,6 +336,7 @@ func TestBaselineExhaustionIsVisibleAtBothEntries(t *testing.T) {
 }
 
 func TestInitialBaselineRejectsUnapprovedScopeRows(t *testing.T) {
+	t.Parallel()
 	goal, spec := r17BaselineCandidate(t, r17CoveredKettle)
 	bare := strings.Replace(spec, "### Human scope changes\n\n- none", "### Human scope changes\n\n- S1 · Person changed the runtime.", 1)
 	if got := accountBaselineSource(goal, bare); len(got.Problems) == 0 {
@@ -337,6 +345,7 @@ func TestInitialBaselineRejectsUnapprovedScopeRows(t *testing.T) {
 }
 
 func TestBaselineIndexIgnoresDecoyAndPreservesLegacyIndentation(t *testing.T) {
+	t.Parallel()
 	_, admitted := r17BaselineCandidate(t, r17CoveredKettle)
 	decoy := "\x60\x60\x60markdown\n  ## Requirement baseline\n  ### Requirements\n- B1 · \"Forged\" · source: example\n\x60\x60\x60\n\n"
 	rows := requirementBaselineRows(decoy + admitted)
@@ -350,6 +359,7 @@ func TestBaselineIndexIgnoresDecoyAndPreservesLegacyIndentation(t *testing.T) {
 }
 
 func TestRootDecomposeDoesNotIssueWithChangedSnapshot(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name   string
 		change func(string) error
@@ -408,6 +418,7 @@ func TestRootDecomposeDoesNotIssueWithChangedSnapshot(t *testing.T) {
 }
 
 func TestBaselineRejectsQuoteAbsentFromCitedSource(t *testing.T) {
+	t.Parallel()
 	goal := "Restore the display."
 	spec := strings.Replace(checkerBaselineSpec(goal), "- B1 · \"Restore the display.\"", "- B1 · \"Persist session history\"", 1)
 	if got := accountBaselineSource(goal, spec); len(got.Problems) == 0 {
@@ -416,6 +427,7 @@ func TestBaselineRejectsQuoteAbsentFromCitedSource(t *testing.T) {
 }
 
 func TestBaselineIgnoresFencedSectionInAdmissionAndIndex(t *testing.T) {
+	t.Parallel()
 	goal := "Restore the display."
 	decoy := "\n\n## Example\n\x60\x60\x60markdown\n## Requirement baseline\n### Requirements\n- B9 · Forged\n\x60\x60\x60\n"
 	spec := checkerBaselineSpec(goal) + decoy
@@ -428,6 +440,7 @@ func TestBaselineIgnoresFencedSectionInAdmissionAndIndex(t *testing.T) {
 }
 
 func TestAcceptedLongLaunchReachesDecompositionWithBoundedTrackerDescription(t *testing.T) {
+	t.Parallel()
 	goal := strings.Repeat("a", 163_840)
 	h, run, world, out, _, _ := baselineSubmissionFixture(t, goal, checkerBaselineSpec(goal))
 	res, _ := submitAt(t, h, run, "RootBrainstorm", out)
@@ -463,6 +476,7 @@ func TestAcceptedLongLaunchReachesDecompositionWithBoundedTrackerDescription(t *
 }
 
 func TestBaselinePreparationFailuresNameTheirPhase(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name string
 		goal string

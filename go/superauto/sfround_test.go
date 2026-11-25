@@ -28,6 +28,7 @@ func (p reviewRoundPlan) MarshalJSON() ([]byte, error) { return json.Marshal(p()
 // limitation path). A new Blocking, from a later roast or a final review,
 // always gets its fix round while the schedule allows.
 func TestShouldFixRoundUsed(t *testing.T) {
+	t.Parallel()
 	blk := func(anchor string) Finding { return roastIn(anchor, "a Blocking at "+anchor, "Blocking") }
 	sf := func(anchor string) Finding { return roastIn(anchor, "a Should-fix at "+anchor, "Should-fix") }
 	settle := func(l Ledger, id string) Ledger {
@@ -81,6 +82,7 @@ func TestShouldFixRoundUsed(t *testing.T) {
 // unattempted Should-fix, including one previously punch-listed. Earlier
 // findings get their one attempt without authorizing another roast.
 func TestLastRoundShouldFixGetsOneExtraRound(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name  string
 		depth string
@@ -428,6 +430,7 @@ func TestLastRoundShouldFixGetsOneExtraRound(t *testing.T) {
 // holds the loop, an escalated one still landing included, while one parked
 // on its own does not.
 func TestShouldFixRoundUsedCountsRoundsAndLiveBlockings(t *testing.T) {
+	t.Parallel()
 	b1, s2 := roastIn("a.go:1", "a Blocking at a.go:1", "Blocking"), roastIn("b.go:2", "a Should-fix at b.go:2", "Should-fix")
 	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{b1})
 	e := mustEntry(t, l, b1.ID)
@@ -462,6 +465,7 @@ func TestShouldFixRoundUsedCountsRoundsAndLiveBlockings(t *testing.T) {
 // (a) review round 2: a findings ledger CapThrashTest cannot read or parse is
 // its failure (retried, then the ledger exit), never a local fix round.
 func TestCapThrashTestLedgerReadFailureTakesTheFailureRoute(t *testing.T) {
+	t.Parallel()
 	rf := roastFinding("Should-fix", "h.go:1")
 	ledger := NewLedger().Render()
 	r := newTopRun(t)
@@ -504,6 +508,7 @@ func TestCapThrashTestLedgerReadFailureTakesTheFailureRoute(t *testing.T) {
 // one that exists and cannot be read (here a directory: cat fails) is the
 // state's failure, never a new ledger and a local fix round.
 func TestCapThrashTestUnreadableFindingsPathTakesTheFailureRoute(t *testing.T) {
+	t.Parallel()
 	rf := roastFinding("Should-fix", "h.go:1")
 	ledger := NewLedger().Render()
 	r := newTopRun(t)
@@ -540,6 +545,7 @@ func TestCapThrashTestUnreadableFindingsPathTakesTheFailureRoute(t *testing.T) {
 // findingsReadScript on the real filesystem: absent, present, and a path that
 // exists and cannot be read.
 func TestFindingsReadScriptTellsAbsentFromUnreadable(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	read := func(p string) (shell.Result, error) {
 		cmd := exec.Command("bash", "-c", findingsReadScript, "findings-ledger", p)
@@ -575,6 +581,7 @@ func TestFindingsReadScriptTellsAbsentFromUnreadable(t *testing.T) {
 // raised before a second mark of the same round (a narrowing re-merge) is
 // still that round's.
 func TestLastRoundShouldFixCountsRounds(t *testing.T) {
+	t.Parallel()
 	b1, s3 := roastIn("a.go:1", "a Blocking at a.go:1", "Blocking"), roastIn("c.go:3", "a Should-fix at c.go:3", "Should-fix")
 	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{b1}).Merge(SourceCodeRoast, 2, nil).
 		Merge(SourceCodeRoast, 3, []Finding{s3}).Merge(SourceCodeRoast, 3, nil) // marks [1, 2, 3, 3]
@@ -590,6 +597,7 @@ func TestLastRoundShouldFixCountsRounds(t *testing.T) {
 // successor carries, so it is once per run chain; and an attempt at any site
 // (a final-review fix included) is a prior attempt.
 func TestLastRoundGraceIsRecordedInTheLedger(t *testing.T) {
+	t.Parallel()
 	s3 := roastIn("c.go:3", "a Should-fix at c.go:3", "Should-fix")
 	l := NewLedger().Merge(SourceCodeRoast, 1, nil).Merge(SourceCodeRoast, 2, []Finding{s3})
 	if got := lastRoundGrace(l, "code-roast"); !slices.Equal(got, []string{s3.ID}) {

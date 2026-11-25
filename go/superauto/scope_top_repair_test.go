@@ -16,6 +16,7 @@ import (
 )
 
 func TestScopeReplacementKeepsOriginalsThroughFilingAndDirectCheck(t *testing.T) {
+	t.Parallel()
 	base, accepted, moved := strings.Repeat("a", 40), strings.Repeat("b", 40), strings.Repeat("c", 40)
 	replaced := ScopeGradeWork{ID: "retry-op", FindingIDs: []string{"duplicate-retry"}}
 	deferWork := ScopeGradeWork{ID: "downstream-op", FindingIDs: []string{"downstream-check"}, BlockedBy: []string{"retry-op"}}
@@ -182,6 +183,7 @@ func TestScopeReplacementKeepsOriginalsThroughFilingAndDirectCheck(t *testing.T)
 }
 
 func TestSecondScopeRedirectDoesNotCreditDeferredReplacementOriginals(t *testing.T) {
+	t.Parallel()
 	first := &scopeRepairReplacement{ID: "first-replacement",
 		Originals: []ScopeGradeWork{{ID: "original-operation", FindingIDs: []string{"original-finding"}}}}
 	prerequisite := ScopeGradeWork{ID: "prerequisite"}

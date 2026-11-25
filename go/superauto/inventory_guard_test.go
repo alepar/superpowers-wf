@@ -153,6 +153,7 @@ func quoteOrNone(s string) string {
 }
 
 func TestInventoryGuardParsedAgentsHaveResultChecks(t *testing.T) {
+	t.Parallel()
 	bad, examined := guardParsedAgents(topView(t), guardOutputOfReaders(t, guardRepoRoot))
 	if len(bad) != 0 {
 		t.Errorf("agent steps whose output a later step reads lack a result type or Check:\n%s", strings.Join(bad, "\n"))
@@ -170,6 +171,7 @@ func TestInventoryGuardParsedAgentsHaveResultChecks(t *testing.T) {
 }
 
 func TestInventoryGuardOutputOfReaders(t *testing.T) {
+	t.Parallel()
 	root := guardPlant(t, map[string]string{
 		"go/superauto/a.go":      "var ag = wf.NewAgent[InA, OutA](d)\nx := wf.OutputOf(c, ag)\nvar st *wf.Agent[InB, OutB]\nst = wf.NewAgent[InB, OutB](d)\ny := wf.OutputOf(c, st)\nz := wf.NewAgent[InC, OutC](d)\n",
 		"go/superauto/a_test.go": "q := wf.NewAgent[InT, OutT](d)\nwf.OutputOf(c, q)\n",
@@ -181,6 +183,7 @@ func TestInventoryGuardOutputOfReaders(t *testing.T) {
 }
 
 func TestInventoryGuardParsedAgentsFixture(t *testing.T) {
+	t.Parallel()
 	fixture := func(output string, checks []string, reader wf.StateView) wf.DefView {
 		return wf.DefView{Name: "fx", States: []wf.StateView{
 			{Name: "Agent", Kind: "agent", Output: output, Checks: checks, Produces: []string{"art"}},
@@ -386,12 +389,14 @@ func guardPlant(t *testing.T, files map[string]string) string {
 }
 
 func TestInventoryGuardNoLiteralRecordPaths(t *testing.T) {
+	t.Parallel()
 	if bad := guardLiteralPaths(t, guardRepoRoot); len(bad) != 0 {
 		t.Errorf("literal record paths outside ReviewExcludes, the I2 legacy check and the allowlist:\n%s", strings.Join(bad, "\n"))
 	}
 }
 
 func TestInventoryGuardLiteralRecordPathsPlanted(t *testing.T) {
+	t.Parallel()
 	root := guardPlant(t, map[string]string{
 		"go/superauto/newdef.go":      "var p = \"{repo}/docs/superpowers/runs/{slug}/x.md\"\n",
 		"skills/newskill/scripts/run": "echo .superpowers/sdd/plan\n",
@@ -506,6 +511,7 @@ func guardReportVerdict(t *testing.T, root string) []string {
 }
 
 func TestInventoryGuardNoReportVerdictForConvertedKinds(t *testing.T) {
+	t.Parallel()
 	if bad := guardReportVerdict(t, guardRepoRoot); len(bad) != 0 {
 		t.Errorf("report-verdict used for a converted kind (read the typed result instead):\n%s", strings.Join(bad, "\n"))
 	}
@@ -531,6 +537,7 @@ func TestInventoryGuardNoReportVerdictForConvertedKinds(t *testing.T) {
 }
 
 func TestInventoryGuardReportVerdictPlanted(t *testing.T) {
+	t.Parallel()
 	call := "bash \"$SCRIPTS/report-verdict\" --keys step-back.md\n"
 	for name, files := range map[string]map[string]string{
 		"skills script":        {"skills/super-auto/scripts/new-check": call},

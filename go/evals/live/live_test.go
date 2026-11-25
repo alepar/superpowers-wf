@@ -47,20 +47,34 @@ type builtBin struct {
 }
 
 func TestMain(m *testing.M) {
+	// git, bd and gh run under one isolated root for the whole binary (temp
+	// HOME, pinned git identity, a gh that always fails so the run's
+	// plugin.json read is unavailable and nothing reaches the network), so the
+	// whole-run tests need no per-test t.Setenv and run in parallel.
+	root, err := evalenv.IsolateProcess()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "live tests: isolating the process environment:", err)
+		os.Exit(1)
+	}
+	sharedRoot = root
 	code := m.Run()
 	if binDir != "" {
 		os.RemoveAll(binDir)
 	}
+	evalenv.RemoveRoot(root)
 	os.Exit(code)
 }
 
-// coordEnv, when set, is added to the environment of every process the harness
-// starts for the coordinator side (prepare, next, submit, answer, verify).
-var coordEnv []string
+// sharedRoot is the process root of TestMain's isolation; the shared run lives
+// under it, outside any one test's TempDir.
+var sharedRoot string
 
-func coordCmd(cmd *exec.Cmd) *exec.Cmd {
-	if coordEnv != nil {
-		cmd.Env = append(os.Environ(), coordEnv...)
+// coordCmd adds env, a run's coordinator environment (preparedRun.coordEnv), when set,
+// to a process the harness starts for the coordinator side (prepare, next, submit,
+// answer, verify).
+func coordCmd(cmd *exec.Cmd, env []string) *exec.Cmd {
+	if env != nil {
+		cmd.Env = append(os.Environ(), env...)
 	}
 	return cmd
 }
@@ -102,24 +116,12 @@ func build(t *testing.T, name string) string {
 // and the one the run is started and driven with.
 func superBin(t *testing.T) string { return build(t, "super") }
 
-// setup fails without git, bd or go (SUPER_SMOKE_ALLOW_MISSING_TOOLS=1 skips), then isolates the process environment:
-// the evalenv environment (temp HOME, pinned git identity), and a gh that always fails so the run's
-// plugin.json read is unavailable and nothing reaches the network.
+// setup fails without git, bd or go (SUPER_SMOKE_ALLOW_MISSING_TOOLS=1 skips) and builds
+// super; TestMain already isolated the process environment.
 func setup(t *testing.T) (bin, skillsRoot string) {
 	t.Helper()
 	testroot.RequireTools(t, "the live-tier harness test", "git", "bd", "go")
-	// built before evalenv.Apply moves HOME: a temp HOME means a cold GOCACHE
 	bin = superBin(t)
-	envRoot := t.TempDir()
-	evalenv.Apply(t, envRoot)
-	if err := evalenv.Setup(envRoot); err != nil {
-		t.Fatal(err)
-	}
-	shim := t.TempDir()
-	if err := os.WriteFile(filepath.Join(shim, "gh"), []byte("#!/bin/sh\nexit 1\n"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("PATH", shim+string(os.PathListSeparator)+os.Getenv("PATH"))
 	skillsRoot, err := filepath.Abs(filepath.Join("..", "testdata", "skills"))
 	if err != nil {
 		t.Fatal(err)
@@ -131,19 +133,32 @@ func setup(t *testing.T) (bin, skillsRoot string) {
 // stdout and the run id, dir and state dir it printed.
 type preparedRun struct {
 	out, run, dir, stateDir, super, assets string
+	coordEnv                               []string // the coordinator's environment, when it has its own
 }
 
 func prepare(t *testing.T, bin, skillsRoot string) preparedRun {
 	t.Helper()
-	root := t.TempDir()
+	return prepareIn(t, t.TempDir(), bin, skillsRoot)
+}
+
+// prepareIn is prepare under root.
+func prepareIn(t *testing.T, root, bin, skillsRoot string) preparedRun {
+	t.Helper()
+	return prepareEnv(t, root, bin, skillsRoot, nil)
+}
+
+// prepareEnv is prepareIn from a coordinator environment of its own: env is added
+// to prepare and to every coordinator call of the run.
+func prepareEnv(t *testing.T, root, bin, skillsRoot string, env []string) preparedRun {
+	t.Helper()
 	dir := filepath.Join(root, "repo")
 	var stdout, stderr bytes.Buffer
-	cmd := coordCmd(exec.Command(bin, "eval", "tinycalc", "prepare", "--dir", dir, "--skills-root", skillsRoot, "--super-bin", superBin(t)))
+	cmd := coordCmd(exec.Command(bin, "eval", "tinycalc", "prepare", "--dir", dir, "--skills-root", skillsRoot, "--super-bin", superBin(t)), env)
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	if err := cmd.Run(); err != nil {
 		t.Fatalf("eval tinycalc prepare: %v\n%s", err, stderr.String())
 	}
-	p := preparedRun{out: stdout.String(), dir: dir, stateDir: live.DefaultStateDir(dir), super: superBin(t), assets: skillsRoot}
+	p := preparedRun{out: stdout.String(), dir: dir, stateDir: live.DefaultStateDir(dir), super: superBin(t), assets: skillsRoot, coordEnv: env}
 	// The header lines come first; the prompt after them may hold a line of its own starting "run: ".
 	if v, ok := strings.CutPrefix(strings.SplitN(p.out, "\n", 2)[0], "run: "); ok {
 		p.run = v
@@ -469,6 +484,7 @@ type pagedExecutor struct {
 	stateDir    string
 	assets      string
 	session     string   // the coordinator session the units are claimed under
+	coordEnv    []string // the run's coordinator environment (preparedRun.coordEnv)
 	killAt      string   // when set, the first hand-out of a state containing it kills the coordinator
 	running     []string // claimed and not yet submitted
 	models      []string // dispatch.model of every agent instruction seen
@@ -480,7 +496,7 @@ type pagedExecutor struct {
 }
 
 func newPaged(t *testing.T, p preparedRun, session string) *pagedExecutor {
-	return &pagedExecutor{t: t, bin: p.super, stateDir: p.stateDir, assets: p.assets, session: session, outputs: make(map[string]string), claims: make(map[string]string)}
+	return &pagedExecutor{t: t, bin: p.super, stateDir: p.stateDir, assets: p.assets, session: session, coordEnv: p.coordEnv, outputs: make(map[string]string), claims: make(map[string]string)}
 }
 
 // run starts `<bin> wf <verb> ... --state-dir <dir>` and returns its output and exit code.
@@ -489,11 +505,11 @@ func (c *pagedExecutor) run(verb string, args ...string) (string, int) {
 	c.calls++
 	argv := append(append([]string{"wf", verb}, args...), "--state-dir", c.stateDir, "--assets", c.assets)
 	var stdout, stderr bytes.Buffer
-	cmd := coordCmd(exec.Command(c.bin, argv...))
+	cmd := coordCmd(exec.Command(c.bin, argv...), c.coordEnv)
 	// Synthetic identities are an explicit operator fixture, not an agent
 	// fallback. Keep the actual coordinator environment for every other call.
 	if verb == "dev" && len(args) > 0 && args[0] == "started" {
-		cmd.Env = append(os.Environ(), coordEnv...)
+		cmd.Env = append(os.Environ(), c.coordEnv...)
 		cmd.Env = append(cmd.Env, "CLAUDECODE=", "CLAUDE_CODE_ENTRYPOINT=", "CLAUDE_CODE_SESSION_ID=", "CODEX_THREAD_ID=", "CODEX_SESSION_ID=", "HERMES_SESSION_ID=", "HERMES_DELEGATED_CHILD_CONTEXT=")
 	}
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
@@ -570,7 +586,7 @@ func (c *pagedExecutor) HandOut(_ wf.RunID, n int) ([]wf.Instruction, error) {
 			return nil, fmt.Errorf("handout has no claim: %s", in.Brief)
 		}
 		c.claims[in.Name] = claim[1]
-		fakeClaudeChild(c.t, in)
+		fakeClaudeChild(c.t, c.coordEnv, in)
 		args := []string{in.Name, "--harness", "offline", "--session", c.session, "--agent", "agent-" + in.Name}
 		if out, code := c.run("dev", append([]string{"started"}, args...)...); code != 0 {
 			return nil, fmt.Errorf("wf dev started %s: exit %d: %s", in.Name, code, out)
@@ -742,7 +758,9 @@ func (c *pagedExecutor) Status(wf.RunID) (wf.RunStatus, error) {
 
 var _ wf.Executor = (*pagedExecutor)(nil)
 
-// offlineEnv is the oracle's environment on prepared run p.
+// offlineEnv is the oracle's environment on prepared run p. A wait passes
+// real time: Advance returns once the run moved (its journal grew or a
+// detached effect wrote its result), or after a second.
 func offlineEnv(p preparedRun) oracle.Env {
 	return oracle.Env{
 		Dir: p.dir,
@@ -751,20 +769,87 @@ func offlineEnv(p preparedRun) oracle.Env {
 			cmd.Dir = p.dir
 			return cmd.Output()
 		},
-		Advance: func() { time.Sleep(time.Second) },
+		Advance: func() {
+			before := runActivity(p)
+			deadline := time.Now().Add(time.Second)
+			for runActivity(p) == before && time.Now().Before(deadline) {
+				time.Sleep(20 * time.Millisecond)
+			}
+		},
 	}
+}
+
+// runActivity is a cheap fingerprint of run p's progress: the journal's size
+// and the number of files under its effects directory.
+func runActivity(p preparedRun) string {
+	dir := filepath.Join(p.stateDir, "runs", p.run)
+	var size int64
+	if fi, err := os.Stat(filepath.Join(dir, "journal.jsonl")); err == nil {
+		size = fi.Size()
+	}
+	effects, _ := os.ReadDir(filepath.Join(dir, "effects"))
+	return fmt.Sprint(size, len(effects))
+}
+
+// plainRun is one prepared tinycalc run driven to its end through the binary
+// by one coordinator session, coord-1: made once per test binary under the
+// shared root, and only read by the tests that share it.
+type plainRun struct {
+	p       preparedRun
+	x       *pagedExecutor
+	st      wf.RunStatus
+	start   wf.RunStartedData // run_started as prepare journaled it
+	err     error
+	bin     string
+	prepped bool // prepare's install check passed: no workspace binary
+}
+
+var (
+	plainOnce sync.Once
+	plain     *plainRun
+)
+
+func sharedPlainRun(t *testing.T) *plainRun {
+	t.Helper()
+	if testing.Short() {
+		t.Skip("long scenario; the pin gate runs it without -short")
+	}
+	bin, root := setup(t)
+	plainOnce.Do(func() {
+		base, err := os.MkdirTemp(sharedRoot, "plain-")
+		if err != nil {
+			t.Fatal(err)
+		}
+		r := &plainRun{bin: bin}
+		r.p = prepareIn(t, base, bin, root)
+		records, err := wf.ReadJournal(r.p.stateDir, wf.RunID(r.p.run))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := json.Unmarshal(records[0].Data, &r.start); err != nil {
+			t.Fatal(err)
+		}
+		_, statErr := os.Stat(filepath.Join(r.p.dir, ".superpowers/bin/super"))
+		r.prepped = os.IsNotExist(statErr)
+		r.x = newPaged(t, r.p, "coord-1")
+		r.st, r.err = oracle.TinyCalc(tinycalc.Expectation).Drive(r.x, wf.RunID(r.p.run), offlineEnv(r.p))
+		plain = r
+	})
+	if plain == nil {
+		t.Fatal("the shared plain run did not complete")
+	}
+	return plain
 }
 
 func TestCLITierOfflineRun(t *testing.T) {
 	if testing.Short() {
 		t.Skip("long scenario; the pin gate runs it without -short")
 	}
-	bin, root := setup(t)
-	p := prepare(t, bin, root)
-	x := newPaged(t, p, "coord-1")
-	st, err := oracle.TinyCalc(tinycalc.Expectation).Drive(x, wf.RunID(p.run), offlineEnv(p))
-	if err != nil {
-		t.Fatalf("driving the run through the binary (%d processes): %v", x.calls, err)
+	t.Parallel()
+	r := sharedPlainRun(t)
+	p, x, st := r.p, r.x, r.st
+	if r.err != nil {
+		t.Fatalf("driving the run through the binary (%d processes): %v", x.calls, r.err)
 	}
 	if st.Terminal != tinycalc.Expectation.Terminal {
 		t.Errorf("terminal = %q, want %q", st.Terminal, tinycalc.Expectation.Terminal)
@@ -814,6 +899,7 @@ func TestKillAndResumeScenarioOffline(t *testing.T) {
 	if testing.Short() {
 		t.Skip("long scenario; the pin gate runs it without -short")
 	}
+	t.Parallel()
 	sc := live.KillAndResume
 	if sc.KillAt == "" || len(sc.Steps) == 0 || sc.Name != "kill-and-resume" {
 		t.Fatalf("scenario %+v lacks a kill point or steps", sc)
@@ -924,6 +1010,7 @@ func TestLiveRunTouchesOnlyPrintedDirs(t *testing.T) {
 	if testing.Short() {
 		t.Skip("long scenario; the pin gate runs it without -short")
 	}
+	t.Parallel()
 	bin, root := setup(t)
 	canary := t.TempDir()
 	canaryGit := filepath.Join(canary, "repo", ".git")
@@ -942,10 +1029,9 @@ func TestLiveRunTouchesOnlyPrintedDirs(t *testing.T) {
 	// subagents and runs git in this process.
 	// The coordinator's Claude Code records live outside the canaries: the
 	// engine reads a child's kickoff there (coordinator protocol J2).
-	coordEnv = []string{"CLAUDE_CODE_SESSION_ID=fake", "CLAUDE_CONFIG_DIR=" + t.TempDir(), "GIT_DIR=" + canaryGit, "HOME=" + canaryHome, "XDG_STATE_HOME=" + canaryState}
-	t.Cleanup(func() { coordEnv = nil })
+	coordEnv := []string{"CLAUDE_CODE_SESSION_ID=fake", "CLAUDE_CONFIG_DIR=" + t.TempDir(), "GIT_DIR=" + canaryGit, "HOME=" + canaryHome, "XDG_STATE_HOME=" + canaryState}
 
-	p := prepare(t, bin, root)
+	p := prepareEnv(t, t.TempDir(), bin, root, coordEnv)
 	x := newPaged(t, p, "coord-1")
 	st, err := oracle.TinyCalc(tinycalc.Expectation).Drive(x, wf.RunID(p.run), offlineEnv(p))
 	if err != nil {
@@ -957,7 +1043,7 @@ func TestLiveRunTouchesOnlyPrintedDirs(t *testing.T) {
 	// The coordinator runs the printed verify line from its own environment
 	// too: verify must read the run's repo and tracker, never the canaries.
 	var vout, verr bytes.Buffer
-	vcmd := coordCmd(exec.Command(bin, "eval", "tinycalc", "verify", "--dir", p.dir, "--run", p.run, "--state-dir", p.stateDir))
+	vcmd := coordCmd(exec.Command(bin, "eval", "tinycalc", "verify", "--dir", p.dir, "--run", p.run, "--state-dir", p.stateDir), coordEnv)
 	vcmd.Stdout, vcmd.Stderr = &vout, &verr
 	if err := vcmd.Run(); err != nil {
 		t.Errorf("eval tinycalc verify from the coordinator's environment: %v\n%s%s", err, vout.String(), verr.String())
@@ -1044,7 +1130,7 @@ func TestPagedNextGoesOnPastAbsorbedHalt(t *testing.T) {
 // would leave: the session's own transcript and the child's kickoff. The
 // engine accepts a child's verbs only when the harness's records show such a
 // child (coordinator protocol J2).
-func fakeClaudeChild(t *testing.T, in wf.Instruction) {
+func fakeClaudeChild(t *testing.T, coordEnv []string, in wf.Instruction) {
 	t.Helper()
 	var session, cfg string
 	for _, kv := range coordEnv {

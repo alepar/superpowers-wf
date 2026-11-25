@@ -94,6 +94,7 @@ func lintPromptLines(path, text string) []string {
 }
 
 func TestPromptLintCatchesPlantedReference(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	write := func(name, body string) string {
 		p := filepath.Join(dir, name)
@@ -186,6 +187,7 @@ func promptLintFiles(t *testing.T) (string, []string) {
 }
 
 func TestLocalBrainstormAndScopePromptBoundaries(t *testing.T) {
+	t.Parallel()
 	skills, _ := promptLintFiles(t)
 	read := func(rel string) string {
 		t.Helper()
@@ -206,6 +208,7 @@ func TestLocalBrainstormAndScopePromptBoundaries(t *testing.T) {
 }
 
 func TestBoundedAcceptanceAndSpecChecks(t *testing.T) {
+	t.Parallel()
 	skills, _ := promptLintFiles(t)
 	for _, tc := range []struct {
 		file string
@@ -230,6 +233,7 @@ func TestBoundedAcceptanceAndSpecChecks(t *testing.T) {
 }
 
 func TestPromptBodiesSelfContained(t *testing.T) {
+	t.Parallel()
 	skills, files := promptLintFiles(t)
 	if len(files) < 20 {
 		t.Fatalf("only %d prompt files found under %s: the file set is wrong", len(files), skills)
@@ -247,6 +251,7 @@ func TestPromptBodiesSelfContained(t *testing.T) {
 }
 
 func TestInlinePromptStatesOnlyRoastAssembler(t *testing.T) {
+	t.Parallel()
 	want := map[string]string{
 		"super-roast/RoastAssembler": "a pointer to the generated assembly brief whose procedure is super-code/assembler-prompt.md",
 	}
@@ -295,6 +300,7 @@ func promptWithoutFields(typ reflect.Type, names ...string) reflect.Type {
 }
 
 func TestOwnedPromptContracts(t *testing.T) {
+	t.Parallel()
 	skills, _ := promptLintFiles(t)
 	// Measurement/proof is decoded from the command, never supplied by Sweep.
 	sweepAgent := promptWithoutFields(reflect.TypeOf(codeSweepOut{}), "Measurement")
@@ -371,6 +377,7 @@ func TestOwnedPromptContracts(t *testing.T) {
 // never bypassed or retried; `wf done` is the agent's last action; and the
 // rebase starts by resetting the branch to the accepted head.
 func TestGitWritingPromptsBlockedAndDoneLast(t *testing.T) {
+	t.Parallel()
 	skills, _ := promptLintFiles(t)
 	read := func(f string) string {
 		raw, err := os.ReadFile(filepath.Join(skills, f))
@@ -472,6 +479,7 @@ func TestGitWritingPromptsBlockedAndDoneLast(t *testing.T) {
 // with the cause and never run bd create; the reviewer and triage prompts
 // write no bead at all.
 func TestBlockerBeadHasOneOwner(t *testing.T) {
+	t.Parallel()
 	skills, _ := promptLintFiles(t)
 	read := func(f string) string {
 		raw, err := os.ReadFile(filepath.Join(skills, f))
@@ -523,6 +531,7 @@ func TestBlockerBeadHasOneOwner(t *testing.T) {
 }
 
 func TestConflictPromptRetryContract(t *testing.T) {
+	t.Parallel()
 	skills, _ := promptLintFiles(t)
 	raw, err := os.ReadFile(filepath.Join(skills, "super-auto/conflict-agent-prompt.md"))
 	if err != nil {
@@ -545,6 +554,7 @@ func TestConflictPromptRetryContract(t *testing.T) {
 // refused escalation stays a refusal, a refused wf command is fixed and run
 // again, and one child's failure never holds its siblings.
 func TestRefusalRulesInCoordinatorText(t *testing.T) {
+	t.Parallel()
 	skills, _ := promptLintFiles(t)
 	for file, wants := range map[string][]string{
 		"super-code/coordinator-card.md": {"Ran and failed:",
@@ -627,6 +637,7 @@ func TestRefusalRulesInCoordinatorText(t *testing.T) {
 // policies refuse them, so they are workflow steps, never model actions
 // (spw-714). A line that forbids one ("never run ...") is allowed.
 func TestStepPromptsAskForNoDestructiveCommand(t *testing.T) {
+	t.Parallel()
 	destructive := regexp.MustCompile(`git reset --hard|git clean\b|git branch -D|git checkout -- |\brm -(r|f|rf|fr)\b`)
 	var files []string
 	for _, pat := range []string{"super-*/*prompt*.md", "super-*/scout-prompts*.md"} {

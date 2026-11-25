@@ -23,6 +23,7 @@ import (
 // WF_CHECKER_EXHAUSTIVE=1 removes the search budget and requires full coverage.
 // The default gate retains real findings and a deliberately maintained edge ratchet.
 func TestRegisteredWorkflowCheck(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("long scenario; the pin gate runs it without -short")
 	}
@@ -39,6 +40,7 @@ func TestRegisteredWorkflowCheck(t *testing.T) {
 	exhaustive := os.Getenv("WF_CHECKER_EXHAUSTIVE") == "1"
 	for _, registration := range Registrations() {
 		t.Run(registration.Def.Name(), func(t *testing.T) {
+			t.Parallel()
 			maxRuns, maxSteps := checkerBudget(registration.Def.Name())
 			if exhaustive {
 				maxRuns, maxSteps = 0, 128
@@ -127,6 +129,7 @@ func checkRootFilingFault(t *testing.T, factory func() *wftest.Sim) *wftest.Fuzz
 }
 
 func TestRootFilingFaultFixture(t *testing.T) {
+	t.Parallel()
 	for _, registration := range Registrations() {
 		if registration.Def.Name() == EntrySuperAuto {
 			checkRootFilingFault(t, registeredCheckerFactory(t, registration))
@@ -236,6 +239,7 @@ func marshalCheckerExample(value any) json.RawMessage {
 }
 
 func TestRoastCheckerProgress(t *testing.T) {
+	t.Parallel()
 	for _, registration := range Registrations() {
 		if registration.Def.Name() != EntrySuperRoast {
 			continue
@@ -254,6 +258,7 @@ func TestRoastCheckerProgress(t *testing.T) {
 // coverage gaps without exercising a single agent. Catch that setup regression
 // independently of the longer coverage search.
 func TestCheckerFactoriesReachAgents(t *testing.T) {
+	t.Parallel()
 	for _, registration := range Registrations() {
 		t.Run(registration.Def.Name(), func(t *testing.T) {
 			result := wftest.Fuzz(registeredCheckerFactory(t, registration), wftest.FuzzConfig{Seed: 0, MaxSteps: 16, FailPercent: -1, SchemaPercent: -1})
@@ -299,9 +304,10 @@ func registeredCheckerFactory(t *testing.T, registration wf.Registration, codeBe
 	params["tools"] = "subagents"
 	if registration.Def.Name() == EntrySuperRoast {
 		params["mode"], params["target"], params["profile"] = "pr", "main..HEAD", ""
-		t.Chdir(t.TempDir())
-		params["records"] = "records"
-		params["workdir"], params["integrationWorktree"] = ".", "."
+		// A temp workdir of its own, by absolute path, so no test changes directory.
+		dir := t.TempDir()
+		params["records"] = filepath.Join(dir, "records")
+		params["workdir"], params["integrationWorktree"] = dir, dir
 	}
 	return func() *wftest.Sim {
 		world := newGateWorld()
@@ -381,7 +387,7 @@ func registeredCheckerFactory(t *testing.T, registration wf.Registration, codeBe
 			}
 		case EntrySuperRoast:
 			runParams = maps.Clone(params)
-			dir, err := os.MkdirTemp(".", "probe-")
+			dir, err := os.MkdirTemp(params["workdir"], "probe-")
 			if err != nil {
 				t.Fatal(err)
 			}

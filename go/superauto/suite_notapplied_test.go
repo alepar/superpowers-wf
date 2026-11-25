@@ -47,6 +47,7 @@ func openSuiteIntent(recs []wf.JournalRecord, state string) int64 {
 // VerifyTests' Blocked route. Finish then ends stalled with the suite not
 // verified: the run reaches its end with an outcome, never a bare halt.
 func TestFinishNotAppliedSuiteReissuedOnceThenBlocked(t *testing.T) {
+	t.Parallel()
 	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
 	w := finishWorld(assetsRoot)
@@ -141,6 +142,7 @@ func TestFinishNotAppliedSuiteReissuedOnceThenBlocked(t *testing.T) {
 // super-code run ends with that outcome (its Blocked hand-back), never a bare
 // halt.
 func TestStandaloneNotAppliedSuiteReissuedOnceThenBlocked(t *testing.T) {
+	t.Parallel()
 	w, params, assetsRoot := standaloneWorld(t, "")
 	d := SuperCode()
 	j, reg := wf.MemJournal(), wf.NewAdapters()

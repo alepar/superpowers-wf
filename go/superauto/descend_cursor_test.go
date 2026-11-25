@@ -110,6 +110,7 @@ func epic(id, parent string, depth, order int, labels ...string) cursorIssue {
 }
 
 func TestDescendCursor(t *testing.T) {
+	t.Parallel()
 	if _, err := exec.LookPath("jq"); err != nil {
 		t.Skip("jq is not installed")
 	}
@@ -186,6 +187,7 @@ func TestDescendCursor(t *testing.T) {
 }
 
 func TestDescendCursorBadInput(t *testing.T) {
+	t.Parallel()
 	if _, err := exec.LookPath("jq"); err != nil {
 		t.Skip("jq is not installed")
 	}
@@ -212,6 +214,7 @@ func TestDescendCursorBadInput(t *testing.T) {
 }
 
 func TestDescendCursorWithoutJQ(t *testing.T) {
+	t.Parallel()
 	const root = "p-1"
 	bin, data := cursorStubBD(t, root, []cursorIssue{{ID: root, Type: "epic", Status: "open", Labels: []string{"sp:" + root}}})
 	out, errb, code := runCursor(t, bin, data, root, false, root)
@@ -228,6 +231,7 @@ func TestDescendCursorWithoutJQ(t *testing.T) {
 // exclusion list, written by cursorExcludeScript, and the real cursor skips
 // it: it is never selected and does not hold back its siblings.
 func TestDescendCursorSkipsTheRunsExcludedBeads(t *testing.T) {
+	t.Parallel()
 	bash, err := exec.LookPath("bash")
 	if err != nil {
 		t.Skip("bash is not installed")

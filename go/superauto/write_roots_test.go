@@ -199,6 +199,7 @@ func TestWriteRootsResolvesTheBdStore(t *testing.T) {
 }
 
 func TestWriteRootsRunsBeforeEveryCommittingEntry(t *testing.T) {
+	t.Parallel()
 	for _, reg := range Registrations() {
 		has := false
 		for _, c := range reg.Preflight {

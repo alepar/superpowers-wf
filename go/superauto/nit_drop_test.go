@@ -21,6 +21,7 @@ import (
 // and was parked: the run ended partial. Plan work tasks and Should-fix or
 // Blocking fixes keep their path.
 func TestNitOnlyFixBeadIsDroppedNotParked(t *testing.T) {
+	t.Parallel()
 	// fix is a fix bead the run filed: its creation key label and the Covers
 	// lines the filing wrote from its work items.
 	fix := func(id, title string, covers ...string) treeRow {
@@ -76,6 +77,7 @@ func TestNitOnlyFixBeadIsDroppedNotParked(t *testing.T) {
 // A dropped Nit is listed (the report's and the handback's open issues, at
 // Nit) and is no readiness reason.
 func TestDroppedNitIsListedNotANotReadyReason(t *testing.T) {
+	t.Parallel()
 	real := ParkedEntry{ID: "r1s-5j5.31", Title: "fix-code-2: [Nit] internal/crawl/render_test.go:204-219",
 		Kind: ParkNitDropped, Step: "ParkTasks", Reason: "its Nit or FYI fix could not land", Parked: false, Prior: "open"}
 	conflict := ParkedEntry{ID: "r1s-5j5.32", Title: "fix-code-3: [Nit] a.go:1", Kind: ParkNitDropConflict, Step: "ParkTasks",
@@ -100,6 +102,7 @@ func TestDroppedNitIsListedNotANotReadyReason(t *testing.T) {
 // parked.json's drop rows alike: a real drop and a drop conflict are neither
 // parked tasks; a parked Should-fix fix beside them still is.
 func TestReadinessAndReportStatusAgreeOverNitDrops(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	clean, err := os.ReadFile("../../tests/super-auto/fixtures/report-status/clean.md")
 	if err != nil {
@@ -136,6 +139,7 @@ func TestReadinessAndReportStatusAgreeOverNitDrops(t *testing.T) {
 // parkScript on a real bd: a dropped Nit fix bead ends closed, with a
 // parked.json record of kind nit-dropped that says not parked.
 func TestParkScriptDropsANitFixBeadOnARealBd(t *testing.T) {
+	t.Parallel()
 	r := newRealBd(t)
 	epic := r.create("E", "", "", "")
 	title := "fix-code-2: [Nit] internal/crawl/render_test.go:204-219"
@@ -169,6 +173,7 @@ func TestParkScriptDropsANitFixBeadOnARealBd(t *testing.T) {
 // rounds, after its N cycles) Nit and FYI findings get no fix bead, only a
 // report line: the scope sends them to the punch list.
 func TestNitsAreReportOnlyInTheLastFixRounds(t *testing.T) {
+	t.Parallel()
 	out := ComputeScope(5, []string{"[Blocking] a.go:1", "[Should-fix] b.go:2", "[Nit] c.go:3", "[FYI] d.go:4", "[FYI] e.go:5"}, ScopeFilterResult{}, nil).NitsReportOnly(func(k string) bool { return k == "[FYI] e.go:5" })
 	for _, r := range out.Rows {
 		// e.go:5 is a severe entry's key: it stays in scope.
@@ -198,6 +203,7 @@ func TestNitsAreReportOnlyInTheLastFixRounds(t *testing.T) {
 // finishing one, so round 1's Nit row goes to the punch list (report only)
 // and its Should-fix row stays in scope.
 func TestScopeStepSendsNitsToThePunchListInTheLastFixRounds(t *testing.T) {
+	t.Parallel()
 	sf, nit := roastFinding("Should-fix", "s.go:1"), roastFinding("Nit", "n.go:2")
 	ledger := NewLedger().Render()
 	r := newTopRun(t)
@@ -230,6 +236,7 @@ func TestScopeStepSendsNitsToThePunchListInTheLastFixRounds(t *testing.T) {
 // the run's key label, one with an entry line, one with a severe Covers line,
 // and one a person claimed are not closed; each is a drop conflict.
 func TestParkScriptRevalidatesANitDropOnARealBd(t *testing.T) {
+	t.Parallel()
 	r := newRealBd(t)
 	epic := r.create("E", "", "", "")
 	title := "fix-code-2: [Nit] a.go:1"
@@ -275,6 +282,7 @@ func TestParkScriptRevalidatesANitDropOnARealBd(t *testing.T) {
 // key. Planning for tl-7sr derives the one permitted key from tl-7sr and the
 // title: the bead holds no such key, so it is never dropped.
 func TestNitDropNeedsTheActiveEpicsOwnKey(t *testing.T) {
+	t.Parallel()
 	title := "fix-code-2: [Nit] a.go:1"
 	foreign := treeRow{ID: "tl-gkd.1", Title: title, Status: "open", Type: "task", Covers: []string{"[Nit] a.go:1"},
 		Labels: []string{"sp:tl-gkd", "sp:tl-7sr", keptKeyLabel(issueKeyID("sp:tl-gkd", title))}}
@@ -301,6 +309,7 @@ func TestNitDropNeedsTheActiveEpicsOwnKey(t *testing.T) {
 // epic (its parent) carrying the active epic's run label too is left open,
 // whichever key it is handed.
 func TestParkScriptKeepsAnotherEpicsBeadOnARealBd(t *testing.T) {
+	t.Parallel()
 	r := newRealBd(t)
 	gkd, sr := r.create("E-gkd", "", "", ""), r.create("E-7sr", "", "", "")
 	title := "fix-code-2: [Nit] a.go:1"
@@ -329,6 +338,7 @@ func TestParkScriptKeepsAnotherEpicsBeadOnARealBd(t *testing.T) {
 }
 
 func TestParkScriptDropsBlockedNitWithoutChangingBlockers(t *testing.T) {
+	t.Parallel()
 	r := newRealBd(t)
 	epic := r.create("E", "", "", "")
 	const title = "fix-code-2: [Nit] internal/termio/keys.go:19-55 (readKeys keyEsc state, lines 36-53); internal/termio/session_test.go:293"
@@ -399,6 +409,7 @@ func TestParkScriptDropsBlockedNitWithoutChangingBlockers(t *testing.T) {
 // Run a real tracker edit immediately before the old blocker write or the
 // new guarded defer. The shim only places the edit inside the race window.
 func TestParkScriptBlockedNitInterleavings(t *testing.T) {
+	t.Parallel()
 	r := newRealBd(t)
 	epic := r.create("E", "", "", "")
 	realBdPath, _ := exec.LookPath("bd")
@@ -480,6 +491,7 @@ func assertNitDropState(t *testing.T, r *realBd, id, wantStatus, wantKind, rec s
 }
 
 func TestFinalizeDroppedNitsOnRealBd(t *testing.T) {
+	t.Parallel()
 	r := newRealBd(t)
 	for _, tc := range []struct {
 		name, otherStatus string

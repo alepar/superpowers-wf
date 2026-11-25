@@ -48,6 +48,7 @@ func needJQ(t *testing.T) {
 }
 
 func TestAmendFileBeadsParsesAndEscapes(t *testing.T) {
+	t.Parallel()
 	needJQ(t)
 	out, exit := runAmendFileBeads(t, "", "--amend", filepath.Join("testdata", "amend-file-beads", "record.md"))
 	if exit != 0 {
@@ -67,6 +68,7 @@ func TestAmendFileBeadsParsesAndEscapes(t *testing.T) {
 }
 
 func TestAmendFileBeadsNoWorkItems(t *testing.T) {
+	t.Parallel()
 	needJQ(t)
 	rec := filepath.Join(t.TempDir(), "amend.md")
 	if err := os.WriteFile(rec, []byte("owners:\n- a -> local\n\nwork:\n\nsupersedes: none\n"), 0o644); err != nil {
@@ -83,6 +85,7 @@ func TestAmendFileBeadsNoWorkItems(t *testing.T) {
 }
 
 func TestAmendFileBeadsBadInput(t *testing.T) {
+	t.Parallel()
 	needJQ(t)
 	empty := filepath.Join(t.TempDir(), "amend.md")
 	if err := os.WriteFile(empty, []byte("work:\n- Fine | ok\n-  | no title\n"), 0o644); err != nil {
@@ -113,12 +116,14 @@ func TestAmendFileBeadsBadInput(t *testing.T) {
 }
 
 func TestAmendFileBeadsNoJQ(t *testing.T) {
+	t.Parallel()
 	if out, exit := runAmendFileBeads(t, t.TempDir(), "--amend", filepath.Join("testdata", "amend-file-beads", "record.md")); exit != 4 {
 		t.Errorf("exit %d (stdout %q), want 4", exit, out)
 	}
 }
 
 func TestAmendFileBeadsTrimsTitle(t *testing.T) {
+	t.Parallel()
 	needJQ(t)
 	rec := filepath.Join(t.TempDir(), "amend.md")
 	if err := os.WriteFile(rec, []byte("work:\n-   Lead | d | covers: k\n"), 0o644); err != nil {
@@ -144,6 +149,7 @@ func TestAmendFileBeadsTrimsTitle(t *testing.T) {
 // through a design-loop supersedes: line, which passes only when its title
 // equals the work: title exactly.
 func TestAmendFileBeadsTitleParity(t *testing.T) {
+	t.Parallel()
 	needJQ(t)
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git is not installed")
@@ -255,6 +261,7 @@ func TestAmendFileBeadsTitleParity(t *testing.T) {
 // Losing parent or supersedes during parsing makes the engine file into the
 // wrong subtree or leave obsolete work active.
 func TestAmendFileBeadsAmendmentIdentity(t *testing.T) {
+	t.Parallel()
 	needJQ(t)
 	rec := filepath.Join(t.TempDir(), "amend.md")
 	body := "work:\n- Replace cache | own cache | parent: e1.2 | blocked-by: Prepare API | covers: k\n- Prepare API | own API | parent: e1.3 | covers: j\nsupersedes:\n- old-1 → Replace cache\n"
@@ -287,6 +294,7 @@ func TestAmendFileBeadsAmendmentIdentity(t *testing.T) {
 }
 
 func TestAmendFileBeadsSupersedesKeepsReplacementTitle(t *testing.T) {
+	t.Parallel()
 	needJQ(t)
 	p := filepath.Join(t.TempDir(), "amend.md")
 	if err := os.WriteFile(p, []byte("work:\n- Convert A -> B | desc\nsupersedes:\n- old-1 -> Convert A -> B\n"), 0600); err != nil {
@@ -306,6 +314,7 @@ func TestAmendFileBeadsSupersedesKeepsReplacementTitle(t *testing.T) {
 }
 
 func TestAmendFileBeadsRejectsUnknownReplacement(t *testing.T) {
+	t.Parallel()
 	needJQ(t)
 	p := filepath.Join(t.TempDir(), "amend.md")
 	if err := os.WriteFile(p, []byte("work:\n- Replace | desc\nsupersedes:\n- old-1 -> Missing\n"), 0600); err != nil {

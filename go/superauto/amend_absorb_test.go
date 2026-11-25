@@ -60,6 +60,7 @@ func journalText(tr *wftest.Trace) string {
 // journaled and no supersede is written. With the actual link in the tracker
 // (a replay of this cycle's own supersede) the mapping stays.
 func TestRedesignSupersedeReplayNeedsTheTrackerLink(t *testing.T) {
+	t.Parallel()
 	tree := []bd.Issue{{ID: "old", Parent: "e1", Status: bd.Closed}}
 	plan := BeadPlan{Items: []WorkItem{{Title: "t1", Description: "d1"}}, Supersedes: []beadReplacement{{Old: "old", Replacement: "t1"}}}
 	row := func(id, status, parent string, deps ...map[string]any) map[string]any {
@@ -96,6 +97,7 @@ func TestRedesignSupersedeReplayNeedsTheTrackerLink(t *testing.T) {
 // both. One open sweep named in supersedes: is an absorption: the line is
 // dropped, the work is filed and the sweep is wired to wait on it.
 func TestRedesignRefusesTwoOpenSweepsBeforeTheSpecsCommit(t *testing.T) {
+	t.Parallel()
 	sweep := func(id string) bd.Issue { return bd.Issue{ID: id, Title: sweepTitlePrefix + " demo", Parent: "e1"} }
 	plan := func(olds ...string) BeadPlan {
 		p := BeadPlan{Items: []WorkItem{{Title: "t1", Description: "d1"}}}
@@ -148,13 +150,13 @@ func TestRedesignRefusesTwoOpenSweepsBeforeTheSpecsCommit(t *testing.T) {
 // mapping is dropped. After a real supersede of another bead, the same reads
 // show the link and that mapping stays.
 func TestSupersedeAbsorptionAgainstRealBd(t *testing.T) {
+	t.Parallel()
 	for _, tool := range []string{"bd", "git", "jq"} {
 		if _, err := exec.LookPath(tool); err != nil {
 			t.Skipf("%s not on PATH", tool)
 		}
 	}
 	dir := t.TempDir()
-	t.Setenv("HOME", t.TempDir())
 	for _, c := range [][]string{{"git", "init", "-q"}, {"bd", "init", "--quiet", "--prefix", "ta"}} {
 		cmd := exec.Command(c[0], c[1:]...)
 		cmd.Dir = dir
@@ -228,6 +230,7 @@ func TestSupersedeAbsorptionAgainstRealBd(t *testing.T) {
 }
 
 func TestRedesignSupersedeReplayUsesTheParentQualifiedReplacement(t *testing.T) {
+	t.Parallel()
 	tree := []bd.Issue{
 		{ID: "e1.2", Type: "epic", Parent: "e1"},
 		{ID: "old", Parent: "e1", Status: bd.Closed},
@@ -254,6 +257,7 @@ func TestRedesignSupersedeReplayUsesTheParentQualifiedReplacement(t *testing.T) 
 }
 
 func TestRedesignWiresOnlyTheOpenInEpicSweep(t *testing.T) {
+	t.Parallel()
 	w := absorbWorld([]bd.Issue{
 		{ID: "e1.8", Title: sweepTitlePrefix + " old", Parent: "e1", Status: bd.Closed},
 		{ID: "e1.9", Title: sweepTitlePrefix + " current", Parent: "e1", Status: bd.Open},
@@ -270,6 +274,7 @@ func TestRedesignWiresOnlyTheOpenInEpicSweep(t *testing.T) {
 }
 
 func TestRedesignRecordsIdentityRepairDropOfLinkedSupersede(t *testing.T) {
+	t.Parallel()
 	w := absorbWorld([]bd.Issue{{ID: "old", Parent: "e1", Status: bd.Closed}},
 		map[string]any{
 			"id": "old", "title": "Old", "status": "closed", "issue_type": "task", "parent": "e1",

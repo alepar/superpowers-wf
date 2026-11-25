@@ -84,6 +84,7 @@ func claimedDraft(lastGood string, claimed ...string) wftest.Step {
 }
 
 func TestSiteTwoNoOpAmendDoesNotSpendAScopedSlot(t *testing.T) {
+	t.Parallel()
 	f := roastIn("§ Goal", "the goal omits rollback", "Should-fix")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
 	w := site2World(t, &l, "")
@@ -108,6 +109,7 @@ func TestSiteTwoNoOpAmendDoesNotSpendAScopedSlot(t *testing.T) {
 // roast's Delta; a claim that a judging round then leaves unconfirmed settles
 // applied.
 func TestSiteTwoClaimedUntouchedSectionIsJudged(t *testing.T) {
+	t.Parallel()
 	f := roastIn("§ Goal", "the goal omits rollback", "Should-fix")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
 	diff := diffOf(strings.Replace(site2Spec, "data text", "old data", 1), site2Spec) // only Data changed
@@ -144,6 +146,7 @@ func TestSiteTwoClaimedUntouchedSectionIsJudged(t *testing.T) {
 // A rejected amend whose specs are restored claims nothing: the claims are
 // written only after the specs commit.
 func TestSiteTwoRestoredAmendLeavesEntriesOpen(t *testing.T) {
+	t.Parallel()
 	f := roastIn("§ Goal", "the goal omits rollback", "Should-fix")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
 	w := site2World(t, &l, "")
@@ -158,6 +161,7 @@ func TestSiteTwoRestoredAmendLeavesEntriesOpen(t *testing.T) {
 }
 
 func TestAmendRouteBackNoAmendReturnsToTheExit(t *testing.T) {
+	t.Parallel()
 	f := roastIn("§ Goal", "the goal omits rollback", "Should-fix")
 	l := NewLedger().Merge(SourceAmendRoast, 3, []Finding{f})
 	diff := diffOf(strings.Replace(site2Spec, "goal text", "old goal", 1), site2Spec)
@@ -176,6 +180,7 @@ func TestAmendRouteBackNoAmendReturnsToTheExit(t *testing.T) {
 }
 
 func TestAmendLanded(t *testing.T) {
+	t.Parallel()
 	goal := roastIn("§ Goal", "g", "Should-fix")
 	data := roastIn("§ Data", "d", "Should-fix")
 	loose := roastIn("R7", "r", "Should-fix")
@@ -218,6 +223,7 @@ func amendResult(t *testing.T, tr *wftest.Trace) RedesignResult {
 }
 
 func TestSiteTwoVerifiesOneFrozenBatchWithoutAnotherRoast(t *testing.T) {
+	t.Parallel()
 	blocker := roastIn(amendFixturePath+":5", "the transition violates the deadline", "Blocking")
 	should := roastIn("§ Goal", "the goal omits rollback", "Should-fix")
 	unlanded := roastIn(amendFixturePath+":4", "the source is ambiguous", "Should-fix")
@@ -367,6 +373,7 @@ func verificationAmendCommits(t *testing.T) (base, first, tip string, configure 
 }
 
 func TestAmendWithUnmappedDiffStopsForward(t *testing.T) {
+	t.Parallel()
 	l := NewLedger()
 	w := site2World(t, &l, "unmappable patch")
 	tr := runRedesign(t, w, planOut(t, BeadPlan{}), claimedDraft(amendLastGood))
@@ -376,6 +383,7 @@ func TestAmendWithUnmappedDiffStopsForward(t *testing.T) {
 }
 
 func TestDesignAppliedAmendmentSettlesBeforeGraphPass(t *testing.T) {
+	t.Parallel()
 	state := designState(t, "AmendRounds")
 	settles := false
 	for _, e := range state.Edges {
@@ -390,6 +398,7 @@ func TestDesignAppliedAmendmentSettlesBeforeGraphPass(t *testing.T) {
 }
 
 func TestAmendRouteBackNoOpRecordsCompletedAttempt(t *testing.T) {
+	t.Parallel()
 	f := roastIn("§ Goal", "the goal omits rollback", "Should-fix")
 	l := NewLedger().Merge(SourceAmendRoast, 3, []Finding{f})
 	reads := 0

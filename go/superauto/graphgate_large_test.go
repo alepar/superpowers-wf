@@ -19,6 +19,7 @@ import (
 // jq on stdin, so the read succeeds and the gate decodes every bead in id
 // order.
 func TestGateTreeScriptLargeTree(t *testing.T) {
+	t.Parallel()
 	if _, err := exec.LookPath("jq"); err != nil {
 		t.Skip("jq not installed")
 	}
@@ -87,6 +88,7 @@ func (w gateReadWorld) Check(string, wf.ExternalEffect) (wf.EffectStatus, error)
 // workflow-fault message, while a read that succeeds over a bead with
 // malformed metadata is a refusal the writer can act on.
 func TestGateCheckFaultClasses(t *testing.T) {
+	t.Parallel()
 	malformed, _ := json.Marshal(map[string]any{"root": "root", "os": "linux", "arch": "amd64", "network": "available", "devices": "",
 		"tree": []map[string]any{{"id": "t", "title": "t", "status": "open", "issue_type": "task", "metadata": map[string]any{"sp_owns": "wrong"}}}})
 	for _, tc := range []struct {

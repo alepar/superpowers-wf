@@ -17,6 +17,7 @@ import (
 const exampleObligation = `{"requirement":"B1: accepts a valid input","failure":"valid input produces an error","directCheck":"ran the input acceptance test first"}`
 
 func TestObligationFinalReviewReadiness(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name       string
 		obligation string
@@ -93,6 +94,7 @@ func TestObligationFinishRootClose(t *testing.T) {
 }
 
 func TestObligationTaskReview(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name    string
 		mode    bool
@@ -135,6 +137,7 @@ func TestObligationTaskReview(t *testing.T) {
 }
 
 func TestObligationRegressionTagDoesNotFileAdvisory(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	r.requireObligation = true
 	tr := regressionRun(t, r, twoFindings(), reportSteps()...)
@@ -181,6 +184,7 @@ func TestObligationCappedPanelKeepsOnlyCoverage(t *testing.T) {
 }
 
 func TestObligationPromotionAdvisoryDoesNotSpendRepair(t *testing.T) {
+	t.Parallel()
 	for _, level := range []string{"root", "local"} {
 		t.Run(level, func(t *testing.T) {
 			params := map[string]string{
@@ -227,6 +231,7 @@ func TestObligationPromotionAdvisoryDoesNotSpendRepair(t *testing.T) {
 }
 
 func TestObligationDecomposeRefusesStrayTrackerWrites(t *testing.T) {
+	t.Parallel()
 	for _, issue := range []string{"task", "dependency"} {
 		t.Run(issue, func(t *testing.T) {
 			def := designHarness("", func(in DesignInput) DesignInput {
@@ -286,6 +291,7 @@ func obligationVisits(tr *wftest.Trace, state string) int {
 }
 
 func TestObligationProductDoneRequiresReceipt(t *testing.T) {
+	t.Parallel()
 	result := StepBackResult{Decision: "product-done", Triggers: []string{}, Summary: "Input acceptance passes", Pattern: "none", Clusters: []StepBackCluster{}}
 	if err := checkStepBack(result); err == nil || !strings.Contains(err.Error(), "receipt") {
 		t.Fatalf("missing receipt = %v", err)
@@ -302,6 +308,7 @@ func TestObligationProductDoneRequiresReceipt(t *testing.T) {
 }
 
 func TestObligationProductDoneDesignRoute(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, receiptTip           string
 		mode, admitted, incomplete bool
@@ -348,6 +355,7 @@ func TestObligationProductDoneDesignRoute(t *testing.T) {
 }
 
 func TestObligationWorkEligibilityPrecedesProvenance(t *testing.T) {
+	t.Parallel()
 	advisory := roastIn("cache.go:1", "fallback cache fails in an unsupported environment", SeverityBlocking)
 	required := roastIn("input.go:1", regressionTag+" accepted input fails", SeverityBlocking)
 	required.Obligation = &Obligation{Requirement: "B1", Failure: "valid input fails", DirectCheck: "ran acceptance"}
@@ -377,6 +385,7 @@ func TestObligationWorkEligibilityPrecedesProvenance(t *testing.T) {
 }
 
 func TestObligationAmendmentRequiresTaskAndEdgeEvidence(t *testing.T) {
+	t.Parallel()
 	o := &Obligation{Requirement: "B1", Failure: "bad export", DirectCheck: "ran export check"}
 	plan := BeadPlan{Items: []WorkItem{
 		{Title: "writer", Obligation: o},
@@ -391,6 +400,7 @@ func TestObligationAmendmentRequiresTaskAndEdgeEvidence(t *testing.T) {
 }
 
 func TestObligationReporterCannotBorrowPanelClaim(t *testing.T) {
+	t.Parallel()
 	o := &Obligation{Requirement: "B1", Failure: "valid input fails", DirectCheck: "ran input acceptance"}
 	panel := ReportFinding{Severity: SeverityBlocking, Location: "input.go:1", Claim: "valid input fails", Obligation: o}
 	panel.ledgerID = RoastID(panel.Location, panel.Claim)
@@ -439,6 +449,7 @@ func TestObligationReporterCannotBorrowPanelClaim(t *testing.T) {
 }
 
 func TestObligationFinalReviewRendersAdvisoryLedgerReference(t *testing.T) {
+	t.Parallel()
 	f := ReviewFinding{Severity: SeverityBlocking, Path: "input.go", Title: "advisory claim", Detail: "observed", LedgerID: ReviewID("input.go", "advisory claim")}
 	r := Readiness(FinalReview{Findings: []ReviewFinding{f}}, ReadinessFacts{
 		SuiteGreen: greenSuite(), Collection: Collection{Complete: true}, RequireObligation: true,
@@ -449,6 +460,7 @@ func TestObligationFinalReviewRendersAdvisoryLedgerReference(t *testing.T) {
 }
 
 func TestObligationDesignStepKeysExcludeAdvisory(t *testing.T) {
+	t.Parallel()
 	required := roastIn("spec.md:2", "accepted input has no handler", SeverityBlocking)
 	required.Obligation = &Obligation{Requirement: "B1", Failure: required.Text, DirectCheck: "walked the scenario"}
 	advisory := roastIn("spec.md:3", "a fallback cache was omitted", SeverityBlocking)
@@ -491,6 +503,7 @@ type obligationGraphRepairResult func() gateRepairOut
 func (r obligationGraphRepairResult) MarshalJSON() ([]byte, error) { return json.Marshal(r()) }
 
 func TestObligationGraphRepairAdmission(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name       string
 		task, edge bool
@@ -545,6 +558,7 @@ func TestObligationGraphRepairAdmission(t *testing.T) {
 }
 
 func TestObligationDesignProposalCoversAdmittedWork(t *testing.T) {
+	t.Parallel()
 	required := roastIn("§ Input", "valid input fails", SeverityBlocking)
 	required.Obligation = &Obligation{Requirement: "B1", Failure: required.Text, DirectCheck: "walked valid input"}
 	advisory := roastIn("§ Cache", "optional cache missing", SeverityBlocking)
@@ -574,6 +588,7 @@ func TestObligationDesignProposalCoversAdmittedWork(t *testing.T) {
 }
 
 func TestObligationAmendLeafParentNeedsEdgeEvidence(t *testing.T) {
+	t.Parallel()
 	o := &Obligation{Requirement: "B1", Failure: "valid input fails", DirectCheck: "ran input acceptance"}
 	tree := []bd.Issue{{ID: "L", Title: "leaf", Type: "task", Parent: "root"}}
 	for _, tc := range []struct {
@@ -609,6 +624,7 @@ func TestObligationAmendLeafParentNeedsEdgeEvidence(t *testing.T) {
 }
 
 func TestObligationPromotionPersistsOnlyAdmittedCorrections(t *testing.T) {
+	t.Parallel()
 	o := &Obligation{Requirement: "B1", Failure: "valid input fails", DirectCheck: "ran input acceptance"}
 	tree := gateTree{Root: "root", Beads: []gateBead{
 		{ID: "advisory", Parent: "root", Type: "task", Size: workflowSize(12)},

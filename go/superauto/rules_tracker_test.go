@@ -173,6 +173,7 @@ func forbiddenTrackerClasses(t *testing.T, rules string) (forbidden []trackerCla
 // clears it, its absence forbids claims, closes and status changes, and an
 // unqualified "change" forbids every write.
 func TestForbiddenTrackerClassesReadsTheClause(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		rules string
 		want  []trackerClass
@@ -192,6 +193,7 @@ func TestForbiddenTrackerClassesReadsTheClause(t *testing.T) {
 // clause boundary or a contrast: paired fixtures, one directing a write and
 // one forbidding it.
 func TestReadTrackerActionsPairs(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		text string
 		want []trackerClass // the classes directed, in any order, none when nil
@@ -281,6 +283,7 @@ func trackerRuleViolations(t *testing.T, rules map[string]string, actions []inst
 // wording before the "unless your task's prompt tells you to" exception the
 // same reading fails, on tracker-repair-prompt.md's prose close among others.
 func TestNoRuleForbidsATrackerWriteAPromptInstructs(t *testing.T) {
+	t.Parallel()
 	root := realRoot(t)
 	used := map[int]bool{}
 	var actions []instructedAction

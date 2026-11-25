@@ -12,6 +12,7 @@ import (
 // The rendered coverage files are what requirements-tally and coverage-divergence
 // read: run the real scripts over them.
 func TestRenderedCoverageFilesFeedTheScripts(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	write := func(name, s string) string {
 		p := filepath.Join(dir, name)
@@ -51,6 +52,7 @@ func TestRenderedCoverageFilesFeedTheScripts(t *testing.T) {
 // Two requirement GAPs on one baseline row stay distinct through
 // coverage-divergence: its key is type plus the rendered slot.
 func TestDivergenceKeepsRequirementGapsOnOneRowDistinct(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	write := func(name string, fs ...CoverageFinding) string {
 		p := filepath.Join(dir, name)
@@ -71,6 +73,7 @@ func TestDivergenceKeepsRequirementGapsOnOneRowDistinct(t *testing.T) {
 }
 
 func TestCoverageProvenanceSurvivesRoundRecords(t *testing.T) {
+	t.Parallel()
 	var canon CoverageCanonResult
 	if err := json.Unmarshal([]byte(`{"requirements":[
 		{"id":"R8","text":"meaningful examples","source":"human","sourceRef":"B6"},
@@ -104,6 +107,7 @@ func TestCoverageProvenanceSurvivesRoundRecords(t *testing.T) {
 }
 
 func TestCoverageUnionRoutesOnlyAcceptedGaps(t *testing.T) {
+	t.Parallel()
 	canon := CoverageCanonResult{Requirements: []CoverageRequirement{
 		{ID: "R8", Source: "human", SourceRef: "B6", Text: "required examples"},
 		{ID: "R9", Source: "repository", SourceRef: "AGENTS.md", Text: "pressure checks"},
@@ -129,6 +133,7 @@ func TestCoverageUnionRoutesOnlyAcceptedGaps(t *testing.T) {
 }
 
 func TestCoverageUnnumberedDesignProposalStaysInMapping(t *testing.T) {
+	t.Parallel()
 	skills, _ := promptLintFiles(t)
 	body, err := os.ReadFile(filepath.Join(skills, "super-design", "coverage-reviewer-prompt.md"))
 	if err != nil {
@@ -167,6 +172,7 @@ func TestCoverageUnnumberedDesignProposalStaysInMapping(t *testing.T) {
 }
 
 func TestRetiredCoverageRowsStayReadableWithoutRouting(t *testing.T) {
+	t.Parallel()
 	old := CoverageRequirement{ID: "R2", Source: "design", SourceRef: "spec.md / ## Key abstractions", Text: "add an indirection"}
 	active := CoverageRequirement{ID: "R1", Source: "human", SourceRef: "B1", Text: "preserve fallback"}
 	canon := CoverageCanonResult{Requirements: []CoverageRequirement{active, old}}
@@ -213,6 +219,7 @@ func TestRetiredCoverageRowsStayReadableWithoutRouting(t *testing.T) {
 }
 
 func TestCoverageUnionRendersAttestationWithoutPromotingDraft(t *testing.T) {
+	t.Parallel()
 	canon := CoverageCanonResult{Requirements: []CoverageRequirement{
 		{ID: "R1", Source: "design", SourceRef: "Terminal notes", Text: "retry after the deadline"},
 	}}
@@ -242,6 +249,7 @@ func TestCoverageUnionRendersAttestationWithoutPromotingDraft(t *testing.T) {
 }
 
 func TestCoverageApplyReceivesReviewProvenance(t *testing.T) {
+	t.Parallel()
 	finding := CoverageFinding{Type: "GAP", BaselineRow: "B1", Evidence: "missing", ProposedFix: "fix"}
 	copied := finding
 	copied.Claim, copied.HumanQuote = coverageScopeGap, "Complete normal work."

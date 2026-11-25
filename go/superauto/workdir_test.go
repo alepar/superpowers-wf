@@ -99,6 +99,7 @@ func afterWorkspace(t *testing.T, states []wf.StateView) []wf.StateView {
 }
 
 func TestEveryStepResolvesInTheRunTree(t *testing.T) {
+	t.Parallel()
 	top := wf.Inspect(Definition())
 	used := map[string]bool{}
 	var found []string
@@ -132,6 +133,7 @@ func TestEveryStepResolvesInTheRunTree(t *testing.T) {
 // The checker itself: each kind of step that escapes the tree is reported, and
 // one that stays in it is not.
 func TestTreeViolationsAreDetected(t *testing.T) {
+	t.Parallel()
 	type S struct{}
 	d := wf.New("probe")
 	c := wf.NewCompute[S, bool](d, func(wf.Ctx) (bool, error) { return true, nil })

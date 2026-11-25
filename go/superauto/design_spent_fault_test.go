@@ -54,6 +54,7 @@ func notAppliedReasons(t *testing.T, tr *wftest.Trace) (seqs []int64, reasons []
 // design at the step's Spent state as the environment's: no gap is recorded
 // for a write that did not happen, and the design does not go on.
 func TestWriteSettledAsNotAppliedAtASpentStepStillStops(t *testing.T) {
+	t.Parallel()
 	standard := map[string]string{DepthParam: DepthStandard}
 	for _, tc := range []struct {
 		name, last string
@@ -103,6 +104,7 @@ func TestWriteSettledAsNotAppliedAtASpentStepStillStops(t *testing.T) {
 // rewords either fails this test, not silently turns write faults back into
 // gaps.
 func TestEngineWordingOfAWriteFaultIsPinned(t *testing.T) {
+	t.Parallel()
 	t.Run("a failed effect", func(t *testing.T) {
 		w := designWorld(bd.Issue{ID: "l1"})
 		wftest.FailApplyIf(w, func(e wf.ExternalEffect) string {
@@ -151,6 +153,7 @@ func TestEngineWordingOfAWriteFaultIsPinned(t *testing.T) {
 }
 
 func TestFixSpentBindsSpecCommitPath(t *testing.T) {
+	t.Parallel()
 	w, _, f, _ := crossCheckWorld(t)
 	steps := append(fixLoopSteps(), wftest.SubmitAt("Step1", stepBackLocal()),
 		proposeStep(f.ID, crossCheckOther.ID), crossCheckClean(), failAt("Fix", wf.FailBlocked, "could not hand back"))

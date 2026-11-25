@@ -22,7 +22,7 @@ import (
 // wrote.
 func codeLedgerWorld(t *testing.T, r *topRun, ledger *string) {
 	t.Helper()
-	rInvalidReads[r.world] = func(d wf.ObservationDesc) (json.RawMessage, bool) {
+	rInvalidReads.set(r.world, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		argv, _ := json.Marshal(d.Args["argv"])
 		if d.Adapter == "shell" && strings.Contains(string(argv), `"findings-ledger"`) { // findingsReadScript
 			out := "absent\n"
@@ -37,16 +37,16 @@ func codeLedgerWorld(t *testing.T, r *topRun, ledger *string) {
 			return raw, true
 		}
 		return nil, false
-	}
-	rInvalidFiles[r.world] = func(e wf.ExternalEffect) {
+	})
+	rInvalidFiles.set(r.world, func(e wf.ExternalEffect) {
 		argv, _ := json.Marshal(e.Args["argv"])
 		if e.Adapter == "shell" && strings.Contains(string(argv), "/"+FindingsPath) {
 			if b, err := base64.StdEncoding.DecodeString(e.Args["stdin"].(string)); err == nil {
 				*ledger = string(b)
 			}
 		}
-	}
-	t.Cleanup(func() { delete(rInvalidReads, r.world); delete(rInvalidFiles, r.world) })
+	})
+	t.Cleanup(func() { rInvalidReads.del(r.world); rInvalidFiles.del(r.world) })
 }
 
 // newTopRunRealStepBack is newTopRun with the real step-back prompt, so a
@@ -113,6 +113,7 @@ func cappedDepthRoast(t *testing.T, ledger *string, round int, finding Finding) 
 // ("fix budget spent (round N)") without asking, in an attended run too. The
 // run goes on to the report and the finish menu.
 func TestCodeRoastFollowsTheDepthSchedule(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		depth  string
 		fixes  int
@@ -198,6 +199,7 @@ func TestCodeRoastFollowsTheDepthSchedule(t *testing.T) {
 // step-back (fix-loop-depth §3): it adds no rounds, a second redesign in the
 // same cycle is refused (local), and the cycle's third round is not forced.
 func TestCodeEarlyRedesignIsTheCyclesStepBack(t *testing.T) {
+	t.Parallel()
 	rf := roastFinding("Blocking", "a.go:1")
 	f := roastIn(rf.Location, rf.Claim, "Blocking")
 	ledger := NewLedger().Merge(SourceCodeRoast, 1, []Finding{f}).Render()
@@ -242,6 +244,7 @@ func TestCodeEarlyRedesignIsTheCyclesStepBack(t *testing.T) {
 // An adopted run's redesigns, taken before codeStepBackCycle was journaled,
 // count as cycle 1's step-back.
 func TestCodeScheduleOf(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		rounds, cycle, redesigns int
 		done, last               int
@@ -285,6 +288,7 @@ func TestCodeScheduleOf(t *testing.T) {
 // step-back (fix round 6): the redesign edge journals its cycle, so the
 // adopted-run reading (the latest completed round's cycle) never applies.
 func TestCodeRedesignJournalsItsCycle(t *testing.T) {
+	t.Parallel()
 	rf := roastFinding("Blocking", "a.go:1")
 	f := roastIn(rf.Location, rf.Claim, "Blocking")
 	ledger := NewLedger().Merge(SourceCodeRoast, 1, []Finding{f}).Render()
@@ -326,6 +330,7 @@ func TestCodeRedesignJournalsItsCycle(t *testing.T) {
 // same set as findings the spent schedule parks, brings only itself to
 // FindingDecision; the spent finding is parked without asking (attended).
 func TestSpentFindingsParkBesideARealEscalation(t *testing.T) {
+	t.Parallel()
 	rf := roastFinding("Blocking", "a.go:1")
 	f := roastIn(rf.Location, rf.Claim, "Blocking")
 	x := roastIn("design.md:3", "the queue owner is undecided", "Should-fix")
@@ -375,6 +380,7 @@ func TestSpentFindingsParkBesideARealEscalation(t *testing.T) {
 // findings.json exactly as Ledger.Render writes it, with awk alone: a live
 // parked Should-fix (with history) is outstanding, and a fixed one is not.
 func TestReportStatusReadsTheRenderedParkedLedger(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	run, err := os.ReadFile("../../tests/super-auto/fixtures/report-status/clean.md")
 	if err != nil {
@@ -417,6 +423,7 @@ func TestReportStatusReadsTheRenderedParkedLedger(t *testing.T) {
 // step-back, so round 6 is not forced; without the journal it would read as
 // cycle 1's (codeScheduleOf's adopted reading) and force round 6.
 func TestCodeCycleTwoRedesignIsJournaled(t *testing.T) {
+	t.Parallel()
 	rf := roastFinding("Blocking", "a.go:1")
 	f := roastIn(rf.Location, rf.Claim, "Blocking")
 	ledger := NewLedger().Merge(SourceCodeRoast, 1, []Finding{f}).Render()
@@ -469,6 +476,7 @@ func TestCodeCycleTwoRedesignIsJournaled(t *testing.T) {
 // the run reaches the report and the finish: the work earlier launches landed
 // was roasted, so this is never "code did not land".
 func TestBlockedReentryLeavesThroughTheLedgerExit(t *testing.T) {
+	t.Parallel()
 	rf := roastFinding("Blocking", "a.go:1")
 	f := roastIn(rf.Location, rf.Claim, "Blocking")
 	ledger := NewLedger().Merge(SourceCodeRoast, 1, []Finding{f}).Render()
@@ -510,6 +518,7 @@ func TestBlockedReentryLeavesThroughTheLedgerExit(t *testing.T) {
 // Code launch that does not drain leaves through the code-roast ledger exit
 // (findings parked), never "code did not land".
 func TestSuccessorBlockedLaunchLeavesThroughTheLedgerExit(t *testing.T) {
+	t.Parallel()
 	rf := roastFinding("Blocking", "a.go:1")
 	f := roastIn(rf.Location, rf.Claim, "Blocking")
 	ledger := NewLedger().Merge(SourceCodeRoast, 1, []Finding{f}).Render()
@@ -532,6 +541,7 @@ func TestSuccessorBlockedLaunchLeavesThroughTheLedgerExit(t *testing.T) {
 }
 
 func TestCodeCapBriefsKeptFindingsBeforeFinalSHA(t *testing.T) {
+	t.Parallel()
 	rf := roastFinding("Blocking", "a.go:1")
 	f := roastIn(rf.Location, rf.Claim, "Blocking")
 	ledger := NewLedger().Merge(SourceCodeRoast, 1, []Finding{f}).Render()
@@ -542,8 +552,8 @@ func TestCodeCapBriefsKeptFindingsBeforeFinalSHA(t *testing.T) {
 	land := codePlanLandings(t, r, &ledger, f.ID)
 	written := map[string]bool{}
 	gateClosed := false
-	ledgerApply := rInvalidFiles[r.world]
-	rInvalidFiles[r.world] = func(e wf.ExternalEffect) {
+	ledgerApply := rInvalidFiles.get(r.world)
+	rInvalidFiles.set(r.world, func(e wf.ExternalEffect) {
 		ledgerApply(e)
 		var argv []string
 		raw, _ := json.Marshal(e.Args["argv"])
@@ -557,7 +567,7 @@ func TestCodeCapBriefsKeptFindingsBeforeFinalSHA(t *testing.T) {
 		case argv[3] == "kept-brief-finish" && argv[4] == "K1":
 			gateClosed = true
 		}
-	}
+	})
 	wftest.WrapRead(r.world, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
 		return func(d wf.ObservationDesc) (json.RawMessage, bool) {
 			argv, _ := json.Marshal(d.Args["argv"])
@@ -608,6 +618,7 @@ func TestCodeCapBriefsKeptFindingsBeforeFinalSHA(t *testing.T) {
 }
 
 func TestCodeKeptAdmissionAfterAdoption(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, row, excluded, gates string
 		closeGate, invalid         bool
@@ -648,8 +659,8 @@ func TestCodeKeptAdmissionAfterAdoption(t *testing.T) {
 			closed, relabelled, parked := false, false, false
 			closeAttempts := 0
 			stops := tc.skip > 0 && !tc.closeGate
-			ledgerApply := rInvalidFiles[r.world]
-			rInvalidFiles[r.world] = func(e wf.ExternalEffect) {
+			ledgerApply := rInvalidFiles.get(r.world)
+			rInvalidFiles.set(r.world, func(e wf.ExternalEffect) {
 				ledgerApply(e)
 				var argv []string
 				raw, _ := json.Marshal(e.Args["argv"])
@@ -666,7 +677,7 @@ func TestCodeKeptAdmissionAfterAdoption(t *testing.T) {
 				case argv[3] == "park" && argv[4] == "K2" && argv[5] == ParkKeptUnbriefed:
 					parked = true
 				}
-			}
+			})
 			wftest.Set(r.world, shell.Observe(shell.Run("bash", "-c", carriedRoundsScript, "carried-rounds", "/records", "demo", "pr")), shell.Result{Stdout: "2 /records/demo-roast-pr-2.md\n"})
 			wftest.WrapRead(r.world, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
 				return func(d wf.ObservationDesc) (json.RawMessage, bool) {

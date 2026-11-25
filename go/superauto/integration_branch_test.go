@@ -13,6 +13,7 @@ import (
 )
 
 func TestIntegrationDetachBeforeMergeAndFinish(t *testing.T) {
+	t.Parallel()
 	const branch = "super-auto/demo"
 	const ref = "refs/heads/" + branch
 	repo := gitRepo(t, "main")
@@ -93,6 +94,7 @@ func TestIntegrationDetachBeforeMergeAndFinish(t *testing.T) {
 }
 
 func TestIntegrationReattachRefusesAConcurrentDetachedCommit(t *testing.T) {
+	t.Parallel()
 	const branch = "super-auto/demo"
 	repo := gitRepo(t, "main")
 	gitT(t, repo, "branch", branch, "HEAD")

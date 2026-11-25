@@ -27,6 +27,7 @@ func mustEntry(t *testing.T, l Ledger, id string) LedgerEntry {
 func lastEvent(e LedgerEntry) EventKind { return e.History[len(e.History)-1].Event }
 
 func TestIdentity(t *testing.T) {
+	t.Parallel()
 	if RoastID("foo.go:10", "[Should-fix] Leaks the handle") != RoastID("foo.go:10", "leaks   the handle") {
 		t.Error("severity label and whitespace changed the id")
 	}
@@ -52,6 +53,7 @@ func TestIdentity(t *testing.T) {
 }
 
 func TestAnchor(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct{ loc, want string }{
 		{"B3", "B3"},
 		{"spec I4; go/superauto/x.go:12", "go/superauto/x.go:12"},
@@ -67,6 +69,7 @@ func TestAnchor(t *testing.T) {
 }
 
 func TestRoastFindingAndJudgedConfirmedShareAnId(t *testing.T) {
+	t.Parallel()
 	rf := RoastFinding{ID: "f1", Claim: "Leaks the handle", Location: "a.go:5; b.go:9", Evidence: "e"}
 	items := []RoastFinding{rf}
 	j := wf.MapResult[string, RoastPanelVerdict]{Items: map[string]wf.Instance[RoastPanelVerdict]{
@@ -82,6 +85,7 @@ func TestRoastFindingAndJudgedConfirmedShareAnId(t *testing.T) {
 }
 
 func TestAdaptersKeys(t *testing.T) {
+	t.Parallel()
 	f := RoastFindingInput(" a.go:1 ", "claim", "Blocking", "Should-fix", "Blocking")
 	want := []string{"[Blocking] a.go:1", "[Should-fix] a.go:1"}
 	if strings.Join(f.Keys, "|") != strings.Join(want, "|") {
@@ -98,6 +102,7 @@ func TestAdaptersKeys(t *testing.T) {
 }
 
 func TestMergeNewKnownAndCounts(t *testing.T) {
+	t.Parallel()
 	a := roastIn("a.go:1", "first", "Should-fix")
 	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{a, roastIn("n.go:1", "nit", "Nit"), roastIn("m.go:1", "minor", "Minor")})
 	if len(l.Entries) != 1 || l.Counts["Nit"] != 1 || l.Counts["Minor"] != 1 {
@@ -117,6 +122,7 @@ func TestMergeNewKnownAndCounts(t *testing.T) {
 }
 
 func TestOwnerPerSource(t *testing.T) {
+	t.Parallel()
 	for src, want := range map[Source]Owner{
 		SourceDesignRoast: OwnerDesign, SourceAmendRoast: OwnerDesign,
 		SourceCodeRoast: OwnerCode, SourceFinalReview: OwnerCode, SourceTaskFix: OwnerCode,
@@ -135,6 +141,7 @@ func TestOwnerPerSource(t *testing.T) {
 }
 
 func TestReopenAppliedOnMerge(t *testing.T) {
+	t.Parallel()
 	f := roastIn("a.go:1", "c", "Should-fix")
 	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{f})
 	e, err := Apply(mustEntry(t, l, f.ID), "spw-1", "abc123")
@@ -168,6 +175,7 @@ func TestReopenAppliedOnMerge(t *testing.T) {
 }
 
 func TestNoDowngrade(t *testing.T) {
+	t.Parallel()
 	hi, lo := roastIn("a.go:1", "c", "Blocking"), roastIn("a.go:1", "c", "Should-fix")
 	if hi.ID != lo.ID {
 		t.Fatal("setup: ids differ")
@@ -201,6 +209,7 @@ func TestNoDowngrade(t *testing.T) {
 }
 
 func TestParseDeferral(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		in     string
 		class  DeferClass
@@ -225,6 +234,7 @@ func TestParseDeferral(t *testing.T) {
 }
 
 func TestDeferTransition(t *testing.T) {
+	t.Parallel()
 	f := roastIn("a.go:1", "c", "Should-fix")
 	e := mustEntry(t, NewLedger().Merge(SourceCodeRoast, 1, []Finding{f}), f.ID)
 	got, err := Defer(e, "infeasible: needs hardware")
@@ -242,6 +252,7 @@ func TestDeferTransition(t *testing.T) {
 }
 
 func TestDeferNamingBaselineRowEscalates(t *testing.T) {
+	t.Parallel()
 	f := roastIn("a.go:1", "c", "Should-fix")
 	e := mustEntry(t, NewLedger().Merge(SourceDesignRoast, 1, []Finding{f}), f.ID)
 	got, err := Defer(e, "out-of-scope: B3 is not needed")
@@ -255,6 +266,7 @@ func TestDeferNamingBaselineRowEscalates(t *testing.T) {
 }
 
 func TestNarrow(t *testing.T) {
+	t.Parallel()
 	// Matches a known entry (by key): that entry escalates, keeping id, anchor, source.
 	f := roastIn("a.go:1", "c", "Should-fix")
 	l := NewLedger().Merge(SourceAmendRoast, 1, []Finding{f})
@@ -297,6 +309,7 @@ func TestNarrow(t *testing.T) {
 }
 
 func TestCapEscalate(t *testing.T) {
+	t.Parallel()
 	d, c := roastIn("a.go:1", "d", "Should-fix"), roastIn("b.go:1", "c", "Blocking")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{d}).Merge(SourceCodeRoast, 1, []Finding{c})
 	ap, _ := Apply(mustEntry(t, l, c.ID), "b", "s")
@@ -319,6 +332,7 @@ func TestCapEscalate(t *testing.T) {
 }
 
 func TestKnownPredicate(t *testing.T) {
+	t.Parallel()
 	d, a, o := roastIn("a.go:1", "d", "Should-fix"), roastIn("b.go:1", "a", "Should-fix"), roastIn("c.go:1", "o", "Should-fix")
 	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{d, a, o})
 	de, _ := Defer(mustEntry(t, l, d.ID), "out-of-scope: non-goal")
@@ -333,6 +347,7 @@ func TestKnownPredicate(t *testing.T) {
 }
 
 func TestHandoff(t *testing.T) {
+	t.Parallel()
 	f := roastIn("spec §I2", "design should-fix", "Should-fix")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
 	if len(l.OpenSet(OwnerDesign)) != 1 || len(l.OpenSet(OwnerCode)) != 0 {
@@ -360,6 +375,7 @@ func TestHandoff(t *testing.T) {
 }
 
 func TestDecisionTransitions(t *testing.T) {
+	t.Parallel()
 	f := roastIn("a.go:1", "c", "Should-fix")
 	e := mustEntry(t, NewLedger().Merge(SourceCodeRoast, 1, []Finding{f}), f.ID)
 	if _, err := KeepEntry(e, true); !errors.Is(err, ErrIllegalTransition) {
@@ -400,6 +416,7 @@ func TestDecisionTransitions(t *testing.T) {
 }
 
 func TestOpenFindingsAndRendering(t *testing.T) {
+	t.Parallel()
 	b := roastIn("a.go:1", "blocking one", "Blocking")
 	s := roastIn("b.go:1", "should one", "Should-fix")
 	x := roastIn("c.go:1", "deferred one", "Should-fix")
@@ -430,6 +447,7 @@ func TestOpenFindingsAndRendering(t *testing.T) {
 }
 
 func TestParseAndRender(t *testing.T) {
+	t.Parallel()
 	for _, in := range []string{"", "  \n"} {
 		l, err := Parse(in)
 		if err != nil || len(l.Entries) != 0 || l.Counts == nil || l.Version != ledgerVersion {
@@ -485,6 +503,7 @@ func runRead(t *testing.T, dir string) Ledger {
 }
 
 func TestLedgerIOMissingFileIsEmpty(t *testing.T) {
+	t.Parallel()
 	l := runRead(t, t.TempDir())
 	if len(l.Entries) != 0 {
 		t.Errorf("missing file read as %+v", l)
@@ -495,6 +514,7 @@ func TestLedgerIOMissingFileIsEmpty(t *testing.T) {
 }
 
 func TestLedgerIOSiblingDisputesInOneRoundEndWritePersist(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	runWrite(t, dir, NewLedger().Merge(SourceCodeRoast, 1, []Finding{roastIn("a.go:1", "earlier", "Should-fix")}))
 	// RoundEnd observes the file, merges both tasks' disputes into one value, writes once.
@@ -515,6 +535,7 @@ func TestLedgerIOSiblingDisputesInOneRoundEndWritePersist(t *testing.T) {
 }
 
 func TestLedgerIOTwoDecisionWritesInOneRoundPersistAndKeysDiffer(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	a, b := roastIn("a.go:1", "one", "Should-fix"), roastIn("b.go:1", "two", "Should-fix")
 	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{a, b})
@@ -566,6 +587,7 @@ func kindsOf(e LedgerEntry) string {
 }
 
 func TestSeqOrdersEventsAndRoundMarks(t *testing.T) {
+	t.Parallel()
 	f := roastIn("a.go:1", "c", "Should-fix")
 	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{f})
 	l = l.Attempt("code-roast", []string{f.ID})
@@ -587,6 +609,7 @@ func TestSeqOrdersEventsAndRoundMarks(t *testing.T) {
 }
 
 func TestClaimAndAttemptAreHistoryOnly(t *testing.T) {
+	t.Parallel()
 	d, c := roastIn("§ Goal", "d", "Should-fix"), roastIn("a.go:1", "c", "Blocking")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{d}).Merge(SourceCodeRoast, 1, []Finding{c})
 	l = l.Claim([]string{d.ID, c.ID, "nope"}) // a code entry and an unknown id are ignored
@@ -604,6 +627,7 @@ func TestClaimAndAttemptAreHistoryOnly(t *testing.T) {
 }
 
 func TestSettlement(t *testing.T) {
+	t.Parallel()
 	f := roastIn("a.go:1", "c", "Should-fix")
 	landed := func(LedgerEntry) (string, string, bool) { return "spw-9", "tip1", true }
 	notLanded := func(LedgerEntry) (string, string, bool) { return "", "", false }
@@ -651,6 +675,7 @@ func TestSettlement(t *testing.T) {
 }
 
 func TestAppliedReconfirmedLowerIsReopenedThenContested(t *testing.T) {
+	t.Parallel()
 	hi, lo := roastIn("a.go:1", "c", "Blocking"), roastIn("a.go:1", "c", "Should-fix")
 	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{hi})
 	ap, _ := Apply(mustEntry(t, l, hi.ID), "b", "s")
@@ -665,6 +690,7 @@ func TestAppliedReconfirmedLowerIsReopenedThenContested(t *testing.T) {
 }
 
 func TestWorkSet(t *testing.T) {
+	t.Parallel()
 	a, b, c, d := roastIn("a.go:1", "a", "Should-fix"), roastIn("b.go:1", "b", "Blocking"), roastIn("c.go:1", "c", "Should-fix"), roastIn("§ Goal", "d", "Should-fix")
 	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{a, b, c}).Merge(SourceDesignRoast, 1, []Finding{d})
 	l = l.Attempt("code-roast", []string{b.ID}).Attempt("code-roast", []string{b.ID})
@@ -702,6 +728,7 @@ func TestWorkSet(t *testing.T) {
 }
 
 func TestWorkItemsCarryText(t *testing.T) {
+	t.Parallel()
 	f := roastIn("§ Goal; B2", "the goal\nomits the rollback", "Should-fix")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
 	got := WorkItems(l.OpenSet(OwnerDesign))
@@ -715,6 +742,7 @@ func TestWorkItemsCarryText(t *testing.T) {
 // route-back attempt the exit recorded is no claim, so a later design round
 // that happens not to re-find it leaves it open.
 func TestDesignAttemptIsNoClaim(t *testing.T) {
+	t.Parallel()
 	d := roastIn("§ Goal", "d", "Should-fix")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{d}).Attempt("design", []string{d.ID}).Merge(SourceDesignRoast, 2, nil)
 	landed := func(LedgerEntry) (string, string, bool) { return "", "head", true }
@@ -727,6 +755,7 @@ func TestDesignAttemptIsNoClaim(t *testing.T) {
 }
 
 func TestDeferByHumanNamingARowDefers(t *testing.T) {
+	t.Parallel()
 	f := roastIn("a.go:1", "c", "Should-fix")
 	e := mustEntry(t, CapEscalate(NewLedger().Merge(SourceCodeRoast, 1, []Finding{f}), OwnerCode), f.ID)
 	got, err := DeferByHuman(e, "superseded: see B2")
@@ -741,6 +770,7 @@ func TestDeferByHumanNamingARowDefers(t *testing.T) {
 // spw-1b4.33: a mark that left the claimed entry unjudged is no judging round
 // for it; a later mark that judged it settles it.
 func TestSettlementNeedsAJudgingMark(t *testing.T) {
+	t.Parallel()
 	f := roastIn("a.go:1", "c", "Should-fix")
 	landed := func(LedgerEntry) (string, string, bool) { return "spw-1", "tip", true }
 	claimed := codeEntryLedger(f).Attempt("code-roast", []string{f.ID})
@@ -762,6 +792,7 @@ func TestSettlementNeedsAJudgingMark(t *testing.T) {
 // entry ids: a finding whose id drifts every pass is escalated once the
 // visits reach the budget.
 func TestRouteBackVisitsBoundTheSite(t *testing.T) {
+	t.Parallel()
 	l := NewLedger()
 	for pass := 1; pass <= 3; pass++ {
 		f := roastIn("a.go:"+fmt.Sprint(pass), "the same finding", "Should-fix") // the line drifted: a new id
@@ -796,6 +827,7 @@ func TestRouteBackVisitsBoundTheSite(t *testing.T) {
 // kept without a gate (spentOnly), and any other escalation in it brings the
 // set to FindingDecision. Other owners' and settled entries are left.
 func TestEscalateSpent(t *testing.T) {
+	t.Parallel()
 	d, c, a := roastIn("a.go:1", "d", "Blocking"), roastIn("b.go:1", "c", "Should-fix"), roastIn("e.go:1", "a", "Should-fix")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{d, a}).Merge(SourceCodeRoast, 1, []Finding{c})
 	ap, _ := Apply(mustEntry(t, l, a.ID), "b", "s")

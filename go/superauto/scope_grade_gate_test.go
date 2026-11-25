@@ -47,6 +47,7 @@ func scopeBaselineFixtureIdentity(original, spec string) string {
 }
 
 func TestScopeGradeChecksAcceptedBaseline(t *testing.T) {
+	t.Parallel()
 	const goal = "Play on schedule."
 	spec := checkerBaselineSpec(goal)
 	accepted := scopeBaselineFixture(goal, spec)
@@ -95,6 +96,7 @@ func TestScopeGradeChecksAcceptedBaseline(t *testing.T) {
 }
 
 func TestScopeGateRedirectBudget(t *testing.T) {
+	t.Parallel()
 	receipt := func(id, route string) scopeGateOutput {
 		return scopeGateOutput{Receipt: ScopeGradeReceipt{CandidateID: id, Route: route}}
 	}
@@ -119,6 +121,7 @@ func TestScopeGateRedirectBudget(t *testing.T) {
 }
 
 func TestScopeGradeRunRecordReadAfterCrash(t *testing.T) {
+	t.Parallel()
 	records := t.TempDir()
 	receipts := filepath.Join(records, "scope-grade")
 	if err := os.MkdirAll(receipts, 0700); err != nil {
@@ -149,6 +152,7 @@ func TestScopeGradeRunRecordReadAfterCrash(t *testing.T) {
 }
 
 func TestScopeGradeWorkspaceIsEmptyAndOutsideRecords(t *testing.T) {
+	t.Parallel()
 	state := t.TempDir()
 	records := filepath.Join(state, "records")
 	if err := os.Mkdir(records, 0700); err != nil {
@@ -181,6 +185,7 @@ func TestScopeGradeWorkspaceIsEmptyAndOutsideRecords(t *testing.T) {
 }
 
 func TestScopeGradeInstructionContainsOnlyTheSealedPacket(t *testing.T) {
+	t.Parallel()
 	request := scopeContractInput()
 	packets, err := packScopeGrade(request)
 	if err != nil || len(packets) != 1 {
@@ -242,6 +247,7 @@ func TestScopeGradeInstructionContainsOnlyTheSealedPacket(t *testing.T) {
 }
 
 func TestScopeGradeIndexUsesOnlyVerifiedBaselineQuotes(t *testing.T) {
+	t.Parallel()
 	const original = "Play on schedule.\nRestore the terminal\n on quit.\nKeep the Kettle as the only fuel."
 	const spec = `## Requirement baseline
 
@@ -266,11 +272,13 @@ func TestScopeGradeIndexUsesOnlyVerifiedBaselineQuotes(t *testing.T) {
 }
 
 func TestScopeGradeChildPublishesRedirectBeforeExit(t *testing.T) {
+	t.Parallel()
 	t.Run("published", func(t *testing.T) { testScopeGradeRedirectWrite(t, 0, "Redirected", false) })
 	t.Run("write blocked", func(t *testing.T) { testScopeGradeRedirectWrite(t, 1, "Stopped", false) })
 }
 
 func TestScopeGradeSkipsDispatchWithoutAcceptedSource(t *testing.T) {
+	t.Parallel()
 	testScopeGradeRedirectWrite(t, 0, "Stopped", true)
 }
 
@@ -347,6 +355,7 @@ func testScopeGradeRedirectWrite(t *testing.T, writeExit int, terminal string, m
 }
 
 func TestScopeGradeBindsReleaseToAcceptedBaseline(t *testing.T) {
+	t.Parallel()
 	corruptSnapshot := func(d *baselineDelivery) { d.Snapshot += "\nchanged" }
 	replaceManifest := func(d *baselineDelivery) { d.Commit = strings.Repeat("b", 40) }
 	for _, tc := range []struct {

@@ -21,6 +21,7 @@ import (
 // Readiness must too, one reason per parked Blocking or Should-fix finding.
 // An unreadable ledger is not a clean one. A run with none is unchanged.
 func TestReadinessCountsParkedFindings(t *testing.T) {
+	t.Parallel()
 	green := SuiteGreen{Pass: true, After: "t", Current: "t"}
 	clean := ComputeReadiness(ReadinessSources{Suite: green, NoCollection: true})
 	if !clean.Ready || len(clean.ReadyReasons) != 0 {
@@ -207,6 +208,7 @@ func readinessIn(t *testing.T, dir string) FinalReview {
 // with the same rule, so they agree on ready versus not ready, and on how
 // many findings each counts parked and open: the two cannot drift silently.
 func TestReadinessAndReportStatusAgreeOverTheFindingsLedger(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	clean, err := os.ReadFile("../../tests/super-auto/fixtures/report-status/clean.md")
 	if err != nil {

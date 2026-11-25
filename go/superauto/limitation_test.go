@@ -21,6 +21,7 @@ import (
 // documented limitation; a Blocking, or a Should-fix never tried, is parked
 // as before. "Tried" is read from the ledger, never judged.
 func TestSpentScheduleMakesATriedShouldFixALimitation(t *testing.T) {
+	t.Parallel()
 	sf := roastIn("a.go:1", "the retry loop never backs off", "Should-fix")
 	bl := roastIn("b.go:2", "the parser panics on empty input", "Blocking")
 	untried := roastIn("c.go:3", "the log line is misleading", "Should-fix")
@@ -56,6 +57,7 @@ func TestSpentScheduleMakesATriedShouldFixALimitation(t *testing.T) {
 // closes only its own verified fix beads: never a bead of another epic or a
 // ledger-kept bead, whatever entry line it carries.
 func TestCodeLoopSpentShouldFixBecomesALimitation(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name     string
 		progress string
@@ -150,6 +152,7 @@ func TestCodeLoopSpentShouldFixBecomesALimitation(t *testing.T) {
 // report.md lists a limitation under Limitations, with its attempts and
 // cause, and not under Needs your decision; a parked Blocking stays there.
 func TestReportListsLimitationsApart(t *testing.T) {
+	t.Parallel()
 	sf := roastIn("a.go:1", "the retry loop never backs off", "Should-fix")
 	bl := roastIn("b.go:2", "the parser panics on empty input", "Blocking")
 	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{sf, bl})
@@ -188,6 +191,7 @@ func TestReportListsLimitationsApart(t *testing.T) {
 // The hand-off carries the limitations report-status lists, under the
 // status line, so the coordinator merging the branch sees them.
 func TestHandoffCarriesTheLimitations(t *testing.T) {
+	t.Parallel()
 	line := "limitation: [Should-fix] calc.go:7 (0123456789ab): tried 2, not landed: fix budget spent (round 6)"
 	p := handoffPlanOf(FinishInput{Branch: "b", BaseBranch: "main", Tip: "t", EpicID: "E1"}, "seat", "send", shell.Result{Stdout: "status: clean\n" + line + "\n"})
 	if !p.Send || !strings.Contains(p.Message, "status: clean") || !strings.Contains(p.Message, line) {
@@ -200,6 +204,7 @@ func TestHandoffCarriesTheLimitations(t *testing.T) {
 // tried through its schedule ends success (with its limitation listed); a
 // Blocking in the same shape ends partial; a parked work task ends partial.
 func TestReadinessOfLimitationsBlockingAndParkedTasks(t *testing.T) {
+	t.Parallel()
 	clean, err := os.ReadFile("../../tests/super-auto/fixtures/report-status/clean.md")
 	if err != nil {
 		t.Fatal(err)
@@ -254,6 +259,7 @@ func TestReadinessOfLimitationsBlockingAndParkedTasks(t *testing.T) {
 // A design finding at the design budget is kept and filed for Code: it is
 // never a limitation, however often the design fixer tried it.
 func TestDesignSpentShouldFixIsNotALimitation(t *testing.T) {
+	t.Parallel()
 	f := roastIn("§ goal", "the goal omits rollback", "Should-fix")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
 	l = Limit(EscalateSpent(l, OwnerDesign, 2), func(LedgerEntry) []string { return []string{"F1"} })
@@ -266,6 +272,7 @@ func TestDesignSpentShouldFixIsNotALimitation(t *testing.T) {
 // spent schedule: never listed as a limitation, back under Needs your
 // decision with the cause it was parked for.
 func TestRaisedLimitationIsParkedBlocking(t *testing.T) {
+	t.Parallel()
 	f := roastIn("a.go:1", "the retry loop never backs off", "Should-fix")
 	l := Limit(EscalateSpent(NewLedger().Merge(SourceCodeRoast, 1, []Finding{f}), OwnerCode, 3), func(LedgerEntry) []string { return []string{"F1"} })
 	k, err := KeepEntry(mustEntry(t, l, f.ID), true)
@@ -291,6 +298,7 @@ func TestRaisedLimitationIsParkedBlocking(t *testing.T) {
 // handback.md, the report the driver relays to the person, carries the
 // Limitations section too.
 func TestHandbackCarriesTheLimitations(t *testing.T) {
+	t.Parallel()
 	f := roastIn("a.go:1", "the retry loop never backs off", "Should-fix")
 	l := Limit(EscalateSpent(NewLedger().Merge(SourceCodeRoast, 1, []Finding{f}), OwnerCode, 3), func(LedgerEntry) []string { return []string{"F1"} })
 	k, err := KeepEntry(mustEntry(t, l, f.ID), true)
@@ -308,6 +316,7 @@ func TestHandbackCarriesTheLimitations(t *testing.T) {
 // same finding does not erase the evidence that a fix ran, and a kept event
 // is never an attempt.
 func TestTriedEvidenceSurvivesAConfirmation(t *testing.T) {
+	t.Parallel()
 	f := roastIn("calc.go:7", "Div by zero panics", "Should-fix")
 	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{f})
 	l = l.Attempt("code-roast", []string{f.ID})

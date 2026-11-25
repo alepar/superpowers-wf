@@ -101,6 +101,7 @@ func setAsideTrackerReads(w *wftest.World, parked string) {
 // blocker bead for a person), with the report not ready naming the gap and
 // the parked tasks.
 func TestStandaloneCodeOverASetAsideLevelHandsOffPartial(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	dir := t.TempDir()
 	listing, parked, status := setAsideRecords(t, dir)
@@ -177,6 +178,7 @@ func endsPartialOverTheSetAside(t *testing.T, tr *wftest.Trace, terminal, status
 // and reports, where before it collected a blocked one with the stalled
 // status and no final review.
 func TestSuperAutoOverASetAsideLevelHandsOffPartial(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	dir := t.TempDir()
 	listing, parked, status := setAsideRecords(t, dir)
@@ -222,6 +224,7 @@ func TestSuperAutoOverASetAsideLevelHandsOffPartial(t *testing.T) {
 // blocker, and keeps the blocked stop; so does a tree with nothing parked by
 // the run.
 func TestOnlyParkedWorkLeft(t *testing.T) {
+	t.Parallel()
 	parked := []ParkedEntry{{ID: "p1", Kind: ParkTaskStranded, Parked: true}, {ID: "p2", Kind: ParkTaskStranded, Parked: false, NotParked: "changed meanwhile"}}
 	epic := treeRow{ID: "E1.1", Status: "open", Type: "epic"}
 	p1 := treeRow{ID: "p1", Status: "deferred", Type: "task"}
@@ -251,6 +254,7 @@ func TestOnlyParkedWorkLeft(t *testing.T) {
 // A launch that dispatched nothing over an open task nobody parked still
 // stops blocked: ParkedOnlyCheck hands off only the run's own parked work.
 func TestNothingDispatchedOverUnparkedWorkStillStopsBlocked(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w)
 	tree, _ := json.Marshal([]treeRow{{ID: "t1", Status: "open", Type: "task", Deps: []string{"x1"}}})

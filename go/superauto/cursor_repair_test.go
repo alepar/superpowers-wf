@@ -31,6 +31,7 @@ func cursorInconsistentWorld() *wftest.World {
 }
 
 func TestCursorInconsistencyHoldsInsteadOfStopping(t *testing.T) {
+	t.Parallel()
 	w := cursorInconsistentWorld()
 	tr := runDesign(t, Options{Autonomous: true}, w, designThroughCoverage()[:3]...)
 	if tr.Terminal() != "" || visitsOf(tr, "CursorRepairHold") != 1 {
@@ -41,6 +42,7 @@ func TestCursorInconsistencyHoldsInsteadOfStopping(t *testing.T) {
 // Retain the recorded cursor/tree bytes: relabelling the fixture as an epic
 // would hide precisely the writer/reader mismatch this run exposed.
 func TestCursorRecordedTaskCorrection(t *testing.T) {
+	t.Parallel()
 	fixture := loadCursorRecording(t)
 	taskTree, err := parseGateDump(fixture.Gate)
 	if err != nil {
@@ -82,6 +84,7 @@ func TestCursorRecordedTaskCorrection(t *testing.T) {
 }
 
 func TestCursorAutomaticSizeRepair(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name    string
 		size    *TaskSize
@@ -212,6 +215,7 @@ func loadCursorRecording(t *testing.T) cursorRecording {
 // Full-journal replay against the current definition diverges at WriteRunMD
 // before reaching the cursor; this regression uses the recorded tree directly.
 func TestCursorRecordedTreeContinues(t *testing.T) {
+	t.Parallel()
 	fixture := loadCursorRecording(t)
 	var dump struct {
 		Root string           `json:"root"`
@@ -486,6 +490,7 @@ func pendingRow(id, typ string, meta map[string]any, mods ...func(map[string]any
 // declared size is written over whatever the bead holds, and the cursor's own
 // correction then removes the marker.
 func TestCursorMissingSizeGoesToTheSizeRepair(t *testing.T) {
+	t.Parallel()
 	size := TaskSize{Files: []string{"one.go"}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}}
 	tr, _, writes := cursorProbe(t, []map[string]any{pendingRow("r.task", "task", nil)},
 		wftest.SubmitAt("CursorSizeRepair", scopeSizeRepairOut{Sizes: []sizeCorrection{{ID: "r.task", Size: size}}}))
@@ -508,6 +513,7 @@ func TestCursorMissingSizeGoesToTheSizeRepair(t *testing.T) {
 // the correction found it, the size route is not taken again: the bead is
 // excluded locally with the gap recorded, and the descent goes on.
 func TestCursorSizeRouteThatChangesNothingIsNotRepeated(t *testing.T) {
+	t.Parallel()
 	bad := map[string]any{"sp_size": map[string]any{"files": []string{"a.go", "a.go"}, "criteria": 1, "interfaces": []string{}, "open_questions": []string{}}}
 	row := pendingRow("r.task", "task", bad, func(row map[string]any) { row["sizeWriteSkips"] = true })
 	size := TaskSize{Files: []string{"one.go"}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}}
@@ -524,6 +530,7 @@ func TestCursorSizeRouteThatChangesNothingIsNotRepeated(t *testing.T) {
 // When the size repair fails twice the task gets the default size, marked
 // undeclared and recorded as a gap, and the descent goes on.
 func TestCursorSizeRepairFailureWritesTheDefault(t *testing.T) {
+	t.Parallel()
 	bad := map[string]any{"sp_size": map[string]any{"files": []string{"one.go"}, "criteria": 0, "interfaces": []string{}, "open_questions": []string{}}}
 	tr, w, writes := cursorProbe(t, []map[string]any{pendingRow("r.task", "task", bad)},
 		exhaust(2, wftest.SubmitAt("CursorSizeRepair", scopeSizeRepairOut{}))...)
@@ -547,6 +554,7 @@ func TestCursorSizeRepairFailureWritesTheDefault(t *testing.T) {
 // gap is recorded. That holds for an unsized orphan too: ancestry is checked
 // before the size route.
 func TestCursorExcludesABeadOutsideTheRootWithoutWritingToIt(t *testing.T) {
+	t.Parallel()
 	for name, meta := range map[string]map[string]any{"sized": {"sp_size": leafSizeForTest()}, "unsized": nil} {
 		t.Run(name, func(t *testing.T) {
 			orphan := pendingRow("x.task", "task", meta, func(row map[string]any) { row["parent"] = "x" })
@@ -568,6 +576,7 @@ func TestCursorExcludesABeadOutsideTheRootWithoutWritingToIt(t *testing.T) {
 // Review round 1, finding 5: a tree the correction cannot read after a valid
 // cursor selection is an environment fault, not a question for a person.
 func TestCursorTreeReadFailureIsAnEnvironmentStop(t *testing.T) {
+	t.Parallel()
 	tr, _, _ := cursorProbe(t, []map[string]any{pendingRow("r.task", "task", map[string]any{"sp_size": "not a size"}, func(row map[string]any) { row["metadata"].(map[string]any)["sp_owns"] = "not a list" })}, wftest.Resume(), wftest.Resume())
 	if tr.Terminal() != "Stopped" || routeHas(tr, "CursorRepairHold") {
 		t.Fatalf("terminal %q route %v, want an environment stop and no hold", tr.Terminal(), tr.Route())
@@ -578,6 +587,7 @@ func TestCursorTreeReadFailureIsAnEnvironmentStop(t *testing.T) {
 // depth from the ancestry; a marked bead that is not design material loses
 // its marker. Neither ends at the hold.
 func TestCursorCorrectsDepthAndNonMaterialMarkers(t *testing.T) {
+	t.Parallel()
 	tr, _, writes := cursorProbe(t, []map[string]any{pendingRow("r.sub", "epic", map[string]any{"sp_depth": "deep"})}, wftest.Resume())
 	if tr.Terminal() != "Done" || routeHas(tr, "CursorRepairHold") || len(*writes) != 1 ||
 		!slices.Equal((*writes)[0], []string{"bd", "update", "r.sub", "--set-metadata", "sp_depth=1"}) {
@@ -592,6 +602,7 @@ func TestCursorCorrectsDepthAndNonMaterialMarkers(t *testing.T) {
 }
 
 func TestCorrectCursorTaskRoutes(t *testing.T) {
+	t.Parallel()
 	size := func(b *gateBead) { b.Size = leafSizeForTest() }
 	marked := func(b *gateBead) { b.Labels = append(b.Labels, "sp:needs-design") }
 	for _, tc := range []struct {

@@ -22,13 +22,13 @@ import (
 // it ready; a replay is a no-op. A claimed kept bead is skipped, and a bead
 // whose label is already gone has its blocker closed.
 func TestKeptBriefAgainstRealBd(t *testing.T) {
+	t.Parallel()
 	for _, tool := range []string{"bd", "git", "jq"} {
 		if _, err := exec.LookPath(tool); err != nil {
 			t.Skipf("%s not on PATH", tool)
 		}
 	}
 	dir := t.TempDir()
-	t.Setenv("HOME", t.TempDir())
 	for _, c := range [][]string{{"git", "init", "-q"}, {"bd", "init", "--quiet", "--prefix", "kb"}} {
 		cmd := exec.Command(c[0], c[1:]...)
 		cmd.Dir = dir
@@ -342,6 +342,7 @@ func TestKeptBriefAgainstRealBd(t *testing.T) {
 // releases nothing else, so any other edge would select ScopeBriefClose
 // forever.
 func TestStaleBriefGatesBlocksEdgesOnly(t *testing.T) {
+	t.Parallel()
 	tree := `[{"id":"k1","status":"open","dependencies":[{"depends_on_id":"g1","type":"related"}]},` +
 		`{"id":"k2","status":"open","dependencies":[{"depends_on_id":"g1","type":"blocks"}]},` +
 		`{"id":"k3","status":"deferred","dependencies":[{"depends_on_id":"g1","type":"blocks"}]},` +
@@ -353,6 +354,7 @@ func TestStaleBriefGatesBlocksEdgesOnly(t *testing.T) {
 }
 
 func TestGuardedBriefParks(t *testing.T) {
+	t.Parallel()
 	row := func(id, desc, status, assignee string, labels ...string) string {
 		b, _ := json.Marshal(map[string]any{"id": id, "description": desc, "status": status, "assignee": assignee, "labels": labels, "metadata": map[string]any{"sp_size": map[string]any{"files": []string{}}}})
 		return string(b)
@@ -366,6 +368,7 @@ func TestGuardedBriefParks(t *testing.T) {
 }
 
 func TestKeptBriefDeclineRecord(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	path := filepath.Join(dir, "records", keptBriefDeclinedPath)
 	for _, e := range []wf.Effect{keptBriefDecline("k1", "the fix is a design decision"), keptBriefDecline("k2", keptRepairFailedReason), keptBriefDecline("k1", "the fix is a design decision")} {
@@ -395,6 +398,7 @@ func TestKeptBriefDeclineRecord(t *testing.T) {
 }
 
 func TestCheckKeptBriefs(t *testing.T) {
+	t.Parallel()
 	size := TaskSize{Files: []string{"a.go"}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}}
 	unsized := size
 	unsized.OpenQuestions = []string{keptUnsizedMarker + " k1 was observed at x"}
@@ -510,6 +514,7 @@ func admissionData(tr *wftest.Trace) []string {
 }
 
 func TestScopeKeptBriefRepairAdmits(t *testing.T) {
+	t.Parallel()
 	w, applied := keptBriefWorld(t)
 	size := TaskSize{Files: []string{"worker.go"}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}}
 	steps := append(designThroughCoverage()[:3], wftest.SubmitAt("ScopeSizeRepair", scopeSizeRepairOut{Briefs: []keptBrief{{ID: "k1", Description: "Change worker.go ...", Size: size}}}))
@@ -524,6 +529,7 @@ func TestScopeKeptBriefRepairAdmits(t *testing.T) {
 }
 
 func TestScopeKeptBriefPreservesBraceLiterals(t *testing.T) {
+	t.Parallel()
 	const admitted = "watchedSignals() = {os.Interrupt}"
 	const description = "Use []int{1}, keep {os.Interrupt} and quote {run} literally."
 	w, _ := keptBriefWorld(t)
@@ -572,6 +578,7 @@ func TestScopeKeptBriefPreservesBraceLiterals(t *testing.T) {
 // repair's reason, and carries on to coverage; it is not offered to the repair
 // again, and no person is asked.
 func TestScopeKeptBriefDeclinedIsParkedAutonomously(t *testing.T) {
+	t.Parallel()
 	w, applied := keptBriefWorld(t)
 	steps := append(designThroughCoverage()[:3], wftest.SubmitAt("ScopeSizeRepair", scopeSizeRepairOut{Unbriefed: []keptUnbriefed{{ID: "k1", Reason: "the fix is a design decision"}}}))
 	tr := runDesign(t, Options{Autonomous: true}, w, steps...)
@@ -589,6 +596,7 @@ func TestScopeKeptBriefDeclinedIsParkedAutonomously(t *testing.T) {
 // does (guard-audit ruling 8): no person is asked, the finding is deferred
 // and listed in the report, and the design carries on.
 func TestScopeKeptBriefDeclinedParksInAnAttendedRunToo(t *testing.T) {
+	t.Parallel()
 	steps := append(append([]wftest.Step{}, designThroughCoverage()[:3]...), wftest.AnswerAt("TopSplit", "apply"),
 		wftest.SubmitAt("ScopeSizeRepair", scopeSizeRepairOut{Unbriefed: []keptUnbriefed{{ID: "k1", Reason: "unclear"}}}))
 	w, applied := keptBriefWorld(t)
@@ -602,6 +610,7 @@ func TestScopeKeptBriefDeclinedParksInAnAttendedRunToo(t *testing.T) {
 // finished by the run: admission finds the open gate of a bead without the
 // label, and ScopeBriefClose closes it before coverage.
 func TestScopeKeptBriefPersonBriefClosesTheGate(t *testing.T) {
+	t.Parallel()
 	w, applied := keptBriefWorldWith(t, true)
 	steps := append(append([]wftest.Step{}, designThroughCoverage()[:3]...), wftest.AnswerAt("TopSplit", "apply"),
 		wftest.SubmitAt("ScopeSizeRepair", scopeSizeRepairOut{Unbriefed: []keptUnbriefed{{ID: "k1", Reason: "unclear"}}}))
@@ -612,6 +621,7 @@ func TestScopeKeptBriefPersonBriefClosesTheGate(t *testing.T) {
 }
 
 func TestScopeKeptBriefRepairFailureRecordsTheBeads(t *testing.T) {
+	t.Parallel()
 	type ScopeSizeRepair struct{} // the design state's marker name
 	w, applied := keptBriefWorld(t)
 	steps := append(designThroughCoverage()[:3], wftest.Fail[ScopeSizeRepair, scopeSizeRepairOut](nil, wf.FailBlocked, "cannot read the code"))
@@ -631,6 +641,7 @@ func TestScopeKeptBriefRepairFailureRecordsTheBeads(t *testing.T) {
 // declines is parked (deferred, kept under the epic) and listed for the
 // report, leaving nothing open for Code to block on.
 func TestKeptBriefB3Replay(t *testing.T) {
+	t.Parallel()
 	for _, tool := range []string{"bd", "git", "jq"} {
 		if _, err := exec.LookPath(tool); err != nil {
 			t.Skipf("%s not on PATH", tool)
@@ -648,7 +659,6 @@ func TestKeptBriefB3Replay(t *testing.T) {
 			"ledger-kept: [k70] 41708d8105ed [Should-fix] Scene.Render"},
 	}
 	dir := t.TempDir()
-	t.Setenv("HOME", t.TempDir())
 	run := func(stdin string, argv ...string) string {
 		t.Helper()
 		cmd := exec.Command(argv[0], argv[1:]...)

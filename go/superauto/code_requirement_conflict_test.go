@@ -19,6 +19,7 @@ import (
 const r17LegacyEscalation = `{"verdict":"ESCALATE","detail":"Decide which guarantee takes priority if terminal output permanently stalls: bounded exit, or confirmed restoration of the cursor and alternate screen. The requested clean exit and restoration on q or Ctrl-C and the five-minute runtime are original requirements; the design additionally requires bounded exit even on a stalled write. A terminal that cannot accept output cannot receive restoration sequences, and the selected tcell interface exposes synchronous output and cleanup, so the two guarantees cannot both be assured in that condition. Please define the failure behavior for that case so implementation and review can proceed."}`
 
 func TestTriageRequirementConflictRoutesBeforeRefixAndPark(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name         string
 		detail       string
@@ -90,6 +91,7 @@ func TestTriageRequirementConflictRoutesBeforeRefixAndPark(t *testing.T) {
 }
 
 func TestRequirementConflictCanonicalPairBudget(t *testing.T) {
+	t.Parallel()
 	spec := "## Requirement baseline\n### Requirements\n- B1 · Timing\n- B3 · Restoration\n"
 	coverage := "R12 [design: B1] Timing under load\nR4 [human: B3] Restore display\n"
 	refs := conflictAuthorities(spec, coverage, "")
@@ -114,6 +116,7 @@ func TestRequirementConflictCanonicalPairBudget(t *testing.T) {
 }
 
 func TestRequirementConflictAmendsOnceAndRedispatchesVerifiedBriefs(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name     string
 		verified bool
@@ -197,6 +200,7 @@ func TestRequirementConflictAmendsOnceAndRedispatchesVerifiedBriefs(t *testing.T
 }
 
 func TestRequirementConflictBudgetSurvivesNewRevisionAndParaphrase(t *testing.T) {
+	t.Parallel()
 	const spec = "## Requirement baseline\n### Requirements\n- B1 · Scheduled exit\n- B3 · Restore terminal\n"
 	report := reportedRequirementConflict{TaskID: "t2", requirementConflict: requirementConflict{
 		Requirements: []conflictGuarantee{{Ref: "R12", Guarantee: "finish on time"}, {Ref: "B3", Guarantee: "restore the display"}},
@@ -223,6 +227,7 @@ func TestRequirementConflictBudgetSurvivesNewRevisionAndParaphrase(t *testing.T)
 }
 
 func TestRequirementConflictWiresExistingFinishRepairs(t *testing.T) {
+	t.Parallel()
 	const epic = "E1"
 	check := func(id, title string) gateBead {
 		return gateBead{ID: id, Parent: epic, Status: "open", Title: title, Labels: []string{keptKeyLabel(issueKeyID("sp:"+epic, title))}}
@@ -242,6 +247,7 @@ func TestRequirementConflictWiresExistingFinishRepairs(t *testing.T) {
 }
 
 func TestRequirementConflictFinishNeedsReachableProducerCommit(t *testing.T) {
+	t.Parallel()
 	repo := preflightReadyRepo(t, "integration")
 	git := &gitTaskRun{t: t}
 	git.git(repo, "switch", "-q", "-c", "candidate")
@@ -280,6 +286,7 @@ func TestRequirementConflictFinishNeedsReachableProducerCommit(t *testing.T) {
 }
 
 func TestRequirementConflictHoldSurvivesFreshCodeInvocation(t *testing.T) {
+	t.Parallel()
 	world := newGateWorld()
 	tracker := newTracker(world, trackedBead{ID: "t2"}, trackedBead{ID: "t3", BlockedBy: "t2"})
 	hold := conflictDecision{
@@ -309,6 +316,7 @@ func TestRequirementConflictHoldSurvivesFreshCodeInvocation(t *testing.T) {
 }
 
 func TestRequirementConflictRewireRemovesObsoletePrerequisiteAndReplacesProducer(t *testing.T) {
+	t.Parallel()
 	var proposal conflictBriefs
 	data := `{"revision":"` + headH2 + `","tasks":[
 		{"task":"old","replacement":"new","description":"Deliver the CLI on the verified reading"},

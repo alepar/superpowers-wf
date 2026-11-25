@@ -11,6 +11,7 @@ import (
 // outside the run: the branch push, the PR create and the merge to base stay
 // a person's. Every other effect is inside the run.
 func TestOnlyThePushPRAndBaseMergeAreOutsideTheRun(t *testing.T) {
+	t.Parallel()
 	outsideKeys := []string{"key=finish-push/", "key=finish-pr/", "key=finish-merge/"}
 	const marker = "(outside the run"
 	seen := map[string]bool{}
@@ -50,6 +51,7 @@ func TestOnlyThePushPRAndBaseMergeAreOutsideTheRun(t *testing.T) {
 // run again: a crash re-runs it rather than asking anyone to settle it. The
 // engine re-issues no other command a not-applied settlement leaves open.
 func TestCoveragePrecheckIsDeclaredSafeToRerun(t *testing.T) {
+	t.Parallel()
 	found := false
 	var walk func(v wf.DefView)
 	walk = func(v wf.DefView) {

@@ -46,6 +46,7 @@ func checkRendered(t *testing.T, st wf.RunStatus) string {
 }
 
 func TestEngineStatusSuperautoFutureAndLowerBound(t *testing.T) {
+	t.Parallel()
 	d := Definition()
 	w := newGateWorld()
 	gateOnRead(w, func(o wf.ObservationDesc) (json.RawMessage, bool) {

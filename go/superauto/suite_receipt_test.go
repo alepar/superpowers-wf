@@ -48,6 +48,7 @@ func measurementLine(t *testing.T, m SuiteMeasurement) string {
 // them from the receipt's stdout: the last measurement line wins, whatever the
 // suite printed before it.
 func TestParseSuiteReceiptReadsDurationAndTip(t *testing.T) {
+	t.Parallel()
 	id := testIdentity("abc")
 	want := SuiteMeasurement{Before: id, After: id, Command: "go test ./...", Exit: 0, Status: "pass", DurationMs: 91234, Tip: "abc"}
 	stale := want
@@ -68,6 +69,7 @@ func TestParseSuiteReceiptReadsDurationAndTip(t *testing.T) {
 }
 
 func TestSuiteEvidence(t *testing.T) {
+	t.Parallel()
 	id := testIdentity("abc")
 	pass := SuiteMeasurement{Before: id, After: id, Command: "t", Status: "pass", Tip: "abc"}
 	moved := pass
@@ -128,6 +130,7 @@ func TestSuiteEvidence(t *testing.T) {
 // The receipt write is atomic, creates the records root, and keeps the result
 // byte for byte, braces and all.
 func TestSuiteReceiptTransport(t *testing.T) {
+	t.Parallel()
 	isolate(t)
 	path := filepath.Join(t.TempDir(), "records", "suite-receipt.json")
 	literal := `{"Exit":1,"Stdout":"FAIL literal {not_a_workflow_binding}","Stderr":"diagnostic"}`
@@ -151,6 +154,7 @@ func TestSuiteReceiptTransport(t *testing.T) {
 
 // The effect a site attaches writes the result it was handed to the receipt.
 func TestPersistSuiteReceiptCarriesTheResult(t *testing.T) {
+	t.Parallel()
 	run := wf.RunResult{Exit: 3, Stdout: "x\n" + suiteMeasurementPrefix + "{}\n"}
 	e := persistSuiteReceipt(run)
 	raw, _ := json.Marshal(e)

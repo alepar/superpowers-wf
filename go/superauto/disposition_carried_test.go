@@ -22,6 +22,7 @@ import (
 // (Seq 223) or already had the attempt open (Seq 232), the prompt fetched
 // after adoption carries the recorded decision, read by the workflow.
 func TestCarriedDispositionAdoptsWithTheRecordedDecision(t *testing.T) {
+	t.Parallel()
 	f, err := os.Open("testdata/replay/disposition-carried-1aefdcb5.jsonl.gz")
 	if err != nil {
 		t.Fatal(err)

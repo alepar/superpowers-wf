@@ -335,7 +335,7 @@ run bash "$S/coverage-inputs" --from "$offdir/plain.json" o "$offdir/root.md"; p
 run bash "$S/coverage-inputs" --from "$offdir/off.json" o "$offdir/root.md"
 assert_eq "$out" "$plain_cov" "coverage-inputs lists neither in the reviewer task tree"
 run bash "$S/coverage-inputs" --from "$offdir/orphan.json" o "$offdir/root.md"
-if printf '%s\n' "$out" | grep -q '(outside the root) - x'; then pass "a material orphan stays visible to the reviewers"; else fail "a material orphan stays visible to the reviewers"; fi
+if grep -q '(outside the root) - x' <<<"$out"; then pass "a material orphan stays visible to the reviewers"; else fail "a material orphan stays visible to the reviewers"; fi
 # Final review: only a parentless TASK with the label is off the tree. A labelled bug stays
 # visible, and a blocker-labelled task that has a parent is material work everywhere.
 row_bug='{"id":"g","title":"labelled bug","status":"open","issue_type":"bug","labels":["sp:o","blocker"],"description":"A bug."}'
@@ -345,11 +345,11 @@ printf '[%s,%s,%s]\n' "$row_root" "$row_task" "$row_bug" > "$offdir/bug.json"
 printf '[%s,%s,%s]\n' "$row_root" "$row_task" "$row_attached" > "$offdir/attached.json"
 printf '[%s,%s,%s]\n' "$row_root" "$row_task" "$row_dep" > "$offdir/dep.json"
 run bash "$S/coverage-inputs" --from "$offdir/bug.json" o "$offdir/root.md"
-if printf '%s\n' "$out" | grep -q '(outside the root) - g'; then pass "a labelled parentless bug stays visible"; else fail "a labelled parentless bug stays visible"; fi
+if grep -q '(outside the root) - g' <<<"$out"; then pass "a labelled parentless bug stays visible"; else fail "a labelled parentless bug stays visible"; fi
 run bash "$S/graph-shape" --from "$offdir/attached.json" o
 assert_eq "$(printf '%s\n' "$out" | head -1 | cut -d'·' -f1)" "shape: leaves 2 " "graph-shape counts an attached blocker-labelled task as a leaf"
 run bash "$S/coverage-inputs" --from "$offdir/attached.json" o "$offdir/root.md"
-if printf '%s\n' "$out" | grep -q -- '- o.2 · attached and labelled'; then pass "coverage-inputs lists an attached labelled task"; else fail "coverage-inputs lists an attached labelled task"; fi
+if grep -q -- '- o.2 · attached and labelled' <<<"$out"; then pass "coverage-inputs lists an attached labelled task"; else fail "coverage-inputs lists an attached labelled task"; fi
 run bash "$S/graph-shape" --from "$offdir/dep.json" o
 assert_eq "$(printf '%s\n' "$out" | head -1 | cut -d'·' -f1)" "shape: leaves 2 " "graph-shape keeps a labelled task whose parent is a dependency"
 rm -rf "$offdir"

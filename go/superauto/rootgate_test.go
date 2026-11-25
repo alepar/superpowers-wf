@@ -28,6 +28,7 @@ func notReadyFacts() RootFacts {
 }
 
 func TestRootGateOf(t *testing.T) {
+	t.Parallel()
 	notReady := notReadyFacts()
 	for _, tc := range []struct {
 		name       string
@@ -108,6 +109,7 @@ func runRootFinishAt(t *testing.T, outermost bool, review FinalReview, opts any,
 
 // Ready and a merge answer: the root closes, and run.md says so.
 func TestRootClosesWhenReadyAndAccepted(t *testing.T) {
+	t.Parallel()
 	tr, w := runRootFinish(t, readyReview, nil, wftest.AnswerAt("finish/Menu", "merge"))
 	if tr.Terminal() != "finishHMerged" {
 		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
@@ -122,6 +124,7 @@ func TestRootClosesWhenReadyAndAccepted(t *testing.T) {
 
 // Ready and keep: the root stays open with acceptance pending.
 func TestRootStaysOpenOnKeep(t *testing.T) {
+	t.Parallel()
 	tr, w := runRootFinish(t, readyReview, nil, wftest.AnswerAt("finish/Menu", "coordinator"))
 	if tr.Terminal() != "finishHKept" {
 		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
@@ -136,6 +139,7 @@ func TestRootStaysOpenOnKeep(t *testing.T) {
 
 // Not ready and merge: the root stays open and the line names what is open.
 func TestRootStaysOpenWhenNotReady(t *testing.T) {
+	t.Parallel()
 	review := FinalReview{ReadyReasons: []string{"Should-fix finding unresolved: stdin from /dev/null"}}
 	tr, w := runRootFinish(t, review, nil, wftest.AnswerAt("finish/Menu", "merge"))
 	if tr.Terminal() != "finishHMerged" {
@@ -154,6 +158,7 @@ func TestRootStaysOpenWhenNotReady(t *testing.T) {
 // the feedback draft but never answers the menu, the root stays open, and
 // run.md says acceptance is pending.
 func TestAutonomousRunLeavesAcceptancePending(t *testing.T) {
+	t.Parallel()
 	tr, w := runRootFinishAt(t, true, readyReview, Options{Autonomous: true}, wftest.Resume())
 	if tr.Terminal() != "" {
 		t.Fatalf("an autonomous finish ended at %q without the human's menu answer; route %v", tr.Terminal(), tr.Route())
@@ -172,6 +177,7 @@ func TestAutonomousRunLeavesAcceptancePending(t *testing.T) {
 // An autonomous run that is not ready says so before the menu, not only that
 // acceptance is pending: a merge answer would not close the root.
 func TestAutonomousNotReadyNamesTheOpenEntries(t *testing.T) {
+	t.Parallel()
 	review := FinalReview{ReadyReasons: []string{"Should-fix finding unresolved:\n  stdin from /dev/null"}}
 	_, w := runRootFinishAt(t, true, review, Options{Autonomous: true}, wftest.Resume())
 	want := "open: final review not ready: Should-fix finding unresolved: stdin from /dev/null; " +
@@ -186,6 +192,7 @@ func TestAutonomousNotReadyNamesTheOpenEntries(t *testing.T) {
 
 // A discard reports itself without reading bd.
 func TestDiscardRootLineNeedsNoBd(t *testing.T) {
+	t.Parallel()
 	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
 	w := finishWorld(assetsRoot)
@@ -201,6 +208,7 @@ func TestDiscardRootLineNeedsNoBd(t *testing.T) {
 
 // The Go path never asks report-status for acceptance.
 func TestFinishHasNoReportStatusAcceptance(t *testing.T) {
+	t.Parallel()
 	_, w := runRootFinish(t, readyReview, nil, wftest.AnswerAt("finish/Menu", "merge"))
 	for _, e := range wftest.Applied(w) {
 		if strings.Contains(argvString(e), "--acceptance") {
@@ -215,6 +223,7 @@ func TestFinishHasNoReportStatusAcceptance(t *testing.T) {
 // A landed tip other than the reported one keeps a ready, accepted root open,
 // named first; a matching tip leaves the gate as it was.
 func TestRootGateLandedTip(t *testing.T) {
+	t.Parallel()
 	ready := RootGateOf(readyFacts(FinishMergedOutcome))
 	if g := ready.landedTip("abc", "abc"); !g.Close || g.Line != ready.Line {
 		t.Errorf("matching tip changed the gate: %+v", g)
@@ -308,6 +317,7 @@ func TestFinishUnreadableLedgerStalls(t *testing.T) {
 }
 
 func TestOpenLedgerFindings(t *testing.T) {
+	t.Parallel()
 	a, b := roastIn("a.go:1", "a", "Should-fix"), roastIn("b.go:1", "b", "Nit")
 	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{a, b})
 	if got := openLedgerFindings(l); !slices.Equal(got, []string{a.ID + " [Should-fix] a.go:1"}) {

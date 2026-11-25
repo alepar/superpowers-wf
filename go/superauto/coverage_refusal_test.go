@@ -17,6 +17,7 @@ import (
 // records nothing (C5), and the corrected submission, with requirement "R2",
 // is accepted on the same attempt, spending no retry.
 func TestCoverageRefusalRecoversOnSameAttempt(t *testing.T) {
+	t.Parallel()
 	d := Definition()
 	r := newTopRun(t)
 	r.params["goal"] = ""

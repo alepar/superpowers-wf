@@ -14,6 +14,7 @@ import (
 )
 
 func TestTopScopeCommittedConfigProjectsInFirstReviewAndRepair(t *testing.T) {
+	t.Parallel()
 	dir := gitRepo(t, "main")
 	runGit := func(args ...string) string {
 		t.Helper()
@@ -129,6 +130,7 @@ func TestTopScopeCommittedConfigProjectsInFirstReviewAndRepair(t *testing.T) {
 }
 
 func TestTopScopeMalformedAndUnsupportedConfigStaysUnresolved(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ name, source string }{
 		{"package.json", `{"broken": }`},
 		{"settings.yaml", "bad: [unterminated"},

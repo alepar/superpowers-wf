@@ -28,6 +28,7 @@ import (
 // adoption finds the state, offers the gate, takes the person's answer and
 // leaves the hold on that answer's edge.
 func TestRunsWaitingAtALegacyHoldAreStillAnswerable(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		fixture, hold, answer, to string
 		def                       func() *wf.Def
@@ -136,6 +137,7 @@ func TestRunsWaitingAtALegacyHoldAreStillAnswerable(t *testing.T) {
 // run goes on from the answer: a frozen scope goes to ScopeFrozen, then
 // coverage.
 func TestRunsWaitingBeforeTheirFirstRoundAreAdoptable(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		fixture, hold, answer string
 		visits                []string

@@ -53,6 +53,7 @@ var invariantEnforcement = []struct {
 }
 
 func TestInvariantTableComplete(t *testing.T) {
+	t.Parallel()
 	seen := map[int]int{}
 	for _, r := range invariantEnforcement {
 		seen[r.N]++
@@ -225,6 +226,7 @@ func invReachesAvoiding(states []wf.StateView, src, dst, avoid string) bool {
 // ---------------------------------------------------------------- 1-5
 
 func TestInvariant01ClosedStopSet(t *testing.T) {
+	t.Parallel()
 	v := topView(t)
 	got, want := invTerminals(v.States), slices.Clone(stopSet)
 	slices.Sort(got)
@@ -243,6 +245,7 @@ func TestInvariant01ClosedStopSet(t *testing.T) {
 }
 
 func TestInvariant02ExplicitTransitions(t *testing.T) {
+	t.Parallel()
 	subs := 0
 	walkDefs(topView(t), func(dv wf.DefView) {
 		for _, s := range dv.States {
@@ -284,6 +287,7 @@ func TestInvariant02ExplicitTransitions(t *testing.T) {
 }
 
 func TestInvariant03FinishGateI2(t *testing.T) {
+	t.Parallel()
 	v := topView(t)
 	fin := findDef(t, v, "finish")
 	ready := fin.States[0]
@@ -332,6 +336,7 @@ func TestInvariant03FinishGateI2(t *testing.T) {
 }
 
 func TestInvariant04ReservedMerge(t *testing.T) {
+	t.Parallel()
 	v := topView(t)
 	reserved := map[string]bool{}
 	walkDefs(v, func(dv wf.DefView) {
@@ -366,6 +371,7 @@ func TestInvariant04ReservedMerge(t *testing.T) {
 }
 
 func TestInvariant05TrackerWriteShape(t *testing.T) {
+	t.Parallel()
 	fix := topState(t, "ScopeApplyFix")
 	var create, dep, upd string
 	for _, ef := range append(invEffects(fix), invEffects(topState(t, "FixWire"))...) {
@@ -423,6 +429,7 @@ func TestInvariant05TrackerWriteShape(t *testing.T) {
 // ---------------------------------------------------------------- 6-10
 
 func TestInvariant06MonotoneCounters(t *testing.T) {
+	t.Parallel()
 	v := topView(t)
 	top, design := findDef(t, v, "superauto"), findDef(t, v, "super-design")
 	// roastDesignRound is declared by both parents of the redesign cycle:
@@ -487,6 +494,7 @@ func hasEffectHead(es []string, head string) bool {
 }
 
 func TestInvariant07LoopExitMarker(t *testing.T) {
+	t.Parallel()
 	v := topView(t)
 	conv := topState(t, "ConvergedTest")
 	const marker = "shell.run key=run-field/{slug}/roastCodeExit/"
@@ -528,6 +536,7 @@ func TestInvariant07LoopExitMarker(t *testing.T) {
 }
 
 func TestInvariant08ValidatedRouting(t *testing.T) {
+	t.Parallel()
 	v := topView(t)
 	validators := map[string]string{
 		"StepBack": "step-back-check", "Report": "report-status",
@@ -692,6 +701,7 @@ func TestInvariant08ValidatedRouting(t *testing.T) {
 }
 
 func TestInvariant09BlockingInScope(t *testing.T) {
+	t.Parallel()
 	v := topView(t)
 	// Dispositions, hence the Blocking-always-in-scope rule, are computed from
 	// the filter agent's typed result by ComputeScope (TestComputeScope pins the
@@ -723,6 +733,7 @@ func TestInvariant09BlockingInScope(t *testing.T) {
 }
 
 func TestInvariant10ReplayNotRedo(t *testing.T) {
+	t.Parallel()
 	// A successor never replays a predecessor's journal: it enters at a phase
 	// boundary (successorEntry) and the durable state (epic, beads, branch,
 	// records) carries the rest.
@@ -763,6 +774,7 @@ func TestInvariant10ReplayNotRedo(t *testing.T) {
 // ---------------------------------------------------------------- 11-15
 
 func TestInvariant11IdempotentEffects(t *testing.T) {
+	t.Parallel()
 	var nonIdem []string
 	external := 0
 	invAllEffects(topView(t), func(def string, s wf.StateView, ef string) {
@@ -816,6 +828,7 @@ func snapshotWriteAllowed(effect string) bool {
 }
 
 func TestSnapshotWriteFenceRejectsOtherDestinations(t *testing.T) {
+	t.Parallel()
 	v := wf.Inspect(Code().Def())
 	s := findState(t, v, "DrainedSnapshot")
 	effect := invEffects(s)[0]
@@ -882,6 +895,7 @@ func requireRoundSnapshotRoute(t *testing.T, v wf.DefView, label, persisted, tar
 }
 
 func TestInvariant12WriteFences(t *testing.T) {
+	t.Parallel()
 	v := topView(t)
 	code := topState(t, "Code")
 	if code.Kind != "sub" || code.Child != "super-code" {
@@ -1001,6 +1015,7 @@ func TestInvariant12WriteFences(t *testing.T) {
 }
 
 func TestInvariant13SingleFlightMerge(t *testing.T) {
+	t.Parallel()
 	v := topView(t)
 	task := findDef(t, v, "task")
 	if !slices.Contains(task.Locks, "merge (run-key)") {
@@ -1051,6 +1066,7 @@ func TestInvariant13SingleFlightMerge(t *testing.T) {
 }
 
 func TestInvariant14EvidenceMonotonicity(t *testing.T) {
+	t.Parallel()
 	v := topView(t)
 	conv := topState(t, "ConvergedTest")
 	bad := invCaseEdge(t, conv, "bad-report")
@@ -1088,6 +1104,7 @@ func TestInvariant14EvidenceMonotonicity(t *testing.T) {
 }
 
 func TestInvariant15SweepValidity(t *testing.T) {
+	t.Parallel()
 	v := topView(t)
 	sweep := topState(t, "ReportSweep")
 	if sweep.Kind != "command" || sweep.MaxVisits != "" {
@@ -1132,6 +1149,7 @@ func TestInvariant15SweepValidity(t *testing.T) {
 }
 
 func TestInvariant16RootAcceptanceGate(t *testing.T) {
+	t.Parallel()
 	v := topView(t)
 	fin := findDef(t, v, "finish")
 	acc := findState(t, fin, "RootAcceptance")
@@ -1206,6 +1224,7 @@ func TestInvariant16RootAcceptanceGate(t *testing.T) {
 }
 
 func TestInvariant17CleanupFailsClosed(t *testing.T) {
+	t.Parallel()
 	fin := findDef(t, topView(t), "finish")
 	stop := findState(t, fin, "CleanupStop")
 	for _, val := range []string{"survived", "unknown", "bad-input"} {
@@ -1241,6 +1260,7 @@ func TestInvariant17CleanupFailsClosed(t *testing.T) {
 }
 
 func TestInvariant18StatusComputed(t *testing.T) {
+	t.Parallel()
 	v := topView(t)
 	for _, name := range []string{"Report", "ReportStalled"} {
 		s := topState(t, name)
@@ -1266,6 +1286,7 @@ func TestInvariant18StatusComputed(t *testing.T) {
 }
 
 func TestInvariant19SourcePinning(t *testing.T) {
+	t.Parallel()
 	v := topView(t)
 	n := 0
 	walkDefs(v, func(dv wf.DefView) {
@@ -1304,6 +1325,7 @@ func TestInvariant19SourcePinning(t *testing.T) {
 }
 
 func TestInvariant20CompletenessReadsProducerDecisions(t *testing.T) {
+	t.Parallel()
 	collect := topState(t, "ReportCollect")
 	argv := strings.Join(collect.Argv, " ")
 	for _, a := range []string{"--collect", "--invocation", "--review", "--verdict"} {
@@ -1340,6 +1362,7 @@ func TestInvariant20CompletenessReadsProducerDecisions(t *testing.T) {
 // TestInvariantRuntimeElements checks that the elements the two §4 runtime rows
 // (21, 22) name exist; their behaviour needs the executor.
 func TestInvariantRuntimeElements(t *testing.T) {
+	t.Parallel()
 	v := topView(t)
 	task := findDef(t, v, "task")
 	review := findState(t, task, "Review")
@@ -1387,6 +1410,7 @@ func TestInvariantRuntimeElements(t *testing.T) {
 // leaves FinishReady (after gate I2 read phase == report), so the
 // ResumeDiscovery resume:finish edge has a phase to resume from.
 func TestPhaseFinishWrittenAfterGate(t *testing.T) {
+	t.Parallel()
 	ready := findState(t, findDef(t, topView(t), "finish"), "FinishReady")
 	want := "run-phase/{slug}/" + string(PhaseFinish)
 	for _, e := range ready.Edges {
@@ -1408,6 +1432,7 @@ func TestPhaseFinishWrittenAfterGate(t *testing.T) {
 // super-code launch crosses CapThrashTest (the cycle's bound, thrash test and
 // collection-gap guard), and a collected re-entry crosses ReportCollect.
 func TestReentryCrossesGuards(t *testing.T) {
+	t.Parallel()
 	v := topView(t)
 	for _, c := range []struct{ src, dst, avoid string }{
 		{"RoastCode", "ReenterCode", "CapThrashTest"},
@@ -1463,6 +1488,7 @@ func TestReentryCrossesGuards(t *testing.T) {
 
 // TestCapOfBlocksReentryOnGap pins CapThrashTest's branch order.
 func TestCapOfBlocksReentryOnGap(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		name    string
 		out     topStepOut
@@ -1497,6 +1523,7 @@ func TestCapOfBlocksReentryOnGap(t *testing.T) {
 // later failed attempt back to the exit, never to RedesignAborted
 // (TestAmendRouteBackNoAmendReturnsToTheExit).
 func TestRedesignNeverAbortsAfterCommit(t *testing.T) {
+	t.Parallel()
 	states := invStates(t, "redesign-cycle")
 	if invReachesAvoiding(states, "SpecsCommitted", "RedesignAborted", "AmendRouteBack") {
 		t.Error("redesign-cycle: SpecsCommitted reaches RedesignAborted, an abort the parent treats as untouched")
@@ -1543,6 +1570,7 @@ func TestRedesignNeverAbortsAfterCommit(t *testing.T) {
 // exit edge the audit covered: the two the audit changed and the ones it found
 // already passing their normal path's guard and collection states.
 func TestExhaustedEdgesAudited(t *testing.T) {
+	t.Parallel()
 	v := topView(t)
 	requireCheckedSnapshot(t, findDef(t, v, "super-code"), "OutageSnapshot", "CodeOutage")
 	for _, r := range []struct{ def, state, label, wantTo string }{
@@ -1618,6 +1646,7 @@ func TestExhaustedEdgesAudited(t *testing.T) {
 // TestCapOfFreshRecord pins that CapThrashTest decides only on a step-back
 // record fresh in the current round: capOf over freshStepOut.
 func TestCapOfFreshRecord(t *testing.T) {
+	t.Parallel()
 	stale := topStepOut{Decision: "redesign", Trigger: true, Thrash: true}
 	for _, c := range []struct {
 		name         string
@@ -1650,6 +1679,7 @@ func TestCapOfFreshRecord(t *testing.T) {
 // lies on the round-entry edge, and the guard's again candidate raises exactly
 // the scoped counter (the closure reads that counter and nothing else).
 func TestPerRoundCapsAreScoped(t *testing.T) {
+	t.Parallel()
 	v := topView(t)
 	for _, r := range []struct {
 		def, state, value, again, spent, counter, scope, entry string
@@ -1736,6 +1766,7 @@ var inputDocPlaceholders = map[string]bool{"{target.path}": true, "{prior.path}"
 // closure builds the running edge from concrete values. Any other edge would
 // run with the placeholder unbound and halt the run.
 func TestNoPlaceholderOutsideBindingScope(t *testing.T) {
+	t.Parallel()
 	walkDefs(topView(t), func(def wf.DefView) {
 		for _, s := range def.States {
 			candidates := map[string]bool{}
@@ -1764,6 +1795,7 @@ func TestNoPlaceholderOutsideBindingScope(t *testing.T) {
 }
 
 func TestConflictInvariant(t *testing.T) {
+	t.Parallel()
 	s := topState(t, "ConflictAgent")
 	if !slices.Contains(s.Checks, "merge-resolved") {
 		t.Errorf("checks=%v: unresolved output must fail validation", s.Checks)
@@ -1801,6 +1833,7 @@ func TestConflictInvariant(t *testing.T) {
 // self-routes (bad-invocation re-runs, relaunch stops) are not agent
 // self-edges and are out of scope.
 func TestNoAgentSelfEdge(t *testing.T) {
+	t.Parallel()
 	for _, e := range []struct {
 		name string
 		def  *wf.Def
@@ -1823,6 +1856,7 @@ func TestNoAgentSelfEdge(t *testing.T) {
 // TestLocalDecisionWithTriggerSkipsAmendDesign: a local step-back decision
 // with a mechanical trigger routes to ScopeAgent and never enters AmendDesign.
 func TestLocalDecisionWithTriggerSkipsAmendDesign(t *testing.T) {
+	t.Parallel()
 	got := capOf(freshStepOut(topStepOut{Decision: "local", Trigger: true}, 1, 1), 0, true)
 	if got != capLocal {
 		t.Fatalf("capOf(local decision, mechanical trigger) = %q, want %q", got, capLocal)
@@ -1852,6 +1886,7 @@ func withoutState(states []wf.StateView, name string) []wf.StateView {
 // only edges into FinalSHAGate are the exit's kept-brief checks and the
 // skipCodeRoast route-around when no loop ran.
 func TestNothingBypassesTheCodeRoastLedgerExit(t *testing.T) {
+	t.Parallel()
 	states := topView(t).States
 	for _, s := range states {
 		for _, e := range s.Edges {
@@ -1873,6 +1908,7 @@ func TestNothingBypassesTheCodeRoastLedgerExit(t *testing.T) {
 // thrash, so the exit never re-enters code where S3 forbids it (this is what
 // TestReentryCrossesGuards leaves to CodeRouteBack).
 func TestCodeExitBudget(t *testing.T) {
+	t.Parallel()
 	if codeExitBudget(1, false, false) != 0 || codeExitBudget(0, true, false) != 0 {
 		t.Error("a gap or a thrash leaves the code-roast exit a route-back budget")
 	}
@@ -1887,6 +1923,7 @@ func TestCodeExitBudget(t *testing.T) {
 
 // The code-roast ledger exit stands in front of FinalSHAGate.
 func TestCodeRoastLedgerExitLeadsToTheGate(t *testing.T) {
+	t.Parallel()
 	s := topState(t, "LedgerCheck")
 	if e := invEdge(t, s, "no open work: onward"); gateTarget(topView(t).States, e.To) != "CodeKeptAdmission" {
 		t.Errorf("code-roast ledger exit onward -> %s, want CodeKeptAdmission", e.To)

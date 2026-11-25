@@ -14,6 +14,7 @@ func workflowSize(criteria int) *TaskSize {
 	return &TaskSize{Files: []string{"worker.go"}, Criteria: criteria, Interfaces: []string{}, OpenQuestions: []string{}}
 }
 func TestSizedPromotionDecision(t *testing.T) {
+	t.Parallel()
 	tree := gateTree{Root: "root", Beads: []gateBead{{ID: "task", Parent: "root", Size: workflowSize(12)}}}
 	row := promoRow{ID: "task", Verdict: promoPromote, Test: promoSize, Reason: "large"}
 	if _, err := sizedPromotionDecision(promoOut{Rows: []promoRow{row}}, tree, "root", defaultLeafSizeLimits()); err == nil {
@@ -39,6 +40,7 @@ func TestSizedPromotionDecision(t *testing.T) {
 	}
 }
 func TestLeafLimitParameters(t *testing.T) {
+	t.Parallel()
 	got, err := parseLeafSizeLimits("", "", "")
 	if err != nil || got != defaultLeafSizeLimits() {
 		t.Fatalf("defaults: %+v %v", got, err)
@@ -55,6 +57,7 @@ func TestLeafLimitParameters(t *testing.T) {
 }
 
 func TestDecompositionSizeScopeAndCompleteness(t *testing.T) {
+	t.Parallel()
 	size := workflowSize(1)
 	tree := gateTree{Beads: []gateBead{{ID: "a", Title: "same", Parent: "a-root", Size: size}, {ID: "b", Title: "same", Parent: "b-root", Size: workflowSize(2)}}}
 	if err := validateDecompositionSizes([]WorkItem{{Title: "same", Size: size}}, tree, "a-root"); err != nil {
@@ -71,6 +74,7 @@ func TestDecompositionSizeScopeAndCompleteness(t *testing.T) {
 }
 
 func TestSizingCorrectionPersistsBeforePromotion(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ local, custom bool }{{false, false}, {true, false}, {false, true}, {true, true}} {
 		local := tc.local
 		name := "root"
@@ -165,6 +169,7 @@ func TestSizingCorrectionPersistsBeforePromotion(t *testing.T) {
 }
 
 func TestSizingIssuesReachRepairWithoutPromotion(t *testing.T) {
+	t.Parallel()
 	for _, local := range []bool{false, true} {
 		name, review, repair, parent, id := "root", "PromoReview", "PromoRepair", "e1", "c1"
 		if local {
@@ -222,6 +227,7 @@ func TestSizingIssuesReachRepairWithoutPromotion(t *testing.T) {
 }
 
 func TestSizingIssuesStillValidateRowsAndCompleteGraph(t *testing.T) {
+	t.Parallel()
 	for _, local := range []bool{false, true} {
 		name := "root"
 		if local {

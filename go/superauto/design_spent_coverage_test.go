@@ -26,6 +26,7 @@ func init() {
 // re-reads the tree, runs the second round as a fresh one, and a second spent
 // round goes on to the sweep.
 func TestSpentCoverageRoundsEndAtTheSweep(t *testing.T) {
+	t.Parallel()
 	w := designWorld(bd.Issue{ID: "l1"})
 	blocked := failAt("CoverageCanon", wf.FailBlocked, "the seat cannot read its input")
 	tr := runDesign(t, Options{Autonomous: true}, w, append(designThroughCoverage()[:3], blocked, blocked)...)
@@ -40,6 +41,7 @@ func TestSpentCoverageRoundsEndAtTheSweep(t *testing.T) {
 // A coverage script that refuses its input (exit 2) spends the round as a
 // seat that cannot be had does; an attended run keeps the stop.
 func TestCoverageScriptBadInputSpendsTheRound(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		script string
 		steps  int
@@ -74,6 +76,7 @@ func TestCoverageScriptBadInputSpendsTheRound(t *testing.T) {
 // that as a gap and takes the roast exit; it never reads the round as empty
 // keys, and an attended run keeps the stop.
 func TestDegradedDesignRoastRoundIsAGap(t *testing.T) {
+	t.Parallel()
 	world := func() *wftest.World {
 		w := designWorld(bd.Issue{ID: "l1"})
 		b, _ := json.Marshal(roastResult("Should-fix", []string{RoastDegradedQualifier}))

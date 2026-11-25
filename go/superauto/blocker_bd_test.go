@@ -19,13 +19,13 @@ import (
 // bead, the human's "cause cleared", makes the task ready again, and the
 // blocker bead itself is never work for the run.
 func TestBlockerEffectsAgainstRealBd(t *testing.T) {
+	t.Parallel()
 	for _, tool := range []string{"bd", "git"} {
 		if _, err := exec.LookPath(tool); err != nil {
 			t.Skipf("%s not on PATH", tool)
 		}
 	}
 	dir := t.TempDir()
-	t.Setenv("HOME", t.TempDir())
 	for _, c := range [][]string{{"git", "init", "-q"}, {"bd", "init", "--quiet", "--prefix", "tb"}} {
 		cmd := exec.Command(c[0], c[1:]...)
 		cmd.Dir = dir
@@ -104,13 +104,13 @@ func TestBlockerEffectsAgainstRealBd(t *testing.T) {
 // for that bd.Create; a re-run files nothing twice; and a bead the adapter
 // filed earlier without a size (the old LedgerKeep) is sized, not duplicated.
 func TestKeptCreateAgainstRealBd(t *testing.T) {
+	t.Parallel()
 	for _, tool := range []string{"bd", "git", "jq"} {
 		if _, err := exec.LookPath(tool); err != nil {
 			t.Skipf("%s not on PATH", tool)
 		}
 	}
 	dir := t.TempDir()
-	t.Setenv("HOME", t.TempDir())
 	for _, c := range [][]string{{"git", "init", "-q"}, {"bd", "init", "--quiet", "--prefix", "tk"}} {
 		cmd := exec.Command(c[0], c[1:]...)
 		cmd.Dir = dir
@@ -200,6 +200,7 @@ func TestKeptCreateAgainstRealBd(t *testing.T) {
 // and a leaf moved under another epic, a closed leaf and a leaf that gained a
 // child are not written.
 func TestScopeSizeWriteAgainstRealBd(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("long scenario; the pin gate runs it without -short")
 	}
@@ -209,7 +210,6 @@ func TestScopeSizeWriteAgainstRealBd(t *testing.T) {
 		}
 	}
 	dir := t.TempDir()
-	t.Setenv("HOME", t.TempDir())
 	bdIn := func(args ...string) string {
 		t.Helper()
 		cmd := exec.Command("bd", args...)
@@ -386,13 +386,13 @@ func TestScopeSizeWriteAgainstRealBd(t *testing.T) {
 // below it) and closes the rest; a replay of the same close keeps the closed
 // child and changes nothing.
 func TestStepBackCloseAgainstRealBd(t *testing.T) {
+	t.Parallel()
 	for _, tool := range []string{"bd", "git", "jq"} {
 		if _, err := exec.LookPath(tool); err != nil {
 			t.Skipf("%s not on PATH", tool)
 		}
 	}
 	dir := t.TempDir()
-	t.Setenv("HOME", t.TempDir())
 	bdIn := func(args ...string) string {
 		t.Helper()
 		cmd := exec.Command("bd", args...)
@@ -465,6 +465,7 @@ func TestStepBackCloseAgainstRealBd(t *testing.T) {
 // tracker: show answers an open unassigned child, children answers per id,
 // and an update with --if-assignee ” after the walk's claim exits 13.
 func TestStepBackCloseKeepsOnUnreadableOrClaimedDuringTheWalk(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	if _, err := exec.LookPath("jq"); err != nil {
 		t.Skip("jq not installed")
@@ -523,6 +524,7 @@ esac
 // keyLabelSH's keylabel is keptKeyLabel in shell: a comma, a quote, CR, LF and
 // a key ID past 200 bytes (spw-zqc round 2).
 func TestKeyLabelSHMatchesKeptKeyLabel(t *testing.T) {
+	t.Parallel()
 	for _, kid := range []string{"bd/blocker/t1/run1", "bd/blocker/t1/run,part", "bd/blocker/t1/a\"b", "bd/blocker/t1/a\rb\nc", "bd/blocker/t1/" + strings.Repeat("r", 195)} {
 		out, err := exec.Command("bash", "-c", keyLabelSH+`keylabel "$1"`, "keylabel", kid).Output()
 		if err != nil {

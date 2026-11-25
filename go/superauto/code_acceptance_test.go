@@ -23,6 +23,7 @@ import (
 // only at the finish menu's merge or pr, through the root gate's checked close
 // edge.
 func TestStandaloneCodeAcceptedRootClose(t *testing.T) {
+	t.Parallel()
 	v := wf.Inspect(SuperCode())
 	code := findDef(t, v, "super-code")
 	gate := findState(t, code, "StandaloneAcceptance")
@@ -42,6 +43,7 @@ func TestStandaloneCodeAcceptedRootClose(t *testing.T) {
 }
 
 func TestStandaloneCodeEntryOwnsAcceptance(t *testing.T) {
+	t.Parallel()
 	d := wf.New("capture-code")
 	type Capture struct{}
 	s := wf.NewTerminal[CodeDrained](d, wf.Success)
@@ -83,6 +85,7 @@ func TestStandaloneCodeEntryOwnsAcceptance(t *testing.T) {
 }
 
 func TestCallerCodeNeverClosesRoot(t *testing.T) {
+	t.Parallel()
 	for _, deferred := range []bool{false, true} {
 		for _, verdict := range []string{"ready", "not ready (caller repairs)"} {
 			t.Run(fmt.Sprint(deferred)+"/"+verdict, func(t *testing.T) {
@@ -118,6 +121,7 @@ func TestCallerCodeNeverClosesRoot(t *testing.T) {
 }
 
 func TestCallerCodeFactoriesRetainAcceptance(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	tr := regressionRun(t, r, twoFindings(), append([]wftest.Step{wftest.SubmitAt("fakeCodeRun", drainedCodeResult())}, reportSteps()...)...)
 	seen := map[string]bool{}
@@ -147,6 +151,7 @@ func TestCallerCodeFactoriesRetainAcceptance(t *testing.T) {
 }
 
 func TestStandaloneCodeHistoricalRootKeepsMissingEvidence(t *testing.T) {
+	t.Parallel()
 	tr, w := standaloneScenario(t, "historical-root", true)
 	if !routeHas(tr, "CodeDrained") || !routeHas(tr, "ReportEntry") || !atMenu(tr) {
 		t.Fatalf("historical root did not end at the finish menu: terminal %q route %v", tr.Terminal(), tr.Route())
@@ -189,6 +194,7 @@ func standaloneEntryParams(t *testing.T) map[string]string {
 }
 
 func TestCallerCodeRepairFactoryRetainsAcceptance(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	r.verdictClean(topReport2)
 	r.fixRound([]ReportFinding{roastFinding("Blocking", "a.go:1")}, ScopeFilterResult{}, "", bd.Issue{ID: "F1", Title: "fix-code-1: [Blocking] a.go:1"})
@@ -443,6 +449,7 @@ func standaloneScenario(t *testing.T, defect string, entry bool, snapshots ...*s
 }
 
 func TestStandaloneCodeAcceptedRootStaysOpenRuntime(t *testing.T) {
+	t.Parallel()
 	for _, entry := range []bool{true, false} {
 		for _, defect := range []string{"", "resume-unchanged"} {
 			tr, w := standaloneScenario(t, defect, entry)
@@ -502,6 +509,7 @@ func TestStandaloneCodeAcceptedRootStaysOpenRuntime(t *testing.T) {
 }
 
 func TestStandaloneCodeRejectsIncompleteEvidence(t *testing.T) {
+	t.Parallel()
 	for _, defect := range []string{"review-missing", "review-not-written", "review-stale", "suite-command", "suite-missing", "suite-unavailable", "suite-invalid", "suite-failed", "suite-exit", "suite-stale", "engine-changed", "resume-engine-changed", "client-dirty", "engine-dirty", "retarget", "bridge-malformed", "bridge-error", "frontier", "suite-deferred", "unsupported-owner"} {
 		t.Run(defect, func(t *testing.T) {
 			tr, w := standaloneScenario(t, defect, defect != "suite-deferred" && defect != "unsupported-owner")
@@ -518,6 +526,7 @@ func TestStandaloneCodeRejectsIncompleteEvidence(t *testing.T) {
 }
 
 func TestStandaloneCodeAcceptanceUsesRealPairEvidence(t *testing.T) {
+	t.Parallel()
 	for _, mutation := range []string{"unchanged", "unlinked", "run-dir-commit", "engine-commit", "client-commit", "engine-dirty", "client-dirty", "retarget", "not-ready"} {
 		t.Run(mutation, func(t *testing.T) {
 			var client, engine *scriptRepo
@@ -601,6 +610,7 @@ func TestStandaloneCodeAcceptanceUsesRealPairEvidence(t *testing.T) {
 }
 
 func TestStandaloneMeasurementFactsPersistBeforeRouting(t *testing.T) {
+	t.Parallel()
 	for _, defect := range []string{"suite-failed", "suite-exit", "suite-exit-green", "suite-invalid", "suite-unavailable", "suite-missing"} {
 		t.Run(defect, func(t *testing.T) {
 			snapshot := &standaloneSnapshotScenario{}
@@ -680,6 +690,7 @@ func assertStandaloneSnapshotEvidence(t *testing.T, snapshot *standaloneSnapshot
 }
 
 func TestStandaloneFinalReviewSeesMeasuredSnapshot(t *testing.T) {
+	t.Parallel()
 	for _, entry := range []bool{false, true} {
 		t.Run(fmt.Sprint(entry), func(t *testing.T) {
 			// The ready set is empty: this is also the no-task standalone route.
@@ -705,6 +716,7 @@ func TestStandaloneFinalReviewSeesMeasuredSnapshot(t *testing.T) {
 }
 
 func TestStandaloneFinalReviewRejectsBrokenMeasuredSnapshot(t *testing.T) {
+	t.Parallel()
 	for _, damage := range []string{"missing", "stale", "effect"} {
 		t.Run(damage, func(t *testing.T) {
 			tr, w := standaloneScenario(t, "", true, &standaloneSnapshotScenario{damage: damage})
@@ -766,6 +778,7 @@ func appliedSnapshot(t *testing.T, w *wftest.World) string {
 // D4 row: valid provenance, readiness not ready -> CodeDrained, ready false,
 // reasons and open findings in CodeResult, epic left open.
 func TestStandaloneNotReadyDrainsWithReadiness(t *testing.T) {
+	t.Parallel()
 	for _, defect := range []string{"review-not-ready", "review-must-fix"} {
 		t.Run(defect, func(t *testing.T) {
 			tr, w := standaloneScenario(t, defect, true)
@@ -804,6 +817,7 @@ func TestStandaloneNotReadyDrainsWithReadiness(t *testing.T) {
 
 // A ready standalone drain reports the computed verdict, not the archive's.
 func TestStandaloneReadyDrainCarriesReadiness(t *testing.T) {
+	t.Parallel()
 	tr, w := standaloneScenario(t, "", true)
 	result := standaloneSettled(t, tr)
 	if result.ReviewResult == nil || !result.ReviewResult.Ready || result.ReviewVerdict != "ready" {
@@ -820,6 +834,7 @@ func TestStandaloneReadyDrainCarriesReadiness(t *testing.T) {
 // Stale suite evidence: the exit is evidence, not a verdict, and the snapshot
 // still carries the computed not-ready verdict and its reason.
 func TestStandaloneStaleSuiteVerdictIsComputedReadiness(t *testing.T) {
+	t.Parallel()
 	tr, w := standaloneScenario(t, "suite-stale", true)
 	if tr.Terminal() != "Blocked" {
 		t.Fatalf("stale suite: %v", tr.Route())
@@ -838,6 +853,7 @@ func TestStandaloneStaleSuiteVerdictIsComputedReadiness(t *testing.T) {
 
 // D4 row: valid provenance, ready, epic not close-eligible -> CodeBlocked.
 func TestStandaloneReadyButNotCloseEligibleBlocks(t *testing.T) {
+	t.Parallel()
 	tr, w := standaloneScenario(t, "frontier", true)
 	if tr.Terminal() != "Blocked" {
 		t.Fatalf("not close-eligible: %v", tr.Route())
@@ -853,10 +869,8 @@ func TestStandaloneReadyButNotCloseEligibleBlocks(t *testing.T) {
 // (not-ready) never targets a blocked state; the evidence and unavailable
 // routes are the only edges into it, excluded by name.
 func TestStandaloneAcceptanceExitTable(t *testing.T) {
-	for _, k := range harnessMarkers {
-		t.Setenv(k, "")
-	}
-	t.Setenv("CLAUDECODE", "1")
+	t.Parallel()
+	pinClaudeHarness(t)
 	code := findDef(t, wf.Inspect(SuperCode()), "super-code")
 	gate := findState(t, code, "StandaloneAcceptance")
 	rows := map[string]struct{ to, label string }{
@@ -898,6 +912,7 @@ func TestStandaloneAcceptanceExitTable(t *testing.T) {
 // from the same facts as the super-auto parent: a red finish build, or a
 // parked work task, is not ready, whatever the review says.
 func TestStandaloneReadinessSeesFinishBuildAndParkedWork(t *testing.T) {
+	t.Parallel()
 	for defect, reason := range map[string]string{"finish-build-red": "red on the integration branch", "parked-work": "work task parked: t2"} {
 		t.Run(defect, func(t *testing.T) {
 			tr, _ := standaloneScenario(t, defect, true)

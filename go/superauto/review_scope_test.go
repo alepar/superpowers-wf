@@ -94,6 +94,7 @@ func TestStandaloneRoastRangeIsScopedAndReadsNoPlanWorkspace(t *testing.T) {
 // holds the code file and none of the run artifacts, and says it is scoped to
 // code.
 func TestTaskDiffFileIsScopedToCode(t *testing.T) {
+	t.Parallel()
 	_, w := runOneTask(t, taskPromptsRoot(t))
 	var argv []string
 	for _, e := range wftest.Applied(w) {
@@ -144,6 +145,7 @@ func TestTaskDiffFileIsScopedToCode(t *testing.T) {
 // with a package whose header names the captured range. The Review prompt
 // carries that very command.
 func TestReviewPromptLegacyCommandBuildsThePackage(t *testing.T) {
+	t.Parallel()
 	tr, _ := runOneTask(t, taskPromptsRoot(t))
 	rev := firstIssued(t, tr)["Review"]
 	if cmd := rev.Inputs["PACKAGE_COMMAND"]; cmd == "" || !strings.Contains(rev.Prompt, cmd) && strings.Contains(rev.Prompt, "Legacy only") {

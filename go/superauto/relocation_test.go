@@ -38,6 +38,7 @@ func sourceIdentity(rev string) SuiteIdentity {
 // measured identities' absolute roots and the receipt's text. The read is
 // portable now, and still decides as before.
 func TestSweepReadRelocatable(t *testing.T) {
+	t.Parallel()
 	id := sourceIdentity("c1")
 	m := SuiteMeasurement{Before: id, After: id, Command: "go test ./...", Status: "fail", Exit: 1, Tip: "c1"}
 	line, _ := json.Marshal(m)
@@ -72,6 +73,7 @@ func TestSweepReadRelocatable(t *testing.T) {
 // embedded the roast report's absolute path. The path is its own argument
 // now, which binding keeps typed, and the field reads as before.
 func TestRoastCodeCappedFieldPathArgument(t *testing.T) {
+	t.Parallel()
 	e := setRunFieldPath(wf.KeyOf("k"), "roastCodeCapped", "capped-round-{round} · ", "{reportPath}")
 	argv := argvOf(e.(wf.ExternalEffect))
 	if len(argv) != 8 || argv[7] != "{reportPath}" || strings.Contains(argv[5], "reportPath") {
@@ -97,6 +99,7 @@ func TestRoastCodeCappedFieldPathArgument(t *testing.T) {
 // before any comparison, so the same raw receipt and identity read as the
 // same measurement, and a carried diagnosis's evidence is masked.
 func TestSweepReadNormalisesJournaledRead(t *testing.T) {
+	t.Parallel()
 	id := sourceIdentity("c1")
 	m := SuiteMeasurement{Before: id, After: id, Command: "go test ./...", Status: "fail", Exit: 1, Tip: "c1"}
 	line, _ := json.Marshal(m)
@@ -139,6 +142,7 @@ func TestSweepReadNormalisesJournaledRead(t *testing.T) {
 // A cut stream's full-output path (RunResult.Output) on a kept receipt is a
 // run-relative reference; one already relative is kept as it is.
 func TestRunOutputRefKeepsRelative(t *testing.T) {
+	t.Parallel()
 	run := wf.RunResult{Output: "results/suite.full"}
 	if got := runOutputRef(nil, run); got.Output != "results/suite.full" {
 		t.Errorf("a relative reference changed: %q", got.Output)

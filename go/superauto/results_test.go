@@ -51,6 +51,7 @@ type resultCase struct {
 }
 
 func TestTypedAgentResults(t *testing.T) {
+	t.Parallel()
 	cases := []resultCase{
 		{"RoastReportResult", func(t *testing.T, s any) bool { return resultAccepts(t, RoastReportResultCheck, s) },
 			`{"verdict":"Blocking","qualifiers":[],"confirmed":[{"severity":"Blocking","location":"a.go:1","claim":"c","evidence":"not checked: no network"}],"rejected":["b.go:2 \u2014 x: refuted"],"nits":[],"escalations":[],"seatAgreement":"3/3","notes":"free prose"}`,
@@ -105,6 +106,7 @@ func TestTypedAgentResults(t *testing.T) {
 }
 
 func TestCheckStatedNotChecked(t *testing.T) {
+	t.Parallel()
 	for _, v := range []string{"", "not checked", "not checked:", "not checked: ", "not checked because"} {
 		if err := checkStated("f", v); err == nil {
 			t.Errorf("%q accepted", v)
@@ -118,6 +120,7 @@ func TestCheckStatedNotChecked(t *testing.T) {
 }
 
 func TestResultsInventoryComment(t *testing.T) {
+	t.Parallel()
 	raw, err := os.ReadFile("results.go")
 	if err != nil {
 		t.Fatal(err)
@@ -134,6 +137,7 @@ func TestResultsInventoryComment(t *testing.T) {
 // Two confirmed findings with the same `[SEV] <location>` key are refused: the
 // key is the identity the ledger, the scope filter and Readiness carry.
 func TestRoastReportRejectsDuplicateKeys(t *testing.T) {
+	t.Parallel()
 	a := ReportFinding{Severity: "Blocking", Location: "a.go:1", Claim: "one", Evidence: "e"}
 	b := ReportFinding{Severity: "Blocking", Location: " a.go:1 ", Claim: "two", Evidence: "e"}
 	err := checkRoastReport(roastResult("Blocking", nil, a, b))
@@ -154,6 +158,7 @@ func gapReview(findings ...CoverageFinding) CoverageReviewResult {
 }
 
 func TestCoverageFindingTypedIDs(t *testing.T) {
+	t.Parallel()
 	gap := func(f CoverageFinding) CoverageFinding {
 		f.Type, f.Evidence, f.ProposedFix = "GAP", "e", "f"
 		return f
@@ -186,6 +191,7 @@ func TestCoverageFindingTypedIDs(t *testing.T) {
 }
 
 func TestCoverageFindingSubjectSlot(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		f    CoverageFinding
 		want string
@@ -224,6 +230,7 @@ func TestCoverageFindingSubjectSlot(t *testing.T) {
 // Each pattern tag equals its validator's regex, so the schema shown to the
 // agent and the check cannot drift.
 func TestCoveragePatternTagsMatchValidators(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		typ   reflect.Type
 		field string

@@ -869,6 +869,7 @@ func readEdgeInventory(t *testing.T, def string) edgeInventory {
 // registered definition declares has an inventory entry with the same target
 // and label, and the inventory lists no edge the definition no longer has.
 func TestEdgeInventoryCurrent(t *testing.T) {
+	t.Parallel()
 	for _, reg := range Registrations() {
 		t.Run(reg.Def.Name(), func(t *testing.T) {
 			got := readEdgeInventory(t, reg.Def.Name())
@@ -913,6 +914,7 @@ func TestEdgeInventoryCurrent(t *testing.T) {
 // TestEdgeInventoryHandReadRoutes keeps the hand-read route table honest:
 // every entry names a route candidate some registered definition still has.
 func TestEdgeInventoryHandReadRoutes(t *testing.T) {
+	t.Parallel()
 	found := map[string]bool{}
 	for _, reg := range Registrations() {
 		var walk func(wf.DefView)
@@ -938,6 +940,7 @@ func TestEdgeInventoryHandReadRoutes(t *testing.T) {
 // TestEdgeInventoryDeadEdges fails when a hand-marked dead edge no longer
 // names a declared edge, or when wf's own Unreachable now marks it.
 func TestEdgeInventoryDeadEdges(t *testing.T) {
+	t.Parallel()
 	found := map[string]bool{}
 	for _, reg := range Registrations() {
 		var walk func(wf.DefView)
@@ -968,6 +971,7 @@ func TestEdgeInventoryDeadEdges(t *testing.T) {
 // record and plan workspace paths become {records} templates, and a JSON
 // escape before a path survives.
 func TestEdgeInventoryTemplatesRecordPaths(t *testing.T) {
+	t.Parallel()
 	lit := strings.NewReplacer("RUNS/", legacyRuns, "SDD", legacySDD)
 	for in, want := range map[string]string{
 		`"args: /a/b/.worktrees/x/RUNS/my-slug/args.json"`:   `"args: {records}/args.json"`,

@@ -15,6 +15,7 @@ import (
 )
 
 func TestFixPlanAndCrossCheckChecks(t *testing.T) {
+	t.Parallel()
 	plan := fixPlan{Fixes: []plannedFix{{Entry: "a", Change: "c", Files: []string{}}}}
 	if err := checkFixPlan(plan); err != nil {
 		t.Fatal(err)
@@ -41,6 +42,7 @@ func TestFixPlanAndCrossCheckChecks(t *testing.T) {
 // An impasse drops the conflicting fixes from the plan and escalates their
 // open entries with the conflict as the cause; the rest of the plan stays.
 func TestFixImpasse(t *testing.T) {
+	t.Parallel()
 	f, g, h := roastIn("§ A", "a", "Blocking"), roastIn("§ B", "b", "Should-fix"), roastIn("§ C", "c", "Should-fix")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f, g, h})
 	ap, _ := Apply(mustEntry(t, l, h.ID), "b", "s")
@@ -125,6 +127,7 @@ func appliedKeys(w *wftest.World, prefix string) []wf.ExternalEffect {
 // step-back is dispatched with it, and its redesign takes the Amend edge as
 // the cycle's step-back (designStepBackCycle rises).
 func TestCrossCheckConflictIsAnEarlyStepBack(t *testing.T) {
+	t.Parallel()
 	w, _, f, h := crossCheckWorld(t)
 	redesign := StepBackResult{Decision: "redesign", Triggers: []string{"shared-cause"}, Summary: "one decision", Pattern: "the guard and the rollback", Clusters: []StepBackCluster{},
 		Redesign: &StepBackRedesign{Changes: "§ Rollback", To: "rollback before the guard", Dissolves: []string{}, Remains: []string{}, Scope: "inside", Recommendation: "one owner"}}
@@ -169,6 +172,7 @@ func TestCrossCheckConflictIsAnEarlyStepBack(t *testing.T) {
 // escalation, and the plan the fix applies holds only the other fix. An
 // impasse is the same refusal repeated after a step-back (impasseSplit).
 func TestDesignFirstConflictIsSetAside(t *testing.T) {
+	t.Parallel()
 	w, l, f, _ := crossCheckWorld(t)
 	g := crossCheckOther
 	steps := append(designThroughCoverage(), roastRound(NotConverged, 1, "/records/demo-roast-design-1.md"), wftest.SubmitAt("Step1", stepBackLocal()))
@@ -200,6 +204,7 @@ func TestDesignFirstConflictIsSetAside(t *testing.T) {
 // A cross-check that fails is recorded as unavailable and the plan applies;
 // the run goes on.
 func TestCrossCheckUnavailableAppliesThePlan(t *testing.T) {
+	t.Parallel()
 	type FixCrossCheck struct{} // the design state's marker name
 	w, _, f, _ := crossCheckWorld(t)
 	steps := append(designThroughCoverage(), roastRound(NotConverged, 1, "/records/demo-roast-design-1.md"), wftest.SubmitAt("Step1", stepBackLocal()),
@@ -235,6 +240,7 @@ func planWritten(t *testing.T, e wf.ExternalEffect) fixPlan {
 // open finding and a settled one, and the fix pass settles only the plan's
 // entries (review round 1).
 func TestCrossCheckValidationsAgainstTheLedger(t *testing.T) {
+	t.Parallel()
 	f, g, h, d := roastIn("§ A", "a", "Blocking"), roastIn("§ B", "b", "Should-fix"), roastIn("§ C", "c", "Should-fix"), roastIn("§ D", "d", "Should-fix")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f, g, h, d})
 	ap, _ := Apply(mustEntry(t, l, h.ID), "b", "s")
@@ -310,6 +316,7 @@ func TestCrossCheckValidationsAgainstTheLedger(t *testing.T) {
 // every work item, a conflict naming no ledger entry, and a fix pass that
 // claims the finding an impasse dropped.
 func TestCrossCheckRefusalsInTheRun(t *testing.T) {
+	t.Parallel()
 	w, _, f, h := crossCheckWorld(t)
 	steps := append(designThroughCoverage(), roastRound(NotConverged, 1, "/records/demo-roast-design-1.md"), wftest.SubmitAt("Step1", stepBackLocal()),
 		wftest.SubmitAt("FixPropose", planOf(f.ID)),
@@ -339,6 +346,7 @@ func TestCrossCheckRefusalsInTheRun(t *testing.T) {
 // step-back, answered local (designStepBackCycle rises), and is set aside;
 // round 2's cross-check marks the same refusal a repeat and it is escalated.
 func TestDesignRepeatedConflictAfterAStepBackIsAnImpasse(t *testing.T) {
+	t.Parallel()
 	w, l, f, _ := crossCheckWorld(t)
 	h := h0(t, l)
 	again := wftest.SubmitAt("FixCrossCheck", crossCheckOut{Conflicts: []planConflict{{Fix: f.ID, Reopens: h.ID, Reason: "the guard goes away again", Repeats: true}}})
@@ -359,6 +367,7 @@ func TestDesignRepeatedConflictAfterAStepBackIsAnImpasse(t *testing.T) {
 // Step1 answered local is the cycle's step-back. Rounds 4 and 5 then refuse
 // the same fix for the same cause (repeats): round 5's is an impasse.
 func TestDesignForcedLocalStepBackMakesARepeatAnImpasse(t *testing.T) {
+	t.Parallel()
 	w, l, f, _ := crossCheckWorld(t)
 	h := h0(t, l)
 	clean := func(k int) []wftest.Step {
@@ -391,6 +400,7 @@ func TestDesignForcedLocalStepBackMakesARepeatAnImpasse(t *testing.T) {
 // and round 4 (cycle 2, a step-back available) repeats it: an impasse, not a
 // new step-back.
 func TestDesignRepeatIsAnImpasseBeforeANewCyclesStepBack(t *testing.T) {
+	t.Parallel()
 	w, l, f, _ := crossCheckWorld(t)
 	h := h0(t, l)
 	round := func(k int) []wftest.Step {
@@ -418,6 +428,7 @@ func TestDesignRepeatIsAnImpasseBeforeANewCyclesStepBack(t *testing.T) {
 // rejected twice (StepBranch falls back to local without a record): no
 // step-back has run, so round 5's repeat is set aside, not escalated.
 func TestDesignForcedRoundWithoutAValidStepBackSpendsNothing(t *testing.T) {
+	t.Parallel()
 	w, l, f, _ := crossCheckWorld(t)
 	h := h0(t, l)
 	root := realStepBackRoot(t)
@@ -452,6 +463,7 @@ func TestDesignForcedRoundWithoutAValidStepBackSpendsNothing(t *testing.T) {
 }
 
 func TestDesignFixStableIDWithCompositeLedgerKey(t *testing.T) {
+	t.Parallel()
 	f := roastIn("§ Scheduler; B3", "the timer starts too early", "Should-fix")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
 	plan := planOf(f.ID)
@@ -466,6 +478,7 @@ func TestDesignFixStableIDWithCompositeLedgerKey(t *testing.T) {
 }
 
 func TestDesignFixStableIDReachesTheNextRoastAsRecordedKeys(t *testing.T) {
+	t.Parallel()
 	w, l, f, _ := crossCheckWorld(t)
 	e := mustEntry(t, *l, f.ID)
 	steps := append(fixLoopSteps(), wftest.SubmitAt("Step1", stepBackLocal()),
@@ -482,6 +495,7 @@ func TestDesignFixStableIDReachesTheNextRoastAsRecordedKeys(t *testing.T) {
 }
 
 func TestDesignFixKeepsAnotherFindingAtTheSameLocationOpen(t *testing.T) {
+	t.Parallel()
 	const location = "§ Scheduler"
 	a := roastIn(location, "the clock starts too early", "Blocking")
 	b := roastIn(location, "the stop channel is ignored", "Blocking")
@@ -506,6 +520,7 @@ func TestDesignFixKeepsAnotherFindingAtTheSameLocationOpen(t *testing.T) {
 }
 
 func TestDesignDeferralDoesNotHideAFirstTimeFindingAtTheSameLocation(t *testing.T) {
+	t.Parallel()
 	const location = "§ Scheduler"
 	first := roastIn(location, "the clock starts too early", "Blocking")
 	other := roastIn(location, "the stop channel is ignored", "Blocking")

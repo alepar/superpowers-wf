@@ -145,12 +145,14 @@ func argvScanned(rel string, lines []string) bool {
 }
 
 func TestArgvDocumentGuard(t *testing.T) {
+	t.Parallel()
 	if bad := guardArgvDocuments(t, guardRepoRoot); len(bad) != 0 {
 		t.Errorf("jq takes a possible document in argv, which dies past the kernel's 128 KiB per-argument limit; pass it by stdin, --slurpfile or --rawfile, or add a scalar to argvScalars with its reason:\n%s", strings.Join(bad, "\n"))
 	}
 }
 
 func TestArgvDocumentGuardPlanted(t *testing.T) {
+	t.Parallel()
 	root := guardPlant(t, map[string]string{
 		"skills/super-x/scripts/tree":  "#!/usr/bin/env bash\ntree=$(bd list --json)\njq -n --argjson tree \"$tree\" '$tree'\n",
 		"skills/super-x/scripts/dump":  "#!/usr/bin/env bash\ndump=$(cat \"$1\")\njq -n --arg d \"$dump\" '$d'\n",

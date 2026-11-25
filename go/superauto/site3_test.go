@@ -15,19 +15,20 @@ import (
 // Site three routes a baseline open finding back through the ledger item
 // source. A clean follow-up supplies no qualifying finding for another pass.
 func TestSiteThreeRoutesBackToFixLoop(t *testing.T) {
+	t.Parallel()
 	f := roastIn("calc.go:7", "Div by zero panics", "Should-fix")
 	ledger := NewLedger().Merge(SourceCodeRoast, 1, []Finding{f}).Render()
 	r := newTopRunRealStepBack(t)
 	r.verdictClean(topReport1)
 	var created []bd.Issue
-	rInvalidReads[r.world] = func(d wf.ObservationDesc) (json.RawMessage, bool) {
+	rInvalidReads.set(r.world, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		if argv, _ := json.Marshal(d.Args["argv"]); d.Adapter == "shell" && strings.Contains(string(argv), `"findings"`) {
 			raw, _ := json.Marshal(shell.Result{Stdout: ledger})
 			return raw, true
 		}
 		return nil, false
-	}
-	rInvalidFiles[r.world] = func(e wf.ExternalEffect) {
+	})
+	rInvalidFiles.set(r.world, func(e wf.ExternalEffect) {
 		if is, ok := keptCreatedIssue(e); ok {
 			created = append(created, is)
 			return
@@ -44,8 +45,8 @@ func TestSiteThreeRoutesBackToFixLoop(t *testing.T) {
 			_ = json.Unmarshal(raw, &is)
 			created = append(created, is)
 		}
-	}
-	t.Cleanup(func() { delete(rInvalidReads, r.world); delete(rInvalidFiles, r.world) })
+	})
+	t.Cleanup(func() { rInvalidReads.del(r.world); rInvalidFiles.del(r.world) })
 
 	r.verdictClean(topReport2)
 	steps := []wftest.Step{designDone(), codeDrained(), roastRound(Converged, 0, topReport1)}

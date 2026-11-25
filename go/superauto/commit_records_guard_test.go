@@ -95,6 +95,7 @@ func guardCommitRecordsPath(t *testing.T, skillsDir string, bindings []guardProm
 }
 
 func TestNoReachablePromptCommitsARecordsPath(t *testing.T) {
+	t.Parallel()
 	bindings := guardPromptBindings()
 	if len(bindings) == 0 {
 		t.Fatal("no prompt bindings found; the test matched nothing")
@@ -105,6 +106,7 @@ func TestNoReachablePromptCommitsARecordsPath(t *testing.T) {
 }
 
 func TestCommitRecordsGuardPlanted(t *testing.T) {
+	t.Parallel()
 	dir := guardPlant(t, map[string]string{
 		"x/a-prompt.md": "Append to [LEDGER] and commit it.\nCommit the spec [SPEC].\nRead [LEDGER]; commit the spec.\nThe base commit, then write [LEDGER].\n",
 	})

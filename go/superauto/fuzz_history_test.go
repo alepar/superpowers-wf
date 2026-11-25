@@ -93,6 +93,7 @@ func promotionStopSeed(t *testing.T) (func() *wftest.Sim, wftest.FuzzConfig) {
 // must pass PromoGated. Its four outputs use the current size contract; the
 // historical graph is retained, and the kept source outputs are untouched.
 func TestFuzzRung3PromotionStop(t *testing.T) {
+	t.Parallel()
 	factory, config := promotionStopSeed(t)
 	result := wftest.Fuzz(factory, config)
 	if result.Finding != nil {

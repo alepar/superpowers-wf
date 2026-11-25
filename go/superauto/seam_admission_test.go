@@ -16,6 +16,7 @@ import (
 )
 
 func TestFreshDesignBypassesKeyAbstractions(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, brainstorm, next string
 		run                    func(*testing.T, ...wftest.Step) *wftest.Trace
@@ -41,6 +42,7 @@ func TestFreshDesignBypassesKeyAbstractions(t *testing.T) {
 }
 
 func TestNewBriefOmitsStoredAbstractionDigests(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	description := strings.Join([]string{
 		"## Global Constraints",
@@ -93,6 +95,7 @@ func TestNewBriefOmitsStoredAbstractionDigests(t *testing.T) {
 // Cut the baseline traces before and after the old state's first offer, after
 // it selected its old edge, and after that edge settled.
 func TestAdoptRetiredKeyAbstractionsStates(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, legacy, next string
 		def                func() *wf.Def
@@ -162,6 +165,7 @@ func TestAdoptRetiredKeyAbstractionsStates(t *testing.T) {
 }
 
 func TestResumedTaskPrepareKeepsRecordedWriterAndFiltersDispatch(t *testing.T) {
+	t.Parallel()
 	const oldDescription = "Keep portable\n<!-- key-abstractions digest: begin -->\nobsolete root advice\n<!-- key-abstractions digest: end -->"
 	assets := taskPromptsRoot(t)
 	w := newGateWorld()
@@ -250,6 +254,7 @@ func TestResumedTaskPrepareKeepsRecordedWriterAndFiltersDispatch(t *testing.T) {
 }
 
 func TestTrackerAdmissionChecksDeclaredSeamClass(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, metadata, report string
 		want                   bool

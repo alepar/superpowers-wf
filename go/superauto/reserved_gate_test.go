@@ -12,6 +12,7 @@ import (
 )
 
 func TestReservedFinishGateDelivery(t *testing.T) {
+	t.Parallel()
 	assets := skillsRootDir(t)
 	for _, gate := range []string{"Menu", "ConfirmDiscard"} {
 		t.Run(gate, func(t *testing.T) {
@@ -34,6 +35,7 @@ func TestReservedFinishGateDelivery(t *testing.T) {
 }
 
 func TestReservedScopeGateDelivery(t *testing.T) {
+	t.Parallel()
 	factory := func() *wftest.Sim {
 		params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", "workdir": "/wt", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}
 		return wftest.New(designHarness(""), wftest.WithAssets(skillsRootFor(t)), wftest.WithParams(params), wftest.WithOptions(Options{}), wftest.WithWorld(flatScopeWorld(t, 81)))
@@ -49,6 +51,7 @@ func TestReservedScopeGateDelivery(t *testing.T) {
 // All four entry graphs must use the actual finish gates covered above. A new
 // Reserved gate needs an explicit executable delivery scenario, not an exemption.
 func TestEveryRegisteredReservedGateHasDeliveryScenario(t *testing.T) {
+	t.Parallel()
 	tested := map[string]wf.StateView{}
 	for _, state := range wf.Inspect(Finish().Def()).States {
 		if state.Reservation == "reserved" {
@@ -84,6 +87,7 @@ func TestEveryRegisteredReservedGateHasDeliveryScenario(t *testing.T) {
 }
 
 func TestReservedRequirementConflictGateDelivery(t *testing.T) {
+	t.Parallel()
 	const spec = "## Requirement baseline\n### Requirements\n- B1 · Scheduled exit\n- B3 · Restore terminal\n"
 	const canon = "R12 [design: B1] Scheduled exit in a permanent stall\n"
 	factory := func() *wftest.Sim {
@@ -129,6 +133,7 @@ func TestReservedRequirementConflictGateDelivery(t *testing.T) {
 }
 
 func TestReservedAmendCoverageGateDelivery(t *testing.T) {
+	t.Parallel()
 	factory := func() *wftest.Sim {
 		return redesignSim(t, coverageApprovalWorld(), planOut(t, BeadPlan{Items: []WorkItem{{Title: "t1"}}}), Options{})
 	}
@@ -139,6 +144,7 @@ func TestReservedAmendCoverageGateDelivery(t *testing.T) {
 }
 
 func TestReservedCursorRepairGateDelivery(t *testing.T) {
+	t.Parallel()
 	factory := func() *wftest.Sim {
 		params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", "workdir": "/wt", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}
 		return wftest.New(designHarness(""), wftest.WithAssets(skillsRootFor(t)), wftest.WithParams(params), wftest.WithOptions(Options{Autonomous: true}), wftest.WithWorld(cursorInconsistentWorld()))
@@ -166,6 +172,7 @@ func redesignState(t *testing.T, name string) wf.StateView {
 // script can deliver them: TestEveryRegisteredReservedGateHasDeliveryScenario
 // accepts exactly that, and this pins which gates they are.
 func TestLegacyHoldsAreUnreachableByDesign(t *testing.T) {
+	t.Parallel()
 	for def, names := range map[*wf.Def][]string{
 		Design().Def():   {"ScopeSizeHold", "ScopeBriefHold"},
 		Redesign().Def(): {"BeadsFiledHold", "AmendRoastSettledHold"},

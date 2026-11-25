@@ -288,6 +288,7 @@ func TestLedgerExitDecideLines(t *testing.T) {
 // or kept event after the latest confirmation settles an entry, and Bead
 // records the one that did.
 func TestLedgerExitSettlesOnlyAQualifyingBead(t *testing.T) {
+	t.Parallel()
 	f := roastIn("a.go:1", "c", "Should-fix")
 	first := codeEntryLedger(f).Attempt("code-roast", []string{f.ID})
 	seq1 := lastAttemptSeq(mustEntry(t, first, f.ID), "code-roast")
@@ -380,6 +381,7 @@ func TestLedgerExitFailedBeadLeavesNoKeptEvent(t *testing.T) {
 // route); the write itself is a temp file renamed into place, so a partial
 // write never leaves malformed JSON (spw-1b4.37).
 func TestEveryLedgerWriteIsEdgeChecked(t *testing.T) {
+	t.Parallel()
 	var defs []wf.DefView
 	var walk func(v wf.DefView)
 	walk = func(v wf.DefView) {
@@ -558,6 +560,7 @@ func TestKeptForeignLegacyBeadIsNotAdopted(t *testing.T) {
 // keptReconcileScript against a stub bd: an unsized or "null"-sized bead is
 // sized, a sized one is kept; every run prints the id.
 func TestKeptReconcileScript(t *testing.T) {
+	t.Parallel()
 	const size = `{"files":[],"criteria":1,"interfaces":[],"open_questions":["q"]}`
 	for _, tc := range []struct {
 		name, shown string
@@ -602,6 +605,7 @@ func TestKeptReconcileScript(t *testing.T) {
 // disposition, even after a later judging round left the finding out: the
 // entry stays open (or becomes a limitation), never fixed.
 func TestAnUnlandedFixBeadNeverSettlesItsEntry(t *testing.T) {
+	t.Parallel()
 	f := roastIn("a.go:1", "c", "Should-fix")
 	l := codeEntryLedger(f).Attempt("code-roast", []string{f.ID})
 	seq := lastAttemptSeq(mustEntry(t, l, f.ID), "code-roast")

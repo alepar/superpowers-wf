@@ -33,6 +33,7 @@ import (
 // line is ignored, so the lines counted here are the owners rejects (an open
 // item the record leaves out) and the owners warnings together.
 func TestAmendCheckReadsTheCanonicalOpenSetFromB3(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	check, err := filepath.Abs("../../skills/super-design/scripts/amend-check")
 	if err != nil {
@@ -121,6 +122,7 @@ func mustAbs(t *testing.T, p string) string {
 // set is authoritative (the Markdown ledger's rows stay closed) is
 // test-amend-check.sh's open-none and open-empty cases.
 func TestAmendOpenSetEmptyReplacesAndIsAuthoritative(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	if got := amendOpenFile(nil); got != amendOpenHeader {
 		t.Fatalf("empty set %q, want the header alone", got)

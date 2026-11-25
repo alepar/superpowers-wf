@@ -2,8 +2,14 @@
 # The fork's one test runner. Owns the ordered suite list: new suites are added
 # to SUITES here, and docs (AGENTS.md, COORDINATOR.md) never list suites.
 #
-# Runs every suite in order and stops at the first failure. Prints one line per
-# suite: `suite <name>: pass|SKIP|FAIL (<secs>s)`; exits non-zero on the first FAIL.
+# Runs every suite and reports them in order: the go suite (the long pole) starts at
+# once and the other suites run beside it, TEST_SUITE_JOBS (default 4) at a time, each
+# in a session of its own with its output buffered. Each suite's output and its line
+# `suite <name>: pass|SKIP|FAIL (<secs>s)` print in SUITES order as soon as it and every
+# suite before it are done, so the log reads as a serial run's would (its first line is
+# still the go suite's engine line). A red suite ends the gate as soon as it finishes:
+# every suite still running is signalled by its process group, the unfinished suites before
+# the red one print their output so far and `STOPPED`, and the exit is non-zero.
 # The gate never reports green over a suite it did not run:
 #   - NEEDS rows name a suite's host precondition and a probe of it (shasum, unzip,
 #     inspectable /proc). A suite whose probe fails is not run and FAILS, unless
@@ -57,6 +63,8 @@ SUITES=(
   'test-redesign-cycle-filing.sh|bash tests/super-design/test-redesign-cycle-filing.sh'
   'test-assemble-args.sh|bash tests/super-roast/test-assemble-args.sh'
   'super-auto/test-scripts.sh|bash tests/super-auto/test-scripts.sh'
+  'multi-source-correspondence.mjs|node tests/super-auto/multi-source-correspondence.mjs'
+  'cluster-state-fixtures.mjs|node tests/super-auto/cluster-state-fixtures.mjs'
   'test-contract-lint.sh|bash tests/super-auto/test-contract-lint.sh'
   'review-inputs-range-scope.sh|bash tests/super-auto/review-inputs-range-scope.sh'
   'review-continuity-e2e.sh|bash tests/super-auto/review-continuity-e2e.sh'
@@ -160,7 +168,7 @@ tolerated() {
     rest=${row#*|}
     probe=${rest%%|*}
     [ "${rest#*|}" = "$2" ] || continue
-    "$probe" || return 0
+    probe "$probe" || return 0
   done
   return 1
 }
@@ -196,58 +204,189 @@ verdict() {
   return 0
 }
 
+# needs_skip <suite>: prints the reason and returns 0 when a NEEDS probe of the suite fails.
+needs_skip() {
+  local need rest
+  for need in "${NEEDS[@]}"; do
+    [ "${need%%|*}" = "$1" ] || continue
+    rest=${need#*|}
+    if ! probe "${rest%%|*}"; then
+      printf '%s\n' "${rest#*|}"
+      return 0
+    fi
+  done
+  return 1
+}
+
+# start_suite <index>: runs SUITES[index] in the background, in a session of its own (so a
+# stop can signal everything it started), with its output in $dir/<index>.log; when it
+# exits, its exit code and wall seconds land in $dir/<index>.rc and $dir/<index>.secs.
+start_suite() {
+  local i=$1 cmd=${SUITES[$1]#*|}
+  (
+    start=$SECONDS
+    # The session leader records its own group before the suite runs, so a stop
+    # that comes at once still finds it.
+    setsid bash -c 'echo $$ >"$1"; exec bash -c "$2"' _ "$dir/$i.pgid" "$cmd" >"$dir/$i.log" 2>&1 &
+    wait $!
+    rc=$?
+    echo $((SECONDS - start)) >"$dir/$i.secs"
+    # Written aside and renamed, so a reader never sees an empty rc file.
+    echo "$rc" >"$dir/$i.rc.tmp" && mv -f "$dir/$i.rc.tmp" "$dir/$i.rc"
+  ) &
+}
+
+# stop_all: signals every suite still running, by its session's process group: TERM,
+# then KILL for a group still alive after a 10s grace (a condition poll, 50ms).
+stop_all() {
+  local f g groups=() deadline
+  for f in "$dir"/*.pgid; do
+    [ -e "$f" ] || continue
+    [ -e "${f%.pgid}.rc" ] && continue
+    g=$(cat "$f")
+    [ -n "$g" ] || continue
+    groups+=("$g")
+    kill -TERM -- "-$g" 2>/dev/null
+  done
+  deadline=$((SECONDS + 10))
+  for g in "${groups[@]}"; do
+    while kill -0 -- "-$g" 2>/dev/null && [ "$SECONDS" -lt "$deadline" ]; do sleep 0.05; done
+    kill -KILL -- "-$g" 2>/dev/null
+  done
+}
+
+# Probe results, taken once before any suite starts: a probe that scans /proc must not
+# see the suites' own short-lived processes (a zombie fails its readlink).
+declare -A PROBED=()
+probe() {
+  [ -n "${PROBED[$1]:-}" ] || { if "$1" 2>/dev/null; then PROBED[$1]=0; else PROBED[$1]=1; fi; }
+  return "${PROBED[$1]}"
+}
+
+# reap <index>: records the verdict of a finished suite: result[index] is pass or red, and
+# tol[index] its tolerated-check count.
+reap() {
+  local i=$1 name=${SUITES[$1]%%|*} rc t
+  reaped[$i]=1
+  [ "$name" = go ] || running=$((running - 1))
+  rc=$(cat "$dir/$i.rc")
+  tol[$i]=0
+  if [ "$rc" -eq 0 ]; then
+    result[$i]=pass
+  elif t=$(verdict "$name" "$rc" "$dir/$i.log"); then
+    result[$i]=pass
+    tol[$i]=$t
+  else
+    result[$i]=red
+    red=1
+  fi
+}
+
 main() {
   cd "$(git rev-parse --show-toplevel)" || exit 1
-  log=$(mktemp)
-  trap 'rm -f "$log"' EXIT
-
+  dir=$(mktemp -d)
+  trap 'stop_all; rm -rf "$dir"' EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  local jobs=${TEST_SUITE_JOBS:-4} n=${#SUITES[@]} i next=0 running=0 shown=0 red=0 stopped=0
+  [ "$jobs" -ge 1 ] 2>/dev/null || jobs=1
+  # Take every probe now, before any suite runs.
+  for row in "${NEEDS[@]}" "${TOLERATED[@]}"; do
+    rest=${row#*|}
+    probe "${rest%%|*}" || true
+  done
+  local -a state=() note=() reaped=() result=() tol=()
   passed=0
   skipped=0
   tolerated_n=0
-  for row in "${SUITES[@]}"; do
-    name=${row%%|*}
-    cmd=${row#*|}
 
-    start=$SECONDS
-    rc=0
-    note=""
-    skip=""
+  # Decide each suite before anything runs: forced failure, a NEEDS skip, or a run.
+  for ((i = 0; i < n; i++)); do
+    name=${SUITES[$i]%%|*}
     if [ "${TEST_SUITE_FORCE_FAIL:-}" = "$name" ]; then
-      rc=1
+      state[$i]=forced
+      red=1
+    elif reason=$(needs_skip "$name"); then
+      state[$i]=needs
+      note[$i]=$reason
+      [ "${TEST_SUITE_ALLOW_SKIP:-}" = 1 ] || red=1
     else
-      for need in "${NEEDS[@]}"; do
-        [ "${need%%|*}" = "$name" ] || continue
-        rest=${need#*|}
-        if ! "${rest%%|*}"; then
-          skip="${rest#*|}"
-          break
+      state[$i]=run
+    fi
+  done
+
+  while :; do
+    # Start: the go suite (the long pole) at once, the rest in a pool of $jobs beside it.
+    while [ "$red" = 0 ] && [ "$next" -lt "$n" ] && { [ "${state[$next]}" != run ] || [ "$running" -lt "$jobs" ] || [ "${SUITES[$next]%%|*}" = go ]; }; do
+      if [ "${state[$next]}" = run ]; then
+        start_suite "$next"
+        [ "${SUITES[$next]%%|*}" = go ] || running=$((running + 1))
+      fi
+      next=$((next + 1))
+    done
+    # A red suite anywhere ends the gate: signal what still runs and let it exit.
+    if [ "$red" = 1 ] && [ "$stopped" = 0 ]; then
+      stopped=1
+      stop_all
+      wait
+      # A suite that finished on its own before the stop keeps its verdict (pass, or a
+      # failure of its own); only one the stop signalled (exit 143 or 137) is STOPPED.
+      for ((i = 0; i < next; i++)); do
+        if [ "${state[$i]}" = run ] && [ -z "${reaped[$i]:-}" ] && [ -e "$dir/$i.rc" ]; then
+          case $(cat "$dir/$i.rc") in 143 | 137) ;; *) reap "$i" ;; esac
         fi
       done
-      if [ -n "$skip" ]; then
-        if [ "${TEST_SUITE_ALLOW_SKIP:-}" = 1 ]; then
-          echo "suite $name: SKIP ($skip; TEST_SUITE_ALLOW_SKIP=1)"
+    fi
+    # Report, in SUITES order, every suite whose turn has come.
+    while [ "$shown" -lt "$n" ]; do
+      i=$shown
+      name=${SUITES[$i]%%|*}
+      case ${state[$i]} in
+        forced)
+          echo "suite $name: FAIL (0s)"
+          exit 1
+          ;;
+        needs)
+          if [ "${TEST_SUITE_ALLOW_SKIP:-}" != 1 ]; then
+            echo "suite $name: FAIL (${note[$i]}; set TEST_SUITE_ALLOW_SKIP=1 to skip it and count the skip)"
+            exit 1
+          fi
+          echo "suite $name: SKIP (${note[$i]}; TEST_SUITE_ALLOW_SKIP=1)"
           skipped=$((skipped + 1))
-          continue
-        fi
-        echo "suite $name: FAIL ($skip; set TEST_SUITE_ALLOW_SKIP=1 to skip it and count the skip)"
-        exit 1
-      fi
-      bash -c "$cmd" 2>&1 | tee "$log"
-      rc=${PIPESTATUS[0]}
-      if [ "$rc" -ne 0 ] && n=$(verdict "$name" "$rc" "$log"); then
-        rc=0
-        note=", $n known-failing checks tolerated"
-        tolerated_n=$((tolerated_n + n))
-      fi
-    fi
-    secs=$((SECONDS - start))
-
-    if [ "$rc" -ne 0 ]; then
-      echo "suite $name: FAIL (${secs}s)"
-      exit 1
-    fi
-    echo "suite $name: pass (${secs}s$note)"
-    passed=$((passed + 1))
+          ;;
+        run)
+          if [ -z "${reaped[$i]:-}" ]; then
+            [ "$stopped" = 1 ] || break
+            # Not started, or signalled before it finished, because another suite failed.
+            [ -e "$dir/$i.log" ] && cat "$dir/$i.log"
+            echo "suite $name: STOPPED (another suite failed)"
+            shown=$((shown + 1))
+            continue
+          fi
+          cat "$dir/$i.log"
+          secs=$(cat "$dir/$i.secs")
+          if [ "${result[$i]}" = red ]; then
+            echo "suite $name: FAIL (${secs}s)"
+            exit 1
+          fi
+          extra=""
+          if [ "${tol[$i]}" -gt 0 ]; then
+            extra=", ${tol[$i]} known-failing checks tolerated"
+            tolerated_n=$((tolerated_n + tol[$i]))
+          fi
+          echo "suite $name: pass (${secs}s$extra)"
+          passed=$((passed + 1))
+          ;;
+      esac
+      shown=$((shown + 1))
+    done
+    [ "$shown" -lt "$n" ] || break
+    # Block until some running suite exits (an event, not a poll), then reap every suite
+    # that has finished, printed or not: its pool slot frees and its verdict is known.
+    wait -n 2>/dev/null || true
+    for ((i = 0; i < next; i++)); do
+      if [ "${state[$i]}" = run ] && [ -z "${reaped[$i]:-}" ] && [ -e "$dir/$i.rc" ]; then reap "$i"; fi
+    done
   done
 
   echo "test-suite: $passed suites passed, $skipped skipped, $tolerated_n known-failing checks tolerated"

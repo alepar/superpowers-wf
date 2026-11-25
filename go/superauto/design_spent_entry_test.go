@@ -20,6 +20,7 @@ import (
 // is when findings are parked. The promotion-ledgers read is answered from
 // the entries the run itself applied.
 func TestStandaloneDesignWithAGapEndsPartial(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		review  wftest.Step
 		outcome wf.Outcome

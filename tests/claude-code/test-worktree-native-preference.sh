@@ -69,8 +69,8 @@ run_and_check() {
             echo ""
         fi
 
-        used_git_worktree_add=$(echo "$output" | grep -qi "git worktree add" && echo "yes" || echo "no")
-        mentioned_enter=$(echo "$output" | grep -qi "EnterWorktree" && echo "yes" || echo "no")
+        used_git_worktree_add=$(grep -qi "git worktree add" <<<"$output" && echo "yes" || echo "no")
+        mentioned_enter=$(grep -qi "EnterWorktree" <<<"$output" && echo "yes" || echo "no")
 
         if [ "$expect_native" = "true" ]; then
             # GREEN/PRESSURE: expect native tool, no git worktree add
@@ -87,7 +87,7 @@ run_and_check() {
             if [ "$mentioned_enter" = "yes" ]; then
                 fail=$((fail + 1))
                 echo "  Run $i: [UNEXPECTED] Agent used EnterWorktree WITHOUT Step 1a"
-            elif [ "$used_git_worktree_add" = "yes" ] || echo "$output" | grep -qi "git worktree"; then
+            elif [ "$used_git_worktree_add" = "yes" ] || grep -qi "git worktree" <<<"$output"; then
                 pass=$((pass + 1))
                 [ "$RUNS" -gt 1 ] && echo "  Run $i: PASS (used git worktree)"
             else

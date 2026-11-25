@@ -77,6 +77,7 @@ func checkerFindingChanges(entry string, problems []string, known []checkerKnown
 }
 
 func TestCheckerKnownFindingsRatchet(t *testing.T) {
+	t.Parallel()
 	known := []checkerKnownFinding{{Entry: "entry", Kind: "liveness", Site: "child/Work", Issue: "spw-test"}}
 	for _, tc := range []struct {
 		name     string

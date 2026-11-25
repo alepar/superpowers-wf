@@ -16,6 +16,7 @@ type relocationProbeDone struct{}
 // it. An external Go test binary in an unrelated workspace cannot reproduce
 // the installed-binary failure from the golden run.
 func TestCheckerActualExecutableRelocation(t *testing.T) {
+	t.Parallel()
 	executable, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
@@ -56,6 +57,7 @@ func TestCheckerActualExecutableRelocation(t *testing.T) {
 }
 
 func TestRegisteredCheckerCLIParameters(t *testing.T) {
+	t.Parallel()
 	executable, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)

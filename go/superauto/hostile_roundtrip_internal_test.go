@@ -77,6 +77,7 @@ func hostileFold(s string) string { return strings.Join(strings.Fields(s), " ") 
 // ------------------------------------------------------------------ shell
 
 func TestHostileShellQuote(t *testing.T) {
+	t.Parallel()
 	printer := hostileArgvPrinter(t)
 	for _, in := range hostileInputs(false) {
 		t.Run(in.Name, func(t *testing.T) {
@@ -95,6 +96,7 @@ func TestHostileShellQuote(t *testing.T) {
 }
 
 func TestHostileRenderPackageCommand(t *testing.T) {
+	t.Parallel()
 	printer := hostileArgvPrinter(t)
 	for _, in := range hostileInputs(false) {
 		t.Run(in.Name, func(t *testing.T) {
@@ -119,6 +121,7 @@ func TestHostileRenderPackageCommand(t *testing.T) {
 
 // The hand-off script: the seat is data, never shell source.
 func TestHostileHandoffSeat(t *testing.T) {
+	t.Parallel()
 	script, err := filepath.Abs("../../skills/super-auto/scripts/handoff")
 	if err != nil {
 		t.Fatal(err)
@@ -146,6 +149,7 @@ func TestHostileHandoffSeat(t *testing.T) {
 // The key label must stay one CSV field (bd splits --label as CSV) and must
 // name its key ID alone: decoding it gives the key ID back.
 func TestHostileKeyLabel(t *testing.T) {
+	t.Parallel()
 	for _, in := range hostileInputs(false) {
 		t.Run(in.Name, func(t *testing.T) {
 			keyID := "bd/blocker/task-1/" + in.Value
@@ -169,6 +173,7 @@ func TestHostileKeyLabel(t *testing.T) {
 
 // keyLabelSH (the scripts' keylabel) agrees with keptKeyLabel.
 func TestHostileKeyLabelShell(t *testing.T) {
+	t.Parallel()
 	for _, in := range hostileInputs(false) {
 		t.Run(in.Name, func(t *testing.T) {
 			keyID := "bd/blocker/task-1/" + in.Value
@@ -187,6 +192,7 @@ func TestHostileKeyLabelShell(t *testing.T) {
 // ------------------------------------------------------------------ paths
 
 func TestHostileSlugPath(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	for _, in := range hostileInputs(false) {
 		t.Run(in.Name, func(t *testing.T) {
@@ -205,6 +211,7 @@ func TestHostileSlugPath(t *testing.T) {
 // scanFindingsLedger in its layout (as report-status reads it); each value
 // is decoded as JSON, which carries invalid UTF-8 as U+FFFD.
 func TestHostileFindingsLedgerScan(t *testing.T) {
+	t.Parallel()
 	for _, in := range hostileInputs(false) {
 		t.Run(in.Name, func(t *testing.T) {
 			v := in.Value
@@ -228,6 +235,7 @@ func TestHostileFindingsLedgerScan(t *testing.T) {
 
 // The SessionStart hook builds its JSON by hand (escape_for_json).
 func TestHostileSessionStartHookJSON(t *testing.T) {
+	t.Parallel()
 	hook, err := filepath.Abs("../../hooks/session-start")
 	if err != nil {
 		t.Fatal(err)
@@ -375,6 +383,7 @@ func hostileReport(in ReportInput) string {
 }
 
 func TestHostileReportMarkdown(t *testing.T) {
+	t.Parallel()
 	hostileMarkdownCases(t, false, map[string]func(string) string{
 		"gate-name": func(v string) string {
 			return hostileReport(ReportInput{Gates: []ReportGate{{Name: v, Result: "pass"}}})
@@ -399,6 +408,7 @@ func TestHostileReportMarkdown(t *testing.T) {
 
 // The suite gate's failure line goes into a table cell (sink.Row escapes it).
 func TestHostileSuiteGateCell(t *testing.T) {
+	t.Parallel()
 	hostileMarkdownCases(t, false, map[string]func(string) string{
 		"suite-tail": func(v string) string {
 			return hostileReport(ReportInput{Gates: []ReportGate{{Name: "suite", Result: suiteGateResult("fail", wf.RunResult{Stdout: "x\n" + v})}}})
@@ -418,6 +428,7 @@ func TestHostileSuiteGateCell(t *testing.T) {
 }
 
 func TestHostileRoastReportMarkdown(t *testing.T) {
+	t.Parallel()
 	h := RoastReportHeader{Mode: "code", Iteration: "1"}
 	f := func(loc, claim, ev string) RoastReportResult {
 		return RoastReportResult{Verdict: "Blocking", Confirmed: []ReportFinding{{Severity: "Blocking", Location: loc, Claim: claim, Evidence: ev}}}
@@ -440,6 +451,7 @@ func TestHostileRoastReportMarkdown(t *testing.T) {
 }
 
 func TestHostileFinalReviewMarkdown(t *testing.T) {
+	t.Parallel()
 	hostileMarkdownCases(t, false, map[string]func(string) string{
 		"check-name": func(v string) string {
 			return renderFinalReview(FinalReview{Ready: true, Checks: []ReviewCheck{{Name: v, Result: "pass"}}})
@@ -461,6 +473,7 @@ func hostileCoverageFields(line string) []string {
 }
 
 func TestHostileCoverageFindingLine(t *testing.T) {
+	t.Parallel()
 	hostileMarkdownCases(t, true, map[string]func(string) string{
 		"label": func(v string) string {
 			return renderCoverageFindingLines([]CoverageFinding{{Type: "GAP", Label: v, Evidence: "e", ProposedFix: "f"}})
@@ -491,6 +504,7 @@ func hostileStepBackFields(line string) []string {
 }
 
 func TestHostileStepBackRecord(t *testing.T) {
+	t.Parallel()
 	sb := func(member, rule, identity string) string {
 		return renderStepBack(StepBackResult{Decision: "local", Summary: "s", Pattern: "p",
 			Clusters: []StepBackCluster{{ID: "C1", Members: []string{"r1 [Blocking] a.go", member}, Rule: rule}},

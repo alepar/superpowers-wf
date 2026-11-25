@@ -49,11 +49,13 @@ else
     echo "go test: ${#pkgs[@]} affected package(s) (FULL=1 runs everything, long scenarios included)"
   fi
 fi
-# cmd/super and evals/tinycalc take 5-7 minutes alone in FULL mode and exceed go test's
-# 10m default package timeout when every package runs at once on a loaded host.
+# The timeout stays above go test's 10m default: a loaded host stretches the whole-run
+# packages. FULL mode names the two longest packages (superauto, cmd/super) first, so
+# go test, which starts packages in the order given, runs them at once under -p 2 and
+# the short ones fill in after.
 fail=0
 if [ "${FULL:-}" = 1 ]; then
-  go test -count=1 "${timeout_flag[@]}" -v ./... >"$out" 2>&1 || fail=1
+  go test -count=1 "${timeout_flag[@]}" -v ./superauto ./cmd/super ./... >"$out" 2>&1 || fail=1
 else
   # Volatile packages uncached, the rest cacheable; each only when selected.
   vol=() cached=()

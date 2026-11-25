@@ -8,6 +8,7 @@ import (
 )
 
 func TestNegativeFeasibilityGuidance(t *testing.T) {
+	t.Parallel()
 	for _, name := range []string{"amend-prompt.md", "decompose-prompt.md"} {
 		t.Run(name, func(t *testing.T) {
 			raw, err := os.ReadFile(filepath.Join("..", "..", "skills", "super-design", name))
@@ -43,6 +44,7 @@ func TestNegativeFeasibilityGuidance(t *testing.T) {
 }
 
 func TestTriageResolvesContradictedFeasibilityGate(t *testing.T) {
+	t.Parallel()
 	raw, err := os.ReadFile(filepath.Join("..", "..", "skills", "super-code", "triage-prompt.md"))
 	if err != nil {
 		t.Fatal(err)

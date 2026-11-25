@@ -31,6 +31,7 @@ func stubCases() []stubCase {
 var replacedStubs = map[string]bool{"super-code": true, "super-design": true}
 
 func TestStubsCompileAndLint(t *testing.T) {
+	t.Parallel()
 	for _, c := range stubCases() {
 		// A sub-definition replaced in place by its implementing task is no
 		// longer a stub and drops the "stub-" name prefix.
@@ -73,6 +74,7 @@ func checkOutcomes[V comparable](t *testing.T, name string, slice []V, reg func(
 }
 
 func TestOutcomeEnumsDeclaredOnce(t *testing.T) {
+	t.Parallel()
 	checkOutcomes(t, "roast", RoastVerdicts, roastOutcomes)
 	checkOutcomes(t, "redesign", RedesignOutcomes, redesignOutcomes)
 	checkOutcomes(t, "design", DesignOutcomes, designOutcomes)
@@ -107,6 +109,7 @@ func unmapped[I, R any](child wf.Child[I, R], mk func(s *wf.Sub[pSub, I, R], end
 }
 
 func TestParentCanMapEveryExit(t *testing.T) {
+	t.Parallel()
 	if ps := unmapped(Roast(), func(s *wf.Sub[pSub, RoastInput, RoastResult], end wf.State) []wf.ExitCase[pSub] {
 		return []wf.ExitCase[pSub]{
 			wf.OnExit[RoastConverged](s.To(end, "converged")),
@@ -165,6 +168,7 @@ func TestParentCanMapEveryExit(t *testing.T) {
 
 // A parent that forgets an exit is flagged: the check above can fail.
 func TestParentMissingExitIsFlagged(t *testing.T) {
+	t.Parallel()
 	ps := unmapped(Roast(), func(s *wf.Sub[pSub, RoastInput, RoastResult], end wf.State) []wf.ExitCase[pSub] {
 		return []wf.ExitCase[pSub]{wf.OnExit[RoastConverged](s.To(end, "converged"))}
 	})
@@ -291,6 +295,7 @@ func fill(v reflect.Value, n *int) {
 }
 
 func TestEveryWireTypeRoundTripsWithTags(t *testing.T) {
+	t.Parallel()
 	byName := map[string]reflect.Type{}
 	for _, ty := range wireTypes {
 		byName[ty.Name()] = ty
@@ -353,6 +358,7 @@ func TestEveryWireTypeRoundTripsWithTags(t *testing.T) {
 
 // The data-flow fields later beads bind placeholders to keep these exact names.
 func TestWireNamesOfDataFlowFields(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		v    any
 		keys []string
@@ -381,6 +387,7 @@ func TestWireNamesOfDataFlowFields(t *testing.T) {
 }
 
 func TestScriptsUseEngineAssets(t *testing.T) {
+	t.Parallel()
 	if slices.Contains(wf.Inspect(Definition()).Params, "skillsRoot") {
 		t.Errorf("asset root leaked into params %v", wf.Inspect(Definition()).Params)
 	}
@@ -395,6 +402,7 @@ func TestScriptsUseEngineAssets(t *testing.T) {
 }
 
 func TestRunSurfaceDeclared(t *testing.T) {
+	t.Parallel()
 	s := Surface()
 	if !slices.Equal(s.Terminals, stopSet) {
 		t.Errorf("Terminals %v, want stopSet %v", s.Terminals, stopSet)
@@ -427,6 +435,7 @@ func TestRunSurfaceDeclared(t *testing.T) {
 }
 
 func TestReviewExcludesRenderings(t *testing.T) {
+	t.Parallel()
 	want := []string{"docs/superpowers/runs/**", ".superpowers/**", "evidence/**"}
 	if !slices.Equal(ReviewExcludes, want) {
 		t.Fatalf("ReviewExcludes = %v, want %v", ReviewExcludes, want)
@@ -449,6 +458,7 @@ func TestReviewExcludesRenderings(t *testing.T) {
 }
 
 func TestReviewExcludeFlagsAndShell(t *testing.T) {
+	t.Parallel()
 	want := []string{"--exclude", "docs/superpowers/runs/**", "--exclude", ".superpowers/**", "--exclude", "evidence/**"}
 	if got := reviewExcludeFlags(); !slices.Equal(got, want) {
 		t.Errorf("reviewExcludeFlags() = %v, want %v", got, want)
@@ -460,6 +470,7 @@ func TestReviewExcludeFlagsAndShell(t *testing.T) {
 }
 
 func TestReviewExcluded(t *testing.T) {
+	t.Parallel()
 	for p, want := range map[string]bool{
 		"docs/superpowers/runs/x/run.md": true,
 		".superpowers/state/a.json":      true,
@@ -477,6 +488,7 @@ func TestReviewExcluded(t *testing.T) {
 }
 
 func TestReviewPathspecDropsRunArtifactsInGitDiff(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	git := func(args ...string) string {
 		t.Helper()
@@ -516,6 +528,7 @@ func TestReviewPathspecDropsRunArtifactsInGitDiff(t *testing.T) {
 // node and compares the shell rendering the JS dispatch binds to
 // [REVIEW_EXCLUDES] with reviewExcludeShell().
 func TestCoordinatorReviewExcludesInSync(t *testing.T) {
+	t.Parallel()
 	src, err := os.ReadFile("../../skills/super-code/coordinator.js")
 	if err != nil {
 		t.Fatal(err)
@@ -555,6 +568,7 @@ func TestCoordinatorReviewExcludesInSync(t *testing.T) {
 // {slug}-design.md in the integration worktree, never under the run's records
 // root (the e2e r3 design run reported it under docs/superpowers/runs/<slug>/).
 func TestSpecPathIsOutsideTheRunRecords(t *testing.T) {
+	t.Parallel()
 	if SpecPath != "docs/superpowers/specs/{slug}/{slug}-design.md" {
 		t.Fatalf("SpecPath = %q", SpecPath)
 	}

@@ -135,6 +135,7 @@ func round1Steps(r *topRun) []wftest.Step {
 // fix-loop-depth §2 in the code loop: a fix round proposes a plan, a fresh
 // reviewer cross-checks it, and each fix bead carries its planned change.
 func TestCodeFixBeadCarriesThePlannedChange(t *testing.T) {
+	t.Parallel()
 	r, _, f, g, _ := codePlanWorld(t, DepthQuick)
 	steps := append(round1Steps(r), codePlanned(f.ID, g.ID)...)
 	steps = append(steps, codeDrained(), roastRound(Converged, 0, topReport2))
@@ -177,6 +178,7 @@ func TestCodeFixBeadCarriesThePlannedChange(t *testing.T) {
 // the step-back prompt with the conflicts, forced, and a redesign there is
 // the cycle's (codeStepBackCycle rises once) and files no fix bead.
 func TestCodeCrossCheckConflictIsAnEarlyStepBack(t *testing.T) {
+	t.Parallel()
 	r, _, f, g, h := codePlanWorld(t, DepthStandard)
 	redesign := StepBackResult{Decision: "redesign", Triggers: []string{"shared-cause"}, Summary: "one decision", Pattern: "the guard and the rollback", Clusters: []StepBackCluster{},
 		Redesign: &StepBackRedesign{Changes: "the guard", To: "one owner", Dissolves: []string{}, Remains: []string{}, Scope: "inside", Recommendation: "one owner"}}
@@ -228,6 +230,7 @@ func TestCodeCrossCheckConflictIsAnEarlyStepBack(t *testing.T) {
 // no bead, its finding stays open (no escalation) for the next round, and the
 // spent schedule parks it at the end.
 func TestCodeFirstConflictIsSetAside(t *testing.T) {
+	t.Parallel()
 	r, ledger, f, g, h := codePlanWorld(t, DepthQuick)
 	codeRoundsNeverConverge(r, 2, roastFinding("Blocking", "a.go:1"), roastFinding("Blocking", "a.go:2"))
 	r.setRoast(topReport2, roastResult("Blocking", nil, roastFinding("Blocking", "a.go:2")))
@@ -270,6 +273,7 @@ func TestCodeFirstConflictIsSetAside(t *testing.T) {
 // and the conflict is set aside; round 2 refuses the same fix again and its
 // finding is escalated "conflicts with <entry>: <reason>".
 func TestCodeRepeatedConflictAfterAStepBackIsAnImpasse(t *testing.T) {
+	t.Parallel()
 	r, ledger, f, g, h := codePlanWorld(t, DepthStandard)
 	codeRoundsNeverConverge(r, 2, roastFinding("Blocking", "a.go:1"), roastFinding("Blocking", "a.go:2"))
 	conflict := wftest.SubmitAt("CodeFixCrossCheck", crossCheckOut{Conflicts: []planConflict{{Fix: f.ID, Reopens: h.ID, Reason: "it removes the guard h's fix added"}}})
@@ -294,6 +298,7 @@ func TestCodeRepeatedConflictAfterAStepBackIsAnImpasse(t *testing.T) {
 // A plan that cannot be proposed files the round's items unplanned, with a
 // degraded note; the run goes on.
 func TestCodePlanUnavailableFilesTheItemsUnplanned(t *testing.T) {
+	t.Parallel()
 	type CodeFixPropose struct{} // the top state's marker name
 	r, _, _, _, _ := codePlanWorld(t, DepthQuick)
 	steps := append(round1Steps(r), wftest.Fail[CodeFixPropose, fixPlan](nil, wf.FailBlocked, "the planner cannot read the work items"),
@@ -325,6 +330,7 @@ func TestCodePlanUnavailableFilesTheItemsUnplanned(t *testing.T) {
 // bead must carry the entry's severity, not the row's: it was titled
 // "fix-code-1: [FYI] go.mod:1" at Blocking severity.
 func TestFixBeadTitleCarriesTheLedgerEntrysSeverity(t *testing.T) {
+	t.Parallel()
 	rf := roastFinding("FYI", "go.mod:1")
 	f := roastIn("go.mod:1", "no runnable command", "Blocking")
 	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{f})
@@ -360,6 +366,7 @@ func TestFixBeadTitleCarriesTheLedgerEntrysSeverity(t *testing.T) {
 // leave every later plan unbound. Round 2's plan and cross-check apply: the
 // conflicting fix files no bead and the other bead carries its change.
 func TestCodePlanAfterAFailedProposalStillBinds(t *testing.T) {
+	t.Parallel()
 	type CodeFixPropose struct{}
 	r, ledger, f, g, h := codePlanWorld(t, DepthQuick)
 	codeRoundsNeverConverge(r, 2, roastFinding("Blocking", "a.go:1"), roastFinding("Blocking", "a.go:2"))
@@ -383,6 +390,7 @@ func TestCodePlanAfterAFailedProposalStillBinds(t *testing.T) {
 // 5b review round 1, finding 3: a plan whose cross-check was unavailable is
 // filed saying so, never "cross-checked".
 func TestCodeUncheckedPlanSaysSo(t *testing.T) {
+	t.Parallel()
 	type CodeFixCrossCheck struct{}
 	r, _, f, g, _ := codePlanWorld(t, DepthQuick)
 	steps := append(round1Steps(r), wftest.SubmitAt("CodeFixPropose", planOf(f.ID, g.ID)),
@@ -407,6 +415,7 @@ func TestCodeUncheckedPlanSaysSo(t *testing.T) {
 // refusal in two consecutive rounds after a step-back has run. Anything else
 // is set aside for the round: the fix is not filed, the finding stays open.
 func TestImpasseSplit(t *testing.T) {
+	t.Parallel()
 	a := planConflict{Fix: "f", Reopens: "h", Reason: "r1"}
 	b := planConflict{Fix: "g", Reopens: "h", Reason: "r2"}
 	for _, c := range []struct {
@@ -441,6 +450,7 @@ func TestImpasseSplit(t *testing.T) {
 // report row whose claim has no ledger identity cannot file a fix or write
 // the old impasse ledger over newer state.
 func TestUnlinkedRoundAfterASetAsideConflictWritesNoStaleLedger(t *testing.T) {
+	t.Parallel()
 	r, ledger, f, g, h := codePlanWorld(t, DepthStandard)
 	codeRoundsNeverConverge(r, 2, roastFinding("Blocking", "a.go:1"), roastFinding("Blocking", "a.go:2"))
 	r.setRoast(topReport2, roastResult("Blocking", nil, roastFinding("Blocking", "z.go:5"))) // no ledger entry holds it
@@ -468,6 +478,7 @@ func TestUnlinkedRoundAfterASetAsideConflictWritesNoStaleLedger(t *testing.T) {
 // key, the adapter's done check and FixWire all go by title). Each bead
 // carries its entry's identity.
 func TestTwoEntriesAtOneLocationGetDistinctFixBeads(t *testing.T) {
+	t.Parallel()
 	a := roastIn("go.mod:1", "no runnable command", "Blocking")
 	b := roastIn("go.mod:1", "the module path is wrong", "Blocking")
 	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{a, b})
@@ -510,6 +521,7 @@ func TestTwoEntriesAtOneLocationGetDistinctFixBeads(t *testing.T) {
 // forced step-back answered local is the cycle's step-back, so round 5's
 // repeat of round 4's refusal is an impasse.
 func TestCodeForcedLocalStepBackMakesARepeatAnImpasse(t *testing.T) {
+	t.Parallel()
 	r, ledger, f, g, h := codePlanWorld(t, DepthStandard)
 	codeRoundsNeverConverge(r, 5, roastFinding("Blocking", "a.go:1"), roastFinding("Blocking", "a.go:2"))
 	cc := func(c []planConflict) wftest.Step {
@@ -547,6 +559,7 @@ func TestCodeForcedLocalStepBackMakesARepeatAnImpasse(t *testing.T) {
 // step-back answers local, round 2 is clean, round 3 sets a refusal aside,
 // and round 4 (cycle 2) repeats it: an impasse, not a new step-back.
 func TestCodeRepeatIsAnImpasseBeforeANewCyclesStepBack(t *testing.T) {
+	t.Parallel()
 	r, ledger, f, g, h := codePlanWorld(t, DepthDeep)
 	codeRoundsNeverConverge(r, 4, roastFinding("Blocking", "a.go:1"), roastFinding("Blocking", "a.go:2"))
 	cc := func(repeats bool) wftest.Step {
@@ -580,6 +593,7 @@ func TestCodeRepeatIsAnImpasseBeforeANewCyclesStepBack(t *testing.T) {
 // take the cycle's step-back: round 5's repeat of round 4's refusal is set
 // aside, not escalated.
 func TestCodeForcedRoundWithoutAValidStepBackSpendsNothing(t *testing.T) {
+	t.Parallel()
 	type StepBackAgent struct{}
 	r, ledger, f, g, h := codePlanWorld(t, DepthStandard)
 	codeRoundsNeverConverge(r, 5, roastFinding("Blocking", "a.go:1"), roastFinding("Blocking", "a.go:2"))
@@ -623,6 +637,7 @@ func TestCodeForcedRoundWithoutAValidStepBackSpendsNothing(t *testing.T) {
 // carry that cause on f's item, so the proposer plans around it instead of
 // planning the fix that could not be built again.
 func TestCodeWorkItemsCarryANotLandedCause(t *testing.T) {
+	t.Parallel()
 	r, _, f, g, _ := codePlanWorld(t, DepthQuick)
 	cause := "task F0: stage Implement blocked: tcell's Show cannot be cancelled; needs an interruptible transport"
 	wftest.Set(r.world, bd.ListByLabel("sp:E1"), []bd.Issue{

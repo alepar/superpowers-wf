@@ -26,23 +26,28 @@ type repeatVerificationResult func() FixVerificationResult
 func (r repeatVerificationResult) MarshalJSON() ([]byte, error) { return json.Marshal(r()) }
 
 func TestRepeatRoastVerifiesLandedBlockingInBlockedBatch(t *testing.T) {
+	t.Parallel()
 	testRepeatRoastFixBatch(t, true, false, 0, true)
 }
 
 func TestRepeatRoastKeepsFailedBlockingVerificationAcrossCleanRoast(t *testing.T) {
+	t.Parallel()
 	testRepeatRoastFixBatch(t, false, false, 0, true)
 }
 
 func TestRepeatRoastKeepsLandedBlockingThroughRelaunch(t *testing.T) {
+	t.Parallel()
 	testRepeatRoastFixBatch(t, true, true, 0, true)
 }
 
 func TestRepeatRoastVerifiesLandedBlockingBeforeCollectionExit(t *testing.T) {
+	t.Parallel()
 	t.Run("retained gap", func(t *testing.T) { testRepeatRoastFixBatch(t, false, false, int(CollectGaps), true) })
 	t.Run("hard stop", func(t *testing.T) { testRepeatRoastFixBatch(t, false, false, int(CollectBadInput), true) })
 }
 
 func TestRepeatRoastDoesNotSettleUnreviewedShouldFix(t *testing.T) {
+	t.Parallel()
 	testRepeatRoastFixBatch(t, false, false, 0, false)
 }
 
@@ -204,6 +209,7 @@ func testRepeatRoastFixBatch(t *testing.T, blocked, relaunch bool, collectionExi
 }
 
 func TestCodeRoundTwoRequiresAcceptedFixAndCollection(t *testing.T) {
+	t.Parallel()
 	for _, scenario := range []string{"verification only", "collection gap"} {
 		t.Run(scenario, func(t *testing.T) {
 			r := newTopRun(t)
@@ -233,6 +239,7 @@ func TestCodeRoundTwoRequiresAcceptedFixAndCollection(t *testing.T) {
 }
 
 func TestCodeNextCycleUsesHeadTheFirstRoastReviewed(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	firstHead, advancedHead := strings.Repeat("a", 40), strings.Repeat("b", 40)
 	wftest.Set(r.world, git.Head(topWT), firstHead)
@@ -258,6 +265,7 @@ func TestCodeNextCycleUsesHeadTheFirstRoastReviewed(t *testing.T) {
 }
 
 func TestRepeatRoundWithoutRosterCannotUseGenericFixRoute(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	baseline := roastFinding("Blocking", "baseline.go:10")
 	f := roastIn(baseline.Location, baseline.Claim, baseline.Severity)
@@ -286,6 +294,7 @@ func TestRepeatRoundWithoutRosterCannotUseGenericFixRoute(t *testing.T) {
 }
 
 func TestMixedRepeatRoundExcludesAlreadyAttemptedBlocking(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	baseline := roastFinding("Blocking", "baseline.go:10")
 	earlier := roastFinding("Blocking", "earlier.go:20")

@@ -16,6 +16,7 @@ import (
 )
 
 func TestDesignFixLedger(t *testing.T) {
+	t.Parallel()
 	a, b, c, d := roastIn("§ Goal", "a", "Should-fix"), roastIn("§ Data", "b", "Blocking"), roastIn("§ API", "c", "Should-fix"), roastIn("§ Ops", "d", "Should-fix")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{a, b, c, d})
 	out := designFixLedger(l, fixOut{
@@ -104,6 +105,7 @@ func designLedgerWorldWith(t *testing.T, l *Ledger, onRead func(*Ledger), also f
 // Site 1: a claim settles to applied only after the next design roast round
 // leaves it unconfirmed; the run goes on to the graph pass and ready.
 func TestDesignSiteOneSettlesAClaim(t *testing.T) {
+	t.Parallel()
 	f := roastIn("§ Goal", "the goal omits rollback", "Should-fix")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
 	marked := false
@@ -153,6 +155,7 @@ func TestDesignSiteOneSettlesAClaim(t *testing.T) {
 // no one asked, in an attended run too (fix-loop-depth §5, user ruling
 // 2026-11-18), and the design still reaches ready.
 func TestDesignSiteOneKeepsAndFilesAtTheBudget(t *testing.T) {
+	t.Parallel()
 	for _, o := range []Options{{Autonomous: true}, {}} {
 		siteOneAtTheBudget(t, o)
 	}
@@ -237,6 +240,7 @@ func siteOneAtTheBudget(t *testing.T, o Options) {
 // Fix that amends the decision and claims both findings is accepted and
 // re-roasted.
 func TestDesignFixDecisionChangeIsCompletable(t *testing.T) {
+	t.Parallel()
 	skills, _ := promptLintFiles(t)
 	raw, err := os.ReadFile(filepath.Join(skills, "super-design", "design-fix-prompt.md"))
 	if err != nil {

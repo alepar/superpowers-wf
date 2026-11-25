@@ -134,6 +134,68 @@ type TB interface {
 	Fatal(args ...any)
 }
 
+// IsolateProcess is Isolate for a whole test binary, called from TestMain: it
+// makes a root under the system temp dir, applies the scrub and the pins with
+// os.Setenv, puts the failing gh shim first on PATH and runs Setup. It keeps the
+// caller's Go build and module caches (read before HOME moves), so a binary the
+// tests build afterwards neither rebuilds the standard library nor downloads
+// modules. Tests of that binary then need no per-test t.Setenv and may run in
+// parallel. The caller removes the returned root with RemoveRoot.
+func IsolateProcess() (string, error) {
+	root, err := isolateProcess()
+	if err != nil && root != "" {
+		// A failed isolation leaves nothing behind for the caller to remove.
+		RemoveRoot(root)
+		return "", err
+	}
+	return root, err
+}
+
+func isolateProcess() (string, error) {
+	var caches []string
+	if out, err := exec.Command("go", "env", "GOCACHE", "GOMODCACHE").Output(); err == nil {
+		if v := strings.Fields(string(out)); len(v) == 2 {
+			caches = []string{"GOCACHE=" + v[0], "GOMODCACHE=" + v[1]}
+		}
+	}
+	root, err := os.MkdirTemp("", "evalenv-")
+	if err != nil {
+		return "", err
+	}
+	for _, k := range Scrubbed {
+		os.Unsetenv(k)
+	}
+	for _, kv := range Pinned(root) {
+		k, v, _ := strings.Cut(kv, "=")
+		os.Setenv(k, v)
+	}
+	shim := filepath.Join(root, "shim")
+	if err := os.MkdirAll(shim, 0o755); err != nil {
+		return root, err
+	}
+	if err := os.WriteFile(filepath.Join(shim, "gh"), []byte("#!/bin/sh\nexit 1\n"), 0o755); err != nil {
+		return root, err
+	}
+	os.Setenv("PATH", shim+string(os.PathListSeparator)+os.Getenv("PATH"))
+	for _, kv := range caches {
+		k, v, _ := strings.Cut(kv, "=")
+		os.Setenv(k, v)
+	}
+	return root, Setup(root)
+}
+
+// RemoveRoot removes an IsolateProcess root, first making every directory in it
+// writable (a Go module cache under it is read-only).
+func RemoveRoot(root string) error {
+	_ = filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
+		if err == nil && d.IsDir() {
+			os.Chmod(p, 0o755)
+		}
+		return nil
+	})
+	return os.RemoveAll(root)
+}
+
 // Isolate is the one per-test entry point for a test that execs git, bd or gh:
 // it makes a root under t.TempDir(), applies the scrub and the pins (restored
 // when the test ends), puts a gh that always fails first on PATH so nothing

@@ -85,6 +85,7 @@ func fakeBD(t *testing.T, text string, code int) (bin, release string) {
 // be created (a permission or path failure, though it names a lock) stop at
 // once with the install remedy, with no backoff.
 func TestTrackerReadyClassesTheRealBDErrors(t *testing.T) {
+	t.Parallel()
 	t.Run("lock held", func(t *testing.T) {
 		bin, release := fakeBD(t, "Error: failed to open database: database is locked", 1)
 		d := trackerDef()

@@ -24,6 +24,7 @@ func linkedSuiteRepo(t *testing.T) (*scriptRepo, *scriptRepo) {
 // finish runs, and the measurement says pass only when the new tree is clean.
 // An engine HEAD change with an unchanged client tip never skips.
 func TestSuiteIdentityRejectsChangedInputs(t *testing.T) {
+	t.Parallel()
 	for _, kind := range []string{"engine-commit", "client-commit", "engine-unstaged", "engine-staged", "engine-untracked", "client-unstaged", "client-staged", "client-untracked", "retarget", "missing-link"} {
 		t.Run(kind, func(t *testing.T) {
 			c, e := linkedSuiteRepo(t)
@@ -85,6 +86,7 @@ func TestSuiteIdentityRejectsChangedInputs(t *testing.T) {
 }
 
 func TestSuiteIdentityMeasurementOutcomes(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, cmd, status string
 		exit              int
@@ -121,6 +123,7 @@ func TestSuiteIdentityMeasurementOutcomes(t *testing.T) {
 // The identity is the actual link target on every observation, before and after
 // the command, and a skip needs the same pair.
 func TestSuiteIdentityResolvesActualTargetBeforeAndAfter(t *testing.T) {
+	t.Parallel()
 	c, e := linkedSuiteRepo(t)
 	target := filepath.Join(e.dir, "api")
 	if err := os.MkdirAll(target, 0755); err != nil {
@@ -157,6 +160,7 @@ func TestSuiteIdentityResolvesActualTargetBeforeAndAfter(t *testing.T) {
 // The run records root is outside the checkout: nothing is excluded from the
 // tree's cleanliness, and the records root never makes the tree dirty.
 func TestSuiteIdentityRecordsRootIsOutsideTheTree(t *testing.T) {
+	t.Parallel()
 	c, _ := linkedSuiteRepo(t)
 	if code, _ := c.suite(sweepFlags, "true"); code != 0 {
 		t.Fatal(code)

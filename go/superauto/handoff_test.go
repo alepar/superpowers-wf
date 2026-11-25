@@ -49,6 +49,7 @@ func noLanding(t *testing.T, w *wftest.World) {
 
 // The finish-menu plan's acceptance, on the finish sub-definition.
 func TestFinishHandsOffToARecordedCoordinator(t *testing.T) {
+	t.Parallel()
 	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
 	params[CoordinatorParam], params[HandoffParam] = "seatC", "deliver --to {coordinator}"
@@ -89,6 +90,7 @@ func runFieldLines(w *wftest.World, name string) []string {
 // coordinator params (no such param in its journal) gets the legacy line and
 // the menu, and its launch never binds the params (the H3 replays).
 func TestFinishWritesTheCoordinatorLine(t *testing.T) {
+	t.Parallel()
 	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
 	params[CoordinatorParam], params[HandoffParam], params[CoordinatorSourceParam] = "seatC", "deliver", "handoff from seatC"
@@ -114,6 +116,7 @@ func TestFinishWritesTheCoordinatorLine(t *testing.T) {
 
 // A not-ready run is still sent, its status line carrying what is outstanding.
 func TestFinishHandOffCarriesTheOutstandingStatus(t *testing.T) {
+	t.Parallel()
 	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
 	params[CoordinatorParam], params[HandoffParam] = "seatC", "deliver"
@@ -135,6 +138,7 @@ func TestFinishHandOffCarriesTheOutstandingStatus(t *testing.T) {
 // runs. "exit 2" is the review's case: a not-ready status at FinishReady, then
 // exit 2 when HandOffCheck reads it again.
 func TestFinishHandOffNeedsAStatusLine(t *testing.T) {
+	t.Parallel()
 	for name, res := range map[string]shell.Result{
 		"exit 2":         {Exit: 2, Stderr: "report-status: run.md unreadable\n"},
 		"no status line": {Stdout: "\n"},
@@ -180,6 +184,7 @@ func TestFinishHandOffNeedsAStatusLine(t *testing.T) {
 // A failed delivery shows the menu and names the failure; it never falls
 // through to a merge or a PR on its own.
 func TestFinishFailedHandOffShowsTheMenu(t *testing.T) {
+	t.Parallel()
 	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
 	params[CoordinatorParam], params[HandoffParam] = "seatC", "deliver"
@@ -197,6 +202,7 @@ func TestFinishFailedHandOffShowsTheMenu(t *testing.T) {
 }
 
 func TestFinishRepeatedHandoffRefusalStops(t *testing.T) {
+	t.Parallel()
 	assets := skillsRootDir(t)
 	params := finishParams(t)
 	params[CoordinatorParam], params[HandoffParam] = "seatC", "deliver"
@@ -215,6 +221,7 @@ func TestFinishRepeatedHandoffRefusalStops(t *testing.T) {
 // With no coordinator the menu shows its four options, coordinator first;
 // option 1 then keeps the branch and says how to record a coordinator.
 func TestFinishWithoutACoordinatorShowsTheMenu(t *testing.T) {
+	t.Parallel()
 	if !slices.Equal(MenuAnswers, []MenuAnswer{MenuCoordinator, MenuPR, MenuMerge, MenuDiscard}) {
 		t.Errorf("menu answers %v", MenuAnswers)
 	}
@@ -243,6 +250,7 @@ func TestFinishWithoutACoordinatorShowsTheMenu(t *testing.T) {
 // as anything but the seat. The message is the command's stdin, and the
 // command's exit is the delivery's.
 func TestHandoffScriptPassesTheSeatAsData(t *testing.T) {
+	t.Parallel()
 	script, err := filepath.Abs("../../skills/super-auto/scripts/handoff")
 	if err != nil {
 		t.Fatal(err)
@@ -332,6 +340,7 @@ func TestCoordinatorIsGivenOrNone(t *testing.T) {
 }
 
 func TestFinishRefusesHandoffWhenBranchOmitsReportedHead(t *testing.T) {
+	t.Parallel()
 	assets := skillsRootDir(t)
 	params := finishParams(t)
 	params[CoordinatorParam], params[HandoffParam] = "seatC", "deliver"
@@ -351,6 +360,7 @@ func TestFinishRefusesHandoffWhenBranchOmitsReportedHead(t *testing.T) {
 }
 
 func TestFinishRefusesHumanLandingAtWrongTip(t *testing.T) {
+	t.Parallel()
 	for _, choice := range []string{"merge", "pr"} {
 		t.Run(choice, func(t *testing.T) {
 			assets := skillsRootDir(t)
@@ -366,6 +376,7 @@ func TestFinishRefusesHumanLandingAtWrongTip(t *testing.T) {
 }
 
 func TestFinishRefusesHandoffWhenBranchAdvanced(t *testing.T) {
+	t.Parallel()
 	assets := skillsRootDir(t)
 	params := finishParams(t)
 	params[CoordinatorParam], params[HandoffParam] = "seatC", "deliver"
@@ -379,6 +390,7 @@ func TestFinishRefusesHandoffWhenBranchAdvanced(t *testing.T) {
 }
 
 func TestHandoffChecksTheBranchAtDelivery(t *testing.T) {
+	t.Parallel()
 	repo := gitRepo(t, "main")
 	tip := gitT(t, repo, "rev-parse", "HEAD")
 	gitT(t, repo, "branch", "super-auto/demo", tip)

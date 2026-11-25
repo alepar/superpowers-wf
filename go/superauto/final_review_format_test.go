@@ -13,6 +13,7 @@ import (
 // reader (report-verdict --complete, which report-status --collect runs on
 // the archive) accepts it, for a clean review and for one with findings.
 func TestRenderedFinalReviewIsCollectable(t *testing.T) {
+	t.Parallel()
 	if _, err := exec.LookPath("node"); err != nil {
 		t.Skip("node is not installed; report-verdict --complete needs it")
 	}

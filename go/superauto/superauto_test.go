@@ -40,6 +40,7 @@ func walkDefs(v wf.DefView, fn func(wf.DefView)) {
 }
 
 func TestDefinitionLintsAndRenders(t *testing.T) {
+	t.Parallel()
 	d := Definition()
 	if d.Name() != "superauto" {
 		t.Fatalf("def name %q, want superauto", d.Name())
@@ -59,6 +60,7 @@ func TestDefinitionLintsAndRenders(t *testing.T) {
 }
 
 func TestLaneAStatesMapped(t *testing.T) {
+	t.Parallel()
 	want := []string{"P0", "P1", "P2", "P3", "P4", "P5", "P6", "P6a", "S1", "S2", "S2a", "S3", "S4",
 		"S5.0", "S5.1", "S5.2", "S5.3", "S5.4", "S5.5", "S5.D", "S5.R", "S5.G", "S6", "S6a", "S7", "S8"}
 	var got []string
@@ -87,6 +89,7 @@ func TestLaneAStatesMapped(t *testing.T) {
 }
 
 func TestNoStubReachable(t *testing.T) {
+	t.Parallel()
 	v := topView(t)
 	walkDefs(v, func(dv wf.DefView) {
 		if strings.HasPrefix(dv.Name, "stub-") {
@@ -124,6 +127,7 @@ var statePhase = map[string]Phase{
 }
 
 func TestPhaseBoundariesWriteRunMD(t *testing.T) {
+	t.Parallel()
 	v := topView(t)
 	boundaries := 0
 	for _, s := range v.States {
@@ -171,6 +175,7 @@ func TestPhaseBoundariesWriteRunMD(t *testing.T) {
 }
 
 func TestRunOptionsTyped(t *testing.T) {
+	t.Parallel()
 	v := topView(t)
 	want := []string{"RequireObligation bool", "Autonomous bool", "PlanOneShot bool", "SkipPlanRoast bool", "SkipCodeRoast bool"}
 	if !slices.Equal(v.Options, want) {
@@ -202,6 +207,7 @@ func TestRunOptionsTyped(t *testing.T) {
 }
 
 func TestSkipCodeRoastRoutesAround(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	tr := r.run(t, Options{Autonomous: true, SkipCodeRoast: true}, designDone(), codeDrained())
 	route := tr.Route()
@@ -222,6 +228,7 @@ func TestSkipCodeRoastRoutesAround(t *testing.T) {
 }
 
 func TestNoSkipCodeRoastRunsTheRoast(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	tr := r.run(t, Options{Autonomous: true}, designDone(), codeDrained())
 	if !slices.Contains(tr.Route(), "super-roast/fakeRoastRound") {
@@ -253,6 +260,7 @@ func TestNoSkipCodeRoastRunsTheRoast(t *testing.T) {
 }
 
 func TestRoastCodeIsPRSub(t *testing.T) {
+	t.Parallel()
 	v := topView(t)
 	rc := topState(t, "RoastCode")
 	if rc.Kind != "sub" || rc.Child != "super-roast" {
@@ -307,6 +315,7 @@ func findDef(t *testing.T, v wf.DefView, name string) wf.DefView {
 }
 
 func TestPolicyAnswersNonReserved(t *testing.T) {
+	t.Parallel()
 	v := topView(t)
 	if len(v.Policy) == 0 {
 		t.Fatal("no policy rules on the top level")
@@ -343,6 +352,7 @@ func TestPolicyAnswersNonReserved(t *testing.T) {
 }
 
 func TestStopSetClosed(t *testing.T) {
+	t.Parallel()
 	var terms []string
 	for _, s := range topView(t).States {
 		if s.Kind == "terminal" {
@@ -378,6 +388,7 @@ func hasEffect(s wf.StateView, prefix string) bool {
 }
 
 func TestPreflightUsesAdapters(t *testing.T) {
+	t.Parallel()
 	for name, prefix := range map[string]string{
 		"PreflightTracker": "bd.", "SkillVersion": "gh.", "ResumeDiscovery": "git.", "Workspace": "git.",
 	} {
@@ -424,6 +435,7 @@ func TestPreflightUsesAdapters(t *testing.T) {
 // ResumeDiscovery has one successor entry edge per entry (design,
 // roast-design, code, finish), each writing the predecessor line.
 func TestResumeEdgePerSuccessorEntry(t *testing.T) {
+	t.Parallel()
 	r := topState(t, "ResumeDiscovery")
 	n := 0
 	for _, e := range r.Edges {
@@ -444,6 +456,7 @@ func TestResumeEdgePerSuccessorEntry(t *testing.T) {
 }
 
 func TestFixLoopCountersAndMarkers(t *testing.T) {
+	t.Parallel()
 	v := topView(t)
 	into := topState(t, "CodeLanded")
 	if !hasEffect(into, "inc roastCodeRound") {
@@ -529,6 +542,7 @@ func agentStates(t *testing.T) map[string]wf.StateView {
 }
 
 func TestEveryAgentStateHasModelHint(t *testing.T) {
+	t.Parallel()
 	agents := agentStates(t)
 	for q, s := range agents {
 		want, ok := sixEightModels[q]
@@ -552,6 +566,7 @@ func TestEveryAgentStateHasModelHint(t *testing.T) {
 }
 
 func TestInlinePromptsOnlyOnAllowList(t *testing.T) {
+	t.Parallel()
 	agents := agentStates(t)
 	for q, s := range agents {
 		// A file reference is one path (PromptFile) or "one of a | b" (PromptFor);
@@ -573,6 +588,7 @@ func TestInlinePromptsOnlyOnAllowList(t *testing.T) {
 }
 
 func TestNoStubYieldTopLevel(t *testing.T) {
+	t.Parallel()
 	for _, f := range []string{"superauto.go", "finish.go", "scripts.go"} {
 		b, err := os.ReadFile(f)
 		if err != nil {
@@ -864,6 +880,7 @@ func reportSteps() []wftest.Step {
 var appliedPlaceholder = regexp.MustCompile(`\{[A-Za-z][A-Za-z0-9_.-]*\}`)
 
 func TestAppliedPlaceholderGrammar(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		text    string
 		missing bool
@@ -881,6 +898,7 @@ func TestAppliedPlaceholderGrammar(t *testing.T) {
 }
 
 func TestTopLevelHappyPathScripted(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	r.verdictClean(topReport1)
 	steps := append([]wftest.Step{
@@ -943,6 +961,7 @@ func noGateBead(r *topRun) {
 }
 
 func TestGateCloseNeedsTheGateBead(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	noGateBead(r)
 	r.verdictClean(topReport1)
@@ -965,6 +984,7 @@ func TestGateCloseNeedsTheGateBead(t *testing.T) {
 }
 
 func TestGateCloseNeedsTheGateBeadOnMovedBase(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	noGateBead(r)
 	wftest.Set(r.world, git.RevParse(topWT, "main"), "base2")
@@ -986,6 +1006,7 @@ func TestGateCloseNeedsTheGateBeadOnMovedBase(t *testing.T) {
 // re-enters super-code and roasts again; the second round converges and the run
 // goes on to the report and the finish.
 func TestCodeRoastNotConvergedTakesFixRound(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	r.verdictClean(topReport2)
 	r.fixRound([]ReportFinding{roastFinding("Blocking", "a.go:1")}, ScopeFilterResult{}, "",
@@ -1111,6 +1132,7 @@ func regressionEffects(r *topRun) (issues []bd.Issue, markerFirst bool) {
 // finding, the marker first, and the regression pass runs: nothing halts on an
 // unbound {finding.*} placeholder.
 func TestRegressionVerdictFilesConcreteBeads(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	tr := regressionRun(t, r, twoFindings(),
 		append([]wftest.Step{wftest.SubmitAt("fakeCodeRun", drainedCodeResult())}, reportSteps()...)...)
@@ -1135,6 +1157,7 @@ func TestRegressionVerdictFilesConcreteBeads(t *testing.T) {
 // With a collection gap retained the bead is still filed, and the run goes to
 // the final-SHA gate without the regression pass.
 func TestRegressionBlockedByGapStillFiles(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	wftest.Exit(r.world, int(CollectGaps), "bash", r.skills+"/super-auto/scripts/report-status", "--collect")
 	tr := regressionRun(t, r, twoFindings(), reportSteps()...)
@@ -1156,6 +1179,7 @@ func TestRegressionBlockedByGapStillFiles(t *testing.T) {
 // degrades to the final-SHA gate with the exit recorded, and no bead is filed
 // from nothing.
 func TestRegressionUnreadableReportDegrades(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	tr := regressionRun(t, r, shell.Result{Stdout: `{"verdict":"Blocking"`}, reportSteps()...)
 	if tr.Terminal() != "Done" {
@@ -1177,6 +1201,7 @@ func TestRegressionUnreadableReportDegrades(t *testing.T) {
 // A code roast that degraded because its review inputs could not be verified
 // records roastCodeExit with the cause, not a bare degraded.
 func TestRoastUnavailableReviewInputsRecordsCause(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	cause := "review-inputs cannot verify captured commit e22c0b7: EPERM: spawnSync git EPERM"
 	tr := r.run(t, Options{Autonomous: true}, append([]wftest.Step{designDone(), codeDrained(),
@@ -1207,6 +1232,7 @@ func assertRouteOrderIn(t *testing.T, route []string, prefix string, states ...s
 // Every run.md field the definition writes is one run-state.md §Field table
 // defines (I6): a field of another name is invisible to every real reader.
 func TestRunMDWritesUseFieldTableNames(t *testing.T) {
+	t.Parallel()
 	// sweepFix is an existing run-state.md Field-table row owned by report repair.
 	// root is the finish root gate's decision (findings-contract plan VI).
 	// predecessor is a successor run's line (escalation-and-recovery C1).
@@ -1268,6 +1294,7 @@ func demoStalledRead() wf.Observation[shell.Result] {
 // line format of the run.md a successor carries, enters at the successor entry
 // they select, and binds what the skipped states would have bound.
 func TestResumeDiscoveryReadsLineFormat(t *testing.T) {
+	t.Parallel()
 	ours := []git.Worktree{{Path: "/repo/" + topWT, Branch: "super-auto/demo"}}
 	stalledRead, roastRead := "", ""
 	setup := func(r *topRun, wts []git.Worktree, phase, epic string, phaseExit int) {
@@ -1373,6 +1400,7 @@ func TestResumeDiscoveryReadsLineFormat(t *testing.T) {
 // id: the Code Sub it enters gets the recorded epic and worktree, and its agent
 // is told to work in the worktree rather than the workspace root.
 func TestResumeBindsWorkdirAndEpic(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	wftest.Set(r.world, git.WorktreeList("/repo"), []git.Worktree{{Path: "/repo/" + topWT, Branch: "super-auto/demo"}})
 	wftest.Set(r.world, demoLineRead("phase"), shell.Result{Stdout: "code\n"})
@@ -1428,6 +1456,7 @@ func fixRoundEffects(t *testing.T, r *topRun) []wf.ExternalEffect {
 }
 
 func TestParsePunchList(t *testing.T) {
+	t.Parallel()
 	got := parsePunchList("[Nit] docs/proposals/go-api/superauto/finish.go:146\n\n[Should-fix] b.go:7\nnot a key\n{}\n")
 	want := []string{"[Nit] docs/proposals/go-api/superauto/finish.go:146", "[Should-fix] b.go:7"}
 	if !slices.Equal(got, want) {
@@ -1438,6 +1467,7 @@ func TestParsePunchList(t *testing.T) {
 // Every in-scope line files one bead; each dependency edge names the sweep and
 // the fix by id, matched on the exact title (a.go:1 is a prefix of a.go:10).
 func TestFixLoopFilesBeadsAndDepsWithIds(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	r.fixRound([]ReportFinding{roastFinding("Blocking", "a.go:1"), roastFinding("Should-fix", "a.go:10")}, ScopeFilterResult{}, "",
 		bd.Issue{ID: "F2", Title: "fix-code-1: [Should-fix] a.go:10"}, bd.Issue{ID: "F1", Title: "fix-code-1: [Blocking] a.go:1"})
@@ -1468,6 +1498,7 @@ func TestFixLoopFilesBeadsAndDepsWithIds(t *testing.T) {
 
 // A key the punch list also holds was routed deferred: it is not filed.
 func TestInScopeKeyAlreadyDeferredIsNotFiled(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	r.fixRound([]ReportFinding{roastFinding("Blocking", "a.go:1"), roastFinding("Should-fix", "b.go:2")}, ScopeFilterResult{}, "[Should-fix] b.go:2\n",
 		bd.Issue{ID: "F1", Title: "fix-code-1: [Blocking] a.go:1"})
@@ -1486,6 +1517,7 @@ func TestInScopeKeyAlreadyDeferredIsNotFiled(t *testing.T) {
 
 // With no sweep bead the fix beads are still filed, and no dependency is added.
 func TestNoSweepBeadFilesNoDeps(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	r.fixRound([]ReportFinding{roastFinding("Blocking", "a.go:1")}, ScopeFilterResult{}, "",
 		bd.Issue{ID: "F1", Title: "fix-code-1: [Blocking] a.go:1"})
@@ -1507,6 +1539,7 @@ func TestNoSweepBeadFilesNoDeps(t *testing.T) {
 // The punch-list file is written by its state's own script: the file holds the
 // stdout, and the script's exit survives.
 func TestPunchListWrittenByAState(t *testing.T) {
+	t.Parallel()
 	if _, err := exec.LookPath("bash"); err != nil {
 		t.Skip("bash is not installed")
 	}
@@ -1554,6 +1587,7 @@ func TestPunchListWrittenByAState(t *testing.T) {
 // A run that skips the code roast never bound {mode} or {round}; the report's
 // roast pointer is computed by ReportInputs instead of refused.
 func TestSkipCodeRoastReachesReport(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	steps := append([]wftest.Step{designDone(), codeDrained()}, reportSteps()...)
 	tr := r.run(t, Options{Autonomous: true, SkipCodeRoast: true}, steps...)
@@ -1595,6 +1629,7 @@ func realReportStatus(t *testing.T) string {
 // absolute path (not a records-relative one), so the script's reviewPath check
 // matches the persisted invocation.
 func TestCollectArgvCompletesAgainstRealScript(t *testing.T) {
+	t.Parallel()
 	isolate(t)
 	const fakeRecords = "/records" // the run's {records} in the scripted world
 	r := newTopRun(t)
@@ -1689,6 +1724,7 @@ func runMDWrites(t *testing.T, w *wftest.World, phase Phase) [][]string {
 // the real read script prints. Nothing is injected: the epic line is there
 // because a state wrote it, and without that write the resume stops.
 func TestResumeAtCodeOnRealRunMD(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	fresh := newTopRun(t)
 	wftest.New(fakedDefinition(), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(fresh.skills), wftest.WithParams(fresh.params),
@@ -1778,6 +1814,7 @@ func roastInputsSpawned(t *testing.T, tr *wftest.Trace) []RoastInput {
 // confirmed against (roastDesignRound rises), an aborted one changed nothing.
 // A guard on the wrong counter (a constant, redesignCyclesCode) fails one case.
 func TestRedesignResetsCarriedRoastFindings(t *testing.T) {
+	t.Parallel()
 	beforeRedesign, amended := strings.Repeat("c", 40), strings.Repeat("d", 40)
 	finding := roastFinding("Blocking", "a.go:1")
 	redesignStep := wftest.SubmitAt("StepBackAgent", StepBackResult{
@@ -1819,6 +1856,7 @@ func TestRedesignResetsCarriedRoastFindings(t *testing.T) {
 }
 
 func TestResumeDiscoveryCountsOnlyOwnSlug(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name     string
 		branches []string
@@ -1842,6 +1880,7 @@ func TestResumeDiscoveryCountsOnlyOwnSlug(t *testing.T) {
 // every entry's PreflightTracker backs off three times, then stops saying what
 // to check.
 func TestPreflightTrackerUnavailableBacksOff(t *testing.T) {
+	t.Parallel()
 	seen := 0
 	for _, d := range []*wf.Def{Definition(), SuperCode(), SuperRoast()} {
 		walkDefs(wf.Inspect(d), func(v wf.DefView) {

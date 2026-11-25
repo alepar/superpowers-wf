@@ -17,6 +17,7 @@ import (
 // integration tip before its Finish. A red build files a fix bead and goes
 // back to the round; green then goes on to Finish, and the fact says green.
 func TestFinishBuildRedGoesBackToTheRound(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w)
 	wftest.ExitOnce(w, 1, "bash", "-c", "make build")
@@ -49,6 +50,7 @@ func TestFinishBuildRedGoesBackToTheRound(t *testing.T) {
 // fact records the red build, which makes the run not ready (partial), never
 // a stall.
 func TestFinishBuildStillRedGoesOnNotReady(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w)
 	wftest.Exit(w, 1, "bash", "-c", "make build")
@@ -63,6 +65,7 @@ func TestFinishBuildStillRedGoesOnNotReady(t *testing.T) {
 
 // Without a build-command the gate is skipped (readiness unchanged).
 func TestFinishBuildSkippedWithoutBuildCommand(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	newTracker(w)
 	tr := wftest.New(codeHarness(false), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(finishScript()...)
@@ -100,6 +103,7 @@ var smokeArgv = []string{"bash", "-c", finishSmokeScript}
 // Code runs it on the integration tip after the build. Red files a fix bead
 // and goes back to the round like a red build; green then goes on to Finish.
 func TestFinishSmokeRedGoesBackToTheRound(t *testing.T) {
+	t.Parallel()
 	w, tr := smokeRun(t, buildParams(t), func(w *wftest.World) {
 		wftest.ExitOnce(w, 1, smokeArgv...)
 	})
@@ -118,6 +122,7 @@ func TestFinishSmokeRedGoesBackToTheRound(t *testing.T) {
 // (no leading line survives) is still red, through every fix round, and
 // goes on not ready; the smoke runs without a build-command too.
 func TestFinishSmokeRedWithCutOutputGoesOnNotReady(t *testing.T) {
+	t.Parallel()
 	long, cut := wf.CutStream("smoke: ./tc --help\n" + strings.Repeat("panic: no main\n", wf.OutputTail/8))
 	if !cut || strings.HasPrefix(long, "smoke: ") {
 		t.Fatalf("fixture: the cut output still starts with the smoke line")
@@ -145,6 +150,7 @@ func TestFinishSmokeRedWithCutOutputGoesOnNotReady(t *testing.T) {
 
 // An epic without sp_smoke checks nothing: no fact, no fix bead.
 func TestFinishSmokeUnsetIsNotChecked(t *testing.T) {
+	t.Parallel()
 	w, tr := smokeRun(t, buildParams(t), func(w *wftest.World) { wftest.Exit(w, smokeUnset, smokeArgv...) })
 	if tr.Terminal() != "harnessDrained" || routeVisits(tr, "FinishSmoke") != 1 {
 		t.Fatalf("terminal %q route %v: want one smoke check and Code drained", tr.Terminal(), tr.Route())
@@ -158,6 +164,7 @@ func TestFinishSmokeUnsetIsNotChecked(t *testing.T) {
 // recorded as not checked (so the run is not ready) and go on to Finish: no
 // fix bead, no stall.
 func TestFinishSmokeUncheckedIsRecordedNotReady(t *testing.T) {
+	t.Parallel()
 	w, tr := smokeRun(t, buildParams(t), func(w *wftest.World) { wftest.Exit(w, smokeUnreadable, smokeArgv...) })
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
@@ -183,6 +190,7 @@ func TestFinishSmokeUncheckedIsRecordedNotReady(t *testing.T) {
 }
 
 func TestFinishCheckWaitsForItsProducer(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		check, gated, independent, title string
 		argv                             []string
@@ -298,6 +306,7 @@ func TestFinishCheckWaitsForItsProducer(t *testing.T) {
 // on resume the coordinator settles it with the exit it saw, and the exit
 // routes as it would have: red goes back with its fix bead.
 func TestFinishSmokeOpenIntentSettlesByExit(t *testing.T) {
+	t.Parallel()
 	d := wf.New("smoke-intent")
 	build := d.Param(BuildParam)
 	type (
@@ -324,6 +333,7 @@ func TestFinishSmokeOpenIntentSettlesByExit(t *testing.T) {
 // their reserved codes; a set command runs, its exit is the script's (the
 // reserved pair reported as 1), and past its deadline it is killed red.
 func TestFinishSmokeScript(t *testing.T) {
+	t.Parallel()
 	bin := t.TempDir()
 	run := func(bdBody, limit string, helper ...string) (string, int) {
 		t.Helper()
@@ -378,6 +388,7 @@ func TestFinishSmokeScript(t *testing.T) {
 // ready with their reason; a green fact, no fact and parked kept findings do
 // not.
 func TestReadinessParkedWorkAndFinishBuild(t *testing.T) {
+	t.Parallel()
 	parked := `[{"id":"t2","title":"Scaffold","kind":"task-redesign","step":"ParkTasks","reason":"needs redesign","parked":true,"prior":"open"},
 {"id":"k1","title":"kept","kind":"kept-unsized","step":"x","reason":"r","parked":true,"prior":"open"},
 {"id":"t9","title":"back","kind":"task-blocked","step":"ParkTasks","reason":"r","parked":false,"prior":"open"}]`

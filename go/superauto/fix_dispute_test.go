@@ -14,6 +14,7 @@ import (
 )
 
 func TestAutonomousFixerDisputeUsesExistingCrossCheck(t *testing.T) {
+	t.Parallel()
 	const fixerReason = "the caller enforces a hard cap"
 	const judgeReason = "the guarded caller rejects the eleventh entry"
 	f := DisputeInput("E1.3", "the cache is unbounded", "Should-fix")
@@ -55,6 +56,7 @@ func TestAutonomousFixerDisputeUsesExistingCrossCheck(t *testing.T) {
 }
 
 func TestUpheldFixerDisputeGetsOneFixAttempt(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, reviewLabel, fixerSeverity, wantSeverity, judgeSeverity, repeatTask string
 	}{
@@ -89,8 +91,8 @@ func TestUpheldFixerDisputeGetsOneFixAttempt(t *testing.T) {
 			isBlocking := severity == "Blocking" || tc.judgeSeverity == "Blocking" || tc.repeatTask != ""
 			newReview := "Critical: " + f.Text
 			if tc.repeatTask != "" {
-				record := rInvalidFiles[r.world]
-				rInvalidFiles[r.world] = func(effect wf.ExternalEffect) {
+				record := rInvalidFiles.get(r.world)
+				rInvalidFiles.set(r.world, func(effect wf.ExternalEffect) {
 					record(effect)
 					if !strings.HasPrefix(effect.KeyID(), "run-buckets/reenter-") {
 						return
@@ -116,7 +118,7 @@ func TestUpheldFixerDisputeGetsOneFixAttempt(t *testing.T) {
 						tc.repeatTask: {Result: TaskResult{Status: TaskBlockedStatus, Disputes: reports}},
 					}})
 					ledger = current.Render()
-				}
+				})
 			}
 			wftest.WrapRead(r.world, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
 				return func(d wf.ObservationDesc) (json.RawMessage, bool) {
@@ -214,6 +216,7 @@ func TestUpheldFixerDisputeGetsOneFixAttempt(t *testing.T) {
 }
 
 func TestAttendedFixerDisputeKeepsThePersonDecision(t *testing.T) {
+	t.Parallel()
 	f := DisputeInput("E1.3", "the cache is unbounded", "Should-fix")
 	l := NewLedger().Merge(SourceTaskFix, 1, []Finding{f})
 	e, err := Escalate(mustEntry(t, l, f.ID), "disputed by fixer: the caller caps it")
@@ -233,6 +236,7 @@ func TestAttendedFixerDisputeKeepsThePersonDecision(t *testing.T) {
 }
 
 func TestR7TerraUnfinishedFindingEndsAutonomousRunSuccessfully(t *testing.T) {
+	t.Parallel()
 	const task = "r1x-2fc.3"
 	const finding = "TERM=dumb unconditionally substitutes xterm capabilities without checking terminal support"
 	const reason = "The finding is valid and remains unresolved: TERM=dumb alone cannot identify the underlying terminal's capabilities, and a reliable portable capability probe was not implemented in this fix pass. This requires follow-up before release."
@@ -264,6 +268,7 @@ func TestR7TerraUnfinishedFindingEndsAutonomousRunSuccessfully(t *testing.T) {
 }
 
 func TestUnansweredAutonomousDisputeRemainsVisible(t *testing.T) {
+	t.Parallel()
 	f := DisputeInput("E1.3", "the cache is unbounded", "Should-fix")
 	l := NewLedger().Merge(SourceTaskFix, 1, []Finding{f})
 	e, err := Escalate(mustEntry(t, l, f.ID), "disputed by fixer: the caller caps it")
@@ -295,6 +300,7 @@ func TestUnansweredAutonomousDisputeRemainsVisible(t *testing.T) {
 }
 
 func TestDisputeAttemptResumesAndRepeatCannotSettleAsLanded(t *testing.T) {
+	t.Parallel()
 	f := DisputeInput("T1", "the cache is unbounded", "Should-fix")
 	l := NewLedger().Merge(SourceTaskFix, 1, []Finding{f})
 	e, err := Escalate(mustEntry(t, l, f.ID), "disputed by fixer: the caller caps it")
@@ -338,6 +344,7 @@ func TestDisputeAttemptResumesAndRepeatCannotSettleAsLanded(t *testing.T) {
 }
 
 func TestLegacyDisputeSeverityCannotKeepAnUnlandedLimitation(t *testing.T) {
+	t.Parallel()
 	f := DisputeInput("T1", "unbounded cache", "Should-fix")
 	l := NewLedger().Merge(SourceTaskFix, 1, []Finding{f})
 	e, err := Escalate(mustEntry(t, l, f.ID), fixerDisputeCause+": the caller caps it")
@@ -363,6 +370,7 @@ func TestLegacyDisputeSeverityCannotKeepAnUnlandedLimitation(t *testing.T) {
 }
 
 func TestConflictingReviewLabelsKeepTheCriticalSeverity(t *testing.T) {
+	t.Parallel()
 	const claim = "cache.go:7: the direct caller bypasses the cap"
 	review := "Important: " + claim + "\nCritical: " + claim
 	if got := reviewedDisputeSeverity(review, "Important: "+claim); got != "Blocking" {

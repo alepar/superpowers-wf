@@ -12,6 +12,7 @@ import (
 // (pattern-tagged, an integer, an enum) everywhere it can bind; free text
 // rides stdin. There is no allowlist: a new finding is fixed, not pinned.
 func TestExecLint(t *testing.T) {
+	t.Parallel()
 	for _, d := range []*wf.Def{Definition(), SuperDesign(), SuperCode(), SuperRoast()} {
 		for _, p := range d.LintExec() {
 			t.Error(p.Line())

@@ -197,6 +197,7 @@ func TestSuperautoDeathAfterDone(t *testing.T) { assertDeathOutcome(t, wftest.Af
 // close to the run's own child: ExternalRepair surfaces it (the autonomous
 // policy leaves it closed and records it) and never undoes the close.
 func TestSuperautoReadySetChangesBetweenNext(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	tk := newTracker(w, trackedBead{ID: "t1"}, trackedBead{ID: "t2"})
 	tk.liveTree = true
@@ -357,6 +358,7 @@ func TestSuperautoSplitWaitsForRefute(t *testing.T) {
 // A crash after filing intent must replay the keyed bead and the original
 // invocation, rather than diagnose again or spend another suite/repair budget.
 func TestSuperautoSweepRepairFilingReplay(t *testing.T) {
+	t.Parallel()
 	r := newTopRun(t)
 	record := repairWorld(t, r, "fail", "pass")
 	// If the crash is not taken this effect would be applied. Recovery instead

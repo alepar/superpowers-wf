@@ -43,6 +43,7 @@ func createRunMD(t *testing.T, dir, path, ctx string, idea string) string {
 }
 
 func TestRunMDCreateFormat(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	dir := t.TempDir()
 	path := filepath.Join(dir, "docs", "runs", "demo", "run.md")
@@ -117,6 +118,7 @@ func TestRunMDContextWarningsOneLine(t *testing.T) {
 }
 
 func TestRunMDCreateSubagentsMechanism(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	dir := t.TempDir()
 	path := filepath.Join(dir, "run.md")
@@ -141,6 +143,7 @@ func setField(t *testing.T, path, field, value string) {
 }
 
 func TestRunFieldReplacesAndAppends(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	path := filepath.Join(t.TempDir(), "run.md")
 	start := "# title\n\nphase: design\nphaseX: keep\nidea: a: b\nroastCodeExit: old\nroastCodeExit: dup\n"
@@ -162,6 +165,7 @@ func TestRunFieldReplacesAndAppends(t *testing.T) {
 }
 
 func TestRunWritersTakeHostileValuesAsData(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	dir := t.TempDir()
 	hostile := "x$(touch pwn)"
@@ -190,6 +194,7 @@ func TestRunWritersTakeHostileValuesAsData(t *testing.T) {
 }
 
 func TestParsePhase(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		in   string
 		want Phase
@@ -212,6 +217,7 @@ func TestParsePhase(t *testing.T) {
 // The producer and the real consumer agree: report-status from the real 6.8
 // skills root accepts the file the create script wrote.
 func TestRealReportStatusAcceptsCreatedRunMD(t *testing.T) {
+	t.Parallel()
 	root := realRoot(t)
 	needBash(t)
 	dir := t.TempDir()
@@ -236,6 +242,7 @@ func writeBuckets(t *testing.T, root, runMD, review string, stalled string, kept
 }
 
 func TestRunBucketsReplacesTheBlock(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	dir := t.TempDir()
 	runMD := filepath.Join(dir, "run.md")
@@ -265,6 +272,7 @@ func TestRunBucketsReplacesTheBlock(t *testing.T) {
 // worktreesKept line joined by ", " (blank lines dropped); an absent or empty
 // file leaves the value empty, and a later write replaces the earlier value.
 func TestRunBucketsWorktreesKept(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	dir := t.TempDir()
 	runMD := filepath.Join(dir, "run.md")
@@ -294,6 +302,7 @@ func TestRunBucketsWorktreesKept(t *testing.T) {
 // the real report-status: a stalled launch's block makes it print the stalled
 // status, and a clean one with no review prints the missing-review qualifier.
 func TestRealReportStatusStalledWhenCodeStalled(t *testing.T) {
+	t.Parallel()
 	root := realRoot(t)
 	needBash(t)
 	if _, err := exec.LookPath("node"); err != nil {
@@ -324,6 +333,7 @@ func TestRealReportStatusStalledWhenCodeStalled(t *testing.T) {
 }
 
 func TestRunMDCreateRefusesLegacyRun(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	dir := t.TempDir()
 	legacy := filepath.Join(dir, "wt", "docs", "superpowers", "runs", "demo", "run.md")
@@ -361,6 +371,7 @@ func TestRunMDCreateRefusesLegacyRun(t *testing.T) {
 // A super-code entry passes its skill and first phase: the header and the
 // phase line follow them, the rest of the file is unchanged.
 func TestRunMDCreateHeaderFromEntry(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	dir := t.TempDir()
 	path := filepath.Join(dir, "run.md")
@@ -378,6 +389,7 @@ func TestRunMDCreateHeaderFromEntry(t *testing.T) {
 
 // A known epic is written as an epic: line after the phase; an absent one writes none.
 func TestRunMDCreateEpicLine(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	for _, c := range []struct{ epic, want string }{{"E9", "\nphase: code\nepic: E9\ncodeMechanism:"}, {"", "\nphase: code\ncodeMechanism:"}} {
 		dir := t.TempDir()
@@ -400,6 +412,7 @@ func TestRunMDCreateEpicLine(t *testing.T) {
 // predecessor line. Without the mode, as the entries call it, a carried run.md
 // is left alone.
 func TestRunMDFreshPathRewritesCarriedRunMD(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	dir := t.TempDir()
 	runs := filepath.Join(dir, "runs")
@@ -488,6 +501,7 @@ func runPhase(t *testing.T, carried, token, models string) string {
 // replaced in place or added after the phase line; none resolved reads
 // "harness defaults", and empty stdin leaves the models line alone.
 func TestRunPhaseRecordsTheResolvedModels(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	needJQ(t)
 	const head = "# super-auto run — demo\n\nflags: x\n"
@@ -529,6 +543,7 @@ func stubRunMD(world *wftest.World) {
 }
 
 func TestRunMDCreateStreamsLaunchTextPastArgvLimit(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	path := filepath.Join(t.TempDir(), "run.md")
 	goal := strings.Repeat("one sentence. ", 12_000) + "\nfinal outcome.\n"

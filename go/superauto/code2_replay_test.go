@@ -76,6 +76,7 @@ func (rec code2Recording) tree() []treeRow {
 // recorded shape stays pinned. Compare the contract with and without exactly
 // those fields so any other replay shape change still fails this test.
 func TestReplayCode2ShapeRequiresPinForLandingEvidence(t *testing.T) {
+	t.Parallel()
 	rec := loadCode2(t)
 	if len(rec.Shape) < 100 || rec.Shape["task/MergeGuard"] != "compute bool" {
 		t.Fatalf("fixture shape: %d entries, MergeGuard %q", len(rec.Shape), rec.Shape["task/MergeGuard"])
@@ -148,6 +149,7 @@ func TestReplayCode2ShapeRequiresPinForLandingEvidence(t *testing.T) {
 // had no such state: the next round read an empty ready set and ended Blocked
 // with no word of why.
 func TestReplayCode2SurfacesExternalChanges(t *testing.T) {
+	t.Parallel()
 	rec := loadCode2(t)
 	for _, w := range rec.Withdrawn {
 		if w.Reason != "item left the source" {
@@ -181,6 +183,7 @@ func TestReplayCode2SurfacesExternalChanges(t *testing.T) {
 // the run drains. Autonomous, they are recorded and left as they are, and the
 // run ends blocked on them, saying so, never in an outage.
 func TestReplayCode2DirectTrackerWritesGoToAPerson(t *testing.T) {
+	t.Parallel()
 	loadCode2(t)
 	run := func(autonomous bool, steps ...wftest.Step) (*wftest.Trace, *tracker, *wftest.World) {
 		w := newGateWorld()
@@ -246,6 +249,7 @@ func TestReplayCode2DirectTrackerWritesGoToAPerson(t *testing.T) {
 // ClosedUnmerged gate asks; on the person's reopen the recorded head merges
 // and closes as merged. (TestPersonCancelIsNeverMerged covers leave.)
 func TestReplayCode2ClosedElsewhereUnintegratedMerges(t *testing.T) {
+	t.Parallel()
 	rec := loadCode2(t)
 	if in := rec.Join["lf2-eoe.14"]; in.Terminal != "TaskClosedElsewhere" || in.Result == nil || in.Result.Head != rec.ClosedHead {
 		t.Fatalf("fixture: lf2-eoe.14 settled %+v", in)
@@ -295,6 +299,7 @@ func TestReplayCode2ClosedElsewhereUnintegratedMerges(t *testing.T) {
 // it from a correct close. TestReplayCode2ClosedElsewhereUnintegratedMerges
 // asserts the merge instead.
 func TestCheckerChildWritesTrackerDirectly(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("long scenario; the pin gate runs it without -short")
 	}

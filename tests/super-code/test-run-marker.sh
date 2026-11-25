@@ -14,8 +14,8 @@ FAILURES=0
 pass() { echo "  [PASS] $1"; }
 fail() { echo "  [FAIL] $1"; FAILURES=$((FAILURES + 1)); }
 assert_eq() { if [ "$1" = "$2" ]; then pass "$3"; else fail "$3"; echo "    expected: $2"; echo "    got:      $1"; fi; }
-assert_has() { if printf '%s\n' "$1" | grep -qF -- "$2"; then pass "$3"; else fail "$3"; echo "    missing: $2"; echo "    in: $1"; fi; }
-assert_lacks() { if printf '%s\n' "$1" | grep -qF -- "$2"; then fail "$3"; echo "    unexpected: $2"; else pass "$3"; fi; }
+assert_has() { if grep -qF -- "$2" <<<"$1"; then pass "$3"; else fail "$3"; echo "    missing: $2"; echo "    in: $1"; fi; }
+assert_lacks() { if grep -qF -- "$2" <<<"$1"; then fail "$3"; echo "    unexpected: $2"; else pass "$3"; fi; }
 
 # rm_run <env assignments...> -- <args>: run the script with a clean session environment.
 # Sets $out (stdout) and $code. XDG_STATE_HOME comes from $XDG (empty = unset, HOME=$T/home).
@@ -134,9 +134,11 @@ assert_eq "$out" "run-marker: pruned 2" "pruned exactly the 2 still-present non-
 echo "run-marker: re-register and same run_md"
 mk rereg
 reg "CLAUDE_CODE_SESSION_ID=s1"
+# A started stamp no clock reading of now can produce: a re-register that rewrote it
+# would change it, with no wait for the clock to tick.
+sed -i 's/^started:.*/started: 2020-01-01T00:00:00Z/' "$(store)/s1"
 st1=$(grep '^started:' "$(store)/s1")
 touch -t 202001010000 "$(store)/s1"
-sleep 1
 reg "CLAUDE_CODE_SESSION_ID=s1"
 assert_eq "$(grep '^started:' "$(store)/s1")" "$st1" "started kept on re-register"
 rm_run -- get s1

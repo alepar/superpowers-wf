@@ -54,6 +54,30 @@ bash -c 'echo "  [FAIL] known check"; false' 2>&1 | tee "$T/log" >/dev/null
 rc=${PIPESTATUS[0]}
 expect red "a real subprocess that prints one tolerated [FAIL] then aborts is red" fake "$rc"
 
+# The runner: suites run beside each other but report in SUITES order, and a red suite
+# ends the gate as soon as it finishes, signalling every suite still running. A suite that
+# waits on another's file passes only if both run at once; every wait has a deadline.
+await_file() { timeout --foreground 10 bash -c 'until [ -e "$1" ]; do sleep 0.02; done' _ "$1"; }
+export -f await_file
+runner() {
+  ( SUITES=("$@"); NEEDS=(); TOLERATED=(); SUMMARY=(); main ) >"$T/runner-out" 2>&1
+}
+export T
+runner "go|await_file $T/second-ran && echo go-log" "second|touch $T/second-ran; echo second-log" "third|echo third-log"
+rc=$?
+order=$(grep -E '^(go-log|second-log|third-log|suite |test-suite:)' "$T/runner-out" | sed -E 's/ \([0-9]+s\)$//' | tr '\n' ' ')
+if [ "$rc" = 0 ] && [ "$order" = "go-log suite go: pass second-log suite second: pass third-log suite third: pass test-suite: 3 suites passed, 0 skipped, 0 known-failing checks tolerated " ]; then
+  pass "suites run beside the go suite and report in SUITES order"
+else fail "suites run beside the go suite and report in SUITES order (rc $rc: $order)"; cat "$T/runner-out"; fi
+
+runner "go|echo \$\$ >$T/survivor.pid; await_file $T/never; echo survived >$T/survived" "red|exit 3" "after|echo after-log"
+rc=$?
+pid=$(cat "$T/survivor.pid" 2>/dev/null)
+if [ "$rc" = 1 ] && grep -q '^suite go: STOPPED' "$T/runner-out" && grep -q '^suite red: FAIL' "$T/runner-out" && ! grep -q 'after-log\|suite after:' "$T/runner-out" &&
+  [ -n "$pid" ] && timeout --foreground 5 bash -c 'while kill -0 "$1" 2>/dev/null; do sleep 0.02; done' _ "$pid" && [ ! -e "$T/survived" ]; then
+  pass "a red suite ends the gate at once and signals the suites still running"
+else fail "a red suite ends the gate at once and signals the suites still running (rc $rc)"; cat "$T/runner-out"; fi
+
 # A campaign must never enter the default gate, but opt-in must register it once.
 mutation_count() {
   env "$@" bash -c 'source "$1"; printf "%s\n" "${SUITES[@]}"' _ "$REPO_ROOT/scripts/test-suite" |

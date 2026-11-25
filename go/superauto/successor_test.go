@@ -13,6 +13,7 @@ import (
 // epic enters at Code: a drained one drains at once into its own final
 // review (FinalRev), and an unresolved code roast runs again.
 func TestSuccessorEntry(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		phase          Phase
 		epic, stalled  string
@@ -70,6 +71,7 @@ roastCodeExit: converged
 // SuccessorPhase names the entry for the `continuing as` line from the run.md
 // the successor carries, by entry.
 func TestSuccessorPhase(t *testing.T) {
+	t.Parallel()
 	drained := strings.Replace(predecessorRunMD, "  stalled: true", "  stalled: false", 1)
 	degraded := strings.Replace(drained, "roastCodeExit: converged", "roastCodeExit: degraded", 1)
 	design := strings.Replace(strings.Replace(predecessorRunMD, "phase: done", "phase: roast-design", 1), "epic: E1\n", "", 1)
@@ -94,6 +96,7 @@ func TestSuccessorPhase(t *testing.T) {
 
 // runMDFacts reads what ResumeDiscovery's three line reads print.
 func TestRunMDFactsMatchTheLineReads(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	path := filepath.Join(t.TempDir(), "run.md")
 	for _, text := range []string{predecessorRunMD, strings.Replace(predecessorRunMD, "  stalled: true\n", "", 1), "phase: code\n",
@@ -127,6 +130,7 @@ func TestRunMDFactsMatchTheLineReads(t *testing.T) {
 // A successor's run.md gets `predecessor: <id>`, the run before it on the
 // engine's chain, only when that run's directory is there.
 func TestRunPredecessorLine(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	write := func(t *testing.T, runs []string, run string) (string, string) {
 		t.Helper()
@@ -189,6 +193,7 @@ func readField(text, field string) string {
 // qualified degraded, which report-status shows with its cause, and which a
 // successor reads as an unresolved roast.
 func TestUnavailableReportResultWritesQualifiedDegraded(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	const exit = "degraded (report result unavailable)"
 	var effects string

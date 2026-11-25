@@ -23,6 +23,7 @@ import (
 // the fix loop, and the tasks behind it wait), and a task ready again means
 // the round is not done.
 func TestPlanParkingDependencyClosure(t *testing.T) {
+	t.Parallel()
 	round := codeRoundOut{Round: roundPartial, Completed: []string{"done"}, Escalated: []string{"b"}}
 	row := func(id, status, assignee string, deps ...string) treeRow {
 		return treeRow{ID: id, Status: status, Assignee: assignee, Type: "task", Deps: deps}
@@ -76,6 +77,7 @@ func TestPlanParkingDependencyClosure(t *testing.T) {
 // person is never parked, and a dependency the round saw blocked but that is
 // closed now strands nothing: its dependent is ready, so nothing is parked.
 func TestPlanParkingCurrentFacts(t *testing.T) {
+	t.Parallel()
 	row := func(id, status, assignee string, deps ...string) treeRow {
 		return treeRow{ID: id, Status: status, Assignee: assignee, Type: "task", Deps: deps}
 	}
@@ -104,6 +106,7 @@ func TestPlanParkingCurrentFacts(t *testing.T) {
 // to Finish without the scaffold. Past the re-fix rounds it parks as
 // task-redesign, the cause the partial hand-off names.
 func TestPlanParkingNeverParksATaskWithOpenDependents(t *testing.T) {
+	t.Parallel()
 	row := func(id, status string, deps ...string) treeRow {
 		return treeRow{ID: id, Status: status, Type: "task", Deps: deps}
 	}
@@ -162,6 +165,7 @@ func refixesSpent(tree []treeRow) []treeRow {
 // run), with f behind it, cannot dispatch: it is not re-fixed, it parks as
 // task-blocked naming what it waits on.
 func TestPlanParkingRefixIsPerTaskAndDispatchable(t *testing.T) {
+	t.Parallel()
 	row := func(id, status string, deps ...string) treeRow {
 		return treeRow{ID: id, Status: status, Type: "task", Deps: deps}
 	}
@@ -191,6 +195,7 @@ func TestPlanParkingRefixIsPerTaskAndDispatchable(t *testing.T) {
 // not this run's stays open (review-wf-code round 1, item 1). A replay finds
 // no open blocker of this run and changes nothing more.
 func TestRefixScript(t *testing.T) {
+	t.Parallel()
 	s := newScratchBD(t)
 	task := s.create("scaffold")
 	key := blockerKeyLabelFor(task, "run1")
@@ -245,6 +250,7 @@ func TestRefixScript(t *testing.T) {
 // held by a shared blocker outside the tree is not re-fixed or charged, and
 // parks as task-blocked naming what holds it.
 func TestPlanParkingDispatchReadsOutsidePrerequisites(t *testing.T) {
+	t.Parallel()
 	row := func(id, status string, deps ...string) treeRow {
 		return treeRow{ID: id, Status: status, Type: "task", Deps: deps}
 	}
@@ -269,6 +275,7 @@ func TestPlanParkingDispatchReadsOutsidePrerequisites(t *testing.T) {
 // (the progress ledger's code-merge lines), not closed beads: a task closed
 // outside the run with no merge does not count.
 func TestPlanParkingEpicLandedNeedsMergeEvidence(t *testing.T) {
+	t.Parallel()
 	tree := []treeRow{{ID: "merged", Status: "closed", Type: "task"}, {ID: "cancelled", Status: "closed", Type: "task"}, {ID: "b", Status: "open", Type: "task"}}
 	p := planParkingWith("", codeRoundOut{Escalated: []string{"b"}}, tree, nil, map[string]bool{"merged": true})
 	if p.EpicLanded != 1 {
@@ -280,6 +287,7 @@ func TestPlanParkingEpicLandedNeedsMergeEvidence(t *testing.T) {
 // nothing landed stops blocked, unless the finish build already went red: its
 // fix bead blocked is a partial hand-off, never CodeBlocked.
 func TestRefixStepRedFinishBuildIsNeverBlocked(t *testing.T) {
+	t.Parallel()
 	empty := codeParkPlan{Ready: []string{}}
 	if got := refixStep(empty, roundBlocked, 0); got != refixStop {
 		t.Errorf("nothing landed, no red finish build: %v, want stop", got)
@@ -296,6 +304,7 @@ func TestRefixStepRedFinishBuildIsNeverBlocked(t *testing.T) {
 // with its key, so the retry still finds it; the retry closes it, charges the
 // task once, records the cause once, and retires the key.
 func TestRefixScriptRecoversAFailedClose(t *testing.T) {
+	t.Parallel()
 	s := newScratchBD(t)
 	task := s.create("scaffold")
 	key := blockerKeyLabelFor(task, "run1")
@@ -350,6 +359,7 @@ func TestRefixScriptRecoversAFailedClose(t *testing.T) {
 // epic maps to its open prerequisites with ownership, the run's own keyed
 // blocker owned, a shared blocker and an open task not; closed ones drop out.
 func TestRefixFactsScript(t *testing.T) {
+	t.Parallel()
 	s := newScratchBD(t)
 	create := func(title string, labels ...string) string {
 		args := []string{"create", "--title", title, "--json"}
@@ -403,6 +413,7 @@ func TestRefixFactsScript(t *testing.T) {
 // carries the entry, the refix facts the cause, and unlandedScript puts the
 // cause on the fix bead as its "not landed:" line and closes it, once.
 func TestUnlandedFixBeadScripts(t *testing.T) {
+	t.Parallel()
 	s := newScratchBD(t)
 	create := func(title, desc string, labels ...string) string {
 		args := []string{"create", "--title", title, "--description", desc, "--json"}
@@ -480,6 +491,7 @@ func TestUnlandedFixBeadScripts(t *testing.T) {
 // its path (parked task-blocked); so does a fix bead some prerequisite the run
 // does not own still holds.
 func TestPlanParkingUnlandedNeedsFixLoopProvenance(t *testing.T) {
+	t.Parallel()
 	round := codeRoundOut{Completed: []string{"x"}, Escalated: []string{"b"}}
 	plan := func(title string, labels []string, prereqs ...openPrereq) codeParkPlan {
 		tree := []treeRow{{ID: "x", Status: "closed", Type: "task"}, {ID: "b", Status: "open", Type: "task", Title: title, Entry: "e7", Labels: labels}}
@@ -524,6 +536,7 @@ func TestPlanParkingUnlandedNeedsFixLoopProvenance(t *testing.T) {
 // dependent, or held by a prerequisite the run does not own is left exactly
 // as it was: open, its blocker open, its description unchanged.
 func TestUnlandedScriptRevalidatesBeforeWriting(t *testing.T) {
+	t.Parallel()
 	for _, change := range []string{"assigned", "dependent", "unowned prerequisite", "blocker assigned"} {
 		t.Run(change, func(t *testing.T) {
 			s := newScratchBD(t)
@@ -585,6 +598,7 @@ func TestUnlandedScriptRevalidatesBeforeWriting(t *testing.T) {
 // the fix bead is open with its description as it was, so it can still settle
 // if it merges later.
 func TestUnlandedScriptRollsBackAFailedClose(t *testing.T) {
+	t.Parallel()
 	s := newScratchBD(t)
 	create := func(title, desc string, labels ...string) string {
 		args := []string{"create", "--title", title, "--description", desc, "--json"}
@@ -625,6 +639,7 @@ func TestUnlandedScriptRollsBackAFailedClose(t *testing.T) {
 
 // issueKeyID is the ID bd.IssueKey builds.
 func TestIssueKeyIDMatchesBdIssueKey(t *testing.T) {
+	t.Parallel()
 	e := shell.Effect(bd.IssueKey("sp:E1", "fix-code-2: x"), shell.Run("true"))
 	if got := e.KeyID(); got != issueKeyID("sp:E1", "fix-code-2: x") {
 		t.Errorf("bd.IssueKey ID %q, issueKeyID %q", got, issueKeyID("sp:E1", "fix-code-2: x"))
@@ -637,6 +652,7 @@ func TestIssueKeyIDMatchesBdIssueKey(t *testing.T) {
 // evidence after the blocker opened. A mere mention, a prerequisite that
 // merged before the block, or one with no merge never spends a retry.
 func TestPlanParkingRedispatchesOnARecordedPrerequisiteMerge(t *testing.T) {
+	t.Parallel()
 	round := codeRoundOut{Completed: []string{"t1"}, Escalated: []string{"t2"}}
 	const opened, before, after = "2026-11-20T10:00:00Z", "2026-11-20T09:59:00Z", "2026-11-20T10:05:00Z"
 	plan := func(t1Closed string, merged bool, deps []string, blk openPrereq) codeParkPlan {
@@ -674,6 +690,7 @@ func TestPlanParkingRedispatchesOnARecordedPrerequisiteMerge(t *testing.T) {
 // before the retry is spent: t1 merged while t3 is still open is not enough,
 // and neither is a named id the tree does not hold.
 func TestPlanParkingRedispatchNeedsEveryRecordedPrerequisite(t *testing.T) {
+	t.Parallel()
 	round := codeRoundOut{Completed: []string{"t1"}, Escalated: []string{"t2"}}
 	const opened, before, after = "2026-11-20T10:00:00Z", "2026-11-20T09:59:00Z", "2026-11-20T10:05:00Z"
 	plan := func(t3 treeRow, merged map[string]bool, prereqs ...string) codeParkPlan {
@@ -701,6 +718,7 @@ func TestPlanParkingRedispatchNeedsEveryRecordedPrerequisite(t *testing.T) {
 // The refix facts carry each owned blocker's structured prerequisites and
 // when it opened, and the tree read each bead's close time, on a real tracker.
 func TestRefixFactsCarryRecordedPrerequisites(t *testing.T) {
+	t.Parallel()
 	s := newScratchBD(t)
 	create := func(title, desc string, labels ...string) string {
 		args := []string{"create", "--title", title, "--description", desc, "--json"}
@@ -753,6 +771,7 @@ func TestRefixFactsCarryRecordedPrerequisites(t *testing.T) {
 // Every integrated exit's close carries the retire effect, and the script
 // closes exactly the open beads with the task's blocker key label.
 func TestAClosedTaskRetiresItsBlockers(t *testing.T) {
+	t.Parallel()
 	for _, st := range wf.Inspect(taskChild().Def()).States {
 		for _, e := range st.Edges {
 			closes := slices.ContainsFunc(e.Effects, func(ef string) bool { return strings.HasPrefix(ef, "bd.close key=close/") })
@@ -796,6 +815,7 @@ func TestAClosedTaskRetiresItsBlockers(t *testing.T) {
 // Review round 1, item 2: a match that is not exactly the task's blocker makes
 // the cleanup close nothing (fail closed), and it never fails the landing.
 func TestBlockerRetireFailsClosedOnAnAmbiguousMatch(t *testing.T) {
+	t.Parallel()
 	s := newScratchBD(t)
 	create := func(title, desc string, labels ...string) string {
 		args := []string{"create", "--title", title, "--description", desc, "--json"}
@@ -843,6 +863,7 @@ func TestBlockerRetireFailsClosedOnAnAmbiguousMatch(t *testing.T) {
 // why), so readiness, the parked count, report-status and the hand-off read
 // t as landed, not parked.
 func TestALandedTaskClearsItsParkRecord(t *testing.T) {
+	t.Parallel()
 	for _, st := range wf.Inspect(taskChild().Def()).States {
 		for _, e := range st.Edges {
 			closes := slices.ContainsFunc(e.Effects, func(ef string) bool { return strings.HasPrefix(ef, "bd.close key=close/") })
@@ -903,6 +924,7 @@ func TestALandedTaskClearsItsParkRecord(t *testing.T) {
 // read through its rename, so B's park waits and both changes survive, with
 // flock and with the mkdir fallback.
 func TestParkedJSONWritersShareALock(t *testing.T) {
+	t.Parallel()
 	for _, mode := range []string{"flock", "mkdir"} {
 		t.Run(mode, func(t *testing.T) {
 			s := newScratchBD(t)
@@ -935,13 +957,17 @@ func TestParkedJSONWritersShareALock(t *testing.T) {
 			if out, err := cmd.CombinedOutput(); err != nil {
 				t.Fatalf("park-landed: %v: %s", err, out)
 			}
-			// Wait for B's park to finish.
-			for i := 0; i < 200; i++ {
+			// Wait for B's park to finish: a 20ms condition poll with a 10s deadline.
+			deadline := time.Now().Add(10 * time.Second)
+			for {
 				raw, _ := os.ReadFile(filepath.Join(bin, "park-b.out"))
 				if strings.Contains(string(raw), b.ID) {
 					break
 				}
-				time.Sleep(50 * time.Millisecond)
+				if time.Now().After(deadline) {
+					t.Fatalf("B's park did not finish within 10s: %s", raw)
+				}
+				time.Sleep(20 * time.Millisecond)
 			}
 			raw, err := os.ReadFile(rec)
 			if err != nil {
@@ -969,6 +995,7 @@ func TestParkedJSONWritersShareALock(t *testing.T) {
 // fix-stale-park review round 1, item 2: an unreadable parked.json keeps the
 // landing (exit 0) but says so on stderr, which the effect result records.
 func TestParkLandedReportsAnUnreadableRecord(t *testing.T) {
+	t.Parallel()
 	rec := filepath.Join(t.TempDir(), ParkedPath)
 	if err := os.WriteFile(rec, []byte(`[{"id": "t", "parked": tru`), 0o644); err != nil {
 		t.Fatal(err)
@@ -990,6 +1017,7 @@ func TestParkLandedReportsAnUnreadableRecord(t *testing.T) {
 // task: X"). A prerequisite that carries the key but is not that bead is not
 // owned, and both scripts write nothing while one is there.
 func TestOnlyAnExactBlockerIsTheRunsOwn(t *testing.T) {
+	t.Parallel()
 	setup := func(t *testing.T) (s scratchBD, task, blk, odd, key string) {
 		s = newScratchBD(t)
 		create := func(title, desc string, labels ...string) string {
@@ -1074,6 +1102,7 @@ func TestOnlyAnExactBlockerIsTheRunsOwn(t *testing.T) {
 // refixScript closes that blocker and advances the attempt; when the task
 // blocks again, the next plan picks attempt 2.
 func TestRefixAdvancesPastAClosedForeignKeyedRow(t *testing.T) {
+	t.Parallel()
 	s := newScratchBD(t)
 	create := func(title, desc string, labels ...string) string {
 		args := []string{"create", "--title", title, "--description", desc, "--json"}

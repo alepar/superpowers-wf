@@ -35,6 +35,7 @@ func thrashSteps() []wftest.Step {
 }
 
 func TestCappedGateStopIsOnlyAPersonsAnswer(t *testing.T) {
+	t.Parallel()
 	for _, p := range designView(t).Policy {
 		if p.Gate == "CappedGate" && p.Answer != string(cappedProceed) {
 			t.Errorf("policy answers CappedGate %q when %s: only a person stops a design there", p.Answer, p.When)
@@ -69,6 +70,7 @@ func TestCappedGateStopIsOnlyAPersonsAnswer(t *testing.T) {
 // fixer while the schedule has a round, and with the schedule spent the
 // ledger exit parks it and the design ends ready.
 func TestAutonomousThrashProceedsAndParksTheOpenFinding(t *testing.T) {
+	t.Parallel()
 	f := roastIn("§ Rollback", "the rollback path is undefined", "Blocking")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
 	w, _ := designLedgerWorld(t, &l, func(*Ledger) {}, bd.Issue{ID: "l1"})
@@ -99,6 +101,7 @@ func TestAutonomousThrashProceedsAndParksTheOpenFinding(t *testing.T) {
 // An attended run is asked. Its stop ends at the capped terminal as before;
 // its proceed goes on to the ledger exit.
 func TestAttendedThrashAsksThePerson(t *testing.T) {
+	t.Parallel()
 	run := func(extra ...wftest.Step) *wftest.Trace {
 		f := roastIn("§ Rollback", "the rollback path is undefined", "Blocking")
 		l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
@@ -122,6 +125,7 @@ func TestAttendedThrashAsksThePerson(t *testing.T) {
 // counts the parked finding, and a super-auto run over them builds the code,
 // ends partial and lists the finding in report.md and the handback.
 func TestCappedDesignRunsCodeAndEndsPartial(t *testing.T) {
+	t.Parallel()
 	needBash(t)
 	f := roastIn("§ Rollback", "the rollback path is undefined", "Blocking")
 	l := EscalateSpent(NewLedger().Merge(SourceDesignRoast, 3, []Finding{f}), OwnerDesign, 3)
@@ -179,6 +183,7 @@ func TestCappedDesignRunsCodeAndEndsPartial(t *testing.T) {
 // its existing exit for a design with parked findings; CappedBlocking is the
 // person's stop only.
 func TestSuperDesignEntryEndsACappedDesignReady(t *testing.T) {
+	t.Parallel()
 	for outcome, want := range map[DesignOutcome]string{DesignReadyOutcome: "Ready", DesignCappedBlockingOutcome: "CappedBlocking"} {
 		w := newGateWorld()
 		stubRunMD(w)

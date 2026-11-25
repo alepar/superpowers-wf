@@ -85,6 +85,7 @@ func (f amendGitFixture) freeze() string {
 }
 
 func TestFrozenAmendmentRefusesChangedDraft(t *testing.T) {
+	t.Parallel()
 	for _, test := range []struct {
 		name   string
 		change func(amendGitFixture)
@@ -114,6 +115,7 @@ func TestFrozenAmendmentRefusesChangedDraft(t *testing.T) {
 }
 
 func TestFrozenAmendmentCommitsExactTreeAndReplays(t *testing.T) {
+	t.Parallel()
 	f := newAmendGitFixture(t)
 	f.write("root-design.md", "approved root\n", 0o755)
 	f.write("new-design.md", "approved addition\n", 0o644)
@@ -167,6 +169,7 @@ func TestFrozenAmendmentCommitsExactTreeAndReplays(t *testing.T) {
 }
 
 func TestFrozenAmendmentRestorePreservesOtherEdits(t *testing.T) {
+	t.Parallel()
 	for _, changed := range []bool{false, true} {
 		name := "matching draft"
 		if changed {
@@ -207,6 +210,7 @@ func TestFrozenAmendmentRestorePreservesOtherEdits(t *testing.T) {
 }
 
 func TestAmendmentFreezeValidatesAndBindsWorkAndCoverage(t *testing.T) {
+	t.Parallel()
 	f := newAmendGitFixture(t)
 	f.write("root-design.md", "## Goal\n\nHonor request.\n\n## Unchanged behavior\n\nKeep existing behavior.\n\n## Behavior\n\nOld contract.\n\n## Rationale\n\nA private story for the old author.\n", 0o644)
 	f.git("commit", "-qam", "root spec")
@@ -268,6 +272,7 @@ func TestAmendmentFreezeValidatesAndBindsWorkAndCoverage(t *testing.T) {
 }
 
 func TestFrozenAmendmentPublicationCarriesLargeCoverageTrailer(t *testing.T) {
+	t.Parallel()
 	f := newAmendGitFixture(t)
 	f.write("root-design.md", "approved root\n", 0o644)
 	digest := f.freeze()

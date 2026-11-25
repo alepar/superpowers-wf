@@ -11,6 +11,7 @@ import (
 // failure where it printed (the end of the output), past the measurement
 // line, and points at the full output when the receipt was cut.
 func TestSuiteGateShowsTheFailureTail(t *testing.T) {
+	t.Parallel()
 	rr := wf.RunResult{Exit: 1,
 		Stdout: wf.ElisionLine(900000) + "ok   pkg/a\n--- FAIL: TestLast (0.01s)\nFAIL\tpkg/b\n\nsuite-measurement: {\"status\":\"fail\"}\n",
 		Output: "/runs/r/effects/7.json.out"}

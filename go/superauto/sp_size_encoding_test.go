@@ -11,6 +11,7 @@ import (
 // encodings, so the string form and the object form pass the same check; a
 // real difference in the declaration is refused in both.
 func TestSPSizeStringEncodingPassesTheSizeCheck(t *testing.T) {
+	t.Parallel()
 	size := `{"files":["worker.go"],"criteria":1,"interfaces":[],"open_questions":[]}`
 	quoted, _ := json.Marshal(size)
 	item := WorkItem{Title: "worker", Size: &TaskSize{Files: []string{"worker.go"}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}}}
@@ -45,6 +46,7 @@ func TestSPSizeStringEncodingPassesTheSizeCheck(t *testing.T) {
 // never refused; the child copied the string bd stored into its result's
 // `size`. The result now decodes that quoted object too.
 func TestSPSizeStringInTheResultDecodes(t *testing.T) {
+	t.Parallel()
 	var plan designPlan
 	err := json.Unmarshal([]byte(`{"epicId":"r","items":[{"title":"worker","size":"{\"files\":[\"worker.go\"],\"criteria\":1,\"interfaces\":[],\"open_questions\":[]}"}]}`), &plan)
 	if err != nil || len(plan.Items) != 1 || plan.Items[0].Size == nil || plan.Items[0].Size.Criteria != 1 {

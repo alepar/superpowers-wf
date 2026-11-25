@@ -15,6 +15,7 @@ import (
 // The fix-loop-depth schedule (docs/plans/fix-loop-depth.md section 4): fix
 // rounds 3N+2, forced step-backs at the third round of each cycle.
 func TestFixDepthSchedule(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		in        string
 		rounds    int
@@ -56,6 +57,7 @@ func TestFixDepthSchedule(t *testing.T) {
 // after one), and the finishing rounds and quick take none. lastCycle is the
 // cycle of the latest step-back.
 func TestFixDepthStepBacks(t *testing.T) {
+	t.Parallel()
 	std, deep, quick := FixDepth{Cycles: 1}, FixDepth{Cycles: 2}, FixDepth{Cycles: 0}
 	for _, tc := range []struct {
 		name            string
@@ -116,6 +118,7 @@ func TestFixDepthStepBacks(t *testing.T) {
 // The preflight refuses a malformed depth before the run starts, and every
 // fix-loop entry runs it and registers the parameter with its default.
 func TestDepthPreflightAndRegistration(t *testing.T) {
+	t.Parallel()
 	check := depthPreflight()
 	if r := check.Run(wf.PreflightContext{Params: map[string]string{DepthParam: "deeper"}}); r == nil {
 		t.Error("malformed depth passed preflight")
@@ -138,6 +141,7 @@ func TestDepthPreflightAndRegistration(t *testing.T) {
 // The result's size decodes from the object and from the same object as a
 // JSON string (what bd hands back), and still refuses a malformed one.
 func TestTaskSizeDecodesTheQuotedObject(t *testing.T) {
+	t.Parallel()
 	want := TaskSize{Files: []string{"worker.go"}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}}
 	for _, raw := range []string{
 		`{"files":["worker.go"],"criteria":1,"interfaces":[],"open_questions":[]}`,
@@ -159,6 +163,7 @@ func TestTaskSizeDecodesTheQuotedObject(t *testing.T) {
 // Review round 1: a custom depth is capped, so the round count never
 // overflows; an Atoi overflow is refused too.
 func TestFixDepthCap(t *testing.T) {
+	t.Parallel()
 	last, err := ParseFixDepth(strconv.Itoa(MaxFixDepthCycles))
 	if err != nil || last.FixRounds() != 3*MaxFixDepthCycles+2 {
 		t.Fatalf("last valid depth: %+v %v", last, err)
@@ -178,6 +183,7 @@ func TestFixDepthCap(t *testing.T) {
 // null and a twice-encoded object are refused, on the result path and on
 // the tracker path.
 func TestTaskSizeDecodesOneUnwrapToAnObject(t *testing.T) {
+	t.Parallel()
 	obj := `{"files":["worker.go"],"criteria":1,"interfaces":[],"open_questions":[]}`
 	once, _ := json.Marshal(obj)
 	twice, _ := json.Marshal(string(once))
@@ -221,6 +227,7 @@ func TestTaskSizeDecodesOneUnwrapToAnObject(t *testing.T) {
 // Fix-loop-depth commit 2: run.md records the depth when the first fix loop
 // starts (the root tree is filed).
 func TestDepthIsRecordedInRunMD(t *testing.T) {
+	t.Parallel()
 	for depth, want := range map[string]string{"": "standard (1 cycle; at most 5 fix rounds per loop)", "deep": "deep (2 cycles; at most 8 fix rounds per loop)", "3": "3 (3 cycles; at most 11 fix rounds per loop)", "quick": "quick (0 cycles; at most 2 fix rounds per loop)"} {
 		w := designWorld()
 		var got []string
@@ -243,6 +250,7 @@ func TestDepthIsRecordedInRunMD(t *testing.T) {
 // The tracker path reads a string-encoded null, however spaced or escaped,
 // as no size, as admission does (reviewer detail, commit 1).
 func TestMetaTaskSizeDecodedTrimmedNull(t *testing.T) {
+	t.Parallel()
 	for _, raw := range []string{`null`, `"null"`, `" null "`, `"null"`, ` null `} {
 		s, err := metaTaskSize(map[string]json.RawMessage{metaSize: json.RawMessage(raw)})
 		if s != nil || err != nil {

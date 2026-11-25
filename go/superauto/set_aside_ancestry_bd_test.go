@@ -21,13 +21,13 @@ import (
 // neither of the code phase's ready reads offers one; the task outside the
 // level is never parked and stays ready.
 func TestSetAsideAncestryAgainstRealBd(t *testing.T) {
+	t.Parallel()
 	for _, tool := range []string{"bd", "git", "jq"} {
 		if _, err := exec.LookPath(tool); err != nil {
 			t.Skipf("%s not on PATH", tool)
 		}
 	}
 	dir := t.TempDir()
-	t.Setenv("HOME", t.TempDir())
 	runIn := func(stdin, name string, args ...string) string {
 		t.Helper()
 		cmd := exec.Command(name, args...)
@@ -151,6 +151,7 @@ func TestSetAsideAncestryAgainstRealBd(t *testing.T) {
 // on one is parked with the level's own and named apart, and a held one is
 // left alone.
 func TestLevelChildrenLeftFailsClosedOnAnUnresolvedParent(t *testing.T) {
+	t.Parallel()
 	const tree = `[
 		{"id":"e1","issue_type":"epic","status":"open"},
 		{"id":"e1.1","issue_type":"epic","status":"open","parent":"e1"},

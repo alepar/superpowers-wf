@@ -16,6 +16,7 @@ import (
 
 // Replacing the local Sub with a dispatcher loses the independent review units.
 func TestDesignDescendIsFreshS1Sub(t *testing.T) {
+	t.Parallel()
 	d := Design().Def()
 	s := designState(t, "Descend")
 	if s.Kind != "sub" || s.Child != "design-local-s1" {
@@ -91,6 +92,7 @@ func localMarkerClears(w *wftest.World) int {
 }
 
 func TestDesignLocalFailuresRetainMarker(t *testing.T) {
+	t.Parallel()
 	for _, point := range []string{"commit", "promotion"} {
 		t.Run(point, func(t *testing.T) {
 			w := localPromotionWorld()
@@ -138,6 +140,7 @@ func TestDesignLocalFailuresRetainMarker(t *testing.T) {
 }
 
 func TestDesignLocalResumeDoesNotDuplicateEffects(t *testing.T) {
+	t.Parallel()
 	for i, point := range []string{"commit", "promotion"} {
 		t.Run(point, func(t *testing.T) {
 			w := localPromotionWorld()
@@ -173,6 +176,7 @@ func TestDesignLocalResumeDoesNotDuplicateEffects(t *testing.T) {
 }
 
 func TestDesignLocalIssuesUseBoundedFreshReviews(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	steps := localDesignSteps()[:2]
 	for i := 0; i < 3; i++ {
@@ -219,15 +223,18 @@ func TestDesignLocalIssuesUseBoundedFreshReviews(t *testing.T) {
 // A reused local output or root/local identity collision breaks the next
 // admission, reviewer instance identities, or the exact marker write sequence.
 func TestDesignNestedVisitsAreFresh(t *testing.T) {
+	t.Parallel()
 	testDesignNestedVisits(t, false)
 }
 
 // Coverage-created pending epics need not have promotion depth metadata.
 func TestDesignLocalCoverageCreatedDepth(t *testing.T) {
+	t.Parallel()
 	testDesignNestedVisits(t, true)
 }
 
 func TestPhaseOneComposedWorkflow(t *testing.T) {
+	t.Parallel()
 	t.Run("unanswered", func(t *testing.T) { testDesignNestedVisits(t, true, "wait") })
 	t.Run("answer-resume", func(t *testing.T) { testDesignNestedVisits(t, true, "resume") })
 }
@@ -421,6 +428,7 @@ func testDesignNestedVisits(t *testing.T, missingDepth bool, policy ...string) {
 
 // Admission must reject forged or malformed selections before a local pass starts.
 func TestDesignLocalSelectionValidation(t *testing.T) {
+	t.Parallel()
 	const root = "e1"
 	valid := []bd.Issue{
 		{ID: root, Type: "epic", Status: bd.Open, Labels: []string{"sp:e1"}},
@@ -459,6 +467,7 @@ func TestDesignLocalSelectionValidation(t *testing.T) {
 // owns the same file is refused in place by the graph gate, and the repaired
 // tree (the epic demoted back, its copy closed) is accepted on the same attempt.
 func TestDesignLocalCopyOfItselfIsRefused(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	reads := 0
 	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
@@ -507,6 +516,7 @@ func TestDesignLocalCopyOfItselfIsRefused(t *testing.T) {
 // G3: parent admission owns the depth budget. An admitted local pass must
 // honor a person-approved extension beyond the former fixed cap.
 func TestDesignLocalPromotionHonorsExtendedDepth(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		depth    int
 		promoted bool
@@ -548,6 +558,7 @@ func localPromotionWorld() *wftest.World {
 // the third review's ISSUES are parked in this level's ledger and its
 // verdicts applied, never LocalDesignStopped.
 func TestLocalPromotionLoopParksAtQuickDepth(t *testing.T) {
+	t.Parallel()
 	w := newGateWorld()
 	var ledger []string
 	wftest.OnApply(w, func(e wf.ExternalEffect) {

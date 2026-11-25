@@ -38,6 +38,7 @@ func edgeLabels(s wf.StateView) []string {
 }
 
 func TestFinishLintsAndRenders(t *testing.T) {
+	t.Parallel()
 	d := Finish().Def()
 	if d.Name() != "finish" {
 		t.Errorf("def name %q", d.Name())
@@ -58,6 +59,7 @@ func TestFinishLintsAndRenders(t *testing.T) {
 // and the root's pending line leads straight to the hand-off check. The
 // upstream-feedback skill stays for an explicit request.
 func TestFinishDraftsNoUpstreamFeedback(t *testing.T) {
+	t.Parallel()
 	v := wf.Inspect(Finish().Def())
 	for _, s := range v.States {
 		if strings.Contains(strings.ToLower(s.Name), "feedback") || strings.Contains(s.Prompt, "upstream-feedback") {
@@ -86,6 +88,7 @@ func TestFinishDraftsNoUpstreamFeedback(t *testing.T) {
 }
 
 func TestMergeGateReserved(t *testing.T) {
+	t.Parallel()
 	if r := finishState(t, "Menu").Reservation; r != "reserved" {
 		t.Errorf("Menu reservation %q", r)
 	}
@@ -97,6 +100,7 @@ func TestMergeGateReserved(t *testing.T) {
 }
 
 func TestCleanupFactsRouted(t *testing.T) {
+	t.Parallel()
 	var all []string
 	for _, n := range []string{"CleanupStop", "CleanupRemove", "DiscardRemove"} {
 		all = append(all, edgeLabels(finishState(t, n))...)
@@ -118,6 +122,7 @@ func TestCleanupFactsRouted(t *testing.T) {
 }
 
 func TestDiscardNeedsTypedConfirm(t *testing.T) {
+	t.Parallel()
 	c := finishState(t, "ConfirmDiscard")
 	if c.Reservation != "reserved" {
 		t.Errorf("ConfirmDiscard reservation %q", c.Reservation)
@@ -261,6 +266,7 @@ func appliedOps(w *wftest.World) []string {
 // A kept finish leaves the root open (acceptance pending), clears the marker
 // and removes nothing: neither the merge nor the cleanup runs.
 func TestFinishKept(t *testing.T) {
+	t.Parallel()
 	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
 	w := finishWorld(assetsRoot)
@@ -296,6 +302,7 @@ func TestFinishKept(t *testing.T) {
 // stopped processes and the removal and the recorded cleanup facts precede the
 // root close.
 func TestFinishMerged(t *testing.T) {
+	t.Parallel()
 	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
 	w := finishWorld(assetsRoot)
@@ -338,6 +345,7 @@ func shellDirs(w *wftest.World) map[string]string {
 // The suite and the steps after the menu run in the integration worktree while
 // it exists; stopping and removing it are base-checkout operations.
 func TestFinishStepsFollowTheWorktree(t *testing.T) {
+	t.Parallel()
 	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
 	w := finishWorld(assetsRoot)
@@ -355,6 +363,7 @@ func TestFinishStepsFollowTheWorktree(t *testing.T) {
 // Once cleanup removed the worktree, the steps after it run in the base
 // checkout, steered by the Workdir the cleanup facts carry.
 func TestFinishAfterRemovalRunsInTheBase(t *testing.T) {
+	t.Parallel()
 	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
 	w := finishWorld(assetsRoot)
@@ -438,6 +447,7 @@ func finishHandsOffUnverified(t *testing.T, tr *wftest.Trace, w *wftest.World) {
 
 // A red suite at finish is reported at the menu, not a stall (fix-loop-depth §8).
 func TestFinishReportsAFailingSuite(t *testing.T) {
+	t.Parallel()
 	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
 	w := finishWorld(assetsRoot)
@@ -453,6 +463,7 @@ func TestFinishReportsAFailingSuite(t *testing.T) {
 // to the hand-off, sent not ready with the stall as its reason, so the run
 // ends partial; with no coordinator recorded the menu shows it.
 func TestFinishNotReadyOnStalledStatus(t *testing.T) {
+	t.Parallel()
 	assetsRoot := skillsRootDir(t)
 	stalled := shell.Result{Stdout: "status: stalled at phase report\n"}
 	params := finishParams(t)
@@ -498,6 +509,7 @@ func inDir(dir string, argv []string) []string {
 // skipped, and the failed edge stops at OpenPR's Blocked route (FinishStalled)
 // instead of reporting a pull request.
 func TestScenarioFailedPushSkipsPRAndStalls(t *testing.T) {
+	t.Parallel()
 	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
 	w := finishWorld(assetsRoot)
@@ -559,6 +571,7 @@ func indexContaining(argvs []string, sub string) int {
 // `gh pr create` refuses an unpushed branch), keeps worktree and branch, and
 // closes the root and clears the marker.
 func TestFinishOpenPR(t *testing.T) {
+	t.Parallel()
 	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
 	w := finishWorld(assetsRoot)
@@ -602,6 +615,7 @@ func TestFinishOpenPR(t *testing.T) {
 // the worktree after the processes are verified stopped, and nothing is closed
 // or merged.
 func TestFinishDiscard(t *testing.T) {
+	t.Parallel()
 	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
 	w := finishWorld(assetsRoot)
@@ -648,6 +662,7 @@ func TestFinishDiscard(t *testing.T) {
 // Invariant 17 on the destructive path: a process that survives the stop keeps
 // the worktree, and the finish records the retained cleanup instead.
 func TestFinishDiscardKeepsWorktreeWhenProcessesSurvive(t *testing.T) {
+	t.Parallel()
 	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
 	w := finishWorld(assetsRoot)
@@ -663,6 +678,7 @@ func TestFinishDiscardKeepsWorktreeWhenProcessesSurvive(t *testing.T) {
 // The finish merge targets the base: the effect carries into={base}, so the git
 // runtime refuses a checkout left on another branch and MergeChecked stalls.
 func TestFinishMergeTargetsTheBase(t *testing.T) {
+	t.Parallel()
 	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
 	w := finishWorld(assetsRoot)
@@ -686,6 +702,7 @@ func TestFinishMergeTargetsTheBase(t *testing.T) {
 // is handed off not ready with the gate's reason (vision A3, spw-x5r), never
 // stalled and never clean.
 func TestFinishReportsAnExitZeroInvalidReceipt(t *testing.T) {
+	t.Parallel()
 	id := testIdentity("abc")
 	dirty := id
 	dirty.Client.Clean = false
@@ -716,6 +733,7 @@ func TestFinishReportsAnExitZeroInvalidReceipt(t *testing.T) {
 // run goes to the hand-off with the gate's reason; with no coordinator the
 // menu shows it.
 func TestFinishUnreadableGateHandsOff(t *testing.T) {
+	t.Parallel()
 	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
 	w := finishWorld(assetsRoot)
@@ -736,6 +754,7 @@ func TestFinishUnreadableGateHandsOff(t *testing.T) {
 // coordinator is recorded and report-status rereads clean. The missing
 // evidence is the gate's reason: the hand-off is sent not ready, never clean.
 func TestFinishUnrecordedSuiteEvidenceHandsOffNotReady(t *testing.T) {
+	t.Parallel()
 	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
 	params[CoordinatorParam], params[HandoffParam] = "seatC", "deliver"
@@ -757,6 +776,7 @@ func TestFinishUnrecordedSuiteEvidenceHandsOffNotReady(t *testing.T) {
 // menu offers ends the Finish child partial: kept (coordinator option with
 // none recorded), merged and PR.
 func TestFinishGateStallEndsEveryMenuEndingPartial(t *testing.T) {
+	t.Parallel()
 	for answer, terminal := range map[string]string{"coordinator": "FinishKept", "merge": "FinishMerged", "pr": "FinishPR"} {
 		t.Run(answer, func(t *testing.T) {
 			assetsRoot := skillsRootDir(t)
@@ -780,6 +800,7 @@ func TestFinishGateStallEndsEveryMenuEndingPartial(t *testing.T) {
 
 // Check both boundaries using a real local origin and a fake gh subprocess.
 func TestFinishPRVerifiesTheRemoteAndOpenedHead(t *testing.T) {
+	t.Parallel()
 	const branch = "super-auto/demo"
 	const url = "https://example.test/repo/pull/1"
 	repo := gitRepo(t, "main")

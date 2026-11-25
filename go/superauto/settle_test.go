@@ -26,6 +26,7 @@ import (
 // and is held open by B alone. Fix round 2 files B only. The run settles both
 // findings and finishes because round 2 granted no further roast.
 func TestLandedFinalReviewFixesAreSettledInTheLoop(t *testing.T) {
+	t.Parallel()
 	var fs []Finding
 	for _, fx := range []string{"bl-sonnet-seq5600.json", "bl-sonnet-seq6814.json"} {
 		for _, f := range keptFindings(finalReviewSubmission(t, fx).Findings) {
@@ -160,6 +161,7 @@ var reRoundReport = regexp.MustCompile(`demo-roast-pr-([0-9]+)\.report\.json`)
 // older closed, merged bead never settles an entry whose latest fix is still
 // open: the latest attempt governs, as in codeFixSettlement.
 func TestMidLoopSettlementReadsTheLatestFix(t *testing.T) {
+	t.Parallel()
 	f := roastIn("calc.go:7", "Div by zero panics", "Blocking")
 	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{f})
 	l = l.Attempt("code-roast", []string{f.ID})
@@ -193,6 +195,7 @@ func TestMidLoopSettlementReadsTheLatestFix(t *testing.T) {
 // open. The exit's LedgerCheck must not write the entry applied by C1: it
 // stays open, routes back while the quick schedule allows, and is parked.
 func TestCodeExitSettlesByTheLatestFix(t *testing.T) {
+	t.Parallel()
 	f := roastIn("calc.go:7", "Div by zero panics", "Blocking")
 	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{f}).Attempt("code-roast", []string{f.ID})
 	first := lastAttemptSeq(mustEntry(t, l, f.ID), "code-roast")

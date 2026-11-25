@@ -27,6 +27,7 @@ func depPairs(ds []beadDep) []string {
 // bd refuses the second edge after applying the first. The repoint carries a
 // real consumption and wins; the extension is left out and journaled.
 func TestAmendExtensionYieldsToRepointCycle(t *testing.T) {
+	t.Parallel()
 	gt := linuxTree(gb("L", blockedOn("O")), gb("O"), gb("W"))
 	w := beadWiring{Supersedes: []beadReplacement{{Old: "O", Replacement: "W"}}}
 	got := completeWiring(gt, w, []beadDep{{Work: "w", Blocker: "l", WorkID: "W", BlockerID: "L"}})
@@ -40,6 +41,7 @@ func TestAmendExtensionYieldsToRepointCycle(t *testing.T) {
 
 // Repoints see the edges this wiring proposes, not only the pre-write tree.
 func TestRepointSeesProposedEdges(t *testing.T) {
+	t.Parallel()
 	gt := linuxTree(gb("L", blockedOn("O")), gb("O"), gb("W"))
 	sup := []beadReplacement{{Old: "O", Replacement: "W"}}
 	if got := repointDependents(gt, sup, []beadDep{{WorkID: "W", BlockerID: "L"}}); len(got) != 0 {
@@ -53,6 +55,7 @@ func TestRepointSeesProposedEdges(t *testing.T) {
 // Extension edges: a self-edge (the work adopted as the leaf) is never
 // proposed, and two extensions that would cycle keep only the first.
 func TestAmendExtensionGuards(t *testing.T) {
+	t.Parallel()
 	gt := linuxTree(gb("L"), gb("W"))
 	kept, dropped := acyclicDeps(gt, nil, []beadDep{{WorkID: "L", BlockerID: "L"}, {WorkID: "W", BlockerID: "L"}, {WorkID: "L", BlockerID: "W"}})
 	if !slices.Equal(depPairs(kept), []string{"W<L"}) || len(dropped) != 2 {
@@ -75,6 +78,7 @@ func TestAmendExtensionGuards(t *testing.T) {
 // is still in the candidate list; the walk must reach the root before E
 // counts. A parent cycle through an epic never reaches it.
 func TestNearestEpicProvesTheWholeChain(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name string
 		tree []bd.Issue
@@ -107,6 +111,7 @@ func TestNearestEpicProvesTheWholeChain(t *testing.T) {
 // BeadsFiled and BeadsWire. No cross-tree dependency is written; the drop is
 // journaled. A leaf that moved within the run keeps its edge.
 func TestAmendExtensionLeafDrift(t *testing.T) {
+	t.Parallel()
 	plan := BeadPlan{Items: []WorkItem{{Title: "w", Parent: "e1"}}, Extends: []beadExtension{{Work: "w", Leaf: "L", LeafTitle: "leaf"}}}
 	in := RedesignInput{Loop: LoopDesign, Cycle: 1, EpicID: "e1"}
 	filed := []bd.Issue{{ID: "W", Title: "w", Parent: "e1"}}
@@ -141,6 +146,7 @@ func TestAmendExtensionLeafDrift(t *testing.T) {
 // is recorded as a gap by comparing what the record asked for with what was
 // filed (finding 3). The work is never lost and the cycle never stalls.
 func TestAmendIdentityRepairAppliesStructuredEditsOnly(t *testing.T) {
+	t.Parallel()
 	held := BeadPlan{Items: []WorkItem{{Title: "t1", Description: "d | parent: missing | covers: k1", Parent: "missing"}},
 		Supersedes: []beadReplacement{{Old: "foreign", Replacement: "t1"}}}
 	none := identityRepairOut{Parents: []identityParent{}, DropSupersedes: []string{}}
@@ -219,6 +225,7 @@ func TestAmendIdentityRepairAppliesStructuredEditsOnly(t *testing.T) {
 // amended:, which the parsed plan does not show), and accepted once the
 // record is restored.
 func TestAmendIdentityRepairRefusesAChangedRecord(t *testing.T) {
+	t.Parallel()
 	root := skillsRootFor(t)
 	w := redesignWorld()
 	wftest.Set(w, bd.ListByLabel("sp:e1"), []bd.Issue{})
@@ -260,6 +267,7 @@ func TestAmendIdentityRepairRefusesAChangedRecord(t *testing.T) {
 // delimiter (whitespace before the pipe, any whitespace after it, last match
 // wins), so a parent: moved past it changes the keys and is refused.
 func TestAmendIdentityEditUsesAmendCheckCovers(t *testing.T) {
+	t.Parallel()
 	item := func(desc string) BeadPlan {
 		return BeadPlan{Items: []WorkItem{{Title: "t1", Description: desc}}}
 	}
@@ -283,6 +291,7 @@ func TestAmendIdentityEditUsesAmendCheckCovers(t *testing.T) {
 
 // The Go delimiter is amend-check's, character for character.
 func TestAmendCoversDelimiterMatchesAmendCheck(t *testing.T) {
+	t.Parallel()
 	b, err := os.ReadFile("../../skills/super-design/scripts/amend-check")
 	if err != nil {
 		t.Fatal(err)
