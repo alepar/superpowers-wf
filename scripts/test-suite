@@ -69,6 +69,7 @@ SUITES=(
   'test-run-digest.sh|bash tests/super-code/test-run-digest.sh'
   'test-task-surface.sh|bash tests/super-code/test-task-surface.sh'
   'test-split-oversized.sh|bash tests/super-code/test-split-oversized.sh'
+  'test-bd-hostile.sh|bash tests/super-code/test-bd-hostile.sh'
   'test-context-preflight.sh|bash tests/super-code/test-context-preflight.sh'
   'test-assembled-size.sh|bash tests/super-code/test-assembled-size.sh'
   'test-session-start.sh|bash tests/hooks/test-session-start.sh'

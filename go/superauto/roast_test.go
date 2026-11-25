@@ -1304,7 +1304,7 @@ func TestRoastFindingsFlowIntoDedupeAndVerdict(t *testing.T) {
 	mustContain(t, "reporter prompt", rep[0].Prompt,
 		`"defaultRoute":"confirmed"`, `"valid":3`, "seat agreement: f1 2/3", "coverage: 1 confirmed, 0 rejected, 0 not verified",
 		"PROFILE-TEXT", "mode pr", "iteration 2", "inputs headsha vs basesha", "PRIOR-REPORT-TEXT", `"confirmedFindings":1`,
-		"unlanded [[Blocking] x.go:7\n[Nit] y.go:1]", "the literal text {{INDEPENDENCE}}")
+		"unlanded [\n```\n[Blocking] x.go:7\n[Nit] y.go:1\n```\n]", "the literal text {{INDEPENDENCE}}") // a multi-line value binds as a fenced block
 	if strings.Contains(rep[0].Prompt, "{{PACKETS_JSON}}") || strings.Contains(rep[0].Prompt, "{{COVERAGE_LINE}}") {
 		t.Errorf("reporter placeholders left unbound:\n%s", rep[0].Prompt)
 	}
@@ -1570,7 +1570,7 @@ func TestRoastReportIsRenderedAndWrittenByTheEngine(t *testing.T) {
 		"inputs: headsha vs basesha", "coverage: 1 confirmed, 0 rejected, 0 not verified", "seat agreement: f1 2/3",
 		"## Confirmed findings\n- [Should-fix] a.go:1 \u2014 claim a\n  evidence: evidence a\n",
 		"## Rejected (with reason)\n- b.go:2 \u2014 claim b: refuted by the ground seat\n",
-		"## Unverified nits (unjudged)\n- [suggested Nit] c.go:3")
+		"## Unverified nits (unjudged)\n"+mdItem("[suggested Nit] c.go:3"))
 	for _, bad := range []string{"stale", "Trailing prose", "---"} {
 		if strings.Contains(md, bad) {
 			t.Errorf("the report carries %q, which the engine owns or the notes field holds:\n%s", bad, md)
@@ -2839,7 +2839,7 @@ func TestRoastJudgeFilterDeltaJudgesAnchoredOrNew(t *testing.T) {
 		t.Errorf("judged %v, want %v (only the out-of-delta known group is dropped)", claims, want)
 	}
 	mustContain(t, "reporter prompt", reporter, "1 known")
-	mustContain(t, "scout prompt", issued(t, tr, "RoastScoutRun")[0].Prompt, "sections: Review only these sections", "- Alpha")
+	mustContain(t, "scout prompt", issued(t, tr, "RoastScoutRun")[0].Prompt, "sections: \n```\nReview only these sections", "- Alpha") // a multi-line value binds as a fenced block
 }
 
 func TestRoastJudgeFilterDeltaKeepsAppliedAndUnresolvedLocations(t *testing.T) {

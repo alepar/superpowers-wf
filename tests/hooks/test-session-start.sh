@@ -223,6 +223,40 @@ assert_command_output \
     CLAUDE_PLUGIN_ROOT="$REPO_ROOT" \
     bash "$HOOK_UNDER_TEST"
 
+# Hostile skill text (wftest/hostile corpus): every control character, quotes and backslashes
+# round-trip through the JSON exactly; a NUL byte or invalid UTF-8 is refused loudly (exit 1).
+hostile_root="$TEST_ROOT/hostile-plugin"
+mkdir -p "$hostile_root/hooks" "$hostile_root/skills/using-superpowers"
+cp "$HOOK_UNDER_TEST" "$hostile_root/hooks/session-start"
+hostile_case() { # <description> <expected: same|nul|utf8>; skill bytes on stdin
+    local description="$1" expect="$2" output
+    cat > "$hostile_root/skills/using-superpowers/SKILL.md"
+    local rc=0
+    output="$(env -i PATH="${PATH:-}" HOME="$TEST_ROOT" CLAUDE_PLUGIN_ROOT="$hostile_root" bash "$hostile_root/hooks/session-start" 2>"$TEST_ROOT/hostile-err")" || rc=$?
+    if [[ "$expect" != same ]]; then
+        # A refusal exits 1 with no output and names the reason on stderr.
+        if [[ "$rc" == 1 && -z "$output" ]] && grep -qF "$( [[ "$expect" == nul ]] && echo 'it holds a NUL byte' || echo 'it is not valid UTF-8')" "$TEST_ROOT/hostile-err"; then
+            pass "$description"
+        else
+            fail "$description"; echo "    exit $rc, output: $output"
+        fi
+        return
+    fi
+    if [[ "$rc" != 0 ]]; then fail "$description"; echo "    hook exited $rc"; return; fi
+    if printf '%s' "$output" | EXPECT="$expect" SKILL="$hostile_root/skills/using-superpowers/SKILL.md" node -e '
+const fs = require("fs");
+const ctx = JSON.parse(fs.readFileSync(0, "utf8")).hookSpecificOutput.additionalContext;
+// $(cat) drops trailing newlines, so compare with them trimmed.
+process.exit(ctx === fs.readFileSync(process.env.SKILL, "utf8").replace(/\n+$/, "") ? 0 : 1);
+'; then pass "$description"; else fail "$description"; echo "    output: $output"; fi
+}
+printf 'quote " backslash \\ C:\\path\\n \\" tab\tcr\r\nctl \001\002\010\013\014\016\033\037 del \177 unicode café 🙂 $(echo pwned)\n' |
+    hostile_case "SessionStart JSON-encodes every control character, quote and backslash" same
+printf 'a\000b\n' | hostile_case "SessionStart refuses a skill holding a NUL byte" nul
+if command -v iconv >/dev/null 2>&1; then
+    printf 'bad \377\376 byte\n' | hostile_case "SessionStart refuses a skill that is not valid UTF-8" utf8
+fi
+
 if [[ "$FAILURES" -gt 0 ]]; then
     echo "STATUS: FAILED ($FAILURES failure(s))"
     exit 1

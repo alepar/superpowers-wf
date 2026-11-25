@@ -34,7 +34,8 @@
 # Prints at most 31 lines in this default mode. With --keys, the same recogniser order picks the kind
 # but only key lines are printed, uncapped and uncut, so the output can be redirected into a keys
 # file: roast `[SEV] <location>` (every severity under `## Confirmed findings`, the text before the
-# first ` — `); final-review `[Must-fix] <item>` then `[Must-fix] untested: <item>`. Any other kind
+# first ` — `); final-review `[Must-fix] <item>` then `[Must-fix] untested: <item>`. Keys and items are
+# read back as literal Markdown text, as the definition writes them through sink.Text. Any other kind
 # prints nothing and exits 3.
 #
 # Usage: bash report-verdict [--keys] FILE
@@ -47,7 +48,8 @@ set -euo pipefail
 # JSON: {version:1,source,artifact,kind,verdict,occurrences:[{section,position,key,text}]}.
 # Identity is (source, section, position), never artifact: an archive copy keeps the caller's source.
 # Positions are 1-based within each exact section label (including repeated section headings).
-# key is the original first item line without its list marker; roast keys stop before " — ".
+# key is the original first item line without its list marker, read back as literal Markdown text
+# (a backslash before ASCII punctuation dropped, &#N; decoded); roast keys stop before " — ".
 # text keeps that first line and its continuations verbatim, excluding separator blank lines.
 # Node is already used by the coordinator and dispatch helpers; only built-in modules are needed.
 # Exits 0 on success; 4 when the file was read but fails the grammar (unrecognized source, missing
@@ -126,6 +128,11 @@ try {
     if (kind === 'roast') return /^(?:confirmed findings\b|not verified\b|beyond remainder cap\b|rejected\b|unverified nits\b|escalations\b)/i.test(section);
     return false;
   }
+  // mdText: a key read back as the literal text the definition wrote through sink.Text (a
+  // backslash before ASCII punctuation dropped, a &#N; reference decoded); text stays verbatim.
+  function mdText(t) {
+    return t.replace(/\\([!-\/:-@[-`{-~])|&#([0-9]+);/g, (m, p, n) => p !== undefined ? p : (n > 0 && n < 128 ? String.fromCharCode(n) : m));
+  }
   function none(text) { return text.toLowerCase().replace(/[ \t.*_`]+/g, '') === 'none'; }
   const occurrences = [], positions = new Map();
   let section = null, active = false, sectionSeen = false, hasContent = false, item = null;
@@ -139,7 +146,7 @@ try {
     } else {
       const position = (positions.get(section) || 0) + 1;
       positions.set(section, position);
-      const key = kind === 'roast' ? first.split(' — ')[0] : first;
+      const key = mdText(kind === 'roast' ? first.split(' — ')[0] : first);
       occurrences.push({section, position, key, text:item.lines.join('\n')});
     }
     item = null;
@@ -340,6 +347,22 @@ function label(l) {
 function bullet(l) { return (l ~ /^[ \t]{0,3}[-*][ \t]+/) }
 function bullet_text(l) { sub(/^[ \t]*[-*][ \t]+/, "", l); return l }
 function is_none(t) { t = tolower(t); gsub(/[ \t.*_`]+/, "", t); return (t == "none") }
+# md_text: Markdown inline text read back as the literal text the definition wrote through
+# sink.Text: a backslash before ASCII punctuation is dropped and a &#N; reference (a tab, line
+# break or edge space) becomes its character.
+function md_text(s,   out, c, n, punct) {
+  punct = "!\"#$%&\047()*+,-./:;<=>?@[\\]^_`{|}~"; out = ""
+  while (s != "") {
+    c = substr(s, 1, 1)
+    if (c == "\\" && length(s) > 1 && index(punct, substr(s, 2, 1))) { out = out substr(s, 2, 1); s = substr(s, 3); continue }
+    if (c == "&" && match(s, /^&#[0-9]+;/)) {
+      n = substr(s, 3, RLENGTH - 3) + 0
+      if (n > 0 && n < 128) { out = out sprintf("%c", n); s = substr(s, RLENGTH + 1); continue }
+    }
+    out = out c; s = substr(s, 2)
+  }
+  return out
+}
 '
 
 # Items go out as bare text lines; the formatter below truncates, caps and prefixes them.
@@ -353,14 +376,14 @@ items_task_report() {
       next
     }
     insec && bullet($0) { print bullet_text($0) }
-  ' "$f"
+  ' < "$f"
 }
 items_roast() {
-  awk '
+  awk "$HELPERS"'
     { sub(/\r$/, "") }
     /^## / { insec = ($0 ~ /^## Confirmed findings/); next }
-    insec && /^- \[[Bb][Ll][Oo][Cc][Kk][Ii][Nn][Gg]\]/ { sub(/^- /, ""); print }
-  ' "$f"
+    insec && /^- \[[Bb][Ll][Oo][Cc][Kk][Ii][Nn][Gg]\]/ { sub(/^- /, ""); print md_text($0) }
+  ' < "$f"
 }
 # A final-review item: a line with at most one leading space that starts with `- `, `* `, `<n>. ` or
 # `<n>) `; deeper-indented lines are continuations or sub-bullets and are skipped.
@@ -375,9 +398,9 @@ section_items() {
     }
     insec && $0 ~ /^ ?([-*]|[0-9]+[.)])[ \t]+/ {
       t = $0; sub(/^ ?([-*]|[0-9]+[.)])[ \t]+/, "", t); gsub(/\*\*/, "", t)
-      if (!is_none(t)) print t
+      if (!is_none(t)) print md_text(t)
     }
-  ' "$f"
+  ' < "$f"
 }
 items_final_review() { section_items "must fix"; }
 # `untested: <text>` lines, pre-formatted: 160-character cut, at most 10, then `untested: +N more`.
@@ -389,7 +412,7 @@ untested_lines() {
   '
 }
 items_assembled() {
-  grep -E '^cluster-fits: .* no \(' "$f" | tr -d '\r' || true
+  grep -E '^cluster-fits: .* no \(' < "$f" | tr -d '\r' || true
 }
 
 # Prints the verdict text for final-review. A `Verdict` heading wins over any bold or plain label
@@ -412,7 +435,7 @@ final_review_verdict() {
       lseen = 1; t = value($0); if (t != "") lv = t; else pend = "l"
     }
     END { if (hv != "") print hv; else print lv }
-  ' "$f"
+  ' < "$f"
 }
 
 # emit VERDICT KIND [EXTRA]  (item text lines on stdin; EXTRA is pre-formatted lines placed before path:)
@@ -437,14 +460,14 @@ keys_refuse() {
 
 # Keys mode: `[SEV] <location>` for every entry under `## Confirmed findings`.
 keys_roast() {
-  awk '
+  awk "$HELPERS"'
     { sub(/\r$/, "") }
     /^## / { insec = ($0 ~ /^## Confirmed findings/); next }
     insec && /^- \[[^]]+\] / {
       sub(/^- /, ""); i = index($0, " — "); if (i > 0) $0 = substr($0, 1, i - 1)
-      sub(/[ \t]+$/, ""); print
+      sub(/[ \t]+$/, ""); print md_text($0)
     }
-  ' "$f"
+  ' < "$f"
 }
 keys_final_review() {
   section_items "must fix" | sed 's/^/[Must-fix] /'
@@ -498,4 +521,4 @@ fi
 keys_refuse
 printf 'verdict: unknown\n'
 printf 'path: %s\n' "$f"
-head -n 10 "$f" || true
+head -n 10 < "$f" || true

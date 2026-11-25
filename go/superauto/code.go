@@ -15,6 +15,7 @@ import (
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/sink"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
 
@@ -1866,10 +1867,22 @@ func blockerKeyLabelFor(id, run string) string {
 }
 
 // keyLabelSH defines keylabel <key id>: the bd runtime's key label of a bound
-// key ID, as keptKeyLabel computes it (keptCreateScript does the same inline).
+// key ID, as keptKeyLabel computes it (sink.NewLabel over "key:" and the ID).
+// The trailing run of Unicode whitespace (unicode.IsSpace, matched byte-wise
+// on the raw ID) is percent-encoded byte by byte; in the rest %, a comma, a
+// double quote, CR and LF are ("key:" never starts with whitespace).
 const keyLabelSH = `keylabel() {
-  local e=${1//,/%2C}; e=${e//\"/%22}; e=${e//$'\r'/%0D}; e=${e//$'\n'/%0A}
-  local l="key:$e"
+  local LC_ALL=C raw=$1 tail='' i
+  local -a ws=($'\x09' $'\x0a' $'\x0b' $'\x0c' $'\x0d' ' ' $'\xc2\x85' $'\xc2\xa0' $'\xe1\x9a\x80' $'\xe2\x80\x80' $'\xe2\x80\x81' $'\xe2\x80\x82' $'\xe2\x80\x83' $'\xe2\x80\x84' $'\xe2\x80\x85' $'\xe2\x80\x86' $'\xe2\x80\x87' $'\xe2\x80\x88' $'\xe2\x80\x89' $'\xe2\x80\x8a' $'\xe2\x80\xa8' $'\xe2\x80\xa9' $'\xe2\x80\xaf' $'\xe2\x81\x9f' $'\xe3\x80\x80')
+  local -a enc=(%09 %0A %0B %0C %0D %20 %C2%85 %C2%A0 %E1%9A%80 %E2%80%80 %E2%80%81 %E2%80%82 %E2%80%83 %E2%80%84 %E2%80%85 %E2%80%86 %E2%80%87 %E2%80%88 %E2%80%89 %E2%80%8A %E2%80%A8 %E2%80%A9 %E2%80%AF %E2%81%9F %E3%80%80)
+  while :; do
+    for i in "${!ws[@]}"; do
+      if [[ $raw == *"${ws[i]}" ]]; then raw=${raw%"${ws[i]}"}; tail=${enc[i]}$tail; continue 2; fi
+    done
+    break
+  done
+  local e=${raw//[%]/%25}; e=${e//,/%2C}; e=${e//\"/%22}; e=${e//$'\r'/%0D}; e=${e//$'\n'/%0A}
+  local l="key:$e$tail"
   if [ "$(printf %s "$l" | LC_ALL=C wc -c)" -gt 200 ]; then l="key:sha256-$(printf %s "$1" | sha256sum | cut -d' ' -f1)"; fi
   printf %s "$l"
 }
@@ -3384,13 +3397,13 @@ func reviewerParams() []wf.Input {
 var packageOperands = shell.Observe(shell.Run("printf", `%s\0`, "{assets}/subagent-driven-development/scripts/review-package", taskAbs("brief.md"), "{taskBase}", "{head}", taskAbs("diff.patch")).In("{workdir}"))
 
 // renderPackageCommand is the legacy review-package command line, every
-// operand shell-quoted (shellQuote), the excludes included.
+// operand a shell word (sink.Argv), the excludes included.
 func renderPackageCommand(r shell.Result) (string, error) {
 	ops := strings.Split(strings.TrimSuffix(r.Stdout, "\x00"), "\x00")
 	if r.Exit != 0 || len(ops) != 5 {
 		return "", fmt.Errorf("review package operands unreadable (exit %d, %d operands)", r.Exit, len(ops))
 	}
-	return "bash " + shellQuote(ops[0]) + " " + reviewExcludeShell() + " " + shellQuote(ops[1]) + " " + shellQuote(ops[2]) + " " + shellQuote(ops[3]) + " " + shellQuote(ops[4]), nil
+	return sink.Argv(slices.Concat([]string{"bash", ops[0]}, reviewExcludeFlags(), ops[1:])).Line(), nil
 }
 
 // reasonOr returns reason, or fallback when the agent gave none.

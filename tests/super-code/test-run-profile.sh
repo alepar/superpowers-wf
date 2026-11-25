@@ -508,9 +508,11 @@ for p in "$T/cwp" "$T/cop" "$T/cqp"; do
       const want = a && `peak ${K(a.peak)}/${K(a.window)} (${a.peakPct}%) · first ${K(a.first)} · compactions ${a.compactions.length}`
       if (!a || !l.includes(want)) bad.push(l)
     }
-    for (const a of d.context.agents) if (a.peak !== null && !md.split("\n").some(r => r.startsWith(`| ${a.label} | ${a.role} |`) && r.includes(`| ${K(a.peak)} |`))) bad.push("md:" + a.label)
+    // Markdown cells are escaped text (an _ in a label reads back as \_).
+    import(process.argv[2]).then(({ mdCell }) => {
+    for (const a of d.context.agents) if (a.peak !== null && !md.split("\n").some(r => r.startsWith(`| ${mdCell(a.label)} | ${a.role} |`) && r.includes(`| ${K(a.peak)} |`))) bad.push("md:" + a.label)
     if (!d.summary.some(l => l.startsWith("Profile: context — "))) bad.push("no summary line")
-    console.log(bad.length ? bad.join(" ; ") : "agree")' "$p")" "agree" "stdout, --out Markdown and JSON agree for every agent ($(basename "$p"))"
+    console.log(bad.length ? bad.join(" ; ") : "agree") })' "$p" "$REPO_ROOT/skills/super-code/scripts/context-pass.mjs")" "agree" "stdout, --out Markdown and JSON agree for every agent ($(basename "$p"))"
 done
 # The 50% threshold and the 10-line cap, end to end: 12 agents at 50–56% and one at 49%.
 node -e '

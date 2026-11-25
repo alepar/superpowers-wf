@@ -74,7 +74,7 @@ for r in "${roots[@]}"; do
   while IFS= read -r w; do
     [ -n "$w" ] || continue
     contains "$r" "$w" || continue
-    nested=$(grep -c "^$w/" <<<"$wts" || true)
+    nested=$(W="$w/" awk 'index($0, ENVIRON["W"]) == 1 { n++ } END { print n + 0 }' <<<"$wts")
     if [ "$nested" -gt 0 ]; then
       echo "refusing root $r: it holds worktree $w, which has worktrees nested under it (an epic/integration or main checkout); pass task worktrees, the task-worktree directory or run temp dirs instead" >&2
       exit 2

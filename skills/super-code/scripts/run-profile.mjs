@@ -20,7 +20,7 @@ import { readFileSync, readdirSync, writeFileSync, statSync, openSync, readSync,
 import { basename, dirname, join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { homedir } from 'node:os'
-import { HARNESSES, summarizeContext, contextLines, contextMarkdown, contextJson, contextBaseline } from './context-pass.mjs'
+import { HARNESSES, summarizeContext, contextLines, contextMarkdown, contextJson, contextBaseline, mdText, mdCell, mdFence } from './context-pass.mjs'
 
 const USAGE = `usage: run-profile (--workflow <dir>... | --codex <thread>... | --subagents <dir>... | --discover --epic <id>
                    | --in-flight --epic <id> --session <id> --harness claude|codex) [options]
@@ -1811,34 +1811,36 @@ if (opt.out) {
     lane, runtime, taskSlots, concurrency: runLevel?.json ?? null, tests: testTotals, slowTests, conflicts: hotConflicts.slice(0, 20), simulation: sim, unmeasured, context: contextJson(ctxRes.summary), summary: lines,
   }
   writeFileSync(`${opt.out}.json`, JSON.stringify(json, null, 2) + '\n')
-  const md = [`# Run profile — ${epic ?? 'unknown epic'}`, '', '```', ...lines, '```', '']
+  const fence = mdFence(lines)
+  const md = [`# Run profile — ${mdText(epic ?? 'unknown epic')}`, '', fence, ...lines, fence, '']
   md.push('## Per bead', '', 'Offsets are from the run\'s first dispatch. `wait` starts at evidenced creation/mapping/dependency availability, bounded by invocation start; unknown readiness means unknown wait. Creation, mapping and dependency timestamps stay distinct in JSON. `stack` waits for parents to merge; `queue` waits for the single merge lane; `lane` is its lane turn (merge plus seam work).', '')
   md.push('| bead | deps | dependents | attempts | wait (cause) | implement | of it: tools | review | fix | stack | queue | lane (seam) | landed | critical |', '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|')
   for (const b of beadRows) {
     const tools = catText(b.implByCat, TOOL_ORDER)
-    md.push(`| ${b.id} | ${b.deps.length} | ${dependentsOf.get(b.id)?.size ?? 0} | ${b.attempts.map(x => x.status ?? '?').join(', ')} | ${b.waitMs === null ? 'unknown' : b.waitCause === 'none' ? '-' : `${fmtDur(b.waitMs)} (${b.waitCause})`} | ${fmtDur(b.implMs)} | ${tools || '-'} | ${fmtDur(b.reviewMs)} | ${b.fixMs ? fmtDur(b.fixMs) : '-'} | ${b.stackWaitMs ? fmtDur(b.stackWaitMs) : '-'} | ${b.queueWaitMs ? fmtDur(b.queueWaitMs) : '-'} | ${b.laneMs ? `${fmtDur(b.laneMs)}${b.seamMs ? ` (${fmtDur(b.seamMs)})` : ''}` : '-'} | ${b.landed ? (b.landedAt === null ? 'recorded; timing unknown' : off(b.landedAt)) : 'not landed'} | ${b.criticalMs ? fmtDur(b.criticalMs) : ''} |`)
+    md.push(`| ${mdCell(b.id)} | ${b.deps.length} | ${dependentsOf.get(b.id)?.size ?? 0} | ${mdCell(b.attempts.map(x => x.status ?? '?').join(', '))} | ${b.waitMs === null ? 'unknown' : b.waitCause === 'none' ? '-' : `${fmtDur(b.waitMs)} (${mdCell(b.waitCause)})`} | ${fmtDur(b.implMs)} | ${tools || '-'} | ${fmtDur(b.reviewMs)} | ${b.fixMs ? fmtDur(b.fixMs) : '-'} | ${b.stackWaitMs ? fmtDur(b.stackWaitMs) : '-'} | ${b.queueWaitMs ? fmtDur(b.queueWaitMs) : '-'} | ${b.laneMs ? `${fmtDur(b.laneMs)}${b.seamMs ? ` (${fmtDur(b.seamMs)})` : ''}` : '-'} | ${b.landed ? (b.landedAt === null ? 'recorded; timing unknown' : off(b.landedAt)) : 'not landed'} | ${b.criticalMs ? fmtDur(b.criticalMs) : ''} |`)
   }
   md.push('', '## Critical path, step by step', '', '| at | step | kind | via | duration |', '|---|---|---|---|---|')
-  for (const s of segments) md.push(`| ${off(s.start)} | ${s.label} | ${s.kind} | ${s.why ?? ''} | ${fmtDur(s.ms)} |`)
+  for (const s of segments) md.push(`| ${off(s.start)} | ${mdCell(s.label)} | ${mdCell(s.kind)} | ${mdCell(s.why ?? '')} | ${fmtDur(s.ms)} |`)
   if (json.bottleneck?.calls.length) {
-    md.push('', `## Longest tool calls in the bottleneck's implement (${json.bottleneck.bead})`, '', '| tool | category | what | duration |', '|---|---|---|---|')
-    for (const x of json.bottleneck.calls) md.push(`| ${x.name} | ${x.cat} | ${(x.what || '').replace(/\|/g, '\\|')} | ${fmtDur(x.ms)} |`)
+    md.push('', `## Longest tool calls in the bottleneck's implement (${mdText(json.bottleneck.bead)})`, '', '| tool | category | what | duration |', '|---|---|---|---|')
+    for (const x of json.bottleneck.calls) md.push(`| ${mdCell(x.name)} | ${mdCell(x.cat)} | ${mdCell(x.what || '')} | ${fmtDur(x.ms)} |`)
   }
   if (hotConflicts.length) {
     md.push('', '## Conflict files', '', 'Files named in stack-conflict findings and in merges\' seam overlaps, with how many planned beads declared them.', '', '| file | stack conflicts | seam overlaps | declared by |', '|---|---|---|---|')
-    for (const c of hotConflicts.slice(0, 15)) md.push(`| ${c.file} | ${c.stackConflicts} | ${c.seamOverlaps} | ${c.declaredBy} |`)
+    for (const c of hotConflicts.slice(0, 15)) md.push(`| ${mdCell(c.file)} | ${c.stackConflicts} | ${c.seamOverlaps} | ${mdCell(c.declaredBy)} |`)
   }
   if (sim && !sim.failed) {
     md.push('', '## Schedule model', '', `Landed beads replayed with their measured implement, review+fix and lane times; creation, mapping and invocation bounds retained, with dispatch as the conservative release when readiness is unknown. In-model dependencies release at their modeled implementation/merge times; known releases outside the model stay fixed. Window: ${modelWindow}; planning retained. Model of the run: ${fmtDur(sim.asRunMs)} against ${fmtDur(actualGraphMs)} measured. Estimates, not measurements.`, '')
     md.push('| scenario | makespan | saving |', '|---|---|---|', `| as run (cap ${Number.isFinite(cap) ? cap : '∞'}, one merge lane) | ${fmtDur(sim.asRunMs)} | - |`, `| unlimited slots | ${fmtDur(sim.unlimitedSlotsMs)} | ${fmtDur(sim.asRunMs - sim.unlimitedSlotsMs)} |`, `| unlimited merge lanes | ${fmtDur(sim.unlimitedLanesMs)} | ${fmtDur(sim.asRunMs - sim.unlimitedLanesMs)} |`, `| graph lower bound (both) | ${fmtDur(sim.lowerBoundMs)} | ${fmtDur(sim.asRunMs - sim.lowerBoundMs)} |`)
-    for (const w of sim.whatIfs.filter(w => w.kind !== 'slots' && w.kind !== 'lanes')) md.push(`| ${w.target} | ${fmtDur(w.ms)} | ${fmtDur(w.savingMs)} |`)
+    for (const w of sim.whatIfs.filter(w => w.kind !== 'slots' && w.kind !== 'lanes')) md.push(`| ${mdCell(w.target)} | ${fmtDur(w.ms)} | ${fmtDur(w.savingMs)} |`)
   }
   const gantt = beadRows.filter(b => b.final.agents.some(a => a.dur > 0)).slice(0, 80)
   if (gantt.length) {
     const onPath = new Set(segments.map(s => s.agent).filter(Boolean))
     md.push('', '## Timeline', '', `${gantt.length < beadRows.length ? `First ${gantt.length} beads by dispatch; ` : ''}each bead's final attempt; critical-path steps are marked crit.`, '', '```mermaid', 'gantt', '  dateFormat x', '  axisFormat %H:%M')
     for (const b of gantt) {
-      md.push(`  section ${b.id}`)
+      // Mermaid has no escape for a section name: a line break or : ; # would end or split it.
+      md.push(`  section ${String(b.id).replace(/[\r\n:;#]/g, ' ')}`)
       for (const a of b.final.agents.filter(a => a.stage !== 'ledger' && a.dur > 0)) md.push(`  ${a.kind}${a.suffix ? ' ' + a.suffix : ''} :${onPath.has(a) ? 'crit, ' : ''}${Math.round(a.start)}, ${Math.round(a.end)}`)
     }
     md.push('```')

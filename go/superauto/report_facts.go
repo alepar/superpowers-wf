@@ -37,14 +37,19 @@ func parseChangeCommits(out string) []ChangeCommit {
 	return cs
 }
 
-// parseDiffStat reads `git diff --stat` output into the changed paths and the
-// areas (top-level directories, "(root)" for files at the top) they fall in.
-func parseDiffStat(out string) (files, areas []string) {
+// reportDiffArgv is the report's read of the paths rng changes: git's
+// NUL-terminated names (--name-only -z), so any path reads back whole.
+func reportDiffArgv(rng string) []string {
+	return append([]string{"git", "diff", "--name-only", "-z", rng, "--", "."}, reviewPathspec()...)
+}
+
+// parseDiffNames reads reportDiffArgv's output into the changed paths and
+// the areas (top-level directories, "(root)" for files at the top) they fall
+// in.
+func parseDiffNames(out string) (files, areas []string) {
 	seen := map[string]bool{}
-	for _, line := range strings.Split(out, "\n") {
-		path, _, ok := strings.Cut(line, " | ")
-		path = strings.TrimSpace(path)
-		if !ok || path == "" {
+	for _, path := range strings.Split(out, "\x00") {
+		if path == "" {
 			continue
 		}
 		files = append(files, path)
@@ -292,7 +297,7 @@ func ledgerLimitationLines(l *Ledger) []string {
 	}
 	var out []string
 	for _, line := range RenderLimitations(*l) {
-		out = append(out, "- "+oneLine(line))
+		out = append(out, mdItem(line))
 	}
 	return out
 }
@@ -304,7 +309,7 @@ func ledgerDeferredLines(l *Ledger) []string {
 	}
 	var out []string
 	for _, line := range RenderDeferred(*l) {
-		out = append(out, "- "+oneLine(line))
+		out = append(out, mdItem(line))
 	}
 	return out
 }
@@ -460,7 +465,7 @@ func capUnbriefedBlockers(l *Ledger, beads []bd.Issue, epic string) []string {
 			if b.Seq == kept.Seq && b.Parent == epic && b.Status != bd.Closed &&
 				strings.HasPrefix(b.Title, "ledger-kept:") && slices.Contains(b.Labels, labelNeedsBrief) {
 				title := oneLineText(firstLine(strings.TrimSpace(e.Text)))
-				lines = append(lines, fmt.Sprintf("- %s (%s)", title, b.ID))
+				lines = append(lines, mdItem(title+" ("+b.ID+")"))
 				break
 			}
 		}

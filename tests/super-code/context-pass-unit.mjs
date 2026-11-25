@@ -1,7 +1,7 @@
 // Unit tests for skills/super-code/scripts/context-pass.mjs over synthetic transcript rows. Prints one
 // `ok <name>` or `not ok <name>` (then expected/got) line per check; test-run-profile.sh tallies them.
 // Usage: node tests/super-code/context-pass-unit.mjs
-import { claudeContext, codexContext, claudeWindow, summarizeContext, contextLines, contextMarkdown, contextJson, contextBaseline, HARNESSES } from '../../skills/super-code/scripts/context-pass.mjs'
+import { claudeContext, codexContext, claudeWindow, summarizeContext, contextLines, contextMarkdown, contextJson, contextBaseline, HARNESSES, mdText, mdCell, mdFence, oneLine } from '../../skills/super-code/scripts/context-pass.mjs'
 
 const T0 = Date.parse('2026-10-01T00:00:00Z')
 const at = s => new Date(T0 + s * 1000).toISOString()
@@ -246,4 +246,21 @@ const comp = (pre, trigger = 'auto', gapMs = 1000) => ({ at: at(0), trigger, pre
   check('tasks: the summary counts agents (not coordinators) given more than one task', lines[0].includes(' · tasks>1 1 · '), true)
   check('tasks: an agent line carries its count only when above one', [lines.find(l => l.includes('review:b'))?.endsWith(' · tasks 2'), lines.find(l => l.includes('impl:a'))?.includes('tasks'), lines.find(l => l.includes('coordinator peak'))?.includes('tasks')], [true, false, false])
   check('tasks: no tasks>1 token when every agent got one task', contextLines(summarizeContext([one]))[0].includes('tasks>1'), false)
+}
+// ---- hostile labels (wftest/hostile corpus) ----
+{
+  // A label holding Markdown or line syntax stays one cell, one list item and one ledger line.
+  const rows = [user(0, 'go'), asst(1, 150000)]
+  const hostile = ['a | b || c', '# heading #tag', '- item\n> quote\n1. one\n---', 'line one\r\nline two', 'run `make` then ``code``', '<script>alert(1)</script>']
+  const recs = hostile.map((label, i) => ({ ...claudeContext(rows), label, role: 'agent', file: `/f${i}` }))
+  const s = summarizeContext(recs)
+  const md = contextMarkdown(s).split('\n')
+  const table = md.filter(l => l.startsWith('| ') && !l.startsWith('| agent ') && !l.startsWith('| --- '))
+  check('hostile labels: one table row per agent, each with the 11 cells', table.map(r => r.split(/(?<!\\)\|/).length - 2), hostile.map(() => 11))
+  check('hostile labels: every table row starts with the escaped label', hostile.map(l => table.some(r => r.startsWith(`| ${mdCell(l)} |`))), hostile.map(() => true))
+  check('hostile labels: no Markdown line outside the list and table is model text', md.filter(l => /^(#|>|1\.|---$|line two)/.test(l) && !l.startsWith('## Context')), [])
+  check('hostile labels: no ledger line starts with forged text', contextLines(s).every(l => l.startsWith('Profile: context')), true)
+  check('mdText: block markers and line breaks', [mdText('# h'), mdText('1. x'), mdText('a\nb'), mdText('  p  ')], ['\\# h', '1\\. x', 'a&#10;b', '&#32;&#32;p&#32;&#32;'])
+  check('mdFence: longer than any backtick run opening a line', [mdFence(['x']), mdFence(['````js', 'y'])], ['```', '`````'])
+  check('oneLine: JSON-quotes only a value with a control character', [oneLine('a b'), oneLine('a\nb')], ['a b', '"a\\nb"'])
 }

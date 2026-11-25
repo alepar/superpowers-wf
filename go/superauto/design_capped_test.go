@@ -164,7 +164,7 @@ func TestCappedDesignRunsCodeAndEndsPartial(t *testing.T) {
 	if got := runEndedOutcome(t, tr); got != wf.Partial {
 		t.Errorf("run_ended outcome = %s, want partial: the design left a parked Blocking finding", got)
 	}
-	line := "[Blocking] § rollback: the rollback path is undefined (parked: fix budget spent (round 3))"
+	line := mdText("[Blocking] § rollback: the rollback path is undefined (parked: fix budget spent (round 3))")
 	capLine := "the design roast reached its cap (fix budget spent (round 3)) with findings still open: 1, Blocking among them: 1. The run went on with the design as it stood"
 	for name, text := range map[string]string{"report.md": appliedReport(t, r.world), "handback.md": deliveredHandback(t, r.world)} {
 		for _, want := range []string{status, line, capLine} {

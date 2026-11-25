@@ -804,6 +804,33 @@ RS_CONTINUITY=$continuity RS_UNRECOVERED=$unrecovered RS_RUNDIR=$rundir RS_PARKE
   # is already unresolved or not landed is not counted again. Returns 0 when the
   # file is absent and -1 when it holds no entries array (unreadable: not ready,
   # never zero). No interpreter beyond awk is needed.
+  # jstr: the text of one JSON string body, its escapes decoded (RFC 8259 section 7), so a value
+  # compares equal to the same text read from the Markdown ledger. Go writes \u only for
+  # control characters, <, >, &, U+2028, U+2029 and U+FFFD; those decode exactly, in any locale.
+  # Any other \u escape (never written by Go, which writes UTF-8) is kept as written.
+  function jhex(h,   i, v, d) {
+    v = 0
+    for (i = 1; i <= 4; i++) { d = index("0123456789abcdef", tolower(substr(h, i, 1))); if (!d) return -1; v = v * 16 + d - 1 }
+    return v
+  }
+  function jstr(s,   out, i, e, cp) {
+    out = ""
+    while ((i = index(s, "\\")) > 0) {
+      out = out substr(s, 1, i - 1); e = substr(s, i + 1, 1)
+      if (e == "u") {
+        cp = jhex(substr(s, i + 2, 4))
+        if (cp >= 0 && cp < 128) out = out sprintf("%c", cp)
+        else if (cp == 8232) out = out "\342\200\250"
+        else if (cp == 8233) out = out "\342\200\251"
+        else if (cp == 65533) out = out "\357\277\275"
+        else out = out substr(s, i, 6)
+        s = substr(s, i + 6); continue
+      }
+      out = out (e == "n" ? "\n" : e == "t" ? "\t" : e == "r" ? "\r" : e == "b" ? "\b" : e == "f" ? "\f" : e)
+      s = substr(s, i + 2)
+    }
+    return out s
+  }
   function readparked(f,   line, n, seen, inent, inkeys, inlim, st, adv, pk, sev, id, nk, ks, nb, bs, k, i, dup, anchor, reason) {
     if ((getline line < f) < 0) return 0
     n = 0; seen = 0; inent = 0; inkeys = 0
@@ -814,12 +841,12 @@ RS_CONTINUITY=$continuity RS_UNRECOVERED=$unrecovered RS_RUNDIR=$rundir RS_PARKE
       if (!inent) continue
       if (inkeys) {
         if (line ~ /^      \]/) { inkeys = 0; continue }
-        if (line ~ /^        "/) { k = line; sub(/^        "/, "", k); sub(/",?$/, "", k); gsub(/\\"/, "\"", k); ks[++nk] = trim(k) }
+        if (line ~ /^        "/) { k = line; sub(/^        "/, "", k); sub(/",?$/, "", k); ks[++nk] = trim(jstr(k)) }
         continue
       }
       if (inlim) {
         if (line ~ /^      \]/) { inlim = 0; continue }
-        if (line ~ /^        "/) { k = line; sub(/^        "/, "", k); sub(/",?$/, "", k); bs[++nb] = trim(k) }
+        if (line ~ /^        "/) { k = line; sub(/^        "/, "", k); sub(/",?$/, "", k); bs[++nb] = trim(jstr(k)) }
         continue
       }
       if (line ~ /^      "keys": \[/) { if (line !~ /\],?$/) inkeys = 1; continue }
@@ -829,9 +856,9 @@ RS_CONTINUITY=$continuity RS_UNRECOVERED=$unrecovered RS_RUNDIR=$rundir RS_PARKE
       if (line ~ /^      "advisory": true/) adv = 1
       if (line ~ /^      "parked": true/) pk = 1
       if (line ~ /^      "severity": "(Blocking|Should-fix)"/) { sev = line; sub(/^      "severity": "/, "", sev); sub(/",?$/, "", sev) }
-      if (line ~ /^      "anchor": "/) { anchor = line; sub(/^      "anchor": "/, "", anchor); sub(/",?$/, "", anchor) }
-      if (line ~ /^      "reason": "/) { reason = line; sub(/^      "reason": "/, "", reason); sub(/",?$/, "", reason) }
-      if (line ~ /^      "id": "/) { id = line; sub(/^      "id": "/, "", id); sub(/",?$/, "", id) }
+      if (line ~ /^      "anchor": "/) { anchor = line; sub(/^      "anchor": "/, "", anchor); sub(/",?$/, "", anchor); anchor = jstr(anchor) }
+      if (line ~ /^      "reason": "/) { reason = line; sub(/^      "reason": "/, "", reason); sub(/",?$/, "", reason); reason = jstr(reason) }
+      if (line ~ /^      "id": "/) { id = line; sub(/^      "id": "/, "", id); sub(/",?$/, "", id); id = jstr(id) }
       if (line ~ /^    \}/) {
         inent = 0
         if (adv || sev == "" || !(st == "open" || (st == "escalated" && pk))) continue

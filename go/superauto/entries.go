@@ -596,7 +596,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 	treeBeadsObs := shell.Observe(shell.Run("bash", "-c", epicTreeBeadsScript, "epic-tree-beads", EpicTree.Argv[1], "{epic}").In("{workdir}"))
 	statusLineObs := shell.Observe(shell.Run("bash", "{assets}/super-auto/scripts/report-status", inRecords(RunMDPath), "--tip", "{tip}").In("{workdir}"))
 	commitsObs := shell.Observe(shell.Run("git", "log", "--format=%H %s", reportRange).In("{integrationWorktree}"))
-	diffObs := shell.Observe(shell.Run(append([]string{"git", "diff", "--stat=4096,4000", reportRange, "--", "."}, reviewPathspec()...)...).In("{integrationWorktree}"))
+	diffObs := shell.Observe(shell.Run(reportDiffArgv(reportRange)...).In("{integrationWorktree}"))
 	conflictHistory := conflictHistoryObservation()
 	renderValue := func(c wf.Ctx) (topReportOut, error) {
 		observe := func(o wf.Observation[shell.Result]) (string, error) {
@@ -634,7 +634,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 		inputs := wf.ComputedOf(c, reportInputs)
 		result := lastCode(c)
 		changes := ChangeFacts{Commits: parseChangeCommits(commits), ClosedBeads: closedBeads(beads)}
-		changes.Files, changes.Areas = parseDiffStat(diff)
+		changes.Files, changes.Areas = parseDiffNames(diff)
 		suiteStatus := ""
 		if result.Measurement != nil {
 			suiteStatus = result.Measurement.Status

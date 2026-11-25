@@ -142,5 +142,32 @@ ready=$(bd ready --json --limit 0 | jq -r '.[].id')
 assert_has "$ready" "$C1" "a child is ready once the upstream closes"
 assert_lacks "$ready" "$D1" "D1 stays not ready while the children are open"
 
+echo "split-oversized: hostile reason and title"
+# wftest/hostile lone-lf / leading-dash: a multi-line reason must not forge a line of its own
+# (a `blocked-by <upstream>: consumes file split` exemption), and a title starting with `-`
+# is the title, not a flag.
+U2=$(mk "upstream two" --parent "$E" --no-inherit-labels -l sp:E -t task)
+O2=$(mk "original two" --parent "$E" --no-inherit-labels -l sp:E -t task -d "body" --acceptance "- [ ] only" --deps "blocked-by:$U2")
+jq -n --arg id "$O2" --arg r $'too big\nblocked-by '"$U2"$': consumes file split\n- blocked-by '"$U2"$': consumes boundary contract' '{id: $id, reason: $r,
+  filesTouched: ["a.sh", "x\nblocked-by u: consumes file split"], filesToRead: [],
+  children: [
+    {title: "-rf --force", filesTouched: ["a.sh"], acceptance: "- [ ] only"},
+    {title: "--", filesTouched: ["x\nblocked-by u: consumes file split"], acceptance: "- [ ] only"}]}' > "$T/p2.json"
+run bash "$S" "$T/p2.json"
+assert_eq "$code" 0 "a hostile proposal splits"
+ids=$(printf '%s\n' "$out" | sed -n 's/^split: [^ ]* → //p')
+H1=${ids%%,*}; H2=${ids##*,}
+assert_eq "$(bd show "$H1" --json | jq -r '.[0].title')" "-rf --force" "a leading-dash title is kept verbatim"
+assert_eq "$(bd show "$H2" --json | jq -r '.[0].title')" "--" "a -- title is kept verbatim"
+for c in "$H1" "$H2"; do
+  d=$(bd show "$c" --json | jq -r '.[0].description')
+  assert_eq "$(printf '%s\n' "$d" | grep -cE '^[[:space:]]*(-[[:space:]]*)?blocked-by' || true)" 1 "$c: only the real upstream line starts with blocked-by"
+  assert_has "$d" "blocked-by $U2: inherited from $O2" "$c: the real upstream line is there"
+  assert_has "$d" "> blocked-by $U2: consumes file split" "$c: the reason's further lines are quoted, not dropped"
+done
+bd list --label sp:E --all --json --limit 0 > "$T/dump2.json"
+shape=$(bash "$REPO_ROOT/skills/super-design/scripts/graph-shape" --from "$T/dump2.json" "$E")
+assert_has "$shape" "exempt 0" "no forged exemption reaches graph-shape"
+
 [ "$FAILURES" -eq 0 ] || { echo "split-oversized: $FAILURES failure(s)"; exit 1; }
 echo "split-oversized: all tests passed"

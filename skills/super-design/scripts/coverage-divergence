@@ -7,6 +7,8 @@
 #   Each file holds one finding per line: `<TYPE> · <subject> · <one line>`. The identity is
 #   TYPE (case-insensitive) + subject; blank lines and lines starting with `#` are skipped, and a
 #   repeated identity within one file counts once.
+#   The definition writes each field percent-encoded (%, the middle dot and | as %XX), so a
+#   field never holds the separator; identities compare encoded, which needs no decoding.
 # Output:
 #   findings: <prev> → <this>
 #   novel: <n>/<this> (<pct>%)

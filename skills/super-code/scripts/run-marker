@@ -12,7 +12,7 @@
 # register: a refresh that omits --run-md/--ledger/--epic/--run-tag keeps those fields from this
 # session's marker for the same skill and worktree.
 # Store: ${XDG_STATE_HOME:-$HOME/.local/state}/superpowers/active-runs/<session_id>, one `field: value`
-# line per field. Fallback (store unwritable; reported as an `info:` line, never a warning): <worktree>/.superpowers/run-marker-<session>, with a self-ignoring
+# line per field, the value percent-encoding %, CR and LF. Fallback (store unwritable; reported as an `info:` line, never a warning): <worktree>/.superpowers/run-marker-<session>, with a self-ignoring
 # <worktree>/.superpowers/.gitignore (`run-marker-*` and `.gitignore`).
 # --cwd fallback: used by the Claude Code entry only, which refuses it (--subagent) when the hook input
 # carries `agent_id`. The Codex entry passes --cwd with --own-only (no child identifier is recorded for
@@ -45,7 +45,11 @@ sid_resolve() {
   fi
 }
 
-field() { awk -F': ' -v n="$2" '$1==n { sub(/^[^:]*: /, ""); print; exit }' "$1" 2>/dev/null || true; }
+# Each marker field is one `name: value` line. A value percent-encodes %, CR and LF (enc), so
+# no value can start a line of its own and forge a later field; field decodes it (dec).
+enc() { local v=${1//'%'/%25}; v=${v//$'\r'/%0D}; printf '%s' "${v//$'\n'/%0A}"; }
+dec() { local v=${1//'%0A'/$'\n'}; v=${v//'%0D'/$'\r'}; printf '%s' "${v//'%25'/%}"; }
+field() { dec "$(awk -F': ' -v n="$2" '$1==n { sub(/^[^:]*: /, ""); print; exit }' "$1" 2>/dev/null || true)"; }
 
 canon_dir() { (cd "$1" 2>/dev/null && pwd -P) || printf '%s\n' "$1"; }
 
@@ -79,16 +83,16 @@ is_live() {
 
 # marker_text: the marker body from the variables set by cmd_register.
 marker_text() {
-  printf 'skill: %s\n' "$skill"
-  printf 'harness: %s\n' "$harness"
-  [ -z "$run_md" ] || printf 'run_md: %s\n' "$run_md"
-  printf 'ledger: %s\n' "$ledger"
-  printf 'epic: %s\n' "$epic"
+  printf 'skill: %s\n' "$(enc "$skill")"
+  printf 'harness: %s\n' "$(enc "$harness")"
+  [ -z "$run_md" ] || printf 'run_md: %s\n' "$(enc "$run_md")"
+  printf 'ledger: %s\n' "$(enc "$ledger")"
+  printf 'epic: %s\n' "$(enc "$epic")"
   printf 'started: %s\n' "$started"
   printf 'registered_by_pid: %s\n' "$PPID"
-  printf 'worktree: %s\n' "$worktree"
-  printf 'session: %s\n' "$sid"
-  [ -z "$run_tag" ] || printf 'runTag: %s\n' "$run_tag"
+  printf 'worktree: %s\n' "$(enc "$worktree")"
+  printf 'session: %s\n' "$(enc "$sid")"
+  [ -z "$run_tag" ] || printf 'runTag: %s\n' "$(enc "$run_tag")"
 }
 
 # write_marker <path>: atomic write. Prints nothing; failure reason on stderr, status 1.
@@ -214,7 +218,7 @@ in_task_worktree() {
 }
 
 emit() { # emit <key> <file>
-  printf 'key: %s\n' "$1"
+  printf 'key: %s\n' "$(enc "$1")"
   cat "$2"
 }
 

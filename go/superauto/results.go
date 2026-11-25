@@ -280,8 +280,6 @@ func checkStepBack(r StepBackResult) error {
 			return fmt.Errorf("cluster %d has no members", i)
 		case strings.TrimSpace(c.Rule) == "":
 			return fmt.Errorf("cluster %d has no rule", i)
-		case strings.ContainsAny(c.ID+c.Rule+strings.Join(c.Members, ""), "\r\n"):
-			return fmt.Errorf("cluster %d id, members and rule must be single-line", i)
 		}
 	}
 	if r.Decision == "product-done" {

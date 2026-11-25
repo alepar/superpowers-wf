@@ -190,7 +190,8 @@ func degradedStatusDoc() string {
 }
 
 // degradedReportLine is the Friction line degradedStatusDoc renders.
-const degradedReportLine = "- Code/Round/t1/Implement#1: escalated: go test ./...: no network in the sandbox -> approved, ran"
+// The report escapes it as Markdown text (mdItem).
+var degradedReportLine = mdItem("Code/Round/t1/Implement#1: escalated: go test ./...: no network in the sandbox -> approved, ran")
 
 // The super-auto report lists each degraded record of its status snapshot
 // under Friction (loud-failures D1).
@@ -209,7 +210,7 @@ func TestSuccessorReportCarriesPredecessorFriction(t *testing.T) {
 	pred, _ := json.Marshal(wf.RunStatus{Run: "r0", Degraded: []wf.DegradedData{{Unit: "Review#3", Kind: wf.DegradedEscalated, Cause: "git fetch: refused", Action: "refused"}}})
 	r := newTopRun(t)
 	wftest.Set(r.world, shell.Observe(shell.Run("cat", "/records/status.json").In(topWT)), shell.Result{Stdout: `{"Run":"r0.2","Predecessors":[` + string(pred) + `]}`})
-	if p := renderedReport(t, r); !strings.Contains(p, "## Friction\n") || !strings.Contains(p, "- r0: Review#3: escalated: git fetch: refused -> refused") {
+	if p := renderedReport(t, r); !strings.Contains(p, "## Friction\n") || !strings.Contains(p, mdItem("r0: Review#3: escalated: git fetch: refused -> refused")) {
 		t.Errorf("report lacks the predecessor's friction line:\n%s", p)
 	}
 }
@@ -258,7 +259,7 @@ func TestSuperAutoReportListsParkedBeads(t *testing.T) {
 		}
 	})
 	p := renderedReport(t, r)
-	for _, want := range []string{"Parked: 1 (bd status deferred", "epic left open: 1 tasks parked", "parked E1.4 UNIQ-PARKED wire the CLI (task-blocked): BLOCKED_CONFLICT: main.go"} {
+	for _, want := range []string{"Parked: 1 (bd status deferred", "epic left open: 1 tasks parked", mdText("parked E1.4 UNIQ-PARKED wire the CLI (task-blocked): BLOCKED_CONFLICT: main.go")} {
 		if !strings.Contains(p, want) {
 			t.Errorf("report.md lacks %q:\n%s", want, p)
 		}

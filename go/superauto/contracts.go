@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/alepar/super-workflow/docs/proposals/go-api/sink"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
 
@@ -795,20 +796,9 @@ func reviewExcludeFlags() []string {
 	return out
 }
 
-// reviewExcludeShell is reviewExcludeFlags() as one shell-quoted string, for
+// reviewExcludeShell is reviewExcludeFlags() as shell words (sink.Argv), for
 // prompt parameters a dispatched agent pastes into a script command line.
-func reviewExcludeShell() string {
-	parts := reviewExcludeFlags()
-	for i, p := range parts {
-		parts[i] = shellQuote(p)
-	}
-	return strings.Join(parts, " ")
-}
-
-// shellQuote is s as one POSIX shell word: single-quoted, each embedded
-// single quote closed, escaped and reopened. It is the one quoting of a
-// command line the definition hands an agent.
-func shellQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
+func reviewExcludeShell() string { return sink.Argv(reviewExcludeFlags()).Line() }
 
 // ReviewExcluded reports whether a repo-relative path falls under
 // ReviewExcludes. A trailing "/**" matches the directory's whole subtree.

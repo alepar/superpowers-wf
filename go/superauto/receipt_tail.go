@@ -35,9 +35,10 @@ func lastOutputLine(s string) string {
 		if l == "" || strings.HasPrefix(l, "suite-measurement: ") || (strings.HasPrefix(l, "... <") && strings.HasSuffix(l, "bytes elided> ...")) {
 			continue
 		}
-		// The line goes into a Gates table cell: a pipe would end the cell,
-		// and a long line (minified JSON) is capped.
-		return truncateRunes(strings.ReplaceAll(l, "|", `\|`), suiteTailMax)
+		// The line goes into a Gates table cell, which escapes it (sink.Row),
+		// and into a fix bead's description; a long line (minified JSON) is
+		// capped.
+		return truncateRunes(l, suiteTailMax)
 	}
 	return ""
 }

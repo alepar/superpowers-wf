@@ -21,9 +21,9 @@ import (
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/sink"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
-
 	"github.com/alepar/superpowers-wf/go/evals/evalenv"
 )
 
@@ -1568,7 +1568,7 @@ func TestTaskPromptsGetEveryBracketParameter(t *testing.T) {
 	if rev["DIFF_FILE"] != "/records/sdd/E1-plan/task-t1-diff.patch" || rev["BRIEF_FILE"] != "/records/sdd/E1-plan/task-t1-brief.md" {
 		t.Errorf("Review DIFF_FILE %q BRIEF_FILE %q", rev["DIFF_FILE"], rev["BRIEF_FILE"])
 	}
-	if want := "bash '" + filepath.Join(taskPromptsRoot(t), "subagent-driven-development/scripts/review-package") + "' " + reviewExcludeShell() + " '/records/sdd/E1-plan/task-t1-brief.md' 'tip0' '" + headH1 + "' '/records/sdd/E1-plan/task-t1-diff.patch'"; rev["PACKAGE_COMMAND"] != want {
+	if want := sink.Argv(slices.Concat([]string{"bash", filepath.Join(taskPromptsRoot(t), "subagent-driven-development/scripts/review-package")}, reviewExcludeFlags(), []string{"/records/sdd/E1-plan/task-t1-brief.md", "tip0", headH1, "/records/sdd/E1-plan/task-t1-diff.patch"})).Line(); rev["PACKAGE_COMMAND"] != want {
 		t.Errorf("Review PACKAGE_COMMAND %q, want %q", rev["PACKAGE_COMMAND"], want)
 	}
 }

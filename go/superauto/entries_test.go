@@ -707,7 +707,7 @@ func newSuperCodeReportWorld(t *testing.T, result CodeResult) *superCodeReportWo
 	r.bdListOut = `[{"id":"E1","title":"the epic","status":"closed"},{"id":"T0","title":"scaffold","status":"closed"},{"id":"T1","title":"parser","status":"closed"},{"id":"T2","title":"wiring","status":"open"},{"id":"X9","title":"elsewhere","status":"closed"}]`
 	wftest.Set(w, shell.Observe(shell.Run("printf", "%s", "/records").In(scReportWT)), shell.Result{Stdout: "/records"})
 	wftest.Set(w, shell.Observe(shell.Run("git", "log", "--format=%H %s", "main.."+scReportTip).In(scReportWT)), shell.Result{Stdout: reportLog})
-	wftest.Set(w, shell.Observe(shell.Run(append([]string{"git", "diff", "--stat=4096,4000", "main.." + scReportTip, "--", "."}, reviewPathspec()...)...).In(scReportWT)), shell.Result{Stdout: reportStat})
+	wftest.Set(w, shell.Observe(shell.Run(reportDiffArgv("main.."+scReportTip)...).In(scReportWT)), shell.Result{Stdout: reportStat})
 	// The finish: the report exists, the worktree is clean, the suite receipt is green.
 	wftest.Set(w, fsx.Exists("/records/"+ReportPath), true)
 	wftest.Set(w, fsx.Exists(scReportWT), true)

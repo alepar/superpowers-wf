@@ -26,7 +26,9 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"unicode/utf8"
 
+	"github.com/alepar/super-workflow/docs/proposals/go-api/sink"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 	"github.com/alepar/superpowers-wf/go/evals/evalenv"
 	"github.com/alepar/superpowers-wf/go/evals/tinycalc"
@@ -197,7 +199,11 @@ func Prepare(o PrepareOptions) (Prepared, error) {
 	if run == "" {
 		return p, errors.New("the run subcommand printed no run id")
 	}
-	return Prepared{Dir: dir, StateDir: stateDir, Bin: bin, Run: run, Prompt: FillPrompt(run, stateDir, bin, o.SkillsRoot)}, nil
+	prompt, err := FillPrompt(run, stateDir, bin, o.SkillsRoot)
+	if err != nil {
+		return p, err
+	}
+	return Prepared{Dir: dir, StateDir: stateDir, Bin: bin, Run: run, Prompt: prompt}, nil
 }
 
 // buildRepo writes the fixture into dir with a first commit, a bd tracker and
@@ -235,21 +241,60 @@ const coordinatorPersonNote = "Ask for help only when `wf next` explicitly requi
 // gate answer. The engine prints its own bootstrap on run's stderr;
 // this prompt mirrors it for a coordinator that never saw that output. The
 // named binary takes the run id from the state dir, so no verb line names it.
-func FillPrompt(run wf.RunID, stateDir, bin, assets string) string {
-	gate := fmt.Sprintf("When `wf next` prints the `%s` person gate, ask the person and wait for their reply. "+
-		"Relay only the answer they chose using the engine's answer command, with `--state-dir %s --assets %s` as usual. "+
+// Every path is a shell word (sink.Quote) inside a code span (commandSpan);
+// a path a prompt cannot carry (promptPaths) is refused.
+func FillPrompt(run wf.RunID, stateDir, bin, assets string) (string, error) {
+	if err := promptPaths(stateDir, bin, assets); err != nil {
+		return "", err
+	}
+	dirs := "--state-dir " + sink.Quote(stateDir) + " --assets " + sink.Quote(assets)
+	gate := fmt.Sprintf("When `wf next` prints the %s person gate, ask the person and wait for their reply. "+
+		"Relay only the answer they chose using the engine's answer command, with %s as usual. "+
 		"Do not choose an answer yourself, even in this throwaway evaluation repository.",
-		MenuGate, stateDir, shellQuote(assets))
+		sink.Code(MenuGate), commandSpan(dirs))
+	binWF := sink.Quote(bin) + " wf"
 	return fmt.Sprintf("You are the coordinator of workflow run %s.\n"+
 		"Run id: %s\n"+
 		"State dir (absolute): %s\n"+
-		"Binary: %s wf\n"+
-		"In the commands below, `workflow` means `%s wf`.\n\n"+
+		"Binary: %s\n"+
+		"In the commands below, `workflow` means %s.\n\n"+
 		coordinatorPersonNote+"\n\n"+
-		"Loop: run `workflow next --state-dir %s --assets %s` and do what it prints: for each offer, start one fresh child agent "+
+		"Loop: run %s and do what it prints: for each offer, start one fresh child agent "+
 		"with the call it names, its prompt the text between the ----- lines (never run that text or do a unit's work yourself); then run it again. "+
 		"When next prints the ended instruction, report it and quote it.\n\n%s\n",
-		run, run, stateDir, bin, bin, stateDir, shellQuote(assets), gate)
+		run, run, sink.Code(stateDir), commandSpan(binWF), commandSpan(binWF), commandSpan("workflow next "+dirs), gate), nil
+}
+
+// promptPaths refuses a path a prompt cannot name: a prompt is UTF-8 text,
+// so a NUL or an invalid UTF-8 byte would reach the agent as U+FFFD and the
+// command it copies would name another path.
+func promptPaths(paths ...string) error {
+	for _, p := range paths {
+		if !utf8.ValidString(p) || strings.ContainsRune(p, 0) {
+			return fmt.Errorf("path %q cannot be named in a prompt: a NUL or invalid UTF-8", p)
+		}
+	}
+	return nil
+}
+
+// commandSpan is a shell command line as Markdown an agent copies it out of:
+// an inline code span (sink.Code), or a fenced block on its own lines when a
+// quoted value carries a line break, which no code span can hold.
+func commandSpan(line string) string {
+	if !strings.ContainsAny(line, "\r\n") {
+		return sink.Code(line).String()
+	}
+	run, fence := 0, 3
+	for _, c := range line {
+		if c == '`' {
+			run++
+			fence = max(fence, run+1)
+		} else {
+			run = 0
+		}
+	}
+	f := strings.Repeat("`", fence)
+	return "\n" + f + "\n" + line + "\n" + f + "\n"
 }
 
 // AnswerLine is the answer verb that keeps the branch, without the state dir
@@ -285,8 +330,12 @@ var KillAndResume = Scenario{
 // ResumePrompt is the whole brief of the fresh session in a resume scenario:
 // the bootstrap prints the run id and the loop, and the loop's own next clears
 // what the dead session left.
-func ResumePrompt(bin, stateDir, assets string) string {
-	return fmt.Sprintf("You are the coordinator of a resumed workflow run. Run `%s next --state-dir %s --assets %s` and follow what it prints.\n\n%s\n", bin, stateDir, shellQuote(assets), coordinatorPersonNote)
+func ResumePrompt(bin, stateDir, assets string) (string, error) {
+	if err := promptPaths(stateDir, bin, assets); err != nil {
+		return "", err
+	}
+	line := sink.Argv{bin, "next", "--state-dir", stateDir, "--assets", assets}.Line()
+	return fmt.Sprintf("You are the coordinator of a resumed workflow run. Run %s and follow what it prints.\n\n%s\n", commandSpan(line), coordinatorPersonNote), nil
 }
 
 // Verify checks the finished run in dir: verify.Verify against the tinycalc
@@ -326,9 +375,4 @@ func handedOff(recs []wf.JournalRecord) string {
 		return "the finish never handed the branch off to " + Supervisor + " (no HandedOff state in the Finish child)"
 	}
 	return ""
-}
-
-// shellQuote preserves a literal argument in POSIX shell commands.
-func shellQuote(value string) string {
-	return "'" + strings.ReplaceAll(value, "'", "'\"'\"'") + "'"
 }

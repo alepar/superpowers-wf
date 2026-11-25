@@ -1990,7 +1990,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	statusLineObs := shell.Observe(shell.Run("bash", "{assets}/super-auto/scripts/report-status", inRecords(RunMDPath), "--tip", "{tip}").In("{workdir}"))
 	commitsObs := shell.Observe(shell.Run("git", "log", "--format=%H %s", reportRange).In("{integrationWorktree}"))
 	roastResultObs := shell.Observe(shell.Run("bash", "-c", receiptReadScript, "roast-result", "{roastResultPath}").In("{workdir}"))
-	diffObs := shell.Observe(shell.Run(append([]string{"git", "diff", "--stat=4096,4000", reportRange, "--", "."}, reviewPathspec()...)...).In("{integrationWorktree}"))
+	diffObs := shell.Observe(shell.Run(reportDiffArgv(reportRange)...).In("{integrationWorktree}"))
 	unresolvedCodeConflict := func(c wf.Ctx) string {
 		for _, result := range codeResultsLatestFirst(c) {
 			if result.Outcome == CodeConflictUnresolvedOutcome {
@@ -2040,7 +2040,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			roastPath = ""
 		}
 		changes := ChangeFacts{Commits: parseChangeCommits(commits), ClosedBeads: closedBeads(beads), Records: reportPointers(records, c.Count(ledgerRebuilt) > 0)}
-		changes.Files, changes.Areas = parseDiffStat(diff)
+		changes.Files, changes.Areas = parseDiffNames(diff)
 		sweepNow := sweepReadOf(c)
 		gates := withFinalReviewGate(withBuildGate(reportGates(records, suiteGateResult(sweepNow.Measurement.Status, sweepNow.Receipt), inputs), c.Param(buildCommand)),
 			codeResultsLatestFirst(c)...)

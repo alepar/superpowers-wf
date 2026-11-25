@@ -612,7 +612,7 @@ func TestRedesignCommitsNestedSpecs(t *testing.T) {
 			continue
 		}
 		n++
-		if b, _ := json.Marshal(e.Args["paths"]); string(b) != `["`+demoPathspec+`"]` {
+		if b, _ := json.Marshal(e.Args["globs"]); string(b) != `["`+demoPathspec+`"]` {
 			t.Errorf("specs commit paths %s, want [%q]", b, demoPathspec)
 		}
 	}
@@ -940,7 +940,9 @@ cd "$(dirname "$0")"
 jq -nc --args '$ARGS.positional' -- "$@" >> calls.jsonl
 case $1 in
  create)
- title=$2; shift 2
+ shift
+ title=''
+ case ${1:-} in --title=*) title=${1#--title=}; shift ;; *) title=$1; shift ;; esac
  id=new; [ "$title" != "Prepare API" ] || id=api
  parent=''; labels=''; description=''
  while [ $# -gt 0 ]; do
@@ -955,8 +957,9 @@ case $1 in
  cat "$id.json" ;;
  list) jq -s '.' new.json api.json ;;
  show)
- case $2 in
- new|api) jq -s '.' "$2.json" ;;
+ # The id is the last operand (after --, or the second word).
+ case ${!#} in
+ new|api) jq -s '.' "${!#}.json" ;;
  e1) printf '[{"id":"e1","status":"closed"}]' ;;
  sweep) printf '[{"id":"sweep","description":"Keep this body","dependencies":[]}]' ;;
  old)
@@ -964,7 +967,7 @@ case $1 in
  else printf '[{"id":"old","status":"open","dependencies":[]}]'
  fi ;;
  esac ;;
- supersede) [ "$2" = old ] && [ "$3" = --with ] && [ "$4" = new ]; touch superseded ;;
+ supersede) [ "${!#}" = old ] && [[ " $* " == *" --with new "* ]]; touch superseded ;;
  dep) if [ "$2" = list ]; then printf '[]'; else printf '{}'; fi ;;
  update) printf '{}' ;;
  *) exit 7 ;;
@@ -1021,7 +1024,7 @@ esac
 			creates++
 			joined := strings.Join(args, " ")
 			parent := "e1.2"
-			if args[1] == "Prepare API" {
+			if slices.Contains(args, "--title=Prepare API") {
 				parent = "e1.3"
 			}
 			if !strings.Contains(joined, "--parent "+parent) || !slices.Contains(args, "--no-inherit-labels") || !strings.Contains(joined, "sp:e1") {
@@ -1029,21 +1032,21 @@ esac
 			}
 		case "supersede":
 			supersedes++
-			if !slices.Equal(args, []string{"supersede", "old", "--with", "new"}) {
+			if !slices.Equal(args, []string{"supersede", "--with", "new", "--", "old"}) {
 				t.Errorf("supersede argv: %v", args)
 			}
 		case "update":
-			if slices.Equal(args, []string{"update", "e1", "--status", "open", "--json"}) {
+			if slices.Equal(args, []string{"update", "--status", "open", "--json", "--", "e1"}) {
 				reopened = true
 			}
 			if slices.Contains(args, "--description") && strings.Contains(strings.Join(args, " "), "Keep this body\nblocked-by new: consumes all leaves (integration sweep)") {
 				described = true
 			}
 		case "dep":
-			if slices.Equal(args, []string{"dep", "add", "new", "api"}) {
+			if slices.Equal(args, []string{"dep", "add", "--", "new", "api"}) {
 				prerequisite = true
 			}
-			if slices.Equal(args, []string{"dep", "add", "sweep", "new"}) {
+			if slices.Equal(args, []string{"dep", "add", "--", "sweep", "new"}) {
 				wired = true
 			}
 		}

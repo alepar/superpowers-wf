@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/sink"
 )
 
 // ReportRenderer: pure renderers from typed results to report text.
@@ -178,7 +180,7 @@ func (s reportSection) body() []string {
 			}
 			what, where = "rows", strings.Join(files, " and ")
 		}
-		out = append(out, fmt.Sprintf("- %d more not shown; %s in %s", len(s.items)-s.kept, what, where))
+		out = append(out, mdItem(fmt.Sprintf("%d more not shown; %s in %s", len(s.items)-s.kept, what, where)))
 	}
 	return append(out, s.tail...)
 }
@@ -256,7 +258,7 @@ func reportSections(in ReportInput) []reportSection {
 	if len(in.Friction) > 0 {
 		var lines []string
 		for _, f := range in.Friction {
-			lines = append(lines, "- "+oneLine(f))
+			lines = append(lines, mdItem(f))
 		}
 		secs = append(secs, reportSection{heading: "Friction", lines: lines})
 	}
@@ -266,7 +268,7 @@ func reportSections(in ReportInput) []reportSection {
 	if len(in.NotVerified) > 0 {
 		var lines []string
 		for _, n := range in.NotVerified {
-			lines = append(lines, "- "+oneLine(n))
+			lines = append(lines, mdItem(n))
 		}
 		secs = append(secs, reportSection{heading: "Not verified in this environment", lines: lines})
 	}
@@ -323,7 +325,18 @@ func truncateRunes(s string, n int) string {
 	return string(r[:n-1]) + "…"
 }
 
+// oneLine folds s's whitespace to single spaces: a report line, a list item
+// or a line-format field is one line by display. It does not escape: Markdown
+// goes through mdText or mdItem, a line format through lineField.
 func oneLine(s string) string { return strings.Join(strings.Fields(s), " ") }
+
+// mdText is s as literal Markdown inline text on one line: whitespace folded
+// (oneLine), then escaped (sink.Text), so it reads back as the folded text
+// wherever it is placed.
+func mdText(s string) string { return sink.Text(oneLine(s)).String() }
+
+// mdItem is s as a bullet list item of literal text (mdText).
+func mdItem(s string) string { return string(sink.Item(sink.Text(oneLine(s)))) }
 
 func verdictLines(r FinalReview) []string {
 	if r.Ready {
@@ -334,12 +347,12 @@ func verdictLines(r FinalReview) []string {
 	room := verdictMax - 1
 	if len(reasons) > room {
 		for _, x := range reasons[:room-1] {
-			out = append(out, "- "+oneLine(x))
+			out = append(out, mdItem(x))
 		}
 		return append(out, fmt.Sprintf("- and %d more reasons (see Details)", len(reasons)-(room-1)))
 	}
 	for _, x := range reasons {
-		out = append(out, "- "+oneLine(x))
+		out = append(out, mdItem(x))
 	}
 	return out
 }
@@ -380,12 +393,12 @@ func changedLines(c ChangeFacts) []string {
 			out = append(out, fmt.Sprintf("- and %d more commits", len(c.Commits)-i))
 			break
 		}
-		out = append(out, fmt.Sprintf("- %s %s", shortSHA(cm.SHA), oneLine(cm.Subject)))
+		out = append(out, "- "+mdText(shortSHA(cm.SHA))+" "+mdText(cm.Subject))
 	}
 	if len(c.Commits) == 0 {
 		out = append(out, "- no commits")
 	}
-	return append(out, truncateRunes(files, 200), truncateRunes(beads, 200))
+	return append(out, mdText(truncateRunes(files, 200)), mdText(truncateRunes(beads, 200)))
 }
 
 func shortSHA(s string) string {
@@ -400,7 +413,7 @@ func gateSection(in ReportInput) reportSection {
 	// status snapshot); a cut names those files.
 	rows, files := []string{}, []string{}
 	for _, g := range in.Gates {
-		rows = append(rows, fmt.Sprintf("| %s | %s |", oneLine(g.Name), oneLine(g.Result)))
+		rows = append(rows, string(sink.Row(sink.Text(oneLine(g.Name)), sink.Text(oneLine(g.Result)))))
 		files = append(files, g.File)
 	}
 	res := "not ready"
@@ -443,10 +456,11 @@ func issueSection(issues []openIssue, in ReportInput) reportSection {
 	var items, untested []string
 	protected := 0
 	for _, is := range issues {
-		line := fmt.Sprintf("- %s: %s", is.severity, oneLine(is.summary))
+		text := is.severity + ": " + is.summary
 		if is.pointer != "" {
-			line += " [" + is.pointer + "]"
+			text += " [" + is.pointer + "]"
 		}
+		line := mdItem(text)
 		if is.severity == "Untested" {
 			untested = append(untested, line)
 			continue
@@ -473,14 +487,14 @@ func issueSection(issues []openIssue, in ReportInput) reportSection {
 func decisionSection(esc []string, resume, rec string) reportSection {
 	var tail []string
 	if resume != "" {
-		tail = []string{oneLine(resume)}
+		tail = []string{mdText(resume)}
 	}
 	if len(esc) == 0 && tail == nil {
 		return reportSection{heading: "Needs your decision", lines: []string{"none"}}
 	}
 	var items []string
 	for _, e := range esc {
-		items = append(items, "- "+oneLine(e))
+		items = append(items, mdItem(e))
 	}
 	// Parked escalations live in run.md, written by every run.
 	s := listSection("Needs your decision", nil, items, tail, rec+"/"+RunMDPath, 1)
@@ -493,17 +507,17 @@ func decisionSection(esc []string, resume, rec string) reportSection {
 // detailLines is section 7: pointers only. The deny-listed vocabulary may
 // appear here.
 func detailLines(in ReportInput, rec string) []string {
-	out := []string{"- run state: " + rec + "/" + RunMDPath}
+	out := []string{mdItem("run state: " + rec + "/" + RunMDPath)}
 	for _, line := range in.Scope {
-		out = append(out, "- design scope: "+oneLine(line))
+		out = append(out, mdItem("design scope: "+line))
 	}
 	for _, r := range []RecordRef{{"final review", in.FinalReviewPath}, {"roast report", in.RoastReportPath}, {"suite receipt", in.SuiteReceiptPath}, {"sweep evidence", in.SweepEvidencePath}} {
 		if r.Path != "" {
-			out = append(out, fmt.Sprintf("- %s: %s", r.Label, r.Path))
+			out = append(out, mdItem(r.Label+": "+r.Path))
 		}
 	}
 	for _, r := range in.Changes.Records {
-		out = append(out, fmt.Sprintf("- %s: %s", oneLine(r.Label), r.Path))
+		out = append(out, mdItem(r.Label+": "+r.Path))
 	}
 	return out
 }
@@ -563,36 +577,36 @@ func renderRoastReport(r RoastReportResult, h RoastReportHeader) string {
 	fs := keptReportFindings(r.Confirmed)
 	var b strings.Builder
 	if h.Mode == string(ModeDesign) {
-		b.WriteString("Scope: design documents: " + orNotSupplied(oneLine(h.Inputs)) + "\n\n")
+		b.WriteString("Scope: design documents: " + orNotSupplied(mdText(h.Inputs)) + "\n\n")
 	} else {
 		b.WriteString(scopeLine() + "\n\n")
 	}
 	b.WriteString("super-roast verdict: " + roastHeadline(r, fs))
 	for _, q := range r.Qualifiers {
-		b.WriteString(" [" + oneLine(q) + "]")
+		b.WriteString(" [" + mdText(q) + "]")
 	}
 	b.WriteString("\n")
 	fmt.Fprintf(&b, "mode: %s        iteration: %s\n", orNotSupplied(h.Mode), orNotSupplied(h.Iteration))
-	b.WriteString("profile (assumed): " + orNotSupplied(oneLine(h.Profile)))
+	b.WriteString("profile (assumed): " + orNotSupplied(mdText(h.Profile)))
 	if oneLine(h.Profile) != "" && h.ProfileSource != "" {
 		b.WriteString(" (" + string(h.ProfileSource) + ")")
 	}
 	b.WriteString("\n")
-	b.WriteString("inputs: " + orNotSupplied(oneLine(h.Inputs)) + "\n")
+	b.WriteString("inputs: " + orNotSupplied(mdText(h.Inputs)) + "\n")
 	if r.Delta != "" {
-		b.WriteString("delta vs prior: " + oneLine(r.Delta) + "\n")
+		b.WriteString("delta vs prior: " + mdText(r.Delta) + "\n")
 	}
 	if h.Coverage != "" {
-		b.WriteString(oneLine(h.Coverage) + "\n")
+		b.WriteString(mdText(h.Coverage) + "\n")
 	}
 	if h.Readiness != "" {
-		b.WriteString("review readiness incomplete: " + oneLine(h.Readiness) + "\n")
+		b.WriteString("review readiness incomplete: " + mdText(h.Readiness) + "\n")
 	}
 	if sa := oneLine(r.SeatAgreement); sa != "" {
 		if !strings.HasPrefix(sa, "seat agreement:") {
 			sa = "seat agreement: " + sa
 		}
-		b.WriteString(sa + "\n")
+		b.WriteString(mdText(sa) + "\n")
 	}
 	var advisory []ReportFinding
 	if r.ObligationMode {
@@ -608,19 +622,19 @@ func renderRoastReport(r RoastReportResult, h RoastReportHeader) string {
 		b.WriteString("- none\n")
 	}
 	for _, f := range fs {
-		fmt.Fprintf(&b, "- [%s] %s \u2014 %s\n", f.Severity, oneLine(f.Location), oneLine(f.Claim))
-		if v := oneLine(f.Votes); v != "" {
+		fmt.Fprintf(&b, "- [%s] %s \u2014 %s\n", f.Severity, mdText(f.Location), mdText(f.Claim))
+		if v := mdText(f.Votes); v != "" {
 			b.WriteString("  verdict: " + v + "\n")
 		}
-		b.WriteString("  evidence: " + oneLine(f.Evidence) + "\n")
-		if h := oneLine(f.FixShape); h != "" {
+		b.WriteString("  evidence: " + mdText(f.Evidence) + "\n")
+		if h := mdText(f.FixShape); h != "" {
 			b.WriteString("  fix-shape hint: " + h + "\n")
 		}
 	}
 	if len(advisory) > 0 {
 		b.WriteString("\n## Confirmed advisory findings\n")
 		for _, f := range advisory {
-			fmt.Fprintf(&b, "- [%s] %s — %s\n  evidence: %s\n", f.Severity, oneLine(f.Location), oneLine(f.Claim), oneLine(f.Evidence))
+			fmt.Fprintf(&b, "- [%s] %s — %s\n  evidence: %s\n", f.Severity, mdText(f.Location), mdText(f.Claim), mdText(f.Evidence))
 		}
 	}
 	for _, name := range roastCompatSections {
@@ -642,7 +656,7 @@ func roastList(b *strings.Builder, name string, items []string) {
 		b.WriteString("- none\n")
 	}
 	for _, it := range items {
-		b.WriteString("- " + oneLine(it) + "\n")
+		b.WriteString(mdItem(it) + "\n")
 	}
 }
 
@@ -678,7 +692,7 @@ func verdictText(r FinalReview) string {
 	if r.Ready {
 		return "ready"
 	}
-	return "not ready (" + oneLine(strings.Join(r.ReadyReasons, "; ")) + ")"
+	return "not ready (" + mdText(strings.Join(r.ReadyReasons, "; ")) + ")"
 }
 
 // renderFinalReview renders the final whole-epic review markdown from its typed
@@ -693,12 +707,12 @@ func renderFinalReview(r FinalReview) string {
 		b.WriteString("none\n")
 	}
 	for _, c := range r.Checks {
-		fmt.Fprintf(&b, "- %s: %s\n", oneLine(c.Name), oneLine(c.Result))
+		fmt.Fprintf(&b, "- %s: %s\n", mdText(c.Name), mdText(c.Result))
 	}
 	b.WriteString("\n## Verdict\n" + verdictText(r) + "\n")
 	var must, minor, advisory []string
 	for _, f := range keptFindings(r.Findings) {
-		line := fmt.Sprintf("- %s: %s (%s)\n  %s", f.Severity, oneLine(f.Title), oneLine(f.Path), oneLine(f.Detail))
+		line := fmt.Sprintf("- %s: %s (%s)\n  %s", f.Severity, mdText(f.Title), mdText(f.Path), mdText(f.Detail))
 		if r.ObligationMode && !f.Obligation.complete() && !f.LedgerAdmitted {
 			advisory = append(advisory, line)
 		} else if f.Severity == SeverityBlocking || f.Severity == SeverityShouldFix {
@@ -710,7 +724,7 @@ func renderFinalReview(r FinalReview) string {
 	var untested []string
 	for _, c := range r.Checks {
 		if reason, ok := strings.CutPrefix(c.Result, notCheckedPrefix); ok {
-			untested = append(untested, "- "+oneLine(c.Name)+": "+oneLine(reason))
+			untested = append(untested, "- "+mdText(c.Name)+": "+mdText(reason))
 		}
 	}
 	section := func(heading string, lines []string) {

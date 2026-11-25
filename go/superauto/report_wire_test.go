@@ -24,7 +24,7 @@ func setReportFacts(w *wftest.World, tip, log, stat string) {
 	rng := "main.." + tip
 	wftest.Set(w, shell.Observe(shell.Run("printf", "%s", "/records").In(topWT)), shell.Result{Stdout: "/records"})
 	wftest.Set(w, shell.Observe(shell.Run("git", "log", "--format=%H %s", rng).In(topWT)), shell.Result{Stdout: log})
-	wftest.Set(w, shell.Observe(shell.Run(append([]string{"git", "diff", "--stat=4096,4000", rng, "--", "."}, reviewPathspec()...)...).In(topWT)), shell.Result{Stdout: stat})
+	wftest.Set(w, shell.Observe(shell.Run(reportDiffArgv(rng)...).In(topWT)), shell.Result{Stdout: stat})
 }
 
 // deliveredText runs the production writer of the applied effect named name
@@ -93,7 +93,7 @@ func computedHandback(t *testing.T, tr *wftest.Trace) string {
 
 const (
 	reportLog  = "1111111111111111111111111111111111111111 add the parser\n2222222222222222222222222222222222222222 wire the parser into main\n"
-	reportStat = " go/parse/parse.go | 40 ++++\n go/main.go        |  6 +-\n README.md         |  2 +-\n 3 files changed, 45 insertions(+), 3 deletions(-)\n"
+	reportStat = "go/parse/parse.go\x00go/main.go\x00README.md\x00"
 )
 
 func scriptedReportRun(t *testing.T) (*topRun, *wftest.Trace) {
@@ -215,7 +215,7 @@ func TestReportPointersAndRoastsFromStepResults(t *testing.T) {
 			t.Errorf("Details lacks %q:\n%s", want, details)
 		}
 	}
-	if issues := section(text, "Open issues"); !strings.Contains(issues, "claim at go/a.go:1 (go/a.go:1) ["+topReport1+"]") {
+	if issues := section(text, "Open issues"); !strings.Contains(issues, mdText("claim at go/a.go:1 (go/a.go:1) ["+topReport1+"]")) {
 		t.Errorf("the roast's confirmed finding is not listed from the child result:\n%s", issues)
 	}
 }

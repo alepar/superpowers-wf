@@ -117,12 +117,19 @@ rb_sanitize() { LC_ALL=C tr -d '\000-\010\013-\037'; }
 
 # Escape string for JSON embedding (copy of hooks/session-start's function).
 escape_for_json() {
-    local s="$1"
+    local s="$1" i o c r
     s="${s//\\/\\\\}"
     s="${s//\"/\\\"}"
     s="${s//$'\n'/\\n}"
     s="${s//$'\r'/\\r}"
     s="${s//$'\t'/\\t}"
+    # Every other control character U+0001-U+001F as \u00XX.
+    for i in 1 2 3 4 5 6 7 8 11 12 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31; do
+        printf -v o '%03o' "$i"
+        printf -v c "\\$o"
+        printf -v r '\\u%04x' "$i"
+        s=${s//$c/$r}
+    done
     printf '%s' "$s"
 }
 

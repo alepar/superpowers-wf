@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/alepar/super-workflow/docs/proposals/go-api/sink"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
 
@@ -109,8 +110,8 @@ func TestCarriedReviewRequiresPinAndRetainsLegacyPackageBuild(t *testing.T) {
 		}
 	}
 	cmd := review.Inputs["PACKAGE_COMMAND"]
-	wantCmd := "bash " + shellQuote(filepath.Join(skills, "subagent-driven-development/scripts/review-package")) + " " + reviewExcludeShell() + " " +
-		shellQuote(strings.TrimSuffix(diff, "-diff.patch")+"-brief.md") + " " + shellQuote(review.Inputs["BASE"]) + " " + shellQuote(review.Inputs["HEAD"]) + " " + shellQuote(diff)
+	wantCmd := "bash " + sink.Quote(filepath.Join(skills, "subagent-driven-development/scripts/review-package")) + " " + reviewExcludeShell() + " " +
+		sink.Quote(strings.TrimSuffix(diff, "-diff.patch")+"-brief.md") + " " + sink.Quote(review.Inputs["BASE"]) + " " + sink.Quote(review.Inputs["HEAD"]) + " " + sink.Quote(diff)
 	if cmd != wantCmd {
 		t.Errorf("PACKAGE_COMMAND %q, want %q", cmd, wantCmd)
 	}

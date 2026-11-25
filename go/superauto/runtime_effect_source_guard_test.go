@@ -462,7 +462,7 @@ func untypedOperands(set *token.FileSet, tree *ast.File, source effectSourceInde
 				return true
 			}
 			command, args = shellCommandName(run), call.Args
-		case "git.Commit", "git.Merge", "git.MergeInto":
+		case "git.Commit", "git.CommitGlob", "git.Merge", "git.MergeInto":
 			if len(call.Args) < 3 {
 				return true
 			}
@@ -470,7 +470,11 @@ func untypedOperands(set *token.FileSet, tree *ast.File, source effectSourceInde
 			if !hasEffectSpan(stack, call, "worktree") {
 				args = append(args, call.Args[1])
 			}
-			if method == "git.Commit" {
+			if method == "git.Commit" || method == "git.CommitGlob" {
+				pathsField := "paths"
+				if method == "git.CommitGlob" {
+					pathsField = "globs"
+				}
 				key, keyCall := call.Args[0].(*ast.CallExpr)
 				legacyCommit = keyCall && effectCallName(key) == "KeyOf" && !hasEffectSpan(stack, call)
 				if !hasEffectSpan(stack, call, "message") {
@@ -489,7 +493,7 @@ func untypedOperands(set *token.FileSet, tree *ast.File, source effectSourceInde
 					}
 				}
 				for i, path := range paths {
-					if !hasEffectSpan(stack, call, "paths", strconv.Itoa(i)) {
+					if !hasEffectSpan(stack, call, pathsField, strconv.Itoa(i)) {
 						if call.Ellipsis.IsValid() {
 							spreadArgs = append(spreadArgs, path)
 						} else {

@@ -14,6 +14,21 @@ import (
 // requirements-tally, coverage-divergence and the apply agent read. No agent
 // writes them and no consumer parses agent prose.
 
+// lineField is s as one field of a line format this workflow's scripts and
+// agents split on its own delimiters (` · `, ` | `): whitespace folded to one
+// line (a field is one line, and its identity ignores layout), then %, the
+// middle dot and | percent-encoded, so no value can add or end a field. The
+// encoding is injective, so a reader that only compares fields
+// (coverage-divergence) needs no decoding; one that shows a field decodes the
+// %XX escapes.
+func lineField(s string) string { return lineFieldEscaper.Replace(oneLine(s)) }
+
+var lineFieldEscaper = strings.NewReplacer("%", "%25", "·", "%C2%B7", "|", "%7C")
+
+// listField is lineField for one element of a `, `-separated list: the comma
+// is percent-encoded too.
+func listField(s string) string { return strings.ReplaceAll(lineField(s), ",", "%2C") }
+
 // renderCoverageCanon keeps the requirement ID first for requirements-tally.
 func renderCoverageCanon(r CoverageCanonResult) string {
 	var b, archive strings.Builder
@@ -41,6 +56,7 @@ func coverageRowText(source, ref, text string) string {
 
 // renderCoverageFindingLines is `<TYPE> · <subject> · <evidence> | fix: <proposedFix>`
 // per finding, with provenance after the fix, or the single `# no findings` line.
+// Each field is a lineField, so no value adds or ends a field.
 func renderCoverageFindingLines(fs []CoverageFinding) string {
 	return renderCoverageFindings(fs, nil)
 }
@@ -51,7 +67,7 @@ func renderCoverageFindings(fs []CoverageFinding, canon map[string]CoverageRequi
 	}
 	var b strings.Builder
 	for _, f := range fs {
-		fmt.Fprintf(&b, "%s · %s · %s | fix: %s", f.Type, oneLine(f.subject()), oneLine(f.Evidence), oneLine(f.ProposedFix))
+		fmt.Fprintf(&b, "%s · %s · %s | fix: %s", f.Type, lineField(f.subject()), lineField(f.Evidence), lineField(f.ProposedFix))
 		q, found := canon[f.Requirement]
 		if !found && f.BaselineRow != "" {
 			q.Source, q.SourceRef = "human", f.BaselineRow

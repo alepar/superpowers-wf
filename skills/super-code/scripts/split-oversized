@@ -86,19 +86,23 @@ fail() { # step, stderr file
 err=$(mktemp)
 trap 'rm -f "$err"' EXIT
 
+# quoted <text>: model text kept on its line; each further line it holds becomes a `> ` quote
+# line, so it can never start a line of its own (a forged `blocked-by` line, say).
+quoted() { printf '%s' "${1//$'\n'/$'\n'> }"; }
+
 i=0
 while [ "$i" -lt "$nchild" ]; do
   title=$(jq -r ".children[$i].title" "$prop")
   acc=$(jq -r ".children[$i].acceptance" "$prop")
   ft=$(jq -r ".children[$i].filesTouched // [] | join(\", \")" "$prop")
   fr=$(jq -r ".children[$i].filesToRead // [] | join(\", \")" "$prop")
-  desc="Split from $id: $reason
-files: $ft
-reads: $fr"
+  desc="Split from $id: $(quoted "$reason")
+files: $(quoted "$ft")
+reads: $(quoted "$fr")"
   deps=""
   while IFS= read -r u; do
     [ -n "$u" ] || continue
-    why=$(printf '%s\n' "$odesc" | sed -n "s/^blocked-by $u: //p" | head -n 1)
+    why=$(printf '%s\n' "$odesc" | P="blocked-by $u: " awk 'index($0, ENVIRON["P"]) == 1 { print substr($0, length(ENVIRON["P"]) + 1); exit }')
     [ -n "$why" ] || why="inherited from $id"
     desc="$desc
 blocked-by $u: $why"
@@ -106,7 +110,7 @@ blocked-by $u: $why"
   done <<EOF2
 $upstream
 EOF2
-  args=(create "$title" --no-inherit-labels -t task -d "$desc" --acceptance "$acc" --silent)
+  args=(create "--title=$title" --no-inherit-labels -t task -d "$desc" --acceptance "$acc" --silent)
   [ -z "$parent" ] || args+=(--parent "$parent")
   [ -z "$sp" ] || args+=(-l "$sp")
   [ -z "$deps" ] || args+=(--deps "$deps")

@@ -283,7 +283,7 @@ func testAmendCoverageAnswer(t *testing.T, answer, status string) {
 	if got := commit.Args["worktree"]; got != "/wt" {
 		t.Errorf("amend spec commit worktree = %q, want /wt", got)
 	}
-	paths, err := json.Marshal(commit.Args["paths"])
+	paths, err := json.Marshal(commit.Args["globs"])
 	if err != nil || string(paths) != `["`+demoPathspec+`"]` {
 		t.Errorf("amend spec commit pathspec = %s, err %v, want %q", paths, err, demoPathspec)
 	}

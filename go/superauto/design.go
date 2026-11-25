@@ -3393,8 +3393,7 @@ func validateScopeCoverageDispositions(o coverageApplied, adoptedHumanChange boo
 			return fmt.Errorf("unknown scoped coverage disposition %q", entry.Disposition)
 		}
 		if !designGraphID(entry.Kind) || strings.TrimSpace(entry.Subject) == "" ||
-			strings.TrimSpace(entry.Evidence) == "" || strings.ContainsAny(entry.Subject+entry.Evidence, "\n\r\x00") ||
-			strings.Contains(entry.Subject+entry.Evidence, " · ") || seen[key] {
+			strings.TrimSpace(entry.Evidence) == "" || strings.ContainsRune(entry.Subject+entry.Evidence, 0) || seen[key] {
 			return fmt.Errorf("invalid or repeated scoped coverage disposition %q", key)
 		}
 		seen[key] = true
@@ -3423,8 +3422,10 @@ func scopeCoverageLedgerEffects(round int, o coverageApplied) []wf.Effect {
 	var effects []wf.Effect
 	for _, entry := range o.Dispositions {
 		id := "C" + designGraphDigest([]string{fmt.Sprint(round), entry.Kind, entry.Subject, entry.Disposition})[:12]
-		line := fmt.Sprintf("%s · r%d · %s · %s · %s — treeChanged=%t %s\n", id, round, entry.Kind, entry.Subject,
-			entry.Disposition, len(o.Operations) > 0, entry.Evidence)
+		// The subject and the evidence are lineFields: no value adds a line or
+		// a ` · ` field, so the id grep finds only the line it wrote.
+		line := fmt.Sprintf("%s · r%d · %s · %s · %s — treeChanged=%t %s\n", id, round, entry.Kind, lineField(entry.Subject),
+			entry.Disposition, len(o.Operations) > 0, lineField(entry.Evidence))
 		effects = append(effects, scopeCoverageLedgerEffect(id, line))
 	}
 	return effects

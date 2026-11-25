@@ -453,7 +453,7 @@ func TestReviewExcludeFlagsAndShell(t *testing.T) {
 	if got := reviewExcludeFlags(); !slices.Equal(got, want) {
 		t.Errorf("reviewExcludeFlags() = %v, want %v", got, want)
 	}
-	wantShell := `'--exclude' 'docs/superpowers/runs/**' '--exclude' '.superpowers/**' '--exclude' 'evidence/**'`
+	wantShell := `--exclude 'docs/superpowers/runs/**' --exclude '.superpowers/**' --exclude 'evidence/**'`
 	if got := reviewExcludeShell(); got != wantShell {
 		t.Errorf("reviewExcludeShell() = %q, want %q", got, wantShell)
 	}
@@ -538,7 +538,15 @@ func TestCoordinatorReviewExcludesInSync(t *testing.T) {
 	if err != nil {
 		t.Fatalf("node: %v\n%s", err, out)
 	}
-	if got, want := string(out), reviewExcludeShell(); got != want {
+	// The two renderings may quote differently; the shell words must agree.
+	words := func(line string) string {
+		w, err := exec.Command("bash", "-c", "printf '%s\\n' "+line).Output()
+		if err != nil {
+			t.Fatalf("bash: %v", err)
+		}
+		return string(w)
+	}
+	if got, want := string(out), reviewExcludeShell(); words(got) != words(want) {
 		t.Errorf("coordinator.js binds [REVIEW_EXCLUDES] = %s, Go ReviewExcludes renders %s; mirror the Go list between the markers", got, want)
 	}
 }

@@ -19,6 +19,39 @@ const AGENT_LINE_PCT = 50            // a per-agent line for every agent that co
 const AGENT_LINE_CAP = 10
 export const CAUSES = Object.freeze(['cap', 'early', 'idle', 'manual', 'unknown'])
 
+// Markdown sinks, mirroring the engine's sink.Text / sink.Row: text from transcripts, the ledger
+// or bd reads back as itself and stays on one line, so it cannot open a block, end a list item or
+// add a table row.
+export function mdText(v) {
+  const s = String(v ?? '').replace(/\0/g, '\uFFFD')
+  const lead = s.length - s.replace(/^ +/, '').length
+  const trail = lead === s.length ? 0 : s.length - s.replace(/ +$/, '').length
+  let out = ''
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i]
+    if (c === ' ' && (i < lead || i >= s.length - trail)) out += '&#32;'
+    else if (c === '\n') out += '&#10;'
+    else if (c === '\r') out += '&#13;'
+    else if (c === '\t') out += '&#9;'
+    else if ('\\`*_[]<>&~!'.includes(c)) out += '\\' + c
+    else if (i === 0 && '#-+='.includes(c)) out += '\\' + c
+    else if (i === 0 && /[0-9]/.test(c)) {
+      const m = s.match(/^[0-9]+/)[0]
+      out += m
+      i += m.length - 1
+      if ('.)'.includes(s[i + 1] ?? '')) { out += '\\' + s[i + 1]; i++ }
+    } else out += c
+  }
+  return out
+}
+// A table cell: mdText with every | escaped (a table splits on | even inside a code span).
+export const mdCell = v => mdText(v).replace(/\|/g, '\\|')
+// A code fence for lines: a backtick run longer than any run that opens one of them.
+export const mdFence = lines => '`'.repeat(Math.max(3, ...lines.map(l => (String(l).match(/^ {0,3}(`+)/)?.[1].length ?? 0) + 1)))
+// One ledger line: a value holding a line break or another control character is JSON-quoted,
+// so it cannot start a line of its own.
+export const oneLine = v => { const s = String(v ?? ''); return /[\x00-\x1f\x7f\u2028\u2029]/.test(s) ? JSON.stringify(s) : s }
+
 const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 const tsOf = r => Date.parse(r?.timestamp)
 const kTok = n => `${Math.round(n / K)}K`
@@ -274,28 +307,28 @@ export function contextLines(s, opts = {}) {
   const causes = causeList(s.byCause, ' · ')
   const parts = [`agents ${s.n} (measured ${s.measured})`, `peak≥80% ${s.high}`, ...(s.multiTask ? [`tasks>1 ${s.multiTask}`] : []), `compacted ${s.compacted} agents, ${s.compactions} compactions${causes ? ` (${causes})` : ''}`]
   if (s.coordinator) parts.push(s.coordinator.peak === null ? 'coordinator unmeasured' : `coordinator ${peakText(s.coordinator)}, ${s.coordinator.compactions} compactions`)
-  if (s.max) parts.push(`max ${s.max.label} ${s.max.peakPct}%`)
+  if (s.max) parts.push(`max ${oneLine(s.max.label)} ${s.max.peakPct}%`)
   const out = [`Profile: context — ${parts.join(' · ')}`]
   const shown = s.agents.filter(a => a.compactions.length || (a.peakPct ?? -1) >= AGENT_LINE_PCT).sort(order)
   for (const a of shown.slice(0, AGENT_LINE_CAP)) {
     const counts = {}
     for (const c of a.compactions) counts[c.cause] = (counts[c.cause] ?? 0) + 1
     const cs = causeList(counts, ', ')
-    out.push(`Profile: context agent — ${nameOf(a)} peak ${peakText(a)} · first ${a.first === null ? 'unmeasured' : kTok(a.first)} · compactions ${a.compactions.length}${cs ? ` (${cs})` : ''}${a.role === 'agent' && (a.tasks ?? 0) > 1 ? ` · tasks ${a.tasks}` : ''}`)
+    out.push(`Profile: context agent — ${oneLine(nameOf(a))} peak ${peakText(a)} · first ${a.first === null ? 'unmeasured' : kTok(a.first)} · compactions ${a.compactions.length}${cs ? ` (${cs})` : ''}${a.role === 'agent' && (a.tasks ?? 0) > 1 ? ` · tasks ${a.tasks}` : ''}`)
   }
   if (shown.length > AGENT_LINE_CAP) out.push(`Profile: context agent — ${shown.length - AGENT_LINE_CAP} more in --out`)
   return out
 }
-const cell = v => String(v ?? '—').replace(/\|/g, '\\|')
+const cell = v => mdCell(v ?? '—')
 export function contextMarkdown(s) {
-  const lines = ['## Context', '', ...contextLines(s).map(l => `- ${l}`), '',
+  const lines = ['## Context', '', ...contextLines(s).map(l => `- ${mdText(l)}`), '',
     '| agent | role | model | tasks | requests | first | peak | window | source | peak% | compactions |',
     '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |']
   const rows = [...s.agents].sort((x, y) => (y.role === 'coordinator') - (x.role === 'coordinator') || order(x, y))
   for (const a of rows) {
-    if (a.peak === null) { lines.push(`| ${cell(nameOf(a))} | ${a.role} | ${cell(a.model)} | ${a.tasks ?? '—'} | ${a.requests} | unmeasured: ${cell(a.unmeasured)} | — | — | — | — | ${a.compactions.length} |`); continue }
+    if (a.peak === null) { lines.push(`| ${cell(nameOf(a))} | ${cell(a.role)} | ${cell(a.model)} | ${a.tasks ?? '—'} | ${a.requests} | unmeasured: ${cell(a.unmeasured)} | — | — | — | — | ${a.compactions.length} |`); continue }
     const cs = a.compactions.map(c => `${c.cause} ${c.pre === null ? '?' : kTok(c.pre)}→${c.post === null ? '?' : kTok(c.post)}`).join(', ')
-    lines.push(`| ${cell(nameOf(a))} | ${a.role} | ${cell(a.model)} | ${a.tasks ?? '—'} | ${a.requests} | ${a.first === null ? '—' : kTok(a.first)} | ${kTok(a.peak)} | ${a.window ? kTok(a.window) : 'unknown'} | ${a.windowSource ?? '—'} | ${a.peakPct === null ? '—' : `${a.peakPct}%`} | ${a.compactions.length}${cs ? `: ${cs}` : ''} |`)
+    lines.push(`| ${cell(nameOf(a))} | ${cell(a.role)} | ${cell(a.model)} | ${a.tasks ?? '—'} | ${a.requests} | ${a.first === null ? '—' : kTok(a.first)} | ${kTok(a.peak)} | ${a.window ? kTok(a.window) : 'unknown'} | ${cell(a.windowSource)} | ${a.peakPct === null ? '—' : `${a.peakPct}%`} | ${a.compactions.length}${cs ? `: ${cs}` : ''} |`)
   }
   return lines.join('\n') + '\n'
 }

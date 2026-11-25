@@ -31,7 +31,7 @@ Run from the repo root. The goal is inline text or `@<path>` to a file:
     .superpowers/bin/super run superauto --state-dir .superpowers/state/superauto \
       --workspace . --param goal=@<idea file> --param suite-command='<test command>'
 
-The slug, run tag, base (the current branch), tools and plugin and upstream repos are derived. If another seat handed you this task through herdr-threads (a handoff message carrying the task), also pass `--param coordinator=<seat> --param coordinatorSource='handoff from <seat>'` with that sender's seat, so the finished branch goes to that seat for merging; an ordinary greeting or chat supplies none, so otherwise pass neither.
+Each `--param` value in single quotes is one shell word: write every `'` inside the value as `'\''`, so the command `grep -q 'ok' log` is passed as `--param suite-command='grep -q '\''ok'\'' log'`. The slug, run tag, base (the current branch), tools and plugin and upstream repos are derived. If another seat handed you this task through herdr-threads (a handoff message carrying the task), also pass `--param coordinator=<seat> --param coordinatorSource='handoff from <seat>'` with that sender's seat, so the finished branch goes to that seat for merging; an ordinary greeting or chat supplies none, so otherwise pass neither.
 
 Also set `--param build-command='<build command>'` (for example `go build ./...`). It is optional
 but recommended: the integration branch is then built after every merge, a red merge is reset and

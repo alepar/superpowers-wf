@@ -66,6 +66,21 @@ class Inventory(unittest.TestCase):
         self.git('worktree', 'add', '-qb', 'child', str(self.repo/'.worktrees/child'))
         self.run_helper(2)
 
+    def test_regex_characters_in_worktree_path(self):
+        # A root path is matched as fixed text: the `.` in re.po must not match the X of a
+        # worktree outside the root (re.po/ vs reXpo/child), so nothing is nested here.
+        self.repo = self.path / 're.po'
+        self.repo.mkdir()
+        self.env['PROBE_ROOT'] = str(self.repo)
+        self.init()
+        self.git('worktree', 'add', '-qb', 'child', str(self.path/'reXpo/child'))
+        # Exit 0 needs the process inspection that some hosts deny (exit 4 there); either way
+        # the root is not refused as holding nested worktrees.
+        p=subprocess.run(['bash', str(ROOT/'skills/super-code/scripts/stop-run-processes'), '--check', str(self.repo)],
+                         env=dict(self.env, DENY_INVENTORY='0'), capture_output=True, text=True)
+        self.assertNotEqual(p.returncode, 2, p.stdout+p.stderr)
+        self.assertNotIn('refusing root', p.stderr)
+
     def test_corrupt_git_metadata_is_unknown(self):
         self.init()
         (self.repo/'.git/HEAD').unlink()

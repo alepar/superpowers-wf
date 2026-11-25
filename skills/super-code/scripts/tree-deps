@@ -34,16 +34,20 @@ trap 'rm -rf "$tmp"' EXIT
 bd list --all --json --limit 0 > "$tmp/dump.json"
 bash "$here/epic-tree" --from "$tmp/dump.json" "$epic" > "$tmp/members"
 
+# Every id below is a JSON string token (jq @json): no tab or newline can split a row, and the
+# awk output that joins the tokens is valid JSON by construction.
 # N<TAB>id<TAB>status<TAB>issue_type<TAB>excluded(0|1)<TAB>deferred(0|1); D<TAB>bead<TAB>depends_on<TAB>type
 jq -r '
-  .[] | .id as $c |
+  .[] | (.id | @json) as $c |
   "N\t\($c)\t\(.status)\t\(.issue_type)\t\(if ((.labels // []) | (index("blocker") or index("sp:review"))) then 1 else 0 end)\t\(if ((.defer_until // "") != "") then 1 else 0 end)",
   ( [ (.dependencies // [])[] | select(.type == "parent-child") | .depends_on_id ] + [ .parent // empty ]
-    | unique | .[] | "D\t\($c)\t\(.)\tparent-child" ),
-  ( (.dependencies // [])[] | select(.type == "blocks") | "D\t\($c)\t\(.depends_on_id)\tblocks" )' "$tmp/dump.json" > "$tmp/graph" ||
+    | unique | .[] | "D\t\($c)\t\(@json)\tparent-child" ),
+  ( (.dependencies // [])[] | select(.type == "blocks") | "D\t\($c)\t\(.depends_on_id | @json)\tblocks" )' "$tmp/dump.json" > "$tmp/graph" ||
   { echo "could not parse the bd list dump" >&2; exit 2; }
+jq -Rr '@json' "$tmp/members" > "$tmp/members.json"
 
-awk -F '\t' -v epic="$epic" '
+EPIC=$(jq -rn --arg e "$epic" '$e | @json') awk -F '\t' '
+  BEGIN { epic = ENVIRON["EPIC"] }
   FNR == NR { member[$1] = 1; next }
   $1 == "N" {
     status[$2] = $3; type[$2] = $4; excl[$2] = $5; deferred[$2] = $6; order[++n] = $2
@@ -74,11 +78,11 @@ awk -F '\t' -v epic="$epic" '
       for (k = 1; k <= nb[id]; k++) {
         b = blk[id, k]
         if (!isOpen(b)) continue
-        if (isLeaf(b)) deps = deps (deps == "" ? "" : ",") "\"" b "\""
+        if (isLeaf(b)) deps = deps (deps == "" ? "" : ",") b
         else opaque = 1
       }
       if (!opaque && gatedAncestor(id, 0)) opaque = 1
-      out = out (out == "" ? "" : ",") "{\"id\":\"" id "\",\"deps\":[" deps "],\"opaque\":" (opaque ? "true" : "false") "}"
+      out = out (out == "" ? "" : ",") "{\"id\":" id ",\"deps\":[" deps "],\"opaque\":" (opaque ? "true" : "false") "}"
     }
     printf "{\"beads\":[%s]}\n", out
-  }' "$tmp/members" "$tmp/graph"
+  }' "$tmp/members.json" "$tmp/graph"

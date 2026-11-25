@@ -13,6 +13,7 @@ import (
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/sink"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
 
@@ -469,21 +470,19 @@ func keptCreate(key wf.Key, epic, title, desc, size string) wf.Effect {
 func keptStdin(size, desc string) string { return size + "\n" + desc }
 
 // keptKeyLabel is the key label the bd adapter stamps on a bead it creates
-// under keyID (bd keyLabel): every character bd's CSV label parsing gives a
-// meaning to percent-encoded (a comma, a double quote, CR, LF), a sha256
-// form past 200 bytes. keptCreateScript computes the same in shell; tests
-// hold the two equal.
+// under keyID (bd keyLabel): "key:" and the key ID as one sink.Label (which
+// percent-encodes %, a comma, a double quote, CR, LF and a space at either
+// end), a sha256 form past 200 bytes. keyLabelSH computes the same in shell;
+// tests hold the two equal. The adapter refuses a key ID holding a NUL, so
+// no bead carries one; its sha256 form here matches none.
 func keptKeyLabel(keyID string) string {
-	l := "key:" + keyLabelEscaper.Replace(keyID)
-	if len(l) > 200 {
+	l, err := sink.NewLabel("key:" + keyID)
+	if err != nil || len(l.String()) > 200 {
 		sum := sha256.Sum256([]byte(keyID))
 		return "key:sha256-" + hex.EncodeToString(sum[:])
 	}
-	return l
+	return l.String()
 }
-
-// keyLabelEscaper is the bd runtime's label escaping (bd keyLabel).
-var keyLabelEscaper = strings.NewReplacer(",", "%2C", `"`, "%22", "\r", "%0D", "\n", "%0A")
 
 // keptSizedJQ is true for a bd row whose sp_size is declared: not missing,
 // not null, and not the "null" string bd stores for sp_size=null (as
@@ -509,9 +508,7 @@ cat > "$in"
 head -n 1 "$in" | jq -c '{sp_size: .}' > "$meta"
 tail -n +2 "$in" > "$desc"
 ` + keptGateSH + keptOwnerDepsSH + `
-esc=${kid//,/%2C}; esc=${esc//\"/%22}; esc=${esc//$'\r'/%0D}; esc=${esc//$'\n'/%0A}
-key="key:$esc"
-if [ "$(printf %s "$key" | LC_ALL=C wc -c)" -gt 200 ]; then key="key:sha256-$(printf %s "$kid" | sha256sum | cut -d' ' -f1)"; fi
+` + keyLabelSH + `key=$(keylabel "$kid")
 bkey="key:needs-brief/sha256-$(printf %s "$kid" | sha256sum | cut -c1-40)"
 listed=$(bd list --label "$key" --all --limit 0 --json)
 match=$(printf '%s' "$listed" | jq -c --arg t "$title" --arg p "$epic" '[.[] | select(.title == $t and (.parent // "") == $p)]')

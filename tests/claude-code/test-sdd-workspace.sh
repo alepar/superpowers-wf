@@ -129,6 +129,24 @@ PLAN
         echo "    got: $brief_path"
     fi
 
+    # --- task-brief: hostile task numbers and plan names (wftest/hostile) ---
+    # A number is matched against headings and names the brief file: `1|.*` must not match
+    # every heading, and `../x` must not name a file outside the workspace.
+    local bad rc
+    for bad in '1|.*' '../../x' '' '1 '; do
+        rc=0; (cd "$repo" && "$SDD_SCRIPTS/task-brief" plan-a.md "$bad" >/dev/null 2>&1) || rc=$?
+        if [[ "$rc" == 2 ]]; then pass "task-brief refuses task number '$bad'"; else fail "task-brief refuses task number '$bad' (exit $rc)"; fi
+    done
+    # A plan path spelled name=value is read as a file, not as an awk assignment.
+    cp "$repo/plan-a.md" "$repo/intask=1"
+    rc=0; (cd "$repo" && "$SDD_SCRIPTS/task-brief" 'intask=1' 1 "$repo/assign-brief.md" </dev/null >/dev/null) || rc=$?
+    if [[ "$rc" == 0 ]] && cmp -s "$brief_path" "$repo/assign-brief.md"; then
+        pass "task-brief reads a plan named intask=1"
+    else
+        fail "task-brief reads a plan named intask=1 (exit $rc)"
+    fi
+    rm -f "$repo/intask=1" "$repo/assign-brief.md"
+
     # --- review-package takes the plan first and lands in its directory ---
     local git_id=(-c user.email=t@example.com -c user.name=t -c commit.gpgsign=false)
     ( cd "$repo" \

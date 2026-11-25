@@ -591,8 +591,8 @@ func TestReportFrictionListsDegradedRecords(t *testing.T) {
 	_, friction, _ := strings.Cut(out, "## Friction")
 	friction, _, _ = strings.Cut(friction, "## Details")
 	for _, line := range []string{
-		"- Implement#3: escalated: go test ./...: no network in the sandbox -> approved, ran",
-		"- Review#3: escalated: git fetch origin: .git is read-only -> refused",
+		mdItem("Implement#3: escalated: go test ./...: no network in the sandbox -> approved, ran"),
+		mdItem("Review#3: escalated: git fetch origin: .git is read-only -> refused"),
 	} {
 		if !strings.Contains(friction, line) {
 			t.Errorf("Friction lacks %q:\n%s", line, friction)

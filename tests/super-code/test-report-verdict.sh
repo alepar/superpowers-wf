@@ -282,12 +282,14 @@ assert.deepEqual(value, {
   version: 1, source: 'run/invocation-1/final-review', artifact: process.argv[3],
   kind: 'final-review', verdict: 'not ready (findings retained)',
   occurrences: [
-    {section:'Must fix before landing', position:1, key:'**Keep \\"quoted\\" café text.**',
+    // A key is the item's first line read back as literal Markdown text (\" is a quote);
+    // text stays verbatim.
+    {section:'Must fix before landing', position:1, key:'**Keep "quoted" café text.**',
      text:'**Keep \\"quoted\\" café text.**\n  Evidence: src/one:7 — Ω\n  - nested detail stays with this occurrence'},
     {section:'Must fix before landing', position:2, key:'same finding', text:'same finding'},
     {section:'Must fix before landing', position:3, key:'same finding', text:'same finding'},
     {section:'Untested scope', position:1, key:'Run the live check.', text:'Run the live check.'},
-    {section:'Deferred OK', position:1, key:'**Deferred finding** with a \\\\ backslash.',
+    {section:'Deferred OK', position:1, key:'**Deferred finding** with a \\ backslash.',
      text:'**Deferred finding** with a \\\\ backslash.\n  Continuation preserves **formatting**.'},
     {section:'Deferred OK', position:2, key:'Another deferred occurrence.', text:'Another deferred occurrence.'},
   ],
@@ -814,6 +816,65 @@ rc3 "clean header, Confirmed findings - none" 0 "$T/v-clean-none.md" "$T/v-clean
 rc_v "$T/v-nocount-orig.md" 'super-roast verdict: Should-fix' '[Should-fix] a.sh:1 — first claim'
 rc_v "$T/v-nocount-rep.md" 'super-roast verdict: Should-fix' '- [Should-fix] a.sh:1 — first claim'
 rc3 "verdict line with no count" 4 "$T/v-nocount-orig.md" "$T/v-nocount-rep.md" "(iii) verdict carries no confirmed count"
+
+echo "report-verdict, ledger-digest: a path spelled name=value is a file, not an awk assignment"
+# A relative operand `x=1.md` would be an awk variable assignment, so awk would read stdin.
+mkdir -p "$T/assign"
+cp "$FX/task-report-concerns.md" "$T/assign/insec=1.md"
+run bash -c 'cd "$1" && bash "$2" "insec=1.md" </dev/null' _ "$T/assign" "$R"
+assert_eq "$code" 0 "report-verdict on insec=1.md exits 0"
+assert_has "$out" "- The budget trim drops the tail section first, which may hide the newest merge line." "report-verdict reads the file's items"
+assert_has "$out" "path: insec=1.md" "the path is printed as given"
+printf 'Task 1 (E.1): complete, commits aaa111..bbb222\n' > "$T/assign/recovery_line=1"
+run bash -c 'cd "$1" && bash "$2" "recovery_line=1" </dev/null' _ "$T/assign" "$REPO_ROOT/skills/super-code/scripts/ledger-digest"
+assert_eq "$out" "# ledger-digest: 1 of 1 lines
+Task 1 (E.1): complete, commits aaa111..bbb222" "ledger-digest reads a ledger named recovery_line=1"
+
+echo "report-verdict: Go-rendered (sink.Text) reports are read back unescaped"
+# wftest/hostile markdown-emphasis/backtick/hash/html/tab-nul: the definition writes item text
+# through sink.Text, a backslash before ASCII punctuation and &#N; for a tab or an edge space.
+# Keys and items are that text decoded; the `- [SEV]` prefix stays raw.
+cat > "$T/go-roast.md" <<'MD'
+super-roast verdict: Blocking (2 confirmed)
+
+## Confirmed findings
+- [Blocking] a\_b\*.go:1 — x \*y\* \`z\` a&#9;b \<i\> \&amp;
+  evidence: e
+- [Should-fix] \# h | p\[1\]\\q.go:2 — c\!
+  evidence: e
+
+## Unverified nits (unjudged)
+- \[suggested Nit\] n\_1.go:3 — n (unjudged)
+MD
+run bash "$R" --keys "$T/go-roast.md"
+assert_eq "$out" '[Blocking] a_b*.go:1
+[Should-fix] # h | p[1]\q.go:2' "roast keys are the decoded locations"
+run bash "$R" "$T/go-roast.md"
+assert_has "$out" "- [Blocking] a_b*.go:1 — x *y* \`z\` a	b <i> &amp;" "a roast item is shown decoded"
+run bash "$R" --complete --source go-roast "$T/go-roast.md"
+assert_eq "$code" 0 "--complete reads a Go-rendered roast report"
+assert_eq "$(printf '%s' "$out" | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8")); console.log(d.occurrences.map(o=>o.key).join("\n"))')" '[Blocking] a_b*.go:1
+[Should-fix] # h | p[1]\q.go:2
+[suggested Nit] n_1.go:3' "--complete keys are decoded, the suggested-Nit line included"
+cat > "$T/go-final.md" <<'MD'
+## Verdict
+Not ready.
+
+## Must fix before landing
+- Blocking: \*\*bold\*\* \<x\> &#32;(p\_q.go)
+  detail
+
+## Untested scope
+- smoke\_test: no \`host\`
+
+## Deferred OK
+- none
+MD
+run bash "$R" --keys "$T/go-final.md"
+assert_eq "$out" '[Must-fix] Blocking: **bold** <x>  (p_q.go)
+[Must-fix] untested: smoke_test: no `host`' "final-review keys are decoded"
+run bash "$R" "$T/go-final.md"
+assert_has "$out" "untested: smoke_test: no \`host\`" "an untested item is shown decoded"
 
 if [ "$FAILURES" -gt 0 ]; then echo "report-verdict: $FAILURES failure(s)"; exit 1; fi
 echo "report-verdict: all tests passed"

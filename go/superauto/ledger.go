@@ -1454,6 +1454,8 @@ func (l Ledger) Render() string {
 	return string(b) + "\n"
 }
 
+// oneLineText folds s to one line for a plain-text ledger line; the report
+// escapes the joined line for Markdown (mdItem).
 func oneLineText(s string) string { return strings.Join(strings.Fields(s), " ") }
 
 // OpenFindings returns "<id> [SEV] <anchor>" for each open or escalated
@@ -1523,12 +1525,13 @@ func RenderLimitations(l Ledger) []string {
 	return out
 }
 
-// RenderDeferred is the report's deferred-with-reason lines.
+// RenderDeferred is the report's deferred-with-reason lines, each field
+// folded to one line before the join (the report escapes the whole line).
 func RenderDeferred(l Ledger) []string {
 	var out []string
 	for _, e := range l.Entries {
 		if e.Status == StatusDeferred {
-			out = append(out, fmt.Sprintf("%s [%s] %s: deferred: %s", e.ID, e.Severity, e.Anchor, e.Reason))
+			out = append(out, fmt.Sprintf("%s [%s] %s: deferred: %s", e.ID, e.Severity, oneLineText(e.Anchor), oneLineText(e.Reason)))
 		}
 	}
 	return out

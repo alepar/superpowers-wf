@@ -17,6 +17,8 @@ fi
 plan=$1
 n=$2
 [ -f "$plan" ] || { echo "no such plan file: $plan" >&2; exit 2; }
+# The number names the brief file and is matched against plan headings: digits only.
+[[ $n =~ ^[0-9]+$ ]] || { echo "task number must be digits: $n" >&2; exit 2; }
 
 if [ $# -eq 3 ]; then
   out=$3
@@ -33,7 +35,7 @@ awk -v n="$n" '
     intask = ($0 ~ ("^#+[ \t]+Task[ \t]+" n "([^0-9]|$)"))
   }
   intask { print }
-' "$plan" > "$out"
+' < "$plan" > "$out"
 
 if [ ! -s "$out" ]; then
   echo "task ${n} not found in ${plan} (no heading matching 'Task ${n}')" >&2

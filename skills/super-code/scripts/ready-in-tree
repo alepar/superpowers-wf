@@ -30,6 +30,23 @@ command -v jq >/dev/null 2>&1 || {
   exit 4
 }
 
+# bd_label VALUE: one bd label value, encoded like the engine's sink.NewLabel. bd reads --label as
+# CSV and trims each field, so %, a comma, a double quote, CR, LF and a space at either end are
+# percent-encoded; any other value is unchanged.
+bd_label() {
+  local s=$1 out='' c i n=${#1}
+  for ((i = 0; i < n; i++)); do
+    c=${s:i:1}
+    case $c in
+      '%') out+=%25 ;; ',') out+=%2C ;; '"') out+=%22 ;; $'\r') out+=%0D ;; $'\n') out+=%0A ;;
+      ' ') if [ "$i" -eq 0 ] || [ "$i" -eq $((n - 1)) ]; then out+=%20; else out+=' '; fi ;;
+      *) out+=$c ;;
+    esac
+  done
+  printf '%s' "$out"
+}
+epic_label=$(bd_label "sp:${epic}")
+
 # ready_rows LABEL_FLAGS... — `id<TAB>title` rows from bd ready, re-run with a doubled limit while truncated.
 ready_rows() {
   local limit=500 rerun=0 out count
@@ -56,7 +73,7 @@ in_tree() {
 }
 
 not_work=blocker,sp:review,sp:gate,human-gate,human   # review beads are queried apart; the rest are never work
-work=$(ready_rows --exclude-label "$not_work" --label "sp:${epic}")
+work=$(ready_rows --exclude-label "$not_work" --label "$epic_label")
 if [ -n "$work" ]; then
   echo "fast path: sp:${epic} label" >&2
 else
@@ -64,7 +81,7 @@ else
   all=$(ready_rows --exclude-label "$not_work")
   if [ -n "$all" ]; then work=$(in_tree "$all") || exit $?; else bash "$here/epic-tree" "$epic" >/dev/null; fi   # still reject an unknown EPIC_ID
 fi
-reviews=$(ready_rows --label sp:review --label "sp:${epic}")
+reviews=$(ready_rows --label sp:review --label "$epic_label")
 [ -n "$reviews" ] || reviews=$(in_tree "$(ready_rows --label sp:review)") || exit $?
 
 # The review rows reach jq from a file, never argv (the kernel's 128 KiB per-argument limit).

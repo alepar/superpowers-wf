@@ -16,7 +16,8 @@
 #
 # Prints one JSON object `{"items":[{"title":...,"description":...,"blockedBy":[]}, ...]}` on
 # stdout, in record order; `{"items":[]}` when the record has no `work:` items. `blockedBy` is
-# populated from optional `blocked-by: title, title` pipe fields. Optional
+# populated from optional `blocked-by: title, title` pipe fields (a title holding a comma is
+# matched whole against this record's work titles). Optional
 # `parent: <subepic id>` selects the parent; absent means the run epic.
 # `supersedes:` mappings (old id -> work title, or Unicode arrow) are preserved
 # as {old,replacement} records. This script remains a read-only parser.
@@ -70,7 +71,7 @@ items=$(
       ($description | split(" | ") | map(trim)) as $fields |
       {title: $title, description: $description,
        parent: ([$fields[] | select(startswith("parent:")) | ltrimstr("parent:") | trim] | first // ""),
-       blockedBy: [$fields[] | select(startswith("blocked-by:")) | ltrimstr("blocked-by:") | split(",")[] | trim | select(length > 0)]}
+       blockedBy: [$fields[] | select(startswith("blocked-by:")) | ltrimstr("blocked-by:")]}
        + ([$fields[] | select(startswith("obligation:")) | ltrimstr("obligation:") | trim | fromjson?] | first |
           if . then {obligation: .} else {} end)
        + ([$fields[] | select(startswith("edge-obligations:")) | ltrimstr("edge-obligations:") | trim | fromjson?] | first |
@@ -87,8 +88,23 @@ supersedes=$(field supersedes | jq -Rsc '
 supersedes_file=$(mktemp)
 trap 'rm -f "$supersedes_file"' EXIT
 printf '%s' "$supersedes" > "$supersedes_file"
+# blocked-by values are comma-separated work titles. A title may itself hold a comma: at each
+# position the longest run of comma-separated parts that is a work title of this record is one
+# entry; a part that starts no title is an entry of its own.
 printf '%s' "$items" | jq -s --slurpfile supersedes_doc "$supersedes_file" '
+  def trim: gsub("^[ \t]+|[ \t]+$"; "");
+  def titles($known):
+    split(",") as $p |
+    def from($i):
+      if $i >= ($p | length) then [] else
+        ([range($p | length; $i; -1) as $j | ($p[$i:$j] | join(",") | trim) as $c
+          | select(any($known[]; . == $c)) | [$c, $j]] | first) as $m
+        | if $m then [$m[0]] + from($m[1]) else [$p[$i] | trim] + from($i + 1) end
+      end;
+    from(0) | map(select(length > 0));
   $supersedes_doc[0] as $supersedes |
+  (map(.title)) as $known |
+  map(.blockedBy |= [.[] | titles($known)[]]) |
   . as $items |
   if any($supersedes[]; .replacement as $title | all($items[]; .title != $title)) then
     error("supersedes replacement is not a work title") else

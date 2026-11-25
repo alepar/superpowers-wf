@@ -103,5 +103,15 @@ assert_eq "$code" 0 "... and passes"
 case_run rs design amend-design-sweep.md --sweeps r1x-8gp.14 --closed r1x-8gp.14
 assert_eq "$(printf '%s\n' "$out" | grep -c 'no open Integration sweep')" 0 "an ignored closed line does not count as superseding the sweep"
 
+echo "amend-file-beads: blocked-by titles holding commas (wftest/hostile comma)"
+cat > "$TMPROOT/amend-comma.md" <<'REC'
+work:
+- a,b,,c | produces the thing | src/a | parent: r1 | blocked-by: | covers: k1
+- Parse, then render | consumer | src/b | parent: r1 | blocked-by: a,b,,c, Parse | covers: k2
+- Parse | other | src/c | parent: r1 | blocked-by: Parse, then render,missing one | covers: k3
+REC
+out=$(bash "$S/amend-file-beads" --amend "$TMPROOT/amend-comma.md")
+assert_eq "$(printf '%s' "$out" | jq -c '[.items[].blockedBy]')" '[[],["a,b,,c","Parse"],["Parse, then render","missing one"]]' "a comma-bearing title is one blocked-by entry; other parts stay entries"
+
 echo
 if [ "$FAILURES" -eq 0 ]; then echo "All redesign-cycle-filing tests passed"; else echo "$FAILURES redesign-cycle-filing test(s) failed"; exit 1; fi

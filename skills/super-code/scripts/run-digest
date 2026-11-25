@@ -39,7 +39,12 @@ print_card() {
 if [ "$part" = card ]; then print_card; exit 0; fi
 
 marker=$(cat)
-field() { printf '%s\n' "$marker" | awk -v k="$1" '{ i = index($0, ": "); if (i > 0 && substr($0, 1, i - 1) == k) { print substr($0, i + 2); exit } }'; }
+# A marker value percent-encodes %, CR and LF (run-marker enc); field decodes it.
+field() {
+  local v
+  v=$(printf '%s\n' "$marker" | awk -v k="$1" '{ i = index($0, ": "); if (i > 0 && substr($0, 1, i - 1) == k) { print substr($0, i + 2); exit } }')
+  v=${v//'%0A'/$'\n'}; v=${v//'%0D'/$'\r'}; printf '%s' "${v//'%25'/%}"
+}
 
 T=$(mktemp -d)
 pids=
@@ -71,7 +76,7 @@ build_state() {
     command -v jq >/dev/null 2>&1 || exit 1
     bash "$D/epic-tree" --from "$T/dump" "$epic" >"$T/tree" || exit 1
     jq -r '.[] | select(.status != "closed") | .id' "$T/dump" >"$T/open" || exit 1
-    awk -v epic="$epic" 'NR == FNR { t[$0] = 1; next } ($0 in t) && $0 != epic' "$T/tree" "$T/open"
+    EPIC="$epic" awk 'NR == FNR { t[$0] = 1; next } ($0 in t) && $0 != ENVIRON["EPIC"]' "$T/tree" "$T/open"
   }
   src_inflight() { bash "$D/run-profile" --in-flight --epic "$epic" --session "$session" --harness "$harness"; }
 

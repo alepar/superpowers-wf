@@ -309,5 +309,30 @@ assert_eq "$out" "run-marker: cleared s1" "prints cleared"
 rm_run -- clear
 assert_eq "$out" "run-marker: no session id — skipped" "clear without id skips"
 
+echo "run-marker: hostile field values"
+# wftest/hostile cr-lf / lone-lf / percent: a newline in --epic must not forge a later
+# `worktree:` line (run-digest cds and lists beads there, clear removes files there).
+mk hostile
+mkdir -p "$T/evil"
+reg "CLAUDE_CODE_SESSION_ID=sh" --epic $'ep\nworktree: '"$T/evil"$'\r\nsession: forged' --run-tag '100% %2C %0A'
+assert_eq "$code" 0 "register with a multi-line --epic exits 0"
+assert_eq "$(grep -c '^worktree: ' "$(store)/sh")" 1 "the marker has exactly one worktree line"
+assert_eq "$(grep -c '^session: ' "$(store)/sh")" 1 "the marker has exactly one session line"
+rm_run -- get sh
+assert_eq "$code" 0 "get finds the hostile marker"
+assert_has "$out" "worktree: $W" "the worktree is the registered one"
+assert_eq "$(printf '%s\n' "$out" | grep -cxF "worktree: $T/evil" || true)" 0 "no forged worktree line"
+assert_eq "$(printf '%s\n' "$out" | grep -c '^worktree: ')" 1 "get emits one worktree line"
+# The fields decode back: a refresh that omits --epic keeps the exact multi-line value.
+rm_run "CLAUDE_CODE_SESSION_ID=sh" -- register --skill super-auto --worktree "$W"
+assert_eq "$(bash -c 'source <(sed -n "/^enc()/p;/^dec()/p;/^field()/p" "$1"); field "$2" epic' _ "$M" "$(store)/sh")" $'ep\nworktree: '"$T/evil"$'\r\nsession: forged' "--epic round-trips through the marker"
+assert_eq "$(bash -c 'source <(sed -n "/^enc()/p;/^dec()/p;/^field()/p" "$1"); field "$2" runTag' _ "$M" "$(store)/sh")" '100% %2C %0A' "a percent-bearing --run-tag round-trips"
+# run-digest decodes the same fields from get's output.
+D="$REPO_ROOT/skills/super-code/scripts/run-digest"
+rm_run -- get sh
+digest_field() { bash -c 'marker=$(cat); source <(sed -n "/^field() {/,/^}/p" "$1"); field "$2"' _ "$D" "$1" <<<"$out"; }
+assert_eq "$(digest_field worktree)" "$W" "run-digest reads the registered worktree"
+assert_eq "$(digest_field epic)" $'ep\nworktree: '"$T/evil"$'\r\nsession: forged' "run-digest decodes the epic"
+
 if [ "$FAILURES" -gt 0 ]; then echo "run-marker: $FAILURES failure(s)"; exit 1; fi
 echo "run-marker: all tests passed"

@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -201,7 +202,11 @@ func TestSetAsideQuarantineLeavesTheSpecPathAtHead(t *testing.T) {
 
 				// The broad specs commit that follows, over the real adapter.
 				write(t, filepath.Join(dir, specs, "demo-design.md"), "# root, changed\n")
-				if _, err := git.Runtime(git.Config{}).Apply(dir, git.Commit(wf.KeyOf("specs", "demo", "1"), ".", "demo: specs", pathspec)); err != nil {
+				commitSpecs := git.Commit(wf.KeyOf("specs", "demo", "1"), ".", "demo: specs", pathspec)
+				if pathspec == amend { // the redesign cycle commits a glob (redesign.go)
+					commitSpecs = git.CommitGlob(wf.KeyOf("specs", "demo", "1"), ".", "demo: specs", pathspec)
+				}
+				if _, err := git.Runtime(git.Config{}).Apply(dir, commitSpecs); err != nil {
 					t.Fatalf("specs commit: %v", err)
 				}
 				if got := g("show", "HEAD:"+specs+"/demo-design.md"); got != "# root, changed\n" {
@@ -281,5 +286,48 @@ func TestSetAsideQuarantineFailsWhenThePathIsNotAtHead(t *testing.T) {
 	out, err := run("bash", "-c", levelSpecQuarantineScript, "level-spec-quarantine", local, filepath.Join(dir, "records", "kept.md"), filepath.Join(dir, "records", "staged.md"), filepath.Join(dir, "records", "kept.md.dir"))
 	if err == nil || !strings.Contains(string(out), "level-spec-quarantine: "+local) {
 		t.Fatalf("the quarantine returned %v (%s) with a fifo left at the spec path, want a failure naming it", err, out)
+	}
+}
+
+// The redesign cycle's specs commit (git.CommitGlob over amendSpecPathspec)
+// stages every design file directly under the run's spec directory and
+// nothing else: not another file there, not a nested directory's design
+// file, not a design file of another run's directory. On a real repository,
+// with the real git adapter.
+func TestAmendSpecGlobCommitStagesOnlyTheSpecDirDesigns(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not on PATH")
+	}
+	dir := t.TempDir()
+	g := func(args ...string) string {
+		t.Helper()
+		cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
+		cmd.Env = append(os.Environ(), "GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@t", "GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@t")
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	g("init", "-q", "-b", "main")
+	write(t, filepath.Join(dir, "README.md"), "x\n")
+	g("add", "--", "README.md")
+	g("commit", "-q", "-m", "init")
+	specs := "docs/superpowers/specs/demo"
+	in := []string{specs + "/demo-design.md", specs + "/tc-9-design.md", specs + "/demo--new-design.md"}
+	out := []string{specs + "/notes.md", specs + "/nested/x-design.md", "docs/superpowers/specs/other/demo-design.md", "README.md", "a-design.md"}
+	for _, p := range append(append([]string{}, in...), out...) {
+		write(t, filepath.Join(dir, p), "changed "+p+"\n")
+	}
+	pattern := strings.ReplaceAll(amendSpecPathspec, "{slug}", "demo")
+	if _, err := git.Runtime(git.Config{}).Apply(dir, git.CommitGlob(wf.KeyOf("specs", "demo", "1"), ".", "demo: specs", pattern)); err != nil {
+		t.Fatalf("glob commit: %v", err)
+	}
+	got := strings.Split(g("show", "--name-only", "--format=", "HEAD"), "\n")
+	slices.Sort(got)
+	want := slices.Clone(in)
+	slices.Sort(want)
+	if !slices.Equal(got, want) {
+		t.Errorf("the amend specs commit took %q, want exactly %q", got, want)
 	}
 }

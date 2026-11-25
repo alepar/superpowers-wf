@@ -166,7 +166,8 @@ func TestRenderStepBackIsWhatStepBackCheckReads(t *testing.T) {
 }
 
 // A newline in a cluster id, member or rule would split the step-back record's
-// one-line cluster entry: the check refuses it and the renderer flattens it.
+// one-line cluster entry: the renderer folds it (lineField), so the check
+// accepts it.
 func TestStepBackClusterFieldsStaySingleLine(t *testing.T) {
 	base := func() StepBackResult {
 		return StepBackResult{Decision: "local", Triggers: []string{}, Summary: "s", Pattern: "none",
@@ -182,8 +183,8 @@ func TestStepBackClusterFieldsStaySingleLine(t *testing.T) {
 	} {
 		r := base()
 		mut(&r.Clusters[0])
-		if err := checkStepBack(r); err == nil || !strings.Contains(err.Error(), "single-line") {
-			t.Errorf("newline in %s: check = %v, want single-line refusal", name, err)
+		if err := checkStepBack(r); err != nil {
+			t.Errorf("newline in %s: check = %v, want it accepted", name, err)
 		}
 		if md := renderStepBack(r); strings.Count(md, "\n- ") != 1 {
 			t.Errorf("newline in %s split the cluster entry:\n%s", name, md)

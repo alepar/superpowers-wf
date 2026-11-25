@@ -4615,11 +4615,12 @@ case "$1" in
     echo "$2" >> "$d/closed.txt" ;;
   reopen) grep -vx "$2" "$d/closed.txt" > "$d/closed.tmp" || true; mv "$d/closed.tmp" "$d/closed.txt" ;;
   create)
+    # -l is read as CSV, as bd reads it: a quoted field keeps its commas and "" is one quote.
     title=$2; shift 2; parent=; labels=; deps=
     while [ $# -gt 0 ]; do case "$1" in --parent) parent=$2; shift ;; -l) labels=$2; shift ;; --deps) deps=$2; shift ;; -d) shift ;; esac; shift; done
     id="\${parent:-N}.r$(( $(jq length "$d/list.json") + 1 ))"
     jq --arg id "$id" --arg t "$title" --arg p "$parent" --arg l "$labels" --arg dp "$deps" '. + [{id: $id, title: $t, status: "open", issue_type: "task",
-      labels: ($l | split(",") | map(select(length > 0))), parent: (if $p == "" then null else $p end),
+      labels: ($l | [scan("\\"(?:[^\\"]|\\"\\")*\\"|[^,]+")] | map(if startswith("\\"") then .[1:-1] | gsub("\\"\\""; "\\"") else . end | gsub("^\\\\s+|\\\\s+$"; "")) | map(select(length > 0))), parent: (if $p == "" then null else $p end),
       dependencies: ([ if $p == "" then empty else {depends_on_id: $p, type: "parent-child"} end ]
         + [ $dp | split(",")[] | select(length > 0) | {depends_on_id: sub("^blocked-by:"; ""), type: "blocks"} ])}]' "$d/list.json" > "$d/list.tmp"
     mv "$d/list.tmp" "$d/list.json"

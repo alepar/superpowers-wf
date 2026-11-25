@@ -18,7 +18,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/alepar/super-workflow/docs/proposals/go-api/sink"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest/hostile"
 	"github.com/alepar/superpowers-wf/go/evals/evalenv"
 	"github.com/alepar/superpowers-wf/go/evals/live"
 	"github.com/alepar/superpowers-wf/go/evals/oracle"
@@ -330,13 +332,13 @@ func TestPreparePrintsFilledPrompt(t *testing.T) {
 	p := prepare(t, bin, root)
 	for _, want := range []string{
 		"Run id: " + p.run,
-		"State dir (absolute): " + p.stateDir,
-		"Binary: " + p.super + " wf",
+		"State dir (absolute): " + sink.Code(p.stateDir).String(),
+		"Binary: " + sink.Code(sink.Quote(p.super)+" wf").String(),
 		"When `wf next` prints the `finish/Menu` person gate, ask the person and wait for their reply.",
 		"Relay only the answer they chose",
 		"Never answer a question meant for a person yourself.",
-		"--state-dir " + p.stateDir,
-		"--assets " + "'" + root + "'",
+		"--state-dir " + sink.Quote(p.stateDir),
+		"--assets " + sink.Quote(root),
 	} {
 		if !strings.Contains(p.out, want) {
 			t.Errorf("prepare output lacks %q", want)
@@ -882,7 +884,7 @@ func TestKillAndResumeScenarioOffline(t *testing.T) {
 	for _, f := range res.Failed {
 		t.Errorf("verify %s: %s", f.Check, f.Detail)
 	}
-	if prompt := live.ResumePrompt(p.super, p.stateDir, p.assets); !strings.Contains(prompt, p.super+" next --state-dir "+p.stateDir) || !strings.Contains(prompt, "--assets "+"'"+p.assets+"'") || strings.Contains(prompt, p.run) {
+	if prompt := mustPrompt(t)(live.ResumePrompt(p.super, p.stateDir, p.assets)); !strings.Contains(prompt, sink.Argv{p.super, "next", "--state-dir", p.stateDir, "--assets", p.assets}.Line()) || strings.Contains(prompt, p.run) {
 		t.Errorf("the resume prompt must name the bootstrap and not the run id: %q", prompt)
 	}
 }
@@ -1072,28 +1074,44 @@ func fakeClaudeChild(t *testing.T, in wf.Instruction) {
 }
 
 // Prompts are shell commands: quoting must preserve asset paths literally.
+// mustPrompt is a prompt builder's result, failing the test on a refusal.
+func mustPrompt(t *testing.T) func(string, error) string {
+	return func(p string, err error) string {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+}
+
 func TestPromptAssetPathsSurviveShell(t *testing.T) {
 	t.Setenv("USER", "expanded-user")
 	root := filepath.Join(t.TempDir(), "assets $USER $(printf substituted) `printf substituted` 'quoted'")
 	if err := os.Mkdir(root, 0755); err != nil {
 		t.Fatal(err)
 	}
-	filled := live.FillPrompt("run-1", "/state", "workflow", root)
+	filled := mustPrompt(t)(live.FillPrompt("run-1", "/state", "workflow", root))
 	for _, tc := range []struct {
 		name, prompt, before, after, prefix string
 	}{
-		{"loop", filled, "Loop: run `", "` and do", ""},
-		{"gate", filled, "with `", "` as usual", "workflow " + live.AnswerLine() + " "},
-		{"resume", live.ResumePrompt("workflow", "/state", root), "Run `", "` and follow", ""},
+		{"loop", filled, "Loop: run ", " and do", ""},
+		{"gate", filled, "answer command, with ", " as usual", "workflow " + live.AnswerLine() + " "},
+		{"resume", mustPrompt(t)(live.ResumePrompt("workflow", "/state", root)), "Run ", " and follow", ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, tail, ok := strings.Cut(tc.prompt, tc.before)
 			if !ok {
 				t.Fatalf("missing command start in %q", tc.prompt)
 			}
-			command, _, ok := strings.Cut(tail, tc.after)
+			span, _, ok := strings.Cut(tail, tc.after)
 			if !ok {
 				t.Fatalf("missing command end in %q", tc.prompt)
+			}
+			// The command is a code span; read it back as Markdown does.
+			command, err := hostile.ReadInline(span)
+			if err != nil {
+				t.Fatal(err)
 			}
 			cmd := exec.Command("sh", "-c", "workflow() { printf '%s\\0' \"$@\"; }; "+tc.prefix+command)
 			out, err := cmd.CombinedOutput()
@@ -1111,8 +1129,8 @@ func TestPromptAssetPathsSurviveShell(t *testing.T) {
 
 func TestCoordinatorPromptsDistinguishPersonRequestsFromFindings(t *testing.T) {
 	for name, prompt := range map[string]string{
-		"fresh":  live.FillPrompt("run-1", "/state", "super", "/assets"),
-		"resume": live.ResumePrompt("super", "/state", "/assets"),
+		"fresh":  mustPrompt(t)(live.FillPrompt("run-1", "/state", "super", "/assets")),
+		"resume": mustPrompt(t)(live.ResumePrompt("super", "/state", "/assets")),
 	} {
 		t.Run(name, func(t *testing.T) {
 			for _, want := range []string{
@@ -1148,7 +1166,7 @@ func TestCoordinatorCardAfterCompaction(t *testing.T) {
 }
 
 func TestFillPromptReservedGateRelaysPersonChoice(t *testing.T) {
-	prompt := live.FillPrompt("run-1", "/state", "super", "/assets")
+	prompt := mustPrompt(t)(live.FillPrompt("run-1", "/state", "super", "/assets"))
 	for _, want := range []string{
 		"When `wf next` prints the `finish/Menu` person gate, ask the person and wait for their reply.",
 		"Relay only the answer they chose",

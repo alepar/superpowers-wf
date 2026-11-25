@@ -95,6 +95,16 @@ assert_eq "$(printf '%s\n' "$out" | tail -1)" "widening: no" "shrinking round is
 
 run bash "$S/coverage-divergence" "$F/findings-r1.md"
 assert_eq "$code" 2 "missing argument exits 2"
+# wftest/hostile percent/pipe: the definition writes each field percent-encoded (%, the middle
+# dot and | as %XX), so a subject holding ` · ` stays one field and the identity compares whole.
+dv=$(mktemp -d)
+printf '%s\n' 'MISSING · a %C2%B7 b %7C c 100%25 · ev | fix: f' > "$dv/r1"
+printf '%s\n' 'MISSING · a %C2%B7 b %7C c 100%25 · ev2 | fix: g' 'MISSING · a %C2%B7 z · ev | fix: f' > "$dv/r2"
+run bash "$S/coverage-divergence" "$dv/r1" "$dv/r2"
+assert_eq "$out" "findings: 1 → 2
+novel: 1/2 (50%)
+widening: no" "an encoded subject holding the field separator keeps its identity"
+rm -rf "$dv"
 
 echo "graph-shape"
 if command -v jq >/dev/null 2>&1; then
@@ -272,6 +282,33 @@ for phrase in '[LEAF_MAX_FILES]' '[LEAF_MAX_CRITERIA]' '[LEAF_MAX_INTERFACES]' '
   if has "$PR" "$phrase"; then pass "promotion prompt has: $phrase"; else fail "promotion prompt has: $phrase"; fi
 done
 if has "$PR" "~5+"; then fail "promotion prompt has no ~5+ number"; else pass "promotion prompt has no ~5+ number"; fi
+# Metadata JSON goes through a file, never inside a quoted shell argument (a path holding a
+# quote breaks it): no design prompt directs `--metadata '{...}'` or `--set-metadata 'sp_x=...'`.
+bad=$(grep -lE -- "--metadata '\{|--set-metadata '(sp_size|sp_owns|sp_consumes|sp_needs)=" "$REPO_ROOT"/skills/super-design/*prompt*.md || true)
+if [ -z "$bad" ]; then pass "no design prompt pastes metadata JSON into a quoted argument"; else fail "no design prompt pastes metadata JSON into a quoted argument: $bad"; fi
+# The documented @file form merges keys and keeps unrelated metadata (real bd, temp repo).
+if command -v bd >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
+  mdir=$(mktemp -d)
+  (
+    for v in $(env | sed -n 's/^\(BEADS_[A-Za-z_]*\)=.*/\1/p'); do unset "$v"; done
+    export HOME="$mdir/home" XDG_CONFIG_HOME="$mdir/home" XDG_DATA_HOME="$mdir/home" XDG_STATE_HOME="$mdir/home" XDG_CACHE_HOME="$mdir/home"
+    mkdir -p "$HOME" "$mdir/r" && cd "$mdir/r" && git init -q . && bd init --prefix m --non-interactive --quiet >/dev/null 2>&1 || exit 3
+    printf '%s' '{"sp_owns":["a"],"sp_size":{"files":["old.go"],"criteria":1,"interfaces":[],"open_questions":[]}}' > "$mdir/c.json"
+    id=$(bd create meta --metadata "@$mdir/c.json" --silent | tail -n 1)
+    jq -n --arg f "it's \"q\".go" '{sp_size: {files: [$f], criteria: 2, interfaces: [], open_questions: []}}' > "$mdir/u.json"
+    bd update "$id" --metadata "@$mdir/u.json" >/dev/null
+    bd show "$id" --json | jq -c '.[0].metadata'
+  ) > "$mdir/out" 2>/dev/null
+  rc=$?
+  if [ "$rc" = 3 ]; then echo "  [SKIP] bd init failed"
+  else assert_eq "$(cat "$mdir/out")" '{"sp_owns":["a"],"sp_size":{"files":["it'"'"'s \"q\".go"],"criteria":2,"interfaces":[],"open_questions":[]}}' "bd update --metadata @file merges sp_size and keeps sp_owns (a quote-bearing path intact)"; fi
+  rm -rf "$mdir"
+fi
+# SKILL.md's quoting example decodes to the command it names.
+for f in "$REPO_ROOT/skills/super-auto/SKILL.md" "$REPO_ROOT/skills/super-code/SKILL.md"; do
+  ex=$(grep -o -- "--param suite-command='grep -q '\\\\''ok'\\\\'' log'" "$f" || true)
+  if [ -n "$ex" ] && [ "$(eval "printf '%s' ${ex#--param suite-command=}")" = "grep -q 'ok' log" ]; then pass "$(basename "$(dirname "$f")") SKILL.md quoting example is one shell word"; else fail "$(basename "$(dirname "$f")") SKILL.md quoting example is one shell word"; fi
+done
 
 # r3-hermes-flash finding 30: a verify-elsewhere follow-up (or a blocker bead) is filed with no
 # parent, off the tree, but can carry the root's sp label and so appear in the listing. The

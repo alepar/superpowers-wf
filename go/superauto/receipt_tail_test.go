@@ -32,8 +32,9 @@ func TestSuiteGateShowsTheFailureTail(t *testing.T) {
 	if got := suiteGateResult("fail", wf.RunResult{Stderr: "boom\n"}); got != "fail: boom" {
 		t.Errorf("failure printed on stderr only: %q", got)
 	}
-	if got := suiteGateResult("fail", wf.RunResult{Stdout: "a | b\n"}); got != `fail: a \| b` {
-		t.Errorf("pipe in the failure line: %q, want it escaped", got)
+	// The Gates row escapes the cell (sink.Row); the result is the raw line.
+	if got := suiteGateResult("fail", wf.RunResult{Stdout: "a | b\n"}); got != "fail: a | b" {
+		t.Errorf("pipe in the failure line: %q, want it as printed", got)
 	}
 	if got := suiteGateResult("fail", wf.RunResult{Stdout: strings.Repeat("x", 5000) + "\n"}); len([]rune(got)) > suiteTailMax+20 {
 		t.Errorf("a 5000-char line gave a %d-char row, want it capped", len(got))

@@ -54,7 +54,9 @@ work too. Return the same `epicId`.
 **Filing a bead.** For every child: `bd create ... --parent <epic> --no-inherit-labels -l sp:<root-epic-id>`, both flags together, every time. Together with `--parent` these are the flag triple. `--no-inherit-labels` alone strips the wanted root label; without it, parent labels (including `sp:needs-design`) smear onto every leaf. A child carries a title, a short description and a files-touched hint. Every leaf's acceptance criteria are a checkable list, one `- [ ]` item per criterion; the implementer's planner carries the list verbatim into the task, and each item is what the task reviewer checks.
 
 **Every bead carries its facts as metadata.** At both root and local levels, file
-it with `--metadata '{"sp_owns":[...],"sp_consumes":[...],"sp_replaces":[...],"sp_needs":[...],"sp_size":{"files":[...],"criteria":3,"interfaces":[...],"open_questions":[]}}'`.
+it with `--metadata @<file>`, a JSON file holding `{"sp_owns":[...],"sp_consumes":[...],"sp_replaces":[...],"sp_needs":[...],"sp_size":{"files":[...],"criteria":3,"interfaces":[...],"open_questions":[]}}`.
+Write metadata files with your file-editing tool or a JSON encoder, never as JSON inside a
+quoted shell argument, where a path holding a quote breaks the quoting.
 The ownership/consumption/replacement lists match the result entry below
 (`sp_replaces` entries are `{"stub":...,"tests":[...]}`); omit those optional list
 keys when empty. `sp_size` is always required and is exactly the result item's
@@ -64,9 +66,10 @@ with the actual positive checklist count. Empty arrays inside `sp_size` remain.
 For an adopted child, read its metadata and backfill or correct `sp_size` before
 returning it. On repair, update `sp_size` whenever the repaired scope changes;
 returning a corrected `size` alone does not persist it. Use
-`bd update <id> --set-metadata 'sp_size={"files":[...],"criteria":3,"interfaces":[...],"open_questions":[]}'`
-with the complete declaration, preserving unrelated metadata. Change other lists
-with their own `--set-metadata 'sp_owns=[...]'` flags. Read the stored metadata back
+`bd update <id> --metadata @<file>` with a JSON file holding the complete declaration,
+`{"sp_size":{"files":[...],"criteria":3,"interfaces":[...],"open_questions":[]}}`; bd merges
+the file's keys into the bead's metadata and keeps the rest. Change other lists by adding
+their keys (`"sp_owns":[...]`) to the same file. Read the stored metadata back
 and ensure each returned item's `size` equals its bead's `sp_size` exactly, for
 new, adopted and repaired children alike. `bd` may hand `sp_size` back as a JSON
 string; the result's `size` is always the object itself, never that string. The structural integration sweep also

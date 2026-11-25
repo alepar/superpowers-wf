@@ -56,7 +56,9 @@ rid=$(bd list --label sp:review --json --limit 0 |
   jq -r --arg title "review: $t" '[.[] | select(.title == $title and .status != "closed") | .id][0] // empty')
 if [ -z "$rid" ]; then
   parent=$(printf '%s' "$task_json" | jq -r '.parent // ([(.dependencies // [])[] | select((.type // .dependency_type) == "parent-child") | (.depends_on_id // .id)][0]) // empty')
-  labels=$(printf '%s' "$task_json" | jq -r '[(.labels // [])[] | select(startswith("sp:") and . != "sp:review")] + ["sp:review"] | join(",")')
+  # The task's stored labels go back to bd as one -l value: bd reads it as CSV, so each label is a
+  # quoted CSV field and reaches the review bead exactly as stored (a comma or quote included).
+  labels=$(printf '%s' "$task_json" | jq -r '[(.labels // [])[] | select(startswith("sp:") and . != "sp:review")] + ["sp:review"] | map("\"" + gsub("\""; "\"\"") + "\"") | join(",")')
   args=("review: $t" -l "$labels" --deps "blocked-by:$t" --silent
         -d "Review, fix and merge of $t, tracked separately so $t's dependents can start once it is implemented. The merge that lands $t closes this bead.")
   if [ -n "$parent" ]; then args+=(--parent "$parent" --no-inherit-labels); fi

@@ -227,7 +227,8 @@ func (o ScopeOut) ScopeRecord() string {
 // renderStepBack renders the step-back record from its typed result, in the
 // fields step-back-check reads against the round's keys and the ledger, and
 // the later rounds' step-back agents and the redesign amend read. No agent
-// writes the file.
+// writes the file. A cluster's id, members and rule and a receipt's fields are
+// lineFields (listField in a list), so a value cannot add a member or field.
 func renderStepBack(r StepBackResult) string {
 	var b strings.Builder
 	triggers := "none"
@@ -242,13 +243,13 @@ func renderStepBack(r StepBackResult) string {
 		for _, c := range r.Clusters {
 			members := make([]string, len(c.Members))
 			for i, m := range c.Members {
-				members[i] = oneLine(m)
+				members[i] = listField(m)
 			}
-			fmt.Fprintf(&b, "- %s: %s | rule: %s\n", oneLine(c.ID), strings.Join(members, ", "), oneLine(c.Rule))
+			fmt.Fprintf(&b, "- %s: %s | rule: %s\n", listField(c.ID), strings.Join(members, ", "), lineField(c.Rule))
 		}
 	}
 	for _, receipt := range r.Receipts {
-		fmt.Fprintf(&b, "receipt: %s · %s · %s\n", oneLine(receipt.Requirement), oneLine(receipt.Identity), oneLine(receipt.Evidence))
+		fmt.Fprintf(&b, "receipt: %s · %s · %s\n", lineField(receipt.Requirement), lineField(receipt.Identity), lineField(receipt.Evidence))
 	}
 	if d := r.Redesign; r.Decision == "redesign" && d != nil {
 		list := func(ks []string) string {

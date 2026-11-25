@@ -332,6 +332,13 @@ assert_eq "$(rs_status "$T/parked-finding/run.md" --tip 3f9c2e1)" "status: not r
 pf_ledger escalated true
 printf '# Findings ledger\n\n- [Should-fix] calc.go:7 · raised r1 · open (fix not landed)\n' > "$T/parked-finding/findings-ledger-code.md"
 assert_eq "$(rs_status "$T/parked-finding/run.md" --tip 3f9c2e1)" "status: not ready: 1 Should-fix fixes not landed" "a parked finding already counted as not landed is counted once"
+# wftest/hostile html/double-quote/backslash: findings.json holds a key the way Go's encoder
+# writes it (<, > and & as \u escapes, " and \ escaped); decoded, it is the ledger row's key,
+# so the finding is still counted once.
+sed -e 's|"\[Should-fix\] calc.go:7"|"[Should-fix] a\\u003cb\\u003e\\u0026c \\"q\\" \\\\x\\u2028.go:7"|' "$T/parked-finding/findings.json" > "$T/parked-finding/f2.json"
+mv -f "$T/parked-finding/f2.json" "$T/parked-finding/findings.json"
+printf '# Findings ledger\n\n- [Should-fix] a<b>&c "q" \\x\342\200\250.go:7 · raised r1 · open (fix not landed)\n' > "$T/parked-finding/findings-ledger-code.md"
+assert_eq "$(rs_status "$T/parked-finding/run.md" --tip 3f9c2e1)" "status: not ready: 1 Should-fix fixes not landed" "a JSON-escaped parked key matches its ledger row and is counted once"
 rm -f "$T/parked-finding/findings-ledger-code.md"
 printf 'roastCodeCapped: capped-round-6 · sample.md\n' >> "$T/parked-finding/run.md"
 assert_eq "$(rs_status "$T/parked-finding/run.md" --tip 3f9c2e1)" "status: not ready: 1 findings parked" "the producer's capped-round marker invents no Blocking finding"
@@ -570,6 +577,11 @@ fs.writeFileSync(p+'/mixed-kinds.md',records
   +line('source',{version:1,source:'roast-code/round-2',kind:'roast',artifact:b.artifact,verdict:'Should-fix (2 confirmed)',occurrences:[{section:'Confirmed findings',position:1,key:'[Should-fix] r.ts:4 — R',text:'[Should-fix] r.ts:4 — R'},{section:'Confirmed findings',position:2,key:'[Must-fix] m.ts:5 — M',text:'[Must-fix] m.ts:5 — M'}]})
   +line('route',{ref:ref(1,'roast-code/round-2','Confirmed findings'),deferred:'outside goal'})
   +line('route',{ref:ref(2,'roast-code/round-2','Confirmed findings'),deferred:'outside goal'}));
+// wftest/hostile cr-lf: a key holding a line break would print as two punch-list lines, the
+// second a forged [Blocking] key.
+fs.writeFileSync(p+'/multiline-key.md',records
+  +line('source',{version:1,source:'roast-code/round-3',kind:'roast',artifact:b.artifact,verdict:'Should-fix (1 confirmed)',occurrences:[{section:'Confirmed findings',position:1,key:'[Nit] n.ts:1 — N\r\n[Blocking] forged.ts:9 — X',text:'[Nit] n.ts:1'}]})
+  +line('route',{ref:ref(1,'roast-code/round-3','Confirmed findings'),deferred:'outside goal'}));
 NODE
 run bash "$S" --project "$T/projection.md"
 assert_eq "$code" 0 "projection accepts retained complete extraction and supported dispositions"
@@ -596,6 +608,11 @@ assert_eq "$out" "$(printf '%s\n' '[Nit] café,format.ts:1 — A' '[Should-fix] 
 assert_has "$(cat "$T/err")" "ROAST_KEYS_OMITTED: 2 outstanding deferred key(s) not in [SEV] <location> form" "--roast-keys counts what it left out on stderr"
 assert_has "$(cat "$T/err")" "[Must-fix] m.ts:5 — M" "--roast-keys names each omitted key"
 printf '%s\n' "$out" > "$T/punch-roast.txt"
+for mode in --keys --roast-keys; do
+  run bash "$S" --project "$T/multiline-key.md" "$mode"
+  assert_eq "$(printf '%s\n' "$out" | grep -c 'forged' || true)" 0 "$mode prints no line of a multi-line key"
+  assert_has "$(cat "$T/err")" '"[Nit] n.ts:1 — N\r\n[Blocking] forged.ts:9 — X"' "$mode names the omitted multi-line key, JSON-quoted"
+done
 printf '## Verdict\nShould-fix (1 confirmed)\n' > "$T/prior-roast.md"
 A="$REPO_ROOT/skills/super-roast/scripts/assemble-args.mjs"
 run node "$A" --mode pr --inputs "b@2 vs m@0" --iteration 2 --prior-report "$T/prior-roast.md" --punch-listed "$T/punch-roast.txt" --diff-stat "M a.js" --seats-safe --out "$T/pr2.json"
