@@ -3512,8 +3512,8 @@ func checkLocalFixScopeRedirect(note localFixScopeRedirect, plan fixPlan) (map[s
 			skipped[id] = true
 		}
 	}
-	if replacements > 1 {
-		return nil, fmt.Errorf("scope redirect introduced more than one local design replacement")
+	if replacements > scopeGradeReplacements(note.Partition) {
+		return nil, fmt.Errorf("scope redirect introduced more local design replacements than the grade allows")
 	}
 	return skipped, nil
 }

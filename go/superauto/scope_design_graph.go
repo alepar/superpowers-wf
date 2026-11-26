@@ -177,8 +177,8 @@ func checkGraphRedirect(previous designGraphRedirect, next designGraphPlan) erro
 		}
 		revisedCount++
 	}
-	if revisedCount > 1 {
-		return fmt.Errorf("scope redirect introduced more than one replacement")
+	if revisedCount > scopeGradeReplacements(partition) {
+		return fmt.Errorf("scope redirect introduced more replacements than the grade allows")
 	}
 	for _, id := range partition.Kept {
 		if _, operation := original[id]; operation && revised[id] == "" {

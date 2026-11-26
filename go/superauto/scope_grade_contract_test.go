@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -244,6 +245,105 @@ func TestScopeGradeMergesDeferredConsumerWithCrossUnitReplacement(t *testing.T) 
 	singleResult.PacketID = singlePackets[0].PacketID
 	if _, err := scopeGradeReceipt(single, singlePackets, []ScopeGradeResult{singleResult}); err == nil {
 		t.Fatal("accepted a defer-only redirect for a single-unit candidate")
+	}
+}
+
+// Two units each narrow a different task with their own operation and check,
+// as independent graders do. The merge keeps one group per unit.
+func TestScopeGradeMergesDistinctReplacementsPerUnit(t *testing.T) {
+	t.Parallel()
+	in := ScopeGradeInput{Checkpoint: "CoverageApply", Head: "head", PersonRequest: "Narrow the verification and grading tasks."}
+	for i := range 13 {
+		id := fmt.Sprintf("update-task:epic.%02d", i)
+		in.Next = append(in.Next, ScopeGradeWork{ID: id, Operation: "Update task."})
+		in.Mechanisms = append(in.Mechanisms, ScopeGradeMechanism{ID: id, TaskIDs: []string{id}})
+	}
+	verify, grading := in.Next[12].ID, in.Next[0].ID
+	// R28 is carried by work in both packets: one unit keeps it, the other replaces it.
+	in.Next[12].FindingIDs, in.Mechanisms[12].FailureIDs = []string{"R13", "R16", "R28"}, []string{"R13", "R16", "R28"}
+	in.Next[0].FindingIDs, in.Mechanisms[0].FailureIDs = []string{"R9", "R11", "R28"}, []string{"R9", "R11", "R28"}
+	packets, err := packScopeGrade(in)
+	if err != nil || len(packets) != 2 {
+		t.Fatalf("expected two packets, got %d: %v", len(packets), err)
+	}
+	replacement := map[string][3]string{
+		grading: {"Apply the floor through claim-level confirmation.", "Run the grading task against both judge forms.", ""},
+		verify:  {"Keep integrated scout and consumer verification.", "Trace the three positive examples.", ""},
+	}
+	results := make([]ScopeGradeResult, len(packets))
+	for i, packet := range packets {
+		result := ScopeGradeResult{PacketID: packet.PacketID, Route: "redirect", Partition: &ScopeGradePartition{}}
+		for _, op := range packet.Next {
+			row := ScopeGradeRow{MechanismID: op.ID, Action: "keep", Check: "Direct check.", Attributions: map[string]string{op.ID: "direct"}}
+			r, narrows := replacement[op.ID]
+			switch {
+			case narrows && op.ID == grading:
+				row.Action, row.UnresolvedFailureIDs = "narrow", op.FindingIDs
+				row.Replacement = &ScopeGradeReplacement{Operation: r[0], RetainedBehavior: "Keep exceptions.", DirectCheck: r[1]}
+				result.Partition.Replaced = append([]string{op.ID}, op.FindingIDs...)
+				result.Partition.Replacement, result.Partition.DirectCheck = r[0], r[1]
+			case narrows:
+				// The verification unit replaces the task but keeps its findings.
+				row.Action, row.UnresolvedFailureIDs = "narrow", op.FindingIDs
+				row.Replacement = &ScopeGradeReplacement{Operation: r[0], RetainedBehavior: "Keep the roster control.", DirectCheck: r[1]}
+				result.Partition.Replaced = []string{op.ID}
+				result.Partition.Kept = append(result.Partition.Kept, op.FindingIDs...)
+				result.Partition.Replacement, result.Partition.DirectCheck = r[0], r[1]
+			default:
+				result.Partition.Kept = append(result.Partition.Kept, op.ID)
+			}
+			result.Rows = append(result.Rows, row)
+		}
+		results[i] = result
+	}
+	receipt, err := scopeGradeReceipt(in, packets, results)
+	if err != nil {
+		t.Fatalf("distinct per-unit replacements were rejected: %v", err)
+	}
+	p := receipt.Partition
+	if receipt.Route != "redirect" || p == nil || len(p.Groups) != 2 || scopeGradeReplacements(p) != 2 ||
+		!reflect.DeepEqual(p.Replaced, []string{"R11", "R28", "R9", grading, verify}) ||
+		!reflect.DeepEqual(p.Kept[:2], []string{"R13", "R16"}) {
+		t.Fatalf("unexpected merged partition: %+v", p)
+	}
+	for _, group := range p.Groups {
+		want := replacement[group.Replaced[len(group.Replaced)-1]]
+		if group.Replacement != want[0] || group.DirectCheck != want[1] ||
+			!strings.Contains(p.Replacement, want[0]) || !strings.Contains(p.DirectCheck, want[1]) {
+			t.Fatalf("group lost its own operation or check: %+v", group)
+		}
+	}
+
+	// The same replaced ID with two different operations is still a disagreement.
+	shared := []ScopeGradeWork{{ID: "a", Operation: "Update."}, {ID: "b", Operation: "Update.", FindingIDs: []string{"F"}}}
+	clash := []*ScopeGradePartition{
+		{Replaced: []string{"F"}, Kept: []string{"a"}, Replacement: "First.", DirectCheck: "Check one."},
+		{Replaced: []string{"F", "b"}, Replacement: "Second.", DirectCheck: "Check two."},
+	}
+	clashPackets := []ScopeGradePacket{{ScopeGradeInput: ScopeGradeInput{Next: shared[:1]}}, {ScopeGradeInput: ScopeGradeInput{Next: shared[1:]}}}
+	if _, err := mergeScopeGradePartitions(clashPackets, clash, shared); err == nil ||
+		!strings.Contains(err.Error(), `different replacements for "F"`) {
+		t.Fatalf("accepted two operations for the same replaced ID: %v", err)
+	}
+	clash = []*ScopeGradePartition{
+		{Replaced: []string{"a"}, Kept: []string{"F"}, Replacement: "First.", DirectCheck: "Check one."},
+		{Kept: []string{"a", "F"}, Replaced: []string{"b"}, Replacement: "Second.", DirectCheck: "Check two."},
+	}
+	if _, err := mergeScopeGradePartitions(clashPackets, clash, shared); err == nil ||
+		!strings.Contains(err.Error(), `disagree on partition ID "a"`) {
+		t.Fatalf("accepted one operation both kept and replaced: %v", err)
+	}
+
+	// Identical operations from two units still merge into a single replacement.
+	same := slices.Clone(results)
+	for i := range same {
+		part := *same[i].Partition
+		part.Replacement, part.DirectCheck = "One shared operation.", "One shared check."
+		same[i].Partition = &part
+	}
+	receipt, err = scopeGradeReceipt(in, packets, same)
+	if err != nil || receipt.Partition.Groups != nil || receipt.Partition.Replacement != "One shared operation." {
+		t.Fatalf("identical replacements did not merge into one: %+v %v", receipt.Partition, err)
 	}
 }
 
@@ -684,5 +784,39 @@ func readScopeReplayJSON(t *testing.T, path string, target any) {
 	}
 	if err := json.Unmarshal(raw, target); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestScopeRedirectAllowsOneRevisionPerReplacementGroup(t *testing.T) {
+	t.Parallel()
+	op := func(id, behavior string) designGraphOp {
+		return designGraphOp{Kind: "update-task", ID: id, Behavior: behavior}
+	}
+	prior := designGraphPlan{Ops: []designGraphOp{op("e.1", "keep"), op("e.2", "grade"), op("e.3", "verify")}}
+	next := designGraphPlan{Ops: []designGraphOp{op("e.1", "keep"), op("e.2", "narrow grade"), op("e.3", "narrow verify")}}
+	single := ScopeGradePartition{Kept: []string{"update-task:e.1"}, Replaced: []string{"update-task:e.2", "update-task:e.3"},
+		Replacement: "Narrow.", DirectCheck: "Check."}
+	if err := checkGraphRedirect(designGraphRedirect{Prior: prior, Receipt: ScopeGradeReceipt{Partition: &single}}, next); err == nil {
+		t.Fatal("one replacement admitted two revised operations")
+	}
+	grouped := single
+	grouped.Groups = []ScopeGradeReplacementGroup{
+		{Replaced: []string{"update-task:e.2"}, Replacement: "Narrow grade.", DirectCheck: "Check grade."},
+		{Replaced: []string{"update-task:e.3"}, Replacement: "Narrow verify.", DirectCheck: "Check verify."},
+	}
+	if err := checkGraphRedirect(designGraphRedirect{Prior: prior, Receipt: ScopeGradeReceipt{Partition: &grouped}}, next); err != nil {
+		t.Fatalf("two replacement groups rejected their two revisions: %v", err)
+	}
+
+	fix := func(entry, change string) plannedFix { return plannedFix{Entry: entry, Change: change} }
+	priorFix := fixPlan{Fixes: []plannedFix{fix("F1", "a"), fix("F2", "b"), fix("F3", "c")}}
+	nextFix := fixPlan{Fixes: []plannedFix{fix("F1", "a"), fix("F2", "b2"), fix("F3", "c2")}}
+	local := ScopeGradePartition{Kept: []string{"F1"}, Replaced: []string{"F2", "F3"}, Replacement: "Narrow.", DirectCheck: "Check."}
+	if _, err := checkLocalFixScopeRedirect(localFixScopeRedirect{Prior: priorFix, Partition: &local}, nextFix); err == nil {
+		t.Fatal("one local replacement admitted two revised fixes")
+	}
+	local.Groups = []ScopeGradeReplacementGroup{{Replaced: []string{"F2"}}, {Replaced: []string{"F3"}}}
+	if _, err := checkLocalFixScopeRedirect(localFixScopeRedirect{Prior: priorFix, Partition: &local}, nextFix); err != nil {
+		t.Fatalf("two local replacement groups rejected their two revisions: %v", err)
 	}
 }

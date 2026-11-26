@@ -135,6 +135,25 @@ type ScopeGradePartition struct {
 	DirectCheck  string                 `json:"directCheck"`
 	Dependencies []ScopeGradeDependency `json:"dependencies"`
 	Deferrals    []ScopeGradeDeferral   `json:"deferrals,omitempty"`
+	// Groups is set only on a merged partition whose units replaced disjoint
+	// work with different bounded operations. Each group keeps its own
+	// operation and check; Replacement and DirectCheck then join them.
+	Groups []ScopeGradeReplacementGroup `json:"replacementGroups,omitempty"`
+}
+
+// ScopeGradeReplacementGroup is one unit's bounded replacement for the work it replaced.
+type ScopeGradeReplacementGroup struct {
+	Replaced    []string `json:"replaced"`
+	Replacement string   `json:"replacement"`
+	DirectCheck string   `json:"directCheck"`
+}
+
+// scopeGradeReplacements is the number of bounded operations a redirect allows.
+func scopeGradeReplacements(partition *ScopeGradePartition) int {
+	if partition == nil {
+		return 0
+	}
+	return max(1, len(partition.Groups))
 }
 
 type ScopeGradeDependency struct {
@@ -646,8 +665,8 @@ func checkScopeGradePartition(work []ScopeGradeWork, partition ScopeGradePartiti
 	}
 	replacesWork := slices.ContainsFunc(work, func(op ScopeGradeWork) bool { return allocation[op.ID] == "replaced" })
 	if replacesWork {
-		if !scopeGradeBoundedText(partition.Replacement) || !scopeGradeBoundedText(partition.DirectCheck) {
-			return errors.New("scope grader redirect lacks a bounded replacement and direct check")
+		if err := checkScopeGradeReplacementText(partition); err != nil {
+			return err
 		}
 	} else {
 		defersWork := slices.ContainsFunc(work, func(op ScopeGradeWork) bool { return allocation[op.ID] == "deferred" })
@@ -680,6 +699,31 @@ func checkScopeGradePartition(work []ScopeGradeWork, partition ScopeGradePartiti
 			return fmt.Errorf("scope grader partition invented or repeated dependency %q to %q", dependency.From, dependency.To)
 		}
 		dependencies[dependency] = true
+	}
+	return nil
+}
+
+// checkScopeGradeReplacementText checks the bounded operation and check, or
+// each group's when the partition merges several, and that the groups
+// replace exactly the partition's replaced IDs.
+func checkScopeGradeReplacementText(partition ScopeGradePartition) error {
+	if len(partition.Groups) == 0 {
+		if !scopeGradeBoundedText(partition.Replacement) || !scopeGradeBoundedText(partition.DirectCheck) {
+			return errors.New("scope grader redirect lacks a bounded replacement and direct check")
+		}
+		return nil
+	}
+	var replaced []string
+	for _, group := range partition.Groups {
+		if len(group.Replaced) == 0 || !scopeGradeBoundedText(group.Replacement) || !scopeGradeBoundedText(group.DirectCheck) {
+			return errors.New("scope grader redirect group lacks replaced work, a bounded replacement or a direct check")
+		}
+		replaced = append(replaced, group.Replaced...)
+	}
+	slices.Sort(replaced)
+	if want := slices.Sorted(slices.Values(partition.Replaced)); !slices.Equal(replaced, want) ||
+		partition.Replacement == "" || partition.DirectCheck == "" {
+		return errors.New("scope grader redirect groups do not account for the replaced work")
 	}
 	return nil
 }
@@ -729,7 +773,12 @@ func scopeGradeReceipt(input ScopeGradeInput, packets []ScopeGradePacket, result
 }
 
 func mergeScopeGradePartitions(packets []ScopeGradePacket, parts []*ScopeGradePartition, work []ScopeGradeWork) (*ScopeGradePartition, error) {
+	// Each unit grades its own packet, so units that replace different work
+	// bring their own operation and check. Merge them per unit; only the same
+	// replaced ID with a different operation is a disagreement.
 	var merged *ScopeGradePartition
+	var groups []ScopeGradeReplacementGroup
+	replacedBy := map[string]int{}
 	hasRedirect := false
 	for _, partition := range parts {
 		if partition == nil {
@@ -739,12 +788,36 @@ func mergeScopeGradePartitions(packets []ScopeGradePacket, parts []*ScopeGradePa
 		if partition.Replacement == "" {
 			continue
 		}
-		if merged == nil {
-			merged = &ScopeGradePartition{Replacement: partition.Replacement, DirectCheck: partition.DirectCheck}
+		index := slices.IndexFunc(groups, func(g ScopeGradeReplacementGroup) bool {
+			return g.Replacement == partition.Replacement && g.DirectCheck == partition.DirectCheck
+		})
+		if index < 0 {
+			index = len(groups)
+			groups = append(groups, ScopeGradeReplacementGroup{Replacement: partition.Replacement, DirectCheck: partition.DirectCheck})
 		}
-		if merged.Replacement != partition.Replacement || merged.DirectCheck != partition.DirectCheck {
-			return nil, errors.New("scope grader units propose different replacements")
+		for _, id := range partition.Replaced {
+			if prior, seen := replacedBy[id]; seen && prior != index {
+				return nil, fmt.Errorf("scope grader units propose different replacements for %q", id)
+			}
+			if _, seen := replacedBy[id]; !seen {
+				replacedBy[id] = index
+				groups[index].Replaced = append(groups[index].Replaced, id)
+			}
 		}
+	}
+	switch {
+	case len(groups) == 1:
+		merged = &ScopeGradePartition{Replacement: groups[0].Replacement, DirectCheck: groups[0].DirectCheck}
+	case len(groups) > 1:
+		merged = &ScopeGradePartition{Groups: groups}
+		var replacements, checks []string
+		for i := range groups {
+			slices.Sort(groups[i].Replaced)
+			ids := strings.Join(groups[i].Replaced, ", ")
+			replacements = append(replacements, "Replace "+ids+": "+groups[i].Replacement)
+			checks = append(checks, "For "+ids+": "+groups[i].DirectCheck)
+		}
+		merged.Replacement, merged.DirectCheck = strings.Join(replacements, "\n"), strings.Join(checks, "\n")
 	}
 	if merged == nil {
 		if hasRedirect {
@@ -754,6 +827,10 @@ func mergeScopeGradePartitions(packets []ScopeGradePacket, parts []*ScopeGradePa
 	}
 	allocation := map[string]string{}
 	deferrals := map[string]ScopeGradeDeferral{}
+	operations := map[string]bool{}
+	for _, op := range work {
+		operations[op.ID] = true
+	}
 	for i, partition := range parts {
 		if partition == nil {
 			partition = &ScopeGradePartition{}
@@ -767,7 +844,14 @@ func mergeScopeGradePartitions(packets []ScopeGradePacket, parts []*ScopeGradePa
 		}
 		for id, class := range members {
 			if prior, seen := allocation[id]; seen && prior != class {
-				return nil, fmt.Errorf("scope grader units disagree on partition ID %q", id)
+				// A finding carried by work in several packets stays covered
+				// whether a unit keeps it or takes it into its replacement;
+				// the replacement owns it. Any other split is a disagreement.
+				pair := []string{prior, class}
+				if operations[id] || !slices.Contains(pair, "kept") || !slices.Contains(pair, "replaced") {
+					return nil, fmt.Errorf("scope grader units disagree on partition ID %q", id)
+				}
+				class = "replaced"
 			}
 			allocation[id] = class
 		}
