@@ -13696,9 +13696,9 @@
    "default": {
     "op": "settle",
     "state": "supercode/super-code/task/BuildReset",
-    "path": "Code#1/Round[r1s-0ji.13]",
+    "path": "Code#1/Round[ev5a6131-09t.7]#3",
     "exit": 0,
-    "stdout": "HEAD is now at d28ce8a Merge commit '67bbad34fae6f7a8ed6999a930a0735eab34ef9c' into super-auto/idea-lanternfall-a-five-minute-space\nbuild-reset: reset to d28ce8a1bf57d751603d015fd48eec2faf9c7e0b\n"
+    "stdout": "HEAD is now at 602fb16 Merge commit '625bc3a0d786cb338927c9f0b91d22d4b10056c0' into super-auto/installer-permissions-for-ordinary\nbuild-reset: reset to 602fb16f22d945949bbfcfbaa80098ba2f9d98e0\n"
    },
    "defaultEdge": "supercode/super-code/task/BuildReset/edge[0]",
    "defaultSource": "recorded via superauto/super-code/task/BuildReset",
@@ -19478,7 +19478,7 @@
      "index": 2,
      "driver": "observation",
      "tier": "engine",
-     "guard": "case amend-give-up/route-back = true, then a route closure picks this candidate",
+     "guard": "case amend-give-up/route-back = false, then a route closure picks this candidate",
      "world": "needs-stub",
      "trigger": {
       "status": "unknown",
@@ -19487,7 +19487,7 @@
       "step": {
        "op": "compute",
        "state": "supercode/super-code/redesign-cycle/AmendGiveUp",
-       "value": "true",
+       "value": "false",
        "partial": true
       }
      },

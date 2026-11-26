@@ -1721,7 +1721,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 			return checked.Path, err
 		}), wf.Bound("ROOT_EPIC_TITLE", "{slug}"),
 		wf.ShellBound("GRAPH_SHAPE_SCRIPT", "{assets}/super-design/scripts/graph-shape"), // bash [GRAPH_SHAPE_SCRIPT] ...
-		wf.Bound("EDGE_RULES_PATH", "{assets}/super-design/edge-rules.md"), networkInput, environmentInput}
+		wf.Bound("EDGE_RULES_PATH", "{assets}/super-design/edge-rules.md"), networkInput, environmentInput, scopeGraderInput(scopeEnabled)}
 	decompose.Spec(tieredPromptFile(stateOf(d, "Decompose"), SkillPrompt("super-design/decompose-prompt.md"), decomposeInputs...),
 		wf.Attempts(2, decompose.To(tStopped, "decomposition failed twice")).
 			OnClass(wf.Unavailable, decompose.To(baselineStopped, "Decompose: checked spec unavailable; see records/baseline-source-v1/accepted.json").Ends(baselineStopReason)).
@@ -2429,13 +2429,14 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 		wf.On(DesignOK, covDiverge.To(covApplyBaseline, "divergence computed")),
 		wf.On(DesignBadInput, covDiverge.To(covSpentScript, "coverage-divergence: bad input")),
 	)
-	covApply.Spec(tieredPromptFile(stateOf(d, "CoverageApply"), SkillPrompt("super-design/coverage-apply-prompt.md"), wf.As("decompositionFrozen", wf.Out(frozen)), wf.ChildInput(), spec, wf.Out(covCanon), wf.As("SCOPE_REDIRECT", wf.Out(covApplyScope.Redirect)),
+	covApply.Spec(tieredPromptFile(stateOf(d, "CoverageApply"), SkillPrompt("super-design/coverage-apply-prompt.md"), scopeGraderInput(scopeEnabled), wf.As("decompositionFrozen", wf.Out(frozen)), wf.ChildInput(), spec, wf.Out(covCanon), wf.As("SCOPE_REDIRECT", wf.Out(covApplyScope.Redirect)),
 		wf.Bound("ROUND", "{round}"), wf.Bound("FINDINGS_FILE", inRecords(coverageFindingsPath)),
 		wf.Bound("COVERAGE_LEDGER", inRecords(coverageLedgerPath)), wf.Bound("ROOT_EPIC_ID", "{epicId}"),
 		wf.Bound("DUMP_PATH", inRecords(treeDumpPath)), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)),
 		wf.Bound("EDGE_RULES_PATH", "{assets}/super-design/edge-rules.md")),
 		spentRetry(covApply.To, covSpentApply, "coverage apply failed twice", "coverage apply blocked: the round is spent"),
-		coverageAdmission(func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, covApplyBaseline) }), coverageScopeRequestsCheck(coverageRound), cursorHoldCheck(func(c wf.Ctx) bool { return c.Count(scopeFreezePass) > 0 || c.Count(scopeFlat) > 0 }, coverageApplied{}), frozenScopeCheck(scopeRawTree, coverageApplied{}))
+		append([]wf.Check[coverageApplied]{coverageAdmission(func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, covApplyBaseline) }), coverageScopeRequestsCheck(coverageRound), cursorHoldCheck(func(c wf.Ctx) bool { return c.Count(scopeFreezePass) > 0 || c.Count(scopeFlat) > 0 }, coverageApplied{}), frozenScopeCheck(scopeRawTree, coverageApplied{})},
+			coverageScopedShapeCheck(scopeEnabled)...)...)
 	covGrade := covApply.To(covApplyScope.Prepare, "scope-grade proposed coverage operations")
 	covLegacy := covApply.To(covScope, "ordinary fixes verified: process scope requests")
 	covApply.Route(func(_ coverageApplied, c wf.Ctx) wf.Edge[CoverageApply] {
@@ -2520,11 +2521,12 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 	dispositionSpent.goesOn(covScope, "disposition unavailable, the gap recorded: next request",
 		func(wf.Ctx) []wf.Effect { return []wf.Effect{scopeIndex.Inc()} }, scopeIndex.Inc())
 	decisionRead := shell.Observe(shell.Run("bash", "-c", scopeDecisionReadScript, "scope-decisions", inRecords(designScopeHistoryPath), "{scopeIdentity}").In("{workdir}"))
-	covDisposition.Spec(tieredPromptFile(stateOf(d, "CoverageDisposition"), SkillPrompt("super-design/coverage-disposition-prompt.md"), wf.As("decompositionFrozen", wf.Out(frozen)), wf.ChildInput(), spec, wf.Out(covUnion), wf.As("SCOPE_REDIRECT", wf.Out(covDispositionScope.Redirect)),
+	covDisposition.Spec(tieredPromptFile(stateOf(d, "CoverageDisposition"), SkillPrompt("super-design/coverage-disposition-prompt.md"), scopeGraderInput(scopeEnabled), wf.As("decompositionFrozen", wf.Out(frozen)), wf.ChildInput(), spec, wf.Out(covUnion), wf.As("SCOPE_REDIRECT", wf.Out(covDispositionScope.Redirect)),
 		wf.ObservedAs("SCOPE_DECISION", decisionRead, renderScopeDecision), wf.Bound("REQUEST_FILE", scopeArt.Path()),
 		wf.Bound("COVERAGE_LEDGER", inRecords(coverageLedgerPath)), wf.Bound("ROOT_EPIC_ID", "{epicId}"), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)),
 		wf.Bound("EDGE_RULES_PATH", "{assets}/super-design/edge-rules.md")), spentRetry(covDisposition.To, dispositionSpent.State(), "coverage disposition failed twice", "coverage disposition blocked: the request is left as it stands"),
-		coverageAdmission(func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, covDispositionBaseline) }), cursorHoldCheck(func(c wf.Ctx) bool { return c.Count(scopeFreezePass) > 0 || c.Count(scopeFlat) > 0 }, coverageApplied{}), frozenScopeCheck(scopeRawTree, coverageApplied{}))
+		append([]wf.Check[coverageApplied]{coverageAdmission(func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, covDispositionBaseline) }), cursorHoldCheck(func(c wf.Ctx) bool { return c.Count(scopeFreezePass) > 0 || c.Count(scopeFlat) > 0 }, coverageApplied{}), frozenScopeCheck(scopeRawTree, coverageApplied{})},
+			coverageScopedShapeCheck(scopeEnabled)...)...)
 	moreScope := covDisposition.To(covScope, "disposition applied: next request")
 	stopScope := covDisposition.To(tStopped, "human scope amendment required").Ends(endsHuman)
 	routeDisposition := func(o coverageApplied, c wf.Ctx) (stop, changed bool) {
@@ -2986,7 +2988,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 
 	// FIX: one task per finding or cluster (flag triple, sweep edge), then a
 	// re-roast; the round counter rises on the edge back into the roast.
-	fix.Spec(tieredPromptFile(stateOf(d, "Fix"), SkillPrompt("super-design/design-fix-prompt.md"), wf.As("decompositionFrozen", wf.Out(frozen)), wf.ChildInput(), ledger,
+	fix.Spec(tieredPromptFile(stateOf(d, "Fix"), SkillPrompt("super-design/design-fix-prompt.md"), scopeGraderInput(scopeEnabled), wf.As("decompositionFrozen", wf.Out(frozen)), wf.ChildInput(), ledger,
 		wf.Bound("OVERRIDES_PATH", inRecords(designOverridesPath)), wf.Bound("STEP_BACK_PATH", inRecords(designStepBackPath)),
 		wf.Bound("REPORT_PATHS", "{reports}"), wf.Bound("RECORDS_PATH", inRecords("")), wf.Bound("ROOT_EPIC_ID", "{epicId}"),
 		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("LEDGER_WORK_ITEMS", inRecords(LedgerWorkItemsPath)), wf.Bound("PLAN_PATH", inRecords(designFixPlanPath)),
@@ -3368,10 +3370,35 @@ func scopeCoveragePlan(o coverageApplied, adoptedHumanChange bool) designGraphPl
 		p.Unavailable = err.Error()
 		return p
 	}
-	if len(o.Items) != 0 || len(o.Edges) != 0 || (o.TreeChanged && len(o.Operations) == 0) {
+	if coverageLegacyWrite(o) {
 		p.Unavailable = "coverage returned a legacy writer result without the exact tracker proposal"
 	}
 	return p
+}
+
+// coverageLegacyWrite reports a coverage result in the ordinary writer's
+// shape: legacy items or edges, or a changed tree with no proposed operations.
+func coverageLegacyWrite(o coverageApplied) bool {
+	return len(o.Items) != 0 || len(o.Edges) != 0 || (o.TreeChanged && len(o.Operations) == 0)
+}
+
+// coverageScopedShapeCheck refuses, at submission, a scope-graded coverage
+// result in the ordinary writer's shape, so the live agent restores any
+// direct writes and resubmits its proposal (the read-back audit would
+// otherwise quarantine the round).
+func coverageScopedShapeCheck(enabled bool) []wf.Check[coverageApplied] {
+	if !enabled {
+		return nil
+	}
+	const refusal = "scope grading is on: this lane proposes and does not write. If you already changed a bead or the spec in this attempt, restore each to the text and links you found, then return each intended tracker write in operations, leave items and edges empty and treeChanged false, and record ledger lines as dispositions"
+	return []wf.Check[coverageApplied]{wf.Checkf("coverage-scoped-proposal", func(o coverageApplied, _ wf.Ctx) error {
+		if coverageLegacyWrite(o) {
+			return fmt.Errorf("%s", refusal)
+		}
+		return nil
+	}).Accepts(coverageApplied{}).
+		Accepts(coverageApplied{Operations: []designGraphOp{{Kind: "add-dependency", ID: "spw-example.2", Endpoint: "spw-example.1", Artifact: "api", Behavior: "orders the consumer after its producer"}}}).
+		Refuses(coverageApplied{TreeChanged: true}, refusal)}
 }
 
 type scopeCoverageDisposition struct {

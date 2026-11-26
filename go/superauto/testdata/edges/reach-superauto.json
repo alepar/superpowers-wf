@@ -1,107 +1,16 @@
 {
  "definition": "superauto",
- "hash": "sha256:6a6287512f5bee28",
+ "hash": "sha256:d69b0f4051f313f7",
  "agents": {
   "total": 155,
-  "noStub": 0,
-  "withStubs": 153,
+  "noStub": 41,
+  "withStubs": 112,
   "unreachable": [
    "superauto/super-design/KeyAbs",
    "superauto/super-design/design-local-s1/LocalKeyAbs"
   ]
  },
  "ranking": [
-  {
-   "edge": "superauto/ResumeDiscovery/edge[7]",
-   "from": "superauto/ResumeDiscovery",
-   "to": "ScopeGradeDesign",
-   "label": "successor at code: recover the current design receipt before launching",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 80,
-   "agents": [
-    "superauto/CodeConflictStepBack",
-    "superauto/CodeFixCrossCheck",
-    "superauto/CodeFixPropose",
-    "superauto/CodeKeptBrief",
-    "superauto/ConflictAgent",
-    "superauto/FixGateRepair",
-    "superauto/LedgerDecisionGateRepair",
-    "superauto/LedgerFixerGateRepair",
-    "superauto/LedgerOnwardGateRepair",
-    "superauto/RegressionBlockedGateRepair",
-    "superauto/RegressionGateRepair",
-    "superauto/ScopeAgent",
-    "superauto/ScopeCorrectDesign",
-    "superauto/StepBackAgent",
-    "superauto/SweepFix",
-    "superauto/SweepRepairGateRepair",
-    "superauto/finish/LedgerDecisionGateRepair",
-    "superauto/finish/LedgerOnwardGateRepair",
-    "superauto/fix-verification/ReviewFixes",
-    "superauto/redesign-cycle/BeadsFiledRepair",
-    "superauto/redesign-cycle/BeadsFiledTrackerRepair",
-    "superauto/redesign-cycle/BeadsWireTrackerRepair",
-    "superauto/redesign-cycle/LedgerDecisionGateRepair",
-    "superauto/redesign-cycle/LedgerFixerGateRepair",
-    "superauto/redesign-cycle/LedgerOnwardGateRepair",
-    "superauto/redesign-cycle/RedesignGateRepair",
-    "superauto/redesign-cycle/Started",
-    "superauto/redesign-cycle/fix-verification/ReviewFixes",
-    "superauto/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview",
-    "superauto/redesign-cycle/super-roast/RoastAssembler",
-    "superauto/redesign-cycle/super-roast/RoastDedupe",
-    "superauto/redesign-cycle/super-roast/RoastHandAssemble",
-    "superauto/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "superauto/redesign-cycle/super-roast/RoastReporter",
-    "superauto/redesign-cycle/super-roast/RoastTriage",
-    "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
-    "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "superauto/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
-    "superauto/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
-    "superauto/scope-grade/scope-grade-unit/ScopeGradeReview",
-    "superauto/scope-replacement-verification/ReviewFixes",
-    "superauto/super-code/FinalRev",
-    "superauto/super-code/RederiveConflictTasks",
-    "superauto/super-code/RoundSuiteTrackerRepair",
-    "superauto/super-code/Sweep",
-    "superauto/super-code/redesign-cycle/BeadsFiledRepair",
-    "superauto/super-code/redesign-cycle/BeadsFiledTrackerRepair",
-    "superauto/super-code/redesign-cycle/BeadsWireTrackerRepair",
-    "superauto/super-code/redesign-cycle/LedgerDecisionGateRepair",
-    "superauto/super-code/redesign-cycle/LedgerFixerGateRepair",
-    "superauto/super-code/redesign-cycle/LedgerOnwardGateRepair",
-    "superauto/super-code/redesign-cycle/RedesignGateRepair",
-    "superauto/super-code/redesign-cycle/Started",
-    "superauto/super-code/redesign-cycle/fix-verification/ReviewFixes",
-    "superauto/super-code/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview",
-    "superauto/super-code/redesign-cycle/super-roast/RoastAssembler",
-    "superauto/super-code/redesign-cycle/super-roast/RoastDedupe",
-    "superauto/super-code/redesign-cycle/super-roast/RoastHandAssemble",
-    "superauto/super-code/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "superauto/super-code/redesign-cycle/super-roast/RoastReporter",
-    "superauto/super-code/redesign-cycle/super-roast/RoastTriage",
-    "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
-    "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "superauto/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
-    "superauto/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
-    "superauto/super-code/task/Fix",
-    "superauto/super-code/task/Implement",
-    "superauto/super-code/task/Rebase",
-    "superauto/super-code/task/Review",
-    "superauto/super-code/task/Triage",
-    "superauto/super-roast/RoastAssembler",
-    "superauto/super-roast/RoastDedupe",
-    "superauto/super-roast/RoastHandAssemble",
-    "superauto/super-roast/RoastProvenanceJudge",
-    "superauto/super-roast/RoastReporter",
-    "superauto/super-roast/RoastTriage",
-    "superauto/super-roast/super-roast-core-scout/RoastScoutRun",
-    "superauto/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "superauto/super-roast/super-roast-identity/RoastIdentityJudge",
-    "superauto/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
   {
    "edge": "superauto/ScopeGradeDesign/edge[3]",
    "from": "superauto/ScopeGradeDesign",
@@ -279,174 +188,6 @@
     "superauto/super-roast/super-roast-extra-scout/RoastScoutRun",
     "superauto/super-roast/super-roast-identity/RoastIdentityJudge",
     "superauto/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "superauto/super-design/Launch/edge[1]",
-   "from": "superauto/super-design/Launch",
-   "to": "PrepareBaselineSource",
-   "label": "fresh run: prepare the frozen launch goal",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 73,
-   "agents": [
-    "superauto/super-design/ApplyPromoTrackerRepair",
-    "superauto/super-design/ConflictStepBack",
-    "superauto/super-design/CoverageApply",
-    "superauto/super-design/CoverageCanon",
-    "superauto/super-design/CoverageDisposition",
-    "superauto/super-design/CoverageReview",
-    "superauto/super-design/CoverageReview2",
-    "superauto/super-design/CoverageUnion",
-    "superauto/super-design/CursorGateRepair",
-    "superauto/super-design/CursorSizeRepair",
-    "superauto/super-design/CursorTrackerRepair",
-    "superauto/super-design/Decompose",
-    "superauto/super-design/Fix",
-    "superauto/super-design/FixCrossCheck",
-    "superauto/super-design/FixPropose",
-    "superauto/super-design/GraphJudge",
-    "superauto/super-design/GraphPassGateRepair",
-    "superauto/super-design/GraphPassTrackerRepair",
-    "superauto/super-design/LedgerDecisionGateRepair",
-    "superauto/super-design/LedgerFixerGateRepair",
-    "superauto/super-design/LedgerOnwardGateRepair",
-    "superauto/super-design/PromoGateRepair",
-    "superauto/super-design/PromoRepair",
-    "superauto/super-design/PromoReview",
-    "superauto/super-design/PromoStepBack",
-    "superauto/super-design/RootBrainstorm",
-    "superauto/super-design/ScopeReason",
-    "superauto/super-design/ScopeSizeGateRepair",
-    "superauto/super-design/ScopeSizeRepair",
-    "superauto/super-design/Step1",
-    "superauto/super-design/SweepGateRepair",
-    "superauto/super-design/SweepTrackerRepair",
-    "superauto/super-design/SweepWireTrackerRepair",
-    "superauto/super-design/design-local-s1/LocalBrainstorm",
-    "superauto/super-design/design-local-s1/LocalClearTrackerRepair",
-    "superauto/super-design/design-local-s1/LocalDecompose",
-    "superauto/super-design/design-local-s1/LocalPromoReview",
-    "superauto/super-design/design-local-s1/LocalPromoteGateRepair",
-    "superauto/super-design/design-local-s1/LocalPromoteTrackerRepair",
-    "superauto/super-design/design-local-s1/LocalRepair",
-    "superauto/super-design/design-local-s1/LocalStepBack",
-    "superauto/super-design/design-local-s1/scope-grade/scope-grade-unit/ScopeGradeReview",
-    "superauto/super-design/redesign-cycle/BeadsFiledRepair",
-    "superauto/super-design/redesign-cycle/BeadsFiledTrackerRepair",
-    "superauto/super-design/redesign-cycle/BeadsWireTrackerRepair",
-    "superauto/super-design/redesign-cycle/LedgerDecisionGateRepair",
-    "superauto/super-design/redesign-cycle/LedgerFixerGateRepair",
-    "superauto/super-design/redesign-cycle/LedgerOnwardGateRepair",
-    "superauto/super-design/redesign-cycle/RedesignGateRepair",
-    "superauto/super-design/redesign-cycle/Started",
-    "superauto/super-design/redesign-cycle/fix-verification/ReviewFixes",
-    "superauto/super-design/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview",
-    "superauto/super-design/redesign-cycle/super-roast/RoastAssembler",
-    "superauto/super-design/redesign-cycle/super-roast/RoastDedupe",
-    "superauto/super-design/redesign-cycle/super-roast/RoastHandAssemble",
-    "superauto/super-design/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "superauto/super-design/redesign-cycle/super-roast/RoastReporter",
-    "superauto/super-design/redesign-cycle/super-roast/RoastTriage",
-    "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
-    "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "superauto/super-design/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
-    "superauto/super-design/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
-    "superauto/super-design/scope-grade/scope-grade-unit/ScopeGradeReview",
-    "superauto/super-design/super-roast/RoastAssembler",
-    "superauto/super-design/super-roast/RoastDedupe",
-    "superauto/super-design/super-roast/RoastHandAssemble",
-    "superauto/super-design/super-roast/RoastProvenanceJudge",
-    "superauto/super-design/super-roast/RoastReporter",
-    "superauto/super-design/super-roast/RoastTriage",
-    "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRun",
-    "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "superauto/super-design/super-roast/super-roast-identity/RoastIdentityJudge",
-    "superauto/super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "superauto/super-design/PrepareBaselineSource/edge[0]",
-   "from": "superauto/super-design/PrepareBaselineSource",
-   "to": "RootBrainstorm",
-   "label": "frozen launch source prepared",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 73,
-   "agents": [
-    "superauto/super-design/ApplyPromoTrackerRepair",
-    "superauto/super-design/ConflictStepBack",
-    "superauto/super-design/CoverageApply",
-    "superauto/super-design/CoverageCanon",
-    "superauto/super-design/CoverageDisposition",
-    "superauto/super-design/CoverageReview",
-    "superauto/super-design/CoverageReview2",
-    "superauto/super-design/CoverageUnion",
-    "superauto/super-design/CursorGateRepair",
-    "superauto/super-design/CursorSizeRepair",
-    "superauto/super-design/CursorTrackerRepair",
-    "superauto/super-design/Decompose",
-    "superauto/super-design/Fix",
-    "superauto/super-design/FixCrossCheck",
-    "superauto/super-design/FixPropose",
-    "superauto/super-design/GraphJudge",
-    "superauto/super-design/GraphPassGateRepair",
-    "superauto/super-design/GraphPassTrackerRepair",
-    "superauto/super-design/LedgerDecisionGateRepair",
-    "superauto/super-design/LedgerFixerGateRepair",
-    "superauto/super-design/LedgerOnwardGateRepair",
-    "superauto/super-design/PromoGateRepair",
-    "superauto/super-design/PromoRepair",
-    "superauto/super-design/PromoReview",
-    "superauto/super-design/PromoStepBack",
-    "superauto/super-design/RootBrainstorm",
-    "superauto/super-design/ScopeReason",
-    "superauto/super-design/ScopeSizeGateRepair",
-    "superauto/super-design/ScopeSizeRepair",
-    "superauto/super-design/Step1",
-    "superauto/super-design/SweepGateRepair",
-    "superauto/super-design/SweepTrackerRepair",
-    "superauto/super-design/SweepWireTrackerRepair",
-    "superauto/super-design/design-local-s1/LocalBrainstorm",
-    "superauto/super-design/design-local-s1/LocalClearTrackerRepair",
-    "superauto/super-design/design-local-s1/LocalDecompose",
-    "superauto/super-design/design-local-s1/LocalPromoReview",
-    "superauto/super-design/design-local-s1/LocalPromoteGateRepair",
-    "superauto/super-design/design-local-s1/LocalPromoteTrackerRepair",
-    "superauto/super-design/design-local-s1/LocalRepair",
-    "superauto/super-design/design-local-s1/LocalStepBack",
-    "superauto/super-design/design-local-s1/scope-grade/scope-grade-unit/ScopeGradeReview",
-    "superauto/super-design/redesign-cycle/BeadsFiledRepair",
-    "superauto/super-design/redesign-cycle/BeadsFiledTrackerRepair",
-    "superauto/super-design/redesign-cycle/BeadsWireTrackerRepair",
-    "superauto/super-design/redesign-cycle/LedgerDecisionGateRepair",
-    "superauto/super-design/redesign-cycle/LedgerFixerGateRepair",
-    "superauto/super-design/redesign-cycle/LedgerOnwardGateRepair",
-    "superauto/super-design/redesign-cycle/RedesignGateRepair",
-    "superauto/super-design/redesign-cycle/Started",
-    "superauto/super-design/redesign-cycle/fix-verification/ReviewFixes",
-    "superauto/super-design/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview",
-    "superauto/super-design/redesign-cycle/super-roast/RoastAssembler",
-    "superauto/super-design/redesign-cycle/super-roast/RoastDedupe",
-    "superauto/super-design/redesign-cycle/super-roast/RoastHandAssemble",
-    "superauto/super-design/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "superauto/super-design/redesign-cycle/super-roast/RoastReporter",
-    "superauto/super-design/redesign-cycle/super-roast/RoastTriage",
-    "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
-    "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "superauto/super-design/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
-    "superauto/super-design/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
-    "superauto/super-design/scope-grade/scope-grade-unit/ScopeGradeReview",
-    "superauto/super-design/super-roast/RoastAssembler",
-    "superauto/super-design/super-roast/RoastDedupe",
-    "superauto/super-design/super-roast/RoastHandAssemble",
-    "superauto/super-design/super-roast/RoastProvenanceJudge",
-    "superauto/super-design/super-roast/RoastReporter",
-    "superauto/super-design/super-roast/RoastTriage",
-    "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRun",
-    "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "superauto/super-design/super-roast/super-roast-identity/RoastIdentityJudge",
-    "superauto/super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
    ]
   },
   {
@@ -1977,10 +1718,10 @@
    ]
   },
   {
-   "edge": "superauto/super-design/CoverageRetainDecision/edge[1]",
-   "from": "superauto/super-design/CoverageRetainDecision",
+   "edge": "superauto/super-design/CoverageStopDecision/edge[1]",
+   "from": "superauto/super-design/CoverageStopDecision",
    "to": "CoverageDispositionBaseline",
-   "label": "retain answer recorded",
+   "label": "stop answer recorded",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
@@ -2166,18 +1907,6 @@
    "unblocks": 1,
    "agents": [
     "superauto/super-design/PromoGateRepair"
-   ]
-  },
-  {
-   "edge": "superauto/super-design/ScopeGraphPrepare[PromoStepBack]/edge[0]",
-   "from": "superauto/super-design/ScopeGraphPrepare[PromoStepBack]",
-   "to": "ScopeGraphGrade[PromoStepBack]",
-   "label": "grade the exact proposed tracker delta",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-design/scope-grade/scope-grade-unit/ScopeGradeReview"
    ]
   },
   {
@@ -2577,66 +2306,6 @@
    ]
   },
   {
-   "edge": "superauto/super-design/scope-grade/scope-grade-unit/scopeGradeUnitAllocate/edge[0]",
-   "from": "superauto/super-design/scope-grade/scope-grade-unit/scopeGradeUnitAllocate",
-   "to": "scopeGradeUnitPacket",
-   "label": "empty review workspace prepared",
-   "driver": "command-exit",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-design/scope-grade/scope-grade-unit/ScopeGradeReview"
-   ]
-  },
-  {
-   "edge": "superauto/super-design/scope-grade/scope-grade-unit/scopeGradeUnitContext/edge[0]",
-   "from": "superauto/super-design/scope-grade/scope-grade-unit/scopeGradeUnitContext",
-   "to": "scopeGradeUnitAllocate",
-   "label": "isolate scope grader workspace",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-design/scope-grade/scope-grade-unit/ScopeGradeReview"
-   ]
-  },
-  {
-   "edge": "superauto/super-design/scope-grade/scope-grade-unit/scopeGradeUnitPacket/edge[0]",
-   "from": "superauto/super-design/scope-grade/scope-grade-unit/scopeGradeUnitPacket",
-   "to": "ScopeGradeReview",
-   "label": "send only the sealed scope packet",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-design/scope-grade/scope-grade-unit/ScopeGradeReview"
-   ]
-  },
-  {
-   "edge": "superauto/super-design/scope-grade/scopeGradeHistory/edge[1]",
-   "from": "superauto/super-design/scope-grade/scopeGradeHistory",
-   "to": "scopeGradeUnits",
-   "label": "dispatch fresh scope graders",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-design/scope-grade/scope-grade-unit/ScopeGradeReview"
-   ]
-  },
-  {
-   "edge": "superauto/super-design/scope-grade/scopeGradePrepare/edge[0]",
-   "from": "superauto/super-design/scope-grade/scopeGradePrepare",
-   "to": "scopeGradeHistory",
-   "label": "scope packets sealed",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-design/scope-grade/scope-grade-unit/ScopeGradeReview"
-   ]
-  },
-  {
    "edge": "superauto/super-design/super-roast/RoastAssembleArgs/edge[3]",
    "from": "superauto/super-design/super-roast/RoastAssembleArgs",
    "to": "RoastHandAssemble",
@@ -2701,7 +2370,7 @@
   {
    "target": "superauto/ConflictAgent",
    "recorded": false,
-   "stubs": 4,
+   "stubs": 3,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -2735,14 +2404,265 @@
     },
     {
      "state": "superauto/ResumeDiscovery",
-     "edge": "superauto/ResumeDiscovery/edge[7]",
-     "stub": true,
+     "edge": "superauto/ResumeDiscovery/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/ResumeDiscovery",
-      "value": "resume:code",
-      "partial": true
+      "output": {
+       "resume": "none",
+       "workdir": "",
+       "integrationWorktree": "",
+       "epicId": "",
+       "roundBase": 0
+      }
+     }
+    },
+    {
+     "state": "superauto/Flags",
+     "edge": "superauto/Flags/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Flags",
+      "output": {
+       "autonomous": true,
+       "planOneShot": false,
+       "skipPlanRoast": false,
+       "skipCodeRoast": false
+      }
+     }
+    },
+    {
+     "state": "superauto/Workspace",
+     "edge": "superauto/Workspace/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Workspace",
+      "output": {
+       "base": "main",
+       "commit": "49df6ce81e1a96c2f54fcdce39495a23db40e6f0",
+       "integrationWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space"
+      }
+     }
+    },
+    {
+     "state": "superauto/WriteRunMD",
+     "edge": "superauto/WriteRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/WriteRunMD",
+      "exit": 0
+     }
+    },
+    {
+     "state": "superauto/CreateRunMD",
+     "edge": "superauto/CreateRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/CreateRunMD",
+      "exit": 0,
+      "stdout": "run-marker: no session id — skipped\n"
+     }
+    },
+    {
+     "state": "superauto/super-design/LeafSizeLimits",
+     "edge": "superauto/super-design/LeafSizeLimits/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/LeafSizeLimits",
+      "path": "Design#1",
+      "output": {
+       "leafMaxCriteria": 12,
+       "leafMaxFiles": 8,
+       "leafMaxInterfaces": 6
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Launch",
+     "edge": "superauto/super-design/Launch/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/Launch",
+      "path": "Design#1",
+      "output": false
+     }
+    },
+    {
+     "state": "superauto/super-design/PrepareBaselineSource",
+     "edge": "superauto/super-design/PrepareBaselineSource/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PrepareBaselineSource",
+      "path": "Design#1",
+      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+     }
+    },
+    {
+     "state": "superauto/super-design/RootBrainstorm",
+     "edge": "superauto/super-design/RootBrainstorm/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/RootBrainstorm",
+      "path": "Design#1",
+      "output": {
+       "spec": {
+        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+       }
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Decompose",
+     "edge": "superauto/super-design/Decompose/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/Decompose",
+      "path": "Design#1",
+      "outputRef": "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@74 (15630 bytes, sha256:df9b8547284628e0)"
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoReview",
+     "edge": "superauto/super-design/PromoReview/edge[2]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/PromoReview",
+      "path": "Design#1",
+      "output": {
+       "status": "complete",
+       "split": false,
+       "promoted": [
+        "hl3-aw2.4",
+        "hl3-aw2.5",
+        "hl3-aw2.19"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ApplyPromo",
+     "edge": "superauto/super-design/ApplyPromo/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ApplyPromo",
+      "path": "Design#1",
+      "output": {
+       "split": false,
+       "promoted": [
+        "h3c-ju3.3",
+        "h3c-ju3.12",
+        "h3c-ju3.13"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoGated",
+     "edge": "superauto/super-design/PromoGated/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PromoGated",
+      "path": "Design#1",
+      "output": {
+       "refused": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/TopSplit",
+     "edge": "superauto/super-design/TopSplit/edge[0]",
+     "step": {
+      "op": "answer",
+      "state": "superauto/super-design/TopSplit",
+      "path": "Design#1",
+      "value": "apply"
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeStart",
+     "edge": "superauto/super-design/ScopeStart/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeStart",
+      "path": "Design#1",
+      "output": {
+       "depth": 3,
+       "epics": 40,
+       "files": 200
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/DescendCursor",
+     "edge": "superauto/super-design/DescendCursor/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/DescendCursor",
+      "path": "Design#1",
+      "output": {
+       "count": 1,
+       "depth": 0,
+       "local": {
+        "ancestorSpecs": null,
+        "goal": "",
+        "integrationWorktree": "",
+        "localDepth": 0,
+        "localEpicId": "",
+        "localSpecPath": "",
+        "options": {
+         "autonomous": false,
+         "planOneShot": false,
+         "skipCodeRoast": false,
+         "skipPlanRoast": false
+        },
+        "rootSpec": {
+         "Hash": "",
+         "Path": ""
+        },
+        "run": {
+         "Hash": "",
+         "Path": ""
+        },
+        "siblingSpecs": null,
+        "treeRootId": ""
+       },
+       "next": "",
+       "status": "done",
+       "tripwire": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeAdmission",
+     "edge": "superauto/super-design/ScopeAdmission/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeAdmission",
+      "path": "Design#1",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+     }
+    },
+    {
+     "state": "superauto/Design",
+     "edge": "superauto/Design/edge[0]",
+     "step": {
+      "op": "child",
+      "state": "superauto/Design",
+      "marker": "DesignReady"
      }
     },
     {
@@ -2978,7 +2898,7 @@
   {
    "target": "superauto/FixGateRepair",
    "recorded": false,
-   "stubs": 5,
+   "stubs": 4,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -3012,14 +2932,265 @@
     },
     {
      "state": "superauto/ResumeDiscovery",
-     "edge": "superauto/ResumeDiscovery/edge[7]",
-     "stub": true,
+     "edge": "superauto/ResumeDiscovery/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/ResumeDiscovery",
-      "value": "resume:code",
-      "partial": true
+      "output": {
+       "resume": "none",
+       "workdir": "",
+       "integrationWorktree": "",
+       "epicId": "",
+       "roundBase": 0
+      }
+     }
+    },
+    {
+     "state": "superauto/Flags",
+     "edge": "superauto/Flags/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Flags",
+      "output": {
+       "autonomous": true,
+       "planOneShot": false,
+       "skipPlanRoast": false,
+       "skipCodeRoast": false
+      }
+     }
+    },
+    {
+     "state": "superauto/Workspace",
+     "edge": "superauto/Workspace/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Workspace",
+      "output": {
+       "base": "main",
+       "commit": "49df6ce81e1a96c2f54fcdce39495a23db40e6f0",
+       "integrationWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space"
+      }
+     }
+    },
+    {
+     "state": "superauto/WriteRunMD",
+     "edge": "superauto/WriteRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/WriteRunMD",
+      "exit": 0
+     }
+    },
+    {
+     "state": "superauto/CreateRunMD",
+     "edge": "superauto/CreateRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/CreateRunMD",
+      "exit": 0,
+      "stdout": "run-marker: no session id — skipped\n"
+     }
+    },
+    {
+     "state": "superauto/super-design/LeafSizeLimits",
+     "edge": "superauto/super-design/LeafSizeLimits/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/LeafSizeLimits",
+      "path": "Design#1",
+      "output": {
+       "leafMaxCriteria": 12,
+       "leafMaxFiles": 8,
+       "leafMaxInterfaces": 6
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Launch",
+     "edge": "superauto/super-design/Launch/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/Launch",
+      "path": "Design#1",
+      "output": false
+     }
+    },
+    {
+     "state": "superauto/super-design/PrepareBaselineSource",
+     "edge": "superauto/super-design/PrepareBaselineSource/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PrepareBaselineSource",
+      "path": "Design#1",
+      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+     }
+    },
+    {
+     "state": "superauto/super-design/RootBrainstorm",
+     "edge": "superauto/super-design/RootBrainstorm/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/RootBrainstorm",
+      "path": "Design#1",
+      "output": {
+       "spec": {
+        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+       }
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Decompose",
+     "edge": "superauto/super-design/Decompose/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/Decompose",
+      "path": "Design#1",
+      "outputRef": "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@74 (15630 bytes, sha256:df9b8547284628e0)"
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoReview",
+     "edge": "superauto/super-design/PromoReview/edge[2]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/PromoReview",
+      "path": "Design#1",
+      "output": {
+       "status": "complete",
+       "split": false,
+       "promoted": [
+        "hl3-aw2.4",
+        "hl3-aw2.5",
+        "hl3-aw2.19"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ApplyPromo",
+     "edge": "superauto/super-design/ApplyPromo/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ApplyPromo",
+      "path": "Design#1",
+      "output": {
+       "split": false,
+       "promoted": [
+        "h3c-ju3.3",
+        "h3c-ju3.12",
+        "h3c-ju3.13"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoGated",
+     "edge": "superauto/super-design/PromoGated/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PromoGated",
+      "path": "Design#1",
+      "output": {
+       "refused": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/TopSplit",
+     "edge": "superauto/super-design/TopSplit/edge[0]",
+     "step": {
+      "op": "answer",
+      "state": "superauto/super-design/TopSplit",
+      "path": "Design#1",
+      "value": "apply"
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeStart",
+     "edge": "superauto/super-design/ScopeStart/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeStart",
+      "path": "Design#1",
+      "output": {
+       "depth": 3,
+       "epics": 40,
+       "files": 200
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/DescendCursor",
+     "edge": "superauto/super-design/DescendCursor/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/DescendCursor",
+      "path": "Design#1",
+      "output": {
+       "count": 1,
+       "depth": 0,
+       "local": {
+        "ancestorSpecs": null,
+        "goal": "",
+        "integrationWorktree": "",
+        "localDepth": 0,
+        "localEpicId": "",
+        "localSpecPath": "",
+        "options": {
+         "autonomous": false,
+         "planOneShot": false,
+         "skipCodeRoast": false,
+         "skipPlanRoast": false
+        },
+        "rootSpec": {
+         "Hash": "",
+         "Path": ""
+        },
+        "run": {
+         "Hash": "",
+         "Path": ""
+        },
+        "siblingSpecs": null,
+        "treeRootId": ""
+       },
+       "next": "",
+       "status": "done",
+       "tripwire": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeAdmission",
+     "edge": "superauto/super-design/ScopeAdmission/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeAdmission",
+      "path": "Design#1",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+     }
+    },
+    {
+     "state": "superauto/Design",
+     "edge": "superauto/Design/edge[0]",
+     "step": {
+      "op": "child",
+      "state": "superauto/Design",
+      "marker": "DesignReady"
      }
     },
     {
@@ -3279,7 +3450,7 @@
   {
    "target": "superauto/LedgerDecisionGateRepair",
    "recorded": false,
-   "stubs": 4,
+   "stubs": 3,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -3313,14 +3484,265 @@
     },
     {
      "state": "superauto/ResumeDiscovery",
-     "edge": "superauto/ResumeDiscovery/edge[7]",
-     "stub": true,
+     "edge": "superauto/ResumeDiscovery/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/ResumeDiscovery",
-      "value": "resume:code",
-      "partial": true
+      "output": {
+       "resume": "none",
+       "workdir": "",
+       "integrationWorktree": "",
+       "epicId": "",
+       "roundBase": 0
+      }
+     }
+    },
+    {
+     "state": "superauto/Flags",
+     "edge": "superauto/Flags/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Flags",
+      "output": {
+       "autonomous": true,
+       "planOneShot": false,
+       "skipPlanRoast": false,
+       "skipCodeRoast": false
+      }
+     }
+    },
+    {
+     "state": "superauto/Workspace",
+     "edge": "superauto/Workspace/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Workspace",
+      "output": {
+       "base": "main",
+       "commit": "49df6ce81e1a96c2f54fcdce39495a23db40e6f0",
+       "integrationWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space"
+      }
+     }
+    },
+    {
+     "state": "superauto/WriteRunMD",
+     "edge": "superauto/WriteRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/WriteRunMD",
+      "exit": 0
+     }
+    },
+    {
+     "state": "superauto/CreateRunMD",
+     "edge": "superauto/CreateRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/CreateRunMD",
+      "exit": 0,
+      "stdout": "run-marker: no session id — skipped\n"
+     }
+    },
+    {
+     "state": "superauto/super-design/LeafSizeLimits",
+     "edge": "superauto/super-design/LeafSizeLimits/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/LeafSizeLimits",
+      "path": "Design#1",
+      "output": {
+       "leafMaxCriteria": 12,
+       "leafMaxFiles": 8,
+       "leafMaxInterfaces": 6
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Launch",
+     "edge": "superauto/super-design/Launch/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/Launch",
+      "path": "Design#1",
+      "output": false
+     }
+    },
+    {
+     "state": "superauto/super-design/PrepareBaselineSource",
+     "edge": "superauto/super-design/PrepareBaselineSource/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PrepareBaselineSource",
+      "path": "Design#1",
+      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+     }
+    },
+    {
+     "state": "superauto/super-design/RootBrainstorm",
+     "edge": "superauto/super-design/RootBrainstorm/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/RootBrainstorm",
+      "path": "Design#1",
+      "output": {
+       "spec": {
+        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+       }
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Decompose",
+     "edge": "superauto/super-design/Decompose/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/Decompose",
+      "path": "Design#1",
+      "outputRef": "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@74 (15630 bytes, sha256:df9b8547284628e0)"
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoReview",
+     "edge": "superauto/super-design/PromoReview/edge[2]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/PromoReview",
+      "path": "Design#1",
+      "output": {
+       "status": "complete",
+       "split": false,
+       "promoted": [
+        "hl3-aw2.4",
+        "hl3-aw2.5",
+        "hl3-aw2.19"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ApplyPromo",
+     "edge": "superauto/super-design/ApplyPromo/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ApplyPromo",
+      "path": "Design#1",
+      "output": {
+       "split": false,
+       "promoted": [
+        "h3c-ju3.3",
+        "h3c-ju3.12",
+        "h3c-ju3.13"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoGated",
+     "edge": "superauto/super-design/PromoGated/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PromoGated",
+      "path": "Design#1",
+      "output": {
+       "refused": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/TopSplit",
+     "edge": "superauto/super-design/TopSplit/edge[0]",
+     "step": {
+      "op": "answer",
+      "state": "superauto/super-design/TopSplit",
+      "path": "Design#1",
+      "value": "apply"
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeStart",
+     "edge": "superauto/super-design/ScopeStart/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeStart",
+      "path": "Design#1",
+      "output": {
+       "depth": 3,
+       "epics": 40,
+       "files": 200
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/DescendCursor",
+     "edge": "superauto/super-design/DescendCursor/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/DescendCursor",
+      "path": "Design#1",
+      "output": {
+       "count": 1,
+       "depth": 0,
+       "local": {
+        "ancestorSpecs": null,
+        "goal": "",
+        "integrationWorktree": "",
+        "localDepth": 0,
+        "localEpicId": "",
+        "localSpecPath": "",
+        "options": {
+         "autonomous": false,
+         "planOneShot": false,
+         "skipCodeRoast": false,
+         "skipPlanRoast": false
+        },
+        "rootSpec": {
+         "Hash": "",
+         "Path": ""
+        },
+        "run": {
+         "Hash": "",
+         "Path": ""
+        },
+        "siblingSpecs": null,
+        "treeRootId": ""
+       },
+       "next": "",
+       "status": "done",
+       "tripwire": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeAdmission",
+     "edge": "superauto/super-design/ScopeAdmission/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeAdmission",
+      "path": "Design#1",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+     }
+    },
+    {
+     "state": "superauto/Design",
+     "edge": "superauto/Design/edge[0]",
+     "step": {
+      "op": "child",
+      "state": "superauto/Design",
+      "marker": "DesignReady"
      }
     },
     {
@@ -3520,7 +3942,7 @@
   {
    "target": "superauto/LedgerFixerGateRepair",
    "recorded": false,
-   "stubs": 4,
+   "stubs": 3,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -3554,14 +3976,265 @@
     },
     {
      "state": "superauto/ResumeDiscovery",
-     "edge": "superauto/ResumeDiscovery/edge[7]",
-     "stub": true,
+     "edge": "superauto/ResumeDiscovery/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/ResumeDiscovery",
-      "value": "resume:code",
-      "partial": true
+      "output": {
+       "resume": "none",
+       "workdir": "",
+       "integrationWorktree": "",
+       "epicId": "",
+       "roundBase": 0
+      }
+     }
+    },
+    {
+     "state": "superauto/Flags",
+     "edge": "superauto/Flags/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Flags",
+      "output": {
+       "autonomous": true,
+       "planOneShot": false,
+       "skipPlanRoast": false,
+       "skipCodeRoast": false
+      }
+     }
+    },
+    {
+     "state": "superauto/Workspace",
+     "edge": "superauto/Workspace/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Workspace",
+      "output": {
+       "base": "main",
+       "commit": "49df6ce81e1a96c2f54fcdce39495a23db40e6f0",
+       "integrationWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space"
+      }
+     }
+    },
+    {
+     "state": "superauto/WriteRunMD",
+     "edge": "superauto/WriteRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/WriteRunMD",
+      "exit": 0
+     }
+    },
+    {
+     "state": "superauto/CreateRunMD",
+     "edge": "superauto/CreateRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/CreateRunMD",
+      "exit": 0,
+      "stdout": "run-marker: no session id — skipped\n"
+     }
+    },
+    {
+     "state": "superauto/super-design/LeafSizeLimits",
+     "edge": "superauto/super-design/LeafSizeLimits/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/LeafSizeLimits",
+      "path": "Design#1",
+      "output": {
+       "leafMaxCriteria": 12,
+       "leafMaxFiles": 8,
+       "leafMaxInterfaces": 6
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Launch",
+     "edge": "superauto/super-design/Launch/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/Launch",
+      "path": "Design#1",
+      "output": false
+     }
+    },
+    {
+     "state": "superauto/super-design/PrepareBaselineSource",
+     "edge": "superauto/super-design/PrepareBaselineSource/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PrepareBaselineSource",
+      "path": "Design#1",
+      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+     }
+    },
+    {
+     "state": "superauto/super-design/RootBrainstorm",
+     "edge": "superauto/super-design/RootBrainstorm/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/RootBrainstorm",
+      "path": "Design#1",
+      "output": {
+       "spec": {
+        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+       }
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Decompose",
+     "edge": "superauto/super-design/Decompose/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/Decompose",
+      "path": "Design#1",
+      "outputRef": "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@74 (15630 bytes, sha256:df9b8547284628e0)"
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoReview",
+     "edge": "superauto/super-design/PromoReview/edge[2]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/PromoReview",
+      "path": "Design#1",
+      "output": {
+       "status": "complete",
+       "split": false,
+       "promoted": [
+        "hl3-aw2.4",
+        "hl3-aw2.5",
+        "hl3-aw2.19"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ApplyPromo",
+     "edge": "superauto/super-design/ApplyPromo/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ApplyPromo",
+      "path": "Design#1",
+      "output": {
+       "split": false,
+       "promoted": [
+        "h3c-ju3.3",
+        "h3c-ju3.12",
+        "h3c-ju3.13"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoGated",
+     "edge": "superauto/super-design/PromoGated/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PromoGated",
+      "path": "Design#1",
+      "output": {
+       "refused": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/TopSplit",
+     "edge": "superauto/super-design/TopSplit/edge[0]",
+     "step": {
+      "op": "answer",
+      "state": "superauto/super-design/TopSplit",
+      "path": "Design#1",
+      "value": "apply"
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeStart",
+     "edge": "superauto/super-design/ScopeStart/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeStart",
+      "path": "Design#1",
+      "output": {
+       "depth": 3,
+       "epics": 40,
+       "files": 200
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/DescendCursor",
+     "edge": "superauto/super-design/DescendCursor/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/DescendCursor",
+      "path": "Design#1",
+      "output": {
+       "count": 1,
+       "depth": 0,
+       "local": {
+        "ancestorSpecs": null,
+        "goal": "",
+        "integrationWorktree": "",
+        "localDepth": 0,
+        "localEpicId": "",
+        "localSpecPath": "",
+        "options": {
+         "autonomous": false,
+         "planOneShot": false,
+         "skipCodeRoast": false,
+         "skipPlanRoast": false
+        },
+        "rootSpec": {
+         "Hash": "",
+         "Path": ""
+        },
+        "run": {
+         "Hash": "",
+         "Path": ""
+        },
+        "siblingSpecs": null,
+        "treeRootId": ""
+       },
+       "next": "",
+       "status": "done",
+       "tripwire": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeAdmission",
+     "edge": "superauto/super-design/ScopeAdmission/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeAdmission",
+      "path": "Design#1",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+     }
+    },
+    {
+     "state": "superauto/Design",
+     "edge": "superauto/Design/edge[0]",
+     "step": {
+      "op": "child",
+      "state": "superauto/Design",
+      "marker": "DesignReady"
      }
     },
     {
@@ -3761,7 +4434,7 @@
   {
    "target": "superauto/LedgerOnwardGateRepair",
    "recorded": false,
-   "stubs": 4,
+   "stubs": 3,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -3795,14 +4468,265 @@
     },
     {
      "state": "superauto/ResumeDiscovery",
-     "edge": "superauto/ResumeDiscovery/edge[7]",
-     "stub": true,
+     "edge": "superauto/ResumeDiscovery/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/ResumeDiscovery",
-      "value": "resume:code",
-      "partial": true
+      "output": {
+       "resume": "none",
+       "workdir": "",
+       "integrationWorktree": "",
+       "epicId": "",
+       "roundBase": 0
+      }
+     }
+    },
+    {
+     "state": "superauto/Flags",
+     "edge": "superauto/Flags/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Flags",
+      "output": {
+       "autonomous": true,
+       "planOneShot": false,
+       "skipPlanRoast": false,
+       "skipCodeRoast": false
+      }
+     }
+    },
+    {
+     "state": "superauto/Workspace",
+     "edge": "superauto/Workspace/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Workspace",
+      "output": {
+       "base": "main",
+       "commit": "49df6ce81e1a96c2f54fcdce39495a23db40e6f0",
+       "integrationWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space"
+      }
+     }
+    },
+    {
+     "state": "superauto/WriteRunMD",
+     "edge": "superauto/WriteRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/WriteRunMD",
+      "exit": 0
+     }
+    },
+    {
+     "state": "superauto/CreateRunMD",
+     "edge": "superauto/CreateRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/CreateRunMD",
+      "exit": 0,
+      "stdout": "run-marker: no session id — skipped\n"
+     }
+    },
+    {
+     "state": "superauto/super-design/LeafSizeLimits",
+     "edge": "superauto/super-design/LeafSizeLimits/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/LeafSizeLimits",
+      "path": "Design#1",
+      "output": {
+       "leafMaxCriteria": 12,
+       "leafMaxFiles": 8,
+       "leafMaxInterfaces": 6
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Launch",
+     "edge": "superauto/super-design/Launch/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/Launch",
+      "path": "Design#1",
+      "output": false
+     }
+    },
+    {
+     "state": "superauto/super-design/PrepareBaselineSource",
+     "edge": "superauto/super-design/PrepareBaselineSource/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PrepareBaselineSource",
+      "path": "Design#1",
+      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+     }
+    },
+    {
+     "state": "superauto/super-design/RootBrainstorm",
+     "edge": "superauto/super-design/RootBrainstorm/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/RootBrainstorm",
+      "path": "Design#1",
+      "output": {
+       "spec": {
+        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+       }
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Decompose",
+     "edge": "superauto/super-design/Decompose/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/Decompose",
+      "path": "Design#1",
+      "outputRef": "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@74 (15630 bytes, sha256:df9b8547284628e0)"
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoReview",
+     "edge": "superauto/super-design/PromoReview/edge[2]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/PromoReview",
+      "path": "Design#1",
+      "output": {
+       "status": "complete",
+       "split": false,
+       "promoted": [
+        "hl3-aw2.4",
+        "hl3-aw2.5",
+        "hl3-aw2.19"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ApplyPromo",
+     "edge": "superauto/super-design/ApplyPromo/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ApplyPromo",
+      "path": "Design#1",
+      "output": {
+       "split": false,
+       "promoted": [
+        "h3c-ju3.3",
+        "h3c-ju3.12",
+        "h3c-ju3.13"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoGated",
+     "edge": "superauto/super-design/PromoGated/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PromoGated",
+      "path": "Design#1",
+      "output": {
+       "refused": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/TopSplit",
+     "edge": "superauto/super-design/TopSplit/edge[0]",
+     "step": {
+      "op": "answer",
+      "state": "superauto/super-design/TopSplit",
+      "path": "Design#1",
+      "value": "apply"
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeStart",
+     "edge": "superauto/super-design/ScopeStart/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeStart",
+      "path": "Design#1",
+      "output": {
+       "depth": 3,
+       "epics": 40,
+       "files": 200
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/DescendCursor",
+     "edge": "superauto/super-design/DescendCursor/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/DescendCursor",
+      "path": "Design#1",
+      "output": {
+       "count": 1,
+       "depth": 0,
+       "local": {
+        "ancestorSpecs": null,
+        "goal": "",
+        "integrationWorktree": "",
+        "localDepth": 0,
+        "localEpicId": "",
+        "localSpecPath": "",
+        "options": {
+         "autonomous": false,
+         "planOneShot": false,
+         "skipCodeRoast": false,
+         "skipPlanRoast": false
+        },
+        "rootSpec": {
+         "Hash": "",
+         "Path": ""
+        },
+        "run": {
+         "Hash": "",
+         "Path": ""
+        },
+        "siblingSpecs": null,
+        "treeRootId": ""
+       },
+       "next": "",
+       "status": "done",
+       "tripwire": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeAdmission",
+     "edge": "superauto/super-design/ScopeAdmission/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeAdmission",
+      "path": "Design#1",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+     }
+    },
+    {
+     "state": "superauto/Design",
+     "edge": "superauto/Design/edge[0]",
+     "step": {
+      "op": "child",
+      "state": "superauto/Design",
+      "marker": "DesignReady"
      }
     },
     {
@@ -4001,7 +4925,7 @@
   {
    "target": "superauto/RegressionBlockedGateRepair",
    "recorded": false,
-   "stubs": 8,
+   "stubs": 7,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -4035,14 +4959,265 @@
     },
     {
      "state": "superauto/ResumeDiscovery",
-     "edge": "superauto/ResumeDiscovery/edge[7]",
-     "stub": true,
+     "edge": "superauto/ResumeDiscovery/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/ResumeDiscovery",
-      "value": "resume:code",
-      "partial": true
+      "output": {
+       "resume": "none",
+       "workdir": "",
+       "integrationWorktree": "",
+       "epicId": "",
+       "roundBase": 0
+      }
+     }
+    },
+    {
+     "state": "superauto/Flags",
+     "edge": "superauto/Flags/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Flags",
+      "output": {
+       "autonomous": true,
+       "planOneShot": false,
+       "skipPlanRoast": false,
+       "skipCodeRoast": false
+      }
+     }
+    },
+    {
+     "state": "superauto/Workspace",
+     "edge": "superauto/Workspace/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Workspace",
+      "output": {
+       "base": "main",
+       "commit": "49df6ce81e1a96c2f54fcdce39495a23db40e6f0",
+       "integrationWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space"
+      }
+     }
+    },
+    {
+     "state": "superauto/WriteRunMD",
+     "edge": "superauto/WriteRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/WriteRunMD",
+      "exit": 0
+     }
+    },
+    {
+     "state": "superauto/CreateRunMD",
+     "edge": "superauto/CreateRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/CreateRunMD",
+      "exit": 0,
+      "stdout": "run-marker: no session id — skipped\n"
+     }
+    },
+    {
+     "state": "superauto/super-design/LeafSizeLimits",
+     "edge": "superauto/super-design/LeafSizeLimits/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/LeafSizeLimits",
+      "path": "Design#1",
+      "output": {
+       "leafMaxCriteria": 12,
+       "leafMaxFiles": 8,
+       "leafMaxInterfaces": 6
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Launch",
+     "edge": "superauto/super-design/Launch/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/Launch",
+      "path": "Design#1",
+      "output": false
+     }
+    },
+    {
+     "state": "superauto/super-design/PrepareBaselineSource",
+     "edge": "superauto/super-design/PrepareBaselineSource/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PrepareBaselineSource",
+      "path": "Design#1",
+      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+     }
+    },
+    {
+     "state": "superauto/super-design/RootBrainstorm",
+     "edge": "superauto/super-design/RootBrainstorm/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/RootBrainstorm",
+      "path": "Design#1",
+      "output": {
+       "spec": {
+        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+       }
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Decompose",
+     "edge": "superauto/super-design/Decompose/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/Decompose",
+      "path": "Design#1",
+      "outputRef": "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@74 (15630 bytes, sha256:df9b8547284628e0)"
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoReview",
+     "edge": "superauto/super-design/PromoReview/edge[2]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/PromoReview",
+      "path": "Design#1",
+      "output": {
+       "status": "complete",
+       "split": false,
+       "promoted": [
+        "hl3-aw2.4",
+        "hl3-aw2.5",
+        "hl3-aw2.19"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ApplyPromo",
+     "edge": "superauto/super-design/ApplyPromo/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ApplyPromo",
+      "path": "Design#1",
+      "output": {
+       "split": false,
+       "promoted": [
+        "h3c-ju3.3",
+        "h3c-ju3.12",
+        "h3c-ju3.13"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoGated",
+     "edge": "superauto/super-design/PromoGated/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PromoGated",
+      "path": "Design#1",
+      "output": {
+       "refused": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/TopSplit",
+     "edge": "superauto/super-design/TopSplit/edge[0]",
+     "step": {
+      "op": "answer",
+      "state": "superauto/super-design/TopSplit",
+      "path": "Design#1",
+      "value": "apply"
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeStart",
+     "edge": "superauto/super-design/ScopeStart/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeStart",
+      "path": "Design#1",
+      "output": {
+       "depth": 3,
+       "epics": 40,
+       "files": 200
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/DescendCursor",
+     "edge": "superauto/super-design/DescendCursor/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/DescendCursor",
+      "path": "Design#1",
+      "output": {
+       "count": 1,
+       "depth": 0,
+       "local": {
+        "ancestorSpecs": null,
+        "goal": "",
+        "integrationWorktree": "",
+        "localDepth": 0,
+        "localEpicId": "",
+        "localSpecPath": "",
+        "options": {
+         "autonomous": false,
+         "planOneShot": false,
+         "skipCodeRoast": false,
+         "skipPlanRoast": false
+        },
+        "rootSpec": {
+         "Hash": "",
+         "Path": ""
+        },
+        "run": {
+         "Hash": "",
+         "Path": ""
+        },
+        "siblingSpecs": null,
+        "treeRootId": ""
+       },
+       "next": "",
+       "status": "done",
+       "tripwire": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeAdmission",
+     "edge": "superauto/super-design/ScopeAdmission/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeAdmission",
+      "path": "Design#1",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+     }
+    },
+    {
+     "state": "superauto/Design",
+     "edge": "superauto/Design/edge[0]",
+     "step": {
+      "op": "child",
+      "state": "superauto/Design",
+      "marker": "DesignReady"
      }
     },
     {
@@ -4381,7 +5556,7 @@
   {
    "target": "superauto/RegressionGateRepair",
    "recorded": false,
-   "stubs": 8,
+   "stubs": 7,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -4415,14 +5590,265 @@
     },
     {
      "state": "superauto/ResumeDiscovery",
-     "edge": "superauto/ResumeDiscovery/edge[7]",
-     "stub": true,
+     "edge": "superauto/ResumeDiscovery/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/ResumeDiscovery",
-      "value": "resume:code",
-      "partial": true
+      "output": {
+       "resume": "none",
+       "workdir": "",
+       "integrationWorktree": "",
+       "epicId": "",
+       "roundBase": 0
+      }
+     }
+    },
+    {
+     "state": "superauto/Flags",
+     "edge": "superauto/Flags/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Flags",
+      "output": {
+       "autonomous": true,
+       "planOneShot": false,
+       "skipPlanRoast": false,
+       "skipCodeRoast": false
+      }
+     }
+    },
+    {
+     "state": "superauto/Workspace",
+     "edge": "superauto/Workspace/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Workspace",
+      "output": {
+       "base": "main",
+       "commit": "49df6ce81e1a96c2f54fcdce39495a23db40e6f0",
+       "integrationWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space"
+      }
+     }
+    },
+    {
+     "state": "superauto/WriteRunMD",
+     "edge": "superauto/WriteRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/WriteRunMD",
+      "exit": 0
+     }
+    },
+    {
+     "state": "superauto/CreateRunMD",
+     "edge": "superauto/CreateRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/CreateRunMD",
+      "exit": 0,
+      "stdout": "run-marker: no session id — skipped\n"
+     }
+    },
+    {
+     "state": "superauto/super-design/LeafSizeLimits",
+     "edge": "superauto/super-design/LeafSizeLimits/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/LeafSizeLimits",
+      "path": "Design#1",
+      "output": {
+       "leafMaxCriteria": 12,
+       "leafMaxFiles": 8,
+       "leafMaxInterfaces": 6
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Launch",
+     "edge": "superauto/super-design/Launch/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/Launch",
+      "path": "Design#1",
+      "output": false
+     }
+    },
+    {
+     "state": "superauto/super-design/PrepareBaselineSource",
+     "edge": "superauto/super-design/PrepareBaselineSource/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PrepareBaselineSource",
+      "path": "Design#1",
+      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+     }
+    },
+    {
+     "state": "superauto/super-design/RootBrainstorm",
+     "edge": "superauto/super-design/RootBrainstorm/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/RootBrainstorm",
+      "path": "Design#1",
+      "output": {
+       "spec": {
+        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+       }
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Decompose",
+     "edge": "superauto/super-design/Decompose/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/Decompose",
+      "path": "Design#1",
+      "outputRef": "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@74 (15630 bytes, sha256:df9b8547284628e0)"
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoReview",
+     "edge": "superauto/super-design/PromoReview/edge[2]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/PromoReview",
+      "path": "Design#1",
+      "output": {
+       "status": "complete",
+       "split": false,
+       "promoted": [
+        "hl3-aw2.4",
+        "hl3-aw2.5",
+        "hl3-aw2.19"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ApplyPromo",
+     "edge": "superauto/super-design/ApplyPromo/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ApplyPromo",
+      "path": "Design#1",
+      "output": {
+       "split": false,
+       "promoted": [
+        "h3c-ju3.3",
+        "h3c-ju3.12",
+        "h3c-ju3.13"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoGated",
+     "edge": "superauto/super-design/PromoGated/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PromoGated",
+      "path": "Design#1",
+      "output": {
+       "refused": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/TopSplit",
+     "edge": "superauto/super-design/TopSplit/edge[0]",
+     "step": {
+      "op": "answer",
+      "state": "superauto/super-design/TopSplit",
+      "path": "Design#1",
+      "value": "apply"
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeStart",
+     "edge": "superauto/super-design/ScopeStart/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeStart",
+      "path": "Design#1",
+      "output": {
+       "depth": 3,
+       "epics": 40,
+       "files": 200
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/DescendCursor",
+     "edge": "superauto/super-design/DescendCursor/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/DescendCursor",
+      "path": "Design#1",
+      "output": {
+       "count": 1,
+       "depth": 0,
+       "local": {
+        "ancestorSpecs": null,
+        "goal": "",
+        "integrationWorktree": "",
+        "localDepth": 0,
+        "localEpicId": "",
+        "localSpecPath": "",
+        "options": {
+         "autonomous": false,
+         "planOneShot": false,
+         "skipCodeRoast": false,
+         "skipPlanRoast": false
+        },
+        "rootSpec": {
+         "Hash": "",
+         "Path": ""
+        },
+        "run": {
+         "Hash": "",
+         "Path": ""
+        },
+        "siblingSpecs": null,
+        "treeRootId": ""
+       },
+       "next": "",
+       "status": "done",
+       "tripwire": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeAdmission",
+     "edge": "superauto/super-design/ScopeAdmission/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeAdmission",
+      "path": "Design#1",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+     }
+    },
+    {
+     "state": "superauto/Design",
+     "edge": "superauto/Design/edge[0]",
+     "step": {
+      "op": "child",
+      "state": "superauto/Design",
+      "marker": "DesignReady"
      }
     },
     {
@@ -4761,7 +6187,7 @@
   {
    "target": "superauto/ScopeCorrectDesign",
    "recorded": false,
-   "stubs": 4,
+   "stubs": 3,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -4795,14 +6221,265 @@
     },
     {
      "state": "superauto/ResumeDiscovery",
-     "edge": "superauto/ResumeDiscovery/edge[7]",
-     "stub": true,
+     "edge": "superauto/ResumeDiscovery/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/ResumeDiscovery",
-      "value": "resume:code",
-      "partial": true
+      "output": {
+       "resume": "none",
+       "workdir": "",
+       "integrationWorktree": "",
+       "epicId": "",
+       "roundBase": 0
+      }
+     }
+    },
+    {
+     "state": "superauto/Flags",
+     "edge": "superauto/Flags/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Flags",
+      "output": {
+       "autonomous": true,
+       "planOneShot": false,
+       "skipPlanRoast": false,
+       "skipCodeRoast": false
+      }
+     }
+    },
+    {
+     "state": "superauto/Workspace",
+     "edge": "superauto/Workspace/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Workspace",
+      "output": {
+       "base": "main",
+       "commit": "49df6ce81e1a96c2f54fcdce39495a23db40e6f0",
+       "integrationWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space"
+      }
+     }
+    },
+    {
+     "state": "superauto/WriteRunMD",
+     "edge": "superauto/WriteRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/WriteRunMD",
+      "exit": 0
+     }
+    },
+    {
+     "state": "superauto/CreateRunMD",
+     "edge": "superauto/CreateRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/CreateRunMD",
+      "exit": 0,
+      "stdout": "run-marker: no session id — skipped\n"
+     }
+    },
+    {
+     "state": "superauto/super-design/LeafSizeLimits",
+     "edge": "superauto/super-design/LeafSizeLimits/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/LeafSizeLimits",
+      "path": "Design#1",
+      "output": {
+       "leafMaxCriteria": 12,
+       "leafMaxFiles": 8,
+       "leafMaxInterfaces": 6
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Launch",
+     "edge": "superauto/super-design/Launch/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/Launch",
+      "path": "Design#1",
+      "output": false
+     }
+    },
+    {
+     "state": "superauto/super-design/PrepareBaselineSource",
+     "edge": "superauto/super-design/PrepareBaselineSource/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PrepareBaselineSource",
+      "path": "Design#1",
+      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+     }
+    },
+    {
+     "state": "superauto/super-design/RootBrainstorm",
+     "edge": "superauto/super-design/RootBrainstorm/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/RootBrainstorm",
+      "path": "Design#1",
+      "output": {
+       "spec": {
+        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+       }
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Decompose",
+     "edge": "superauto/super-design/Decompose/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/Decompose",
+      "path": "Design#1",
+      "outputRef": "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@74 (15630 bytes, sha256:df9b8547284628e0)"
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoReview",
+     "edge": "superauto/super-design/PromoReview/edge[2]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/PromoReview",
+      "path": "Design#1",
+      "output": {
+       "status": "complete",
+       "split": false,
+       "promoted": [
+        "hl3-aw2.4",
+        "hl3-aw2.5",
+        "hl3-aw2.19"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ApplyPromo",
+     "edge": "superauto/super-design/ApplyPromo/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ApplyPromo",
+      "path": "Design#1",
+      "output": {
+       "split": false,
+       "promoted": [
+        "h3c-ju3.3",
+        "h3c-ju3.12",
+        "h3c-ju3.13"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoGated",
+     "edge": "superauto/super-design/PromoGated/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PromoGated",
+      "path": "Design#1",
+      "output": {
+       "refused": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/TopSplit",
+     "edge": "superauto/super-design/TopSplit/edge[0]",
+     "step": {
+      "op": "answer",
+      "state": "superauto/super-design/TopSplit",
+      "path": "Design#1",
+      "value": "apply"
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeStart",
+     "edge": "superauto/super-design/ScopeStart/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeStart",
+      "path": "Design#1",
+      "output": {
+       "depth": 3,
+       "epics": 40,
+       "files": 200
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/DescendCursor",
+     "edge": "superauto/super-design/DescendCursor/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/DescendCursor",
+      "path": "Design#1",
+      "output": {
+       "count": 1,
+       "depth": 0,
+       "local": {
+        "ancestorSpecs": null,
+        "goal": "",
+        "integrationWorktree": "",
+        "localDepth": 0,
+        "localEpicId": "",
+        "localSpecPath": "",
+        "options": {
+         "autonomous": false,
+         "planOneShot": false,
+         "skipCodeRoast": false,
+         "skipPlanRoast": false
+        },
+        "rootSpec": {
+         "Hash": "",
+         "Path": ""
+        },
+        "run": {
+         "Hash": "",
+         "Path": ""
+        },
+        "siblingSpecs": null,
+        "treeRootId": ""
+       },
+       "next": "",
+       "status": "done",
+       "tripwire": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeAdmission",
+     "edge": "superauto/super-design/ScopeAdmission/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeAdmission",
+      "path": "Design#1",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+     }
+    },
+    {
+     "state": "superauto/Design",
+     "edge": "superauto/Design/edge[0]",
+     "step": {
+      "op": "child",
+      "state": "superauto/Design",
+      "marker": "DesignReady"
      }
     },
     {
@@ -4844,7 +6521,7 @@
   {
    "target": "superauto/SweepFix",
    "recorded": false,
-   "stubs": 4,
+   "stubs": 3,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -4878,14 +6555,265 @@
     },
     {
      "state": "superauto/ResumeDiscovery",
-     "edge": "superauto/ResumeDiscovery/edge[7]",
-     "stub": true,
+     "edge": "superauto/ResumeDiscovery/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/ResumeDiscovery",
-      "value": "resume:code",
-      "partial": true
+      "output": {
+       "resume": "none",
+       "workdir": "",
+       "integrationWorktree": "",
+       "epicId": "",
+       "roundBase": 0
+      }
+     }
+    },
+    {
+     "state": "superauto/Flags",
+     "edge": "superauto/Flags/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Flags",
+      "output": {
+       "autonomous": true,
+       "planOneShot": false,
+       "skipPlanRoast": false,
+       "skipCodeRoast": false
+      }
+     }
+    },
+    {
+     "state": "superauto/Workspace",
+     "edge": "superauto/Workspace/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Workspace",
+      "output": {
+       "base": "main",
+       "commit": "49df6ce81e1a96c2f54fcdce39495a23db40e6f0",
+       "integrationWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space"
+      }
+     }
+    },
+    {
+     "state": "superauto/WriteRunMD",
+     "edge": "superauto/WriteRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/WriteRunMD",
+      "exit": 0
+     }
+    },
+    {
+     "state": "superauto/CreateRunMD",
+     "edge": "superauto/CreateRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/CreateRunMD",
+      "exit": 0,
+      "stdout": "run-marker: no session id — skipped\n"
+     }
+    },
+    {
+     "state": "superauto/super-design/LeafSizeLimits",
+     "edge": "superauto/super-design/LeafSizeLimits/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/LeafSizeLimits",
+      "path": "Design#1",
+      "output": {
+       "leafMaxCriteria": 12,
+       "leafMaxFiles": 8,
+       "leafMaxInterfaces": 6
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Launch",
+     "edge": "superauto/super-design/Launch/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/Launch",
+      "path": "Design#1",
+      "output": false
+     }
+    },
+    {
+     "state": "superauto/super-design/PrepareBaselineSource",
+     "edge": "superauto/super-design/PrepareBaselineSource/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PrepareBaselineSource",
+      "path": "Design#1",
+      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+     }
+    },
+    {
+     "state": "superauto/super-design/RootBrainstorm",
+     "edge": "superauto/super-design/RootBrainstorm/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/RootBrainstorm",
+      "path": "Design#1",
+      "output": {
+       "spec": {
+        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+       }
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Decompose",
+     "edge": "superauto/super-design/Decompose/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/Decompose",
+      "path": "Design#1",
+      "outputRef": "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@74 (15630 bytes, sha256:df9b8547284628e0)"
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoReview",
+     "edge": "superauto/super-design/PromoReview/edge[2]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/PromoReview",
+      "path": "Design#1",
+      "output": {
+       "status": "complete",
+       "split": false,
+       "promoted": [
+        "hl3-aw2.4",
+        "hl3-aw2.5",
+        "hl3-aw2.19"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ApplyPromo",
+     "edge": "superauto/super-design/ApplyPromo/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ApplyPromo",
+      "path": "Design#1",
+      "output": {
+       "split": false,
+       "promoted": [
+        "h3c-ju3.3",
+        "h3c-ju3.12",
+        "h3c-ju3.13"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoGated",
+     "edge": "superauto/super-design/PromoGated/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PromoGated",
+      "path": "Design#1",
+      "output": {
+       "refused": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/TopSplit",
+     "edge": "superauto/super-design/TopSplit/edge[0]",
+     "step": {
+      "op": "answer",
+      "state": "superauto/super-design/TopSplit",
+      "path": "Design#1",
+      "value": "apply"
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeStart",
+     "edge": "superauto/super-design/ScopeStart/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeStart",
+      "path": "Design#1",
+      "output": {
+       "depth": 3,
+       "epics": 40,
+       "files": 200
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/DescendCursor",
+     "edge": "superauto/super-design/DescendCursor/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/DescendCursor",
+      "path": "Design#1",
+      "output": {
+       "count": 1,
+       "depth": 0,
+       "local": {
+        "ancestorSpecs": null,
+        "goal": "",
+        "integrationWorktree": "",
+        "localDepth": 0,
+        "localEpicId": "",
+        "localSpecPath": "",
+        "options": {
+         "autonomous": false,
+         "planOneShot": false,
+         "skipCodeRoast": false,
+         "skipPlanRoast": false
+        },
+        "rootSpec": {
+         "Hash": "",
+         "Path": ""
+        },
+        "run": {
+         "Hash": "",
+         "Path": ""
+        },
+        "siblingSpecs": null,
+        "treeRootId": ""
+       },
+       "next": "",
+       "status": "done",
+       "tripwire": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeAdmission",
+     "edge": "superauto/super-design/ScopeAdmission/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeAdmission",
+      "path": "Design#1",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+     }
+    },
+    {
+     "state": "superauto/Design",
+     "edge": "superauto/Design/edge[0]",
+     "step": {
+      "op": "child",
+      "state": "superauto/Design",
+      "marker": "DesignReady"
      }
     },
     {
@@ -5103,7 +7031,7 @@
   {
    "target": "superauto/SweepRepairGateRepair",
    "recorded": false,
-   "stubs": 8,
+   "stubs": 7,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -5137,14 +7065,265 @@
     },
     {
      "state": "superauto/ResumeDiscovery",
-     "edge": "superauto/ResumeDiscovery/edge[7]",
-     "stub": true,
+     "edge": "superauto/ResumeDiscovery/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/ResumeDiscovery",
-      "value": "resume:code",
-      "partial": true
+      "output": {
+       "resume": "none",
+       "workdir": "",
+       "integrationWorktree": "",
+       "epicId": "",
+       "roundBase": 0
+      }
+     }
+    },
+    {
+     "state": "superauto/Flags",
+     "edge": "superauto/Flags/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Flags",
+      "output": {
+       "autonomous": true,
+       "planOneShot": false,
+       "skipPlanRoast": false,
+       "skipCodeRoast": false
+      }
+     }
+    },
+    {
+     "state": "superauto/Workspace",
+     "edge": "superauto/Workspace/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Workspace",
+      "output": {
+       "base": "main",
+       "commit": "49df6ce81e1a96c2f54fcdce39495a23db40e6f0",
+       "integrationWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space"
+      }
+     }
+    },
+    {
+     "state": "superauto/WriteRunMD",
+     "edge": "superauto/WriteRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/WriteRunMD",
+      "exit": 0
+     }
+    },
+    {
+     "state": "superauto/CreateRunMD",
+     "edge": "superauto/CreateRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/CreateRunMD",
+      "exit": 0,
+      "stdout": "run-marker: no session id — skipped\n"
+     }
+    },
+    {
+     "state": "superauto/super-design/LeafSizeLimits",
+     "edge": "superauto/super-design/LeafSizeLimits/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/LeafSizeLimits",
+      "path": "Design#1",
+      "output": {
+       "leafMaxCriteria": 12,
+       "leafMaxFiles": 8,
+       "leafMaxInterfaces": 6
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Launch",
+     "edge": "superauto/super-design/Launch/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/Launch",
+      "path": "Design#1",
+      "output": false
+     }
+    },
+    {
+     "state": "superauto/super-design/PrepareBaselineSource",
+     "edge": "superauto/super-design/PrepareBaselineSource/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PrepareBaselineSource",
+      "path": "Design#1",
+      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+     }
+    },
+    {
+     "state": "superauto/super-design/RootBrainstorm",
+     "edge": "superauto/super-design/RootBrainstorm/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/RootBrainstorm",
+      "path": "Design#1",
+      "output": {
+       "spec": {
+        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+       }
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Decompose",
+     "edge": "superauto/super-design/Decompose/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/Decompose",
+      "path": "Design#1",
+      "outputRef": "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@74 (15630 bytes, sha256:df9b8547284628e0)"
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoReview",
+     "edge": "superauto/super-design/PromoReview/edge[2]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/PromoReview",
+      "path": "Design#1",
+      "output": {
+       "status": "complete",
+       "split": false,
+       "promoted": [
+        "hl3-aw2.4",
+        "hl3-aw2.5",
+        "hl3-aw2.19"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ApplyPromo",
+     "edge": "superauto/super-design/ApplyPromo/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ApplyPromo",
+      "path": "Design#1",
+      "output": {
+       "split": false,
+       "promoted": [
+        "h3c-ju3.3",
+        "h3c-ju3.12",
+        "h3c-ju3.13"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoGated",
+     "edge": "superauto/super-design/PromoGated/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PromoGated",
+      "path": "Design#1",
+      "output": {
+       "refused": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/TopSplit",
+     "edge": "superauto/super-design/TopSplit/edge[0]",
+     "step": {
+      "op": "answer",
+      "state": "superauto/super-design/TopSplit",
+      "path": "Design#1",
+      "value": "apply"
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeStart",
+     "edge": "superauto/super-design/ScopeStart/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeStart",
+      "path": "Design#1",
+      "output": {
+       "depth": 3,
+       "epics": 40,
+       "files": 200
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/DescendCursor",
+     "edge": "superauto/super-design/DescendCursor/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/DescendCursor",
+      "path": "Design#1",
+      "output": {
+       "count": 1,
+       "depth": 0,
+       "local": {
+        "ancestorSpecs": null,
+        "goal": "",
+        "integrationWorktree": "",
+        "localDepth": 0,
+        "localEpicId": "",
+        "localSpecPath": "",
+        "options": {
+         "autonomous": false,
+         "planOneShot": false,
+         "skipCodeRoast": false,
+         "skipPlanRoast": false
+        },
+        "rootSpec": {
+         "Hash": "",
+         "Path": ""
+        },
+        "run": {
+         "Hash": "",
+         "Path": ""
+        },
+        "siblingSpecs": null,
+        "treeRootId": ""
+       },
+       "next": "",
+       "status": "done",
+       "tripwire": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeAdmission",
+     "edge": "superauto/super-design/ScopeAdmission/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeAdmission",
+      "path": "Design#1",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+     }
+    },
+    {
+     "state": "superauto/Design",
+     "edge": "superauto/Design/edge[0]",
+     "step": {
+      "op": "child",
+      "state": "superauto/Design",
+      "marker": "DesignReady"
      }
     },
     {
@@ -5414,7 +7593,7 @@
   {
    "target": "superauto/finish/LedgerDecisionGateRepair",
    "recorded": false,
-   "stubs": 7,
+   "stubs": 6,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -5448,14 +7627,265 @@
     },
     {
      "state": "superauto/ResumeDiscovery",
-     "edge": "superauto/ResumeDiscovery/edge[7]",
-     "stub": true,
+     "edge": "superauto/ResumeDiscovery/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/ResumeDiscovery",
-      "value": "resume:code",
-      "partial": true
+      "output": {
+       "resume": "none",
+       "workdir": "",
+       "integrationWorktree": "",
+       "epicId": "",
+       "roundBase": 0
+      }
+     }
+    },
+    {
+     "state": "superauto/Flags",
+     "edge": "superauto/Flags/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Flags",
+      "output": {
+       "autonomous": true,
+       "planOneShot": false,
+       "skipPlanRoast": false,
+       "skipCodeRoast": false
+      }
+     }
+    },
+    {
+     "state": "superauto/Workspace",
+     "edge": "superauto/Workspace/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Workspace",
+      "output": {
+       "base": "main",
+       "commit": "49df6ce81e1a96c2f54fcdce39495a23db40e6f0",
+       "integrationWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space"
+      }
+     }
+    },
+    {
+     "state": "superauto/WriteRunMD",
+     "edge": "superauto/WriteRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/WriteRunMD",
+      "exit": 0
+     }
+    },
+    {
+     "state": "superauto/CreateRunMD",
+     "edge": "superauto/CreateRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/CreateRunMD",
+      "exit": 0,
+      "stdout": "run-marker: no session id — skipped\n"
+     }
+    },
+    {
+     "state": "superauto/super-design/LeafSizeLimits",
+     "edge": "superauto/super-design/LeafSizeLimits/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/LeafSizeLimits",
+      "path": "Design#1",
+      "output": {
+       "leafMaxCriteria": 12,
+       "leafMaxFiles": 8,
+       "leafMaxInterfaces": 6
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Launch",
+     "edge": "superauto/super-design/Launch/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/Launch",
+      "path": "Design#1",
+      "output": false
+     }
+    },
+    {
+     "state": "superauto/super-design/PrepareBaselineSource",
+     "edge": "superauto/super-design/PrepareBaselineSource/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PrepareBaselineSource",
+      "path": "Design#1",
+      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+     }
+    },
+    {
+     "state": "superauto/super-design/RootBrainstorm",
+     "edge": "superauto/super-design/RootBrainstorm/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/RootBrainstorm",
+      "path": "Design#1",
+      "output": {
+       "spec": {
+        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+       }
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Decompose",
+     "edge": "superauto/super-design/Decompose/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/Decompose",
+      "path": "Design#1",
+      "outputRef": "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@74 (15630 bytes, sha256:df9b8547284628e0)"
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoReview",
+     "edge": "superauto/super-design/PromoReview/edge[2]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/PromoReview",
+      "path": "Design#1",
+      "output": {
+       "status": "complete",
+       "split": false,
+       "promoted": [
+        "hl3-aw2.4",
+        "hl3-aw2.5",
+        "hl3-aw2.19"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ApplyPromo",
+     "edge": "superauto/super-design/ApplyPromo/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ApplyPromo",
+      "path": "Design#1",
+      "output": {
+       "split": false,
+       "promoted": [
+        "h3c-ju3.3",
+        "h3c-ju3.12",
+        "h3c-ju3.13"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoGated",
+     "edge": "superauto/super-design/PromoGated/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PromoGated",
+      "path": "Design#1",
+      "output": {
+       "refused": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/TopSplit",
+     "edge": "superauto/super-design/TopSplit/edge[0]",
+     "step": {
+      "op": "answer",
+      "state": "superauto/super-design/TopSplit",
+      "path": "Design#1",
+      "value": "apply"
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeStart",
+     "edge": "superauto/super-design/ScopeStart/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeStart",
+      "path": "Design#1",
+      "output": {
+       "depth": 3,
+       "epics": 40,
+       "files": 200
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/DescendCursor",
+     "edge": "superauto/super-design/DescendCursor/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/DescendCursor",
+      "path": "Design#1",
+      "output": {
+       "count": 1,
+       "depth": 0,
+       "local": {
+        "ancestorSpecs": null,
+        "goal": "",
+        "integrationWorktree": "",
+        "localDepth": 0,
+        "localEpicId": "",
+        "localSpecPath": "",
+        "options": {
+         "autonomous": false,
+         "planOneShot": false,
+         "skipCodeRoast": false,
+         "skipPlanRoast": false
+        },
+        "rootSpec": {
+         "Hash": "",
+         "Path": ""
+        },
+        "run": {
+         "Hash": "",
+         "Path": ""
+        },
+        "siblingSpecs": null,
+        "treeRootId": ""
+       },
+       "next": "",
+       "status": "done",
+       "tripwire": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeAdmission",
+     "edge": "superauto/super-design/ScopeAdmission/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeAdmission",
+      "path": "Design#1",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+     }
+    },
+    {
+     "state": "superauto/Design",
+     "edge": "superauto/Design/edge[0]",
+     "step": {
+      "op": "child",
+      "state": "superauto/Design",
+      "marker": "DesignReady"
      }
     },
     {
@@ -5839,7 +8269,7 @@
   {
    "target": "superauto/finish/LedgerOnwardGateRepair",
    "recorded": false,
-   "stubs": 6,
+   "stubs": 5,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -5873,14 +8303,265 @@
     },
     {
      "state": "superauto/ResumeDiscovery",
-     "edge": "superauto/ResumeDiscovery/edge[7]",
-     "stub": true,
+     "edge": "superauto/ResumeDiscovery/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/ResumeDiscovery",
-      "value": "resume:code",
-      "partial": true
+      "output": {
+       "resume": "none",
+       "workdir": "",
+       "integrationWorktree": "",
+       "epicId": "",
+       "roundBase": 0
+      }
+     }
+    },
+    {
+     "state": "superauto/Flags",
+     "edge": "superauto/Flags/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Flags",
+      "output": {
+       "autonomous": true,
+       "planOneShot": false,
+       "skipPlanRoast": false,
+       "skipCodeRoast": false
+      }
+     }
+    },
+    {
+     "state": "superauto/Workspace",
+     "edge": "superauto/Workspace/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Workspace",
+      "output": {
+       "base": "main",
+       "commit": "49df6ce81e1a96c2f54fcdce39495a23db40e6f0",
+       "integrationWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space"
+      }
+     }
+    },
+    {
+     "state": "superauto/WriteRunMD",
+     "edge": "superauto/WriteRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/WriteRunMD",
+      "exit": 0
+     }
+    },
+    {
+     "state": "superauto/CreateRunMD",
+     "edge": "superauto/CreateRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/CreateRunMD",
+      "exit": 0,
+      "stdout": "run-marker: no session id — skipped\n"
+     }
+    },
+    {
+     "state": "superauto/super-design/LeafSizeLimits",
+     "edge": "superauto/super-design/LeafSizeLimits/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/LeafSizeLimits",
+      "path": "Design#1",
+      "output": {
+       "leafMaxCriteria": 12,
+       "leafMaxFiles": 8,
+       "leafMaxInterfaces": 6
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Launch",
+     "edge": "superauto/super-design/Launch/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/Launch",
+      "path": "Design#1",
+      "output": false
+     }
+    },
+    {
+     "state": "superauto/super-design/PrepareBaselineSource",
+     "edge": "superauto/super-design/PrepareBaselineSource/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PrepareBaselineSource",
+      "path": "Design#1",
+      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+     }
+    },
+    {
+     "state": "superauto/super-design/RootBrainstorm",
+     "edge": "superauto/super-design/RootBrainstorm/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/RootBrainstorm",
+      "path": "Design#1",
+      "output": {
+       "spec": {
+        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+       }
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Decompose",
+     "edge": "superauto/super-design/Decompose/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/Decompose",
+      "path": "Design#1",
+      "outputRef": "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@74 (15630 bytes, sha256:df9b8547284628e0)"
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoReview",
+     "edge": "superauto/super-design/PromoReview/edge[2]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/PromoReview",
+      "path": "Design#1",
+      "output": {
+       "status": "complete",
+       "split": false,
+       "promoted": [
+        "hl3-aw2.4",
+        "hl3-aw2.5",
+        "hl3-aw2.19"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ApplyPromo",
+     "edge": "superauto/super-design/ApplyPromo/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ApplyPromo",
+      "path": "Design#1",
+      "output": {
+       "split": false,
+       "promoted": [
+        "h3c-ju3.3",
+        "h3c-ju3.12",
+        "h3c-ju3.13"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoGated",
+     "edge": "superauto/super-design/PromoGated/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PromoGated",
+      "path": "Design#1",
+      "output": {
+       "refused": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/TopSplit",
+     "edge": "superauto/super-design/TopSplit/edge[0]",
+     "step": {
+      "op": "answer",
+      "state": "superauto/super-design/TopSplit",
+      "path": "Design#1",
+      "value": "apply"
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeStart",
+     "edge": "superauto/super-design/ScopeStart/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeStart",
+      "path": "Design#1",
+      "output": {
+       "depth": 3,
+       "epics": 40,
+       "files": 200
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/DescendCursor",
+     "edge": "superauto/super-design/DescendCursor/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/DescendCursor",
+      "path": "Design#1",
+      "output": {
+       "count": 1,
+       "depth": 0,
+       "local": {
+        "ancestorSpecs": null,
+        "goal": "",
+        "integrationWorktree": "",
+        "localDepth": 0,
+        "localEpicId": "",
+        "localSpecPath": "",
+        "options": {
+         "autonomous": false,
+         "planOneShot": false,
+         "skipCodeRoast": false,
+         "skipPlanRoast": false
+        },
+        "rootSpec": {
+         "Hash": "",
+         "Path": ""
+        },
+        "run": {
+         "Hash": "",
+         "Path": ""
+        },
+        "siblingSpecs": null,
+        "treeRootId": ""
+       },
+       "next": "",
+       "status": "done",
+       "tripwire": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeAdmission",
+     "edge": "superauto/super-design/ScopeAdmission/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeAdmission",
+      "path": "Design#1",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+     }
+    },
+    {
+     "state": "superauto/Design",
+     "edge": "superauto/Design/edge[0]",
+     "step": {
+      "op": "child",
+      "state": "superauto/Design",
+      "marker": "DesignReady"
      }
     },
     {
@@ -6258,7 +8939,7 @@
   {
    "target": "superauto/CodeConflictStepBack",
    "recorded": true,
-   "stubs": 3,
+   "stubs": 2,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -6292,14 +8973,265 @@
     },
     {
      "state": "superauto/ResumeDiscovery",
-     "edge": "superauto/ResumeDiscovery/edge[7]",
-     "stub": true,
+     "edge": "superauto/ResumeDiscovery/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/ResumeDiscovery",
-      "value": "resume:code",
-      "partial": true
+      "output": {
+       "resume": "none",
+       "workdir": "",
+       "integrationWorktree": "",
+       "epicId": "",
+       "roundBase": 0
+      }
+     }
+    },
+    {
+     "state": "superauto/Flags",
+     "edge": "superauto/Flags/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Flags",
+      "output": {
+       "autonomous": true,
+       "planOneShot": false,
+       "skipPlanRoast": false,
+       "skipCodeRoast": false
+      }
+     }
+    },
+    {
+     "state": "superauto/Workspace",
+     "edge": "superauto/Workspace/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Workspace",
+      "output": {
+       "base": "main",
+       "commit": "49df6ce81e1a96c2f54fcdce39495a23db40e6f0",
+       "integrationWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space"
+      }
+     }
+    },
+    {
+     "state": "superauto/WriteRunMD",
+     "edge": "superauto/WriteRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/WriteRunMD",
+      "exit": 0
+     }
+    },
+    {
+     "state": "superauto/CreateRunMD",
+     "edge": "superauto/CreateRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/CreateRunMD",
+      "exit": 0,
+      "stdout": "run-marker: no session id — skipped\n"
+     }
+    },
+    {
+     "state": "superauto/super-design/LeafSizeLimits",
+     "edge": "superauto/super-design/LeafSizeLimits/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/LeafSizeLimits",
+      "path": "Design#1",
+      "output": {
+       "leafMaxCriteria": 12,
+       "leafMaxFiles": 8,
+       "leafMaxInterfaces": 6
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Launch",
+     "edge": "superauto/super-design/Launch/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/Launch",
+      "path": "Design#1",
+      "output": false
+     }
+    },
+    {
+     "state": "superauto/super-design/PrepareBaselineSource",
+     "edge": "superauto/super-design/PrepareBaselineSource/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PrepareBaselineSource",
+      "path": "Design#1",
+      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+     }
+    },
+    {
+     "state": "superauto/super-design/RootBrainstorm",
+     "edge": "superauto/super-design/RootBrainstorm/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/RootBrainstorm",
+      "path": "Design#1",
+      "output": {
+       "spec": {
+        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+       }
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Decompose",
+     "edge": "superauto/super-design/Decompose/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/Decompose",
+      "path": "Design#1",
+      "outputRef": "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@74 (15630 bytes, sha256:df9b8547284628e0)"
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoReview",
+     "edge": "superauto/super-design/PromoReview/edge[2]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/PromoReview",
+      "path": "Design#1",
+      "output": {
+       "status": "complete",
+       "split": false,
+       "promoted": [
+        "hl3-aw2.4",
+        "hl3-aw2.5",
+        "hl3-aw2.19"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ApplyPromo",
+     "edge": "superauto/super-design/ApplyPromo/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ApplyPromo",
+      "path": "Design#1",
+      "output": {
+       "split": false,
+       "promoted": [
+        "h3c-ju3.3",
+        "h3c-ju3.12",
+        "h3c-ju3.13"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoGated",
+     "edge": "superauto/super-design/PromoGated/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PromoGated",
+      "path": "Design#1",
+      "output": {
+       "refused": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/TopSplit",
+     "edge": "superauto/super-design/TopSplit/edge[0]",
+     "step": {
+      "op": "answer",
+      "state": "superauto/super-design/TopSplit",
+      "path": "Design#1",
+      "value": "apply"
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeStart",
+     "edge": "superauto/super-design/ScopeStart/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeStart",
+      "path": "Design#1",
+      "output": {
+       "depth": 3,
+       "epics": 40,
+       "files": 200
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/DescendCursor",
+     "edge": "superauto/super-design/DescendCursor/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/DescendCursor",
+      "path": "Design#1",
+      "output": {
+       "count": 1,
+       "depth": 0,
+       "local": {
+        "ancestorSpecs": null,
+        "goal": "",
+        "integrationWorktree": "",
+        "localDepth": 0,
+        "localEpicId": "",
+        "localSpecPath": "",
+        "options": {
+         "autonomous": false,
+         "planOneShot": false,
+         "skipCodeRoast": false,
+         "skipPlanRoast": false
+        },
+        "rootSpec": {
+         "Hash": "",
+         "Path": ""
+        },
+        "run": {
+         "Hash": "",
+         "Path": ""
+        },
+        "siblingSpecs": null,
+        "treeRootId": ""
+       },
+       "next": "",
+       "status": "done",
+       "tripwire": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeAdmission",
+     "edge": "superauto/super-design/ScopeAdmission/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeAdmission",
+      "path": "Design#1",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+     }
+    },
+    {
+     "state": "superauto/Design",
+     "edge": "superauto/Design/edge[0]",
+     "step": {
+      "op": "child",
+      "state": "superauto/Design",
+      "marker": "DesignReady"
      }
     },
     {
@@ -6574,7 +9506,7 @@
   {
    "target": "superauto/CodeFixCrossCheck",
    "recorded": true,
-   "stubs": 3,
+   "stubs": 2,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -6608,14 +9540,265 @@
     },
     {
      "state": "superauto/ResumeDiscovery",
-     "edge": "superauto/ResumeDiscovery/edge[7]",
-     "stub": true,
+     "edge": "superauto/ResumeDiscovery/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/ResumeDiscovery",
-      "value": "resume:code",
-      "partial": true
+      "output": {
+       "resume": "none",
+       "workdir": "",
+       "integrationWorktree": "",
+       "epicId": "",
+       "roundBase": 0
+      }
+     }
+    },
+    {
+     "state": "superauto/Flags",
+     "edge": "superauto/Flags/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Flags",
+      "output": {
+       "autonomous": true,
+       "planOneShot": false,
+       "skipPlanRoast": false,
+       "skipCodeRoast": false
+      }
+     }
+    },
+    {
+     "state": "superauto/Workspace",
+     "edge": "superauto/Workspace/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Workspace",
+      "output": {
+       "base": "main",
+       "commit": "49df6ce81e1a96c2f54fcdce39495a23db40e6f0",
+       "integrationWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space"
+      }
+     }
+    },
+    {
+     "state": "superauto/WriteRunMD",
+     "edge": "superauto/WriteRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/WriteRunMD",
+      "exit": 0
+     }
+    },
+    {
+     "state": "superauto/CreateRunMD",
+     "edge": "superauto/CreateRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/CreateRunMD",
+      "exit": 0,
+      "stdout": "run-marker: no session id — skipped\n"
+     }
+    },
+    {
+     "state": "superauto/super-design/LeafSizeLimits",
+     "edge": "superauto/super-design/LeafSizeLimits/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/LeafSizeLimits",
+      "path": "Design#1",
+      "output": {
+       "leafMaxCriteria": 12,
+       "leafMaxFiles": 8,
+       "leafMaxInterfaces": 6
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Launch",
+     "edge": "superauto/super-design/Launch/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/Launch",
+      "path": "Design#1",
+      "output": false
+     }
+    },
+    {
+     "state": "superauto/super-design/PrepareBaselineSource",
+     "edge": "superauto/super-design/PrepareBaselineSource/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PrepareBaselineSource",
+      "path": "Design#1",
+      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+     }
+    },
+    {
+     "state": "superauto/super-design/RootBrainstorm",
+     "edge": "superauto/super-design/RootBrainstorm/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/RootBrainstorm",
+      "path": "Design#1",
+      "output": {
+       "spec": {
+        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+       }
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Decompose",
+     "edge": "superauto/super-design/Decompose/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/Decompose",
+      "path": "Design#1",
+      "outputRef": "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@74 (15630 bytes, sha256:df9b8547284628e0)"
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoReview",
+     "edge": "superauto/super-design/PromoReview/edge[2]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/PromoReview",
+      "path": "Design#1",
+      "output": {
+       "status": "complete",
+       "split": false,
+       "promoted": [
+        "hl3-aw2.4",
+        "hl3-aw2.5",
+        "hl3-aw2.19"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ApplyPromo",
+     "edge": "superauto/super-design/ApplyPromo/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ApplyPromo",
+      "path": "Design#1",
+      "output": {
+       "split": false,
+       "promoted": [
+        "h3c-ju3.3",
+        "h3c-ju3.12",
+        "h3c-ju3.13"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoGated",
+     "edge": "superauto/super-design/PromoGated/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PromoGated",
+      "path": "Design#1",
+      "output": {
+       "refused": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/TopSplit",
+     "edge": "superauto/super-design/TopSplit/edge[0]",
+     "step": {
+      "op": "answer",
+      "state": "superauto/super-design/TopSplit",
+      "path": "Design#1",
+      "value": "apply"
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeStart",
+     "edge": "superauto/super-design/ScopeStart/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeStart",
+      "path": "Design#1",
+      "output": {
+       "depth": 3,
+       "epics": 40,
+       "files": 200
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/DescendCursor",
+     "edge": "superauto/super-design/DescendCursor/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/DescendCursor",
+      "path": "Design#1",
+      "output": {
+       "count": 1,
+       "depth": 0,
+       "local": {
+        "ancestorSpecs": null,
+        "goal": "",
+        "integrationWorktree": "",
+        "localDepth": 0,
+        "localEpicId": "",
+        "localSpecPath": "",
+        "options": {
+         "autonomous": false,
+         "planOneShot": false,
+         "skipCodeRoast": false,
+         "skipPlanRoast": false
+        },
+        "rootSpec": {
+         "Hash": "",
+         "Path": ""
+        },
+        "run": {
+         "Hash": "",
+         "Path": ""
+        },
+        "siblingSpecs": null,
+        "treeRootId": ""
+       },
+       "next": "",
+       "status": "done",
+       "tripwire": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeAdmission",
+     "edge": "superauto/super-design/ScopeAdmission/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeAdmission",
+      "path": "Design#1",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+     }
+    },
+    {
+     "state": "superauto/Design",
+     "edge": "superauto/Design/edge[0]",
+     "step": {
+      "op": "child",
+      "state": "superauto/Design",
+      "marker": "DesignReady"
      }
     },
     {
@@ -6870,7 +10053,7 @@
   {
    "target": "superauto/CodeFixPropose",
    "recorded": true,
-   "stubs": 3,
+   "stubs": 2,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -6904,14 +10087,265 @@
     },
     {
      "state": "superauto/ResumeDiscovery",
-     "edge": "superauto/ResumeDiscovery/edge[7]",
-     "stub": true,
+     "edge": "superauto/ResumeDiscovery/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/ResumeDiscovery",
-      "value": "resume:code",
-      "partial": true
+      "output": {
+       "resume": "none",
+       "workdir": "",
+       "integrationWorktree": "",
+       "epicId": "",
+       "roundBase": 0
+      }
+     }
+    },
+    {
+     "state": "superauto/Flags",
+     "edge": "superauto/Flags/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Flags",
+      "output": {
+       "autonomous": true,
+       "planOneShot": false,
+       "skipPlanRoast": false,
+       "skipCodeRoast": false
+      }
+     }
+    },
+    {
+     "state": "superauto/Workspace",
+     "edge": "superauto/Workspace/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Workspace",
+      "output": {
+       "base": "main",
+       "commit": "49df6ce81e1a96c2f54fcdce39495a23db40e6f0",
+       "integrationWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space"
+      }
+     }
+    },
+    {
+     "state": "superauto/WriteRunMD",
+     "edge": "superauto/WriteRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/WriteRunMD",
+      "exit": 0
+     }
+    },
+    {
+     "state": "superauto/CreateRunMD",
+     "edge": "superauto/CreateRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/CreateRunMD",
+      "exit": 0,
+      "stdout": "run-marker: no session id — skipped\n"
+     }
+    },
+    {
+     "state": "superauto/super-design/LeafSizeLimits",
+     "edge": "superauto/super-design/LeafSizeLimits/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/LeafSizeLimits",
+      "path": "Design#1",
+      "output": {
+       "leafMaxCriteria": 12,
+       "leafMaxFiles": 8,
+       "leafMaxInterfaces": 6
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Launch",
+     "edge": "superauto/super-design/Launch/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/Launch",
+      "path": "Design#1",
+      "output": false
+     }
+    },
+    {
+     "state": "superauto/super-design/PrepareBaselineSource",
+     "edge": "superauto/super-design/PrepareBaselineSource/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PrepareBaselineSource",
+      "path": "Design#1",
+      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+     }
+    },
+    {
+     "state": "superauto/super-design/RootBrainstorm",
+     "edge": "superauto/super-design/RootBrainstorm/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/RootBrainstorm",
+      "path": "Design#1",
+      "output": {
+       "spec": {
+        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+       }
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Decompose",
+     "edge": "superauto/super-design/Decompose/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/Decompose",
+      "path": "Design#1",
+      "outputRef": "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@74 (15630 bytes, sha256:df9b8547284628e0)"
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoReview",
+     "edge": "superauto/super-design/PromoReview/edge[2]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/PromoReview",
+      "path": "Design#1",
+      "output": {
+       "status": "complete",
+       "split": false,
+       "promoted": [
+        "hl3-aw2.4",
+        "hl3-aw2.5",
+        "hl3-aw2.19"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ApplyPromo",
+     "edge": "superauto/super-design/ApplyPromo/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ApplyPromo",
+      "path": "Design#1",
+      "output": {
+       "split": false,
+       "promoted": [
+        "h3c-ju3.3",
+        "h3c-ju3.12",
+        "h3c-ju3.13"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoGated",
+     "edge": "superauto/super-design/PromoGated/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PromoGated",
+      "path": "Design#1",
+      "output": {
+       "refused": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/TopSplit",
+     "edge": "superauto/super-design/TopSplit/edge[0]",
+     "step": {
+      "op": "answer",
+      "state": "superauto/super-design/TopSplit",
+      "path": "Design#1",
+      "value": "apply"
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeStart",
+     "edge": "superauto/super-design/ScopeStart/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeStart",
+      "path": "Design#1",
+      "output": {
+       "depth": 3,
+       "epics": 40,
+       "files": 200
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/DescendCursor",
+     "edge": "superauto/super-design/DescendCursor/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/DescendCursor",
+      "path": "Design#1",
+      "output": {
+       "count": 1,
+       "depth": 0,
+       "local": {
+        "ancestorSpecs": null,
+        "goal": "",
+        "integrationWorktree": "",
+        "localDepth": 0,
+        "localEpicId": "",
+        "localSpecPath": "",
+        "options": {
+         "autonomous": false,
+         "planOneShot": false,
+         "skipCodeRoast": false,
+         "skipPlanRoast": false
+        },
+        "rootSpec": {
+         "Hash": "",
+         "Path": ""
+        },
+        "run": {
+         "Hash": "",
+         "Path": ""
+        },
+        "siblingSpecs": null,
+        "treeRootId": ""
+       },
+       "next": "",
+       "status": "done",
+       "tripwire": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeAdmission",
+     "edge": "superauto/super-design/ScopeAdmission/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeAdmission",
+      "path": "Design#1",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+     }
+    },
+    {
+     "state": "superauto/Design",
+     "edge": "superauto/Design/edge[0]",
+     "step": {
+      "op": "child",
+      "state": "superauto/Design",
+      "marker": "DesignReady"
      }
     },
     {
@@ -7156,7 +10590,7 @@
   {
    "target": "superauto/CodeKeptBrief",
    "recorded": true,
-   "stubs": 3,
+   "stubs": 2,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -7190,14 +10624,265 @@
     },
     {
      "state": "superauto/ResumeDiscovery",
-     "edge": "superauto/ResumeDiscovery/edge[7]",
-     "stub": true,
+     "edge": "superauto/ResumeDiscovery/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/ResumeDiscovery",
-      "value": "resume:code",
-      "partial": true
+      "output": {
+       "resume": "none",
+       "workdir": "",
+       "integrationWorktree": "",
+       "epicId": "",
+       "roundBase": 0
+      }
+     }
+    },
+    {
+     "state": "superauto/Flags",
+     "edge": "superauto/Flags/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Flags",
+      "output": {
+       "autonomous": true,
+       "planOneShot": false,
+       "skipPlanRoast": false,
+       "skipCodeRoast": false
+      }
+     }
+    },
+    {
+     "state": "superauto/Workspace",
+     "edge": "superauto/Workspace/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Workspace",
+      "output": {
+       "base": "main",
+       "commit": "49df6ce81e1a96c2f54fcdce39495a23db40e6f0",
+       "integrationWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space"
+      }
+     }
+    },
+    {
+     "state": "superauto/WriteRunMD",
+     "edge": "superauto/WriteRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/WriteRunMD",
+      "exit": 0
+     }
+    },
+    {
+     "state": "superauto/CreateRunMD",
+     "edge": "superauto/CreateRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/CreateRunMD",
+      "exit": 0,
+      "stdout": "run-marker: no session id — skipped\n"
+     }
+    },
+    {
+     "state": "superauto/super-design/LeafSizeLimits",
+     "edge": "superauto/super-design/LeafSizeLimits/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/LeafSizeLimits",
+      "path": "Design#1",
+      "output": {
+       "leafMaxCriteria": 12,
+       "leafMaxFiles": 8,
+       "leafMaxInterfaces": 6
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Launch",
+     "edge": "superauto/super-design/Launch/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/Launch",
+      "path": "Design#1",
+      "output": false
+     }
+    },
+    {
+     "state": "superauto/super-design/PrepareBaselineSource",
+     "edge": "superauto/super-design/PrepareBaselineSource/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PrepareBaselineSource",
+      "path": "Design#1",
+      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+     }
+    },
+    {
+     "state": "superauto/super-design/RootBrainstorm",
+     "edge": "superauto/super-design/RootBrainstorm/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/RootBrainstorm",
+      "path": "Design#1",
+      "output": {
+       "spec": {
+        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+       }
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Decompose",
+     "edge": "superauto/super-design/Decompose/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/Decompose",
+      "path": "Design#1",
+      "outputRef": "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@74 (15630 bytes, sha256:df9b8547284628e0)"
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoReview",
+     "edge": "superauto/super-design/PromoReview/edge[2]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/PromoReview",
+      "path": "Design#1",
+      "output": {
+       "status": "complete",
+       "split": false,
+       "promoted": [
+        "hl3-aw2.4",
+        "hl3-aw2.5",
+        "hl3-aw2.19"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ApplyPromo",
+     "edge": "superauto/super-design/ApplyPromo/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ApplyPromo",
+      "path": "Design#1",
+      "output": {
+       "split": false,
+       "promoted": [
+        "h3c-ju3.3",
+        "h3c-ju3.12",
+        "h3c-ju3.13"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoGated",
+     "edge": "superauto/super-design/PromoGated/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PromoGated",
+      "path": "Design#1",
+      "output": {
+       "refused": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/TopSplit",
+     "edge": "superauto/super-design/TopSplit/edge[0]",
+     "step": {
+      "op": "answer",
+      "state": "superauto/super-design/TopSplit",
+      "path": "Design#1",
+      "value": "apply"
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeStart",
+     "edge": "superauto/super-design/ScopeStart/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeStart",
+      "path": "Design#1",
+      "output": {
+       "depth": 3,
+       "epics": 40,
+       "files": 200
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/DescendCursor",
+     "edge": "superauto/super-design/DescendCursor/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/DescendCursor",
+      "path": "Design#1",
+      "output": {
+       "count": 1,
+       "depth": 0,
+       "local": {
+        "ancestorSpecs": null,
+        "goal": "",
+        "integrationWorktree": "",
+        "localDepth": 0,
+        "localEpicId": "",
+        "localSpecPath": "",
+        "options": {
+         "autonomous": false,
+         "planOneShot": false,
+         "skipCodeRoast": false,
+         "skipPlanRoast": false
+        },
+        "rootSpec": {
+         "Hash": "",
+         "Path": ""
+        },
+        "run": {
+         "Hash": "",
+         "Path": ""
+        },
+        "siblingSpecs": null,
+        "treeRootId": ""
+       },
+       "next": "",
+       "status": "done",
+       "tripwire": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeAdmission",
+     "edge": "superauto/super-design/ScopeAdmission/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeAdmission",
+      "path": "Design#1",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+     }
+    },
+    {
+     "state": "superauto/Design",
+     "edge": "superauto/Design/edge[0]",
+     "step": {
+      "op": "child",
+      "state": "superauto/Design",
+      "marker": "DesignReady"
      }
     },
     {
@@ -7406,7 +11091,7 @@
   {
    "target": "superauto/ScopeAgent",
    "recorded": true,
-   "stubs": 3,
+   "stubs": 2,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -7440,14 +11125,265 @@
     },
     {
      "state": "superauto/ResumeDiscovery",
-     "edge": "superauto/ResumeDiscovery/edge[7]",
-     "stub": true,
+     "edge": "superauto/ResumeDiscovery/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/ResumeDiscovery",
-      "value": "resume:code",
-      "partial": true
+      "output": {
+       "resume": "none",
+       "workdir": "",
+       "integrationWorktree": "",
+       "epicId": "",
+       "roundBase": 0
+      }
+     }
+    },
+    {
+     "state": "superauto/Flags",
+     "edge": "superauto/Flags/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Flags",
+      "output": {
+       "autonomous": true,
+       "planOneShot": false,
+       "skipPlanRoast": false,
+       "skipCodeRoast": false
+      }
+     }
+    },
+    {
+     "state": "superauto/Workspace",
+     "edge": "superauto/Workspace/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Workspace",
+      "output": {
+       "base": "main",
+       "commit": "49df6ce81e1a96c2f54fcdce39495a23db40e6f0",
+       "integrationWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space"
+      }
+     }
+    },
+    {
+     "state": "superauto/WriteRunMD",
+     "edge": "superauto/WriteRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/WriteRunMD",
+      "exit": 0
+     }
+    },
+    {
+     "state": "superauto/CreateRunMD",
+     "edge": "superauto/CreateRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/CreateRunMD",
+      "exit": 0,
+      "stdout": "run-marker: no session id — skipped\n"
+     }
+    },
+    {
+     "state": "superauto/super-design/LeafSizeLimits",
+     "edge": "superauto/super-design/LeafSizeLimits/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/LeafSizeLimits",
+      "path": "Design#1",
+      "output": {
+       "leafMaxCriteria": 12,
+       "leafMaxFiles": 8,
+       "leafMaxInterfaces": 6
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Launch",
+     "edge": "superauto/super-design/Launch/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/Launch",
+      "path": "Design#1",
+      "output": false
+     }
+    },
+    {
+     "state": "superauto/super-design/PrepareBaselineSource",
+     "edge": "superauto/super-design/PrepareBaselineSource/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PrepareBaselineSource",
+      "path": "Design#1",
+      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+     }
+    },
+    {
+     "state": "superauto/super-design/RootBrainstorm",
+     "edge": "superauto/super-design/RootBrainstorm/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/RootBrainstorm",
+      "path": "Design#1",
+      "output": {
+       "spec": {
+        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+       }
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Decompose",
+     "edge": "superauto/super-design/Decompose/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/Decompose",
+      "path": "Design#1",
+      "outputRef": "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@74 (15630 bytes, sha256:df9b8547284628e0)"
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoReview",
+     "edge": "superauto/super-design/PromoReview/edge[2]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/PromoReview",
+      "path": "Design#1",
+      "output": {
+       "status": "complete",
+       "split": false,
+       "promoted": [
+        "hl3-aw2.4",
+        "hl3-aw2.5",
+        "hl3-aw2.19"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ApplyPromo",
+     "edge": "superauto/super-design/ApplyPromo/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ApplyPromo",
+      "path": "Design#1",
+      "output": {
+       "split": false,
+       "promoted": [
+        "h3c-ju3.3",
+        "h3c-ju3.12",
+        "h3c-ju3.13"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoGated",
+     "edge": "superauto/super-design/PromoGated/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PromoGated",
+      "path": "Design#1",
+      "output": {
+       "refused": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/TopSplit",
+     "edge": "superauto/super-design/TopSplit/edge[0]",
+     "step": {
+      "op": "answer",
+      "state": "superauto/super-design/TopSplit",
+      "path": "Design#1",
+      "value": "apply"
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeStart",
+     "edge": "superauto/super-design/ScopeStart/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeStart",
+      "path": "Design#1",
+      "output": {
+       "depth": 3,
+       "epics": 40,
+       "files": 200
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/DescendCursor",
+     "edge": "superauto/super-design/DescendCursor/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/DescendCursor",
+      "path": "Design#1",
+      "output": {
+       "count": 1,
+       "depth": 0,
+       "local": {
+        "ancestorSpecs": null,
+        "goal": "",
+        "integrationWorktree": "",
+        "localDepth": 0,
+        "localEpicId": "",
+        "localSpecPath": "",
+        "options": {
+         "autonomous": false,
+         "planOneShot": false,
+         "skipCodeRoast": false,
+         "skipPlanRoast": false
+        },
+        "rootSpec": {
+         "Hash": "",
+         "Path": ""
+        },
+        "run": {
+         "Hash": "",
+         "Path": ""
+        },
+        "siblingSpecs": null,
+        "treeRootId": ""
+       },
+       "next": "",
+       "status": "done",
+       "tripwire": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeAdmission",
+     "edge": "superauto/super-design/ScopeAdmission/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeAdmission",
+      "path": "Design#1",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+     }
+    },
+    {
+     "state": "superauto/Design",
+     "edge": "superauto/Design/edge[0]",
+     "step": {
+      "op": "child",
+      "state": "superauto/Design",
+      "marker": "DesignReady"
      }
     },
     {
@@ -7767,7 +11703,7 @@
   {
    "target": "superauto/StepBackAgent",
    "recorded": true,
-   "stubs": 3,
+   "stubs": 2,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -7801,14 +11737,265 @@
     },
     {
      "state": "superauto/ResumeDiscovery",
-     "edge": "superauto/ResumeDiscovery/edge[7]",
-     "stub": true,
+     "edge": "superauto/ResumeDiscovery/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/ResumeDiscovery",
-      "value": "resume:code",
-      "partial": true
+      "output": {
+       "resume": "none",
+       "workdir": "",
+       "integrationWorktree": "",
+       "epicId": "",
+       "roundBase": 0
+      }
+     }
+    },
+    {
+     "state": "superauto/Flags",
+     "edge": "superauto/Flags/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Flags",
+      "output": {
+       "autonomous": true,
+       "planOneShot": false,
+       "skipPlanRoast": false,
+       "skipCodeRoast": false
+      }
+     }
+    },
+    {
+     "state": "superauto/Workspace",
+     "edge": "superauto/Workspace/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Workspace",
+      "output": {
+       "base": "main",
+       "commit": "49df6ce81e1a96c2f54fcdce39495a23db40e6f0",
+       "integrationWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space"
+      }
+     }
+    },
+    {
+     "state": "superauto/WriteRunMD",
+     "edge": "superauto/WriteRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/WriteRunMD",
+      "exit": 0
+     }
+    },
+    {
+     "state": "superauto/CreateRunMD",
+     "edge": "superauto/CreateRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/CreateRunMD",
+      "exit": 0,
+      "stdout": "run-marker: no session id — skipped\n"
+     }
+    },
+    {
+     "state": "superauto/super-design/LeafSizeLimits",
+     "edge": "superauto/super-design/LeafSizeLimits/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/LeafSizeLimits",
+      "path": "Design#1",
+      "output": {
+       "leafMaxCriteria": 12,
+       "leafMaxFiles": 8,
+       "leafMaxInterfaces": 6
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Launch",
+     "edge": "superauto/super-design/Launch/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/Launch",
+      "path": "Design#1",
+      "output": false
+     }
+    },
+    {
+     "state": "superauto/super-design/PrepareBaselineSource",
+     "edge": "superauto/super-design/PrepareBaselineSource/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PrepareBaselineSource",
+      "path": "Design#1",
+      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+     }
+    },
+    {
+     "state": "superauto/super-design/RootBrainstorm",
+     "edge": "superauto/super-design/RootBrainstorm/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/RootBrainstorm",
+      "path": "Design#1",
+      "output": {
+       "spec": {
+        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+       }
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Decompose",
+     "edge": "superauto/super-design/Decompose/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/Decompose",
+      "path": "Design#1",
+      "outputRef": "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@74 (15630 bytes, sha256:df9b8547284628e0)"
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoReview",
+     "edge": "superauto/super-design/PromoReview/edge[2]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/PromoReview",
+      "path": "Design#1",
+      "output": {
+       "status": "complete",
+       "split": false,
+       "promoted": [
+        "hl3-aw2.4",
+        "hl3-aw2.5",
+        "hl3-aw2.19"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ApplyPromo",
+     "edge": "superauto/super-design/ApplyPromo/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ApplyPromo",
+      "path": "Design#1",
+      "output": {
+       "split": false,
+       "promoted": [
+        "h3c-ju3.3",
+        "h3c-ju3.12",
+        "h3c-ju3.13"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoGated",
+     "edge": "superauto/super-design/PromoGated/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PromoGated",
+      "path": "Design#1",
+      "output": {
+       "refused": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/TopSplit",
+     "edge": "superauto/super-design/TopSplit/edge[0]",
+     "step": {
+      "op": "answer",
+      "state": "superauto/super-design/TopSplit",
+      "path": "Design#1",
+      "value": "apply"
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeStart",
+     "edge": "superauto/super-design/ScopeStart/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeStart",
+      "path": "Design#1",
+      "output": {
+       "depth": 3,
+       "epics": 40,
+       "files": 200
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/DescendCursor",
+     "edge": "superauto/super-design/DescendCursor/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/DescendCursor",
+      "path": "Design#1",
+      "output": {
+       "count": 1,
+       "depth": 0,
+       "local": {
+        "ancestorSpecs": null,
+        "goal": "",
+        "integrationWorktree": "",
+        "localDepth": 0,
+        "localEpicId": "",
+        "localSpecPath": "",
+        "options": {
+         "autonomous": false,
+         "planOneShot": false,
+         "skipCodeRoast": false,
+         "skipPlanRoast": false
+        },
+        "rootSpec": {
+         "Hash": "",
+         "Path": ""
+        },
+        "run": {
+         "Hash": "",
+         "Path": ""
+        },
+        "siblingSpecs": null,
+        "treeRootId": ""
+       },
+       "next": "",
+       "status": "done",
+       "tripwire": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeAdmission",
+     "edge": "superauto/super-design/ScopeAdmission/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeAdmission",
+      "path": "Design#1",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+     }
+    },
+    {
+     "state": "superauto/Design",
+     "edge": "superauto/Design/edge[0]",
+     "step": {
+      "op": "child",
+      "state": "superauto/Design",
+      "marker": "DesignReady"
      }
     },
     {
@@ -8132,7 +12319,7 @@
   {
    "target": "superauto/super-code/FinalRev",
    "recorded": true,
-   "stubs": 5,
+   "stubs": 4,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -8166,14 +12353,265 @@
     },
     {
      "state": "superauto/ResumeDiscovery",
-     "edge": "superauto/ResumeDiscovery/edge[7]",
-     "stub": true,
+     "edge": "superauto/ResumeDiscovery/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/ResumeDiscovery",
-      "value": "resume:code",
-      "partial": true
+      "output": {
+       "resume": "none",
+       "workdir": "",
+       "integrationWorktree": "",
+       "epicId": "",
+       "roundBase": 0
+      }
+     }
+    },
+    {
+     "state": "superauto/Flags",
+     "edge": "superauto/Flags/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Flags",
+      "output": {
+       "autonomous": true,
+       "planOneShot": false,
+       "skipPlanRoast": false,
+       "skipCodeRoast": false
+      }
+     }
+    },
+    {
+     "state": "superauto/Workspace",
+     "edge": "superauto/Workspace/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Workspace",
+      "output": {
+       "base": "main",
+       "commit": "49df6ce81e1a96c2f54fcdce39495a23db40e6f0",
+       "integrationWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space"
+      }
+     }
+    },
+    {
+     "state": "superauto/WriteRunMD",
+     "edge": "superauto/WriteRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/WriteRunMD",
+      "exit": 0
+     }
+    },
+    {
+     "state": "superauto/CreateRunMD",
+     "edge": "superauto/CreateRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/CreateRunMD",
+      "exit": 0,
+      "stdout": "run-marker: no session id — skipped\n"
+     }
+    },
+    {
+     "state": "superauto/super-design/LeafSizeLimits",
+     "edge": "superauto/super-design/LeafSizeLimits/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/LeafSizeLimits",
+      "path": "Design#1",
+      "output": {
+       "leafMaxCriteria": 12,
+       "leafMaxFiles": 8,
+       "leafMaxInterfaces": 6
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Launch",
+     "edge": "superauto/super-design/Launch/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/Launch",
+      "path": "Design#1",
+      "output": false
+     }
+    },
+    {
+     "state": "superauto/super-design/PrepareBaselineSource",
+     "edge": "superauto/super-design/PrepareBaselineSource/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PrepareBaselineSource",
+      "path": "Design#1",
+      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+     }
+    },
+    {
+     "state": "superauto/super-design/RootBrainstorm",
+     "edge": "superauto/super-design/RootBrainstorm/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/RootBrainstorm",
+      "path": "Design#1",
+      "output": {
+       "spec": {
+        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+       }
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Decompose",
+     "edge": "superauto/super-design/Decompose/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/Decompose",
+      "path": "Design#1",
+      "outputRef": "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@74 (15630 bytes, sha256:df9b8547284628e0)"
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoReview",
+     "edge": "superauto/super-design/PromoReview/edge[2]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/PromoReview",
+      "path": "Design#1",
+      "output": {
+       "status": "complete",
+       "split": false,
+       "promoted": [
+        "hl3-aw2.4",
+        "hl3-aw2.5",
+        "hl3-aw2.19"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ApplyPromo",
+     "edge": "superauto/super-design/ApplyPromo/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ApplyPromo",
+      "path": "Design#1",
+      "output": {
+       "split": false,
+       "promoted": [
+        "h3c-ju3.3",
+        "h3c-ju3.12",
+        "h3c-ju3.13"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoGated",
+     "edge": "superauto/super-design/PromoGated/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PromoGated",
+      "path": "Design#1",
+      "output": {
+       "refused": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/TopSplit",
+     "edge": "superauto/super-design/TopSplit/edge[0]",
+     "step": {
+      "op": "answer",
+      "state": "superauto/super-design/TopSplit",
+      "path": "Design#1",
+      "value": "apply"
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeStart",
+     "edge": "superauto/super-design/ScopeStart/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeStart",
+      "path": "Design#1",
+      "output": {
+       "depth": 3,
+       "epics": 40,
+       "files": 200
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/DescendCursor",
+     "edge": "superauto/super-design/DescendCursor/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/DescendCursor",
+      "path": "Design#1",
+      "output": {
+       "count": 1,
+       "depth": 0,
+       "local": {
+        "ancestorSpecs": null,
+        "goal": "",
+        "integrationWorktree": "",
+        "localDepth": 0,
+        "localEpicId": "",
+        "localSpecPath": "",
+        "options": {
+         "autonomous": false,
+         "planOneShot": false,
+         "skipCodeRoast": false,
+         "skipPlanRoast": false
+        },
+        "rootSpec": {
+         "Hash": "",
+         "Path": ""
+        },
+        "run": {
+         "Hash": "",
+         "Path": ""
+        },
+        "siblingSpecs": null,
+        "treeRootId": ""
+       },
+       "next": "",
+       "status": "done",
+       "tripwire": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeAdmission",
+     "edge": "superauto/super-design/ScopeAdmission/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeAdmission",
+      "path": "Design#1",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+     }
+    },
+    {
+     "state": "superauto/Design",
+     "edge": "superauto/Design/edge[0]",
+     "step": {
+      "op": "child",
+      "state": "superauto/Design",
+      "marker": "DesignReady"
      }
     },
     {

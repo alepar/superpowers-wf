@@ -34,6 +34,17 @@ type Options struct {
 	SkipCodeRoast     bool `json:"skipCodeRoast"` // skip S4 roast-code and the fix loop
 }
 
+// scopeGraderInput binds [SCOPE_GRADER] for the prompts whose caller-scoped
+// proposal section applies only under scope grading. Scope mode is fixed when
+// the definition is built, not carried in the run input, so the prompt learns
+// it from this binding.
+func scopeGraderInput(enabled bool) wf.Input {
+	if enabled {
+		return wf.Bound("SCOPE_GRADER", "on")
+	}
+	return wf.Bound("SCOPE_GRADER", "off")
+}
+
 // scopeRequestFor enables caller-scoped grading without adding fields to
 // the child inputs already pinned by historical run journals.
 func scopeRequestFor(d *wf.Def, mode []bool) (bool, func(wf.Ctx) string) {
