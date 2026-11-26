@@ -1504,9 +1504,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bo
 	candidateFailed := frozen.To(unfiled, "frozen amendment could not be projected").Ends(wf.Stalled, endsStalled)
 	frozen.Retry(wf.Attempts(1, candidateFailed).OnClass(wf.Unavailable, candidateFailed).OnClass(wf.Blocked, candidateFailed))
 	scopeInput := func(c wf.Ctx) scopeGateInput {
-		records, _ := wf.ResolvePath(c, inRecords(""))
-		return scopeGateInput{Records: records,
-			Request: frozenAmendScopeRequest(scopeRequest(c), wf.InputOf[RedesignInput](c), wf.ComputedOf(c, frozen), wf.OutputOf(c, started))}
+		return scopeGateInput{Request: frozenAmendScopeRequest(scopeRequest(c), wf.InputOf[RedesignInput](c), wf.ComputedOf(c, frozen), wf.OutputOf(c, started))}
 	}
 	grade := wf.NewSub[AmendScopeGrade](d, scopeGradeGate(scopeEnabled), scopeInput)
 	var restored *wf.Compute[AmendScopeRestored, string]
@@ -1848,8 +1846,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bo
 		return request
 	}
 	fileScope := wf.NewSub[AmendScopeFiling](d, scopeGradeGate(scopeEnabled), func(c wf.Ctx) scopeGateInput {
-		records, _ := wf.ResolvePath(c, inRecords(""))
-		return scopeGateInput{Records: records, Request: fileScopeReq(c, wf.ComputedOf(c, filed).Plan)}
+		return scopeGateInput{Request: fileScopeReq(c, wf.ComputedOf(c, filed).Plan)}
 	})
 	fileScopeStop := fileScope.To(unfiled, "changed amendment work failed scope grading").Ends(wf.Stalled, endsStalled)
 	fileScope.Exits(wf.OnExit[ScopeGradeProceed](fileScope.To(filed, "changed work approved: recheck current filing")),
@@ -1974,8 +1971,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bo
 		return frozenAmendWiringRequest(scopeRequest(c), in, wf.ComputedOf(c, frozen), wf.ComputedOf(c, committed), w)
 	}
 	wireScope := wf.NewSub[AmendScopeWiring](d, scopeGradeGate(scopeEnabled), func(c wf.Ctx) scopeGateInput {
-		records, _ := wf.ResolvePath(c, inRecords(""))
-		return scopeGateInput{Records: records, Request: wireScopeReq(c, wf.ComputedOf(c, wire))}
+		return scopeGateInput{Request: wireScopeReq(c, wf.ComputedOf(c, wire))}
 	})
 	wireScopeStop := wireScope.To(unfiled, "amendment wiring failed scope grading").Ends(wf.Stalled, endsStalled)
 	wireScope.Exits(wf.OnExit[ScopeGradeProceed](wireScope.To(wire, "wiring approved: recheck endpoints")),

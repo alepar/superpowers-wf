@@ -160,11 +160,11 @@ func TestScopeGradeWorkspaceIsEmptyAndOutsideRecords(t *testing.T) {
 	}
 	run := func(id string) string {
 		t.Helper()
-		input, err := json.Marshal(map[string]string{"records": records, "key": id})
+		input, err := json.Marshal(scopeGradeAllocation{Key: id})
 		if err != nil {
 			t.Fatal(err)
 		}
-		cmd := exec.Command("bash", "-c", scopeGradeWorkspaceScript, "scope-grade-workspace")
+		cmd := exec.Command("bash", "-c", scopeGradeWorkspaceScript, "scope-grade-workspace", records+"/")
 		cmd.Stdin = strings.NewReader(string(input))
 		raw, err := cmd.Output()
 		if err != nil {
@@ -192,7 +192,6 @@ func TestScopeGradeInstructionContainsOnlyTheSealedPacket(t *testing.T) {
 		t.Fatalf("pack scope candidate: %v", err)
 	}
 	state := t.TempDir()
-	records := filepath.Join(state, "records-PRIVATE-CANARY")
 	type OuterWorkspace struct{}
 	type Probe struct{}
 	type Done struct{}
@@ -205,7 +204,7 @@ func TestScopeGradeInstructionContainsOnlyTheSealedPacket(t *testing.T) {
 		}{state}, nil
 	})
 	unit := wf.NewSub[Probe](def, scopeGradeReviewUnit(), func(wf.Ctx) scopeGradeUnitInput {
-		return scopeGradeUnitInput{Packet: packets[0], Records: records}
+		return scopeGradeUnitInput{Packet: packets[0]}
 	})
 	workspace.ThenTo(unit, "outer workspace bound")
 	tail := wf.NewTerminal[Done](def, wf.Success)
@@ -225,9 +224,13 @@ func TestScopeGradeInstructionContainsOnlyTheSealedPacket(t *testing.T) {
 		t.Fatalf("got %d scope instructions, route %v", len(calls), trace.Route())
 	}
 	call := calls[0]
-	if want := filepath.Join(state, "scope-grader-units", packets[0].PacketID); call.Workspace != want {
-		t.Errorf("grader workspace = %q, want %q", call.Workspace, want)
+	// The grader works in <run dir>/scope-grader-units/<packet>, a typed run
+	// path a fork relocates, beside the run's records and never inside them.
+	units := filepath.Dir(call.Workspace)
+	if !filepath.IsAbs(call.Workspace) || filepath.Base(call.Workspace) != packets[0].PacketID || filepath.Base(units) != "scope-grader-units" {
+		t.Errorf("grader workspace = %q, want <run dir>/scope-grader-units/%s", call.Workspace, packets[0].PacketID)
 	}
+	records := filepath.Join(filepath.Dir(units), "records")
 	wantPacket, err := json.Marshal(packets[0])
 	if err != nil {
 		t.Fatal(err)
@@ -235,7 +238,7 @@ func TestScopeGradeInstructionContainsOnlyTheSealedPacket(t *testing.T) {
 	if len(call.Inputs) != 1 || call.Inputs["SCOPE_PACKET"] != string(wantPacket) {
 		t.Errorf("grader did not issue only the sealed packet")
 	}
-	if strings.Contains(call.Prompt, "PRIVATE-CANARY") {
+	if strings.Contains(call.Prompt, records) {
 		t.Error("grader input exposed the run records path")
 	}
 	mustContain(t, "scope grader packet", call.Prompt, "<scope_packet>", "Work in "+call.Workspace, `"personRequest":"Keep the story.\nThe Kettle\ncan serve as fuel.  "`, packets[0].PacketID)
@@ -295,7 +298,7 @@ func testScopeGradeRedirectWrite(t *testing.T, writeExit int, terminal string, m
 	type Stopped struct{}
 	d := wf.New("scope-grade-gate-test")
 	grade := wf.NewSub[GateProbe](d, scopeGradeGate(true), func(wf.Ctx) scopeGateInput {
-		return scopeGateInput{Request: request, Records: records}
+		return scopeGateInput{Request: request}
 	})
 	redirected := wf.NewTerminal[Redirected](d, wf.Success)
 	stopped := wf.NewTerminal[Stopped](d, wf.Stopped)
@@ -342,6 +345,17 @@ func testScopeGradeRedirectWrite(t *testing.T, writeExit int, terminal string, m
 	if trace.Terminal() != terminal {
 		t.Fatalf("terminal %q, want %q. Route %v", trace.Terminal(), terminal, trace.Route())
 	}
+	// The records root is bound where it is used, never copied into a
+	// child's input, a computed value or a chosen plan: a fork cut later
+	// would carry the copy and name its source's records (sw-3b1q, sw-3nim).
+	for _, r := range trace.Journal() {
+		switch r.Kind {
+		case wf.JournalChildSpawned, wf.JournalAccepted, wf.JournalChildSettled:
+			if strings.Contains(string(r.Data), records) {
+				t.Errorf("journal %d %s copies the records root: %s", r.Seq, r.Kind, r.Data)
+			}
+		}
+	}
 	if writeExit != 0 {
 		return
 	}
@@ -385,7 +399,7 @@ func TestScopeGradeBindsReleaseToAcceptedBaseline(t *testing.T) {
 			type Held struct{}
 			d := wf.New("scope-grade-baseline-change-test")
 			grade := wf.NewSub[GateProbe](d, scopeGradeGate(true), func(wf.Ctx) scopeGateInput {
-				return scopeGateInput{Request: request, Records: records}
+				return scopeGateInput{Request: request}
 			})
 			released := wf.NewTerminal[Released](d, wf.Success)
 			held := wf.NewTerminal[Held](d, wf.Stopped)

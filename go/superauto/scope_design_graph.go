@@ -809,8 +809,7 @@ func buildScopeGraphWriter[S any](d *wf.Def, name, epic string, scope designGrap
 		return designGraphCapture{Root: tree.Root, Before: before, Plan: p, Input: i}, nil
 	}).Observes(append([]wf.Reader{obs, head}, scope.Reads...)...)
 	grade := wf.NewSub[ScopeGraphGrade[S]](d, scopeGradeGate(scope.VerifyBaseline), func(c wf.Ctx) scopeGateInput {
-		records, _ := wf.ResolvePath(c, inRecords(""))
-		return scopeGateInput{Request: wf.ComputedOf(c, prepare).Input, Records: records}
+		return scopeGateInput{Request: wf.ComputedOf(c, prepare).Input}
 	})
 	accepted, current := scopeGradeBaselineObservation(), topScopeSpecRead()
 	apply := wf.NewCompute[ScopeGraphApply[S]](d, func(c wf.Ctx) (bool, error) {

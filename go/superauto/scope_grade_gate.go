@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -42,9 +41,8 @@ case ${#files[@]} in
 esac`
 
 const scopeGradeWorkspaceScript = `set -euo pipefail
-input=$(cat)
-records=$(jq -er '.records' <<< "$input")
-key=$(jq -er '.key' <<< "$input")
+records="${1%/}"
+key=$(jq -er '.key')
 [[ "$records" = /* && -d "$records" && "$key" =~ ^[0-9a-f]{64}$ ]]
 root="$(dirname -- "$records")/scope-grader-units"
 umask 077
@@ -58,9 +56,13 @@ contents=("$target/"*)
 [[ ${#contents[@]} -eq 0 ]]
 printf '%s' "$target"`
 
+// scopeGateInput carries no records root: the gate binds the engine's
+// {records} where it uses one, so a fork binds its own. A copied absolute
+// root would name the run that recorded it. Records is never set; it stays
+// so a run that recorded it adopts this definition.
 type scopeGateInput struct {
 	Request ScopeGradeInput `json:"request"`
-	Records string          `json:"records"`
+	Records string          `json:"records,omitempty"`
 }
 
 type scopeGateOutput struct {
@@ -238,15 +240,15 @@ type (
 
 type scopeGateCandidate struct {
 	Packets          []scopeGradeUnitInput `json:"packets"`
-	ScopeRecords     string                `json:"scopeRecords" pattern:"^/[^\\x00\\r\\n]*$"`
 	ScopeCandidate   string                `json:"scopeCandidate" pattern:"^[0-9a-f]{64}$"`
 	Problem          string                `json:"problem,omitempty"`
 	BaselineIdentity string                `json:"baselineIdentity,omitempty"`
 }
 
+// scopeGradeUnitInput.Records is never set, as scopeGateInput.Records.
 type scopeGradeUnitInput struct {
 	Packet  ScopeGradePacket `json:"packet"`
-	Records string           `json:"records"`
+	Records string           `json:"records,omitempty"`
 }
 
 type scopeGradeUnitOut struct {
@@ -254,8 +256,7 @@ type scopeGradeUnitOut struct {
 }
 
 type scopeGradeAllocation struct {
-	Records string `json:"records"`
-	Key     string `json:"key"`
+	Key string `json:"key"`
 }
 
 type scopeGradeUnitContextOut struct {
@@ -264,8 +265,8 @@ type scopeGradeUnitContextOut struct {
 }
 
 type scopeGradeBoundPacket struct {
-	Workdir string `json:"workdir"`
-	Packet  string `json:"isolatedScopePacket"`
+	Workdir wf.RunPath `json:"workdir"`
+	Packet  string     `json:"isolatedScopePacket"`
 }
 
 // This is a cooperative read boundary. The issued workspace binds workflow
@@ -275,17 +276,17 @@ func scopeGradeReviewUnit() wf.Child[scopeGradeUnitInput, scopeGradeUnitOut] {
 	d := wf.New("scope-grade-unit").Version(1)
 	pre := wf.NewCompute[scopeGradeUnitContext](d, func(c wf.Ctx) (scopeGradeUnitContextOut, error) {
 		in := wf.InputOf[scopeGradeUnitInput](c)
-		raw, err := json.Marshal(scopeGradeAllocation{Records: in.Records, Key: in.Packet.PacketID})
+		raw, err := json.Marshal(scopeGradeAllocation{Key: in.Packet.PacketID})
 		return scopeGradeUnitContextOut{Input: string(raw), Key: in.Packet.PacketID}, err
 	})
 	allocate := shell.Command[scopeGradeUnitAllocate](d, shell.Run("bash", "-c", scopeGradeWorkspaceScript,
-		"scope-grade-workspace").WithStdin("{scopeGradeAllocation}").InTemplate(wf.Template("{workdir}"))).
+		"scope-grade-workspace", inRecords("")).WithStdin("{scopeGradeAllocation}").InTemplate(wf.Template("{workdir}"))).
 		Key("scope-grade-workspace", "{scopeGradeAllocationKey}").Idempotent()
 	bind := wf.NewCompute[scopeGradeUnitPacket](d, func(c wf.Ctx) (scopeGradeBoundPacket, error) {
 		in := wf.InputOf[scopeGradeUnitInput](c)
 		raw, err := json.Marshal(in.Packet)
 		return scopeGradeBoundPacket{
-			Workdir: filepath.Join(filepath.Dir(filepath.Clean(in.Records)), "scope-grader-units", in.Packet.PacketID),
+			Workdir: wf.RunPath("scope-grader-units/" + in.Packet.PacketID),
 			Packet:  string(raw),
 		}, err
 	})
@@ -312,9 +313,9 @@ func scopeGradeReviewUnit() wf.Child[scopeGradeUnitInput, scopeGradeUnitOut] {
 			}
 			return checkScopeGrade(packet, output)
 		}).Accepts(json.RawMessage(`{"packetId":"example","route":"stop","rows":[],"gaps":["No direct check recorded."]}`),
-			wf.ExampleComputedOf(bind, scopeGradeBoundPacket{Packet: `{"packetId":"example"}`})).
+			wf.ExampleComputedOf(bind, scopeGradeBoundPacket{Workdir: "scope-grader-units/example", Packet: `{"packetId":"example"}`})).
 			Refuses(json.RawMessage(`{"packetId":"stale","route":"stop","rows":[],"gaps":["No direct check recorded."]}`),
-				"scope grader result has stale packet ID", wf.ExampleComputedOf(bind, scopeGradeBoundPacket{Packet: `{"packetId":"example"}`})))
+				"scope grader result has stale packet ID", wf.ExampleComputedOf(bind, scopeGradeBoundPacket{Workdir: "scope-grader-units/example", Packet: `{"packetId":"example"}`})))
 	reviewer.ThenTo(done, "scope grade recorded")
 	wf.Yield(done, func(c wf.Ctx) scopeGradeUnitOut {
 		result, _ := decodeScopeGradeResult(wf.OutputOf(c, reviewer))
@@ -341,19 +342,19 @@ func scopeGradeGate(requireBaseline bool) wf.Child[scopeGateInput, scopeGateOutp
 		if err != nil {
 			return scopeGateCandidate{Problem: err.Error()}, nil
 		}
-		if len(packets) == 0 || !filepath.IsAbs(in.Records) {
-			return scopeGateCandidate{Problem: "scope candidate or absolute run records unavailable"}, nil
+		if len(packets) == 0 {
+			return scopeGateCandidate{Problem: "scope candidate unavailable"}, nil
 		}
-		out := scopeGateCandidate{ScopeRecords: in.Records, ScopeCandidate: packets[0].CandidateID, BaselineIdentity: identity}
+		out := scopeGateCandidate{ScopeCandidate: packets[0].CandidateID, BaselineIdentity: identity}
 		for _, packet := range packets {
-			out.Packets = append(out.Packets, scopeGradeUnitInput{Packet: packet, Records: in.Records})
+			out.Packets = append(out.Packets, scopeGradeUnitInput{Packet: packet})
 		}
 		return out, nil
 	})
 	if requireBaseline {
 		pre.Observes(accepted, current)
 	}
-	read := shell.Observe(shell.Run("bash", "-c", scopeGradeReadScript, "scope-grade-read", "{scopeRecords}", "{scopeCandidate}").
+	read := shell.Observe(shell.Run("bash", "-c", scopeGradeReadScript, "scope-grade-read", inRecords(""), "{scopeCandidate}").
 		InTemplate(wf.Template("{workdir}")))
 	history := wf.NewCompute[scopeGradeHistory](d, func(c wf.Ctx) (scopeGateRecord, error) {
 		r, err := wf.Observed(c, read)
@@ -490,7 +491,7 @@ func scopeGradeGate(requireBaseline bool) wf.Child[scopeGateInput, scopeGateOutp
 		if o.Incomplete {
 			route = "incomplete"
 		}
-		file := filepath.Join(candidate.ScopeRecords, "scope-grade", candidate.ScopeCandidate+"."+route+".json")
+		file := inRecords("scope-grade/" + candidate.ScopeCandidate + "." + route + ".json")
 		effect := write(file, wf.KeyOf("scope-grade-receipt", candidate.ScopeCandidate, route), o)
 		switch o.Receipt.Route {
 		case "proceed":

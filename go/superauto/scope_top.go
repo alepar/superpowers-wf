@@ -36,8 +36,7 @@ type topScopeDecision struct {
 func topScopeGate[G, A any](d *wf.Def, child wf.Child[scopeGateInput, scopeGateOutput], capture func(wf.Ctx) ScopeGradeInput, readers ...wf.Reader) (*wf.Sub[G, scopeGateInput, scopeGateOutput], *wf.Compute[A, topScopeDecision]) {
 	d.Param("records")
 	gate := wf.NewSub[G](d, child, func(c wf.Ctx) scopeGateInput {
-		records, _ := wf.ResolvePath(c, inRecords(""))
-		return scopeGateInput{Request: capture(c), Records: records}
+		return scopeGateInput{Request: capture(c)}
 	}).Observes(readers...)
 	accepted, current := scopeGradeBaselineObservation(), topScopeSpecRead()
 	apply := wf.NewCompute[A](d, func(c wf.Ctx) (topScopeDecision, error) {

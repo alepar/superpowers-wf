@@ -2873,8 +2873,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 		return designFixGradeCapture{Request: req}, err
 	}).Observes(fixHead, scopeSpec)
 	fixGrade := wf.NewSub[DesignFixScopeGrade](d, scopeGradeGate(scopeEnabled), func(c wf.Ctx) scopeGateInput {
-		records, _ := wf.ResolvePath(c, inRecords(""))
-		return scopeGateInput{Request: wf.ComputedOf(c, fixPrepare).Request, Records: records}
+		return scopeGateInput{Request: wf.ComputedOf(c, fixPrepare).Request}
 	})
 	fixPrepare.ThenTo(fixGrade, "scope-grade the effective design fix plan")
 	fixPrepare.Retry(wf.Attempts(1, fixPrepare.To(tStopped, "effective local plan unavailable for scope grading")))
