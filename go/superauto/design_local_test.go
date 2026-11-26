@@ -107,7 +107,17 @@ func TestDesignLocalFailuresRetainMarker(t *testing.T) {
 				// The level does not stop on it: the promotion is left out,
 				// recorded as a gap in the level's ledger, and the level
 				// completes on the tree it has.
-				wftest.Exit(w, 1, "bd", "update", "grandchild", "-t", "epic")
+				// A failed apply, not a scripted exit: the engine checks a
+				// keyed effect that failed before it re-applies it, and the
+				// fake world answers done for a command it ran with a
+				// scripted non-zero exit, where the shell adapter answers
+				// not done and the command runs again.
+				wftest.FailApplyIf(w, func(e wf.ExternalEffect) string {
+					if a := argvOf(e); len(a) >= 4 && slices.Equal(a[:4], []string{"bd", "update", "grandchild", "-t"}) {
+						return "exit 1: "
+					}
+					return ""
+				})
 				repaired := wftest.SubmitAt("LocalPromoteTrackerRepair", gateRepairOut{Summary: "nothing to change"})
 				steps = append(steps, repaired, repaired)
 			}

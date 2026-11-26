@@ -1,5 +1,5 @@
-github.com/alepar/super-workflow/docs/proposals/go-api v0.3.0 h1:q0su8QXtVw6V8VOI6Q2RiBKGgXggK6htV46bfTcvPaw=
-github.com/alepar/super-workflow/docs/proposals/go-api v0.3.0/go.mod h1:4E+CNLz6C7bDvlExOCBa5afuZ1cgWM+ANPYBZbms0Kk=
+github.com/alepar/super-workflow/docs/proposals/go-api v0.4.0 h1:A4cHEB0x1B1Cj/2OHjdlo0BD6c/d2j9ZPVtUXfZjiLc=
+github.com/alepar/super-workflow/docs/proposals/go-api v0.4.0/go.mod h1:4E+CNLz6C7bDvlExOCBa5afuZ1cgWM+ANPYBZbms0Kk=
 github.com/pelletier/go-toml/v2 v2.3.1 h1:MYEvvGnQjeNkRF1qUuGolNtNExTDwct51yp7olPtrEc=
 github.com/pelletier/go-toml/v2 v2.3.1/go.mod h1:2gIqNv+qfxSVS7cM2xJQKtLSTLUE9V8t9Stt+h56mCY=
 go.yaml.in/yaml/v3 v3.0.4 h1:tfq32ie2Jv2UxXFdLJdh3jXuOzWiL1fo0bu/FbuKpbc=
