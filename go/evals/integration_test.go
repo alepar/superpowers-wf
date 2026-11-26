@@ -179,7 +179,12 @@ func TestRunBudgetHasACallerOrIsDocumentedEngineOnly(t *testing.T) {
 	if len(callers) > 0 {
 		return
 	}
-	b, err := os.ReadFile(filepath.Join("..", ".engine", "wf", "engine.go"))
+	// The engine source the build resolves: the pinned module, or a go.work checkout.
+	dir, err := exec.Command("go", "list", "-m", "-f", "{{.Dir}}", "github.com/alepar/super-workflow/docs/proposals/go-api").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(filepath.Join(strings.TrimSpace(string(dir)), "wf", "engine.go"))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -63,7 +63,7 @@ superpowers-wf never opens PRs or pushes to alepar/superpowers or obra/superpowe
 
 ## Go module
 
-The module is `github.com/alepar/superpowers-wf/go`, rooted at `go/`. It imports the engine `github.com/alepar/super-workflow/docs/proposals/go-api` through `replace … => ./.engine`. `bash go/scripts/link-engine` creates the git-ignored `go/.engine` symlink from `$SUPER_WORKFLOW_ENGINE`, else the repo-local `git config superpowers-wf.engineDir` (shared by every worktree), else `<main checkout>/../super-workflow/docs/proposals/go-api`. `bash go/scripts/test` is Go green: link-engine, build, vet, `gofmt -l` empty, `go test -count=1`.
+The module is `github.com/alepar/superpowers-wf/go`, rooted at `go/`. It requires the engine `github.com/alepar/super-workflow/docs/proposals/go-api` at a released version pinned in `go/go.mod`; engine changes arrive by bumping the pin. Co-develop the engine through an uncommitted, git-ignored `go.work` (see `go/README.md`), never a committed `replace`. `bash go/scripts/test` is Go green: build, vet, `gofmt -l` empty, `go test -count=1`, against whichever engine `go` resolves (its first line names it).
 
 ## Testing
 

@@ -134,7 +134,10 @@ func TestRuntimeEffectSourceBindings(t *testing.T) {
 	type sourcePackage struct {
 		Dir, ImportPath, Export string
 		GoFiles                 []string
-		Module                  *struct{ Main bool }
+		Module                  *struct {
+			Path string
+			Main bool
+		}
 	}
 	exports := map[string]string{}
 	var packages []sourcePackage
@@ -145,7 +148,8 @@ func TestRuntimeEffectSourceBindings(t *testing.T) {
 			t.Fatal(err)
 		}
 		exports[pkg.ImportPath] = pkg.Export
-		if pkg.Module != nil && pkg.Module.Main {
+		// Main alone also matches an engine checkout a go.work puts in the workspace.
+		if pkg.Module != nil && pkg.Module.Main && pkg.Module.Path == "github.com/alepar/superpowers-wf/go" {
 			packages = append(packages, pkg)
 		}
 	}

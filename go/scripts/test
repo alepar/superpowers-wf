@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Go green: link-engine, build, vet, gofmt -l empty, go test.
+# Go green: build, vet, gofmt -l empty, go test, against the engine go.mod pins
+# (or a local go.work checkout; see go/README.md).
 # Default: the packages the diff against main affects, -short (long scenarios
 # skipped). FULL=1 (what scripts/test-suite sets) runs every package, long scenarios
 # included, with -count=1. See the comments below for what stays uncached and why.
@@ -8,10 +9,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-bash scripts/link-engine
+# The engine line: the pinned module version, or the go.work checkout it resolves to.
+echo "engine: $(go list -m -f '{{.Path}} {{if .Version}}{{.Version}}{{else}}(workspace){{end}} {{.Dir}}' github.com/alepar/super-workflow/docs/proposals/go-api)"
 # The engine fingerprint is captured before anything builds or tests; a green run publishes it only if unchanged.
 engine_before=$(bash scripts/affected-packages --stamp)
-bash scripts/test-link-engine.sh
 go build ./...
 go vet ./...
 unformatted=$(gofmt -l .)

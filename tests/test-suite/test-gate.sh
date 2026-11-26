@@ -93,7 +93,7 @@ for choice in unset 0 1; do
   else fail "mutation selection $choice (want $want, got $got)"; fi
 done
 
-# The real wrapper resolves a linked engine and forwards quoted paths. Replace
+# The real wrapper links the engine checkout and forwards quoted paths. Replace
 # only the expensive campaign boundary; the fixture records the calls it receives.
 if [ ! -f "$REPO_ROOT/scripts/checker-mutation" ]; then
   fail "mutation campaign wrapper exists"
@@ -104,11 +104,7 @@ else
   calls="$T/mutation-calls.jsonl"
   mkdir -p "$fork/scripts" "$fork/go/scripts" "$engine" "$driver"
   cp "$REPO_ROOT/scripts/checker-mutation" "$fork/scripts/checker-mutation"
-  cat >"$fork/go/scripts/link-engine" <<'LINK'
-#!/usr/bin/env bash
-set -eu
-ln -sfn "$SUPER_WORKFLOW_ENGINE" "$(dirname "$0")/../.engine"
-LINK
+  echo 'module engine' >"$engine/go.mod"
   cat >"$driver/campaign.py" <<'DRIVER'
 import json, os, sys
 from pathlib import Path
@@ -142,9 +138,19 @@ out = Path(args['--out'])
 assert out.parent == Path(sys.argv[2]) / 'evidence'
 assert calls[1]['args'] == {'--input': str(out), '--out': str(out / 'report')}
 assert (out / 'report/report.md').is_file()
+assert not (Path(sys.argv[2]) / 'go/go.work').exists()
 CHECK
   then pass "mutation wrapper uses linked engine, fork-only selection and durable report";
   else fail "mutation wrapper uses linked engine, fork-only selection and durable report"; cat "$T/mutation-output"; fi
+
+  : >"$calls"
+  echo 'go 1.26' >"$fork/go/go.work"
+  env SUPER_WORKFLOW_ENGINE="$engine" MUTATION_CALLS="$calls" bash "$fork/scripts/checker-mutation" >"$T/mutation-output" 2>&1
+  rc=$?
+  if [ "$rc" = 2 ] && [ ! -s "$calls" ] && [ "$(cat "$fork/go/go.work")" = 'go 1.26' ]; then
+    pass "mutation wrapper never replaces a developer's go.work"
+  else fail "mutation wrapper never replaces a developer's go.work"; fi
+  rm -f "$fork/go/go.work"
 
   for stage in campaign summarize; do
     : >"$calls"

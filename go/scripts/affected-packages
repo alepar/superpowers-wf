@@ -7,13 +7,22 @@
 # empty diff. Exits non-zero when git cannot produce the diff.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-# The linked engine checkout is an input the fork diff does not show. Its fingerprint is
+# The engine the build resolves is an input the fork diff does not always show. The pinned
+# module (go.mod) is stamped by its path@version. A go.work engine checkout is stamped by
 # HEAD, the uncommitted diff, and every non-ignored untracked file with its content. A green
 # gate run publishes the fingerprint it captured BEFORE building and testing (--publish), and
 # only if the engine still has it; a differing, missing or unobtainable stamp means ALL.
+# ENGINE_DIR names a checkout directly (the selftest's throwaway engine).
 engine_stamp() {
-  local eng
-  eng=$(cd "${ENGINE_DIR:-.engine}" 2>/dev/null && pwd -P) || { echo unknown-engine; return; }
+  local eng mod=github.com/alepar/super-workflow/docs/proposals/go-api
+  if [ -z "${ENGINE_DIR:-}" ]; then
+    eng=$(go list -m -f '{{.Dir}}' "$mod" 2>/dev/null) || { echo unknown-engine; return; }
+    if ! git -C "$eng" rev-parse --show-toplevel >/dev/null 2>&1; then
+      go list -m -f '{{.Path}}@{{.Version}}' "$mod" 2>/dev/null || echo unknown-engine
+      return
+    fi
+  fi
+  eng=$(cd "${ENGINE_DIR:-$eng}" 2>/dev/null && pwd -P) || { echo unknown-engine; return; }
   git -C "$eng" rev-parse HEAD >/dev/null 2>&1 || { echo unknown-engine; return; }
   local head diff untracked
   head=$(git -C "$eng" rev-parse HEAD) || { echo unknown-engine; return; }

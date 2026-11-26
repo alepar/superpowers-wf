@@ -10,7 +10,7 @@ cp -a "$here/." "$tmp/go/"
 eng=$tmp-engine
 mkdir -p "$eng" && git -C "$eng" init -q -b main && echo 'package e' > "$eng/e.go" && git -C "$eng" add -A && git -C "$eng" -c user.name=t -c user.email=t@t commit -qm e
 trap 'rm -rf "$tmp" "$eng"' EXIT
-export ENGINE_DIR="$eng"   # the stamp reads this; go list keeps using the real linked engine
+export ENGINE_DIR="$eng"   # the stamp reads this; go list keeps using the pinned engine
 git -C "$tmp" init -q -b main
 git -C "$tmp" -c user.name=t -c user.email=t@t add -A
 git -C "$tmp" -c user.name=t -c user.email=t@t commit -qm base
@@ -21,6 +21,9 @@ check() { grep -q "$2" <<<"$3" || { echo "FAIL $1: wanted $2 in: $3" | head -3; 
 
 # The linked engine's state is stamped by a green gate run; a stamp that differs means ALL.
 stamp() { (cd "$tmp/go" && bash scripts/affected-packages --stamp); }
+# Without ENGINE_DIR and without a go.work, the stamp is the go.mod pin.
+pinned=$(cd "$tmp/go" && env -u ENGINE_DIR GOWORK=off bash scripts/affected-packages --stamp)
+check "pinned engine stamps its module version" '^github.com/alepar/super-workflow/docs/proposals/go-api@v[0-9]' "$pinned"
 (cd "$tmp/go" && bash scripts/affected-packages --stamp > "$(git rev-parse --absolute-git-dir)/test-engine-stamp")
 check "empty diff" '^rc=0$' "$(sel)"
 echo changed > "$(git -C "$tmp" rev-parse --absolute-git-dir)/test-engine-stamp"

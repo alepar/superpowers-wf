@@ -5,13 +5,34 @@
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
-bash "$repo/go/scripts/link-engine"
+# The driver mutates an engine checkout, so this needs one ($SUPER_WORKFLOW_ENGINE, the
+# engine module directory), not the go.mod pin. The driver overlays engine files at
+# go/.engine/..., so the fork builds against the engine through that link: a throwaway
+# go/go.work uses ./.engine. It is a file, not an exported GOWORK, which would reach the
+# fixture-module builds the fork's tests run. A developer's own go/go.work is never replaced.
+[ -n "${SUPER_WORKFLOW_ENGINE:-}" ] && [ -f "$SUPER_WORKFLOW_ENGINE/go.mod" ] || {
+  echo "checker-mutation: set SUPER_WORKFLOW_ENGINE to an engine checkout's docs/proposals/go-api" >&2
+  exit 2
+}
+ln -sfn "$SUPER_WORKFLOW_ENGINE" "$repo/go/.engine"
 engine=$(cd "$repo/go/.engine" && pwd -P)
-driver="$(cd "$engine/../../.." && pwd)/scripts/checker-mutation"
-if [ ! -f "$driver/campaign.py" ] || [ ! -f "$driver/summarize.py" ]; then
-  echo "checker-mutation: linked engine has no mutation driver at $driver" >&2
+root=$(cd "$engine/../../.." && pwd)
+driver=
+for d in "$root/scripts/checker-mutation" "$root/private/scripts/checker-mutation"; do
+  if [ -f "$d/campaign.py" ] && [ -f "$d/summarize.py" ]; then driver=$d; break; fi
+done
+if [ -z "$driver" ]; then
+  echo "checker-mutation: engine checkout $root has no mutation driver" >&2
   exit 2
 fi
+work="$repo/go/go.work"
+if [ -e "$work" ]; then
+  echo "checker-mutation: $work exists; move it aside (the campaign writes its own)" >&2
+  exit 2
+fi
+unset GOWORK
+printf 'go 1.26\n\nuse (\n\t.\n\t./.engine\n)\n' >"$work"
+trap 'rm -f "$work" "$work.sum"' EXIT
 
 mkdir -p "$repo/evidence"
 out=$(mktemp -d "$repo/evidence/checker-mutation.XXXXXX")

@@ -28,7 +28,9 @@ __pycache__/
 # super-* run worktrees
 .worktrees/
 
-# Go engine symlink (go/scripts/link-engine)
+# Local engine co-development (go/README.md) and the checker-mutation engine link
+go.work
+go.work.sum
 go/.engine
 # go/evals is the Go eval module package, not the local eval-harness clone above
 !go/evals/
