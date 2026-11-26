@@ -23104,9 +23104,28 @@
     "op": "compute",
     "state": "superdesign/super-design/ScopeGraphPrepare[CoverageApply]",
     "path": "Design#1",
-    "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@237 (15441 bytes, sha256:e3a8691c9e532f26)"
+    "output": {
+     "before": {},
+     "fault": "invalid typed task payload for ev238076-1d9.1",
+     "input": {
+      "baseline": null,
+      "checkpoint": "",
+      "current": {
+       "diff": null,
+       "plan": null
+      },
+      "head": "",
+      "mechanisms": null,
+      "next": null,
+      "personRequest": ""
+     },
+     "plan": {
+      "operations": null
+     },
+     "root": ""
+    }
    },
-   "defaultEdge": "superdesign/super-design/ScopeGraphPrepare[CoverageApply]/edge[1]",
+   "defaultEdge": "superdesign/super-design/ScopeGraphPrepare[CoverageApply]/edge[2]",
    "defaultSource": "recorded via superauto/super-design/ScopeGraphPrepare[CoverageApply]",
    "edges": [
     {
@@ -55589,10 +55608,10 @@
    "default": {
     "op": "compute",
     "state": "superdesign/super-design/scope-grade/scopeGradeCollect",
-    "path": "Design#1/DesignFixScopeGrade#1",
-    "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@1263 (3565 bytes, sha256:5a88cd733a0509b4)"
+    "path": "Design#1/DesignFixScopeGrade#3",
+    "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@1439 (2478 bytes, sha256:480daac20c0569e3)"
    },
-   "defaultEdge": "superdesign/super-design/scope-grade/scopeGradeCollect/edge[1]",
+   "defaultEdge": "superdesign/super-design/scope-grade/scopeGradeCollect/edge[0]",
    "defaultSource": "recorded via superauto/super-design/scope-grade/scopeGradeCollect",
    "edges": [
     {

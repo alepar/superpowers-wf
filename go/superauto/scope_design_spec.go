@@ -9,27 +9,10 @@ import (
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
 
-const scopeDesignSpecTreeScript = `
-const {execFileSync} = require("node:child_process")
-const dir = process.argv[1], limit = Number(process.argv[2])
-const git = (...args) => execFileSync("git", args, {maxBuffer: limit})
-const head = git("rev-parse", "--verify", "HEAD").toString().trim()
-const list = git("ls-tree", "-r", "-z", "--full-tree", head, "--", dir).toString("utf8")
-const specs = Object.create(null)
-let size = 0
-for (const entry of list.split("\0")) {
-  const pos = entry.indexOf("\t")
-  const [mode, type, object] = entry.slice(0, pos).split(" ")
-  if (pos < 0 || type !== "blob" || !["100644", "100755"].includes(mode)) continue
-  const name = entry.slice(pos + 1)
-  if (!name.startsWith(dir + "/") || !name.endsWith(".md")) continue
-  const data = git("cat-file", "blob", object)
-  size += data.length
-  if (size > limit) throw Error("committed run specs exceed the scope projection limit")
-  specs[name] = data.toString("base64")
-}
-process.stdout.write(JSON.stringify({head, specs}))
-`
+// scopeDesignSpecTreeScript reads the committed run specs at HEAD. It is a
+// skill asset, not an inline argument: the engine binds {name} placeholders in
+// every argv string, and script source must never pass through that binder.
+const scopeDesignSpecTreeScript = "{assets}/super-auto/scripts/scope-spec-tree.cjs"
 
 type scopeDesignSpecTree struct {
 	Head  string            `json:"head"`
@@ -37,8 +20,7 @@ type scopeDesignSpecTree struct {
 }
 
 func readScopeDesignSpecTree() wf.Observation[shell.Result] {
-	command := "(() => {" + scopeDesignSpecTreeScript + "})()"
-	return shell.Observe(shell.Run("node", "-e", command, SpecDirPath, fmt.Sprint(baselineSpecLimit)).In("{integrationWorktree}"))
+	return shell.Observe(shell.Run("node", scopeDesignSpecTreeScript, SpecDirPath, fmt.Sprint(baselineSpecLimit)).In("{integrationWorktree}"))
 }
 
 func observeScopeDesignSpecTree(c wf.Ctx, read wf.Observation[shell.Result]) scopeDesignSpecTree {

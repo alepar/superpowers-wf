@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -268,8 +269,7 @@ func TestScopeDesignSpecProjectionUsesCommittedBytesAndPreservesLaunchBaseline(t
 	f.git("commit", "-m", "accept run spec")
 	head := f.git("rev-parse", "HEAD")
 	f.write(name, "dirty uncommitted text\n", 0o644)
-	cmd := exec.Command("node", "-e", "(() => {"+scopeDesignSpecTreeScript+"})()", "docs/superpowers/specs/demo", fmt.Sprint(baselineSpecLimit))
-	cmd.Dir = f.repo
+	cmd := scopeDesignSpecTreeCommand(t, f.repo, "demo")
 	raw, err := cmd.Output()
 	if err != nil {
 		t.Fatal(err)
@@ -363,4 +363,31 @@ func TestScopeGraphRequiresObligationOnlyForNewWork(t *testing.T) {
 	if err := designGraphCheckPlan(designGraphPlan{Ops: []designGraphOp{update, create}}, tree, true); err != nil {
 		t.Fatalf("create-task with an obligation was refused: %v", err)
 	}
+}
+
+// scopeDesignSpecTreeCommand is the definition's committed-spec read with
+// {assets} bound to this checkout's skills, {slug} to slug and
+// {integrationWorktree} to repo. Any other {name} left in its argv is one the
+// engine would try to bind, as it did {execFileSync} in an inline script.
+func scopeDesignSpecTreeCommand(t *testing.T, repo, slug string) *exec.Cmd {
+	t.Helper()
+	skills, err := filepath.Abs("../../skills")
+	if err != nil {
+		t.Fatal(err)
+	}
+	desc := readScopeDesignSpecTree().Desc()
+	if dir := desc.Args["dir"]; dir != "{integrationWorktree}" {
+		t.Fatalf("committed-spec read runs in %v", dir)
+	}
+	var argv []string
+	for _, a := range desc.Args["argv"].([]string) {
+		a = strings.NewReplacer("{assets}", skills, "{slug}", slug).Replace(a)
+		if m := regexp.MustCompile(`\{[A-Za-z][A-Za-z0-9_.-]*\}`).FindString(a); m != "" {
+			t.Fatalf("committed-spec read argv %q holds placeholder %s", a, m)
+		}
+		argv = append(argv, a)
+	}
+	cmd := exec.Command(argv[0], argv[1:]...)
+	cmd.Dir = repo
+	return cmd
 }
