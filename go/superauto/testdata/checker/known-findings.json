@@ -1,1 +1,4 @@
-[]
+[
+  {"Entry": "superauto", "Kind": "liveness", "Site": "super-design/GraphJudge", "Issue": "sw-l6xo"},
+  {"Entry": "superdesign", "Kind": "liveness", "Site": "super-design/GraphJudge", "Issue": "sw-l6xo"}
+]

@@ -46,7 +46,7 @@ func TestRegisteredWorkflowCheck(t *testing.T) {
 				maxRuns, maxSteps = 0, 128
 			}
 			factory := registeredCheckerFactory(t, registration)
-			result := wftest.Check(factory, wftest.CheckConfig{MaxRuns: maxRuns, CalibrationConfig: wftest.CalibrationConfig{Corpus: corpora[registration.Def.Name()], Progress: checkerProgress(registration.Def.Name()), Seeds: 4, MaxSteps: maxSteps}})
+			result := wftest.Check(factory, wftest.CheckConfig{MaxRuns: maxRuns, Variants: checkerVariants(registration.Def.Name()), CalibrationConfig: wftest.CalibrationConfig{Corpus: corpora[registration.Def.Name()], Progress: checkerProgress(registration.Def.Name()), Seeds: 4, MaxSteps: maxSteps}})
 			t.Log(result)
 			if registration.Def.Name() == EntrySuperAuto && result.Coverage != nil {
 				addSuperAutoFaultCoverage(t, factory, result.Coverage)

@@ -11,6 +11,13 @@ import (
 type checkerKnownFinding struct{ Entry, Kind, Site, Issue string }
 
 func checkerFindingKey(entry, problem string) checkerKnownFinding {
+	// A finding under a CheckConfig variant reads "variant <name>: <problem>";
+	// the ratchet keys on the problem, whichever variant reached it.
+	if text, ok := strings.CutPrefix(problem, "variant "); ok {
+		if _, rest, ok := strings.Cut(text, ": "); ok {
+			problem = rest
+		}
+	}
 	if text, ok := strings.CutPrefix(problem, "fuzz: "); ok {
 		site, _, _ := strings.Cut(text, " · ")
 		kind, site, _ := strings.Cut(site, " ")

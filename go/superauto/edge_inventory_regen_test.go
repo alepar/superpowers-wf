@@ -700,7 +700,7 @@ func TestEdgeInventoryRegenerate(t *testing.T) {
 		for _, reg := range regs {
 			name := reg.Def.Name()
 			runs, steps := checkerBudget(name)
-			cfg := wftest.CheckConfig{MaxRuns: runs, CalibrationConfig: wftest.CalibrationConfig{
+			cfg := wftest.CheckConfig{MaxRuns: runs, Variants: checkerVariants(name), CalibrationConfig: wftest.CalibrationConfig{
 				Corpus: corpora[name], Progress: checkerProgress(name), Seeds: 4, MaxSteps: steps}}
 			var result *wftest.CheckReport
 			t.Run("checker/"+name, func(t *testing.T) {
@@ -889,6 +889,22 @@ func checkerBudget(name string) (runs, steps int) {
 		return 16, 16
 	}
 	return 64, 128
+}
+
+// checkerVariants opens every option-guarded edge of an entry for the
+// registered check and inventory generation: one options value per side of
+// each Edge.When guard, coverage judged on their union. An entry without
+// guards keeps its default options.
+func checkerVariants(name string) map[string]any {
+	switch name {
+	case EntrySuperAuto, EntrySuperDesign:
+		return map[string]any{
+			"autonomous":        DefaultOptions(),
+			"attended-one-shot": Options{PlanOneShot: true},
+			"skip-roasts":       Options{Autonomous: true, SkipPlanRoast: true, SkipCodeRoast: true},
+		}
+	}
+	return nil
 }
 
 // TestEdgeInventoryLegacyStateNames pins the mapping of state names recorded
