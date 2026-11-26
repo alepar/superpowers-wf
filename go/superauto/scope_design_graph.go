@@ -351,7 +351,7 @@ func designGraphCheckPlan(p designGraphPlan, tree gateTree, require bool) error 
 			if !designGraphID(op.Parent) || (op.Parent != tree.Root && (!present || !parent.open() || !parent.epic())) ||
 				op.Item == nil || strings.TrimSpace(op.Item.Title) == "" || strings.TrimSpace(op.Item.Description) == "" ||
 				op.Item.Size == nil || validateTaskSize(*op.Item.Size) != nil || !validSeamClass(op.Item.SeamClass) ||
-				(require && !op.Item.Obligation.complete()) {
+				(require && op.Kind == "create-task" && !op.Item.Obligation.complete()) {
 				return fmt.Errorf("invalid typed task payload for %s", op.ID)
 			}
 			if (op.Kind == "update-task" && (b.Status != "open" || b.claimed())) || op.Endpoint != "" {

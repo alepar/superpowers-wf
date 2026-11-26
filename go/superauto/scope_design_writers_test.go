@@ -336,3 +336,31 @@ func TestScopeDesignSpecCommitChecksBytesAndLeavesUnrelatedIndex(t *testing.T) {
 		t.Fatalf("exact publication replay did not reuse the committed tree: %v", err)
 	}
 }
+
+// An obligation is the evidence for admitting new work, so a required-obligation
+// plan asks for it on created tasks and added dependencies only. An update to an
+// existing task carries none (sw-2pax: CoverageApply's update-task was
+// quarantined for a missing obligation the prompt and admission never ask for).
+func TestScopeGraphRequiresObligationOnlyForNewWork(t *testing.T) {
+	t.Parallel()
+	tree := mustGateTree(`{"root":"e1","tree":[
+		{"id":"e1","title":"root","status":"open","issue_type":"epic"},
+		{"id":"e1.1","title":"scouts","status":"open","issue_type":"task","parent":"e1"}
+	]}`)
+	item := func(obligation *Obligation) *designGraphTask {
+		return &designGraphTask{Title: "Scouts", Description: "Deliverable: scouts.\nAcceptance:\n- [ ] Run the suite.",
+			Size: leafSizeForTest(), Owns: []string{"scout roster"}, Obligation: obligation}
+	}
+	update := designGraphOp{Kind: "update-task", ID: "e1.1", Parent: "e1", Behavior: "Tighten the scout contract.", Item: item(nil)}
+	if err := designGraphCheckPlan(designGraphPlan{Ops: []designGraphOp{update}}, tree, true); err != nil {
+		t.Fatalf("update-task without an obligation was refused: %v", err)
+	}
+	create := designGraphOp{Kind: "create-task", ID: "e1.2", Parent: "e1", Behavior: "Add the routing fix.", Item: item(nil)}
+	if err := designGraphCheckPlan(designGraphPlan{Ops: []designGraphOp{create}}, tree, true); err == nil {
+		t.Fatal("create-task without an obligation was admitted under requireObligation")
+	}
+	create.Item = item(&Obligation{Requirement: "R1", Failure: "keys collide", DirectCheck: "ran the consumer"})
+	if err := designGraphCheckPlan(designGraphPlan{Ops: []designGraphOp{update, create}}, tree, true); err != nil {
+		t.Fatalf("create-task with an obligation was refused: %v", err)
+	}
+}
