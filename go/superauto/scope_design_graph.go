@@ -323,15 +323,80 @@ func graphScopeRequest(name, request, head string, baseline trackerBaseline, p d
 	return out
 }
 
-func designGraphCheckPlan(p designGraphPlan, tree gateTree, require bool) error {
-	beads := designGraphBeads(tree)
+// designGraphCheckForm is the tree-independent half of designGraphCheckPlan:
+// what a writer's own submission can be refused for and correct (spw-du2a).
+// It runs as a submission check on every scoped graph writer and again, as the
+// backstop, when ScopeGraphPrepare captures the proposal.
+func designGraphCheckForm(p designGraphPlan, require bool) error {
+	if p.Unavailable != "" {
+		return fmt.Errorf("%s", p.Unavailable)
+	}
 	seen := make(map[string]bool)
 	for _, op := range p.Ops {
 		id := graphOperationID(op)
 		if !designGraphID(op.ID) || seen[id] || strings.TrimSpace(op.Behavior) == "" {
-			return fmt.Errorf("invalid or repeated proposed tracker operation %s", id)
+			return fmt.Errorf("invalid or repeated proposed tracker operation %s: each needs a valid task id, a nonblank behavior, and no repeat", id)
 		}
 		seen[id] = true
+		switch op.Kind {
+		case "create-task", "update-task":
+			if !designGraphID(op.Parent) || op.Item == nil || strings.TrimSpace(op.Item.Title) == "" || strings.TrimSpace(op.Item.Description) == "" {
+				return fmt.Errorf("invalid typed task payload for %s: give parent, item.title and item.description", op.ID)
+			}
+			if op.Item.Size == nil {
+				return fmt.Errorf("invalid typed task payload for %s: item.size is required", op.ID)
+			}
+			if err := validateTaskSize(*op.Item.Size); err != nil {
+				return fmt.Errorf("invalid typed task payload for %s: %v", op.ID, err)
+			}
+			if !validSeamClass(op.Item.SeamClass) {
+				return fmt.Errorf("invalid typed task payload for %s: seamClass is P, V, N or empty", op.ID)
+			}
+			if require && op.Kind == "create-task" && !op.Item.Obligation.complete() {
+				return fmt.Errorf("invalid typed task payload for %s: a created task needs a complete item.obligation", op.ID)
+			}
+			if op.Endpoint != "" {
+				return fmt.Errorf("declare task dependencies as exact endpoint operations: %s", op.ID)
+			}
+		case "add-dependency", "remove-dependency", "supersede-task":
+			if !designGraphID(op.Endpoint) || op.ID == op.Endpoint {
+				return fmt.Errorf("invalid %s endpoints: %s -> %s", op.Kind, op.ID, op.Endpoint)
+			}
+			if op.Kind == "add-dependency" && (strings.TrimSpace(op.Artifact) == "" || (require && !op.Obligation.complete())) {
+				return fmt.Errorf("invalid add-dependency %s -> %s: it needs the consumed artifact and, when obligations are required, a complete obligation", op.ID, op.Endpoint)
+			}
+		case "close-task":
+		default:
+			return fmt.Errorf("unknown tracker operation %s: use create-task, update-task, add-dependency, remove-dependency, supersede-task or close-task", op.Kind)
+		}
+	}
+	specs := make(map[string]bool)
+	for _, edit := range p.SpecEdits {
+		decoded, err := hex.DecodeString(edit.BeforeSHA256)
+		if err != nil || len(decoded) != sha256.Size || !strings.HasPrefix(edit.Path, "docs/superpowers/specs/") ||
+			path.Clean(edit.Path) != edit.Path || !strings.HasSuffix(edit.Path, ".md") ||
+			strings.ContainsAny(edit.Path, ":\x00\n\r") || specs[edit.Path] || len(edit.FindingIDs) == 0 ||
+			strings.TrimSpace(edit.Behavior) == "" || edit.Replacement == "" {
+			return fmt.Errorf("unbound or invalid scoped spec edit %q: one edit per spec path under docs/superpowers/specs/, with the committed file's beforeSha256, the full replacement, a behavior and its findingIds", edit.Path)
+		}
+		specs[edit.Path] = true
+	}
+	drops := make(map[string]bool)
+	for _, id := range p.Drop {
+		if !designGraphID(id) || p.Parent == "" || drops[id] {
+			return fmt.Errorf("invalid step-back child %s", id)
+		}
+		drops[id] = true
+	}
+	return nil
+}
+
+func designGraphCheckPlan(p designGraphPlan, tree gateTree, require bool) error {
+	if err := designGraphCheckForm(p, require); err != nil {
+		return err
+	}
+	beads := designGraphBeads(tree)
+	for _, op := range p.Ops {
 		if op.Kind != "create-task" {
 			continue
 		}
@@ -348,47 +413,28 @@ func designGraphCheckPlan(p designGraphPlan, tree gateTree, require bool) error 
 		switch op.Kind {
 		case "create-task", "update-task":
 			parent, present := beads[op.Parent]
-			if !designGraphID(op.Parent) || (op.Parent != tree.Root && (!present || !parent.open() || !parent.epic())) ||
-				op.Item == nil || strings.TrimSpace(op.Item.Title) == "" || strings.TrimSpace(op.Item.Description) == "" ||
-				op.Item.Size == nil || validateTaskSize(*op.Item.Size) != nil || !validSeamClass(op.Item.SeamClass) ||
-				(require && op.Kind == "create-task" && !op.Item.Obligation.complete()) {
-				return fmt.Errorf("invalid typed task payload for %s", op.ID)
+			if op.Parent != tree.Root && (!present || !parent.open() || !parent.epic()) {
+				return fmt.Errorf("invalid typed task payload for %s: parent %s is not an open epic in this tree", op.ID, op.Parent)
 			}
-			if (op.Kind == "update-task" && (b.Status != "open" || b.claimed())) || op.Endpoint != "" {
-				return fmt.Errorf("declare task dependencies as exact endpoint operations: %s", op.ID)
+			if op.Kind == "update-task" && (b.Status != "open" || b.claimed()) {
+				return fmt.Errorf("cannot update started task %s", op.ID)
 			}
 		case "add-dependency", "remove-dependency", "supersede-task":
 			target, exists := beads[op.Endpoint]
-			if !exists || (!target.open() && op.Kind != "remove-dependency") || op.ID == op.Endpoint || (require && op.Kind == "add-dependency" && !op.Obligation.complete()) ||
-				(op.Kind == "add-dependency" && strings.TrimSpace(op.Artifact) == "") {
+			if !exists || (!target.open() && op.Kind != "remove-dependency") {
 				return fmt.Errorf("invalid %s endpoints or obligation: %s -> %s", op.Kind, op.ID, op.Endpoint)
 			}
 		case "close-task":
 			if b.Status != "open" || b.claimed() || b.Parent != op.Parent {
 				return fmt.Errorf("cannot close started task %s", b.ID)
 			}
-		default:
-			return fmt.Errorf("unknown tracker operation %s", op.Kind)
 		}
 	}
-	specs := make(map[string]bool)
-	for _, edit := range p.SpecEdits {
-		decoded, err := hex.DecodeString(edit.BeforeSHA256)
-		if err != nil || len(decoded) != sha256.Size || !strings.HasPrefix(edit.Path, "docs/superpowers/specs/") ||
-			path.Clean(edit.Path) != edit.Path || !strings.HasSuffix(edit.Path, ".md") ||
-			strings.ContainsAny(edit.Path, ":\x00\n\r") || specs[edit.Path] || len(edit.FindingIDs) == 0 ||
-			strings.TrimSpace(edit.Behavior) == "" || edit.Replacement == "" {
-			return fmt.Errorf("unbound or invalid scoped spec edit %q", edit.Path)
-		}
-		specs[edit.Path] = true
-	}
-	drops := make(map[string]bool)
 	for _, id := range p.Drop {
 		b, exists := beads[id]
-		if !exists || id == tree.Root || p.Parent == "" || b.Parent != p.Parent || drops[id] {
+		if !exists || id == tree.Root || b.Parent != p.Parent {
 			return fmt.Errorf("invalid step-back child %s", id)
 		}
-		drops[id] = true
 	}
 	return nil
 }
@@ -418,11 +464,16 @@ func designGraphMetadataUpdates(op designGraphOp) []string {
 
 // The create uses a fixed ID so edges can bind to both existing and new task
 // endpoints before grading. A duplicate ID is refused and must be checked
-// against the frozen approved payload on read-back.
+// against the frozen approved payload on read-back. bd refuses --id together
+// with --parent, so the parent is attached by a separate update; a replay
+// after either step completes the other.
 const scopeGraphCreateScript = `set -euo pipefail
-if bd show "$1" --json >/dev/null 2>&1; then exit 0; fi
-bd create --id "$1" --parent "$2" --no-inherit-labels --labels "$3" --type task \
-  --title="$4" --description="$5" --acceptance="$6" --metadata="$7" >/dev/null`
+if ! bd show "$1" --json >/dev/null 2>&1; then
+  bd create --id "$1" --labels "$3" --type task \
+    --title="$4" --description="$5" --acceptance="$6" --metadata="$7" >/dev/null
+fi
+parent=$(bd show "$1" --json | jq -r 'if type == "array" then .[0] else . end | .parent // ""')
+[ "$parent" = "$2" ] || bd update "$1" --parent "$2" >/dev/null`
 
 const scopeGraphRemoveDepScript = `set -euo pipefail
 row=$(bd show "$1" --json | jq -ce 'if type == "array" then .[0] else . end')
@@ -923,3 +974,26 @@ func buildScopeGraphWriter[S any](d *wf.Def, name, epic string, scope designGrap
 	}
 	return scopeGraphWriter[S]{Prepare: prepare, Done: readBack, Redirect: redirected}
 }
+
+// scopeGraphFormCheck refuses, at submission, a scoped writer's proposal
+// that ScopeGraphPrepare would otherwise quarantine for its form, so the live
+// agent gets a refusal it can correct instead of a parked design (spw-du2a;
+// guidance, not containment). Prepare keeps designGraphCheckPlan as the
+// backstop for faults that depend on the tree.
+func scopeGraphFormCheck[O any](enabled bool, plan func(O, wf.Ctx) designGraphPlan, require func(wf.Ctx) bool, good, bad O, refusal string) []wf.Check[O] {
+	if !enabled {
+		return nil
+	}
+	return []wf.Check[O]{wf.Checkf("scoped-graph-form", func(o O, c wf.Ctx) error {
+		return designGraphCheckForm(plan(o, c), require != nil && require(c))
+	}).Accepts(good).Refuses(bad, refusal)}
+}
+
+// scopeGraphExampleOps are a valid and an invalid proposal for check examples.
+var (
+	scopeGraphExampleGood = []designGraphOp{{Kind: "add-dependency", ID: "spw-example.2", Endpoint: "spw-example.1",
+		Artifact: "api", Behavior: "orders the consumer after its producer",
+		Obligation: &Obligation{Requirement: "R1", Failure: "the consumer runs first", DirectCheck: "run the consumer after the producer"}}}
+	scopeGraphExampleBad     = []designGraphOp{{Kind: "create-task", ID: "spw-example.3", Parent: "spw-example", Behavior: "adds a task"}}
+	scopeGraphExampleRefusal = "invalid typed task payload for spw-example.3: give parent, item.title and item.description"
+)

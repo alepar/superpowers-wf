@@ -1,6 +1,6 @@
 {
  "definition": "superauto",
- "hash": "sha256:aa40e8d2f11065f1",
+ "hash": "sha256:9b6a6ce4b300c27c",
  "agents": {
   "total": 155,
   "noStub": 41,
@@ -1718,10 +1718,10 @@
    ]
   },
   {
-   "edge": "superauto/super-design/CoverageRetainDecision/edge[1]",
-   "from": "superauto/super-design/CoverageRetainDecision",
+   "edge": "superauto/super-design/CoverageStopDecision/edge[1]",
+   "from": "superauto/super-design/CoverageStopDecision",
    "to": "CoverageDispositionBaseline",
-   "label": "retain answer recorded",
+   "label": "stop answer recorded",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
@@ -2512,12 +2512,12 @@
      "step": {
       "op": "submit",
       "state": "superauto/super-design/RootBrainstorm",
-      "path": "Design#1",
       "output": {
        "spec": {
-        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+        "goal": "example goal"
        }
-      }
+      },
+      "partial": true
      }
     },
     {
@@ -3040,12 +3040,12 @@
      "step": {
       "op": "submit",
       "state": "superauto/super-design/RootBrainstorm",
-      "path": "Design#1",
       "output": {
        "spec": {
-        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+        "goal": "example goal"
        }
-      }
+      },
+      "partial": true
      }
     },
     {
@@ -3592,12 +3592,12 @@
      "step": {
       "op": "submit",
       "state": "superauto/super-design/RootBrainstorm",
-      "path": "Design#1",
       "output": {
        "spec": {
-        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+        "goal": "example goal"
        }
-      }
+      },
+      "partial": true
      }
     },
     {
@@ -4084,12 +4084,12 @@
      "step": {
       "op": "submit",
       "state": "superauto/super-design/RootBrainstorm",
-      "path": "Design#1",
       "output": {
        "spec": {
-        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+        "goal": "example goal"
        }
-      }
+      },
+      "partial": true
      }
     },
     {
@@ -4576,12 +4576,12 @@
      "step": {
       "op": "submit",
       "state": "superauto/super-design/RootBrainstorm",
-      "path": "Design#1",
       "output": {
        "spec": {
-        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+        "goal": "example goal"
        }
-      }
+      },
+      "partial": true
      }
     },
     {
@@ -5067,12 +5067,12 @@
      "step": {
       "op": "submit",
       "state": "superauto/super-design/RootBrainstorm",
-      "path": "Design#1",
       "output": {
        "spec": {
-        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+        "goal": "example goal"
        }
-      }
+      },
+      "partial": true
      }
     },
     {
@@ -5698,12 +5698,12 @@
      "step": {
       "op": "submit",
       "state": "superauto/super-design/RootBrainstorm",
-      "path": "Design#1",
       "output": {
        "spec": {
-        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+        "goal": "example goal"
        }
-      }
+      },
+      "partial": true
      }
     },
     {
@@ -6329,12 +6329,12 @@
      "step": {
       "op": "submit",
       "state": "superauto/super-design/RootBrainstorm",
-      "path": "Design#1",
       "output": {
        "spec": {
-        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+        "goal": "example goal"
        }
-      }
+      },
+      "partial": true
      }
     },
     {
@@ -6663,12 +6663,12 @@
      "step": {
       "op": "submit",
       "state": "superauto/super-design/RootBrainstorm",
-      "path": "Design#1",
       "output": {
        "spec": {
-        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+        "goal": "example goal"
        }
-      }
+      },
+      "partial": true
      }
     },
     {
@@ -7173,12 +7173,12 @@
      "step": {
       "op": "submit",
       "state": "superauto/super-design/RootBrainstorm",
-      "path": "Design#1",
       "output": {
        "spec": {
-        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+        "goal": "example goal"
        }
-      }
+      },
+      "partial": true
      }
     },
     {
@@ -7735,12 +7735,12 @@
      "step": {
       "op": "submit",
       "state": "superauto/super-design/RootBrainstorm",
-      "path": "Design#1",
       "output": {
        "spec": {
-        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+        "goal": "example goal"
        }
-      }
+      },
+      "partial": true
      }
     },
     {
@@ -8411,12 +8411,12 @@
      "step": {
       "op": "submit",
       "state": "superauto/super-design/RootBrainstorm",
-      "path": "Design#1",
       "output": {
        "spec": {
-        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+        "goal": "example goal"
        }
-      }
+      },
+      "partial": true
      }
     },
     {
@@ -9081,12 +9081,12 @@
      "step": {
       "op": "submit",
       "state": "superauto/super-design/RootBrainstorm",
-      "path": "Design#1",
       "output": {
        "spec": {
-        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+        "goal": "example goal"
        }
-      }
+      },
+      "partial": true
      }
     },
     {
@@ -9648,12 +9648,12 @@
      "step": {
       "op": "submit",
       "state": "superauto/super-design/RootBrainstorm",
-      "path": "Design#1",
       "output": {
        "spec": {
-        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+        "goal": "example goal"
        }
-      }
+      },
+      "partial": true
      }
     },
     {
@@ -10195,12 +10195,12 @@
      "step": {
       "op": "submit",
       "state": "superauto/super-design/RootBrainstorm",
-      "path": "Design#1",
       "output": {
        "spec": {
-        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+        "goal": "example goal"
        }
-      }
+      },
+      "partial": true
      }
     },
     {
@@ -10732,12 +10732,12 @@
      "step": {
       "op": "submit",
       "state": "superauto/super-design/RootBrainstorm",
-      "path": "Design#1",
       "output": {
        "spec": {
-        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+        "goal": "example goal"
        }
-      }
+      },
+      "partial": true
      }
     },
     {
@@ -11233,12 +11233,12 @@
      "step": {
       "op": "submit",
       "state": "superauto/super-design/RootBrainstorm",
-      "path": "Design#1",
       "output": {
        "spec": {
-        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+        "goal": "example goal"
        }
-      }
+      },
+      "partial": true
      }
     },
     {
@@ -11845,12 +11845,12 @@
      "step": {
       "op": "submit",
       "state": "superauto/super-design/RootBrainstorm",
-      "path": "Design#1",
       "output": {
        "spec": {
-        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+        "goal": "example goal"
        }
-      }
+      },
+      "partial": true
      }
     },
     {
@@ -12461,12 +12461,12 @@
      "step": {
       "op": "submit",
       "state": "superauto/super-design/RootBrainstorm",
-      "path": "Design#1",
       "output": {
        "spec": {
-        "goal": "Launch Hermes 0.21.5 through the existing native coordinator and feed its supported startup, active and terminal records into the shared lifecycle path. Preserve seat, routing and receipt semantics and the existing Claude and Codex behavior."
+        "goal": "example goal"
        }
-      }
+      },
+      "partial": true
      }
     },
     {

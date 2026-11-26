@@ -3,7 +3,9 @@ package superauto
 import (
 	"bytes"
 	"path"
+	"slices"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -258,6 +260,19 @@ func scopeShellLines(source string) []scopeSourceLine {
 // Historical prose outside an explicit contract heading needs a human or
 // sealed projection. Known narrative headings redact their full section.
 func scopeMarkdownLines(source string) []scopeSourceLine {
+	return scopeMarkdownLinesIn(source, "")
+}
+
+// scopeSpecMarkdownLines projects a run's design spec. The spec is product
+// data, so a section under a heading outside the known vocabulary is contract
+// text rather than unknown prose: its author chose the heading, and only the
+// Goal and Requirement baseline headings are prescribed (r21-terra: a fix to
+// "## Decisions and alternatives" was quarantined as unprojectable).
+func scopeSpecMarkdownLines(source string) []scopeSourceLine {
+	return scopeMarkdownLinesIn(source, "contract")
+}
+
+func scopeMarkdownLinesIn(source, fallback string) []scopeSourceLine {
 	lines := scopeKnownLines(source)
 	var headings []string
 	htmlComment := false
@@ -286,6 +301,9 @@ func scopeMarkdownLines(source string) []scopeSourceLine {
 			headings = append(headings, strings.ToLower(strings.TrimSpace(heading)))
 		}
 		mode := ""
+		if len(headings) != 0 {
+			mode = fallback
+		}
 		for _, heading := range headings {
 			switch heading {
 			case "background", "rationale", "context", "problem", "problem description", "main challenges", "requirement baseline":
@@ -293,6 +311,12 @@ func scopeMarkdownLines(source string) []scopeSourceLine {
 			case "goal", "scope", "out of scope", "functional contract", "requirements", "inputs", "output contract", "output", "behavior", "acceptance", "acceptance criteria", "test plan", "testing", "procedure":
 				if mode != "redact" {
 					mode = "contract"
+				}
+			default:
+				if fallback != "" && slices.ContainsFunc(strings.FieldsFunc(heading, func(r rune) bool { return !unicode.IsLetter(r) }), func(word string) bool {
+					return slices.Contains([]string{"background", "rationale", "motivation", "problem", "problems", "challenges"}, word)
+				}) {
+					mode = "redact"
 				}
 			}
 		}

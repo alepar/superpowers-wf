@@ -362,7 +362,12 @@ func topScopeDesignCorrection(d *wf.Def, prior *wf.Compute[ScopeApplyDesign, top
 	baseline := scopedTrackerBaselineOf[ScopeRetainDesign](d, epic, root, scope)
 	propose := wf.NewAgent[ScopeCorrectDesign, designGraphPlan](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	propose.Spec(tieredPromptFile(stateOf(d, "ScopeCorrectDesign"), SkillPrompt("super-auto/scope-correction-prompt.md"), wf.Out(prior), wf.Bound("ROOT_EPIC_ID", root)),
-		wf.Attempts(1, propose.To(stop, "design correction unavailable")).OnClass(wf.Blocked, propose.To(stop, "design correction blocked")))
+		wf.Attempts(1, propose.To(stop, "design correction unavailable")).OnClass(wf.Blocked, propose.To(stop, "design correction blocked")),
+		scopeGraphFormCheck(true, func(p designGraphPlan, _ wf.Ctx) designGraphPlan {
+			p.Unavailable = "" // the proposer's own hand-back, not a form fault
+			return p
+		}, require,
+			designGraphPlan{Ops: scopeGraphExampleGood}, designGraphPlan{Ops: scopeGraphExampleBad}, scopeGraphExampleRefusal)...)
 	validate := wf.NewCompute[ScopeCheckDesign](d, func(c wf.Ctx) (designGraphPlan, error) {
 		decision := wf.ComputedOf(c, prior)
 		p := wf.OutputOf(c, propose)

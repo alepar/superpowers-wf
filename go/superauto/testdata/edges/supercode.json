@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:57ad09d84253329b",
+ "hash": "sha256:c6ad4c897dca0322",
  "sources": {
   "journals": [
    "flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
@@ -16985,7 +16985,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:506"
+      "source": "go/superauto/graphgate_wire.go:519"
      },
      "coverage": {
       "checker": false
@@ -17004,7 +17004,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:667"
+      "source": "go/superauto/graphgate_wire.go:680"
      },
      "coverage": {
       "checker": false
@@ -17157,7 +17157,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:510"
+      "source": "go/superauto/graphgate_wire.go:523"
      },
      "coverage": {
       "checker": false
@@ -17337,7 +17337,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:309"
+      "source": "go/superauto/graphgate_wire.go:329"
      },
      "coverage": {
       "checker": false
@@ -17355,7 +17355,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:460"
+      "source": "go/superauto/graphgate_wire.go:473"
      },
      "coverage": {
       "checker": false
@@ -17383,7 +17383,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:866"
+      "source": "go/superauto/scope_design_graph.go:917"
      },
      "coverage": {
       "checker": false
@@ -17402,7 +17402,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:867"
+      "source": "go/superauto/scope_design_graph.go:918"
      },
      "coverage": {
       "checker": false
@@ -17421,7 +17421,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:868"
+      "source": "go/superauto/scope_design_graph.go:919"
      },
      "coverage": {
       "checker": false
@@ -17554,7 +17554,7 @@
      "world": "needs-stub",
      "effects": [
       "shell.run key=scope-design-spec/{receipt}/{spec.path} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nfile=$1 head=$2 old=$3 new=$4\\n[ \\\"$(git rev-parse HEAD)\\\" = \\\"$head\\\" ]\\nroot=$(pwd -P)\\n[ \\\"$(realpath \\\"$file\\\")\\\" = \\\"$root/$file\\\" ] \u0026\u0026 [ -f \\\"$file\\\" ]\\nhash() { sha256sum | cut -d ' ' -f1; }\\n[ \\\"$(git show \\\"HEAD:$file\\\" | hash)\\\" = \\\"$old\\\" ]\\ncurrent=$(hash \u003c \\\"$file\\\")\\n[ \\\"$current\\\" != \\\"$new\\\" ] || exit 0\\n[ \\\"$current\\\" = \\\"$old\\\" ]\\ntmp=$(mktemp -- \\\"${file}.XXXXXX\\\")\\ntrap 'rm -f -- \\\"$tmp\\\"' EXIT\\nbase64 -d \u003e \\\"$tmp\\\"\\n[ \\\"$(hash \u003c \\\"$tmp\\\")\\\" = \\\"$new\\\" ]\\nchmod --reference=\\\"$file\\\" \\\"$tmp\\\"\\n[ \\\"$(hash \u003c \\\"$file\\\")\\\" = \\\"$old\\\" ]\\nmv -f -- \\\"$tmp\\\" \\\"$file\\\"\\n[ \\\"$(hash \u003c \\\"$file\\\")\\\" = \\\"$new\\\" ]\", \"scope-design-spec-edit\", \"{spec.path}\", \"{head}\", \"\", \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"] dir=\"{integrationWorktree}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]}]",
-      "shell.run key=scope-graph/{receipt}/create-task:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nif bd show \\\"$1\\\" --json \u003e/dev/null 2\u003e\u00261; then exit 0; fi\\nbd create --id \\\"$1\\\" --parent \\\"$2\\\" --no-inherit-labels --labels \\\"$3\\\" --type task \\\\\\n  --title=\\\"$4\\\" --description=\\\"$5\\\" --acceptance=\\\"$6\\\" --metadata=\\\"$7\\\" \u003e/dev/null\", \"scope-graph-create\", \"{op.id}\", \"{op.parent}\", \"sp:{epic}\", \"{op.title}\", \"{op.description}\", \"{op.acceptance}\", \"{\\\"sp_consumes\\\":null,\\\"sp_needs\\\":null,\\\"sp_owns\\\":null,\\\"sp_replaces\\\":null,\\\"sp_size\\\":null}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
+      "shell.run key=scope-graph/{receipt}/create-task:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nif ! bd show \\\"$1\\\" --json \u003e/dev/null 2\u003e\u00261; then\\n  bd create --id \\\"$1\\\" --labels \\\"$3\\\" --type task \\\\\\n    --title=\\\"$4\\\" --description=\\\"$5\\\" --acceptance=\\\"$6\\\" --metadata=\\\"$7\\\" \u003e/dev/null\\nfi\\nparent=$(bd show \\\"$1\\\" --json | jq -r 'if type == \\\"array\\\" then .[0] else . end | .parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || bd update \\\"$1\\\" --parent \\\"$2\\\" \u003e/dev/null\", \"scope-graph-create\", \"{op.id}\", \"{op.parent}\", \"sp:{epic}\", \"{op.title}\", \"{op.description}\", \"{op.acceptance}\", \"{\\\"sp_consumes\\\":null,\\\"sp_needs\\\":null,\\\"sp_owns\\\":null,\\\"sp_replaces\\\":null,\\\"sp_size\\\":null}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
       "shell.run key=scope-graph/{receipt}/update-task:{op.id}:{op.endpoint} argv=[\"bd\", \"update\", \"{op.id}\", \"--if-status\", \"open\", \"--if-assignee\", \"\", \"--title={op.title}\", \"--description={op.description}\", \"--parent={op.parent}\", \"--acceptance={op.acceptance}\", \"--unset-metadata\", \"sp_seam_class\", \"--set-metadata\", \"sp_consumes=null\", \"--set-metadata\", \"sp_needs=null\", \"--set-metadata\", \"sp_owns=null\", \"--set-metadata\", \"sp_replaces=null\", \"--set-metadata\", \"sp_size=null\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
       "bd.dep_add key=scope-graph/{receipt}/add-dependency:{op.id}:{op.endpoint} blocker=\"{op.endpoint}\" dependent=\"{op.id}\" reason=\"blocked-by {op.endpoint}: consumes {op.artifact}\"",
       "shell.run key=scope-graph/{receipt}/remove-dependency:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nrow=$(bd show \\\"$1\\\" --json | jq -ce 'if type == \\\"array\\\" then .[0] else . end')\\nprintf '%s' \\\"$row\\\" | jq -e --arg b \\\"$2\\\" 'any(.dependencies[]?; (.id // .depends_on_id) == $b and (.dependency_type // .type) == \\\"blocks\\\")' \u003e/dev/null || exit 0\\nbd dep remove \\\"$1\\\" \\\"$2\\\"\", \"scope-graph-unlink\", \"{op.id}\", \"{op.endpoint}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
@@ -17793,7 +17793,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:506"
+      "source": "go/superauto/graphgate_wire.go:519"
      },
      "coverage": {
       "checker": false
@@ -17812,7 +17812,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:667"
+      "source": "go/superauto/graphgate_wire.go:680"
      },
      "coverage": {
       "checker": false
@@ -17965,7 +17965,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:510"
+      "source": "go/superauto/graphgate_wire.go:523"
      },
      "coverage": {
       "checker": false
@@ -18145,7 +18145,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:309"
+      "source": "go/superauto/graphgate_wire.go:329"
      },
      "coverage": {
       "checker": false
@@ -18163,7 +18163,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:460"
+      "source": "go/superauto/graphgate_wire.go:473"
      },
      "coverage": {
       "checker": false
@@ -18191,7 +18191,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:866"
+      "source": "go/superauto/scope_design_graph.go:917"
      },
      "coverage": {
       "checker": false
@@ -18210,7 +18210,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:867"
+      "source": "go/superauto/scope_design_graph.go:918"
      },
      "coverage": {
       "checker": false
@@ -18229,7 +18229,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:868"
+      "source": "go/superauto/scope_design_graph.go:919"
      },
      "coverage": {
       "checker": false
@@ -18362,7 +18362,7 @@
      "world": "needs-stub",
      "effects": [
       "shell.run key=scope-design-spec/{receipt}/{spec.path} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nfile=$1 head=$2 old=$3 new=$4\\n[ \\\"$(git rev-parse HEAD)\\\" = \\\"$head\\\" ]\\nroot=$(pwd -P)\\n[ \\\"$(realpath \\\"$file\\\")\\\" = \\\"$root/$file\\\" ] \u0026\u0026 [ -f \\\"$file\\\" ]\\nhash() { sha256sum | cut -d ' ' -f1; }\\n[ \\\"$(git show \\\"HEAD:$file\\\" | hash)\\\" = \\\"$old\\\" ]\\ncurrent=$(hash \u003c \\\"$file\\\")\\n[ \\\"$current\\\" != \\\"$new\\\" ] || exit 0\\n[ \\\"$current\\\" = \\\"$old\\\" ]\\ntmp=$(mktemp -- \\\"${file}.XXXXXX\\\")\\ntrap 'rm -f -- \\\"$tmp\\\"' EXIT\\nbase64 -d \u003e \\\"$tmp\\\"\\n[ \\\"$(hash \u003c \\\"$tmp\\\")\\\" = \\\"$new\\\" ]\\nchmod --reference=\\\"$file\\\" \\\"$tmp\\\"\\n[ \\\"$(hash \u003c \\\"$file\\\")\\\" = \\\"$old\\\" ]\\nmv -f -- \\\"$tmp\\\" \\\"$file\\\"\\n[ \\\"$(hash \u003c \\\"$file\\\")\\\" = \\\"$new\\\" ]\", \"scope-design-spec-edit\", \"{spec.path}\", \"{head}\", \"\", \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"] dir=\"{integrationWorktree}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]}]",
-      "shell.run key=scope-graph/{receipt}/create-task:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nif bd show \\\"$1\\\" --json \u003e/dev/null 2\u003e\u00261; then exit 0; fi\\nbd create --id \\\"$1\\\" --parent \\\"$2\\\" --no-inherit-labels --labels \\\"$3\\\" --type task \\\\\\n  --title=\\\"$4\\\" --description=\\\"$5\\\" --acceptance=\\\"$6\\\" --metadata=\\\"$7\\\" \u003e/dev/null\", \"scope-graph-create\", \"{op.id}\", \"{op.parent}\", \"sp:{epic}\", \"{op.title}\", \"{op.description}\", \"{op.acceptance}\", \"{\\\"sp_consumes\\\":null,\\\"sp_needs\\\":null,\\\"sp_owns\\\":null,\\\"sp_replaces\\\":null,\\\"sp_size\\\":null}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
+      "shell.run key=scope-graph/{receipt}/create-task:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nif ! bd show \\\"$1\\\" --json \u003e/dev/null 2\u003e\u00261; then\\n  bd create --id \\\"$1\\\" --labels \\\"$3\\\" --type task \\\\\\n    --title=\\\"$4\\\" --description=\\\"$5\\\" --acceptance=\\\"$6\\\" --metadata=\\\"$7\\\" \u003e/dev/null\\nfi\\nparent=$(bd show \\\"$1\\\" --json | jq -r 'if type == \\\"array\\\" then .[0] else . end | .parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || bd update \\\"$1\\\" --parent \\\"$2\\\" \u003e/dev/null\", \"scope-graph-create\", \"{op.id}\", \"{op.parent}\", \"sp:{epic}\", \"{op.title}\", \"{op.description}\", \"{op.acceptance}\", \"{\\\"sp_consumes\\\":null,\\\"sp_needs\\\":null,\\\"sp_owns\\\":null,\\\"sp_replaces\\\":null,\\\"sp_size\\\":null}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
       "shell.run key=scope-graph/{receipt}/update-task:{op.id}:{op.endpoint} argv=[\"bd\", \"update\", \"{op.id}\", \"--if-status\", \"open\", \"--if-assignee\", \"\", \"--title={op.title}\", \"--description={op.description}\", \"--parent={op.parent}\", \"--acceptance={op.acceptance}\", \"--unset-metadata\", \"sp_seam_class\", \"--set-metadata\", \"sp_consumes=null\", \"--set-metadata\", \"sp_needs=null\", \"--set-metadata\", \"sp_owns=null\", \"--set-metadata\", \"sp_replaces=null\", \"--set-metadata\", \"sp_size=null\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
       "bd.dep_add key=scope-graph/{receipt}/add-dependency:{op.id}:{op.endpoint} blocker=\"{op.endpoint}\" dependent=\"{op.id}\" reason=\"blocked-by {op.endpoint}: consumes {op.artifact}\"",
       "shell.run key=scope-graph/{receipt}/remove-dependency:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nrow=$(bd show \\\"$1\\\" --json | jq -ce 'if type == \\\"array\\\" then .[0] else . end')\\nprintf '%s' \\\"$row\\\" | jq -e --arg b \\\"$2\\\" 'any(.dependencies[]?; (.id // .depends_on_id) == $b and (.dependency_type // .type) == \\\"blocks\\\")' \u003e/dev/null || exit 0\\nbd dep remove \\\"$1\\\" \\\"$2\\\"\", \"scope-graph-unlink\", \"{op.id}\", \"{op.endpoint}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
@@ -18601,7 +18601,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:506"
+      "source": "go/superauto/graphgate_wire.go:519"
      },
      "coverage": {
       "checker": false
@@ -18620,7 +18620,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:667"
+      "source": "go/superauto/graphgate_wire.go:680"
      },
      "coverage": {
       "checker": false
@@ -18774,7 +18774,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:510"
+      "source": "go/superauto/graphgate_wire.go:523"
      },
      "coverage": {
       "checker": false
@@ -18975,7 +18975,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:309"
+      "source": "go/superauto/graphgate_wire.go:329"
      },
      "coverage": {
       "checker": false
@@ -18993,7 +18993,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:460"
+      "source": "go/superauto/graphgate_wire.go:473"
      },
      "coverage": {
       "checker": false
@@ -19021,7 +19021,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:866"
+      "source": "go/superauto/scope_design_graph.go:917"
      },
      "coverage": {
       "checker": false
@@ -19040,7 +19040,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:867"
+      "source": "go/superauto/scope_design_graph.go:918"
      },
      "coverage": {
       "checker": false
@@ -19059,7 +19059,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:868"
+      "source": "go/superauto/scope_design_graph.go:919"
      },
      "coverage": {
       "checker": false
@@ -19192,7 +19192,7 @@
      "world": "needs-stub",
      "effects": [
       "shell.run key=scope-design-spec/{receipt}/{spec.path} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nfile=$1 head=$2 old=$3 new=$4\\n[ \\\"$(git rev-parse HEAD)\\\" = \\\"$head\\\" ]\\nroot=$(pwd -P)\\n[ \\\"$(realpath \\\"$file\\\")\\\" = \\\"$root/$file\\\" ] \u0026\u0026 [ -f \\\"$file\\\" ]\\nhash() { sha256sum | cut -d ' ' -f1; }\\n[ \\\"$(git show \\\"HEAD:$file\\\" | hash)\\\" = \\\"$old\\\" ]\\ncurrent=$(hash \u003c \\\"$file\\\")\\n[ \\\"$current\\\" != \\\"$new\\\" ] || exit 0\\n[ \\\"$current\\\" = \\\"$old\\\" ]\\ntmp=$(mktemp -- \\\"${file}.XXXXXX\\\")\\ntrap 'rm -f -- \\\"$tmp\\\"' EXIT\\nbase64 -d \u003e \\\"$tmp\\\"\\n[ \\\"$(hash \u003c \\\"$tmp\\\")\\\" = \\\"$new\\\" ]\\nchmod --reference=\\\"$file\\\" \\\"$tmp\\\"\\n[ \\\"$(hash \u003c \\\"$file\\\")\\\" = \\\"$old\\\" ]\\nmv -f -- \\\"$tmp\\\" \\\"$file\\\"\\n[ \\\"$(hash \u003c \\\"$file\\\")\\\" = \\\"$new\\\" ]\", \"scope-design-spec-edit\", \"{spec.path}\", \"{head}\", \"\", \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"] dir=\"{integrationWorktree}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]}]",
-      "shell.run key=scope-graph/{receipt}/create-task:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nif bd show \\\"$1\\\" --json \u003e/dev/null 2\u003e\u00261; then exit 0; fi\\nbd create --id \\\"$1\\\" --parent \\\"$2\\\" --no-inherit-labels --labels \\\"$3\\\" --type task \\\\\\n  --title=\\\"$4\\\" --description=\\\"$5\\\" --acceptance=\\\"$6\\\" --metadata=\\\"$7\\\" \u003e/dev/null\", \"scope-graph-create\", \"{op.id}\", \"{op.parent}\", \"sp:{epic}\", \"{op.title}\", \"{op.description}\", \"{op.acceptance}\", \"{\\\"sp_consumes\\\":null,\\\"sp_needs\\\":null,\\\"sp_owns\\\":null,\\\"sp_replaces\\\":null,\\\"sp_size\\\":null}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
+      "shell.run key=scope-graph/{receipt}/create-task:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nif ! bd show \\\"$1\\\" --json \u003e/dev/null 2\u003e\u00261; then\\n  bd create --id \\\"$1\\\" --labels \\\"$3\\\" --type task \\\\\\n    --title=\\\"$4\\\" --description=\\\"$5\\\" --acceptance=\\\"$6\\\" --metadata=\\\"$7\\\" \u003e/dev/null\\nfi\\nparent=$(bd show \\\"$1\\\" --json | jq -r 'if type == \\\"array\\\" then .[0] else . end | .parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || bd update \\\"$1\\\" --parent \\\"$2\\\" \u003e/dev/null\", \"scope-graph-create\", \"{op.id}\", \"{op.parent}\", \"sp:{epic}\", \"{op.title}\", \"{op.description}\", \"{op.acceptance}\", \"{\\\"sp_consumes\\\":null,\\\"sp_needs\\\":null,\\\"sp_owns\\\":null,\\\"sp_replaces\\\":null,\\\"sp_size\\\":null}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
       "shell.run key=scope-graph/{receipt}/update-task:{op.id}:{op.endpoint} argv=[\"bd\", \"update\", \"{op.id}\", \"--if-status\", \"open\", \"--if-assignee\", \"\", \"--title={op.title}\", \"--description={op.description}\", \"--parent={op.parent}\", \"--acceptance={op.acceptance}\", \"--unset-metadata\", \"sp_seam_class\", \"--set-metadata\", \"sp_consumes=null\", \"--set-metadata\", \"sp_needs=null\", \"--set-metadata\", \"sp_owns=null\", \"--set-metadata\", \"sp_replaces=null\", \"--set-metadata\", \"sp_size=null\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
       "bd.dep_add key=scope-graph/{receipt}/add-dependency:{op.id}:{op.endpoint} blocker=\"{op.endpoint}\" dependent=\"{op.id}\" reason=\"blocked-by {op.endpoint}: consumes {op.artifact}\"",
       "shell.run key=scope-graph/{receipt}/remove-dependency:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nrow=$(bd show \\\"$1\\\" --json | jq -ce 'if type == \\\"array\\\" then .[0] else . end')\\nprintf '%s' \\\"$row\\\" | jq -e --arg b \\\"$2\\\" 'any(.dependencies[]?; (.id // .depends_on_id) == $b and (.dependency_type // .type) == \\\"blocks\\\")' \u003e/dev/null || exit 0\\nbd dep remove \\\"$1\\\" \\\"$2\\\"\", \"scope-graph-unlink\", \"{op.id}\", \"{op.endpoint}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
@@ -20234,7 +20234,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:506"
+      "source": "go/superauto/graphgate_wire.go:519"
      },
      "coverage": {
       "checker": false
@@ -20253,7 +20253,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:667"
+      "source": "go/superauto/graphgate_wire.go:680"
      },
      "coverage": {
       "checker": false
@@ -20406,7 +20406,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:510"
+      "source": "go/superauto/graphgate_wire.go:523"
      },
      "coverage": {
       "checker": false
@@ -20586,7 +20586,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:309"
+      "source": "go/superauto/graphgate_wire.go:329"
      },
      "coverage": {
       "checker": false
@@ -20604,7 +20604,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:460"
+      "source": "go/superauto/graphgate_wire.go:473"
      },
      "coverage": {
       "checker": false
@@ -20632,7 +20632,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:866"
+      "source": "go/superauto/scope_design_graph.go:917"
      },
      "coverage": {
       "checker": false
@@ -20651,7 +20651,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:867"
+      "source": "go/superauto/scope_design_graph.go:918"
      },
      "coverage": {
       "checker": false
@@ -20670,7 +20670,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:868"
+      "source": "go/superauto/scope_design_graph.go:919"
      },
      "coverage": {
       "checker": false
@@ -20803,7 +20803,7 @@
      "world": "needs-stub",
      "effects": [
       "shell.run key=scope-design-spec/{receipt}/{spec.path} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nfile=$1 head=$2 old=$3 new=$4\\n[ \\\"$(git rev-parse HEAD)\\\" = \\\"$head\\\" ]\\nroot=$(pwd -P)\\n[ \\\"$(realpath \\\"$file\\\")\\\" = \\\"$root/$file\\\" ] \u0026\u0026 [ -f \\\"$file\\\" ]\\nhash() { sha256sum | cut -d ' ' -f1; }\\n[ \\\"$(git show \\\"HEAD:$file\\\" | hash)\\\" = \\\"$old\\\" ]\\ncurrent=$(hash \u003c \\\"$file\\\")\\n[ \\\"$current\\\" != \\\"$new\\\" ] || exit 0\\n[ \\\"$current\\\" = \\\"$old\\\" ]\\ntmp=$(mktemp -- \\\"${file}.XXXXXX\\\")\\ntrap 'rm -f -- \\\"$tmp\\\"' EXIT\\nbase64 -d \u003e \\\"$tmp\\\"\\n[ \\\"$(hash \u003c \\\"$tmp\\\")\\\" = \\\"$new\\\" ]\\nchmod --reference=\\\"$file\\\" \\\"$tmp\\\"\\n[ \\\"$(hash \u003c \\\"$file\\\")\\\" = \\\"$old\\\" ]\\nmv -f -- \\\"$tmp\\\" \\\"$file\\\"\\n[ \\\"$(hash \u003c \\\"$file\\\")\\\" = \\\"$new\\\" ]\", \"scope-design-spec-edit\", \"{spec.path}\", \"{head}\", \"\", \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"] dir=\"{integrationWorktree}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]}]",
-      "shell.run key=scope-graph/{receipt}/create-task:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nif bd show \\\"$1\\\" --json \u003e/dev/null 2\u003e\u00261; then exit 0; fi\\nbd create --id \\\"$1\\\" --parent \\\"$2\\\" --no-inherit-labels --labels \\\"$3\\\" --type task \\\\\\n  --title=\\\"$4\\\" --description=\\\"$5\\\" --acceptance=\\\"$6\\\" --metadata=\\\"$7\\\" \u003e/dev/null\", \"scope-graph-create\", \"{op.id}\", \"{op.parent}\", \"sp:{epic}\", \"{op.title}\", \"{op.description}\", \"{op.acceptance}\", \"{\\\"sp_consumes\\\":null,\\\"sp_needs\\\":null,\\\"sp_owns\\\":null,\\\"sp_replaces\\\":null,\\\"sp_size\\\":null}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
+      "shell.run key=scope-graph/{receipt}/create-task:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nif ! bd show \\\"$1\\\" --json \u003e/dev/null 2\u003e\u00261; then\\n  bd create --id \\\"$1\\\" --labels \\\"$3\\\" --type task \\\\\\n    --title=\\\"$4\\\" --description=\\\"$5\\\" --acceptance=\\\"$6\\\" --metadata=\\\"$7\\\" \u003e/dev/null\\nfi\\nparent=$(bd show \\\"$1\\\" --json | jq -r 'if type == \\\"array\\\" then .[0] else . end | .parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || bd update \\\"$1\\\" --parent \\\"$2\\\" \u003e/dev/null\", \"scope-graph-create\", \"{op.id}\", \"{op.parent}\", \"sp:{epic}\", \"{op.title}\", \"{op.description}\", \"{op.acceptance}\", \"{\\\"sp_consumes\\\":null,\\\"sp_needs\\\":null,\\\"sp_owns\\\":null,\\\"sp_replaces\\\":null,\\\"sp_size\\\":null}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
       "shell.run key=scope-graph/{receipt}/update-task:{op.id}:{op.endpoint} argv=[\"bd\", \"update\", \"{op.id}\", \"--if-status\", \"open\", \"--if-assignee\", \"\", \"--title={op.title}\", \"--description={op.description}\", \"--parent={op.parent}\", \"--acceptance={op.acceptance}\", \"--unset-metadata\", \"sp_seam_class\", \"--set-metadata\", \"sp_consumes=null\", \"--set-metadata\", \"sp_needs=null\", \"--set-metadata\", \"sp_owns=null\", \"--set-metadata\", \"sp_replaces=null\", \"--set-metadata\", \"sp_size=null\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
       "bd.dep_add key=scope-graph/{receipt}/add-dependency:{op.id}:{op.endpoint} blocker=\"{op.endpoint}\" dependent=\"{op.id}\" reason=\"blocked-by {op.endpoint}: consumes {op.artifact}\"",
       "shell.run key=scope-graph/{receipt}/remove-dependency:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nrow=$(bd show \\\"$1\\\" --json | jq -ce 'if type == \\\"array\\\" then .[0] else . end')\\nprintf '%s' \\\"$row\\\" | jq -e --arg b \\\"$2\\\" 'any(.dependencies[]?; (.id // .depends_on_id) == $b and (.dependency_type // .type) == \\\"blocks\\\")' \u003e/dev/null || exit 0\\nbd dep remove \\\"$1\\\" \\\"$2\\\"\", \"scope-graph-unlink\", \"{op.id}\", \"{op.endpoint}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
@@ -21244,7 +21244,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:732"
+      "source": "go/superauto/graphgate_wire.go:745"
      },
      "coverage": {
       "checker": false
@@ -21267,7 +21267,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:733"
+      "source": "go/superauto/graphgate_wire.go:746"
      },
      "coverage": {
       "checker": false
@@ -21286,7 +21286,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:734"
+      "source": "go/superauto/graphgate_wire.go:747"
      },
      "coverage": {
       "checker": false
@@ -21534,7 +21534,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:693"
+      "source": "go/superauto/graphgate_wire.go:706"
      },
      "coverage": {
       "checker": false
@@ -21552,7 +21552,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:805"
+      "source": "go/superauto/graphgate_wire.go:812"
      },
      "coverage": {
       "checker": false
@@ -21601,7 +21601,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:866"
+      "source": "go/superauto/scope_design_graph.go:917"
      },
      "coverage": {
       "checker": false
@@ -21620,7 +21620,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:867"
+      "source": "go/superauto/scope_design_graph.go:918"
      },
      "coverage": {
       "checker": false
@@ -21639,7 +21639,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:868"
+      "source": "go/superauto/scope_design_graph.go:919"
      },
      "coverage": {
       "checker": false
@@ -21772,7 +21772,7 @@
      "world": "needs-stub",
      "effects": [
       "shell.run key=scope-design-spec/{receipt}/{spec.path} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nfile=$1 head=$2 old=$3 new=$4\\n[ \\\"$(git rev-parse HEAD)\\\" = \\\"$head\\\" ]\\nroot=$(pwd -P)\\n[ \\\"$(realpath \\\"$file\\\")\\\" = \\\"$root/$file\\\" ] \u0026\u0026 [ -f \\\"$file\\\" ]\\nhash() { sha256sum | cut -d ' ' -f1; }\\n[ \\\"$(git show \\\"HEAD:$file\\\" | hash)\\\" = \\\"$old\\\" ]\\ncurrent=$(hash \u003c \\\"$file\\\")\\n[ \\\"$current\\\" != \\\"$new\\\" ] || exit 0\\n[ \\\"$current\\\" = \\\"$old\\\" ]\\ntmp=$(mktemp -- \\\"${file}.XXXXXX\\\")\\ntrap 'rm -f -- \\\"$tmp\\\"' EXIT\\nbase64 -d \u003e \\\"$tmp\\\"\\n[ \\\"$(hash \u003c \\\"$tmp\\\")\\\" = \\\"$new\\\" ]\\nchmod --reference=\\\"$file\\\" \\\"$tmp\\\"\\n[ \\\"$(hash \u003c \\\"$file\\\")\\\" = \\\"$old\\\" ]\\nmv -f -- \\\"$tmp\\\" \\\"$file\\\"\\n[ \\\"$(hash \u003c \\\"$file\\\")\\\" = \\\"$new\\\" ]\", \"scope-design-spec-edit\", \"{spec.path}\", \"{head}\", \"\", \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"] dir=\"{integrationWorktree}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]}]",
-      "shell.run key=scope-graph/{receipt}/create-task:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nif bd show \\\"$1\\\" --json \u003e/dev/null 2\u003e\u00261; then exit 0; fi\\nbd create --id \\\"$1\\\" --parent \\\"$2\\\" --no-inherit-labels --labels \\\"$3\\\" --type task \\\\\\n  --title=\\\"$4\\\" --description=\\\"$5\\\" --acceptance=\\\"$6\\\" --metadata=\\\"$7\\\" \u003e/dev/null\", \"scope-graph-create\", \"{op.id}\", \"{op.parent}\", \"sp:{epic}\", \"{op.title}\", \"{op.description}\", \"{op.acceptance}\", \"{\\\"sp_consumes\\\":null,\\\"sp_needs\\\":null,\\\"sp_owns\\\":null,\\\"sp_replaces\\\":null,\\\"sp_size\\\":null}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
+      "shell.run key=scope-graph/{receipt}/create-task:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nif ! bd show \\\"$1\\\" --json \u003e/dev/null 2\u003e\u00261; then\\n  bd create --id \\\"$1\\\" --labels \\\"$3\\\" --type task \\\\\\n    --title=\\\"$4\\\" --description=\\\"$5\\\" --acceptance=\\\"$6\\\" --metadata=\\\"$7\\\" \u003e/dev/null\\nfi\\nparent=$(bd show \\\"$1\\\" --json | jq -r 'if type == \\\"array\\\" then .[0] else . end | .parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || bd update \\\"$1\\\" --parent \\\"$2\\\" \u003e/dev/null\", \"scope-graph-create\", \"{op.id}\", \"{op.parent}\", \"sp:{epic}\", \"{op.title}\", \"{op.description}\", \"{op.acceptance}\", \"{\\\"sp_consumes\\\":null,\\\"sp_needs\\\":null,\\\"sp_owns\\\":null,\\\"sp_replaces\\\":null,\\\"sp_size\\\":null}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
       "shell.run key=scope-graph/{receipt}/update-task:{op.id}:{op.endpoint} argv=[\"bd\", \"update\", \"{op.id}\", \"--if-status\", \"open\", \"--if-assignee\", \"\", \"--title={op.title}\", \"--description={op.description}\", \"--parent={op.parent}\", \"--acceptance={op.acceptance}\", \"--unset-metadata\", \"sp_seam_class\", \"--set-metadata\", \"sp_consumes=null\", \"--set-metadata\", \"sp_needs=null\", \"--set-metadata\", \"sp_owns=null\", \"--set-metadata\", \"sp_replaces=null\", \"--set-metadata\", \"sp_size=null\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
       "bd.dep_add key=scope-graph/{receipt}/add-dependency:{op.id}:{op.endpoint} blocker=\"{op.endpoint}\" dependent=\"{op.id}\" reason=\"blocked-by {op.endpoint}: consumes {op.artifact}\"",
       "shell.run key=scope-graph/{receipt}/remove-dependency:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nrow=$(bd show \\\"$1\\\" --json | jq -ce 'if type == \\\"array\\\" then .[0] else . end')\\nprintf '%s' \\\"$row\\\" | jq -e --arg b \\\"$2\\\" 'any(.dependencies[]?; (.id // .depends_on_id) == $b and (.dependency_type // .type) == \\\"blocks\\\")' \u003e/dev/null || exit 0\\nbd dep remove \\\"$1\\\" \\\"$2\\\"\", \"scope-graph-unlink\", \"{op.id}\", \"{op.endpoint}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
@@ -22132,7 +22132,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:732"
+      "source": "go/superauto/graphgate_wire.go:745"
      },
      "coverage": {
       "checker": false
@@ -22155,7 +22155,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:733"
+      "source": "go/superauto/graphgate_wire.go:746"
      },
      "coverage": {
       "checker": false
@@ -22174,7 +22174,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:734"
+      "source": "go/superauto/graphgate_wire.go:747"
      },
      "coverage": {
       "checker": false
@@ -22422,7 +22422,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:693"
+      "source": "go/superauto/graphgate_wire.go:706"
      },
      "coverage": {
       "checker": false
@@ -22440,7 +22440,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:805"
+      "source": "go/superauto/graphgate_wire.go:812"
      },
      "coverage": {
       "checker": false
@@ -22489,7 +22489,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:866"
+      "source": "go/superauto/scope_design_graph.go:917"
      },
      "coverage": {
       "checker": false
@@ -22508,7 +22508,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:867"
+      "source": "go/superauto/scope_design_graph.go:918"
      },
      "coverage": {
       "checker": false
@@ -22527,7 +22527,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:868"
+      "source": "go/superauto/scope_design_graph.go:919"
      },
      "coverage": {
       "checker": false
@@ -22660,7 +22660,7 @@
      "world": "needs-stub",
      "effects": [
       "shell.run key=scope-design-spec/{receipt}/{spec.path} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nfile=$1 head=$2 old=$3 new=$4\\n[ \\\"$(git rev-parse HEAD)\\\" = \\\"$head\\\" ]\\nroot=$(pwd -P)\\n[ \\\"$(realpath \\\"$file\\\")\\\" = \\\"$root/$file\\\" ] \u0026\u0026 [ -f \\\"$file\\\" ]\\nhash() { sha256sum | cut -d ' ' -f1; }\\n[ \\\"$(git show \\\"HEAD:$file\\\" | hash)\\\" = \\\"$old\\\" ]\\ncurrent=$(hash \u003c \\\"$file\\\")\\n[ \\\"$current\\\" != \\\"$new\\\" ] || exit 0\\n[ \\\"$current\\\" = \\\"$old\\\" ]\\ntmp=$(mktemp -- \\\"${file}.XXXXXX\\\")\\ntrap 'rm -f -- \\\"$tmp\\\"' EXIT\\nbase64 -d \u003e \\\"$tmp\\\"\\n[ \\\"$(hash \u003c \\\"$tmp\\\")\\\" = \\\"$new\\\" ]\\nchmod --reference=\\\"$file\\\" \\\"$tmp\\\"\\n[ \\\"$(hash \u003c \\\"$file\\\")\\\" = \\\"$old\\\" ]\\nmv -f -- \\\"$tmp\\\" \\\"$file\\\"\\n[ \\\"$(hash \u003c \\\"$file\\\")\\\" = \\\"$new\\\" ]\", \"scope-design-spec-edit\", \"{spec.path}\", \"{head}\", \"\", \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"] dir=\"{integrationWorktree}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]}]",
-      "shell.run key=scope-graph/{receipt}/create-task:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nif bd show \\\"$1\\\" --json \u003e/dev/null 2\u003e\u00261; then exit 0; fi\\nbd create --id \\\"$1\\\" --parent \\\"$2\\\" --no-inherit-labels --labels \\\"$3\\\" --type task \\\\\\n  --title=\\\"$4\\\" --description=\\\"$5\\\" --acceptance=\\\"$6\\\" --metadata=\\\"$7\\\" \u003e/dev/null\", \"scope-graph-create\", \"{op.id}\", \"{op.parent}\", \"sp:{epic}\", \"{op.title}\", \"{op.description}\", \"{op.acceptance}\", \"{\\\"sp_consumes\\\":null,\\\"sp_needs\\\":null,\\\"sp_owns\\\":null,\\\"sp_replaces\\\":null,\\\"sp_size\\\":null}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
+      "shell.run key=scope-graph/{receipt}/create-task:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nif ! bd show \\\"$1\\\" --json \u003e/dev/null 2\u003e\u00261; then\\n  bd create --id \\\"$1\\\" --labels \\\"$3\\\" --type task \\\\\\n    --title=\\\"$4\\\" --description=\\\"$5\\\" --acceptance=\\\"$6\\\" --metadata=\\\"$7\\\" \u003e/dev/null\\nfi\\nparent=$(bd show \\\"$1\\\" --json | jq -r 'if type == \\\"array\\\" then .[0] else . end | .parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || bd update \\\"$1\\\" --parent \\\"$2\\\" \u003e/dev/null\", \"scope-graph-create\", \"{op.id}\", \"{op.parent}\", \"sp:{epic}\", \"{op.title}\", \"{op.description}\", \"{op.acceptance}\", \"{\\\"sp_consumes\\\":null,\\\"sp_needs\\\":null,\\\"sp_owns\\\":null,\\\"sp_replaces\\\":null,\\\"sp_size\\\":null}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
       "shell.run key=scope-graph/{receipt}/update-task:{op.id}:{op.endpoint} argv=[\"bd\", \"update\", \"{op.id}\", \"--if-status\", \"open\", \"--if-assignee\", \"\", \"--title={op.title}\", \"--description={op.description}\", \"--parent={op.parent}\", \"--acceptance={op.acceptance}\", \"--unset-metadata\", \"sp_seam_class\", \"--set-metadata\", \"sp_consumes=null\", \"--set-metadata\", \"sp_needs=null\", \"--set-metadata\", \"sp_owns=null\", \"--set-metadata\", \"sp_replaces=null\", \"--set-metadata\", \"sp_size=null\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
       "bd.dep_add key=scope-graph/{receipt}/add-dependency:{op.id}:{op.endpoint} blocker=\"{op.endpoint}\" dependent=\"{op.id}\" reason=\"blocked-by {op.endpoint}: consumes {op.artifact}\"",
       "shell.run key=scope-graph/{receipt}/remove-dependency:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nrow=$(bd show \\\"$1\\\" --json | jq -ce 'if type == \\\"array\\\" then .[0] else . end')\\nprintf '%s' \\\"$row\\\" | jq -e --arg b \\\"$2\\\" 'any(.dependencies[]?; (.id // .depends_on_id) == $b and (.dependency_type // .type) == \\\"blocks\\\")' \u003e/dev/null || exit 0\\nbd dep remove \\\"$1\\\" \\\"$2\\\"\", \"scope-graph-unlink\", \"{op.id}\", \"{op.endpoint}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",

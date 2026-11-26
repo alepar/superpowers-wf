@@ -1,6 +1,8 @@
 package superauto
 
 import (
+	"slices"
+
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
 
@@ -38,14 +40,27 @@ import (
 func repairState[S any](d *wf.Def, name string, review, spent wf.State, round wf.Counter, inputs []wf.Input, scope designPlanScope, repairMode, retryLabel, label string,
 	dump func(o designPlan, c wf.Ctx) []wf.Effect, declared []wf.Effect, checks ...wf.Check[designPlan]) *wf.Agent[S, designPlan] {
 	repair := wf.NewAgent[S, designPlan](d).Dispatch(wf.ModelTier(wf.TierStrong))
-	scoped := buildScopeGraphWriter[S](d, name, scope.Epic, scope.Graph, scope.Stop, scope.Baseline, func(c wf.Ctx) designGraphPlan {
-		o := wf.OutputOf(c, repair)
-		p := designGraphPlan{Ops: o.Operations, Drop: o.Drop, Parent: scope.Parent(c)}
+	plan := func(o designPlan, parent string) designGraphPlan {
+		p := designGraphPlan{Ops: o.Operations, Drop: o.Drop, Parent: parent}
 		if len(o.Items) != 0 || len(o.Edges) != 0 {
-			p.Unavailable = "promotion repair returned legacy write fields instead of proposed operations"
+			p.Unavailable = "promotion repair returned legacy write fields instead of proposed operations: leave items and edges empty and propose operations"
 		}
 		return p
+	}
+	scoped := buildScopeGraphWriter[S](d, name, scope.Epic, scope.Graph, scope.Stop, scope.Baseline, func(c wf.Ctx) designGraphPlan {
+		return plan(wf.OutputOf(c, repair), scope.Parent(c))
 	}, scope.Gate, scope.Require, repair)
+	checks = append(slices.Clone(checks), scopeGraphFormCheck(scope.Graph.Enabled != nil, func(o designPlan, c wf.Ctx) designGraphPlan {
+		if !scope.Graph.enabled(c) {
+			return designGraphPlan{}
+		}
+		// The form check needs the parent only to bind a step-back drop.
+		parent := ""
+		if len(o.Drop) != 0 {
+			parent = scope.Parent(c)
+		}
+		return plan(o, parent)
+	}, scope.Require, designPlan{EpicID: "spw-example", Operations: scopeGraphExampleGood}, designPlan{EpicID: "spw-example", Operations: scopeGraphExampleBad}, scopeGraphExampleRefusal)...)
 	repair.Spec(tieredPromptFile(stateOf(d, name), SkillPrompt("super-design/decompose-prompt.md"),
 		append(append([]wf.Input{}, inputs...), wf.Out(review), wf.Bound("REPAIR_MODE", repairMode), wf.As("SCOPE_REDIRECT", wf.Out(scoped.Redirect)))...),
 		wf.Attempts(2, repair.To(spent, retryLabel)).

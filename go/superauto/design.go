@@ -2436,7 +2436,9 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 		wf.Bound("EDGE_RULES_PATH", "{assets}/super-design/edge-rules.md")),
 		spentRetry(covApply.To, covSpentApply, "coverage apply failed twice", "coverage apply blocked: the round is spent"),
 		append([]wf.Check[coverageApplied]{coverageAdmission(func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, covApplyBaseline) }), coverageScopeRequestsCheck(coverageRound), cursorHoldCheck(func(c wf.Ctx) bool { return c.Count(scopeFreezePass) > 0 || c.Count(scopeFlat) > 0 }, coverageApplied{}), frozenScopeCheck(scopeRawTree, coverageApplied{})},
-			coverageScopedShapeCheck(scopeEnabled)...)...)
+			append(coverageScopedShapeCheck(scopeEnabled), scopeGraphFormCheck(scopeEnabled,
+				func(o coverageApplied, _ wf.Ctx) designGraphPlan { return scopeCoveragePlan(o, false) }, requireDesignObligation,
+				coverageApplied{Operations: scopeGraphExampleGood}, coverageApplied{Operations: scopeGraphExampleBad}, scopeGraphExampleRefusal)...)...)...)
 	covGrade := covApply.To(covApplyScope.Prepare, "scope-grade proposed coverage operations")
 	covLegacy := covApply.To(covScope, "ordinary fixes verified: process scope requests")
 	covApply.Route(func(_ coverageApplied, c wf.Ctx) wf.Edge[CoverageApply] {
@@ -2526,7 +2528,11 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 		wf.Bound("COVERAGE_LEDGER", inRecords(coverageLedgerPath)), wf.Bound("ROOT_EPIC_ID", "{epicId}"), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)),
 		wf.Bound("EDGE_RULES_PATH", "{assets}/super-design/edge-rules.md")), spentRetry(covDisposition.To, dispositionSpent.State(), "coverage disposition failed twice", "coverage disposition blocked: the request is left as it stands"),
 		append([]wf.Check[coverageApplied]{coverageAdmission(func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, covDispositionBaseline) }), cursorHoldCheck(func(c wf.Ctx) bool { return c.Count(scopeFreezePass) > 0 || c.Count(scopeFlat) > 0 }, coverageApplied{}), frozenScopeCheck(scopeRawTree, coverageApplied{})},
-			coverageScopedShapeCheck(scopeEnabled)...)...)
+			append(coverageScopedShapeCheck(scopeEnabled), scopeGraphFormCheck(scopeEnabled,
+				// Lenient on an applied disposition with no operations: whether a
+				// retained human change adopts it is read at prepare.
+				func(o coverageApplied, _ wf.Ctx) designGraphPlan { return scopeCoveragePlan(o, true) }, requireDesignObligation,
+				coverageApplied{Operations: scopeGraphExampleGood}, coverageApplied{Operations: scopeGraphExampleBad}, scopeGraphExampleRefusal)...)...)...)
 	moreScope := covDisposition.To(covScope, "disposition applied: next request")
 	stopScope := covDisposition.To(tStopped, "human scope amendment required").Ends(endsHuman)
 	routeDisposition := func(o coverageApplied, c wf.Ctx) (stop, changed bool) {
@@ -2935,31 +2941,18 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 				}
 			}
 		}
-		for _, id := range o.Claimed {
-			if !slices.ContainsFunc(p.SpecEdits, func(edit designScopedSpecEdit) bool { return slices.Contains(edit.FindingIDs, id) }) {
-				return fmt.Errorf("fix %s claims a spec change without exact proposed bytes", id)
-			}
-		}
-		for _, handoff := range o.HandOff {
-			if !slices.ContainsFunc(p.Ops, func(op designGraphOp) bool {
-				return (op.Kind == "create-task" || op.Kind == "update-task") && op.ID == handoff.Bead && slices.Contains(op.FindingIDs, handoff.Entry)
-			}) {
-				return fmt.Errorf("fix %s hand-off names bead %s without a matching proposed write", handoff.Entry, handoff.Bead)
-			}
-		}
-		return nil
+		return designFixSettlementsCheck(o, p)
 	}
 	fixWriter := buildScopeGraphWriter[Fix](d, "DesignFixOperations", "{epicId}", fixGraphScope, tStopped,
 		func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, fixBaseline) },
-		func(c wf.Ctx) designGraphPlan {
-			o := wf.OutputOf(c, fix)
-			p := designGraphPlan{Ops: o.Operations, SpecEdits: o.SpecEdits}
-			if len(o.Items) != 0 || len(o.Edges) != 0 || len(o.Applied) != 0 {
-				p.Unavailable = "local design repair returned legacy write or claim fields"
-			}
-			return p
-		},
+		func(c wf.Ctx) designGraphPlan { return designFixGraphPlan(wf.OutputOf(c, fix)) },
 		graphGate, requireDesignObligation, fix)
+	var fixScopedChecks []wf.Check[fixOut]
+	if scopeEnabled {
+		fixScopedChecks = append(scopeGraphFormCheck(true, func(o fixOut, _ wf.Ctx) designGraphPlan { return designFixGraphPlan(o) },
+			requireDesignObligation, fixOut{Operations: scopeGraphExampleGood}, fixOut{Operations: scopeGraphExampleBad}, scopeGraphExampleRefusal),
+			designFixSpecCheck(fixHead, *fixGraphScope.SpecTree))
+	}
 	fixBaseline.Retry(wf.Attempts(1, fixBaseline.To(tStopped, "fix write baseline unavailable")))
 	fixAudit := trackerSpentAudit{Observe: promoTree, Active: requireDesignObligation, Baseline: func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, fixBaseline) }}
 	fixSpent := newStepSpentParking[FixSpent](d, "Fix", rootGate, func(c wf.Ctx) bool { return auto(c) && !designScope.enabled(c) }, handBackSpent, func(c wf.Ctx) (string, []string, error) {
@@ -2994,33 +2987,33 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 		// The gate lines an earlier repair could not clear reach the fix
 		// round as work, through the ledger they were recorded in.
 		wf.Bound("GATE_GAPS_PATH", inRecords(promoLedgerPath))),
-		spentRetry(fix.To, fixSpent.State(), "fix failed twice", "fix blocked: the round is spent"), graphGateCheckWithMode(graphGate, boundEpic[fixOut], fixOut{}, designScope,
+		spentRetry(fix.To, fixSpent.State(), "fix failed twice", "fix blocked: the round is spent"), append([]wf.Check[fixOut]{graphGateCheckWithMode(graphGate, boundEpic[fixOut], fixOut{}, designScope,
 			trackerAdmission(func(o fixOut) ([]WorkItem, []graphEdge) { return o.Items, o.Edges },
 				requireDesignObligation, func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, fixBaseline) }, func(fixOut, wf.Ctx) string { return "" })),
-		frozenScopeCheck(scopeRawTree, fixOut{}),
-		wf.Checkf("fix-follows-plan", func(o fixOut, c wf.Ctx) error {
-			// Only a run adopted mid-fix from before the proposal step has
-			// no plan to hold the pass to: it never recorded a proposal (a
-			// recorded one always holds a fixes array, empty or not).
-			p := effectiveFix(c)
-			if p.Fixes == nil {
-				return nil
-			}
-			l, err := observedLedger(c, planLedger)
-			if err != nil {
-				return fmt.Errorf("%w: the design ledger could not be read: %v; this is not your result's fault; tell your coordinator", wf.ErrUnavailable, err)
-			}
-			return fixAgainstPlan(o, p, l)
-		}).Observes(planLedger).
-			Accepts(fixOut{Fixed: true, Claimed: []string{"0000000000a1"}},
-				wf.ExampleOutputOf(propose, fixPlan{Fixes: []plannedFix{{Entry: "0000000000a1", Change: "c", Files: []string{}}}}),
-				wf.ExampleComputedOf(impasse, fixImpasseOut{Plan: fixPlan{Fixes: []plannedFix{{Entry: "0000000000a1", Change: "c", Files: []string{}}}}}),
-				wf.ExampleObserved(planLedger, shell.Result{Stdout: ""})).
-			Refuses(fixOut{Fixed: true, Claimed: []string{"0000000000b2"}},
-				"the fix pass went outside the cross-checked plan ("+designFixPlanPath+"): claimed 0000000000b2; settle only the plan's entries, and leave a work item the plan does not hold unsettled",
-				wf.ExampleOutputOf(propose, fixPlan{Fixes: []plannedFix{}}),
-				wf.ExampleComputedOf(impasse, fixImpasseOut{Plan: fixPlan{Fixes: []plannedFix{}}}),
-				wf.ExampleObserved(planLedger, shell.Result{Stdout: ""})))
+			frozenScopeCheck(scopeRawTree, fixOut{}),
+			wf.Checkf("fix-follows-plan", func(o fixOut, c wf.Ctx) error {
+				// Only a run adopted mid-fix from before the proposal step has
+				// no plan to hold the pass to: it never recorded a proposal (a
+				// recorded one always holds a fixes array, empty or not).
+				p := effectiveFix(c)
+				if p.Fixes == nil {
+					return nil
+				}
+				l, err := observedLedger(c, planLedger)
+				if err != nil {
+					return fmt.Errorf("%w: the design ledger could not be read: %v; this is not your result's fault; tell your coordinator", wf.ErrUnavailable, err)
+				}
+				return fixAgainstPlan(o, p, l)
+			}).Observes(planLedger).
+				Accepts(fixOut{Fixed: true, Claimed: []string{"0000000000a1"}},
+					wf.ExampleOutputOf(propose, fixPlan{Fixes: []plannedFix{{Entry: "0000000000a1", Change: "c", Files: []string{}}}}),
+					wf.ExampleComputedOf(impasse, fixImpasseOut{Plan: fixPlan{Fixes: []plannedFix{{Entry: "0000000000a1", Change: "c", Files: []string{}}}}}),
+					wf.ExampleObserved(planLedger, shell.Result{Stdout: ""})).
+				Refuses(fixOut{Fixed: true, Claimed: []string{"0000000000b2"}},
+					"the fix pass went outside the cross-checked plan ("+designFixPlanPath+"): claimed 0000000000b2; settle only the plan's entries, and leave a work item the plan does not hold unsettled",
+					wf.ExampleOutputOf(propose, fixPlan{Fixes: []plannedFix{}}),
+					wf.ExampleComputedOf(impasse, fixImpasseOut{Plan: fixPlan{Fixes: []plannedFix{}}}),
+					wf.ExampleObserved(planLedger, shell.Result{Stdout: ""}))}, fixScopedChecks...)...)
 
 	// PROPOSE: the plan, written to the records on the way to the cross-check;
 	// the proposer changes nothing.
@@ -3261,7 +3254,11 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 		wf.Bound("EDGE_RULES_PATH", "{assets}/super-design/edge-rules.md")),
 		wf.Attempts(2, judge.To(ready, "graph judge failed: pass skipped")).
 			OnClass(wf.Blocked, judge.To(ready, "graph judge blocked: pass skipped")),
-		graphEdgesCheck("{epicId}"), frozenScopeCheck(scopeRawTree, graphProposal{}))
+		append([]wf.Check[graphProposal]{graphEdgesCheck("{epicId}"), frozenScopeCheck(scopeRawTree, graphProposal{})},
+			scopeGraphFormCheck(scopeEnabled, func(o graphProposal, c wf.Ctx) designGraphPlan { return graphPassPlan(o, requireDesignObligation(c)) }, nil,
+				graphProposal{Adds: []graphEdge{{Dependent: "spw-example.2", Blocker: "spw-example.1", Artifact: "api"}}},
+				graphProposal{Adds: []graphEdge{{Dependent: "spw-example.2", Blocker: "spw-example.1"}}},
+				"invalid add-dependency spw-example.2 -> spw-example.1: it needs the consumed artifact and, when obligations are required, a complete obligation")...)...)
 	// The judge's added edges are applied by GraphPassApply, then the tree is
 	// gated again. The adds ride the apply step's edge, not the judge's: a
 	// failed add stops the design (the default Blocked route), where the
@@ -3286,14 +3283,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 	applyNext := passApply.To(judgeChk, "graph pass recorded")
 	graphScopePass := buildScopeGraphWriter[GraphPassApply](d, "GraphPassApply", "{epicId}", designScope, tStopped,
 		func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, passApply).Baseline },
-		func(c wf.Ctx) designGraphPlan {
-			var p designGraphPlan
-			for _, e := range wf.ComputedOf(c, passApply).Adds {
-				p.Ops = append(p.Ops, designGraphOp{Kind: "add-dependency", ID: e.Dependent, Endpoint: e.Blocker, Artifact: e.Artifact,
-					Behavior: "Wait for the task that produces " + e.Artifact + ".", Obligation: e.Obligation})
-			}
-			return p
-		}, graphGate, requireDesignObligation, nil)
+		func(c wf.Ctx) designGraphPlan { return graphPassPlan(wf.ComputedOf(c, passApply), false) }, graphGate, requireDesignObligation, nil)
 	graphPassGraded := passApply.To(graphScopePass.Prepare, "scope-grade proposed graph dependencies")
 	graphScopePass.Done.ThenTo(judgeChk, "approved graph pass dependencies verified")
 	passApply.Retry(wf.Attempts(1, passApply.To(tStopped, "graph pass not recorded")).
@@ -3361,6 +3351,21 @@ func designRoastCap(iteration int, depth FixDepth, done int) int {
 		return iteration
 	}
 	return 0
+}
+
+// graphPassPlan is the graph pass's proposal: one add-dependency per added
+// edge. Under required obligations the apply drops an edge without one, so
+// the judge's submission is checked on the edges that remain.
+func graphPassPlan(o graphProposal, requireObligation bool) designGraphPlan {
+	var p designGraphPlan
+	for _, e := range o.Adds {
+		if requireObligation && !e.Obligation.complete() {
+			continue
+		}
+		p.Ops = append(p.Ops, designGraphOp{Kind: "add-dependency", ID: e.Dependent, Endpoint: e.Blocker, Artifact: e.Artifact,
+			Behavior: "Wait for the task that produces " + e.Artifact + ".", Obligation: e.Obligation})
+	}
+	return p
 }
 
 func scopeCoveragePlan(o coverageApplied, adoptedHumanChange bool) designGraphPlan {

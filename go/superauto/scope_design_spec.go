@@ -1,9 +1,12 @@
 package superauto
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
@@ -55,8 +58,8 @@ func scopeDesignSpecDiff(head string, edit designScopedSpecEdit, source scopeDes
 	if before == edit.Replacement {
 		return hunk, fmt.Errorf("proposed edit to %s has no byte changes", edit.Path)
 	}
-	oldLines := scopeReviewSourceLines(edit.Path, old)
-	newLines := scopeReviewSourceLines(edit.Path, []byte(edit.Replacement))
+	oldLines := scopeDesignSpecLines(old)
+	newLines := scopeDesignSpecLines([]byte(edit.Replacement))
 	if oldLines == nil || newLines == nil {
 		return hunk, fmt.Errorf("spec edit %s cannot be projected", edit.Path)
 	}
@@ -74,7 +77,8 @@ func scopeDesignSpecDiff(head string, edit designScopedSpecEdit, source scopeDes
 		for _, at := range side.indices {
 			line := side.lines[at]
 			if !line.known {
-				return hunk, fmt.Errorf("changed spec text at %s:%d has no operative projection", edit.Path, at+1)
+				return hunk, fmt.Errorf("changed spec text at %s:%d (%s side) mixes rationale with operative text or sits in an HTML comment: "+
+					"state the requirement on its own line and move the justification (because, rationale:, we chose) under a Rationale heading", edit.Path, at+1, map[string]string{"-": "committed", "+": "proposed"}[side.prefix])
 			}
 			if text := strings.TrimSpace(line.text); text != "" {
 				operative = append(operative, side.prefix+text)
@@ -83,6 +87,14 @@ func scopeDesignSpecDiff(head string, edit designScopedSpecEdit, source scopeDes
 	}
 	hunk.Excerpt = strings.Join(operative, "\n")
 	return hunk, nil
+}
+
+// scopeDesignSpecLines projects a run spec's markdown for the scope grader.
+func scopeDesignSpecLines(data []byte) []scopeSourceLine {
+	if !utf8.Valid(data) || bytes.ContainsRune(data, 0) {
+		return nil
+	}
+	return scopeSpecMarkdownLines(string(data))
 }
 
 // Skip the unchanged ends and compute a bounded common subsequence for the
@@ -126,4 +138,70 @@ func scopeChangedSpecLines(old, next []string) (removed, added []int, ok bool) {
 		}
 	}
 	return removed, added, true
+}
+
+// designFixGraphPlan is the exact proposal a scoped design fix submits.
+func designFixGraphPlan(o fixOut) designGraphPlan {
+	p := designGraphPlan{Ops: o.Operations, SpecEdits: o.SpecEdits}
+	if len(o.Items) != 0 || len(o.Edges) != 0 || len(o.Applied) != 0 {
+		p.Unavailable = "local design repair returned legacy write or claim fields: leave items, edges and applied empty and propose operations and specEdits"
+	}
+	return p
+}
+
+// designFixSettlementsCheck binds each claim to proposed spec bytes and each
+// hand-off to a proposed task write.
+func designFixSettlementsCheck(o fixOut, p designGraphPlan) error {
+	for _, id := range o.Claimed {
+		if !slices.ContainsFunc(p.SpecEdits, func(edit designScopedSpecEdit) bool { return slices.Contains(edit.FindingIDs, id) }) {
+			return fmt.Errorf("fix %s claims a spec change without exact proposed bytes", id)
+		}
+	}
+	for _, handoff := range o.HandOff {
+		if !slices.ContainsFunc(p.Ops, func(op designGraphOp) bool {
+			return (op.Kind == "create-task" || op.Kind == "update-task") && op.ID == handoff.Bead && slices.Contains(op.FindingIDs, handoff.Entry)
+		}) {
+			return fmt.Errorf("fix %s hand-off names bead %s without a matching proposed write", handoff.Entry, handoff.Bead)
+		}
+	}
+	return nil
+}
+
+// designFixSpecCheck refuses, at submission, a scoped design fix whose spec
+// edits or settlements ScopeGraphPrepare could not project: the same committed
+// spec read at the same integration HEAD, so the fixer can correct the bytes
+// instead of the design parking in scope quarantine (r21-terra).
+func designFixSpecCheck(head wf.Observation[string], specs wf.Observation[shell.Result]) wf.Check[fixOut] {
+	check := wf.Checkf("fix-scoped-spec", func(o fixOut, c wf.Ctx) error {
+		p := designFixGraphPlan(o)
+		if err := designFixSettlementsCheck(o, p); err != nil {
+			return err
+		}
+		if len(p.SpecEdits) == 0 {
+			return nil
+		}
+		tip, err := wf.Observed(c, head)
+		if err != nil {
+			return err
+		}
+		source := observeScopeDesignSpecTree(c, specs)
+		for _, edit := range p.SpecEdits {
+			if _, err := scopeDesignSpecDiff(tip, edit, source); err != nil {
+				return err
+			}
+		}
+		return nil
+	}).Observes(head, specs)
+	const name = "docs/superpowers/specs/demo/demo-design.md"
+	const before = "## Goal\n\nPrint the total.\n"
+	tree, _ := json.Marshal(map[string]any{"head": "headsha", "specs": map[string][]byte{name: []byte(before)}})
+	edit := func(replacement string) fixOut {
+		return fixOut{Claimed: []string{"0000000000a1"}, SpecEdits: []designScopedSpecEdit{{Path: name, BeforeSHA256: baselineDigest(before),
+			Replacement: replacement, Behavior: "prints the sum", FindingIDs: []string{"0000000000a1"}}}}
+	}
+	observed := []wf.ExampleRead{wf.ExampleObserved(head, "headsha"), wf.ExampleObserved(specs, shell.Result{Stdout: string(tree)})}
+	return check.Accepts(edit("## Goal\n\nPrint the sum.\n"), observed...).
+		Refuses(edit("## Goal\n\nPrint the sum because totals confuse.\n"), "changed spec text at "+name+":3 (proposed side) mixes rationale with operative text or sits in an HTML comment: "+
+			"state the requirement on its own line and move the justification (because, rationale:, we chose) under a Rationale heading", observed...).
+		Refuses(fixOut{Claimed: []string{"0000000000a1"}}, "fix 0000000000a1 claims a spec change without exact proposed bytes", observed...)
 }

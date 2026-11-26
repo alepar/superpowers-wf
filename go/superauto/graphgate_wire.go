@@ -294,6 +294,26 @@ type gateRepairOut struct {
 	Edges      []graphEdge     `json:"edges,omitempty"`
 }
 
+// gateRepairPlan is a scoped gate or tracker repair's exact proposal.
+func gateRepairPlan(o gateRepairOut) designGraphPlan {
+	p := designGraphPlan{Ops: o.Operations}
+	if len(o.Items) != 0 || len(o.Edges) != 0 {
+		p.Unavailable = "repair returned legacy write fields instead of proposed operations: leave items and edges empty and propose operations"
+	}
+	return p
+}
+
+// gateRepairFormCheck is the scoped repair's submission form check, active
+// only while its scope grading is.
+func gateRepairFormCheck(scope designGraphScope, require func(wf.Ctx) bool) []wf.Check[gateRepairOut] {
+	return scopeGraphFormCheck(scope.Enabled != nil, func(o gateRepairOut, c wf.Ctx) designGraphPlan {
+		if !scope.enabled(c) {
+			return designGraphPlan{}
+		}
+		return gateRepairPlan(o)
+	}, require, gateRepairOut{Summary: "repaired", Operations: scopeGraphExampleGood}, gateRepairOut{Summary: "repaired", Operations: scopeGraphExampleBad}, scopeGraphExampleRefusal)
+}
+
 // GraphGateStopPath is the record a gate state's refusal leaves, relative to
 // the run's records root: {"cause": <stop cause>, "issues": [<gate: lines>]}.
 const GraphGateStopPath = "graph-gate-stop.json"
@@ -433,14 +453,7 @@ func graphGateBuild[S, R any](gate func(gateTree) []gateFinding, d *wf.Def, epic
 	if scope.Enabled != nil {
 		scoped = buildScopeGraphWriter[R](d, rname, epic, scope, stop,
 			func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, g).Baseline },
-			func(c wf.Ctx) designGraphPlan {
-				proposal := wf.OutputOf(c, repair)
-				p := designGraphPlan{Ops: proposal.Operations}
-				if len(proposal.Items) != 0 || len(proposal.Edges) != 0 {
-					p.Unavailable = "repair returned legacy write fields instead of proposed operations"
-				}
-				return p
-			},
+			func(c wf.Ctx) designGraphPlan { return gateRepairPlan(wf.OutputOf(c, repair)) },
 			gate, active, repair)
 		inputs = append(inputs, wf.As("SCOPE_REDIRECT", wf.Out(scoped.Redirect)))
 	}
@@ -449,10 +462,10 @@ func graphGateBuild[S, R any](gate func(gateTree) []gateFinding, d *wf.Def, epic
 		inputs...),
 		wf.Attempts(2, repair.To(spent, spentLabel)).
 			OnClass(wf.Blocked, repair.To(spent, blockedLabel)),
-		graphGateCheckWithMode(gate, func(gateRepairOut) string { return epic }, gateRepairOut{Summary: "repaired tree", Items: admittedDecomposeExample().Items}, scope,
+		append([]wf.Check[gateRepairOut]{graphGateCheckWithMode(gate, func(gateRepairOut) string { return epic }, gateRepairOut{Summary: "repaired tree", Items: admittedDecomposeExample().Items}, scope,
 			trackerAdmission(func(o gateRepairOut) ([]WorkItem, []graphEdge) { return o.Items, o.Edges }, active,
 				func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, g).Baseline }, func(gateRepairOut, wf.Ctx) string { return "" })),
-		gateMembershipCheck(g, epic, scope))
+			gateMembershipCheck(g, epic, scope)}, gateRepairFormCheck(scope, active)...)...)
 	repaired := repair.To(ok, GraphGateRepairedLabel).With(gateClearEffect(name)).Optional()
 	if scope.Enabled == nil {
 		repair.Then(repaired)
@@ -778,14 +791,7 @@ func trackerRepairBuild[S, R any](d *wf.Def, epic string, writer, stop, spent wf
 	if scope.Enabled != nil {
 		scoped = buildScopeGraphWriter[R](d, stateNameOf[R](), epic, scope, stop,
 			func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, g).Baseline },
-			func(c wf.Ctx) designGraphPlan {
-				proposal := wf.OutputOf(c, repair)
-				p := designGraphPlan{Ops: proposal.Operations}
-				if len(proposal.Items) != 0 || len(proposal.Edges) != 0 {
-					p.Unavailable = "repair returned legacy write fields instead of proposed operations"
-				}
-				return p
-			},
+			func(c wf.Ctx) designGraphPlan { return gateRepairPlan(wf.OutputOf(c, repair)) },
 			graphGate, require, repair)
 		inputs = append(inputs, wf.As("SCOPE_REDIRECT", wf.Out(scoped.Redirect)))
 	}
@@ -794,7 +800,8 @@ func trackerRepairBuild[S, R any](d *wf.Def, epic string, writer, stop, spent wf
 		inputs...),
 		wf.Attempts(2, repair.To(spent, TrackerRepairSpentLabel)).
 			OnClass(wf.Blocked, repair.To(spent, TrackerRepairSpentLabel)),
-		graphGateCheckWithMode(graphGate, func(gateRepairOut) string { return epic }, gateRepairOut{Summary: "repaired tree"}, scope), gateMembershipCheck(g, epic, scope))
+		append([]wf.Check[gateRepairOut]{graphGateCheckWithMode(graphGate, func(gateRepairOut) string { return epic }, gateRepairOut{Summary: "repaired tree"}, scope),
+			gateMembershipCheck(g, epic, scope)}, gateRepairFormCheck(scope, require)...)...)
 	back := repair.To(writer, TrackerRepairedLabel)
 	if len(backEffects) > 0 {
 		back = back.With(backEffects...)
