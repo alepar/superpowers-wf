@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+"""Compare super-auto eval runs side by side (the sw-a564 run-brief A/B).
+
+    scripts/compare-runs RUN_DIR [RUN_DIR ...] [--json]
+
+A RUN_DIR is an eval run directory (its repo/ holds the run's .superpowers
+state). For each run it reports: outcome, wall time, tokens (summed codex
+session totals, when the run kept them), the change size (base...branch), the
+design spec size, scope grading receipts by route, roast rounds and confirmed
+findings by severity, and nits. It only reads: run dirs stay untouched.
+"""
+import collections
+import datetime
+import glob
+import json
+import os
+import re
+import subprocess
+import sys
+
+
+def journal_of(run_dir):
+    pats = [os.path.join(run_dir, "repo", ".superpowers", "state", "superauto", "runs", "*", "journal.jsonl"),
+            os.path.join(run_dir, "*", ".superpowers", "state", "superauto", "runs", "*", "journal.jsonl")]
+    for p in pats:
+        hits = sorted(glob.glob(p), key=os.path.getmtime)
+        if hits:
+            return hits[-1]
+    return None
+
+
+def parse_at(s):
+    # Go's RFC 3339 with nanoseconds: trim the fraction to microseconds.
+    s = re.sub(r"(\.\d{6})\d+", r"\1", s)
+    return datetime.datetime.fromisoformat(s)
+
+
+def journal_facts(path):
+    first = last = None
+    ended = {}
+    for line in open(path, encoding="utf-8"):
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        at = e.get("At")
+        if at:
+            first = first or at
+            last = at
+        if e.get("Kind") == 15 and not e.get("State", "").count("/"):
+            ended = e.get("Data") or {}
+    wall = None
+    if first and last:
+        wall = (parse_at(last) - parse_at(first)).total_seconds()
+    return wall, ended
+
+
+def run_md(records):
+    fields = {}
+    try:
+        for line in open(os.path.join(records, "run.md"), encoding="utf-8"):
+            m = re.match(r"^([a-zA-Z]+): (.*)$", line.rstrip("\n"))
+            if m and m.group(1) not in fields:
+                fields[m.group(1)] = m.group(2)
+    except OSError:
+        pass
+    return fields
+
+
+def git(repo, *args):
+    r = subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True)
+    return r.stdout if r.returncode == 0 else ""
+
+
+def change_size(repo, base, branch):
+    stat = git(repo, "diff", "--shortstat", f"{base}...{branch}")
+    nums = {k: 0 for k in ("files", "insertions", "deletions")}
+    for n, k in re.findall(r"(\d+) (file|insertion|deletion)", stat):
+        nums[{"file": "files", "insertion": "insertions", "deletion": "deletions"}[k]] = int(n)
+    return nums
+
+
+def spec_size(repo, branch):
+    names = [n for n in git(repo, "ls-tree", "-r", "--name-only", branch, "docs/superpowers/specs").split("\n")
+             if n.endswith("-design.md")]
+    lines = words = 0
+    for n in names:
+        body = git(repo, "show", f"{branch}:{n}")
+        lines += body.count("\n")
+        words += len(body.split())
+    return {"files": len(names), "lines": lines, "words": words}
+
+
+def scope_receipts(records):
+    routes = collections.Counter()
+    for p in glob.glob(os.path.join(records, "scope-grade", "*.json")):
+        routes[os.path.basename(p).rsplit(".", 2)[-2]] += 1
+    return dict(routes)
+
+
+def roast(records):
+    out = {}
+    for kind in ("design", "pr"):
+        reports = sorted(glob.glob(os.path.join(records, f"*-roast-{kind}-*.report.json")))
+        sev = collections.Counter()
+        nits = 0
+        for p in reports:
+            try:
+                d = json.load(open(p, encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            for f in d.get("confirmed") or []:
+                sev[f.get("severity") or "unknown"] += 1
+            nits += len(d.get("nits") or [])
+        out[kind] = {"rounds": len(reports), "confirmed": dict(sev), "nits": nits}
+    return out
+
+
+def tokens(run_dir):
+    total = collections.Counter()
+    sessions = 0
+    for p in glob.glob(os.path.join(run_dir, "codex-home", "sessions", "**", "*.jsonl"), recursive=True):
+        last = None
+        for line in open(p, encoding="utf-8", errors="replace"):
+            if '"token_count"' not in line:
+                continue
+            try:
+                info = (json.loads(line).get("payload") or {}).get("info") or {}
+            except ValueError:
+                continue
+            last = info.get("total_token_usage") or last
+        if last:
+            sessions += 1
+            for k in ("input_tokens", "cached_input_tokens", "output_tokens", "total_tokens"):
+                total[k] += last.get(k) or 0
+    return {"sessions": sessions, **total} if sessions else None
+
+
+def facts(run_dir):
+    j = journal_of(run_dir)
+    if not j:
+        return {"run": run_dir, "error": "no superauto journal"}
+    records = os.path.join(os.path.dirname(j), "records")
+    wall, ended = journal_facts(j)
+    md = run_md(records)
+    repo = os.path.join(run_dir, "repo")
+    base, branch = md.get("base", "main"), md.get("branch", "")
+    return {
+        "run": os.path.basename(os.path.normpath(run_dir)),
+        "terminal": ended.get("Terminal", ""),
+        "outcome": ended.get("Outcome", ""),
+        "wallSeconds": wall,
+        "tokens": tokens(run_dir),
+        "change": change_size(repo, base, branch) if branch else None,
+        "spec": spec_size(repo, branch) if branch else None,
+        "scope": scope_receipts(records),
+        "roast": roast(records),
+    }
+
+
+def rows(f):
+    if "error" in f:
+        return [("error", f["error"])]
+    t, c, s = f["tokens"], f["change"], f["spec"]
+    wall = f["wallSeconds"]
+    out = [
+        ("outcome", f"{f['outcome']} ({f['terminal']})"),
+        ("wall time", f"{int(wall // 3600)}h{int(wall % 3600 // 60):02d}m" if wall is not None else "n/a"),
+        ("tokens total", f"{t['total_tokens']:,}" if t else "n/a"),
+        ("tokens output", f"{t['output_tokens']:,}" if t else "n/a"),
+        ("agent sessions", str(t["sessions"]) if t else "n/a"),
+        ("change files", str(c["files"]) if c else "n/a"),
+        ("change +/-", f"+{c['insertions']}/-{c['deletions']}" if c else "n/a"),
+        ("spec lines", str(s["lines"]) if s else "n/a"),
+        ("spec words", str(s["words"]) if s else "n/a"),
+    ]
+    for route in ("proceed", "redirect", "stop"):
+        out.append((f"scope {route}", str(f["scope"].get(route, 0))))
+    for kind in ("design", "pr"):
+        r = f["roast"][kind]
+        out.append((f"roast {kind} rounds", str(r["rounds"])))
+        for sev, n in sorted(r["confirmed"].items()):
+            out.append((f"roast {kind} {sev}", str(n)))
+        out.append((f"roast {kind} nits", str(r["nits"])))
+    return out
+
+
+def main(argv):
+    as_json = "--json" in argv
+    dirs = [a for a in argv if a != "--json"]
+    if not dirs:
+        print(__doc__.strip(), file=sys.stderr)
+        return 2
+    all_facts = [facts(d) for d in dirs]
+    if as_json:
+        json.dump(all_facts, sys.stdout, indent=2)
+        print()
+        return 0
+    table = [dict(rows(f)) for f in all_facts]
+    keys = []
+    for t in table:
+        keys += [k for k in t if k not in keys]
+    names = [f["run"] for f in all_facts]
+    width = max(len(k) for k in keys)
+    cols = [max(len(n), *(len(t.get(k, "")) for k in keys)) for n, t in zip(names, table)]
+    print(" " * width + "  " + "  ".join(n.rjust(w) for n, w in zip(names, cols)))
+    for k in keys:
+        print(k.ljust(width) + "  " + "  ".join(t.get(k, "-").rjust(w) for t, w in zip(table, cols)))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

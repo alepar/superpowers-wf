@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:e9244ffe022de475",
+ "hash": "sha256:90d3ac8d77b5ca9a",
  "sources": {
   "journals": [
    "flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
@@ -19881,7 +19881,7 @@
      "index": 2,
      "driver": "observation",
      "tier": "engine",
-     "guard": "case amend-give-up/route-back = true, then a route closure picks this candidate",
+     "guard": "case amend-give-up/route-back = false, then a route closure picks this candidate",
      "world": "needs-stub",
      "trigger": {
       "status": "unknown",
@@ -19890,7 +19890,7 @@
       "step": {
        "op": "compute",
        "state": "supercode/super-code/redesign-cycle/AmendGiveUp",
-       "value": "true",
+       "value": "false",
        "partial": true
       }
      },

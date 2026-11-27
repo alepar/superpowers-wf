@@ -3006,7 +3006,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 
 	// FIX: one task per finding or cluster (flag triple, sweep edge), then a
 	// re-roast; the round counter rises on the edge back into the roast.
-	fix.Spec(tieredPromptFile(stateOf(d, "Fix"), SkillPrompt("super-design/design-fix-prompt.md"), scopeGraderInput(scopeEnabled), wf.As("decompositionFrozen", wf.Out(frozen)), wf.ChildInput(), ledger,
+	fix.Spec(tieredPromptFile(stateOf(d, "Fix"), SkillPrompt("super-design/design-fix-prompt.md"), runBriefInput(briefFixer), scopeGraderInput(scopeEnabled), wf.As("decompositionFrozen", wf.Out(frozen)), wf.ChildInput(), ledger,
 		wf.Bound("OVERRIDES_PATH", inRecords(designOverridesPath)), wf.Bound("STEP_BACK_PATH", inRecords(designStepBackPath)),
 		wf.Bound("REPORT_PATHS", "{reports}"), wf.Bound("RECORDS_PATH", inRecords("")), wf.Bound("ROOT_EPIC_ID", "{epicId}"),
 		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("LEDGER_WORK_ITEMS", inRecords(LedgerWorkItemsPath)), wf.Bound("PLAN_PATH", inRecords(designFixPlanPath)),
@@ -3043,7 +3043,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 
 	// PROPOSE: the plan, written to the records on the way to the cross-check;
 	// the proposer changes nothing.
-	propose.Spec(tieredPromptFile(stateOf(d, "FixPropose"), SkillPrompt("super-design/fix-propose-prompt.md"), wf.ChildInput(),
+	propose.Spec(tieredPromptFile(stateOf(d, "FixPropose"), SkillPrompt("super-design/fix-propose-prompt.md"), runBriefInput(briefFixer), wf.ChildInput(),
 		wf.Bound("LEDGER_WORK_ITEMS", inRecords(LedgerWorkItemsPath)), wf.Bound("LEDGER_PATH", inRecords(designLedgerPath)),
 		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("STEP_BACK_PATH", inRecords(designStepBackPath)),
 		wf.Bound("REPORT_PATHS", "{reports}"), wf.Bound("RECORDS_PATH", inRecords("")), wf.As("SCOPE_REDIRECT", wf.Out(fixRedirect))),

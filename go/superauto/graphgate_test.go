@@ -325,6 +325,9 @@ func newGateWorld() *wftest.World {
 		if out, ok := fakeCommitRead(d); ok {
 			return out, true
 		}
+		if out, ok := noRunBriefRead(d); ok {
+			return out, true
+		}
 		if isTreeRead(d) {
 			return emptyTree()
 		}
@@ -402,9 +405,24 @@ func emptyTree() (json.RawMessage, bool) {
 
 // gateOnRead installs a test's read hook; a graph gate read it does not
 // answer with a tree dump sees a sound, empty tree.
+// noRunBriefRead answers the run brief read with no brief unless a test
+// writes one (sw-a564).
+func noRunBriefRead(d wf.ObservationDesc) (json.RawMessage, bool) {
+	if b, _ := json.Marshal(d.Args["argv"]); d.Adapter == "shell" && strings.Contains(string(b), `"run-brief"`) {
+		out, _ := json.Marshal(shell.Result{})
+		return out, true
+	}
+	return nil, false
+}
+
 func gateOnRead(w *wftest.World, f func(d wf.ObservationDesc) (json.RawMessage, bool)) {
 	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		out, ok := f(d)
+		if !ok {
+			if out, ok := noRunBriefRead(d); ok {
+				return out, true
+			}
+		}
 		if !ok {
 			if out, ok := fakeCommitRead(d); ok {
 				return out, true

@@ -853,28 +853,33 @@ var superautoMigrations = []wf.Migration{
 	// ScopeCorrectionGate after its read-back, which no longer refuses on
 	// graph-gate lines, and the corrector one input; no existing state's
 	// input or output changed.
-	{FromHash: "sha256:9b6a6ce4b300c27c", ToHash: "sha256:1c877667d5c70898"},
-	{FromHash: "sha256:a41c045d022de4bb", ToHash: "sha256:1c877667d5c70898"},
-	{FromHash: "sha256:96c6517f31d10623", ToHash: "sha256:1c877667d5c70898"},
-	{FromHash: "sha256:d1c9f0c5ef8b8e0b", ToHash: "sha256:1c877667d5c70898"},
+	{FromHash: "sha256:9b6a6ce4b300c27c", ToHash: "sha256:dde61e50712c5813"},
+	{FromHash: "sha256:a41c045d022de4bb", ToHash: "sha256:dde61e50712c5813"},
+	{FromHash: "sha256:96c6517f31d10623", ToHash: "sha256:dde61e50712c5813"},
+	{FromHash: "sha256:d1c9f0c5ef8b8e0b", ToHash: "sha256:dde61e50712c5813"},
 	// Retargeted for sw-cl86 (C), and declared from 5da45a96 (fork 04014607):
 	// writer holds gain ScopeGraphHeld and ScopeFixHold, the redesign result
 	// Filed and Reopened, a unit result nothing new; additive fields and new
 	// states only, and a cached stop receipt is no longer replayed.
-	{FromHash: "sha256:5da45a96f75e0a63", ToHash: "sha256:1c877667d5c70898"},
+	{FromHash: "sha256:5da45a96f75e0a63", ToHash: "sha256:dde61e50712c5813"},
 	// Retargeted for sw-65vl, and declared from 4148ad2e (sw-cl86 C): the
 	// scoped writers' agents gain submission checks; no state's input or
 	// output changed.
-	{FromHash: "sha256:4148ad2e17dcf821", ToHash: "sha256:1c877667d5c70898"},
+	{FromHash: "sha256:4148ad2e17dcf821", ToHash: "sha256:dde61e50712c5813"},
 	// Retargeted for the route-back revision (sw-cl86), and declared from
 	// e14734c4 (fork 89564ba7): the amendment filing gains Revisions, an
 	// additive field, and a revision-note effect.
-	{FromHash: "sha256:e14734c4c2143c6e", ToHash: "sha256:1c877667d5c70898"},
+	{FromHash: "sha256:e14734c4c2143c6e", ToHash: "sha256:dde61e50712c5813"},
 	// Retargeted for sw-65vl's remainder (engine v0.4.7), and declared from
 	// ef62d83b (fork 8069aa5a): out-of-scope verdicts gain send-back states
 	// (ScopeGraphVerdict, DesignFixScopeVerdict, AmendScopeVerdict) and edges;
 	// no existing state's input or output changed.
-	{FromHash: "sha256:ef62d83b295e75ae", ToHash: "sha256:1c877667d5c70898"},
+	{FromHash: "sha256:ef62d83b295e75ae", ToHash: "sha256:dde61e50712c5813"},
+	// Retargeted for sw-a564, and declared from 1c877667 (fork 282d8d17): the
+	// options gain RunBrief (additive, off by default), CreateRunMD a second
+	// edge into Design that writes the brief, and the implementer, reviewer,
+	// fixer and roast prompts a RUN_BRIEF input; no state's output changed.
+	{FromHash: "sha256:1c877667d5c70898", ToHash: "sha256:dde61e50712c5813"},
 }
 
 type regressionScopeRevision topRepairRevision[[]regressionItem]
@@ -903,6 +908,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		scopeGraph = designGraphScope{VerifyBaseline: true, Enabled: func(wf.Ctx) bool { return true }, PersonRequest: func(c wf.Ctx) string { return c.Param(goal) }, Worktree: "{integrationWorktree}"}
 	}
 	obligationOption := wf.Field(opts, func(o *Options) *bool { return &o.RequireObligation })
+	runBriefOption := wf.Field(opts, func(o *Options) *bool { return &o.RunBrief })
 	childOptions := func(c wf.Ctx) Options {
 		o := wf.OptionsOf(c, opts)
 		o.RequireObligation = requireObligation || obligationOption.Of(c)
@@ -2723,7 +2729,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	}).Observes(codePlanLedger)
 	codeWorkItems.Retry(wf.Attempts(1, codeWorkItems.To(codeFixUnavailable, "work items unreadable: select fallback").With(codeFixPlanEntered.Inc())).
 		OnClass(wf.Blocked, codeWorkItems.To(codeFixUnavailable, "work items not written: select fallback").With(codeFixPlanEntered.Inc())))
-	codePropose.Spec(tieredPromptFile(stateOf(d, "CodeFixPropose"), SkillPrompt("super-auto/code-fix-propose-prompt.md"),
+	codePropose.Spec(tieredPromptFile(stateOf(d, "CodeFixPropose"), SkillPrompt("super-auto/code-fix-propose-prompt.md"), runBriefInput(briefFixer),
 		codeArtifact, wf.Bound("WORK_ITEMS_PATH", inRecords(codeFixWorkItemsPath)), wf.Bound("LEDGER_PATH", inRecords(FindingsPath)),
 		wf.Bound("STEP_BACK_PATH", inRecords(StepBackPath)), wf.Bound("RECORDS_PATH", inRecords(""))),
 		wf.Attempts(2, codePropose.To(codeFixUnavailable, "plan unavailable: select fallback")).
@@ -3095,7 +3101,16 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		wf.On(false, writeRunMD.To(stopHard, "run.md not written: make the run's records dir writable, then resume").Ends(endsEnvironment)),
 	))
 
-	createRunMD.Route(wf.On(MarkerOK, createRunMD.To(design, "run.md registered (phase: design)")))
+	// The run brief is written on the way in only when the option is on; a
+	// failed write leaves no brief, which the roles read as none (sw-a564).
+	registered := createRunMD.To(design, "run.md registered (phase: design)")
+	withBrief := createRunMD.To(design, "run.md registered (phase: design), run brief written").Optional().With(runBriefEffect())
+	createRunMD.Route(wf.OnRoute(MarkerOK, func(c wf.Ctx) wf.Edge[CreateRunMD] {
+		if runBriefOption.Of(c) {
+			return withBrief
+		}
+		return registered
+	}, registered, withBrief))
 
 	// ------------------------------------------------ edges: S1/S2/S2a, S3
 	design.Exits(
@@ -3844,7 +3859,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	}, sweepGreen.With(persistSweepRepair(sweepRepairRecord{}), sweepFacts(SuiteMeasurement{}), topSetField("sweepFix", "")),
 		sweepRed.With(persistSweepRepair(sweepRepairRecord{}), sweepFacts(SuiteMeasurement{}), topSetField("sweepFix", "")),
 		sweepInvalid.With(persistSweepRepair(sweepRepairRecord{}), sweepFacts(SuiteMeasurement{}), topSetField("sweepFix", "")))).Otherwise(sweepInvalid))
-	sweepFix.Spec(tieredPromptFile(stateOf(d, "SweepFix"), SkillPrompt("super-auto/sweep-fix-prompt.md"), codeLedgerArt, wf.Out(sweepRead), wf.Bound("SUITE_COMMAND", "{suite-command}"), wf.Bound("WORKTREE", "{workspace}/{integrationWorktree}"), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("MEASUREMENT", inRecords("suite-receipt.json"))), wf.Attempts(2, sweepFix.To(stalled.Cmd, "diagnosis unavailable")).
+	sweepFix.Spec(tieredPromptFile(stateOf(d, "SweepFix"), SkillPrompt("super-auto/sweep-fix-prompt.md"), runBriefInput(briefFixer), codeLedgerArt, wf.Out(sweepRead), wf.Bound("SUITE_COMMAND", "{suite-command}"), wf.Bound("WORKTREE", "{workspace}/{integrationWorktree}"), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("MEASUREMENT", inRecords("suite-receipt.json"))), wf.Attempts(2, sweepFix.To(stalled.Cmd, "diagnosis unavailable")).
 		OnClass(wf.Blocked, sweepFix.To(stalled.Cmd, "sweep fix blocked: diagnosis unavailable")))
 	sweepFix.RouteCases(topNext[SweepFix, sweepFixSubmission](sweepFix.To(diagnosis, "diagnosis only; re-read the receipt before filing")))
 	var filedCheck *wf.Compute[SweepRepairGated, gateOut]

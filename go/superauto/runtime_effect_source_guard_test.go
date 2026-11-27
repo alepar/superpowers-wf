@@ -37,6 +37,7 @@ var definitionEffectOperands = map[string][]string{
 	"code.go:taskWorktreeMark:task-worktree-mark:shell.RunWith":        {"task-{id}", "{run}/{id}", "{taskBase}"},
 	"code.go:taskWorktreeSweep:task-sweep:In":                          {"{integrationWorktree}"},
 	"code.go:taskWorktreeSweep:task-sweep:shell.RunWith":               {"super-auto/{slug}", "{assets}/super-code/scripts/remove-task-worktree", "{slug}"},
+	"run_brief.go:runBriefEffect:run-brief:shell.Run":                  {"inRecords()", "{assets}/super-auto/run-brief.md"},
 	"code.go:triageDetail:triage-detail:In":                            {"{integrationWorktree}"},
 	"code.go:triageDetail:triage-detail:shell.Run":                     {"{id}"},
 	"code.go:triageEscalation:triage-detail:In":                        {"{integrationWorktree}"},

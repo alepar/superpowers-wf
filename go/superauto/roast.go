@@ -1139,7 +1139,7 @@ func scoutChild(name string) wf.Child[RoastLane, RoastScoutResult] {
 // scoutPrompt is a scout state's prompt: the lane's own, with the state's
 // scratch dir.
 func scoutPrompt(d *wf.Def, state string) wf.Prompt {
-	return tieredPromptFor(stateOf(d, state), laneRef, roastScoutRefs(), wf.ChildInput())
+	return tieredPromptFor(stateOf(d, state), laneRef, roastScoutRefs(), wf.ChildInput(), runBriefInput(briefScout))
 }
 
 // scoutChecks are the output checks both scout states run.
@@ -1173,7 +1173,7 @@ func seatChild() wf.Child[RoastSeat, RoastSeatVote] {
 	toRefuted := judge.To(refuted, "refute").Ends("seat refuted the finding; the yielded REJECT vote carries its evidence")
 	toUnverified := judge.To(unverified, "unverified")
 	judge.Dispatch(wf.ModelTier(wf.TierStandard))
-	judge.Spec(tieredPromptFor(stateOf(d, "RoastSeatJudge")+"-{mode}-{round}-{finding.id}-{name}", seatRef, roastSeatRefs(), wf.As("FINDING_JSON", wf.ChildInput()), coveragePromptInput(),
+	judge.Spec(tieredPromptFor(stateOf(d, "RoastSeatJudge")+"-{mode}-{round}-{finding.id}-{name}", seatRef, roastSeatRefs(), wf.As("FINDING_JSON", wf.ChildInput()), coveragePromptInput(), runBriefInput(briefJudge),
 		wf.Bound(taskCoverageInput, inRecords(roastTaskCoveragePath))),
 		wf.Attempts(2, judge.To(dead, "seat dead twice: judge lost")).
 			OnClass(wf.Blocked, judge.To(dead, "seat blocked: judge lost")),

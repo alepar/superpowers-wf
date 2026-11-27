@@ -177,7 +177,7 @@ func TestPhaseBoundariesWriteRunMD(t *testing.T) {
 func TestRunOptionsTyped(t *testing.T) {
 	t.Parallel()
 	v := topView(t)
-	want := []string{"RequireObligation bool", "Autonomous bool", "PlanOneShot bool", "SkipPlanRoast bool", "SkipCodeRoast bool", "Scouts superauto.ScoutFamilies"}
+	want := []string{"RequireObligation bool", "Autonomous bool", "PlanOneShot bool", "SkipPlanRoast bool", "SkipCodeRoast bool", "Scouts superauto.ScoutFamilies", "RunBrief bool"}
 	if !slices.Equal(v.Options, want) {
 		t.Errorf("options %v, want %v", v.Options, want)
 	}

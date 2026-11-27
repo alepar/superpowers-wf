@@ -37,6 +37,10 @@ type Options struct {
 	// "same", the coordinator's own; "both", also the other family's (each
 	// lane once per family, its findings tagged with the family).
 	Scouts ScoutFamilies `json:"scouts,omitempty"`
+	// RunBrief gives the implementers, reviewers, fixers and roast agents the
+	// run brief: the person's request verbatim under a fixed ceiling
+	// (sw-a564). Off by default while it is measured.
+	RunBrief bool `json:"runBrief,omitempty"`
 }
 
 // ScoutFamilies is the roast scouts option: "" or ScoutsSame, or ScoutsBoth.

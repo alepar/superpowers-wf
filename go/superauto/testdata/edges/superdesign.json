@@ -1,6 +1,6 @@
 {
  "definition": "superdesign",
- "hash": "sha256:e06eb65882e4f3a2",
+ "hash": "sha256:fac065ff0f0262df",
  "sources": {
   "journals": [
    "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
@@ -44138,7 +44138,14 @@
    "path": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFamily",
    "kind": "compute",
    "output": "bool",
+   "default": {
+    "op": "compute",
+    "state": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFamily",
+    "path": "Design#1/DesignRoast#1/RoastCoreScouts[premortem]",
+    "output": false
+   },
    "defaultEdge": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFamily/edge[0]",
+   "defaultSource": "recorded via superauto/super-design/super-roast/super-roast-core-scout/RoastScoutFamily",
    "edges": [
     {
      "id": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFamily/edge[0]",

@@ -1424,7 +1424,7 @@ func buildCodeWithRedesign(requireObligation bool, redesign wf.Child[RedesignInp
 				"measurement comes from the workflow's suite command. Submit tip and line"))
 	swept := sweep.To(beforeReview, "swept")
 	sweep.Then(swept)
-	final.Spec(tieredPromptFile(stateOf(d, "FinalRev"), SkillPrompt("super-code/final-review-prompt.md"), wf.ChildInput(), wf.Out(sweep), wf.Out(source), wf.Bound("REQUIRE_OBLIGATION", strconv.FormatBool(requireObligation)),
+	final.Spec(tieredPromptFile(stateOf(d, "FinalRev"), SkillPrompt("super-code/final-review-prompt.md"), runBriefInput(briefReviewer), wf.ChildInput(), wf.Out(sweep), wf.Out(source), wf.Bound("REQUIRE_OBLIGATION", strconv.FormatBool(requireObligation)),
 		wf.Bound("EPIC", "{epic}"),
 		wf.Bound("WORKTREE", "{workspace}/{worktree}"),
 		wf.Bound("PARKED", inRecords(ParkedPath)),
@@ -2322,7 +2322,7 @@ func buildTask(requireObligation bool) wf.Child[TaskItem, TaskResult] {
 		body, err := json.Marshal(briefFromBead(b))
 		return string(body), err
 	})
-	impl.Spec(tieredPromptFile(taskState(d, "Implement"), SkillPrompt("super-code/implementer-prompt.md"), append([]wf.Input{wf.ChildInput(), dispatchBrief}, implementerParams()...)...),
+	impl.Spec(tieredPromptFile(taskState(d, "Implement"), SkillPrompt("super-code/implementer-prompt.md"), append([]wf.Input{wf.ChildInput(), dispatchBrief, runBriefInput(briefImplementer)}, implementerParams()...)...),
 		wf.Attempts(2, impl.To(blocker, "implementer failed twice").With(failedAt["Implement"].Inc())).
 			OnClass(wf.Blocked, impl.To(blocker, "implementer blocked").With(blockedAt["Implement"].Inc())),
 		commitSubmissionCheck("head", taskCommitWorktree, func(o codeImplOut) (string, string) {
@@ -2368,7 +2368,7 @@ func buildTask(requireObligation bool) wf.Child[TaskItem, TaskResult] {
 	// the keyed git.Merge effect, which runs under the merge lock because Merge
 	// Holds it (wf.Hold: effects on an edge into a held state run under its
 	// locks); NEEDS_FIX gets the one fix pass.
-	review.Spec(tieredPromptFile(taskState(d, "Review"), SkillPrompt("super-code/task-reviewer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(impl), wf.Bound("REQUIRE_OBLIGATION", strconv.FormatBool(requireObligation))}, reviewerParams()...)...),
+	review.Spec(tieredPromptFile(taskState(d, "Review"), SkillPrompt("super-code/task-reviewer-prompt.md"), append([]wf.Input{wf.ChildInput(), runBriefInput(briefReviewer), wf.Out(impl), wf.Bound("REQUIRE_OBLIGATION", strconv.FormatBool(requireObligation))}, reviewerParams()...)...),
 		wf.Attempts(2, review.To(blocker, "review failed twice or INVALID twice").With(failedAt["Review"].Inc())).
 			OnClass(wf.Blocked, review.To(blocker, "reviewer blocked").With(blockedAt["Review"].Inc())),
 		// The form of an INVALID verdict: it says why the review could not
@@ -2420,7 +2420,7 @@ func buildTask(requireObligation bool) wf.Child[TaskItem, TaskResult] {
 
 	// Fix: the only fix pass; it merges after without another review. Its
 	// reported head is the {head} the merge lands.
-	fix.Spec(tieredPromptFile(taskState(d, "Fix"), SkillPrompt("super-code/implementer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.As("Review", fixReviewInput)}, implementerParams()...)...),
+	fix.Spec(tieredPromptFile(taskState(d, "Fix"), SkillPrompt("super-code/implementer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.As("Review", fixReviewInput), runBriefInput(briefFixer)}, implementerParams()...)...),
 		wf.Attempts(2, fix.To(blocker, "fix failed twice").With(failedAt["Fix"].Inc())).
 			OnClass(wf.Blocked, fix.To(blocker, "fix blocked").With(blockedAt["Fix"].Inc())),
 		taskHeadCheck(func(o codeFixOut) string { return o.Head }, codeFixOut{Status: fixDone, Head: checkExampleHead}, codeFixOut{Status: fixDone}),
