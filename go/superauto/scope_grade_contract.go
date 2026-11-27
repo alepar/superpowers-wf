@@ -23,7 +23,9 @@ const (
 	scopeGradeAttributions = 48
 	scopeGradeGaps         = 8
 	scopeGradeTextBytes    = 256
-	scopeGradeMaxPackets   = 8
+	// scopeGradeUnitCountBound bounds the packet count a candidate may need
+	// (a three-digit unit count in the envelope).
+	scopeGradeUnitCountBound = 999
 )
 
 type ScopeGradeInput struct {
@@ -299,16 +301,26 @@ func scopeGradeDigest(body []byte) string {
 
 // packScopeGrade checks the complete inventory before emitting any grading unit.
 func packScopeGrade(input ScopeGradeInput) ([]ScopeGradePacket, error) {
-	inventory, err := inspectScopeGradeInput(input)
-	if err != nil {
-		return nil, err
+	packets, _, err := packScopeGradeAll(input)
+	return packets, err
+}
+
+// packScopeGradeAll splits the candidate into as many packets as it needs,
+// closing a packet at a task or file boundary when one fits. A mechanism
+// that does not fit even alone is left out and returned, to be recorded as
+// ungraded: preparing packets never ends a run (sw-a7zp; r3-sol rewind11
+// held its first code review on a 146-mechanism diff past an eight-packet
+// cap).
+func packScopeGradeAll(input ScopeGradeInput) ([]ScopeGradePacket, []string, error) {
+	if _, err := inspectScopeGradeInput(input); err != nil {
+		return nil, nil, err
 	}
 
 	input.Mechanisms = slices.Clone(input.Mechanisms)
 	sort.Slice(input.Mechanisms, func(i, j int) bool { return input.Mechanisms[i].ID < input.Mechanisms[j].ID })
 	body, err := json.Marshal(input)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	candidateID := scopeGradeDigest(body)
 	if len(input.Mechanisms) == 0 {
@@ -323,14 +335,24 @@ func packScopeGrade(input ScopeGradeInput) ([]ScopeGradePacket, error) {
 			task[work.ID] = work.TaskID
 		}
 	}
+	file := map[string]string{}
+	for _, hunk := range input.Current.Diff {
+		file[hunk.ID] = hunk.Path
+	}
 	groupOf := func(m ScopeGradeMechanism) string {
 		for _, id := range m.TaskIDs {
 			if owner := task[id]; owner != "" {
 				return owner
 			}
 		}
+		for _, id := range m.HunkIDs {
+			if path := file[id]; path != "" {
+				return "file:" + path
+			}
+		}
 		return m.ID
 	}
+	var leftover []string
 	remaining := input.Mechanisms
 	var packets []ScopeGradePacket
 	for {
@@ -346,11 +368,12 @@ func packScopeGrade(input ScopeGradeInput) ([]ScopeGradePacket, error) {
 				break
 			}
 			projected := projectScopeGradeUnit(input, remaining[:end])
-			// Bound the final envelope with the fixed ID width and one-digit unit count.
-			packet := ScopeGradePacket{PacketID: candidateID, CandidateID: candidateID, UnitCount: scopeGradeMaxPackets, ScopeGradeInput: projected}
+			// Bound the final envelope with the fixed ID width and a
+			// three-digit unit count.
+			packet := ScopeGradePacket{PacketID: candidateID, CandidateID: candidateID, UnitCount: scopeGradeUnitCountBound, ScopeGradeInput: projected}
 			bound, err := json.Marshal(packet)
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			if len(bound) > scopeGradePacketBytes {
 				break
@@ -363,12 +386,17 @@ func packScopeGrade(input ScopeGradeInput) ([]ScopeGradePacket, error) {
 		if boundaryCount > 0 {
 			fitted, count = boundary, boundaryCount
 		}
-		if fitted.PacketID == "" || count == 0 && len(remaining) > 0 || len(packets) == scopeGradeMaxPackets {
-			unresolved := make([]string, 0, len(remaining))
-			for _, m := range remaining {
-				unresolved = append(unresolved, m.ID)
+		if count == 0 && len(remaining) > 0 {
+			// Even alone this mechanism exceeds a packet's bounds.
+			leftover = append(leftover, remaining[0].ID)
+			remaining = remaining[1:]
+			if len(remaining) == 0 && len(packets) > 0 {
+				break
 			}
-			return nil, &scopeGradeInventoryError{"scope grader packet bounds exceeded", inventory.ids(), unresolved}
+			continue
+		}
+		if fitted.PacketID == "" {
+			return nil, nil, errors.New("scope grader packet envelope exceeds its bound with no mechanism")
 		}
 		packets = append(packets, fitted)
 		remaining = remaining[count:]
@@ -376,15 +404,18 @@ func packScopeGrade(input ScopeGradeInput) ([]ScopeGradePacket, error) {
 			break
 		}
 	}
+	if len(packets) > scopeGradeUnitCountBound {
+		return nil, nil, fmt.Errorf("scope candidate needs %d grader packets, more than %d", len(packets), scopeGradeUnitCountBound)
+	}
 	for i := range packets {
 		packets[i].UnitCount = len(packets)
 		body, err := json.Marshal(packets[i])
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		packets[i].PacketID = scopeGradeDigest(body)
 	}
-	return packets, nil
+	return packets, leftover, nil
 }
 
 type scopeGradeInventory struct {
@@ -888,6 +919,11 @@ func scopeGradeReceipt(input ScopeGradeInput, packets []ScopeGradePacket, result
 	}
 	measureScopeGrade(input, &receipt)
 	receipt.Ungraded = scopeGradeProjectionUngraded(input)
+	if _, leftover, err := packScopeGradeAll(input); err == nil {
+		for _, id := range leftover {
+			receipt.Ungraded = append(receipt.Ungraded, ScopeGradeUngraded{ID: id, Reason: "too large for one grader packet even alone; kept as proposed, ungraded"})
+		}
+	}
 	// The one stop scope grading causes: nothing in the work is in scope.
 	if outOfScope == len(expected) {
 		receipt.Route, receipt.Open = "stop", nil

@@ -114,9 +114,15 @@ func TestPackScopeGradeNeverReturnsAPartialRoster(t *testing.T) {
 		in.Next = append(in.Next, ScopeGradeWork{ID: id, Operation: "Repair."})
 		in.Mechanisms = append(in.Mechanisms, ScopeGradeMechanism{ID: id, TaskIDs: []string{id}})
 	}
-	partial, err := packScopeGrade(in)
-	if err == nil || len(partial) != 0 {
-		t.Fatalf("accepted oversized roster: %d units, %v", len(partial), err)
+	// A roster past the old eight-packet cap splits into as many packets as
+	// it needs, never a partial roster and never a refusal (sw-a7zp).
+	all, err := packScopeGrade(in)
+	held := 0
+	for _, p := range all {
+		held += len(p.Mechanisms)
+	}
+	if err != nil || len(all) != 9 || held != 97 {
+		t.Fatalf("oversized roster: %d units holding %d of 97, %v", len(all), held, err)
 	}
 	in.Next, in.Mechanisms = in.Next[:13], in.Mechanisms[:13]
 	packets, err := packScopeGrade(in)

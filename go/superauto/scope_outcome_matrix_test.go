@@ -2,6 +2,7 @@ package superauto
 
 import (
 	"encoding/json"
+	"fmt"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -443,5 +444,89 @@ func TestScopeOutcomeMatrixReceiptAcrossUnits(t *testing.T) {
 	all, err := scopeGradeReceipt(in, packets, []ScopeGradeResult{grade(packets[0], "stop"), grade(packets[1], "stop")})
 	if err != nil || all.Route != "stop" {
 		t.Fatalf("every unit out of scope: route %q, %v; want stop", all.Route, err)
+	}
+}
+
+// largeReviewInput is a first integrated review of a whole implementation:
+// one mechanism per hunk, over many files (r3-sol rewind11: 143 hunks in 23
+// files held the review past an eight-packet cap).
+func largeReviewInput(files, hunksPerFile int) ScopeGradeInput {
+	in := ScopeGradeInput{Checkpoint: "first-integrated-review", Head: "head", PersonRequest: "Build the feature."}
+	for f := range files {
+		for h := range hunksPerFile {
+			id := fmt.Sprintf("hunk:%02d%02d", f, h)
+			in.Current.Diff = append(in.Current.Diff, ScopeGradeHunk{ID: id, Path: fmt.Sprintf("pkg/file%02d.go", f), Category: "product", Added: 3, Excerpt: strings.Repeat("x", 120)})
+			in.Mechanisms = append(in.Mechanisms, ScopeGradeMechanism{ID: id, HunkIDs: []string{id}})
+		}
+	}
+	return in
+}
+
+// Over-bounds rows (sw-a7zp): a candidate of any size splits into as many
+// packets as it needs, by file and then by hunk; a mechanism too large even
+// alone is recorded as ungraded; packing never fails the grade.
+func TestScopeOutcomeMatrixOverBoundsPacking(t *testing.T) {
+	t.Parallel()
+	in := largeReviewInput(23, 7)
+	packets, leftover, err := packScopeGradeAll(in)
+	if err != nil || len(leftover) != 0 || len(packets) <= 8 {
+		t.Fatalf("161 hunk mechanisms: %d packets, leftover %v, %v; want more than the old cap of 8 and nothing left out", len(packets), leftover, err)
+	}
+	seen := 0
+	for _, p := range packets {
+		seen += len(p.Mechanisms)
+		if p.UnitCount != len(packets) {
+			t.Fatalf("unit count %d, want %d", p.UnitCount, len(packets))
+		}
+	}
+	if seen != len(in.Mechanisms) {
+		t.Fatalf("packets hold %d of %d mechanisms", seen, len(in.Mechanisms))
+	}
+	huge := largeReviewInput(2, 2)
+	huge.Current.Diff[1].Excerpt = strings.Repeat("y", scopeGradePacketBytes)
+	packets, leftover, err = packScopeGradeAll(huge)
+	if err != nil || len(packets) == 0 || !slices.Equal(leftover, []string{huge.Current.Diff[1].ID}) {
+		t.Fatalf("one oversized hunk: %d packets, leftover %v, %v", len(packets), leftover, err)
+	}
+}
+
+// The gate grades a whole-implementation review: every packet is dispatched
+// and the grade proceeds; nothing stops at preparation (sw-a7zp).
+func TestScopeOutcomeMatrixGateLargeReview(t *testing.T) {
+	t.Parallel()
+	request := largeReviewInput(23, 7)
+	packets, err := packScopeGrade(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	type Probe struct{}
+	type Captured struct{}
+	type Finished struct{}
+	var got scopeGateOutput
+	d := wf.New("scope-large-review")
+	grade := wf.NewSub[Probe](d, scopeGradeGate(false), func(wf.Ctx) scopeGateInput { return scopeGateInput{Request: request, Advisory: true} })
+	capture := wf.NewCompute[Captured](d, func(c wf.Ctx) (bool, error) { got = wf.ChildResult(c, grade); return true, nil })
+	capture.ThenTo(wf.NewTerminal[Finished](d, wf.Success), "captured")
+	grade.Exits(wf.OnExit[ScopeGradeProceed](grade.To(capture, "proceed")), wf.OnExit[ScopeGradeRedirect](grade.To(capture, "redirect")),
+		wf.OnExit[ScopeGradeStop](grade.To(capture, "stop")))
+	records := filepath.Join(t.TempDir(), "records")
+	world := wftest.NewWorld()
+	wftest.Set(world, shell.Observe(shell.Run("bash", "-c", scopeGradeReadScript, "scope-grade-read", records, packets[0].CandidateID, request.Checkpoint).In(".")), shell.Result{Stdout: "0\n"})
+	wftest.Exit(world, 0, "bash", "-c", scopeGradeWorkspaceScript, "scope-grade-workspace")
+	wftest.Exit(world, 0, "bash", "-c", scopePresentScript, "coverage-file")
+	var steps []wftest.Step
+	for _, p := range packets {
+		r := ScopeGradeResult{PacketID: p.PacketID, Route: "proceed", Gaps: []string{}}
+		for _, m := range p.Mechanisms {
+			r.Rows = append(r.Rows, ScopeGradeRow{MechanismID: m.ID, Action: "keep", Check: "Read the hunk.", RequirementIDs: []string{},
+				UnresolvedFailureIDs: []string{}, Attributions: map[string]string{m.HunkIDs[0]: "direct"}})
+		}
+		steps = append(steps, wftest.SubmitAt("ScopeGradeReview", r))
+	}
+	trace := wftest.New(d, wftest.WithWorld(world),
+		wftest.WithParams(map[string]string{"workdir": ".", "records": records, "integrationWorktree": ".", "slug": "scope-test"}),
+		wftest.WithTB(t), wftest.WithAssets("../../skills")).Run(steps...)
+	if exit := settledExit(t, trace, "Probe"); trace.Terminal() != "Finished" || exit != "ScopeGradeProceed" || got.Receipt.CandidateID != packets[0].CandidateID {
+		t.Fatalf("large review: exit %q, receipt %+v", exit, got.Receipt.Route)
 	}
 }
