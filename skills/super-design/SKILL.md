@@ -14,7 +14,7 @@ harness's own sub-agent tool, run the `wf prompt`, `validate`, `done` and `faile
 prompts print, the repo's `bd` tracker as their prompts say (filing and repairing the task tree) and
 git in the run's branch and worktree (status, diff, add, commit). The run never pushes, merges into
 the base branch, touches files outside the repo and its worktree, changes permissions or settings,
-or starts other agent CLIs.
+or starts other agent CLIs except through the `spawn` command `next` prints.
 
 ## When to use
 - An idea needs a written design, an adversarial design roast and a filed
@@ -35,7 +35,7 @@ The slug (from the goal), run tag, base (the current branch) and tools are deriv
 - `--param k=v` overrides a default. `.superpowers/bin/super run --help superdesign` lists each param with its default and source.
 - A fix-loop depth the person names: `--param depth=quick|standard|deep|<N cycles, 0-20>`.
 - Models the person names ("sonnet for everything", "opus for review"): `.superpowers/bin/super models superdesign` prints the run flag, its keys, the steps each tier runs and the steps that keep their own effort. Map their words to keys; before starting, state the map back quoting, for each changed tier, the steps that output lists under it, and get their confirmation when that is broader than their words or names a tier this entry does not use.
-- `--options <file>` (JSON) overrides the option defaults: autonomous, both roasts on.
+- `--options <file>` (JSON) overrides the option defaults: autonomous, both roasts on; `"scouts": "both"` also runs every roast's scouts on the other model family, through the `spawn` command `next` prints (see super-roast).
 - The binary resolves prompts and scripts; old `skillsRoot` params do not select them.
 - For missing or alternate assets, pass `--assets <abs path to skills/>` on run, `resume --adopt`, and later run-driving commands. Emitted commands carry it.
 - After rebuilding the binary, re-run `super install --into .` so the repo holds the new one.

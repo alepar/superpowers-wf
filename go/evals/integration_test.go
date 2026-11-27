@@ -86,7 +86,10 @@ func TestEveryOptionFieldIsReadByAFieldHandle(t *testing.T) {
 	for i := 0; i < typ.NumField(); i++ {
 		name := typ.Field(i).Name
 		handle := regexp.MustCompile(`wf\.Field\([^)]*func\(o \*Options\) \*bool \{ return &o\.` + name + ` \}\)`)
-		if !handle.MatchString(src) {
+		// A non-bool option (Scouts) guards no edge: it is read from the
+		// definition input's Options in a compute.
+		read := typ.Field(i).Type.Kind() != reflect.Bool && regexp.MustCompile(`\.Options\.`+name+`\b`).MatchString(src)
+		if !handle.MatchString(src) && !read {
 			t.Errorf("Options.%s has no wf.Field handle in superauto: it is declared but never read", name)
 		}
 	}

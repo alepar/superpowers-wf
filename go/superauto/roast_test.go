@@ -1840,8 +1840,11 @@ func TestRoastRenderShowsDispatchAndOneOf(t *testing.T) {
 		}
 	}
 	// Both the scouts and the seats pick their prompt by item.
-	if n := strings.Count(out, "(by item)"); n != 4 {
-		t.Errorf("%d by-item prompts, want 4 (core scout, extra scout, initial seats, tiebreak)", n)
+	if n := strings.Count(out, "(by item)"); n != 6 {
+		t.Errorf("%d by-item prompts, want 6 (core and extra scout on each family, initial seats, tiebreak)", n)
+	}
+	if !strings.Contains(out, "family=other") {
+		t.Error("render lacks the other-family scout's dispatch")
 	}
 }
 
@@ -3040,4 +3043,116 @@ func absoluteTestPath(t *testing.T, value string) string {
 		t.Fatal(err)
 	}
 	return result
+}
+
+// ---------------------------------------------------------------- scout families
+
+// TestRoastScoutsBothTagsFamilies: with scouts=both each lane also runs on
+// the other family, in the same fan-out; the raw pool tags each finding
+// with the harness that raised it (wf.HarnessOf: claude for the test
+// coordinator, codex for its other family), and a merged finding carries
+// both to the deduper, the seats and the reporter.
+func TestRoastScoutsBothTagsFamilies(t *testing.T) {
+	in := settledByFix(prInput(2), prRoundKey)
+	in.Options.Scouts = ScoutsBoth
+	r := newRoastRun(t, in, []string{"correctness"}, readyOK, false)
+	steps := []wftest.Step{
+		wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{}, Domains: []string{}}),
+		wftest.SubmitAt("RoastScoutRun", RoastScoutResult{Findings: []RoastScoutFinding{sfA}}),
+		wftest.SubmitAt("RoastScoutRunOther", RoastScoutResult{Findings: []RoastScoutFinding{sfD}}),
+		wftest.SubmitAt("RoastDedupe", groupOf(group("Should-fix", 1, 0, 1))),
+	}
+	steps = append(steps, panelSteps(true, false, false)...)
+	steps = append(steps, wftest.SubmitAt("RoastReporter", okReport))
+	tr := r.run(steps...)
+	if n, m := len(issued(t, tr, "RoastScoutRun")), len(issued(t, tr, "RoastScoutRunOther")); n != 1 || m != 1 {
+		t.Fatalf("%d home and %d other-family scout instructions, want 1 and 1; route %v", n, m, tr.Route())
+	}
+	if p := issued(t, tr, "RoastScoutRunOther")[0].Prompt; !strings.Contains(p, "correctness") {
+		t.Errorf("the other-family scout did not get the lane's prompt:\n%s", p)
+	}
+	dd := issued(t, tr, "RoastDedupe")
+	if len(dd) != 1 {
+		t.Fatalf("%d dedupe instructions; route %v", len(dd), tr.Route())
+	}
+	mustContain(t, "dedupe prompt", dd[0].Prompt, `"family":"claude"`, `"family":"codex"`)
+	seats := issued(t, tr, "RoastSeatJudge")
+	if len(seats) == 0 {
+		t.Fatalf("no seat instructions; route %v", tr.Route())
+	}
+	mustContain(t, "seat prompt", seats[0].Prompt, `"families":["claude","codex"]`)
+	mustContain(t, "reporter prompt", issued(t, tr, "RoastReporter")[0].Prompt, `"families":["claude","codex"]`)
+	if !routed(tr, "super-roast/RoastConverged") {
+		t.Errorf("route %v does not end in RoastConverged", tr.Route())
+	}
+}
+
+// TestRoastScoutsSameRunsNoOtherFamily: the default leaves the other-family
+// state unvisited and the pool tagged with the coordinator's harness only.
+func TestRoastScoutsSameRunsNoOtherFamily(t *testing.T) {
+	r := newRoastRun(t, settledByFix(prInput(2), prRoundKey), []string{"correctness"}, readyOK, false)
+	tr := r.run(script(
+		wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{}, Domains: []string{}}),
+		wftest.SubmitAt("RoastScoutRun", RoastScoutResult{Findings: []RoastScoutFinding{sfA}}),
+		wftest.SubmitAt("RoastDedupe", groupOf(group("Nit", 1, 0))), // a Nit is reported unjudged
+		wftest.SubmitAt("RoastReporter", okReport),
+	)...)
+	if n := len(issued(t, tr, "RoastScoutRunOther")); n != 0 {
+		t.Errorf("%d other-family scout instructions under scouts=same, want 0", n)
+	}
+	dd := issued(t, tr, "RoastDedupe")
+	if len(dd) != 1 {
+		t.Fatalf("%d dedupe instructions; route %v", len(dd), tr.Route())
+	}
+	if p := dd[0].Prompt; !strings.Contains(p, `"family":"claude"`) || strings.Contains(p, `"family":"codex"`) {
+		t.Errorf("dedupe pool families under scouts=same:\n%s", p)
+	}
+}
+
+func TestScoutFamiliesOptionRefusesUnknown(t *testing.T) {
+	t.Parallel()
+	for in, want := range map[string]ScoutFamilies{`{}`: "", `{"scouts":"same"}`: ScoutsSame, `{"scouts":"both"}`: ScoutsBoth} {
+		var o Options
+		if err := json.Unmarshal([]byte(in), &o); err != nil || o.Scouts != want {
+			t.Errorf("%s: scouts %q, %v; want %q", in, o.Scouts, err, want)
+		}
+	}
+	var o Options
+	if err := json.Unmarshal([]byte(`{"scouts":"codex"}`), &o); err == nil || !strings.Contains(err.Error(), `scouts "codex"`) {
+		t.Errorf("an unknown scouts value: %v, want a refusal", err)
+	}
+}
+
+func TestWithOtherFamilyAndPooling(t *testing.T) {
+	t.Parallel()
+	lanes := []RoastLane{{Name: "correctness"}, {Name: "domain:queueing", Domain: "queueing"}}
+	if got := withOtherFamily(lanes, ""); len(got) != 2 {
+		t.Fatalf("scouts unset: %d lanes, want 2", len(got))
+	}
+	both := withOtherFamily(lanes, ScoutsBoth)
+	keys := []string{}
+	for _, l := range both {
+		keys = append(keys, laneKey(l))
+	}
+	if want := []string{"correctness", "domain:queueing", "correctness@other", "domain:queueing@other"}; !slices.Equal(keys, want) {
+		t.Errorf("keys %v, want %v", keys, want)
+	}
+	if lanes[0].Other {
+		t.Error("withOtherFamily changed its input")
+	}
+	j := wf.MapResult[string, RoastScoutResult]{Items: map[string]wf.Instance[RoastScoutResult]{
+		"correctness":       {Result: RoastScoutResult{Lane: "correctness", Family: "claude", Findings: []RoastScoutFinding{sfA}}},
+		"correctness@other": {Result: RoastScoutResult{Lane: "correctness", Family: "codex", Findings: []RoastScoutFinding{sfD}}},
+		"security@other":    {Result: RoastScoutResult{Lane: "security", Family: "codex", Unavailable: true}},
+	}}
+	raw := pooledFindings(nil, j)
+	if len(raw) != 2 || raw[0].Family != "claude" || raw[1].Family != "codex" || raw[1].Category != "correctness" {
+		t.Fatalf("pool %+v", raw)
+	}
+	if f := mergeGroup(raw, group("Should-fix", 1, 0, 1)); !slices.Equal(f.Families, []string{"claude", "codex"}) || !slices.Equal(f.blind().Families, f.Families) {
+		t.Errorf("merged families %v, blind %v", f.Families, f.blind().Families)
+	}
+	if n := otherFamilyLost(j); n != 1 {
+		t.Errorf("otherFamilyLost %d, want 1", n)
+	}
 }

@@ -903,6 +903,13 @@ func checkerVariants(name string) map[string]any {
 			"attended-one-shot": Options{PlanOneShot: true},
 			"skip-roasts":       Options{Autonomous: true, SkipPlanRoast: true, SkipCodeRoast: true},
 		}
+	case EntrySuperRoast:
+		// No Edge.When guard: scouts=both fills the other-family scout
+		// lanes, which the default options leave empty.
+		return map[string]any{
+			"scouts-same": DefaultOptions(),
+			"scouts-both": Options{Autonomous: true, Scouts: ScoutsBoth},
+		}
 	}
 	return nil
 }

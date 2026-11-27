@@ -36,7 +36,8 @@ Each packet is `{finding, votes, tier, valid, severity, defaultRoute}`:
 - `finding`: the finding's fields (`claim, location, category, external, evidence`,
   optionally `kind`/`spike`/`previouslyRejected`). A merged finding's `location` lists every
   member's location (`; `-separated) and its `evidence` every member's evidence; `lanes` lists
-  the scout lanes that raised it. The engine appends `[fix-regression]` to the entry line of any
+  the scout lanes that raised it and `families` the model families whose scouts did (two of
+  them is cross-family agreement: worth saying, never a severity rule). The engine appends `[fix-regression]` to the entry line of any
   finding a `regression` lane raised; leave that tag in place if you see it. Only
   `suggestedSeverity` is an unverified routing suggestion, never a confirmed severity.
 - `votes`: actual valid seat verdicts, each `{seat, verdict, severity, evidence, doc}`.

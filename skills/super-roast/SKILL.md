@@ -13,7 +13,7 @@ command; no loops, no $(...) or variable expansion, no bash -c. Units, started w
 own sub-agent tool, run the `wf prompt`, `validate`, `done` and `failed` lines their prompts print,
 and read the target read-only (git status, diff, log, show) to return findings. The run never
 commits, pushes, changes the tracker, touches files outside the repo, changes permissions or
-settings, or starts other agent CLIs.
+settings, or starts other agent CLIs other than by the `spawn` command `next` prints (`scouts` under Options).
 
 ## When to use
 - A design doc should get an adversarial multi-lane review (`mode=design`).
@@ -40,6 +40,7 @@ followed by `(supplied)` or `(inferred)`.
 - `--param k=v` overrides a default. `.superpowers/bin/super run --help superroast`
   lists each param with its default and source.
 - `--options <file>` (JSON) overrides the option defaults: autonomous, both roasts on.
+- `"scouts": "both"` in it also runs each scout lane on the other model family (Claude or Codex), started by the `spawn` command `next` prints, run as printed; findings carry the families that raised them. The default `"same"` runs scouts on your harness only. A family that cannot run shows as `[other family unavailable]`; `wf status` names the fix.
 - The binary resolves prompts and scripts; old `skillsRoot` params do not select them.
 - For missing or alternate assets, pass `--assets <abs path to skills/>` on run, `resume --adopt`, and later run-driving commands. Emitted commands carry it.
 - After rebuilding the binary, re-run `super install --into .` so the repo holds the new one.

@@ -272,6 +272,10 @@ func untagged(t reflect.Type, seen map[reflect.Type]bool) []string {
 // fill sets every field of v to a distinct non-zero value.
 func fill(v reflect.Value, n *int) {
 	*n++
+	if v.Type() == reflect.TypeFor[ScoutFamilies]() {
+		v.SetString(string(ScoutsBoth)) // a closed set: its decode refuses any other value
+		return
+	}
 	switch v.Kind() {
 	case reflect.String:
 		v.SetString("s" + strconv.Itoa(*n))

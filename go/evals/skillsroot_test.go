@@ -385,9 +385,10 @@ func modesFor(ptr string) []string {
 // computed outputs of the roast definition the triage, scout and reporter prompts read
 // by field name (their JSON names are the {{NAME}} tokens).
 var scopeDocs = map[string][]any{
-	"RoastTriage":   {superauto.RoastFacts{}},
-	"RoastScoutRun": {superauto.RoastFacts{}, superauto.RoastLane{}}, // RoastLane: the instance input, for {{DOMAIN}}
-	"RoastReporter": {superauto.RoastFacts{}, superauto.RoastReporterIn{}, superauto.RoastPlan{}},
+	"RoastTriage":        {superauto.RoastFacts{}},
+	"RoastScoutRun":      {superauto.RoastFacts{}, superauto.RoastLane{}}, // RoastLane: the instance input, for {{DOMAIN}}
+	"RoastScoutRunOther": {superauto.RoastFacts{}, superauto.RoastLane{}},
+	"RoastReporter":      {superauto.RoastFacts{}, superauto.RoastReporterIn{}, superauto.RoastPlan{}},
 }
 
 // jsonFields lists the JSON field names of the structs in docs.

@@ -177,7 +177,7 @@ func TestPhaseBoundariesWriteRunMD(t *testing.T) {
 func TestRunOptionsTyped(t *testing.T) {
 	t.Parallel()
 	v := topView(t)
-	want := []string{"RequireObligation bool", "Autonomous bool", "PlanOneShot bool", "SkipPlanRoast bool", "SkipCodeRoast bool"}
+	want := []string{"RequireObligation bool", "Autonomous bool", "PlanOneShot bool", "SkipPlanRoast bool", "SkipCodeRoast bool", "Scouts superauto.ScoutFamilies"}
 	if !slices.Equal(v.Options, want) {
 		t.Errorf("options %v, want %v", v.Options, want)
 	}
@@ -512,6 +512,7 @@ var sixEightModels = map[string]string{
 	"super-roast/RoastDedupe": "fable", "super-roast/RoastReporter": "fable",
 	"super-roast/RoastProvenanceJudge":     "sonnet",
 	"super-roast-core-scout/RoastScoutRun": "opus", "super-roast-extra-scout/RoastScoutRun": "opus",
+	"super-roast-core-scout/RoastScoutRunOther": "opus", "super-roast-extra-scout/RoastScoutRunOther": "opus",
 	"super-roast-judge-seat/RoastSeatJudge":      "sonnet",
 	"super-roast-identity/RoastIdentityJudge":    "sonnet",
 	"redesign-cycle/Started":                     "opus",

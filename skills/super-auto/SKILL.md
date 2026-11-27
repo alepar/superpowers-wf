@@ -12,7 +12,7 @@ variable expansion or bash -c. Units use the harness's own subagent tool, the pr
 `wf prompt`, `validate`, `done` and `failed` lines, the repo's `bd` tracker, git on the
 run branch and worktrees, and the project's build and tests. The run may push or merge
 into the base only if the person chooses Open PR or Merge at finish. Leave permissions,
-settings and other agent CLIs alone.
+settings and other agent CLIs alone, except the `spawn` command `next` prints.
 
 ## Done and stops
 The run is done when `next` prints its ended line (exit 7). When a handback exists, that line is followed by `handback:`, `records:` and `report:` lines (see Follow next), which you relay. Until then, keep running `next` and doing what it prints; the printed steps are pre-approved, so act on them without asking. The workflow decides when a phase or the run is over, not you: a roast that has not converged, a design that still has findings, a slow or costly round or a long context never ends the run. Context is compacted as it fills and the run's state lives in its state dir, so after a compaction run `next` again. While the run is live, a summary, a progress report, an offer to continue or a list of open decisions is not a reason to end your turn.
@@ -42,7 +42,7 @@ Gates row says so. A root epic's `sp_smoke` command (set by super-design) runs b
 - `--param k=v` overrides a default. `.superpowers/bin/super run --help superauto` lists each param with its default and source.
 - A fix-loop depth the person names: `--param depth=quick|standard|deep|<N cycles, 0-20>`.
 - For models the person names, run `.superpowers/bin/super models superauto` for the flag, tier keys, steps per tier and effort overrides. Map the request to keys and quote the steps each changed tier covers before starting. Get confirmation if the mapping is broader than the request or names a tier this entry does not use.
-- `--options <file>` (JSON) overrides the option defaults: autonomous, both roasts on.
+- `--options <file>` (JSON) overrides the option defaults: autonomous, both roasts on; `"scouts": "both"` also runs every roast's scouts on the other model family, through the `spawn` command `next` prints (see super-roast).
 - The binary resolves prompts and scripts. For missing or alternate assets, pass `--assets <abs path to skills/>` on run, `resume --adopt`, and later run-driving commands. Emitted commands carry it.
 - After rebuilding the binary, re-run `super install --into .` so the repo holds the new one.
 

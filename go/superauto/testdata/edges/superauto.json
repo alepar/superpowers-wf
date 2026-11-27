@@ -1,6 +1,6 @@
 {
  "definition": "superauto",
- "hash": "sha256:9b6a6ce4b300c27c",
+ "hash": "sha256:fb0ccde9115318e3",
  "sources": {
   "journals": [
    "_canary-round-1122d-r7-pi-v41-rrt8mspe/lane/repo/.superpowers/state/superauto/runs/superauto-e6f16a80470e/journal.jsonl",
@@ -90,6 +90,7 @@
    "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
    "r21-terra/rewind1/state/runs/superauto-158eea91b436/journal.jsonl",
    "r21-terra/rewind2/state/runs/superauto-158eea91b436/journal.jsonl",
+   "r21-terra/rewind3/state/runs/superauto-158eea91b436/journal.jsonl",
    "r3-aborted-14f00f1f/r3-hermes-flash/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
    "r3-aborted-14f00f1f/r3-hermes-minimax/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
    "r3-aborted-14f00f1f/r3-pi-glm53/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
@@ -105,6 +106,7 @@
    "r3-sol-reliability-retry1/rewind2/state/runs/superauto-ffcb82a3d14a/journal.jsonl",
    "r3-sol-reliability-retry1/rewind3/state/runs/superauto-ffcb82a3d14a/journal.jsonl",
    "r3-sol-reliability-retry1/rewind4/state/runs/superauto-ffcb82a3d14a/journal.jsonl",
+   "r3-sol-reliability-retry1/rewind5/state/runs/superauto-ffcb82a3d14a/journal.jsonl",
    "r3-sol-reliability/repo/.superpowers/state/superauto/runs/superauto-ffcb82a3d14a/journal.jsonl",
    "r3-sonnet/repo/.superpowers/state/superauto/runs/superauto-158eea91b436.2/journal.jsonl",
    "r3-sonnet/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
@@ -528,41 +530,41 @@
   "checker": "wftest.Check MaxRuns=8 Seeds=4 MaxSteps=16 (TestRegisteredWorkflowCheck); startup read and root filing fault fixtures"
  },
  "summary": {
-  "states": 1237,
-  "edges": 3852,
-  "denominator": 3835,
+  "states": 1267,
+  "edges": 3912,
+  "denominator": 3895,
   "triggers": {
-   "derived": 3034,
+   "derived": 3074,
    "n/a": 3,
-   "recorded": 156,
-   "unknown": 645,
+   "recorded": 162,
+   "unknown": 659,
    "unreachable": 14
   },
   "drivers": {
    "budget": 113,
    "child-exit": 316,
    "command-exit": 226,
-   "failure-class": 873,
-   "observation": 1280,
+   "failure-class": 893,
+   "observation": 1300,
    "person-gate": 66,
-   "retry-exhausted": 726,
-   "unit-result": 235
+   "retry-exhausted": 736,
+   "unit-result": 245
   },
   "covered": {
-   "any": 638,
-   "checker": 132,
-   "recorded": 612,
+   "any": 656,
+   "checker": 136,
+   "recorded": 632,
    "replay": 35
   },
   "tiers": {
    "engine": {
-    "edges": 3203,
-    "known": 2656,
-    "covered": 524
+    "edges": 3233,
+    "known": 2672,
+    "covered": 542
    },
    "model": {
-    "edges": 632,
-    "known": 534,
+    "edges": 662,
+    "known": 564,
     "covered": 114
    }
   }
@@ -663,7 +665,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 513
+      "recorded": 515
      }
     },
     {
@@ -762,7 +764,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 513
+      "recorded": 515
      }
     },
     {
@@ -920,7 +922,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 103
+      "recorded": 105
      }
     },
     {
@@ -1144,7 +1146,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 507
+      "recorded": 509
      }
     },
     {
@@ -1360,7 +1362,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 511
+      "recorded": 513
      }
     }
    ]
@@ -1524,7 +1526,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 503
+      "recorded": 505
      }
     }
    ]
@@ -1579,7 +1581,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 510
+      "recorded": 512
      }
     },
     {
@@ -1676,7 +1678,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 509
+      "recorded": 511
      }
     }
    ]
@@ -1728,8 +1730,51 @@
        "marker": "DesignReady"
       }
      },
+     "examples": [
+      {
+       "source": "r21-terra/rewind3/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 2023,
+       "step": {
+        "op": "child",
+        "state": "superauto/Design",
+        "output": {
+         "epic": {
+          "Hash": "",
+          "Path": {
+           "$wf.path": {
+            "base": "run",
+            "fragment": "#epic",
+            "path": "records/run.md"
+           }
+          }
+         },
+         "epicId": "ev990a79-8x0",
+         "ledger": {
+          "Hash": "",
+          "Path": {
+           "$wf.path": {
+            "base": "run",
+            "path": "records/findings-ledger-design.md"
+           }
+          }
+         },
+         "outcome": "ready",
+         "spec": {
+          "Hash": "",
+          "Path": {
+           "$wf.path": {
+            "base": "workspace",
+            "path": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space/docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md"
+           }
+          }
+         }
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": true
+      "checker": true,
+      "recorded": 1
      }
     },
     {
@@ -1750,7 +1795,7 @@
       }
      },
      "coverage": {
-      "checker": false
+      "checker": true
      }
     },
     {
@@ -1887,7 +1932,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 36
+      "recorded": 37
      }
     },
     {
@@ -2747,7 +2792,7 @@
      "index": 8,
      "driver": "observation",
      "tier": "engine",
-     "guard": "case code-landed = false, then a route closure picks this candidate",
+     "guard": "case code-landed = true, then a route closure picks this candidate",
      "world": "needs-stub",
      "effects": [
       "shell.run key=run-phase/{slug}/report argv=[\"bash\", \"-c\", \"f=$1 p=$3\\nraw=$(cat)\\nmodels=\\nif [ -n \\\"$raw\\\" ]; then\\n models=$(printf '%s' \\\"$raw\\\" | jq -r '. as $m | [\\\"light\\\", \\\"standard\\\", \\\"strong\\\", \\\"top\\\"] | map(select($m[.] != null) | \\\"\\\\(.)=\\\\($m[.])\\\") | join(\\\" \\\")' 2\u003e/dev/null) || models=$(printf '%s' \\\"$raw\\\" | tr '\\\\n' ' ')\\n [ -n \\\"$models\\\" ] || models=\\\"harness defaults\\\"\\nfi\\nt=$(mktemp \\\"$p.XXXXXX\\\") || exit 1\\nF=\\\"$f\\\" P=\\\"$2\\\" M=\\\"$models\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"] \\\":\\\"; ph = f \\\" \\\" ENVIRON[\\\"P\\\"]; m = ENVIRON[\\\"M\\\"]; ml = \\\"models: \\\" m \\\" (as of phase \\\" ENVIRON[\\\"P\\\"] \\\"; wf status shows the current map)\\\" }\\nindex($0, f) == 1 \u0026\u0026 !pd { print ph; pd = 1; if (m != \\\"\\\" \u0026\u0026 !hasm) { print ml; md = 1 }; next }\\n/^models:/ \u0026\u0026 m != \\\"\\\" { if (!md) print ml; md = 1; next }\\n{ print }\\nEND { if (!pd) print ph; if (m != \\\"\\\" \u0026\u0026 !md) print ml }' hasm=$(grep -c '^models:' \\\"$p\\\") \\\"$p\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$p\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"phase\", \"report\", \"{records}/run.md\"] dir=\"{workdir}\" stdin=\"{resolvedModels}\" argTemplates=[{\"Path\":[\"argv\",\"6\"],\"Spans\":[{\"Text\":\"{records}/run.md\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{resolvedModels}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"run-phase\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"report\"}]"
@@ -2759,7 +2804,7 @@
       "step": {
        "op": "compute",
        "state": "superauto/CodeLanded",
-       "value": "false",
+       "value": "true",
        "partial": true
       }
      },
@@ -15857,10 +15902,58 @@
    "default": {
     "op": "child",
     "state": "superauto/ScopeGradeDesign",
-    "marker": "ScopeGradeProceed"
+    "output": {
+     "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
+     "receipt": {
+      "candidateId": "",
+      "checkpoint": "",
+      "growth": {
+       "mixed": {
+        "added": 0,
+        "deleted": 0
+       },
+       "mock": {
+        "added": 0,
+        "deleted": 0
+       },
+       "product": {
+        "added": 0,
+        "deleted": 0
+       },
+       "test": {
+        "added": 0,
+        "deleted": 0
+       },
+       "unknown": {
+        "added": 0,
+        "deleted": 0
+       }
+      },
+      "head": "",
+      "results": null,
+      "route": "stop",
+      "traceability": {
+       "lines": {
+        "direct": 0,
+        "indirect": 0,
+        "mixedUnknown": 0,
+        "total": 0,
+        "unsupported": 0
+       },
+       "linesAvailable": false,
+       "tasks": {
+        "direct": 0,
+        "indirect": 0,
+        "mixedUnknown": 0,
+        "total": 0,
+        "unsupported": 0
+       }
+      }
+     }
+    }
    },
-   "defaultEdge": "superauto/ScopeGradeDesign/edge[0]",
-   "defaultSource": "derived",
+   "defaultEdge": "superauto/ScopeGradeDesign/edge[2]",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "superauto/ScopeGradeDesign/edge[0]",
@@ -15921,8 +16014,68 @@
        "marker": "ScopeGradeStop"
       }
      },
+     "examples": [
+      {
+       "source": "r21-terra/rewind3/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 2039,
+       "step": {
+        "op": "child",
+        "state": "superauto/ScopeGradeDesign",
+        "output": {
+         "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
+         "receipt": {
+          "candidateId": "",
+          "checkpoint": "",
+          "growth": {
+           "mixed": {
+            "added": 0,
+            "deleted": 0
+           },
+           "mock": {
+            "added": 0,
+            "deleted": 0
+           },
+           "product": {
+            "added": 0,
+            "deleted": 0
+           },
+           "test": {
+            "added": 0,
+            "deleted": 0
+           },
+           "unknown": {
+            "added": 0,
+            "deleted": 0
+           }
+          },
+          "head": "",
+          "results": null,
+          "route": "stop",
+          "traceability": {
+           "lines": {
+            "direct": 0,
+            "indirect": 0,
+            "mixedUnknown": 0,
+            "total": 0,
+            "unsupported": 0
+           },
+           "linesAvailable": false,
+           "tasks": {
+            "direct": 0,
+            "indirect": 0,
+            "mixedUnknown": 0,
+            "total": 0,
+            "unsupported": 0
+           }
+          }
+         }
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -16072,8 +16225,20 @@
        "times": 1
       }
      },
+     "examples": [
+      {
+       "source": "r21-terra/rewind3/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 2047,
+       "step": {
+        "op": "compute",
+        "state": "superauto/ScopeApplyDesign",
+        "outputRef": "r21-terra/rewind3/state/runs/superauto-158eea91b436/journal.jsonl@2047 (36454 bytes, sha256:2a847bc00dc39547)"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -20292,7 +20457,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 491
+      "recorded": 493
      }
     },
     {
@@ -20389,7 +20554,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 9
+      "recorded": 11
      }
     },
     {
@@ -20946,7 +21111,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 9
+      "recorded": 11
      }
     }
    ]
@@ -21020,7 +21185,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 9
+      "recorded": 11
      }
     },
     {
@@ -21396,7 +21561,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 401
+      "recorded": 403
      }
     }
    ]
@@ -21613,7 +21778,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 365
+      "recorded": 367
      }
     },
     {
@@ -21850,7 +22015,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 358
+      "recorded": 360
      }
     },
     {
@@ -21944,7 +22109,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 345
+      "recorded": 347
      }
     },
     {
@@ -22276,7 +22441,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 345
+      "recorded": 347
      }
     }
    ]
@@ -22531,7 +22696,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 345
+      "recorded": 347
      }
     },
     {
@@ -22715,7 +22880,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 334
+      "recorded": 336
      }
     },
     {
@@ -22773,7 +22938,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 110
+      "recorded": 111
      }
     },
     {
@@ -22831,7 +22996,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 67
+      "recorded": 68
      }
     },
     {
@@ -22850,7 +23015,7 @@
       "source": "go/superauto/design.go:1973"
      },
      "coverage": {
-      "checker": false
+      "checker": true
      }
     },
     {
@@ -24040,7 +24205,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 350
+      "recorded": 352
      }
     },
     {
@@ -24141,7 +24306,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 350
+      "recorded": 352
      }
     },
     {
@@ -24320,7 +24485,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 349
+      "recorded": 351
      }
     },
     {
@@ -24463,7 +24628,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 349
+      "recorded": 351
      }
     },
     {
@@ -24674,7 +24839,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 335
+      "recorded": 337
      }
     }
    ]
@@ -24837,7 +25002,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 317
+      "recorded": 319
      }
     }
    ]
@@ -25000,7 +25165,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 302
+      "recorded": 304
      }
     }
    ]
@@ -25167,7 +25332,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 285
+      "recorded": 287
      }
     }
    ]
@@ -25244,7 +25409,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 288
+      "recorded": 290
      }
     },
     {
@@ -25364,7 +25529,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 26
+      "recorded": 28
      }
     },
     {
@@ -25589,7 +25754,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 9
+      "recorded": 11
      }
     },
     {
@@ -25790,7 +25955,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 252
+      "recorded": 254
      }
     },
     {
@@ -26817,7 +26982,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 196
+      "recorded": 197
      }
     },
     {
@@ -26902,7 +27067,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 121
+      "recorded": 122
      }
     },
     {
@@ -26985,7 +27150,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 93
+      "recorded": 94
      }
     },
     {
@@ -27068,7 +27233,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 211
+      "recorded": 213
      }
     },
     {
@@ -27377,7 +27542,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 208
+      "recorded": 210
      }
     }
    ]
@@ -27444,7 +27609,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 183
+      "recorded": 185
      }
     },
     {
@@ -27490,7 +27655,7 @@
       }
      ],
      "coverage": {
-      "checker": false,
+      "checker": true,
       "recorded": 28
      }
     },
@@ -27605,7 +27770,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 8
+      "recorded": 9
      }
     },
     {
@@ -27659,7 +27824,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 146
+      "recorded": 148
      }
     },
     {
@@ -27928,7 +28093,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 146
+      "recorded": 148
      }
     },
     {
@@ -28056,7 +28221,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 143
+      "recorded": 145
      }
     },
     {
@@ -28156,7 +28321,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 29
+      "recorded": 31
      }
     },
     {
@@ -28404,7 +28569,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 138
+      "recorded": 140
      }
     }
    ]
@@ -28528,7 +28693,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 141
+      "recorded": 143
      }
     },
     {
@@ -28701,7 +28866,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 29
+      "recorded": 31
      }
     },
     {
@@ -28783,7 +28948,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 61
+      "recorded": 62
      }
     },
     {
@@ -28847,7 +29012,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 116
+      "recorded": 117
      }
     },
     {
@@ -29248,11 +29413,21 @@
         "path": "Design#1",
         "outputRef": "r21-terra/rewind2/state/runs/superauto-158eea91b436/journal.jsonl@1470 (20230 bytes, sha256:92c80e35e1fc620c)"
        }
+      },
+      {
+       "source": "r21-terra/rewind3/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 1470,
+       "step": {
+        "op": "submit",
+        "state": "superauto/super-design/Fix",
+        "path": "Design#1",
+        "outputRef": "r21-terra/rewind3/state/runs/superauto-158eea91b436/journal.jsonl@1470 (20230 bytes, sha256:92c80e35e1fc620c)"
+       }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 3
      }
     }
    ]
@@ -29420,7 +29595,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 40
+      "recorded": 41
      }
     }
    ]
@@ -29584,7 +29759,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 40
+      "recorded": 41
      }
     }
    ]
@@ -29663,7 +29838,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 11
+      "recorded": 12
      }
     },
     {
@@ -30420,11 +30595,33 @@
          "outcome": "unfiled"
         }
        }
+      },
+      {
+       "source": "r3-sol-reliability-retry1/rewind5/state/runs/superauto-ffcb82a3d14a/journal.jsonl",
+       "seq": 1643,
+       "step": {
+        "op": "child",
+        "state": "superauto/super-design/Amend",
+        "path": "Design#1",
+        "output": {
+         "amend": {
+          "Hash": "",
+          "Path": {
+           "$wf.path": {
+            "base": "run",
+            "path": "records/amend-design-1.md"
+           }
+          }
+         },
+         "amendRounds": 0,
+         "outcome": "scope-unfiled"
+        }
+       }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 9
+      "recorded": 10
      }
     },
     {
@@ -30591,7 +30788,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 40
+      "recorded": 41
      }
     },
     {
@@ -30668,7 +30865,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 23
+      "recorded": 24
      }
     },
     {
@@ -30843,7 +31040,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 86
+      "recorded": 87
      }
     },
     {
@@ -30994,7 +31191,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 86
+      "recorded": 87
      }
     },
     {
@@ -31208,7 +31405,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 76
+      "recorded": 77
      }
     }
    ]
@@ -31261,7 +31458,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 70
+      "recorded": 71
      }
     },
     {
@@ -31783,7 +31980,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 25
+      "recorded": 26
      }
     },
     {
@@ -33615,7 +33812,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 55
+      "recorded": 56
      }
     },
     {
@@ -35398,7 +35595,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 41
+      "recorded": 42
      }
     },
     {
@@ -35567,7 +35764,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 101
+      "recorded": 102
      }
     }
    ]
@@ -35751,7 +35948,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 9
+      "recorded": 11
      }
     },
     {
@@ -38303,7 +38500,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 359
+      "recorded": 361
      }
     },
     {
@@ -45339,7 +45536,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 26
+      "recorded": 28
      }
     },
     {
@@ -45542,7 +45739,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 4
+      "recorded": 5
      }
     },
     {
@@ -45600,7 +45797,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 3
+      "recorded": 4
      }
     },
     {
@@ -45764,58 +45961,9 @@
     "op": "child",
     "state": "superauto/super-design/ScopeGraphGrade[CoverageApply]",
     "path": "Design#1",
-    "output": {
-     "incomplete": true,
-     "reason": "scope grader units propose different replacements",
-     "receipt": {
-      "candidateId": "271ce72236c9f898d194e86e17e8461f50e8797657f8c011662f3904107754d4",
-      "checkpoint": "CoverageApply",
-      "growth": {
-       "mixed": {
-        "added": 0,
-        "deleted": 0
-       },
-       "mock": {
-        "added": 0,
-        "deleted": 0
-       },
-       "product": {
-        "added": 0,
-        "deleted": 0
-       },
-       "test": {
-        "added": 0,
-        "deleted": 0
-       },
-       "unknown": {
-        "added": 0,
-        "deleted": 0
-       }
-      },
-      "head": "a9dc160abddcc37958221c9910d625bce7c888d2",
-      "results": null,
-      "route": "stop",
-      "traceability": {
-       "lines": {
-        "direct": 0,
-        "indirect": 0,
-        "mixedUnknown": 0,
-        "total": 0,
-        "unsupported": 0
-       },
-       "linesAvailable": false,
-       "tasks": {
-        "direct": 0,
-        "indirect": 0,
-        "mixedUnknown": 0,
-        "total": 0,
-        "unsupported": 0
-       }
-      }
-     }
-    }
+    "outputRef": "r3-sol-reliability-retry1/rewind4/state/runs/superauto-ffcb82a3d14a/journal.jsonl@320 (9380 bytes, sha256:b5c3f9fea69b9eef)"
    },
-   "defaultEdge": "superauto/super-design/ScopeGraphGrade[CoverageApply]/edge[2]",
+   "defaultEdge": "superauto/super-design/ScopeGraphGrade[CoverageApply]/edge[0]",
    "defaultSource": "recorded",
    "edges": [
     {
@@ -45845,11 +45993,21 @@
         "path": "Design#1",
         "outputRef": "r3-sol-reliability-retry1/rewind4/state/runs/superauto-ffcb82a3d14a/journal.jsonl@320 (9380 bytes, sha256:b5c3f9fea69b9eef)"
        }
+      },
+      {
+       "source": "r3-sol-reliability-retry1/rewind5/state/runs/superauto-ffcb82a3d14a/journal.jsonl",
+       "seq": 320,
+       "step": {
+        "op": "child",
+        "state": "superauto/super-design/ScopeGraphGrade[CoverageApply]",
+        "path": "Design#1",
+        "outputRef": "r3-sol-reliability-retry1/rewind5/state/runs/superauto-ffcb82a3d14a/journal.jsonl@320 (9380 bytes, sha256:b5c3f9fea69b9eef)"
+       }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 1
+      "recorded": 2
      }
     },
     {
@@ -45879,11 +46037,31 @@
         "path": "Design#1",
         "outputRef": "r3-sol-reliability-retry1/rewind4/state/runs/superauto-ffcb82a3d14a/journal.jsonl@415 (4192 bytes, sha256:64a1dece0e7dcd7d)"
        }
+      },
+      {
+       "source": "r3-sol-reliability-retry1/rewind5/state/runs/superauto-ffcb82a3d14a/journal.jsonl",
+       "seq": 415,
+       "step": {
+        "op": "child",
+        "state": "superauto/super-design/ScopeGraphGrade[CoverageApply]",
+        "path": "Design#1",
+        "outputRef": "r3-sol-reliability-retry1/rewind5/state/runs/superauto-ffcb82a3d14a/journal.jsonl@415 (4192 bytes, sha256:64a1dece0e7dcd7d)"
+       }
+      },
+      {
+       "source": "r3-sol-reliability-retry1/rewind5/state/runs/superauto-ffcb82a3d14a/journal.jsonl",
+       "seq": 623,
+       "step": {
+        "op": "child",
+        "state": "superauto/super-design/ScopeGraphGrade[CoverageApply]",
+        "path": "Design#1",
+        "outputRef": "r3-sol-reliability-retry1/rewind5/state/runs/superauto-ffcb82a3d14a/journal.jsonl@623 (2480 bytes, sha256:7b040fc0ef0c15d8)"
+       }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 1
+      "recorded": 2
      }
     },
     {
@@ -46108,7 +46286,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 3
+      "recorded": 5
      }
     },
     {
@@ -46267,7 +46445,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 3
+      "recorded": 5
      }
     }
    ]
@@ -46317,11 +46495,21 @@
         "path": "Design#1",
         "outputRef": "r3-sol-reliability-retry1/rewind4/state/runs/superauto-ffcb82a3d14a/journal.jsonl@323 (24357 bytes, sha256:8e802349145ca31f)"
        }
+      },
+      {
+       "source": "r3-sol-reliability-retry1/rewind5/state/runs/superauto-ffcb82a3d14a/journal.jsonl",
+       "seq": 323,
+       "step": {
+        "op": "compute",
+        "state": "superauto/super-design/ScopeGraphRedirected[CoverageApply]",
+        "path": "Design#1",
+        "outputRef": "r3-sol-reliability-retry1/rewind5/state/runs/superauto-ffcb82a3d14a/journal.jsonl@323 (24357 bytes, sha256:8e802349145ca31f)"
+       }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 1
+      "recorded": 2
      }
     },
     {
@@ -47302,7 +47490,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 208
+      "recorded": 210
      }
     },
     {
@@ -50172,7 +50360,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 138
+      "recorded": 140
      }
     }
    ]
@@ -50412,7 +50600,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 3
+      "recorded": 4
      }
     },
     {
@@ -50712,7 +50900,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 3
+      "recorded": 4
      }
     },
     {
@@ -50827,7 +51015,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 3
+      "recorded": 4
      }
     },
     {
@@ -50881,7 +51069,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 3
+      "recorded": 4
      }
     },
     {
@@ -50976,7 +51164,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 3
+      "recorded": 4
      }
     },
     {
@@ -51093,7 +51281,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 3
+      "recorded": 4
      }
     },
     {
@@ -51151,9 +51339,9 @@
     "op": "compute",
     "state": "superauto/super-design/ScopeGraphPrepare[Fix]",
     "path": "Design#1",
-    "outputRef": "r21-terra/rewind2/state/runs/superauto-158eea91b436/journal.jsonl@1477 (35630 bytes, sha256:5716917ca909994e)"
+    "outputRef": "r21-terra/rewind3/state/runs/superauto-158eea91b436/journal.jsonl@1481 (42240 bytes, sha256:afc1193c68bca9eb)"
    },
-   "defaultEdge": "superauto/super-design/ScopeGraphPrepare[Fix]/edge[2]",
+   "defaultEdge": "superauto/super-design/ScopeGraphPrepare[Fix]/edge[0]",
    "defaultSource": "recorded",
    "edges": [
     {
@@ -51167,12 +51355,31 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:917"
+      "status": "recorded",
+      "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at r21-terra/rewind3/state/runs/superauto-158eea91b436/journal.jsonl@1481",
+      "source": "go/superauto/scope_design_graph.go:917",
+      "step": {
+       "op": "compute",
+       "state": "superauto/super-design/ScopeGraphPrepare[Fix]",
+       "path": "Design#1",
+       "outputRef": "r21-terra/rewind3/state/runs/superauto-158eea91b436/journal.jsonl@1481 (42240 bytes, sha256:afc1193c68bca9eb)"
+      }
      },
+     "examples": [
+      {
+       "source": "r21-terra/rewind3/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 1481,
+       "step": {
+        "op": "compute",
+        "state": "superauto/super-design/ScopeGraphPrepare[Fix]",
+        "path": "Design#1",
+        "outputRef": "r21-terra/rewind3/state/runs/superauto-158eea91b436/journal.jsonl@1481 (42240 bytes, sha256:afc1193c68bca9eb)"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -51287,10 +51494,96 @@
    "default": {
     "op": "child",
     "state": "superauto/super-design/ScopeGraphGrade[Fix]",
-    "marker": "ScopeGradeRedirect"
+    "path": "Design#1",
+    "output": {
+     "baselineIdentity": "f5c4ea21aa1b8c3ec7297f570766316b940825e629ca8d2531e19248a68f3072",
+     "receipt": {
+      "candidateId": "8005290b8177b0571d9ff16d11da401d9d2d4b8947945773178e5903f153571f",
+      "checkpoint": "DesignFixOperations",
+      "growth": {
+       "mixed": {
+        "added": 0,
+        "deleted": 0
+       },
+       "mock": {
+        "added": 0,
+        "deleted": 0
+       },
+       "product": {
+        "added": 5,
+        "deleted": 4
+       },
+       "test": {
+        "added": 0,
+        "deleted": 0
+       },
+       "testMockToProductAddedRatio": 0,
+       "unknown": {
+        "added": 0,
+        "deleted": 0
+       }
+      },
+      "head": "a38e25139b3aa6010cc5c67c0454acc130aefd5f",
+      "results": [
+       {
+        "gaps": [
+         "The packet does not describe the individual findings or show validation of the proposed spec changes."
+        ],
+        "packetId": "281f2e4170af792a18d364ee58ffcf77e7fca625c92831c3f1b24f3233ab84b8",
+        "route": "proceed",
+        "rows": [
+         {
+          "action": "keep",
+          "attributions": {
+           "edit-spec:docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md": "direct",
+           "spec-diff:3c89830d480311265a93": "direct"
+          },
+          "check": "The diff addresses timed playback, dumb terminals, resize and cleanup; removing it leaves those requirements without these checks. The packet contains no executed verification.",
+          "mechanismId": "edit-spec:docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md",
+          "requirementIds": [
+           "B1",
+           "B5",
+           "B27",
+           "B28",
+           "B29",
+           "B30",
+           "B31",
+           "B34"
+          ],
+          "unresolvedFailureIds": [
+           "834e3ee982cb",
+           "c3c09993432c",
+           "f8b27b346ea7",
+           "3d8328223560",
+           "bf449e46c082"
+          ]
+         }
+        ]
+       }
+      ],
+      "route": "proceed",
+      "traceability": {
+       "lines": {
+        "direct": 9,
+        "indirect": 0,
+        "mixedUnknown": 0,
+        "total": 9,
+        "unsupported": 0
+       },
+       "linesAvailable": true,
+       "tasks": {
+        "direct": 1,
+        "indirect": 0,
+        "mixedUnknown": 0,
+        "total": 1,
+        "unsupported": 0
+       }
+      }
+     }
+    }
    },
-   "defaultEdge": "superauto/super-design/ScopeGraphGrade[Fix]/edge[0]",
-   "defaultSource": "derived",
+   "defaultEdge": "superauto/super-design/ScopeGraphGrade[Fix]/edge[1]",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "superauto/super-design/ScopeGraphGrade[Fix]/edge[0]",
@@ -51330,8 +51623,106 @@
        "marker": "ScopeGradeProceed"
       }
      },
+     "examples": [
+      {
+       "source": "r21-terra/rewind3/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 1530,
+       "step": {
+        "op": "child",
+        "state": "superauto/super-design/ScopeGraphGrade[Fix]",
+        "path": "Design#1",
+        "output": {
+         "baselineIdentity": "f5c4ea21aa1b8c3ec7297f570766316b940825e629ca8d2531e19248a68f3072",
+         "receipt": {
+          "candidateId": "8005290b8177b0571d9ff16d11da401d9d2d4b8947945773178e5903f153571f",
+          "checkpoint": "DesignFixOperations",
+          "growth": {
+           "mixed": {
+            "added": 0,
+            "deleted": 0
+           },
+           "mock": {
+            "added": 0,
+            "deleted": 0
+           },
+           "product": {
+            "added": 5,
+            "deleted": 4
+           },
+           "test": {
+            "added": 0,
+            "deleted": 0
+           },
+           "testMockToProductAddedRatio": 0,
+           "unknown": {
+            "added": 0,
+            "deleted": 0
+           }
+          },
+          "head": "a38e25139b3aa6010cc5c67c0454acc130aefd5f",
+          "results": [
+           {
+            "gaps": [
+             "The packet does not describe the individual findings or show validation of the proposed spec changes."
+            ],
+            "packetId": "281f2e4170af792a18d364ee58ffcf77e7fca625c92831c3f1b24f3233ab84b8",
+            "route": "proceed",
+            "rows": [
+             {
+              "action": "keep",
+              "attributions": {
+               "edit-spec:docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md": "direct",
+               "spec-diff:3c89830d480311265a93": "direct"
+              },
+              "check": "The diff addresses timed playback, dumb terminals, resize and cleanup; removing it leaves those requirements without these checks. The packet contains no executed verification.",
+              "mechanismId": "edit-spec:docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md",
+              "requirementIds": [
+               "B1",
+               "B5",
+               "B27",
+               "B28",
+               "B29",
+               "B30",
+               "B31",
+               "B34"
+              ],
+              "unresolvedFailureIds": [
+               "834e3ee982cb",
+               "c3c09993432c",
+               "f8b27b346ea7",
+               "3d8328223560",
+               "bf449e46c082"
+              ]
+             }
+            ]
+           }
+          ],
+          "route": "proceed",
+          "traceability": {
+           "lines": {
+            "direct": 9,
+            "indirect": 0,
+            "mixedUnknown": 0,
+            "total": 9,
+            "unsupported": 0
+           },
+           "linesAvailable": true,
+           "tasks": {
+            "direct": 1,
+            "indirect": 0,
+            "mixedUnknown": 0,
+            "total": 1,
+            "unsupported": 0
+           }
+          }
+         }
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -51388,10 +51779,11 @@
    "default": {
     "op": "compute",
     "state": "superauto/super-design/ScopeGraphApply[Fix]",
-    "partial": true
+    "path": "Design#1",
+    "output": true
    },
    "defaultEdge": "superauto/super-design/ScopeGraphApply[Fix]/edge[0]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "superauto/super-design/ScopeGraphApply[Fix]/edge[0]",
@@ -51421,8 +51813,21 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "r21-terra/rewind3/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 1537,
+       "step": {
+        "op": "compute",
+        "state": "superauto/super-design/ScopeGraphApply[Fix]",
+        "path": "Design#1",
+        "output": true
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -51481,10 +51886,11 @@
    "default": {
     "op": "compute",
     "state": "superauto/super-design/ScopeGraphReadBack[Fix]",
-    "partial": true
+    "path": "Design#1",
+    "output": true
    },
    "defaultEdge": "superauto/super-design/ScopeGraphReadBack[Fix]/edge[2]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "superauto/super-design/ScopeGraphReadBack[Fix]/edge[0]",
@@ -51550,8 +51956,21 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "r21-terra/rewind3/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 1543,
+       "step": {
+        "op": "compute",
+        "state": "superauto/super-design/ScopeGraphReadBack[Fix]",
+        "path": "Design#1",
+        "output": true
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     }
    ]
@@ -51920,10 +52339,11 @@
    "default": {
     "op": "compute",
     "state": "superauto/super-design/DesignFixSpecCommit",
-    "partial": true
+    "path": "Design#1",
+    "output": "a38e25139b3aa6010cc5c67c0454acc130aefd5f"
    },
    "defaultEdge": "superauto/super-design/DesignFixSpecCommit/edge[2]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "superauto/super-design/DesignFixSpecCommit/edge[0]",
@@ -51992,8 +52412,21 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "r21-terra/rewind3/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 1547,
+       "step": {
+        "op": "compute",
+        "state": "superauto/super-design/DesignFixSpecCommit",
+        "path": "Design#1",
+        "output": "a38e25139b3aa6010cc5c67c0454acc130aefd5f"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     }
    ]
@@ -52174,12 +52607,31 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:3287"
+      "status": "recorded",
+      "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at r21-terra/rewind3/state/runs/superauto-158eea91b436/journal.jsonl@1982",
+      "source": "go/superauto/design.go:3287",
+      "step": {
+       "op": "compute",
+       "state": "superauto/super-design/GraphPassApply",
+       "path": "Design#1",
+       "outputRef": "r21-terra/rewind3/state/runs/superauto-158eea91b436/journal.jsonl@1982 (7960 bytes, sha256:96ce45e90f0c8d10)"
+      }
      },
+     "examples": [
+      {
+       "source": "r21-terra/rewind3/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 1982,
+       "step": {
+        "op": "compute",
+        "state": "superauto/super-design/GraphPassApply",
+        "path": "Design#1",
+        "outputRef": "r21-terra/rewind3/state/runs/superauto-158eea91b436/journal.jsonl@1982 (7960 bytes, sha256:96ce45e90f0c8d10)"
+       }
+      }
+     ],
      "coverage": {
-      "checker": true
+      "checker": true,
+      "recorded": 1
      }
     },
     {
@@ -52401,7 +52853,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 76
+      "recorded": 77
      }
     },
     {
@@ -53152,7 +53604,14 @@
    "kind": "compute",
    "output": "designGraphCapture",
    "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superauto/super-design/ScopeGraphPrepare[GraphPassApply]",
+    "path": "Design#1",
+    "outputRef": "r21-terra/rewind3/state/runs/superauto-158eea91b436/journal.jsonl@1988 (15359 bytes, sha256:ac0ac42d482e39ad)"
+   },
    "defaultEdge": "superauto/super-design/ScopeGraphPrepare[GraphPassApply]/edge[1]",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "superauto/super-design/ScopeGraphPrepare[GraphPassApply]/edge[0]",
@@ -53184,12 +53643,31 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:918"
+      "status": "recorded",
+      "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at r21-terra/rewind3/state/runs/superauto-158eea91b436/journal.jsonl@1988",
+      "source": "go/superauto/scope_design_graph.go:918",
+      "step": {
+       "op": "compute",
+       "state": "superauto/super-design/ScopeGraphPrepare[GraphPassApply]",
+       "path": "Design#1",
+       "outputRef": "r21-terra/rewind3/state/runs/superauto-158eea91b436/journal.jsonl@1988 (15359 bytes, sha256:ac0ac42d482e39ad)"
+      }
      },
+     "examples": [
+      {
+       "source": "r21-terra/rewind3/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 1988,
+       "step": {
+        "op": "compute",
+        "state": "superauto/super-design/ScopeGraphPrepare[GraphPassApply]",
+        "path": "Design#1",
+        "outputRef": "r21-terra/rewind3/state/runs/superauto-158eea91b436/journal.jsonl@1988 (15359 bytes, sha256:ac0ac42d482e39ad)"
+       }
+      }
+     ],
      "coverage": {
-      "checker": true
+      "checker": true,
+      "recorded": 1
      }
     },
     {
@@ -53367,10 +53845,11 @@
    "default": {
     "op": "compute",
     "state": "superauto/super-design/ScopeGraphApply[GraphPassApply]",
-    "partial": true
+    "path": "Design#1",
+    "output": true
    },
    "defaultEdge": "superauto/super-design/ScopeGraphApply[GraphPassApply]/edge[0]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "superauto/super-design/ScopeGraphApply[GraphPassApply]/edge[0]",
@@ -53400,8 +53879,21 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "r21-terra/rewind3/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 1995,
+       "step": {
+        "op": "compute",
+        "state": "superauto/super-design/ScopeGraphApply[GraphPassApply]",
+        "path": "Design#1",
+        "output": true
+       }
+      }
+     ],
      "coverage": {
-      "checker": true
+      "checker": true,
+      "recorded": 1
      }
     },
     {
@@ -53460,10 +53952,11 @@
    "default": {
     "op": "compute",
     "state": "superauto/super-design/ScopeGraphReadBack[GraphPassApply]",
-    "partial": true
+    "path": "Design#1",
+    "output": true
    },
    "defaultEdge": "superauto/super-design/ScopeGraphReadBack[GraphPassApply]/edge[2]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "superauto/super-design/ScopeGraphReadBack[GraphPassApply]/edge[0]",
@@ -53529,8 +54022,21 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "r21-terra/rewind3/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 1999,
+       "step": {
+        "op": "compute",
+        "state": "superauto/super-design/ScopeGraphReadBack[GraphPassApply]",
+        "path": "Design#1",
+        "output": true
+       }
+      }
+     ],
      "coverage": {
-      "checker": true
+      "checker": true,
+      "recorded": 1
      }
     }
    ]
@@ -60557,7 +61063,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 183
+      "recorded": 185
      }
     },
     {
@@ -60675,7 +61181,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 183
+      "recorded": 185
      }
     },
     {
@@ -61291,7 +61797,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 183
+      "recorded": 185
      }
     }
    ]
@@ -61588,7 +62094,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 183
+      "recorded": 185
      }
     }
    ]
@@ -61783,7 +62289,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 178
+      "recorded": 180
      }
     }
    ]
@@ -61910,7 +62416,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 171
+      "recorded": 173
      }
     },
     {
@@ -62069,7 +62575,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 171
+      "recorded": 173
      }
     }
    ]
@@ -62208,7 +62714,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 165
+      "recorded": 167
      }
     },
     {
@@ -62386,7 +62892,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 27
+      "recorded": 29
      }
     }
    ]
@@ -62499,7 +63005,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 27
+      "recorded": 29
      }
     }
    ]
@@ -62785,7 +63291,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 161
+      "recorded": 163
      }
     }
    ]
@@ -62918,7 +63424,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 161
+      "recorded": 163
      }
     }
    ]
@@ -63014,7 +63520,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 161
+      "recorded": 163
      }
     },
     {
@@ -63107,7 +63613,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 27
+      "recorded": 29
      }
     },
     {
@@ -63192,7 +63698,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 27
+      "recorded": 29
      }
     }
    ]
@@ -63275,7 +63781,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 22
+      "recorded": 24
      }
     },
     {
@@ -63403,7 +63909,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 22
+      "recorded": 24
      }
     }
    ]
@@ -63719,7 +64225,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 151
+      "recorded": 153
      }
     }
    ]
@@ -63795,7 +64301,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 151
+      "recorded": 153
      }
     }
    ]
@@ -63965,7 +64471,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 146
+      "recorded": 148
      }
     }
    ]
@@ -64072,7 +64578,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 146
+      "recorded": 148
      }
     },
     {
@@ -64214,7 +64720,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 143
+      "recorded": 145
      }
     },
     {
@@ -64380,7 +64886,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 143
+      "recorded": 145
      }
     }
    ]
@@ -64431,7 +64937,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 17
+      "recorded": 18
      }
     },
     {
@@ -64467,7 +64973,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 146
+      "recorded": 148
      }
     },
     {
@@ -64548,6 +65054,52 @@
    "kind": "terminal"
   },
   {
+   "path": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutFamily",
+   "kind": "compute",
+   "output": "bool",
+   "defaultEdge": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutFamily/edge[0]",
+   "edges": [
+    {
+     "id": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutFamily/edge[0]",
+     "from": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutFamily",
+     "to": "RoastScoutRun",
+     "label": "home family",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1103"
+     },
+     "coverage": {
+      "checker": true
+     }
+    },
+    {
+     "id": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutFamily/edge[1]",
+     "from": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutFamily",
+     "to": "RoastScoutRunOther",
+     "label": "other family",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1103"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRun",
    "kind": "agent",
    "output": "RoastScoutResult",
@@ -64560,7 +65112,7 @@
      "findings": []
     }
    },
-   "defaultEdge": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRun/edge[0]",
+   "defaultEdge": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRun/edge[2]",
    "defaultSource": "recorded",
    "outcomes": [
     {
@@ -64601,7 +65153,7 @@
       "class": "transient",
       "times": 1
      },
-     "edge": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRun/edge[1]"
+     "edge": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRun/edge[0]"
     },
     {
      "outcome": "failed",
@@ -64611,16 +65163,60 @@
       "class": "blocked",
       "times": 1
      },
-     "edge": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRun/edge[2]"
+     "edge": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRun/edge[1]"
     }
    ],
    "edges": [
     {
      "id": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRun/edge[0]",
      "from": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+     "to": "RoastScoutDead",
+     "label": "scout dead: counted, lane lost",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRun/edge[1]",
+     "from": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+     "to": "RoastScoutDead",
+     "label": "scout blocked: counted, lane lost",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRun/edge[2]",
+     "from": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRun",
      "to": "RoastScoutDone",
      "label": "findings returned",
-     "index": 0,
+     "index": 2,
      "driver": "unit-result",
      "tier": "model",
      "guard": "route closure's only candidate: any accepted result",
@@ -64668,15 +65264,82 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 173
+      "recorded": 175
      }
+    }
+   ]
+  },
+  {
+   "path": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther",
+   "kind": "agent",
+   "output": "RoastScoutResult",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther",
+    "partial": true
+   },
+   "defaultEdge": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[3]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther",
+      "output": {
+       "findings": [
+        {
+         "claim": "",
+         "location": "",
+         "category": "",
+         "external": false,
+         "evidence": ""
+        }
+       ]
+      },
+      "refusal": "finding 0 has no claim"
+     },
+     "note": "check findings-schema refuses it; the unit is re-offered and the attempt is spent"
     },
     {
-     "id": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRun/edge[1]",
-     "from": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[0]",
+     "from": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther",
      "to": "RoastScoutDead",
-     "label": "scout dead: counted, lane lost",
-     "index": 1,
+     "label": "other-family scout dead: counted, lane lost",
+     "index": 0,
      "driver": "retry-exhausted",
      "tier": "model",
      "guard": "retry exhausted",
@@ -64684,7 +65347,7 @@
       "status": "derived",
       "step": {
        "op": "fail",
-       "state": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+       "state": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther",
        "class": "transient",
        "times": 1
       }
@@ -64694,11 +65357,11 @@
      }
     },
     {
-     "id": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRun/edge[2]",
-     "from": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+     "id": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[1]",
+     "from": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther",
      "to": "RoastScoutDead",
-     "label": "scout blocked: counted, lane lost",
-     "index": 2,
+     "label": "other-family scout blocked: counted, lane lost",
+     "index": 1,
      "driver": "failure-class",
      "tier": "model",
      "guard": "attempt fails with class blocked",
@@ -64706,9 +65369,53 @@
       "status": "derived",
       "step": {
        "op": "fail",
-       "state": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+       "state": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther",
        "class": "blocked",
        "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[2]",
+     "from": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther",
+     "to": "RoastScoutUnavailable",
+     "label": "other family unavailable: counted, lane lost",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[3]",
+     "from": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther",
+     "to": "RoastScoutDone",
+     "label": "other-family findings returned",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther",
+       "partial": true
       }
      },
      "coverage": {
@@ -64726,6 +65433,56 @@
    "kind": "terminal"
   },
   {
+   "path": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutUnavailable",
+   "kind": "terminal"
+  },
+  {
+   "path": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutFamily",
+   "kind": "compute",
+   "output": "bool",
+   "defaultEdge": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",
+   "edges": [
+    {
+     "id": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",
+     "from": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutFamily",
+     "to": "RoastScoutRun",
+     "label": "home family",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1103"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[1]",
+     "from": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutFamily",
+     "to": "RoastScoutRunOther",
+     "label": "other family",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1103"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
    "kind": "agent",
    "output": "RoastScoutResult",
@@ -64736,7 +65493,7 @@
     "path": "Design#1/DesignRoast#1/RoastExtraScouts[domain:realtime]",
     "outputRef": "bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@648 (2944 bytes, sha256:546f150790b0dd87)"
    },
-   "defaultEdge": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRun/edge[0]",
+   "defaultEdge": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRun/edge[2]",
    "defaultSource": "recorded",
    "outcomes": [
     {
@@ -64777,7 +65534,7 @@
       "class": "transient",
       "times": 1
      },
-     "edge": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRun/edge[1]"
+     "edge": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRun/edge[0]"
     },
     {
      "outcome": "failed",
@@ -64787,16 +65544,73 @@
       "class": "blocked",
       "times": 1
      },
-     "edge": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRun/edge[2]"
+     "edge": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRun/edge[1]"
     }
    ],
    "edges": [
     {
      "id": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRun/edge[0]",
      "from": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+     "to": "RoastScoutDead",
+     "label": "scout dead: counted, lane lost",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRun/edge[1]",
+     "from": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+     "to": "RoastScoutDead",
+     "label": "scout blocked: counted, lane lost",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "examples": [
+      {
+       "source": "p2r2-auto-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 477,
+       "step": {
+        "op": "fail",
+        "state": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+        "path": "Design#1/DesignRoast#1/RoastExtraScouts[domain:terminal-ui]",
+        "class": "blocked"
+       }
+      }
+     ],
+     "coverage": {
+      "checker": false,
+      "recorded": 1
+     }
+    },
+    {
+     "id": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRun/edge[2]",
+     "from": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
      "to": "RoastScoutDone",
      "label": "findings returned",
-     "index": 0,
+     "index": 2,
      "driver": "unit-result",
      "tier": "model",
      "guard": "route closure's only candidate: any accepted result",
@@ -64842,15 +65656,82 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 165
+      "recorded": 167
      }
+    }
+   ]
+  },
+  {
+   "path": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+   "kind": "agent",
+   "output": "RoastScoutResult",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+    "partial": true
+   },
+   "defaultEdge": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[3]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+      "output": {
+       "findings": [
+        {
+         "claim": "",
+         "location": "",
+         "category": "",
+         "external": false,
+         "evidence": ""
+        }
+       ]
+      },
+      "refusal": "finding 0 has no claim"
+     },
+     "note": "check findings-schema refuses it; the unit is re-offered and the attempt is spent"
     },
     {
-     "id": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRun/edge[1]",
-     "from": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[0]",
+     "from": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther",
      "to": "RoastScoutDead",
-     "label": "scout dead: counted, lane lost",
-     "index": 1,
+     "label": "other-family scout dead: counted, lane lost",
+     "index": 0,
      "driver": "retry-exhausted",
      "tier": "model",
      "guard": "retry exhausted",
@@ -64858,7 +65739,7 @@
       "status": "derived",
       "step": {
        "op": "fail",
-       "state": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+       "state": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther",
        "class": "transient",
        "times": 1
       }
@@ -64868,11 +65749,11 @@
      }
     },
     {
-     "id": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRun/edge[2]",
-     "from": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+     "id": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[1]",
+     "from": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther",
      "to": "RoastScoutDead",
-     "label": "scout blocked: counted, lane lost",
-     "index": 2,
+     "label": "other-family scout blocked: counted, lane lost",
+     "index": 1,
      "driver": "failure-class",
      "tier": "model",
      "guard": "attempt fails with class blocked",
@@ -64880,26 +65761,57 @@
       "status": "derived",
       "step": {
        "op": "fail",
-       "state": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+       "state": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther",
        "class": "blocked",
        "times": 1
       }
      },
-     "examples": [
-      {
-       "source": "p2r2-auto-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-       "seq": 477,
-       "step": {
-        "op": "fail",
-        "state": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
-        "path": "Design#1/DesignRoast#1/RoastExtraScouts[domain:terminal-ui]",
-        "class": "blocked"
-       }
-      }
-     ],
      "coverage": {
-      "checker": false,
-      "recorded": 1
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[2]",
+     "from": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+     "to": "RoastScoutUnavailable",
+     "label": "other family unavailable: counted, lane lost",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[3]",
+     "from": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+     "to": "RoastScoutDone",
+     "label": "other-family findings returned",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
      }
     }
    ]
@@ -64910,6 +65822,10 @@
   },
   {
    "path": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutDead",
+   "kind": "terminal"
+  },
+  {
+   "path": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutUnavailable",
    "kind": "terminal"
   },
   {
@@ -65024,7 +65940,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 152
+      "recorded": 154
      }
     }
    ]
@@ -65094,7 +66010,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 154
+      "recorded": 156
      }
     },
     {
@@ -65149,7 +66065,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 132
+      "recorded": 134
      }
     }
    ]
@@ -65202,7 +66118,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 121
+      "recorded": 122
      }
     },
     {
@@ -65241,7 +66157,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 147
+      "recorded": 149
      }
     }
    ]
@@ -65311,7 +66227,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 129
+      "recorded": 130
      }
     }
    ]
@@ -65426,7 +66342,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 45
+      "recorded": 46
      }
     },
     {
@@ -65496,7 +66412,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 125
+      "recorded": 126
      }
     }
    ]
@@ -65629,7 +66545,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 156
+      "recorded": 158
      }
     },
     {
@@ -65692,7 +66608,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 132
+      "recorded": 134
      }
     },
     {
@@ -65760,7 +66676,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 57
+      "recorded": 58
      }
     },
     {
@@ -66150,7 +67066,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 61
+      "recorded": 62
      }
     }
    ]
@@ -66333,7 +67249,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 52
+      "recorded": 53
      }
     },
     {
@@ -66748,12 +67664,33 @@
       "inc amendScopeVisited"
      ],
      "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1475"
+      "status": "recorded",
+      "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at r3-sol-reliability-retry1/rewind5/state/runs/superauto-ffcb82a3d14a/journal.jsonl@1609",
+      "source": "go/superauto/redesign.go:1475",
+      "step": {
+       "op": "settle",
+       "state": "superauto/super-design/redesign-cycle/AmendChecked",
+       "path": "Design#1/Amend#1",
+       "exit": 0,
+       "stdout": "ok\nvalidated-amend:\nrequirements:\n- B1: preserved — The existing assembler supplies changed-content access to triage, and its roster dispatches the three independent PR scouts. The integration sweep reports installed runtime evidence separately.\n- B2: preserved — The causality scout emits the intended oracle and observed ordering, and the review decision retains the accepted causal account.\n- B3: preserved — The isolation scout records the changed state, interference and supported outcome through the existing evidence path.\n- B4: preserved — The suite-cost scout supplies operation count and an oracle-preserving cheaper substitute or a demonstrated necessary boundary.\n- B5: preserved — Scout and judge evidence supplies the causal account that the finalized decision validates and both renderers publish.\n- B6: preserved — The judge and bounded reassessment supply an oracle-preserving repair that both renderers publish with the accepted basis.\n- B7: preserved — The existing engine applies the floor after resolution of legal confirmation and qualification, including with reporter loss. An unresolved assessment is reported as degraded rather than counted as a verified low grade.\n- B8: preserved — The engine retains the accepted stronger grade when applying the floor.\n- B9: preserved — The claim-level decision applies unchanged-base, prior-rejection and evidence exceptions, and the scope handoff independently handles dispositions.\n- B10: preserved — Ordinary vote validation, legacy report and unique-key inputs remain supported. The scope filter uses full claims for collisions.\n- B11: preserved — The integration sweep consumes the assembled implementation, records the three worked examples and checks installed-entry asset and runtime provenance separately.\n- B12: preserved — PR triage reads patch evidence and the integration sweep checks the prose-only roster, including a comment-only change inside a test helper.\n- B13: preserved — The existing packet lifecycle and report format carry the eviden…"
+      }
      },
+     "examples": [
+      {
+       "source": "r3-sol-reliability-retry1/rewind5/state/runs/superauto-ffcb82a3d14a/journal.jsonl",
+       "seq": 1609,
+       "step": {
+        "op": "settle",
+        "state": "superauto/super-design/redesign-cycle/AmendChecked",
+        "path": "Design#1/Amend#1",
+        "exit": 0,
+        "stdout": "ok\nvalidated-amend:\nrequirements:\n- B1: preserved — The existing assembler supplies changed-content access to triage, and its roster dispatches the three independent PR scouts. The integration sweep reports installed runtime evidence separately.\n- B2: preserved — The causality scout emits the intended oracle and observed ordering, and the review decision retains the accepted causal account.\n- B3: preserved — The isolation scout records the changed state, interference and supported outcome through the existing evidence path.\n- B4: preserved — The suite-cost scout supplies operation count and an oracle-preserving cheaper substitute or a demonstrated necessary boundary.\n- B5: preserved — Scout and judge evidence supplies the causal account that the finalized decision validates and both renderers publish.\n- B6: preserved — The judge and bounded reassessment supply an oracle-preserving repair that both renderers publish with the accepted basis.\n- B7: preserved — The existing engine applies the floor after resolution of legal confirmation and qualification, including with reporter loss. An unresolved assessment is reported as degraded rather than counted as a verified low grade.\n- B8: preserved — The engine retains the accepted stronger grade when applying the floor.\n- B9: preserved — The claim-level decision applies unchanged-base, prior-rejection and evidence exceptions, and the scope handoff independently handles dispositions.\n- B10: preserved — Ordinary vote validation, legacy report and unique-key inputs remain supported. The scope filter uses full claims for collisions.\n- B11: preserved — The integration sweep consumes the assembled implementation, records the three worked examples and checks installed-entry asset and runtime provenance separately.\n- B12: preserved — PR triage reads patch evidence and the integration sweep checks the prose-only roster, including a comment-only change inside a test helper.\n- B13: preserved — The existing packet lifecycle and report format carry the eviden…"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -72774,10 +73711,11 @@
    "default": {
     "op": "settle",
     "state": "superauto/super-design/redesign-cycle/AmendScopeFreeze",
-    "partial": true
+    "path": "Design#1/Amend#1",
+    "exit": 0
    },
    "defaultEdge": "superauto/super-design/redesign-cycle/AmendScopeFreeze/edge[1]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "superauto/super-design/redesign-cycle/AmendScopeFreeze/edge[0]",
@@ -72820,8 +73758,21 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "r3-sol-reliability-retry1/rewind5/state/runs/superauto-ffcb82a3d14a/journal.jsonl",
+       "seq": 1614,
+       "step": {
+        "op": "settle",
+        "state": "superauto/super-design/redesign-cycle/AmendScopeFreeze",
+        "path": "Design#1/Amend#1",
+        "exit": 0
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     }
    ]
@@ -72834,10 +73785,11 @@
    "default": {
     "op": "compute",
     "state": "superauto/super-design/redesign-cycle/AmendScopeCandidate",
-    "partial": true
+    "path": "Design#1/Amend#1",
+    "outputRef": "r3-sol-reliability-retry1/rewind5/state/runs/superauto-ffcb82a3d14a/journal.jsonl@1619 (111043 bytes, sha256:08648335715e7463)"
    },
    "defaultEdge": "superauto/super-design/redesign-cycle/AmendScopeCandidate/edge[1]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "superauto/super-design/redesign-cycle/AmendScopeCandidate/edge[0]",
@@ -72880,8 +73832,21 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "r3-sol-reliability-retry1/rewind5/state/runs/superauto-ffcb82a3d14a/journal.jsonl",
+       "seq": 1619,
+       "step": {
+        "op": "compute",
+        "state": "superauto/super-design/redesign-cycle/AmendScopeCandidate",
+        "path": "Design#1/Amend#1",
+        "outputRef": "r3-sol-reliability-retry1/rewind5/state/runs/superauto-ffcb82a3d14a/journal.jsonl@1619 (111043 bytes, sha256:08648335715e7463)"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     }
    ]
@@ -72911,8 +73876,69 @@
        "times": 1
       }
      },
+     "examples": [
+      {
+       "source": "r3-sol-reliability-retry1/rewind5/state/runs/superauto-ffcb82a3d14a/journal.jsonl",
+       "seq": 1629,
+       "step": {
+        "op": "child",
+        "state": "superauto/super-design/redesign-cycle/AmendScopeGrade",
+        "path": "Design#1/Amend#1",
+        "output": {
+         "reason": "unprojected candidate evidence (unresolved IDs: [hunk:1d1c4684740386ecf367 hunk:214af5e03fe506074b28 hunk:22c7c2e9575c4ff98f25 hunk:2e2f945d54d58b448dce hunk:34a276e225051f4ac9eb hunk:4cd38edf3e13051b9d66 hunk:64ec0b9e70604bb2ea04 hunk:89b1a6b733e2540584fb hunk:d7db75be72f45a386713 hunk:e03d668e1c1896b4d32d hunk:f50e367dd4768330c8bd]; inventory: [0668a0e9862d 27abb6286160 4eaf56e23b05 6c6f8e579a63 76722a2a50ee 904bfc6ea7b3 a1900e673f60 amend-supersede-985f99906523d53c amend-supersede-cf9c7aeec514a7da amend-supersede-fd1a843e393ccb4c amend-work-1cc1dbf12cb3e86c amend-work-37eb642f92d79f65 amend-work-ecd6cebfe9d54058 b2d8e4ebfd07 b92c4e77683c ddf1e43545a8 hunk:1d1c4684740386ecf367 hunk:214af5e03fe506074b28 hunk:22c7c2e9575c4ff98f25 hunk:2e2f945d54d58b448dce hunk:34a276e225051f4ac9eb hunk:4cd38edf3e13051b9d66 hunk:64ec0b9e70604bb2ea04 hunk:89b1a6b733e2540584fb hunk:d7db75be72f45a386713 hunk:e03d668e1c1896b4d32d hunk:f50e367dd4768330c8bd])",
+         "receipt": {
+          "candidateId": "",
+          "checkpoint": "",
+          "growth": {
+           "mixed": {
+            "added": 0,
+            "deleted": 0
+           },
+           "mock": {
+            "added": 0,
+            "deleted": 0
+           },
+           "product": {
+            "added": 0,
+            "deleted": 0
+           },
+           "test": {
+            "added": 0,
+            "deleted": 0
+           },
+           "unknown": {
+            "added": 0,
+            "deleted": 0
+           }
+          },
+          "head": "",
+          "results": null,
+          "route": "stop",
+          "traceability": {
+           "lines": {
+            "direct": 0,
+            "indirect": 0,
+            "mixedUnknown": 0,
+            "total": 0,
+            "unsupported": 0
+           },
+           "linesAvailable": false,
+           "tasks": {
+            "direct": 0,
+            "indirect": 0,
+            "mixedUnknown": 0,
+            "total": 0,
+            "unsupported": 0
+           }
+          }
+         }
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     }
    ]
@@ -72922,7 +73948,18 @@
    "kind": "compute",
    "output": "frozenAmendDecision",
    "retry": "1",
-   "defaultEdge": "superauto/super-design/redesign-cycle/AmendScopeSettle/edge[2]",
+   "default": {
+    "op": "compute",
+    "state": "superauto/super-design/redesign-cycle/AmendScopeSettle",
+    "path": "Design#1/Amend#1",
+    "output": {
+     "message": "",
+     "reason": "unprojected candidate evidence (unresolved IDs: [hunk:1d1c4684740386ecf367 hunk:214af5e03fe506074b28 hunk:22c7c2e9575c4ff98f25 hunk:2e2f945d54d58b448dce hunk:34a276e225051f4ac9eb hunk:4cd38edf3e13051b9d66 hunk:64ec0b9e70604bb2ea04 hunk:89b1a6b733e2540584fb hunk:d7db75be72f45a386713 hunk:e03d668e1c1896b4d32d hunk:f50e367dd4768330c8bd]; inventory: [0668a0e9862d 27abb6286160 4eaf56e23b05 6c6f8e579a63 76722a2a50ee 904bfc6ea7b3 a1900e673f60 amend-supersede-985f99906523d53c amend-supersede-cf9c7aeec514a7da amend-supersede-fd1a843e393ccb4c amend-work-1cc1dbf12cb3e86c amend-work-37eb642f92d79f65 amend-work-ecd6cebfe9d54058 b2d8e4ebfd07 b92c4e77683c ddf1e43545a8 hunk:1d1c4684740386ecf367 hunk:214af5e03fe506074b28 hunk:22c7c2e9575c4ff98f25 hunk:2e2f945d54d58b448dce hunk:34a276e225051f4ac9eb hunk:4cd38edf3e13051b9d66 hunk:64ec0b9e70604bb2ea04 hunk:89b1a6b733e2540584fb hunk:d7db75be72f45a386713 hunk:e03d668e1c1896b4d32d hunk:f50e367dd4768330c8bd])",
+     "route": "stop"
+    }
+   },
+   "defaultEdge": "superauto/super-design/redesign-cycle/AmendScopeSettle/edge[3]",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "superauto/super-design/redesign-cycle/AmendScopeSettle/edge[0]",
@@ -73006,12 +74043,39 @@
       "shell.run key=amend-scope-restore/{amendRecordStem}/0// argv=[\"bash\", \"-c\", \"set -euo pipefail\\nverify=$1; adapter=$2; parent=$3; pattern=$4; records=$5\\ndigest=$6; record=$7; source=$8; rejects=$9\\nshift 9\\nreason=$1; expected=$2\\nbash -c \\\"$verify\\\" verify-amend \\\"$adapter\\\" \\\"$parent\\\" \\\"$pattern\\\" \\\"$records\\\" restore \\\"$digest\\\" \\\"\\\" \\\"$record\\\" \\\"$source\\\" \\\"$expected\\\"\\nif [ -n \\\"$reason\\\" ]; then printf '%s\\\\n' \\\"$reason\\\" \u003e \\\"$rejects\\\"; fi\", \"restore-frozen-amend\", \"set -euo pipefail\\nadapter=$1; parent=$2; pattern=$3; records=$4; action=$5\\ndigest=$6; messagefile=$7; record=$8; source=$9\\nshift 9\\nexpected=$1\\nchecked=\\\"$records/$digest/$record.md\\\"\\n[ \\\"$(sha256sum \u003c \\\"$checked\\\" | cut -d ' ' -f 1)\\\" = \\\"$record\\\" ] || { echo \\\"frozen amend record changed\\\" \u003e\u00262; exit 1; }\\n[ \\\"$(sha256sum \u003c \\\"$source\\\" | cut -d ' ' -f 1)\\\" = \\\"$record\\\" ] || { echo \\\"live amend record changed after validation\\\" \u003e\u00262; exit 1; }\\nbash -c \\\"$adapter\\\" frozen-amend \\\"$action\\\" \\\"$parent\\\" \\\"$pattern\\\" \\\"$records\\\" \\\"$digest\\\" \\\"$messagefile\\\" \\\"\\\" \\\"$expected\\\"\", \"set -euo pipefail\\nmode=$1; parent=$2; pattern=$3; records=$4; digest=$5; messagefile=$6\\nscope=\\\":(glob)$pattern\\\"\\ndie() { echo \\\"frozen amendment: $*\\\" \u003e\u00262; exit 1; }\\nchecksum() { sha256sum \u003c \\\"$1\\\" | cut -d ' ' -f 1; }\\n[ \\\"$(git rev-parse --verify \\\"$parent\\\")\\\" = \\\"$parent\\\" ] \u0026\u0026 [ \\\"$(git cat-file -t \\\"$parent\\\")\\\" = commit ] || die \\\"lastGood is not an exact commit\\\"\\nbranch=$(git symbolic-ref -q HEAD) || die \\\"HEAD is detached\\\"\\nexpected=$8\\n[ \\\"$branch\\\" = \\\"$expected\\\" ] || die \\\"HEAD does not name the run branch\\\"\\nhead=$(git rev-parse HEAD)\\nmkdir -p -- \\\"$records\\\"\\nscratch=$(mktemp -d \\\"$records/.draft.XXXXXXXX\\\")\\ntrap 'rm -rf -- \\\"$scratch\\\"' EXIT\\nprivate_git() { GIT_INDEX_FILE=\\\"$scratch/index\\\" git \\\"$@\\\"; }\\n\\n# Capture raw file bytes and Git's executable bit without consulting filters\\n# or the main index. The private index starts at lastGood every time.\\ncapture() {\\n  local directory\\n  directory=$(dirname -- \\\"$pattern\\\")\\n  [ \\\"$(realpath -m -- \\\"$directory\\\")\\\" = \\\"$(realpath -ms -- \\\"$directory\\\")\\\" ] || die \\\"scope directory contains a symbolic link\\\"\\n  private_git read-tree \\\"$parent\\\"\\n  private_git ls-files -z -- \\\"$scope\\\" \u003e \\\"$scratch/old-paths\\\"\\n  while IFS= read -r -d '' spec; do\\n    private_git update-index --force-remove -- \\\"$spec\\\"\\n  done \u003c \\\"$scratch/old-paths\\\"\\n  shopt -s nullglob\\n  local IFS=\\n  local spec perms filemode object\\n  for spec in $pattern; do\\n    [ -f \\\"$spec\\\" ] \u0026\u0026 [ ! -L \\\"$spec\\\" ] || die \\\"unsupported draft path: $spec\\\"\\n    perms=$(stat -c '%a' -- \\\"$spec\\\")\\n    filemode=100644\\n    if (( 8#$perms \u0026 0100 )); then filemode=100755; fi\\n    object=$(git hash-object -w --no-filters -- \\\"$spec\\\")\\n    private_git update-index --add --cacheinfo \\\"$filemode\\\" \\\"$object\\\" \\\"$spec\\\"\\n  done\\n  private_git write-tree\\n}\\n\\n# Check the staged scope independently. A third staged value must never\\n# be discarded by a commit or restore.\\ncheck_index() {\\n  local limit=$1 meta spec approved saved\\n  git ls-files --unmerged -z -- \\\"$scope\\\" \u003e \\\"$scratch/unmerged\\\"\\n  [ ! -s \\\"$scratch/unmerged\\\" ] || die \\\"scope has unmerged paths\\\"\\n  git diff-index --cached --raw --no-abbrev --no-renames -z \\\"$parent\\\" -- \\\"$scope\\\" \u003e \\\"$scratch/staged\\\"\\n  while IFS= read -r -d '' meta \u0026\u0026 IFS= read -r -d '' spec; do\\n    approved=$(git ls-tree \\\"$limit\\\" -- \\\":(literal)$spec\\\" | cut -f 1 | sed 's/ blob / /')\\n    saved=$(git ls-files -s -- \\\":(literal)$spec\\\" | cut -f 1 | sed 's/ 0$//')\\n    [ \\\"$saved\\\" = \\\"$approved\\\" ] || die \\\"scope has an unapproved staged value: $spec\\\"\\n  done \u003c \\\"$scratch/staged\\\"\\n}\\n\\nfreeze_blob() {\\n  local object=$1 mode=$2 sum\\n  if [ \\\"$mode\\\" = 000000 ]; then printf ''; return; fi\\n  git cat-file blob \\\"$object\\\" \u003e \\\"$scratch/blob\\\"\\n  sum=$(checksum \\\"$scratch/blob\\\")\\n  mv -f -- \\\"$scratch/blob\\\" \\\"$scratch/packet/blobs/$sum\\\"\\n  printf '%s' \\\"$sum\\\"\\n}\\n\\nwrite_manifest() {\\n  local tree=$1 meta spec oldmode newmode oldoid newoid status oldsum newsum\\n  mkdir -p -- \\\"$scratch/packet/blobs\\\"\\n  git diff-tree -r --no-commit-id --no-abbrev --no-renames --raw -z \\\"$parent\\\" \\\"$tree\\\" \u003e \\\"$scratch/delta\\\"\\n  while IFS= read -r -d '' meta \u0026\u0026 IFS= read -r -d '' spec; do\\n    read -r oldmode newmode oldoid newoid status \u003c\u003c\u003c \\\"$meta\\\"\\n    oldmode=$(cut -c 2- \u003c\u003c\u003c \\\"$oldmode\\\")\\n    oldsum=$(freeze_blob \\\"$oldoid\\\" \\\"$oldmode\\\")\\n    newsum=$(freeze_blob \\\"$newoid\\\" \\\"$newmode\\\")\\n    jq -cn --arg path \\\"$spec\\\" --arg status \\\"$status\\\" \\\\\\n      --arg oldMode \\\"$oldmode\\\" --arg oldSHA256 \\\"$oldsum\\\" \\\\\\n      --arg newMode \\\"$newmode\\\" --arg newSHA256 \\\"$newsum\\\" \\\\\\n      '{path:$path, status:$status, oldMode:$oldMode, oldSHA256:$oldSHA256, newMode:$newMode, newSHA256:$newSHA256}'\\n  done \u003c \\\"$scratch/delta\\\" \u003e \\\"$scratch/entries\\\"\\n  jq -cs --arg parent \\\"$parent\\\" --arg branch \\\"$branch\\\" --arg tree \\\"$tree\\\" --arg scope \\\"$pattern\\\" \\\\\\n    '{parent:$parent, branch:$branch, tree:$tree, scope:$scope, entries:sort_by(.path)}' \\\"$scratch/entries\\\" \u003e \\\"$scratch/packet/manifest.json\\\"\\n}\\n\\ncase \\\"$mode\\\" in\\nfreeze)\\n  [ \\\"$head\\\" = \\\"$parent\\\" ] || die \\\"HEAD moved before validation\\\"\\n  tree=$(capture)\\n  check_index \\\"$tree\\\"\\n  write_manifest \\\"$tree\\\"\\n  digest=$(checksum \\\"$scratch/packet/manifest.json\\\")\\n  packet=\\\"$records/$digest\\\"\\n  if [ ! -d \\\"$packet\\\" ]; then mv -T -- \\\"$scratch/packet\\\" \\\"$packet\\\"; fi\\n  printf '%s\\\\n' \\\"$digest\\\"\\n  exit 0 ;;\\nesac\\n\\n[[ \\\"$digest\\\" =~ ^[0-9a-f]{64}$ ]] || die \\\"missing manifest digest\\\"\\npacket=\\\"$records/$digest\\\"\\nmanifest=\\\"$packet/manifest.json\\\"\\n[ \\\"$(checksum \\\"$manifest\\\")\\\" = \\\"$digest\\\" ] || die \\\"manifest bytes changed\\\"\\njq -e --arg parent \\\"$parent\\\" --arg branch \\\"$branch\\\" --arg scope \\\"$pattern\\\" \\\\\\n  '.parent==$parent and .branch==$branch and .scope==$scope' \\\"$manifest\\\" \u003e /dev/null || die \\\"manifest belongs to a different parent, branch or scope\\\"\\ntree=$(jq -er '.tree' \\\"$manifest\\\")\\nif [ \\\"$mode\\\" = materialize ]; then\\n  destination=$7\\n  private_git read-tree \\\"$tree\\\"\\n  private_git ls-files -z -- \\\"$scope\\\" \u003e \\\"$scratch/paths\\\"\\n  while IFS= read -r -d '' spec; do\\n    mkdir -p -- \\\"$(dirname -- \\\"$destination/$spec\\\")\\\"\\n    git cat-file blob \\\"$tree:$spec\\\" \u003e \\\"$destination/$spec\\\"\\n  done \u003c \\\"$scratch/paths\\\"\\n  exit 0\\nfi\\nif [ \\\"$mode\\\" = project ]; then\\n  git -c core.quotePath=false diff --no-ext-diff --no-textconv --no-color --no-renames --full-index --unified=0 \\\"$parent\\\" \\\"$tree\\\" -- \\\"$scope\\\"\\n  exit 0\\nfi\\nlive=$(capture)\\ncheck_index \\\"$tree\\\"\\nbase_tree=$(git show -s --format=%T \\\"$parent\\\")\\n\\nif [ \\\"$mode\\\" = restore ]; then\\n  [ \\\"$head\\\" = \\\"$parent\\\" ] || die \\\"HEAD moved before restore\\\"\\n  if [ \\\"$live\\\" = \\\"$base_tree\\\" ]; then\\n    git diff-index --cached --quiet \\\"$parent\\\" -- \\\"$scope\\\" || die \\\"restored scope has staged changes\\\"\\n    exit 0\\n  fi\\n  [ \\\"$live\\\" = \\\"$tree\\\" ] || die \\\"draft changed before restore\\\"\\n  while IFS= read -r -d '' spec; do\\n    rm -- \\\"$spec\\\"\\n    git update-index --force-remove -- \\\"$spec\\\"\\n  done \u003c \u003c(jq -j '.entries[] | select(.status==\\\"A\\\") | .path, \\\"\\\\u0000\\\"' \\\"$manifest\\\")\\n  while IFS= read -r -d '' spec; do\\n    git restore --source=\\\"$parent\\\" --staged --worktree -- \\\":(literal)$spec\\\"\\n  done \u003c \u003c(jq -j '.entries[] | select(.status!=\\\"A\\\") | .path, \\\"\\\\u0000\\\"' \\\"$manifest\\\")\\n  [ \\\"$(git rev-parse HEAD)\\\" = \\\"$parent\\\" ] \u0026\u0026 [ \\\"$(capture)\\\" = \\\"$base_tree\\\" ] || die \\\"restore could not be verified\\\"\\n  git diff-index --cached --quiet \\\"$parent\\\" -- \\\"$scope\\\" || die \\\"restored scope has staged changes\\\"\\n  exit 0\\nfi\\n\\n[ \\\"$mode\\\" = commit ] || [ \\\"$mode\\\" = verify ] || die \\\"invalid operation\\\"\\n[ \\\"$live\\\" = \\\"$tree\\\" ] || die \\\"draft bytes, path set or mode changed\\\"\\n[ \\\"$tree\\\" != \\\"$base_tree\\\" ] || die \\\"validated draft has no spec change\\\"\\ncp -- \\\"$messagefile\\\" \\\"$scratch/message\\\"\\nmessage=$(cat -- \\\"$scratch/message\\\")\\npublication=\\\"$packet/published-$(checksum \\\"$scratch/message\\\")\\\"\\nverify_commit() {\\n  local commit=$1\\n  [ \\\"$(git rev-list --parents -n 1 \\\"$commit\\\")\\\" = \\\"$commit $parent\\\" ] \u0026\u0026\\n    [ \\\"$(git show -s --format=%T \\\"$commit\\\")\\\" = \\\"$tree\\\" ] \u0026\u0026\\n    [ \\\"$(git log -1 --format=%B \\\"$commit\\\")\\\" = \\\"$message\\\" ] ||\\n    die \\\"published commit does not match its frozen draft\\\"\\n}\\n\\nif [ -f \\\"$publication\\\" ]; then\\n  read -r commit \u003c \\\"$publication\\\"\\n  verify_commit \\\"$commit\\\"\\nelif [ \\\"$mode\\\" = commit ] \u0026\u0026 [ \\\"$head\\\" = \\\"$parent\\\" ]; then\\n  private_git read-tree \\\"$parent\\\"\\n  jq -j '.entries[] | .path, \\\"\\\\u0000\\\", .newMode, \\\"\\\\u0000\\\", .newSHA256, \\\"\\\\u0000\\\"' \\\"$manifest\\\" \u003e \\\"$scratch/changes\\\"\\n  while IFS= read -r -d '' spec \u0026\u0026 IFS= read -r -d '' filemode \u0026\u0026 IFS= read -r -d '' sum; do\\n    private_git update-index --force-remove -- \\\"$spec\\\"\\n    if [ \\\"$filemode\\\" = 000000 ]; then continue; fi\\n    [ \\\"$(checksum \\\"$packet/blobs/$sum\\\")\\\" = \\\"$sum\\\" ] || die \\\"frozen bytes changed: $spec\\\"\\n    object=$(git hash-object -w --no-filters -- \\\"$packet/blobs/$sum\\\")\\n    private_git update-index --add --cacheinfo \\\"$filemode\\\" \\\"$object\\\" \\\"$spec\\\"\\n  done \u003c \\\"$scratch/changes\\\"\\n  [ \\\"$(private_git write-tree)\\\" = \\\"$tree\\\" ] || die \\\"frozen blob tree mismatch\\\"\\n  commit=$(git commit-tree \\\"$tree\\\" -p \\\"$parent\\\" -F \\\"$scratch/message\\\")\\n  verify_commit \\\"$commit\\\"\\n  printf '%s\\\\n' \\\"$commit\\\" \u003e \\\"$scratch/publication\\\"\\n  if ! ln -- \\\"$scratch/publication\\\" \\\"$publication\\\"; then\\n    read -r commit \u003c \\\"$publication\\\"\\n    verify_commit \\\"$commit\\\"\\n  fi\\nelse\\n  die \\\"missing publication receipt for HEAD\\\"\\nfi\\n\\nif [ \\\"$head\\\" != \\\"$commit\\\" ]; then\\n  [ \\\"$mode\\\" = commit ] \u0026\u0026 [ \\\"$head\\\" = \\\"$parent\\\" ] || die \\\"HEAD does not match the frozen publication\\\"\\n  [ \\\"$(capture)\\\" = \\\"$tree\\\" ] || die \\\"draft changed before publishing\\\"\\n  check_index \\\"$tree\\\"\\n  [ \\\"$(git symbolic-ref -q HEAD)\\\" = \\\"$branch\\\" ] || die \\\"HEAD branch changed before publishing\\\"\\n  git update-ref \\\"$branch\\\" \\\"$commit\\\" \\\"$parent\\\"\\nfi\\n\\n[ \\\"$(git symbolic-ref -q HEAD)\\\" = \\\"$branch\\\" ] \u0026\u0026 [ \\\"$(git rev-parse HEAD)\\\" = \\\"$commit\\\" ] || die \\\"HEAD moved after publication\\\"\\n[ \\\"$(capture)\\\" = \\\"$tree\\\" ] || die \\\"published draft changed\\\"\\nif [ \\\"$mode\\\" = commit ]; then\\n  check_index \\\"$tree\\\"\\n  git reset -q \\\"$commit\\\" -- \\\"$scope\\\"\\nfi\\ngit diff-index --cached --quiet \\\"$commit\\\" -- \\\"$scope\\\" || die \\\"published scope has staged changes\\\"\\nprintf '%s\\\\n' \\\"$commit\\\"\", \"{lastGood}\", \"docs/superpowers/specs/{slug}/*-design.md\", \"{records}/{amendRecordStem}-scope\", \"\", \"\", \"{records}/{amendRecordStem}.md\", \"{records}/{amendRecordStem}-rejects.txt\", \"\", \"refs/heads/super-auto/{slug}\"] dir=\"{integrationWorktree}\" argTemplates=[{\"Path\":[\"argv\",\"6\"],\"Spans\":[{\"Text\":\"{lastGood}\",\"Expand\":true}]},{\"Path\":[\"argv\",\"7\"],\"Spans\":[{\"Text\":\"docs/superpowers/specs/{slug}/*-design.md\",\"Expand\":true}]},{\"Path\":[\"argv\",\"8\"],\"Spans\":[{\"Text\":\"{records}/{amendRecordStem}-scope\",\"Path\":true}]},{\"Path\":[\"argv\",\"11\"],\"Spans\":[{\"Text\":\"{records}/{amendRecordStem}.md\",\"Path\":true}]},{\"Path\":[\"argv\",\"12\"],\"Spans\":[{\"Text\":\"{records}/{amendRecordStem}-rejects.txt\",\"Path\":true}]},{\"Path\":[\"argv\",\"14\"],\"Spans\":[{\"Text\":\"refs/heads/super-auto/{slug}\",\"Expand\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"amend-scope-restore\"},{\"Text\":\"/\"},{\"Text\":\"{amendRecordStem}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"0\"},{\"Text\":\"/\"},{\"Text\":\"\"},{\"Text\":\"/\"},{\"Text\":\"\"}]"
      ],
      "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1633"
+      "status": "recorded",
+      "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at r3-sol-reliability-retry1/rewind5/state/runs/superauto-ffcb82a3d14a/journal.jsonl@1634",
+      "source": "go/superauto/redesign.go:1633",
+      "step": {
+       "op": "compute",
+       "state": "superauto/super-design/redesign-cycle/AmendScopeSettle",
+       "path": "Design#1/Amend#1",
+       "output": {
+        "message": "",
+        "reason": "unprojected candidate evidence (unresolved IDs: [hunk:1d1c4684740386ecf367 hunk:214af5e03fe506074b28 hunk:22c7c2e9575c4ff98f25 hunk:2e2f945d54d58b448dce hunk:34a276e225051f4ac9eb hunk:4cd38edf3e13051b9d66 hunk:64ec0b9e70604bb2ea04 hunk:89b1a6b733e2540584fb hunk:d7db75be72f45a386713 hunk:e03d668e1c1896b4d32d hunk:f50e367dd4768330c8bd]; inventory: [0668a0e9862d 27abb6286160 4eaf56e23b05 6c6f8e579a63 76722a2a50ee 904bfc6ea7b3 a1900e673f60 amend-supersede-985f99906523d53c amend-supersede-cf9c7aeec514a7da amend-supersede-fd1a843e393ccb4c amend-work-1cc1dbf12cb3e86c amend-work-37eb642f92d79f65 amend-work-ecd6cebfe9d54058 b2d8e4ebfd07 b92c4e77683c ddf1e43545a8 hunk:1d1c4684740386ecf367 hunk:214af5e03fe506074b28 hunk:22c7c2e9575c4ff98f25 hunk:2e2f945d54d58b448dce hunk:34a276e225051f4ac9eb hunk:4cd38edf3e13051b9d66 hunk:64ec0b9e70604bb2ea04 hunk:89b1a6b733e2540584fb hunk:d7db75be72f45a386713 hunk:e03d668e1c1896b4d32d hunk:f50e367dd4768330c8bd])",
+        "route": "stop"
+       }
+      }
      },
+     "examples": [
+      {
+       "source": "r3-sol-reliability-retry1/rewind5/state/runs/superauto-ffcb82a3d14a/journal.jsonl",
+       "seq": 1634,
+       "step": {
+        "op": "compute",
+        "state": "superauto/super-design/redesign-cycle/AmendScopeSettle",
+        "path": "Design#1/Amend#1",
+        "output": {
+         "message": "",
+         "reason": "unprojected candidate evidence (unresolved IDs: [hunk:1d1c4684740386ecf367 hunk:214af5e03fe506074b28 hunk:22c7c2e9575c4ff98f25 hunk:2e2f945d54d58b448dce hunk:34a276e225051f4ac9eb hunk:4cd38edf3e13051b9d66 hunk:64ec0b9e70604bb2ea04 hunk:89b1a6b733e2540584fb hunk:d7db75be72f45a386713 hunk:e03d668e1c1896b4d32d hunk:f50e367dd4768330c8bd]; inventory: [0668a0e9862d 27abb6286160 4eaf56e23b05 6c6f8e579a63 76722a2a50ee 904bfc6ea7b3 a1900e673f60 amend-supersede-985f99906523d53c amend-supersede-cf9c7aeec514a7da amend-supersede-fd1a843e393ccb4c amend-work-1cc1dbf12cb3e86c amend-work-37eb642f92d79f65 amend-work-ecd6cebfe9d54058 b2d8e4ebfd07 b92c4e77683c ddf1e43545a8 hunk:1d1c4684740386ecf367 hunk:214af5e03fe506074b28 hunk:22c7c2e9575c4ff98f25 hunk:2e2f945d54d58b448dce hunk:34a276e225051f4ac9eb hunk:4cd38edf3e13051b9d66 hunk:64ec0b9e70604bb2ea04 hunk:89b1a6b733e2540584fb hunk:d7db75be72f45a386713 hunk:e03d668e1c1896b4d32d hunk:f50e367dd4768330c8bd])",
+         "route": "stop"
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     }
    ]
@@ -73094,7 +74158,14 @@
    "kind": "compute",
    "output": "string",
    "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superauto/super-design/redesign-cycle/AmendScopeRestored",
+    "path": "Design#1/Amend#1",
+    "output": ""
+   },
    "defaultEdge": "superauto/super-design/redesign-cycle/AmendScopeRestored/edge[1]",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "superauto/super-design/redesign-cycle/AmendScopeRestored/edge[0]",
@@ -73130,12 +74201,31 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1622"
+      "status": "recorded",
+      "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at r3-sol-reliability-retry1/rewind5/state/runs/superauto-ffcb82a3d14a/journal.jsonl@1639",
+      "source": "go/superauto/redesign.go:1622",
+      "step": {
+       "op": "compute",
+       "state": "superauto/super-design/redesign-cycle/AmendScopeRestored",
+       "path": "Design#1/Amend#1",
+       "output": ""
+      }
      },
+     "examples": [
+      {
+       "source": "r3-sol-reliability-retry1/rewind5/state/runs/superauto-ffcb82a3d14a/journal.jsonl",
+       "seq": 1639,
+       "step": {
+        "op": "compute",
+        "state": "superauto/super-design/redesign-cycle/AmendScopeRestored",
+        "path": "Design#1/Amend#1",
+        "output": ""
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -80991,6 +82081,52 @@
    "kind": "terminal"
   },
   {
+   "path": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
+   "kind": "compute",
+   "output": "bool",
+   "defaultEdge": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[0]",
+   "edges": [
+    {
+     "id": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[0]",
+     "from": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
+     "to": "RoastScoutRun",
+     "label": "home family",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1103"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[1]",
+     "from": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
+     "to": "RoastScoutRunOther",
+     "label": "other family",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1103"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
    "kind": "agent",
    "output": "RoastScoutResult",
@@ -81001,7 +82137,7 @@
     "path": "Design#1/Amend#1/AmendRoast#1/RoastCoreScouts[regression]",
     "outputRef": "ep6m-a-n-1/repo/.superpowers/state/superauto/runs/superauto-d4603d30dea3/journal.jsonl@1525 (2521 bytes, sha256:b2cbd50a99e4f4f7)"
    },
-   "defaultEdge": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[0]",
+   "defaultEdge": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[2]",
    "defaultSource": "recorded",
    "outcomes": [
     {
@@ -81042,7 +82178,7 @@
       "class": "transient",
       "times": 1
      },
-     "edge": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[1]"
+     "edge": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[0]"
     },
     {
      "outcome": "failed",
@@ -81052,16 +82188,60 @@
       "class": "blocked",
       "times": 1
      },
-     "edge": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[2]"
+     "edge": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[1]"
     }
    ],
    "edges": [
     {
      "id": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[0]",
      "from": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+     "to": "RoastScoutDead",
+     "label": "scout dead: counted, lane lost",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[1]",
+     "from": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+     "to": "RoastScoutDead",
+     "label": "scout blocked: counted, lane lost",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[2]",
+     "from": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
      "to": "RoastScoutDone",
      "label": "findings returned",
-     "index": 0,
+     "index": 2,
      "driver": "unit-result",
      "tier": "model",
      "guard": "route closure's only candidate: any accepted result",
@@ -81109,13 +82289,80 @@
       "checker": false,
       "recorded": 21
      }
+    }
+   ]
+  },
+  {
+   "path": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+   "kind": "agent",
+   "output": "RoastScoutResult",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+    "partial": true
+   },
+   "defaultEdge": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[3]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+      "output": {
+       "findings": [
+        {
+         "claim": "",
+         "location": "",
+         "category": "",
+         "external": false,
+         "evidence": ""
+        }
+       ]
+      },
+      "refusal": "finding 0 has no claim"
+     },
+     "note": "check findings-schema refuses it; the unit is re-offered and the attempt is spent"
     },
     {
-     "id": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[1]",
-     "from": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[0]",
+     "from": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
      "to": "RoastScoutDead",
-     "label": "scout dead: counted, lane lost",
-     "index": 1,
+     "label": "other-family scout dead: counted, lane lost",
+     "index": 0,
      "driver": "retry-exhausted",
      "tier": "model",
      "guard": "retry exhausted",
@@ -81123,7 +82370,7 @@
       "status": "derived",
       "step": {
        "op": "fail",
-       "state": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+       "state": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
        "class": "transient",
        "times": 1
       }
@@ -81133,11 +82380,11 @@
      }
     },
     {
-     "id": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[2]",
-     "from": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+     "id": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[1]",
+     "from": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
      "to": "RoastScoutDead",
-     "label": "scout blocked: counted, lane lost",
-     "index": 2,
+     "label": "other-family scout blocked: counted, lane lost",
+     "index": 1,
      "driver": "failure-class",
      "tier": "model",
      "guard": "attempt fails with class blocked",
@@ -81145,9 +82392,53 @@
       "status": "derived",
       "step": {
        "op": "fail",
-       "state": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+       "state": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
        "class": "blocked",
        "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[2]",
+     "from": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+     "to": "RoastScoutUnavailable",
+     "label": "other family unavailable: counted, lane lost",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[3]",
+     "from": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+     "to": "RoastScoutDone",
+     "label": "other-family findings returned",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+       "partial": true
       }
      },
      "coverage": {
@@ -81165,6 +82456,56 @@
    "kind": "terminal"
   },
   {
+   "path": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutUnavailable",
+   "kind": "terminal"
+  },
+  {
+   "path": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
+   "kind": "compute",
+   "output": "bool",
+   "defaultEdge": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",
+   "edges": [
+    {
+     "id": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",
+     "from": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
+     "to": "RoastScoutRun",
+     "label": "home family",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1103"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[1]",
+     "from": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
+     "to": "RoastScoutRunOther",
+     "label": "other family",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1103"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
    "kind": "agent",
    "output": "RoastScoutResult",
@@ -81175,7 +82516,7 @@
     "path": "Design#1/Amend#1/AmendRoast#1/RoastExtraScouts[domain:realtime]",
     "outputRef": "fo2-b3-rewind-hermes/state/runs/superauto-158eea91b436/journal.jsonl@3169 (8440 bytes, sha256:1b9a772dad95acc3)"
    },
-   "defaultEdge": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[0]",
+   "defaultEdge": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[2]",
    "defaultSource": "recorded",
    "outcomes": [
     {
@@ -81216,7 +82557,7 @@
       "class": "transient",
       "times": 1
      },
-     "edge": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[1]"
+     "edge": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[0]"
     },
     {
      "outcome": "failed",
@@ -81226,16 +82567,60 @@
       "class": "blocked",
       "times": 1
      },
-     "edge": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[2]"
+     "edge": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[1]"
     }
    ],
    "edges": [
     {
      "id": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[0]",
      "from": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+     "to": "RoastScoutDead",
+     "label": "scout dead: counted, lane lost",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[1]",
+     "from": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+     "to": "RoastScoutDead",
+     "label": "scout blocked: counted, lane lost",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[2]",
+     "from": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
      "to": "RoastScoutDone",
      "label": "findings returned",
-     "index": 0,
+     "index": 2,
      "driver": "unit-result",
      "tier": "model",
      "guard": "route closure's only candidate: any accepted result",
@@ -81283,13 +82668,80 @@
       "checker": false,
       "recorded": 12
      }
+    }
+   ]
+  },
+  {
+   "path": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+   "kind": "agent",
+   "output": "RoastScoutResult",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+    "partial": true
+   },
+   "defaultEdge": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[3]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+      "output": {
+       "findings": [
+        {
+         "claim": "",
+         "location": "",
+         "category": "",
+         "external": false,
+         "evidence": ""
+        }
+       ]
+      },
+      "refusal": "finding 0 has no claim"
+     },
+     "note": "check findings-schema refuses it; the unit is re-offered and the attempt is spent"
     },
     {
-     "id": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[1]",
-     "from": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[0]",
+     "from": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
      "to": "RoastScoutDead",
-     "label": "scout dead: counted, lane lost",
-     "index": 1,
+     "label": "other-family scout dead: counted, lane lost",
+     "index": 0,
      "driver": "retry-exhausted",
      "tier": "model",
      "guard": "retry exhausted",
@@ -81297,7 +82749,7 @@
       "status": "derived",
       "step": {
        "op": "fail",
-       "state": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+       "state": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
        "class": "transient",
        "times": 1
       }
@@ -81307,11 +82759,11 @@
      }
     },
     {
-     "id": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[2]",
-     "from": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+     "id": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[1]",
+     "from": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
      "to": "RoastScoutDead",
-     "label": "scout blocked: counted, lane lost",
-     "index": 2,
+     "label": "other-family scout blocked: counted, lane lost",
+     "index": 1,
      "driver": "failure-class",
      "tier": "model",
      "guard": "attempt fails with class blocked",
@@ -81319,9 +82771,53 @@
       "status": "derived",
       "step": {
        "op": "fail",
-       "state": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+       "state": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
        "class": "blocked",
        "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[2]",
+     "from": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+     "to": "RoastScoutUnavailable",
+     "label": "other family unavailable: counted, lane lost",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[3]",
+     "from": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+     "to": "RoastScoutDone",
+     "label": "other-family findings returned",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+       "partial": true
       }
      },
      "coverage": {
@@ -81336,6 +82832,10 @@
   },
   {
    "path": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutDead",
+   "kind": "terminal"
+  },
+  {
+   "path": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutUnavailable",
    "kind": "terminal"
   },
   {
@@ -82327,8 +83827,25 @@
        "times": 1
       }
      },
+     "examples": [
+      {
+       "source": "r3-sol-reliability-retry1/rewind5/state/runs/superauto-ffcb82a3d14a/journal.jsonl",
+       "seq": 1625,
+       "step": {
+        "op": "compute",
+        "state": "superauto/super-design/redesign-cycle/scope-grade/scopeGradePrepare",
+        "path": "Design#1/Amend#1/AmendScopeGrade#1",
+        "output": {
+         "packets": null,
+         "problem": "unprojected candidate evidence (unresolved IDs: [hunk:1d1c4684740386ecf367 hunk:214af5e03fe506074b28 hunk:22c7c2e9575c4ff98f25 hunk:2e2f945d54d58b448dce hunk:34a276e225051f4ac9eb hunk:4cd38edf3e13051b9d66 hunk:64ec0b9e70604bb2ea04 hunk:89b1a6b733e2540584fb hunk:d7db75be72f45a386713 hunk:e03d668e1c1896b4d32d hunk:f50e367dd4768330c8bd]; inventory: [0668a0e9862d 27abb6286160 4eaf56e23b05 6c6f8e579a63 76722a2a50ee 904bfc6ea7b3 a1900e673f60 amend-supersede-985f99906523d53c amend-supersede-cf9c7aeec514a7da amend-supersede-fd1a843e393ccb4c amend-work-1cc1dbf12cb3e86c amend-work-37eb642f92d79f65 amend-work-ecd6cebfe9d54058 b2d8e4ebfd07 b92c4e77683c ddf1e43545a8 hunk:1d1c4684740386ecf367 hunk:214af5e03fe506074b28 hunk:22c7c2e9575c4ff98f25 hunk:2e2f945d54d58b448dce hunk:34a276e225051f4ac9eb hunk:4cd38edf3e13051b9d66 hunk:64ec0b9e70604bb2ea04 hunk:89b1a6b733e2540584fb hunk:d7db75be72f45a386713 hunk:e03d668e1c1896b4d32d hunk:f50e367dd4768330c8bd])",
+         "scopeCandidate": ""
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     }
    ]
@@ -83214,7 +84731,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 7
+      "recorded": 9
      }
     },
     {
@@ -83344,7 +84861,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 7
+      "recorded": 9
      }
     },
     {
@@ -83569,7 +85086,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 6
+      "recorded": 8
      }
     },
     {
@@ -83668,7 +85185,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 4
+      "recorded": 6
      }
     },
     {
@@ -83729,7 +85246,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 4
+      "recorded": 6
      }
     },
     {
@@ -84045,7 +85562,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 7
+      "recorded": 9
      }
     }
    ]
@@ -84119,7 +85636,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 7
+      "recorded": 9
      }
     },
     {
@@ -84212,7 +85729,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 7
+      "recorded": 9
      }
     }
    ]
@@ -84485,7 +86002,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 7
+      "recorded": 9
      }
     }
    ]
@@ -108473,6 +109990,52 @@
    "kind": "terminal"
   },
   {
+   "path": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
+   "kind": "compute",
+   "output": "bool",
+   "defaultEdge": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[0]",
+   "edges": [
+    {
+     "id": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[0]",
+     "from": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
+     "to": "RoastScoutRun",
+     "label": "home family",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1103"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[1]",
+     "from": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
+     "to": "RoastScoutRunOther",
+     "label": "other family",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1103"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
    "kind": "agent",
    "output": "RoastScoutResult",
@@ -108482,7 +110045,7 @@
     "state": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
     "partial": true
    },
-   "defaultEdge": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[0]",
+   "defaultEdge": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[2]",
    "defaultSource": "derived",
    "outcomes": [
     {
@@ -108523,7 +110086,7 @@
       "class": "transient",
       "times": 1
      },
-     "edge": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[1]"
+     "edge": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[0]"
     },
     {
      "outcome": "failed",
@@ -108533,37 +110096,16 @@
       "class": "blocked",
       "times": 1
      },
-     "edge": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[2]"
+     "edge": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[1]"
     }
    ],
    "edges": [
     {
      "id": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[0]",
      "from": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
-     "to": "RoastScoutDone",
-     "label": "findings returned",
-     "index": 0,
-     "driver": "unit-result",
-     "tier": "model",
-     "guard": "route closure's only candidate: any accepted result",
-     "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "submit",
-       "state": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
-       "partial": true
-      }
-     },
-     "coverage": {
-      "checker": false
-     }
-    },
-    {
-     "id": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[1]",
-     "from": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
      "to": "RoastScoutDead",
      "label": "scout dead: counted, lane lost",
-     "index": 1,
+     "index": 0,
      "driver": "retry-exhausted",
      "tier": "model",
      "guard": "retry exhausted",
@@ -108581,11 +110123,11 @@
      }
     },
     {
-     "id": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[2]",
+     "id": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[1]",
      "from": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
      "to": "RoastScoutDead",
      "label": "scout blocked: counted, lane lost",
-     "index": 2,
+     "index": 1,
      "driver": "failure-class",
      "tier": "model",
      "guard": "attempt fails with class blocked",
@@ -108596,6 +110138,182 @@
        "state": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
        "class": "blocked",
        "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[2]",
+     "from": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+     "to": "RoastScoutDone",
+     "label": "findings returned",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+   "kind": "agent",
+   "output": "RoastScoutResult",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+    "partial": true
+   },
+   "defaultEdge": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[3]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+      "output": {
+       "findings": [
+        {
+         "claim": "",
+         "location": "",
+         "category": "",
+         "external": false,
+         "evidence": ""
+        }
+       ]
+      },
+      "refusal": "finding 0 has no claim"
+     },
+     "note": "check findings-schema refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[0]",
+     "from": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+     "to": "RoastScoutDead",
+     "label": "other-family scout dead: counted, lane lost",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[1]",
+     "from": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+     "to": "RoastScoutDead",
+     "label": "other-family scout blocked: counted, lane lost",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[2]",
+     "from": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+     "to": "RoastScoutUnavailable",
+     "label": "other family unavailable: counted, lane lost",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[3]",
+     "from": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+     "to": "RoastScoutDone",
+     "label": "other-family findings returned",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+       "partial": true
       }
      },
      "coverage": {
@@ -108613,6 +110331,56 @@
    "kind": "terminal"
   },
   {
+   "path": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutUnavailable",
+   "kind": "terminal"
+  },
+  {
+   "path": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
+   "kind": "compute",
+   "output": "bool",
+   "defaultEdge": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",
+   "edges": [
+    {
+     "id": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",
+     "from": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
+     "to": "RoastScoutRun",
+     "label": "home family",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1103"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[1]",
+     "from": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
+     "to": "RoastScoutRunOther",
+     "label": "other family",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1103"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
    "kind": "agent",
    "output": "RoastScoutResult",
@@ -108622,7 +110390,7 @@
     "state": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
     "partial": true
    },
-   "defaultEdge": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[0]",
+   "defaultEdge": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[2]",
    "defaultSource": "derived",
    "outcomes": [
     {
@@ -108663,7 +110431,7 @@
       "class": "transient",
       "times": 1
      },
-     "edge": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[1]"
+     "edge": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[0]"
     },
     {
      "outcome": "failed",
@@ -108673,37 +110441,16 @@
       "class": "blocked",
       "times": 1
      },
-     "edge": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[2]"
+     "edge": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[1]"
     }
    ],
    "edges": [
     {
      "id": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[0]",
      "from": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-     "to": "RoastScoutDone",
-     "label": "findings returned",
-     "index": 0,
-     "driver": "unit-result",
-     "tier": "model",
-     "guard": "route closure's only candidate: any accepted result",
-     "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "submit",
-       "state": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-       "partial": true
-      }
-     },
-     "coverage": {
-      "checker": false
-     }
-    },
-    {
-     "id": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[1]",
-     "from": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
      "to": "RoastScoutDead",
      "label": "scout dead: counted, lane lost",
-     "index": 1,
+     "index": 0,
      "driver": "retry-exhausted",
      "tier": "model",
      "guard": "retry exhausted",
@@ -108721,11 +110468,11 @@
      }
     },
     {
-     "id": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[2]",
+     "id": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[1]",
      "from": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
      "to": "RoastScoutDead",
      "label": "scout blocked: counted, lane lost",
-     "index": 2,
+     "index": 1,
      "driver": "failure-class",
      "tier": "model",
      "guard": "attempt fails with class blocked",
@@ -108741,6 +110488,182 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[2]",
+     "from": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+     "to": "RoastScoutDone",
+     "label": "findings returned",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+   "kind": "agent",
+   "output": "RoastScoutResult",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+    "partial": true
+   },
+   "defaultEdge": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[3]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+      "output": {
+       "findings": [
+        {
+         "claim": "",
+         "location": "",
+         "category": "",
+         "external": false,
+         "evidence": ""
+        }
+       ]
+      },
+      "refusal": "finding 0 has no claim"
+     },
+     "note": "check findings-schema refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[0]",
+     "from": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+     "to": "RoastScoutDead",
+     "label": "other-family scout dead: counted, lane lost",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[1]",
+     "from": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+     "to": "RoastScoutDead",
+     "label": "other-family scout blocked: counted, lane lost",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[2]",
+     "from": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+     "to": "RoastScoutUnavailable",
+     "label": "other family unavailable: counted, lane lost",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[3]",
+     "from": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+     "to": "RoastScoutDone",
+     "label": "other-family findings returned",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -108750,6 +110673,10 @@
   },
   {
    "path": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutDead",
+   "kind": "terminal"
+  },
+  {
+   "path": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutUnavailable",
    "kind": "terminal"
   },
   {
@@ -114602,6 +116529,52 @@
    "kind": "terminal"
   },
   {
+   "path": "superauto/super-roast/super-roast-core-scout/RoastScoutFamily",
+   "kind": "compute",
+   "output": "bool",
+   "defaultEdge": "superauto/super-roast/super-roast-core-scout/RoastScoutFamily/edge[0]",
+   "edges": [
+    {
+     "id": "superauto/super-roast/super-roast-core-scout/RoastScoutFamily/edge[0]",
+     "from": "superauto/super-roast/super-roast-core-scout/RoastScoutFamily",
+     "to": "RoastScoutRun",
+     "label": "home family",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1103"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-roast/super-roast-core-scout/RoastScoutFamily/edge[1]",
+     "from": "superauto/super-roast/super-roast-core-scout/RoastScoutFamily",
+     "to": "RoastScoutRunOther",
+     "label": "other family",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1103"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "superauto/super-roast/super-roast-core-scout/RoastScoutRun",
    "kind": "agent",
    "output": "RoastScoutResult",
@@ -114612,7 +116585,7 @@
     "path": "RoastCode#1/RoastCoreScouts[security]",
     "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5736 (3383 bytes, sha256:0e62de69c58e9df5)"
    },
-   "defaultEdge": "superauto/super-roast/super-roast-core-scout/RoastScoutRun/edge[0]",
+   "defaultEdge": "superauto/super-roast/super-roast-core-scout/RoastScoutRun/edge[2]",
    "defaultSource": "recorded",
    "outcomes": [
     {
@@ -114653,7 +116626,7 @@
       "class": "transient",
       "times": 1
      },
-     "edge": "superauto/super-roast/super-roast-core-scout/RoastScoutRun/edge[1]"
+     "edge": "superauto/super-roast/super-roast-core-scout/RoastScoutRun/edge[0]"
     },
     {
      "outcome": "failed",
@@ -114663,16 +116636,60 @@
       "class": "blocked",
       "times": 1
      },
-     "edge": "superauto/super-roast/super-roast-core-scout/RoastScoutRun/edge[2]"
+     "edge": "superauto/super-roast/super-roast-core-scout/RoastScoutRun/edge[1]"
     }
    ],
    "edges": [
     {
      "id": "superauto/super-roast/super-roast-core-scout/RoastScoutRun/edge[0]",
      "from": "superauto/super-roast/super-roast-core-scout/RoastScoutRun",
+     "to": "RoastScoutDead",
+     "label": "scout dead: counted, lane lost",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-roast/super-roast-core-scout/RoastScoutRun",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-roast/super-roast-core-scout/RoastScoutRun/edge[1]",
+     "from": "superauto/super-roast/super-roast-core-scout/RoastScoutRun",
+     "to": "RoastScoutDead",
+     "label": "scout blocked: counted, lane lost",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-roast/super-roast-core-scout/RoastScoutRun",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-roast/super-roast-core-scout/RoastScoutRun/edge[2]",
+     "from": "superauto/super-roast/super-roast-core-scout/RoastScoutRun",
      "to": "RoastScoutDone",
      "label": "findings returned",
-     "index": 0,
+     "index": 2,
      "driver": "unit-result",
      "tier": "model",
      "guard": "route closure's only candidate: any accepted result",
@@ -114720,13 +116737,80 @@
       "checker": false,
       "recorded": 37
      }
+    }
+   ]
+  },
+  {
+   "path": "superauto/super-roast/super-roast-core-scout/RoastScoutRunOther",
+   "kind": "agent",
+   "output": "RoastScoutResult",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superauto/super-roast/super-roast-core-scout/RoastScoutRunOther",
+    "partial": true
+   },
+   "defaultEdge": "superauto/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[3]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superauto/super-roast/super-roast-core-scout/RoastScoutRunOther",
+      "output": {
+       "findings": [
+        {
+         "claim": "",
+         "location": "",
+         "category": "",
+         "external": false,
+         "evidence": ""
+        }
+       ]
+      },
+      "refusal": "finding 0 has no claim"
+     },
+     "note": "check findings-schema refuses it; the unit is re-offered and the attempt is spent"
     },
     {
-     "id": "superauto/super-roast/super-roast-core-scout/RoastScoutRun/edge[1]",
-     "from": "superauto/super-roast/super-roast-core-scout/RoastScoutRun",
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-roast/super-roast-core-scout/RoastScoutRunOther",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-roast/super-roast-core-scout/RoastScoutRunOther",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superauto/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-roast/super-roast-core-scout/RoastScoutRunOther",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superauto/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superauto/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[0]",
+     "from": "superauto/super-roast/super-roast-core-scout/RoastScoutRunOther",
      "to": "RoastScoutDead",
-     "label": "scout dead: counted, lane lost",
-     "index": 1,
+     "label": "other-family scout dead: counted, lane lost",
+     "index": 0,
      "driver": "retry-exhausted",
      "tier": "model",
      "guard": "retry exhausted",
@@ -114734,7 +116818,7 @@
       "status": "derived",
       "step": {
        "op": "fail",
-       "state": "superauto/super-roast/super-roast-core-scout/RoastScoutRun",
+       "state": "superauto/super-roast/super-roast-core-scout/RoastScoutRunOther",
        "class": "transient",
        "times": 1
       }
@@ -114744,11 +116828,11 @@
      }
     },
     {
-     "id": "superauto/super-roast/super-roast-core-scout/RoastScoutRun/edge[2]",
-     "from": "superauto/super-roast/super-roast-core-scout/RoastScoutRun",
+     "id": "superauto/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[1]",
+     "from": "superauto/super-roast/super-roast-core-scout/RoastScoutRunOther",
      "to": "RoastScoutDead",
-     "label": "scout blocked: counted, lane lost",
-     "index": 2,
+     "label": "other-family scout blocked: counted, lane lost",
+     "index": 1,
      "driver": "failure-class",
      "tier": "model",
      "guard": "attempt fails with class blocked",
@@ -114756,9 +116840,53 @@
       "status": "derived",
       "step": {
        "op": "fail",
-       "state": "superauto/super-roast/super-roast-core-scout/RoastScoutRun",
+       "state": "superauto/super-roast/super-roast-core-scout/RoastScoutRunOther",
        "class": "blocked",
        "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[2]",
+     "from": "superauto/super-roast/super-roast-core-scout/RoastScoutRunOther",
+     "to": "RoastScoutUnavailable",
+     "label": "other family unavailable: counted, lane lost",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-roast/super-roast-core-scout/RoastScoutRunOther",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[3]",
+     "from": "superauto/super-roast/super-roast-core-scout/RoastScoutRunOther",
+     "to": "RoastScoutDone",
+     "label": "other-family findings returned",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superauto/super-roast/super-roast-core-scout/RoastScoutRunOther",
+       "partial": true
       }
      },
      "coverage": {
@@ -114776,6 +116904,56 @@
    "kind": "terminal"
   },
   {
+   "path": "superauto/super-roast/super-roast-core-scout/RoastScoutUnavailable",
+   "kind": "terminal"
+  },
+  {
+   "path": "superauto/super-roast/super-roast-extra-scout/RoastScoutFamily",
+   "kind": "compute",
+   "output": "bool",
+   "defaultEdge": "superauto/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",
+   "edges": [
+    {
+     "id": "superauto/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",
+     "from": "superauto/super-roast/super-roast-extra-scout/RoastScoutFamily",
+     "to": "RoastScoutRun",
+     "label": "home family",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1103"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[1]",
+     "from": "superauto/super-roast/super-roast-extra-scout/RoastScoutFamily",
+     "to": "RoastScoutRunOther",
+     "label": "other family",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1103"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "superauto/super-roast/super-roast-extra-scout/RoastScoutRun",
    "kind": "agent",
    "output": "RoastScoutResult",
@@ -114786,7 +116964,7 @@
     "path": "RoastCode#1/RoastExtraScouts[dependency]",
     "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5842 (3090 bytes, sha256:793ea159b1f86450)"
    },
-   "defaultEdge": "superauto/super-roast/super-roast-extra-scout/RoastScoutRun/edge[0]",
+   "defaultEdge": "superauto/super-roast/super-roast-extra-scout/RoastScoutRun/edge[2]",
    "defaultSource": "recorded",
    "outcomes": [
     {
@@ -114827,7 +117005,7 @@
       "class": "transient",
       "times": 1
      },
-     "edge": "superauto/super-roast/super-roast-extra-scout/RoastScoutRun/edge[1]"
+     "edge": "superauto/super-roast/super-roast-extra-scout/RoastScoutRun/edge[0]"
     },
     {
      "outcome": "failed",
@@ -114837,16 +117015,60 @@
       "class": "blocked",
       "times": 1
      },
-     "edge": "superauto/super-roast/super-roast-extra-scout/RoastScoutRun/edge[2]"
+     "edge": "superauto/super-roast/super-roast-extra-scout/RoastScoutRun/edge[1]"
     }
    ],
    "edges": [
     {
      "id": "superauto/super-roast/super-roast-extra-scout/RoastScoutRun/edge[0]",
      "from": "superauto/super-roast/super-roast-extra-scout/RoastScoutRun",
+     "to": "RoastScoutDead",
+     "label": "scout dead: counted, lane lost",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-roast/super-roast-extra-scout/RoastScoutRun",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-roast/super-roast-extra-scout/RoastScoutRun/edge[1]",
+     "from": "superauto/super-roast/super-roast-extra-scout/RoastScoutRun",
+     "to": "RoastScoutDead",
+     "label": "scout blocked: counted, lane lost",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-roast/super-roast-extra-scout/RoastScoutRun",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-roast/super-roast-extra-scout/RoastScoutRun/edge[2]",
+     "from": "superauto/super-roast/super-roast-extra-scout/RoastScoutRun",
      "to": "RoastScoutDone",
      "label": "findings returned",
-     "index": 0,
+     "index": 2,
      "driver": "unit-result",
      "tier": "model",
      "guard": "route closure's only candidate: any accepted result",
@@ -114894,13 +117116,80 @@
       "checker": false,
       "recorded": 37
      }
+    }
+   ]
+  },
+  {
+   "path": "superauto/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+   "kind": "agent",
+   "output": "RoastScoutResult",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superauto/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+    "partial": true
+   },
+   "defaultEdge": "superauto/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[3]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superauto/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+      "output": {
+       "findings": [
+        {
+         "claim": "",
+         "location": "",
+         "category": "",
+         "external": false,
+         "evidence": ""
+        }
+       ]
+      },
+      "refusal": "finding 0 has no claim"
+     },
+     "note": "check findings-schema refuses it; the unit is re-offered and the attempt is spent"
     },
     {
-     "id": "superauto/super-roast/super-roast-extra-scout/RoastScoutRun/edge[1]",
-     "from": "superauto/super-roast/super-roast-extra-scout/RoastScoutRun",
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superauto/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superauto/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superauto/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[0]",
+     "from": "superauto/super-roast/super-roast-extra-scout/RoastScoutRunOther",
      "to": "RoastScoutDead",
-     "label": "scout dead: counted, lane lost",
-     "index": 1,
+     "label": "other-family scout dead: counted, lane lost",
+     "index": 0,
      "driver": "retry-exhausted",
      "tier": "model",
      "guard": "retry exhausted",
@@ -114908,7 +117197,7 @@
       "status": "derived",
       "step": {
        "op": "fail",
-       "state": "superauto/super-roast/super-roast-extra-scout/RoastScoutRun",
+       "state": "superauto/super-roast/super-roast-extra-scout/RoastScoutRunOther",
        "class": "transient",
        "times": 1
       }
@@ -114918,11 +117207,11 @@
      }
     },
     {
-     "id": "superauto/super-roast/super-roast-extra-scout/RoastScoutRun/edge[2]",
-     "from": "superauto/super-roast/super-roast-extra-scout/RoastScoutRun",
+     "id": "superauto/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[1]",
+     "from": "superauto/super-roast/super-roast-extra-scout/RoastScoutRunOther",
      "to": "RoastScoutDead",
-     "label": "scout blocked: counted, lane lost",
-     "index": 2,
+     "label": "other-family scout blocked: counted, lane lost",
+     "index": 1,
      "driver": "failure-class",
      "tier": "model",
      "guard": "attempt fails with class blocked",
@@ -114930,9 +117219,53 @@
       "status": "derived",
       "step": {
        "op": "fail",
-       "state": "superauto/super-roast/super-roast-extra-scout/RoastScoutRun",
+       "state": "superauto/super-roast/super-roast-extra-scout/RoastScoutRunOther",
        "class": "blocked",
        "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[2]",
+     "from": "superauto/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+     "to": "RoastScoutUnavailable",
+     "label": "other family unavailable: counted, lane lost",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[3]",
+     "from": "superauto/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+     "to": "RoastScoutDone",
+     "label": "other-family findings returned",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superauto/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+       "partial": true
       }
      },
      "coverage": {
@@ -114947,6 +117280,10 @@
   },
   {
    "path": "superauto/super-roast/super-roast-extra-scout/RoastScoutDead",
+   "kind": "terminal"
+  },
+  {
+   "path": "superauto/super-roast/super-roast-extra-scout/RoastScoutUnavailable",
    "kind": "terminal"
   },
   {
@@ -130279,6 +132616,52 @@
    "kind": "terminal"
   },
   {
+   "path": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
+   "kind": "compute",
+   "output": "bool",
+   "defaultEdge": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[0]",
+   "edges": [
+    {
+     "id": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[0]",
+     "from": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
+     "to": "RoastScoutRun",
+     "label": "home family",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1103"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[1]",
+     "from": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
+     "to": "RoastScoutRunOther",
+     "label": "other family",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1103"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
    "kind": "agent",
    "output": "RoastScoutResult",
@@ -130289,7 +132672,7 @@
     "path": "RedesignCode#1/AmendRoast#1/RoastCoreScouts[yagni]",
     "outputRef": "go/superauto/testdata/checker/p2b-auto-claude--superauto-158eea91b436/cd7757ffe33dfae261c99b6b2547d57ecc78327999e6d8e046997f1ca4d3fd26.json"
    },
-   "defaultEdge": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[0]",
+   "defaultEdge": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[2]",
    "defaultSource": "recorded",
    "outcomes": [
     {
@@ -130330,7 +132713,7 @@
       "class": "transient",
       "times": 1
      },
-     "edge": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[1]"
+     "edge": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[0]"
     },
     {
      "outcome": "failed",
@@ -130340,16 +132723,60 @@
       "class": "blocked",
       "times": 1
      },
-     "edge": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[2]"
+     "edge": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[1]"
     }
    ],
    "edges": [
     {
      "id": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[0]",
      "from": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+     "to": "RoastScoutDead",
+     "label": "scout dead: counted, lane lost",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[1]",
+     "from": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+     "to": "RoastScoutDead",
+     "label": "scout blocked: counted, lane lost",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[2]",
+     "from": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
      "to": "RoastScoutDone",
      "label": "findings returned",
-     "index": 0,
+     "index": 2,
      "driver": "unit-result",
      "tier": "model",
      "guard": "route closure's only candidate: any accepted result",
@@ -130397,13 +132824,80 @@
       "checker": false,
       "recorded": 5
      }
+    }
+   ]
+  },
+  {
+   "path": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+   "kind": "agent",
+   "output": "RoastScoutResult",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+    "partial": true
+   },
+   "defaultEdge": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[3]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+      "output": {
+       "findings": [
+        {
+         "claim": "",
+         "location": "",
+         "category": "",
+         "external": false,
+         "evidence": ""
+        }
+       ]
+      },
+      "refusal": "finding 0 has no claim"
+     },
+     "note": "check findings-schema refuses it; the unit is re-offered and the attempt is spent"
     },
     {
-     "id": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[1]",
-     "from": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[0]",
+     "from": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
      "to": "RoastScoutDead",
-     "label": "scout dead: counted, lane lost",
-     "index": 1,
+     "label": "other-family scout dead: counted, lane lost",
+     "index": 0,
      "driver": "retry-exhausted",
      "tier": "model",
      "guard": "retry exhausted",
@@ -130411,7 +132905,7 @@
       "status": "derived",
       "step": {
        "op": "fail",
-       "state": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+       "state": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
        "class": "transient",
        "times": 1
       }
@@ -130421,11 +132915,11 @@
      }
     },
     {
-     "id": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[2]",
-     "from": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+     "id": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[1]",
+     "from": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
      "to": "RoastScoutDead",
-     "label": "scout blocked: counted, lane lost",
-     "index": 2,
+     "label": "other-family scout blocked: counted, lane lost",
+     "index": 1,
      "driver": "failure-class",
      "tier": "model",
      "guard": "attempt fails with class blocked",
@@ -130433,9 +132927,53 @@
       "status": "derived",
       "step": {
        "op": "fail",
-       "state": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+       "state": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
        "class": "blocked",
        "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[2]",
+     "from": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+     "to": "RoastScoutUnavailable",
+     "label": "other family unavailable: counted, lane lost",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[3]",
+     "from": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+     "to": "RoastScoutDone",
+     "label": "other-family findings returned",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+       "partial": true
       }
      },
      "coverage": {
@@ -130453,6 +132991,56 @@
    "kind": "terminal"
   },
   {
+   "path": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutUnavailable",
+   "kind": "terminal"
+  },
+  {
+   "path": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
+   "kind": "compute",
+   "output": "bool",
+   "defaultEdge": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",
+   "edges": [
+    {
+     "id": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",
+     "from": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
+     "to": "RoastScoutRun",
+     "label": "home family",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1103"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[1]",
+     "from": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
+     "to": "RoastScoutRunOther",
+     "label": "other family",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1103"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
    "kind": "agent",
    "output": "RoastScoutResult",
@@ -130463,7 +133051,7 @@
     "path": "RedesignCode#1/AmendRoast#1/RoastExtraScouts[domain:realtime]",
     "outputRef": "go/superauto/testdata/checker/p2b-auto-claude--superauto-158eea91b436/11f25ed5c395a966d3eabb04d9d002f76376691ab4309a13f0940724c2d4d1f8.json"
    },
-   "defaultEdge": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[0]",
+   "defaultEdge": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[2]",
    "defaultSource": "recorded",
    "outcomes": [
     {
@@ -130504,7 +133092,7 @@
       "class": "transient",
       "times": 1
      },
-     "edge": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[1]"
+     "edge": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[0]"
     },
     {
      "outcome": "failed",
@@ -130514,16 +133102,60 @@
       "class": "blocked",
       "times": 1
      },
-     "edge": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[2]"
+     "edge": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[1]"
     }
    ],
    "edges": [
     {
      "id": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[0]",
      "from": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+     "to": "RoastScoutDead",
+     "label": "scout dead: counted, lane lost",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[1]",
+     "from": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+     "to": "RoastScoutDead",
+     "label": "scout blocked: counted, lane lost",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[2]",
+     "from": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
      "to": "RoastScoutDone",
      "label": "findings returned",
-     "index": 0,
+     "index": 2,
      "driver": "unit-result",
      "tier": "model",
      "guard": "route closure's only candidate: any accepted result",
@@ -130571,13 +133203,80 @@
       "checker": false,
       "recorded": 2
      }
+    }
+   ]
+  },
+  {
+   "path": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+   "kind": "agent",
+   "output": "RoastScoutResult",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+    "partial": true
+   },
+   "defaultEdge": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[3]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+      "output": {
+       "findings": [
+        {
+         "claim": "",
+         "location": "",
+         "category": "",
+         "external": false,
+         "evidence": ""
+        }
+       ]
+      },
+      "refusal": "finding 0 has no claim"
+     },
+     "note": "check findings-schema refuses it; the unit is re-offered and the attempt is spent"
     },
     {
-     "id": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[1]",
-     "from": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[0]",
+     "from": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
      "to": "RoastScoutDead",
-     "label": "scout dead: counted, lane lost",
-     "index": 1,
+     "label": "other-family scout dead: counted, lane lost",
+     "index": 0,
      "driver": "retry-exhausted",
      "tier": "model",
      "guard": "retry exhausted",
@@ -130585,7 +133284,7 @@
       "status": "derived",
       "step": {
        "op": "fail",
-       "state": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+       "state": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
        "class": "transient",
        "times": 1
       }
@@ -130595,11 +133294,11 @@
      }
     },
     {
-     "id": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[2]",
-     "from": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+     "id": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[1]",
+     "from": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
      "to": "RoastScoutDead",
-     "label": "scout blocked: counted, lane lost",
-     "index": 2,
+     "label": "other-family scout blocked: counted, lane lost",
+     "index": 1,
      "driver": "failure-class",
      "tier": "model",
      "guard": "attempt fails with class blocked",
@@ -130607,9 +133306,53 @@
       "status": "derived",
       "step": {
        "op": "fail",
-       "state": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+       "state": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
        "class": "blocked",
        "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[2]",
+     "from": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+     "to": "RoastScoutUnavailable",
+     "label": "other family unavailable: counted, lane lost",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[3]",
+     "from": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+     "to": "RoastScoutDone",
+     "label": "other-family findings returned",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+       "partial": true
       }
      },
      "coverage": {
@@ -130624,6 +133367,10 @@
   },
   {
    "path": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutDead",
+   "kind": "terminal"
+  },
+  {
+   "path": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutUnavailable",
    "kind": "terminal"
   },
   {
@@ -136627,8 +139374,25 @@
        "times": 1
       }
      },
+     "examples": [
+      {
+       "source": "r21-terra/rewind3/state/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 2035,
+       "step": {
+        "op": "compute",
+        "state": "superauto/scope-grade/scopeGradePrepare",
+        "path": "ScopeGradeDesign#1",
+        "output": {
+         "packets": null,
+         "problem": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
+         "scopeCandidate": ""
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     }
    ]

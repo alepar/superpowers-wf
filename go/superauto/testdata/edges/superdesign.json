@@ -1,6 +1,6 @@
 {
  "definition": "superdesign",
- "hash": "sha256:7de0f7c0c60b040a",
+ "hash": "sha256:0ffc9b2bf2283ee9",
  "sources": {
   "journals": [
    "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
@@ -179,41 +179,41 @@
   "checker": "wftest.Check MaxRuns=16 Seeds=4 MaxSteps=16 (TestRegisteredWorkflowCheck)"
  },
  "summary": {
-  "states": 564,
-  "edges": 1841,
-  "denominator": 1828,
+  "states": 576,
+  "edges": 1865,
+  "denominator": 1852,
   "triggers": {
-   "derived": 1436,
+   "derived": 1452,
    "n/a": 3,
    "recorded": 14,
-   "unknown": 378,
+   "unknown": 386,
    "unreachable": 10
   },
   "drivers": {
    "budget": 61,
    "child-exit": 144,
    "command-exit": 66,
-   "failure-class": 480,
-   "observation": 598,
+   "failure-class": 488,
+   "observation": 606,
    "person-gate": 27,
-   "retry-exhausted": 335,
-   "unit-result": 117
+   "retry-exhausted": 339,
+   "unit-result": 121
   },
   "covered": {
-   "any": 113,
-   "checker": 92,
+   "any": 116,
+   "checker": 96,
    "recorded": 71,
    "replay": 27
   },
   "tiers": {
    "engine": {
-    "edges": 1518,
-    "known": 1206,
-    "covered": 90
+    "edges": 1530,
+    "known": 1210,
+    "covered": 93
    },
    "model": {
-    "edges": 310,
-    "known": 244,
+    "edges": 322,
+    "known": 256,
     "covered": 23
    }
   }
@@ -795,7 +795,7 @@
       }
      },
      "coverage": {
-      "checker": false
+      "checker": true
      }
     },
     {
@@ -3108,7 +3108,7 @@
       "source": "go/superauto/design.go:1973"
      },
      "coverage": {
-      "checker": false
+      "checker": true
      }
     },
     {
@@ -7203,7 +7203,7 @@
       }
      ],
      "coverage": {
-      "checker": false,
+      "checker": true,
       "recorded": 4
      }
     },
@@ -27938,9 +27938,9 @@
     "op": "compute",
     "state": "superdesign/super-design/ScopeGraphPrepare[Fix]",
     "path": "Design#1",
-    "outputRef": "r21-terra/rewind2/state/runs/superauto-158eea91b436/journal.jsonl@1477 (35630 bytes, sha256:5716917ca909994e)"
+    "outputRef": "r21-terra/rewind3/state/runs/superauto-158eea91b436/journal.jsonl@1481 (42240 bytes, sha256:afc1193c68bca9eb)"
    },
-   "defaultEdge": "superdesign/super-design/ScopeGraphPrepare[Fix]/edge[2]",
+   "defaultEdge": "superdesign/super-design/ScopeGraphPrepare[Fix]/edge[0]",
    "defaultSource": "recorded via superauto/super-design/ScopeGraphPrepare[Fix]",
    "edges": [
     {
@@ -29803,7 +29803,14 @@
    "kind": "compute",
    "output": "designGraphCapture",
    "retry": "1",
-   "defaultEdge": "superdesign/super-design/ScopeGraphPrepare[GraphPassApply]/edge[0]",
+   "default": {
+    "op": "compute",
+    "state": "superdesign/super-design/ScopeGraphPrepare[GraphPassApply]",
+    "path": "Design#1",
+    "outputRef": "r21-terra/rewind3/state/runs/superauto-158eea91b436/journal.jsonl@1988 (15359 bytes, sha256:ac0ac42d482e39ad)"
+   },
+   "defaultEdge": "superdesign/super-design/ScopeGraphPrepare[GraphPassApply]/edge[1]",
+   "defaultSource": "recorded via superauto/super-design/ScopeGraphPrepare[GraphPassApply]",
    "edges": [
     {
      "id": "superdesign/super-design/ScopeGraphPrepare[GraphPassApply]/edge[0]",
@@ -40295,6 +40302,52 @@
    "kind": "terminal"
   },
   {
+   "path": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFamily",
+   "kind": "compute",
+   "output": "bool",
+   "defaultEdge": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFamily/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFamily/edge[0]",
+     "from": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFamily",
+     "to": "RoastScoutRun",
+     "label": "home family",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1103"
+     },
+     "coverage": {
+      "checker": true
+     }
+    },
+    {
+     "id": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFamily/edge[1]",
+     "from": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFamily",
+     "to": "RoastScoutRunOther",
+     "label": "other family",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1103"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRun",
    "kind": "agent",
    "output": "RoastScoutResult",
@@ -40305,7 +40358,7 @@
     "path": "Design#1/DesignRoast#1/RoastCoreScouts[yagni]",
     "outputRef": "go/superauto/testdata/checker/h2a-design-hermes--superdesign-f1f1e04f1b22/192df5a15e28a03f2f3cf6d8f098a38abb1c1a5bf9ed305ae722ba24c319de66.json"
    },
-   "defaultEdge": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRun/edge[0]",
+   "defaultEdge": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRun/edge[2]",
    "defaultSource": "recorded",
    "outcomes": [
     {
@@ -40346,7 +40399,7 @@
       "class": "transient",
       "times": 1
      },
-     "edge": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRun/edge[1]"
+     "edge": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRun/edge[0]"
     },
     {
      "outcome": "failed",
@@ -40356,16 +40409,60 @@
       "class": "blocked",
       "times": 1
      },
-     "edge": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRun/edge[2]"
+     "edge": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRun/edge[1]"
     }
    ],
    "edges": [
     {
      "id": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRun/edge[0]",
      "from": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+     "to": "RoastScoutDead",
+     "label": "scout dead: counted, lane lost",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRun/edge[1]",
+     "from": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+     "to": "RoastScoutDead",
+     "label": "scout blocked: counted, lane lost",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRun/edge[2]",
+     "from": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRun",
      "to": "RoastScoutDone",
      "label": "findings returned",
-     "index": 0,
+     "index": 2,
      "driver": "unit-result",
      "tier": "model",
      "guard": "route closure's only candidate: any accepted result",
@@ -40413,13 +40510,80 @@
       "checker": true,
       "recorded": 12
      }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther",
+   "kind": "agent",
+   "output": "RoastScoutResult",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[3]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther",
+      "output": {
+       "findings": [
+        {
+         "claim": "",
+         "location": "",
+         "category": "",
+         "external": false,
+         "evidence": ""
+        }
+       ]
+      },
+      "refusal": "finding 0 has no claim"
+     },
+     "note": "check findings-schema refuses it; the unit is re-offered and the attempt is spent"
     },
     {
-     "id": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRun/edge[1]",
-     "from": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[0]",
+     "from": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther",
      "to": "RoastScoutDead",
-     "label": "scout dead: counted, lane lost",
-     "index": 1,
+     "label": "other-family scout dead: counted, lane lost",
+     "index": 0,
      "driver": "retry-exhausted",
      "tier": "model",
      "guard": "retry exhausted",
@@ -40427,7 +40591,7 @@
       "status": "derived",
       "step": {
        "op": "fail",
-       "state": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+       "state": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther",
        "class": "transient",
        "times": 1
       }
@@ -40437,11 +40601,11 @@
      }
     },
     {
-     "id": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRun/edge[2]",
-     "from": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+     "id": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[1]",
+     "from": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther",
      "to": "RoastScoutDead",
-     "label": "scout blocked: counted, lane lost",
-     "index": 2,
+     "label": "other-family scout blocked: counted, lane lost",
+     "index": 1,
      "driver": "failure-class",
      "tier": "model",
      "guard": "attempt fails with class blocked",
@@ -40449,9 +40613,53 @@
       "status": "derived",
       "step": {
        "op": "fail",
-       "state": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+       "state": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther",
        "class": "blocked",
        "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[2]",
+     "from": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther",
+     "to": "RoastScoutUnavailable",
+     "label": "other family unavailable: counted, lane lost",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[3]",
+     "from": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther",
+     "to": "RoastScoutDone",
+     "label": "other-family findings returned",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther",
+       "partial": true
       }
      },
      "coverage": {
@@ -40469,6 +40677,56 @@
    "kind": "terminal"
   },
   {
+   "path": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutUnavailable",
+   "kind": "terminal"
+  },
+  {
+   "path": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFamily",
+   "kind": "compute",
+   "output": "bool",
+   "defaultEdge": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",
+     "from": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFamily",
+     "to": "RoastScoutRun",
+     "label": "home family",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1103"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[1]",
+     "from": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFamily",
+     "to": "RoastScoutRunOther",
+     "label": "other family",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1103"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
    "kind": "agent",
    "output": "RoastScoutResult",
@@ -40479,7 +40737,7 @@
     "path": "Design#1/DesignRoast#1/RoastExtraScouts[domain:security]",
     "outputRef": "go/superauto/testdata/checker/h2a-design-hermes--superdesign-f1f1e04f1b22/da937a7d8e5d5b48cee4f53c51709b4b24f9a3aa0f5daa83925633d619070a1b.json"
    },
-   "defaultEdge": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRun/edge[0]",
+   "defaultEdge": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRun/edge[2]",
    "defaultSource": "recorded",
    "outcomes": [
     {
@@ -40520,7 +40778,7 @@
       "class": "transient",
       "times": 1
      },
-     "edge": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRun/edge[1]"
+     "edge": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRun/edge[0]"
     },
     {
      "outcome": "failed",
@@ -40530,16 +40788,60 @@
       "class": "blocked",
       "times": 1
      },
-     "edge": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRun/edge[2]"
+     "edge": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRun/edge[1]"
     }
    ],
    "edges": [
     {
      "id": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRun/edge[0]",
      "from": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+     "to": "RoastScoutDead",
+     "label": "scout dead: counted, lane lost",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRun/edge[1]",
+     "from": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+     "to": "RoastScoutDead",
+     "label": "scout blocked: counted, lane lost",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRun/edge[2]",
+     "from": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
      "to": "RoastScoutDone",
      "label": "findings returned",
-     "index": 0,
+     "index": 2,
      "driver": "unit-result",
      "tier": "model",
      "guard": "route closure's only candidate: any accepted result",
@@ -40587,13 +40889,80 @@
       "checker": false,
       "recorded": 10
      }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+   "kind": "agent",
+   "output": "RoastScoutResult",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[3]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+      "output": {
+       "findings": [
+        {
+         "claim": "",
+         "location": "",
+         "category": "",
+         "external": false,
+         "evidence": ""
+        }
+       ]
+      },
+      "refusal": "finding 0 has no claim"
+     },
+     "note": "check findings-schema refuses it; the unit is re-offered and the attempt is spent"
     },
     {
-     "id": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRun/edge[1]",
-     "from": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[0]",
+     "from": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther",
      "to": "RoastScoutDead",
-     "label": "scout dead: counted, lane lost",
-     "index": 1,
+     "label": "other-family scout dead: counted, lane lost",
+     "index": 0,
      "driver": "retry-exhausted",
      "tier": "model",
      "guard": "retry exhausted",
@@ -40601,7 +40970,7 @@
       "status": "derived",
       "step": {
        "op": "fail",
-       "state": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+       "state": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther",
        "class": "transient",
        "times": 1
       }
@@ -40611,11 +40980,11 @@
      }
     },
     {
-     "id": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRun/edge[2]",
-     "from": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+     "id": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[1]",
+     "from": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther",
      "to": "RoastScoutDead",
-     "label": "scout blocked: counted, lane lost",
-     "index": 2,
+     "label": "other-family scout blocked: counted, lane lost",
+     "index": 1,
      "driver": "failure-class",
      "tier": "model",
      "guard": "attempt fails with class blocked",
@@ -40623,9 +40992,53 @@
       "status": "derived",
       "step": {
        "op": "fail",
-       "state": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+       "state": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther",
        "class": "blocked",
        "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[2]",
+     "from": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+     "to": "RoastScoutUnavailable",
+     "label": "other family unavailable: counted, lane lost",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[3]",
+     "from": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+     "to": "RoastScoutDone",
+     "label": "other-family findings returned",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+       "partial": true
       }
      },
      "coverage": {
@@ -40640,6 +41053,10 @@
   },
   {
    "path": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutDead",
+   "kind": "terminal"
+  },
+  {
+   "path": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutUnavailable",
    "kind": "terminal"
   },
   {
@@ -47116,7 +47533,18 @@
    "path": "superdesign/super-design/redesign-cycle/AmendScopeSettle",
    "kind": "compute",
    "output": "frozenAmendDecision",
-   "defaultEdge": "superdesign/super-design/redesign-cycle/AmendScopeSettle/edge[0]",
+   "default": {
+    "op": "compute",
+    "state": "superdesign/super-design/redesign-cycle/AmendScopeSettle",
+    "path": "Design#1/Amend#1",
+    "output": {
+     "message": "",
+     "reason": "unprojected candidate evidence (unresolved IDs: [hunk:1d1c4684740386ecf367 hunk:214af5e03fe506074b28 hunk:22c7c2e9575c4ff98f25 hunk:2e2f945d54d58b448dce hunk:34a276e225051f4ac9eb hunk:4cd38edf3e13051b9d66 hunk:64ec0b9e70604bb2ea04 hunk:89b1a6b733e2540584fb hunk:d7db75be72f45a386713 hunk:e03d668e1c1896b4d32d hunk:f50e367dd4768330c8bd]; inventory: [0668a0e9862d 27abb6286160 4eaf56e23b05 6c6f8e579a63 76722a2a50ee 904bfc6ea7b3 a1900e673f60 amend-supersede-985f99906523d53c amend-supersede-cf9c7aeec514a7da amend-supersede-fd1a843e393ccb4c amend-work-1cc1dbf12cb3e86c amend-work-37eb642f92d79f65 amend-work-ecd6cebfe9d54058 b2d8e4ebfd07 b92c4e77683c ddf1e43545a8 hunk:1d1c4684740386ecf367 hunk:214af5e03fe506074b28 hunk:22c7c2e9575c4ff98f25 hunk:2e2f945d54d58b448dce hunk:34a276e225051f4ac9eb hunk:4cd38edf3e13051b9d66 hunk:64ec0b9e70604bb2ea04 hunk:89b1a6b733e2540584fb hunk:d7db75be72f45a386713 hunk:e03d668e1c1896b4d32d hunk:f50e367dd4768330c8bd])",
+     "route": "stop"
+    }
+   },
+   "defaultEdge": "superdesign/super-design/redesign-cycle/AmendScopeSettle/edge[3]",
+   "defaultSource": "recorded via superauto/super-design/redesign-cycle/AmendScopeSettle",
    "edges": [
     {
      "id": "superdesign/super-design/redesign-cycle/AmendScopeSettle/edge[0]",
@@ -47242,7 +47670,14 @@
    "kind": "compute",
    "output": "string",
    "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superdesign/super-design/redesign-cycle/AmendScopeRestored",
+    "path": "Design#1/Amend#1",
+    "output": ""
+   },
    "defaultEdge": "superdesign/super-design/redesign-cycle/AmendScopeRestored/edge[1]",
+   "defaultSource": "recorded via superauto/super-design/redesign-cycle/AmendScopeRestored",
    "edges": [
     {
      "id": "superdesign/super-design/redesign-cycle/AmendScopeRestored/edge[0]",
@@ -53662,6 +54097,52 @@
    "kind": "terminal"
   },
   {
+   "path": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
+   "kind": "compute",
+   "output": "bool",
+   "defaultEdge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[0]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
+     "to": "RoastScoutRun",
+     "label": "home family",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1103"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[1]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
+     "to": "RoastScoutRunOther",
+     "label": "other family",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1103"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
    "kind": "agent",
    "output": "RoastScoutResult",
@@ -53671,7 +54152,7 @@
     "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
     "partial": true
    },
-   "defaultEdge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[0]",
+   "defaultEdge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[2]",
    "defaultSource": "derived",
    "outcomes": [
     {
@@ -53712,7 +54193,7 @@
       "class": "transient",
       "times": 1
      },
-     "edge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[1]"
+     "edge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[0]"
     },
     {
      "outcome": "failed",
@@ -53722,37 +54203,16 @@
       "class": "blocked",
       "times": 1
      },
-     "edge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[2]"
+     "edge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[1]"
     }
    ],
    "edges": [
     {
      "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[0]",
      "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
-     "to": "RoastScoutDone",
-     "label": "findings returned",
-     "index": 0,
-     "driver": "unit-result",
-     "tier": "model",
-     "guard": "route closure's only candidate: any accepted result",
-     "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "submit",
-       "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
-       "partial": true
-      }
-     },
-     "coverage": {
-      "checker": false
-     }
-    },
-    {
-     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[1]",
-     "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
      "to": "RoastScoutDead",
      "label": "scout dead: counted, lane lost",
-     "index": 1,
+     "index": 0,
      "driver": "retry-exhausted",
      "tier": "model",
      "guard": "retry exhausted",
@@ -53770,11 +54230,11 @@
      }
     },
     {
-     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[2]",
+     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[1]",
      "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
      "to": "RoastScoutDead",
      "label": "scout blocked: counted, lane lost",
-     "index": 2,
+     "index": 1,
      "driver": "failure-class",
      "tier": "model",
      "guard": "attempt fails with class blocked",
@@ -53785,6 +54245,182 @@
        "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
        "class": "blocked",
        "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[2]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+     "to": "RoastScoutDone",
+     "label": "findings returned",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+   "kind": "agent",
+   "output": "RoastScoutResult",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[3]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+      "output": {
+       "findings": [
+        {
+         "claim": "",
+         "location": "",
+         "category": "",
+         "external": false,
+         "evidence": ""
+        }
+       ]
+      },
+      "refusal": "finding 0 has no claim"
+     },
+     "note": "check findings-schema refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[0]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+     "to": "RoastScoutDead",
+     "label": "other-family scout dead: counted, lane lost",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[1]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+     "to": "RoastScoutDead",
+     "label": "other-family scout blocked: counted, lane lost",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[2]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+     "to": "RoastScoutUnavailable",
+     "label": "other family unavailable: counted, lane lost",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[3]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+     "to": "RoastScoutDone",
+     "label": "other-family findings returned",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+       "partial": true
       }
      },
      "coverage": {
@@ -53802,6 +54438,56 @@
    "kind": "terminal"
   },
   {
+   "path": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutUnavailable",
+   "kind": "terminal"
+  },
+  {
+   "path": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
+   "kind": "compute",
+   "output": "bool",
+   "defaultEdge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
+     "to": "RoastScoutRun",
+     "label": "home family",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1103"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[1]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
+     "to": "RoastScoutRunOther",
+     "label": "other family",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1103"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
    "kind": "agent",
    "output": "RoastScoutResult",
@@ -53811,7 +54497,7 @@
     "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
     "partial": true
    },
-   "defaultEdge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[0]",
+   "defaultEdge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[2]",
    "defaultSource": "derived",
    "outcomes": [
     {
@@ -53852,7 +54538,7 @@
       "class": "transient",
       "times": 1
      },
-     "edge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[1]"
+     "edge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[0]"
     },
     {
      "outcome": "failed",
@@ -53862,37 +54548,16 @@
       "class": "blocked",
       "times": 1
      },
-     "edge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[2]"
+     "edge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[1]"
     }
    ],
    "edges": [
     {
      "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[0]",
      "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-     "to": "RoastScoutDone",
-     "label": "findings returned",
-     "index": 0,
-     "driver": "unit-result",
-     "tier": "model",
-     "guard": "route closure's only candidate: any accepted result",
-     "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "submit",
-       "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-       "partial": true
-      }
-     },
-     "coverage": {
-      "checker": false
-     }
-    },
-    {
-     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[1]",
-     "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
      "to": "RoastScoutDead",
      "label": "scout dead: counted, lane lost",
-     "index": 1,
+     "index": 0,
      "driver": "retry-exhausted",
      "tier": "model",
      "guard": "retry exhausted",
@@ -53910,11 +54575,11 @@
      }
     },
     {
-     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[2]",
+     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[1]",
      "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
      "to": "RoastScoutDead",
      "label": "scout blocked: counted, lane lost",
-     "index": 2,
+     "index": 1,
      "driver": "failure-class",
      "tier": "model",
      "guard": "attempt fails with class blocked",
@@ -53930,6 +54595,182 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[2]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+     "to": "RoastScoutDone",
+     "label": "findings returned",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+   "kind": "agent",
+   "output": "RoastScoutResult",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[3]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+      "output": {
+       "findings": [
+        {
+         "claim": "",
+         "location": "",
+         "category": "",
+         "external": false,
+         "evidence": ""
+        }
+       ]
+      },
+      "refusal": "finding 0 has no claim"
+     },
+     "note": "check findings-schema refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[0]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+     "to": "RoastScoutDead",
+     "label": "other-family scout dead: counted, lane lost",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[1]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+     "to": "RoastScoutDead",
+     "label": "other-family scout blocked: counted, lane lost",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[2]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+     "to": "RoastScoutUnavailable",
+     "label": "other family unavailable: counted, lane lost",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[3]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+     "to": "RoastScoutDone",
+     "label": "other-family findings returned",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -53939,6 +54780,10 @@
   },
   {
    "path": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutDead",
+   "kind": "terminal"
+  },
+  {
+   "path": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutUnavailable",
    "kind": "terminal"
   },
   {

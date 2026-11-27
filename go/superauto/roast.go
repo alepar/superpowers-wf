@@ -117,6 +117,11 @@ const roastAssemblePath = "{slug}-roast-{mode}-{round}-assemble.md"
 // failure of review input selection, which permits a bounded direct review.
 const roastBoundedCause = "review input selection: provenance unavailable; captured source available"
 
+// otherFamilyLostQualifier marks a scouts=both round whose other family ran
+// none or only some of its lanes: the round's findings are one family's where
+// it asked for two. The run's journal and status hold the reason and fix.
+const otherFamilyLostQualifier = "other family unavailable"
+
 // Finding severities the deduper suggests (the 6.8 SEV list).
 var roastSeverities = []string{"Blocking", "Should-fix", "Nit", "FYI"}
 
@@ -137,6 +142,35 @@ type RoastLane struct {
 	Domain string `json:"domain,omitempty"`
 	// ReviewFixes is supplied only to the scoped amendment regression lens.
 	ReviewFixes *RoastScoutReview `json:"reviewFixes,omitempty"`
+	// Other runs the lane on the run's other model family (scouts=both); the
+	// lane's prompt is the same as its home run's.
+	Other bool `json:"other,omitempty"`
+}
+
+// otherKeySuffix marks the other family's run of a lane in its fan-out's keys.
+const otherKeySuffix = "@other"
+
+// laneKey is a lane's key in its scout fan-out: the lane name for the home
+// run, the name with "@other" for the other family's run of the same lane.
+func laneKey(l RoastLane) string {
+	if l.Other {
+		return l.Name + otherKeySuffix
+	}
+	return l.Name
+}
+
+// withOtherFamily is lanes followed by each lane again on the other family
+// when the run asked for both (Options.Scouts); otherwise lanes as they are.
+func withOtherFamily(lanes []RoastLane, scouts ScoutFamilies) []RoastLane {
+	if scouts != ScoutsBoth {
+		return lanes
+	}
+	out := slices.Clone(lanes)
+	for _, l := range lanes {
+		l.Other = true
+		out = append(out, l)
+	}
+	return out
 }
 
 type RoastScoutReview struct {
@@ -226,6 +260,8 @@ type RoastFailedFix struct {
 type RoastRawFinding struct {
 	ID int `json:"id"`
 	RoastScoutFinding
+	// Family is the harness of the scout that found it (wf.HarnessOf).
+	Family string `json:"family,omitempty"`
 }
 
 // RoastDedupeGroups is the dedupe agent's answer, the 6.8 GROUPS contract
@@ -291,7 +327,10 @@ type RoastFinding struct {
 	PreviouslyRejected bool     `json:"previouslyRejected,omitempty"`
 	SuggestedSeverity  string   `json:"suggestedSeverity,omitempty"`
 	FailedFixIDs       []string `json:"failedFixIds,omitempty"`
-	allocatedLedgerID  string   // assigned after identity votes, at ledger merge
+	// Families are the model families whose scouts raised the finding's
+	// members; two of them is cross-family agreement, never a severity rule.
+	Families          []string `json:"families,omitempty"`
+	allocatedLedgerID string   // assigned after identity votes, at ledger merge
 }
 
 // RoastBlindFinding is a finding as a judge seat sees it (6.8 blind()):
@@ -307,12 +346,15 @@ type RoastBlindFinding struct {
 	Evidence          string `json:"evidence"`
 	Kind              string `json:"kind,omitempty"`
 	Spike             string `json:"spike,omitempty"`
+	// Families are the model families that raised it: a judge sees which
+	// family found a finding (scouts=both), never its lanes or severity.
+	Families []string `json:"families,omitempty"`
 }
 
 // blind is the finding a seat judges.
 func (f RoastFinding) blind() RoastBlindFinding {
 	return RoastBlindFinding{RequireObligation: f.RequireObligation, ID: f.ID, Claim: f.Claim, Location: f.Location, Category: f.Category,
-		External: f.External, Evidence: f.Evidence, Kind: f.Kind, Spike: f.Spike}
+		External: f.External, Evidence: f.Evidence, Kind: f.Kind, Spike: f.Spike, Families: f.Families}
 }
 
 // RoastScoutResult is one scout lane's raw findings. The prompt does not ask
@@ -321,6 +363,11 @@ type RoastScoutResult struct {
 	Lane     string              `json:"lane,omitempty" maxlen:"1000"`
 	Findings []RoastScoutFinding `json:"findings"`
 	Reviewed []string            `json:"reviewed,omitempty" maxlen:"1000"`
+	// Family and Unavailable are the Yields' too, never the scout's: the
+	// harness the lane's accepted output came from, and that the other
+	// family could not run it.
+	Family      string `json:"family,omitempty" maxlen:"1000"`
+	Unavailable bool   `json:"unavailable,omitempty"`
 }
 
 // RoastTriageResult is the triage agent's answer, in the shape the output
@@ -579,6 +626,9 @@ type RoastCoverage struct {
 	PanelCapped       bool     `json:"panelCapped"` // a panel cap left findings unjudged
 	ReadinessComplete bool     `json:"readinessComplete"`
 	LowCoverage       bool     `json:"lowCoverage"`
+	// OtherFamilyLost is the scout lanes the other model family could not
+	// run (scouts=both): its CLI missing, signed out or not launchable.
+	OtherFamilyLost int `json:"otherFamilyLost,omitempty"`
 	// AbsentFindings is the panels none of whose seats answered (roast
 	// policy rule 4): recorded, never a coverage loss.
 	AbsentFindings int `json:"absentFindings,omitempty"`
@@ -837,9 +887,12 @@ type (
 
 // States of the scout, panel and seat child definitions.
 type (
+	RoastScoutFamily       struct{}
 	RoastScoutRun          struct{}
+	RoastScoutRunOther     struct{}
 	RoastScoutDone         struct{}
 	RoastScoutDead         struct{}
+	RoastScoutUnavailable  struct{}
 	RoastPanelRoster       struct{}
 	RoastPanelSeats        struct{}
 	RoastPanelDecision     struct{}
@@ -1032,33 +1085,74 @@ func checkScoutFindings(fs []RoastScoutFinding) error {
 // counted (its terminal is RoastScoutDead) and the fan-out continues
 // (AllSettled); scouts are report-only and write nothing (invariant 1). The
 // lane's prompt is the args JSON's own, picked by the lane name.
+//
+// A lane runs on the coordinator's family (RoastScoutRun) or, for a lane
+// marked Other (scouts=both), on the run's other family (RoastScoutRunOther):
+// two agent states, because a family is a per-state dispatch hint, in one
+// fan-out, so both families' scouts run at once. An other-family run whose
+// harness is unavailable settles RoastScoutUnavailable, never on the home
+// family.
 func scoutChild(name string) wf.Child[RoastLane, RoastScoutResult] {
 	d := wf.New(name)
+	pick := wf.NewCompute[RoastScoutFamily](d, func(c wf.Ctx) (bool, error) { return wf.InputOf[RoastLane](c).Other, nil })
 	run := wf.NewAgent[RoastScoutRun, RoastScoutResult](d)
+	other := wf.NewAgent[RoastScoutRunOther, RoastScoutResult](d)
 	done := wf.NewTerminal[RoastScoutDone](d, wf.Success)
 	dead := wf.NewTerminal[RoastScoutDead](d, wf.Stopped)
-	ok := run.To(done, "findings returned")
+	unavailable := wf.NewTerminal[RoastScoutUnavailable](d, wf.Stopped)
+	home, away := pick.To(run, "home family"), pick.To(other, "other family")
+	pick.Route(func(o bool, _ wf.Ctx) wf.Edge[RoastScoutFamily] {
+		if o {
+			return away
+		}
+		return home
+	}, home, away)
 	run.Dispatch(wf.ModelTier(wf.TierStrong))
-	run.Spec(tieredPromptFor(stateOf(d, "RoastScoutRun"), laneRef, roastScoutRefs(), wf.ChildInput()),
-		wf.Attempts(1, run.To(dead, "scout dead: counted, lane lost")).
-			OnClass(wf.Blocked, run.To(dead, "scout blocked: counted, lane lost")),
+	other.Dispatch(wf.OnFamily(wf.FamilyOther), wf.ModelTier(wf.TierStrong))
+	run.Spec(scoutPrompt(d, "RoastScoutRun"), wf.Attempts(1, run.To(dead, "scout dead: counted, lane lost")).
+		OnClass(wf.Blocked, run.To(dead, "scout blocked: counted, lane lost")), scoutChecks()...)
+	other.Spec(scoutPrompt(d, "RoastScoutRunOther"), wf.Attempts(1, other.To(dead, "other-family scout dead: counted, lane lost")).
+		OnClass(wf.Blocked, other.To(dead, "other-family scout blocked: counted, lane lost")).
+		OnClass(wf.Unavailable, other.To(unavailable, "other family unavailable: counted, lane lost")), scoutChecks()...)
+	run.Then(run.To(done, "findings returned"))
+	other.Then(other.To(done, "other-family findings returned"))
+	// The family tag is the harness the accepted output came from (claude,
+	// codex, ...), from the engine's hand-out record, never the scout's word.
+	wf.Yield(done, func(c wf.Ctx) RoastScoutResult {
+		l := wf.InputOf[RoastLane](c)
+		res, family := wf.OutputOf(c, run), wf.HarnessOf(c, run)
+		if l.Other {
+			res, family = wf.OutputOf(c, other), wf.HarnessOf(c, other)
+		}
+		res.Lane, res.Family, res.Unavailable = l.Name, family, false
+		return res
+	})
+	wf.Yield(dead, func(c wf.Ctx) RoastScoutResult {
+		return RoastScoutResult{Lane: wf.InputOf[RoastLane](c).Name}
+	})
+	wf.Yield(unavailable, func(c wf.Ctx) RoastScoutResult {
+		return RoastScoutResult{Lane: wf.InputOf[RoastLane](c).Name, Unavailable: true}
+	})
+	return wf.Typed[RoastLane, RoastScoutResult](d)
+}
+
+// scoutPrompt is a scout state's prompt: the lane's own, with the state's
+// scratch dir.
+func scoutPrompt(d *wf.Def, state string) wf.Prompt {
+	return tieredPromptFor(stateOf(d, state), laneRef, roastScoutRefs(), wf.ChildInput())
+}
+
+// scoutChecks are the output checks both scout states run.
+func scoutChecks() []wf.Check[RoastScoutResult] {
+	return []wf.Check[RoastScoutResult]{
 		wf.Checkf("findings-schema", func(r RoastScoutResult, _ wf.Ctx) error { return checkScoutFindings(r.Findings) }).
 			Accepts(RoastScoutResult{Findings: []RoastScoutFinding{{Claim: "missing guard", Location: "worker.go:12", Evidence: "nil reaches dereference"}}}).
 			Refuses(RoastScoutResult{Findings: []RoastScoutFinding{{}}}, "finding 0 has no claim"),
 		wf.Checkf("reviewed-fixes", func(r RoastScoutResult, c wf.Ctx) error {
 			return checkScoutReview(r, wf.InputOf[RoastLane](c).ReviewFixes)
 		}).Accepts(RoastScoutResult{Findings: []RoastScoutFinding{}}).
-			Refuses(RoastScoutResult{Findings: []RoastScoutFinding{}, Reviewed: []string{"not-requested"}}, `reviewed fix "not-requested" was not requested`))
-	run.Then(ok)
-	wf.Yield(done, func(c wf.Ctx) RoastScoutResult {
-		res := wf.OutputOf(c, run)
-		res.Lane = wf.InputOf[RoastLane](c).Name
-		return res
-	})
-	wf.Yield(dead, func(c wf.Ctx) RoastScoutResult {
-		return RoastScoutResult{Lane: wf.InputOf[RoastLane](c).Name}
-	})
-	return wf.Typed[RoastLane, RoastScoutResult](d)
+			Refuses(RoastScoutResult{Findings: []RoastScoutFinding{}, Reviewed: []string{"not-requested"}}, `reviewed fix "not-requested" was not requested`),
+	}
 }
 
 // seatChild is the Map template of one judge seat. A seat that confirms ends
@@ -1359,16 +1453,30 @@ func tallyJudges(cov *RoastCoverage, j wf.MapResult[string, RoastPanelVerdict]) 
 	}
 }
 
-// pooledFindings appends the findings of one scout fan-out, in lane order. A
-// finding's id is its position in the pool and its category is the lane.
+// pooledFindings appends the findings of one scout fan-out, in key order. A
+// finding's id is its position in the pool, its category is the lane and its
+// family the family the lane ran on.
 func pooledFindings(out []RoastRawFinding, j wf.MapResult[string, RoastScoutResult]) []RoastRawFinding {
 	for _, k := range slices.Sorted(maps.Keys(j.Items)) {
-		for _, f := range j.Items[k].Result.Findings {
-			f.Category = k
-			out = append(out, RoastRawFinding{ID: len(out), RoastScoutFinding: f})
+		r := j.Items[k].Result
+		lane := strings.TrimSuffix(k, otherKeySuffix)
+		for _, f := range r.Findings {
+			f.Category = lane
+			out = append(out, RoastRawFinding{ID: len(out), RoastScoutFinding: f, Family: r.Family})
 		}
 	}
 	return out
+}
+
+// otherFamilyLost is the lanes of a scout fan-out the other family could not run.
+func otherFamilyLost(j wf.MapResult[string, RoastScoutResult]) int {
+	n := 0
+	for _, it := range j.Items {
+		if it.Result.Unavailable {
+			n++
+		}
+	}
+	return n
 }
 
 // mergeGroups assembles the deduped findings from the deduper's groups, as
@@ -1457,6 +1565,7 @@ func mergeGroup(raw []RoastRawFinding, g RoastDedupeGroup) RoastFinding {
 		Location:          strings.Join(uniq(func(m RoastRawFinding) string { return m.Location }), "; "),
 		Category:          ms[0].Category,
 		Lanes:             uniq(func(m RoastRawFinding) string { return m.Category }),
+		Families:          uniq(func(m RoastRawFinding) string { return m.Family }),
 		Evidence:          ms[0].Evidence,
 		Spike:             strings.Join(uniq(func(m RoastRawFinding) string { return m.Spike }), "\n"),
 		SuggestedSeverity: g.SuggestedSeverity,
@@ -1689,6 +1798,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		} else if f.CoreScouts, err = wf.Observed(c, coreRoster); err != nil {
 			return RoastFacts{}, err
 		}
+		f.CoreScouts = withOtherFamily(f.CoreScouts, in.Options.Scouts)
 		if f.Profile, err = wf.Observed(c, profile); err != nil {
 			return RoastFacts{}, err
 		}
@@ -1716,16 +1826,16 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	triage := wf.NewAgent[RoastTriage, RoastTriageResult](d)
 	core := wf.NewMap[RoastCoreScouts, RoastLane, string, RoastScoutResult](d,
 		wf.FromCompute(facts, func(f RoastFacts) []RoastLane { return f.CoreScouts }),
-		func(l RoastLane) string { return l.Name }, scoutChild("super-roast-core-scout"))
+		laneKey, scoutChild("super-roast-core-scout"))
 	extraLanes := wf.NewCompute[RoastExtraLanes](d, func(c wf.Ctx) ([]RoastLane, error) {
 		if wf.ComputedOf(c, pre).ScopedAmend || c.Count(triageLost) > 0 {
 			return []RoastLane{}, nil // the triage-dead route: core lanes only
 		}
-		return wf.OutputOf(c, triage).activated(), nil
+		return withOtherFamily(wf.OutputOf(c, triage).activated(), wf.InputOf[RoastInput](c).Options.Scouts), nil
 	})
 	extra := wf.NewMap[RoastExtraScouts, RoastLane, string, RoastScoutResult](d,
 		wf.FromCompute(extraLanes, func(l []RoastLane) []RoastLane { return l }),
-		func(l RoastLane) string { return l.Name }, scoutChild("super-roast-extra-scout"))
+		laneKey, scoutChild("super-roast-extra-scout"))
 	raw := wf.NewCompute[RoastRawFindings](d, func(c wf.Ctx) ([]RoastRawFinding, error) {
 		pooled := pooledFindings([]RoastRawFinding{}, wf.Joined(c, core))
 		return pooledFindings(pooled, wf.Joined(c, extra)), nil
@@ -1833,7 +1943,8 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	readinessArg := fsx.ReadJSON[RoastReadiness](inRecords(roastArgsPath), "/reviewReadiness")
 	exitLedger := ledgerObservation()
 	coverage := wf.NewCompute[RoastRouteCoverage](d, func(c wf.Ctx) (RoastCoverage, error) {
-		cov := RoastCoverage{LowCoverage: c.Count(lowCoverage) > 0}
+		cov := RoastCoverage{LowCoverage: c.Count(lowCoverage) > 0,
+			OtherFamilyLost: otherFamilyLost(wf.Joined(c, core)) + otherFamilyLost(wf.Joined(c, extra))}
 		// Absent evidence is unknown, never ready: only affirmative readiness
 		// in the round's args counts.
 		switch r, err := wf.Observed(c, readinessArg); {
@@ -1900,6 +2011,9 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		cov.Converged = roastConverged(in, c.Count(reporterFallbacks) > 0, cov)
 		if cov.LowCoverage {
 			cov.Qualifiers = append(cov.Qualifiers, "low coverage")
+		}
+		if cov.OtherFamilyLost > 0 {
+			cov.Qualifiers = append(cov.Qualifiers, otherFamilyLostQualifier)
 		}
 		if !cov.ReadinessComplete {
 			cov.Qualifiers = append(cov.Qualifiers, "review readiness incomplete")

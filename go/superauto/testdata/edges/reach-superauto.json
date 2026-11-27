@@ -1,10 +1,10 @@
 {
  "definition": "superauto",
- "hash": "sha256:9b6a6ce4b300c27c",
+ "hash": "sha256:fb0ccde9115318e3",
  "agents": {
-  "total": 155,
-  "noStub": 41,
-  "withStubs": 112,
+  "total": 165,
+  "noStub": 19,
+  "withStubs": 144,
   "unreachable": [
    "superauto/super-design/KeyAbs",
    "superauto/super-design/design-local-s1/LocalKeyAbs"
@@ -12,103 +12,13 @@
  },
  "ranking": [
   {
-   "edge": "superauto/ScopeGradeDesign/edge[3]",
-   "from": "superauto/ScopeGradeDesign",
-   "to": "ScopeApplyDesign",
-   "label": "scope grader unavailable",
-   "driver": "retry-exhausted",
-   "world": "needs-fault-stub",
-   "unblocks": 79,
-   "agents": [
-    "superauto/CodeConflictStepBack",
-    "superauto/CodeFixCrossCheck",
-    "superauto/CodeFixPropose",
-    "superauto/CodeKeptBrief",
-    "superauto/ConflictAgent",
-    "superauto/FixGateRepair",
-    "superauto/LedgerDecisionGateRepair",
-    "superauto/LedgerFixerGateRepair",
-    "superauto/LedgerOnwardGateRepair",
-    "superauto/RegressionBlockedGateRepair",
-    "superauto/RegressionGateRepair",
-    "superauto/ScopeAgent",
-    "superauto/ScopeCorrectDesign",
-    "superauto/StepBackAgent",
-    "superauto/SweepFix",
-    "superauto/SweepRepairGateRepair",
-    "superauto/finish/LedgerDecisionGateRepair",
-    "superauto/finish/LedgerOnwardGateRepair",
-    "superauto/fix-verification/ReviewFixes",
-    "superauto/redesign-cycle/BeadsFiledRepair",
-    "superauto/redesign-cycle/BeadsFiledTrackerRepair",
-    "superauto/redesign-cycle/BeadsWireTrackerRepair",
-    "superauto/redesign-cycle/LedgerDecisionGateRepair",
-    "superauto/redesign-cycle/LedgerFixerGateRepair",
-    "superauto/redesign-cycle/LedgerOnwardGateRepair",
-    "superauto/redesign-cycle/RedesignGateRepair",
-    "superauto/redesign-cycle/Started",
-    "superauto/redesign-cycle/fix-verification/ReviewFixes",
-    "superauto/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview",
-    "superauto/redesign-cycle/super-roast/RoastAssembler",
-    "superauto/redesign-cycle/super-roast/RoastDedupe",
-    "superauto/redesign-cycle/super-roast/RoastHandAssemble",
-    "superauto/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "superauto/redesign-cycle/super-roast/RoastReporter",
-    "superauto/redesign-cycle/super-roast/RoastTriage",
-    "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
-    "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "superauto/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
-    "superauto/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
-    "superauto/scope-replacement-verification/ReviewFixes",
-    "superauto/super-code/FinalRev",
-    "superauto/super-code/RederiveConflictTasks",
-    "superauto/super-code/RoundSuiteTrackerRepair",
-    "superauto/super-code/Sweep",
-    "superauto/super-code/redesign-cycle/BeadsFiledRepair",
-    "superauto/super-code/redesign-cycle/BeadsFiledTrackerRepair",
-    "superauto/super-code/redesign-cycle/BeadsWireTrackerRepair",
-    "superauto/super-code/redesign-cycle/LedgerDecisionGateRepair",
-    "superauto/super-code/redesign-cycle/LedgerFixerGateRepair",
-    "superauto/super-code/redesign-cycle/LedgerOnwardGateRepair",
-    "superauto/super-code/redesign-cycle/RedesignGateRepair",
-    "superauto/super-code/redesign-cycle/Started",
-    "superauto/super-code/redesign-cycle/fix-verification/ReviewFixes",
-    "superauto/super-code/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview",
-    "superauto/super-code/redesign-cycle/super-roast/RoastAssembler",
-    "superauto/super-code/redesign-cycle/super-roast/RoastDedupe",
-    "superauto/super-code/redesign-cycle/super-roast/RoastHandAssemble",
-    "superauto/super-code/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "superauto/super-code/redesign-cycle/super-roast/RoastReporter",
-    "superauto/super-code/redesign-cycle/super-roast/RoastTriage",
-    "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
-    "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "superauto/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
-    "superauto/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
-    "superauto/super-code/task/Fix",
-    "superauto/super-code/task/Implement",
-    "superauto/super-code/task/Rebase",
-    "superauto/super-code/task/Review",
-    "superauto/super-code/task/Triage",
-    "superauto/super-roast/RoastAssembler",
-    "superauto/super-roast/RoastDedupe",
-    "superauto/super-roast/RoastHandAssemble",
-    "superauto/super-roast/RoastProvenanceJudge",
-    "superauto/super-roast/RoastReporter",
-    "superauto/super-roast/RoastTriage",
-    "superauto/super-roast/super-roast-core-scout/RoastScoutRun",
-    "superauto/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "superauto/super-roast/super-roast-identity/RoastIdentityJudge",
-    "superauto/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
    "edge": "superauto/ScopeApplyDesign/edge[0]",
    "from": "superauto/ScopeApplyDesign",
    "to": "Code",
    "label": "scope-approved design ready",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 78,
+   "unblocks": 84,
    "agents": [
     "superauto/CodeConflictStepBack",
     "superauto/CodeFixCrossCheck",
@@ -145,7 +55,9 @@
     "superauto/redesign-cycle/super-roast/RoastReporter",
     "superauto/redesign-cycle/super-roast/RoastTriage",
     "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+    "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
     "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+    "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
     "superauto/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
     "superauto/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
     "superauto/scope-replacement-verification/ReviewFixes",
@@ -170,7 +82,9 @@
     "superauto/super-code/redesign-cycle/super-roast/RoastReporter",
     "superauto/super-code/redesign-cycle/super-roast/RoastTriage",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
     "superauto/super-code/task/Fix",
@@ -185,9 +99,52 @@
     "superauto/super-roast/RoastReporter",
     "superauto/super-roast/RoastTriage",
     "superauto/super-roast/super-roast-core-scout/RoastScoutRun",
+    "superauto/super-roast/super-roast-core-scout/RoastScoutRunOther",
     "superauto/super-roast/super-roast-extra-scout/RoastScoutRun",
+    "superauto/super-roast/super-roast-extra-scout/RoastScoutRunOther",
     "superauto/super-roast/super-roast-identity/RoastIdentityJudge",
     "superauto/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
+   ]
+  },
+  {
+   "edge": "superauto/super-design/super-roast/RoastPreFlight/edge[0]",
+   "from": "superauto/super-design/super-roast/RoastPreFlight",
+   "to": "RoastDegraded",
+   "label": "RoastPreFlight failed x1",
+   "driver": "retry-exhausted",
+   "world": "needs-fault-stub",
+   "unblocks": 30,
+   "agents": [
+    "superauto/super-design/ConflictStepBack",
+    "superauto/super-design/Fix",
+    "superauto/super-design/FixCrossCheck",
+    "superauto/super-design/FixPropose",
+    "superauto/super-design/LedgerDecisionGateRepair",
+    "superauto/super-design/LedgerFixerGateRepair",
+    "superauto/super-design/LedgerOnwardGateRepair",
+    "superauto/super-design/Step1",
+    "superauto/super-design/redesign-cycle/BeadsFiledRepair",
+    "superauto/super-design/redesign-cycle/BeadsFiledTrackerRepair",
+    "superauto/super-design/redesign-cycle/BeadsWireTrackerRepair",
+    "superauto/super-design/redesign-cycle/LedgerDecisionGateRepair",
+    "superauto/super-design/redesign-cycle/LedgerFixerGateRepair",
+    "superauto/super-design/redesign-cycle/LedgerOnwardGateRepair",
+    "superauto/super-design/redesign-cycle/RedesignGateRepair",
+    "superauto/super-design/redesign-cycle/Started",
+    "superauto/super-design/redesign-cycle/fix-verification/ReviewFixes",
+    "superauto/super-design/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview",
+    "superauto/super-design/redesign-cycle/super-roast/RoastAssembler",
+    "superauto/super-design/redesign-cycle/super-roast/RoastDedupe",
+    "superauto/super-design/redesign-cycle/super-roast/RoastHandAssemble",
+    "superauto/super-design/redesign-cycle/super-roast/RoastProvenanceJudge",
+    "superauto/super-design/redesign-cycle/super-roast/RoastReporter",
+    "superauto/super-design/redesign-cycle/super-roast/RoastTriage",
+    "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+    "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+    "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+    "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+    "superauto/super-design/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
+    "superauto/super-design/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
    ]
   },
   {
@@ -197,7 +154,7 @@
    "label": "one scoped conflict amendment",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 21,
+   "unblocks": 23,
    "agents": [
     "superauto/super-code/RederiveConflictTasks",
     "superauto/super-code/redesign-cycle/BeadsFiledRepair",
@@ -217,7 +174,9 @@
     "superauto/super-code/redesign-cycle/super-roast/RoastReporter",
     "superauto/super-code/redesign-cycle/super-roast/RoastTriage",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
    ]
@@ -229,7 +188,7 @@
    "label": "use the scoped conflict amendment",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 21,
+   "unblocks": 23,
    "agents": [
     "superauto/super-code/RederiveConflictTasks",
     "superauto/super-code/redesign-cycle/BeadsFiledRepair",
@@ -249,7 +208,9 @@
     "superauto/super-code/redesign-cycle/super-roast/RoastReporter",
     "superauto/super-code/redesign-cycle/super-roast/RoastTriage",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
    ]
@@ -261,7 +222,7 @@
    "label": "requirement conflict snapshot persisted",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 21,
+   "unblocks": 23,
    "agents": [
     "superauto/super-code/RederiveConflictTasks",
     "superauto/super-code/redesign-cycle/BeadsFiledRepair",
@@ -281,7 +242,9 @@
     "superauto/super-code/redesign-cycle/super-roast/RoastReporter",
     "superauto/super-code/redesign-cycle/super-roast/RoastTriage",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
    ]
@@ -293,7 +256,7 @@
    "label": "work items written",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 18,
+   "unblocks": 20,
    "agents": [
     "superauto/super-code/RederiveConflictTasks",
     "superauto/super-code/redesign-cycle/BeadsFiledRepair",
@@ -310,7 +273,9 @@
     "superauto/super-code/redesign-cycle/super-roast/RoastReporter",
     "superauto/super-code/redesign-cycle/super-roast/RoastTriage",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
    ]
@@ -322,7 +287,7 @@
    "label": "ok",
    "driver": "command-exit",
    "world": "needs-stub",
-   "unblocks": 15,
+   "unblocks": 17,
    "agents": [
     "superauto/super-code/redesign-cycle/BeadsFiledRepair",
     "superauto/super-code/redesign-cycle/BeadsFiledTrackerRepair",
@@ -336,7 +301,9 @@
     "superauto/super-code/redesign-cycle/super-roast/RoastReporter",
     "superauto/super-code/redesign-cycle/super-roast/RoastTriage",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
    ]
@@ -348,7 +315,7 @@
    "label": "conflict specs at HEAD: verify before filing work",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 11,
+   "unblocks": 13,
    "agents": [
     "superauto/super-code/redesign-cycle/fix-verification/ReviewFixes",
     "superauto/super-code/redesign-cycle/super-roast/RoastAssembler",
@@ -358,7 +325,9 @@
     "superauto/super-code/redesign-cycle/super-roast/RoastReporter",
     "superauto/super-code/redesign-cycle/super-roast/RoastTriage",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
    ]
@@ -370,7 +339,7 @@
    "label": "delta computed: the amend roast",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 10,
+   "unblocks": 12,
    "agents": [
     "superauto/super-code/redesign-cycle/super-roast/RoastAssembler",
     "superauto/super-code/redesign-cycle/super-roast/RoastDedupe",
@@ -379,7 +348,9 @@
     "superauto/super-code/redesign-cycle/super-roast/RoastReporter",
     "superauto/super-code/redesign-cycle/super-roast/RoastTriage",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
    ]
@@ -391,7 +362,7 @@
    "label": "design: spec review lanes",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 9,
+   "unblocks": 11,
    "agents": [
     "superauto/super-code/redesign-cycle/super-roast/RoastDedupe",
     "superauto/super-code/redesign-cycle/super-roast/RoastHandAssemble",
@@ -399,7 +370,9 @@
     "superauto/super-code/redesign-cycle/super-roast/RoastReporter",
     "superauto/super-code/redesign-cycle/super-roast/RoastTriage",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
    ]
@@ -411,7 +384,7 @@
    "label": "review readiness derived",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 9,
+   "unblocks": 11,
    "agents": [
     "superauto/super-code/redesign-cycle/super-roast/RoastDedupe",
     "superauto/super-code/redesign-cycle/super-roast/RoastHandAssemble",
@@ -419,7 +392,9 @@
     "superauto/super-code/redesign-cycle/super-roast/RoastReporter",
     "superauto/super-code/redesign-cycle/super-roast/RoastTriage",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
    ]
@@ -431,14 +406,16 @@
    "label": "args assembled",
    "driver": "command-exit",
    "world": "needs-stub",
-   "unblocks": 8,
+   "unblocks": 10,
    "agents": [
     "superauto/super-code/redesign-cycle/super-roast/RoastDedupe",
     "superauto/super-code/redesign-cycle/super-roast/RoastProvenanceJudge",
     "superauto/super-code/redesign-cycle/super-roast/RoastReporter",
     "superauto/super-code/redesign-cycle/super-roast/RoastTriage",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
    ]
@@ -450,16 +427,113 @@
    "label": "prompt facts read",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 8,
+   "unblocks": 10,
    "agents": [
     "superauto/super-code/redesign-cycle/super-roast/RoastDedupe",
     "superauto/super-code/redesign-cycle/super-roast/RoastProvenanceJudge",
     "superauto/super-code/redesign-cycle/super-roast/RoastReporter",
     "superauto/super-code/redesign-cycle/super-roast/RoastTriage",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
+   ]
+  },
+  {
+   "edge": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[1]",
+   "from": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
+   "to": "RoastScoutRunOther",
+   "label": "other family",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 8,
+   "agents": [
+    "superauto/redesign-cycle/super-roast/RoastDedupe",
+    "superauto/redesign-cycle/super-roast/RoastProvenanceJudge",
+    "superauto/redesign-cycle/super-roast/RoastReporter",
+    "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+    "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+    "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+    "superauto/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
+    "superauto/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
+   ]
+  },
+  {
+   "edge": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[0]",
+   "from": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
+   "to": "RoastScoutRun",
+   "label": "home family",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 8,
+   "agents": [
+    "superauto/super-code/redesign-cycle/super-roast/RoastDedupe",
+    "superauto/super-code/redesign-cycle/super-roast/RoastProvenanceJudge",
+    "superauto/super-code/redesign-cycle/super-roast/RoastReporter",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
+   ]
+  },
+  {
+   "edge": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[0]",
+   "from": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
+   "to": "RoastScoutRun",
+   "label": "home family",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 8,
+   "agents": [
+    "superauto/super-design/redesign-cycle/super-roast/RoastDedupe",
+    "superauto/super-design/redesign-cycle/super-roast/RoastProvenanceJudge",
+    "superauto/super-design/redesign-cycle/super-roast/RoastReporter",
+    "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+    "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+    "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+    "superauto/super-design/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
+    "superauto/super-design/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
+   ]
+  },
+  {
+   "edge": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutFamily/edge[0]",
+   "from": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutFamily",
+   "to": "RoastScoutRun",
+   "label": "home family",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 8,
+   "agents": [
+    "superauto/super-design/super-roast/RoastDedupe",
+    "superauto/super-design/super-roast/RoastProvenanceJudge",
+    "superauto/super-design/super-roast/RoastReporter",
+    "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+    "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+    "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+    "superauto/super-design/super-roast/super-roast-identity/RoastIdentityJudge",
+    "superauto/super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
+   ]
+  },
+  {
+   "edge": "superauto/super-roast/super-roast-core-scout/RoastScoutFamily/edge[0]",
+   "from": "superauto/super-roast/super-roast-core-scout/RoastScoutFamily",
+   "to": "RoastScoutRun",
+   "label": "home family",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 8,
+   "agents": [
+    "superauto/super-roast/RoastDedupe",
+    "superauto/super-roast/RoastProvenanceJudge",
+    "superauto/super-roast/RoastReporter",
+    "superauto/super-roast/super-roast-core-scout/RoastScoutRun",
+    "superauto/super-roast/super-roast-extra-scout/RoastScoutRun",
+    "superauto/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+    "superauto/super-roast/super-roast-identity/RoastIdentityJudge",
+    "superauto/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
    ]
   },
   {
@@ -469,14 +543,100 @@
    "label": "extra lanes chosen",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 6,
+   "unblocks": 7,
    "agents": [
     "superauto/super-code/redesign-cycle/super-roast/RoastDedupe",
     "superauto/super-code/redesign-cycle/super-roast/RoastProvenanceJudge",
     "superauto/super-code/redesign-cycle/super-roast/RoastReporter",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
+   ]
+  },
+  {
+   "edge": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",
+   "from": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
+   "to": "RoastScoutRun",
+   "label": "home family",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 6,
+   "agents": [
+    "superauto/redesign-cycle/super-roast/RoastDedupe",
+    "superauto/redesign-cycle/super-roast/RoastProvenanceJudge",
+    "superauto/redesign-cycle/super-roast/RoastReporter",
+    "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+    "superauto/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
+    "superauto/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
+   ]
+  },
+  {
+   "edge": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[1]",
+   "from": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
+   "to": "RoastScoutRunOther",
+   "label": "other family",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 6,
+   "agents": [
+    "superauto/super-code/redesign-cycle/super-roast/RoastDedupe",
+    "superauto/super-code/redesign-cycle/super-roast/RoastProvenanceJudge",
+    "superauto/super-code/redesign-cycle/super-roast/RoastReporter",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
+   ]
+  },
+  {
+   "edge": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",
+   "from": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
+   "to": "RoastScoutRun",
+   "label": "home family",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 6,
+   "agents": [
+    "superauto/super-design/redesign-cycle/super-roast/RoastDedupe",
+    "superauto/super-design/redesign-cycle/super-roast/RoastProvenanceJudge",
+    "superauto/super-design/redesign-cycle/super-roast/RoastReporter",
+    "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+    "superauto/super-design/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
+    "superauto/super-design/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
+   ]
+  },
+  {
+   "edge": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",
+   "from": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutFamily",
+   "to": "RoastScoutRun",
+   "label": "home family",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 6,
+   "agents": [
+    "superauto/super-design/super-roast/RoastDedupe",
+    "superauto/super-design/super-roast/RoastProvenanceJudge",
+    "superauto/super-design/super-roast/RoastReporter",
+    "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+    "superauto/super-design/super-roast/super-roast-identity/RoastIdentityJudge",
+    "superauto/super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
+   ]
+  },
+  {
+   "edge": "superauto/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",
+   "from": "superauto/super-roast/super-roast-extra-scout/RoastScoutFamily",
+   "to": "RoastScoutRun",
+   "label": "home family",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 6,
+   "agents": [
+    "superauto/super-roast/RoastDedupe",
+    "superauto/super-roast/RoastProvenanceJudge",
+    "superauto/super-roast/RoastReporter",
+    "superauto/super-roast/super-roast-extra-scout/RoastScoutRun",
+    "superauto/super-roast/super-roast-identity/RoastIdentityJudge",
+    "superauto/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
    ]
   },
   {
@@ -682,19 +842,6 @@
    ]
   },
   {
-   "edge": "superauto/ScopeGradeRegression/edge[3]",
-   "from": "superauto/ScopeGradeRegression",
-   "to": "ScopeApplyRegression",
-   "label": "scope grader unavailable",
-   "driver": "retry-exhausted",
-   "world": "needs-fault-stub",
-   "unblocks": 2,
-   "agents": [
-    "superauto/RegressionBlockedGateRepair",
-    "superauto/RegressionGateRepair"
-   ]
-  },
-  {
    "edge": "superauto/ScopeReadReplacement/edge[0]",
    "from": "superauto/ScopeReadReplacement",
    "to": "ReportInputs",
@@ -872,18 +1019,6 @@
    "label": "scope-approved cause-grouped sweep repairs filed",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/SweepRepairGateRepair"
-   ]
-  },
-  {
-   "edge": "superauto/ScopeGradeSweep/edge[3]",
-   "from": "superauto/ScopeGradeSweep",
-   "to": "ScopeApplySweep",
-   "label": "scope grader unavailable",
-   "driver": "retry-exhausted",
-   "world": "needs-fault-stub",
    "unblocks": 1,
    "agents": [
     "superauto/SweepRepairGateRepair"
@@ -1187,6 +1322,30 @@
    "unblocks": 1,
    "agents": [
     "superauto/redesign-cycle/super-roast/RoastAssembler"
+   ]
+  },
+  {
+   "edge": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[0]",
+   "from": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
+   "to": "RoastScoutRun",
+   "label": "home family",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun"
+   ]
+  },
+  {
+   "edge": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[1]",
+   "from": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
+   "to": "RoastScoutRunOther",
+   "label": "other family",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther"
    ]
   },
   {
@@ -1670,6 +1829,30 @@
    ]
   },
   {
+   "edge": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[1]",
+   "from": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
+   "to": "RoastScoutRunOther",
+   "label": "other family",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther"
+   ]
+  },
+  {
+   "edge": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",
+   "from": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
+   "to": "RoastScoutRun",
+   "label": "home family",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun"
+   ]
+  },
+  {
    "edge": "superauto/super-code/redesign-cycle/super-roast/super-roast-judge-panel/RoastPanelRoster/edge[2]",
    "from": "superauto/super-code/redesign-cycle/super-roast/super-roast-judge-panel/RoastPanelRoster",
    "to": "RoastPanelSeats",
@@ -1718,10 +1901,10 @@
    ]
   },
   {
-   "edge": "superauto/super-design/CoverageStopDecision/edge[1]",
-   "from": "superauto/super-design/CoverageStopDecision",
+   "edge": "superauto/super-design/CoverageRetainDecision/edge[1]",
+   "from": "superauto/super-design/CoverageRetainDecision",
    "to": "CoverageDispositionBaseline",
-   "label": "stop answer recorded",
+   "label": "retain answer recorded",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
@@ -2150,18 +2333,6 @@
    ]
   },
   {
-   "edge": "superauto/super-design/redesign-cycle/BeadsFiled/edge[8]",
-   "from": "superauto/super-design/redesign-cycle/BeadsFiled",
-   "to": "AmendScopeFiling",
-   "label": "grade changed amendment work before filing",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-design/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview"
-   ]
-  },
-  {
    "edge": "superauto/super-design/redesign-cycle/BeadsFiledTrackerRefused/edge[0]",
    "from": "superauto/super-design/redesign-cycle/BeadsFiledTrackerRefused",
    "to": "BeadsFiledTrackerRepair",
@@ -2306,6 +2477,30 @@
    ]
   },
   {
+   "edge": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[1]",
+   "from": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
+   "to": "RoastScoutRunOther",
+   "label": "other family",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther"
+   ]
+  },
+  {
+   "edge": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[1]",
+   "from": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
+   "to": "RoastScoutRunOther",
+   "label": "other family",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther"
+   ]
+  },
+  {
    "edge": "superauto/super-design/super-roast/RoastAssembleArgs/edge[3]",
    "from": "superauto/super-design/super-roast/RoastAssembleArgs",
    "to": "RoastHandAssemble",
@@ -2354,6 +2549,30 @@
    ]
   },
   {
+   "edge": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutFamily/edge[1]",
+   "from": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutFamily",
+   "to": "RoastScoutRunOther",
+   "label": "other family",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther"
+   ]
+  },
+  {
+   "edge": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[1]",
+   "from": "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutFamily",
+   "to": "RoastScoutRunOther",
+   "label": "other family",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther"
+   ]
+  },
+  {
    "edge": "superauto/super-roast/RoastAssembleArgs/edge[3]",
    "from": "superauto/super-roast/RoastAssembleArgs",
    "to": "RoastHandAssemble",
@@ -2364,11 +2583,619 @@
    "agents": [
     "superauto/super-roast/RoastHandAssemble"
    ]
+  },
+  {
+   "edge": "superauto/super-roast/super-roast-core-scout/RoastScoutFamily/edge[1]",
+   "from": "superauto/super-roast/super-roast-core-scout/RoastScoutFamily",
+   "to": "RoastScoutRunOther",
+   "label": "other family",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superauto/super-roast/super-roast-core-scout/RoastScoutRunOther"
+   ]
+  },
+  {
+   "edge": "superauto/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[1]",
+   "from": "superauto/super-roast/super-roast-extra-scout/RoastScoutFamily",
+   "to": "RoastScoutRunOther",
+   "label": "other family",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superauto/super-roast/super-roast-extra-scout/RoastScoutRunOther"
+   ]
   }
  ],
  "seeds": [
   {
    "target": "superauto/ConflictAgent",
+   "recorded": false,
+   "stubs": 2,
+   "script": [
+    {
+     "state": "superauto/PreflightTracker",
+     "edge": "superauto/PreflightTracker/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/PreflightTracker",
+      "output": true
+     }
+    },
+    {
+     "state": "superauto/PreflightCapability",
+     "edge": "superauto/PreflightCapability/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/PreflightCapability",
+      "output": "subagents"
+     }
+    },
+    {
+     "state": "superauto/SkillVersion",
+     "edge": "superauto/SkillVersion/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/SkillVersion",
+      "output": "current"
+     }
+    },
+    {
+     "state": "superauto/ResumeDiscovery",
+     "edge": "superauto/ResumeDiscovery/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/ResumeDiscovery",
+      "output": {
+       "resume": "none",
+       "workdir": "",
+       "integrationWorktree": "",
+       "epicId": "",
+       "roundBase": 0
+      }
+     }
+    },
+    {
+     "state": "superauto/Flags",
+     "edge": "superauto/Flags/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Flags",
+      "output": {
+       "autonomous": true,
+       "planOneShot": false,
+       "skipPlanRoast": false,
+       "skipCodeRoast": false
+      }
+     }
+    },
+    {
+     "state": "superauto/Workspace",
+     "edge": "superauto/Workspace/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Workspace",
+      "output": {
+       "base": "main",
+       "commit": "49df6ce81e1a96c2f54fcdce39495a23db40e6f0",
+       "integrationWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space"
+      }
+     }
+    },
+    {
+     "state": "superauto/WriteRunMD",
+     "edge": "superauto/WriteRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/WriteRunMD",
+      "exit": 0
+     }
+    },
+    {
+     "state": "superauto/CreateRunMD",
+     "edge": "superauto/CreateRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/CreateRunMD",
+      "exit": 0,
+      "stdout": "run-marker: no session id — skipped\n"
+     }
+    },
+    {
+     "state": "superauto/super-design/LeafSizeLimits",
+     "edge": "superauto/super-design/LeafSizeLimits/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/LeafSizeLimits",
+      "path": "Design#1",
+      "output": {
+       "leafMaxCriteria": 12,
+       "leafMaxFiles": 8,
+       "leafMaxInterfaces": 6
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/Launch",
+     "edge": "superauto/super-design/Launch/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/Launch",
+      "path": "Design#1",
+      "output": false
+     }
+    },
+    {
+     "state": "superauto/super-design/PrepareBaselineSource",
+     "edge": "superauto/super-design/PrepareBaselineSource/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PrepareBaselineSource",
+      "path": "Design#1",
+      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+     }
+    },
+    {
+     "state": "superauto/super-design/RootBrainstorm",
+     "edge": "superauto/super-design/RootBrainstorm/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/RootBrainstorm",
+      "output": {
+       "spec": {
+        "goal": "example goal"
+       }
+      },
+      "partial": true
+     }
+    },
+    {
+     "state": "superauto/super-design/Decompose",
+     "edge": "superauto/super-design/Decompose/edge[3]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/Decompose",
+      "path": "Design#1",
+      "outputRef": "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@74 (15630 bytes, sha256:df9b8547284628e0)"
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoReview",
+     "edge": "superauto/super-design/PromoReview/edge[2]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/super-design/PromoReview",
+      "path": "Design#1",
+      "output": {
+       "status": "complete",
+       "split": false,
+       "promoted": [
+        "hl3-aw2.4",
+        "hl3-aw2.5",
+        "hl3-aw2.19"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ApplyPromo",
+     "edge": "superauto/super-design/ApplyPromo/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ApplyPromo",
+      "path": "Design#1",
+      "output": {
+       "split": false,
+       "promoted": [
+        "h3c-ju3.3",
+        "h3c-ju3.12",
+        "h3c-ju3.13"
+       ]
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/PromoGated",
+     "edge": "superauto/super-design/PromoGated/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/PromoGated",
+      "path": "Design#1",
+      "output": {
+       "refused": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/TopSplit",
+     "edge": "superauto/super-design/TopSplit/edge[0]",
+     "step": {
+      "op": "answer",
+      "state": "superauto/super-design/TopSplit",
+      "path": "Design#1",
+      "value": "apply"
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeStart",
+     "edge": "superauto/super-design/ScopeStart/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeStart",
+      "path": "Design#1",
+      "output": {
+       "depth": 3,
+       "epics": 40,
+       "files": 200
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/DescendCursor",
+     "edge": "superauto/super-design/DescendCursor/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/DescendCursor",
+      "path": "Design#1",
+      "output": {
+       "count": 1,
+       "depth": 0,
+       "local": {
+        "ancestorSpecs": null,
+        "goal": "",
+        "integrationWorktree": "",
+        "localDepth": 0,
+        "localEpicId": "",
+        "localSpecPath": "",
+        "options": {
+         "autonomous": false,
+         "planOneShot": false,
+         "skipCodeRoast": false,
+         "skipPlanRoast": false
+        },
+        "rootSpec": {
+         "Hash": "",
+         "Path": ""
+        },
+        "run": {
+         "Hash": "",
+         "Path": ""
+        },
+        "siblingSpecs": null,
+        "treeRootId": ""
+       },
+       "next": "",
+       "status": "done",
+       "tripwire": false
+      }
+     }
+    },
+    {
+     "state": "superauto/super-design/ScopeAdmission",
+     "edge": "superauto/super-design/ScopeAdmission/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-design/ScopeAdmission",
+      "path": "Design#1",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+     }
+    },
+    {
+     "state": "superauto/Design",
+     "edge": "superauto/Design/edge[0]",
+     "step": {
+      "op": "child",
+      "state": "superauto/Design",
+      "marker": "DesignReady"
+     }
+    },
+    {
+     "state": "superauto/scope-grade/scopeGradePrepare",
+     "edge": "superauto/scope-grade/scopeGradePrepare/edge[1]",
+     "world": "needs-fault-stub",
+     "step": {
+      "op": "fail",
+      "state": "superauto/scope-grade/scopeGradePrepare",
+      "class": "transient",
+      "times": 1
+     }
+    },
+    {
+     "state": "superauto/ScopeGradeDesign",
+     "edge": "superauto/ScopeGradeDesign/edge[2]",
+     "step": {
+      "op": "child",
+      "state": "superauto/ScopeGradeDesign",
+      "output": {
+       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
+       "receipt": {
+        "candidateId": "",
+        "checkpoint": "",
+        "growth": {
+         "mixed": {
+          "added": 0,
+          "deleted": 0
+         },
+         "mock": {
+          "added": 0,
+          "deleted": 0
+         },
+         "product": {
+          "added": 0,
+          "deleted": 0
+         },
+         "test": {
+          "added": 0,
+          "deleted": 0
+         },
+         "unknown": {
+          "added": 0,
+          "deleted": 0
+         }
+        },
+        "head": "",
+        "results": null,
+        "route": "stop",
+        "traceability": {
+         "lines": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         },
+         "linesAvailable": false,
+         "tasks": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "state": "superauto/ScopeApplyDesign",
+     "edge": "superauto/ScopeApplyDesign/edge[0]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "superauto/super-code/CodePaths",
+     "edge": "superauto/super-code/CodePaths/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-code/CodePaths",
+      "path": "Code#1",
+      "output": {
+       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
+      }
+     }
+    },
+    {
+     "state": "superauto/super-code/Preflight",
+     "edge": "superauto/super-code/Preflight/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/super-code/Preflight",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
+     }
+    },
+    {
+     "state": "superauto/super-code/LedgerRead",
+     "edge": "superauto/super-code/LedgerRead/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/super-code/LedgerRead",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "# ledger-status: missing\n"
+     }
+    },
+    {
+     "state": "superauto/super-code/Launch",
+     "edge": "superauto/super-code/Launch/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/super-code/Launch",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "run-marker: registered 01a20c3f-0b42-7ba2-bc7e-f924dd60a75c\n"
+     }
+    },
+    {
+     "state": "superauto/super-code/CodeRequirementConflictHold",
+     "edge": "superauto/super-code/CodeRequirementConflictHold/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-code/CodeRequirementConflictHold",
+      "path": "Code#1",
+      "output": ""
+     }
+    },
+    {
+     "state": "superauto/super-code/CloseReady",
+     "edge": "superauto/super-code/CloseReady/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/super-code/CloseReady",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "{\"rootClosed\":false,\"closedThisRun\":[]}\n"
+     }
+    },
+    {
+     "state": "superauto/super-code/RootState",
+     "edge": "superauto/super-code/RootState/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-code/RootState",
+      "value": "closed",
+      "partial": true
+     }
+    },
+    {
+     "state": "superauto/super-code/DrainedSnapshot",
+     "edge": "superauto/super-code/DrainedSnapshot/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-code/DrainedSnapshot",
+      "path": "Code#1",
+      "output": {
+       "evidence": "",
+       "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
+       "round": "",
+       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
+      }
+     }
+    },
+    {
+     "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
+     "edge": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
+      "path": "Code#1",
+      "output": {}
+     }
+    },
+    {
+     "state": "superauto/Code",
+     "edge": "superauto/Code/edge[0]",
+     "step": {
+      "op": "child",
+      "state": "superauto/Code",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
+     }
+    },
+    {
+     "state": "superauto/ReportCollect",
+     "edge": "superauto/ReportCollect/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "superauto/ReportCollect",
+      "exit": 0,
+      "stdout": "collection: complete\n"
+     }
+    },
+    {
+     "state": "superauto/CodeLanded",
+     "edge": "superauto/CodeLanded/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/CodeLanded",
+      "output": false
+     }
+    },
+    {
+     "state": "superauto/LedgerCheck",
+     "edge": "superauto/LedgerCheck/edge[5]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/LedgerCheck",
+      "output": {
+       "route": "onward",
+       "decide": [],
+       "routeBack": []
+      },
+      "partial": true
+     }
+    },
+    {
+     "state": "superauto/LedgerOnwardGated",
+     "edge": "superauto/LedgerOnwardGated/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/LedgerOnwardGated",
+      "output": {
+       "refused": false
+      }
+     }
+    },
+    {
+     "state": "superauto/CodeKeptAdmission",
+     "edge": "superauto/CodeKeptAdmission/edge[1]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/CodeKeptAdmission",
+      "outputRef": "r12-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@6226 (44688 bytes, sha256:fda592129321fe27)"
+     }
+    },
+    {
+     "state": "superauto/FinalSHAGate",
+     "edge": "superauto/FinalSHAGate/edge[4]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/FinalSHAGate",
+      "output": {
+       "baseTip": "dc11c8f10882ccc31a814a6739c52bee1386c49d",
+       "drifted": true,
+       "gateBead": ""
+      }
+     }
+    },
+    {
+     "state": "superauto/AbsorbChecked",
+     "edge": "superauto/AbsorbChecked/edge[2]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/AbsorbChecked",
+      "value": "merge-failed",
+      "partial": true
+     }
+    }
+   ],
+   "targetEdges": [
+    "superauto/ConflictAgent/edge[0]",
+    "superauto/ConflictAgent/edge[1]",
+    "superauto/ConflictAgent/edge[2]",
+    "superauto/ConflictAgent/edge[3]"
+   ]
+  },
+  {
+   "target": "superauto/FixGateRepair",
    "recorded": false,
    "stubs": 3,
    "script": [
@@ -2666,543 +3493,71 @@
      }
     },
     {
-     "state": "superauto/ScopeGradeDesign",
-     "edge": "superauto/ScopeGradeDesign/edge[3]",
-     "stub": true,
+     "state": "superauto/scope-grade/scopeGradePrepare",
+     "edge": "superauto/scope-grade/scopeGradePrepare/edge[1]",
      "world": "needs-fault-stub",
      "step": {
       "op": "fail",
-      "state": "superauto/ScopeGradeDesign",
+      "state": "superauto/scope-grade/scopeGradePrepare",
       "class": "transient",
       "times": 1
      }
     },
     {
-     "state": "superauto/ScopeApplyDesign",
-     "edge": "superauto/ScopeApplyDesign/edge[0]",
-     "stub": true,
-     "world": "needs-stub"
-    },
-    {
-     "state": "superauto/super-code/CodePaths",
-     "edge": "superauto/super-code/CodePaths/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/CodePaths",
-      "path": "Code#1",
-      "output": {
-       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-code/Preflight",
-     "edge": "superauto/super-code/Preflight/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/super-code/Preflight",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
-     }
-    },
-    {
-     "state": "superauto/super-code/LedgerRead",
-     "edge": "superauto/super-code/LedgerRead/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/super-code/LedgerRead",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "# ledger-status: missing\n"
-     }
-    },
-    {
-     "state": "superauto/super-code/Launch",
-     "edge": "superauto/super-code/Launch/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/super-code/Launch",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "run-marker: registered 01a20c3f-0b42-7ba2-bc7e-f924dd60a75c\n"
-     }
-    },
-    {
-     "state": "superauto/super-code/CodeRequirementConflictHold",
-     "edge": "superauto/super-code/CodeRequirementConflictHold/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/CodeRequirementConflictHold",
-      "path": "Code#1",
-      "output": ""
-     }
-    },
-    {
-     "state": "superauto/super-code/CloseReady",
-     "edge": "superauto/super-code/CloseReady/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/super-code/CloseReady",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{\"rootClosed\":false,\"closedThisRun\":[]}\n"
-     }
-    },
-    {
-     "state": "superauto/super-code/RootState",
-     "edge": "superauto/super-code/RootState/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/RootState",
-      "value": "closed",
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/super-code/DrainedSnapshot",
-     "edge": "superauto/super-code/DrainedSnapshot/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/DrainedSnapshot",
-      "path": "Code#1",
-      "output": {
-       "evidence": "",
-       "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
-       "round": "",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
-      }
-     }
-    },
-    {
-     "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
-     "edge": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-code/codeSnapshotWritten[DrainedSnapshot]",
-      "path": "Code#1",
-      "output": {}
-     }
-    },
-    {
-     "state": "superauto/Code",
-     "edge": "superauto/Code/edge[0]",
+     "state": "superauto/ScopeGradeDesign",
+     "edge": "superauto/ScopeGradeDesign/edge[2]",
      "step": {
       "op": "child",
-      "state": "superauto/Code",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
-     }
-    },
-    {
-     "state": "superauto/ReportCollect",
-     "edge": "superauto/ReportCollect/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/ReportCollect",
-      "exit": 0,
-      "stdout": "collection: complete\n"
-     }
-    },
-    {
-     "state": "superauto/CodeLanded",
-     "edge": "superauto/CodeLanded/edge[1]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/CodeLanded",
-      "output": false
-     }
-    },
-    {
-     "state": "superauto/LedgerCheck",
-     "edge": "superauto/LedgerCheck/edge[5]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/LedgerCheck",
+      "state": "superauto/ScopeGradeDesign",
       "output": {
-       "route": "onward",
-       "decide": [],
-       "routeBack": []
-      },
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/LedgerOnwardGated",
-     "edge": "superauto/LedgerOnwardGated/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/LedgerOnwardGated",
-      "output": {
-       "refused": false
-      }
-     }
-    },
-    {
-     "state": "superauto/CodeKeptAdmission",
-     "edge": "superauto/CodeKeptAdmission/edge[1]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/CodeKeptAdmission",
-      "outputRef": "r12-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@6226 (44688 bytes, sha256:fda592129321fe27)"
-     }
-    },
-    {
-     "state": "superauto/FinalSHAGate",
-     "edge": "superauto/FinalSHAGate/edge[4]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/FinalSHAGate",
-      "output": {
-       "baseTip": "dc11c8f10882ccc31a814a6739c52bee1386c49d",
-       "drifted": true,
-       "gateBead": ""
-      }
-     }
-    },
-    {
-     "state": "superauto/AbsorbChecked",
-     "edge": "superauto/AbsorbChecked/edge[2]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/AbsorbChecked",
-      "value": "merge-failed",
-      "partial": true
-     }
-    }
-   ],
-   "targetEdges": [
-    "superauto/ConflictAgent/edge[0]",
-    "superauto/ConflictAgent/edge[1]",
-    "superauto/ConflictAgent/edge[2]",
-    "superauto/ConflictAgent/edge[3]"
-   ]
-  },
-  {
-   "target": "superauto/FixGateRepair",
-   "recorded": false,
-   "stubs": 4,
-   "script": [
-    {
-     "state": "superauto/PreflightTracker",
-     "edge": "superauto/PreflightTracker/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/PreflightTracker",
-      "output": true
-     }
-    },
-    {
-     "state": "superauto/PreflightCapability",
-     "edge": "superauto/PreflightCapability/edge[1]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/PreflightCapability",
-      "output": "subagents"
-     }
-    },
-    {
-     "state": "superauto/SkillVersion",
-     "edge": "superauto/SkillVersion/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/SkillVersion",
-      "output": "current"
-     }
-    },
-    {
-     "state": "superauto/ResumeDiscovery",
-     "edge": "superauto/ResumeDiscovery/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/ResumeDiscovery",
-      "output": {
-       "resume": "none",
-       "workdir": "",
-       "integrationWorktree": "",
-       "epicId": "",
-       "roundBase": 0
-      }
-     }
-    },
-    {
-     "state": "superauto/Flags",
-     "edge": "superauto/Flags/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/Flags",
-      "output": {
-       "autonomous": true,
-       "planOneShot": false,
-       "skipPlanRoast": false,
-       "skipCodeRoast": false
-      }
-     }
-    },
-    {
-     "state": "superauto/Workspace",
-     "edge": "superauto/Workspace/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/Workspace",
-      "output": {
-       "base": "main",
-       "commit": "49df6ce81e1a96c2f54fcdce39495a23db40e6f0",
-       "integrationWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space",
-       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space"
-      }
-     }
-    },
-    {
-     "state": "superauto/WriteRunMD",
-     "edge": "superauto/WriteRunMD/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/WriteRunMD",
-      "exit": 0
-     }
-    },
-    {
-     "state": "superauto/CreateRunMD",
-     "edge": "superauto/CreateRunMD/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "superauto/CreateRunMD",
-      "exit": 0,
-      "stdout": "run-marker: no session id — skipped\n"
-     }
-    },
-    {
-     "state": "superauto/super-design/LeafSizeLimits",
-     "edge": "superauto/super-design/LeafSizeLimits/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-design/LeafSizeLimits",
-      "path": "Design#1",
-      "output": {
-       "leafMaxCriteria": 12,
-       "leafMaxFiles": 8,
-       "leafMaxInterfaces": 6
-      }
-     }
-    },
-    {
-     "state": "superauto/super-design/Launch",
-     "edge": "superauto/super-design/Launch/edge[1]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-design/Launch",
-      "path": "Design#1",
-      "output": false
-     }
-    },
-    {
-     "state": "superauto/super-design/PrepareBaselineSource",
-     "edge": "superauto/super-design/PrepareBaselineSource/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-design/PrepareBaselineSource",
-      "path": "Design#1",
-      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
-     }
-    },
-    {
-     "state": "superauto/super-design/RootBrainstorm",
-     "edge": "superauto/super-design/RootBrainstorm/edge[3]",
-     "step": {
-      "op": "submit",
-      "state": "superauto/super-design/RootBrainstorm",
-      "output": {
-       "spec": {
-        "goal": "example goal"
+       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
+       "receipt": {
+        "candidateId": "",
+        "checkpoint": "",
+        "growth": {
+         "mixed": {
+          "added": 0,
+          "deleted": 0
+         },
+         "mock": {
+          "added": 0,
+          "deleted": 0
+         },
+         "product": {
+          "added": 0,
+          "deleted": 0
+         },
+         "test": {
+          "added": 0,
+          "deleted": 0
+         },
+         "unknown": {
+          "added": 0,
+          "deleted": 0
+         }
+        },
+        "head": "",
+        "results": null,
+        "route": "stop",
+        "traceability": {
+         "lines": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         },
+         "linesAvailable": false,
+         "tasks": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         }
+        }
        }
-      },
-      "partial": true
-     }
-    },
-    {
-     "state": "superauto/super-design/Decompose",
-     "edge": "superauto/super-design/Decompose/edge[3]",
-     "step": {
-      "op": "submit",
-      "state": "superauto/super-design/Decompose",
-      "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@74 (15630 bytes, sha256:df9b8547284628e0)"
-     }
-    },
-    {
-     "state": "superauto/super-design/PromoReview",
-     "edge": "superauto/super-design/PromoReview/edge[2]",
-     "step": {
-      "op": "submit",
-      "state": "superauto/super-design/PromoReview",
-      "path": "Design#1",
-      "output": {
-       "status": "complete",
-       "split": false,
-       "promoted": [
-        "hl3-aw2.4",
-        "hl3-aw2.5",
-        "hl3-aw2.19"
-       ]
       }
-     }
-    },
-    {
-     "state": "superauto/super-design/ApplyPromo",
-     "edge": "superauto/super-design/ApplyPromo/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-design/ApplyPromo",
-      "path": "Design#1",
-      "output": {
-       "split": false,
-       "promoted": [
-        "h3c-ju3.3",
-        "h3c-ju3.12",
-        "h3c-ju3.13"
-       ]
-      }
-     }
-    },
-    {
-     "state": "superauto/super-design/PromoGated",
-     "edge": "superauto/super-design/PromoGated/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-design/PromoGated",
-      "path": "Design#1",
-      "output": {
-       "refused": false
-      }
-     }
-    },
-    {
-     "state": "superauto/super-design/TopSplit",
-     "edge": "superauto/super-design/TopSplit/edge[0]",
-     "step": {
-      "op": "answer",
-      "state": "superauto/super-design/TopSplit",
-      "path": "Design#1",
-      "value": "apply"
-     }
-    },
-    {
-     "state": "superauto/super-design/ScopeStart",
-     "edge": "superauto/super-design/ScopeStart/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-design/ScopeStart",
-      "path": "Design#1",
-      "output": {
-       "depth": 3,
-       "epics": 40,
-       "files": 200
-      }
-     }
-    },
-    {
-     "state": "superauto/super-design/DescendCursor",
-     "edge": "superauto/super-design/DescendCursor/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-design/DescendCursor",
-      "path": "Design#1",
-      "output": {
-       "count": 1,
-       "depth": 0,
-       "local": {
-        "ancestorSpecs": null,
-        "goal": "",
-        "integrationWorktree": "",
-        "localDepth": 0,
-        "localEpicId": "",
-        "localSpecPath": "",
-        "options": {
-         "autonomous": false,
-         "planOneShot": false,
-         "skipCodeRoast": false,
-         "skipPlanRoast": false
-        },
-        "rootSpec": {
-         "Hash": "",
-         "Path": ""
-        },
-        "run": {
-         "Hash": "",
-         "Path": ""
-        },
-        "siblingSpecs": null,
-        "treeRootId": ""
-       },
-       "next": "",
-       "status": "done",
-       "tripwire": false
-      }
-     }
-    },
-    {
-     "state": "superauto/super-design/ScopeAdmission",
-     "edge": "superauto/super-design/ScopeAdmission/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "superauto/super-design/ScopeAdmission",
-      "path": "Design#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
-     }
-    },
-    {
-     "state": "superauto/Design",
-     "edge": "superauto/Design/edge[0]",
-     "step": {
-      "op": "child",
-      "state": "superauto/Design",
-      "marker": "DesignReady"
-     }
-    },
-    {
-     "state": "superauto/ScopeGradeDesign",
-     "edge": "superauto/ScopeGradeDesign/edge[3]",
-     "stub": true,
-     "world": "needs-fault-stub",
-     "step": {
-      "op": "fail",
-      "state": "superauto/ScopeGradeDesign",
-      "class": "transient",
-      "times": 1
      }
     },
     {
@@ -3450,7 +3805,7 @@
   {
    "target": "superauto/LedgerDecisionGateRepair",
    "recorded": false,
-   "stubs": 3,
+   "stubs": 2,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -3746,15 +4101,71 @@
      }
     },
     {
-     "state": "superauto/ScopeGradeDesign",
-     "edge": "superauto/ScopeGradeDesign/edge[3]",
-     "stub": true,
+     "state": "superauto/scope-grade/scopeGradePrepare",
+     "edge": "superauto/scope-grade/scopeGradePrepare/edge[1]",
      "world": "needs-fault-stub",
      "step": {
       "op": "fail",
-      "state": "superauto/ScopeGradeDesign",
+      "state": "superauto/scope-grade/scopeGradePrepare",
       "class": "transient",
       "times": 1
+     }
+    },
+    {
+     "state": "superauto/ScopeGradeDesign",
+     "edge": "superauto/ScopeGradeDesign/edge[2]",
+     "step": {
+      "op": "child",
+      "state": "superauto/ScopeGradeDesign",
+      "output": {
+       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
+       "receipt": {
+        "candidateId": "",
+        "checkpoint": "",
+        "growth": {
+         "mixed": {
+          "added": 0,
+          "deleted": 0
+         },
+         "mock": {
+          "added": 0,
+          "deleted": 0
+         },
+         "product": {
+          "added": 0,
+          "deleted": 0
+         },
+         "test": {
+          "added": 0,
+          "deleted": 0
+         },
+         "unknown": {
+          "added": 0,
+          "deleted": 0
+         }
+        },
+        "head": "",
+        "results": null,
+        "route": "stop",
+        "traceability": {
+         "lines": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         },
+         "linesAvailable": false,
+         "tasks": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         }
+        }
+       }
+      }
      }
     },
     {
@@ -3942,7 +4353,7 @@
   {
    "target": "superauto/LedgerFixerGateRepair",
    "recorded": false,
-   "stubs": 3,
+   "stubs": 2,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -4238,15 +4649,71 @@
      }
     },
     {
-     "state": "superauto/ScopeGradeDesign",
-     "edge": "superauto/ScopeGradeDesign/edge[3]",
-     "stub": true,
+     "state": "superauto/scope-grade/scopeGradePrepare",
+     "edge": "superauto/scope-grade/scopeGradePrepare/edge[1]",
      "world": "needs-fault-stub",
      "step": {
       "op": "fail",
-      "state": "superauto/ScopeGradeDesign",
+      "state": "superauto/scope-grade/scopeGradePrepare",
       "class": "transient",
       "times": 1
+     }
+    },
+    {
+     "state": "superauto/ScopeGradeDesign",
+     "edge": "superauto/ScopeGradeDesign/edge[2]",
+     "step": {
+      "op": "child",
+      "state": "superauto/ScopeGradeDesign",
+      "output": {
+       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
+       "receipt": {
+        "candidateId": "",
+        "checkpoint": "",
+        "growth": {
+         "mixed": {
+          "added": 0,
+          "deleted": 0
+         },
+         "mock": {
+          "added": 0,
+          "deleted": 0
+         },
+         "product": {
+          "added": 0,
+          "deleted": 0
+         },
+         "test": {
+          "added": 0,
+          "deleted": 0
+         },
+         "unknown": {
+          "added": 0,
+          "deleted": 0
+         }
+        },
+        "head": "",
+        "results": null,
+        "route": "stop",
+        "traceability": {
+         "lines": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         },
+         "linesAvailable": false,
+         "tasks": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         }
+        }
+       }
+      }
      }
     },
     {
@@ -4434,7 +4901,7 @@
   {
    "target": "superauto/LedgerOnwardGateRepair",
    "recorded": false,
-   "stubs": 3,
+   "stubs": 2,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -4730,15 +5197,71 @@
      }
     },
     {
-     "state": "superauto/ScopeGradeDesign",
-     "edge": "superauto/ScopeGradeDesign/edge[3]",
-     "stub": true,
+     "state": "superauto/scope-grade/scopeGradePrepare",
+     "edge": "superauto/scope-grade/scopeGradePrepare/edge[1]",
      "world": "needs-fault-stub",
      "step": {
       "op": "fail",
-      "state": "superauto/ScopeGradeDesign",
+      "state": "superauto/scope-grade/scopeGradePrepare",
       "class": "transient",
       "times": 1
+     }
+    },
+    {
+     "state": "superauto/ScopeGradeDesign",
+     "edge": "superauto/ScopeGradeDesign/edge[2]",
+     "step": {
+      "op": "child",
+      "state": "superauto/ScopeGradeDesign",
+      "output": {
+       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
+       "receipt": {
+        "candidateId": "",
+        "checkpoint": "",
+        "growth": {
+         "mixed": {
+          "added": 0,
+          "deleted": 0
+         },
+         "mock": {
+          "added": 0,
+          "deleted": 0
+         },
+         "product": {
+          "added": 0,
+          "deleted": 0
+         },
+         "test": {
+          "added": 0,
+          "deleted": 0
+         },
+         "unknown": {
+          "added": 0,
+          "deleted": 0
+         }
+        },
+        "head": "",
+        "results": null,
+        "route": "stop",
+        "traceability": {
+         "lines": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         },
+         "linesAvailable": false,
+         "tasks": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         }
+        }
+       }
+      }
      }
     },
     {
@@ -4925,7 +5448,7 @@
   {
    "target": "superauto/RegressionBlockedGateRepair",
    "recorded": false,
-   "stubs": 7,
+   "stubs": 5,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -5221,15 +5744,71 @@
      }
     },
     {
-     "state": "superauto/ScopeGradeDesign",
-     "edge": "superauto/ScopeGradeDesign/edge[3]",
-     "stub": true,
+     "state": "superauto/scope-grade/scopeGradePrepare",
+     "edge": "superauto/scope-grade/scopeGradePrepare/edge[1]",
      "world": "needs-fault-stub",
      "step": {
       "op": "fail",
-      "state": "superauto/ScopeGradeDesign",
+      "state": "superauto/scope-grade/scopeGradePrepare",
       "class": "transient",
       "times": 1
+     }
+    },
+    {
+     "state": "superauto/ScopeGradeDesign",
+     "edge": "superauto/ScopeGradeDesign/edge[2]",
+     "step": {
+      "op": "child",
+      "state": "superauto/ScopeGradeDesign",
+      "output": {
+       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
+       "receipt": {
+        "candidateId": "",
+        "checkpoint": "",
+        "growth": {
+         "mixed": {
+          "added": 0,
+          "deleted": 0
+         },
+         "mock": {
+          "added": 0,
+          "deleted": 0
+         },
+         "product": {
+          "added": 0,
+          "deleted": 0
+         },
+         "test": {
+          "added": 0,
+          "deleted": 0
+         },
+         "unknown": {
+          "added": 0,
+          "deleted": 0
+         }
+        },
+        "head": "",
+        "results": null,
+        "route": "stop",
+        "traceability": {
+         "lines": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         },
+         "linesAvailable": false,
+         "tasks": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         }
+        }
+       }
+      }
      }
     },
     {
@@ -5508,15 +6087,23 @@
      }
     },
     {
-     "state": "superauto/ScopeGradeRegression",
-     "edge": "superauto/ScopeGradeRegression/edge[3]",
-     "stub": true,
+     "state": "superauto/scope-grade/scopeGradePrepare",
+     "edge": "superauto/scope-grade/scopeGradePrepare/edge[1]",
      "world": "needs-fault-stub",
      "step": {
       "op": "fail",
-      "state": "superauto/ScopeGradeRegression",
+      "state": "superauto/scope-grade/scopeGradePrepare",
       "class": "transient",
       "times": 1
+     }
+    },
+    {
+     "state": "superauto/ScopeGradeRegression",
+     "edge": "superauto/ScopeGradeRegression/edge[2]",
+     "step": {
+      "op": "child",
+      "state": "superauto/ScopeGradeRegression",
+      "marker": "ScopeGradeStop"
      }
     },
     {
@@ -5556,7 +6143,7 @@
   {
    "target": "superauto/RegressionGateRepair",
    "recorded": false,
-   "stubs": 7,
+   "stubs": 5,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -5852,15 +6439,71 @@
      }
     },
     {
-     "state": "superauto/ScopeGradeDesign",
-     "edge": "superauto/ScopeGradeDesign/edge[3]",
-     "stub": true,
+     "state": "superauto/scope-grade/scopeGradePrepare",
+     "edge": "superauto/scope-grade/scopeGradePrepare/edge[1]",
      "world": "needs-fault-stub",
      "step": {
       "op": "fail",
-      "state": "superauto/ScopeGradeDesign",
+      "state": "superauto/scope-grade/scopeGradePrepare",
       "class": "transient",
       "times": 1
+     }
+    },
+    {
+     "state": "superauto/ScopeGradeDesign",
+     "edge": "superauto/ScopeGradeDesign/edge[2]",
+     "step": {
+      "op": "child",
+      "state": "superauto/ScopeGradeDesign",
+      "output": {
+       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
+       "receipt": {
+        "candidateId": "",
+        "checkpoint": "",
+        "growth": {
+         "mixed": {
+          "added": 0,
+          "deleted": 0
+         },
+         "mock": {
+          "added": 0,
+          "deleted": 0
+         },
+         "product": {
+          "added": 0,
+          "deleted": 0
+         },
+         "test": {
+          "added": 0,
+          "deleted": 0
+         },
+         "unknown": {
+          "added": 0,
+          "deleted": 0
+         }
+        },
+        "head": "",
+        "results": null,
+        "route": "stop",
+        "traceability": {
+         "lines": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         },
+         "linesAvailable": false,
+         "tasks": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         }
+        }
+       }
+      }
      }
     },
     {
@@ -6139,15 +6782,23 @@
      }
     },
     {
-     "state": "superauto/ScopeGradeRegression",
-     "edge": "superauto/ScopeGradeRegression/edge[3]",
-     "stub": true,
+     "state": "superauto/scope-grade/scopeGradePrepare",
+     "edge": "superauto/scope-grade/scopeGradePrepare/edge[1]",
      "world": "needs-fault-stub",
      "step": {
       "op": "fail",
-      "state": "superauto/ScopeGradeRegression",
+      "state": "superauto/scope-grade/scopeGradePrepare",
       "class": "transient",
       "times": 1
+     }
+    },
+    {
+     "state": "superauto/ScopeGradeRegression",
+     "edge": "superauto/ScopeGradeRegression/edge[2]",
+     "step": {
+      "op": "child",
+      "state": "superauto/ScopeGradeRegression",
+      "marker": "ScopeGradeStop"
      }
     },
     {
@@ -6187,7 +6838,7 @@
   {
    "target": "superauto/ScopeCorrectDesign",
    "recorded": false,
-   "stubs": 3,
+   "stubs": 2,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -6483,15 +7134,71 @@
      }
     },
     {
-     "state": "superauto/ScopeGradeDesign",
-     "edge": "superauto/ScopeGradeDesign/edge[3]",
-     "stub": true,
+     "state": "superauto/scope-grade/scopeGradePrepare",
+     "edge": "superauto/scope-grade/scopeGradePrepare/edge[1]",
      "world": "needs-fault-stub",
      "step": {
       "op": "fail",
-      "state": "superauto/ScopeGradeDesign",
+      "state": "superauto/scope-grade/scopeGradePrepare",
       "class": "transient",
       "times": 1
+     }
+    },
+    {
+     "state": "superauto/ScopeGradeDesign",
+     "edge": "superauto/ScopeGradeDesign/edge[2]",
+     "step": {
+      "op": "child",
+      "state": "superauto/ScopeGradeDesign",
+      "output": {
+       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
+       "receipt": {
+        "candidateId": "",
+        "checkpoint": "",
+        "growth": {
+         "mixed": {
+          "added": 0,
+          "deleted": 0
+         },
+         "mock": {
+          "added": 0,
+          "deleted": 0
+         },
+         "product": {
+          "added": 0,
+          "deleted": 0
+         },
+         "test": {
+          "added": 0,
+          "deleted": 0
+         },
+         "unknown": {
+          "added": 0,
+          "deleted": 0
+         }
+        },
+        "head": "",
+        "results": null,
+        "route": "stop",
+        "traceability": {
+         "lines": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         },
+         "linesAvailable": false,
+         "tasks": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         }
+        }
+       }
+      }
      }
     },
     {
@@ -6521,7 +7228,7 @@
   {
    "target": "superauto/SweepFix",
    "recorded": false,
-   "stubs": 3,
+   "stubs": 2,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -6817,15 +7524,71 @@
      }
     },
     {
-     "state": "superauto/ScopeGradeDesign",
-     "edge": "superauto/ScopeGradeDesign/edge[3]",
-     "stub": true,
+     "state": "superauto/scope-grade/scopeGradePrepare",
+     "edge": "superauto/scope-grade/scopeGradePrepare/edge[1]",
      "world": "needs-fault-stub",
      "step": {
       "op": "fail",
-      "state": "superauto/ScopeGradeDesign",
+      "state": "superauto/scope-grade/scopeGradePrepare",
       "class": "transient",
       "times": 1
+     }
+    },
+    {
+     "state": "superauto/ScopeGradeDesign",
+     "edge": "superauto/ScopeGradeDesign/edge[2]",
+     "step": {
+      "op": "child",
+      "state": "superauto/ScopeGradeDesign",
+      "output": {
+       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
+       "receipt": {
+        "candidateId": "",
+        "checkpoint": "",
+        "growth": {
+         "mixed": {
+          "added": 0,
+          "deleted": 0
+         },
+         "mock": {
+          "added": 0,
+          "deleted": 0
+         },
+         "product": {
+          "added": 0,
+          "deleted": 0
+         },
+         "test": {
+          "added": 0,
+          "deleted": 0
+         },
+         "unknown": {
+          "added": 0,
+          "deleted": 0
+         }
+        },
+        "head": "",
+        "results": null,
+        "route": "stop",
+        "traceability": {
+         "lines": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         },
+         "linesAvailable": false,
+         "tasks": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         }
+        }
+       }
+      }
      }
     },
     {
@@ -7031,7 +7794,7 @@
   {
    "target": "superauto/SweepRepairGateRepair",
    "recorded": false,
-   "stubs": 7,
+   "stubs": 5,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -7327,15 +8090,71 @@
      }
     },
     {
-     "state": "superauto/ScopeGradeDesign",
-     "edge": "superauto/ScopeGradeDesign/edge[3]",
-     "stub": true,
+     "state": "superauto/scope-grade/scopeGradePrepare",
+     "edge": "superauto/scope-grade/scopeGradePrepare/edge[1]",
      "world": "needs-fault-stub",
      "step": {
       "op": "fail",
-      "state": "superauto/ScopeGradeDesign",
+      "state": "superauto/scope-grade/scopeGradePrepare",
       "class": "transient",
       "times": 1
+     }
+    },
+    {
+     "state": "superauto/ScopeGradeDesign",
+     "edge": "superauto/ScopeGradeDesign/edge[2]",
+     "step": {
+      "op": "child",
+      "state": "superauto/ScopeGradeDesign",
+      "output": {
+       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
+       "receipt": {
+        "candidateId": "",
+        "checkpoint": "",
+        "growth": {
+         "mixed": {
+          "added": 0,
+          "deleted": 0
+         },
+         "mock": {
+          "added": 0,
+          "deleted": 0
+         },
+         "product": {
+          "added": 0,
+          "deleted": 0
+         },
+         "test": {
+          "added": 0,
+          "deleted": 0
+         },
+         "unknown": {
+          "added": 0,
+          "deleted": 0
+         }
+        },
+        "head": "",
+        "results": null,
+        "route": "stop",
+        "traceability": {
+         "lines": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         },
+         "linesAvailable": false,
+         "tasks": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         }
+        }
+       }
+      }
      }
     },
     {
@@ -7553,15 +8372,23 @@
      }
     },
     {
-     "state": "superauto/ScopeGradeSweep",
-     "edge": "superauto/ScopeGradeSweep/edge[3]",
-     "stub": true,
+     "state": "superauto/scope-grade/scopeGradePrepare",
+     "edge": "superauto/scope-grade/scopeGradePrepare/edge[1]",
      "world": "needs-fault-stub",
      "step": {
       "op": "fail",
-      "state": "superauto/ScopeGradeSweep",
+      "state": "superauto/scope-grade/scopeGradePrepare",
       "class": "transient",
       "times": 1
+     }
+    },
+    {
+     "state": "superauto/ScopeGradeSweep",
+     "edge": "superauto/ScopeGradeSweep/edge[2]",
+     "step": {
+      "op": "child",
+      "state": "superauto/ScopeGradeSweep",
+      "marker": "ScopeGradeStop"
      }
     },
     {
@@ -7593,7 +8420,7 @@
   {
    "target": "superauto/finish/LedgerDecisionGateRepair",
    "recorded": false,
-   "stubs": 6,
+   "stubs": 5,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -7889,15 +8716,71 @@
      }
     },
     {
-     "state": "superauto/ScopeGradeDesign",
-     "edge": "superauto/ScopeGradeDesign/edge[3]",
-     "stub": true,
+     "state": "superauto/scope-grade/scopeGradePrepare",
+     "edge": "superauto/scope-grade/scopeGradePrepare/edge[1]",
      "world": "needs-fault-stub",
      "step": {
       "op": "fail",
-      "state": "superauto/ScopeGradeDesign",
+      "state": "superauto/scope-grade/scopeGradePrepare",
       "class": "transient",
       "times": 1
+     }
+    },
+    {
+     "state": "superauto/ScopeGradeDesign",
+     "edge": "superauto/ScopeGradeDesign/edge[2]",
+     "step": {
+      "op": "child",
+      "state": "superauto/ScopeGradeDesign",
+      "output": {
+       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
+       "receipt": {
+        "candidateId": "",
+        "checkpoint": "",
+        "growth": {
+         "mixed": {
+          "added": 0,
+          "deleted": 0
+         },
+         "mock": {
+          "added": 0,
+          "deleted": 0
+         },
+         "product": {
+          "added": 0,
+          "deleted": 0
+         },
+         "test": {
+          "added": 0,
+          "deleted": 0
+         },
+         "unknown": {
+          "added": 0,
+          "deleted": 0
+         }
+        },
+        "head": "",
+        "results": null,
+        "route": "stop",
+        "traceability": {
+         "lines": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         },
+         "linesAvailable": false,
+         "tasks": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         }
+        }
+       }
+      }
      }
     },
     {
@@ -8269,7 +9152,7 @@
   {
    "target": "superauto/finish/LedgerOnwardGateRepair",
    "recorded": false,
-   "stubs": 5,
+   "stubs": 4,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -8565,15 +9448,71 @@
      }
     },
     {
-     "state": "superauto/ScopeGradeDesign",
-     "edge": "superauto/ScopeGradeDesign/edge[3]",
-     "stub": true,
+     "state": "superauto/scope-grade/scopeGradePrepare",
+     "edge": "superauto/scope-grade/scopeGradePrepare/edge[1]",
      "world": "needs-fault-stub",
      "step": {
       "op": "fail",
-      "state": "superauto/ScopeGradeDesign",
+      "state": "superauto/scope-grade/scopeGradePrepare",
       "class": "transient",
       "times": 1
+     }
+    },
+    {
+     "state": "superauto/ScopeGradeDesign",
+     "edge": "superauto/ScopeGradeDesign/edge[2]",
+     "step": {
+      "op": "child",
+      "state": "superauto/ScopeGradeDesign",
+      "output": {
+       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
+       "receipt": {
+        "candidateId": "",
+        "checkpoint": "",
+        "growth": {
+         "mixed": {
+          "added": 0,
+          "deleted": 0
+         },
+         "mock": {
+          "added": 0,
+          "deleted": 0
+         },
+         "product": {
+          "added": 0,
+          "deleted": 0
+         },
+         "test": {
+          "added": 0,
+          "deleted": 0
+         },
+         "unknown": {
+          "added": 0,
+          "deleted": 0
+         }
+        },
+        "head": "",
+        "results": null,
+        "route": "stop",
+        "traceability": {
+         "lines": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         },
+         "linesAvailable": false,
+         "tasks": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         }
+        }
+       }
+      }
      }
     },
     {
@@ -8939,7 +9878,7 @@
   {
    "target": "superauto/CodeConflictStepBack",
    "recorded": true,
-   "stubs": 2,
+   "stubs": 1,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -9235,15 +10174,71 @@
      }
     },
     {
-     "state": "superauto/ScopeGradeDesign",
-     "edge": "superauto/ScopeGradeDesign/edge[3]",
-     "stub": true,
+     "state": "superauto/scope-grade/scopeGradePrepare",
+     "edge": "superauto/scope-grade/scopeGradePrepare/edge[1]",
      "world": "needs-fault-stub",
      "step": {
       "op": "fail",
-      "state": "superauto/ScopeGradeDesign",
+      "state": "superauto/scope-grade/scopeGradePrepare",
       "class": "transient",
       "times": 1
+     }
+    },
+    {
+     "state": "superauto/ScopeGradeDesign",
+     "edge": "superauto/ScopeGradeDesign/edge[2]",
+     "step": {
+      "op": "child",
+      "state": "superauto/ScopeGradeDesign",
+      "output": {
+       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
+       "receipt": {
+        "candidateId": "",
+        "checkpoint": "",
+        "growth": {
+         "mixed": {
+          "added": 0,
+          "deleted": 0
+         },
+         "mock": {
+          "added": 0,
+          "deleted": 0
+         },
+         "product": {
+          "added": 0,
+          "deleted": 0
+         },
+         "test": {
+          "added": 0,
+          "deleted": 0
+         },
+         "unknown": {
+          "added": 0,
+          "deleted": 0
+         }
+        },
+        "head": "",
+        "results": null,
+        "route": "stop",
+        "traceability": {
+         "lines": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         },
+         "linesAvailable": false,
+         "tasks": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         }
+        }
+       }
+      }
      }
     },
     {
@@ -9506,7 +10501,7 @@
   {
    "target": "superauto/CodeFixCrossCheck",
    "recorded": true,
-   "stubs": 2,
+   "stubs": 1,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -9802,15 +10797,71 @@
      }
     },
     {
-     "state": "superauto/ScopeGradeDesign",
-     "edge": "superauto/ScopeGradeDesign/edge[3]",
-     "stub": true,
+     "state": "superauto/scope-grade/scopeGradePrepare",
+     "edge": "superauto/scope-grade/scopeGradePrepare/edge[1]",
      "world": "needs-fault-stub",
      "step": {
       "op": "fail",
-      "state": "superauto/ScopeGradeDesign",
+      "state": "superauto/scope-grade/scopeGradePrepare",
       "class": "transient",
       "times": 1
+     }
+    },
+    {
+     "state": "superauto/ScopeGradeDesign",
+     "edge": "superauto/ScopeGradeDesign/edge[2]",
+     "step": {
+      "op": "child",
+      "state": "superauto/ScopeGradeDesign",
+      "output": {
+       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
+       "receipt": {
+        "candidateId": "",
+        "checkpoint": "",
+        "growth": {
+         "mixed": {
+          "added": 0,
+          "deleted": 0
+         },
+         "mock": {
+          "added": 0,
+          "deleted": 0
+         },
+         "product": {
+          "added": 0,
+          "deleted": 0
+         },
+         "test": {
+          "added": 0,
+          "deleted": 0
+         },
+         "unknown": {
+          "added": 0,
+          "deleted": 0
+         }
+        },
+        "head": "",
+        "results": null,
+        "route": "stop",
+        "traceability": {
+         "lines": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         },
+         "linesAvailable": false,
+         "tasks": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         }
+        }
+       }
+      }
      }
     },
     {
@@ -10053,7 +11104,7 @@
   {
    "target": "superauto/CodeFixPropose",
    "recorded": true,
-   "stubs": 2,
+   "stubs": 1,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -10349,15 +11400,71 @@
      }
     },
     {
-     "state": "superauto/ScopeGradeDesign",
-     "edge": "superauto/ScopeGradeDesign/edge[3]",
-     "stub": true,
+     "state": "superauto/scope-grade/scopeGradePrepare",
+     "edge": "superauto/scope-grade/scopeGradePrepare/edge[1]",
      "world": "needs-fault-stub",
      "step": {
       "op": "fail",
-      "state": "superauto/ScopeGradeDesign",
+      "state": "superauto/scope-grade/scopeGradePrepare",
       "class": "transient",
       "times": 1
+     }
+    },
+    {
+     "state": "superauto/ScopeGradeDesign",
+     "edge": "superauto/ScopeGradeDesign/edge[2]",
+     "step": {
+      "op": "child",
+      "state": "superauto/ScopeGradeDesign",
+      "output": {
+       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
+       "receipt": {
+        "candidateId": "",
+        "checkpoint": "",
+        "growth": {
+         "mixed": {
+          "added": 0,
+          "deleted": 0
+         },
+         "mock": {
+          "added": 0,
+          "deleted": 0
+         },
+         "product": {
+          "added": 0,
+          "deleted": 0
+         },
+         "test": {
+          "added": 0,
+          "deleted": 0
+         },
+         "unknown": {
+          "added": 0,
+          "deleted": 0
+         }
+        },
+        "head": "",
+        "results": null,
+        "route": "stop",
+        "traceability": {
+         "lines": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         },
+         "linesAvailable": false,
+         "tasks": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         }
+        }
+       }
+      }
      }
     },
     {
@@ -10590,7 +11697,7 @@
   {
    "target": "superauto/CodeKeptBrief",
    "recorded": true,
-   "stubs": 2,
+   "stubs": 1,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -10886,15 +11993,71 @@
      }
     },
     {
-     "state": "superauto/ScopeGradeDesign",
-     "edge": "superauto/ScopeGradeDesign/edge[3]",
-     "stub": true,
+     "state": "superauto/scope-grade/scopeGradePrepare",
+     "edge": "superauto/scope-grade/scopeGradePrepare/edge[1]",
      "world": "needs-fault-stub",
      "step": {
       "op": "fail",
-      "state": "superauto/ScopeGradeDesign",
+      "state": "superauto/scope-grade/scopeGradePrepare",
       "class": "transient",
       "times": 1
+     }
+    },
+    {
+     "state": "superauto/ScopeGradeDesign",
+     "edge": "superauto/ScopeGradeDesign/edge[2]",
+     "step": {
+      "op": "child",
+      "state": "superauto/ScopeGradeDesign",
+      "output": {
+       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
+       "receipt": {
+        "candidateId": "",
+        "checkpoint": "",
+        "growth": {
+         "mixed": {
+          "added": 0,
+          "deleted": 0
+         },
+         "mock": {
+          "added": 0,
+          "deleted": 0
+         },
+         "product": {
+          "added": 0,
+          "deleted": 0
+         },
+         "test": {
+          "added": 0,
+          "deleted": 0
+         },
+         "unknown": {
+          "added": 0,
+          "deleted": 0
+         }
+        },
+        "head": "",
+        "results": null,
+        "route": "stop",
+        "traceability": {
+         "lines": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         },
+         "linesAvailable": false,
+         "tasks": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         }
+        }
+       }
+      }
      }
     },
     {
@@ -11091,7 +12254,7 @@
   {
    "target": "superauto/ScopeAgent",
    "recorded": true,
-   "stubs": 2,
+   "stubs": 1,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -11387,15 +12550,71 @@
      }
     },
     {
-     "state": "superauto/ScopeGradeDesign",
-     "edge": "superauto/ScopeGradeDesign/edge[3]",
-     "stub": true,
+     "state": "superauto/scope-grade/scopeGradePrepare",
+     "edge": "superauto/scope-grade/scopeGradePrepare/edge[1]",
      "world": "needs-fault-stub",
      "step": {
       "op": "fail",
-      "state": "superauto/ScopeGradeDesign",
+      "state": "superauto/scope-grade/scopeGradePrepare",
       "class": "transient",
       "times": 1
+     }
+    },
+    {
+     "state": "superauto/ScopeGradeDesign",
+     "edge": "superauto/ScopeGradeDesign/edge[2]",
+     "step": {
+      "op": "child",
+      "state": "superauto/ScopeGradeDesign",
+      "output": {
+       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
+       "receipt": {
+        "candidateId": "",
+        "checkpoint": "",
+        "growth": {
+         "mixed": {
+          "added": 0,
+          "deleted": 0
+         },
+         "mock": {
+          "added": 0,
+          "deleted": 0
+         },
+         "product": {
+          "added": 0,
+          "deleted": 0
+         },
+         "test": {
+          "added": 0,
+          "deleted": 0
+         },
+         "unknown": {
+          "added": 0,
+          "deleted": 0
+         }
+        },
+        "head": "",
+        "results": null,
+        "route": "stop",
+        "traceability": {
+         "lines": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         },
+         "linesAvailable": false,
+         "tasks": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         }
+        }
+       }
+      }
      }
     },
     {
@@ -11703,7 +12922,7 @@
   {
    "target": "superauto/StepBackAgent",
    "recorded": true,
-   "stubs": 2,
+   "stubs": 1,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -11999,15 +13218,71 @@
      }
     },
     {
-     "state": "superauto/ScopeGradeDesign",
-     "edge": "superauto/ScopeGradeDesign/edge[3]",
-     "stub": true,
+     "state": "superauto/scope-grade/scopeGradePrepare",
+     "edge": "superauto/scope-grade/scopeGradePrepare/edge[1]",
      "world": "needs-fault-stub",
      "step": {
       "op": "fail",
-      "state": "superauto/ScopeGradeDesign",
+      "state": "superauto/scope-grade/scopeGradePrepare",
       "class": "transient",
       "times": 1
+     }
+    },
+    {
+     "state": "superauto/ScopeGradeDesign",
+     "edge": "superauto/ScopeGradeDesign/edge[2]",
+     "step": {
+      "op": "child",
+      "state": "superauto/ScopeGradeDesign",
+      "output": {
+       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
+       "receipt": {
+        "candidateId": "",
+        "checkpoint": "",
+        "growth": {
+         "mixed": {
+          "added": 0,
+          "deleted": 0
+         },
+         "mock": {
+          "added": 0,
+          "deleted": 0
+         },
+         "product": {
+          "added": 0,
+          "deleted": 0
+         },
+         "test": {
+          "added": 0,
+          "deleted": 0
+         },
+         "unknown": {
+          "added": 0,
+          "deleted": 0
+         }
+        },
+        "head": "",
+        "results": null,
+        "route": "stop",
+        "traceability": {
+         "lines": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         },
+         "linesAvailable": false,
+         "tasks": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         }
+        }
+       }
+      }
      }
     },
     {
@@ -12319,7 +13594,7 @@
   {
    "target": "superauto/super-code/FinalRev",
    "recorded": true,
-   "stubs": 4,
+   "stubs": 3,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -12615,15 +13890,71 @@
      }
     },
     {
-     "state": "superauto/ScopeGradeDesign",
-     "edge": "superauto/ScopeGradeDesign/edge[3]",
-     "stub": true,
+     "state": "superauto/scope-grade/scopeGradePrepare",
+     "edge": "superauto/scope-grade/scopeGradePrepare/edge[1]",
      "world": "needs-fault-stub",
      "step": {
       "op": "fail",
-      "state": "superauto/ScopeGradeDesign",
+      "state": "superauto/scope-grade/scopeGradePrepare",
       "class": "transient",
       "times": 1
+     }
+    },
+    {
+     "state": "superauto/ScopeGradeDesign",
+     "edge": "superauto/ScopeGradeDesign/edge[2]",
+     "step": {
+      "op": "child",
+      "state": "superauto/ScopeGradeDesign",
+      "output": {
+       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
+       "receipt": {
+        "candidateId": "",
+        "checkpoint": "",
+        "growth": {
+         "mixed": {
+          "added": 0,
+          "deleted": 0
+         },
+         "mock": {
+          "added": 0,
+          "deleted": 0
+         },
+         "product": {
+          "added": 0,
+          "deleted": 0
+         },
+         "test": {
+          "added": 0,
+          "deleted": 0
+         },
+         "unknown": {
+          "added": 0,
+          "deleted": 0
+         }
+        },
+        "head": "",
+        "results": null,
+        "route": "stop",
+        "traceability": {
+         "lines": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         },
+         "linesAvailable": false,
+         "tasks": {
+          "direct": 0,
+          "indirect": 0,
+          "mixedUnknown": 0,
+          "total": 0,
+          "unsupported": 0
+         }
+        }
+       }
+      }
      }
     },
     {

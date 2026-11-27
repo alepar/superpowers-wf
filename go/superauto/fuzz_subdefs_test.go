@@ -340,6 +340,8 @@ func TestFuzzCodeTasks(t *testing.T) {
 			"super-code/redesign-cycle/LedgerFixerGateRepair":                                                     ordinaryLedger,
 			"super-code/redesign-cycle/LedgerOnwardGateRepair":                                                    ordinaryLedger,
 			"super-code/redesign-cycle/super-roast/RoastAssembler":                                                ordinaryRoast,
+			"super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther":                     "the code corpus runs the default options (scouts=same); other-family scouts are fuzzed by TestFuzzRoast",
+			"super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther":                    "the code corpus runs the default options (scouts=same); other-family scouts are fuzzed by TestFuzzRoast",
 			"super-code/redesign-cycle/super-roast/RoastDedupe":                                                   ordinaryRoast,
 			"super-code/redesign-cycle/super-roast/RoastHandAssemble":                                             ordinaryRoast,
 			"super-code/redesign-cycle/super-roast/RoastProvenanceJudge":                                          ordinaryRoast,
@@ -578,6 +580,9 @@ func TestFuzzRoast(t *testing.T) {
 		} else {
 			in.Cycle = &RoastCycle{Base: "basesha", Fixes: []string{"headsha"}}
 		}
+		if seed%3 == 2 {
+			in.Options.Scouts = ScoutsBoth // each lane also on the other family
+		}
 		r := newRoastRunIn(t, dirOf(seed), in, []string{lane}, readyOK, false)
 		l := NewLedger().Merge(in.Source, 1, []Finding{prior})
 		if err := os.WriteFile(filepath.Join("records", FindingsPath), []byte(l.Render()), 0o644); err != nil {
@@ -596,9 +601,10 @@ func TestFuzzRoast(t *testing.T) {
 			}
 		},
 		valid: map[string][]any{
-			"RoastTriage":   {RoastTriageResult{Lanes: []string{"security"}, Domains: []string{}}, RoastTriageResult{Lanes: []string{}, Domains: []string{"queueing"}}},
-			"RoastScoutRun": {RoastScoutResult{Findings: []RoastScoutFinding{sfA}}, RoastScoutResult{Findings: []RoastScoutFinding{sfB}}, RoastScoutResult{}},
-			"RoastDedupe":   {groupOf(group("Should-fix", 1, 0, 1)), groupOf(group("Should-fix", 1, 0), group("Nit", 2, 1)), groupOf(linked), RoastDedupeGroups{Groups: []RoastDedupeGroup{}}},
+			"RoastTriage":        {RoastTriageResult{Lanes: []string{"security"}, Domains: []string{}}, RoastTriageResult{Lanes: []string{}, Domains: []string{"queueing"}}},
+			"RoastScoutRun":      {RoastScoutResult{Findings: []RoastScoutFinding{sfA}}, RoastScoutResult{Findings: []RoastScoutFinding{sfB}}, RoastScoutResult{}},
+			"RoastScoutRunOther": {RoastScoutResult{Findings: []RoastScoutFinding{sfA}}, RoastScoutResult{Findings: []RoastScoutFinding{sfB}}, RoastScoutResult{}},
+			"RoastDedupe":        {groupOf(group("Should-fix", 1, 0, 1)), groupOf(group("Should-fix", 1, 0), group("Nit", 2, 1)), groupOf(linked), RoastDedupeGroups{Groups: []RoastDedupeGroup{}}},
 			"RoastSeatJudge": {RoastSeatVote{Verdict: "CONFIRM", Severity: "Should-fix", Evidence: "seat evidence"}, RoastSeatVote{Verdict: "REJECT", Severity: "FYI", Evidence: "seat evidence"},
 				RoastSeatVote{Verdict: "UNVERIFIED", Severity: "FYI", Evidence: "e"}},
 			"RoastIdentityJudge": {RoastIdentityVote{SameDefect: "yes"}, RoastIdentityVote{SameDefect: "no"}},

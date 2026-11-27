@@ -9,6 +9,7 @@
 package superauto
 
 import (
+	"encoding/json"
 	"fmt"
 	"path"
 	"slices"
@@ -32,6 +33,33 @@ type Options struct {
 	PlanOneShot       bool `json:"planOneShot"`   // super-design Mode B: one design pass, no plan review round
 	SkipPlanRoast     bool `json:"skipPlanRoast"` // write the skipped token instead of S2 roast-design
 	SkipCodeRoast     bool `json:"skipCodeRoast"` // skip S4 roast-code and the fix loop
+	// Scouts picks the model families a roast's scouts run on: unset or
+	// "same", the coordinator's own; "both", also the other family's (each
+	// lane once per family, its findings tagged with the family).
+	Scouts ScoutFamilies `json:"scouts,omitempty"`
+}
+
+// ScoutFamilies is the roast scouts option: "" or ScoutsSame, or ScoutsBoth.
+type ScoutFamilies string
+
+const (
+	ScoutsSame ScoutFamilies = "same"
+	ScoutsBoth ScoutFamilies = "both"
+)
+
+// UnmarshalJSON refuses a value outside the set, so a mistyped --options
+// file stops the run at its start instead of silently roasting one family.
+func (s *ScoutFamilies) UnmarshalJSON(b []byte) error {
+	var v string
+	if err := json.Unmarshal(b, &v); err != nil {
+		return fmt.Errorf("scouts: %w", err)
+	}
+	switch ScoutFamilies(v) {
+	case "", ScoutsSame, ScoutsBoth:
+		*s = ScoutFamilies(v)
+		return nil
+	}
+	return fmt.Errorf("scouts %q: want %q or %q", v, ScoutsSame, ScoutsBoth)
 }
 
 // scopeGraderInput binds [SCOPE_GRADER] for the prompts whose caller-scoped
