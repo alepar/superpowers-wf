@@ -3,6 +3,7 @@ package superauto
 import (
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"slices"
@@ -385,6 +386,10 @@ func topScopeDesignCorrection(d *wf.Def, prior *wf.Compute[ScopeApplyDesign, top
 	validate := wf.NewCompute[ScopeCheckDesign](d, func(c wf.Ctx) (designGraphPlan, error) {
 		decision := wf.ComputedOf(c, prior)
 		p := wf.OutputOf(c, propose)
+		if p.Unavailable != "" {
+			// The proposer's own hand-back takes the fallback (sw-vm74).
+			return designGraphPlan{}, errors.New(p.Unavailable)
+		}
 		if err := validateTopDesignCorrection(decision, p); err != nil {
 			return designGraphPlan{}, wf.RejectOf(propose, err.Error()) // sw-65vl
 		}

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"path"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
@@ -1535,7 +1536,9 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bo
 		if err != nil {
 			return frozenAmendCandidateOut{}, err
 		}
-		rootSpec, err := wf.ResolvePath(c, wf.PathTemplate(SpecPath))
+		// The frozen manifest names repo-relative paths (git diff-tree): the
+		// root spec is compared in that form (sw-vm74).
+		rootSpec, err := repoRelativePath(c, SpecPath)
 		if err != nil {
 			return frozenAmendCandidateOut{}, err
 		}
@@ -3073,4 +3076,22 @@ func completeWiring(gt gateTree, w beadWiring, ext []beadDep) beadWiring {
 		w.Repairs = append(w.Repairs, fmt.Sprintf("extension %s blocked by leaf %s left out: %s", d.WorkID, d.BlockerID, why))
 	}
 	return w
+}
+
+// repoRelativePath resolves template and returns it relative to the
+// workspace, the form Git names the path in.
+func repoRelativePath(c wf.Ctx, template string) (string, error) {
+	root, err := wf.ResolvePath(c, wf.PathTemplate("{workspace}"))
+	if err != nil {
+		return "", err
+	}
+	path, err := wf.ResolvePath(c, wf.PathTemplate(template))
+	if err != nil {
+		return "", err
+	}
+	rel, err := filepath.Rel(root, path)
+	if err != nil {
+		return "", err
+	}
+	return filepath.ToSlash(rel), nil
 }
