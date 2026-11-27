@@ -446,6 +446,7 @@ func TestScopedRoastShapeRequiresPinnedB3Definition(t *testing.T) {
 		"superauto/ScopeApplySweep",
 		"superauto/ScopeCheckDesign",
 		"superauto/ScopeCorrectDesign",
+		"superauto/ScopeCorrectionGate",
 		"superauto/ScopeGradeDesign",
 		"superauto/ScopeGradeFirstReview",
 		"superauto/ScopeGradeFix",

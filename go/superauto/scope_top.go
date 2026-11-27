@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
@@ -390,16 +391,19 @@ func topScopeDesignCorrection(d *wf.Def, prior *wf.Compute[ScopeApplyDesign, top
 		OnClass(wf.Unavailable, validate.To(stop, "scope correction evidence unavailable")))
 	// A scope redirect of the correction itself returns it to the proposer,
 	// which revises it within the partition (sw-cl86).
+	// The graph gate does not fail the correction's read-back: its findings
+	// on the applied correction go to ScopeCorrectionGate below (sw-7f5b).
 	writer := buildScopeGraphWriter[ScopeCorrectDesign](d, "pre-code-correction", root, scope, stop,
 		func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, baseline) },
 		func(c wf.Ctx) designGraphPlan { return wf.ComputedOf(c, validate) },
-		graphGate, require, propose)
+		nil, require, propose)
+	gate := scopeCorrectionGate(d, root)
 	unavailable := func(p designGraphPlan, _ wf.Ctx) designGraphPlan {
 		p.Unavailable = "" // the proposer's own hand-back, not a form fault
 		return p
 	}
 	propose.Spec(tieredPromptFile(stateOf(d, "ScopeCorrectDesign"), SkillPrompt("super-auto/scope-correction-prompt.md"), wf.Out(prior), wf.Bound("ROOT_EPIC_ID", root),
-		wf.As("SCOPE_REDIRECT", wf.Out(writer.Redirect))),
+		wf.As("SCOPE_REDIRECT", wf.Out(writer.Redirect)), wf.As("CORRECTION_GATE_FINDINGS", wf.Out(gate))),
 		wf.Attempts(1, propose.To(stop, "design correction unavailable")).OnClass(wf.Blocked, propose.To(stop, "design correction blocked")),
 		slices.Concat(scopeGraphFormCheck(true, unavailable, require,
 			designGraphPlan{Ops: scopeGraphExampleGood}, designGraphPlan{Ops: scopeGraphExampleBad}, scopeGraphExampleRefusal),
@@ -420,9 +424,59 @@ func topScopeDesignCorrection(d *wf.Def, prior *wf.Compute[ScopeApplyDesign, top
 		OnClass(wf.Unavailable, baseline.To(stop, "scope correction tracker unavailable")))
 	propose.ThenTo(validate, "check that correction preserves kept work")
 	validate.ThenTo(writer.Prepare, "prepare exact scoped graph correction")
-	writer.Done.ThenTo(regrade, "regrade the revised design before Code")
+	writer.Done.ThenTo(gate, "gate the tree the applied correction left")
 	wf.Measure(writer.Done, "A committed scope redirect consumes the shared two-redirect budget before regrading the design.")
+	// A sound tree is regraded. Graph findings on the applied correction go
+	// back to the corrector once, from a fresh baseline; findings that
+	// survive the round are recorded as gaps in the root's promotion ledger,
+	// which Code's fix rounds and the report read, and the design is
+	// regraded. Only a tree with no ready task left hands back (sw-7f5b).
+	repairs := d.Counter("scopeCorrectionGateRepairs")
+	ledger := newGateRoute(d, "root", promoLedgerPath, "scopeCorrectionGateEntries", stop)
+	sound := gate.To(regrade, "corrected tree sound: regrade the design")
+	repair := gate.To(baseline, "graph findings on the applied correction: one repair round").With(repairs.Inc())
+	open := gate.To(regrade, "graph findings survive the repair round: record them open and regrade")
+	unusable := gate.To(stop, "the corrected tree has no ready task: hand back").Ends(scopeGraphHandback)
+	gate.Route(func(o scopeCorrectionGateOut, c wf.Ctx) wf.Edge[ScopeCorrectionGate] {
+		switch {
+		case len(o.Lines) == 0:
+			return sound
+		case !o.Ready:
+			return unusable
+		case c.Count(repairs) < 1:
+			return repair
+		default:
+			return open.With(gateLedgerEffect(ledger.at(c), "ScopeCorrectionGate", fmt.Sprint(c.Count(ledger.Entries)+1), gateGap,
+				gateSpentOut{Lines: o.Lines, Cause: "the scope correction's repair round left these graph findings"}), ledger.Entries.Inc())
+		}
+	}, sound, repair, unusable, open.With(gateLedgerDeclared(ledger, "ScopeCorrectionGate", gateGap), ledger.Entries.Inc()))
+	gate.Retry(wf.Attempts(1, gate.To(stop, "corrected tree unreadable for the gate").Ends(endsEnvironment)).
+		OnClass(wf.Blocked, gate.To(stop, "graph findings could not be recorded: make the run's records dir writable, then resume").Ends(endsEnvironment)))
 	return baseline
+}
+
+// ScopeCorrectionGate gates the tree an applied design correction left.
+type ScopeCorrectionGate struct{}
+
+type scopeCorrectionGateOut struct {
+	Lines []string `json:"correctionGateLines"`
+	Ready bool     `json:"correctionGateReady"`
+}
+
+func scopeCorrectionGate(d *wf.Def, root string) *wf.Compute[ScopeCorrectionGate, scopeCorrectionGateOut] {
+	tree, ready := gateTreeObs(root), bd.Ready(root)
+	return wf.NewCompute[ScopeCorrectionGate](d, func(c wf.Ctx) (scopeCorrectionGateOut, error) {
+		t, err := readGateTree(c, tree)
+		if err != nil {
+			return scopeCorrectionGateOut{}, err
+		}
+		out := scopeCorrectionGateOut{Lines: gateLinesOf(graphGate(t)), Ready: true}
+		if len(out.Lines) != 0 {
+			issues, err := wf.Observed(c, ready)
+			out.Ready = err != nil || len(issues) > 0 // an unreadable ready list is not "none ready"
+		}
+		return out, nil
+	}).Observes(tree, ready)
 }
 
 // correctionExample replaces the one proposed operation of task t1.

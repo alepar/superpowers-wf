@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
@@ -55,7 +56,7 @@ func TestHeldRunsAdoptTheCurrentDefinition(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const to = "sha256:d1c9f0c5ef8b8e0b"
+	const to = "sha256:5da45a96f75e0a63"
 	for _, tc := range []struct {
 		name, fixture, from string
 		records             int
@@ -71,6 +72,10 @@ func TestHeldRunsAdoptTheCurrentDefinition(t *testing.T) {
 		// rewind9 on fork 930840ff, kept through 2847 (Design ->
 		// ScopeGradeDesign), its recovery point (sw-cl86 B).
 		{"r3-sol-reliability-retry1 rewind9 through 2847", "testdata/replay/held-r3-sol-rewind9-a41c045d.jsonl.gz", "sha256:a41c045d022de4bb", 2847, false},
+		// rewind10 on fork 3b07c826, kept through 3091 (ScopeGraphApply ->
+		// ScopeGraphReadBack after the correction's two writes), its
+		// recovery point (sw-7f5b).
+		{"r3-sol-reliability-retry1 rewind10 through 3091", "testdata/replay/held-r3-sol-rewind10-d1c9f0c5.jsonl.gz", "sha256:d1c9f0c5ef8b8e0b", 3091, true},
 		// r21-terra rewind5 on fork eea1b54e, kept through 5482 (FileFixBeads
 		// -> ScopeGradeFix), its recovery point (sw-cl86). Held in Code, its
 		// states all carry over: it adopts by shape.
@@ -118,7 +123,9 @@ func TestHeldRunsAdoptTheCurrentDefinition(t *testing.T) {
 			if err := json.Unmarshal(last.Data, &m); err != nil || last.Kind != wf.JournalMigrated {
 				t.Fatalf("last record %v %s: %v", last.Kind, last.Data, err)
 			}
-			if m.FromHash != tc.from || m.ToHash != to || m.Adopted != tc.byShape {
+			// A declared migration applies even to a run its shapes would carry.
+			declared := slices.ContainsFunc(superautoMigrations, func(mg wf.Migration) bool { return mg.FromHash == tc.from })
+			if m.FromHash != tc.from || m.ToHash != to || m.Adopted != (tc.byShape && !declared) {
 				t.Fatalf("migrated %s -> %s adopted=%v, want the declared %s -> %s", m.FromHash, m.ToHash, m.Adopted, tc.from, to)
 			}
 			// A second adoption finds the run already on the new definition.

@@ -345,6 +345,7 @@ var wantFailureRoutes = []string{
 	"superauto/ScopeApplySweep: replace only the scope-disapproved sweep work => ScopeReviseSweep | blocked -> ReportStatusSnapshot",
 	"superauto/ScopeApplySweep: scope decision holds the sweep repair for hand-back => ReportStatusSnapshot | blocked -> ReportStatusSnapshot",
 	"superauto/ScopeApplySweep: scope-approved cause-grouped sweep repairs filed => SweepRepairGated | blocked -> ReportStatusSnapshot",
+	"superauto/ScopeCorrectionGate: graph findings survive the repair round: record them open and regrade => ScopeGradeDesign | blocked -> StopDesign",
 	"superauto/ScopeFilter: dispositions computed => PunchProject | blocked -> LedgerCheck",
 	"superauto/ScopeGraphApply[FixGateRepair]: apply and re-read only the approved tracker delta => ScopeGraphReadBack[FixGateRepair] | blocked -> StopRestart",
 	"superauto/ScopeGraphApply[RegressionBlockedGateRepair]: apply and re-read only the approved tracker delta => ScopeGraphReadBack[RegressionBlockedGateRepair] | blocked -> StopRestart",

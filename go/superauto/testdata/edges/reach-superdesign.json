@@ -156,10 +156,10 @@
    ]
   },
   {
-   "edge": "superdesign/super-design/CoverageParkDecision/edge[1]",
-   "from": "superdesign/super-design/CoverageParkDecision",
+   "edge": "superdesign/super-design/CoverageStopDecision/edge[1]",
+   "from": "superdesign/super-design/CoverageStopDecision",
    "to": "CoverageDispositionBaseline",
-   "label": "park answer recorded",
+   "label": "stop answer recorded",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,

@@ -848,9 +848,15 @@ var superautoMigrations = []wf.Migration{
 	// Open, both additive (a record written before them decodes to a stop
 	// that is not out of scope, which is a form fault the unit re-asks, and
 	// to nothing open), and the grader prompt changes.
-	{FromHash: "sha256:9b6a6ce4b300c27c", ToHash: "sha256:d1c9f0c5ef8b8e0b"},
-	{FromHash: "sha256:a41c045d022de4bb", ToHash: "sha256:d1c9f0c5ef8b8e0b"},
-	{FromHash: "sha256:96c6517f31d10623", ToHash: "sha256:d1c9f0c5ef8b8e0b"},
+	// Retargeted for sw-7f5b, and declared from d1c9f0c5 (fork 3b07c826),
+	// which r3-sol rewind10 runs on: the design correction gains
+	// ScopeCorrectionGate after its read-back, which no longer refuses on
+	// graph-gate lines, and the corrector one input; no existing state's
+	// input or output changed.
+	{FromHash: "sha256:9b6a6ce4b300c27c", ToHash: "sha256:5da45a96f75e0a63"},
+	{FromHash: "sha256:a41c045d022de4bb", ToHash: "sha256:5da45a96f75e0a63"},
+	{FromHash: "sha256:96c6517f31d10623", ToHash: "sha256:5da45a96f75e0a63"},
+	{FromHash: "sha256:d1c9f0c5ef8b8e0b", ToHash: "sha256:5da45a96f75e0a63"},
 }
 
 type regressionScopeRevision topRepairRevision[[]regressionItem]

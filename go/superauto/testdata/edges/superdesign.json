@@ -44369,7 +44369,7 @@
     "op": "compute",
     "state": "superdesign/super-design/redesign-cycle/LedgerSpentKeep",
     "path": "Design#1/Amend#1",
-    "outputRef": "ep6m-a-tr-1/repo/.superpowers/state/superauto/runs/superauto-ffcb82a3d14a/journal.jsonl@1743 (59906 bytes, sha256:5a02ca19abde2130)"
+    "outputRef": "go/superauto/testdata/replay/held-r3-sol-rewind9-a41c045d.jsonl.gz@2722 (84560 bytes, sha256:21dd1a669e33c045)"
    },
    "defaultEdge": "superdesign/super-design/redesign-cycle/LedgerSpentKeep/edge[3]",
    "defaultSource": "recorded via superauto/super-design/redesign-cycle/LedgerSpentKeep",
@@ -51108,7 +51108,7 @@
     "op": "compute",
     "state": "superdesign/super-design/redesign-cycle/AmendVerificationItems",
     "path": "Design#1/Amend#1",
-    "outputRef": "ep6m-a-n-1/repo/.superpowers/state/superauto/runs/superauto-d4603d30dea3/journal.jsonl@1863 (136042 bytes, sha256:9346dcdf0f52aee1)"
+    "outputRef": "go/superauto/testdata/replay/held-r3-sol-rewind9-a41c045d.jsonl.gz@2686 (266925 bytes, sha256:5dae893e5f7d21d7)"
    },
    "defaultEdge": "superdesign/super-design/redesign-cycle/AmendVerificationItems/edge[0]",
    "defaultSource": "recorded via superauto/super-design/redesign-cycle/AmendVerificationItems",
@@ -51361,7 +51361,7 @@
     "op": "compute",
     "state": "superdesign/super-design/redesign-cycle/AmendVerificationSettled",
     "path": "Design#1/Amend#1",
-    "outputRef": "ep6m-a-n-1/repo/.superpowers/state/superauto/runs/superauto-d4603d30dea3/journal.jsonl@1884 (55590 bytes, sha256:bbd08f7a1ad23b0b)"
+    "outputRef": "go/superauto/testdata/replay/held-r3-sol-rewind9-a41c045d.jsonl.gz@2707 (81117 bytes, sha256:2c185804dc0a3e06)"
    },
    "defaultEdge": "superdesign/super-design/redesign-cycle/AmendVerificationSettled/edge[0]",
    "defaultSource": "recorded via superauto/super-design/redesign-cycle/AmendVerificationSettled",
