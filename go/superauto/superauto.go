@@ -813,7 +813,22 @@ func Definition() *wf.Def {
 	// The sub-definition constructors share names with state markers below;
 	// call them first.
 	redesign := buildRedesign(Roast(), true)
-	return buildDefinition(buildDesign(Roast(), true), buildCodeWithRedesign(true, redesign, true), Roast(), redesign, Finish(), true, true)
+	return buildDefinition(buildDesign(Roast(), true), buildCodeWithRedesign(true, redesign, true), Roast(), redesign, Finish(), true, true).
+		Migrations(superautoMigrations...)
+}
+
+// superautoMigrations carry runs started on an older released definition onto
+// this one when no state moved. Each entry says why the shapes that differ are
+// compatible; the engine applies a declared migration without its own shape
+// comparison, so the reasoning here is the whole check.
+var superautoMigrations = []wf.Migration{
+	// Fork a3f49e36 (engine v0.4.4) to 134cb027 (sw-hlkn). The changes are
+	// additive struct fields only: scope grading's child output gained
+	// Ungraded (sw-ubmj), and the roast scouts' input gained Other and their
+	// output Family and Unavailable (sw-pp7j). A record written before them
+	// decodes to the zero values (nothing ungraded, no other family, Family
+	// "", available), which is the scouts=same behaviour those runs had.
+	{FromHash: "sha256:9b6a6ce4b300c27c", ToHash: "sha256:68b838773f3376b2"},
 }
 
 type regressionScopeRevision topRepairRevision[[]regressionItem]

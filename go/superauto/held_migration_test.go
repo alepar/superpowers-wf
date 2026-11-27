@@ -1,0 +1,117 @@
+package superauto
+
+import (
+	"bufio"
+	"compress/gzip"
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+)
+
+// readJournalFixture reads a gzipped journal.jsonl fixture.
+func readJournalFixture(t *testing.T, path string) []wf.JournalRecord {
+	t.Helper()
+	f, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	gz, err := gzip.NewReader(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var recs []wf.JournalRecord
+	sc := bufio.NewScanner(gz)
+	sc.Buffer(make([]byte, 1<<20), 1<<26)
+	for sc.Scan() {
+		var r wf.JournalRecord
+		if err := json.Unmarshal(sc.Bytes(), &r); err != nil {
+			t.Fatal(err)
+		}
+		recs = append(recs, r)
+	}
+	if err := sc.Err(); err != nil {
+		t.Fatal(err)
+	}
+	return recs
+}
+
+// Two held eval runs recorded on fork a3f49e36 (definition
+// sha256:9b6a6ce4b300c27c), each a rewind fork of an earlier run: r21-terra
+// rewind4 (forked from snapshot 2026, in Design) and
+// r3-sol-reliability-retry1 rewind6 (forked from snapshot 1620, in
+// Design/Amend/AmendScopeCandidate). Their journals are copied verbatim
+// (sha256 d8f94a7b6c9c1c24..., 735c2bf397959d81...). Without a declared
+// migration the current definition refuses them on the scope-grade and roast
+// scout seams; with superautoMigrations both carry over by the declared
+// migration, not an adoption, as resume --adopt does it (sw-hlkn).
+func TestHeldRunsMigrateFrom9b6a6ce4(t *testing.T) {
+	t.Parallel()
+	skills, err := filepath.Abs("../../skills")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const from, to = "sha256:9b6a6ce4b300c27c", "sha256:68b838773f3376b2"
+	for _, tc := range []struct {
+		name, fixture string
+		records       int
+	}{
+		{"r21-terra rewind4 from 2026", "testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz", 2027},
+		{"r3-sol-reliability-retry1 rewind6 from 1620", "testdata/replay/held-r3-sol-9b6a6ce4.jsonl.gz", 1621},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			recs := readJournalFixture(t, tc.fixture)
+			if len(recs) != tc.records || recs[len(recs)-1].DefHash != from {
+				t.Fatalf("fixture: %d records on %s, want %d on %s", len(recs), recs[len(recs)-1].DefHash, tc.records, from)
+			}
+			run := recs[0].Run
+			opts := func(d *wf.Def) wf.EngineOptions {
+				return wf.EngineOptions{Workspace: absoluteTestPath(t, "."), Assets: skills, Defs: []*wf.Def{d}, Adopt: true,
+					RunDir: func(wf.RunID) string { return t.TempDir() }}
+			}
+
+			// The control: the same definition with no migration declared.
+			redesign := buildRedesign(Roast(), true)
+			bare := buildDefinition(buildDesign(Roast(), true), buildCodeWithRedesign(true, redesign, true), Roast(), redesign, Finish(), true, true)
+			if _, _, err := wf.NewEngine(journalReplay(t, recs), wf.NewAdapters(), opts(bare)).(*wf.Engine).AdoptOnly(run); !errors.Is(err, wf.ErrDefChanged) {
+				t.Fatalf("without the migration the held run must stay refused: %v", err)
+			}
+
+			j := journalReplay(t, recs)
+			e := wf.NewEngine(j, wf.NewAdapters(), opts(Definition()))
+			adopted, _, err := e.(*wf.Engine).AdoptOnly(run)
+			if err != nil || !adopted {
+				t.Fatalf("adopt: adopted=%v, %v", adopted, err)
+			}
+			unlock, err := j.Lock(run)
+			if err != nil {
+				t.Fatal(err)
+			}
+			after, err := j.Records(run)
+			unlock()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(after) != len(recs)+1 {
+				t.Fatalf("adoption appended %d records, want one migrated record", len(after)-len(recs))
+			}
+			last := after[len(recs)]
+			var m wf.MigratedData
+			if err := json.Unmarshal(last.Data, &m); err != nil || last.Kind != wf.JournalMigrated {
+				t.Fatalf("last record %v %s: %v", last.Kind, last.Data, err)
+			}
+			if m.FromHash != from || m.ToHash != to || m.Adopted {
+				t.Fatalf("migrated %s -> %s adopted=%v, want the declared %s -> %s", m.FromHash, m.ToHash, m.Adopted, from, to)
+			}
+			// A second adoption finds the run already on the new definition.
+			if again, _, err := wf.NewEngine(j, wf.NewAdapters(), opts(Definition())).(*wf.Engine).AdoptOnly(run); err != nil || again {
+				t.Fatalf("adopt after migration: adopted=%v, %v", again, err)
+			}
+		})
+	}
+}
