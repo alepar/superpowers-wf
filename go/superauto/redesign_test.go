@@ -1903,16 +1903,19 @@ func TestRedesignScopeReceiptControlsPublicationAndClaim(t *testing.T) {
 		wantClaims            bool
 		wantRestores          int
 		priorFiled            bool
+		outcome               RedesignOutcome
 	}{
 		{name: "exact recorded approval", route: "proceed", terminal: "RedesignApplied", wantClaims: true},
 		// A route-back attempt files no new work, and the tasks an earlier
 		// attempt of the cycle filed stay accounted for (r3-sol rewind8 seq
 		// 2671: they failed the filing check and the design stopped).
 		{name: "earlier attempt's filed tasks are kept", route: "proceed", terminal: "RedesignApplied", wantClaims: true, priorFiled: true},
-		{name: "publication changed after approval", route: "proceed", terminal: "RedesignUnfiled", stale: true},
-		{name: "cached approval cannot release a different launch baseline", route: "proceed", terminal: "RedesignUnfiled", wrongBaseline: true, wantRestores: 1},
-		{name: "stop restores the checked draft", route: "stop", terminal: "RedesignUnfiled", wantRestores: 1},
-		{name: "identical redirected draft stops", route: "redirect", terminal: "RedesignUnfiled", wantRestores: 2},
+		// A publication that cannot be verified after an approved grade is not
+		// a scope hold: the cycle is an ordinary unfiled one (sw-cl86).
+		{name: "publication changed after approval", route: "proceed", terminal: "RedesignUnfiled", stale: true, outcome: Unfiled},
+		{name: "cached approval cannot release a different launch baseline", route: "proceed", terminal: "RedesignUnfiled", wrongBaseline: true, wantRestores: 1, outcome: ScopeUnfiled},
+		{name: "stop restores the checked draft", route: "stop", terminal: "RedesignUnfiled", wantRestores: 1, outcome: ScopeUnfiled},
+		{name: "identical redirected draft stops", route: "redirect", terminal: "RedesignUnfiled", wantRestores: 2, outcome: ScopeUnfiled},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			const original = "Update the parsing contract."
@@ -2018,6 +2021,20 @@ func TestRedesignScopeReceiptControlsPublicationAndClaim(t *testing.T) {
 			tr := redesignSimAt(t, w, planOut(t, BeadPlan{}), Options{}, skillsRootFor(t), original).Run(steps...)
 			if tr.Terminal() != tc.terminal || slices.Contains(tr.Route(), "redesign-cycle/AmendClaims") != tc.wantClaims {
 				t.Fatalf("terminal and claim route = %s, %v", tr.Terminal(), tr.Route())
+			}
+			if tc.outcome != "" {
+				for _, rec := range tr.Journal() {
+					var data wf.ChildSettledData
+					if rec.Kind != wf.JournalChildSettled || json.Unmarshal(rec.Data, &data) != nil || data.State != "redesignRun" {
+						continue
+					}
+					var result struct {
+						Outcome RedesignOutcome `json:"outcome"`
+					}
+					if err := json.Unmarshal(data.Result, &result); err != nil || result.Outcome != tc.outcome {
+						t.Fatalf("redesign outcome = %q (%v), want %q", result.Outcome, err, tc.outcome)
+					}
+				}
 			}
 			if restores != tc.wantRestores || (publishes == 1) != (tc.route == "proceed" && !tc.wrongBaseline) {
 				t.Fatalf("restores=%d, publications=%d", restores, publishes)

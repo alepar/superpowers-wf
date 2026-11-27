@@ -437,6 +437,8 @@ func TestScopedRoastShapeRequiresPinnedB3Definition(t *testing.T) {
 		"super-design/ScopeGraphPrepare[GraphPassApply]",
 		"super-design/ScopeGraphReadBack[GraphPassApply]",
 		"super-design/ScopeGraphRedirected[GraphPassApply]",
+		"super-design/ScopeGraphHeld[GraphPassApply]",
+		"superauto/ScopeFixHold",
 		"super-design/AmendUnfiledState",
 		"superauto/ScopeAmendmentHandback",
 		"superauto/ScopeApplyDesign",
@@ -473,7 +475,7 @@ func TestScopedRoastShapeRequiresPinnedB3Definition(t *testing.T) {
 		"superauto":       {"FixGateRepair", "RegressionBlockedGateRepair", "RegressionGateRepair", "ScopeCorrectDesign", "SweepRepairGateRepair"},
 	} {
 		for _, repair := range repairs {
-			for _, phase := range []string{"ScopeGraphApply", "ScopeGraphGrade", "ScopeGraphPrepare", "ScopeGraphReadBack", "ScopeGraphRedirected"} {
+			for _, phase := range []string{"ScopeGraphApply", "ScopeGraphGrade", "ScopeGraphHeld", "ScopeGraphPrepare", "ScopeGraphReadBack", "ScopeGraphRedirected"} {
 				wantAdded = append(wantAdded, def+"/"+phase+"["+repair+"]")
 			}
 		}

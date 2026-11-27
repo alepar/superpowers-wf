@@ -22,8 +22,14 @@ import (
 // each exit to the next state.
 func TestScopeOutcomeMatrixGate(t *testing.T) {
 	t.Parallel()
+	keepRows := func(r ScopeGradeResult) ScopeGradeResult {
+		for i := range r.Rows {
+			r.Rows[i].Action, r.Rows[i].Replacement = "keep", nil
+		}
+		return r
+	}
 	proceed := func(p ScopeGradePacket) ScopeGradeResult {
-		r := scopeContractResult(p)
+		r := keepRows(scopeContractResult(p))
 		r.Route, r.Partition = "proceed", nil
 		return r
 	}
@@ -38,7 +44,7 @@ func TestScopeOutcomeMatrixGate(t *testing.T) {
 		return r
 	}
 	keepOnly := func(p ScopeGradePacket) ScopeGradeResult {
-		r := scopeContractResult(p)
+		r := keepRows(scopeContractResult(p))
 		r.Partition = &ScopeGradePartition{Kept: []string{"story", "f", "stall"}}
 		return r
 	}
@@ -528,5 +534,49 @@ func TestScopeOutcomeMatrixGateLargeReview(t *testing.T) {
 		wftest.WithTB(t), wftest.WithAssets("../../skills")).Run(steps...)
 	if exit := settledExit(t, trace, "Probe"); trace.Terminal() != "Finished" || exit != "ScopeGradeProceed" || got.Receipt.CandidateID != packets[0].CandidateID {
 		t.Fatalf("large review: exit %q, receipt %+v", exit, got.Receipt.Route)
+	}
+}
+
+// Report rows (sw-cl86 items 14, 15): a row that narrows its mechanism under
+// a proceed is kept and shown, and work an applied redirect deferred reaches
+// the report with its re-entry.
+func TestScopeOutcomeMatrixReportRows(t *testing.T) {
+	t.Parallel()
+	in := scopeContractInput()
+	packets, err := packScopeGrade(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result := scopeContractResult(packets[0])
+	result.Route, result.Partition = "proceed", nil
+	receipt, err := scopeGradeReceipt(in, packets, []ScopeGradeResult{result})
+	if err != nil || receipt.Route != "proceed" {
+		t.Fatalf("receipt %+v, %v", receipt, err)
+	}
+	if !slices.ContainsFunc(receipt.Open, func(u ScopeGradeUngraded) bool {
+		return u.ID == "b" && strings.Contains(u.Reason, "Remove the adapter.")
+	}) {
+		t.Fatalf("the narrowing row was not shown: %+v", receipt.Open)
+	}
+	deferred := scopeGateOutput{Receipt: ScopeGradeReceipt{Checkpoint: "design-local-fix", Route: "redirect", Partition: &ScopeGradePartition{
+		Deferred: []string{"f2"}, Deferrals: []ScopeGradeDeferral{{ID: "f2", Prerequisite: "f1", Reason: "needs f1", Reentry: "after f1 lands"}}}}}
+	lines, err := scopeOpenLines(string(mustJSON(t, deferred)) + "\n")
+	if err != nil || len(lines) != 1 || !strings.Contains(lines[0], "f2") || !strings.Contains(lines[0], "after f1 lands") {
+		t.Fatalf("deferred report lines %v, %v", lines, err)
+	}
+}
+
+// A graph writer stopped after its approved writes began names the tasks
+// they created and the operations they attempted (sw-cl86 item 10).
+func TestScopeGraphHeldNoteNamesTheWrites(t *testing.T) {
+	t.Parallel()
+	plan := designGraphPlan{Ops: []designGraphOp{
+		{Kind: "create-task", ID: "e1.new", Parent: "e1"},
+		{Kind: "add-dependency", ID: "e1.2", Endpoint: "e1.1", Artifact: "api"},
+	}}
+	tree := gateTree{Root: "e1", Beads: []gateBead{{ID: "e1"}, {ID: "e1.new"}}}
+	note := scopeGraphHeldNote(plan, tree, nil)
+	if !strings.Contains(note, "Created: e1.new.") || !strings.Contains(note, graphOperationID(plan.Ops[1])) {
+		t.Fatalf("note %q", note)
 	}
 }

@@ -853,10 +853,15 @@ var superautoMigrations = []wf.Migration{
 	// ScopeCorrectionGate after its read-back, which no longer refuses on
 	// graph-gate lines, and the corrector one input; no existing state's
 	// input or output changed.
-	{FromHash: "sha256:9b6a6ce4b300c27c", ToHash: "sha256:5da45a96f75e0a63"},
-	{FromHash: "sha256:a41c045d022de4bb", ToHash: "sha256:5da45a96f75e0a63"},
-	{FromHash: "sha256:96c6517f31d10623", ToHash: "sha256:5da45a96f75e0a63"},
-	{FromHash: "sha256:d1c9f0c5ef8b8e0b", ToHash: "sha256:5da45a96f75e0a63"},
+	{FromHash: "sha256:9b6a6ce4b300c27c", ToHash: "sha256:4148ad2e17dcf821"},
+	{FromHash: "sha256:a41c045d022de4bb", ToHash: "sha256:4148ad2e17dcf821"},
+	{FromHash: "sha256:96c6517f31d10623", ToHash: "sha256:4148ad2e17dcf821"},
+	{FromHash: "sha256:d1c9f0c5ef8b8e0b", ToHash: "sha256:4148ad2e17dcf821"},
+	// Retargeted for sw-cl86 (C), and declared from 5da45a96 (fork 04014607):
+	// writer holds gain ScopeGraphHeld and ScopeFixHold, the redesign result
+	// Filed and Reopened, a unit result nothing new; additive fields and new
+	// states only, and a cached stop receipt is no longer replayed.
+	{FromHash: "sha256:5da45a96f75e0a63", ToHash: "sha256:4148ad2e17dcf821"},
 }
 
 type regressionScopeRevision topRepairRevision[[]regressionItem]
@@ -2167,7 +2172,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}
 		elsewhere, _ := wf.Observed(c, verifyElsewhere("{epicId}"))
 		in.NotVerified = notVerifiedLines(elsewhere)
-		if scopeEnabled && c.Count(scopeStopped) == 0 && c.Count(scopeRepairPending) > 0 {
+		if scopeEnabled && c.Count(scopeRepairPending) > 0 {
 			// The replacement the run filed and went on with: verified, or
 			// open with its reason (sw-cl86).
 			if batch := scopeRepairRecorded(c, scopeReplacementRecord); len(batch.Replacements) > 0 {
@@ -3028,7 +3033,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}, roastHead, scopeSpec, tree, members)
 		fresh := apply.To(code, "scope-approved design ready").With(freshCodeEffects...)
 		resumed := apply.To(code, "scope-approved successor at code").With(preCodeEffects...)
-		hold := apply.To(stopDesign, "scope decision holds the design hand-back").Ends(endsBlocked)
+		hold := apply.To(stopDesign, "scope decision holds the design hand-back").Ends(endsScopeHold)
 		correction := topScopeDesignCorrection(d, apply, scopeGraph, epicOf, gate, stopDesign, graphObligation)
 		correct := apply.To(correction, "return the design to a bounded graph correction")
 		apply.Route(func(o topScopeDecision, c wf.Ctx) wf.Edge[ScopeApplyDesign] {
@@ -3635,16 +3640,22 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	unfiled := redesignCode.To(codeExit.Check, "specs committed, beads not filed: the loop exits, redesign recorded").Optional().
 		With(topSetField("roastCodeExit", "redesign-unfiled"))
 	if scopeEnabled {
-		amendmentResult := wf.NewCompute[ScopeAmendmentHandback](d, func(c wf.Ctx) (bool, error) {
-			return wf.ChildResult(c, redesignCode).Outcome == ScopeUnfiled, nil
+		amendmentResult := wf.NewCompute[ScopeAmendmentHandback](d, func(c wf.Ctx) (scopeAmendmentHold, error) {
+			r := wf.ChildResult(c, redesignCode)
+			note := "Scope grading held the checked amendment. See the amendment and scope receipts for the reviewed head and open work."
+			if len(r.Filed) > 0 {
+				note += " It had filed " + strings.Join(r.Filed, ", ") + " and reopened epic " + r.Reopened + "; their wiring was not written."
+			}
+			return scopeAmendmentHold{Held: r.Outcome == ScopeUnfiled, Note: note}, nil
 		})
 		hold := amendmentResult.To(statusSnapshot, "scope stopped the amendment: hand back with original findings open").
-			With(scopeStopped.Inc(), setPhase(string(PhaseReport)),
-				topSetField("scopeGrade", "Scope grading held the checked amendment. See the amendment and scope receipts for the reviewed head and open work."))
+			With(scopeStopped.Inc(), setPhase(string(PhaseReport)))
 		ordinary := amendmentResult.To(codeExit.Check, "ordinary unfiled amendment: existing ledger exit").
 			Optional().With(topSetField("roastCodeExit", "redesign-unfiled"))
-		amendmentResult.RouteCases(wf.Cases(func(stopped bool) bool { return stopped }, landed,
-			wf.On(true, hold), wf.On(false, ordinary)))
+		amendmentResult.RouteCases(wf.Cases(func(o scopeAmendmentHold) bool { return o.Held }, landed,
+			wf.OnRoute(true, func(c wf.Ctx) wf.Edge[ScopeAmendmentHandback] {
+				return hold.With(topSetField("scopeGrade", wf.ComputedOf(c, amendmentResult).Note))
+			}, hold.With(topSetField("scopeGrade", "{scopeGrade}"))), wf.On(false, ordinary)))
 		amendmentResult.Retry(wf.Attempts(1, amendmentResult.To(stopStalled, "amendment scope hold could not be checked")).
 			OnClass(wf.Blocked, amendmentResult.To(stopStalled, "amendment scope hold could not be recorded")))
 		wf.NewArtifact[RunMD](amendmentResult, "run.md", inRecords(RunMDPath))
@@ -4007,14 +4018,19 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		OnClass(wf.Blocked, render.To(stalled.Cmd, "report not written: stalled")))
 	rendered := render.To(reportPair, "report rendered: write report.md")
 	conflictReported := render.To(stalled.Cmd, "unresolved requirement or scope decision: hand back with acceptance open").Ends(endsBlocked)
+	scopeReported := render.To(stalled.Cmd, "scope grading handed the work back: report with acceptance open").Ends(endsScopeHold)
 	render.RouteCases(wf.CasesOpen(func(topReportOut) bool { return true },
 		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[ReportRender] {
 			out, _ := renderValue(c)
-			if unresolvedCodeConflict(c) != "" || (scopeEnabled && c.Count(scopeStopped) > 0) {
+			if unresolvedCodeConflict(c) != "" {
 				return conflictReported.With(writeReport(out.Report), writeHandback(out.Handback))
 			}
+			if scopeEnabled && c.Count(scopeStopped) > 0 {
+				return scopeReported.With(writeReport(out.Report), writeHandback(out.Handback))
+			}
 			return rendered.With(writeReport(out.Report), writeHandback(out.Handback))
-		}, rendered.With(writeReport(""), writeHandback("")), conflictReported.With(writeReport(""), writeHandback("")))).Otherwise(rendered))
+		}, rendered.With(writeReport(""), writeHandback("")), conflictReported.With(writeReport(""), writeHandback("")),
+			scopeReported.With(writeReport(""), writeHandback("")))).Otherwise(rendered))
 
 	// The status line is computed, never composed (invariant 18). The edge into
 	// Finish writes no phase: the Finish child's first state is gate I2, which

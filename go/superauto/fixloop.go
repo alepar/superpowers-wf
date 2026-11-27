@@ -389,9 +389,34 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 			OnClass(wf.Blocked, fixWire.To(in.Restart, "fix bead wiring failed: restart").Ends(endsTrackerUnrepaired)))
 	} else {
 		fixWire.Observes(in.Scope.Head)
-		hold := fixWire.To(in.Scope.Stop, "scope fix read-back rejected release").
-			With(in.Scope.Stopped.Inc(), setPhase(string(PhaseReport)),
-				topSetField("scopeGrade", "Scope-approved fix filing could not be verified against its current head and tracker endpoints."))
+		// The hold names what the approved filing already wrote: the fix
+		// beads this round filed and the reopened epic (sw-cl86).
+		type ScopeFixHold struct{}
+		holdNote := wf.NewCompute[ScopeFixHold](d, func(c wf.Ctx) (scopeHeldNote, error) {
+			note := "Scope-approved fix filing could not be verified against its current head and tracker endpoints."
+			beads, err := wf.Observed(c, in.EpicBeads)
+			if err != nil {
+				return scopeHeldNote{Note: note + " Filed fix beads could not be read; the epic " + in.Epic(c) + " was reopened for them."}, nil
+			}
+			var filed []string
+			for _, it := range effective(c).Items {
+				if id := beadIDByExactTitle(beads, title(c, roundOf(c), it)); id != "" {
+					filed = append(filed, id)
+				}
+			}
+			if len(filed) == 0 {
+				return scopeHeldNote{Note: note + " No fix bead of this round was filed."}, nil
+			}
+			return scopeHeldNote{Note: note + " Filed and left unwired: " + strings.Join(filed, ", ") + "; epic " + in.Epic(c) + " reopened."}, nil
+		}).Observes(in.EpicBeads)
+		held := holdNote.To(in.Scope.Stop, "scope fix filing held: name what was filed")
+		holdNote.Route(func(o scopeHeldNote, _ wf.Ctx) wf.Edge[ScopeFixHold] {
+			return held.With(in.Scope.Stopped.Inc(), setPhase(string(PhaseReport)), topSetField("scopeGrade", o.Note))
+		}, held.With(in.Scope.Stopped.Inc(), setPhase(string(PhaseReport)), topSetField("scopeGrade", "{scopeGrade}")))
+		unnoted := holdNote.To(in.Scope.Stop, "scope fix filing held: the note could not be written").With(in.Scope.Stopped.Inc())
+		holdNote.Retry(wf.Attempts(1, unnoted).OnClass(wf.Unavailable, unnoted).
+			OnClass(wf.Blocked, holdNote.To(in.Scope.Stop, "scope fix filing held: the note write was blocked").With(in.Scope.Stopped.Inc())))
+		hold := fixWire.To(holdNote, "scope fix read-back rejected release")
 		fixWire.Retry(wf.Attempts(1, hold).OnClass(wf.Unavailable, hold).OnClass(wf.Blocked, hold))
 	}
 

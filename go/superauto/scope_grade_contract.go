@@ -941,6 +941,18 @@ func scopeGradeReceipt(input ScopeGradeInput, packets []ScopeGradePacket, result
 	}
 	if partition != nil {
 		receipt.Route, receipt.Partition = "redirect", partition
+		return receipt, nil
+	}
+	// A row that narrows or removes its mechanism under a proceed is kept
+	// as proposed and shown: the partition decides, the row is advice
+	// (sw-cl86).
+	for _, result := range receipt.Results {
+		for _, row := range result.Rows {
+			if (row.Action == "narrow" || row.Action == "remove") && row.Replacement != nil {
+				receipt.Open = append(receipt.Open, ScopeGradeUngraded{ID: row.MechanismID, Reason: "kept as proposed; the grader suggested to " +
+					row.Action + " it: " + row.Replacement.Operation + " (keeps: " + row.Replacement.RetainedBehavior + "; check: " + row.Replacement.DirectCheck + ")"})
+			}
+		}
 	}
 	return receipt, nil
 }

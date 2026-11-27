@@ -151,11 +151,13 @@ func observeScopeReplacement() wf.Observation[shell.Result] {
 	return shell.Observe(shell.Run("bash", "-c", receiptReadScript, "scope-replacement-record", inRecords(scopeReplacementPath)).In("{workdir}"))
 }
 
+// persistScopeReplacement records the batch in the run records. It leaves
+// run.md's scopeGrade note alone, so a hold's note is never overwritten; the
+// report reads the batch from the record (sw-cl86).
 func persistScopeReplacement(batch scopeReplacementBatch) []wf.Effect {
 	raw, _ := json.Marshal(batch)
 	return []wf.Effect{
 		coverageFileEffect(wf.KeyWith("scope-repair", wf.Template("{run}"), topScopeDigest(batch)), inRecords(scopeReplacementPath), string(raw)),
-		topSetField("scopeGrade", batch.handback()),
 	}
 }
 

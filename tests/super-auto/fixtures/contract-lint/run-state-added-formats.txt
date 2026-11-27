@@ -6,6 +6,7 @@
 - root-acceptance · <JSON requirements/evidence/recovery/checkEvidence/runFailures/decisions>
 productDone: <sha> — <each quoted element of the user's request: its landed change and passing check>
 scopeGrade: <checkpoint, reviewed head, decision and remaining work IDs>
+amendUnfiled: <the tasks an unfinished amendment cycle filed and the epic it reopened>
 agentChecks:
 predecessor: <run id>
 models: <tier>=<model> …

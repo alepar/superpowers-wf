@@ -1,6 +1,6 @@
 {
  "definition": "superauto",
- "hash": "sha256:5da45a96f75e0a63",
+ "hash": "sha256:4148ad2e17dcf821",
  "agents": {
   "total": 165,
   "noStub": 48,
@@ -1580,10 +1580,10 @@
    ]
   },
   {
-   "edge": "superauto/super-design/CoverageApplyDecision/edge[1]",
-   "from": "superauto/super-design/CoverageApplyDecision",
-   "to": "CoverageDispositionBaseline",
-   "label": "apply answer recorded",
+   "edge": "superauto/super-design/CoverageDispositionBaseline/edge[0]",
+   "from": "superauto/super-design/CoverageDispositionBaseline",
+   "to": "CoverageDisposition",
+   "label": "disposition write baseline read",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
@@ -1592,10 +1592,10 @@
    ]
   },
   {
-   "edge": "superauto/super-design/CoverageDispositionBaseline/edge[0]",
-   "from": "superauto/super-design/CoverageDispositionBaseline",
-   "to": "CoverageDisposition",
-   "label": "disposition write baseline read",
+   "edge": "superauto/super-design/CoverageStopDecision/edge[1]",
+   "from": "superauto/super-design/CoverageStopDecision",
+   "to": "CoverageDispositionBaseline",
+   "label": "stop answer recorded",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
@@ -11803,7 +11803,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/ScopeApplyDesign",
-      "outputRef": "r3-sol-reliability-retry1/rewind10/state/runs/superauto-ffcb82a3d14a/journal.jsonl@3005 (69528 bytes, sha256:94d6d8a154bb0619)"
+      "outputRef": "go/superauto/testdata/replay/held-r3-sol-rewind10-d1c9f0c5.jsonl.gz@3005 (69528 bytes, sha256:94d6d8a154bb0619)"
      }
     },
     {
@@ -11813,7 +11813,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/ScopeRetainDesign",
-      "outputRef": "r3-sol-reliability-retry1/rewind10/state/runs/superauto-ffcb82a3d14a/journal.jsonl@3011 (17578 bytes, sha256:263cdb4648b1f35b)"
+      "outputRef": "go/superauto/testdata/replay/held-r3-sol-rewind10-d1c9f0c5.jsonl.gz@3011 (17538 bytes, sha256:a2196c30f7693799)"
      }
     }
    ],

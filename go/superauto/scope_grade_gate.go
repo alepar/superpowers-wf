@@ -35,7 +35,8 @@ if (( ${#redirects[@]} )); then
 fi
 printf '%d\n' "$count"
 files=()
-for route in proceed redirect stop; do
+# A cached stop is not replayed: a resume grades again (sw-cl86).
+for route in proceed redirect; do
   f="$dir/$2.$route.json"
   if [[ -e "$f" || -L "$f" ]]; then
     [[ -f "$f" && ! -L "$f" ]]
@@ -108,7 +109,7 @@ func parseScopeGateRecord(stdout, candidate string) (scopeGateRecord, error) {
 	}
 	receipt := output.Receipt
 	if receipt.CandidateID != candidate ||
-		receipt.Route != "proceed" && receipt.Route != "redirect" && receipt.Route != "stop" ||
+		receipt.Route != "proceed" && receipt.Route != "redirect" ||
 		receipt.Route == "redirect" && total == 0 {
 		return scopeGateRecord{}, errors.New("scope grade receipt does not match the candidate and budget")
 	}
@@ -543,7 +544,6 @@ func scopeGradeGate(requireBaseline bool) wf.Child[scopeGateInput, scopeGateOutp
 	historyGo := history.To(units, "dispatch fresh scope graders")
 	replayProceed := history.To(proceed, "reuse exact approved scope candidate")
 	replayRedirect := history.To(redirect, "reuse exact redirected scope candidate")
-	replayStop := history.To(stop, "reuse exact stopped scope candidate")
 	history.Route(func(o scopeGateRecord, _ wf.Ctx) wf.Edge[scopeGradeHistory] {
 		switch {
 		case o.Problem != "":
@@ -552,12 +552,10 @@ func scopeGradeGate(requireBaseline bool) wf.Child[scopeGateInput, scopeGateOutp
 			return historyGo
 		case o.Cached.Receipt.Route == "proceed":
 			return replayProceed
-		case o.Cached.Receipt.Route == "redirect":
-			return replayRedirect
 		default:
-			return replayStop
+			return replayRedirect
 		}
-	}, historyBad, historyGo, replayProceed, replayRedirect, replayStop)
+	}, historyBad, historyGo, replayProceed, replayRedirect)
 	units.OnSiblingFailure(wf.ContinueSiblings).
 		Join(wf.AllSettled(), units.To(collect, "scope units complete"), units.To(collect, "collect missing scope units"))
 	proceedEdge := collect.To(proceed, "scope plan approved")

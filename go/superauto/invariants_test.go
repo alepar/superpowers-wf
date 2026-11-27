@@ -667,9 +667,9 @@ func TestInvariant08ValidatedRouting(t *testing.T) {
 			"ScopeApplyDesign", "ScopeApplyReview", "ScopeApplyFix", "ScopeApplyRegression", "ScopeApplySweep",
 			"ScopeRetainDesign", "ScopeCorrectDesign", "ScopeCheckDesign",
 			"ScopeReviseFix", "ScopeReviseRegression", "ScopeReviseSweep",
-			"ScopeReadReplacement", "ScopeSettleReplacement", "ScopeCorrectionGate",
+			"ScopeReadReplacement", "ScopeSettleReplacement", "ScopeCorrectionGate", "ScopeFixHold",
 		}, s.Name)
-		for _, marker := range []string{"ScopeGraphPrepare[", "ScopeGraphApply[", "ScopeGraphReadBack[", "ScopeGraphRedirected["} {
+		for _, marker := range []string{"ScopeGraphPrepare[", "ScopeGraphApply[", "ScopeGraphReadBack[", "ScopeGraphRedirected[", "ScopeGraphHeld["} {
 			scopeState = scopeState || strings.HasPrefix(s.Name, marker)
 		}
 		if s.Cases == nil && !scopeState && !strings.HasSuffix(s.Name, "GateRepair") && s.Name != "RegressionItems" && s.Name != "ReportSweep" &&
@@ -1544,7 +1544,7 @@ func TestRedesignNeverAbortsAfterCommit(t *testing.T) {
 	if !loopExitsAt(ordinary.To) || !hasEffectHead(ordinary.Effects, "shell.run key=run-field/{slug}/roastCodeExit/redesign-unfiled") {
 		t.Errorf("ordinary unfiled amendment -> %s %v, want the ledger exit writing roastCodeExit/redesign-unfiled", ordinary.To, ordinary.Effects)
 	}
-	held := invCaseEdge(t, classify, "true")
+	held := invRouteEdges(t, classify, "true")[0]
 	recorded := slices.ContainsFunc(held.Effects, func(effect string) bool {
 		return strings.HasPrefix(effect, "shell.run key=run-field/{slug}/scopeGrade/")
 	})

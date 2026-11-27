@@ -140,6 +140,61 @@ type ScopeGraphApply[S any] struct{}
 type ScopeGraphReadBack[S any] struct{}
 type ScopeGraphRedirected[S any] struct{}
 
+// ScopeGraphHeld[S] names, on a stop after the approved writes started, the
+// tasks they created and the operations they attempted (sw-cl86).
+type ScopeGraphHeld[S any] struct{}
+
+// scopeAmendmentHold classifies an unfiled amendment in Code: whether scope
+// held it, and the hand-back note naming what it filed.
+type scopeAmendmentHold struct {
+	Held bool   `json:"scopeAmendmentHeld"`
+	Note string `json:"scopeAmendmentNote"`
+}
+
+// amendUnfiledOut is what an unfiled amendment left in Design, and its note.
+type amendUnfiledOut struct {
+	State string `json:"amendUnfiledState"`
+	Note  string `json:"amendUnfiledNote"`
+}
+
+// scopeHeldNote is a hold's hand-back note, written to run.md's scopeGrade.
+type scopeHeldNote struct {
+	Note string `json:"scopeHeldNote"`
+}
+
+// scopeGraphHeldNote is the hand-back of a writer stopped after its approved
+// writes began: the created tasks found in the tree and every other
+// operation it attempted.
+func scopeGraphHeldNote(plan designGraphPlan, tree gateTree, readErr error) string {
+	present := map[string]bool{}
+	for _, bead := range tree.Beads {
+		present[bead.ID] = true
+	}
+	var created, attempted []string
+	for _, op := range plan.Ops {
+		switch {
+		case op.Kind == "create-task" && present[op.ID]:
+			created = append(created, op.ID)
+		default:
+			attempted = append(attempted, graphOperationID(op))
+		}
+	}
+	for _, edit := range plan.SpecEdits {
+		attempted = append(attempted, "edit-spec:"+edit.Path)
+	}
+	note := "The approved tracker delta stopped after its writes began."
+	if readErr != nil {
+		note += " The tree could not be read back."
+	}
+	if len(created) > 0 {
+		note += " Created: " + strings.Join(created, ", ") + "."
+	}
+	if len(attempted) > 0 {
+		note += " Attempted, check the tree: " + strings.Join(attempted, ", ") + "."
+	}
+	return note
+}
+
 type designGraphRedirect struct {
 	Prior   designGraphPlan   `json:"prior"`
 	Receipt ScopeGradeReceipt `json:"receipt"`
@@ -1002,14 +1057,25 @@ func buildScopeGraphWriter[S any](d *wf.Def, name, epic string, scope designGrap
 		}
 		return write.With(effects...)
 	}, write.With(append([]wf.Effect{scopeDesignSpecEditEffect("{head}", "{receipt}", designScopedSpecEdit{Path: "{spec.path}"})}, append(designGraphDeclared(epic), settled.Inc())...)...))
+	held := wf.NewCompute[ScopeGraphHeld[S]](d, func(c wf.Ctx) (scopeHeldNote, error) {
+		tree, err := readGateTree(c, obs)
+		return scopeHeldNote{Note: scopeGraphHeldNote(wf.ComputedOf(c, prepare).Plan, tree, err)}, nil
+	}).Observes(obs)
+	heldStop := held.To(stop, "approved tracker writes stopped: name what was written").Ends(scopeGraphHandback)
+	held.Route(func(o scopeHeldNote, _ wf.Ctx) wf.Edge[ScopeGraphHeld[S]] {
+		return heldStop.With(setRunField(wf.KeyOf("scope-graph-held", "{slug}", name), "scopeGrade", o.Note))
+	}, heldStop.With(setRunField(wf.KeyOf("scope-graph-held", "{slug}", name), "scopeGrade", "{scopeGrade}")))
+	unnoted := held.To(stop, "approved tracker writes stopped: the note could not be written").Ends(scopeGraphHandback)
+	held.Retry(wf.Attempts(1, unnoted).OnClass(wf.Unavailable, unnoted).
+		OnClass(wf.Blocked, held.To(stop, "approved tracker writes stopped: the note write was blocked").Ends(scopeGraphHandback)))
 	for _, retry := range []func(){
 		func() { prepare.Retry(wf.Attempts(1, prepare.To(stop, "scope capture unavailable"))) },
 		func() {
-			apply.Retry(wf.Attempts(1, apply.To(stop, "scope receipt or tracker no longer matches")).OnClass(wf.Blocked, apply.To(stop, "scope tracker write failed").Ends(scopeGraphHandback)))
+			apply.Retry(wf.Attempts(1, apply.To(stop, "scope receipt or tracker no longer matches")).OnClass(wf.Blocked, apply.To(held, "scope tracker write failed").Ends(scopeGraphHandback)))
 		},
 		func() {
-			readBack.Retry(wf.Attempts(1, readBack.To(stop, "tracker read-back failed: scope quarantine").Ends(scopeGraphHandback)).
-				OnClass(wf.Blocked, readBack.To(stop, "approved tracker continuation was blocked").Ends(scopeGraphHandback)))
+			readBack.Retry(wf.Attempts(1, readBack.To(held, "tracker read-back failed: scope quarantine").Ends(scopeGraphHandback)).
+				OnClass(wf.Blocked, readBack.To(held, "approved tracker continuation was blocked").Ends(scopeGraphHandback)))
 		},
 	} {
 		retry()

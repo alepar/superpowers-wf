@@ -3207,7 +3207,17 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 	// Count its dispatched roast and settle the closed design loop.
 	amendRounds := wf.NewCompute[AmendRounds](d, func(c wf.Ctx) (int, error) { return wf.ChildResult(c, amend).AmendRounds, nil })
 	type AmendUnfiledState struct{}
-	amendUnfiled := wf.NewCompute[AmendUnfiledState](d, func(c wf.Ctx) (string, error) { return wf.ChildResult(c, amend).Uncommitted, nil })
+	amendUnfiled := wf.NewCompute[AmendUnfiledState](d, func(c wf.Ctx) (amendUnfiledOut, error) {
+		r := wf.ChildResult(c, amend)
+		switch {
+		case r.Uncommitted != "":
+			return amendUnfiledOut{State: r.Uncommitted}, nil
+		case len(r.Filed) > 0:
+			return amendUnfiledOut{State: "filed", Note: "Amendment stopped after filing " + strings.Join(r.Filed, ", ") + "; epic " + r.Reopened +
+				" reopened for them; their wiring was not written"}, nil
+		}
+		return amendUnfiledOut{}, nil
+	})
 	settleAmend := amendRounds.To(designExit.Check, "amend applied: settle the design ledger")
 	settleAmendDeclared := settleAmend.With(roastDesignRound.Inc(), redesignsApplied.Inc(), designFixRound.Inc())
 	amendRounds.Route(func(rounds int, c wf.Ctx) wf.Edge[AmendRounds] {
@@ -3222,8 +3232,15 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 	)
 	// The hand-back says what the amendment left: committed specs with work
 	// unfiled, or nothing committed because scope grading stopped it (sw-cl86).
-	amendUnfiled.RouteCases(wf.Cases(func(state string) string { return state }, wf.NewEnum(d, "amend-unfiled-state", "", "restored", "quarantined"),
+	// The hand-back names the tasks the cycle had already filed and the
+	// epic it reopened, and never claims nothing was filed when something
+	// was (sw-cl86).
+	unfiledSome := amendUnfiled.To(tStopped, "specs committed, tasks filed but the cycle did not finish: stop, the hand-back names them (resume replays specs-committed)")
+	amendUnfiled.RouteCases(wf.Cases(func(o amendUnfiledOut) string { return o.State }, wf.NewEnum(d, "amend-unfiled-state", "", "filed", "restored", "quarantined"),
 		wf.On("", amendUnfiled.To(tStopped, "specs committed, beads not filed: stop (resume replays specs-committed)")),
+		wf.OnRoute("filed", func(c wf.Ctx) wf.Edge[AmendUnfiledState] {
+			return unfiledSome.With(setRunField(wf.KeyOf("amend-unfiled", "{slug}", "{round}"), "amendUnfiled", wf.ComputedOf(c, amendUnfiled).Note))
+		}, unfiledSome.With(setRunField(wf.KeyOf("amend-unfiled", "{slug}", "{round}"), "amendUnfiled", "{amendUnfiled}"))),
 		wf.On("restored", amendUnfiled.To(tStopped, "scope grading stopped the amendment before its specs commit: draft restored, nothing committed or filed")),
 		wf.On("quarantined", amendUnfiled.To(tStopped, "scope grading stopped the amendment and its draft could not be restored: nothing committed or filed, draft quarantined")),
 	))

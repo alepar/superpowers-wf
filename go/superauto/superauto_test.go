@@ -1239,7 +1239,7 @@ func TestRunMDWritesUseFieldTableNames(t *testing.T) {
 	// predecessor is a successor run's line (escalation-and-recovery C1).
 	// finishSuite is why Finish's suite did not verify the tip (fix-loop-depth §8).
 	// scopeGrade is the disposition note written on a scope redirect or hold.
-	table := []string{"phase", "epic", "roastCodeExit", "roastCodeCapped", "baseAbsorbed", "sweepFix", "root", "predecessor", "finishSuite", "coordinator", "handoff", "productDone", "scopeGrade"}
+	table := []string{"phase", "epic", "roastCodeExit", "roastCodeCapped", "baseAbsorbed", "sweepFix", "root", "predecessor", "finishSuite", "coordinator", "handoff", "productDone", "scopeGrade", "amendUnfiled"}
 	found := map[string]bool{}
 	walkDefs(topView(t), func(dv wf.DefView) {
 		for _, s := range dv.States {

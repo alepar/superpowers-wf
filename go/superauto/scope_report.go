@@ -3,6 +3,7 @@ package superauto
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
@@ -181,7 +182,23 @@ func scopeUngradedLines(receipts string) ([]string, error) {
 // scopeOpenLines is one line per grading checkpoint whose receipts left work
 // the grader asked to change open: the IDs and what the grader asked.
 func scopeOpenLines(receipts string) ([]string, error) {
-	return scopeReceiptLines(receipts, func(r ScopeGradeReceipt) []ScopeGradeUngraded { return r.Open }, "item(s) left open as proposed")
+	return scopeReceiptLines(receipts, func(r ScopeGradeReceipt) []ScopeGradeUngraded {
+		open := slices.Clone(r.Open)
+		// Work an applied redirect deferred reaches the report with its
+		// prerequisite and re-entry (sw-cl86).
+		if r.Route == "redirect" && r.Partition != nil {
+			for _, id := range r.Partition.Deferred {
+				reason := "deferred by the scope grade"
+				for _, d := range r.Partition.Deferrals {
+					if d.ID == id {
+						reason += fmt.Sprintf(": prerequisite %s, reason %s, re-entry %s", d.Prerequisite, d.Reason, d.Reentry)
+					}
+				}
+				open = append(open, ScopeGradeUngraded{ID: id, Reason: reason})
+			}
+		}
+		return open
+	}, "item(s) left open or deferred")
 }
 
 func scopeReceiptLines(receipts string, items func(ScopeGradeReceipt) []ScopeGradeUngraded, what string) ([]string, error) {

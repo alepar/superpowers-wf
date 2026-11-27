@@ -1197,6 +1197,8 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bo
 	// at specs-committed (which resume replays), never as an abort.
 	unfiled := wf.NewTerminal[RedesignUnfiled](d, wf.Stalled)
 	amendRestored, amendQuarantined := d.Counter("amendScopeRestoredStop"), d.Counter("amendScopeQuarantined")
+	scopeHeld := d.Counter("amendScopeHeld")
+	filingApplied := d.Counter("amendFilingApplied")
 	// The cycle's gate route (see beads-filed below); the ledger exit's gates
 	// take it too.
 	cycleGate := newGateRoute(d, "amend-{loop}-{cycle}", promoLedgerPath, "gateLedgerEntries", unfiled)
@@ -1230,13 +1232,28 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bo
 	wf.Yield(thrash, func(c wf.Ctx) RedesignResult { return RedesignResult{Outcome: Thrash, Amend: wf.RefOf(c, amend)} })
 	wf.Yield(unfiled, func(c wf.Ctx) RedesignResult {
 		result := RedesignResult{Outcome: Unfiled, Amend: wf.RefOf(c, amend)}
+		if c.Count(filingApplied) > 0 {
+			in := wf.InputOf[RedesignInput](c)
+			result.Reopened = in.EpicID
+			for _, f := range wf.ComputedOf(c, wire).Facts {
+				result.Filed = append(result.Filed, f.ID)
+			}
+			if len(result.Filed) == 0 {
+				for _, item := range effectivePlan(c, wf.ComputedOf(c, filed).Plan).Items {
+					result.Filed = append(result.Filed, item.Title)
+				}
+			}
+		}
 		switch {
 		case c.Count(amendRestored) > 0:
 			result.Uncommitted = "restored"
 		case c.Count(amendQuarantined) > 0:
 			result.Uncommitted = "quarantined"
 		}
-		if c.Count(scopeVisited) > 0 {
+		// Only a cycle that scope grading stopped is a scope hold; an
+		// environment failure after the grade stays an ordinary unfiled
+		// cycle (sw-cl86).
+		if c.Count(scopeHeld) > 0 {
 			result.Outcome = ScopeUnfiled
 		}
 		if wf.InputOf[RedesignInput](c).Conflict != nil {
@@ -1630,8 +1647,8 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bo
 		}
 		return "", nil
 	})
-	restoreFailed := restored.To(unfiled, "scope decision left the amendment quarantined").Ends(wf.Stalled, endsStalled).With(amendQuarantined.Inc())
-	restoreStop := restored.To(unfiled, "amendment scope grading stopped").Ends(wf.Stalled, endsStalled).With(amendRestored.Inc())
+	restoreFailed := restored.To(unfiled, "scope decision left the amendment quarantined").Ends(wf.Stalled, endsStalled).With(amendQuarantined.Inc(), scopeHeld.Inc())
+	restoreStop := restored.To(unfiled, "amendment scope grading stopped").Ends(wf.Stalled, endsStalled).With(amendRestored.Inc(), scopeHeld.Inc())
 	restoreRedirect := restored.To(started, "scope redirect: revise the restored amendment").With(scopeRedirects.Inc())
 	restored.Retry(wf.Attempts(1, restoreFailed).OnClass(wf.Unavailable, restoreFailed).OnClass(wf.Blocked, restoreFailed))
 	restored.Route(func(candidate string, _ wf.Ctx) wf.Edge[AmendScopeRestored] {
@@ -1778,7 +1795,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bo
 	// owner's ruling on eval run r2-sol): the calling loop's next fix round
 	// and the report read them there.
 	wiredChk := graphGateRouted[RedesignGated, RedesignGateRepair, RedesignGateSpent](graphGate, d, "{epic}", delta, cycleGate)
-	wireBase := filed.To(wire, "beads filed")
+	wireBase := filed.To(wire, "beads filed").With(filingApplied.Inc())
 	toWire := wireBase.With(bd.UpdateStatus(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "reopen"), "{epic}", bd.Open), bd.Create(wf.KeyOf("bd", label, "{epic}", "{work.parent}", "{work.title}"), issue))
 	filedGiveUp := filed.To(unfiled, "bead filing exhausted after the specs commit: stop, record stays specs-committed")
 	filed.Observes(amendFileBeads, bd.ListByLabel("{amendBeadLabel}"), bd.Show("{epic}"), bd.ListByLabel("sp:{epic}"), ledgerRead, recordSum, amendTreeObs)
@@ -1844,7 +1861,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bo
 		OnClass(wf.Blocked, filed.To(trackerRepairRouted[BeadsFiledTrackerRefused, BeadsFiledTrackerRepair, BeadsFiledTrackerSpent](d, "{epic}", filed, delta, cycleGate), TrackerRefusedLabel)))
 	noWork := filed.To(delta, "no work items")
 	conflictNoWork := filed.To(applied, "conflict verified: no work items to file")
-	conflictFiling := filed.To(wire, "conflict work filed").OptionalRoutedBy("BeadsWire checks that filing succeeded")
+	conflictFiling := filed.To(wire, "conflict work filed").OptionalRoutedBy("BeadsWire checks that filing succeeded").With(filingApplied.Inc())
 	fileScopeReq := func(c wf.Ctx, plan BeadPlan) ScopeGradeInput {
 		return amendFilingRequest(scopeRequest(c), wf.InputOf[RedesignInput](c), wf.ComputedOf(c, frozen), wf.OutputOf(c, started),
 			wf.ComputedOf(c, committed), effectivePlan(c, plan))
@@ -1852,7 +1869,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bo
 	fileScope := wf.NewSub[AmendScopeFiling](d, scopeGradeGate(scopeEnabled), func(c wf.Ctx) scopeGateInput {
 		return scopeGateInput{Request: fileScopeReq(c, wf.ComputedOf(c, filed).Plan)}
 	})
-	fileScopeStop := fileScope.To(unfiled, "changed amendment work failed scope grading").Ends(wf.Stalled, endsStalled)
+	fileScopeStop := fileScope.To(unfiled, "changed amendment work failed scope grading").Ends(wf.Stalled, endsStalled).With(scopeHeld.Inc())
 	// An approved redirect narrows the plan before anything is filed; the
 	// corrected plan is regraded (spw-km11). Only a stop route, or a
 	// partition that cannot be applied, stops.
@@ -1863,7 +1880,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bo
 		}
 		return correctAmendFiling(fileCorrection(c), request, receipt)
 	})
-	fileRedirectStop := fileRedirect.To(unfiled, "amendment filing redirect could not be applied").Ends(wf.Stalled, endsStalled)
+	fileRedirectStop := fileRedirect.To(unfiled, "amendment filing redirect could not be applied").Ends(wf.Stalled, endsStalled).With(scopeHeld.Inc())
 	fileRedirect.Then(fileRedirect.To(filed, "apply the approved filing narrowing and regrade"))
 	fileRedirect.Retry(wf.Attempts(1, fileRedirectStop).OnClass(wf.Unavailable, fileRedirectStop).OnClass(wf.Blocked, fileRedirectStop))
 	wf.MaxVisits(wf.Const(scopeGradeRedirectCap), fileRedirectStop)
@@ -1923,7 +1940,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bo
 	}
 	fileApplyStop := fileApply.To(unfiled, "amendment filing was quarantined before tracker writes").Ends(wf.Stalled, endsStalled)
 	fileApply.Retry(wf.Attempts(1, fileApplyStop).OnClass(wf.Unavailable, fileApplyStop).OnClass(wf.Blocked, fileApplyStop))
-	fileApproved := fileApply.To(wire, "file approved amendment work")
+	fileApproved := fileApply.To(wire, "file approved amendment work").With(filingApplied.Inc())
 	fileApply.Route(func(p beadFiling, c wf.Ctx) wf.Edge[AmendScopeFileApply] {
 		return fileApproved.With(append(fileEffects(p, c), droppedNote(p, c)...)...)
 	}, fileApproved.With(bd.UpdateStatus(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "reopen"), "{epic}", bd.Open),
@@ -2005,8 +2022,8 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bo
 		}
 		return correctAmendWiring(wireCorrection(c), request, receipt)
 	}).Observes(bd.ListByLabel("{amendBeadLabel}"), bd.ListByLabel("sp:{epic}"), wireTree)
-	wireScopeStop := wireScope.To(unfiled, "amendment wiring failed scope grading").Ends(wf.Stalled, endsStalled)
-	wireRedirectStop := wireRedirect.To(unfiled, "amendment wiring redirect could not be applied").Ends(wf.Stalled, endsStalled)
+	wireScopeStop := wireScope.To(unfiled, "amendment wiring failed scope grading").Ends(wf.Stalled, endsStalled).With(scopeHeld.Inc())
+	wireRedirectStop := wireRedirect.To(unfiled, "amendment wiring redirect could not be applied").Ends(wf.Stalled, endsStalled).With(scopeHeld.Inc())
 	wireRedirect.Then(wireRedirect.To(wire, "apply the approved wiring narrowing and regrade"))
 	wireRedirect.Retry(wf.Attempts(1, wireRedirectStop).OnClass(wf.Unavailable, wireRedirectStop).OnClass(wf.Blocked, wireRedirectStop))
 	wf.MaxVisits(wf.Const(scopeGradeRedirectCap), wireRedirectStop)

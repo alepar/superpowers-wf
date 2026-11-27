@@ -500,6 +500,12 @@ type RedesignResult struct {
 	// restored) or "quarantined" (the draft could not be restored). Empty
 	// means the specs commit landed (sw-cl86).
 	Uncommitted string `json:"uncommitted,omitempty" enum:"restored,quarantined"`
+	// Filed names the tasks an unfiled cycle had already filed before it
+	// stopped (IDs when they were read back, otherwise titles), and
+	// Reopened the epic it reopened for them, so the hand-back accounts for
+	// them (sw-cl86).
+	Filed    []string `json:"filed,omitempty"`
+	Reopened string   `json:"reopened,omitempty"`
 }
 
 // Terminal markers of the redesign sub-definition. Both unfiled outcomes

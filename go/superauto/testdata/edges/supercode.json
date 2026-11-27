@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:7e790696724ad24f",
+ "hash": "sha256:d08748031bb6eeab",
  "sources": {
   "journals": [
    "flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
@@ -107,23 +107,23 @@
   "checker": "wftest.Check MaxRuns=64 Seeds=4 MaxSteps=128 (TestRegisteredWorkflowCheck)"
  },
  "summary": {
-  "states": 342,
-  "edges": 1009,
-  "denominator": 1007,
+  "states": 348,
+  "edges": 1026,
+  "denominator": 1024,
   "triggers": {
-   "derived": 798,
+   "derived": 816,
    "recorded": 15,
-   "unknown": 194,
+   "unknown": 193,
    "unreachable": 2
   },
   "drivers": {
    "budget": 27,
    "child-exit": 66,
    "command-exit": 101,
-   "failure-class": 200,
-   "observation": 345,
+   "failure-class": 206,
+   "observation": 350,
    "person-gate": 28,
-   "retry-exhausted": 185,
+   "retry-exhausted": 191,
    "unit-result": 55
   },
   "covered": {
@@ -134,8 +134,8 @@
   },
   "tiers": {
    "engine": {
-    "edges": 846,
-    "known": 671,
+    "edges": 863,
+    "known": 689,
     "covered": 90
    },
    "model": {
@@ -3250,7 +3250,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/fixloop.go:412",
+      "source": "go/superauto/fixloop.go:437",
       "step": {
        "op": "compute",
        "state": "supercode/FixWire",
@@ -3291,7 +3291,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/fixloop.go:416",
+      "source": "go/superauto/fixloop.go:441",
       "step": {
        "op": "compute",
        "state": "supercode/FileFixBeads",
@@ -3320,7 +3320,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/fixloop.go:445",
+      "source": "go/superauto/fixloop.go:470",
       "step": {
        "op": "compute",
        "state": "supercode/FileFixBeads",
@@ -14799,7 +14799,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/redesign.go:1346",
+      "source": "go/superauto/redesign.go:1363",
       "step": {
        "op": "submit",
        "state": "supercode/super-code/redesign-cycle/Started",
@@ -14826,7 +14826,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/redesign.go:1347",
+      "source": "go/superauto/redesign.go:1364",
       "step": {
        "op": "submit",
        "state": "supercode/super-code/redesign-cycle/Started",
@@ -14941,7 +14941,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1467"
+      "source": "go/superauto/redesign.go:1484"
      },
      "coverage": {
       "checker": false
@@ -14963,7 +14963,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1468"
+      "source": "go/superauto/redesign.go:1485"
      },
      "coverage": {
       "checker": false
@@ -14985,7 +14985,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1469"
+      "source": "go/superauto/redesign.go:1486"
      },
      "coverage": {
       "checker": false
@@ -15004,7 +15004,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1471"
+      "source": "go/superauto/redesign.go:1488"
      },
      "coverage": {
       "checker": false
@@ -15051,7 +15051,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1473"
+      "source": "go/superauto/redesign.go:1490"
      },
      "coverage": {
       "checker": false
@@ -15073,7 +15073,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1487"
+      "source": "go/superauto/redesign.go:1504"
      },
      "coverage": {
       "checker": false
@@ -15095,7 +15095,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1673"
+      "source": "go/superauto/redesign.go:1690"
      },
      "coverage": {
       "checker": false
@@ -15169,7 +15169,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1723"
+      "source": "go/superauto/redesign.go:1740"
      },
      "coverage": {
       "checker": false
@@ -15188,7 +15188,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1738"
+      "source": "go/superauto/redesign.go:1755"
      },
      "coverage": {
       "checker": false
@@ -15207,7 +15207,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1739"
+      "source": "go/superauto/redesign.go:1756"
      },
      "coverage": {
       "checker": false
@@ -15226,7 +15226,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1740"
+      "source": "go/superauto/redesign.go:1757"
      },
      "coverage": {
       "checker": false
@@ -15271,6 +15271,7 @@
      "guard": "no hold and at least one work item",
      "world": "needs-stub",
      "effects": [
+      "inc amendFilingApplied",
       "bd.update_status key=redesign/{epic}/{loop}/{cycle}/reopen id=\"{epic}\" status=\"open\"",
       "bd.create key=bd/sp:redesign-{loop}-{cycle}/{epic}/{work.parent}/{work.title} issue=bd.Issue{ID: \"\", Title: \"{work.title}\", Description: \"{work.description}\", Type: \"\", Status: \"\", Priority: 0, Labels: [\"sp:redesign-{loop}-{cycle}\"], Parent: \"{work.parent}\", NoInheritLabels: true, RootLabel: \"sp:{epic}\"}",
       "shell.run key=gate-ledger/amend-{loop}-{cycle}/BeadsFiled/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"{records}/promotion-ledger.md\", \"## Graph gate at BeadsFiled (amend-{loop}-{cycle}, {review}): gap, the design proceeded\", \"{entry}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/promotion-ledger.md\",\"Path\":true}]}]",
@@ -15359,7 +15360,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1834"
+      "source": "go/superauto/redesign.go:1851"
      },
      "coverage": {
       "checker": false
@@ -15435,7 +15436,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1846"
+      "source": "go/superauto/redesign.go:1863"
      },
      "coverage": {
       "checker": false
@@ -15452,13 +15453,14 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
+      "inc amendFilingApplied",
       "bd.update_status key=redesign/{epic}/{loop}/{amendEffectPart}/reopen id=\"{epic}\" status=\"open\"",
       "bd.create key=bd/{amendBeadLabel}/{epic}/{work.parent}/{work.title} issue=bd.Issue{ID: \"\", Title: \"{work.title}\", Description: \"{work.description}\", Type: \"\", Status: \"\", Priority: 0, Labels: [\"{amendBeadLabel}\"], Parent: \"{work.parent}\", NoInheritLabels: true, RootLabel: \"sp:{epic}\"}"
      ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1847"
+      "source": "go/superauto/redesign.go:1864"
      },
      "coverage": {
       "checker": false
@@ -15477,7 +15479,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1874"
+      "source": "go/superauto/redesign.go:1891"
      },
      "coverage": {
       "checker": false
@@ -15496,7 +15498,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1931"
+      "source": "go/superauto/redesign.go:1948"
      },
      "coverage": {
       "checker": false
@@ -15576,7 +15578,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1969"
+      "source": "go/superauto/redesign.go:1986"
      },
      "coverage": {
       "checker": false
@@ -15598,7 +15600,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1988"
+      "source": "go/superauto/redesign.go:2005"
      },
      "coverage": {
       "checker": false
@@ -15617,7 +15619,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2017"
+      "source": "go/superauto/redesign.go:2034"
      },
      "coverage": {
       "checker": false
@@ -15636,7 +15638,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2090"
+      "source": "go/superauto/redesign.go:2107"
      },
      "coverage": {
       "checker": false
@@ -15819,7 +15821,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2279"
+      "source": "go/superauto/redesign.go:2296"
      },
      "coverage": {
       "checker": false
@@ -15841,7 +15843,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2280"
+      "source": "go/superauto/redesign.go:2297"
      },
      "coverage": {
       "checker": false
@@ -15860,7 +15862,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2281"
+      "source": "go/superauto/redesign.go:2298"
      },
      "coverage": {
       "checker": false
@@ -15879,7 +15881,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2282"
+      "source": "go/superauto/redesign.go:2299"
      },
      "coverage": {
       "checker": false
@@ -17386,7 +17388,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:957"
+      "source": "go/superauto/scope_design_graph.go:1012"
      },
      "coverage": {
       "checker": false
@@ -17405,7 +17407,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:958"
+      "source": "go/superauto/scope_design_graph.go:1013"
      },
      "coverage": {
       "checker": false
@@ -17424,7 +17426,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:959"
+      "source": "go/superauto/scope_design_graph.go:1014"
      },
      "coverage": {
       "checker": false
@@ -17603,7 +17605,7 @@
     {
      "id": "supercode/super-code/redesign-cycle/ScopeGraphApply[LedgerDecisionGateRepair]/edge[2]",
      "from": "supercode/super-code/redesign-cycle/ScopeGraphApply[LedgerDecisionGateRepair]",
-     "to": "RedesignUnfiled",
+     "to": "ScopeGraphHeld[LedgerDecisionGateRepair]",
      "label": "scope tracker write failed",
      "index": 2,
      "driver": "failure-class",
@@ -17641,7 +17643,7 @@
     {
      "id": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[LedgerDecisionGateRepair]/edge[0]",
      "from": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[LedgerDecisionGateRepair]",
-     "to": "RedesignUnfiled",
+     "to": "ScopeGraphHeld[LedgerDecisionGateRepair]",
      "label": "tracker read-back failed: scope quarantine",
      "index": 0,
      "driver": "retry-exhausted",
@@ -17664,7 +17666,7 @@
     {
      "id": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[LedgerDecisionGateRepair]/edge[1]",
      "from": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[LedgerDecisionGateRepair]",
-     "to": "RedesignUnfiled",
+     "to": "ScopeGraphHeld[LedgerDecisionGateRepair]",
      "label": "approved tracker continuation was blocked",
      "index": 1,
      "driver": "failure-class",
@@ -17764,6 +17766,92 @@
        "op": "visit",
        "state": "supercode/super-code/redesign-cycle/ScopeGraphRedirected[LedgerDecisionGateRepair]",
        "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerDecisionGateRepair]",
+   "kind": "compute",
+   "output": "scopeHeldNote",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerDecisionGateRepair]",
+    "partial": true
+   },
+   "defaultEdge": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerDecisionGateRepair]/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerDecisionGateRepair]/edge[0]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerDecisionGateRepair]",
+     "to": "RedesignUnfiled",
+     "label": "approved tracker writes stopped: name what was written",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=scope-graph-held/{slug}/LedgerDecisionGateRepair argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$3.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$2\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$3\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$3\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"scopeGrade\", \"{scopeGrade}\", \"{records}/run.md\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"6\"],\"Spans\":[{\"Text\":\"{records}/run.md\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerDecisionGateRepair]",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerDecisionGateRepair]/edge[1]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerDecisionGateRepair]",
+     "to": "RedesignUnfiled",
+     "label": "approved tracker writes stopped: the note could not be written",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerDecisionGateRepair]",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerDecisionGateRepair]/edge[2]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerDecisionGateRepair]",
+     "to": "RedesignUnfiled",
+     "label": "approved tracker writes stopped: the note write was blocked",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerDecisionGateRepair]",
+       "class": "blocked",
+       "times": 1
       }
      },
      "coverage": {
@@ -18194,7 +18282,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:957"
+      "source": "go/superauto/scope_design_graph.go:1012"
      },
      "coverage": {
       "checker": false
@@ -18213,7 +18301,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:958"
+      "source": "go/superauto/scope_design_graph.go:1013"
      },
      "coverage": {
       "checker": false
@@ -18232,7 +18320,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:959"
+      "source": "go/superauto/scope_design_graph.go:1014"
      },
      "coverage": {
       "checker": false
@@ -18411,7 +18499,7 @@
     {
      "id": "supercode/super-code/redesign-cycle/ScopeGraphApply[LedgerOnwardGateRepair]/edge[2]",
      "from": "supercode/super-code/redesign-cycle/ScopeGraphApply[LedgerOnwardGateRepair]",
-     "to": "RedesignUnfiled",
+     "to": "ScopeGraphHeld[LedgerOnwardGateRepair]",
      "label": "scope tracker write failed",
      "index": 2,
      "driver": "failure-class",
@@ -18449,7 +18537,7 @@
     {
      "id": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[LedgerOnwardGateRepair]/edge[0]",
      "from": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[LedgerOnwardGateRepair]",
-     "to": "RedesignUnfiled",
+     "to": "ScopeGraphHeld[LedgerOnwardGateRepair]",
      "label": "tracker read-back failed: scope quarantine",
      "index": 0,
      "driver": "retry-exhausted",
@@ -18472,7 +18560,7 @@
     {
      "id": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[LedgerOnwardGateRepair]/edge[1]",
      "from": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[LedgerOnwardGateRepair]",
-     "to": "RedesignUnfiled",
+     "to": "ScopeGraphHeld[LedgerOnwardGateRepair]",
      "label": "approved tracker continuation was blocked",
      "index": 1,
      "driver": "failure-class",
@@ -18572,6 +18660,92 @@
        "op": "visit",
        "state": "supercode/super-code/redesign-cycle/ScopeGraphRedirected[LedgerOnwardGateRepair]",
        "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerOnwardGateRepair]",
+   "kind": "compute",
+   "output": "scopeHeldNote",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerOnwardGateRepair]",
+    "partial": true
+   },
+   "defaultEdge": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerOnwardGateRepair]/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerOnwardGateRepair]/edge[0]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerOnwardGateRepair]",
+     "to": "RedesignUnfiled",
+     "label": "approved tracker writes stopped: name what was written",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=scope-graph-held/{slug}/LedgerOnwardGateRepair argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$3.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$2\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$3\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$3\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"scopeGrade\", \"{scopeGrade}\", \"{records}/run.md\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"6\"],\"Spans\":[{\"Text\":\"{records}/run.md\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerOnwardGateRepair]",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerOnwardGateRepair]/edge[1]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerOnwardGateRepair]",
+     "to": "RedesignUnfiled",
+     "label": "approved tracker writes stopped: the note could not be written",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerOnwardGateRepair]",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerOnwardGateRepair]/edge[2]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerOnwardGateRepair]",
+     "to": "RedesignUnfiled",
+     "label": "approved tracker writes stopped: the note write was blocked",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerOnwardGateRepair]",
+       "class": "blocked",
+       "times": 1
       }
      },
      "coverage": {
@@ -19024,7 +19198,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:957"
+      "source": "go/superauto/scope_design_graph.go:1012"
      },
      "coverage": {
       "checker": false
@@ -19043,7 +19217,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:958"
+      "source": "go/superauto/scope_design_graph.go:1013"
      },
      "coverage": {
       "checker": false
@@ -19062,7 +19236,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:959"
+      "source": "go/superauto/scope_design_graph.go:1014"
      },
      "coverage": {
       "checker": false
@@ -19241,7 +19415,7 @@
     {
      "id": "supercode/super-code/redesign-cycle/ScopeGraphApply[LedgerFixerGateRepair]/edge[2]",
      "from": "supercode/super-code/redesign-cycle/ScopeGraphApply[LedgerFixerGateRepair]",
-     "to": "RedesignUnfiled",
+     "to": "ScopeGraphHeld[LedgerFixerGateRepair]",
      "label": "scope tracker write failed",
      "index": 2,
      "driver": "failure-class",
@@ -19279,7 +19453,7 @@
     {
      "id": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[LedgerFixerGateRepair]/edge[0]",
      "from": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[LedgerFixerGateRepair]",
-     "to": "RedesignUnfiled",
+     "to": "ScopeGraphHeld[LedgerFixerGateRepair]",
      "label": "tracker read-back failed: scope quarantine",
      "index": 0,
      "driver": "retry-exhausted",
@@ -19302,7 +19476,7 @@
     {
      "id": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[LedgerFixerGateRepair]/edge[1]",
      "from": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[LedgerFixerGateRepair]",
-     "to": "RedesignUnfiled",
+     "to": "ScopeGraphHeld[LedgerFixerGateRepair]",
      "label": "approved tracker continuation was blocked",
      "index": 1,
      "driver": "failure-class",
@@ -19411,6 +19585,92 @@
    ]
   },
   {
+   "path": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerFixerGateRepair]",
+   "kind": "compute",
+   "output": "scopeHeldNote",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerFixerGateRepair]",
+    "partial": true
+   },
+   "defaultEdge": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerFixerGateRepair]/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerFixerGateRepair]/edge[0]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerFixerGateRepair]",
+     "to": "RedesignUnfiled",
+     "label": "approved tracker writes stopped: name what was written",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=scope-graph-held/{slug}/LedgerFixerGateRepair argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$3.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$2\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$3\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$3\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"scopeGrade\", \"{scopeGrade}\", \"{records}/run.md\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"6\"],\"Spans\":[{\"Text\":\"{records}/run.md\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerFixerGateRepair]",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerFixerGateRepair]/edge[1]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerFixerGateRepair]",
+     "to": "RedesignUnfiled",
+     "label": "approved tracker writes stopped: the note could not be written",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerFixerGateRepair]",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerFixerGateRepair]/edge[2]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerFixerGateRepair]",
+     "to": "RedesignUnfiled",
+     "label": "approved tracker writes stopped: the note write was blocked",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerFixerGateRepair]",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "supercode/super-code/redesign-cycle/AmendGiveUp",
    "kind": "compute",
    "output": "bool",
@@ -19436,7 +19696,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/redesign.go:1287",
+      "source": "go/superauto/redesign.go:1304",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/redesign-cycle/AmendGiveUp",
@@ -19461,7 +19721,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/redesign.go:1288",
+      "source": "go/superauto/redesign.go:1305",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/redesign-cycle/AmendGiveUp",
@@ -19486,7 +19746,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/redesign.go:1289",
+      "source": "go/superauto/redesign.go:1306",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/redesign-cycle/AmendGiveUp",
@@ -19592,7 +19852,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1420"
+      "source": "go/superauto/redesign.go:1437"
      },
      "coverage": {
       "checker": false
@@ -19611,7 +19871,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1421"
+      "source": "go/superauto/redesign.go:1438"
      },
      "coverage": {
       "checker": false
@@ -19646,7 +19906,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/redesign.go:1431",
+      "source": "go/superauto/redesign.go:1448",
       "step": {
        "op": "answer",
        "state": "supercode/super-code/redesign-cycle/AmendCoverageApproval",
@@ -19673,7 +19933,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/redesign.go:1432",
+      "source": "go/superauto/redesign.go:1449",
       "step": {
        "op": "answer",
        "state": "supercode/super-code/redesign-cycle/AmendCoverageApproval",
@@ -19967,7 +20227,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1644"
+      "source": "go/superauto/redesign.go:1661"
      },
      "coverage": {
       "checker": false
@@ -19989,7 +20249,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1645"
+      "source": "go/superauto/redesign.go:1662"
      },
      "coverage": {
       "checker": false
@@ -20043,7 +20303,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1606"
+      "source": "go/superauto/redesign.go:1623"
      },
      "coverage": {
       "checker": false
@@ -20062,7 +20322,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1607"
+      "source": "go/superauto/redesign.go:1624"
      },
      "coverage": {
       "checker": false
@@ -20088,7 +20348,8 @@
      "guard": "retry exhausted",
      "world": "needs-fault-stub",
      "effects": [
-      "inc amendScopeQuarantined"
+      "inc amendScopeQuarantined",
+      "inc amendScopeHeld"
      ],
      "trigger": {
       "status": "derived",
@@ -20114,12 +20375,13 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
-      "inc amendScopeRestoredStop"
+      "inc amendScopeRestoredStop",
+      "inc amendScopeHeld"
      ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1634"
+      "source": "go/superauto/redesign.go:1651"
      },
      "coverage": {
       "checker": false
@@ -20141,7 +20403,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1635"
+      "source": "go/superauto/redesign.go:1652"
      },
      "coverage": {
       "checker": false
@@ -20192,7 +20454,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1730"
+      "source": "go/superauto/redesign.go:1747"
      },
      "coverage": {
       "checker": false
@@ -20211,7 +20473,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1731"
+      "source": "go/superauto/redesign.go:1748"
      },
      "coverage": {
       "checker": false
@@ -20641,7 +20903,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:957"
+      "source": "go/superauto/scope_design_graph.go:1012"
      },
      "coverage": {
       "checker": false
@@ -20660,7 +20922,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:958"
+      "source": "go/superauto/scope_design_graph.go:1013"
      },
      "coverage": {
       "checker": false
@@ -20679,7 +20941,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:959"
+      "source": "go/superauto/scope_design_graph.go:1014"
      },
      "coverage": {
       "checker": false
@@ -20858,7 +21120,7 @@
     {
      "id": "supercode/super-code/redesign-cycle/ScopeGraphApply[RedesignGateRepair]/edge[2]",
      "from": "supercode/super-code/redesign-cycle/ScopeGraphApply[RedesignGateRepair]",
-     "to": "RedesignUnfiled",
+     "to": "ScopeGraphHeld[RedesignGateRepair]",
      "label": "scope tracker write failed",
      "index": 2,
      "driver": "failure-class",
@@ -20896,7 +21158,7 @@
     {
      "id": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[RedesignGateRepair]/edge[0]",
      "from": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[RedesignGateRepair]",
-     "to": "RedesignUnfiled",
+     "to": "ScopeGraphHeld[RedesignGateRepair]",
      "label": "tracker read-back failed: scope quarantine",
      "index": 0,
      "driver": "retry-exhausted",
@@ -20919,7 +21181,7 @@
     {
      "id": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[RedesignGateRepair]/edge[1]",
      "from": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[RedesignGateRepair]",
-     "to": "RedesignUnfiled",
+     "to": "ScopeGraphHeld[RedesignGateRepair]",
      "label": "approved tracker continuation was blocked",
      "index": 1,
      "driver": "failure-class",
@@ -21019,6 +21281,92 @@
        "op": "visit",
        "state": "supercode/super-code/redesign-cycle/ScopeGraphRedirected[RedesignGateRepair]",
        "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/super-code/redesign-cycle/ScopeGraphHeld[RedesignGateRepair]",
+   "kind": "compute",
+   "output": "scopeHeldNote",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "supercode/super-code/redesign-cycle/ScopeGraphHeld[RedesignGateRepair]",
+    "partial": true
+   },
+   "defaultEdge": "supercode/super-code/redesign-cycle/ScopeGraphHeld[RedesignGateRepair]/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphHeld[RedesignGateRepair]/edge[0]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphHeld[RedesignGateRepair]",
+     "to": "RedesignUnfiled",
+     "label": "approved tracker writes stopped: name what was written",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=scope-graph-held/{slug}/RedesignGateRepair argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$3.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$2\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$3\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$3\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"scopeGrade\", \"{scopeGrade}\", \"{records}/run.md\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"6\"],\"Spans\":[{\"Text\":\"{records}/run.md\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "supercode/super-code/redesign-cycle/ScopeGraphHeld[RedesignGateRepair]",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphHeld[RedesignGateRepair]/edge[1]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphHeld[RedesignGateRepair]",
+     "to": "RedesignUnfiled",
+     "label": "approved tracker writes stopped: the note could not be written",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeGraphHeld[RedesignGateRepair]",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphHeld[RedesignGateRepair]/edge[2]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphHeld[RedesignGateRepair]",
+     "to": "RedesignUnfiled",
+     "label": "approved tracker writes stopped: the note write was blocked",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeGraphHeld[RedesignGateRepair]",
+       "class": "blocked",
+       "times": 1
       }
      },
      "coverage": {
@@ -21610,7 +21958,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:957"
+      "source": "go/superauto/scope_design_graph.go:1012"
      },
      "coverage": {
       "checker": false
@@ -21629,7 +21977,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:958"
+      "source": "go/superauto/scope_design_graph.go:1013"
      },
      "coverage": {
       "checker": false
@@ -21648,7 +21996,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:959"
+      "source": "go/superauto/scope_design_graph.go:1014"
      },
      "coverage": {
       "checker": false
@@ -21827,7 +22175,7 @@
     {
      "id": "supercode/super-code/redesign-cycle/ScopeGraphApply[BeadsFiledTrackerRepair]/edge[2]",
      "from": "supercode/super-code/redesign-cycle/ScopeGraphApply[BeadsFiledTrackerRepair]",
-     "to": "RedesignUnfiled",
+     "to": "ScopeGraphHeld[BeadsFiledTrackerRepair]",
      "label": "scope tracker write failed",
      "index": 2,
      "driver": "failure-class",
@@ -21865,7 +22213,7 @@
     {
      "id": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[BeadsFiledTrackerRepair]/edge[0]",
      "from": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[BeadsFiledTrackerRepair]",
-     "to": "RedesignUnfiled",
+     "to": "ScopeGraphHeld[BeadsFiledTrackerRepair]",
      "label": "tracker read-back failed: scope quarantine",
      "index": 0,
      "driver": "retry-exhausted",
@@ -21888,7 +22236,7 @@
     {
      "id": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[BeadsFiledTrackerRepair]/edge[1]",
      "from": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[BeadsFiledTrackerRepair]",
-     "to": "RedesignUnfiled",
+     "to": "ScopeGraphHeld[BeadsFiledTrackerRepair]",
      "label": "approved tracker continuation was blocked",
      "index": 1,
      "driver": "failure-class",
@@ -21997,6 +22345,92 @@
    ]
   },
   {
+   "path": "supercode/super-code/redesign-cycle/ScopeGraphHeld[BeadsFiledTrackerRepair]",
+   "kind": "compute",
+   "output": "scopeHeldNote",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "supercode/super-code/redesign-cycle/ScopeGraphHeld[BeadsFiledTrackerRepair]",
+    "partial": true
+   },
+   "defaultEdge": "supercode/super-code/redesign-cycle/ScopeGraphHeld[BeadsFiledTrackerRepair]/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphHeld[BeadsFiledTrackerRepair]/edge[0]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphHeld[BeadsFiledTrackerRepair]",
+     "to": "RedesignUnfiled",
+     "label": "approved tracker writes stopped: name what was written",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=scope-graph-held/{slug}/BeadsFiledTrackerRepair argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$3.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$2\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$3\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$3\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"scopeGrade\", \"{scopeGrade}\", \"{records}/run.md\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"6\"],\"Spans\":[{\"Text\":\"{records}/run.md\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "supercode/super-code/redesign-cycle/ScopeGraphHeld[BeadsFiledTrackerRepair]",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphHeld[BeadsFiledTrackerRepair]/edge[1]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphHeld[BeadsFiledTrackerRepair]",
+     "to": "RedesignUnfiled",
+     "label": "approved tracker writes stopped: the note could not be written",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeGraphHeld[BeadsFiledTrackerRepair]",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphHeld[BeadsFiledTrackerRepair]/edge[2]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphHeld[BeadsFiledTrackerRepair]",
+     "to": "RedesignUnfiled",
+     "label": "approved tracker writes stopped: the note write was blocked",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeGraphHeld[BeadsFiledTrackerRepair]",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "supercode/super-code/redesign-cycle/AmendScopeFiling",
    "kind": "sub",
    "child": "scope-grade",
@@ -22019,6 +22453,9 @@
      "driver": "budget",
      "tier": "engine",
      "guard": "MaxVisits 4 spent",
+     "effects": [
+      "inc amendScopeHeld"
+     ],
      "trigger": {
       "status": "derived",
       "step": {
@@ -22098,6 +22535,9 @@
      "driver": "budget",
      "tier": "engine",
      "guard": "MaxVisits 2 spent",
+     "effects": [
+      "inc amendScopeHeld"
+     ],
      "trigger": {
       "status": "derived",
       "step": {
@@ -22181,6 +22621,7 @@
      "guard": "route closure's only candidate: any accepted result",
      "world": "needs-stub",
      "effects": [
+      "inc amendFilingApplied",
       "bd.update_status key=redesign/{epic}/{loop}/{cycle}/reopen id=\"{epic}\" status=\"open\"",
       "bd.create key=bd/sp:redesign-{loop}-{cycle}/{epic}/{work.parent}/{work.title} issue=bd.Issue{ID: \"\", Title: \"{work.title}\", Description: \"{work.description}\", Type: \"\", Status: \"\", Priority: 0, Labels: [\"sp:redesign-{loop}-{cycle}\"], Parent: \"{work.parent}\", NoInheritLabels: true, RootLabel: \"sp:{epic}\"}"
      ],
@@ -22578,7 +23019,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:957"
+      "source": "go/superauto/scope_design_graph.go:1012"
      },
      "coverage": {
       "checker": false
@@ -22597,7 +23038,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:958"
+      "source": "go/superauto/scope_design_graph.go:1013"
      },
      "coverage": {
       "checker": false
@@ -22616,7 +23057,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:959"
+      "source": "go/superauto/scope_design_graph.go:1014"
      },
      "coverage": {
       "checker": false
@@ -22795,7 +23236,7 @@
     {
      "id": "supercode/super-code/redesign-cycle/ScopeGraphApply[BeadsWireTrackerRepair]/edge[2]",
      "from": "supercode/super-code/redesign-cycle/ScopeGraphApply[BeadsWireTrackerRepair]",
-     "to": "RedesignUnfiled",
+     "to": "ScopeGraphHeld[BeadsWireTrackerRepair]",
      "label": "scope tracker write failed",
      "index": 2,
      "driver": "failure-class",
@@ -22833,7 +23274,7 @@
     {
      "id": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[BeadsWireTrackerRepair]/edge[0]",
      "from": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[BeadsWireTrackerRepair]",
-     "to": "RedesignUnfiled",
+     "to": "ScopeGraphHeld[BeadsWireTrackerRepair]",
      "label": "tracker read-back failed: scope quarantine",
      "index": 0,
      "driver": "retry-exhausted",
@@ -22856,7 +23297,7 @@
     {
      "id": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[BeadsWireTrackerRepair]/edge[1]",
      "from": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[BeadsWireTrackerRepair]",
-     "to": "RedesignUnfiled",
+     "to": "ScopeGraphHeld[BeadsWireTrackerRepair]",
      "label": "approved tracker continuation was blocked",
      "index": 1,
      "driver": "failure-class",
@@ -22956,6 +23397,92 @@
        "op": "visit",
        "state": "supercode/super-code/redesign-cycle/ScopeGraphRedirected[BeadsWireTrackerRepair]",
        "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/super-code/redesign-cycle/ScopeGraphHeld[BeadsWireTrackerRepair]",
+   "kind": "compute",
+   "output": "scopeHeldNote",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "supercode/super-code/redesign-cycle/ScopeGraphHeld[BeadsWireTrackerRepair]",
+    "partial": true
+   },
+   "defaultEdge": "supercode/super-code/redesign-cycle/ScopeGraphHeld[BeadsWireTrackerRepair]/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphHeld[BeadsWireTrackerRepair]/edge[0]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphHeld[BeadsWireTrackerRepair]",
+     "to": "RedesignUnfiled",
+     "label": "approved tracker writes stopped: name what was written",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=scope-graph-held/{slug}/BeadsWireTrackerRepair argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$3.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$2\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$3\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$3\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"scopeGrade\", \"{scopeGrade}\", \"{records}/run.md\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"6\"],\"Spans\":[{\"Text\":\"{records}/run.md\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "supercode/super-code/redesign-cycle/ScopeGraphHeld[BeadsWireTrackerRepair]",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphHeld[BeadsWireTrackerRepair]/edge[1]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphHeld[BeadsWireTrackerRepair]",
+     "to": "RedesignUnfiled",
+     "label": "approved tracker writes stopped: the note could not be written",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeGraphHeld[BeadsWireTrackerRepair]",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphHeld[BeadsWireTrackerRepair]/edge[2]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphHeld[BeadsWireTrackerRepair]",
+     "to": "RedesignUnfiled",
+     "label": "approved tracker writes stopped: the note write was blocked",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeGraphHeld[BeadsWireTrackerRepair]",
+       "class": "blocked",
+       "times": 1
       }
      },
      "coverage": {
@@ -23095,6 +23622,9 @@
      "driver": "budget",
      "tier": "engine",
      "guard": "MaxVisits 4 spent",
+     "effects": [
+      "inc amendScopeHeld"
+     ],
      "trigger": {
       "status": "derived",
       "step": {
@@ -23174,6 +23704,9 @@
      "driver": "budget",
      "tier": "engine",
      "guard": "MaxVisits 2 spent",
+     "effects": [
+      "inc amendScopeHeld"
+     ],
      "trigger": {
       "status": "derived",
       "step": {
@@ -23257,7 +23790,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2079"
+      "source": "go/superauto/redesign.go:2096"
      },
      "coverage": {
       "checker": false
@@ -23280,7 +23813,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2080"
+      "source": "go/superauto/redesign.go:2097"
      },
      "coverage": {
       "checker": false
@@ -23312,7 +23845,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2191"
+      "source": "go/superauto/redesign.go:2208"
      },
      "coverage": {
       "checker": false
@@ -23331,7 +23864,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2196"
+      "source": "go/superauto/redesign.go:2213"
      },
      "coverage": {
       "checker": false
@@ -23557,7 +24090,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2216"
+      "source": "go/superauto/redesign.go:2233"
      },
      "coverage": {
       "checker": false
@@ -23576,7 +24109,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2246"
+      "source": "go/superauto/redesign.go:2263"
      },
      "coverage": {
       "checker": false
@@ -27988,7 +28521,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:530"
+      "source": "go/superauto/scope_grade_gate.go:531"
      },
      "coverage": {
       "checker": false
@@ -28007,7 +28540,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:531"
+      "source": "go/superauto/scope_grade_gate.go:532"
      },
      "coverage": {
       "checker": false
@@ -28058,7 +28591,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:543"
+      "source": "go/superauto/scope_grade_gate.go:544"
      },
      "coverage": {
       "checker": false
@@ -28077,7 +28610,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:544"
+      "source": "go/superauto/scope_grade_gate.go:545"
      },
      "coverage": {
       "checker": false
@@ -28089,25 +28622,6 @@
      "to": "ScopeGradeRedirect",
      "label": "reuse exact redirected scope candidate",
      "index": 3,
-     "driver": "observation",
-     "tier": "engine",
-     "guard": "route closure returns this candidate",
-     "world": "needs-stub",
-     "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:545"
-     },
-     "coverage": {
-      "checker": false
-     }
-    },
-    {
-     "id": "supercode/super-code/redesign-cycle/scope-grade/scopeGradeHistory/edge[4]",
-     "from": "supercode/super-code/redesign-cycle/scope-grade/scopeGradeHistory",
-     "to": "ScopeGradeStop",
-     "label": "reuse exact stopped scope candidate",
-     "index": 4,
      "driver": "observation",
      "tier": "engine",
      "guard": "route closure returns this candidate",
@@ -28204,7 +28718,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:563"
+      "source": "go/superauto/scope_grade_gate.go:561"
      },
      "coverage": {
       "checker": false
@@ -28226,7 +28740,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:564"
+      "source": "go/superauto/scope_grade_gate.go:562"
      },
      "coverage": {
       "checker": false
@@ -28249,7 +28763,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:565"
+      "source": "go/superauto/scope_grade_gate.go:563"
      },
      "coverage": {
       "checker": false

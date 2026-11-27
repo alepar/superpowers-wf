@@ -544,3 +544,25 @@ func TestScopeGradeExhaustedRedirectRecordsOpenWork(t *testing.T) {
 		t.Fatalf("report lines %v, %v", lines, err)
 	}
 }
+
+// A resume grades again instead of replaying a cached stop (sw-cl86): the
+// read finds no cached receipt for a candidate whose only record is a stop.
+func TestScopeGradeReadDoesNotReplayAStop(t *testing.T) {
+	t.Parallel()
+	records := t.TempDir()
+	receipts := filepath.Join(records, "scope-grade")
+	if err := os.MkdirAll(receipts, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(receipts, "held.stop.json"), []byte(`{"receipt":{"candidateId":"held","checkpoint":"pre-code","route":"stop"}}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := exec.Command("bash", "-c", scopeGradeReadScript, "scope-grade-read", records, "held", "pre-code").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	history, err := parseScopeGateRecord(string(raw), "held")
+	if err != nil || history.Cached != nil {
+		t.Fatalf("a cached stop was replayed: %+v, %v", history, err)
+	}
+}
