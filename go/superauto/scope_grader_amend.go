@@ -430,10 +430,14 @@ func frozenAmendScopeRequest(original string, in RedesignInput, frozen frozenAme
 	return req
 }
 
-// Text edits use the common blob-aware projector. A known mode change or
-// empty file has no text hunk, so its checked manifest supplies the operation.
+// Text edits use the common blob-aware projector. An amendment changes the
+// run's design specs, so their markdown is projected as spec text, as a design
+// spec edit is (r3-sol: sections under the spec's own headings were read as
+// unknown prose and all eleven hunks were held as unprojected). A known mode
+// change or empty file has no text hunk, so its checked manifest supplies the
+// operation.
 func frozenAmendHunks(frozen frozenAmendCandidateOut) ([]ScopeGradeHunk, []string) {
-	hunks, incomplete := topScopeHunks(frozen.Diff, frozen.Blobs)
+	hunks, incomplete := topScopeHunksWith(amendSourceLines, frozen.Diff, frozen.Blobs)
 	emptyBlob := scopeGradeDigest(nil)
 	for _, file := range frozen.Paths {
 		if file.OldSHA256 != file.NewSHA256 && file.OldSHA256 != emptyBlob && file.NewSHA256 != emptyBlob {
@@ -464,6 +468,13 @@ func frozenAmendHunks(frozen frozenAmendCandidateOut) ([]ScopeGradeHunk, []strin
 		incomplete = slices.DeleteFunc(incomplete, func(id string) bool { return id == fileID })
 	}
 	return hunks, incomplete
+}
+
+func amendSourceLines(name string, data []byte) []scopeSourceLine {
+	if strings.HasSuffix(name, ".md") && strings.HasPrefix(name, "docs/superpowers/specs/") {
+		return scopeDesignSpecLines(data)
+	}
+	return scopeReviewSourceLines(name, data)
 }
 
 // Obvious author rationale cannot serve as an operative requirement. If a

@@ -676,7 +676,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 		return topReportOut{Report: portableReportText(composeReport(in), records), Handback: portableReportText(composeHandback(in), records), Status: in.StatusLine}, nil
 	}
 	render := wf.NewCompute[ReportRender](d, renderValue)
-	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, treeBeadsObs, blockerBeads, reportLedgerObs, reportScopeObs, verifyElsewhere("{epic}"), promoLedgersObs, parkedObs, conflictHistory)
+	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, treeBeadsObs, blockerBeads, reportLedgerObs, reportScopeObs, reportScopeGradeObs, verifyElsewhere("{epic}"), promoLedgersObs, parkedObs, conflictHistory)
 	report := Invoke[Report](d, ReportStatus, inRecords(RunMDPath), "--tip", "{tip}")
 
 	reportArt := wf.NewArtifact[FinalReport](render, "report", inRecords(ReportPath))

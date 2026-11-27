@@ -42,6 +42,11 @@ func observeScopeDesignSpecTree(c wf.Ctx, read wf.Observation[shell.Result]) sco
 	return out
 }
 
+// scopeSpecFault is a spec edit that cannot be graded at all: its committed
+// bytes are unreadable, or it changes the person's accepted launch baseline.
+// It is a candidate fault, not an ungraded item.
+type scopeSpecFault struct{ error }
+
 func scopeDesignSpecDiff(head string, edit designScopedSpecEdit, source scopeDesignSpecTree) (ScopeGradeHunk, error) {
 	hunk := ScopeGradeHunk{
 		ID:   "spec-diff:" + topScopeDigest([]string{edit.Path, edit.BeforeSHA256, baselineDigest(edit.Replacement)})[:20],
@@ -49,11 +54,11 @@ func scopeDesignSpecDiff(head string, edit designScopedSpecEdit, source scopeDes
 	}
 	old, ok := source.Specs[edit.Path]
 	if source.Head != head || !ok || baselineDigest(string(old)) != edit.BeforeSHA256 {
-		return hunk, fmt.Errorf("committed spec bytes unavailable at candidate head for %s", edit.Path)
+		return hunk, scopeSpecFault{fmt.Errorf("committed spec bytes unavailable at candidate head for %s", edit.Path)}
 	}
 	before := string(old)
 	if base := baselineLaunchIdentity(before); base != "" && baselineLaunchIdentity(edit.Replacement) != base {
-		return hunk, fmt.Errorf("proposed edit to %s changes the accepted launch baseline", edit.Path)
+		return hunk, scopeSpecFault{fmt.Errorf("proposed edit to %s changes the accepted launch baseline", edit.Path)}
 	}
 	if before == edit.Replacement {
 		return hunk, fmt.Errorf("proposed edit to %s has no byte changes", edit.Path)

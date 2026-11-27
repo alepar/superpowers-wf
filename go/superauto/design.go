@@ -2865,7 +2865,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 		input := ScopeGradeInput{Checkpoint: "design-local-fix", Head: tip, PersonRequest: designScope.request(c),
 			Binding: designGraphDigest(plan), Baseline: designScope.Baseline(c)}
 		if plan.Fixes == nil {
-			input.UnresolvedIDs = []string{"effective design fix plan unavailable"}
+			input.UnresolvedIDs = []string{scopeFaultFixPlan}
 		}
 		for _, item := range plan.Fixes {
 			input.Next = append(input.Next, ScopeGradeWork{ID: item.Entry, TaskID: item.Entry, Operation: "repair-design",

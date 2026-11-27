@@ -71,10 +71,13 @@ func TestPackScopeGradePreservesExactRequestAndBounds(t *testing.T) {
 	}
 }
 
-func TestScopeGradeRejectsUnresolvedProjectionAfterWorkflowInputRoundTrip(t *testing.T) {
+// An unprojected item survives the workflow input round trip, never blocks
+// packing, and is recorded as ungraded on the receipt. A candidate fault
+// still refuses the candidate.
+func TestScopeGradeRecordsUnresolvedProjectionAfterWorkflowInputRoundTrip(t *testing.T) {
 	t.Parallel()
 	in := scopeContractInput()
-	in.UnresolvedIDs = []string{"a-redacted-hunk"}
+	in.UnresolvedIDs = []string{"a-redacted-hunk", "h"}
 	raw, err := json.Marshal(in)
 	if err != nil {
 		t.Fatal(err)
@@ -84,8 +87,22 @@ func TestScopeGradeRejectsUnresolvedProjectionAfterWorkflowInputRoundTrip(t *tes
 		t.Fatal(err)
 	}
 	packets, err := packScopeGrade(decoded)
-	if err == nil || len(packets) != 0 || !strings.Contains(err.Error(), "a-redacted-hunk") {
-		t.Fatalf("workflow input lost unresolved projection ID: %+v, %v", packets, err)
+	if err != nil || len(packets) == 0 {
+		t.Fatalf("unprojected item blocked packing: %+v, %v", packets, err)
+	}
+	ungraded := scopeGradeProjectionUngraded(decoded)
+	want := []ScopeGradeUngraded{
+		{ID: "a-redacted-hunk", Reason: "candidate evidence could not be projected for the grader"},
+		{ID: "h", Reason: "projection incomplete: graded on the part that could be projected"},
+	}
+	if !reflect.DeepEqual(ungraded, want) {
+		t.Fatalf("ungraded = %+v, want %+v", ungraded, want)
+	}
+	for _, fault := range []string{scopeFaultDesignGraph, scopeFaultPrefix + "proposed edit changes the accepted launch baseline"} {
+		decoded.UnresolvedIDs = []string{fault}
+		if packets, err := packScopeGrade(decoded); err == nil || len(packets) != 0 || !strings.Contains(err.Error(), fault) {
+			t.Fatalf("candidate fault %q released packets: %+v, %v", fault, packets, err)
+		}
 	}
 }
 

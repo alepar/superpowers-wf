@@ -45,19 +45,30 @@ func testTopDesignTask(root, id, title, description string, size TaskSize) map[s
 		"status": "open", "issue_type": "task", "labels": []string{"sp:" + root}, "metadata": map[string]any{metaSize: size}}
 }
 
-func TestTopScopeDesignHandBackNamesUnprojectedBundledDeliverable(t *testing.T) {
+// Prose outside the typed records is projected as described behavior, so the
+// grader sees bundled work instead of the run stopping on it (r21-terra).
+func TestTopScopeDesignGradesUnclassifiedTaskProse(t *testing.T) {
 	t.Parallel()
 	const task = "r.1"
-	row := testTopDesignTask("r", task, "Build player", "Also check in a persistent terminal session archive.\n\nAcceptance:\n- [ ] Playback ends on schedule.",
+	const bundled = "Also check in a persistent terminal session archive."
+	row := testTopDesignTask("r", task, "Build player", bundled+"\n\nAcceptance:\n- [ ] Playback ends on schedule.",
 		TaskSize{Files: []string{"player.go"}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}})
 	projected := testTopDesignProjection(t, "r", ScopeGradeInput{
 		Checkpoint: "pre-code", Head: "head", PersonRequest: "Play and exit on schedule.",
 	}, row)
-	if !slices.Contains(projected.UnresolvedIDs, task+":delivery") {
-		t.Fatalf("typed counts hid bundled work: next=%+v unresolved=%v", projected.Next, projected.UnresolvedIDs)
+	if len(projected.UnresolvedIDs) != 0 {
+		t.Fatalf("task prose left unprojected: %v", projected.UnresolvedIDs)
 	}
-	if packets, err := packScopeGrade(projected); err == nil || len(packets) != 0 || !strings.Contains(err.Error(), task+":delivery") {
-		t.Fatalf("incomplete roster released %d packets, err=%v", len(packets), err)
+	if !slices.ContainsFunc(projected.Next, func(w ScopeGradeWork) bool { return w.ID == task+":prose:1" && w.Behavior == bundled }) {
+		t.Fatalf("typed counts hid bundled work: next=%+v", projected.Next)
+	}
+	packets, err := packScopeGrade(projected)
+	if err != nil || len(packets) == 0 {
+		t.Fatalf("projected roster did not pack: %d packets, err=%v", len(packets), err)
+	}
+	raw, _ := json.Marshal(packets)
+	if !strings.Contains(string(raw), bundled) {
+		t.Fatal("sealed packets omit the bundled prose")
 	}
 }
 

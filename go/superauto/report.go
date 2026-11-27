@@ -105,7 +105,10 @@ type ReportInput struct {
 	// ScopeFrozen is one line per scope freeze an autonomous run recorded
 	// without asking (policyFreezeLines). Needs your decision lists it, so
 	// report.md and the handback show the same text.
-	ScopeFrozen          []string `json:"scopeFrozen,omitempty"`
+	ScopeFrozen []string `json:"scopeFrozen,omitempty"`
+	// ScopeUngraded is one line per scope-grading checkpoint that left items
+	// ungraded, with each item's reason. Ungraded items never block the run.
+	ScopeUngraded        []string `json:"scopeUngraded,omitempty"`
 	RequirementDecisions []string `json:"requirementDecisions,omitempty"`
 	// Resume is the hand-back's resume line (heldResumeLine), shown after the
 	// held items in Needs your decision and never cut; "" when nothing is held.
@@ -510,6 +513,9 @@ func detailLines(in ReportInput, rec string) []string {
 	out := []string{mdItem("run state: " + rec + "/" + RunMDPath)}
 	for _, line := range in.Scope {
 		out = append(out, mdItem("design scope: "+line))
+	}
+	for _, line := range in.ScopeUngraded {
+		out = append(out, mdItem("scope grading: "+line))
 	}
 	for _, r := range []RecordRef{{"final review", in.FinalReviewPath}, {"roast report", in.RoastReportPath}, {"suite receipt", in.SuiteReceiptPath}, {"sweep evidence", in.SweepEvidencePath}} {
 		if r.Path != "" {

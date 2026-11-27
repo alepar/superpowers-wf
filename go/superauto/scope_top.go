@@ -84,7 +84,7 @@ func topScopeRequest(c wf.Ctx, head wf.Observation[string], request, checkpoint 
 	tip, err := wf.Observed(c, head)
 	out := ScopeGradeInput{Checkpoint: checkpoint, PersonRequest: request, Head: tip}
 	if err != nil || tip == "" {
-		out.UnresolvedIDs = append(out.UnresolvedIDs, "integration-head")
+		out.UnresolvedIDs = append(out.UnresolvedIDs, scopeFaultIntegrationHead)
 	}
 	return out
 }
@@ -112,7 +112,7 @@ func topScopeHandback(decision topScopeDecision) string {
 func topScopeDesign(c wf.Ctx, treeRead wf.Observation[shell.Result], members wf.Observation[shell.Result], epic string, out ScopeGradeInput) ScopeGradeInput {
 	tree, err := readGateTree(c, treeRead)
 	if err != nil || tree.Root != epic || epic == "" {
-		out.UnresolvedIDs = append(out.UnresolvedIDs, "design-graph")
+		out.UnresolvedIDs = append(out.UnresolvedIDs, scopeFaultDesignGraph)
 		return out
 	}
 	membership, err := wf.Observed(c, members)
@@ -123,7 +123,7 @@ func topScopeDesign(c wf.Ctx, treeRead wf.Observation[shell.Result], members wf.
 		} `json:"lost"`
 	}
 	if err != nil || membership.Exit != 0 || json.Unmarshal([]byte(membership.Stdout), &lost) != nil || lost.Root != epic {
-		out.UnresolvedIDs = append(out.UnresolvedIDs, "design-membership")
+		out.UnresolvedIDs = append(out.UnresolvedIDs, scopeFaultMembership)
 	}
 	for _, missing := range lost.Lost {
 		out.UnresolvedIDs = append(out.UnresolvedIDs, missing.ID)
@@ -159,7 +159,9 @@ func topScopeDesign(c wf.Ctx, treeRead wf.Observation[shell.Result], members wf.
 }
 
 // projectTopDesignTask accepts the task's explicit delivery and check records.
-// Other operative prose must be projected before the roster can be graded.
+// Other operative prose is projected as described behavior, so the grader
+// sees it (r21-terra: a task summary line ahead of the records was held as
+// an unprojected delivery and stopped the design).
 func projectTopDesignTask(out *ScopeGradeInput, bead gateBead) {
 	var row struct {
 		Description        string `json:"description"`
@@ -179,9 +181,8 @@ func projectTopDesignTask(out *ScopeGradeInput, bead gateBead) {
 		}
 		out.Current.Plan = append(out.Current.Plan, work)
 	}
-	delivery, checks := 0, 0
+	delivery, checks, prose := 0, 0, 0
 	rationaleLevel := 0
-	incomplete := false
 	for _, raw := range strings.Split(row.Description, "\n") {
 		line := strings.TrimSpace(raw)
 		if prefix, name, ok := strings.Cut(line, " "); ok && strings.HasPrefix(prefix, "#") && strings.Trim(prefix, "#") == "" {
@@ -209,10 +210,8 @@ func projectTopDesignTask(out *ScopeGradeInput, bead gateBead) {
 		if topDesignTaskRecord(line, bead) {
 			continue
 		}
-		incomplete = true
-	}
-	if incomplete {
-		out.UnresolvedIDs = append(out.UnresolvedIDs, bead.ID+":delivery")
+		add("prose", prose, "deliver described behavior", line, "", nil)
+		prose++
 	}
 	if bead.Size == nil || checks != bead.Size.Criteria {
 		out.UnresolvedIDs = append(out.UnresolvedIDs, bead.ID+":acceptance")
@@ -241,7 +240,7 @@ func projectTopDesignTask(out *ScopeGradeInput, bead gateBead) {
 			add("interface", i, "deliver declared interface", name, "", nil)
 		}
 	}
-	if delivery == 0 && len(bead.Owns) == 0 && (bead.Size == nil || len(bead.Size.Files) == 0) {
+	if delivery+prose == 0 && len(bead.Owns) == 0 && (bead.Size == nil || len(bead.Size.Files) == 0) {
 		out.UnresolvedIDs = append(out.UnresolvedIDs, bead.ID)
 	}
 }

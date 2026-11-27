@@ -1843,6 +1843,10 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bo
 		request.Mechanisms = slices.DeleteFunc(request.Mechanisms, func(m ScopeGradeMechanism) bool {
 			return len(m.HunkIDs) != 0
 		})
+		// The diff was graded at the amendment checkpoint; its gaps are
+		// recorded there, not again on the filed work.
+		_, diffGaps := frozenAmendHunks(draft)
+		request.UnresolvedIDs = slices.DeleteFunc(request.UnresolvedIDs, func(id string) bool { return slices.Contains(diffGaps, id) })
 		return request
 	}
 	fileScope := wf.NewSub[AmendScopeFiling](d, scopeGradeGate(scopeEnabled), func(c wf.Ctx) scopeGateInput {

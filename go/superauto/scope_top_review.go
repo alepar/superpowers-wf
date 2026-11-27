@@ -56,12 +56,12 @@ func scopedReviewSourceEffect(source scopedReviewSource) wf.Effect {
 func topScopeReview(c wf.Ctx, read, recorded wf.Observation[shell.Result], code CodeResult, out ScopeGradeInput) ScopeGradeInput {
 	r, err := wf.Observed(c, read)
 	if err != nil || r.Exit != 0 {
-		out.UnresolvedIDs = append(out.UnresolvedIDs, "integrated-patch")
+		out.UnresolvedIDs = append(out.UnresolvedIDs, scopeFaultPatch)
 		return out
 	}
 	patch, err := topScopeObservationText(r)
 	if err != nil {
-		out.UnresolvedIDs = append(out.UnresolvedIDs, "integrated-patch")
+		out.UnresolvedIDs = append(out.UnresolvedIDs, scopeFaultPatch)
 		return out
 	}
 	base, head, diff, blobs, parsed := decodeTopReviewPatch(patch)
@@ -71,7 +71,7 @@ func topScopeReview(c wf.Ctx, read, recorded wf.Observation[shell.Result], code 
 		json.Unmarshal([]byte(record.Stdout), &source) != nil || source.Base != base || source.Head != head ||
 		code.InvocationID != "code" || code.ReviewResult == nil || code.Review.Path == "" ||
 		source.ReviewSHA256 != topScopeDigest(*code.ReviewResult) {
-		out.UnresolvedIDs = append(out.UnresolvedIDs, "integrated-review-receipt")
+		out.UnresolvedIDs = append(out.UnresolvedIDs, scopeFaultReviewReceipt)
 		return out
 	}
 	out.Binding = topScopeDigest(struct {
@@ -168,6 +168,12 @@ func decodeTopReviewPatch(input string) (base, head, diff string, blobs map[stri
 }
 
 func topScopeHunks(diff string, sources ...map[string][]byte) ([]ScopeGradeHunk, []string) {
+	return topScopeHunksWith(scopeReviewSourceLines, diff, sources...)
+}
+
+// topScopeHunksWith projects each changed line through lines, which
+// classifies a file's source into operative and redacted text.
+func topScopeHunksWith(lines func(name string, data []byte) []scopeSourceLine, diff string, sources ...map[string][]byte) ([]ScopeGradeHunk, []string) {
 	var hunks []ScopeGradeHunk
 	var incomplete []string
 	var name, status, fileID string
@@ -266,14 +272,14 @@ func topScopeHunks(diff string, sources ...map[string][]byte) ([]ScopeGradeHunk,
 				continue
 			}
 			key := name + ":" + blob
-			lines, ready := cached[key]
+			source, ready := cached[key]
 			if !ready && len(sources) != 0 {
-				lines = scopeReviewSourceLines(name, sources[0][blob])
-				cached[key] = lines
+				source = lines(name, sources[0][blob])
+				cached[key] = source
 			}
-			if at < 1 || at > len(lines) || !lines[at-1].known {
+			if at < 1 || at > len(source) || !source[at-1].known {
 				unprojectable = true
-			} else if text := strings.TrimSpace(lines[at-1].text); text != "" {
+			} else if text := strings.TrimSpace(source[at-1].text); text != "" {
 				operative = append(operative, line[:1]+text)
 			}
 		}
@@ -349,17 +355,17 @@ func scopeGoOperative(data []byte) ([]string, bool) {
 func topScopeRepairDiff(c wf.Ctx, read wf.Observation[shell.Result], out ScopeGradeInput) ScopeGradeInput {
 	result, err := wf.Observed(c, read)
 	if err != nil || result.Exit != 0 {
-		out.UnresolvedIDs = append(out.UnresolvedIDs, "repair-baseline-diff")
+		out.UnresolvedIDs = append(out.UnresolvedIDs, scopeFaultRepairDiff)
 		return out
 	}
 	text, err := topScopeObservationText(result)
 	if err != nil {
-		out.UnresolvedIDs = append(out.UnresolvedIDs, "repair-baseline-diff")
+		out.UnresolvedIDs = append(out.UnresolvedIDs, scopeFaultRepairDiff)
 		return out
 	}
 	base, head, diff, blobs, ok := decodeTopReviewPatch(text)
 	if !ok || base == "" || head != out.Head {
-		out.UnresolvedIDs = append(out.UnresolvedIDs, "repair-baseline-diff")
+		out.UnresolvedIDs = append(out.UnresolvedIDs, scopeFaultRepairDiff)
 		return out
 	}
 	hunks, incomplete := topScopeHunks(diff, blobs)

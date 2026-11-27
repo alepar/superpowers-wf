@@ -252,7 +252,8 @@ type scopeGradeUnitInput struct {
 }
 
 type scopeGradeUnitOut struct {
-	Result *ScopeGradeResult `json:"result,omitempty"`
+	Result   *ScopeGradeResult    `json:"result,omitempty"`
+	Ungraded []ScopeGradeUngraded `json:"ungraded,omitempty"`
 }
 
 type scopeGradeAllocation struct {
@@ -311,7 +312,15 @@ func scopeGradeReviewUnit() wf.Child[scopeGradeUnitInput, scopeGradeUnitOut] {
 			if err := json.Unmarshal([]byte(wf.ComputedOf(c, bind).Packet), &packet); err != nil {
 				return err
 			}
-			return checkScopeGrade(packet, output)
+			err = checkScopeGrade(packet, output)
+			if err != nil && c.Attempt() > 1 {
+				// The first refusal named the unmapped IDs and the valid
+				// targets. Whatever the re-ask still leaves unmapped is
+				// recorded as ungraded instead of stopping the run.
+				salvaged, _ := salvageScopeGrade(packet, output)
+				err = checkScopeGrade(packet, salvaged)
+			}
+			return err
 		}).Accepts(json.RawMessage(`{"packetId":"example","route":"stop","rows":[],"gaps":["No direct check recorded."]}`),
 			wf.ExampleComputedOf(bind, scopeGradeBoundPacket{Workdir: "scope-grader-units/example", Packet: `{"packetId":"example"}`})).
 			Refuses(json.RawMessage(`{"packetId":"stale","route":"stop","rows":[],"gaps":["No direct check recorded."]}`),
@@ -319,7 +328,12 @@ func scopeGradeReviewUnit() wf.Child[scopeGradeUnitInput, scopeGradeUnitOut] {
 	reviewer.ThenTo(done, "scope grade recorded")
 	wf.Yield(done, func(c wf.Ctx) scopeGradeUnitOut {
 		result, _ := decodeScopeGradeResult(wf.OutputOf(c, reviewer))
-		return scopeGradeUnitOut{Result: &result}
+		var packet ScopeGradePacket
+		if json.Unmarshal([]byte(wf.ComputedOf(c, bind).Packet), &packet) != nil || checkScopeGrade(packet, result) == nil {
+			return scopeGradeUnitOut{Result: &result}
+		}
+		salvaged, ungraded := salvageScopeGrade(packet, result)
+		return scopeGradeUnitOut{Result: &salvaged, Ungraded: ungraded}
 	})
 	wf.Yield(failed, func(wf.Ctx) scopeGradeUnitOut { return scopeGradeUnitOut{} })
 	return wf.Typed[scopeGradeUnitInput, scopeGradeUnitOut](d)
@@ -400,6 +414,7 @@ func scopeGradeGate(requireBaseline bool) wf.Child[scopeGateInput, scopeGateOutp
 		}
 		packets := make([]ScopeGradePacket, 0, len(candidate.Packets))
 		results := make([]ScopeGradeResult, 0, len(candidate.Packets))
+		var ungraded []ScopeGradeUngraded
 		for _, unit := range candidate.Packets {
 			item := joined.Items[unit.Packet.PacketID]
 			if item.Result.Result == nil || item.BudgetStopped {
@@ -407,11 +422,13 @@ func scopeGradeGate(requireBaseline bool) wf.Child[scopeGateInput, scopeGateOutp
 			}
 			packets = append(packets, unit.Packet)
 			results = append(results, *item.Result.Result)
+			ungraded = append(ungraded, item.Result.Ungraded...)
 		}
 		receipt, err := scopeGradeReceipt(in.Request, packets, results)
 		if err != nil {
 			return stop(err.Error()), nil
 		}
+		receipt.Ungraded = append(receipt.Ungraded, ungraded...)
 		out := scopeGateOutput{Receipt: receipt, BaselineIdentity: candidate.BaselineIdentity}
 		if requireBaseline {
 			if err := checkScopeGateRelease(c, in.Request, out, accepted, current); err != nil {
@@ -426,7 +443,7 @@ func scopeGradeGate(requireBaseline bool) wf.Child[scopeGateInput, scopeGateOutp
 			out.Reason = strings.Join(gaps, " / ")
 		}
 		routeOnly := out
-		routeOnly.Receipt.Results = nil
+		routeOnly.Receipt.Results, routeOnly.Receipt.Ungraded = nil, nil
 		raw, err := json.Marshal(routeOnly)
 		if err != nil || len(raw) > wf.OutputTail-128 {
 			return stop("scope grade routing receipt exceeds its replay bound"), nil

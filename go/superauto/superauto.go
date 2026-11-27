@@ -2133,7 +2133,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	if scopeEnabled {
 		render.Observes(scopeHoldRead)
 	}
-	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, gateBeads, roastResultObs, statusFile, blockerBeads, reportLedgerObs, reportScopeObs, verifyElsewhere("{epicId}"), promoLedgersObs, parkedObs, conflictHistory)
+	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, gateBeads, roastResultObs, statusFile, blockerBeads, reportLedgerObs, reportScopeObs, reportScopeGradeObs, verifyElsewhere("{epicId}"), promoLedgersObs, parkedObs, conflictHistory)
 	// Rendering may add run artifacts, but may not silently change either tested
 	// product input before the successful report. The fresh shared observation
 	// journals its proof without mutating the captured measurement.
@@ -3840,7 +3840,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 				}
 			}
 			if len(groups) == 0 {
-				out.UnresolvedIDs = append(out.UnresolvedIDs, "sweep-repair-candidate")
+				out.UnresolvedIDs = append(out.UnresolvedIDs, scopeFaultSweepCandidate)
 			}
 			out = topScopeProposal(out, struct {
 				Epic      string

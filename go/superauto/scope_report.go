@@ -163,6 +163,59 @@ func policyFreezeLines(history string) ([]string, error) {
 	return lines, nil
 }
 
+// scopeGradeReceiptsScript prints each recorded scope-grade receipt under
+// records directory $1 on its own line.
+const scopeGradeReceiptsScript = `set -e; for f in "$1"/scope-grade/*.json; do [ -e "$f" ] || continue; tr -d '\n' < "$f"; printf '\n'; done`
+
+var reportScopeGradeObs = shell.Observe(shell.Run("bash", "-c", scopeGradeReceiptsScript, "scope-grade-receipts", inRecords("")).In("{workdir}"))
+
+// scopeUngradedShown bounds how many ungraded IDs one checkpoint line names.
+const scopeUngradedShown = 8
+
+// scopeUngradedLines is one line per grading checkpoint whose receipts
+// recorded ungraded items: the IDs, each reason, and where the rest are.
+func scopeUngradedLines(receipts string) ([]string, error) {
+	type entry struct{ id, reason string }
+	var checkpoints []string
+	byCheckpoint := map[string][]entry{}
+	seen := map[string]bool{}
+	for _, raw := range strings.Split(receipts, "\n") {
+		if strings.TrimSpace(raw) == "" {
+			continue
+		}
+		var out scopeGateOutput
+		if err := json.Unmarshal([]byte(raw), &out); err != nil {
+			return nil, err
+		}
+		checkpoint := out.Receipt.Checkpoint
+		for _, u := range out.Receipt.Ungraded {
+			key := checkpoint + "\x00" + u.ID + "\x00" + u.Reason
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+			if len(byCheckpoint[checkpoint]) == 0 {
+				checkpoints = append(checkpoints, checkpoint)
+			}
+			byCheckpoint[checkpoint] = append(byCheckpoint[checkpoint], entry{u.ID, u.Reason})
+		}
+	}
+	var lines []string
+	for _, checkpoint := range checkpoints {
+		entries := byCheckpoint[checkpoint]
+		var named []string
+		for _, e := range entries[:min(len(entries), scopeUngradedShown)] {
+			named = append(named, e.id+" ("+e.reason+")")
+		}
+		line := fmt.Sprintf("%s: %d item(s) not fully graded, not blocking: %s", checkpoint, len(entries), strings.Join(named, "; "))
+		if rest := len(entries) - scopeUngradedShown; rest > 0 {
+			line += fmt.Sprintf("; %d more in the scope-grade receipts", rest)
+		}
+		lines = append(lines, line)
+	}
+	return lines, nil
+}
+
 var reportScopeObs = shell.Observe(shell.Run("bash", "-c", scopeHistoryReadScript, "scope-history", inRecords(scopeBudgetHistoryPath)).In("{workdir}"))
 
 func reportScope(c wf.Ctx, in *ReportInput) {
@@ -175,5 +228,12 @@ func reportScope(c wf.Ctx, in *ReportInput) {
 	}
 	if err != nil || r.Exit != 0 {
 		in.Untested = append(in.Untested, "design scope history unavailable; limits and decisions could not be reported")
+	}
+	g, err := wf.Observed(c, reportScopeGradeObs)
+	if err == nil && g.Exit == 0 {
+		in.ScopeUngraded, err = scopeUngradedLines(g.Stdout)
+	}
+	if err != nil || g.Exit != 0 {
+		in.Untested = append(in.Untested, "scope-grade receipts unavailable; ungraded scope items could not be reported")
 	}
 }

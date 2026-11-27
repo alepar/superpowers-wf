@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"path"
@@ -307,6 +308,11 @@ func graphScopeRequest(name, request, head string, baseline trackerBaseline, p d
 	for _, edit := range p.SpecEdits {
 		id := "edit-spec:" + edit.Path
 		hunk, err := scopeDesignSpecDiff(head, edit, evidence.Specs)
+		var fault scopeSpecFault
+		if errors.As(err, &fault) {
+			out.UnresolvedIDs = append(out.UnresolvedIDs, scopeFaultPrefix+fault.Error())
+			continue
+		}
 		if err != nil {
 			out.UnresolvedIDs = append(out.UnresolvedIDs, id)
 			continue
@@ -919,7 +925,9 @@ func buildScopeGraphWriter[S any](d *wf.Def, name, epic string, scope designGrap
 	unsafe := prepare.To(stop, "scope quarantine: tracker proposal could not be validated").Ends(scopeGraphHandback)
 	prepare.Route(func(o designGraphCapture, _ wf.Ctx) wf.Edge[ScopeGraphPrepare[S]] {
 		switch {
-		case o.Fault != "" || len(o.Input.UnresolvedIDs) != 0:
+		case o.Fault != "" || slices.ContainsFunc(o.Input.UnresolvedIDs, scopeGradeCandidateFault):
+			// Unprojected items are recorded as ungraded by the gate; only a
+			// proposal that could not be read or validated is quarantined.
 			return unsafe
 		case len(o.Input.Next) == 0:
 			return empty

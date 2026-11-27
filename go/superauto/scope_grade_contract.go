@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"reflect"
 	"slices"
 	"sort"
@@ -177,6 +178,72 @@ type ScopeGradeReceipt struct {
 	Traceability ScopeGradeTraceability `json:"traceability"`
 	Growth       ScopeGradeGrowth       `json:"growth"`
 	Results      []ScopeGradeResult     `json:"results"`
+	// Ungraded lists the candidate items the grade does not cover, each with
+	// its reason. They are reported and never block the route.
+	Ungraded []ScopeGradeUngraded `json:"ungraded,omitempty"`
+}
+
+// ScopeGradeUngraded is one candidate item outside the grade, and why.
+type ScopeGradeUngraded struct {
+	ID     string `json:"id"`
+	Reason string `json:"reason"`
+}
+
+// Candidate-level faults: the candidate itself could not be read, so there is
+// nothing to grade. Every other unresolved ID names an item, which is recorded
+// as ungraded and never stops the gate.
+const (
+	scopeFaultIntegrationHead = "integration-head"
+	scopeFaultDesignGraph     = "design-graph"
+	scopeFaultMembership      = "design-membership"
+	scopeFaultPatch           = "integrated-patch"
+	scopeFaultReviewReceipt   = "integrated-review-receipt"
+	scopeFaultRepairDiff      = "repair-baseline-diff"
+	scopeFaultFixPlan         = "effective design fix plan unavailable"
+	scopeFaultSweepCandidate  = "sweep-repair-candidate"
+)
+
+// scopeFaultPrefix marks a per-item candidate fault; the rest of the ID is
+// its reason (a spec edit that changes the accepted launch baseline).
+const scopeFaultPrefix = "fault:"
+
+func scopeGradeCandidateFault(id string) bool {
+	if strings.HasPrefix(id, scopeFaultPrefix) {
+		return true
+	}
+	switch id {
+	case scopeFaultIntegrationHead, scopeFaultDesignGraph, scopeFaultMembership, scopeFaultPatch,
+		scopeFaultReviewReceipt, scopeFaultRepairDiff, scopeFaultFixPlan, scopeFaultSweepCandidate:
+		return true
+	}
+	return false
+}
+
+// scopeGradeProjectionUngraded records the item-level unresolved IDs. An ID
+// that is still in the graded inventory was graded on the part that could be
+// projected; any other ID had no projection at all.
+func scopeGradeProjectionUngraded(input ScopeGradeInput) []ScopeGradeUngraded {
+	known := map[string]bool{}
+	for _, work := range append(slices.Clone(input.Current.Plan), input.Next...) {
+		known[work.ID] = true
+	}
+	for _, hunk := range input.Current.Diff {
+		known[hunk.ID] = true
+	}
+	var out []ScopeGradeUngraded
+	seen := map[string]bool{}
+	for _, id := range input.UnresolvedIDs {
+		if scopeGradeCandidateFault(id) || seen[id] {
+			continue
+		}
+		seen[id] = true
+		reason := "candidate evidence could not be projected for the grader"
+		if known[id] {
+			reason = "projection incomplete: graded on the part that could be projected"
+		}
+		out = append(out, ScopeGradeUngraded{ID: id, Reason: reason})
+	}
+	return out
 }
 
 type ScopeGradeTraceability struct {
@@ -405,7 +472,9 @@ func inspectScopeGradeInput(input ScopeGradeInput) (scopeGradeInventory, error) 
 		}
 	}
 	for _, id := range input.UnresolvedIDs {
-		inputProblem("unprojected candidate evidence", id)
+		if scopeGradeCandidateFault(id) {
+			inputProblem("scope candidate unavailable", id)
+		}
 	}
 	if len(problems) != 0 {
 		slices.Sort(problems)
@@ -534,24 +603,23 @@ func checkScopeGrade(packet ScopeGradePacket, result ScopeGradeResult) error {
 			return errors.New("invalid scope grader gap")
 		}
 	}
-	if len(result.Rows) != len(packet.Mechanisms) {
-		return errors.New("scope grader result does not cover the mechanism roster")
-	}
 	indexed := map[string]bool{}
 	for _, baseline := range packet.Baseline {
 		indexed[baseline.ID] = true
 	}
 	mechanisms := map[string]ScopeGradeMechanism{}
+	var valid []string
 	for _, mechanism := range packet.Mechanisms {
 		mechanisms[mechanism.ID] = mechanism
+		valid = append(valid, mechanism.ID)
+	}
+	if missing, extra := scopeGradeRowGaps(packet, result); len(missing)+len(extra) != 0 {
+		return fmt.Errorf("scope grader rows must name each mechanism exactly once: no row for %v; unknown or repeated rows %v; valid mechanism IDs %v",
+			missing, extra, valid)
 	}
 	count := 0
 	for _, row := range result.Rows {
-		mechanism, known := mechanisms[row.MechanismID]
-		if !known {
-			return fmt.Errorf("unknown or duplicate scope grader mechanism %q", row.MechanismID)
-		}
-		delete(mechanisms, row.MechanismID)
+		mechanism := mechanisms[row.MechanismID]
 		if err := checkScopeGradeRow(packet, row, mechanism, indexed); err != nil {
 			return fmt.Errorf("scope grader mechanism %s: %w", mechanism.ID, err)
 		}
@@ -591,18 +659,28 @@ func checkScopeGradeRow(packet ScopeGradePacket, row ScopeGradeRow, mechanism Sc
 		return errors.New("request quote is not a literal citation")
 	}
 	if err := checkScopeGradeRefs(row.RequirementIDs, func(id string) bool { return indexed[id] }); err != nil {
-		return fmt.Errorf("requirements: %w", err)
+		return fmt.Errorf("requirements: %w; valid requirement IDs %v", err, slices.Sorted(maps.Keys(indexed)))
 	}
 	if err := checkScopeGradeRefs(row.UnresolvedFailureIDs, func(id string) bool { return slices.Contains(mechanism.FailureIDs, id) }); err != nil {
-		return fmt.Errorf("unresolved failures: %w", err)
+		return fmt.Errorf("unresolved failures: %w; valid failure IDs %v", err, mechanism.FailureIDs)
 	}
-	if len(row.Attributions) != len(mechanism.TaskIDs)+len(mechanism.HunkIDs) {
-		return errors.New("incomplete attribution roster")
-	}
-	for id, class := range row.Attributions {
-		if !slices.Contains(mechanism.TaskIDs, id) && !slices.Contains(mechanism.HunkIDs, id) {
-			return fmt.Errorf("unexpected attribution ID %q", id)
+	items := slices.Concat(mechanism.TaskIDs, mechanism.HunkIDs)
+	var missing, unexpected []string
+	for _, id := range items {
+		if _, ok := row.Attributions[id]; !ok {
+			missing = append(missing, id)
 		}
+	}
+	for id := range row.Attributions {
+		if !slices.Contains(items, id) {
+			unexpected = append(unexpected, id)
+		}
+	}
+	if len(missing)+len(unexpected) != 0 {
+		slices.Sort(unexpected)
+		return fmt.Errorf("attributions must name exactly the mechanism's items %v: missing %v; unexpected %v", items, missing, unexpected)
+	}
+	for _, class := range row.Attributions {
 		switch class {
 		case "direct", "indirect", "unsupported", "mixed", "unknown":
 		default:
@@ -655,13 +733,22 @@ func checkScopeGradePartition(work []ScopeGradeWork, partition ScopeGradePartiti
 	if err != nil {
 		return err
 	}
-	if len(allocation) != len(members) {
-		return errors.New("scope grader partition does not cover the proposed work and findings")
+	var missing, unknown []string
+	for id := range members {
+		if _, ok := allocation[id]; !ok {
+			missing = append(missing, id)
+		}
 	}
 	for id := range allocation {
 		if len(members[id]) == 0 {
-			return fmt.Errorf("unknown scope grader partition ID %q", id)
+			unknown = append(unknown, id)
 		}
+	}
+	if len(missing)+len(unknown) != 0 {
+		slices.Sort(missing)
+		slices.Sort(unknown)
+		return fmt.Errorf("scope grader partition must place each proposed work and finding ID exactly once: missing %v; unknown %v; valid IDs %v",
+			missing, unknown, slices.Sorted(maps.Keys(members)))
 	}
 	replacesWork := slices.ContainsFunc(work, func(op ScopeGradeWork) bool { return allocation[op.ID] == "replaced" })
 	if replacesWork {
@@ -759,6 +846,7 @@ func scopeGradeReceipt(input ScopeGradeInput, packets []ScopeGradePacket, result
 		}
 	}
 	measureScopeGrade(input, &receipt)
+	receipt.Ungraded = scopeGradeProjectionUngraded(input)
 	if receipt.Route == "stop" {
 		return receipt, nil
 	}
@@ -956,4 +1044,120 @@ func (counts *ScopeGradeCounts) add(class string, count int) {
 	default:
 		counts.MixedUnknown += count
 	}
+}
+
+// scopeGradeRowGaps is the mechanisms with no row and the rows that name no
+// mechanism of the packet or repeat one.
+func scopeGradeRowGaps(packet ScopeGradePacket, result ScopeGradeResult) (missing, extra []string) {
+	seen := map[string]bool{}
+	known := map[string]bool{}
+	for _, mechanism := range packet.Mechanisms {
+		known[mechanism.ID] = true
+	}
+	for _, row := range result.Rows {
+		if !known[row.MechanismID] || seen[row.MechanismID] {
+			extra = append(extra, row.MechanismID)
+		}
+		seen[row.MechanismID] = true
+	}
+	for _, mechanism := range packet.Mechanisms {
+		if !seen[mechanism.ID] {
+			missing = append(missing, mechanism.ID)
+		}
+	}
+	return missing, extra
+}
+
+// salvageScopeGrade completes a grader answer that still leaves items
+// unmapped after its one re-ask. Valid rows stand. A mechanism with no row is
+// kept with its items unknown; an attribution outside the mechanism or with an
+// invalid class is dropped and a missing one is unknown; requirement and
+// failure IDs the packet does not offer are dropped; partition IDs outside the
+// proposed work are dropped and missing ones are kept. Each completed item is
+// returned as ungraded with its reason. Form faults other than mapping (route,
+// action, replacement text) are left for the checker to refuse.
+func salvageScopeGrade(packet ScopeGradePacket, result ScopeGradeResult) (ScopeGradeResult, []ScopeGradeUngraded) {
+	var ungraded []ScopeGradeUngraded
+	note := func(id, reason string) { ungraded = append(ungraded, ScopeGradeUngraded{ID: id, Reason: reason}) }
+	indexed := map[string]bool{}
+	for _, baseline := range packet.Baseline {
+		indexed[baseline.ID] = true
+	}
+	byID := map[string]ScopeGradeRow{}
+	for _, row := range result.Rows {
+		if _, seen := byID[row.MechanismID]; !seen {
+			byID[row.MechanismID] = row
+		}
+	}
+	out := result
+	out.Rows = make([]ScopeGradeRow, 0, len(packet.Mechanisms))
+	for _, mechanism := range packet.Mechanisms {
+		items := slices.Concat(mechanism.TaskIDs, mechanism.HunkIDs)
+		row, found := byID[mechanism.ID]
+		if !found {
+			row = ScopeGradeRow{MechanismID: mechanism.ID, Action: "keep",
+				Check: "ungraded: the grader returned no row for this mechanism", RequirementIDs: []string{}, UnresolvedFailureIDs: []string{}}
+			note(mechanism.ID, "the grader returned no row for this mechanism after one re-ask; kept")
+		}
+		keep := func(ids []string, ok func(string) bool, what string) []string {
+			kept := []string{}
+			for _, id := range ids {
+				if ok(id) && !slices.Contains(kept, id) {
+					kept = append(kept, id)
+				} else {
+					note(mechanism.ID, fmt.Sprintf("the grader cited %s %q, which the packet does not offer; dropped", what, id))
+				}
+			}
+			return kept
+		}
+		row.RequirementIDs = keep(row.RequirementIDs, func(id string) bool { return indexed[id] }, "requirement")
+		row.UnresolvedFailureIDs = keep(row.UnresolvedFailureIDs, func(id string) bool { return slices.Contains(mechanism.FailureIDs, id) }, "failure")
+		attributions := make(map[string]string, len(items))
+		for _, id := range items {
+			class, ok := row.Attributions[id]
+			switch class {
+			case "direct", "indirect", "unsupported", "mixed", "unknown":
+			default:
+				if found {
+					reason := "the grader did not attribute this item after one re-ask; recorded as unknown"
+					if ok {
+						reason = fmt.Sprintf("the grader gave invalid attribution %q after one re-ask; recorded as unknown", class)
+					}
+					note(id, reason)
+				}
+				class = "unknown"
+			}
+			attributions[id] = class
+		}
+		row.Attributions = attributions
+		out.Rows = append(out.Rows, row)
+	}
+	if result.Partition != nil {
+		partition := *result.Partition
+		members := scopeGradePartitionMembers(packet.Next)
+		placed := map[string]bool{}
+		filter := func(ids []string) []string {
+			var kept []string
+			for _, id := range ids {
+				if len(members[id]) != 0 && !placed[id] {
+					placed[id] = true
+					kept = append(kept, id)
+				} else if len(members[id]) == 0 {
+					note(id, "the grader placed an ID the proposal does not hold in its partition; dropped")
+				}
+			}
+			return kept
+		}
+		partition.Kept, partition.Replaced, partition.Deferred = filter(partition.Kept), filter(partition.Replaced), filter(partition.Deferred)
+		partition.Deferrals = slices.DeleteFunc(slices.Clone(partition.Deferrals), func(d ScopeGradeDeferral) bool { return len(members[d.ID]) == 0 })
+		partition.Dependencies = slices.DeleteFunc(slices.Clone(partition.Dependencies), func(d ScopeGradeDependency) bool { return len(members[d.From]) == 0 })
+		for _, id := range slices.Sorted(maps.Keys(members)) {
+			if !placed[id] {
+				partition.Kept = append(partition.Kept, id)
+				note(id, "the grader's partition omitted this ID after one re-ask; kept")
+			}
+		}
+		out.Partition = &partition
+	}
+	return out, ungraded
 }
