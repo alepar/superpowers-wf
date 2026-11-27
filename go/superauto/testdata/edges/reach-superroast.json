@@ -27,10 +27,10 @@
    ]
   },
   {
-   "edge": "superroast/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",
+   "edge": "superroast/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[1]",
    "from": "superroast/super-roast/super-roast-extra-scout/RoastScoutFamily",
-   "to": "RoastScoutRun",
-   "label": "home family",
+   "to": "RoastScoutRunOther",
+   "label": "other family",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 6,
@@ -38,7 +38,7 @@
     "superroast/super-roast/RoastDedupe",
     "superroast/super-roast/RoastProvenanceJudge",
     "superroast/super-roast/RoastReporter",
-    "superroast/super-roast/super-roast-extra-scout/RoastScoutRun",
+    "superroast/super-roast/super-roast-extra-scout/RoastScoutRunOther",
     "superroast/super-roast/super-roast-identity/RoastIdentityJudge",
     "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
    ]
@@ -68,15 +68,15 @@
    ]
   },
   {
-   "edge": "superroast/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[1]",
+   "edge": "superroast/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",
    "from": "superroast/super-roast/super-roast-extra-scout/RoastScoutFamily",
-   "to": "RoastScoutRunOther",
-   "label": "other family",
+   "to": "RoastScoutRun",
+   "label": "home family",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "superroast/super-roast/super-roast-extra-scout/RoastScoutRunOther"
+    "superroast/super-roast/super-roast-extra-scout/RoastScoutRun"
    ]
   }
  ]

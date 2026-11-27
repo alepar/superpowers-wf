@@ -1,111 +1,16 @@
 {
  "definition": "superauto",
- "hash": "sha256:68b838773f3376b2",
+ "hash": "sha256:a41c045d022de4bb",
  "agents": {
   "total": 165,
-  "noStub": 19,
-  "withStubs": 144,
+  "noStub": 39,
+  "withStubs": 124,
   "unreachable": [
    "superauto/super-design/KeyAbs",
    "superauto/super-design/design-local-s1/LocalKeyAbs"
   ]
  },
  "ranking": [
-  {
-   "edge": "superauto/ScopeApplyDesign/edge[0]",
-   "from": "superauto/ScopeApplyDesign",
-   "to": "Code",
-   "label": "scope-approved design ready",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 84,
-   "agents": [
-    "superauto/CodeConflictStepBack",
-    "superauto/CodeFixCrossCheck",
-    "superauto/CodeFixPropose",
-    "superauto/CodeKeptBrief",
-    "superauto/ConflictAgent",
-    "superauto/FixGateRepair",
-    "superauto/LedgerDecisionGateRepair",
-    "superauto/LedgerFixerGateRepair",
-    "superauto/LedgerOnwardGateRepair",
-    "superauto/RegressionBlockedGateRepair",
-    "superauto/RegressionGateRepair",
-    "superauto/ScopeAgent",
-    "superauto/StepBackAgent",
-    "superauto/SweepFix",
-    "superauto/SweepRepairGateRepair",
-    "superauto/finish/LedgerDecisionGateRepair",
-    "superauto/finish/LedgerOnwardGateRepair",
-    "superauto/fix-verification/ReviewFixes",
-    "superauto/redesign-cycle/BeadsFiledRepair",
-    "superauto/redesign-cycle/BeadsFiledTrackerRepair",
-    "superauto/redesign-cycle/BeadsWireTrackerRepair",
-    "superauto/redesign-cycle/LedgerDecisionGateRepair",
-    "superauto/redesign-cycle/LedgerFixerGateRepair",
-    "superauto/redesign-cycle/LedgerOnwardGateRepair",
-    "superauto/redesign-cycle/RedesignGateRepair",
-    "superauto/redesign-cycle/Started",
-    "superauto/redesign-cycle/fix-verification/ReviewFixes",
-    "superauto/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview",
-    "superauto/redesign-cycle/super-roast/RoastAssembler",
-    "superauto/redesign-cycle/super-roast/RoastDedupe",
-    "superauto/redesign-cycle/super-roast/RoastHandAssemble",
-    "superauto/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "superauto/redesign-cycle/super-roast/RoastReporter",
-    "superauto/redesign-cycle/super-roast/RoastTriage",
-    "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
-    "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
-    "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
-    "superauto/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
-    "superauto/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
-    "superauto/scope-replacement-verification/ReviewFixes",
-    "superauto/super-code/FinalRev",
-    "superauto/super-code/RederiveConflictTasks",
-    "superauto/super-code/RoundSuiteTrackerRepair",
-    "superauto/super-code/Sweep",
-    "superauto/super-code/redesign-cycle/BeadsFiledRepair",
-    "superauto/super-code/redesign-cycle/BeadsFiledTrackerRepair",
-    "superauto/super-code/redesign-cycle/BeadsWireTrackerRepair",
-    "superauto/super-code/redesign-cycle/LedgerDecisionGateRepair",
-    "superauto/super-code/redesign-cycle/LedgerFixerGateRepair",
-    "superauto/super-code/redesign-cycle/LedgerOnwardGateRepair",
-    "superauto/super-code/redesign-cycle/RedesignGateRepair",
-    "superauto/super-code/redesign-cycle/Started",
-    "superauto/super-code/redesign-cycle/fix-verification/ReviewFixes",
-    "superauto/super-code/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview",
-    "superauto/super-code/redesign-cycle/super-roast/RoastAssembler",
-    "superauto/super-code/redesign-cycle/super-roast/RoastDedupe",
-    "superauto/super-code/redesign-cycle/super-roast/RoastHandAssemble",
-    "superauto/super-code/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "superauto/super-code/redesign-cycle/super-roast/RoastReporter",
-    "superauto/super-code/redesign-cycle/super-roast/RoastTriage",
-    "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
-    "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
-    "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
-    "superauto/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
-    "superauto/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
-    "superauto/super-code/task/Fix",
-    "superauto/super-code/task/Implement",
-    "superauto/super-code/task/Rebase",
-    "superauto/super-code/task/Review",
-    "superauto/super-code/task/Triage",
-    "superauto/super-roast/RoastAssembler",
-    "superauto/super-roast/RoastDedupe",
-    "superauto/super-roast/RoastHandAssemble",
-    "superauto/super-roast/RoastProvenanceJudge",
-    "superauto/super-roast/RoastReporter",
-    "superauto/super-roast/RoastTriage",
-    "superauto/super-roast/super-roast-core-scout/RoastScoutRun",
-    "superauto/super-roast/super-roast-core-scout/RoastScoutRunOther",
-    "superauto/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "superauto/super-roast/super-roast-extra-scout/RoastScoutRunOther",
-    "superauto/super-roast/super-roast-identity/RoastIdentityJudge",
-    "superauto/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
   {
    "edge": "superauto/super-design/super-roast/RoastPreFlight/edge[0]",
    "from": "superauto/super-design/super-roast/RoastPreFlight",
@@ -499,10 +404,10 @@
    ]
   },
   {
-   "edge": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutFamily/edge[1]",
+   "edge": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutFamily/edge[0]",
    "from": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutFamily",
-   "to": "RoastScoutRunOther",
-   "label": "other family",
+   "to": "RoastScoutRun",
+   "label": "home family",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 8,
@@ -510,7 +415,7 @@
     "superauto/super-design/super-roast/RoastDedupe",
     "superauto/super-design/super-roast/RoastProvenanceJudge",
     "superauto/super-design/super-roast/RoastReporter",
-    "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther",
+    "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRun",
     "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
     "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther",
     "superauto/super-design/super-roast/super-roast-identity/RoastIdentityJudge",
@@ -555,10 +460,10 @@
    ]
   },
   {
-   "edge": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",
+   "edge": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[1]",
    "from": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
-   "to": "RoastScoutRun",
-   "label": "home family",
+   "to": "RoastScoutRunOther",
+   "label": "other family",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 6,
@@ -566,7 +471,7 @@
     "superauto/redesign-cycle/super-roast/RoastDedupe",
     "superauto/redesign-cycle/super-roast/RoastProvenanceJudge",
     "superauto/redesign-cycle/super-roast/RoastReporter",
-    "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+    "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
     "superauto/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
     "superauto/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
    ]
@@ -1337,75 +1242,15 @@
    ]
   },
   {
-   "edge": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[1]",
+   "edge": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",
    "from": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
-   "to": "RoastScoutRunOther",
-   "label": "other family",
+   "to": "RoastScoutRun",
+   "label": "home family",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther"
-   ]
-  },
-  {
-   "edge": "superauto/scope-grade/scope-grade-unit/scopeGradeUnitAllocate/edge[0]",
-   "from": "superauto/scope-grade/scope-grade-unit/scopeGradeUnitAllocate",
-   "to": "scopeGradeUnitPacket",
-   "label": "empty review workspace prepared",
-   "driver": "command-exit",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/scope-grade/scope-grade-unit/ScopeGradeReview"
-   ]
-  },
-  {
-   "edge": "superauto/scope-grade/scope-grade-unit/scopeGradeUnitContext/edge[0]",
-   "from": "superauto/scope-grade/scope-grade-unit/scopeGradeUnitContext",
-   "to": "scopeGradeUnitAllocate",
-   "label": "isolate scope grader workspace",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/scope-grade/scope-grade-unit/ScopeGradeReview"
-   ]
-  },
-  {
-   "edge": "superauto/scope-grade/scope-grade-unit/scopeGradeUnitPacket/edge[0]",
-   "from": "superauto/scope-grade/scope-grade-unit/scopeGradeUnitPacket",
-   "to": "ScopeGradeReview",
-   "label": "send only the sealed scope packet",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/scope-grade/scope-grade-unit/ScopeGradeReview"
-   ]
-  },
-  {
-   "edge": "superauto/scope-grade/scopeGradeHistory/edge[1]",
-   "from": "superauto/scope-grade/scopeGradeHistory",
-   "to": "scopeGradeUnits",
-   "label": "dispatch fresh scope graders",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/scope-grade/scope-grade-unit/ScopeGradeReview"
-   ]
-  },
-  {
-   "edge": "superauto/scope-grade/scopeGradePrepare/edge[0]",
-   "from": "superauto/scope-grade/scopeGradePrepare",
-   "to": "scopeGradeHistory",
-   "label": "scope packets sealed",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/scope-grade/scope-grade-unit/ScopeGradeReview"
+    "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun"
    ]
   },
   {
@@ -1442,30 +1287,6 @@
    "unblocks": 1,
    "agents": [
     "superauto/super-code/RoundSuiteTrackerRepair"
-   ]
-  },
-  {
-   "edge": "superauto/super-code/ScopedReviewSource/edge[0]",
-   "from": "superauto/super-code/ScopedReviewSource",
-   "to": "FinalRev",
-   "label": "integrated review source recorded",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-code/FinalRev"
-   ]
-  },
-  {
-   "edge": "superauto/super-code/codeSnapshotWritten[ReviewSnapshot]/edge[2]",
-   "from": "superauto/super-code/codeSnapshotWritten[ReviewSnapshot]",
-   "to": "ScopedReviewSource",
-   "label": "snapshot persisted",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-code/FinalRev"
    ]
   },
   {
@@ -1901,10 +1722,10 @@
    ]
   },
   {
-   "edge": "superauto/super-design/CoverageStopDecision/edge[1]",
-   "from": "superauto/super-design/CoverageStopDecision",
+   "edge": "superauto/super-design/CoverageRetainDecision/edge[1]",
+   "from": "superauto/super-design/CoverageRetainDecision",
    "to": "CoverageDispositionBaseline",
-   "label": "stop answer recorded",
+   "label": "retain answer recorded",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
@@ -2381,66 +2202,6 @@
    ]
   },
   {
-   "edge": "superauto/super-design/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitAllocate/edge[0]",
-   "from": "superauto/super-design/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitAllocate",
-   "to": "scopeGradeUnitPacket",
-   "label": "empty review workspace prepared",
-   "driver": "command-exit",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-design/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview"
-   ]
-  },
-  {
-   "edge": "superauto/super-design/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitContext/edge[0]",
-   "from": "superauto/super-design/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitContext",
-   "to": "scopeGradeUnitAllocate",
-   "label": "isolate scope grader workspace",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-design/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview"
-   ]
-  },
-  {
-   "edge": "superauto/super-design/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitPacket/edge[0]",
-   "from": "superauto/super-design/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitPacket",
-   "to": "ScopeGradeReview",
-   "label": "send only the sealed scope packet",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-design/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview"
-   ]
-  },
-  {
-   "edge": "superauto/super-design/redesign-cycle/scope-grade/scopeGradeHistory/edge[1]",
-   "from": "superauto/super-design/redesign-cycle/scope-grade/scopeGradeHistory",
-   "to": "scopeGradeUnits",
-   "label": "dispatch fresh scope graders",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-design/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview"
-   ]
-  },
-  {
-   "edge": "superauto/super-design/redesign-cycle/scope-grade/scopeGradePrepare/edge[0]",
-   "from": "superauto/super-design/redesign-cycle/scope-grade/scopeGradePrepare",
-   "to": "scopeGradeHistory",
-   "label": "scope packets sealed",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-design/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview"
-   ]
-  },
-  {
    "edge": "superauto/super-design/redesign-cycle/super-roast/RoastAssembleArgs/edge[3]",
    "from": "superauto/super-design/redesign-cycle/super-roast/RoastAssembleArgs",
    "to": "RoastHandAssemble",
@@ -2549,15 +2310,15 @@
    ]
   },
   {
-   "edge": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutFamily/edge[0]",
+   "edge": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutFamily/edge[1]",
    "from": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutFamily",
-   "to": "RoastScoutRun",
-   "label": "home family",
+   "to": "RoastScoutRunOther",
+   "label": "other family",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRun"
+    "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther"
    ]
   },
   {
@@ -2613,7 +2374,7 @@
   {
    "target": "superauto/ConflictAgent",
    "recorded": false,
-   "stubs": 2,
+   "stubs": 1,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -2746,7 +2507,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -2896,7 +2657,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -2925,62 +2686,18 @@
      "step": {
       "op": "child",
       "state": "superauto/ScopeGradeDesign",
-      "output": {
-       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
-       "receipt": {
-        "candidateId": "",
-        "checkpoint": "",
-        "growth": {
-         "mixed": {
-          "added": 0,
-          "deleted": 0
-         },
-         "mock": {
-          "added": 0,
-          "deleted": 0
-         },
-         "product": {
-          "added": 0,
-          "deleted": 0
-         },
-         "test": {
-          "added": 0,
-          "deleted": 0
-         },
-         "unknown": {
-          "added": 0,
-          "deleted": 0
-         }
-        },
-        "head": "",
-        "results": null,
-        "route": "stop",
-        "traceability": {
-         "lines": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         },
-         "linesAvailable": false,
-         "tasks": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         }
-        }
-       }
-      }
+      "marker": "ScopeGradeStop"
      }
     },
     {
      "state": "superauto/ScopeApplyDesign",
      "edge": "superauto/ScopeApplyDesign/edge[0]",
-     "stub": true,
-     "world": "needs-stub"
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/ScopeApplyDesign",
+      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+     }
     },
     {
      "state": "superauto/super-code/CodePaths",
@@ -3197,7 +2914,7 @@
   {
    "target": "superauto/FixGateRepair",
    "recorded": false,
-   "stubs": 3,
+   "stubs": 2,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -3330,7 +3047,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -3480,7 +3197,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -3509,62 +3226,18 @@
      "step": {
       "op": "child",
       "state": "superauto/ScopeGradeDesign",
-      "output": {
-       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
-       "receipt": {
-        "candidateId": "",
-        "checkpoint": "",
-        "growth": {
-         "mixed": {
-          "added": 0,
-          "deleted": 0
-         },
-         "mock": {
-          "added": 0,
-          "deleted": 0
-         },
-         "product": {
-          "added": 0,
-          "deleted": 0
-         },
-         "test": {
-          "added": 0,
-          "deleted": 0
-         },
-         "unknown": {
-          "added": 0,
-          "deleted": 0
-         }
-        },
-        "head": "",
-        "results": null,
-        "route": "stop",
-        "traceability": {
-         "lines": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         },
-         "linesAvailable": false,
-         "tasks": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         }
-        }
-       }
-      }
+      "marker": "ScopeGradeStop"
      }
     },
     {
      "state": "superauto/ScopeApplyDesign",
      "edge": "superauto/ScopeApplyDesign/edge[0]",
-     "stub": true,
-     "world": "needs-stub"
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/ScopeApplyDesign",
+      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+     }
     },
     {
      "state": "superauto/super-code/CodePaths",
@@ -3805,7 +3478,7 @@
   {
    "target": "superauto/LedgerDecisionGateRepair",
    "recorded": false,
-   "stubs": 2,
+   "stubs": 1,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -3938,7 +3611,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -4088,7 +3761,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -4117,62 +3790,18 @@
      "step": {
       "op": "child",
       "state": "superauto/ScopeGradeDesign",
-      "output": {
-       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
-       "receipt": {
-        "candidateId": "",
-        "checkpoint": "",
-        "growth": {
-         "mixed": {
-          "added": 0,
-          "deleted": 0
-         },
-         "mock": {
-          "added": 0,
-          "deleted": 0
-         },
-         "product": {
-          "added": 0,
-          "deleted": 0
-         },
-         "test": {
-          "added": 0,
-          "deleted": 0
-         },
-         "unknown": {
-          "added": 0,
-          "deleted": 0
-         }
-        },
-        "head": "",
-        "results": null,
-        "route": "stop",
-        "traceability": {
-         "lines": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         },
-         "linesAvailable": false,
-         "tasks": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         }
-        }
-       }
-      }
+      "marker": "ScopeGradeStop"
      }
     },
     {
      "state": "superauto/ScopeApplyDesign",
      "edge": "superauto/ScopeApplyDesign/edge[0]",
-     "stub": true,
-     "world": "needs-stub"
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/ScopeApplyDesign",
+      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+     }
     },
     {
      "state": "superauto/super-code/CodePaths",
@@ -4353,7 +3982,7 @@
   {
    "target": "superauto/LedgerFixerGateRepair",
    "recorded": false,
-   "stubs": 2,
+   "stubs": 1,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -4486,7 +4115,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -4636,7 +4265,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -4665,62 +4294,18 @@
      "step": {
       "op": "child",
       "state": "superauto/ScopeGradeDesign",
-      "output": {
-       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
-       "receipt": {
-        "candidateId": "",
-        "checkpoint": "",
-        "growth": {
-         "mixed": {
-          "added": 0,
-          "deleted": 0
-         },
-         "mock": {
-          "added": 0,
-          "deleted": 0
-         },
-         "product": {
-          "added": 0,
-          "deleted": 0
-         },
-         "test": {
-          "added": 0,
-          "deleted": 0
-         },
-         "unknown": {
-          "added": 0,
-          "deleted": 0
-         }
-        },
-        "head": "",
-        "results": null,
-        "route": "stop",
-        "traceability": {
-         "lines": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         },
-         "linesAvailable": false,
-         "tasks": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         }
-        }
-       }
-      }
+      "marker": "ScopeGradeStop"
      }
     },
     {
      "state": "superauto/ScopeApplyDesign",
      "edge": "superauto/ScopeApplyDesign/edge[0]",
-     "stub": true,
-     "world": "needs-stub"
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/ScopeApplyDesign",
+      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+     }
     },
     {
      "state": "superauto/super-code/CodePaths",
@@ -4901,7 +4486,7 @@
   {
    "target": "superauto/LedgerOnwardGateRepair",
    "recorded": false,
-   "stubs": 2,
+   "stubs": 1,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -5034,7 +4619,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -5184,7 +4769,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -5213,62 +4798,18 @@
      "step": {
       "op": "child",
       "state": "superauto/ScopeGradeDesign",
-      "output": {
-       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
-       "receipt": {
-        "candidateId": "",
-        "checkpoint": "",
-        "growth": {
-         "mixed": {
-          "added": 0,
-          "deleted": 0
-         },
-         "mock": {
-          "added": 0,
-          "deleted": 0
-         },
-         "product": {
-          "added": 0,
-          "deleted": 0
-         },
-         "test": {
-          "added": 0,
-          "deleted": 0
-         },
-         "unknown": {
-          "added": 0,
-          "deleted": 0
-         }
-        },
-        "head": "",
-        "results": null,
-        "route": "stop",
-        "traceability": {
-         "lines": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         },
-         "linesAvailable": false,
-         "tasks": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         }
-        }
-       }
-      }
+      "marker": "ScopeGradeStop"
      }
     },
     {
      "state": "superauto/ScopeApplyDesign",
      "edge": "superauto/ScopeApplyDesign/edge[0]",
-     "stub": true,
-     "world": "needs-stub"
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/ScopeApplyDesign",
+      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+     }
     },
     {
      "state": "superauto/super-code/CodePaths",
@@ -5448,7 +4989,7 @@
   {
    "target": "superauto/RegressionBlockedGateRepair",
    "recorded": false,
-   "stubs": 5,
+   "stubs": 4,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -5581,7 +5122,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -5731,7 +5272,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -5760,62 +5301,18 @@
      "step": {
       "op": "child",
       "state": "superauto/ScopeGradeDesign",
-      "output": {
-       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
-       "receipt": {
-        "candidateId": "",
-        "checkpoint": "",
-        "growth": {
-         "mixed": {
-          "added": 0,
-          "deleted": 0
-         },
-         "mock": {
-          "added": 0,
-          "deleted": 0
-         },
-         "product": {
-          "added": 0,
-          "deleted": 0
-         },
-         "test": {
-          "added": 0,
-          "deleted": 0
-         },
-         "unknown": {
-          "added": 0,
-          "deleted": 0
-         }
-        },
-        "head": "",
-        "results": null,
-        "route": "stop",
-        "traceability": {
-         "lines": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         },
-         "linesAvailable": false,
-         "tasks": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         }
-        }
-       }
-      }
+      "marker": "ScopeGradeStop"
      }
     },
     {
      "state": "superauto/ScopeApplyDesign",
      "edge": "superauto/ScopeApplyDesign/edge[0]",
-     "stub": true,
-     "world": "needs-stub"
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/ScopeApplyDesign",
+      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+     }
     },
     {
      "state": "superauto/super-code/CodePaths",
@@ -6143,7 +5640,7 @@
   {
    "target": "superauto/RegressionGateRepair",
    "recorded": false,
-   "stubs": 5,
+   "stubs": 4,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -6276,7 +5773,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -6426,7 +5923,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -6455,62 +5952,18 @@
      "step": {
       "op": "child",
       "state": "superauto/ScopeGradeDesign",
-      "output": {
-       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
-       "receipt": {
-        "candidateId": "",
-        "checkpoint": "",
-        "growth": {
-         "mixed": {
-          "added": 0,
-          "deleted": 0
-         },
-         "mock": {
-          "added": 0,
-          "deleted": 0
-         },
-         "product": {
-          "added": 0,
-          "deleted": 0
-         },
-         "test": {
-          "added": 0,
-          "deleted": 0
-         },
-         "unknown": {
-          "added": 0,
-          "deleted": 0
-         }
-        },
-        "head": "",
-        "results": null,
-        "route": "stop",
-        "traceability": {
-         "lines": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         },
-         "linesAvailable": false,
-         "tasks": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         }
-        }
-       }
-      }
+      "marker": "ScopeGradeStop"
      }
     },
     {
      "state": "superauto/ScopeApplyDesign",
      "edge": "superauto/ScopeApplyDesign/edge[0]",
-     "stub": true,
-     "world": "needs-stub"
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/ScopeApplyDesign",
+      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+     }
     },
     {
      "state": "superauto/super-code/CodePaths",
@@ -6971,7 +6424,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -7121,7 +6574,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -7150,55 +6603,7 @@
      "step": {
       "op": "child",
       "state": "superauto/ScopeGradeDesign",
-      "output": {
-       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
-       "receipt": {
-        "candidateId": "",
-        "checkpoint": "",
-        "growth": {
-         "mixed": {
-          "added": 0,
-          "deleted": 0
-         },
-         "mock": {
-          "added": 0,
-          "deleted": 0
-         },
-         "product": {
-          "added": 0,
-          "deleted": 0
-         },
-         "test": {
-          "added": 0,
-          "deleted": 0
-         },
-         "unknown": {
-          "added": 0,
-          "deleted": 0
-         }
-        },
-        "head": "",
-        "results": null,
-        "route": "stop",
-        "traceability": {
-         "lines": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         },
-         "linesAvailable": false,
-         "tasks": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         }
-        }
-       }
-      }
+      "marker": "ScopeGradeStop"
      }
     },
     {
@@ -7228,7 +6633,7 @@
   {
    "target": "superauto/SweepFix",
    "recorded": false,
-   "stubs": 2,
+   "stubs": 1,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -7361,7 +6766,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -7511,7 +6916,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -7540,62 +6945,18 @@
      "step": {
       "op": "child",
       "state": "superauto/ScopeGradeDesign",
-      "output": {
-       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
-       "receipt": {
-        "candidateId": "",
-        "checkpoint": "",
-        "growth": {
-         "mixed": {
-          "added": 0,
-          "deleted": 0
-         },
-         "mock": {
-          "added": 0,
-          "deleted": 0
-         },
-         "product": {
-          "added": 0,
-          "deleted": 0
-         },
-         "test": {
-          "added": 0,
-          "deleted": 0
-         },
-         "unknown": {
-          "added": 0,
-          "deleted": 0
-         }
-        },
-        "head": "",
-        "results": null,
-        "route": "stop",
-        "traceability": {
-         "lines": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         },
-         "linesAvailable": false,
-         "tasks": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         }
-        }
-       }
-      }
+      "marker": "ScopeGradeStop"
      }
     },
     {
      "state": "superauto/ScopeApplyDesign",
      "edge": "superauto/ScopeApplyDesign/edge[0]",
-     "stub": true,
-     "world": "needs-stub"
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/ScopeApplyDesign",
+      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+     }
     },
     {
      "state": "superauto/super-code/CodePaths",
@@ -7794,7 +7155,7 @@
   {
    "target": "superauto/SweepRepairGateRepair",
    "recorded": false,
-   "stubs": 5,
+   "stubs": 4,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -7927,7 +7288,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -8077,7 +7438,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -8106,62 +7467,18 @@
      "step": {
       "op": "child",
       "state": "superauto/ScopeGradeDesign",
-      "output": {
-       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
-       "receipt": {
-        "candidateId": "",
-        "checkpoint": "",
-        "growth": {
-         "mixed": {
-          "added": 0,
-          "deleted": 0
-         },
-         "mock": {
-          "added": 0,
-          "deleted": 0
-         },
-         "product": {
-          "added": 0,
-          "deleted": 0
-         },
-         "test": {
-          "added": 0,
-          "deleted": 0
-         },
-         "unknown": {
-          "added": 0,
-          "deleted": 0
-         }
-        },
-        "head": "",
-        "results": null,
-        "route": "stop",
-        "traceability": {
-         "lines": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         },
-         "linesAvailable": false,
-         "tasks": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         }
-        }
-       }
-      }
+      "marker": "ScopeGradeStop"
      }
     },
     {
      "state": "superauto/ScopeApplyDesign",
      "edge": "superauto/ScopeApplyDesign/edge[0]",
-     "stub": true,
-     "world": "needs-stub"
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/ScopeApplyDesign",
+      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+     }
     },
     {
      "state": "superauto/super-code/CodePaths",
@@ -8420,7 +7737,7 @@
   {
    "target": "superauto/finish/LedgerDecisionGateRepair",
    "recorded": false,
-   "stubs": 5,
+   "stubs": 4,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -8553,7 +7870,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -8703,7 +8020,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -8732,62 +8049,18 @@
      "step": {
       "op": "child",
       "state": "superauto/ScopeGradeDesign",
-      "output": {
-       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
-       "receipt": {
-        "candidateId": "",
-        "checkpoint": "",
-        "growth": {
-         "mixed": {
-          "added": 0,
-          "deleted": 0
-         },
-         "mock": {
-          "added": 0,
-          "deleted": 0
-         },
-         "product": {
-          "added": 0,
-          "deleted": 0
-         },
-         "test": {
-          "added": 0,
-          "deleted": 0
-         },
-         "unknown": {
-          "added": 0,
-          "deleted": 0
-         }
-        },
-        "head": "",
-        "results": null,
-        "route": "stop",
-        "traceability": {
-         "lines": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         },
-         "linesAvailable": false,
-         "tasks": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         }
-        }
-       }
-      }
+      "marker": "ScopeGradeStop"
      }
     },
     {
      "state": "superauto/ScopeApplyDesign",
      "edge": "superauto/ScopeApplyDesign/edge[0]",
-     "stub": true,
-     "world": "needs-stub"
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/ScopeApplyDesign",
+      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+     }
     },
     {
      "state": "superauto/super-code/CodePaths",
@@ -9152,7 +8425,7 @@
   {
    "target": "superauto/finish/LedgerOnwardGateRepair",
    "recorded": false,
-   "stubs": 4,
+   "stubs": 3,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -9285,7 +8558,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -9435,7 +8708,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -9464,62 +8737,18 @@
      "step": {
       "op": "child",
       "state": "superauto/ScopeGradeDesign",
-      "output": {
-       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
-       "receipt": {
-        "candidateId": "",
-        "checkpoint": "",
-        "growth": {
-         "mixed": {
-          "added": 0,
-          "deleted": 0
-         },
-         "mock": {
-          "added": 0,
-          "deleted": 0
-         },
-         "product": {
-          "added": 0,
-          "deleted": 0
-         },
-         "test": {
-          "added": 0,
-          "deleted": 0
-         },
-         "unknown": {
-          "added": 0,
-          "deleted": 0
-         }
-        },
-        "head": "",
-        "results": null,
-        "route": "stop",
-        "traceability": {
-         "lines": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         },
-         "linesAvailable": false,
-         "tasks": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         }
-        }
-       }
-      }
+      "marker": "ScopeGradeStop"
      }
     },
     {
      "state": "superauto/ScopeApplyDesign",
      "edge": "superauto/ScopeApplyDesign/edge[0]",
-     "stub": true,
-     "world": "needs-stub"
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/ScopeApplyDesign",
+      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+     }
     },
     {
      "state": "superauto/super-code/CodePaths",
@@ -9878,7 +9107,7 @@
   {
    "target": "superauto/CodeConflictStepBack",
    "recorded": true,
-   "stubs": 1,
+   "stubs": 0,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -10011,7 +9240,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -10161,7 +9390,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -10190,62 +9419,18 @@
      "step": {
       "op": "child",
       "state": "superauto/ScopeGradeDesign",
-      "output": {
-       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
-       "receipt": {
-        "candidateId": "",
-        "checkpoint": "",
-        "growth": {
-         "mixed": {
-          "added": 0,
-          "deleted": 0
-         },
-         "mock": {
-          "added": 0,
-          "deleted": 0
-         },
-         "product": {
-          "added": 0,
-          "deleted": 0
-         },
-         "test": {
-          "added": 0,
-          "deleted": 0
-         },
-         "unknown": {
-          "added": 0,
-          "deleted": 0
-         }
-        },
-        "head": "",
-        "results": null,
-        "route": "stop",
-        "traceability": {
-         "lines": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         },
-         "linesAvailable": false,
-         "tasks": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         }
-        }
-       }
-      }
+      "marker": "ScopeGradeStop"
      }
     },
     {
      "state": "superauto/ScopeApplyDesign",
      "edge": "superauto/ScopeApplyDesign/edge[0]",
-     "stub": true,
-     "world": "needs-stub"
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/ScopeApplyDesign",
+      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+     }
     },
     {
      "state": "superauto/super-code/CodePaths",
@@ -10501,7 +9686,7 @@
   {
    "target": "superauto/CodeFixCrossCheck",
    "recorded": true,
-   "stubs": 1,
+   "stubs": 0,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -10634,7 +9819,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -10784,7 +9969,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -10813,62 +9998,18 @@
      "step": {
       "op": "child",
       "state": "superauto/ScopeGradeDesign",
-      "output": {
-       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
-       "receipt": {
-        "candidateId": "",
-        "checkpoint": "",
-        "growth": {
-         "mixed": {
-          "added": 0,
-          "deleted": 0
-         },
-         "mock": {
-          "added": 0,
-          "deleted": 0
-         },
-         "product": {
-          "added": 0,
-          "deleted": 0
-         },
-         "test": {
-          "added": 0,
-          "deleted": 0
-         },
-         "unknown": {
-          "added": 0,
-          "deleted": 0
-         }
-        },
-        "head": "",
-        "results": null,
-        "route": "stop",
-        "traceability": {
-         "lines": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         },
-         "linesAvailable": false,
-         "tasks": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         }
-        }
-       }
-      }
+      "marker": "ScopeGradeStop"
      }
     },
     {
      "state": "superauto/ScopeApplyDesign",
      "edge": "superauto/ScopeApplyDesign/edge[0]",
-     "stub": true,
-     "world": "needs-stub"
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/ScopeApplyDesign",
+      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+     }
     },
     {
      "state": "superauto/super-code/CodePaths",
@@ -11104,7 +10245,7 @@
   {
    "target": "superauto/CodeFixPropose",
    "recorded": true,
-   "stubs": 1,
+   "stubs": 0,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -11237,7 +10378,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -11387,7 +10528,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -11416,62 +10557,18 @@
      "step": {
       "op": "child",
       "state": "superauto/ScopeGradeDesign",
-      "output": {
-       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
-       "receipt": {
-        "candidateId": "",
-        "checkpoint": "",
-        "growth": {
-         "mixed": {
-          "added": 0,
-          "deleted": 0
-         },
-         "mock": {
-          "added": 0,
-          "deleted": 0
-         },
-         "product": {
-          "added": 0,
-          "deleted": 0
-         },
-         "test": {
-          "added": 0,
-          "deleted": 0
-         },
-         "unknown": {
-          "added": 0,
-          "deleted": 0
-         }
-        },
-        "head": "",
-        "results": null,
-        "route": "stop",
-        "traceability": {
-         "lines": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         },
-         "linesAvailable": false,
-         "tasks": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         }
-        }
-       }
-      }
+      "marker": "ScopeGradeStop"
      }
     },
     {
      "state": "superauto/ScopeApplyDesign",
      "edge": "superauto/ScopeApplyDesign/edge[0]",
-     "stub": true,
-     "world": "needs-stub"
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/ScopeApplyDesign",
+      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+     }
     },
     {
      "state": "superauto/super-code/CodePaths",
@@ -11697,7 +10794,7 @@
   {
    "target": "superauto/CodeKeptBrief",
    "recorded": true,
-   "stubs": 1,
+   "stubs": 0,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -11830,7 +10927,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -11980,7 +11077,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -12009,62 +11106,18 @@
      "step": {
       "op": "child",
       "state": "superauto/ScopeGradeDesign",
-      "output": {
-       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
-       "receipt": {
-        "candidateId": "",
-        "checkpoint": "",
-        "growth": {
-         "mixed": {
-          "added": 0,
-          "deleted": 0
-         },
-         "mock": {
-          "added": 0,
-          "deleted": 0
-         },
-         "product": {
-          "added": 0,
-          "deleted": 0
-         },
-         "test": {
-          "added": 0,
-          "deleted": 0
-         },
-         "unknown": {
-          "added": 0,
-          "deleted": 0
-         }
-        },
-        "head": "",
-        "results": null,
-        "route": "stop",
-        "traceability": {
-         "lines": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         },
-         "linesAvailable": false,
-         "tasks": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         }
-        }
-       }
-      }
+      "marker": "ScopeGradeStop"
      }
     },
     {
      "state": "superauto/ScopeApplyDesign",
      "edge": "superauto/ScopeApplyDesign/edge[0]",
-     "stub": true,
-     "world": "needs-stub"
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/ScopeApplyDesign",
+      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+     }
     },
     {
      "state": "superauto/super-code/CodePaths",
@@ -12254,7 +11307,7 @@
   {
    "target": "superauto/ScopeAgent",
    "recorded": true,
-   "stubs": 1,
+   "stubs": 0,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -12387,7 +11440,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -12537,7 +11590,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -12566,62 +11619,18 @@
      "step": {
       "op": "child",
       "state": "superauto/ScopeGradeDesign",
-      "output": {
-       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
-       "receipt": {
-        "candidateId": "",
-        "checkpoint": "",
-        "growth": {
-         "mixed": {
-          "added": 0,
-          "deleted": 0
-         },
-         "mock": {
-          "added": 0,
-          "deleted": 0
-         },
-         "product": {
-          "added": 0,
-          "deleted": 0
-         },
-         "test": {
-          "added": 0,
-          "deleted": 0
-         },
-         "unknown": {
-          "added": 0,
-          "deleted": 0
-         }
-        },
-        "head": "",
-        "results": null,
-        "route": "stop",
-        "traceability": {
-         "lines": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         },
-         "linesAvailable": false,
-         "tasks": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         }
-        }
-       }
-      }
+      "marker": "ScopeGradeStop"
      }
     },
     {
      "state": "superauto/ScopeApplyDesign",
      "edge": "superauto/ScopeApplyDesign/edge[0]",
-     "stub": true,
-     "world": "needs-stub"
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/ScopeApplyDesign",
+      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+     }
     },
     {
      "state": "superauto/super-code/CodePaths",
@@ -12922,7 +11931,7 @@
   {
    "target": "superauto/StepBackAgent",
    "recorded": true,
-   "stubs": 1,
+   "stubs": 0,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -13055,7 +12064,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -13205,7 +12214,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -13234,62 +12243,18 @@
      "step": {
       "op": "child",
       "state": "superauto/ScopeGradeDesign",
-      "output": {
-       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
-       "receipt": {
-        "candidateId": "",
-        "checkpoint": "",
-        "growth": {
-         "mixed": {
-          "added": 0,
-          "deleted": 0
-         },
-         "mock": {
-          "added": 0,
-          "deleted": 0
-         },
-         "product": {
-          "added": 0,
-          "deleted": 0
-         },
-         "test": {
-          "added": 0,
-          "deleted": 0
-         },
-         "unknown": {
-          "added": 0,
-          "deleted": 0
-         }
-        },
-        "head": "",
-        "results": null,
-        "route": "stop",
-        "traceability": {
-         "lines": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         },
-         "linesAvailable": false,
-         "tasks": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         }
-        }
-       }
-      }
+      "marker": "ScopeGradeStop"
      }
     },
     {
      "state": "superauto/ScopeApplyDesign",
      "edge": "superauto/ScopeApplyDesign/edge[0]",
-     "stub": true,
-     "world": "needs-stub"
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/ScopeApplyDesign",
+      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+     }
     },
     {
      "state": "superauto/super-code/CodePaths",
@@ -13594,7 +12559,7 @@
   {
    "target": "superauto/super-code/FinalRev",
    "recorded": true,
-   "stubs": 3,
+   "stubs": 0,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -13727,7 +12692,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -13877,7 +12842,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -13906,62 +12871,18 @@
      "step": {
       "op": "child",
       "state": "superauto/ScopeGradeDesign",
-      "output": {
-       "reason": "unprojected candidate evidence (unresolved IDs: [ev990a79-8x0.1:delivery ev990a79-8x0.2:delivery ev990a79-8x0.3:delivery]; inventory: [ev990a79-8x0.1:check:1 ev990a79-8x0.1:check:2 ev990a79-8x0.1:check:3 ev990a79-8x0.1:check:4 ev990a79-8x0.1:check:5 ev990a79-8x0.1:check:6 ev990a79-8x0.1:check:7 ev990a79-8x0.1:check:8 ev990a79-8x0.1:interface:1 ev990a79-8x0.1:interface:2 ev990a79-8x0.1:interface:3 ev990a79-8x0.1:output:1 ev990a79-8x0.1:output:2 ev990a79-8x0.1:output:3 ev990a79-8x0.1:output:4 ev990a79-8x0.1:output:5 ev990a79-8x0.1:output:6 ev990a79-8x0.1:output:7 ev990a79-8x0.1:path:1 ev990a79-8x0.1:path:2 ev990a79-8x0.1:path:3 ev990a79-8x0.1:path:4 ev990a79-8x0.2:check:1 ev990a79-8x0.2:check:2 ev990a79-8x0.2:check:3 ev990a79-8x0.2:check:4 ev990a79-8x0.2:check:5 ev990a79-8x0.2:check:6 ev990a79-8x0.2:consume:1 ev990a79-8x0.2:consume:2 ev990a79-8x0.2:interface:1 ev990a79-8x0.2:output:1 ev990a79-8x0.2:output:2 ev990a79-8x0.2:output:3 ev990a79-8x0.2:output:4 ev990a79-8x0.2:output:5 ev990a79-8x0.2:path:1 ev990a79-8x0.2:path:2 ev990a79-8x0.2:path:3 ev990a79-8x0.2:path:4 ev990a79-8x0.3:check:1 ev990a79-8x0.3:check:2 ev990a79-8x0.3:check:3 ev990a79-8x0.3:check:4 ev990a79-8x0.3:consume:1 ev990a79-8x0.3:interface:1 ev990a79-8x0.3:output:1 ev990a79-8x0.3:output:2 ev990a79-8x0.3:output:3 ev990a79-8x0.3:path:1 ev990a79-8x0.3:path:2])",
-       "receipt": {
-        "candidateId": "",
-        "checkpoint": "",
-        "growth": {
-         "mixed": {
-          "added": 0,
-          "deleted": 0
-         },
-         "mock": {
-          "added": 0,
-          "deleted": 0
-         },
-         "product": {
-          "added": 0,
-          "deleted": 0
-         },
-         "test": {
-          "added": 0,
-          "deleted": 0
-         },
-         "unknown": {
-          "added": 0,
-          "deleted": 0
-         }
-        },
-        "head": "",
-        "results": null,
-        "route": "stop",
-        "traceability": {
-         "lines": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         },
-         "linesAvailable": false,
-         "tasks": {
-          "direct": 0,
-          "indirect": 0,
-          "mixedUnknown": 0,
-          "total": 0,
-          "unsupported": 0
-         }
-        }
-       }
-      }
+      "marker": "ScopeGradeStop"
      }
     },
     {
      "state": "superauto/ScopeApplyDesign",
      "edge": "superauto/ScopeApplyDesign/edge[0]",
-     "stub": true,
-     "world": "needs-stub"
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/ScopeApplyDesign",
+      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+     }
     },
     {
      "state": "superauto/super-code/CodePaths",
@@ -14263,23 +13184,27 @@
     {
      "state": "superauto/super-code/codeSnapshotWritten[ReviewSnapshot]",
      "edge": "superauto/super-code/codeSnapshotWritten[ReviewSnapshot]/edge[2]",
-     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/super-code/codeSnapshotWritten[ReviewSnapshot]",
-      "partial": true
+      "path": "Code#1",
+      "output": {}
      }
     },
     {
      "state": "superauto/super-code/ScopedReviewSource",
      "edge": "superauto/super-code/ScopedReviewSource/edge[0]",
-     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/super-code/ScopedReviewSource",
-      "partial": true
+      "path": "Code#1",
+      "output": {
+       "scopedReviewBase": "ba0acc4a939c87b0d8fc51aa7f1022da9f0fac33",
+       "scopedReviewHead": "bf4d190baf2fb96a3b7cd5de65b309dacd0a93ae",
+       "scopedReviewSHA256": ""
+      }
      }
     }
    ],

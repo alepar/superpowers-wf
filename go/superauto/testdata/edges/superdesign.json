@@ -1,6 +1,6 @@
 {
  "definition": "superdesign",
- "hash": "sha256:7c02b82aac14c0a2",
+ "hash": "sha256:e18520c92260a4b3",
  "sources": {
   "journals": [
    "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
@@ -179,22 +179,22 @@
   "checker": "wftest.Check MaxRuns=16 Seeds=4 MaxSteps=16 (TestRegisteredWorkflowCheck)"
  },
  "summary": {
-  "states": 576,
-  "edges": 1865,
-  "denominator": 1852,
+  "states": 577,
+  "edges": 1868,
+  "denominator": 1855,
   "triggers": {
-   "derived": 1452,
+   "derived": 1455,
    "n/a": 3,
    "recorded": 14,
    "unknown": 386,
    "unreachable": 10
   },
   "drivers": {
-   "budget": 61,
-   "child-exit": 144,
+   "budget": 62,
+   "child-exit": 145,
    "command-exit": 66,
    "failure-class": 488,
-   "observation": 606,
+   "observation": 607,
    "person-gate": 27,
    "retry-exhausted": 339,
    "unit-result": 121
@@ -207,8 +207,8 @@
   },
   "tiers": {
    "engine": {
-    "edges": 1530,
-    "known": 1210,
+    "edges": 1533,
+    "known": 1213,
     "covered": 93
    },
    "model": {
@@ -23104,7 +23104,7 @@
     "op": "compute",
     "state": "superdesign/super-design/ScopeGraphPrepare[CoverageApply]",
     "path": "Design#1",
-    "outputRef": "r3-sol-reliability-retry1/rewind1/state/runs/superauto-ffcb82a3d14a/journal.jsonl@240 (64733 bytes, sha256:0f0b6973ee8973d0)"
+    "outputRef": "go/superauto/testdata/replay/held-r3-sol-9b6a6ce4.jsonl.gz@240 (64733 bytes, sha256:0f0b6973ee8973d0)"
    },
    "defaultEdge": "superdesign/super-design/ScopeGraphPrepare[CoverageApply]/edge[0]",
    "defaultSource": "recorded via superauto/super-design/ScopeGraphPrepare[CoverageApply]",
@@ -27938,7 +27938,7 @@
     "op": "compute",
     "state": "superdesign/super-design/ScopeGraphPrepare[Fix]",
     "path": "Design#1",
-    "outputRef": "r21-terra/rewind3/state/runs/superauto-158eea91b436/journal.jsonl@1481 (42240 bytes, sha256:afc1193c68bca9eb)"
+    "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@1481 (42240 bytes, sha256:afc1193c68bca9eb)"
    },
    "defaultEdge": "superdesign/super-design/ScopeGraphPrepare[Fix]/edge[0]",
    "defaultSource": "recorded via superauto/super-design/ScopeGraphPrepare[Fix]",
@@ -29807,7 +29807,7 @@
     "op": "compute",
     "state": "superdesign/super-design/ScopeGraphPrepare[GraphPassApply]",
     "path": "Design#1",
-    "outputRef": "r21-terra/rewind3/state/runs/superauto-158eea91b436/journal.jsonl@1988 (15359 bytes, sha256:ac0ac42d482e39ad)"
+    "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@1988 (15359 bytes, sha256:ac0ac42d482e39ad)"
    },
    "defaultEdge": "superdesign/super-design/ScopeGraphPrepare[GraphPassApply]/edge[1]",
    "defaultSource": "recorded via superauto/super-design/ScopeGraphPrepare[GraphPassApply]",
@@ -43168,7 +43168,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1985"
+      "source": "go/superauto/redesign.go:2001"
      },
      "coverage": {
       "checker": false
@@ -43187,7 +43187,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2046"
+      "source": "go/superauto/redesign.go:2074"
      },
      "coverage": {
       "checker": false
@@ -43396,7 +43396,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2235"
+      "source": "go/superauto/redesign.go:2263"
      },
      "coverage": {
       "checker": false
@@ -43418,7 +43418,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2236"
+      "source": "go/superauto/redesign.go:2264"
      },
      "coverage": {
       "checker": false
@@ -43437,7 +43437,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2237"
+      "source": "go/superauto/redesign.go:2265"
      },
      "coverage": {
       "checker": false
@@ -43456,7 +43456,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2238"
+      "source": "go/superauto/redesign.go:2266"
      },
      "coverage": {
       "checker": false
@@ -47538,12 +47538,12 @@
     "state": "superdesign/super-design/redesign-cycle/AmendScopeSettle",
     "path": "Design#1/Amend#1",
     "output": {
-     "message": "",
-     "reason": "unprojected candidate evidence (unresolved IDs: [hunk:1d1c4684740386ecf367 hunk:214af5e03fe506074b28 hunk:22c7c2e9575c4ff98f25 hunk:2e2f945d54d58b448dce hunk:34a276e225051f4ac9eb hunk:4cd38edf3e13051b9d66 hunk:64ec0b9e70604bb2ea04 hunk:89b1a6b733e2540584fb hunk:d7db75be72f45a386713 hunk:e03d668e1c1896b4d32d hunk:f50e367dd4768330c8bd]; inventory: [0668a0e9862d 27abb6286160 4eaf56e23b05 6c6f8e579a63 76722a2a50ee 904bfc6ea7b3 a1900e673f60 amend-supersede-985f99906523d53c amend-supersede-cf9c7aeec514a7da amend-supersede-fd1a843e393ccb4c amend-work-1cc1dbf12cb3e86c amend-work-37eb642f92d79f65 amend-work-ecd6cebfe9d54058 b2d8e4ebfd07 b92c4e77683c ddf1e43545a8 hunk:1d1c4684740386ecf367 hunk:214af5e03fe506074b28 hunk:22c7c2e9575c4ff98f25 hunk:2e2f945d54d58b448dce hunk:34a276e225051f4ac9eb hunk:4cd38edf3e13051b9d66 hunk:64ec0b9e70604bb2ea04 hunk:89b1a6b733e2540584fb hunk:d7db75be72f45a386713 hunk:e03d668e1c1896b4d32d hunk:f50e367dd4768330c8bd])",
-     "route": "stop"
+     "message": "redesign design-1: amend specs\n\nEffect-Key: redesign/design/1/specs/a9dc160abddcc37958221c9910d625bce7c888d2",
+     "reason": "",
+     "route": "proceed"
     }
    },
-   "defaultEdge": "superdesign/super-design/redesign-cycle/AmendScopeSettle/edge[3]",
+   "defaultEdge": "superdesign/super-design/redesign-cycle/AmendScopeSettle/edge[2]",
    "defaultSource": "recorded via superauto/super-design/redesign-cycle/AmendScopeSettle",
    "edges": [
     {
@@ -47597,7 +47597,14 @@
    "kind": "compute",
    "output": "string",
    "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superdesign/super-design/redesign-cycle/AmendScopePublished",
+    "path": "Design#1/Amend#1",
+    "output": "703d3e8514fac647caf3a7ed6afb829364fdec44"
+   },
    "defaultEdge": "superdesign/super-design/redesign-cycle/AmendScopePublished/edge[1]",
+   "defaultSource": "recorded via superauto/super-design/redesign-cycle/AmendScopePublished",
    "edges": [
     {
      "id": "superdesign/super-design/redesign-cycle/AmendScopePublished/edge[0]",
@@ -47750,7 +47757,14 @@
    "kind": "compute",
    "output": "string",
    "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superdesign/super-design/redesign-cycle/AmendScopeClaimReady",
+    "path": "Design#1/Amend#1",
+    "output": "703d3e8514fac647caf3a7ed6afb829364fdec44"
+   },
    "defaultEdge": "superdesign/super-design/redesign-cycle/AmendScopeClaimReady/edge[1]",
+   "defaultSource": "recorded via superauto/super-design/redesign-cycle/AmendScopeClaimReady",
    "edges": [
     {
      "id": "superdesign/super-design/redesign-cycle/AmendScopeClaimReady/edge[0]",
@@ -50611,7 +50625,7 @@
    "kind": "sub",
    "child": "scope-grade",
    "retry": "1",
-   "maxVisits": "2",
+   "maxVisits": "4",
    "default": {
     "op": "child",
     "state": "superdesign/super-design/redesign-cycle/AmendScopeWiring",
@@ -50628,13 +50642,13 @@
      "index": 0,
      "driver": "budget",
      "tier": "engine",
-     "guard": "MaxVisits 2 spent",
+     "guard": "MaxVisits 4 spent",
      "trigger": {
       "status": "derived",
       "step": {
        "op": "visit",
        "state": "superdesign/super-design/redesign-cycle/AmendScopeWiring",
-       "times": 2
+       "times": 4
       }
      },
      "coverage": {
@@ -50656,6 +50670,86 @@
        "op": "child",
        "state": "superdesign/super-design/redesign-cycle/AmendScopeWiring",
        "marker": "ScopeGradeProceed"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendScopeWiring/edge[2]",
+     "from": "superdesign/super-design/redesign-cycle/AmendScopeWiring",
+     "to": "AmendScopeWireRedirect",
+     "label": "scope narrowed the amendment wiring",
+     "index": 2,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "child ends at ScopeGradeRedirect",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "child",
+       "state": "superdesign/super-design/redesign-cycle/AmendScopeWiring",
+       "marker": "ScopeGradeRedirect"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/redesign-cycle/AmendScopeWireRedirect",
+   "kind": "compute",
+   "output": "amendWireCorrection",
+   "retry": "1",
+   "maxVisits": "2",
+   "default": {
+    "op": "compute",
+    "state": "superdesign/super-design/redesign-cycle/AmendScopeWireRedirect",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/redesign-cycle/AmendScopeWireRedirect/edge[1]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendScopeWireRedirect/edge[0]",
+     "from": "superdesign/super-design/redesign-cycle/AmendScopeWireRedirect",
+     "to": "RedesignUnfiled",
+     "label": "amendment wiring redirect could not be applied",
+     "index": 0,
+     "driver": "budget",
+     "tier": "engine",
+     "guard": "MaxVisits 2 spent",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "visit",
+       "state": "superdesign/super-design/redesign-cycle/AmendScopeWireRedirect",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendScopeWireRedirect/edge[1]",
+     "from": "superdesign/super-design/redesign-cycle/AmendScopeWireRedirect",
+     "to": "BeadsWire",
+     "label": "apply the approved wiring narrowing and regrade",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/super-design/redesign-cycle/AmendScopeWireRedirect",
+       "partial": true
       }
      },
      "coverage": {
@@ -50705,12 +50799,13 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
-      "bd.dep_add key=redesign/{epic}/{loop}/{cycle}/dep/{work.id}/{blocker.id} blocker=\"{blocker.id}\" dependent=\"{work.id}\" reason=\"blocked-by {blocker.id}: consumes {blocker.title}\""
+      "bd.dep_add key=redesign/{epic}/{loop}/{cycle}/dep/{work.id}/{blocker.id} blocker=\"{blocker.id}\" dependent=\"{work.id}\" reason=\"blocked-by {blocker.id}: consumes {blocker.title}\"",
+      "shell.run key=redesign/{epic}/{loop}/{cycle}/narrow/{work.id}/{note.digest} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nid=$1; note=$2\\nnotes=$(bd show \\\"$id\\\" --json | jq -r 'if type == \\\"array\\\" then .[0] else . end | .notes // \\\"\\\"')\\ncase \\\"$notes\\\" in *\\\"$note\\\"*) exit 0;; esac\\nbd update \\\"$id\\\" --append-notes \\\"$note\\\" \u003e/dev/null\", \"amend-wire-note\", \"{work.id}\", \"{note}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]"
      ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2036"
+      "source": "go/superauto/redesign.go:2063"
      },
      "coverage": {
       "checker": false
@@ -50727,12 +50822,13 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
-      "bd.dep_add key=redesign/{epic}/{loop}/{cycle}/dep/{work.id}/{blocker.id} blocker=\"{blocker.id}\" dependent=\"{work.id}\" reason=\"blocked-by {blocker.id}: consumes {blocker.title}\""
+      "bd.dep_add key=redesign/{epic}/{loop}/{cycle}/dep/{work.id}/{blocker.id} blocker=\"{blocker.id}\" dependent=\"{work.id}\" reason=\"blocked-by {blocker.id}: consumes {blocker.title}\"",
+      "shell.run key=redesign/{epic}/{loop}/{cycle}/narrow/{work.id}/{note.digest} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nid=$1; note=$2\\nnotes=$(bd show \\\"$id\\\" --json | jq -r 'if type == \\\"array\\\" then .[0] else . end | .notes // \\\"\\\"')\\ncase \\\"$notes\\\" in *\\\"$note\\\"*) exit 0;; esac\\nbd update \\\"$id\\\" --append-notes \\\"$note\\\" \u003e/dev/null\", \"amend-wire-note\", \"{work.id}\", \"{note}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]"
      ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2037"
+      "source": "go/superauto/redesign.go:2064"
      },
      "coverage": {
       "checker": false
@@ -50771,7 +50867,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2147"
+      "source": "go/superauto/redesign.go:2175"
      },
      "coverage": {
       "checker": false
@@ -50790,7 +50886,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2152"
+      "source": "go/superauto/redesign.go:2180"
      },
      "coverage": {
       "checker": false
@@ -51023,7 +51119,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2172"
+      "source": "go/superauto/redesign.go:2200"
      },
      "coverage": {
       "checker": false
@@ -51042,7 +51138,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2202"
+      "source": "go/superauto/redesign.go:2230"
      },
      "coverage": {
       "checker": false
@@ -55436,10 +55532,11 @@
    "default": {
     "op": "compute",
     "state": "superdesign/super-design/redesign-cycle/scope-grade/scopeGradePrepare",
-    "partial": true
+    "path": "Design#1/Amend#1/AmendScopeGrade#1",
+    "outputRef": "r3-sol-reliability-retry1/rewind7/state/runs/superauto-ffcb82a3d14a/journal.jsonl@1630 (34109 bytes, sha256:454b6a5589c71d8c)"
    },
    "defaultEdge": "superdesign/super-design/redesign-cycle/scope-grade/scopeGradePrepare/edge[0]",
-   "defaultSource": "derived via superauto/super-design/redesign-cycle/scope-grade/scopeGradePrepare",
+   "defaultSource": "recorded via superauto/super-design/redesign-cycle/scope-grade/scopeGradePrepare",
    "edges": [
     {
      "id": "superdesign/super-design/redesign-cycle/scope-grade/scopeGradePrepare/edge[0]",
@@ -55486,7 +55583,16 @@
    "kind": "compute",
    "output": "scopeGateRecord",
    "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superdesign/super-design/redesign-cycle/scope-grade/scopeGradeHistory",
+    "path": "Design#1/Amend#1/AmendScopeGrade#1",
+    "output": {
+     "redirects": 1
+    }
+   },
    "defaultEdge": "superdesign/super-design/redesign-cycle/scope-grade/scopeGradeHistory/edge[1]",
+   "defaultSource": "recorded via superauto/super-design/redesign-cycle/scope-grade/scopeGradeHistory",
    "edges": [
     {
      "id": "superdesign/super-design/redesign-cycle/scope-grade/scopeGradeHistory/edge[0]",
@@ -55652,7 +55758,14 @@
    "kind": "compute",
    "output": "scopeGateOutput",
    "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superdesign/super-design/redesign-cycle/scope-grade/scopeGradeCollect",
+    "path": "Design#1/Amend#1/AmendScopeGrade#1",
+    "outputRef": "r3-sol-reliability-retry1/rewind7/state/runs/superauto-ffcb82a3d14a/journal.jsonl@1691 (10576 bytes, sha256:51e1300f9fe42cd7)"
+   },
    "defaultEdge": "superdesign/super-design/redesign-cycle/scope-grade/scopeGradeCollect/edge[0]",
+   "defaultSource": "recorded via superauto/super-design/redesign-cycle/scope-grade/scopeGradeCollect",
    "edges": [
     {
      "id": "superdesign/super-design/redesign-cycle/scope-grade/scopeGradeCollect/edge[0]",
@@ -56213,7 +56326,7 @@
     "op": "compute",
     "state": "superdesign/super-design/scope-grade/scopeGradePrepare",
     "path": "Design#1/DesignFixScopeGrade#1",
-    "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@1226 (12070 bytes, sha256:98063906535b40dc)"
+    "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@1226 (12070 bytes, sha256:98063906535b40dc)"
    },
    "defaultEdge": "superdesign/super-design/scope-grade/scopeGradePrepare/edge[0]",
    "defaultSource": "recorded via superauto/super-design/scope-grade/scopeGradePrepare",
@@ -56442,7 +56555,7 @@
     "op": "compute",
     "state": "superdesign/super-design/scope-grade/scopeGradeCollect",
     "path": "Design#1/DesignFixScopeGrade#3",
-    "outputRef": "r21-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@1439 (2478 bytes, sha256:480daac20c0569e3)"
+    "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@1439 (2478 bytes, sha256:480daac20c0569e3)"
    },
    "defaultEdge": "superdesign/super-design/scope-grade/scopeGradeCollect/edge[0]",
    "defaultSource": "recorded via superauto/super-design/scope-grade/scopeGradeCollect",

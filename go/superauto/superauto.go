@@ -828,7 +828,10 @@ var superautoMigrations = []wf.Migration{
 	// output Family and Unavailable (sw-pp7j). A record written before them
 	// decodes to the zero values (nothing ungraded, no other family, Family
 	// "", available), which is the scouts=same behaviour those runs had.
-	{FromHash: "sha256:9b6a6ce4b300c27c", ToHash: "sha256:68b838773f3376b2"},
+	// Retargeted for sw-9mpv, which adds AmendScopeWireRedirect and moves the
+	// amendment wiring grade's redirect exit onto it: no existing state's
+	// input or output changed, and a run held before that exit never took it.
+	{FromHash: "sha256:9b6a6ce4b300c27c", ToHash: "sha256:a41c045d022de4bb"},
 }
 
 type regressionScopeRevision topRepairRevision[[]regressionItem]

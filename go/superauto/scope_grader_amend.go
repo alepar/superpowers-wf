@@ -553,16 +553,154 @@ func checkFrozenAmendTasks(plan BeadPlan, existing []bd.Issue, in RedesignInput,
 	return nil
 }
 
-func frozenAmendWiringRequest(original string, in RedesignInput, draft frozenAmendCandidateOut, head string, wiring beadWiring) ScopeGradeInput {
-	request := ScopeGradeInput{Checkpoint: "amendment-wiring", Head: head,
-		PersonRequest: original, Binding: designGraphDigest(struct {
-			Manifest string
-			Record   string
-			Wiring   beadWiring
-		}{draft.Digest, draft.Record, wiring})}
+// amendWireCorrection is the bounded correction that approved scope redirects
+// at the amendment-wiring checkpoint apply to the mechanical wiring. A
+// replaced item keeps its tracker operation and narrows its target task with
+// the grader's replacement and direct check; a deferred item is left out.
+// The wiring is derived from tasks the run already filed, so the correction
+// is applied in place and regraded instead of stopping the run (sw-9mpv).
+type amendWireCorrection struct {
+	Receipts []string                      `json:"receipts,omitempty"`
+	Narrowed map[string]amendWireNarrowing `json:"narrowed,omitempty"`
+	Deferred []string                      `json:"deferred,omitempty"`
+}
+
+type amendWireNarrowing struct {
+	Replacement string `json:"replacement"`
+	DirectCheck string `json:"directCheck"`
+}
+
+func (k amendWireCorrection) empty() bool { return len(k.Receipts) == 0 }
+
+func amendWireID(kind, target, endpoint string) string {
+	return "amend-wire-" + scopeGradeDigest([]byte(kind + "\x00" + target + "\x00" + endpoint))[:16]
+}
+
+// amendWireNote is the scope correction recorded on a narrowed task.
+func amendWireNote(n amendWireNarrowing) string {
+	return "Scope correction (amendment wiring): " + n.Replacement + "\nDirect check: " + n.DirectCheck
+}
+
+// correctAmendWiring folds an approved redirect into the prior correction. The
+// partition must account for every graded wiring item exactly once, and each
+// replaced item needs a bounded replacement and a direct check.
+func correctAmendWiring(prior amendWireCorrection, request ScopeGradeInput, receipt ScopeGradeReceipt) (amendWireCorrection, error) {
+	p := receipt.Partition
+	if receipt.Route != "redirect" || p == nil {
+		return prior, errors.New("amendment wiring redirect carries no partition")
+	}
+	if slices.Contains(prior.Receipts, receipt.CandidateID) {
+		return prior, errors.New("amendment wiring redirect repeats an applied correction")
+	}
+	pending := map[string]bool{}
+	for _, work := range request.Next {
+		pending[work.ID] = true
+	}
+	claim := func(id string) error {
+		if !pending[id] {
+			return fmt.Errorf("amendment wiring partition names %s, which is not a graded wiring item or is named twice", id)
+		}
+		delete(pending, id)
+		return nil
+	}
+	next := amendWireCorrection{Receipts: append(slices.Clone(prior.Receipts), receipt.CandidateID),
+		Narrowed: map[string]amendWireNarrowing{}, Deferred: slices.Clone(prior.Deferred)}
+	for id, n := range prior.Narrowed {
+		next.Narrowed[id] = n
+	}
+	for _, id := range p.Kept {
+		if err := claim(id); err != nil {
+			return prior, err
+		}
+	}
+	grouped := map[string]amendWireNarrowing{}
+	for _, group := range p.Groups {
+		for _, id := range group.Replaced {
+			grouped[id] = amendWireNarrowing{Replacement: group.Replacement, DirectCheck: group.DirectCheck}
+		}
+	}
+	for _, id := range p.Replaced {
+		if err := claim(id); err != nil {
+			return prior, err
+		}
+		n, ok := grouped[id]
+		if !ok {
+			n = amendWireNarrowing{Replacement: p.Replacement, DirectCheck: p.DirectCheck}
+		}
+		n.Replacement, n.DirectCheck = strings.TrimSpace(n.Replacement), strings.TrimSpace(n.DirectCheck)
+		if n.Replacement == "" || n.DirectCheck == "" {
+			return prior, fmt.Errorf("amendment wiring replacement for %s has no bounded operation or direct check", id)
+		}
+		next.Narrowed[id] = n
+	}
+	for _, id := range p.Deferred {
+		if err := claim(id); err != nil {
+			return prior, err
+		}
+		delete(next.Narrowed, id)
+		next.Deferred = append(next.Deferred, id)
+	}
+	if len(pending) != 0 {
+		return prior, fmt.Errorf("amendment wiring partition leaves %s unaccounted for", strings.Join(sortedKeys(pending), ", "))
+	}
+	slices.Sort(next.Deferred)
+	next.Deferred = slices.Compact(next.Deferred)
+	return next, nil
+}
+
+// withoutDeferredWiring drops deferred items from the wiring the run writes.
+func withoutDeferredWiring(w beadWiring, k amendWireCorrection) beadWiring {
+	if len(k.Deferred) == 0 {
+		return w
+	}
+	deferred := func(id string) bool { return slices.Contains(k.Deferred, id) }
+	w.Deps = slices.DeleteFunc(slices.Clone(w.Deps), func(d beadDep) bool { return deferred(amendWireID("Add dependency", d.WorkID, d.BlockerID)) })
+	w.Unblock = slices.DeleteFunc(slices.Clone(w.Unblock), func(d beadDep) bool {
+		return deferred(amendWireID("Remove stale dependency", d.WorkID, d.BlockerID))
+	})
+	w.Supersedes = slices.DeleteFunc(slices.Clone(w.Supersedes), func(r beadReplacement) bool {
+		return deferred(amendWireID("Supersede task", r.Old, r.Replacement))
+	})
+	w.Facts = slices.DeleteFunc(slices.Clone(w.Facts), func(f beadFacts) bool { return deferred(amendWireID("Publish task allocation", f.ID, "")) })
+	return w
+}
+
+// amendWireNarrowings are the task notes the correction writes, by target task.
+func amendWireNarrowings(request ScopeGradeInput, k amendWireCorrection) map[string][]string {
+	out := map[string][]string{}
+	for _, work := range request.Next {
+		if n, ok := k.Narrowed[work.ID]; ok {
+			out[work.TaskID] = append(out[work.TaskID], amendWireNote(n))
+		}
+	}
+	return out
+}
+
+func frozenAmendWiringRequest(original string, in RedesignInput, draft frozenAmendCandidateOut, head string, wiring beadWiring, correction amendWireCorrection) ScopeGradeInput {
+	binding := designGraphDigest(struct {
+		Manifest string
+		Record   string
+		Wiring   beadWiring
+	}{draft.Digest, draft.Record, wiring})
+	if !correction.empty() {
+		binding = designGraphDigest(struct {
+			Manifest   string
+			Record     string
+			Wiring     beadWiring
+			Correction amendWireCorrection
+		}{draft.Digest, draft.Record, wiring, correction})
+	}
+	request := ScopeGradeInput{Checkpoint: "amendment-wiring", Head: head, PersonRequest: original, Binding: binding}
 	add := func(kind, target, endpoint, behavior string) {
-		id := "amend-wire-" + scopeGradeDigest([]byte(kind + "\x00" + target + "\x00" + endpoint))[:16]
+		id := amendWireID(kind, target, endpoint)
+		if slices.Contains(correction.Deferred, id) {
+			return
+		}
 		work := ScopeGradeWork{ID: id, TaskID: target, Operation: kind, Behavior: behavior, Owner: in.EpicID, CheckStatus: "unverified"}
+		if n, ok := correction.Narrowed[id]; ok {
+			work.Behavior = strings.TrimSpace(behavior + "\n" + amendWireNote(n))
+			work.Expected = n.DirectCheck
+		}
 		if endpoint != "" {
 			work.BlockedBy = []string{endpoint}
 		}
@@ -582,6 +720,17 @@ func frozenAmendWiringRequest(original string, in RedesignInput, draft frozenAme
 		add("Publish task allocation", facts.ID, "", strings.Join(facts.Owns, ", "))
 	}
 	return request
+}
+
+// The note is appended once: a replay finds it already present.
+const amendWireNoteScript = `set -euo pipefail
+id=$1; note=$2
+notes=$(bd show "$id" --json | jq -r 'if type == "array" then .[0] else . end | .notes // ""')
+case "$notes" in *"$note"*) exit 0;; esac
+bd update "$id" --append-notes "$note" >/dev/null`
+
+func amendWireNoteEffect(key wf.Key, id, note string) wf.Effect {
+	return shell.Effect(key, shell.Run("bash", "-c", amendWireNoteScript, "amend-wire-note", id, note).InTemplate(wf.Template("{workdir}")))
 }
 
 const publishFrozenAmendCoverageScript = `set -euo pipefail
@@ -606,3 +755,4 @@ func frozenAmendCoverageEffect(digest string, entries []coverageDisposition, pre
 type AmendScopeClaimReady struct{}
 type AmendScopeFileApply struct{}
 type AmendScopeWireApply struct{}
+type AmendScopeWireRedirect struct{}

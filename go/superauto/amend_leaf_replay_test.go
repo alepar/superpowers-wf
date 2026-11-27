@@ -401,6 +401,7 @@ func TestScopedRoastShapeRequiresPinnedB3Definition(t *testing.T) {
 		"redesign-cycle/AmendScopeRestored",
 		"redesign-cycle/AmendScopeSettle",
 		"redesign-cycle/AmendScopeWireApply",
+		"redesign-cycle/AmendScopeWireRedirect",
 		"redesign-cycle/AmendScopeWiring",
 		"scope-grade-unit/",
 		"scope-grade-unit/:seam",

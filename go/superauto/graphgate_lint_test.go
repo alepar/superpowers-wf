@@ -69,12 +69,16 @@ func reachesGate(states []wf.StateView, to string, seen map[string]bool) bool {
 			continue
 		}
 		if s.Name == "BeadsWire" && e.To == "AmendScopeWiring" {
-			// The bounded grade can return only to the same wiring plan
-			// or stop the amendment. The apply path still reaches the gate.
-			i := slices.IndexFunc(states, func(s wf.StateView) bool { return s.Name == e.To })
-			if i < 0 || len(states[i].Edges) == 0 || slices.ContainsFunc(states[i].Edges, func(edge wf.EdgeView) bool {
-				return treeWrites(edge) || edge.To != s.Name && edge.To != "RedesignUnfiled"
-			}) {
+			// The bounded grade can return only to the same wiring plan,
+			// through its redirect correction, or stop the amendment. The
+			// apply path still reaches the gate.
+			returnsOnly := func(name string, via ...string) bool {
+				i := slices.IndexFunc(states, func(s wf.StateView) bool { return s.Name == name })
+				return i >= 0 && len(states[i].Edges) != 0 && !slices.ContainsFunc(states[i].Edges, func(edge wf.EdgeView) bool {
+					return treeWrites(edge) || edge.To != s.Name && edge.To != "RedesignUnfiled" && !slices.Contains(via, edge.To)
+				})
+			}
+			if !returnsOnly(e.To, "AmendScopeWireRedirect") || !returnsOnly("AmendScopeWireRedirect") {
 				return false
 			}
 			continue

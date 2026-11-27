@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -133,6 +134,9 @@ func TestConflictAmendmentUsesFocusedVerificationAndNeverRoutesBack(t *testing.T
 		{"verified", 0, FixVerified, "conflictVerifiedMarker"},
 		{"verified-scoped", 0, FixVerified, "conflictVerifiedMarker"},
 		{"verified-scoped-with-work", 0, FixVerified, "conflictVerifiedMarker"},
+		// An approved narrow-redirect at the wiring checkpoint is applied in
+		// place and regraded, never a stop (sw-9mpv).
+		{"narrowed-wiring-scoped-with-work", 0, FixVerified, "conflictVerifiedMarker"},
 		{"stale-postcommit-scoped-with-work", 0, FixVerified, "conflictUnresolvedMarker"},
 		{"stopped-scoped", 0, "", "conflictUnresolvedMarker"},
 		{"verified-with-work", 0, FixVerified, "conflictVerifiedMarker"},
@@ -217,6 +221,9 @@ func TestConflictAmendmentUsesFocusedVerificationAndNeverRoutesBack(t *testing.T
 					input.Conflict.ExceptionalLimitation + "\n",
 			}
 			var receiptRecorded, wireAttempted, approvedWiring bool
+			narrowWiring := tc.name == "narrowed-wiring-scoped-with-work"
+			var redirectedWiring string
+			var wiringNotes []string
 			candidate := frozenAmendCandidateOut{
 				Digest: strings.Repeat("a", 64), Record: strings.Repeat("b", 64), Parent: fixture.Base, Plan: plan,
 				Diff: fmt.Sprintf("diff --git a/%s b/%s\nindex 1111111..2222222 100644\n@@ -5 +5,2 @@\n-Require restoration.\n+Under writable output, restore before exit and make the deadline.\n+%s\n",
@@ -250,6 +257,11 @@ func TestConflictAmendmentUsesFocusedVerificationAndNeverRoutesBack(t *testing.T
 					receiptRecorded = true
 				}
 				wireAttempted = wireAttempted || (e.Adapter == "bd" && e.Op == "dep_add")
+				if raw, _ := json.Marshal(e.Args["argv"]); strings.Contains(string(raw), `"amend-wire-note"`) {
+					var argv []string
+					_ = json.Unmarshal(raw, &argv)
+					wiringNotes = append(wiringNotes, argv[4]+": "+argv[5])
+				}
 				if e.Adapter == "bd" && (e.Op == "create" || e.Op == "update_status" || e.Op == "dep_add") && (!receiptRecorded || tc.receipt != FixVerified) {
 					t.Errorf("tracker effect %s appeared before a positive receipt", e.KeyID())
 				}
@@ -271,9 +283,22 @@ func TestConflictAmendmentUsesFocusedVerificationAndNeverRoutesBack(t *testing.T
 							receipt = scopeGateOutput{BaselineIdentity: scopeBaselineFixtureIdentity(original, candidate.Base), Receipt: ScopeGradeReceipt{
 								CandidateID: argv[5], Head: fixture.Head, Checkpoint: "amendment-wiring", Route: "proceed",
 							}}
+							if narrowWiring && (redirectedWiring == "" || redirectedWiring == argv[5]) {
+								redirectedWiring = argv[5]
+								receipt.Receipt.Route = "redirect"
+								receipt.Receipt.Partition = &ScopeGradePartition{
+									Replaced:    []string{amendWireID("Add dependency", "e1.amend2", "e1.amend1")},
+									Replacement: "Consume restoration only on the accepting-terminal exit path.",
+									DirectCheck: "Exit a session on an accepting terminal and observe restoration first.",
+								}
+							}
 						}
 						data, _ := json.Marshal(receipt)
-						stdout = "0\n" + string(data)
+						count := "0"
+						if redirectedWiring != "" {
+							count = "1"
+						}
+						stdout = count + "\n" + string(data)
 					case len(argv) > 3 && argv[3] == "check-amend-publication":
 						data, _ := json.Marshal(frozenAmendPublicationOut{
 							Digest: candidate.Digest, Record: candidate.Record, Head: fixture.Head,
@@ -373,6 +398,14 @@ func TestConflictAmendmentUsesFocusedVerificationAndNeverRoutesBack(t *testing.T
 			}
 			if tr.Terminal() != tc.want {
 				t.Fatalf("terminal %q, want %s: %v", tr.Terminal(), tc.want, tr.Route())
+			}
+			if narrowWiring {
+				want := "e1.amend2: Scope correction (amendment wiring): Consume restoration only on the accepting-terminal exit path.\n" +
+					"Direct check: Exit a session on an accepting terminal and observe restoration first."
+				if countRoute(tr.Route(), "redesign-cycle/AmendScopeWireRedirect") != 1 || countRoute(tr.Route(), "redesign-cycle/AmendScopeWiring") != 2 ||
+					!slices.Equal(wiringNotes, []string{want}) {
+					t.Fatalf("narrowed wiring: notes %q, route %v", wiringNotes, tr.Route())
+				}
 			}
 			if countRoute(tr.Route(), "redesign-cycle/Started") != 1 || countRoute(tr.Route(), "redesign-cycle/AmendRoast") != 0 || countRoute(tr.Route(), "redesign-cycle/AmendRouteBack") != 0 {
 				t.Fatalf("amendment spent another attempt or touched ordinary review: %v", tr.Route())

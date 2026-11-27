@@ -55,7 +55,7 @@ func TestHeldRunsMigrateFrom9b6a6ce4(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const from, to = "sha256:9b6a6ce4b300c27c", "sha256:68b838773f3376b2"
+	const from, to = "sha256:9b6a6ce4b300c27c", "sha256:a41c045d022de4bb"
 	for _, tc := range []struct {
 		name, fixture string
 		records       int

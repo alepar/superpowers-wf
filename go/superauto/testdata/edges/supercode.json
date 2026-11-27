@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:ac92e4ef0c707180",
+ "hash": "sha256:9b3e0cd8db1eef59",
  "sources": {
   "journals": [
    "flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
@@ -107,21 +107,21 @@
   "checker": "wftest.Check MaxRuns=64 Seeds=4 MaxSteps=128 (TestRegisteredWorkflowCheck)"
  },
  "summary": {
-  "states": 340,
-  "edges": 1003,
-  "denominator": 1001,
+  "states": 341,
+  "edges": 1006,
+  "denominator": 1004,
   "triggers": {
-   "derived": 792,
+   "derived": 795,
    "recorded": 15,
    "unknown": 194,
    "unreachable": 2
   },
   "drivers": {
-   "budget": 25,
-   "child-exit": 64,
+   "budget": 26,
+   "child-exit": 65,
    "command-exit": 101,
    "failure-class": 200,
-   "observation": 343,
+   "observation": 344,
    "person-gate": 28,
    "retry-exhausted": 185,
    "unit-result": 55
@@ -134,8 +134,8 @@
   },
   "tiers": {
    "engine": {
-    "edges": 840,
-    "known": 665,
+    "edges": 843,
+    "known": 668,
     "covered": 90
    },
    "model": {
@@ -15614,7 +15614,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1985"
+      "source": "go/superauto/redesign.go:2001"
      },
      "coverage": {
       "checker": false
@@ -15633,7 +15633,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2046"
+      "source": "go/superauto/redesign.go:2074"
      },
      "coverage": {
       "checker": false
@@ -15816,7 +15816,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2235"
+      "source": "go/superauto/redesign.go:2263"
      },
      "coverage": {
       "checker": false
@@ -15838,7 +15838,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2236"
+      "source": "go/superauto/redesign.go:2264"
      },
      "coverage": {
       "checker": false
@@ -15857,7 +15857,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2237"
+      "source": "go/superauto/redesign.go:2265"
      },
      "coverage": {
       "checker": false
@@ -15876,7 +15876,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2238"
+      "source": "go/superauto/redesign.go:2266"
      },
      "coverage": {
       "checker": false
@@ -22988,7 +22988,7 @@
    "kind": "sub",
    "child": "scope-grade",
    "retry": "1",
-   "maxVisits": "2",
+   "maxVisits": "4",
    "default": {
     "op": "child",
     "state": "supercode/super-code/redesign-cycle/AmendScopeWiring",
@@ -23005,13 +23005,13 @@
      "index": 0,
      "driver": "budget",
      "tier": "engine",
-     "guard": "MaxVisits 2 spent",
+     "guard": "MaxVisits 4 spent",
      "trigger": {
       "status": "derived",
       "step": {
        "op": "visit",
        "state": "supercode/super-code/redesign-cycle/AmendScopeWiring",
-       "times": 2
+       "times": 4
       }
      },
      "coverage": {
@@ -23033,6 +23033,86 @@
        "op": "child",
        "state": "supercode/super-code/redesign-cycle/AmendScopeWiring",
        "marker": "ScopeGradeProceed"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/AmendScopeWiring/edge[2]",
+     "from": "supercode/super-code/redesign-cycle/AmendScopeWiring",
+     "to": "AmendScopeWireRedirect",
+     "label": "scope narrowed the amendment wiring",
+     "index": 2,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "child ends at ScopeGradeRedirect",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "child",
+       "state": "supercode/super-code/redesign-cycle/AmendScopeWiring",
+       "marker": "ScopeGradeRedirect"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/super-code/redesign-cycle/AmendScopeWireRedirect",
+   "kind": "compute",
+   "output": "amendWireCorrection",
+   "retry": "1",
+   "maxVisits": "2",
+   "default": {
+    "op": "compute",
+    "state": "supercode/super-code/redesign-cycle/AmendScopeWireRedirect",
+    "partial": true
+   },
+   "defaultEdge": "supercode/super-code/redesign-cycle/AmendScopeWireRedirect/edge[1]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/super-code/redesign-cycle/AmendScopeWireRedirect/edge[0]",
+     "from": "supercode/super-code/redesign-cycle/AmendScopeWireRedirect",
+     "to": "RedesignUnfiled",
+     "label": "amendment wiring redirect could not be applied",
+     "index": 0,
+     "driver": "budget",
+     "tier": "engine",
+     "guard": "MaxVisits 2 spent",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "visit",
+       "state": "supercode/super-code/redesign-cycle/AmendScopeWireRedirect",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/AmendScopeWireRedirect/edge[1]",
+     "from": "supercode/super-code/redesign-cycle/AmendScopeWireRedirect",
+     "to": "BeadsWire",
+     "label": "apply the approved wiring narrowing and regrade",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "supercode/super-code/redesign-cycle/AmendScopeWireRedirect",
+       "partial": true
       }
      },
      "coverage": {
@@ -23082,12 +23162,13 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
-      "bd.dep_add key=redesign/{epic}/{loop}/{cycle}/dep/{work.id}/{blocker.id} blocker=\"{blocker.id}\" dependent=\"{work.id}\" reason=\"blocked-by {blocker.id}: consumes {blocker.title}\""
+      "bd.dep_add key=redesign/{epic}/{loop}/{cycle}/dep/{work.id}/{blocker.id} blocker=\"{blocker.id}\" dependent=\"{work.id}\" reason=\"blocked-by {blocker.id}: consumes {blocker.title}\"",
+      "shell.run key=redesign/{epic}/{loop}/{cycle}/narrow/{work.id}/{note.digest} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nid=$1; note=$2\\nnotes=$(bd show \\\"$id\\\" --json | jq -r 'if type == \\\"array\\\" then .[0] else . end | .notes // \\\"\\\"')\\ncase \\\"$notes\\\" in *\\\"$note\\\"*) exit 0;; esac\\nbd update \\\"$id\\\" --append-notes \\\"$note\\\" \u003e/dev/null\", \"amend-wire-note\", \"{work.id}\", \"{note}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]"
      ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2036"
+      "source": "go/superauto/redesign.go:2063"
      },
      "coverage": {
       "checker": false
@@ -23104,12 +23185,13 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
-      "bd.dep_add key=redesign/{epic}/{loop}/{cycle}/dep/{work.id}/{blocker.id} blocker=\"{blocker.id}\" dependent=\"{work.id}\" reason=\"blocked-by {blocker.id}: consumes {blocker.title}\""
+      "bd.dep_add key=redesign/{epic}/{loop}/{cycle}/dep/{work.id}/{blocker.id} blocker=\"{blocker.id}\" dependent=\"{work.id}\" reason=\"blocked-by {blocker.id}: consumes {blocker.title}\"",
+      "shell.run key=redesign/{epic}/{loop}/{cycle}/narrow/{work.id}/{note.digest} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nid=$1; note=$2\\nnotes=$(bd show \\\"$id\\\" --json | jq -r 'if type == \\\"array\\\" then .[0] else . end | .notes // \\\"\\\"')\\ncase \\\"$notes\\\" in *\\\"$note\\\"*) exit 0;; esac\\nbd update \\\"$id\\\" --append-notes \\\"$note\\\" \u003e/dev/null\", \"amend-wire-note\", \"{work.id}\", \"{note}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]"
      ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2037"
+      "source": "go/superauto/redesign.go:2064"
      },
      "coverage": {
       "checker": false
@@ -23141,7 +23223,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2147"
+      "source": "go/superauto/redesign.go:2175"
      },
      "coverage": {
       "checker": false
@@ -23160,7 +23242,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2152"
+      "source": "go/superauto/redesign.go:2180"
      },
      "coverage": {
       "checker": false
@@ -23386,7 +23468,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2172"
+      "source": "go/superauto/redesign.go:2200"
      },
      "coverage": {
       "checker": false
@@ -23405,7 +23487,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2202"
+      "source": "go/superauto/redesign.go:2230"
      },
      "coverage": {
       "checker": false

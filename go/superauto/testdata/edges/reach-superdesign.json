@@ -1,6 +1,6 @@
 {
  "definition": "superdesign",
- "hash": "sha256:7c02b82aac14c0a2",
+ "hash": "sha256:e18520c92260a4b3",
  "agents": {
   "total": 79,
   "noStub": 19,
@@ -652,66 +652,6 @@
    "unblocks": 1,
    "agents": [
     "superdesign/super-design/redesign-cycle/LedgerOnwardGateRepair"
-   ]
-  },
-  {
-   "edge": "superdesign/super-design/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitAllocate/edge[0]",
-   "from": "superdesign/super-design/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitAllocate",
-   "to": "scopeGradeUnitPacket",
-   "label": "empty review workspace prepared",
-   "driver": "command-exit",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superdesign/super-design/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview"
-   ]
-  },
-  {
-   "edge": "superdesign/super-design/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitContext/edge[0]",
-   "from": "superdesign/super-design/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitContext",
-   "to": "scopeGradeUnitAllocate",
-   "label": "isolate scope grader workspace",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superdesign/super-design/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview"
-   ]
-  },
-  {
-   "edge": "superdesign/super-design/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitPacket/edge[0]",
-   "from": "superdesign/super-design/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitPacket",
-   "to": "ScopeGradeReview",
-   "label": "send only the sealed scope packet",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superdesign/super-design/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview"
-   ]
-  },
-  {
-   "edge": "superdesign/super-design/redesign-cycle/scope-grade/scopeGradeHistory/edge[1]",
-   "from": "superdesign/super-design/redesign-cycle/scope-grade/scopeGradeHistory",
-   "to": "scopeGradeUnits",
-   "label": "dispatch fresh scope graders",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superdesign/super-design/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview"
-   ]
-  },
-  {
-   "edge": "superdesign/super-design/redesign-cycle/scope-grade/scopeGradePrepare/edge[0]",
-   "from": "superdesign/super-design/redesign-cycle/scope-grade/scopeGradePrepare",
-   "to": "scopeGradeHistory",
-   "label": "scope packets sealed",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superdesign/super-design/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview"
    ]
   },
   {

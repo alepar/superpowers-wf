@@ -1970,23 +1970,50 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bo
 	confirmConflictWiring.Retry(wf.Attempts(1, confirmConflictWiring.To(unfiled, "verified conflict work failed the graph gate")).
 		OnClass(wf.Unavailable, confirmConflictWiring.To(unfiled, "verified conflict work graph unavailable")))
 	conflictWired := wire.To(confirmConflictWiring, "conflict work wired").OptionalRoutedBy("AmendConflictWired checks the write and graph")
+	var wireRedirect *wf.Compute[AmendScopeWireRedirect, amendWireCorrection]
+	wireCorrection := func(c wf.Ctx) amendWireCorrection { return wf.ComputedOf(c, wireRedirect) }
 	wireScopeReq := func(c wf.Ctx, w beadWiring) ScopeGradeInput {
 		in := wf.InputOf[RedesignInput](c)
-		return frozenAmendWiringRequest(scopeRequest(c), in, wf.ComputedOf(c, frozen), wf.ComputedOf(c, committed), w)
+		return frozenAmendWiringRequest(scopeRequest(c), in, wf.ComputedOf(c, frozen), wf.ComputedOf(c, committed), w, wireCorrection(c))
 	}
 	wireScope := wf.NewSub[AmendScopeWiring](d, scopeGradeGate(scopeEnabled), func(c wf.Ctx) scopeGateInput {
 		return scopeGateInput{Request: wireScopeReq(c, wf.ComputedOf(c, wire))}
 	})
+	// An approved redirect narrows the filed work in place: the partition is
+	// folded into the wiring correction and the corrected wiring is regraded.
+	// Only a stop route, or a partition that cannot be applied, stops (sw-9mpv).
+	wireRedirect = wf.NewCompute[AmendScopeWireRedirect](d, func(c wf.Ctx) (amendWireCorrection, error) {
+		request, receipt := wireScopeReq(c, wf.ComputedOf(c, wire)), wf.ChildResult(c, wireScope).Receipt
+		if !scopeGateMatches(request, receipt) {
+			return wireCorrection(c), errors.New("amendment wiring changed after its scope redirect")
+		}
+		return correctAmendWiring(wireCorrection(c), request, receipt)
+	}).Observes(bd.ListByLabel("{amendBeadLabel}"), bd.ListByLabel("sp:{epic}"), wireTree)
 	wireScopeStop := wireScope.To(unfiled, "amendment wiring failed scope grading").Ends(wf.Stalled, endsStalled)
+	wireRedirectStop := wireRedirect.To(unfiled, "amendment wiring redirect could not be applied").Ends(wf.Stalled, endsStalled)
+	wireRedirect.Then(wireRedirect.To(wire, "apply the approved wiring narrowing and regrade"))
+	wireRedirect.Retry(wf.Attempts(1, wireRedirectStop).OnClass(wf.Unavailable, wireRedirectStop).OnClass(wf.Blocked, wireRedirectStop))
+	wf.MaxVisits(wf.Const(scopeGradeRedirectCap), wireRedirectStop)
 	wireScope.Exits(wf.OnExit[ScopeGradeProceed](wireScope.To(wire, "wiring approved: recheck endpoints")),
-		wf.OnExit[ScopeGradeRedirect](wireScopeStop), wf.OnExit[ScopeGradeStop](wireScopeStop))
+		wf.OnExit[ScopeGradeRedirect](wireScope.To(wireRedirect, "scope narrowed the amendment wiring")), wf.OnExit[ScopeGradeStop](wireScopeStop))
 	wireScope.Retry(wf.Attempts(1, wireScopeStop).OnClass(wf.Unavailable, wireScopeStop).OnClass(wf.Blocked, wireScopeStop))
-	wf.MaxVisits(wf.Const(2), wireScopeStop)
+	wf.MaxVisits(wf.Const(2+scopeGradeRedirectCap), wireScopeStop)
 	wireScopeChanged := wire.To(wireScope, "grade resolved amendment graph endpoints before writing")
 	wireEffects := func(w beadWiring, c wf.Ctx) []wf.Effect {
 		in := wf.InputOf[RedesignInput](c)
 		cycleKey := amendEffectIdentity(in)
 		var effs []wf.Effect
+		correction := wireCorrection(c)
+		if !correction.empty() {
+			notes := amendWireNarrowings(wireScopeReq(c, w), correction)
+			for _, id := range sortedKeys(notes) {
+				for _, note := range notes[id] {
+					effs = append(effs, amendWireNoteEffect(wf.KeyOf("redesign", in.EpicID, string(in.Loop), cycleKey, "narrow", id,
+						scopeGradeDigest([]byte(note))[:16]), id, note))
+				}
+			}
+			w = withoutDeferredWiring(w, correction)
+		}
 		for _, d := range w.Deps {
 			effs = append(effs, bd.DepAdd(wf.KeyOf("redesign", in.EpicID, string(in.Loop), cycleKey, "dep", d.WorkID, d.BlockerID),
 				d.WorkID, d.BlockerID, "blocked-by "+d.BlockerID+": consumes "+d.Blocker))
@@ -2037,12 +2064,13 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bo
 	conflictWireApproved := wireApply.To(confirmConflictWiring, "write approved conflict amendment wiring")
 	declaredWire := bd.DepAdd(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "dep", "{work.id}", "{blocker.id}"),
 		"{work.id}", "{blocker.id}", "blocked-by {blocker.id}: consumes {blocker.title}")
+	declaredNote := amendWireNoteEffect(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "narrow", "{work.id}", "{note.digest}"), "{work.id}", "{note}")
 	wireApply.Route(func(w beadWiring, c wf.Ctx) wf.Edge[AmendScopeWireApply] {
 		if wf.InputOf[RedesignInput](c).Conflict != nil {
 			return conflictWireApproved.With(wireEffects(w, c)...)
 		}
 		return wireApproved.With(wireEffects(w, c)...)
-	}, wireApproved.With(declaredWire), conflictWireApproved.With(declaredWire))
+	}, wireApproved.With(declaredWire, declaredNote), conflictWireApproved.With(declaredWire, declaredNote))
 	wireScopeApproved := wire.To(wireApply, "verify exact amendment before writing accepted edges")
 	wire.Route(func(w beadWiring, c wf.Ctx) wf.Edge[BeadsWire] {
 		in := wf.InputOf[RedesignInput](c)
