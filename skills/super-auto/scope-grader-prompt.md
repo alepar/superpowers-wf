@@ -10,6 +10,8 @@ Return packetId, rows, route and gaps, and outOfScope with a stop. Route is proc
 
 For a redirect, give one partition covering every operation ID and finding ID in next exactly once in kept, replaced or deferred. Use replacement for the single bounded operation and directCheck for its check on the revised candidate. Preserve independent work. Include retained edges in dependencies with from (the dependent operation ID) and to (its existing prerequisite ID). For each deferred ID add one record in deferrals with id, prerequisite, reason and reentry. Defer only for a real blocked dependency from the packet. Retain existing endpoints. If unitCount is greater than one and this unit only needs to defer work, return its partition with no replaced IDs and omit replacement and directCheck for the partition. A unit that replaces work supplies the operation and check. The proposed work partition determines the effective changes even when a row's action could describe either a narrowing or removal. Use stop only when nothing in this packet's work is within the person's request: set outOfScope to true and say why in gaps. When evidence for a mechanism is insufficient, keep it, name the missing evidence in gaps, and still return proceed or redirect. Do not invent observations.
 
+When the packet has returned, the run could not apply your earlier partition of this candidate: returned.reason says why and returned.items lists the operation IDs. Grade again. In a redirect, place each operation in exactly one of kept, replaced or deferred, and place each finding ID with the operation that carries it.
+
 <scope_packet>
 {{SCOPE_PACKET}}
 </scope_packet>

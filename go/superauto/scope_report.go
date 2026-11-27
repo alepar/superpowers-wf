@@ -179,14 +179,27 @@ func scopeUngradedLines(receipts string) ([]string, error) {
 	return scopeReceiptLines(receipts, func(r ScopeGradeReceipt) []ScopeGradeUngraded { return r.Ungraded }, "item(s) not fully graded, not blocking")
 }
 
+// scopeGradeUnappliedReason marks the record of a redirect whose partition
+// the run could not apply: it proceeded with the candidate, and the record
+// holds the grader's asks as open (sw-lwhe).
+const scopeGradeUnappliedReason = "scope redirect partition could not be applied after its return: proceeding with the candidate as it stands; the replaced and deferred work is recorded as open"
+
 // scopeOpenLines is one line per grading checkpoint whose receipts left work
 // the grader asked to change open: the IDs and what the grader asked.
 func scopeOpenLines(receipts string) ([]string, error) {
+	unapplied := map[string]bool{}
+	for _, raw := range strings.Split(receipts, "\n") {
+		var out scopeGateOutput
+		if json.Unmarshal([]byte(raw), &out) == nil && out.Reason == scopeGradeUnappliedReason {
+			unapplied[out.Receipt.CandidateID] = true
+		}
+	}
 	return scopeReceiptLines(receipts, func(r ScopeGradeReceipt) []ScopeGradeUngraded {
 		open := slices.Clone(r.Open)
 		// Work an applied redirect deferred reaches the report with its
-		// prerequisite and re-entry (sw-cl86).
-		if r.Route == "redirect" && r.Partition != nil {
+		// prerequisite and re-entry (sw-cl86); an unapplied one's record
+		// says what it left open.
+		if r.Route == "redirect" && r.Partition != nil && !unapplied[r.CandidateID] {
 			for _, id := range r.Partition.Deferred {
 				reason := "deferred by the scope grade"
 				for _, d := range r.Partition.Deferrals {

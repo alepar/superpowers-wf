@@ -104,6 +104,7 @@ var wantFailureRoutes = []string{
 	"redesign-cycle/AmendItems: work items written => Started | blocked -> AmendGiveUp",
 	"redesign-cycle/AmendRejectedAttempt: rejected fix attempt recorded => AmendGiveUp | blocked -> RedesignUnfiled",
 	"redesign-cycle/AmendScopeFileApply: file approved amendment work => BeadsWire | blocked -> RedesignUnfiled",
+	"redesign-cycle/AmendScopeFileRedirect: filing partition still unusable after its return: proceed with the candidate, the grader's asks recorded open => BeadsFiled | blocked -> RedesignUnfiled",
 	"redesign-cycle/AmendScopePublished: approved frozen amendment published => SpecsCommitted | blocked -> RedesignUnfiled",
 	"redesign-cycle/AmendScopeWireApply: write approved amendment wiring => RedesignGated | blocked -> RedesignUnfiled",
 	"redesign-cycle/AmendScopeWireApply: write approved conflict amendment wiring => AmendConflictWired | blocked -> RedesignUnfiled",

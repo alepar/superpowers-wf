@@ -577,6 +577,16 @@ type amendWireCorrection struct {
 	Receipts []string                      `json:"receipts,omitempty"`
 	Narrowed map[string]amendWireNarrowing `json:"narrowed,omitempty"`
 	Deferred []string                      `json:"deferred,omitempty"`
+	// The filing checkpoint's return (sw-lwhe). Return is what the regrade
+	// after a partition that could not be applied carries to the grader;
+	// ReturnOf is the candidate it was returned for (once per cycle).
+	// Unapplied is the candidate whose partition could not be applied, and
+	// Why the reason; once the return is spent the run proceeds with the
+	// candidate and records the grader's asks as open.
+	Return    *ScopeGradeReturn `json:"return,omitempty"`
+	ReturnOf  string            `json:"returnOf,omitempty"`
+	Unapplied string            `json:"unapplied,omitempty"`
+	Why       string            `json:"why,omitempty"`
 }
 
 type amendWireNarrowing struct {
@@ -612,53 +622,50 @@ func correctAmendPartition(label string, prior amendWireCorrection, request Scop
 	if slices.Contains(prior.Receipts, receipt.CandidateID) {
 		return prior, errors.New(label + " redirect repeats an applied correction")
 	}
-	pending := map[string]bool{}
-	for _, work := range request.Next {
-		pending[work.ID] = true
-	}
-	claim := func(id string) error {
-		if !pending[id] {
-			return fmt.Errorf("%s partition names %s, which is not a graded item or is named twice", label, id)
-		}
-		delete(pending, id)
-		return nil
+	placed, err := resolveAmendPartition(label, request, *p)
+	if err != nil {
+		return prior, err
 	}
 	next := amendWireCorrection{Receipts: append(slices.Clone(prior.Receipts), receipt.CandidateID),
 		Narrowed: map[string]amendWireNarrowing{}, Deferred: slices.Clone(prior.Deferred)}
 	for id, n := range prior.Narrowed {
 		next.Narrowed[id] = n
 	}
-	for _, id := range p.Kept {
-		if err := claim(id); err != nil {
-			return prior, err
-		}
-	}
 	grouped := map[string]amendWireNarrowing{}
 	for _, group := range p.Groups {
-		for _, id := range group.Replaced {
-			grouped[id] = amendWireNarrowing{Replacement: group.Replacement, DirectCheck: group.DirectCheck}
+		for _, name := range group.Replaced {
+			ids, _ := resolveAmendName(request, name)
+			for _, id := range ids {
+				grouped[id] = amendWireNarrowing{Replacement: group.Replacement, DirectCheck: group.DirectCheck}
+			}
 		}
 	}
-	for _, id := range p.Replaced {
-		if err := claim(id); err != nil {
-			return prior, err
-		}
-		n, ok := grouped[id]
+	pending := map[string]bool{}
+	for _, work := range request.Next {
+		pending[work.ID] = true
+	}
+	for _, work := range request.Next {
+		id := work.ID
+		bucket, ok := placed[id]
 		if !ok {
-			n = amendWireNarrowing{Replacement: p.Replacement, DirectCheck: p.DirectCheck}
+			continue
 		}
-		n.Replacement, n.DirectCheck = strings.TrimSpace(n.Replacement), strings.TrimSpace(n.DirectCheck)
-		if n.Replacement == "" || n.DirectCheck == "" {
-			return prior, fmt.Errorf("%s replacement for %s has no bounded operation or direct check", label, id)
+		delete(pending, id)
+		switch bucket {
+		case "replaced":
+			n, ok := grouped[id]
+			if !ok {
+				n = amendWireNarrowing{Replacement: p.Replacement, DirectCheck: p.DirectCheck}
+			}
+			n.Replacement, n.DirectCheck = strings.TrimSpace(n.Replacement), strings.TrimSpace(n.DirectCheck)
+			if n.Replacement == "" || n.DirectCheck == "" {
+				return prior, fmt.Errorf("%s replacement for %s has no bounded operation or direct check", label, id)
+			}
+			next.Narrowed[id] = n
+		case "deferred":
+			delete(next.Narrowed, id)
+			next.Deferred = append(next.Deferred, id)
 		}
-		next.Narrowed[id] = n
-	}
-	for _, id := range p.Deferred {
-		if err := claim(id); err != nil {
-			return prior, err
-		}
-		delete(next.Narrowed, id)
-		next.Deferred = append(next.Deferred, id)
 	}
 	if len(pending) != 0 {
 		return prior, fmt.Errorf("%s partition leaves %s unaccounted for", label, strings.Join(sortedKeys(pending), ", "))
@@ -666,6 +673,68 @@ func correctAmendPartition(label string, prior amendWireCorrection, request Scop
 	slices.Sort(next.Deferred)
 	next.Deferred = slices.Compact(next.Deferred)
 	return next, nil
+}
+
+// resolveAmendPartition places each graded item of request in the bucket
+// the partition names it in. The grader is asked to place every operation ID
+// and finding ID (scope-grader-prompt.md), so a name resolves mechanically,
+// with no judgement of its content (sw-lwhe): an item's own ID, or a finding
+// ID exactly one item carries. A finding several items carry names no single
+// item and places nothing.
+// Naming an item again in the same bucket is the same placement; naming it
+// in two buckets is a fault.
+func resolveAmendPartition(label string, request ScopeGradeInput, p ScopeGradePartition) (map[string]string, error) {
+	placed := map[string]string{}
+	for _, bucket := range []struct {
+		name  string
+		names []string
+	}{{"kept", p.Kept}, {"replaced", p.Replaced}, {"deferred", p.Deferred}} {
+		for _, name := range bucket.names {
+			ids, ok := resolveAmendName(request, name)
+			if !ok {
+				return nil, fmt.Errorf("%s partition names %s, which is not a graded item", label, name)
+			}
+			for _, id := range ids {
+				if prior, seen := placed[id]; seen && prior != bucket.name {
+					return nil, fmt.Errorf("%s partition places %s both %s and %s", label, id, prior, bucket.name)
+				}
+				placed[id] = bucket.name
+			}
+		}
+	}
+	return placed, nil
+}
+
+// resolveAmendName is the graded items a partition name stands for; ok is
+// false when it stands for none it may name.
+func resolveAmendName(request ScopeGradeInput, name string) ([]string, bool) {
+	var owners []string
+	for _, work := range request.Next {
+		if work.ID == name {
+			return []string{work.ID}, true
+		}
+		if slices.Contains(work.FindingIDs, name) {
+			owners = append(owners, work.ID)
+		}
+	}
+	switch len(owners) {
+	case 0:
+		return nil, false
+	case 1:
+		return owners, true
+	}
+	return nil, true
+}
+
+// amendGradedItems are the names a partition at an amendment checkpoint may
+// use for its items: their IDs.
+func amendGradedItems(request ScopeGradeInput) []string {
+	var ids []string
+	for _, work := range request.Next {
+		ids = append(ids, work.ID)
+	}
+	slices.Sort(ids)
+	return ids
 }
 
 // withoutDeferredWiring drops deferred items from the wiring the run writes.

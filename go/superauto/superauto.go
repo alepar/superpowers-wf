@@ -853,33 +853,42 @@ var superautoMigrations = []wf.Migration{
 	// ScopeCorrectionGate after its read-back, which no longer refuses on
 	// graph-gate lines, and the corrector one input; no existing state's
 	// input or output changed.
-	{FromHash: "sha256:9b6a6ce4b300c27c", ToHash: "sha256:dde61e50712c5813"},
-	{FromHash: "sha256:a41c045d022de4bb", ToHash: "sha256:dde61e50712c5813"},
-	{FromHash: "sha256:96c6517f31d10623", ToHash: "sha256:dde61e50712c5813"},
-	{FromHash: "sha256:d1c9f0c5ef8b8e0b", ToHash: "sha256:dde61e50712c5813"},
+	{FromHash: "sha256:9b6a6ce4b300c27c", ToHash: "sha256:d6568522a4c628a1"},
+	{FromHash: "sha256:a41c045d022de4bb", ToHash: "sha256:d6568522a4c628a1"},
+	{FromHash: "sha256:96c6517f31d10623", ToHash: "sha256:d6568522a4c628a1"},
+	{FromHash: "sha256:d1c9f0c5ef8b8e0b", ToHash: "sha256:d6568522a4c628a1"},
 	// Retargeted for sw-cl86 (C), and declared from 5da45a96 (fork 04014607):
 	// writer holds gain ScopeGraphHeld and ScopeFixHold, the redesign result
 	// Filed and Reopened, a unit result nothing new; additive fields and new
 	// states only, and a cached stop receipt is no longer replayed.
-	{FromHash: "sha256:5da45a96f75e0a63", ToHash: "sha256:dde61e50712c5813"},
+	{FromHash: "sha256:5da45a96f75e0a63", ToHash: "sha256:d6568522a4c628a1"},
 	// Retargeted for sw-65vl, and declared from 4148ad2e (sw-cl86 C): the
 	// scoped writers' agents gain submission checks; no state's input or
 	// output changed.
-	{FromHash: "sha256:4148ad2e17dcf821", ToHash: "sha256:dde61e50712c5813"},
+	{FromHash: "sha256:4148ad2e17dcf821", ToHash: "sha256:d6568522a4c628a1"},
 	// Retargeted for the route-back revision (sw-cl86), and declared from
 	// e14734c4 (fork 89564ba7): the amendment filing gains Revisions, an
 	// additive field, and a revision-note effect.
-	{FromHash: "sha256:e14734c4c2143c6e", ToHash: "sha256:dde61e50712c5813"},
+	{FromHash: "sha256:e14734c4c2143c6e", ToHash: "sha256:d6568522a4c628a1"},
 	// Retargeted for sw-65vl's remainder (engine v0.4.7), and declared from
 	// ef62d83b (fork 8069aa5a): out-of-scope verdicts gain send-back states
 	// (ScopeGraphVerdict, DesignFixScopeVerdict, AmendScopeVerdict) and edges;
 	// no existing state's input or output changed.
-	{FromHash: "sha256:ef62d83b295e75ae", ToHash: "sha256:dde61e50712c5813"},
+	{FromHash: "sha256:ef62d83b295e75ae", ToHash: "sha256:d6568522a4c628a1"},
 	// Retargeted for sw-a564, and declared from 1c877667 (fork 282d8d17): the
 	// options gain RunBrief (additive, off by default), CreateRunMD a second
 	// edge into Design that writes the brief, and the implementer, reviewer,
 	// fixer and roast prompts a RUN_BRIEF input; no state's output changed.
-	{FromHash: "sha256:1c877667d5c70898", ToHash: "sha256:dde61e50712c5813"},
+	{FromHash: "sha256:1c877667d5c70898", ToHash: "sha256:d6568522a4c628a1"},
+	// Retargeted for sw-lwhe, and declared from dde61e50 (fork d1cb901c to
+	// f57cf7c9): the amendment filing's redirect correction gains Return,
+	// ReturnOf, Unapplied and Why, and the scope grade input Returned, all
+	// additive (a record written before them decodes to nothing returned or
+	// unapplied, which is the behaviour those runs had); AmendScopeFileRedirect
+	// gains a return edge to AmendScopeFiling and a proceed edge to BeadsFiled
+	// that records the grader's asks as open, its stop edge no longer counts
+	// as a scope hold, and the grader prompt gains the return paragraph.
+	{FromHash: "sha256:dde61e50712c5813", ToHash: "sha256:d6568522a4c628a1"},
 }
 
 type regressionScopeRevision topRepairRevision[[]regressionItem]

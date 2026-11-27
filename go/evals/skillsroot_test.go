@@ -1306,6 +1306,7 @@ var runFiles = []runFile{
 	{path: runDir + "scope-grade/{scopeCandidate}.proceed.json", producer: localScopeGrade + "scopeGradeCollect", via: "effect"},
 	{path: runDir + "scope-grade/{scopeCandidate}.redirect.json", producer: localScopeGrade + "scopeGradeCollect", via: "effect"},
 	{path: runDir + "scope-grade/{scopeCandidate}.stop.json", producer: localScopeGrade + "scopeGradeCollect", via: "effect"},
+	{path: runDir + "scope-grade/{scopeCandidate}.unapplied.json", producer: design + "redesign-cycle/AmendScopeFileRedirect", via: "effect"}, // a filing partition unusable after its return: the asks recorded open (sw-lwhe)
 	{path: runDir + "review-coverage", optional: true},
 	{path: runDir + "review-coverage/amend-{loop}-{cycle}-{lastGood}.json", producer: design + "redesign-cycle/AmendChecked", via: "effect"},
 	{path: runDir + "review-coverage/amend-{loop}-{cycle}-{lastGood}.json", producer: design + "redesign-cycle/AmendCoverageApproval", via: "effect"},

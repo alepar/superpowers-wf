@@ -1898,27 +1898,76 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bo
 	conflictNoWork := filed.To(applied, "conflict verified: no work items to file")
 	conflictFiling := filed.To(wire, "conflict work filed").OptionalRoutedBy("BeadsWire checks that filing succeeded").With(filingApplied.Inc())
 	fileScopeReq := func(c wf.Ctx, plan BeadPlan) ScopeGradeInput {
-		return amendFilingRequest(scopeRequest(c), wf.InputOf[RedesignInput](c), wf.ComputedOf(c, frozen), wf.OutputOf(c, started),
+		request := amendFilingRequest(scopeRequest(c), wf.InputOf[RedesignInput](c), wf.ComputedOf(c, frozen), wf.OutputOf(c, started),
 			wf.ComputedOf(c, committed), effectivePlan(c, plan))
+		request.Returned = fileCorrection(c).Return
+		return request
 	}
 	fileScope := wf.NewSub[AmendScopeFiling](d, scopeGradeGate(scopeEnabled), func(c wf.Ctx) scopeGateInput {
 		return scopeGateInput{Request: fileScopeReq(c, wf.ComputedOf(c, filed).Plan)}
 	})
 	fileScopeStop := fileScope.To(unfiled, "changed amendment work failed scope grading").Ends(wf.Stalled, endsStalled).With(scopeHeld.Inc())
 	// An approved redirect narrows the plan before anything is filed; the
-	// corrected plan is regraded (spw-km11). Only a stop route, or a
-	// partition that cannot be applied, stops.
+	// corrected plan is regraded (spw-km11). A partition that cannot be
+	// applied is returned to the grader once with the reason and the item
+	// IDs it may name; past that the run proceeds with the candidate as it
+	// stands and records the grader's asks as open: scope grading ends a run
+	// only when nothing is in scope (sw-cl86, sw-lwhe).
 	fileRedirect = wf.NewCompute[AmendScopeFileRedirect](d, func(c wf.Ctx) (amendFileCorrection, error) {
+		prior := fileCorrection(c)
 		request, receipt := fileScopeReq(c, wf.ComputedOf(c, filed).Plan), wf.ChildResult(c, fileScope).Receipt
 		if !scopeGateMatches(request, receipt) {
-			return fileCorrection(c), errors.New("amendment filing changed after its scope redirect")
+			return prior, errors.New("amendment filing changed after its scope redirect")
 		}
-		return correctAmendFiling(fileCorrection(c), request, receipt)
+		next, err := correctAmendFiling(prior, request, receipt)
+		if err == nil {
+			next.ReturnOf = prior.ReturnOf
+			return next, nil
+		}
+		out := prior
+		out.Unapplied, out.Why = receipt.CandidateID, err.Error()
+		if prior.ReturnOf == "" {
+			out.Return = &ScopeGradeReturn{Reason: truncateRunes(err.Error(), scopeGradeTextBytes), Items: amendGradedItems(request)}
+			out.ReturnOf = receipt.CandidateID
+		}
+		return out, nil
 	})
-	fileRedirectStop := fileRedirect.To(unfiled, "amendment filing redirect could not be applied").Ends(wf.Stalled, endsStalled).With(scopeHeld.Inc())
-	fileRedirect.Then(fileRedirect.To(filed, "apply the approved filing narrowing and regrade"))
+	// An inconsistency of the run's own records is no scope verdict: the
+	// cycle ends as an ordinary unfiled one (sw-cl86).
+	fileRedirectStop := fileRedirect.To(unfiled, "amendment filing redirect could not be checked").Ends(wf.Stalled, endsStalled)
+	fileRedirectApplied := fileRedirect.To(filed, "apply the approved filing narrowing and regrade")
+	fileRedirectOpen := fileRedirect.To(filed, "filing partition still unusable after its return: proceed with the candidate, the grader's asks recorded open")
+	// The grader is a child workflow, not an agent of this one, so the
+	// return is an edge: the regrade's packet carries the reason and the item
+	// IDs (ScopeGradeInput.Returned), and ReturnOf bounds it to once.
+	fileRedirectBack := fileRedirect.To(fileScope, "the filing partition could not be applied: regrade with the reason")
+	fileRedirect.Route(func(o amendFileCorrection, c wf.Ctx) wf.Edge[AmendScopeFileRedirect] {
+		switch {
+		case o.Unapplied == "":
+			return fileRedirectApplied
+		case o.ReturnOf == o.Unapplied:
+			return fileRedirectBack
+		}
+		receipt := wf.ChildResult(c, fileScope).Receipt
+		record := scopeGateOutput{Receipt: ScopeGradeReceipt{CandidateID: receipt.CandidateID, Head: receipt.Head, Checkpoint: receipt.Checkpoint,
+			Route: "proceed", Open: scopeGradeBudgetOpen(receipt.Partition, "the partition could not be applied after its return ("+o.Why+")")},
+			Reason: scopeGradeUnappliedReason}
+		raw, _ := json.Marshal(record)
+		return fileRedirectOpen.With(coverageFileEffect(wf.KeyOf("scope-grade-unapplied", receipt.CandidateID),
+			inRecords("scope-grade/"+receipt.CandidateID+".unapplied.json"), string(raw)))
+	}, fileRedirectApplied, fileRedirectBack, fileRedirectOpen.With(coverageFileEffect(wf.KeyOf("scope-grade-unapplied", "{scopeCandidate}"),
+		inRecords("scope-grade/{scopeCandidate}.unapplied.json"), "")))
 	fileRedirect.Retry(wf.Attempts(1, fileRedirectStop).OnClass(wf.Unavailable, fileRedirectStop).OnClass(wf.Blocked, fileRedirectStop))
 	wf.MaxVisits(wf.Const(scopeGradeRedirectCap), fileRedirectStop)
+	// fileScopeAccepted: the current filing's grade lets it be filed. A
+	// proceed does, and so does a redirect whose partition could not be
+	// applied after its return (sw-lwhe).
+	fileScopeAccepted := func(c wf.Ctx, request ScopeGradeInput, receipt ScopeGradeReceipt) bool {
+		if !scopeGateMatches(request, receipt) {
+			return false
+		}
+		return receipt.Route == "proceed" || receipt.Route == "redirect" && fileCorrection(c).Unapplied == receipt.CandidateID
+	}
 	fileScope.Exits(wf.OnExit[ScopeGradeProceed](fileScope.To(filed, "changed work approved: recheck current filing")),
 		wf.OnExit[ScopeGradeRedirect](fileScope.To(fileRedirect, "scope narrowed the amendment filing")), wf.OnExit[ScopeGradeStop](fileScopeStop))
 	fileScope.Retry(wf.Attempts(1, fileScopeStop).OnClass(wf.Unavailable, fileScopeStop).OnClass(wf.Blocked, fileScopeStop))
@@ -1956,7 +2005,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bo
 		out.Plan = effectivePlan(c, out.Plan)
 		if scopeEnabled && !sameAmendPlan(out.Plan, wf.ComputedOf(c, frozen).Plan) {
 			approval := wf.ChildResult(c, fileScope)
-			if approval.Receipt.Route != "proceed" || !scopeGateMatches(request, approval.Receipt) {
+			if !fileScopeAccepted(c, request, approval.Receipt) {
 				return beadFiling{}, errors.New("amendment filing changed after scope grading")
 			}
 			if err := checkScopeGateRelease(c, request, approval, amendAccepted, amendCurrent); err != nil {
@@ -1993,8 +2042,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bo
 		}
 		in := wf.InputOf[RedesignInput](c)
 		if scopeEnabled && !sameAmendPlan(effectivePlan(c, p.Plan), wf.ComputedOf(c, frozen).Plan) {
-			receipt := wf.ChildResult(c, fileScope).Receipt
-			if receipt.Route != "proceed" || !scopeGateMatches(fileScopeReq(c, p.Plan), receipt) {
+			if !fileScopeAccepted(c, fileScopeReq(c, p.Plan), wf.ChildResult(c, fileScope).Receipt) {
 				return fileScopeChanged
 			}
 		}

@@ -38,6 +38,16 @@ type ScopeGradeInput struct {
 	Next          []ScopeGradeWork      `json:"next"`
 	Mechanisms    []ScopeGradeMechanism `json:"mechanisms"`
 	UnresolvedIDs []string              `json:"unresolvedIds,omitempty"`
+	// Returned is set on a regrade after the run could not apply this
+	// checkpoint's earlier partition (sw-lwhe).
+	Returned *ScopeGradeReturn `json:"returned,omitempty"`
+}
+
+// ScopeGradeReturn is a redirect returned to the grader: why the run could
+// not apply its partition, and the item IDs a partition may name.
+type ScopeGradeReturn struct {
+	Reason string   `json:"reason"`
+	Items  []string `json:"items"`
 }
 
 type ScopeGradeBaseline struct {
