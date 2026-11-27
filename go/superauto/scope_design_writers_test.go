@@ -50,7 +50,7 @@ func scopedGradeRead(d wf.ObservationDesc) []string {
 	var argv []string
 	raw, _ := json.Marshal(d.Args["argv"])
 	_ = json.Unmarshal(raw, &argv)
-	if d.Adapter != "shell" || len(argv) != 6 || argv[3] != "scope-grade-read" {
+	if d.Adapter != "shell" || len(argv) != 7 || argv[3] != "scope-grade-read" {
 		return nil
 	}
 	return argv

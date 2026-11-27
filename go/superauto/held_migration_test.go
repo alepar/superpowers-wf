@@ -49,25 +49,35 @@ func readJournalFixture(t *testing.T, path string) []wf.JournalRecord {
 // migration the current definition refuses them on the scope-grade and roast
 // scout seams; with superautoMigrations both carry over by the declared
 // migration, not an adoption, as resume --adopt does it (sw-hlkn).
-func TestHeldRunsMigrateFrom9b6a6ce4(t *testing.T) {
+func TestHeldRunsAdoptTheCurrentDefinition(t *testing.T) {
 	t.Parallel()
 	skills, err := filepath.Abs("../../skills")
 	if err != nil {
 		t.Fatal(err)
 	}
-	const from, to = "sha256:9b6a6ce4b300c27c", "sha256:a41c045d022de4bb"
+	const to = "sha256:96c6517f31d10623"
 	for _, tc := range []struct {
-		name, fixture string
-		records       int
+		name, fixture, from string
+		records             int
+		// byShape: the run's states all carry over, so the engine adopts it
+		// without a declared migration.
+		byShape bool
 	}{
-		{"r21-terra rewind4 from 2026", "testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz", 2027},
-		{"r3-sol-reliability-retry1 rewind6 from 1620", "testdata/replay/held-r3-sol-9b6a6ce4.jsonl.gz", 1621},
+		{"r21-terra rewind4 from 2026", "testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz", "sha256:9b6a6ce4b300c27c", 2027, false},
+		{"r3-sol-reliability-retry1 rewind6 from 1620", "testdata/replay/held-r3-sol-9b6a6ce4.jsonl.gz", "sha256:9b6a6ce4b300c27c", 1621, false},
+		// rewind8 on fork 86d8932e, kept through 2663 (AmendClaims ->
+		// BeadsFiled), its recovery point (sw-cl86).
+		{"r3-sol-reliability-retry1 rewind8 through 2663", "testdata/replay/held-r3-sol-a41c045d.jsonl.gz", "sha256:a41c045d022de4bb", 2663, false},
+		// r21-terra rewind5 on fork eea1b54e, kept through 5482 (FileFixBeads
+		// -> ScopeGradeFix), its recovery point (sw-cl86). Held in Code, its
+		// states all carry over: it adopts by shape.
+		{"r21-terra rewind5 through 5482", "testdata/replay/held-r21-terra-68b83877.jsonl.gz", "sha256:68b838773f3376b2", 5482, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			recs := readJournalFixture(t, tc.fixture)
-			if len(recs) != tc.records || recs[len(recs)-1].DefHash != from {
-				t.Fatalf("fixture: %d records on %s, want %d on %s", len(recs), recs[len(recs)-1].DefHash, tc.records, from)
+			if len(recs) != tc.records || recs[len(recs)-1].DefHash != tc.from {
+				t.Fatalf("fixture: %d records on %s, want %d on %s", len(recs), recs[len(recs)-1].DefHash, tc.records, tc.from)
 			}
 			run := recs[0].Run
 			opts := func(d *wf.Def) wf.EngineOptions {
@@ -78,7 +88,7 @@ func TestHeldRunsMigrateFrom9b6a6ce4(t *testing.T) {
 			// The control: the same definition with no migration declared.
 			redesign := buildRedesign(Roast(), true)
 			bare := buildDefinition(buildDesign(Roast(), true), buildCodeWithRedesign(true, redesign, true), Roast(), redesign, Finish(), true, true)
-			if _, _, err := wf.NewEngine(journalReplay(t, recs), wf.NewAdapters(), opts(bare)).(*wf.Engine).AdoptOnly(run); !errors.Is(err, wf.ErrDefChanged) {
+			if _, _, err := wf.NewEngine(journalReplay(t, recs), wf.NewAdapters(), opts(bare)).(*wf.Engine).AdoptOnly(run); !tc.byShape && !errors.Is(err, wf.ErrDefChanged) {
 				t.Fatalf("without the migration the held run must stay refused: %v", err)
 			}
 
@@ -105,8 +115,8 @@ func TestHeldRunsMigrateFrom9b6a6ce4(t *testing.T) {
 			if err := json.Unmarshal(last.Data, &m); err != nil || last.Kind != wf.JournalMigrated {
 				t.Fatalf("last record %v %s: %v", last.Kind, last.Data, err)
 			}
-			if m.FromHash != from || m.ToHash != to || m.Adopted {
-				t.Fatalf("migrated %s -> %s adopted=%v, want the declared %s -> %s", m.FromHash, m.ToHash, m.Adopted, from, to)
+			if m.FromHash != tc.from || m.ToHash != to || m.Adopted != tc.byShape {
+				t.Fatalf("migrated %s -> %s adopted=%v, want the declared %s -> %s", m.FromHash, m.ToHash, m.Adopted, tc.from, to)
 			}
 			// A second adoption finds the run already on the new definition.
 			if again, _, err := wf.NewEngine(j, wf.NewAdapters(), opts(Definition())).(*wf.Engine).AdoptOnly(run); err != nil || again {

@@ -135,7 +135,7 @@ func TestScopeGradeGateReasksOnceThenProceedsWithUngraded(t *testing.T) {
 	)
 	records := filepath.Join(t.TempDir(), "records")
 	world := wftest.NewWorld()
-	wftest.Set(world, shell.Observe(shell.Run("bash", "-c", scopeGradeReadScript, "scope-grade-read", records, packets[0].CandidateID).In(".")), shell.Result{Stdout: "0\n"})
+	wftest.Set(world, shell.Observe(shell.Run("bash", "-c", scopeGradeReadScript, "scope-grade-read", records, packets[0].CandidateID, request.Checkpoint).In(".")), shell.Result{Stdout: "0\n"})
 	wftest.Exit(world, 0, "bash", "-c", scopeGradeWorkspaceScript, "scope-grade-workspace")
 	wftest.Exit(world, 0, "bash", "-c", scopePresentScript, "coverage-file")
 	answer := unmappedAnswer(packets[0])

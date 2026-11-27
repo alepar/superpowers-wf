@@ -465,7 +465,8 @@ func graphGateBuild[S, R any](gate func(gateTree) []gateFinding, d *wf.Def, epic
 		append([]wf.Check[gateRepairOut]{graphGateCheckWithMode(gate, func(gateRepairOut) string { return epic }, gateRepairOut{Summary: "repaired tree", Items: admittedDecomposeExample().Items}, scope,
 			trackerAdmission(func(o gateRepairOut) ([]WorkItem, []graphEdge) { return o.Items, o.Edges }, active,
 				func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, g).Baseline }, func(gateRepairOut, wf.Ctx) string { return "" })),
-			gateMembershipCheck(g, epic, scope)}, gateRepairFormCheck(scope, active)...)...)
+			gateMembershipCheck(g, epic, scope)}, slices.Concat(gateRepairFormCheck(scope, active),
+			scopeGraphRedirectCheck(scoped, func(o gateRepairOut, _ wf.Ctx) designGraphPlan { return gateRepairPlan(o) }, gateRepairOut{Summary: "repaired tree", Operations: scopeGraphExampleGood}, scopeGraphExampleGood))...)...)
 	repaired := repair.To(ok, GraphGateRepairedLabel).With(gateClearEffect(name)).Optional()
 	if scope.Enabled == nil {
 		repair.Then(repaired)
@@ -801,7 +802,8 @@ func trackerRepairBuild[S, R any](d *wf.Def, epic string, writer, stop, spent wf
 		wf.Attempts(2, repair.To(spent, TrackerRepairSpentLabel)).
 			OnClass(wf.Blocked, repair.To(spent, TrackerRepairSpentLabel)),
 		append([]wf.Check[gateRepairOut]{graphGateCheckWithMode(graphGate, func(gateRepairOut) string { return epic }, gateRepairOut{Summary: "repaired tree"}, scope),
-			gateMembershipCheck(g, epic, scope)}, gateRepairFormCheck(scope, require)...)...)
+			gateMembershipCheck(g, epic, scope)}, slices.Concat(gateRepairFormCheck(scope, require),
+			scopeGraphRedirectCheck(scoped, func(o gateRepairOut, _ wf.Ctx) designGraphPlan { return gateRepairPlan(o) }, gateRepairOut{Summary: "repaired tree", Operations: scopeGraphExampleGood}, scopeGraphExampleGood))...)...)
 	back := repair.To(writer, TrackerRepairedLabel)
 	if len(backEffects) > 0 {
 		back = back.With(backEffects...)

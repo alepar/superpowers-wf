@@ -495,6 +495,11 @@ type RedesignResult struct {
 	// that emitted no report. A no-op and focused verification spend no
 	// roast round.
 	AmendRounds int `json:"amendRounds"`
+	// Uncommitted says why an unfiled cycle committed no specs: "restored"
+	// (scope grading stopped the checked amendment and its draft was
+	// restored) or "quarantined" (the draft could not be restored). Empty
+	// means the specs commit landed (sw-cl86).
+	Uncommitted string `json:"uncommitted,omitempty" enum:"restored,quarantined"`
 }
 
 // Terminal markers of the redesign sub-definition. Both unfiled outcomes

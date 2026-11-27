@@ -74,7 +74,7 @@ func openReplayBehavior(t *testing.T, records []wf.JournalRecord, adapters *wf.A
 		"; Findings wf.Ref[github.com/alepar/superpowers-wf/go/superauto.FindingsLedger]; Disposition superauto.FindingDisposition; ReviewInputsUnavailable string}",
 		"; Findings wf.Ref[github.com/alepar/superpowers-wf/go/superauto.FindingsLedger]; ReviewedHead string; Disposition superauto.FindingDisposition; RoundFindings []superauto.RoundFinding; ReviewInputsUnavailable string}",
 		"; Amend wf.Ref[github.com/alepar/superpowers-wf/go/superauto.AmendRecord]; AmendRounds int}",
-		"; Amend wf.Ref[github.com/alepar/superpowers-wf/go/superauto.AmendRecord]; Base string; Head string; AmendRounds int}",
+		"; Amend wf.Ref[github.com/alepar/superpowers-wf/go/superauto.AmendRecord]; Base string; Head string; AmendRounds int; Uncommitted string}",
 		"; Measurement *superauto.SuiteMeasurement; ReviewVerdict string", "; Measurement *superauto.SuiteMeasurement; Landings []superauto.TaskLanding; ReviewVerdict string",
 		taskResult+resultDisputes+"}", taskResult+resultLanding+resultDisputes+resultConflict,
 		taskResult+resultLanding+resultDisputes+"}", taskResult+resultLanding+resultDisputes+resultConflict,

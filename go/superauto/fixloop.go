@@ -459,7 +459,7 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 			out := topScopeSpecIndex(c, scope.Spec, topScopeRequest(c, scope.Head, scope.Graph.PersonRequest(c), "before-code-fix-filing"))
 			out = topScopeFixWork(out, in.Epic(c), roundOf(c), effective(c))
 			return topScopeRepairDiff(c, scope.Patch, out)
-		}, scope.Head, scope.Spec, scope.Patch)
+		}, scope.Head, scope.Spec, scope.Patch, scope.Record)
 		approvedFix = apply
 		toGrade := fixBeads.To(gate, "grade exact effective fix batch")
 		alreadyFiled := fixBeads.To(fixWire, "verify already filed repairs")
@@ -503,7 +503,7 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 			if !o.Approved {
 				return stop.With(scopeRepairHold(o, filed))
 			}
-			effects := scopeRepairFiling(o, filed, scope.Pending, scope.Stopped)
+			effects := scopeRepairFiling(o, filed, scope.Pending, scopeRepairRecorded(c, scope.Record))
 			return file.With(append(effects, fixEffects(c, batch)...)...)
 		}, file.With(
 			bd.UpdateStatus(wf.KeyOf("fix", "reopen", "{epicId}", "{round}"), "{epicId}", bd.Open),

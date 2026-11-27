@@ -181,6 +181,9 @@ type ScopeGradeReceipt struct {
 	// Ungraded lists the candidate items the grade does not cover, each with
 	// its reason. They are reported and never block the route.
 	Ungraded []ScopeGradeUngraded `json:"ungraded,omitempty"`
+	// Open lists work the grade asked to change that proceeds unchanged,
+	// each with what the grader asked; the report shows it as open.
+	Open []ScopeGradeUngraded `json:"open,omitempty"`
 }
 
 // ScopeGradeUngraded is one candidate item outside the grade, and why.

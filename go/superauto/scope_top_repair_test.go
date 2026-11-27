@@ -68,7 +68,7 @@ func TestScopeReplacementKeepsOriginalsThroughFilingAndDirectCheck(t *testing.T)
 			d.Param("workdir")
 			d.Param("slug")
 			d.Param("run")
-			pending, stopped := d.Counter("pending"), d.Counter("stopped")
+			pending := d.Counter("pending")
 			w := wftest.NewWorld()
 			var saved string
 			var created []string
@@ -119,9 +119,9 @@ func TestScopeReplacementKeepsOriginalsThroughFilingAndDirectCheck(t *testing.T)
 					return nil
 				}
 				return []TaskLanding{{ID: "EPIC.2", Base: base, Head: accepted}}
-			}, stopped, report)
+			}, report)
 			effects := scopeRepairFiling(decision,
-				scopeFiledRepair(issue.Title, issue.Description, replacement.ScopeRepair), pending, stopped)
+				scopeFiledRepair(issue.Title, issue.Description, replacement.ScopeRepair), pending, scopeReplacementBatch{})
 			for _, item := range items {
 				effects = append(effects, regressionBead("EPIC", 1, item))
 			}
@@ -210,5 +210,39 @@ func TestSecondScopeRedirectDoesNotCreditDeferredReplacementOriginals(t *testing
 	if !strings.Contains(note, "Verified replacement for IDs: prerequisite at checked-head") ||
 		!strings.Contains(note, "Open deferred work:") || !strings.Contains(note, "original-operation") || !strings.Contains(note, "original-finding") {
 		t.Fatalf("the second check credited the previously deferred original work: %s", note)
+	}
+}
+
+// A replacement filed while an earlier one is still unchecked joins its
+// batch: both reach the report's direct check (sw-cl86).
+func TestScopeRepairFilingJoinsAnUncheckedBatch(t *testing.T) {
+	t.Parallel()
+	prior := scopeReplacementBatch{Base: "base1", Checkpoint: "before-code-fix-filing", Receipt: "fix-receipt",
+		Replacements: scopeFiledRepair("fix", "d1", &scopeRepairReplacement{ID: "scope-fix:a", Check: "c1"})}
+	decision := topScopeDecision{Input: ScopeGradeInput{Head: "head2", Checkpoint: "before-regression-filing"},
+		Output: scopeGateOutput{Receipt: ScopeGradeReceipt{CandidateID: "regression-receipt"}}}
+	d := wf.New("scope-repair-join")
+	effects := scopeRepairFiling(decision, scopeFiledRepair("regression", "d2", &scopeRepairReplacement{ID: "scope-regression:b", Check: "c2"}),
+		d.Counter("pending"), prior)
+	var batch scopeReplacementBatch
+	for _, effect := range effects {
+		raw, _ := json.Marshal(effect)
+		if s := string(raw); strings.Contains(s, "scope-repair") {
+			var desc struct {
+				Args map[string]any `json:"Args"`
+			}
+			_ = json.Unmarshal(raw, &desc)
+			if value, ok := desc.Args["stdin"].(string); ok {
+				body, _ := base64.StdEncoding.DecodeString(value)
+				_ = json.Unmarshal(body, &batch)
+			}
+		}
+	}
+	if batch.Base != "base1" || len(batch.Replacements) != 2 || batch.Replacements[1].Checkpoint != "before-regression-filing" ||
+		batch.Replacements[1].Receipt != "regression-receipt" || batch.Replacements[0].Checkpoint != "" {
+		t.Fatalf("joined batch = %+v", batch)
+	}
+	if open := batch.unverified(); len(open) != 2 {
+		t.Fatalf("unverified = %v, want both", open)
 	}
 }

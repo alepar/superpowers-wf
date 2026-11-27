@@ -1561,8 +1561,17 @@ func TestRedesignNeverAbortsAfterCommit(t *testing.T) {
 	if amend.Exits["RedesignUnfiled"] == "" {
 		t.Error("super-design Amend does not map RedesignUnfiled")
 	}
-	if e := invEdge(t, amend, "specs committed, beads not filed: stop (resume replays specs-committed)"); e.To != "DesignStopped" {
-		t.Errorf("super-design Amend unfiled edge -> %s, want DesignStopped", e.To)
+	if e := invEdge(t, amend, "amendment ended unfiled: say what it left"); e.To != "AmendUnfiledState" {
+		t.Errorf("super-design Amend unfiled edge -> %s, want AmendUnfiledState", e.To)
+	}
+	// The hand-back says what the amendment left (sw-cl86).
+	unfiled := findState(t, findDef(t, topView(t), "super-design"), "AmendUnfiledState")
+	for _, label := range []string{"specs committed, beads not filed: stop (resume replays specs-committed)",
+		"scope grading stopped the amendment before its specs commit: draft restored, nothing committed or filed",
+		"scope grading stopped the amendment and its draft could not be restored: nothing committed or filed, draft quarantined"} {
+		if e := invEdge(t, unfiled, label); e.To != "DesignStopped" {
+			t.Errorf("AmendUnfiledState %q -> %s, want DesignStopped", label, e.To)
+		}
 	}
 }
 
@@ -1593,12 +1602,12 @@ func TestExhaustedEdgesAudited(t *testing.T) {
 		{"superauto", "ReenterCode", "budget stop: retain task ranges", "CodeFixLandingHistory"},
 		{"superauto", "ReenterCode", "outage stop: retain task ranges", "CodeFixLandingHistory"},
 		{"superauto", "CodeFixLandingHistory", "accepted task ranges retained: relaunch code", "ReenterCode"},
-		{"superauto", "RegressionPass", "regression pass done", "ScopeRegressionSettled"},          // the code-roast ledger exit, then FinalSHAGate
-		{"superauto", "RegressionPass", "blocked: reported at the gate", "ScopeRegressionSettled"}, // the code-roast ledger exit, then FinalSHAGate
-		{"superauto", "RegressionPass", "stalled: reported at the gate", "ScopeRegressionSettled"}, // the code-roast ledger exit, then FinalSHAGate
-		{"superauto", "RegressionPass", "relaunch bound spent", "ScopeRegressionSettled"},          // the code-roast ledger exit, then FinalSHAGate
-		{"superauto", "ScopeRegressionSettled", "ordinary regressions settle in the ledger", "LedgerCheck"},
-		{"superauto", "ScopeRegressionSettled", "verify a collected scope replacement and hand back", "ReportStatusSnapshot"},
+		// A filed scope replacement no longer diverts the regressions to the
+		// report: they settle in the ledger (sw-cl86).
+		{"superauto", "RegressionPass", "regression pass done", "LedgerCheck"},          // the code-roast ledger exit, then FinalSHAGate
+		{"superauto", "RegressionPass", "blocked: reported at the gate", "LedgerCheck"}, // the code-roast ledger exit, then FinalSHAGate
+		{"superauto", "RegressionPass", "stalled: reported at the gate", "LedgerCheck"}, // the code-roast ledger exit, then FinalSHAGate
+		{"superauto", "RegressionPass", "relaunch bound spent", "LedgerCheck"},          // the code-roast ledger exit, then FinalSHAGate
 		{"superauto", "StepLedger", "ledger degraded: step-back without it", "StepBackAgent"},
 		{"superauto", "StepBack", "rejected twice: forced redesign only on a trigger, else local", "CapThrashTest"},
 		{"superauto", "StepBack", "step-back call never repaired: cap and thrash test", "CapThrashTest"},

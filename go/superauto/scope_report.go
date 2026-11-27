@@ -175,6 +175,16 @@ const scopeUngradedShown = 8
 // scopeUngradedLines is one line per grading checkpoint whose receipts
 // recorded ungraded items: the IDs, each reason, and where the rest are.
 func scopeUngradedLines(receipts string) ([]string, error) {
+	return scopeReceiptLines(receipts, func(r ScopeGradeReceipt) []ScopeGradeUngraded { return r.Ungraded }, "item(s) not fully graded, not blocking")
+}
+
+// scopeOpenLines is one line per grading checkpoint whose receipts left work
+// the grader asked to change open: the IDs and what the grader asked.
+func scopeOpenLines(receipts string) ([]string, error) {
+	return scopeReceiptLines(receipts, func(r ScopeGradeReceipt) []ScopeGradeUngraded { return r.Open }, "item(s) left open as proposed")
+}
+
+func scopeReceiptLines(receipts string, items func(ScopeGradeReceipt) []ScopeGradeUngraded, what string) ([]string, error) {
 	type entry struct{ id, reason string }
 	var checkpoints []string
 	byCheckpoint := map[string][]entry{}
@@ -188,7 +198,7 @@ func scopeUngradedLines(receipts string) ([]string, error) {
 			return nil, err
 		}
 		checkpoint := out.Receipt.Checkpoint
-		for _, u := range out.Receipt.Ungraded {
+		for _, u := range items(out.Receipt) {
 			key := checkpoint + "\x00" + u.ID + "\x00" + u.Reason
 			if seen[key] {
 				continue
@@ -207,7 +217,7 @@ func scopeUngradedLines(receipts string) ([]string, error) {
 		for _, e := range entries[:min(len(entries), scopeUngradedShown)] {
 			named = append(named, e.id+" ("+e.reason+")")
 		}
-		line := fmt.Sprintf("%s: %d item(s) not fully graded, not blocking: %s", checkpoint, len(entries), strings.Join(named, "; "))
+		line := fmt.Sprintf("%s: %d %s: %s", checkpoint, len(entries), what, strings.Join(named, "; "))
 		if rest := len(entries) - scopeUngradedShown; rest > 0 {
 			line += fmt.Sprintf("; %d more in the scope-grade receipts", rest)
 		}
@@ -232,6 +242,9 @@ func reportScope(c wf.Ctx, in *ReportInput) {
 	g, err := wf.Observed(c, reportScopeGradeObs)
 	if err == nil && g.Exit == 0 {
 		in.ScopeUngraded, err = scopeUngradedLines(g.Stdout)
+	}
+	if err == nil && g.Exit == 0 {
+		in.ScopeOpen, err = scopeOpenLines(g.Stdout)
 	}
 	if err != nil || g.Exit != 0 {
 		in.Untested = append(in.Untested, "scope-grade receipts unavailable; ungraded scope items could not be reported")

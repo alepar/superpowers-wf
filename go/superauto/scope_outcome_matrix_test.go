@@ -1,0 +1,364 @@
+package superauto
+
+import (
+	"encoding/json"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
+)
+
+// The scope-grade outcome matrix (sw-cl86), gate rows. Scope grading is
+// guidance against over-building: it may redirect, narrow, defer and record;
+// a form fault, a budget or a missing answer never ends a run. Each row runs
+// the real scope-grade child with the grader's answer and asserts the exit it
+// takes and what it records. The site rows, on the real definitions, follow
+// each exit to the next state.
+func TestScopeOutcomeMatrixGate(t *testing.T) {
+	t.Parallel()
+	proceed := func(p ScopeGradePacket) ScopeGradeResult {
+		r := scopeContractResult(p)
+		r.Route, r.Partition = "proceed", nil
+		return r
+	}
+	stop := func(p ScopeGradePacket) ScopeGradeResult {
+		r := proceed(p)
+		r.Route, r.Gaps = "stop", []string{"No direct check recorded."}
+		return r
+	}
+	for _, tc := range []struct {
+		name      string
+		answer    func(ScopeGradePacket) ScopeGradeResult
+		redirects int
+		advisory  bool
+		exit      string
+		open      []string
+	}{
+		{"proceed", proceed, 0, false, "ScopeGradeProceed", nil},
+		{"redirect within the checkpoint budget", scopeContractResult, 1, false, "ScopeGradeRedirect", nil},
+		// The budget spent: proceed with the candidate as it stands; the
+		// replaced work is recorded as open, never dropped.
+		{"redirect past the checkpoint budget", scopeContractResult, scopeGradeRedirectCap, false, "ScopeGradeProceed", []string{"stall"}},
+		// A landed candidate: the redirect proceeds and is recorded as open.
+		{"redirect at an advisory checkpoint", scopeContractResult, 0, true, "ScopeGradeProceed", []string{"stall"}},
+		// (B) turns a grader stop with gaps into a fix round; until then the
+		// gate's stop exit is the site's to route.
+		{"grader stop", stop, 0, false, "ScopeGradeStop", nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			request := scopeContractInput()
+			packets, err := packScopeGrade(request)
+			if err != nil || len(packets) != 1 {
+				t.Fatalf("pack: %v", err)
+			}
+			type Probe struct{}
+			type Captured struct{}
+			type Finished struct{}
+			var got scopeGateOutput
+			var exit string
+			d := wf.New("scope-outcome-matrix")
+			grade := wf.NewSub[Probe](d, scopeGradeGate(false), func(wf.Ctx) scopeGateInput {
+				return scopeGateInput{Request: request, Advisory: tc.advisory}
+			})
+			capture := wf.NewCompute[Captured](d, func(c wf.Ctx) (bool, error) {
+				got = wf.ChildResult(c, grade)
+				return true, nil
+			})
+			capture.ThenTo(wf.NewTerminal[Finished](d, wf.Success), "captured")
+			grade.Exits(
+				wf.OnExit[ScopeGradeProceed](grade.To(capture, "proceed")),
+				wf.OnExit[ScopeGradeRedirect](grade.To(capture, "redirect")),
+				wf.OnExit[ScopeGradeStop](grade.To(capture, "stop")),
+			)
+			records := filepath.Join(t.TempDir(), "records")
+			world := wftest.NewWorld()
+			wftest.Set(world, shell.Observe(shell.Run("bash", "-c", scopeGradeReadScript, "scope-grade-read", records, packets[0].CandidateID, request.Checkpoint).In(".")),
+				shell.Result{Stdout: strconv.Itoa(tc.redirects) + "\n"})
+			wftest.Exit(world, 0, "bash", "-c", scopeGradeWorkspaceScript, "scope-grade-workspace")
+			wftest.Exit(world, 0, "bash", "-c", scopePresentScript, "coverage-file")
+			trace := wftest.New(d, wftest.WithWorld(world),
+				wftest.WithParams(map[string]string{"workdir": ".", "records": records, "integrationWorktree": ".", "slug": "scope-test"}),
+				wftest.WithTB(t), wftest.WithAssets("../../skills")).
+				Run(wftest.SubmitAt("ScopeGradeReview", tc.answer(packets[0])))
+			exit = settledExit(t, trace, "Probe")
+			if trace.Terminal() != "Finished" || exit != tc.exit {
+				t.Fatalf("exit %q (terminal %q), want %s; route %v", exit, trace.Terminal(), tc.exit, trace.Route())
+			}
+			var open []string
+			for _, item := range got.Receipt.Open {
+				open = append(open, item.ID)
+			}
+			if len(open) != len(tc.open) || len(open) > 0 && open[0] != tc.open[0] {
+				t.Fatalf("open work %+v, want %v", got.Receipt.Open, tc.open)
+			}
+			if len(tc.open) > 0 && (got.Receipt.Partition != nil || got.Reason == "") {
+				t.Fatalf("an open-work proceed keeps no partition and says why: %+v", got)
+			}
+		})
+	}
+}
+
+// settledExit is the terminal the last child spawned at state settled on.
+func settledExit(t *testing.T, trace *wftest.Trace, state string) string {
+	t.Helper()
+	exit := ""
+	for _, rec := range trace.Journal() {
+		if rec.Kind != wf.JournalChildSettled {
+			continue
+		}
+		var data wf.ChildSettledData
+		if err := json.Unmarshal(rec.Data, &data); err != nil {
+			t.Fatal(err)
+		}
+		if data.State == state {
+			exit = data.Terminal
+		}
+	}
+	return exit
+}
+
+// scopeReplay answers each scope-grade read from a per-checkpoint script:
+// the n-th candidate graded at a checkpoint replays the n-th route given for
+// it (the last one repeats). A redirect replays the given partition.
+type scopeReplay struct {
+	identity  string
+	head      string
+	routes    map[string][]string
+	partition map[string]*ScopeGradePartition
+	seen      map[string][]string
+}
+
+func (s *scopeReplay) read(d wf.ObservationDesc) (json.RawMessage, bool) {
+	args := scopedGradeRead(d)
+	if args == nil {
+		return nil, false
+	}
+	candidate, checkpoint := args[5], args[6]
+	if s.seen == nil {
+		s.seen = map[string][]string{}
+	}
+	at := slices.Index(s.seen[checkpoint], candidate)
+	if at < 0 {
+		s.seen[checkpoint] = append(s.seen[checkpoint], candidate)
+		at = len(s.seen[checkpoint]) - 1
+	}
+	routes := s.routes[checkpoint]
+	route := "proceed"
+	if len(routes) > 0 {
+		route = routes[min(at, len(routes)-1)]
+	}
+	receipt := scopeGateOutput{BaselineIdentity: s.identity, Receipt: ScopeGradeReceipt{CandidateID: candidate, Head: s.head, Checkpoint: checkpoint, Route: route}}
+	count := "0"
+	if route == "redirect" {
+		receipt.Receipt.Partition, count = s.partition[checkpoint], "1"
+	}
+	return marshalCheckerExample(shell.Result{Stdout: count + "\n" + string(marshalCheckerExample(receipt))}), true
+}
+
+// Site rows on the real superauto definition: the design hand-off and the
+// sweep repair, each outcome followed to the state it lands in.
+func TestScopeOutcomeMatrixSuperautoSites(t *testing.T) {
+	t.Parallel()
+	const (
+		flushWork   = "Flush the buffered reply before returning."
+		timeoutWork = "Return the timeout error to the caller."
+	)
+	sweepCauses := func() (topSweepFixOut, topSweepFixOut) {
+		initial := repairDiagnosis(false)
+		initial.Groups[0].Work = "Return the parser error."
+		initial.Groups[0].Paths = []string{"parser.go"}
+		initial.Tests = append(initial.Tests, sweepTest{ID: "TestTimeout", Status: "pass", Evidence: "initial.log:3"})
+		regression := topSweepFixOut{
+			Tests: []sweepTest{{ID: "TestOther", Status: "fail", Evidence: "sweep.log:1"}, {ID: "TestTimeout", Status: "fail", Evidence: "sweep.log:2"}},
+			Groups: []sweepCause{
+				{Key: "flush", Title: "Fix reply flush", Description: "The reply disappears.", Work: flushWork,
+					Paths: []string{"reply.go"}, Tests: []string{"TestOther"}, Evidence: []string{"sweep.log:1"}, InScope: true, Attribution: "run"},
+				{Key: "timeout", Title: "Fix timeout error", Description: "The caller sees success.", Work: timeoutWork,
+					Paths: []string{"timeout.go", "request.go"}, Tests: []string{"TestTimeout"}, Evidence: []string{"sweep.log:2"}, InScope: true, Attribution: "run"},
+			},
+		}
+		return initial, regression
+	}
+	for _, tc := range []struct {
+		name      string
+		routes    map[string][]string
+		partition map[string]*ScopeGradePartition
+		sweep     bool
+		design    bool     // the run ends at or before Code: only the design is scripted
+		want      []string // states the route reaches, in order
+		never     []string // states the route never reaches
+	}{
+		{name: "design hand-off proceed", want: []string{"ScopeApplyDesign", "fakeCodeRun"}, never: []string{"StopDesign"}},
+		{name: "design hand-off redirect", routes: map[string][]string{"pre-code": {"redirect"}},
+			partition: map[string]*ScopeGradePartition{"pre-code": {Replaced: []string{"x"}, Replacement: "smaller", DirectCheck: "check"}},
+			design:    true, want: []string{"ScopeApplyDesign", "ScopeRetainDesign", "ScopeCorrectDesign"}, never: []string{"StopDesign"}},
+		{name: "design hand-off grader stop", routes: map[string][]string{"pre-code": {"stop"}}, design: true, want: []string{"ScopeApplyDesign", "StopDesign"}},
+		{name: "sweep repair proceed", sweep: true, want: []string{"ScopeApplySweep", "SweepRepairCode", "Finish"}, never: []string{"ScopeReviseSweep", "ReportStalled"}},
+		// An applied and regraded redirect continues: the replacement is
+		// filed, the repair runs and the run goes on to remeasure (sw-cl86).
+		{name: "sweep repair redirect, regraded and approved", sweep: true,
+			routes: map[string][]string{"before-report-sweep-filing": {"proceed", "redirect", "proceed"}},
+			partition: map[string]*ScopeGradePartition{"before-report-sweep-filing": {Kept: []string{"TestOther", "sweep:flush"},
+				Replaced: []string{"TestTimeout", "sweep:timeout"}, Replacement: "Return only the timeout error.", DirectCheck: "Run TestTimeout."}},
+			want:  []string{"ScopeApplySweep", "SweepRepairCode", "ScopeApplySweep", "ScopeReviseSweep", "ScopeApplySweep", "SweepRepairCode", "Finish"},
+			never: []string{"ReportStalled"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			r := newTopRun(t)
+			repairWorld(t, r, "fail", "fail", "pass")
+			goal := r.params["goal"]
+			spec := checkerBaselineSpec(goal)
+			mockScopeBaseline(t, r.world, "tip1", goal, spec)
+			replay := &scopeReplay{identity: scopeBaselineFixtureIdentity(goal, spec), head: "tip1", routes: tc.routes, partition: tc.partition}
+			wftest.WrapRead(r.world, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
+				return func(d wf.ObservationDesc) (json.RawMessage, bool) {
+					if isArgvRead(d, topReviewPatchScript) {
+						return marshalCheckerExample(shell.Result{Stdout: "base1\ntip1\n0\n\n"}), true
+					}
+					if raw, ok := replay.read(d); ok {
+						return raw, true
+					}
+					if raw, ok := checkerScopeObservation(d); ok {
+						return raw, true
+					}
+					return next(d)
+				}
+			})
+			steps := []wftest.Step{designDone(), codeDrained()}
+			if tc.design {
+				steps = steps[:1]
+			}
+			if tc.sweep {
+				initial, regression := sweepCauses()
+				stalled := drainedCodeResult()
+				stalled.Outcome = CodeStalledOutcome
+				steps = []wftest.Step{designDone(), wftest.SubmitAt("fakeCodeRun", stalled), wftest.SubmitAt("SweepFix", initial), codeDrained(), wftest.SubmitAt("SweepFix", regression), codeDrained()}
+			}
+			def := buildDefinition(fakeDesign(), fakeCode(), fakeRoast(), fakeRedesign(), Finish(), false, true)
+			tr := wftest.New(def, wftest.WithOptions(Options{Autonomous: true, SkipCodeRoast: true}),
+				wftest.WithAssets(r.skills), wftest.WithParams(r.params), wftest.WithWorld(r.world), wftest.WithTB(t)).Run(steps...)
+			route := tr.Route()
+			at := 0
+			for _, want := range tc.want {
+				i := slices.IndexFunc(route[at:], func(s string) bool { return s == want || strings.HasSuffix(s, "/"+want) })
+				if i < 0 {
+					t.Fatalf("route does not reach %s after %v: %v", want, route[:at], route)
+				}
+				at += i + 1
+			}
+			for _, never := range tc.never {
+				if slices.ContainsFunc(route, func(s string) bool { return s == never || strings.HasSuffix(s, "/"+never) }) {
+					t.Fatalf("route reaches %s: %v", never, route)
+				}
+			}
+		})
+	}
+}
+
+// Site rows on the real super-design definition: a CoverageApply redirect
+// returns the proposal to its agent. A resubmission that ignores the
+// partition is refused at submission with what it needs, not quarantined; a
+// revision that follows it is regraded and released (sw-cl86 items 3, 4).
+func TestScopeOutcomeMatrixDesignWriterRedirect(t *testing.T) {
+	t.Parallel()
+	w := scopedRollbackWorld(t)
+	op := designGraphOp{Kind: "create-task", ID: "e1.rollback", Parent: "e1", Behavior: scopedRollbackRequest,
+		Item: &designGraphTask{Title: "Add rollback check", Description: scopedRollbackTask, Size: leafSizeForTest()}}
+	revised := op
+	revised.Behavior = "Exercise only the rollback path the request names."
+	replay := &scopeReplay{identity: scopeBaselineFixtureIdentity(scopedRollbackRequest, checkerBaselineSpec(scopedRollbackRequest)), head: "headsha",
+		routes: map[string][]string{"CoverageApply": {"redirect", "proceed"}},
+		partition: map[string]*ScopeGradePartition{"CoverageApply": {Replaced: []string{graphOperationID(op)},
+			Replacement: "Exercise only the named rollback path.", DirectCheck: "Run the direct rollback check."}}}
+	wrote := false
+	wftest.WrapRead(w, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
+		return func(d wf.ObservationDesc) (json.RawMessage, bool) {
+			if raw, ok := replay.read(d); ok {
+				return raw, true
+			}
+			if wrote {
+				if out, ok := gateRead(d, map[string]any{
+					"id": "e1.rollback", "parent": "e1", "title": "Add rollback check", "description": scopedRollbackTask,
+					"status": "open", "issue_type": "task", "labels": []string{"sp:e1"},
+					"metadata": map[string]any{"sp_size": leafSizeForTest()},
+				}); ok {
+					return out, true
+				}
+			}
+			return next(d)
+		}
+	})
+	wftest.OnApply(w, func(e wf.ExternalEffect) {
+		var args []string
+		raw, _ := json.Marshal(e.Args["argv"])
+		_ = json.Unmarshal(raw, &args)
+		if len(args) > 3 && args[3] == "scope-graph-create" {
+			wrote = true
+		}
+	})
+	steps := append(scopedRollbackSteps(),
+		wftest.SubmitAt("CoverageApply", coverageApplied{Operations: []designGraphOp{op}}),
+		wftest.SubmitAt("CoverageApply", coverageApplied{Operations: []designGraphOp{revised}}))
+	tr := runDesignInMode(t, "", Options{Autonomous: true}, w, map[string]string{"goal": scopedRollbackRequest}, true, steps...)
+	route := tr.Route()
+	if slices.Contains(route, "super-design/DesignStopped") || !slices.Contains(route, "super-design/CoverageScope") || !wrote {
+		t.Fatalf("redirected coverage did not regrade and release (wrote %v): %v", wrote, route)
+	}
+	refused := false
+	for _, rec := range tr.Journal() {
+		if rec.Kind == wf.JournalRefused && rec.State == "CoverageApply" && strings.Contains(string(rec.Data), "scope redirect retained unauthorized operation") {
+			refused = true
+		}
+	}
+	if !refused {
+		t.Fatal("the resubmission that ignored the partition was not refused at submission")
+	}
+}
+
+// Wiring rows on the real superauto definition for the redirect routes the
+// scenario rows above do not drive: each redirect returns to the agent that
+// proposed the work, with the redirect bound in, and the agent's submission
+// checks the partition (sw-cl86 items 2, 3, 4, 5, 6).
+func TestScopeOutcomeMatrixRedirectWiring(t *testing.T) {
+	t.Parallel()
+	top := topView(t)
+	design := findDef(t, top, "super-design")
+	redesign := findDef(t, design, "redesign-cycle")
+	redirectTo := func(def wf.DefView, from, label, to string) {
+		t.Helper()
+		if e := invEdge(t, findState(t, def, from), label); e.To != to {
+			t.Errorf("%s %q -> %s, want %s", from, label, e.To, to)
+		}
+	}
+	redirectTo(design, "ScopeGraphRedirected[GraphPassApply]", "propose the bounded replacement and retain approved work", "GraphJudge")
+	redirectTo(top, "ScopeGraphRedirected[ScopeCorrectDesign]", "propose the bounded replacement and retain approved work", "ScopeCorrectDesign")
+	redirectTo(redesign, "AmendScopeFiling", "scope narrowed the amendment filing", "AmendScopeFileRedirect")
+	redirectTo(redesign, "AmendScopeFileRedirect", "apply the approved filing narrowing and regrade", "BeadsFiled")
+	for _, agent := range []struct {
+		def   wf.DefView
+		state string
+		check string
+	}{
+		{design, "GraphJudge", "scope-redirect-followed"},
+		{design, "Fix", "scope-redirect-followed"},
+		{design, "CoverageApply", "scope-redirect-followed"},
+		{design, "CoverageDisposition", "scope-redirect-followed"},
+		{top, "ScopeCorrectDesign", "scope-redirect-followed"},
+		{top, "ScopeCorrectDesign", "scope-correction-partition"},
+	} {
+		s := findState(t, agent.def, agent.state)
+		if !slices.ContainsFunc(s.Inputs, func(in string) bool { return strings.Contains(in, "SCOPE_REDIRECT") }) {
+			t.Errorf("%s is redirected without the redirect bound in: %v", agent.state, s.Inputs)
+		}
+		if !slices.Contains(s.Checks, agent.check) {
+			t.Errorf("%s does not check %s at submission: %v", agent.state, agent.check, s.Checks)
+		}
+	}
+}

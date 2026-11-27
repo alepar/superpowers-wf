@@ -376,7 +376,7 @@ func frozenAmendScopeRequest(original string, in RedesignInput, frozen frozenAme
 	}
 	ids := make(map[string]string, len(frozen.Plan.Items))
 	for _, item := range frozen.Plan.Items {
-		ids[item.Title] = "amend-work-" + scopeGradeDigest([]byte(item.Title))[:16]
+		ids[item.Title] = amendWorkID(item.Title)
 	}
 	for _, item := range frozen.Plan.Items {
 		id := ids[item.Title]
@@ -598,12 +598,18 @@ func amendWireNote(n amendWireNarrowing) string {
 // partition must account for every graded wiring item exactly once, and each
 // replaced item needs a bounded replacement and a direct check.
 func correctAmendWiring(prior amendWireCorrection, request ScopeGradeInput, receipt ScopeGradeReceipt) (amendWireCorrection, error) {
+	return correctAmendPartition("amendment wiring", prior, request, receipt)
+}
+
+// correctAmendPartition folds an approved redirect at an amendment checkpoint
+// (label) into the prior correction.
+func correctAmendPartition(label string, prior amendWireCorrection, request ScopeGradeInput, receipt ScopeGradeReceipt) (amendWireCorrection, error) {
 	p := receipt.Partition
 	if receipt.Route != "redirect" || p == nil {
-		return prior, errors.New("amendment wiring redirect carries no partition")
+		return prior, errors.New(label + " redirect carries no partition")
 	}
 	if slices.Contains(prior.Receipts, receipt.CandidateID) {
-		return prior, errors.New("amendment wiring redirect repeats an applied correction")
+		return prior, errors.New(label + " redirect repeats an applied correction")
 	}
 	pending := map[string]bool{}
 	for _, work := range request.Next {
@@ -611,7 +617,7 @@ func correctAmendWiring(prior amendWireCorrection, request ScopeGradeInput, rece
 	}
 	claim := func(id string) error {
 		if !pending[id] {
-			return fmt.Errorf("amendment wiring partition names %s, which is not a graded wiring item or is named twice", id)
+			return fmt.Errorf("%s partition names %s, which is not a graded item or is named twice", label, id)
 		}
 		delete(pending, id)
 		return nil
@@ -642,7 +648,7 @@ func correctAmendWiring(prior amendWireCorrection, request ScopeGradeInput, rece
 		}
 		n.Replacement, n.DirectCheck = strings.TrimSpace(n.Replacement), strings.TrimSpace(n.DirectCheck)
 		if n.Replacement == "" || n.DirectCheck == "" {
-			return prior, fmt.Errorf("amendment wiring replacement for %s has no bounded operation or direct check", id)
+			return prior, fmt.Errorf("%s replacement for %s has no bounded operation or direct check", label, id)
 		}
 		next.Narrowed[id] = n
 	}
@@ -654,7 +660,7 @@ func correctAmendWiring(prior amendWireCorrection, request ScopeGradeInput, rece
 		next.Deferred = append(next.Deferred, id)
 	}
 	if len(pending) != 0 {
-		return prior, fmt.Errorf("amendment wiring partition leaves %s unaccounted for", strings.Join(sortedKeys(pending), ", "))
+		return prior, fmt.Errorf("%s partition leaves %s unaccounted for", label, strings.Join(sortedKeys(pending), ", "))
 	}
 	slices.Sort(next.Deferred)
 	next.Deferred = slices.Compact(next.Deferred)
@@ -769,3 +775,74 @@ type AmendScopeClaimReady struct{}
 type AmendScopeFileApply struct{}
 type AmendScopeWireApply struct{}
 type AmendScopeWireRedirect struct{}
+type AmendScopeFileRedirect struct{}
+
+// amendFileCorrection is what approved scope redirects at the amendment-filing
+// checkpoint apply to the plan before any task is filed: a replaced item is
+// filed narrowed with the grader's replacement and direct check, a deferred
+// item or line is not filed. The corrected plan is a new candidate and is
+// regraded (spw-km11, sw-cl86).
+type amendFileCorrection amendWireCorrection
+
+func (k amendFileCorrection) empty() bool { return len(k.Receipts) == 0 }
+
+func correctAmendFiling(prior amendFileCorrection, request ScopeGradeInput, receipt ScopeGradeReceipt) (amendFileCorrection, error) {
+	next, err := correctAmendPartition("amendment filing", amendWireCorrection(prior), request, receipt)
+	return amendFileCorrection(next), err
+}
+
+func amendWorkID(title string) string { return "amend-work-" + scopeGradeDigest([]byte(title))[:16] }
+
+// correctedAmendPlan applies the filing correction. A narrowed item carries
+// the correction as its own description field, so the item's behavior, files
+// and covers fields keep their meaning.
+func correctedAmendPlan(plan BeadPlan, k amendFileCorrection) BeadPlan {
+	if k.empty() {
+		return plan
+	}
+	deferred := func(id string) bool { return slices.Contains(k.Deferred, id) }
+	out := BeadPlan{}
+	dropped := map[string]bool{}
+	for _, item := range plan.Items {
+		id := amendWorkID(item.Title)
+		if deferred(id) {
+			dropped[item.Title] = true
+			continue
+		}
+		if n, ok := k.Narrowed[id]; ok {
+			item.Description = strings.TrimSpace(item.Description) + " | scope correction: " + strings.Join(strings.Fields(n.Replacement), " ") +
+				"; direct check: " + strings.Join(strings.Fields(n.DirectCheck), " ")
+		}
+		out.Items = append(out.Items, item)
+	}
+	for _, r := range plan.Supersedes {
+		if !dropped[r.Replacement] && !deferred("amend-supersede-"+scopeGradeDigest([]byte(r.Old))[:16]) {
+			out.Supersedes = append(out.Supersedes, r)
+		}
+	}
+	for _, e := range plan.Extends {
+		if !dropped[e.Work] && !deferred("amend-extend-"+scopeGradeDigest([]byte(e.Work + "\x00" + e.Leaf))[:16]) {
+			out.Extends = append(out.Extends, e)
+		}
+	}
+	for i := range out.Items {
+		out.Items[i].BlockedBy = slices.DeleteFunc(slices.Clone(out.Items[i].BlockedBy), func(title string) bool { return dropped[title] })
+	}
+	return out
+}
+
+// amendFilingRequest is the filing checkpoint's request for a plan. The diff
+// was graded at the amendment checkpoint; its gaps are recorded there, not
+// again on the filed work.
+func amendFilingRequest(original string, in RedesignInput, frozen frozenAmendCandidateOut, draft AmendDraft, head string, plan BeadPlan) ScopeGradeInput {
+	candidate := frozen
+	candidate.Plan = plan
+	request := frozenAmendScopeRequest(original, in, candidate, draft)
+	request.Checkpoint = "amendment-filing"
+	request.Head = head
+	request.Current = ScopeGradeCurrent{}
+	request.Mechanisms = slices.DeleteFunc(request.Mechanisms, func(m ScopeGradeMechanism) bool { return len(m.HunkIDs) != 0 })
+	_, diffGaps := frozenAmendHunks(candidate)
+	request.UnresolvedIDs = slices.DeleteFunc(request.UnresolvedIDs, func(id string) bool { return slices.Contains(diffGaps, id) })
+	return request
+}

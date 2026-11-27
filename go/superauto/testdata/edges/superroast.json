@@ -4393,7 +4393,14 @@
    "path": "superroast/super-roast/super-roast-core-scout/RoastScoutFamily",
    "kind": "compute",
    "output": "bool",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast/super-roast-core-scout/RoastScoutFamily",
+    "path": "RoastCode#1/RoastCoreScouts[correctness]",
+    "output": false
+   },
    "defaultEdge": "superroast/super-roast/super-roast-core-scout/RoastScoutFamily/edge[0]",
+   "defaultSource": "recorded via superauto/super-roast/super-roast-core-scout/RoastScoutFamily",
    "edges": [
     {
      "id": "superroast/super-roast/super-roast-core-scout/RoastScoutFamily/edge[0]",
@@ -4815,7 +4822,14 @@
    "path": "superroast/super-roast/super-roast-extra-scout/RoastScoutFamily",
    "kind": "compute",
    "output": "bool",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast/super-roast-extra-scout/RoastScoutFamily",
+    "path": "RoastCode#1/RoastExtraScouts[api-contract]",
+    "output": false
+   },
    "defaultEdge": "superroast/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",
+   "defaultSource": "recorded via superauto/super-roast/super-roast-extra-scout/RoastScoutFamily",
    "edges": [
     {
      "id": "superroast/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",

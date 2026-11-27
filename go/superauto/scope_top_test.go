@@ -255,7 +255,9 @@ func TestTopScopeIntegratedReviewProjectsEvidenceWithoutProposingRepairs(t *test
 		return end
 	}, end)
 	wftest.New(d, wftest.WithTB(t), wftest.WithWorld(world)).Run(wftest.Resume())
-	if len(projected.Next) != 0 || len(projected.UnresolvedIDs) != 0 {
+	// The observed review work is what a redirect here partitions; the
+	// checkpoint is advisory, so it proposes no repair (sw-cl86).
+	if len(projected.Next) != len(projected.Current.Plan) || len(projected.UnresolvedIDs) != 0 {
 		t.Fatalf("current observations created proposed or incomplete work: %+v", projected)
 	}
 	if len(projected.Current.Plan) != 1 {

@@ -108,7 +108,9 @@ func TestScopeGateRedirectBudget(t *testing.T) {
 		want      string
 	}{
 		{"second redirect", receipt("second", "redirect"), scopeGateRecord{Redirects: 1}, "redirect"},
-		{"third redirect", receipt("third", "redirect"), scopeGateRecord{Redirects: 2}, "stop"},
+		// Scope grading never ends a run: a redirect past the checkpoint's
+		// budget proceeds with the candidate as it stands (sw-cl86).
+		{"third redirect", receipt("third", "redirect"), scopeGateRecord{Redirects: 2}, "proceed"},
 		{"exact replay", existing, scopeGateRecord{Redirects: 2, Cached: &existing}, "redirect"},
 		{"proceed at cap", receipt("new", "proceed"), scopeGateRecord{Redirects: 2}, "proceed"},
 	} {
@@ -128,8 +130,9 @@ func TestScopeGradeRunRecordReadAfterCrash(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, body := range map[string]string{
-		"one.redirect.json": `{"receipt":{"candidateId":"one","route":"redirect","results":[{"raw":"` + strings.Repeat("x", 70<<10) + `"}]}}`,
-		"two.redirect.json": `{"receipt":{"candidateId":"two","route":"redirect"}}`,
+		"one.redirect.json": `{"receipt":{"candidateId":"one","checkpoint":"site","route":"redirect","results":[{"raw":"` + strings.Repeat("x", 70<<10) + `"}]}}`,
+		"two.redirect.json": `{"receipt":{"candidateId":"two","checkpoint":"site","route":"redirect"}}`,
+		"far.redirect.json": `{"receipt":{"candidateId":"far","checkpoint":"elsewhere","route":"redirect"}}`,
 		"ok.proceed.json":   `{"receipt":{"candidateId":"ok","route":"proceed"}}`,
 	} {
 		if err := os.WriteFile(filepath.Join(receipts, name), []byte(body), 0600); err != nil {
@@ -137,7 +140,7 @@ func TestScopeGradeRunRecordReadAfterCrash(t *testing.T) {
 		}
 	}
 	for _, id := range []string{"one", "three"} {
-		raw, err := exec.Command("bash", "-c", scopeGradeReadScript, "scope-grade-read", records, id).Output()
+		raw, err := exec.Command("bash", "-c", scopeGradeReadScript, "scope-grade-read", records, id, "site").Output()
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -327,7 +330,7 @@ func testScopeGradeRedirectWrite(t *testing.T, writeExit int, terminal string, m
 		original += "\n"
 	}
 	mockScopeBaseline(t, world, request.Head, original, spec)
-	wftest.Set(world, shell.Observe(shell.Run("bash", "-c", scopeGradeReadScript, "scope-grade-read", records, packets[0].CandidateID).In(".")), shell.Result{Stdout: "0\n"})
+	wftest.Set(world, shell.Observe(shell.Run("bash", "-c", scopeGradeReadScript, "scope-grade-read", records, packets[0].CandidateID, request.Checkpoint).In(".")), shell.Result{Stdout: "0\n"})
 	wftest.Exit(world, 0, "bash", "-c", scopeGradeWorkspaceScript, "scope-grade-workspace")
 	wftest.Exit(world, writeExit, "bash", "-c", scopePresentScript, "coverage-file")
 	test := wftest.New(d, wftest.WithWorld(world),
@@ -413,7 +416,7 @@ func TestScopeGradeBindsReleaseToAcceptedBaseline(t *testing.T) {
 			delivered := scopeBaselineFixture(request.PersonRequest, spec)
 			mockScopeBaselineDelivery(world, request.Head, spec, delivered)
 			params := map[string]string{"workdir": workdir, "records": records, "integrationWorktree": workdir, "slug": "scope-test"}
-			history := shell.Observe(shell.Run("bash", "-c", scopeGradeReadScript, "scope-grade-read", records, packets[0].CandidateID).In(workdir))
+			history := shell.Observe(shell.Run("bash", "-c", scopeGradeReadScript, "scope-grade-read", records, packets[0].CandidateID, request.Checkpoint).In(workdir))
 			wftest.Set(world, history, shell.Result{Stdout: "0\n"})
 			wftest.Exit(world, 0, "bash", "-c", scopeGradeWorkspaceScript, "scope-grade-workspace")
 			wftest.Exit(world, 0, "bash", "-c", scopePresentScript, "coverage-file")
@@ -484,5 +487,60 @@ func TestScopeGradeBindsReleaseToAcceptedBaseline(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// The redirect budget is per checkpoint (sw-cl86): another site's redirects
+// spend nothing here. r3-sol rewind7 holds one CoverageApply and one
+// amendment-wiring redirect; each still has a redirect left.
+func TestScopeGradeRedirectBudgetIsPerCheckpoint(t *testing.T) {
+	t.Parallel()
+	records := t.TempDir()
+	receipts := filepath.Join(records, "scope-grade")
+	if err := os.MkdirAll(receipts, 0700); err != nil {
+		t.Fatal(err)
+	}
+	for name, body := range map[string]string{
+		"a.redirect.json": `{"receipt":{"candidateId":"a","checkpoint":"CoverageApply","route":"redirect"}}`,
+		"b.redirect.json": `{"receipt":{"candidateId":"b","checkpoint":"amendment-wiring","route":"redirect"}}`,
+	} {
+		if err := os.WriteFile(filepath.Join(receipts, name), []byte(body), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for checkpoint, want := range map[string]int{"CoverageApply": 1, "amendment-wiring": 1, "pre-code": 0} {
+		raw, err := exec.Command("bash", "-c", scopeGradeReadScript, "scope-grade-read", records, "new", checkpoint).Output()
+		if err != nil {
+			t.Fatal(err)
+		}
+		history, err := parseScopeGateRecord(string(raw), "new")
+		if err != nil || history.Redirects != want {
+			t.Errorf("%s: redirects %d (%v), want %d", checkpoint, history.Redirects, err, want)
+		}
+	}
+}
+
+// A redirect past the budget proceeds; what it would have replaced or
+// deferred is recorded as open with the grader's words, never dropped.
+func TestScopeGradeExhaustedRedirectRecordsOpenWork(t *testing.T) {
+	t.Parallel()
+	out := applyScopeGradeBudget(scopeGateOutput{Receipt: ScopeGradeReceipt{CandidateID: "c", Checkpoint: "CoverageApply", Route: "redirect",
+		Partition: &ScopeGradePartition{Kept: []string{"k"}, Replaced: []string{"r"}, Deferred: []string{"d"},
+			Replacement: "Write one summary line.", DirectCheck: "Read the line.",
+			Deferrals: []ScopeGradeDeferral{{ID: "d", Prerequisite: "k", Reason: "needs k", Reentry: "after k"}}}}},
+		scopeGateRecord{Redirects: scopeGradeRedirectCap})
+	if out.Receipt.Route != "proceed" || out.Receipt.Partition != nil || out.Reason == "" {
+		t.Fatalf("exhausted redirect = %+v, want proceed with a reason and no partition", out)
+	}
+	open := map[string]string{}
+	for _, item := range out.Receipt.Open {
+		open[item.ID] = item.Reason
+	}
+	if !strings.Contains(open["r"], "Write one summary line.") || !strings.Contains(open["d"], "after k") || open["k"] != "" {
+		t.Fatalf("open items %+v, want r with its replacement and d with its re-entry", out.Receipt.Open)
+	}
+	lines, err := scopeOpenLines(string(mustJSON(t, out)) + "\n")
+	if err != nil || len(lines) != 1 || !strings.Contains(lines[0], "CoverageApply") || !strings.Contains(lines[0], "r (") {
+		t.Fatalf("report lines %v, %v", lines, err)
 	}
 }

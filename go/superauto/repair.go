@@ -61,6 +61,9 @@ func repairState[S any](d *wf.Def, name string, review, spent wf.State, round wf
 		}
 		return plan(o, parent)
 	}, scope.Require, designPlan{EpicID: "spw-example", Operations: scopeGraphExampleGood}, designPlan{EpicID: "spw-example", Operations: scopeGraphExampleBad}, scopeGraphExampleRefusal)...)
+	checks = append(checks, scopeGraphRedirectCheck(scoped, func(o designPlan, c wf.Ctx) designGraphPlan {
+		return plan(o, scope.Parent(c))
+	}, designPlan{EpicID: "spw-example", Operations: scopeGraphExampleGood}, scopeGraphExampleGood)...)
 	repair.Spec(tieredPromptFile(stateOf(d, name), SkillPrompt("super-design/decompose-prompt.md"),
 		append(append([]wf.Input{}, inputs...), wf.Out(review), wf.Bound("REPAIR_MODE", repairMode), wf.As("SCOPE_REDIRECT", wf.Out(scoped.Redirect)))...),
 		wf.Attempts(2, repair.To(spent, retryLabel)).

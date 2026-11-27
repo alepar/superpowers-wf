@@ -85,3 +85,7 @@ Task tool (general-purpose):
 ## Admission of a proposed dependency
 
 When the input has `requireObligation: true`, only propose an added blocker for required work if an existing direct check already showed why that order is necessary for an accepted requirement. Attach `obligation: {requirement, failure, directCheck}` to each added edge. Name the consumer and what it cannot check without the producer. A proposed scheduling improvement with incomplete evidence is advisory.
+
+## Scope redirect
+
+When a scope redirect is supplied, keep the indicated independent edges exactly as proposed, revise only the replaced edges in line with its replacement and direct check, and leave the deferred ones out.

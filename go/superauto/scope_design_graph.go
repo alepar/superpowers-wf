@@ -143,6 +143,9 @@ type ScopeGraphRedirected[S any] struct{}
 type designGraphRedirect struct {
 	Prior   designGraphPlan   `json:"prior"`
 	Receipt ScopeGradeReceipt `json:"receipt"`
+	// SettledAt is the writer's settled-redirect count when this redirect
+	// was taken: the redirect awaits a revision while the count is unchanged.
+	SettledAt int `json:"settledAt,omitempty"`
 }
 
 func checkGraphRedirect(previous designGraphRedirect, next designGraphPlan) error {
@@ -196,6 +199,37 @@ type scopeGraphWriter[S any] struct {
 	Prepare  *wf.Compute[ScopeGraphPrepare[S], designGraphCapture]
 	Done     *wf.Compute[ScopeGraphReadBack[S], bool]
 	Redirect *wf.Compute[ScopeGraphRedirected[S], designGraphRedirect]
+	settled  wf.Counter
+}
+
+// scopeGraphRedirectCheck refuses, at submission, a redirected proposal that
+// does not follow the grader's partition, naming what it needs, so the agent
+// revises it instead of the writer quarantining it and stopping the design
+// (sw-cl86; guidance, not containment). ScopeGraphPrepare keeps the same
+// check as its backstop.
+func scopeGraphRedirectCheck[S, O any](w scopeGraphWriter[S], plan func(O, wf.Ctx) designGraphPlan, good O, goodOps []designGraphOp) []wf.Check[O] {
+	if w.Redirect == nil {
+		return nil
+	}
+	refuse := func(redirect designGraphRedirect, p designGraphPlan) error {
+		if err := checkGraphRedirect(redirect, p); err != nil {
+			return fmt.Errorf("%v: keep each kept operation exactly as proposed, revise only the replaced operations within the scope redirect's replacement and direct check, and leave the deferred ones out", err)
+		}
+		return nil
+	}
+	// The example redirect replaces the example's own operation, which the
+	// unrevised proposal then retains.
+	example := designGraphRedirect{Prior: designGraphPlan{Ops: goodOps}, Receipt: ScopeGradeReceipt{Route: "redirect", Partition: &ScopeGradePartition{
+		Replaced: []string{graphOperationID(goodOps[0])}, Replacement: "narrow the operation", DirectCheck: "check the narrowed operation"}}}
+	refusal := refuse(example, designGraphPlan{Ops: goodOps})
+	return []wf.Check[O]{wf.Checkf("scope-redirect-followed", func(o O, c wf.Ctx) error {
+		redirect := wf.ComputedOf(c, w.Redirect)
+		if redirect.Receipt.Partition == nil || redirect.SettledAt != c.Count(w.settled) {
+			return nil
+		}
+		return refuse(redirect, plan(o, c))
+	}).Accepts(good, wf.ExampleComputedOf(w.Redirect, designGraphRedirect{})).
+		Refuses(good, refusal.Error(), wf.ExampleComputedOf(w.Redirect, example))}
 }
 
 func designGraphDigest(v any) string {
@@ -938,7 +972,7 @@ func buildScopeGraphWriter[S any](d *wf.Def, name, epic string, scope designGrap
 	redirectTarget := stop
 	if redirect != nil {
 		redirected = wf.NewCompute[ScopeGraphRedirected[S]](d, func(c wf.Ctx) (designGraphRedirect, error) {
-			return designGraphRedirect{Prior: wf.ComputedOf(c, prepare).Plan, Receipt: wf.ChildResult(c, grade).Receipt}, nil
+			return designGraphRedirect{Prior: wf.ComputedOf(c, prepare).Plan, Receipt: wf.ChildResult(c, grade).Receipt, SettledAt: c.Count(settled)}, nil
 		})
 		redirected.Then(redirected.To(redirect, "propose the bounded replacement and retain approved work").With(redirects.Inc()))
 		wf.MaxVisits(wf.Const(scopeGradeRedirectCap), redirected.To(stop, "scope redirect budget spent"))
@@ -980,7 +1014,7 @@ func buildScopeGraphWriter[S any](d *wf.Def, name, epic string, scope designGrap
 	} {
 		retry()
 	}
-	return scopeGraphWriter[S]{Prepare: prepare, Done: readBack, Redirect: redirected}
+	return scopeGraphWriter[S]{Prepare: prepare, Done: readBack, Redirect: redirected, settled: settled}
 }
 
 // scopeGraphFormCheck refuses, at submission, a scoped writer's proposal

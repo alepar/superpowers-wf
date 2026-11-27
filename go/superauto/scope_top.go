@@ -34,9 +34,19 @@ type topScopeDecision struct {
 }
 
 func topScopeGate[G, A any](d *wf.Def, child wf.Child[scopeGateInput, scopeGateOutput], capture func(wf.Ctx) ScopeGradeInput, readers ...wf.Reader) (*wf.Sub[G, scopeGateInput, scopeGateOutput], *wf.Compute[A, topScopeDecision]) {
+	return topScopeGateMode[G, A](d, child, false, capture, readers...)
+}
+
+// topScopeAdvisoryGate grades a landed candidate: a redirect proceeds with
+// the grader's asks recorded as open work (sw-cl86).
+func topScopeAdvisoryGate[G, A any](d *wf.Def, child wf.Child[scopeGateInput, scopeGateOutput], capture func(wf.Ctx) ScopeGradeInput, readers ...wf.Reader) (*wf.Sub[G, scopeGateInput, scopeGateOutput], *wf.Compute[A, topScopeDecision]) {
+	return topScopeGateMode[G, A](d, child, true, capture, readers...)
+}
+
+func topScopeGateMode[G, A any](d *wf.Def, child wf.Child[scopeGateInput, scopeGateOutput], advisory bool, capture func(wf.Ctx) ScopeGradeInput, readers ...wf.Reader) (*wf.Sub[G, scopeGateInput, scopeGateOutput], *wf.Compute[A, topScopeDecision]) {
 	d.Param("records")
 	gate := wf.NewSub[G](d, child, func(c wf.Ctx) scopeGateInput {
-		return scopeGateInput{Request: capture(c)}
+		return scopeGateInput{Request: capture(c), Advisory: advisory}
 	}).Observes(readers...)
 	accepted, current := scopeGradeBaselineObservation(), topScopeSpecRead()
 	apply := wf.NewCompute[A](d, func(c wf.Ctx) (topScopeDecision, error) {
@@ -348,6 +358,8 @@ type fixScopeGate struct {
 	Stop    wf.State
 	Stopped wf.Counter
 	Pending wf.Counter
+	// Record is the run's scope replacement record, which a new filing joins.
+	Record wf.Observation[shell.Result]
 }
 
 type (
@@ -360,13 +372,6 @@ func topScopeDesignCorrection(d *wf.Def, prior *wf.Compute[ScopeApplyDesign, top
 	const root = "{epicId}"
 	baseline := scopedTrackerBaselineOf[ScopeRetainDesign](d, epic, root, scope)
 	propose := wf.NewAgent[ScopeCorrectDesign, designGraphPlan](d).Dispatch(wf.ModelTier(wf.TierStrong))
-	propose.Spec(tieredPromptFile(stateOf(d, "ScopeCorrectDesign"), SkillPrompt("super-auto/scope-correction-prompt.md"), wf.Out(prior), wf.Bound("ROOT_EPIC_ID", root)),
-		wf.Attempts(1, propose.To(stop, "design correction unavailable")).OnClass(wf.Blocked, propose.To(stop, "design correction blocked")),
-		scopeGraphFormCheck(true, func(p designGraphPlan, _ wf.Ctx) designGraphPlan {
-			p.Unavailable = "" // the proposer's own hand-back, not a form fault
-			return p
-		}, require,
-			designGraphPlan{Ops: scopeGraphExampleGood}, designGraphPlan{Ops: scopeGraphExampleBad}, scopeGraphExampleRefusal)...)
 	validate := wf.NewCompute[ScopeCheckDesign](d, func(c wf.Ctx) (designGraphPlan, error) {
 		decision := wf.ComputedOf(c, prior)
 		p := wf.OutputOf(c, propose)
@@ -377,10 +382,33 @@ func topScopeDesignCorrection(d *wf.Def, prior *wf.Compute[ScopeApplyDesign, top
 	})
 	validate.Retry(wf.Attempts(1, validate.To(stop, "no admissible scope correction")).
 		OnClass(wf.Unavailable, validate.To(stop, "scope correction evidence unavailable")))
+	// A scope redirect of the correction itself returns it to the proposer,
+	// which revises it within the partition (sw-cl86).
 	writer := buildScopeGraphWriter[ScopeCorrectDesign](d, "pre-code-correction", root, scope, stop,
 		func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, baseline) },
 		func(c wf.Ctx) designGraphPlan { return wf.ComputedOf(c, validate) },
-		graphGate, require, nil)
+		graphGate, require, propose)
+	unavailable := func(p designGraphPlan, _ wf.Ctx) designGraphPlan {
+		p.Unavailable = "" // the proposer's own hand-back, not a form fault
+		return p
+	}
+	propose.Spec(tieredPromptFile(stateOf(d, "ScopeCorrectDesign"), SkillPrompt("super-auto/scope-correction-prompt.md"), wf.Out(prior), wf.Bound("ROOT_EPIC_ID", root),
+		wf.As("SCOPE_REDIRECT", wf.Out(writer.Redirect))),
+		wf.Attempts(1, propose.To(stop, "design correction unavailable")).OnClass(wf.Blocked, propose.To(stop, "design correction blocked")),
+		slices.Concat(scopeGraphFormCheck(true, unavailable, require,
+			designGraphPlan{Ops: scopeGraphExampleGood}, designGraphPlan{Ops: scopeGraphExampleBad}, scopeGraphExampleRefusal),
+			// The correction must stay inside the grade's partition; a proposal
+			// that does not is refused with what it needs, not stopped at the
+			// validation step (sw-cl86).
+			[]wf.Check[designGraphPlan]{wf.Checkf("scope-correction-partition", func(p designGraphPlan, c wf.Ctx) error {
+				if p.Unavailable != "" {
+					return nil
+				}
+				return correctionRefusal(wf.ComputedOf(c, prior), p)
+			}).Accepts(designGraphPlan{Unavailable: "the task roles cannot be preserved in a bounded delta"}).
+				Refuses(designGraphPlan{Ops: scopeGraphExampleGood}, correctionRefusal(correctionExample, designGraphPlan{Ops: scopeGraphExampleGood}).Error(),
+					wf.ExampleComputedOf(prior, correctionExample))},
+			scopeGraphRedirectCheck(writer, unavailable, designGraphPlan{Ops: scopeGraphExampleGood}, scopeGraphExampleGood))...)
 	baseline.ThenTo(propose, "capture the graph before asking for a read-only correction")
 	baseline.Retry(wf.Attempts(1, baseline.To(stop, "scope correction tracker unavailable")).
 		OnClass(wf.Unavailable, baseline.To(stop, "scope correction tracker unavailable")))
@@ -389,6 +417,17 @@ func topScopeDesignCorrection(d *wf.Def, prior *wf.Compute[ScopeApplyDesign, top
 	writer.Done.ThenTo(regrade, "regrade the revised design before Code")
 	wf.Measure(writer.Done, "A committed scope redirect consumes the shared two-redirect budget before regrading the design.")
 	return baseline
+}
+
+// correctionExample replaces the one proposed operation of task t1.
+var correctionExample = topScopeDecision{Redirect: true, Input: ScopeGradeInput{Next: []ScopeGradeWork{{ID: "t1:delivery:1", TaskID: "t1"}}},
+	Output: scopeGateOutput{Receipt: ScopeGradeReceipt{Route: "redirect", Partition: &ScopeGradePartition{Replaced: []string{"t1:delivery:1"}}}}}
+
+func correctionRefusal(decision topScopeDecision, plan designGraphPlan) error {
+	if err := validateTopDesignCorrection(decision, plan); err != nil {
+		return fmt.Errorf("%v: replace only the partition's replaced tasks, with at most one new task, keep every kept operation and leave graph endpoints unchanged", err)
+	}
+	return nil
 }
 
 func validateTopDesignCorrection(decision topScopeDecision, plan designGraphPlan) error {

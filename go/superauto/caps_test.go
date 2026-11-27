@@ -300,8 +300,6 @@ func TestCapDispatchCounts(t *testing.T) {
 					return "budget stop: retain task ranges"
 				case s == state:
 					return "budget stop: relaunch"
-				case s == "ScopeRegressionSettled":
-					return "ordinary regressions settle in the ledger"
 				case s == "CodeFixLandingHistory":
 					return "accepted task ranges retained: relaunch code"
 				default:
@@ -316,7 +314,7 @@ func TestCapDispatchCounts(t *testing.T) {
 		assertWalk(t, entries, end, "ReportCollect", map[string]int{"ReenterCode": 3, "over:ReenterCode": 1})
 
 		entries, end = capWalk(t, top, "RegressionPass", topCapOver, stop("RegressionPass"), map[string]int{})
-		assertWalk(t, entries, end, "LedgerCheck", map[string]int{"RegressionPass": 3, "over:RegressionPass": 1, "ScopeRegressionSettled": 1})
+		assertWalk(t, entries, end, "LedgerCheck", map[string]int{"RegressionPass": 3, "over:RegressionPass": 1})
 	})
 
 	t.Run("AmendDesign forced past its budget: one per cycle of the deepest schedule, then local", func(t *testing.T) {

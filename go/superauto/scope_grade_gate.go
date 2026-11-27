@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -16,6 +17,7 @@ const scopeGradeRedirectCap = 2
 // These files belong to the carried run records. One atomically written file
 // names the candidate and its decision, so replay neither spends the redirect
 // twice nor releases the candidate while its budget update is unpublished.
+// $3 is the checkpoint whose redirect budget is read.
 const scopeGradeReadScript = `set -euo pipefail
 dir="${1%/}/scope-grade"
 if [[ ! -e "$dir" ]]; then
@@ -25,7 +27,13 @@ fi
 [[ -d "$dir" && ! -L "$dir" ]]
 shopt -s nullglob
 redirects=("$dir/"*.redirect.json)
-printf '%d\n' "${#redirects[@]}"
+# The redirect budget is per checkpoint: count only this checkpoint's
+# redirects. A record that cannot be read counts against it.
+count=0
+if (( ${#redirects[@]} )); then
+  count=$(node -e 'const fs = require("node:fs"); let n = 0; for (const f of process.argv.slice(2)) { try { if (JSON.parse(fs.readFileSync(f, "utf8")).receipt.checkpoint !== process.argv[1]) continue; } catch {} n++; } process.stdout.write(String(n));' "$3" "${redirects[@]}")
+fi
+printf '%d\n' "$count"
 files=()
 for route in proceed redirect stop; do
   f="$dir/$2.$route.json"
@@ -63,6 +71,9 @@ printf '%s' "$target"`
 type scopeGateInput struct {
 	Request ScopeGradeInput `json:"request"`
 	Records string          `json:"records,omitempty"`
+	// Advisory marks a checkpoint whose candidate is already landed: a
+	// redirect there proceeds and records the grader's asks as open work.
+	Advisory bool `json:"advisory,omitempty"`
 }
 
 type scopeGateOutput struct {
@@ -105,15 +116,49 @@ func parseScopeGateRecord(stdout, candidate string) (scopeGateRecord, error) {
 	return history, nil
 }
 
+// applyScopeGradeBudget spends the checkpoint's redirect budget. Scope
+// grading never ends a run: a redirect past the budget proceeds with the
+// candidate as it stands, and the work it would have replaced or deferred is
+// recorded as open with the grader's words (sw-cl86). A replaced item is not
+// dropped, since its replacement was to keep a smaller version of it.
 func applyScopeGradeBudget(output scopeGateOutput, history scopeGateRecord) scopeGateOutput {
 	if history.Cached != nil && history.Cached.Receipt.CandidateID == output.Receipt.CandidateID {
 		return *history.Cached
 	}
 	if output.Receipt.Route == "redirect" && history.Redirects >= scopeGradeRedirectCap {
-		output.Receipt.Route = "stop"
-		output.Reason = "scope grade redirect budget exhausted"
+		output.Receipt.Open = append(output.Receipt.Open, scopeGradeBudgetOpen(output.Receipt.Partition, "redirect budget spent")...)
+		output.Receipt.Route, output.Receipt.Partition = "proceed", nil
+		output.Reason = "scope grade redirect budget spent at this checkpoint: proceeding with the candidate as it stands; the replaced and deferred work is recorded as open"
 	}
 	return output
+}
+
+func scopeGradeBudgetOpen(partition *ScopeGradePartition, why string) []ScopeGradeUngraded {
+	if partition == nil {
+		return nil
+	}
+	var open []ScopeGradeUngraded
+	replacement := func(id string) string {
+		for _, group := range partition.Groups {
+			if slices.Contains(group.Replaced, id) {
+				return group.Replacement + " (check: " + group.DirectCheck + ")"
+			}
+		}
+		return partition.Replacement + " (check: " + partition.DirectCheck + ")"
+	}
+	for _, id := range partition.Replaced {
+		open = append(open, ScopeGradeUngraded{ID: id, Reason: why + ", proceeds unnarrowed; the grader asked to replace it: " + replacement(id)})
+	}
+	for _, id := range partition.Deferred {
+		reason := why + ", proceeds undeferred; the grader asked to defer it"
+		for _, d := range partition.Deferrals {
+			if d.ID == id {
+				reason += fmt.Sprintf(": prerequisite %s, reason %s, re-entry %s", d.Prerequisite, d.Reason, d.Reentry)
+			}
+		}
+		open = append(open, ScopeGradeUngraded{ID: id, Reason: reason})
+	}
+	return open
 }
 
 // Baseline IDs index literal quotes from the launch request.
@@ -241,6 +286,7 @@ type (
 type scopeGateCandidate struct {
 	Packets          []scopeGradeUnitInput `json:"packets"`
 	ScopeCandidate   string                `json:"scopeCandidate" pattern:"^[0-9a-f]{64}$"`
+	Checkpoint       string                `json:"scopeCheckpoint" pattern:"^([A-Za-z0-9][A-Za-z0-9._:-]*)?$"`
 	Problem          string                `json:"problem,omitempty"`
 	BaselineIdentity string                `json:"baselineIdentity,omitempty"`
 }
@@ -359,7 +405,7 @@ func scopeGradeGate(requireBaseline bool) wf.Child[scopeGateInput, scopeGateOutp
 		if len(packets) == 0 {
 			return scopeGateCandidate{Problem: "scope candidate unavailable"}, nil
 		}
-		out := scopeGateCandidate{ScopeCandidate: packets[0].CandidateID, BaselineIdentity: identity}
+		out := scopeGateCandidate{ScopeCandidate: packets[0].CandidateID, BaselineIdentity: identity, Checkpoint: in.Request.Checkpoint}
 		for _, packet := range packets {
 			out.Packets = append(out.Packets, scopeGradeUnitInput{Packet: packet})
 		}
@@ -368,7 +414,7 @@ func scopeGradeGate(requireBaseline bool) wf.Child[scopeGateInput, scopeGateOutp
 	if requireBaseline {
 		pre.Observes(accepted, current)
 	}
-	read := shell.Observe(shell.Run("bash", "-c", scopeGradeReadScript, "scope-grade-read", inRecords(""), "{scopeCandidate}").
+	read := shell.Observe(shell.Run("bash", "-c", scopeGradeReadScript, "scope-grade-read", inRecords(""), "{scopeCandidate}", "{scopeCheckpoint}").
 		InTemplate(wf.Template("{workdir}")))
 	history := wf.NewCompute[scopeGradeHistory](d, func(c wf.Ctx) (scopeGateRecord, error) {
 		r, err := wf.Observed(c, read)
@@ -448,7 +494,13 @@ func scopeGradeGate(requireBaseline bool) wf.Child[scopeGateInput, scopeGateOutp
 		if err != nil || len(raw) > wf.OutputTail-128 {
 			return stop("scope grade routing receipt exceeds its replay bound"), nil
 		}
-		return applyScopeGradeBudget(out, wf.ComputedOf(c, history)), nil
+		out = applyScopeGradeBudget(out, wf.ComputedOf(c, history))
+		if in.Advisory && out.Receipt.Route == "redirect" {
+			out.Receipt.Open = append(out.Receipt.Open, scopeGradeBudgetOpen(out.Receipt.Partition, "advisory checkpoint")...)
+			out.Receipt.Route, out.Receipt.Partition = "proceed", nil
+			out.Reason = "advisory scope checkpoint: proceeding with the landed candidate; the replaced and deferred work is recorded as open"
+		}
+		return out, nil
 	})
 	if requireBaseline {
 		collect.Observes(accepted, current)

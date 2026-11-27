@@ -1,10 +1,10 @@
 {
  "definition": "superauto",
- "hash": "sha256:a41c045d022de4bb",
+ "hash": "sha256:96c6517f31d10623",
  "agents": {
   "total": 165,
-  "noStub": 39,
-  "withStubs": 124,
+  "noStub": 46,
+  "withStubs": 117,
   "unreachable": [
    "superauto/super-design/KeyAbs",
    "superauto/super-design/design-local-s1/LocalKeyAbs"
@@ -385,25 +385,6 @@
    ]
   },
   {
-   "edge": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[0]",
-   "from": "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
-   "to": "RoastScoutRun",
-   "label": "home family",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 8,
-   "agents": [
-    "superauto/super-design/redesign-cycle/super-roast/RoastDedupe",
-    "superauto/super-design/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "superauto/super-design/redesign-cycle/super-roast/RoastReporter",
-    "superauto/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
-    "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
-    "superauto/super-design/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
-    "superauto/super-design/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
    "edge": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutFamily/edge[0]",
    "from": "superauto/super-design/super-roast/super-roast-core-scout/RoastScoutFamily",
    "to": "RoastScoutRun",
@@ -420,25 +401,6 @@
     "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther",
     "superauto/super-design/super-roast/super-roast-identity/RoastIdentityJudge",
     "superauto/super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "superauto/super-roast/super-roast-core-scout/RoastScoutFamily/edge[0]",
-   "from": "superauto/super-roast/super-roast-core-scout/RoastScoutFamily",
-   "to": "RoastScoutRun",
-   "label": "home family",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 8,
-   "agents": [
-    "superauto/super-roast/RoastDedupe",
-    "superauto/super-roast/RoastProvenanceJudge",
-    "superauto/super-roast/RoastReporter",
-    "superauto/super-roast/super-roast-core-scout/RoastScoutRun",
-    "superauto/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "superauto/super-roast/super-roast-extra-scout/RoastScoutRunOther",
-    "superauto/super-roast/super-roast-identity/RoastIdentityJudge",
-    "superauto/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
    ]
   },
   {
@@ -460,10 +422,10 @@
    ]
   },
   {
-   "edge": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[1]",
+   "edge": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",
    "from": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
-   "to": "RoastScoutRunOther",
-   "label": "other family",
+   "to": "RoastScoutRun",
+   "label": "home family",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 6,
@@ -471,7 +433,7 @@
     "superauto/redesign-cycle/super-roast/RoastDedupe",
     "superauto/redesign-cycle/super-roast/RoastProvenanceJudge",
     "superauto/redesign-cycle/super-roast/RoastReporter",
-    "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+    "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
     "superauto/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
     "superauto/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
    ]
@@ -525,23 +487,6 @@
     "superauto/super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
     "superauto/super-design/super-roast/super-roast-identity/RoastIdentityJudge",
     "superauto/super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "superauto/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",
-   "from": "superauto/super-roast/super-roast-extra-scout/RoastScoutFamily",
-   "to": "RoastScoutRun",
-   "label": "home family",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 6,
-   "agents": [
-    "superauto/super-roast/RoastDedupe",
-    "superauto/super-roast/RoastProvenanceJudge",
-    "superauto/super-roast/RoastReporter",
-    "superauto/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "superauto/super-roast/super-roast-identity/RoastIdentityJudge",
-    "superauto/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
    ]
   },
   {
@@ -634,20 +579,6 @@
     "superauto/super-code/redesign-cycle/super-roast/RoastReporter",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "superauto/ReportStatusSnapshot/edge[0]",
-   "from": "superauto/ReportStatusSnapshot",
-   "to": "ScopeReadReplacement",
-   "label": "status snapshot failed twice: context modes unverified",
-   "driver": "retry-exhausted",
-   "world": "needs-fault-stub",
-   "unblocks": 3,
-   "agents": [
-    "superauto/finish/LedgerDecisionGateRepair",
-    "superauto/finish/LedgerOnwardGateRepair",
-    "superauto/scope-replacement-verification/ReviewFixes"
    ]
   },
   {
@@ -747,19 +678,6 @@
    ]
   },
   {
-   "edge": "superauto/ScopeReadReplacement/edge[0]",
-   "from": "superauto/ScopeReadReplacement",
-   "to": "ReportInputs",
-   "label": "no filed scope replacement",
-   "driver": "retry-exhausted",
-   "world": "needs-fault-stub",
-   "unblocks": 2,
-   "agents": [
-    "superauto/finish/LedgerDecisionGateRepair",
-    "superauto/finish/LedgerOnwardGateRepair"
-   ]
-  },
-  {
    "edge": "superauto/SweepMeasurementRead/edge[4]",
    "from": "superauto/SweepMeasurementRead",
    "to": "SweepFix",
@@ -795,18 +713,6 @@
    "unblocks": 1,
    "agents": [
     "superauto/ConflictAgent"
-   ]
-  },
-  {
-   "edge": "superauto/FileFixBeads/edge[2]",
-   "from": "superauto/FileFixBeads",
-   "to": "FixWire",
-   "label": "verify already filed repairs",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/FixGateRepair"
    ]
   },
   {
@@ -1242,15 +1148,15 @@
    ]
   },
   {
-   "edge": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",
+   "edge": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[1]",
    "from": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
-   "to": "RoastScoutRun",
-   "label": "home family",
+   "to": "RoastScoutRunOther",
+   "label": "other family",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun"
+    "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther"
    ]
   },
   {
@@ -1722,10 +1628,10 @@
    ]
   },
   {
-   "edge": "superauto/super-design/CoverageRetainDecision/edge[1]",
-   "from": "superauto/super-design/CoverageRetainDecision",
+   "edge": "superauto/super-design/CoverageParkDecision/edge[1]",
+   "from": "superauto/super-design/CoverageParkDecision",
    "to": "CoverageDispositionBaseline",
-   "label": "retain answer recorded",
+   "label": "park answer recorded",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
@@ -2914,7 +2820,7 @@
   {
    "target": "superauto/FixGateRepair",
    "recorded": false,
-   "stubs": 2,
+   "stubs": 1,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -3431,14 +3337,42 @@
     },
     {
      "state": "superauto/FileFixBeads",
-     "edge": "superauto/FileFixBeads/edge[2]",
-     "stub": true,
+     "edge": "superauto/FileFixBeads/edge[1]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/FileFixBeads",
-      "value": "true",
-      "partial": true
+      "output": true
+     }
+    },
+    {
+     "state": "superauto/scope-grade/scopeGradePrepare",
+     "edge": "superauto/scope-grade/scopeGradePrepare/edge[1]",
+     "world": "needs-fault-stub",
+     "step": {
+      "op": "fail",
+      "state": "superauto/scope-grade/scopeGradePrepare",
+      "class": "transient",
+      "times": 1
+     }
+    },
+    {
+     "state": "superauto/ScopeGradeFix",
+     "edge": "superauto/ScopeGradeFix/edge[2]",
+     "step": {
+      "op": "child",
+      "state": "superauto/ScopeGradeFix",
+      "marker": "ScopeGradeStop"
+     }
+    },
+    {
+     "state": "superauto/ScopeApplyFix",
+     "edge": "superauto/ScopeApplyFix/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/ScopeApplyFix",
+      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@3832 (56548 bytes, sha256:48b171afa93bb829)"
      }
     },
     {
@@ -7737,7 +7671,7 @@
   {
    "target": "superauto/finish/LedgerDecisionGateRepair",
    "recorded": false,
-   "stubs": 4,
+   "stubs": 2,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -8248,20 +8182,17 @@
     },
     {
      "state": "superauto/ReportStatusSnapshot",
-     "edge": "superauto/ReportStatusSnapshot/edge[0]",
-     "stub": true,
-     "world": "needs-fault-stub",
+     "edge": "superauto/ReportStatusSnapshot/edge[2]",
+     "world": "needs-stub",
      "step": {
-      "op": "fail",
+      "op": "settle",
       "state": "superauto/ReportStatusSnapshot",
-      "class": "transient",
-      "times": 2
+      "exit": 0
      }
     },
     {
      "state": "superauto/ScopeReadReplacement",
      "edge": "superauto/ScopeReadReplacement/edge[0]",
-     "stub": true,
      "world": "needs-fault-stub",
      "step": {
       "op": "fail",
@@ -8425,7 +8356,7 @@
   {
    "target": "superauto/finish/LedgerOnwardGateRepair",
    "recorded": false,
-   "stubs": 3,
+   "stubs": 1,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -8936,20 +8867,17 @@
     },
     {
      "state": "superauto/ReportStatusSnapshot",
-     "edge": "superauto/ReportStatusSnapshot/edge[0]",
-     "stub": true,
-     "world": "needs-fault-stub",
+     "edge": "superauto/ReportStatusSnapshot/edge[2]",
+     "world": "needs-stub",
      "step": {
-      "op": "fail",
+      "op": "settle",
       "state": "superauto/ReportStatusSnapshot",
-      "class": "transient",
-      "times": 2
+      "exit": 0
      }
     },
     {
      "state": "superauto/ScopeReadReplacement",
      "edge": "superauto/ScopeReadReplacement/edge[0]",
-     "stub": true,
      "world": "needs-fault-stub",
      "step": {
       "op": "fail",

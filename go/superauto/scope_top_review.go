@@ -126,6 +126,10 @@ func topScopeReview(c wf.Ctx, read, recorded wf.Observation[shell.Result], code 
 	if len(outstanding) > 0 {
 		out.Mechanisms = append(out.Mechanisms, ScopeGradeMechanism{ID: "review-failures-outside-diff", FailureIDs: slices.Compact(outstanding)})
 	}
+	// The observed review work is what a redirect here can partition, so a
+	// redirect is expressible (sw-cl86). The checkpoint is advisory: the
+	// roast goes on and what the grader asked is reported as open.
+	out.Next = slices.Clone(out.Current.Plan)
 	return out
 }
 

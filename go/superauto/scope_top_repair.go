@@ -69,6 +69,11 @@ type scopeFiledReplacement struct {
 	Title       string                 `json:"title"`
 	Description string                 `json:"description"`
 	Repair      scopeRepairReplacement `json:"repair"`
+	// Checkpoint and Receipt name the grade that filed this replacement when
+	// it joined a batch filed at an earlier checkpoint; empty means the
+	// batch's own.
+	Checkpoint string `json:"checkpoint,omitempty"`
+	Receipt    string `json:"candidateId,omitempty"`
 }
 
 type scopeReplacementBatch struct {
@@ -163,12 +168,53 @@ func scopeRepairFromRecord(result shell.Result) scopeReplacementBatch {
 	return batch
 }
 
-func scopeRepairFiling(decision topScopeDecision, filed []scopeFiledReplacement, pending, stopped wf.Counter) []wf.Effect {
+// scopeRepairFiling records an approved replacement for its direct check at
+// the report. The run goes on: an applied redirect is the grade's guidance
+// taken, not a hold (sw-cl86). A replacement filed while an earlier one is
+// still unchecked joins its batch, which keeps the earlier base.
+func scopeRepairFiling(decision topScopeDecision, filed []scopeFiledReplacement, pending wf.Counter, prior scopeReplacementBatch) []wf.Effect {
 	if len(filed) == 0 {
 		return nil
 	}
-	return append(persistScopeReplacement(scopeReplacementBatch{Base: decision.Input.Head, Checkpoint: decision.Input.Checkpoint,
-		Receipt: decision.Output.Receipt.CandidateID, Replacements: filed}), pending.Inc(), stopped.Inc())
+	batch := scopeReplacementBatch{Base: decision.Input.Head, Checkpoint: decision.Input.Checkpoint,
+		Receipt: decision.Output.Receipt.CandidateID, Replacements: filed}
+	if len(prior.Replacements) != 0 && len(prior.Settlement) == 0 {
+		merged := prior
+		merged.Replacements = slices.Clone(prior.Replacements)
+		for _, item := range filed {
+			if slices.ContainsFunc(merged.Replacements, func(r scopeFiledReplacement) bool { return r.Repair.ID == item.Repair.ID }) {
+				continue
+			}
+			if batch.Checkpoint != prior.Checkpoint || batch.Receipt != prior.Receipt {
+				item.Checkpoint, item.Receipt = batch.Checkpoint, batch.Receipt
+			}
+			merged.Replacements = append(merged.Replacements, item)
+		}
+		batch = merged
+	}
+	return append(persistScopeReplacement(batch), pending.Inc())
+}
+
+// scopeRepairRecorded is the replacement record already in the run records,
+// or none.
+func scopeRepairRecorded(c wf.Ctx, record wf.Observation[shell.Result]) scopeReplacementBatch {
+	result, err := wf.Observed(c, record)
+	if err != nil {
+		return scopeReplacementBatch{}
+	}
+	return scopeRepairFromRecord(result)
+}
+
+// unverified lists the replacements whose direct check did not pass.
+func (b scopeReplacementBatch) unverified() []string {
+	var open []string
+	for _, item := range b.Replacements {
+		at := slices.IndexFunc(b.Settlement, func(r FixVerificationReceipt) bool { return r.ID == item.Repair.ID })
+		if at < 0 || b.Settlement[at].Disposition != FixVerified {
+			open = append(open, item.Repair.ID)
+		}
+	}
+	return open
 }
 
 func scopeRepairVerification(batch scopeReplacementBatch, epic, head string, beads []bd.Issue, landings []TaskLanding) FixVerificationInput {
@@ -189,9 +235,13 @@ func scopeRepairVerification(batch scopeReplacementBatch, epic, head string, bea
 			continue
 		}
 		claim, _ := json.Marshal(filed.Repair.Originals)
+		site, cycle := batch.Checkpoint, batch.Receipt
+		if filed.Checkpoint != "" {
+			site, cycle = filed.Checkpoint, filed.Receipt
+		}
 		input.Items = append(input.Items, FixVerificationItem{
 			FixVerificationKey: FixVerificationKey{ID: filed.Repair.ID, ClaimSeq: 1, AttemptSeq: 1, Tip: head},
-			Site:               batch.Checkpoint, Cycle: batch.Receipt, Base: landed[0].Base, Changes: codeFixRange(landed[0]),
+			Site:               site, Cycle: cycle, Base: landed[0].Base, Changes: codeFixRange(landed[0]),
 			Claim: "Direct check at the accepted integration tip: " + filed.Repair.Check + "\nOriginal operations and behavior: " + string(claim),
 		})
 		accepted = append(accepted, landed[0])
@@ -238,7 +288,6 @@ type (
 	ScopeReadReplacement   struct{}
 	ScopeVerifyReplacement struct{}
 	ScopeSettleReplacement struct{}
-	ScopeRegressionSettled struct{}
 )
 
 type ScopeReplacementRecord struct{}
@@ -255,7 +304,7 @@ func scopeReplacementVerifier() wf.Child[FixVerificationInput, FixVerificationRe
 }
 
 func scopeRepairReview(d *wf.Def, record wf.Observation[shell.Result], head wf.Observation[string], beads wf.Observation[[]bd.Issue],
-	epic func(wf.Ctx) string, landings func(wf.Ctx) []TaskLanding, stopped wf.Counter, next wf.State) *wf.Compute[ScopeReadReplacement, scopeReplacementReview] {
+	epic func(wf.Ctx) string, landings func(wf.Ctx) []TaskLanding, next wf.State) *wf.Compute[ScopeReadReplacement, scopeReplacementReview] {
 	prepare := wf.NewCompute[ScopeReadReplacement](d, func(c wf.Ctx) (scopeReplacementReview, error) {
 		source, _ := wf.Observed(c, record)
 		batch := scopeRepairFromRecord(source)
@@ -294,14 +343,12 @@ func scopeRepairReview(d *wf.Def, record wf.Observation[shell.Result], head wf.O
 	done := verify.To(settled, "retain direct-check disposition")
 	verify.Exits(wf.OnExit[FixesReviewed](done), wf.OnExit[FixesUnverified](done))
 	verify.Retry(wf.Attempts(1, done).OnClass(wf.Unavailable, done).OnClass(wf.Blocked, done))
+	// The settled replacement is reported, verified or open; it never holds
+	// the run (sw-cl86). An unverified one makes the report not ready.
 	handback := settled.To(next, "report exact original and deferred findings")
 	settled.Route(func(out scopeReplacementBatch, c wf.Ctx) wf.Edge[ScopeSettleReplacement] {
-		effects := persistScopeReplacement(out)
-		if c.Count(stopped) == 0 {
-			effects = append(effects, stopped.Inc())
-		}
-		return handback.With(effects...)
-	}, handback.With(persistScopeReplacement(scopeReplacementBatch{})...), handback.With(stopped.Inc()))
+		return handback.With(persistScopeReplacement(out)...)
+	}, handback.With(persistScopeReplacement(scopeReplacementBatch{})...))
 	settled.Retry(wf.Attempts(1, handback).OnClass(wf.Unavailable, handback).OnClass(wf.Blocked, handback))
 	wf.NewArtifact[RunMD](settled, "run.md", inRecords(RunMDPath))
 	wf.NewArtifact[ScopeReplacementRecord](settled, "scope-repair.json", inRecords(scopeReplacementPath))

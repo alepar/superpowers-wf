@@ -394,6 +394,7 @@ func TestScopedRoastShapeRequiresPinnedB3Definition(t *testing.T) {
 		"redesign-cycle/AmendScopeCandidate",
 		"redesign-cycle/AmendScopeClaimReady",
 		"redesign-cycle/AmendScopeFileApply",
+		"redesign-cycle/AmendScopeFileRedirect",
 		"redesign-cycle/AmendScopeFiling",
 		"redesign-cycle/AmendScopeFreeze",
 		"redesign-cycle/AmendScopeGrade",
@@ -435,6 +436,8 @@ func TestScopedRoastShapeRequiresPinnedB3Definition(t *testing.T) {
 		"super-design/ScopeGraphGrade[GraphPassApply]",
 		"super-design/ScopeGraphPrepare[GraphPassApply]",
 		"super-design/ScopeGraphReadBack[GraphPassApply]",
+		"super-design/ScopeGraphRedirected[GraphPassApply]",
+		"super-design/AmendUnfiledState",
 		"superauto/ScopeAmendmentHandback",
 		"superauto/ScopeApplyDesign",
 		"superauto/ScopeApplyFix",
@@ -450,7 +453,6 @@ func TestScopedRoastShapeRequiresPinnedB3Definition(t *testing.T) {
 		"superauto/ScopeGradeSweep",
 		"superauto/ScopeRetainDesign",
 		"superauto/ScopeReadReplacement",
-		"superauto/ScopeRegressionSettled",
 		"superauto/ScopeSettleReplacement",
 		"superauto/ScopeVerifyReplacement",
 		"superauto/ScopeReviseFix",
@@ -471,9 +473,6 @@ func TestScopedRoastShapeRequiresPinnedB3Definition(t *testing.T) {
 	} {
 		for _, repair := range repairs {
 			for _, phase := range []string{"ScopeGraphApply", "ScopeGraphGrade", "ScopeGraphPrepare", "ScopeGraphReadBack", "ScopeGraphRedirected"} {
-				if repair == "ScopeCorrectDesign" && phase == "ScopeGraphRedirected" {
-					continue
-				}
 				wantAdded = append(wantAdded, def+"/"+phase+"["+repair+"]")
 			}
 		}
