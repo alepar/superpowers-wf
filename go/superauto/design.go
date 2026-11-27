@@ -2893,6 +2893,8 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 	fixGrade := wf.NewSub[DesignFixScopeGrade](d, scopeGradeGate(scopeEnabled), func(c wf.Ctx) scopeGateInput {
 		return scopeGateInput{Request: wf.ComputedOf(c, fixPrepare).Request}
 	})
+	type DesignFixScopeVerdict struct{}
+	fixVerdict := wf.NewCompute[DesignFixScopeVerdict](d, func(c wf.Ctx) (scopeGateOutput, error) { return wf.ChildResult(c, fixGrade), nil })
 	fixPrepare.ThenTo(fixGrade, "scope-grade the effective design fix plan")
 	fixPrepare.Retry(wf.Attempts(1, fixPrepare.To(tStopped, "effective local plan unavailable for scope grading")))
 	fixAccepted, fixCurrent := scopeGradeBaselineObservation(), topScopeSpecRead()
@@ -2922,8 +2924,18 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 	fixGrade.Exits(
 		wf.OnExit[ScopeGradeProceed](fixGrade.To(fixVerify, "scope-approved design fix plan")),
 		wf.OnExit[ScopeGradeRedirect](fixGrade.To(fixRedirect, "return the bounded design fix partition")),
-		wf.OnExit[ScopeGradeStop](fixGrade.To(tStopped, "scope grader did not release the local design fix plan").Ends(scopeGraphHandback)),
+		wf.OnExit[ScopeGradeStop](fixGrade.To(fixVerdict, "scope grade stopped: read the verdict")),
 	)
+	// An out-of-scope verdict returns the plan to its proposer once with the
+	// grader's gaps, then hands back (sw-65vl).
+	fixHandBack := fixVerdict.To(tStopped, "scope grader did not release the local design fix plan").Ends(scopeGraphHandback)
+	fixBack := fixVerdict.SendBack(propose, "nothing in the design fix plan is in scope: revise it", scopeVerdictReasons, wf.Const(1), fixHandBack)
+	fixVerdict.Route(func(o scopeGateOutput, _ wf.Ctx) wf.Edge[DesignFixScopeVerdict] {
+		if scopeVerdictStop(o) {
+			return fixBack
+		}
+		return fixHandBack
+	}, fixBack, fixHandBack)
 	scopeLocalFix := fixBaseline.To(fixPrepare, "hold all design fixes for the scope grading checkpoint")
 	legacyLocalFix := fixBaseline.To(fix, "fix write baseline read")
 	fixBaseline.Route(func(_ trackerBaseline, c wf.Ctx) wf.Edge[DesignFixBaseline] {

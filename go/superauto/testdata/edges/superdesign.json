@@ -1,6 +1,6 @@
 {
  "definition": "superdesign",
- "hash": "sha256:f08b404d271778cf",
+ "hash": "sha256:e06eb65882e4f3a2",
  "sources": {
   "journals": [
    "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
@@ -179,37 +179,37 @@
   "checker": "wftest.Check MaxRuns=16 Seeds=4 MaxSteps=16 (TestRegisteredWorkflowCheck)"
  },
  "summary": {
-  "states": 609,
-  "edges": 1963,
-  "denominator": 1950,
+  "states": 640,
+  "edges": 2049,
+  "denominator": 2036,
   "triggers": {
-   "derived": 1552,
+   "derived": 1576,
    "n/a": 3,
    "recorded": 14,
-   "unknown": 384,
+   "unknown": 446,
    "unreachable": 10
   },
   "drivers": {
    "budget": 64,
    "child-exit": 146,
    "command-exit": 66,
-   "failure-class": 519,
-   "observation": 639,
+   "failure-class": 543,
+   "observation": 701,
    "person-gate": 27,
    "retry-exhausted": 368,
    "unit-result": 121
   },
   "covered": {
-   "any": 116,
-   "checker": 96,
+   "any": 115,
+   "checker": 95,
    "recorded": 71,
    "replay": 27
   },
   "tiers": {
    "engine": {
-    "edges": 1628,
-    "known": 1310,
-    "covered": 93
+    "edges": 1714,
+    "known": 1334,
+    "covered": 92
    },
    "model": {
     "edges": 322,
@@ -493,7 +493,7 @@
       }
      },
      "coverage": {
-      "checker": true
+      "checker": false
      }
     },
     {
@@ -2253,7 +2253,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:3363"
+      "source": "go/superauto/design.go:3375"
      },
      "coverage": {
       "checker": false
@@ -8492,7 +8492,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:3180"
+      "source": "go/superauto/design.go:3192"
      },
      "coverage": {
       "checker": true
@@ -8510,7 +8510,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:3181"
+      "source": "go/superauto/design.go:3193"
      },
      "coverage": {
       "checker": false
@@ -8817,7 +8817,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:3096",
+      "source": "go/superauto/design.go:3108",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/FixConflicts",
@@ -9307,7 +9307,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:3150",
+      "source": "go/superauto/design.go:3162",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/ConflictBranch",
@@ -11511,7 +11511,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1136"
+      "source": "go/superauto/scope_design_graph.go:1156"
      },
      "coverage": {
       "checker": false
@@ -11530,7 +11530,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1137"
+      "source": "go/superauto/scope_design_graph.go:1157"
      },
      "coverage": {
       "checker": false
@@ -11549,7 +11549,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1138"
+      "source": "go/superauto/scope_design_graph.go:1158"
      },
      "coverage": {
       "checker": false
@@ -11660,8 +11660,8 @@
     {
      "id": "superdesign/super-design/ScopeGraphGrade[LedgerDecisionGateRepair]/edge[2]",
      "from": "superdesign/super-design/ScopeGraphGrade[LedgerDecisionGateRepair]",
-     "to": "DesignStopped",
-     "label": "scope grade did not release the tracker proposal",
+     "to": "ScopeGraphVerdict[LedgerDecisionGateRepair]",
+     "label": "scope grade stopped: read the verdict",
      "index": 2,
      "driver": "child-exit",
      "tier": "engine",
@@ -11956,6 +11956,75 @@
       "step": {
        "op": "fail",
        "state": "superdesign/super-design/ScopeGraphRedirected[LedgerDecisionGateRepair]",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/ScopeGraphVerdict[LedgerDecisionGateRepair]",
+   "kind": "compute",
+   "output": "scopeGateOutput",
+   "defaultEdge": "superdesign/super-design/ScopeGraphVerdict[LedgerDecisionGateRepair]/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[LedgerDecisionGateRepair]/edge[0]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[LedgerDecisionGateRepair]",
+     "to": "DesignStopped",
+     "label": "scope grade did not release the tracker proposal",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:150"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[LedgerDecisionGateRepair]/edge[1]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[LedgerDecisionGateRepair]",
+     "to": "LedgerDecisionGateRepair",
+     "label": "nothing in the tracker proposal is in scope: revise it",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:1186"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[LedgerDecisionGateRepair]/edge[2]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[LedgerDecisionGateRepair]",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/ScopeGraphVerdict[LedgerDecisionGateRepair]",
        "class": "blocked",
        "times": 1
       }
@@ -12497,7 +12566,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1136"
+      "source": "go/superauto/scope_design_graph.go:1156"
      },
      "coverage": {
       "checker": false
@@ -12516,7 +12585,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1137"
+      "source": "go/superauto/scope_design_graph.go:1157"
      },
      "coverage": {
       "checker": false
@@ -12535,7 +12604,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1138"
+      "source": "go/superauto/scope_design_graph.go:1158"
      },
      "coverage": {
       "checker": false
@@ -12646,8 +12715,8 @@
     {
      "id": "superdesign/super-design/ScopeGraphGrade[LedgerOnwardGateRepair]/edge[2]",
      "from": "superdesign/super-design/ScopeGraphGrade[LedgerOnwardGateRepair]",
-     "to": "DesignStopped",
-     "label": "scope grade did not release the tracker proposal",
+     "to": "ScopeGraphVerdict[LedgerOnwardGateRepair]",
+     "label": "scope grade stopped: read the verdict",
      "index": 2,
      "driver": "child-exit",
      "tier": "engine",
@@ -12942,6 +13011,75 @@
       "step": {
        "op": "fail",
        "state": "superdesign/super-design/ScopeGraphRedirected[LedgerOnwardGateRepair]",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/ScopeGraphVerdict[LedgerOnwardGateRepair]",
+   "kind": "compute",
+   "output": "scopeGateOutput",
+   "defaultEdge": "superdesign/super-design/ScopeGraphVerdict[LedgerOnwardGateRepair]/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[LedgerOnwardGateRepair]/edge[0]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[LedgerOnwardGateRepair]",
+     "to": "DesignStopped",
+     "label": "scope grade did not release the tracker proposal",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:150"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[LedgerOnwardGateRepair]/edge[1]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[LedgerOnwardGateRepair]",
+     "to": "LedgerOnwardGateRepair",
+     "label": "nothing in the tracker proposal is in scope: revise it",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:1186"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[LedgerOnwardGateRepair]/edge[2]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[LedgerOnwardGateRepair]",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/ScopeGraphVerdict[LedgerOnwardGateRepair]",
        "class": "blocked",
        "times": 1
       }
@@ -13505,7 +13643,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1136"
+      "source": "go/superauto/scope_design_graph.go:1156"
      },
      "coverage": {
       "checker": false
@@ -13524,7 +13662,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1137"
+      "source": "go/superauto/scope_design_graph.go:1157"
      },
      "coverage": {
       "checker": false
@@ -13543,7 +13681,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1138"
+      "source": "go/superauto/scope_design_graph.go:1158"
      },
      "coverage": {
       "checker": false
@@ -13654,8 +13792,8 @@
     {
      "id": "superdesign/super-design/ScopeGraphGrade[LedgerFixerGateRepair]/edge[2]",
      "from": "superdesign/super-design/ScopeGraphGrade[LedgerFixerGateRepair]",
-     "to": "DesignStopped",
-     "label": "scope grade did not release the tracker proposal",
+     "to": "ScopeGraphVerdict[LedgerFixerGateRepair]",
+     "label": "scope grade stopped: read the verdict",
      "index": 2,
      "driver": "child-exit",
      "tier": "engine",
@@ -13950,6 +14088,75 @@
       "step": {
        "op": "fail",
        "state": "superdesign/super-design/ScopeGraphRedirected[LedgerFixerGateRepair]",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/ScopeGraphVerdict[LedgerFixerGateRepair]",
+   "kind": "compute",
+   "output": "scopeGateOutput",
+   "defaultEdge": "superdesign/super-design/ScopeGraphVerdict[LedgerFixerGateRepair]/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[LedgerFixerGateRepair]/edge[0]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[LedgerFixerGateRepair]",
+     "to": "DesignStopped",
+     "label": "scope grade did not release the tracker proposal",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:150"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[LedgerFixerGateRepair]/edge[1]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[LedgerFixerGateRepair]",
+     "to": "LedgerFixerGateRepair",
+     "label": "nothing in the tracker proposal is in scope: revise it",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:1186"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[LedgerFixerGateRepair]/edge[2]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[LedgerFixerGateRepair]",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/ScopeGraphVerdict[LedgerFixerGateRepair]",
        "class": "blocked",
        "times": 1
       }
@@ -15216,7 +15423,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1136"
+      "source": "go/superauto/scope_design_graph.go:1156"
      },
      "coverage": {
       "checker": false
@@ -15235,7 +15442,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1137"
+      "source": "go/superauto/scope_design_graph.go:1157"
      },
      "coverage": {
       "checker": false
@@ -15254,7 +15461,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1138"
+      "source": "go/superauto/scope_design_graph.go:1158"
      },
      "coverage": {
       "checker": false
@@ -15365,8 +15572,8 @@
     {
      "id": "superdesign/super-design/ScopeGraphGrade[PromoRepair]/edge[2]",
      "from": "superdesign/super-design/ScopeGraphGrade[PromoRepair]",
-     "to": "DesignStopped",
-     "label": "scope grade did not release the tracker proposal",
+     "to": "ScopeGraphVerdict[PromoRepair]",
+     "label": "scope grade stopped: read the verdict",
      "index": 2,
      "driver": "child-exit",
      "tier": "engine",
@@ -15673,6 +15880,75 @@
    ]
   },
   {
+   "path": "superdesign/super-design/ScopeGraphVerdict[PromoRepair]",
+   "kind": "compute",
+   "output": "scopeGateOutput",
+   "defaultEdge": "superdesign/super-design/ScopeGraphVerdict[PromoRepair]/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[PromoRepair]/edge[0]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[PromoRepair]",
+     "to": "DesignStopped",
+     "label": "scope grade did not release the tracker proposal",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:150"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[PromoRepair]/edge[1]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[PromoRepair]",
+     "to": "PromoRepair",
+     "label": "nothing in the tracker proposal is in scope: revise it",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:1186"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[PromoRepair]/edge[2]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[PromoRepair]",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/ScopeGraphVerdict[PromoRepair]",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "superdesign/super-design/ScopeGraphHeld[PromoRepair]",
    "kind": "compute",
    "output": "scopeHeldNote",
@@ -15956,7 +16232,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1136"
+      "source": "go/superauto/scope_design_graph.go:1156"
      },
      "coverage": {
       "checker": false
@@ -15975,7 +16251,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1137"
+      "source": "go/superauto/scope_design_graph.go:1157"
      },
      "coverage": {
       "checker": false
@@ -15994,7 +16270,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1138"
+      "source": "go/superauto/scope_design_graph.go:1158"
      },
      "coverage": {
       "checker": false
@@ -16105,8 +16381,8 @@
     {
      "id": "superdesign/super-design/ScopeGraphGrade[PromoStepBack]/edge[2]",
      "from": "superdesign/super-design/ScopeGraphGrade[PromoStepBack]",
-     "to": "DesignStopped",
-     "label": "scope grade did not release the tracker proposal",
+     "to": "ScopeGraphVerdict[PromoStepBack]",
+     "label": "scope grade stopped: read the verdict",
      "index": 2,
      "driver": "child-exit",
      "tier": "engine",
@@ -16404,6 +16680,75 @@
       "step": {
        "op": "fail",
        "state": "superdesign/super-design/ScopeGraphRedirected[PromoStepBack]",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/ScopeGraphVerdict[PromoStepBack]",
+   "kind": "compute",
+   "output": "scopeGateOutput",
+   "defaultEdge": "superdesign/super-design/ScopeGraphVerdict[PromoStepBack]/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[PromoStepBack]/edge[0]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[PromoStepBack]",
+     "to": "DesignStopped",
+     "label": "scope grade did not release the tracker proposal",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:150"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[PromoStepBack]/edge[1]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[PromoStepBack]",
+     "to": "PromoStepBack",
+     "label": "nothing in the tracker proposal is in scope: revise it",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:1186"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[PromoStepBack]/edge[2]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[PromoStepBack]",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/ScopeGraphVerdict[PromoStepBack]",
        "class": "blocked",
        "times": 1
       }
@@ -16989,7 +17334,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1136"
+      "source": "go/superauto/scope_design_graph.go:1156"
      },
      "coverage": {
       "checker": false
@@ -17008,7 +17353,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1137"
+      "source": "go/superauto/scope_design_graph.go:1157"
      },
      "coverage": {
       "checker": false
@@ -17027,7 +17372,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1138"
+      "source": "go/superauto/scope_design_graph.go:1158"
      },
      "coverage": {
       "checker": false
@@ -17138,8 +17483,8 @@
     {
      "id": "superdesign/super-design/ScopeGraphGrade[PromoGateRepair]/edge[2]",
      "from": "superdesign/super-design/ScopeGraphGrade[PromoGateRepair]",
-     "to": "DesignStopped",
-     "label": "scope grade did not release the tracker proposal",
+     "to": "ScopeGraphVerdict[PromoGateRepair]",
+     "label": "scope grade stopped: read the verdict",
      "index": 2,
      "driver": "child-exit",
      "tier": "engine",
@@ -17434,6 +17779,75 @@
       "step": {
        "op": "fail",
        "state": "superdesign/super-design/ScopeGraphRedirected[PromoGateRepair]",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/ScopeGraphVerdict[PromoGateRepair]",
+   "kind": "compute",
+   "output": "scopeGateOutput",
+   "defaultEdge": "superdesign/super-design/ScopeGraphVerdict[PromoGateRepair]/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[PromoGateRepair]/edge[0]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[PromoGateRepair]",
+     "to": "DesignStopped",
+     "label": "scope grade did not release the tracker proposal",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:150"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[PromoGateRepair]/edge[1]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[PromoGateRepair]",
+     "to": "PromoGateRepair",
+     "label": "nothing in the tracker proposal is in scope: revise it",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:1186"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[PromoGateRepair]/edge[2]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[PromoGateRepair]",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/ScopeGraphVerdict[PromoGateRepair]",
        "class": "blocked",
        "times": 1
       }
@@ -17933,7 +18347,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1136"
+      "source": "go/superauto/scope_design_graph.go:1156"
      },
      "coverage": {
       "checker": false
@@ -17952,7 +18366,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1137"
+      "source": "go/superauto/scope_design_graph.go:1157"
      },
      "coverage": {
       "checker": false
@@ -17971,7 +18385,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1138"
+      "source": "go/superauto/scope_design_graph.go:1158"
      },
      "coverage": {
       "checker": false
@@ -18082,8 +18496,8 @@
     {
      "id": "superdesign/super-design/ScopeGraphGrade[ApplyPromoTrackerRepair]/edge[2]",
      "from": "superdesign/super-design/ScopeGraphGrade[ApplyPromoTrackerRepair]",
-     "to": "DesignStopped",
-     "label": "scope grade did not release the tracker proposal",
+     "to": "ScopeGraphVerdict[ApplyPromoTrackerRepair]",
+     "label": "scope grade stopped: read the verdict",
      "index": 2,
      "driver": "child-exit",
      "tier": "engine",
@@ -18378,6 +18792,75 @@
       "step": {
        "op": "fail",
        "state": "superdesign/super-design/ScopeGraphRedirected[ApplyPromoTrackerRepair]",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/ScopeGraphVerdict[ApplyPromoTrackerRepair]",
+   "kind": "compute",
+   "output": "scopeGateOutput",
+   "defaultEdge": "superdesign/super-design/ScopeGraphVerdict[ApplyPromoTrackerRepair]/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[ApplyPromoTrackerRepair]/edge[0]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[ApplyPromoTrackerRepair]",
+     "to": "DesignStopped",
+     "label": "scope grade did not release the tracker proposal",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:150"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[ApplyPromoTrackerRepair]/edge[1]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[ApplyPromoTrackerRepair]",
+     "to": "ApplyPromoTrackerRepair",
+     "label": "nothing in the tracker proposal is in scope: revise it",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:1186"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[ApplyPromoTrackerRepair]/edge[2]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[ApplyPromoTrackerRepair]",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/ScopeGraphVerdict[ApplyPromoTrackerRepair]",
        "class": "blocked",
        "times": 1
       }
@@ -19211,7 +19694,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1136"
+      "source": "go/superauto/scope_design_graph.go:1156"
      },
      "coverage": {
       "checker": false
@@ -19230,7 +19713,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1137"
+      "source": "go/superauto/scope_design_graph.go:1157"
      },
      "coverage": {
       "checker": false
@@ -19249,7 +19732,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1138"
+      "source": "go/superauto/scope_design_graph.go:1158"
      },
      "coverage": {
       "checker": false
@@ -19360,8 +19843,8 @@
     {
      "id": "superdesign/super-design/ScopeGraphGrade[CursorGateRepair]/edge[2]",
      "from": "superdesign/super-design/ScopeGraphGrade[CursorGateRepair]",
-     "to": "DesignStopped",
-     "label": "scope grade did not release the tracker proposal",
+     "to": "ScopeGraphVerdict[CursorGateRepair]",
+     "label": "scope grade stopped: read the verdict",
      "index": 2,
      "driver": "child-exit",
      "tier": "engine",
@@ -19656,6 +20139,75 @@
       "step": {
        "op": "fail",
        "state": "superdesign/super-design/ScopeGraphRedirected[CursorGateRepair]",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/ScopeGraphVerdict[CursorGateRepair]",
+   "kind": "compute",
+   "output": "scopeGateOutput",
+   "defaultEdge": "superdesign/super-design/ScopeGraphVerdict[CursorGateRepair]/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[CursorGateRepair]/edge[0]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[CursorGateRepair]",
+     "to": "DesignStopped",
+     "label": "scope grade did not release the tracker proposal",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:150"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[CursorGateRepair]/edge[1]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[CursorGateRepair]",
+     "to": "CursorGateRepair",
+     "label": "nothing in the tracker proposal is in scope: revise it",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:1186"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[CursorGateRepair]/edge[2]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[CursorGateRepair]",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/ScopeGraphVerdict[CursorGateRepair]",
        "class": "blocked",
        "times": 1
       }
@@ -20517,7 +21069,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1136"
+      "source": "go/superauto/scope_design_graph.go:1156"
      },
      "coverage": {
       "checker": false
@@ -20536,7 +21088,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1137"
+      "source": "go/superauto/scope_design_graph.go:1157"
      },
      "coverage": {
       "checker": false
@@ -20555,7 +21107,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1138"
+      "source": "go/superauto/scope_design_graph.go:1158"
      },
      "coverage": {
       "checker": false
@@ -20666,8 +21218,8 @@
     {
      "id": "superdesign/super-design/ScopeGraphGrade[CursorTrackerRepair]/edge[2]",
      "from": "superdesign/super-design/ScopeGraphGrade[CursorTrackerRepair]",
-     "to": "DesignStopped",
-     "label": "scope grade did not release the tracker proposal",
+     "to": "ScopeGraphVerdict[CursorTrackerRepair]",
+     "label": "scope grade stopped: read the verdict",
      "index": 2,
      "driver": "child-exit",
      "tier": "engine",
@@ -20962,6 +21514,75 @@
       "step": {
        "op": "fail",
        "state": "superdesign/super-design/ScopeGraphRedirected[CursorTrackerRepair]",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/ScopeGraphVerdict[CursorTrackerRepair]",
+   "kind": "compute",
+   "output": "scopeGateOutput",
+   "defaultEdge": "superdesign/super-design/ScopeGraphVerdict[CursorTrackerRepair]/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[CursorTrackerRepair]/edge[0]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[CursorTrackerRepair]",
+     "to": "DesignStopped",
+     "label": "scope grade did not release the tracker proposal",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:150"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[CursorTrackerRepair]/edge[1]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[CursorTrackerRepair]",
+     "to": "CursorTrackerRepair",
+     "label": "nothing in the tracker proposal is in scope: revise it",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:1186"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[CursorTrackerRepair]/edge[2]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[CursorTrackerRepair]",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/ScopeGraphVerdict[CursorTrackerRepair]",
        "class": "blocked",
        "times": 1
       }
@@ -21826,7 +22447,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1136"
+      "source": "go/superauto/scope_design_graph.go:1156"
      },
      "coverage": {
       "checker": false
@@ -21845,7 +22466,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1137"
+      "source": "go/superauto/scope_design_graph.go:1157"
      },
      "coverage": {
       "checker": false
@@ -21864,7 +22485,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1138"
+      "source": "go/superauto/scope_design_graph.go:1158"
      },
      "coverage": {
       "checker": false
@@ -21975,8 +22596,8 @@
     {
      "id": "superdesign/super-design/ScopeGraphGrade[ScopeSizeGateRepair]/edge[2]",
      "from": "superdesign/super-design/ScopeGraphGrade[ScopeSizeGateRepair]",
-     "to": "DesignStopped",
-     "label": "scope grade did not release the tracker proposal",
+     "to": "ScopeGraphVerdict[ScopeSizeGateRepair]",
+     "label": "scope grade stopped: read the verdict",
      "index": 2,
      "driver": "child-exit",
      "tier": "engine",
@@ -22271,6 +22892,75 @@
       "step": {
        "op": "fail",
        "state": "superdesign/super-design/ScopeGraphRedirected[ScopeSizeGateRepair]",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/ScopeGraphVerdict[ScopeSizeGateRepair]",
+   "kind": "compute",
+   "output": "scopeGateOutput",
+   "defaultEdge": "superdesign/super-design/ScopeGraphVerdict[ScopeSizeGateRepair]/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[ScopeSizeGateRepair]/edge[0]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[ScopeSizeGateRepair]",
+     "to": "DesignStopped",
+     "label": "scope grade did not release the tracker proposal",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:150"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[ScopeSizeGateRepair]/edge[1]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[ScopeSizeGateRepair]",
+     "to": "ScopeSizeGateRepair",
+     "label": "nothing in the tracker proposal is in scope: revise it",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:1186"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[ScopeSizeGateRepair]/edge[2]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[ScopeSizeGateRepair]",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/ScopeGraphVerdict[ScopeSizeGateRepair]",
        "class": "blocked",
        "times": 1
       }
@@ -23982,7 +24672,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1136"
+      "source": "go/superauto/scope_design_graph.go:1156"
      },
      "coverage": {
       "checker": false
@@ -24001,7 +24691,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1137"
+      "source": "go/superauto/scope_design_graph.go:1157"
      },
      "coverage": {
       "checker": false
@@ -24020,7 +24710,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1138"
+      "source": "go/superauto/scope_design_graph.go:1158"
      },
      "coverage": {
       "checker": false
@@ -24131,8 +24821,8 @@
     {
      "id": "superdesign/super-design/ScopeGraphGrade[CoverageApply]/edge[2]",
      "from": "superdesign/super-design/ScopeGraphGrade[CoverageApply]",
-     "to": "DesignStopped",
-     "label": "scope grade did not release the tracker proposal",
+     "to": "ScopeGraphVerdict[CoverageApply]",
+     "label": "scope grade stopped: read the verdict",
      "index": 2,
      "driver": "child-exit",
      "tier": "engine",
@@ -24438,6 +25128,75 @@
    ]
   },
   {
+   "path": "superdesign/super-design/ScopeGraphVerdict[CoverageApply]",
+   "kind": "compute",
+   "output": "scopeGateOutput",
+   "defaultEdge": "superdesign/super-design/ScopeGraphVerdict[CoverageApply]/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[CoverageApply]/edge[0]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[CoverageApply]",
+     "to": "DesignStopped",
+     "label": "scope grade did not release the tracker proposal",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:150"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[CoverageApply]/edge[1]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[CoverageApply]",
+     "to": "CoverageApply",
+     "label": "nothing in the tracker proposal is in scope: revise it",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:1186"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[CoverageApply]/edge[2]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[CoverageApply]",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/ScopeGraphVerdict[CoverageApply]",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "superdesign/super-design/ScopeGraphHeld[CoverageApply]",
    "kind": "compute",
    "output": "scopeHeldNote",
@@ -24543,7 +25302,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1136"
+      "source": "go/superauto/scope_design_graph.go:1156"
      },
      "coverage": {
       "checker": false
@@ -24562,7 +25321,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1137"
+      "source": "go/superauto/scope_design_graph.go:1157"
      },
      "coverage": {
       "checker": false
@@ -24581,7 +25340,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1138"
+      "source": "go/superauto/scope_design_graph.go:1158"
      },
      "coverage": {
       "checker": false
@@ -24692,8 +25451,8 @@
     {
      "id": "superdesign/super-design/ScopeGraphGrade[CoverageDisposition]/edge[2]",
      "from": "superdesign/super-design/ScopeGraphGrade[CoverageDisposition]",
-     "to": "DesignStopped",
-     "label": "scope grade did not release the tracker proposal",
+     "to": "ScopeGraphVerdict[CoverageDisposition]",
+     "label": "scope grade stopped: read the verdict",
      "index": 2,
      "driver": "child-exit",
      "tier": "engine",
@@ -25003,6 +25762,75 @@
       "step": {
        "op": "fail",
        "state": "superdesign/super-design/ScopeGraphRedirected[CoverageDisposition]",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/ScopeGraphVerdict[CoverageDisposition]",
+   "kind": "compute",
+   "output": "scopeGateOutput",
+   "defaultEdge": "superdesign/super-design/ScopeGraphVerdict[CoverageDisposition]/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[CoverageDisposition]/edge[0]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[CoverageDisposition]",
+     "to": "DesignStopped",
+     "label": "scope grade did not release the tracker proposal",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:150"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[CoverageDisposition]/edge[1]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[CoverageDisposition]",
+     "to": "CoverageDisposition",
+     "label": "nothing in the tracker proposal is in scope: revise it",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:1186"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[CoverageDisposition]/edge[2]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[CoverageDisposition]",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/ScopeGraphVerdict[CoverageDisposition]",
        "class": "blocked",
        "times": 1
       }
@@ -25816,7 +26644,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1136"
+      "source": "go/superauto/scope_design_graph.go:1156"
      },
      "coverage": {
       "checker": false
@@ -25835,7 +26663,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1137"
+      "source": "go/superauto/scope_design_graph.go:1157"
      },
      "coverage": {
       "checker": false
@@ -25854,7 +26682,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1138"
+      "source": "go/superauto/scope_design_graph.go:1158"
      },
      "coverage": {
       "checker": false
@@ -25965,8 +26793,8 @@
     {
      "id": "superdesign/super-design/ScopeGraphGrade[SweepGateRepair]/edge[2]",
      "from": "superdesign/super-design/ScopeGraphGrade[SweepGateRepair]",
-     "to": "DesignStopped",
-     "label": "scope grade did not release the tracker proposal",
+     "to": "ScopeGraphVerdict[SweepGateRepair]",
+     "label": "scope grade stopped: read the verdict",
      "index": 2,
      "driver": "child-exit",
      "tier": "engine",
@@ -26261,6 +27089,75 @@
       "step": {
        "op": "fail",
        "state": "superdesign/super-design/ScopeGraphRedirected[SweepGateRepair]",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/ScopeGraphVerdict[SweepGateRepair]",
+   "kind": "compute",
+   "output": "scopeGateOutput",
+   "defaultEdge": "superdesign/super-design/ScopeGraphVerdict[SweepGateRepair]/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[SweepGateRepair]/edge[0]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[SweepGateRepair]",
+     "to": "DesignStopped",
+     "label": "scope grade did not release the tracker proposal",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:150"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[SweepGateRepair]/edge[1]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[SweepGateRepair]",
+     "to": "SweepGateRepair",
+     "label": "nothing in the tracker proposal is in scope: revise it",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:1186"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[SweepGateRepair]/edge[2]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[SweepGateRepair]",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/ScopeGraphVerdict[SweepGateRepair]",
        "class": "blocked",
        "times": 1
       }
@@ -26760,7 +27657,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1136"
+      "source": "go/superauto/scope_design_graph.go:1156"
      },
      "coverage": {
       "checker": false
@@ -26779,7 +27676,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1137"
+      "source": "go/superauto/scope_design_graph.go:1157"
      },
      "coverage": {
       "checker": false
@@ -26798,7 +27695,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1138"
+      "source": "go/superauto/scope_design_graph.go:1158"
      },
      "coverage": {
       "checker": false
@@ -26909,8 +27806,8 @@
     {
      "id": "superdesign/super-design/ScopeGraphGrade[SweepTrackerRepair]/edge[2]",
      "from": "superdesign/super-design/ScopeGraphGrade[SweepTrackerRepair]",
-     "to": "DesignStopped",
-     "label": "scope grade did not release the tracker proposal",
+     "to": "ScopeGraphVerdict[SweepTrackerRepair]",
+     "label": "scope grade stopped: read the verdict",
      "index": 2,
      "driver": "child-exit",
      "tier": "engine",
@@ -27205,6 +28102,75 @@
       "step": {
        "op": "fail",
        "state": "superdesign/super-design/ScopeGraphRedirected[SweepTrackerRepair]",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/ScopeGraphVerdict[SweepTrackerRepair]",
+   "kind": "compute",
+   "output": "scopeGateOutput",
+   "defaultEdge": "superdesign/super-design/ScopeGraphVerdict[SweepTrackerRepair]/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[SweepTrackerRepair]/edge[0]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[SweepTrackerRepair]",
+     "to": "DesignStopped",
+     "label": "scope grade did not release the tracker proposal",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:150"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[SweepTrackerRepair]/edge[1]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[SweepTrackerRepair]",
+     "to": "SweepTrackerRepair",
+     "label": "nothing in the tracker proposal is in scope: revise it",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:1186"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[SweepTrackerRepair]/edge[2]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[SweepTrackerRepair]",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/ScopeGraphVerdict[SweepTrackerRepair]",
        "class": "blocked",
        "times": 1
       }
@@ -27704,7 +28670,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1136"
+      "source": "go/superauto/scope_design_graph.go:1156"
      },
      "coverage": {
       "checker": false
@@ -27723,7 +28689,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1137"
+      "source": "go/superauto/scope_design_graph.go:1157"
      },
      "coverage": {
       "checker": false
@@ -27742,7 +28708,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1138"
+      "source": "go/superauto/scope_design_graph.go:1158"
      },
      "coverage": {
       "checker": false
@@ -27853,8 +28819,8 @@
     {
      "id": "superdesign/super-design/ScopeGraphGrade[SweepWireTrackerRepair]/edge[2]",
      "from": "superdesign/super-design/ScopeGraphGrade[SweepWireTrackerRepair]",
-     "to": "DesignStopped",
-     "label": "scope grade did not release the tracker proposal",
+     "to": "ScopeGraphVerdict[SweepWireTrackerRepair]",
+     "label": "scope grade stopped: read the verdict",
      "index": 2,
      "driver": "child-exit",
      "tier": "engine",
@@ -28149,6 +29115,75 @@
       "step": {
        "op": "fail",
        "state": "superdesign/super-design/ScopeGraphRedirected[SweepWireTrackerRepair]",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/ScopeGraphVerdict[SweepWireTrackerRepair]",
+   "kind": "compute",
+   "output": "scopeGateOutput",
+   "defaultEdge": "superdesign/super-design/ScopeGraphVerdict[SweepWireTrackerRepair]/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[SweepWireTrackerRepair]/edge[0]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[SweepWireTrackerRepair]",
+     "to": "DesignStopped",
+     "label": "scope grade did not release the tracker proposal",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:150"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[SweepWireTrackerRepair]/edge[1]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[SweepWireTrackerRepair]",
+     "to": "SweepWireTrackerRepair",
+     "label": "nothing in the tracker proposal is in scope: revise it",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:1186"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[SweepWireTrackerRepair]/edge[2]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[SweepWireTrackerRepair]",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/ScopeGraphVerdict[SweepWireTrackerRepair]",
        "class": "blocked",
        "times": 1
       }
@@ -28632,7 +29667,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2982"
+      "source": "go/superauto/design.go:2994"
      },
      "coverage": {
       "checker": false
@@ -28799,7 +29834,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2927"
+      "source": "go/superauto/design.go:2939"
      },
      "coverage": {
       "checker": false
@@ -28818,7 +29853,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2928"
+      "source": "go/superauto/design.go:2940"
      },
      "coverage": {
       "checker": true
@@ -29012,8 +30047,8 @@
     {
      "id": "superdesign/super-design/DesignFixScopeGrade/edge[2]",
      "from": "superdesign/super-design/DesignFixScopeGrade",
-     "to": "DesignStopped",
-     "label": "scope grader did not release the local design fix plan",
+     "to": "DesignFixScopeVerdict",
+     "label": "scope grade stopped: read the verdict",
      "index": 2,
      "driver": "child-exit",
      "tier": "engine",
@@ -29045,6 +30080,75 @@
       "step": {
        "op": "fail",
        "state": "superdesign/super-design/DesignFixScopeGrade",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/DesignFixScopeVerdict",
+   "kind": "compute",
+   "output": "scopeGateOutput",
+   "defaultEdge": "superdesign/super-design/DesignFixScopeVerdict/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/DesignFixScopeVerdict/edge[0]",
+     "from": "superdesign/super-design/DesignFixScopeVerdict",
+     "to": "DesignStopped",
+     "label": "scope grader did not release the local design fix plan",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/design.go:2931"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/DesignFixScopeVerdict/edge[1]",
+     "from": "superdesign/super-design/DesignFixScopeVerdict",
+     "to": "FixPropose",
+     "label": "nothing in the design fix plan is in scope: revise it",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/design.go:2932"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/DesignFixScopeVerdict/edge[2]",
+     "from": "superdesign/super-design/DesignFixScopeVerdict",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/DesignFixScopeVerdict",
        "class": "blocked",
        "times": 1
       }
@@ -29246,7 +30350,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1136"
+      "source": "go/superauto/scope_design_graph.go:1156"
      },
      "coverage": {
       "checker": false
@@ -29265,7 +30369,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1137"
+      "source": "go/superauto/scope_design_graph.go:1157"
      },
      "coverage": {
       "checker": false
@@ -29284,7 +30388,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1138"
+      "source": "go/superauto/scope_design_graph.go:1158"
      },
      "coverage": {
       "checker": false
@@ -29395,8 +30499,8 @@
     {
      "id": "superdesign/super-design/ScopeGraphGrade[Fix]/edge[2]",
      "from": "superdesign/super-design/ScopeGraphGrade[Fix]",
-     "to": "DesignStopped",
-     "label": "scope grade did not release the tracker proposal",
+     "to": "ScopeGraphVerdict[Fix]",
+     "label": "scope grade stopped: read the verdict",
      "index": 2,
      "driver": "child-exit",
      "tier": "engine",
@@ -29699,6 +30803,75 @@
    ]
   },
   {
+   "path": "superdesign/super-design/ScopeGraphVerdict[Fix]",
+   "kind": "compute",
+   "output": "scopeGateOutput",
+   "defaultEdge": "superdesign/super-design/ScopeGraphVerdict[Fix]/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[Fix]/edge[0]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[Fix]",
+     "to": "DesignStopped",
+     "label": "scope grade did not release the tracker proposal",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:150"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[Fix]/edge[1]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[Fix]",
+     "to": "Fix",
+     "label": "nothing in the tracker proposal is in scope: revise it",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:1186"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[Fix]/edge[2]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[Fix]",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/ScopeGraphVerdict[Fix]",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "superdesign/super-design/ScopeGraphHeld[Fix]",
    "kind": "compute",
    "output": "scopeHeldNote",
@@ -29821,7 +30994,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:2989"
+      "source": "go/superauto/design.go:3001"
      },
      "coverage": {
       "checker": false
@@ -30197,7 +31370,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:3247",
+      "source": "go/superauto/design.go:3259",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/AmendUnfiledState",
@@ -30335,7 +31508,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:3312"
+      "source": "go/superauto/design.go:3324"
      },
      "coverage": {
       "checker": true
@@ -30354,7 +31527,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:3333"
+      "source": "go/superauto/design.go:3345"
      },
      "coverage": {
       "checker": false
@@ -30853,7 +32026,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1136"
+      "source": "go/superauto/scope_design_graph.go:1156"
      },
      "coverage": {
       "checker": false
@@ -30872,7 +32045,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1137"
+      "source": "go/superauto/scope_design_graph.go:1157"
      },
      "coverage": {
       "checker": false
@@ -30891,7 +32064,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1138"
+      "source": "go/superauto/scope_design_graph.go:1158"
      },
      "coverage": {
       "checker": false
@@ -31002,8 +32175,8 @@
     {
      "id": "superdesign/super-design/ScopeGraphGrade[GraphPassGateRepair]/edge[2]",
      "from": "superdesign/super-design/ScopeGraphGrade[GraphPassGateRepair]",
-     "to": "DesignStopped",
-     "label": "scope grade did not release the tracker proposal",
+     "to": "ScopeGraphVerdict[GraphPassGateRepair]",
+     "label": "scope grade stopped: read the verdict",
      "index": 2,
      "driver": "child-exit",
      "tier": "engine",
@@ -31309,6 +32482,75 @@
    ]
   },
   {
+   "path": "superdesign/super-design/ScopeGraphVerdict[GraphPassGateRepair]",
+   "kind": "compute",
+   "output": "scopeGateOutput",
+   "defaultEdge": "superdesign/super-design/ScopeGraphVerdict[GraphPassGateRepair]/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[GraphPassGateRepair]/edge[0]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[GraphPassGateRepair]",
+     "to": "DesignStopped",
+     "label": "scope grade did not release the tracker proposal",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:150"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[GraphPassGateRepair]/edge[1]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[GraphPassGateRepair]",
+     "to": "GraphPassGateRepair",
+     "label": "nothing in the tracker proposal is in scope: revise it",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:1186"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[GraphPassGateRepair]/edge[2]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[GraphPassGateRepair]",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/ScopeGraphVerdict[GraphPassGateRepair]",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "superdesign/super-design/ScopeGraphHeld[GraphPassGateRepair]",
    "kind": "compute",
    "output": "scopeHeldNote",
@@ -31421,7 +32663,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1136"
+      "source": "go/superauto/scope_design_graph.go:1156"
      },
      "coverage": {
       "checker": false
@@ -31440,7 +32682,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1137"
+      "source": "go/superauto/scope_design_graph.go:1157"
      },
      "coverage": {
       "checker": false
@@ -31459,7 +32701,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1138"
+      "source": "go/superauto/scope_design_graph.go:1158"
      },
      "coverage": {
       "checker": false
@@ -31570,8 +32812,8 @@
     {
      "id": "superdesign/super-design/ScopeGraphGrade[GraphPassApply]/edge[2]",
      "from": "superdesign/super-design/ScopeGraphGrade[GraphPassApply]",
-     "to": "DesignStopped",
-     "label": "scope grade did not release the tracker proposal",
+     "to": "ScopeGraphVerdict[GraphPassApply]",
+     "label": "scope grade stopped: read the verdict",
      "index": 2,
      "driver": "child-exit",
      "tier": "engine",
@@ -31863,6 +33105,75 @@
       "step": {
        "op": "fail",
        "state": "superdesign/super-design/ScopeGraphRedirected[GraphPassApply]",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/ScopeGraphVerdict[GraphPassApply]",
+   "kind": "compute",
+   "output": "scopeGateOutput",
+   "defaultEdge": "superdesign/super-design/ScopeGraphVerdict[GraphPassApply]/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[GraphPassApply]/edge[0]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[GraphPassApply]",
+     "to": "DesignStopped",
+     "label": "scope grade did not release the tracker proposal",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:150"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[GraphPassApply]/edge[1]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[GraphPassApply]",
+     "to": "GraphJudge",
+     "label": "nothing in the tracker proposal is in scope: revise it",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:1186"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[GraphPassApply]/edge[2]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[GraphPassApply]",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/ScopeGraphVerdict[GraphPassApply]",
        "class": "blocked",
        "times": 1
       }
@@ -32362,7 +33673,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1136"
+      "source": "go/superauto/scope_design_graph.go:1156"
      },
      "coverage": {
       "checker": false
@@ -32381,7 +33692,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1137"
+      "source": "go/superauto/scope_design_graph.go:1157"
      },
      "coverage": {
       "checker": false
@@ -32400,7 +33711,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1138"
+      "source": "go/superauto/scope_design_graph.go:1158"
      },
      "coverage": {
       "checker": false
@@ -32511,8 +33822,8 @@
     {
      "id": "superdesign/super-design/ScopeGraphGrade[GraphPassTrackerRepair]/edge[2]",
      "from": "superdesign/super-design/ScopeGraphGrade[GraphPassTrackerRepair]",
-     "to": "DesignStopped",
-     "label": "scope grade did not release the tracker proposal",
+     "to": "ScopeGraphVerdict[GraphPassTrackerRepair]",
+     "label": "scope grade stopped: read the verdict",
      "index": 2,
      "driver": "child-exit",
      "tier": "engine",
@@ -32807,6 +34118,75 @@
       "step": {
        "op": "fail",
        "state": "superdesign/super-design/ScopeGraphRedirected[GraphPassTrackerRepair]",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/ScopeGraphVerdict[GraphPassTrackerRepair]",
+   "kind": "compute",
+   "output": "scopeGateOutput",
+   "defaultEdge": "superdesign/super-design/ScopeGraphVerdict[GraphPassTrackerRepair]/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[GraphPassTrackerRepair]/edge[0]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[GraphPassTrackerRepair]",
+     "to": "DesignStopped",
+     "label": "scope grade did not release the tracker proposal",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:150"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[GraphPassTrackerRepair]/edge[1]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[GraphPassTrackerRepair]",
+     "to": "GraphPassTrackerRepair",
+     "label": "nothing in the tracker proposal is in scope: revise it",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:1186"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/ScopeGraphVerdict[GraphPassTrackerRepair]/edge[2]",
+     "from": "superdesign/super-design/ScopeGraphVerdict[GraphPassTrackerRepair]",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/ScopeGraphVerdict[GraphPassTrackerRepair]",
        "class": "blocked",
        "times": 1
       }
@@ -34695,7 +36075,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1136"
+      "source": "go/superauto/scope_design_graph.go:1156"
      },
      "coverage": {
       "checker": false
@@ -34714,7 +36094,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1137"
+      "source": "go/superauto/scope_design_graph.go:1157"
      },
      "coverage": {
       "checker": false
@@ -34733,7 +36113,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1138"
+      "source": "go/superauto/scope_design_graph.go:1158"
      },
      "coverage": {
       "checker": false
@@ -34844,8 +36224,8 @@
     {
      "id": "superdesign/super-design/design-local-s1/ScopeGraphGrade[LocalRepair]/edge[2]",
      "from": "superdesign/super-design/design-local-s1/ScopeGraphGrade[LocalRepair]",
-     "to": "LocalDesignStopped",
-     "label": "scope grade did not release the tracker proposal",
+     "to": "ScopeGraphVerdict[LocalRepair]",
+     "label": "scope grade stopped: read the verdict",
      "index": 2,
      "driver": "child-exit",
      "tier": "engine",
@@ -35152,6 +36532,75 @@
    ]
   },
   {
+   "path": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalRepair]",
+   "kind": "compute",
+   "output": "scopeGateOutput",
+   "defaultEdge": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalRepair]/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalRepair]/edge[0]",
+     "from": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalRepair]",
+     "to": "LocalDesignStopped",
+     "label": "scope grade did not release the tracker proposal",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:150"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalRepair]/edge[1]",
+     "from": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalRepair]",
+     "to": "LocalRepair",
+     "label": "nothing in the tracker proposal is in scope: revise it",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:1186"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalRepair]/edge[2]",
+     "from": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalRepair]",
+     "to": "LocalDesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalRepair]",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "superdesign/super-design/design-local-s1/ScopeGraphHeld[LocalRepair]",
    "kind": "compute",
    "output": "scopeHeldNote",
@@ -35428,7 +36877,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1136"
+      "source": "go/superauto/scope_design_graph.go:1156"
      },
      "coverage": {
       "checker": false
@@ -35447,7 +36896,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1137"
+      "source": "go/superauto/scope_design_graph.go:1157"
      },
      "coverage": {
       "checker": false
@@ -35466,7 +36915,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1138"
+      "source": "go/superauto/scope_design_graph.go:1158"
      },
      "coverage": {
       "checker": false
@@ -35577,8 +37026,8 @@
     {
      "id": "superdesign/super-design/design-local-s1/ScopeGraphGrade[LocalStepBack]/edge[2]",
      "from": "superdesign/super-design/design-local-s1/ScopeGraphGrade[LocalStepBack]",
-     "to": "LocalDesignStopped",
-     "label": "scope grade did not release the tracker proposal",
+     "to": "ScopeGraphVerdict[LocalStepBack]",
+     "label": "scope grade stopped: read the verdict",
      "index": 2,
      "driver": "child-exit",
      "tier": "engine",
@@ -35876,6 +37325,75 @@
       "step": {
        "op": "fail",
        "state": "superdesign/super-design/design-local-s1/ScopeGraphRedirected[LocalStepBack]",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalStepBack]",
+   "kind": "compute",
+   "output": "scopeGateOutput",
+   "defaultEdge": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalStepBack]/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalStepBack]/edge[0]",
+     "from": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalStepBack]",
+     "to": "LocalDesignStopped",
+     "label": "scope grade did not release the tracker proposal",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:150"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalStepBack]/edge[1]",
+     "from": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalStepBack]",
+     "to": "LocalStepBack",
+     "label": "nothing in the tracker proposal is in scope: revise it",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:1186"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalStepBack]/edge[2]",
+     "from": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalStepBack]",
+     "to": "LocalDesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalStepBack]",
        "class": "blocked",
        "times": 1
       }
@@ -36441,7 +37959,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1136"
+      "source": "go/superauto/scope_design_graph.go:1156"
      },
      "coverage": {
       "checker": false
@@ -36460,7 +37978,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1137"
+      "source": "go/superauto/scope_design_graph.go:1157"
      },
      "coverage": {
       "checker": false
@@ -36479,7 +37997,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1138"
+      "source": "go/superauto/scope_design_graph.go:1158"
      },
      "coverage": {
       "checker": false
@@ -36590,8 +38108,8 @@
     {
      "id": "superdesign/super-design/design-local-s1/ScopeGraphGrade[LocalPromoteGateRepair]/edge[2]",
      "from": "superdesign/super-design/design-local-s1/ScopeGraphGrade[LocalPromoteGateRepair]",
-     "to": "LocalDesignStopped",
-     "label": "scope grade did not release the tracker proposal",
+     "to": "ScopeGraphVerdict[LocalPromoteGateRepair]",
+     "label": "scope grade stopped: read the verdict",
      "index": 2,
      "driver": "child-exit",
      "tier": "engine",
@@ -36886,6 +38404,75 @@
       "step": {
        "op": "fail",
        "state": "superdesign/super-design/design-local-s1/ScopeGraphRedirected[LocalPromoteGateRepair]",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalPromoteGateRepair]",
+   "kind": "compute",
+   "output": "scopeGateOutput",
+   "defaultEdge": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalPromoteGateRepair]/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalPromoteGateRepair]/edge[0]",
+     "from": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalPromoteGateRepair]",
+     "to": "LocalDesignStopped",
+     "label": "scope grade did not release the tracker proposal",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:150"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalPromoteGateRepair]/edge[1]",
+     "from": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalPromoteGateRepair]",
+     "to": "LocalPromoteGateRepair",
+     "label": "nothing in the tracker proposal is in scope: revise it",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:1186"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalPromoteGateRepair]/edge[2]",
+     "from": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalPromoteGateRepair]",
+     "to": "LocalDesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalPromoteGateRepair]",
        "class": "blocked",
        "times": 1
       }
@@ -37385,7 +38972,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1136"
+      "source": "go/superauto/scope_design_graph.go:1156"
      },
      "coverage": {
       "checker": false
@@ -37404,7 +38991,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1137"
+      "source": "go/superauto/scope_design_graph.go:1157"
      },
      "coverage": {
       "checker": false
@@ -37423,7 +39010,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1138"
+      "source": "go/superauto/scope_design_graph.go:1158"
      },
      "coverage": {
       "checker": false
@@ -37534,8 +39121,8 @@
     {
      "id": "superdesign/super-design/design-local-s1/ScopeGraphGrade[LocalPromoteTrackerRepair]/edge[2]",
      "from": "superdesign/super-design/design-local-s1/ScopeGraphGrade[LocalPromoteTrackerRepair]",
-     "to": "LocalDesignStopped",
-     "label": "scope grade did not release the tracker proposal",
+     "to": "ScopeGraphVerdict[LocalPromoteTrackerRepair]",
+     "label": "scope grade stopped: read the verdict",
      "index": 2,
      "driver": "child-exit",
      "tier": "engine",
@@ -37830,6 +39417,75 @@
       "step": {
        "op": "fail",
        "state": "superdesign/super-design/design-local-s1/ScopeGraphRedirected[LocalPromoteTrackerRepair]",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalPromoteTrackerRepair]",
+   "kind": "compute",
+   "output": "scopeGateOutput",
+   "defaultEdge": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalPromoteTrackerRepair]/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalPromoteTrackerRepair]/edge[0]",
+     "from": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalPromoteTrackerRepair]",
+     "to": "LocalDesignStopped",
+     "label": "scope grade did not release the tracker proposal",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:150"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalPromoteTrackerRepair]/edge[1]",
+     "from": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalPromoteTrackerRepair]",
+     "to": "LocalPromoteTrackerRepair",
+     "label": "nothing in the tracker proposal is in scope: revise it",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:1186"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalPromoteTrackerRepair]/edge[2]",
+     "from": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalPromoteTrackerRepair]",
+     "to": "LocalDesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/design-local-s1/ScopeGraphVerdict[LocalPromoteTrackerRepair]",
        "class": "blocked",
        "times": 1
       }
@@ -44431,7 +46087,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/redesign.go:1380",
+      "source": "go/superauto/redesign.go:1381",
       "step": {
        "op": "submit",
        "state": "superdesign/super-design/redesign-cycle/Started",
@@ -44458,7 +46114,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/redesign.go:1381",
+      "source": "go/superauto/redesign.go:1382",
       "step": {
        "op": "submit",
        "state": "superdesign/super-design/redesign-cycle/Started",
@@ -44581,7 +46237,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1501"
+      "source": "go/superauto/redesign.go:1502"
      },
      "coverage": {
       "checker": false
@@ -44603,7 +46259,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1502"
+      "source": "go/superauto/redesign.go:1503"
      },
      "coverage": {
       "checker": false
@@ -44625,7 +46281,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1503"
+      "source": "go/superauto/redesign.go:1504"
      },
      "coverage": {
       "checker": false
@@ -44644,7 +46300,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1505"
+      "source": "go/superauto/redesign.go:1506"
      },
      "coverage": {
       "checker": false
@@ -44691,7 +46347,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1507"
+      "source": "go/superauto/redesign.go:1508"
      },
      "coverage": {
       "checker": false
@@ -44713,7 +46369,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1521"
+      "source": "go/superauto/redesign.go:1522"
      },
      "coverage": {
       "checker": false
@@ -44735,7 +46391,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1707"
+      "source": "go/superauto/redesign.go:1722"
      },
      "coverage": {
       "checker": false
@@ -44816,7 +46472,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1757"
+      "source": "go/superauto/redesign.go:1772"
      },
      "coverage": {
       "checker": false
@@ -44835,7 +46491,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1772"
+      "source": "go/superauto/redesign.go:1787"
      },
      "coverage": {
       "checker": false
@@ -44854,7 +46510,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1773"
+      "source": "go/superauto/redesign.go:1788"
      },
      "coverage": {
       "checker": false
@@ -44873,7 +46529,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1774"
+      "source": "go/superauto/redesign.go:1789"
      },
      "coverage": {
       "checker": false
@@ -45008,7 +46664,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1868"
+      "source": "go/superauto/redesign.go:1883"
      },
      "coverage": {
       "checker": false
@@ -45084,7 +46740,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1880"
+      "source": "go/superauto/redesign.go:1895"
      },
      "coverage": {
       "checker": false
@@ -45109,7 +46765,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1881"
+      "source": "go/superauto/redesign.go:1896"
      },
      "coverage": {
       "checker": false
@@ -45128,7 +46784,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1908"
+      "source": "go/superauto/redesign.go:1923"
      },
      "coverage": {
       "checker": false
@@ -45147,7 +46803,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1968"
+      "source": "go/superauto/redesign.go:1983"
      },
      "coverage": {
       "checker": false
@@ -45308,7 +46964,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2006"
+      "source": "go/superauto/redesign.go:2021"
      },
      "coverage": {
       "checker": false
@@ -45330,7 +46986,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2025"
+      "source": "go/superauto/redesign.go:2040"
      },
      "coverage": {
       "checker": false
@@ -45349,7 +47005,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2054"
+      "source": "go/superauto/redesign.go:2069"
      },
      "coverage": {
       "checker": false
@@ -45368,7 +47024,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2127"
+      "source": "go/superauto/redesign.go:2142"
      },
      "coverage": {
       "checker": false
@@ -45558,7 +47214,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2316"
+      "source": "go/superauto/redesign.go:2331"
      },
      "coverage": {
       "checker": false
@@ -45580,7 +47236,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2317"
+      "source": "go/superauto/redesign.go:2332"
      },
      "coverage": {
       "checker": false
@@ -45599,7 +47255,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2318"
+      "source": "go/superauto/redesign.go:2333"
      },
      "coverage": {
       "checker": false
@@ -45618,7 +47274,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2319"
+      "source": "go/superauto/redesign.go:2334"
      },
      "coverage": {
       "checker": false
@@ -47132,7 +48788,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1136"
+      "source": "go/superauto/scope_design_graph.go:1156"
      },
      "coverage": {
       "checker": false
@@ -47151,7 +48807,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1137"
+      "source": "go/superauto/scope_design_graph.go:1157"
      },
      "coverage": {
       "checker": false
@@ -47170,7 +48826,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1138"
+      "source": "go/superauto/scope_design_graph.go:1158"
      },
      "coverage": {
       "checker": false
@@ -47258,8 +48914,8 @@
     {
      "id": "superdesign/super-design/redesign-cycle/ScopeGraphGrade[LedgerDecisionGateRepair]/edge[2]",
      "from": "superdesign/super-design/redesign-cycle/ScopeGraphGrade[LedgerDecisionGateRepair]",
-     "to": "RedesignUnfiled",
-     "label": "scope grade did not release the tracker proposal",
+     "to": "ScopeGraphVerdict[LedgerDecisionGateRepair]",
+     "label": "scope grade stopped: read the verdict",
      "index": 2,
      "driver": "child-exit",
      "tier": "engine",
@@ -47511,6 +49167,52 @@
        "state": "superdesign/super-design/redesign-cycle/ScopeGraphRedirected[LedgerDecisionGateRepair]",
        "times": 2
       }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[LedgerDecisionGateRepair]",
+   "kind": "compute",
+   "output": "scopeGateOutput",
+   "defaultEdge": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[LedgerDecisionGateRepair]/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[LedgerDecisionGateRepair]/edge[0]",
+     "from": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[LedgerDecisionGateRepair]",
+     "to": "RedesignUnfiled",
+     "label": "scope grade did not release the tracker proposal",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:150"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[LedgerDecisionGateRepair]/edge[1]",
+     "from": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[LedgerDecisionGateRepair]",
+     "to": "LedgerDecisionGateRepair",
+     "label": "nothing in the tracker proposal is in scope: revise it",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:1186"
      },
      "coverage": {
       "checker": false
@@ -48026,7 +49728,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1136"
+      "source": "go/superauto/scope_design_graph.go:1156"
      },
      "coverage": {
       "checker": false
@@ -48045,7 +49747,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1137"
+      "source": "go/superauto/scope_design_graph.go:1157"
      },
      "coverage": {
       "checker": false
@@ -48064,7 +49766,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1138"
+      "source": "go/superauto/scope_design_graph.go:1158"
      },
      "coverage": {
       "checker": false
@@ -48152,8 +49854,8 @@
     {
      "id": "superdesign/super-design/redesign-cycle/ScopeGraphGrade[LedgerOnwardGateRepair]/edge[2]",
      "from": "superdesign/super-design/redesign-cycle/ScopeGraphGrade[LedgerOnwardGateRepair]",
-     "to": "RedesignUnfiled",
-     "label": "scope grade did not release the tracker proposal",
+     "to": "ScopeGraphVerdict[LedgerOnwardGateRepair]",
+     "label": "scope grade stopped: read the verdict",
      "index": 2,
      "driver": "child-exit",
      "tier": "engine",
@@ -48405,6 +50107,52 @@
        "state": "superdesign/super-design/redesign-cycle/ScopeGraphRedirected[LedgerOnwardGateRepair]",
        "times": 2
       }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[LedgerOnwardGateRepair]",
+   "kind": "compute",
+   "output": "scopeGateOutput",
+   "defaultEdge": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[LedgerOnwardGateRepair]/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[LedgerOnwardGateRepair]/edge[0]",
+     "from": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[LedgerOnwardGateRepair]",
+     "to": "RedesignUnfiled",
+     "label": "scope grade did not release the tracker proposal",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:150"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[LedgerOnwardGateRepair]/edge[1]",
+     "from": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[LedgerOnwardGateRepair]",
+     "to": "LedgerOnwardGateRepair",
+     "label": "nothing in the tracker proposal is in scope: revise it",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:1186"
      },
      "coverage": {
       "checker": false
@@ -48942,7 +50690,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1136"
+      "source": "go/superauto/scope_design_graph.go:1156"
      },
      "coverage": {
       "checker": false
@@ -48961,7 +50709,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1137"
+      "source": "go/superauto/scope_design_graph.go:1157"
      },
      "coverage": {
       "checker": false
@@ -48980,7 +50728,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1138"
+      "source": "go/superauto/scope_design_graph.go:1158"
      },
      "coverage": {
       "checker": false
@@ -49068,8 +50816,8 @@
     {
      "id": "superdesign/super-design/redesign-cycle/ScopeGraphGrade[LedgerFixerGateRepair]/edge[2]",
      "from": "superdesign/super-design/redesign-cycle/ScopeGraphGrade[LedgerFixerGateRepair]",
-     "to": "RedesignUnfiled",
-     "label": "scope grade did not release the tracker proposal",
+     "to": "ScopeGraphVerdict[LedgerFixerGateRepair]",
+     "label": "scope grade stopped: read the verdict",
      "index": 2,
      "driver": "child-exit",
      "tier": "engine",
@@ -49329,6 +51077,52 @@
    ]
   },
   {
+   "path": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[LedgerFixerGateRepair]",
+   "kind": "compute",
+   "output": "scopeGateOutput",
+   "defaultEdge": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[LedgerFixerGateRepair]/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[LedgerFixerGateRepair]/edge[0]",
+     "from": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[LedgerFixerGateRepair]",
+     "to": "RedesignUnfiled",
+     "label": "scope grade did not release the tracker proposal",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:150"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[LedgerFixerGateRepair]/edge[1]",
+     "from": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[LedgerFixerGateRepair]",
+     "to": "LedgerFixerGateRepair",
+     "label": "nothing in the tracker proposal is in scope: revise it",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:1186"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "superdesign/super-design/redesign-cycle/ScopeGraphHeld[LedgerFixerGateRepair]",
    "kind": "compute",
    "output": "scopeHeldNote",
@@ -49440,7 +51234,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/redesign.go:1321",
+      "source": "go/superauto/redesign.go:1322",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/redesign-cycle/AmendGiveUp",
@@ -49465,7 +51259,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/redesign.go:1322",
+      "source": "go/superauto/redesign.go:1323",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/redesign-cycle/AmendGiveUp",
@@ -49490,7 +51284,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/redesign.go:1323",
+      "source": "go/superauto/redesign.go:1324",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/redesign-cycle/AmendGiveUp",
@@ -49596,7 +51390,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1454"
+      "source": "go/superauto/redesign.go:1455"
      },
      "coverage": {
       "checker": false
@@ -49615,7 +51409,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1455"
+      "source": "go/superauto/redesign.go:1456"
      },
      "coverage": {
       "checker": false
@@ -49650,7 +51444,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/redesign.go:1465",
+      "source": "go/superauto/redesign.go:1466",
       "step": {
        "op": "answer",
        "state": "superdesign/super-design/redesign-cycle/AmendCoverageApproval",
@@ -49677,7 +51471,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/redesign.go:1466",
+      "source": "go/superauto/redesign.go:1467",
       "step": {
        "op": "answer",
        "state": "superdesign/super-design/redesign-cycle/AmendCoverageApproval",
@@ -49982,7 +51776,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1678"
+      "source": "go/superauto/redesign.go:1693"
      },
      "coverage": {
       "checker": false
@@ -50004,7 +51798,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1679"
+      "source": "go/superauto/redesign.go:1694"
      },
      "coverage": {
       "checker": false
@@ -50065,7 +51859,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1640"
+      "source": "go/superauto/redesign.go:1643"
      },
      "coverage": {
       "checker": false
@@ -50084,7 +51878,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1641"
+      "source": "go/superauto/redesign.go:1644"
      },
      "coverage": {
       "checker": false
@@ -50097,14 +51891,7 @@
    "kind": "compute",
    "output": "string",
    "retry": "1",
-   "default": {
-    "op": "compute",
-    "state": "superdesign/super-design/redesign-cycle/AmendScopeRestored",
-    "path": "Design#1/Amend#1",
-    "output": ""
-   },
    "defaultEdge": "superdesign/super-design/redesign-cycle/AmendScopeRestored/edge[1]",
-   "defaultSource": "recorded via superauto/super-design/redesign-cycle/AmendScopeRestored",
    "edges": [
     {
      "id": "superdesign/super-design/redesign-cycle/AmendScopeRestored/edge[0]",
@@ -50136,21 +51923,17 @@
     {
      "id": "superdesign/super-design/redesign-cycle/AmendScopeRestored/edge[1]",
      "from": "superdesign/super-design/redesign-cycle/AmendScopeRestored",
-     "to": "RedesignUnfiled",
-     "label": "amendment scope grading stopped",
+     "to": "AmendScopeVerdict",
+     "label": "amendment scope grading stopped: read the verdict",
      "index": 1,
      "driver": "observation",
      "tier": "engine",
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
-     "effects": [
-      "inc amendScopeRestoredStop",
-      "inc amendScopeHeld"
-     ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1668"
+      "source": "go/superauto/redesign.go:1683"
      },
      "coverage": {
       "checker": false
@@ -50172,7 +51955,57 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1669"
+      "source": "go/superauto/redesign.go:1684"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/redesign-cycle/AmendScopeVerdict",
+   "kind": "compute",
+   "output": "scopeGateOutput",
+   "defaultEdge": "superdesign/super-design/redesign-cycle/AmendScopeVerdict/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendScopeVerdict/edge[0]",
+     "from": "superdesign/super-design/redesign-cycle/AmendScopeVerdict",
+     "to": "RedesignUnfiled",
+     "label": "amendment scope grading stopped",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "inc amendScopeRestoredStop",
+      "inc amendScopeHeld"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/redesign.go:1675"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/AmendScopeVerdict/edge[1]",
+     "from": "superdesign/super-design/redesign-cycle/AmendScopeVerdict",
+     "to": "Started",
+     "label": "nothing in the amendment is in scope: revise it",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/redesign.go:1676"
      },
      "coverage": {
       "checker": false
@@ -50230,7 +52063,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1764"
+      "source": "go/superauto/redesign.go:1779"
      },
      "coverage": {
       "checker": false
@@ -50249,7 +52082,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1765"
+      "source": "go/superauto/redesign.go:1780"
      },
      "coverage": {
       "checker": false
@@ -50688,7 +52521,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1136"
+      "source": "go/superauto/scope_design_graph.go:1156"
      },
      "coverage": {
       "checker": false
@@ -50707,7 +52540,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1137"
+      "source": "go/superauto/scope_design_graph.go:1157"
      },
      "coverage": {
       "checker": false
@@ -50726,7 +52559,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1138"
+      "source": "go/superauto/scope_design_graph.go:1158"
      },
      "coverage": {
       "checker": false
@@ -50814,8 +52647,8 @@
     {
      "id": "superdesign/super-design/redesign-cycle/ScopeGraphGrade[RedesignGateRepair]/edge[2]",
      "from": "superdesign/super-design/redesign-cycle/ScopeGraphGrade[RedesignGateRepair]",
-     "to": "RedesignUnfiled",
-     "label": "scope grade did not release the tracker proposal",
+     "to": "ScopeGraphVerdict[RedesignGateRepair]",
+     "label": "scope grade stopped: read the verdict",
      "index": 2,
      "driver": "child-exit",
      "tier": "engine",
@@ -51067,6 +52900,52 @@
        "state": "superdesign/super-design/redesign-cycle/ScopeGraphRedirected[RedesignGateRepair]",
        "times": 2
       }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[RedesignGateRepair]",
+   "kind": "compute",
+   "output": "scopeGateOutput",
+   "defaultEdge": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[RedesignGateRepair]/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[RedesignGateRepair]/edge[0]",
+     "from": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[RedesignGateRepair]",
+     "to": "RedesignUnfiled",
+     "label": "scope grade did not release the tracker proposal",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:150"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[RedesignGateRepair]/edge[1]",
+     "from": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[RedesignGateRepair]",
+     "to": "RedesignGateRepair",
+     "label": "nothing in the tracker proposal is in scope: revise it",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:1186"
      },
      "coverage": {
       "checker": false
@@ -51743,7 +53622,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1136"
+      "source": "go/superauto/scope_design_graph.go:1156"
      },
      "coverage": {
       "checker": false
@@ -51762,7 +53641,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1137"
+      "source": "go/superauto/scope_design_graph.go:1157"
      },
      "coverage": {
       "checker": false
@@ -51781,7 +53660,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1138"
+      "source": "go/superauto/scope_design_graph.go:1158"
      },
      "coverage": {
       "checker": false
@@ -51869,8 +53748,8 @@
     {
      "id": "superdesign/super-design/redesign-cycle/ScopeGraphGrade[BeadsFiledTrackerRepair]/edge[2]",
      "from": "superdesign/super-design/redesign-cycle/ScopeGraphGrade[BeadsFiledTrackerRepair]",
-     "to": "RedesignUnfiled",
-     "label": "scope grade did not release the tracker proposal",
+     "to": "ScopeGraphVerdict[BeadsFiledTrackerRepair]",
+     "label": "scope grade stopped: read the verdict",
      "index": 2,
      "driver": "child-exit",
      "tier": "engine",
@@ -52122,6 +54001,52 @@
        "state": "superdesign/super-design/redesign-cycle/ScopeGraphRedirected[BeadsFiledTrackerRepair]",
        "times": 2
       }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[BeadsFiledTrackerRepair]",
+   "kind": "compute",
+   "output": "scopeGateOutput",
+   "defaultEdge": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[BeadsFiledTrackerRepair]/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[BeadsFiledTrackerRepair]/edge[0]",
+     "from": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[BeadsFiledTrackerRepair]",
+     "to": "RedesignUnfiled",
+     "label": "scope grade did not release the tracker proposal",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:150"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[BeadsFiledTrackerRepair]/edge[1]",
+     "from": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[BeadsFiledTrackerRepair]",
+     "to": "BeadsFiledTrackerRepair",
+     "label": "nothing in the tracker proposal is in scope: revise it",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:1186"
      },
      "coverage": {
       "checker": false
@@ -52814,7 +54739,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1136"
+      "source": "go/superauto/scope_design_graph.go:1156"
      },
      "coverage": {
       "checker": false
@@ -52833,7 +54758,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1137"
+      "source": "go/superauto/scope_design_graph.go:1157"
      },
      "coverage": {
       "checker": false
@@ -52852,7 +54777,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1138"
+      "source": "go/superauto/scope_design_graph.go:1158"
      },
      "coverage": {
       "checker": false
@@ -52940,8 +54865,8 @@
     {
      "id": "superdesign/super-design/redesign-cycle/ScopeGraphGrade[BeadsWireTrackerRepair]/edge[2]",
      "from": "superdesign/super-design/redesign-cycle/ScopeGraphGrade[BeadsWireTrackerRepair]",
-     "to": "RedesignUnfiled",
-     "label": "scope grade did not release the tracker proposal",
+     "to": "ScopeGraphVerdict[BeadsWireTrackerRepair]",
+     "label": "scope grade stopped: read the verdict",
      "index": 2,
      "driver": "child-exit",
      "tier": "engine",
@@ -53193,6 +55118,52 @@
        "state": "superdesign/super-design/redesign-cycle/ScopeGraphRedirected[BeadsWireTrackerRepair]",
        "times": 2
       }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[BeadsWireTrackerRepair]",
+   "kind": "compute",
+   "output": "scopeGateOutput",
+   "defaultEdge": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[BeadsWireTrackerRepair]/edge[0]",
+   "edges": [
+    {
+     "id": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[BeadsWireTrackerRepair]/edge[0]",
+     "from": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[BeadsWireTrackerRepair]",
+     "to": "RedesignUnfiled",
+     "label": "scope grade did not release the tracker proposal",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:150"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[BeadsWireTrackerRepair]/edge[1]",
+     "from": "superdesign/super-design/redesign-cycle/ScopeGraphVerdict[BeadsWireTrackerRepair]",
+     "to": "BeadsWireTrackerRepair",
+     "label": "nothing in the tracker proposal is in scope: revise it",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/scope_design_graph.go:1186"
      },
      "coverage": {
       "checker": false
@@ -53592,7 +55563,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2116"
+      "source": "go/superauto/redesign.go:2131"
      },
      "coverage": {
       "checker": false
@@ -53615,7 +55586,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2117"
+      "source": "go/superauto/redesign.go:2132"
      },
      "coverage": {
       "checker": false
@@ -53654,7 +55625,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2228"
+      "source": "go/superauto/redesign.go:2243"
      },
      "coverage": {
       "checker": false
@@ -53673,7 +55644,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2233"
+      "source": "go/superauto/redesign.go:2248"
      },
      "coverage": {
       "checker": false
@@ -53906,7 +55877,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2253"
+      "source": "go/superauto/redesign.go:2268"
      },
      "coverage": {
       "checker": false
@@ -53925,7 +55896,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2283"
+      "source": "go/superauto/redesign.go:2298"
      },
      "coverage": {
       "checker": false

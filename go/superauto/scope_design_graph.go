@@ -140,6 +140,18 @@ type ScopeGraphApply[S any] struct{}
 type ScopeGraphReadBack[S any] struct{}
 type ScopeGraphRedirected[S any] struct{}
 
+// ScopeGraphVerdict[S] reads the grader's stop on a writer's proposal.
+type ScopeGraphVerdict[S any] struct{}
+
+// scopeGraphStopEdge is the grade's stop exit: to the verdict when the writer
+// has an agent to send back to, else the hand-back.
+func scopeGraphStopEdge[S any](grade *wf.Sub[ScopeGraphGrade[S], scopeGateInput, scopeGateOutput], verdict, stop wf.State) wf.Edge[ScopeGraphGrade[S]] {
+	if verdict == stop {
+		return grade.To(stop, "scope grade did not release the tracker proposal").Ends(scopeGraphHandback)
+	}
+	return grade.To(verdict, "scope grade stopped: read the verdict")
+}
+
 // ScopeGraphHeld[S] names, on a stop after the approved writes started, the
 // tasks they created and the operations they attempted (sw-cl86).
 type ScopeGraphHeld[S any] struct{}
@@ -1036,6 +1048,14 @@ func buildScopeGraphWriter[S any](d *wf.Def, name, epic string, scope designGrap
 	d.Param("records")
 	redirects, settled := d.Counter(name+"ScopeRedirects"), d.Counter(name+"ScopeRedirectsSettled")
 	var redirected *wf.Compute[ScopeGraphRedirected[S], designGraphRedirect]
+	// A fault in the agent's own proposal returns it to the agent with the
+	// reason (sw-65vl); faults of the tree or the baseline stay quarantines.
+	reject := func(reason string) error {
+		if redirect != nil {
+			return wf.RejectOf(redirect, reason)
+		}
+		return wf.Reject(reason)
+	}
 	prepare := wf.NewCompute[ScopeGraphPrepare[S]](d, func(c wf.Ctx) (designGraphCapture, error) {
 		tree, err := readGateTree(c, obs)
 		if err != nil {
@@ -1043,11 +1063,11 @@ func buildScopeGraphWriter[S any](d *wf.Def, name, epic string, scope designGrap
 		}
 		before, p := baseline(c), plan(c)
 		if p.Unavailable != "" {
-			return designGraphCapture{Fault: p.Unavailable}, nil
+			return designGraphCapture{}, reject(p.Unavailable)
 		}
 		if redirected != nil && c.Count(redirects) > c.Count(settled) {
 			if err := checkGraphRedirect(wf.ComputedOf(c, redirected), p); err != nil {
-				return designGraphCapture{Fault: err.Error()}, nil
+				return designGraphCapture{}, reject(err.Error())
 			}
 		}
 		if !before.Proposal {
@@ -1057,11 +1077,11 @@ func buildScopeGraphWriter[S any](d *wf.Def, name, epic string, scope designGrap
 			return designGraphCapture{Fault: err.Error()}, nil
 		}
 		if err := designGraphCheckPlan(p, tree, require != nil && require(c)); err != nil {
-			return designGraphCapture{Fault: err.Error()}, nil
+			return designGraphCapture{}, reject(err.Error())
 		}
 		if scope.ValidatePlan != nil {
 			if err := scope.ValidatePlan(c, p, tree); err != nil {
-				return designGraphCapture{Fault: err.Error()}, nil
+				return designGraphCapture{}, reject(err.Error())
 			}
 		}
 		revision, err := wf.Observed(c, head)
@@ -1157,6 +1177,22 @@ func buildScopeGraphWriter[S any](d *wf.Def, name, epic string, scope designGrap
 		wf.MaxVisits(wf.Const(scopeGradeRedirectCap), redirected.To(stop, "scope redirect budget spent"))
 		redirectTarget = redirected
 	}
+	// An out-of-scope verdict returns the proposal to its agent once with the
+	// grader's gaps, then hands back (sw-65vl).
+	verdictTarget := wf.State(stop)
+	if redirect != nil {
+		verdict := wf.NewCompute[ScopeGraphVerdict[S]](d, func(c wf.Ctx) (scopeGateOutput, error) { return wf.ChildResult(c, grade), nil })
+		handBack := verdict.To(stop, "scope grade did not release the tracker proposal").Ends(scopeGraphHandback)
+		back := verdict.SendBack(redirect, "nothing in the tracker proposal is in scope: revise it",
+			scopeVerdictReasons, wf.Const(1), handBack)
+		verdict.Route(func(o scopeGateOutput, _ wf.Ctx) wf.Edge[ScopeGraphVerdict[S]] {
+			if scopeVerdictStop(o) {
+				return back
+			}
+			return handBack
+		}, back, handBack)
+		verdictTarget = verdict
+	}
 	redirectEdge := grade.To(redirectTarget, "scope returned the tracker proposal for narrowing")
 	if redirect == nil {
 		redirectEdge = redirectEdge.Ends(scopeGraphHandback)
@@ -1164,7 +1200,7 @@ func buildScopeGraphWriter[S any](d *wf.Def, name, epic string, scope designGrap
 	grade.Exits(
 		wf.OnExit[ScopeGradeProceed](grade.To(apply, "scope approved the exact tracker delta")),
 		wf.OnExit[ScopeGradeRedirect](redirectEdge),
-		wf.OnExit[ScopeGradeStop](grade.To(stop, "scope grade did not release the tracker proposal").Ends(scopeGraphHandback)),
+		wf.OnExit[ScopeGradeStop](scopeGraphStopEdge(grade, verdictTarget, stop)),
 	)
 	write := apply.To(readBack, "apply and re-read only the approved tracker delta")
 	apply.Route(func(_ bool, c wf.Ctx) wf.Edge[ScopeGraphApply[S]] {

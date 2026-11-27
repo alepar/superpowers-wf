@@ -669,7 +669,7 @@ func TestInvariant08ValidatedRouting(t *testing.T) {
 			"ScopeReviseFix", "ScopeReviseRegression", "ScopeReviseSweep",
 			"ScopeReadReplacement", "ScopeSettleReplacement", "ScopeCorrectionGate", "ScopeFixHold",
 		}, s.Name)
-		for _, marker := range []string{"ScopeGraphPrepare[", "ScopeGraphApply[", "ScopeGraphReadBack[", "ScopeGraphRedirected[", "ScopeGraphHeld["} {
+		for _, marker := range []string{"ScopeGraphPrepare[", "ScopeGraphApply[", "ScopeGraphReadBack[", "ScopeGraphRedirected[", "ScopeGraphHeld[", "ScopeGraphVerdict["} {
 			scopeState = scopeState || strings.HasPrefix(s.Name, marker)
 		}
 		if s.Cases == nil && !scopeState && !strings.HasSuffix(s.Name, "GateRepair") && s.Name != "RegressionItems" && s.Name != "ReportSweep" &&

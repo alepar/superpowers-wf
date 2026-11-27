@@ -882,7 +882,8 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bo
 				return beadFiling{}, errors.New("conflict work filing requires a positive verification receipt")
 			}
 			if err := validateConflictWork(plan); err != nil {
-				return beadFiling{}, err
+				// The conflict record is Started's: it revises it (sw-65vl).
+				return beadFiling{}, wf.RejectOf(started, err.Error())
 			}
 		} else if in.Options.RequireObligation {
 			plan = admittedAmendPlan(plan)
@@ -907,7 +908,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bo
 		}
 		if scopeEnabled {
 			if err := checkFrozenAmendTasks(plan, existing, in, false, amendRevisedIDs(revisions)); err != nil {
-				return beadFiling{}, err
+				return beadFiling{}, wf.RejectOf(started, err.Error())
 			}
 		}
 		// The record's bytes as filed: BeadsFiledRepair may not change them.
@@ -1539,7 +1540,9 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bo
 			return frozenAmendCandidateOut{}, err
 		}
 		if err := checkFrozenAmendBaseline(o, rootSpec); err != nil {
-			return frozenAmendCandidateOut{}, err
+			// Started's spec edit changed the accepted launch baseline: it
+			// revises the edit (sw-65vl).
+			return frozenAmendCandidateOut{}, wf.RejectOf(started, err.Error())
 		}
 		err = graphAuditBefore(wf.ComputedOf(c, items).ScopeTracker, tree)
 		return o, err
@@ -1665,7 +1668,19 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bo
 		return "", nil
 	})
 	restoreFailed := restored.To(unfiled, "scope decision left the amendment quarantined").Ends(wf.Stalled, endsStalled).With(amendQuarantined.Inc(), scopeHeld.Inc())
-	restoreStop := restored.To(unfiled, "amendment scope grading stopped").Ends(wf.Stalled, endsStalled).With(amendRestored.Inc(), scopeHeld.Inc())
+	// An out-of-scope verdict returns the amendment to Started once with the
+	// grader's gaps, then stops it (sw-65vl).
+	type AmendScopeVerdict struct{}
+	amendVerdict := wf.NewCompute[AmendScopeVerdict](d, func(c wf.Ctx) (scopeGateOutput, error) { return wf.ChildResult(c, grade), nil })
+	verdictStop := amendVerdict.To(unfiled, "amendment scope grading stopped").Ends(wf.Stalled, endsStalled).With(amendRestored.Inc(), scopeHeld.Inc())
+	verdictBack := amendVerdict.SendBack(started, "nothing in the amendment is in scope: revise it", scopeVerdictReasons, wf.Const(1), verdictStop)
+	amendVerdict.Route(func(o scopeGateOutput, _ wf.Ctx) wf.Edge[AmendScopeVerdict] {
+		if scopeVerdictStop(o) {
+			return verdictBack
+		}
+		return verdictStop
+	}, verdictBack, verdictStop)
+	restoreStop := restored.To(amendVerdict, "amendment scope grading stopped: read the verdict")
 	restoreRedirect := restored.To(started, "scope redirect: revise the restored amendment").With(scopeRedirects.Inc())
 	restored.Retry(wf.Attempts(1, restoreFailed).OnClass(wf.Unavailable, restoreFailed).OnClass(wf.Blocked, restoreFailed))
 	restored.Route(func(candidate string, _ wf.Ctx) wf.Edge[AmendScopeRestored] {

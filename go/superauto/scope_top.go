@@ -367,6 +367,9 @@ type fixScopeGate struct {
 	Pending wf.Counter
 	// Record is the run's scope replacement record, which a new filing joins.
 	Record wf.Observation[shell.Result]
+	// Producer is the agent the fix batch is sent back to on an out-of-scope
+	// verdict (sw-65vl); nil sends nothing back.
+	Producer wf.State
 }
 
 type (
@@ -383,7 +386,7 @@ func topScopeDesignCorrection(d *wf.Def, prior *wf.Compute[ScopeApplyDesign, top
 		decision := wf.ComputedOf(c, prior)
 		p := wf.OutputOf(c, propose)
 		if err := validateTopDesignCorrection(decision, p); err != nil {
-			return designGraphPlan{}, err
+			return designGraphPlan{}, wf.RejectOf(propose, err.Error()) // sw-65vl
 		}
 		return p, nil
 	})

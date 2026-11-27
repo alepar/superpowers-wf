@@ -439,6 +439,9 @@ func TestScopedRoastShapeRequiresPinnedB3Definition(t *testing.T) {
 		"super-design/ScopeGraphRedirected[GraphPassApply]",
 		"super-design/ScopeGraphHeld[GraphPassApply]",
 		"superauto/ScopeFixHold",
+		"super-design/DesignFixScopeVerdict",
+		"super-design/ScopeGraphVerdict[GraphPassApply]",
+		"redesign-cycle/AmendScopeVerdict",
 		"super-design/AmendUnfiledState",
 		"superauto/ScopeAmendmentHandback",
 		"superauto/ScopeApplyDesign",
@@ -475,13 +478,24 @@ func TestScopedRoastShapeRequiresPinnedB3Definition(t *testing.T) {
 		"superauto":       {"FixGateRepair", "RegressionBlockedGateRepair", "RegressionGateRepair", "ScopeCorrectDesign", "SweepRepairGateRepair"},
 	} {
 		for _, repair := range repairs {
-			for _, phase := range []string{"ScopeGraphApply", "ScopeGraphGrade", "ScopeGraphHeld", "ScopeGraphPrepare", "ScopeGraphReadBack", "ScopeGraphRedirected"} {
+			for _, phase := range []string{"ScopeGraphApply", "ScopeGraphGrade", "ScopeGraphHeld", "ScopeGraphPrepare", "ScopeGraphReadBack", "ScopeGraphRedirected", "ScopeGraphVerdict"} {
 				wantAdded = append(wantAdded, def+"/"+phase+"["+repair+"]")
 			}
 		}
 	}
 	slices.Sort(wantAdded)
 	if !slices.Equal(added, wantAdded) {
-		t.Errorf("shape entries added since B3: %v", added)
+		var extra, missing []string
+		for _, k := range added {
+			if !slices.Contains(wantAdded, k) {
+				extra = append(extra, k)
+			}
+		}
+		for _, k := range wantAdded {
+			if !slices.Contains(added, k) {
+				missing = append(missing, k)
+			}
+		}
+		t.Errorf("shape entries added since B3 differ: unexpected %v; expected but absent %v", extra, missing)
 	}
 }

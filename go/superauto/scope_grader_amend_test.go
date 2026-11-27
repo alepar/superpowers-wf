@@ -362,3 +362,18 @@ func TestReviseFiledAmendTasks(t *testing.T) {
 		t.Fatalf("the revised plan failed the filing check: %v", err)
 	}
 }
+
+// The baseline reason names only the lines that moved, nothing else
+// (sw-65vl R4).
+func TestBaselineMovedLinesNamesWhatMoved(t *testing.T) {
+	t.Parallel()
+	accepted, edited := checkerBaselineSpec("Keep the story."), checkerBaselineSpec("Keep the story short.")
+	moved := baselineMovedLines(accepted, edited)
+	joined := strings.Join(moved, "; ")
+	if !strings.Contains(joined, "- ") || !strings.Contains(joined, "+ ") || !strings.Contains(joined, "Keep the story short.") {
+		t.Fatalf("moved lines %q", moved)
+	}
+	if got := baselineMovedLines(accepted, accepted); len(got) != 1 || got[0] != "the baseline section's text or order" {
+		t.Fatalf("an unmoved baseline reports %q", got)
+	}
+}

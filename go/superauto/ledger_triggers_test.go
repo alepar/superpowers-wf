@@ -155,6 +155,16 @@ func TestRunJournaledBeforeStepTriggersAdopts(t *testing.T) {
 				t.Fatal("the recorded shape names no StepTriggers state")
 			}
 			data["Shape"], _ = json.Marshal(shape)
+			// Engines from v0.4.6 also record each state's identity.
+			var ids map[string]string
+			if raw, ok := data["StateIDs"]; ok && json.Unmarshal(raw, &ids) == nil {
+				for k := range ids {
+					if strings.HasSuffix(k, "/StepTriggers") || k == "StepTriggers" {
+						delete(ids, k)
+					}
+				}
+				data["StateIDs"], _ = json.Marshal(ids)
+			}
 			r.Data, _ = json.Marshal(data)
 		}
 		old = append(old, r)

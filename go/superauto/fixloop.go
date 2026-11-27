@@ -515,6 +515,16 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 		revisedFix.Retry(wf.Attempts(1, badCorrection).OnClass(wf.Unavailable, badCorrection).
 			OnClass(wf.Blocked, revisedFix.To(in.Restart, "scope fix hold could not be recorded")))
 		correct := apply.To(revisedFix, "replace only the scope-disapproved proposed fixes")
+		// An out-of-scope verdict returns the batch to its planner once with
+		// the grader's gaps, then hands back (sw-65vl).
+		var verdict wf.Edge[ScopeApplyFix]
+		var verdicts []wf.Edge[ScopeApplyFix]
+		if scope.Producer != nil {
+			verdict = apply.SendBack(scope.Producer, "nothing in the fix batch is in scope: revise the plan",
+				func(o topScopeDecision) []string { return scopeVerdictReasons(o.Output) }, wf.Const(1),
+				stop.With(topSetField("scopeGrade", "Scope grading found nothing in the fix batch within the request, after the batch was revised once. See the scope receipts.")))
+			verdicts = append(verdicts, verdict.With(topSetField("scopeGrade", "{scopeGrade}")))
+		}
 		file := apply.To(fixWire, "scope-approved fix beads filed")
 		apply.Route(func(o topScopeDecision, c wf.Ctx) wf.Edge[ScopeApplyFix] {
 			batch := effective(c)
@@ -526,15 +536,18 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 				return correct.With(scopeRepairHold(o, filed))
 			}
 			if !o.Approved {
+				if scope.Producer != nil && scopeVerdictStop(o.Output) {
+					return verdict.With(scopeRepairHold(o, filed))
+				}
 				return stop.With(scopeRepairHold(o, filed))
 			}
 			effects := scopeRepairFiling(o, filed, scope.Pending, scopeRepairRecorded(c, scope.Record))
 			return file.With(append(effects, fixEffects(c, batch)...)...)
-		}, file.With(
+		}, append([]wf.Edge[ScopeApplyFix]{file.With(
 			bd.UpdateStatus(wf.KeyOf("fix", "reopen", "{epicId}", "{round}"), "{epicId}", bd.Open),
 			bd.Create(bd.IssueKey("sp:{epicId}", tmplTitle),
 				designIssueIn("{epicId}", tmplTitle, "{finding.description}\nCovers: {finding.key}", "sp:{epicId}"))),
-			correct.With(topSetField("scopeGrade", "{scopeGrade}")), stop.With(topSetField("scopeGrade", "{scopeGrade}")))
+			correct.With(topSetField("scopeGrade", "{scopeGrade}")), stop.With(topSetField("scopeGrade", "{scopeGrade}"))}, verdicts...)...)
 		apply.Retry(wf.Attempts(1, stop).OnClass(wf.Unavailable, stop).OnClass(wf.Blocked, stop))
 	}
 	fixBeads.Retry(wf.Attempts(1, fixBeads.To(in.Restart, "FileFixBeads failed x1")).

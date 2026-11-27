@@ -612,3 +612,20 @@ func scopeGradeGate(requireBaseline bool) wf.Child[scopeGateInput, scopeGateOutp
 	})
 	return wf.Typed[scopeGateInput, scopeGateOutput](d)
 }
+
+// scopeVerdictReasons are what a producer is sent back with when the grader
+// found nothing in its work within the person's request: the verdict and the
+// grader's gaps (sw-65vl).
+func scopeVerdictReasons(out scopeGateOutput) []string {
+	reasons := []string{"The scope grade found nothing in this work within the person's request. Revise it to what the request asks for, or keep it and say in your result why it is in scope."}
+	for _, result := range out.Receipt.Results {
+		reasons = append(reasons, result.Gaps...)
+	}
+	return reasons
+}
+
+// scopeVerdictStop reports whether a gate's stop is the grader's own
+// out-of-scope verdict on the candidate, not a preparation or baseline stop.
+func scopeVerdictStop(out scopeGateOutput) bool {
+	return out.Receipt.Route == "stop" && !out.Incomplete && len(out.Receipt.Results) > 0
+}

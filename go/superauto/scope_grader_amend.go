@@ -345,7 +345,8 @@ func checkFrozenAmendBaseline(draft frozenAmendCandidateOut, root string) error 
 		for _, blob := range draft.Blobs {
 			if baselineDigest(string(blob)) == entry.NewSHA256 {
 				if baselineLaunchIdentity(string(blob)) != baseline {
-					return errors.New("proposed amendment changes the accepted launch baseline")
+					return fmt.Errorf("proposed amendment changes the accepted launch baseline; the lines that differ from it: %s",
+						strings.Join(baselineMovedLines(draft.Base, string(blob)), "; "))
 				}
 				return nil
 			}
@@ -900,4 +901,33 @@ func reviseFiledAmendTasks(plan BeadPlan, existing []bd.Issue, claimed func(stri
 		}
 	}
 	return out, notes
+}
+
+// baselineMovedLines names the launch-baseline lines a spec edit moved: each
+// accepted line it dropped or changed ("-") and each line it added ("+").
+// The reason states only what moved (sw-65vl).
+func baselineMovedLines(accepted, edited string) []string {
+	text := func(spec string) []string {
+		var out []string
+		for _, row := range requirementBaselineRows(spec) {
+			out = append(out, row.ID+" "+row.Text)
+		}
+		return out
+	}
+	before, after := text(accepted), text(edited)
+	var moved []string
+	for _, line := range before {
+		if !slices.Contains(after, line) {
+			moved = append(moved, "- "+line)
+		}
+	}
+	for _, line := range after {
+		if !slices.Contains(before, line) {
+			moved = append(moved, "+ "+line)
+		}
+	}
+	if len(moved) == 0 {
+		moved = []string{"the baseline section's text or order"}
+	}
+	return moved
 }

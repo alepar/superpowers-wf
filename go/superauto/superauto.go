@@ -853,23 +853,28 @@ var superautoMigrations = []wf.Migration{
 	// ScopeCorrectionGate after its read-back, which no longer refuses on
 	// graph-gate lines, and the corrector one input; no existing state's
 	// input or output changed.
-	{FromHash: "sha256:9b6a6ce4b300c27c", ToHash: "sha256:ef62d83b295e75ae"},
-	{FromHash: "sha256:a41c045d022de4bb", ToHash: "sha256:ef62d83b295e75ae"},
-	{FromHash: "sha256:96c6517f31d10623", ToHash: "sha256:ef62d83b295e75ae"},
-	{FromHash: "sha256:d1c9f0c5ef8b8e0b", ToHash: "sha256:ef62d83b295e75ae"},
+	{FromHash: "sha256:9b6a6ce4b300c27c", ToHash: "sha256:1c877667d5c70898"},
+	{FromHash: "sha256:a41c045d022de4bb", ToHash: "sha256:1c877667d5c70898"},
+	{FromHash: "sha256:96c6517f31d10623", ToHash: "sha256:1c877667d5c70898"},
+	{FromHash: "sha256:d1c9f0c5ef8b8e0b", ToHash: "sha256:1c877667d5c70898"},
 	// Retargeted for sw-cl86 (C), and declared from 5da45a96 (fork 04014607):
 	// writer holds gain ScopeGraphHeld and ScopeFixHold, the redesign result
 	// Filed and Reopened, a unit result nothing new; additive fields and new
 	// states only, and a cached stop receipt is no longer replayed.
-	{FromHash: "sha256:5da45a96f75e0a63", ToHash: "sha256:ef62d83b295e75ae"},
+	{FromHash: "sha256:5da45a96f75e0a63", ToHash: "sha256:1c877667d5c70898"},
 	// Retargeted for sw-65vl, and declared from 4148ad2e (sw-cl86 C): the
 	// scoped writers' agents gain submission checks; no state's input or
 	// output changed.
-	{FromHash: "sha256:4148ad2e17dcf821", ToHash: "sha256:ef62d83b295e75ae"},
+	{FromHash: "sha256:4148ad2e17dcf821", ToHash: "sha256:1c877667d5c70898"},
 	// Retargeted for the route-back revision (sw-cl86), and declared from
 	// e14734c4 (fork 89564ba7): the amendment filing gains Revisions, an
 	// additive field, and a revision-note effect.
-	{FromHash: "sha256:e14734c4c2143c6e", ToHash: "sha256:ef62d83b295e75ae"},
+	{FromHash: "sha256:e14734c4c2143c6e", ToHash: "sha256:1c877667d5c70898"},
+	// Retargeted for sw-65vl's remainder (engine v0.4.7), and declared from
+	// ef62d83b (fork 8069aa5a): out-of-scope verdicts gain send-back states
+	// (ScopeGraphVerdict, DesignFixScopeVerdict, AmendScopeVerdict) and edges;
+	// no existing state's input or output changed.
+	{FromHash: "sha256:ef62d83b295e75ae", ToHash: "sha256:1c877667d5c70898"},
 }
 
 type regressionScopeRevision topRepairRevision[[]regressionItem]
@@ -2581,7 +2586,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// ReenterCode are routed below.
 	var scopedFix *fixScopeGate
 	if scopeEnabled {
-		scopedFix = &fixScopeGate{Child: gradeChild, Graph: scopeGraph, Head: roastHead, Spec: scopeSpec, Patch: scopePatch, Stop: statusSnapshot, Stopped: scopeStopped, Pending: scopeRepairPending, Record: scopeReplacementRecord}
+		scopedFix = &fixScopeGate{Child: gradeChild, Graph: scopeGraph, Head: roastHead, Spec: scopeSpec, Patch: scopePatch, Stop: statusSnapshot, Stopped: scopeStopped, Pending: scopeRepairPending, Record: scopeReplacementRecord, Producer: codePropose}
 	}
 	fixLoop := FixLoop(d, FixLoopInputs{
 		Scope:             scopedFix,
@@ -3919,6 +3924,11 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}, grade, noRepair.With(noRepairEffects(sweepRepairRecord{})...))).Otherwise(noRepair))
 		file := apply.To(filedCheck, "scope-approved cause-grouped sweep repairs filed")
 		stop := apply.To(statusSnapshot, "scope decision holds the sweep repair for hand-back").With(scopeStopped.Inc())
+		// An out-of-scope verdict returns the diagnosis to SweepFix once with
+		// the grader's gaps, then hands back (sw-65vl).
+		sweepVerdict := apply.SendBack(sweepFix, "nothing in the sweep repair is in scope: revise the diagnosis",
+			func(o topScopeDecision) []string { return scopeVerdictReasons(o.Output) }, wf.Const(1),
+			stop.With(topSetField("scopeGrade", "Scope grading found nothing in the sweep repair within the request, after the diagnosis was revised once. See the scope receipts.")))
 		revision = wf.NewCompute[ScopeReviseSweep](d, func(c wf.Ctx) (sweepScopeRevision, error) {
 			current := sweepEffective(c)
 			next, err := reviseTopScopeSweep(wf.ComputedOf(c, apply), sweepReadOf(c).Record, current, epicOf(c))
@@ -3953,11 +3963,15 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 				return correct.With(scopeRepairHold(o, filed))
 			}
 			if !o.Approved {
+				if scopeVerdictStop(o.Output) {
+					return sweepVerdict.With(scopeRepairHold(o, filed))
+				}
 				return stop.With(scopeRepairHold(o, filed))
 			}
 			effects := scopeRepairFiling(o, filed, scopeRepairPending, scopeRepairRecorded(c, scopeReplacementRecord))
 			return file.With(append(effects, sweepEffects(c, diagnosedRepairRecord(prior, diagnosed), groups)...)...)
-		}, file.With(sweepBead0...), correct.With(topSetField("scopeGrade", "{scopeGrade}")), stop.With(topSetField("scopeGrade", "{scopeGrade}")))
+		}, file.With(sweepBead0...), correct.With(topSetField("scopeGrade", "{scopeGrade}")), stop.With(topSetField("scopeGrade", "{scopeGrade}")),
+			sweepVerdict.With(topSetField("scopeGrade", "{scopeGrade}")))
 		apply.Retry(wf.Attempts(1, stop).OnClass(wf.Unavailable, stop).OnClass(wf.Blocked, stop))
 	} else {
 		fileRepair := diagnosis.To(filedCheck, "cause-grouped sweep repairs filed")
