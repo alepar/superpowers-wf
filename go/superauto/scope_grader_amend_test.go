@@ -331,3 +331,34 @@ func TestCheckFrozenAmendTasksKeepsEarlierAttemptsWork(t *testing.T) {
 		t.Fatal("a missing planned task passed the required check")
 	}
 }
+
+// A route-back plan that revises a task an earlier attempt filed (same title
+// and parent, new description) is never refused (vision, sw-cl86): an open,
+// unclaimed task takes the revision as a note; a claimed or started one is
+// superseded by a revised task.
+func TestReviseFiledAmendTasks(t *testing.T) {
+	t.Parallel()
+	in := RedesignInput{EpicID: "e1"}
+	plan := BeadPlan{Items: []WorkItem{
+		{Title: "Open work", Description: "new open"},
+		{Title: "Claimed work", Description: "new claimed"},
+		{Title: "Consumer", Description: "same", BlockedBy: []string{"Claimed work"}},
+	}}
+	existing := []bd.Issue{
+		{ID: "e1.1", Title: "Open work", Parent: "e1", Description: "old open", Status: bd.Open},
+		{ID: "e1.2", Title: "Claimed work", Parent: "e1", Description: "old claimed", Status: bd.Open},
+		{ID: "e1.3", Title: "Consumer", Parent: "e1", Description: "same", Status: bd.Open},
+	}
+	revised, notes := reviseFiledAmendTasks(plan, existing, func(id string) bool { return id == "e1.2" }, in)
+	if len(notes) != 1 || notes[0].ID != "e1.1" || !strings.Contains(notes[0].Note, "new open") {
+		t.Fatalf("revision notes %+v, want one on the open task", notes)
+	}
+	if revised.Items[1].Title != "Claimed work (revised)" || len(revised.Supersedes) != 1 ||
+		revised.Supersedes[0] != (beadReplacement{Old: "e1.2", Replacement: "Claimed work (revised)"}) ||
+		revised.Items[2].BlockedBy[0] != "Claimed work (revised)" {
+		t.Fatalf("claimed revision = %+v", revised)
+	}
+	if err := checkFrozenAmendTasks(revised, existing, in, false, amendRevisedIDs(notes)); err != nil {
+		t.Fatalf("the revised plan failed the filing check: %v", err)
+	}
+}

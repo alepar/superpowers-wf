@@ -853,19 +853,23 @@ var superautoMigrations = []wf.Migration{
 	// ScopeCorrectionGate after its read-back, which no longer refuses on
 	// graph-gate lines, and the corrector one input; no existing state's
 	// input or output changed.
-	{FromHash: "sha256:9b6a6ce4b300c27c", ToHash: "sha256:e14734c4c2143c6e"},
-	{FromHash: "sha256:a41c045d022de4bb", ToHash: "sha256:e14734c4c2143c6e"},
-	{FromHash: "sha256:96c6517f31d10623", ToHash: "sha256:e14734c4c2143c6e"},
-	{FromHash: "sha256:d1c9f0c5ef8b8e0b", ToHash: "sha256:e14734c4c2143c6e"},
+	{FromHash: "sha256:9b6a6ce4b300c27c", ToHash: "sha256:ef62d83b295e75ae"},
+	{FromHash: "sha256:a41c045d022de4bb", ToHash: "sha256:ef62d83b295e75ae"},
+	{FromHash: "sha256:96c6517f31d10623", ToHash: "sha256:ef62d83b295e75ae"},
+	{FromHash: "sha256:d1c9f0c5ef8b8e0b", ToHash: "sha256:ef62d83b295e75ae"},
 	// Retargeted for sw-cl86 (C), and declared from 5da45a96 (fork 04014607):
 	// writer holds gain ScopeGraphHeld and ScopeFixHold, the redesign result
 	// Filed and Reopened, a unit result nothing new; additive fields and new
 	// states only, and a cached stop receipt is no longer replayed.
-	{FromHash: "sha256:5da45a96f75e0a63", ToHash: "sha256:e14734c4c2143c6e"},
+	{FromHash: "sha256:5da45a96f75e0a63", ToHash: "sha256:ef62d83b295e75ae"},
 	// Retargeted for sw-65vl, and declared from 4148ad2e (sw-cl86 C): the
 	// scoped writers' agents gain submission checks; no state's input or
 	// output changed.
-	{FromHash: "sha256:4148ad2e17dcf821", ToHash: "sha256:e14734c4c2143c6e"},
+	{FromHash: "sha256:4148ad2e17dcf821", ToHash: "sha256:ef62d83b295e75ae"},
+	// Retargeted for the route-back revision (sw-cl86), and declared from
+	// e14734c4 (fork 89564ba7): the amendment filing gains Revisions, an
+	// additive field, and a revision-note effect.
+	{FromHash: "sha256:e14734c4c2143c6e", ToHash: "sha256:ef62d83b295e75ae"},
 }
 
 type regressionScopeRevision topRepairRevision[[]regressionItem]

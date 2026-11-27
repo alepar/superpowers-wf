@@ -543,7 +543,7 @@ func sameAmendPlan(a, b BeadPlan) bool {
 // accounted for as already filed. r3-sol rewind8 (seq 2671): a route-back
 // attempt that filed no new work refused the first attempt's three tasks and
 // the design stopped.
-func checkFrozenAmendTasks(plan BeadPlan, existing []bd.Issue, in RedesignInput, required bool) error {
+func checkFrozenAmendTasks(plan BeadPlan, existing []bd.Issue, in RedesignInput, required bool, revised ...map[string]bool) error {
 	seen := make(map[string]bool, len(existing))
 	for _, bead := range existing {
 		named := slices.ContainsFunc(plan.Items, func(item WorkItem) bool {
@@ -555,7 +555,7 @@ func checkFrozenAmendTasks(plan BeadPlan, existing []bd.Issue, in RedesignInput,
 		i := slices.IndexFunc(plan.Items, func(item WorkItem) bool {
 			return item.Title == bead.Title && workParent(item, in) == bead.Parent && item.Description == bead.Description
 		})
-		if i < 0 || seen[bead.Title] {
+		if (i < 0 && (len(revised) == 0 || !revised[0][bead.ID])) || seen[bead.Title] {
 			return fmt.Errorf("amendment filing differs from its checked plan at task %s", bead.ID)
 		}
 		seen[bead.Title] = true
@@ -845,4 +845,59 @@ func amendFilingRequest(original string, in RedesignInput, frozen frozenAmendCan
 	_, diffGaps := frozenAmendHunks(candidate)
 	request.UnresolvedIDs = slices.DeleteFunc(request.UnresolvedIDs, func(id string) bool { return slices.Contains(diffGaps, id) })
 	return request
+}
+
+// amendRevision is a revision note for a task an earlier attempt filed.
+type amendRevision struct {
+	ID   string `json:"id"`
+	Note string `json:"note"`
+}
+
+func amendRevisedIDs(notes []amendRevision) map[string]bool {
+	ids := map[string]bool{}
+	for _, n := range notes {
+		ids[n.ID] = true
+	}
+	return ids
+}
+
+// reviseFiledAmendTasks reads a plan item that names a task an earlier
+// attempt of this cycle filed (same title and parent) with a new description
+// as a revision of that task, never a refusal (vision, sw-cl86): an open,
+// unclaimed task takes the revision as a note on it; a claimed or started
+// task is superseded by a revised task, filed under the item's title with
+// "(revised)" and linked by a supersedes line, and the plan's other items
+// consume the revised task.
+func reviseFiledAmendTasks(plan BeadPlan, existing []bd.Issue, claimed func(string) bool, in RedesignInput) (BeadPlan, []amendRevision) {
+	out := plan
+	out.Items = slices.Clone(plan.Items)
+	var notes []amendRevision
+	renamed := map[string]string{}
+	for i, item := range out.Items {
+		at := slices.IndexFunc(existing, func(b bd.Issue) bool { return b.Title == item.Title && b.Parent == workParent(item, in) })
+		if at < 0 || existing[at].Description == item.Description {
+			continue
+		}
+		bead := existing[at]
+		if (bead.Status == bd.Open || bead.Status == "") && !claimed(bead.ID) {
+			notes = append(notes, amendRevision{ID: bead.ID, Note: "Revised by a later amendment attempt of this cycle; the task now reads:\n" + item.Description})
+			continue
+		}
+		title := item.Title + " (revised)"
+		renamed[item.Title] = title
+		out.Items[i].Title = title
+		out.Supersedes = append(slices.Clone(out.Supersedes), beadReplacement{Old: bead.ID, Replacement: title})
+	}
+	if len(renamed) != 0 {
+		for i := range out.Items {
+			blockers := slices.Clone(out.Items[i].BlockedBy)
+			for j, title := range blockers {
+				if to, ok := renamed[title]; ok {
+					blockers[j] = to
+				}
+			}
+			out.Items[i].BlockedBy = blockers
+		}
+	}
+	return out, notes
 }

@@ -593,6 +593,9 @@ type beadFiling struct {
 	// RecordSum is the amend record's checksum as it was filed from, ""
 	// when it could not be read: BeadsFiledRepair may not change the record.
 	RecordSum string `json:"recordSum,omitempty"`
+	// Revisions are the notes a later attempt's revised plan adds to tasks an
+	// earlier attempt of this cycle filed (sw-cl86).
+	Revisions []amendRevision `json:"revisions,omitempty"`
 	// Asked is the plan as parsed when the filing first held, carried by
 	// every later filing of the cycle: the identity repair's edits are
 	// applied to it, never to a later parse of the record.
@@ -888,8 +891,22 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bo
 		if err != nil {
 			return beadFiling{}, err
 		}
+		// A task an earlier attempt filed and this plan revises takes the
+		// revision: a note when it is open and unclaimed, else a supersede.
+		var revisions []amendRevision
+		if scopeEnabled && len(existing) != 0 {
+			gt, err := readGateTree(c, amendTreeObs)
+			if err != nil {
+				return beadFiling{}, err
+			}
+			byID := map[string]gateBead{}
+			for _, b := range gt.Beads {
+				byID[b.ID] = b
+			}
+			plan, revisions = reviseFiledAmendTasks(plan, existing, func(id string) bool { return byID[id].claimed() }, in)
+		}
 		if scopeEnabled {
-			if err := checkFrozenAmendTasks(plan, existing, in, false); err != nil {
+			if err := checkFrozenAmendTasks(plan, existing, in, false, amendRevisedIDs(revisions)); err != nil {
 				return beadFiling{}, err
 			}
 		}
@@ -904,7 +921,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bo
 		// supersedes:).
 		if prev.Hold != "" && !redone {
 			if why := identityOnlyEdit(prev.Plan, plan); why != "" {
-				return beadFiling{Plan: prev.Plan, Existing: existing, RecordSum: prev.RecordSum, Asked: prev.Asked, Hold: why}, nil
+				return beadFiling{Plan: prev.Plan, Existing: existing, RecordSum: prev.RecordSum, Asked: prev.Asked, Hold: why, Revisions: revisions}, nil
 			}
 		}
 		// The repair returns its identity edits as data and the engine
@@ -958,7 +975,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bo
 			repairs = append(repairs, absorbed...)
 			if err := validateAmendTrackerIdentities(repaired, tree, in); err != nil {
 				if !redone {
-					return beadFiling{Plan: plan, Existing: existing, Repairs: repairs, RecordSum: sum, Asked: &original, Hold: err.Error()}, nil
+					return beadFiling{Plan: plan, Existing: existing, Repairs: repairs, RecordSum: sum, Asked: &original, Hold: err.Error(), Revisions: revisions}, nil
 				}
 				var gone []string
 				repaired, gone = dropUnresolvableIdentities(repaired, tree, existing, links, in)
@@ -974,9 +991,9 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bo
 				asked, _ = dropAbsorbedSupersedes(asked, tree, existing, links, in)
 				dropped = append(dropped, droppedSupersedes(asked, repaired, dropped)...)
 			}
-			return beadFiling{Plan: repaired, Existing: existing, Repairs: repairs, Dropped: dropped, RecordSum: sum, Asked: prev.Asked}, nil
+			return beadFiling{Plan: repaired, Existing: existing, Repairs: repairs, Dropped: dropped, RecordSum: sum, Asked: prev.Asked, Revisions: revisions}, nil
 		}
-		return beadFiling{Plan: plan, Existing: existing, RecordSum: sum, Asked: prev.Asked}, nil
+		return beadFiling{Plan: plan, Existing: existing, RecordSum: sum, Asked: prev.Asked, Revisions: revisions}, nil
 	})
 	wireTree := gateTreeObs("{epic}")
 	var fileRedirect *wf.Compute[AmendScopeFileRedirect, amendFileCorrection]
@@ -1002,7 +1019,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bo
 		}
 		plan := effectivePlan(c, wf.ComputedOf(c, filed).Plan)
 		if scopeEnabled {
-			if err := checkFrozenAmendTasks(plan, beads, in, true); err != nil {
+			if err := checkFrozenAmendTasks(plan, beads, in, true, amendRevisedIDs(wf.ComputedOf(c, filed).Revisions)); err != nil {
 				return beadWiring{}, err
 			}
 		}
@@ -1796,7 +1813,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bo
 	// and the report read them there.
 	wiredChk := graphGateRouted[RedesignGated, RedesignGateRepair, RedesignGateSpent](graphGate, d, "{epic}", delta, cycleGate)
 	wireBase := filed.To(wire, "beads filed").With(filingApplied.Inc())
-	toWire := wireBase.With(bd.UpdateStatus(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "reopen"), "{epic}", bd.Open), bd.Create(wf.KeyOf("bd", label, "{epic}", "{work.parent}", "{work.title}"), issue))
+	toWire := wireBase.With(bd.UpdateStatus(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "reopen"), "{epic}", bd.Open), amendWireNoteEffect(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "revise", "{work.id}", "{note.digest}"), "{work.id}", "{note}"), bd.Create(wf.KeyOf("bd", label, "{epic}", "{work.parent}", "{work.title}"), issue))
 	filedGiveUp := filed.To(unfiled, "bead filing exhausted after the specs commit: stop, record stays specs-committed")
 	filed.Observes(amendFileBeads, bd.ListByLabel("{amendBeadLabel}"), bd.Show("{epic}"), bd.ListByLabel("sp:{epic}"), ledgerRead, recordSum, amendTreeObs)
 	holdAnswers := wf.NewEnum(d, "beads-filed-hold-answer", beadsFiledRetry, beadsFiledStop)
@@ -1896,6 +1913,9 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bo
 		lbl := wf.ComputedOf(c, items).BeadLabel
 		cycleKey := amendEffectIdentity(in)
 		effs := []wf.Effect{bd.UpdateStatus(wf.KeyOf("redesign", in.EpicID, string(in.Loop), cycleKey, "reopen"), in.EpicID, bd.Open)}
+		for _, r := range p.Revisions {
+			effs = append(effs, amendWireNoteEffect(wf.KeyOf("redesign", in.EpicID, string(in.Loop), cycleKey, "revise", r.ID, scopeGradeDigest([]byte(r.Note))[:16]), r.ID, r.Note))
+		}
 		// Adopt existing cycle-label/title records only under the selected parent.
 		// New keys include root and parent so equal titles in other trees cannot
 		// satisfy the adapter replay check.
@@ -1929,7 +1949,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bo
 		if err != nil {
 			return beadFiling{}, err
 		}
-		if err := checkFrozenAmendTasks(out.Plan, existing, wf.InputOf[RedesignInput](c), false); err != nil {
+		if err := checkFrozenAmendTasks(out.Plan, existing, wf.InputOf[RedesignInput](c), false, amendRevisedIDs(out.Revisions)); err != nil {
 			return beadFiling{}, err
 		}
 		out.Existing = existing
@@ -1943,7 +1963,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bo
 	fileApproved := fileApply.To(wire, "file approved amendment work").With(filingApplied.Inc())
 	fileApply.Route(func(p beadFiling, c wf.Ctx) wf.Edge[AmendScopeFileApply] {
 		return fileApproved.With(append(fileEffects(p, c), droppedNote(p, c)...)...)
-	}, fileApproved.With(bd.UpdateStatus(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "reopen"), "{epic}", bd.Open),
+	}, fileApproved.With(bd.UpdateStatus(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "reopen"), "{epic}", bd.Open), amendWireNoteEffect(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "revise", "{work.id}", "{note.digest}"), "{work.id}", "{note}"),
 		bd.Create(wf.KeyOf("bd", label, "{epic}", "{work.parent}", "{work.title}"), issue)))
 	fileScopeApproved := filed.To(fileApply, "verify exact amendment before filing work")
 	filed.Route(func(p beadFiling, c wf.Ctx) wf.Edge[BeadsFiled] {
@@ -1975,7 +1995,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bo
 		}
 		return wireBase.With(append(effs, droppedNote(p, c)...)...)
 	}, toWire, noWork, toHold, toRepair, fileScopeChanged, fileScopeApproved, toWire.With(droppedDeclared...), noWork.With(droppedDeclared...), conflictNoWork,
-		conflictFiling.With(bd.UpdateStatus(wf.KeyOf("redesign", "{epic}", "{loop}", "{amendEffectPart}", "reopen"), "{epic}", bd.Open),
+		conflictFiling.With(bd.UpdateStatus(wf.KeyOf("redesign", "{epic}", "{loop}", "{amendEffectPart}", "reopen"), "{epic}", bd.Open), amendWireNoteEffect(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "revise", "{work.id}", "{note.digest}"), "{work.id}", "{note}"),
 			bd.Create(wf.KeyOf("bd", "{amendBeadLabel}", "{epic}", "{work.parent}", "{work.title}"), conflictIssue)))
 
 	// beads-wire
