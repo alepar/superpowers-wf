@@ -2887,6 +2887,14 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 		return input, nil
 	}
 	fixPrepare := wf.NewCompute[DesignFixScopePrepare](d, func(c wf.Ctx) (designFixGradeCapture, error) {
+		// A proposal that breaks the scope redirect's partition is the
+		// proposer's to revise: FixPropose's own check skips the partition
+		// when the ledger is unreadable at submission, so it returns here
+		// once (sw-ea3j). A plan the impasse narrowed is not the proposer's
+		// fault and fails as before.
+		if _, err := checkLocalFixScopeRedirect(activeFixRedirect(c), wf.OutputOf(c, propose)); err != nil {
+			return designFixGradeCapture{}, wf.RejectOf(propose, err.Error())
+		}
 		req, err := fixGradeInput(c)
 		return designFixGradeCapture{Request: req}, err
 	}).Observes(fixHead, scopeSpec)
