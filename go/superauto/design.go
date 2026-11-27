@@ -2535,7 +2535,16 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 				// retained human change adopts it is read at prepare.
 				func(o coverageApplied, _ wf.Ctx) designGraphPlan { return scopeCoveragePlan(o, true) }, requireDesignObligation,
 				coverageApplied{Operations: scopeGraphExampleGood}, coverageApplied{Operations: scopeGraphExampleBad}, scopeGraphExampleRefusal),
-				scopeGraphRedirectCheck(covDispositionScope, dispositionPlan, coverageApplied{Operations: scopeGraphExampleGood}, scopeGraphExampleGood))...)...)
+				scopeGraphRedirectCheck(covDispositionScope, dispositionPlan, coverageApplied{Operations: scopeGraphExampleGood}, scopeGraphExampleGood),
+				// The scope answer must authorize the operations, at submission
+				// rather than at the writer's Prepare (sw-65vl).
+				[]wf.Check[coverageApplied]{wf.Checkf("disposition-authorized", func(o coverageApplied, c wf.Ctx) error {
+					if p := dispositionPlan(o, c); len(o.Operations) != 0 && p.Unavailable != "" {
+						return fmt.Errorf("%s: return the disposition without operations, or apply only what the recorded scope answer authorizes", p.Unavailable)
+					}
+					return nil
+				}).Accepts(coverageApplied{}).
+					Refuses(coverageApplied{Operations: scopeGraphExampleGood}, "coverage scope answer does not authorize a tracker change: return the disposition without operations, or apply only what the recorded scope answer authorizes")})...)...)
 	moreScope := covDisposition.To(covScope, "disposition applied: next request")
 	stopScope := covDisposition.To(tStopped, "human scope amendment required").Ends(endsHuman)
 	routeDisposition := func(o coverageApplied, c wf.Ctx) (stop, changed bool) {

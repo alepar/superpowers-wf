@@ -255,6 +255,130 @@ type scopeGraphWriter[S any] struct {
 	Done     *wf.Compute[ScopeGraphReadBack[S], bool]
 	Redirect *wf.Compute[ScopeGraphRedirected[S], designGraphRedirect]
 	settled  wf.Counter
+	// What the writer's submission check reads (sw-65vl).
+	tree     wf.Observation[shell.Result]
+	scope    designGraphScope
+	baseline func(wf.Ctx) trackerBaseline
+	require  func(wf.Ctx) bool
+	gate     func(gateTree) []gateFinding
+}
+
+// projectGraphPlan is tree with plan applied, as the writes would leave it:
+// what the graph gate reads after the writes, known before them.
+func projectGraphPlan(tree gateTree, p designGraphPlan) gateTree {
+	out := tree
+	out.Beads = slices.Clone(tree.Beads)
+	at := func(id string) int { return slices.IndexFunc(out.Beads, func(b gateBead) bool { return b.ID == id }) }
+	for _, op := range p.Ops {
+		i := at(op.ID)
+		switch op.Kind {
+		case "create-task", "update-task":
+			if op.Item == nil {
+				continue
+			}
+			var blockers []string
+			if i >= 0 {
+				blockers = out.Beads[i].Blocks
+			}
+			bead := proposedGraphTask(op, blockers)
+			bead.Needs = op.Needs
+			if i >= 0 {
+				bead.Labels, bead.Status = out.Beads[i].Labels, out.Beads[i].Status
+				out.Beads[i] = bead
+			} else {
+				out.Beads = append(out.Beads, bead)
+			}
+		case "add-dependency":
+			if i >= 0 && !slices.Contains(out.Beads[i].Blocks, op.Endpoint) {
+				out.Beads[i].Blocks = append(slices.Clone(out.Beads[i].Blocks), op.Endpoint)
+			}
+		case "remove-dependency":
+			if i >= 0 {
+				out.Beads[i].Blocks = slices.DeleteFunc(slices.Clone(out.Beads[i].Blocks), func(id string) bool { return id == op.Endpoint })
+			}
+		case "close-task", "supersede-task":
+			if i >= 0 {
+				out.Beads[i].Status = "closed"
+				if op.Kind == "supersede-task" {
+					out.Beads[i].SupersededBy = op.Endpoint
+				}
+			}
+		}
+	}
+	for _, id := range p.Drop {
+		if i := at(id); i >= 0 {
+			out.Beads[i].Status = "closed"
+		}
+	}
+	return out
+}
+
+// scopeGraphPlanRefusal is what the writer's Prepare and read-back would
+// find in a plan against the current tree, at submission: the tracker
+// changed since the baseline, the plan's tree-dependent faults, the scope's
+// own rules, and the graph-gate lines the writes would add (sw-65vl). The
+// late checks stay as the backstop: the tree can change after submission.
+func scopeGraphPlanRefusal[S any](w scopeGraphWriter[S], p designGraphPlan, tree gateTree, c wf.Ctx) error {
+	if p.Unavailable != "" || len(p.Ops)+len(p.SpecEdits)+len(p.Drop) == 0 {
+		return nil // the form check and the proposer's own hand-back own it
+	}
+	if before := w.baseline(c); before.Proposal {
+		if err := graphAuditBefore(before, tree); err != nil {
+			return fmt.Errorf("%v: the tracker changed since this step read it; restore any direct tracker writes and propose operations only", err)
+		}
+	}
+	if err := designGraphCheckPlan(p, tree, w.require != nil && w.require(c)); err != nil {
+		return err
+	}
+	if w.scope.ValidatePlan != nil {
+		if err := w.scope.ValidatePlan(c, p, tree); err != nil {
+			return err
+		}
+	}
+	gate := w.gate
+	if gate == nil {
+		return nil // a writer without a gate leaves an intermediate tree (a step-back)
+	}
+	present := map[string]bool{}
+	for _, line := range gateLinesOf(gate(tree)) {
+		present[line] = true
+	}
+	var added []string
+	for _, line := range gateLinesOf(gate(projectGraphPlan(tree, p))) {
+		if !present[line] {
+			added = append(added, line)
+		}
+	}
+	if len(added) != 0 {
+		return fmt.Errorf("the proposed operations would leave the task tree failing the graph gate. %s", gateRefusalText(added))
+	}
+	return nil
+}
+
+// scopeGraphPlanCheck is the writer's tree-observing submission check, so
+// the agent gets what Prepare and the read-back would find and repairs it in
+// its turn (sw-65vl). good must project to goodOps.
+func scopeGraphPlanCheck[S, O any](w scopeGraphWriter[S], plan func(O, wf.Ctx) designGraphPlan, good O, goodOps []designGraphOp) []wf.Check[O] {
+	// Scope grading is fixed when the definition is built (every Enabled
+	// ignores its context): an unscoped agent writes the tracker itself, and
+	// its own checks judge that.
+	if w.scope.Enabled == nil || !w.scope.Enabled(nil) {
+		return nil
+	}
+	tree, err := parseGateDump([]byte(graphCheckGoodTree))
+	if err != nil {
+		panic(err)
+	}
+	refusal := designGraphCheckPlan(designGraphPlan{Ops: goodOps}, tree, false)
+	return []wf.Check[O]{wf.Checkf("scoped-graph-plan", func(o O, c wf.Ctx) error {
+		tree, err := readGateTree(c, w.tree)
+		if err != nil {
+			return nil // an unreadable tree is Prepare's to report, not the agent's
+		}
+		return scopeGraphPlanRefusal(w, plan(o, c), tree, c)
+	}).Observes(w.tree).
+		Accepts(good, wf.ExampleObserved(w.tree, shell.Result{Exit: 1, Stderr: "tree unavailable"})).
+		Refuses(good, refusal.Error(), wf.ExampleObserved(w.tree, shell.Result{Stdout: graphCheckGoodTree}))}
 }
 
 // scopeGraphRedirectCheck refuses, at submission, a redirected proposal that
@@ -277,14 +401,14 @@ func scopeGraphRedirectCheck[S, O any](w scopeGraphWriter[S], plan func(O, wf.Ct
 	example := designGraphRedirect{Prior: designGraphPlan{Ops: goodOps}, Receipt: ScopeGradeReceipt{Route: "redirect", Partition: &ScopeGradePartition{
 		Replaced: []string{graphOperationID(goodOps[0])}, Replacement: "narrow the operation", DirectCheck: "check the narrowed operation"}}}
 	refusal := refuse(example, designGraphPlan{Ops: goodOps})
-	return []wf.Check[O]{wf.Checkf("scope-redirect-followed", func(o O, c wf.Ctx) error {
+	return append(scopeGraphPlanCheck(w, plan, good, goodOps), wf.Checkf("scope-redirect-followed", func(o O, c wf.Ctx) error {
 		redirect := wf.ComputedOf(c, w.Redirect)
 		if redirect.Receipt.Partition == nil || redirect.SettledAt != c.Count(w.settled) {
 			return nil
 		}
 		return refuse(redirect, plan(o, c))
 	}).Accepts(good, wf.ExampleComputedOf(w.Redirect, designGraphRedirect{})).
-		Refuses(good, refusal.Error(), wf.ExampleComputedOf(w.Redirect, example))}
+		Refuses(good, refusal.Error(), wf.ExampleComputedOf(w.Redirect, example)))
 }
 
 func designGraphDigest(v any) string {
@@ -1080,7 +1204,8 @@ func buildScopeGraphWriter[S any](d *wf.Def, name, epic string, scope designGrap
 	} {
 		retry()
 	}
-	return scopeGraphWriter[S]{Prepare: prepare, Done: readBack, Redirect: redirected, settled: settled}
+	return scopeGraphWriter[S]{Prepare: prepare, Done: readBack, Redirect: redirected, settled: settled,
+		tree: obs, scope: scope, baseline: baseline, require: require, gate: gate}
 }
 
 // scopeGraphFormCheck refuses, at submission, a scoped writer's proposal

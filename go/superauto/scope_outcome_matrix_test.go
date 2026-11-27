@@ -580,3 +580,27 @@ func TestScopeGraphHeldNoteNamesTheWrites(t *testing.T) {
 		t.Fatalf("note %q", note)
 	}
 }
+
+// A scoped writer's plan is checked at submission against the tree the writes
+// would leave (sw-65vl): r3-sol rewind10's correction gave a task consumes no
+// task produces, which the read-back found only after the writes.
+func TestScopeGraphPlanRefusesWhatTheWritesWouldBreak(t *testing.T) {
+	t.Parallel()
+	tree, err := parseGateDump([]byte(`{"root":"r","tree":[{"id":"r","title":"root","issue_type":"epic"},` +
+		`{"id":"r.1","title":"work","issue_type":"task","parent":"r","status":"open","metadata":{"sp_owns":["a.go"]}}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := scopeGraphWriter[struct{}]{baseline: func(wf.Ctx) trackerBaseline { return trackerBaseline{} }, gate: graphGate}
+	update := func(consumes ...string) designGraphPlan {
+		return designGraphPlan{Ops: []designGraphOp{{Kind: "update-task", ID: "r.1", Parent: "r", Behavior: "do the work",
+			Item: &designGraphTask{Title: "work", Description: "Deliverable: do the work.\nAcceptance:\n- [ ] Check it.", Size: leafSizeForTest(), Owns: []string{"a.go"}, Consumes: consumes}}}}
+	}
+	if err := scopeGraphPlanRefusal(w, update(), tree, nil); err != nil {
+		t.Fatalf("a sound update was refused: %v", err)
+	}
+	err = scopeGraphPlanRefusal(w, update("dedupe provenance"), tree, nil)
+	if err == nil || !strings.Contains(err.Error(), "no-producer dedupe provenance") {
+		t.Fatalf("an update consuming what no task produces = %v, want the gate's no-producer line", err)
+	}
+}

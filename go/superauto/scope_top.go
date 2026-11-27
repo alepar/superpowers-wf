@@ -398,6 +398,9 @@ func topScopeDesignCorrection(d *wf.Def, prior *wf.Compute[ScopeApplyDesign, top
 		func(c wf.Ctx) designGraphPlan { return wf.ComputedOf(c, validate) },
 		nil, require, propose)
 	gate := scopeCorrectionGate(d, root)
+	// The read-back does not gate the correction (ScopeCorrectionGate does,
+	// after the writes); the submission check gates the projected tree.
+	writer.gate = graphGate
 	unavailable := func(p designGraphPlan, _ wf.Ctx) designGraphPlan {
 		p.Unavailable = "" // the proposer's own hand-back, not a form fault
 		return p
