@@ -843,8 +843,14 @@ var superautoMigrations = []wf.Migration{
 	// budget for the empty checkpoint, which counts no redirects: it gains
 	// budget, never loses it. ScopeRegressionSettled, a pass-through compute,
 	// is removed; no run is held at it.
-	{FromHash: "sha256:9b6a6ce4b300c27c", ToHash: "sha256:96c6517f31d10623"},
-	{FromHash: "sha256:a41c045d022de4bb", ToHash: "sha256:96c6517f31d10623"},
+	// Retargeted for sw-cl86 (B), and declared from 96c6517f (fork 41ef3e64):
+	// the scope grader's result gains OutOfScope and a grader unit's output
+	// Open, both additive (a record written before them decodes to a stop
+	// that is not out of scope, which is a form fault the unit re-asks, and
+	// to nothing open), and the grader prompt changes.
+	{FromHash: "sha256:9b6a6ce4b300c27c", ToHash: "sha256:d1c9f0c5ef8b8e0b"},
+	{FromHash: "sha256:a41c045d022de4bb", ToHash: "sha256:d1c9f0c5ef8b8e0b"},
+	{FromHash: "sha256:96c6517f31d10623", ToHash: "sha256:d1c9f0c5ef8b8e0b"},
 }
 
 type regressionScopeRevision topRepairRevision[[]regressionItem]

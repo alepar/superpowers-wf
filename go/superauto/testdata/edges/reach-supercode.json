@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:9345687112500306",
+ "hash": "sha256:7e790696724ad24f",
  "agents": {
   "total": 37,
   "noStub": 7,
@@ -3173,7 +3173,9 @@
       "op": "compute",
       "state": "supercode/super-code/FinishBuildGate",
       "path": "Code#1",
-      "output": true
+      "output": {
+       "configured": true
+      }
      }
     },
     {

@@ -281,3 +281,23 @@ func TestTopScopeDesignCorrectionRefusesLostKeptDelivery(t *testing.T) {
 		})
 	}
 }
+
+// A fix bead's bookkeeping lines are provenance, not work: the ledger entry
+// trailer, the not-landed line and the covered finding key. r3-sol rewind9
+// (seq 2986): "entry: 76722a2a50ee seq: 60" was graded alone as a work item
+// with no contract, and its unit's stop held the design.
+func TestTopScopeDesignSkipsFixBeadBookkeeping(t *testing.T) {
+	t.Parallel()
+	row := testTopDesignTask("r", "r.1", "Fix player", "Return the timeout error.\n"+entryLine("76722a2a50ee", 60)+"\nnot landed: rejected at review\nCovers: 76722a2a50ee\n\nAcceptance:\n- [ ] Run the timeout test.",
+		TaskSize{Files: []string{"player.go"}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}})
+	in := testTopDesignProjection(t, "r", ScopeGradeInput{Checkpoint: "pre-code", Head: "head", PersonRequest: "Return timeouts."}, row)
+	var behaviors []string
+	for _, work := range in.Next {
+		if work.Operation == "deliver described behavior" {
+			behaviors = append(behaviors, work.Behavior)
+		}
+	}
+	if !slices.Equal(behaviors, []string{"Return the timeout error."}) {
+		t.Fatalf("described behavior = %q, want only the work line", behaviors)
+	}
+}

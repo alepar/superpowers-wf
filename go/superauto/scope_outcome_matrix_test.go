@@ -28,27 +28,54 @@ func TestScopeOutcomeMatrixGate(t *testing.T) {
 	}
 	stop := func(p ScopeGradePacket) ScopeGradeResult {
 		r := proceed(p)
-		r.Route, r.Gaps = "stop", []string{"No direct check recorded."}
+		r.Route, r.Gaps = "stop", []string{"The task contract is absent."}
+		return r
+	}
+	outOfScope := func(p ScopeGradePacket) ScopeGradeResult {
+		r := stop(p)
+		r.OutOfScope, r.Gaps = true, []string{"Nothing here is in the request."}
+		return r
+	}
+	keepOnly := func(p ScopeGradePacket) ScopeGradeResult {
+		r := scopeContractResult(p)
+		r.Partition = &ScopeGradePartition{Kept: []string{"story", "f", "stall"}}
+		return r
+	}
+	invalid := func(p ScopeGradePacket) ScopeGradeResult {
+		r := proceed(p)
+		r.Rows[0].Action = "shrink"
 		return r
 	}
 	for _, tc := range []struct {
 		name      string
-		answer    func(ScopeGradePacket) ScopeGradeResult
+		answers   []func(ScopeGradePacket) ScopeGradeResult
+		fail      bool // the grader never answers
 		redirects int
 		advisory  bool
 		exit      string
 		open      []string
+		ungraded  bool
 	}{
-		{"proceed", proceed, 0, false, "ScopeGradeProceed", nil},
-		{"redirect within the checkpoint budget", scopeContractResult, 1, false, "ScopeGradeRedirect", nil},
+		{name: "proceed", answers: answer(proceed), exit: "ScopeGradeProceed"},
+		{name: "redirect within the checkpoint budget", answers: answer(scopeContractResult), redirects: 1, exit: "ScopeGradeRedirect"},
 		// The budget spent: proceed with the candidate as it stands; the
 		// replaced work is recorded as open, never dropped.
-		{"redirect past the checkpoint budget", scopeContractResult, scopeGradeRedirectCap, false, "ScopeGradeProceed", []string{"stall"}},
+		{name: "redirect past the checkpoint budget", answers: answer(scopeContractResult), redirects: scopeGradeRedirectCap, exit: "ScopeGradeProceed", open: []string{"stall"}},
 		// A landed candidate: the redirect proceeds and is recorded as open.
-		{"redirect at an advisory checkpoint", scopeContractResult, 0, true, "ScopeGradeProceed", []string{"stall"}},
-		// (B) turns a grader stop with gaps into a fix round; until then the
-		// gate's stop exit is the site's to route.
-		{"grader stop", stop, 0, false, "ScopeGradeStop", nil},
+		{name: "redirect at an advisory checkpoint", answers: answer(scopeContractResult), advisory: true, exit: "ScopeGradeProceed", open: []string{"stall"}},
+		// The one stop scope grading causes: nothing in the work is in scope.
+		{name: "out-of-scope verdict", answers: answer(outOfScope), exit: "ScopeGradeStop"},
+		// A stop for missing evidence is a form fault: re-asked once, then
+		// the unit is recorded as ungraded and the grade proceeds (r3-sol
+		// rewind9).
+		{name: "stop for missing evidence, twice", answers: answer(stop, stop), exit: "ScopeGradeProceed", ungraded: true},
+		{name: "stop for missing evidence, then a grade", answers: answer(stop, proceed), exit: "ScopeGradeProceed"},
+		// Keep-only is a proceed.
+		{name: "keep-only partition", answers: answer(keepOnly), exit: "ScopeGradeProceed"},
+		// A form fault the re-ask does not fix is recorded as ungraded.
+		{name: "invalid answer twice", answers: answer(invalid, invalid), exit: "ScopeGradeProceed", ungraded: true},
+		// A grader that never answers leaves the work as proposed, ungraded.
+		{name: "grader blocked", fail: true, exit: "ScopeGradeProceed", ungraded: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -85,7 +112,17 @@ func TestScopeOutcomeMatrixGate(t *testing.T) {
 			trace := wftest.New(d, wftest.WithWorld(world),
 				wftest.WithParams(map[string]string{"workdir": ".", "records": records, "integrationWorktree": ".", "slug": "scope-test"}),
 				wftest.WithTB(t), wftest.WithAssets("../../skills")).
-				Run(wftest.SubmitAt("ScopeGradeReview", tc.answer(packets[0])))
+				Run(func() []wftest.Step {
+					if tc.fail {
+						marker := wf.NewAgent[ScopeGradeReview, json.RawMessage](wf.New("scope-grade-unit"))
+						return []wftest.Step{wftest.Fail(marker, wf.FailBlocked, "grader blocked")}
+					}
+					var steps []wftest.Step
+					for _, a := range tc.answers {
+						steps = append(steps, wftest.SubmitAt("ScopeGradeReview", a(packets[0])))
+					}
+					return steps
+				}()...)
 			exit = settledExit(t, trace, "Probe")
 			if trace.Terminal() != "Finished" || exit != tc.exit {
 				t.Fatalf("exit %q (terminal %q), want %s; route %v", exit, trace.Terminal(), tc.exit, trace.Route())
@@ -99,6 +136,9 @@ func TestScopeOutcomeMatrixGate(t *testing.T) {
 			}
 			if len(tc.open) > 0 && (got.Receipt.Partition != nil || got.Reason == "") {
 				t.Fatalf("an open-work proceed keeps no partition and says why: %+v", got)
+			}
+			if tc.ungraded != (len(got.Receipt.Ungraded) > 0) {
+				t.Fatalf("ungraded %+v, want ungraded=%v", got.Receipt.Ungraded, tc.ungraded)
 			}
 		})
 	}
@@ -360,5 +400,48 @@ func TestScopeOutcomeMatrixRedirectWiring(t *testing.T) {
 		if !slices.Contains(s.Checks, agent.check) {
 			t.Errorf("%s does not check %s at submission: %v", agent.state, agent.check, s.Checks)
 		}
+	}
+}
+
+func answer(answers ...func(ScopeGradePacket) ScopeGradeResult) []func(ScopeGradePacket) ScopeGradeResult {
+	return answers
+}
+
+// Receipt rows across units: one unit's out-of-scope verdict among units
+// that proceed is not "nothing in scope"; the grade proceeds with that unit's
+// work recorded as open. Only every unit out of scope stops (sw-cl86).
+func TestScopeOutcomeMatrixReceiptAcrossUnits(t *testing.T) {
+	t.Parallel()
+	in := ScopeGradeInput{Checkpoint: "pre-code", Head: "head", PersonRequest: "Do the work."}
+	for _, task := range []string{"a", "b"} {
+		for i := range 7 {
+			id := task + ":prose:" + strconv.Itoa(i+1)
+			in.Next = append(in.Next, ScopeGradeWork{ID: id, TaskID: task, Operation: "deliver described behavior", Behavior: "step " + id})
+			in.Mechanisms = append(in.Mechanisms, ScopeGradeMechanism{ID: id, TaskIDs: []string{id}})
+		}
+	}
+	in.Current.Plan = slices.Clone(in.Next)
+	packets, err := packScopeGrade(in)
+	if err != nil || len(packets) != 2 {
+		t.Fatalf("pack: %d packets, %v", len(packets), err)
+	}
+	grade := func(p ScopeGradePacket, route string) ScopeGradeResult {
+		r := ScopeGradeResult{PacketID: p.PacketID, Route: route, Gaps: []string{}, OutOfScope: route == "stop"}
+		if route == "stop" {
+			r.Gaps = []string{"Nothing here is in the request."}
+		}
+		for _, m := range p.Mechanisms {
+			r.Rows = append(r.Rows, ScopeGradeRow{MechanismID: m.ID, Action: "keep", Check: "Read it.", RequirementIDs: []string{},
+				UnresolvedFailureIDs: []string{}, Attributions: map[string]string{m.TaskIDs[0]: "direct"}})
+		}
+		return r
+	}
+	one, err := scopeGradeReceipt(in, packets, []ScopeGradeResult{grade(packets[0], "proceed"), grade(packets[1], "stop")})
+	if err != nil || one.Route != "proceed" || len(one.Open) != 7 {
+		t.Fatalf("one unit out of scope: route %q, %d open, %v; want proceed with its 7 items open", one.Route, len(one.Open), err)
+	}
+	all, err := scopeGradeReceipt(in, packets, []ScopeGradeResult{grade(packets[0], "stop"), grade(packets[1], "stop")})
+	if err != nil || all.Route != "stop" {
+		t.Fatalf("every unit out of scope: route %q, %v; want stop", all.Route, err)
 	}
 }

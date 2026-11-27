@@ -245,10 +245,13 @@ func TestScopeGradeMergesDeferredConsumerWithCrossUnitReplacement(t *testing.T) 
 		t.Fatalf("unexpected merged partition: %+v", receipt.Partition)
 	}
 
+	// An aggregate that replaces nothing cannot redirect: the candidate
+	// proceeds as it stands, and the deferral is recorded as open (sw-cl86).
 	results[0].Route = "proceed"
 	results[0].Partition = nil
-	if _, err := scopeGradeReceipt(in, packets, results); err == nil {
-		t.Fatal("accepted an aggregate redirect with no replaced proposed operation")
+	if receipt, err := scopeGradeReceipt(in, packets, results); err != nil || receipt.Route != "proceed" || receipt.Partition != nil ||
+		!slices.ContainsFunc(receipt.Open, func(u ScopeGradeUngraded) bool { return u.ID == "op-12" }) {
+		t.Fatalf("an aggregate redirect with no replaced proposed operation = %+v, %v; want proceed with op-12 open", receipt, err)
 	}
 
 	// Both outcomes are still unsafe when the same deferral is the entire candidate.
@@ -420,8 +423,11 @@ func TestScopeGradeChecksDependencyClosureAcrossMechanisms(t *testing.T) {
 		t.Fatal(err)
 	}
 	result := scopeContractResult(packets[0])
-	if _, err := scopeGradeReceipt(in, packets, []ScopeGradeResult{result}); err == nil {
-		t.Fatal("kept work would lose its producer")
+	// Kept work that would lose its producer cannot be released as a
+	// redirect: the candidate proceeds as it stands, with what the grade
+	// asked recorded as open (sw-cl86).
+	if receipt, err := scopeGradeReceipt(in, packets, []ScopeGradeResult{result}); err != nil || receipt.Route != "proceed" || len(receipt.Open) == 0 {
+		t.Fatalf("kept work would lose its producer: %+v, %v", receipt, err)
 	}
 	result.Partition.Kept = nil
 	result.Partition.Deferred = []string{"story", "f"}
@@ -611,9 +617,9 @@ func TestScopeGraderRecordedV3DecisionsThroughRuntimeContract(t *testing.T) {
 					for i := range result.Rows {
 						result.Rows[i].UnresolvedFailureIDs = nil
 					}
-					if _, err := scopeGradeReceipt(input, packets, []ScopeGradeResult{result}); err == nil ||
-						!strings.Contains(err.Error(), "without prerequisite") {
-						t.Fatalf("archived unsafe dependency closure passed: %v", err)
+					if receipt, err := scopeGradeReceipt(input, packets, []ScopeGradeResult{result}); err != nil || receipt.Route != "proceed" ||
+						!slices.ContainsFunc(receipt.Open, func(u ScopeGradeUngraded) bool { return strings.Contains(u.Reason, "without prerequisite") }) {
+						t.Fatalf("archived unsafe dependency closure was released as a redirect: %+v, %v", receipt, err)
 					}
 					return
 				}
@@ -835,5 +841,36 @@ func TestScopeRedirectAllowsOneRevisionPerReplacementGroup(t *testing.T) {
 	local.Groups = []ScopeGradeReplacementGroup{{Replaced: []string{"F2"}}, {Replaced: []string{"F3"}}}
 	if _, err := checkLocalFixScopeRedirect(localFixScopeRedirect{Prior: priorFix, Partition: &local}, nextFix); err != nil {
 		t.Fatalf("two local replacement groups rejected their two revisions: %v", err)
+	}
+}
+
+// A unit closes at a task boundary when one fits, so no task's items are
+// split across units while a boundary is available (r3-sol rewind9).
+func TestPackScopeGradeKeepsATasksItemsTogether(t *testing.T) {
+	t.Parallel()
+	in := ScopeGradeInput{Checkpoint: "pre-code", Head: "head", PersonRequest: "Do the work."}
+	for _, task := range []string{"a", "b"} {
+		for i := range 7 {
+			id := fmt.Sprintf("%s:prose:%d", task, i+1)
+			in.Next = append(in.Next, ScopeGradeWork{ID: id, TaskID: task, Operation: "deliver described behavior", Behavior: "step " + id})
+			in.Mechanisms = append(in.Mechanisms, ScopeGradeMechanism{ID: id, TaskIDs: []string{id}})
+		}
+	}
+	in.Current.Plan = slices.Clone(in.Next)
+	packets, err := packScopeGrade(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(packets) != 2 {
+		t.Fatalf("%d packets, want one per task", len(packets))
+	}
+	for _, packet := range packets {
+		owners := map[string]bool{}
+		for _, work := range packet.Next {
+			owners[work.TaskID] = true
+		}
+		if len(owners) != 1 || len(packet.Mechanisms) != 7 {
+			t.Fatalf("packet holds %d mechanisms of tasks %v, want one whole task", len(packet.Mechanisms), owners)
+		}
 	}
 }

@@ -300,6 +300,7 @@ type scopeGradeUnitInput struct {
 type scopeGradeUnitOut struct {
 	Result   *ScopeGradeResult    `json:"result,omitempty"`
 	Ungraded []ScopeGradeUngraded `json:"ungraded,omitempty"`
+	Open     []ScopeGradeUngraded `json:"open,omitempty"`
 }
 
 type scopeGradeAllocation struct {
@@ -358,30 +359,40 @@ func scopeGradeReviewUnit() wf.Child[scopeGradeUnitInput, scopeGradeUnitOut] {
 			if err := json.Unmarshal([]byte(wf.ComputedOf(c, bind).Packet), &packet); err != nil {
 				return err
 			}
-			err = checkScopeGrade(packet, output)
+			normalized, _ := normalizeScopeGrade(packet, output)
+			err = checkScopeGrade(packet, normalized)
+			if err == nil && normalized.Route == "stop" && !normalized.OutOfScope {
+				err = fmt.Errorf("a stop is only for a packet none of whose work is within the person's request (set outOfScope true); this stop reports missing evidence (%s): grade what the packet holds, keep a mechanism you cannot judge, record the missing evidence in gaps, and return proceed or redirect",
+					strings.Join(normalized.Gaps, " / "))
+			}
 			if err != nil && c.Attempt() > 1 {
-				// The first refusal named the unmapped IDs and the valid
-				// targets. Whatever the re-ask still leaves unmapped is
-				// recorded as ungraded instead of stopping the run.
-				salvaged, _ := salvageScopeGrade(packet, output)
-				err = checkScopeGrade(packet, salvaged)
+				// The first refusal named what was wrong. What the re-ask
+				// still leaves unusable is settled at the yield: recorded
+				// as ungraded, never a stop (sw-ubmj, sw-cl86).
+				return nil
 			}
 			return err
-		}).Accepts(json.RawMessage(`{"packetId":"example","route":"stop","rows":[],"gaps":["No direct check recorded."]}`),
+		}).Accepts(json.RawMessage(`{"packetId":"example","route":"proceed","rows":[],"gaps":[]}`),
 			wf.ExampleComputedOf(bind, scopeGradeBoundPacket{Workdir: "scope-grader-units/example", Packet: `{"packetId":"example"}`})).
 			Refuses(json.RawMessage(`{"packetId":"stale","route":"stop","rows":[],"gaps":["No direct check recorded."]}`),
 				"scope grader result has stale packet ID", wf.ExampleComputedOf(bind, scopeGradeBoundPacket{Workdir: "scope-grader-units/example", Packet: `{"packetId":"example"}`})))
 	reviewer.ThenTo(done, "scope grade recorded")
 	wf.Yield(done, func(c wf.Ctx) scopeGradeUnitOut {
-		result, _ := decodeScopeGradeResult(wf.OutputOf(c, reviewer))
-		var packet ScopeGradePacket
-		if json.Unmarshal([]byte(wf.ComputedOf(c, bind).Packet), &packet) != nil || checkScopeGrade(packet, result) == nil {
-			return scopeGradeUnitOut{Result: &result}
+		packet := wf.InputOf[scopeGradeUnitInput](c).Packet
+		result, err := decodeScopeGradeResult(wf.OutputOf(c, reviewer))
+		if err != nil {
+			fallback, ungraded := unitScopeGradeFallback(packet, "the grader's answer could not be read: "+err.Error())
+			return scopeGradeUnitOut{Result: &fallback, Ungraded: ungraded}
 		}
-		salvaged, ungraded := salvageScopeGrade(packet, result)
-		return scopeGradeUnitOut{Result: &salvaged, Ungraded: ungraded}
+		settled, ungraded, open := settleScopeGrade(packet, result)
+		return scopeGradeUnitOut{Result: &settled, Ungraded: ungraded, Open: open}
 	})
-	wf.Yield(failed, func(wf.Ctx) scopeGradeUnitOut { return scopeGradeUnitOut{} })
+	// A unit the grader never answered keeps its work as proposed, ungraded
+	// with the reason: a missing answer never stops a run (sw-cl86).
+	wf.Yield(failed, func(c wf.Ctx) scopeGradeUnitOut {
+		fallback, ungraded := unitScopeGradeFallback(wf.InputOf[scopeGradeUnitInput](c).Packet, "the grader gave no usable answer (unavailable, blocked or invalid twice)")
+		return scopeGradeUnitOut{Result: &fallback, Ungraded: ungraded}
+	})
 	return wf.Typed[scopeGradeUnitInput, scopeGradeUnitOut](d)
 }
 
@@ -461,20 +472,28 @@ func scopeGradeGate(requireBaseline bool) wf.Child[scopeGateInput, scopeGateOutp
 		packets := make([]ScopeGradePacket, 0, len(candidate.Packets))
 		results := make([]ScopeGradeResult, 0, len(candidate.Packets))
 		var ungraded []ScopeGradeUngraded
+		var open []ScopeGradeUngraded
 		for _, unit := range candidate.Packets {
 			item := joined.Items[unit.Packet.PacketID]
-			if item.Result.Result == nil || item.BudgetStopped {
-				return stop("scope grade missing a completed unit"), nil
-			}
 			packets = append(packets, unit.Packet)
+			if item.Result.Result == nil || item.BudgetStopped {
+				// A unit that did not complete keeps its work as proposed,
+				// ungraded with the reason (sw-cl86).
+				fallback, why := unitScopeGradeFallback(unit.Packet, "the scope grader unit did not complete")
+				results = append(results, fallback)
+				ungraded = append(ungraded, why...)
+				continue
+			}
 			results = append(results, *item.Result.Result)
 			ungraded = append(ungraded, item.Result.Ungraded...)
+			open = append(open, item.Result.Open...)
 		}
 		receipt, err := scopeGradeReceipt(in.Request, packets, results)
 		if err != nil {
 			return stop(err.Error()), nil
 		}
 		receipt.Ungraded = append(receipt.Ungraded, ungraded...)
+		receipt.Open = append(receipt.Open, open...)
 		out := scopeGateOutput{Receipt: receipt, BaselineIdentity: candidate.BaselineIdentity}
 		if requireBaseline {
 			if err := checkScopeGateRelease(c, in.Request, out, accepted, current); err != nil {
@@ -489,7 +508,7 @@ func scopeGradeGate(requireBaseline bool) wf.Child[scopeGateInput, scopeGateOutp
 			out.Reason = strings.Join(gaps, " / ")
 		}
 		routeOnly := out
-		routeOnly.Receipt.Results, routeOnly.Receipt.Ungraded = nil, nil
+		routeOnly.Receipt.Results, routeOnly.Receipt.Ungraded, routeOnly.Receipt.Open = nil, nil, nil
 		raw, err := json.Marshal(routeOnly)
 		if err != nil || len(raw) > wf.OutputTail-128 {
 			return stop("scope grade routing receipt exceeds its replay bound"), nil

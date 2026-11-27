@@ -1,6 +1,6 @@
 {
  "definition": "superauto",
- "hash": "sha256:96c6517f31d10623",
+ "hash": "sha256:d1c9f0c5ef8b8e0b",
  "agents": {
   "total": 165,
   "noStub": 46,
@@ -347,10 +347,10 @@
    ]
   },
   {
-   "edge": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[0]",
+   "edge": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[1]",
    "from": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
-   "to": "RoastScoutRun",
-   "label": "home family",
+   "to": "RoastScoutRunOther",
+   "label": "other family",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 8,
@@ -358,7 +358,7 @@
     "superauto/redesign-cycle/super-roast/RoastDedupe",
     "superauto/redesign-cycle/super-roast/RoastProvenanceJudge",
     "superauto/redesign-cycle/super-roast/RoastReporter",
-    "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+    "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
     "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
     "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
     "superauto/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
@@ -456,10 +456,10 @@
    ]
   },
   {
-   "edge": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[1]",
+   "edge": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",
    "from": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
-   "to": "RoastScoutRunOther",
-   "label": "other family",
+   "to": "RoastScoutRun",
+   "label": "home family",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 6,
@@ -467,7 +467,7 @@
     "superauto/super-design/redesign-cycle/super-roast/RoastDedupe",
     "superauto/super-design/redesign-cycle/super-roast/RoastProvenanceJudge",
     "superauto/super-design/redesign-cycle/super-roast/RoastReporter",
-    "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+    "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
     "superauto/super-design/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
     "superauto/super-design/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
    ]
@@ -1136,15 +1136,15 @@
    ]
   },
   {
-   "edge": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[1]",
+   "edge": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[0]",
    "from": "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
-   "to": "RoastScoutRunOther",
-   "label": "other family",
+   "to": "RoastScoutRun",
+   "label": "home family",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther"
+    "superauto/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun"
    ]
   },
   {
@@ -2156,15 +2156,15 @@
    ]
   },
   {
-   "edge": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",
+   "edge": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[1]",
    "from": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
-   "to": "RoastScoutRun",
-   "label": "home family",
+   "to": "RoastScoutRunOther",
+   "label": "other family",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun"
+    "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther"
    ]
   },
   {
@@ -2413,7 +2413,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -2563,7 +2563,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -2602,7 +2602,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/ScopeApplyDesign",
-      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2185 (53819 bytes, sha256:5c26018bfbc15184)"
      }
     },
     {
@@ -2614,7 +2614,7 @@
       "state": "superauto/super-code/CodePaths",
       "path": "Code#1",
       "output": {
-       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
+       "codeProgressPath": "sdd/ev990a79-8x0-plan/progress.md"
       }
      }
     },
@@ -2627,7 +2627,7 @@
       "state": "superauto/super-code/Preflight",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
+      "stdout": "{}\n"
      }
     },
     {
@@ -2651,7 +2651,7 @@
       "state": "superauto/super-code/Launch",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "run-marker: registered 01a20c3f-0b42-7ba2-bc7e-f924dd60a75c\n"
+      "stdout": "run-marker: registered 01a21b98-861c-7493-b5c7-e04a29721203\n"
      }
     },
     {
@@ -2698,10 +2698,10 @@
       "path": "Code#1",
       "output": {
        "evidence": "",
-       "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
+       "progressRecords": "ev990a79-8x0.1\tcomplete\nev990a79-8x0.2\tcomplete\nev990a79-8x0.3\tcomplete\nev990a79-8x0.4\tcomplete\n",
        "round": "",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
+       "snapshot": "  completed: ev990a79-8x0.1, ev990a79-8x0.2, ev990a79-8x0.3, ev990a79-8x0.4\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Dumb-terminal playback scrolls frames off the screen (internal/player/dumb.go))\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "ae4b596da7bf4537eb6c1bba2b3e9461e95e862658bc8318feb2b0f813fa78c8"
       }
      }
     },
@@ -2722,7 +2722,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2798 (2992 bytes, sha256:207b2350628844a4)"
      }
     },
     {
@@ -2953,7 +2953,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -3103,7 +3103,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -3142,7 +3142,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/ScopeApplyDesign",
-      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2185 (53819 bytes, sha256:5c26018bfbc15184)"
      }
     },
     {
@@ -3154,7 +3154,7 @@
       "state": "superauto/super-code/CodePaths",
       "path": "Code#1",
       "output": {
-       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
+       "codeProgressPath": "sdd/ev990a79-8x0-plan/progress.md"
       }
      }
     },
@@ -3167,7 +3167,7 @@
       "state": "superauto/super-code/Preflight",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
+      "stdout": "{}\n"
      }
     },
     {
@@ -3191,7 +3191,7 @@
       "state": "superauto/super-code/Launch",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "run-marker: registered 01a20c3f-0b42-7ba2-bc7e-f924dd60a75c\n"
+      "stdout": "run-marker: registered 01a21b98-861c-7493-b5c7-e04a29721203\n"
      }
     },
     {
@@ -3238,10 +3238,10 @@
       "path": "Code#1",
       "output": {
        "evidence": "",
-       "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
+       "progressRecords": "ev990a79-8x0.1\tcomplete\nev990a79-8x0.2\tcomplete\nev990a79-8x0.3\tcomplete\nev990a79-8x0.4\tcomplete\n",
        "round": "",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
+       "snapshot": "  completed: ev990a79-8x0.1, ev990a79-8x0.2, ev990a79-8x0.3, ev990a79-8x0.4\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Dumb-terminal playback scrolls frames off the screen (internal/player/dumb.go))\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "ae4b596da7bf4537eb6c1bba2b3e9461e95e862658bc8318feb2b0f813fa78c8"
       }
      }
     },
@@ -3262,7 +3262,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2798 (2992 bytes, sha256:207b2350628844a4)"
      }
     },
     {
@@ -3372,7 +3372,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/ScopeApplyFix",
-      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@3832 (56548 bytes, sha256:48b171afa93bb829)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@3832 (55783 bytes, sha256:e18a633fd6b50e0b)"
      }
     },
     {
@@ -3385,7 +3385,7 @@
       "output": {
        "deferred": 0,
        "items": null,
-       "sweepId": "bls-zg4.25"
+       "sweepId": "ev990a79-8x0.4"
       }
      }
     },
@@ -3545,7 +3545,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -3695,7 +3695,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -3734,7 +3734,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/ScopeApplyDesign",
-      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2185 (53819 bytes, sha256:5c26018bfbc15184)"
      }
     },
     {
@@ -3746,7 +3746,7 @@
       "state": "superauto/super-code/CodePaths",
       "path": "Code#1",
       "output": {
-       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
+       "codeProgressPath": "sdd/ev990a79-8x0-plan/progress.md"
       }
      }
     },
@@ -3759,7 +3759,7 @@
       "state": "superauto/super-code/Preflight",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
+      "stdout": "{}\n"
      }
     },
     {
@@ -3783,7 +3783,7 @@
       "state": "superauto/super-code/Launch",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "run-marker: registered 01a20c3f-0b42-7ba2-bc7e-f924dd60a75c\n"
+      "stdout": "run-marker: registered 01a21b98-861c-7493-b5c7-e04a29721203\n"
      }
     },
     {
@@ -3830,10 +3830,10 @@
       "path": "Code#1",
       "output": {
        "evidence": "",
-       "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
+       "progressRecords": "ev990a79-8x0.1\tcomplete\nev990a79-8x0.2\tcomplete\nev990a79-8x0.3\tcomplete\nev990a79-8x0.4\tcomplete\n",
        "round": "",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
+       "snapshot": "  completed: ev990a79-8x0.1, ev990a79-8x0.2, ev990a79-8x0.3, ev990a79-8x0.4\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Dumb-terminal playback scrolls frames off the screen (internal/player/dumb.go))\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "ae4b596da7bf4537eb6c1bba2b3e9461e95e862658bc8318feb2b0f813fa78c8"
       }
      }
     },
@@ -3854,7 +3854,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2798 (2992 bytes, sha256:207b2350628844a4)"
      }
     },
     {
@@ -4049,7 +4049,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -4199,7 +4199,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -4238,7 +4238,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/ScopeApplyDesign",
-      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2185 (53819 bytes, sha256:5c26018bfbc15184)"
      }
     },
     {
@@ -4250,7 +4250,7 @@
       "state": "superauto/super-code/CodePaths",
       "path": "Code#1",
       "output": {
-       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
+       "codeProgressPath": "sdd/ev990a79-8x0-plan/progress.md"
       }
      }
     },
@@ -4263,7 +4263,7 @@
       "state": "superauto/super-code/Preflight",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
+      "stdout": "{}\n"
      }
     },
     {
@@ -4287,7 +4287,7 @@
       "state": "superauto/super-code/Launch",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "run-marker: registered 01a20c3f-0b42-7ba2-bc7e-f924dd60a75c\n"
+      "stdout": "run-marker: registered 01a21b98-861c-7493-b5c7-e04a29721203\n"
      }
     },
     {
@@ -4334,10 +4334,10 @@
       "path": "Code#1",
       "output": {
        "evidence": "",
-       "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
+       "progressRecords": "ev990a79-8x0.1\tcomplete\nev990a79-8x0.2\tcomplete\nev990a79-8x0.3\tcomplete\nev990a79-8x0.4\tcomplete\n",
        "round": "",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
+       "snapshot": "  completed: ev990a79-8x0.1, ev990a79-8x0.2, ev990a79-8x0.3, ev990a79-8x0.4\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Dumb-terminal playback scrolls frames off the screen (internal/player/dumb.go))\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "ae4b596da7bf4537eb6c1bba2b3e9461e95e862658bc8318feb2b0f813fa78c8"
       }
      }
     },
@@ -4358,7 +4358,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2798 (2992 bytes, sha256:207b2350628844a4)"
      }
     },
     {
@@ -4553,7 +4553,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -4703,7 +4703,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -4742,7 +4742,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/ScopeApplyDesign",
-      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2185 (53819 bytes, sha256:5c26018bfbc15184)"
      }
     },
     {
@@ -4754,7 +4754,7 @@
       "state": "superauto/super-code/CodePaths",
       "path": "Code#1",
       "output": {
-       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
+       "codeProgressPath": "sdd/ev990a79-8x0-plan/progress.md"
       }
      }
     },
@@ -4767,7 +4767,7 @@
       "state": "superauto/super-code/Preflight",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
+      "stdout": "{}\n"
      }
     },
     {
@@ -4791,7 +4791,7 @@
       "state": "superauto/super-code/Launch",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "run-marker: registered 01a20c3f-0b42-7ba2-bc7e-f924dd60a75c\n"
+      "stdout": "run-marker: registered 01a21b98-861c-7493-b5c7-e04a29721203\n"
      }
     },
     {
@@ -4838,10 +4838,10 @@
       "path": "Code#1",
       "output": {
        "evidence": "",
-       "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
+       "progressRecords": "ev990a79-8x0.1\tcomplete\nev990a79-8x0.2\tcomplete\nev990a79-8x0.3\tcomplete\nev990a79-8x0.4\tcomplete\n",
        "round": "",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
+       "snapshot": "  completed: ev990a79-8x0.1, ev990a79-8x0.2, ev990a79-8x0.3, ev990a79-8x0.4\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Dumb-terminal playback scrolls frames off the screen (internal/player/dumb.go))\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "ae4b596da7bf4537eb6c1bba2b3e9461e95e862658bc8318feb2b0f813fa78c8"
       }
      }
     },
@@ -4862,7 +4862,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2798 (2992 bytes, sha256:207b2350628844a4)"
      }
     },
     {
@@ -5056,7 +5056,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -5206,7 +5206,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -5245,7 +5245,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/ScopeApplyDesign",
-      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2185 (53819 bytes, sha256:5c26018bfbc15184)"
      }
     },
     {
@@ -5257,7 +5257,7 @@
       "state": "superauto/super-code/CodePaths",
       "path": "Code#1",
       "output": {
-       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
+       "codeProgressPath": "sdd/ev990a79-8x0-plan/progress.md"
       }
      }
     },
@@ -5270,7 +5270,7 @@
       "state": "superauto/super-code/Preflight",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
+      "stdout": "{}\n"
      }
     },
     {
@@ -5294,7 +5294,7 @@
       "state": "superauto/super-code/Launch",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "run-marker: registered 01a20c3f-0b42-7ba2-bc7e-f924dd60a75c\n"
+      "stdout": "run-marker: registered 01a21b98-861c-7493-b5c7-e04a29721203\n"
      }
     },
     {
@@ -5341,10 +5341,10 @@
       "path": "Code#1",
       "output": {
        "evidence": "",
-       "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
+       "progressRecords": "ev990a79-8x0.1\tcomplete\nev990a79-8x0.2\tcomplete\nev990a79-8x0.3\tcomplete\nev990a79-8x0.4\tcomplete\n",
        "round": "",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
+       "snapshot": "  completed: ev990a79-8x0.1, ev990a79-8x0.2, ev990a79-8x0.3, ev990a79-8x0.4\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Dumb-terminal playback scrolls frames off the screen (internal/player/dumb.go))\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "ae4b596da7bf4537eb6c1bba2b3e9461e95e862658bc8318feb2b0f813fa78c8"
       }
      }
     },
@@ -5365,7 +5365,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2798 (2992 bytes, sha256:207b2350628844a4)"
      }
     },
     {
@@ -5422,7 +5422,7 @@
       "state": "superauto/super-roast/RoastReadinessFacts",
       "path": "RoastCode#1",
       "output": {
-       "readinessJson": "{\"coverage\":\"complete\",\"provenance\":\"available\",\"basis\":\"review-inputs.json: status complete, no gaps, captured c8d3aa9c3db1bb9409e1cb02abf12c92f1fb0ca2..8939eb46ddfc06324010eceb6244eaf114ea507b\"}"
+       "readinessJson": "{\"coverage\":\"complete\",\"provenance\":\"available\",\"basis\":\"review-inputs.json: status complete, no gaps, captured ba0acc4a939c87b0d8fc51aa7f1022da9f0fac33..bf4d190baf2fb96a3b7cd5de65b309dacd0a93ae\"}"
       }
      }
     },
@@ -5456,21 +5456,21 @@
       "output": {
        "mode": "pr",
        "pairs": [
-        "1=three-test-reliability-scouts-and-roast-pr-1.md"
+        "1=idea-lanternfall-a-five-minute-space-roast-pr-1.md"
        ],
        "reportJsonPath": {
         "$wf.path": {
          "base": "run",
-         "path": "records/three-test-reliability-scouts-and-roast-pr-1.report.json"
+         "path": "records/idea-lanternfall-a-five-minute-space-roast-pr-1.report.json"
         }
        },
        "reportPath": {
         "$wf.path": {
          "base": "run",
-         "path": "records/three-test-reliability-scouts-and-roast-pr-1.md"
+         "path": "records/idea-lanternfall-a-five-minute-space-roast-pr-1.md"
         }
        },
-       "reports": "--report 1=three-test-reliability-scouts-and-roast-pr-1.md",
+       "reports": "--report 1=idea-lanternfall-a-five-minute-space-roast-pr-1.md",
        "round": 1,
        "roundKind": "ordinary round"
       }
@@ -5485,7 +5485,7 @@
       "state": "superauto/CodeRoundWork",
       "output": {
        "active": false,
-       "codeReviewedHead": "71835ecec53e1d930ecaa7c64fd810f52259f56f",
+       "codeReviewedHead": "bf4d190baf2fb96a3b7cd5de65b309dacd0a93ae",
        "compulsory": null,
        "excluded": null,
        "qualifying": null,
@@ -5707,7 +5707,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -5857,7 +5857,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -5896,7 +5896,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/ScopeApplyDesign",
-      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2185 (53819 bytes, sha256:5c26018bfbc15184)"
      }
     },
     {
@@ -5908,7 +5908,7 @@
       "state": "superauto/super-code/CodePaths",
       "path": "Code#1",
       "output": {
-       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
+       "codeProgressPath": "sdd/ev990a79-8x0-plan/progress.md"
       }
      }
     },
@@ -5921,7 +5921,7 @@
       "state": "superauto/super-code/Preflight",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
+      "stdout": "{}\n"
      }
     },
     {
@@ -5945,7 +5945,7 @@
       "state": "superauto/super-code/Launch",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "run-marker: registered 01a20c3f-0b42-7ba2-bc7e-f924dd60a75c\n"
+      "stdout": "run-marker: registered 01a21b98-861c-7493-b5c7-e04a29721203\n"
      }
     },
     {
@@ -5992,10 +5992,10 @@
       "path": "Code#1",
       "output": {
        "evidence": "",
-       "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
+       "progressRecords": "ev990a79-8x0.1\tcomplete\nev990a79-8x0.2\tcomplete\nev990a79-8x0.3\tcomplete\nev990a79-8x0.4\tcomplete\n",
        "round": "",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
+       "snapshot": "  completed: ev990a79-8x0.1, ev990a79-8x0.2, ev990a79-8x0.3, ev990a79-8x0.4\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Dumb-terminal playback scrolls frames off the screen (internal/player/dumb.go))\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "ae4b596da7bf4537eb6c1bba2b3e9461e95e862658bc8318feb2b0f813fa78c8"
       }
      }
     },
@@ -6016,7 +6016,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2798 (2992 bytes, sha256:207b2350628844a4)"
      }
     },
     {
@@ -6073,7 +6073,7 @@
       "state": "superauto/super-roast/RoastReadinessFacts",
       "path": "RoastCode#1",
       "output": {
-       "readinessJson": "{\"coverage\":\"complete\",\"provenance\":\"available\",\"basis\":\"review-inputs.json: status complete, no gaps, captured c8d3aa9c3db1bb9409e1cb02abf12c92f1fb0ca2..8939eb46ddfc06324010eceb6244eaf114ea507b\"}"
+       "readinessJson": "{\"coverage\":\"complete\",\"provenance\":\"available\",\"basis\":\"review-inputs.json: status complete, no gaps, captured ba0acc4a939c87b0d8fc51aa7f1022da9f0fac33..bf4d190baf2fb96a3b7cd5de65b309dacd0a93ae\"}"
       }
      }
     },
@@ -6107,21 +6107,21 @@
       "output": {
        "mode": "pr",
        "pairs": [
-        "1=three-test-reliability-scouts-and-roast-pr-1.md"
+        "1=idea-lanternfall-a-five-minute-space-roast-pr-1.md"
        ],
        "reportJsonPath": {
         "$wf.path": {
          "base": "run",
-         "path": "records/three-test-reliability-scouts-and-roast-pr-1.report.json"
+         "path": "records/idea-lanternfall-a-five-minute-space-roast-pr-1.report.json"
         }
        },
        "reportPath": {
         "$wf.path": {
          "base": "run",
-         "path": "records/three-test-reliability-scouts-and-roast-pr-1.md"
+         "path": "records/idea-lanternfall-a-five-minute-space-roast-pr-1.md"
         }
        },
-       "reports": "--report 1=three-test-reliability-scouts-and-roast-pr-1.md",
+       "reports": "--report 1=idea-lanternfall-a-five-minute-space-roast-pr-1.md",
        "round": 1,
        "roundKind": "ordinary round"
       }
@@ -6136,7 +6136,7 @@
       "state": "superauto/CodeRoundWork",
       "output": {
        "active": false,
-       "codeReviewedHead": "71835ecec53e1d930ecaa7c64fd810f52259f56f",
+       "codeReviewedHead": "bf4d190baf2fb96a3b7cd5de65b309dacd0a93ae",
        "compulsory": null,
        "excluded": null,
        "qualifying": null,
@@ -6358,7 +6358,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -6508,7 +6508,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -6700,7 +6700,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -6850,7 +6850,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -6889,7 +6889,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/ScopeApplyDesign",
-      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2185 (53819 bytes, sha256:5c26018bfbc15184)"
      }
     },
     {
@@ -6901,7 +6901,7 @@
       "state": "superauto/super-code/CodePaths",
       "path": "Code#1",
       "output": {
-       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
+       "codeProgressPath": "sdd/ev990a79-8x0-plan/progress.md"
       }
      }
     },
@@ -6914,7 +6914,7 @@
       "state": "superauto/super-code/Preflight",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
+      "stdout": "{}\n"
      }
     },
     {
@@ -6938,7 +6938,7 @@
       "state": "superauto/super-code/Launch",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "run-marker: registered 01a20c3f-0b42-7ba2-bc7e-f924dd60a75c\n"
+      "stdout": "run-marker: registered 01a21b98-861c-7493-b5c7-e04a29721203\n"
      }
     },
     {
@@ -6985,10 +6985,10 @@
       "path": "Code#1",
       "output": {
        "evidence": "",
-       "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
+       "progressRecords": "ev990a79-8x0.1\tcomplete\nev990a79-8x0.2\tcomplete\nev990a79-8x0.3\tcomplete\nev990a79-8x0.4\tcomplete\n",
        "round": "",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
+       "snapshot": "  completed: ev990a79-8x0.1, ev990a79-8x0.2, ev990a79-8x0.3, ev990a79-8x0.4\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Dumb-terminal playback scrolls frames off the screen (internal/player/dumb.go))\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "ae4b596da7bf4537eb6c1bba2b3e9461e95e862658bc8318feb2b0f813fa78c8"
       }
      }
     },
@@ -7009,7 +7009,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2798 (2992 bytes, sha256:207b2350628844a4)"
      }
     },
     {
@@ -7222,7 +7222,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -7372,7 +7372,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -7411,7 +7411,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/ScopeApplyDesign",
-      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2185 (53819 bytes, sha256:5c26018bfbc15184)"
      }
     },
     {
@@ -7423,7 +7423,7 @@
       "state": "superauto/super-code/CodePaths",
       "path": "Code#1",
       "output": {
-       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
+       "codeProgressPath": "sdd/ev990a79-8x0-plan/progress.md"
       }
      }
     },
@@ -7436,7 +7436,7 @@
       "state": "superauto/super-code/Preflight",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
+      "stdout": "{}\n"
      }
     },
     {
@@ -7460,7 +7460,7 @@
       "state": "superauto/super-code/Launch",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "run-marker: registered 01a20c3f-0b42-7ba2-bc7e-f924dd60a75c\n"
+      "stdout": "run-marker: registered 01a21b98-861c-7493-b5c7-e04a29721203\n"
      }
     },
     {
@@ -7507,10 +7507,10 @@
       "path": "Code#1",
       "output": {
        "evidence": "",
-       "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
+       "progressRecords": "ev990a79-8x0.1\tcomplete\nev990a79-8x0.2\tcomplete\nev990a79-8x0.3\tcomplete\nev990a79-8x0.4\tcomplete\n",
        "round": "",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
+       "snapshot": "  completed: ev990a79-8x0.1, ev990a79-8x0.2, ev990a79-8x0.3, ev990a79-8x0.4\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Dumb-terminal playback scrolls frames off the screen (internal/player/dumb.go))\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "ae4b596da7bf4537eb6c1bba2b3e9461e95e862658bc8318feb2b0f813fa78c8"
       }
      }
     },
@@ -7531,7 +7531,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2798 (2992 bytes, sha256:207b2350628844a4)"
      }
     },
     {
@@ -7804,7 +7804,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -7954,7 +7954,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -7993,7 +7993,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/ScopeApplyDesign",
-      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2185 (53819 bytes, sha256:5c26018bfbc15184)"
      }
     },
     {
@@ -8005,7 +8005,7 @@
       "state": "superauto/super-code/CodePaths",
       "path": "Code#1",
       "output": {
-       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
+       "codeProgressPath": "sdd/ev990a79-8x0-plan/progress.md"
       }
      }
     },
@@ -8018,7 +8018,7 @@
       "state": "superauto/super-code/Preflight",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
+      "stdout": "{}\n"
      }
     },
     {
@@ -8042,7 +8042,7 @@
       "state": "superauto/super-code/Launch",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "run-marker: registered 01a20c3f-0b42-7ba2-bc7e-f924dd60a75c\n"
+      "stdout": "run-marker: registered 01a21b98-861c-7493-b5c7-e04a29721203\n"
      }
     },
     {
@@ -8089,10 +8089,10 @@
       "path": "Code#1",
       "output": {
        "evidence": "",
-       "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
+       "progressRecords": "ev990a79-8x0.1\tcomplete\nev990a79-8x0.2\tcomplete\nev990a79-8x0.3\tcomplete\nev990a79-8x0.4\tcomplete\n",
        "round": "",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
+       "snapshot": "  completed: ev990a79-8x0.1, ev990a79-8x0.2, ev990a79-8x0.3, ev990a79-8x0.4\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Dumb-terminal playback scrolls frames off the screen (internal/player/dumb.go))\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "ae4b596da7bf4537eb6c1bba2b3e9461e95e862658bc8318feb2b0f813fa78c8"
       }
      }
     },
@@ -8113,7 +8113,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2798 (2992 bytes, sha256:207b2350628844a4)"
      }
     },
     {
@@ -8489,7 +8489,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -8639,7 +8639,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -8678,7 +8678,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/ScopeApplyDesign",
-      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2185 (53819 bytes, sha256:5c26018bfbc15184)"
      }
     },
     {
@@ -8690,7 +8690,7 @@
       "state": "superauto/super-code/CodePaths",
       "path": "Code#1",
       "output": {
-       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
+       "codeProgressPath": "sdd/ev990a79-8x0-plan/progress.md"
       }
      }
     },
@@ -8703,7 +8703,7 @@
       "state": "superauto/super-code/Preflight",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
+      "stdout": "{}\n"
      }
     },
     {
@@ -8727,7 +8727,7 @@
       "state": "superauto/super-code/Launch",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "run-marker: registered 01a20c3f-0b42-7ba2-bc7e-f924dd60a75c\n"
+      "stdout": "run-marker: registered 01a21b98-861c-7493-b5c7-e04a29721203\n"
      }
     },
     {
@@ -8774,10 +8774,10 @@
       "path": "Code#1",
       "output": {
        "evidence": "",
-       "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
+       "progressRecords": "ev990a79-8x0.1\tcomplete\nev990a79-8x0.2\tcomplete\nev990a79-8x0.3\tcomplete\nev990a79-8x0.4\tcomplete\n",
        "round": "",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
+       "snapshot": "  completed: ev990a79-8x0.1, ev990a79-8x0.2, ev990a79-8x0.3, ev990a79-8x0.4\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Dumb-terminal playback scrolls frames off the screen (internal/player/dumb.go))\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "ae4b596da7bf4537eb6c1bba2b3e9461e95e862658bc8318feb2b0f813fa78c8"
       }
      }
     },
@@ -8798,7 +8798,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2798 (2992 bytes, sha256:207b2350628844a4)"
      }
     },
     {
@@ -9168,7 +9168,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -9318,7 +9318,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -9357,7 +9357,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/ScopeApplyDesign",
-      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2185 (53819 bytes, sha256:5c26018bfbc15184)"
      }
     },
     {
@@ -9369,7 +9369,7 @@
       "state": "superauto/super-code/CodePaths",
       "path": "Code#1",
       "output": {
-       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
+       "codeProgressPath": "sdd/ev990a79-8x0-plan/progress.md"
       }
      }
     },
@@ -9382,7 +9382,7 @@
       "state": "superauto/super-code/Preflight",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
+      "stdout": "{}\n"
      }
     },
     {
@@ -9406,7 +9406,7 @@
       "state": "superauto/super-code/Launch",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "run-marker: registered 01a20c3f-0b42-7ba2-bc7e-f924dd60a75c\n"
+      "stdout": "run-marker: registered 01a21b98-861c-7493-b5c7-e04a29721203\n"
      }
     },
     {
@@ -9453,10 +9453,10 @@
       "path": "Code#1",
       "output": {
        "evidence": "",
-       "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
+       "progressRecords": "ev990a79-8x0.1\tcomplete\nev990a79-8x0.2\tcomplete\nev990a79-8x0.3\tcomplete\nev990a79-8x0.4\tcomplete\n",
        "round": "",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
+       "snapshot": "  completed: ev990a79-8x0.1, ev990a79-8x0.2, ev990a79-8x0.3, ev990a79-8x0.4\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Dumb-terminal playback scrolls frames off the screen (internal/player/dumb.go))\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "ae4b596da7bf4537eb6c1bba2b3e9461e95e862658bc8318feb2b0f813fa78c8"
       }
      }
     },
@@ -9477,7 +9477,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2798 (2992 bytes, sha256:207b2350628844a4)"
      }
     },
     {
@@ -9571,7 +9571,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeFixWorkItems",
-      "outputRef": "r1-sol-baseline/repo/.superpowers/state/superauto/runs/superauto-ffcb82a3d14a/journal.jsonl@3676 (2088 bytes, sha256:04534a1f2d78c6c9)"
+      "output": "cbb53690d8fa [Blocking] internal/player/dumb.go\n  Dumb-terminal playback scrolls frames off the screen\n\ne382d0402b74 [Should-fix] internal/player/dumb.go:60\n  The dumb-terminal reader can drop a quit key when its one-element input channel is full, leaving playback running.\n\n06d7d339da5f [Should-fix] internal/player/player_test.go:68\n  The resize test can deadlock when a ticker-driven render sends to the full event channel.\n\ncd88e59d900b [Should-fix] internal/player/dumb_test.go:79\n  The terminal lifecycle and resize requirements have no pseudo-terminal integration test, so the tests do not verify actual terminal restoration or layout after interactive playback.\n\naa0bfd25c8c8 [Should-fix] internal/player/player_test.go:98\n  The initialization-failure test never verifies restoration after a partial terminal setup failure.\n"
      }
     },
     {
@@ -9580,7 +9580,7 @@
      "step": {
       "op": "submit",
       "state": "superauto/CodeFixPropose",
-      "outputRef": "r1-sol-baseline/repo/.superpowers/state/superauto/runs/superauto-ffcb82a3d14a/journal.jsonl@3688 (11112 bytes, sha256:14a3a453e00800aa)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@3730 (3460 bytes, sha256:930b23e0457dc5b2)"
      }
     },
     {
@@ -9747,7 +9747,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -9897,7 +9897,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -9936,7 +9936,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/ScopeApplyDesign",
-      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2185 (53819 bytes, sha256:5c26018bfbc15184)"
      }
     },
     {
@@ -9948,7 +9948,7 @@
       "state": "superauto/super-code/CodePaths",
       "path": "Code#1",
       "output": {
-       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
+       "codeProgressPath": "sdd/ev990a79-8x0-plan/progress.md"
       }
      }
     },
@@ -9961,7 +9961,7 @@
       "state": "superauto/super-code/Preflight",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
+      "stdout": "{}\n"
      }
     },
     {
@@ -9985,7 +9985,7 @@
       "state": "superauto/super-code/Launch",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "run-marker: registered 01a20c3f-0b42-7ba2-bc7e-f924dd60a75c\n"
+      "stdout": "run-marker: registered 01a21b98-861c-7493-b5c7-e04a29721203\n"
      }
     },
     {
@@ -10032,10 +10032,10 @@
       "path": "Code#1",
       "output": {
        "evidence": "",
-       "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
+       "progressRecords": "ev990a79-8x0.1\tcomplete\nev990a79-8x0.2\tcomplete\nev990a79-8x0.3\tcomplete\nev990a79-8x0.4\tcomplete\n",
        "round": "",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
+       "snapshot": "  completed: ev990a79-8x0.1, ev990a79-8x0.2, ev990a79-8x0.3, ev990a79-8x0.4\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Dumb-terminal playback scrolls frames off the screen (internal/player/dumb.go))\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "ae4b596da7bf4537eb6c1bba2b3e9461e95e862658bc8318feb2b0f813fa78c8"
       }
      }
     },
@@ -10056,7 +10056,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2798 (2992 bytes, sha256:207b2350628844a4)"
      }
     },
     {
@@ -10150,7 +10150,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeFixWorkItems",
-      "outputRef": "r1-sol-baseline/repo/.superpowers/state/superauto/runs/superauto-ffcb82a3d14a/journal.jsonl@3676 (2088 bytes, sha256:04534a1f2d78c6c9)"
+      "output": "cbb53690d8fa [Blocking] internal/player/dumb.go\n  Dumb-terminal playback scrolls frames off the screen\n\ne382d0402b74 [Should-fix] internal/player/dumb.go:60\n  The dumb-terminal reader can drop a quit key when its one-element input channel is full, leaving playback running.\n\n06d7d339da5f [Should-fix] internal/player/player_test.go:68\n  The resize test can deadlock when a ticker-driven render sends to the full event channel.\n\ncd88e59d900b [Should-fix] internal/player/dumb_test.go:79\n  The terminal lifecycle and resize requirements have no pseudo-terminal integration test, so the tests do not verify actual terminal restoration or layout after interactive playback.\n\naa0bfd25c8c8 [Should-fix] internal/player/player_test.go:98\n  The initialization-failure test never verifies restoration after a partial terminal setup failure.\n"
      }
     },
     {
@@ -10159,7 +10159,7 @@
      "step": {
       "op": "submit",
       "state": "superauto/CodeFixPropose",
-      "outputRef": "r1-sol-baseline/repo/.superpowers/state/superauto/runs/superauto-ffcb82a3d14a/journal.jsonl@3688 (11112 bytes, sha256:14a3a453e00800aa)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@3730 (3460 bytes, sha256:930b23e0457dc5b2)"
      }
     }
    ],
@@ -10306,7 +10306,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -10456,7 +10456,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -10495,7 +10495,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/ScopeApplyDesign",
-      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2185 (53819 bytes, sha256:5c26018bfbc15184)"
      }
     },
     {
@@ -10507,7 +10507,7 @@
       "state": "superauto/super-code/CodePaths",
       "path": "Code#1",
       "output": {
-       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
+       "codeProgressPath": "sdd/ev990a79-8x0-plan/progress.md"
       }
      }
     },
@@ -10520,7 +10520,7 @@
       "state": "superauto/super-code/Preflight",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
+      "stdout": "{}\n"
      }
     },
     {
@@ -10544,7 +10544,7 @@
       "state": "superauto/super-code/Launch",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "run-marker: registered 01a20c3f-0b42-7ba2-bc7e-f924dd60a75c\n"
+      "stdout": "run-marker: registered 01a21b98-861c-7493-b5c7-e04a29721203\n"
      }
     },
     {
@@ -10591,10 +10591,10 @@
       "path": "Code#1",
       "output": {
        "evidence": "",
-       "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
+       "progressRecords": "ev990a79-8x0.1\tcomplete\nev990a79-8x0.2\tcomplete\nev990a79-8x0.3\tcomplete\nev990a79-8x0.4\tcomplete\n",
        "round": "",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
+       "snapshot": "  completed: ev990a79-8x0.1, ev990a79-8x0.2, ev990a79-8x0.3, ev990a79-8x0.4\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Dumb-terminal playback scrolls frames off the screen (internal/player/dumb.go))\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "ae4b596da7bf4537eb6c1bba2b3e9461e95e862658bc8318feb2b0f813fa78c8"
       }
      }
     },
@@ -10615,7 +10615,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2798 (2992 bytes, sha256:207b2350628844a4)"
      }
     },
     {
@@ -10709,7 +10709,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/CodeFixWorkItems",
-      "outputRef": "r1-sol-baseline/repo/.superpowers/state/superauto/runs/superauto-ffcb82a3d14a/journal.jsonl@3676 (2088 bytes, sha256:04534a1f2d78c6c9)"
+      "output": "cbb53690d8fa [Blocking] internal/player/dumb.go\n  Dumb-terminal playback scrolls frames off the screen\n\ne382d0402b74 [Should-fix] internal/player/dumb.go:60\n  The dumb-terminal reader can drop a quit key when its one-element input channel is full, leaving playback running.\n\n06d7d339da5f [Should-fix] internal/player/player_test.go:68\n  The resize test can deadlock when a ticker-driven render sends to the full event channel.\n\ncd88e59d900b [Should-fix] internal/player/dumb_test.go:79\n  The terminal lifecycle and resize requirements have no pseudo-terminal integration test, so the tests do not verify actual terminal restoration or layout after interactive playback.\n\naa0bfd25c8c8 [Should-fix] internal/player/player_test.go:98\n  The initialization-failure test never verifies restoration after a partial terminal setup failure.\n"
      }
     }
    ],
@@ -10855,7 +10855,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -11005,7 +11005,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -11044,7 +11044,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/ScopeApplyDesign",
-      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2185 (53819 bytes, sha256:5c26018bfbc15184)"
      }
     },
     {
@@ -11056,7 +11056,7 @@
       "state": "superauto/super-code/CodePaths",
       "path": "Code#1",
       "output": {
-       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
+       "codeProgressPath": "sdd/ev990a79-8x0-plan/progress.md"
       }
      }
     },
@@ -11069,7 +11069,7 @@
       "state": "superauto/super-code/Preflight",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
+      "stdout": "{}\n"
      }
     },
     {
@@ -11093,7 +11093,7 @@
       "state": "superauto/super-code/Launch",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "run-marker: registered 01a20c3f-0b42-7ba2-bc7e-f924dd60a75c\n"
+      "stdout": "run-marker: registered 01a21b98-861c-7493-b5c7-e04a29721203\n"
      }
     },
     {
@@ -11140,10 +11140,10 @@
       "path": "Code#1",
       "output": {
        "evidence": "",
-       "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
+       "progressRecords": "ev990a79-8x0.1\tcomplete\nev990a79-8x0.2\tcomplete\nev990a79-8x0.3\tcomplete\nev990a79-8x0.4\tcomplete\n",
        "round": "",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
+       "snapshot": "  completed: ev990a79-8x0.1, ev990a79-8x0.2, ev990a79-8x0.3, ev990a79-8x0.4\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Dumb-terminal playback scrolls frames off the screen (internal/player/dumb.go))\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "ae4b596da7bf4537eb6c1bba2b3e9461e95e862658bc8318feb2b0f813fa78c8"
       }
      }
     },
@@ -11164,7 +11164,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2798 (2992 bytes, sha256:207b2350628844a4)"
      }
     },
     {
@@ -11368,7 +11368,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -11518,7 +11518,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -11557,7 +11557,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/ScopeApplyDesign",
-      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2185 (53819 bytes, sha256:5c26018bfbc15184)"
      }
     },
     {
@@ -11569,7 +11569,7 @@
       "state": "superauto/super-code/CodePaths",
       "path": "Code#1",
       "output": {
-       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
+       "codeProgressPath": "sdd/ev990a79-8x0-plan/progress.md"
       }
      }
     },
@@ -11582,7 +11582,7 @@
       "state": "superauto/super-code/Preflight",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
+      "stdout": "{}\n"
      }
     },
     {
@@ -11606,7 +11606,7 @@
       "state": "superauto/super-code/Launch",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "run-marker: registered 01a20c3f-0b42-7ba2-bc7e-f924dd60a75c\n"
+      "stdout": "run-marker: registered 01a21b98-861c-7493-b5c7-e04a29721203\n"
      }
     },
     {
@@ -11653,10 +11653,10 @@
       "path": "Code#1",
       "output": {
        "evidence": "",
-       "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
+       "progressRecords": "ev990a79-8x0.1\tcomplete\nev990a79-8x0.2\tcomplete\nev990a79-8x0.3\tcomplete\nev990a79-8x0.4\tcomplete\n",
        "round": "",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
+       "snapshot": "  completed: ev990a79-8x0.1, ev990a79-8x0.2, ev990a79-8x0.3, ev990a79-8x0.4\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Dumb-terminal playback scrolls frames off the screen (internal/player/dumb.go))\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "ae4b596da7bf4537eb6c1bba2b3e9461e95e862658bc8318feb2b0f813fa78c8"
       }
      }
     },
@@ -11677,7 +11677,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2798 (2992 bytes, sha256:207b2350628844a4)"
      }
     },
     {
@@ -11734,7 +11734,7 @@
       "state": "superauto/super-roast/RoastReadinessFacts",
       "path": "RoastCode#1",
       "output": {
-       "readinessJson": "{\"coverage\":\"complete\",\"provenance\":\"available\",\"basis\":\"review-inputs.json: status complete, no gaps, captured c8d3aa9c3db1bb9409e1cb02abf12c92f1fb0ca2..8939eb46ddfc06324010eceb6244eaf114ea507b\"}"
+       "readinessJson": "{\"coverage\":\"complete\",\"provenance\":\"available\",\"basis\":\"review-inputs.json: status complete, no gaps, captured ba0acc4a939c87b0d8fc51aa7f1022da9f0fac33..bf4d190baf2fb96a3b7cd5de65b309dacd0a93ae\"}"
       }
      }
     },
@@ -11768,21 +11768,21 @@
       "output": {
        "mode": "pr",
        "pairs": [
-        "1=three-test-reliability-scouts-and-roast-pr-1.md"
+        "1=idea-lanternfall-a-five-minute-space-roast-pr-1.md"
        ],
        "reportJsonPath": {
         "$wf.path": {
          "base": "run",
-         "path": "records/three-test-reliability-scouts-and-roast-pr-1.report.json"
+         "path": "records/idea-lanternfall-a-five-minute-space-roast-pr-1.report.json"
         }
        },
        "reportPath": {
         "$wf.path": {
          "base": "run",
-         "path": "records/three-test-reliability-scouts-and-roast-pr-1.md"
+         "path": "records/idea-lanternfall-a-five-minute-space-roast-pr-1.md"
         }
        },
-       "reports": "--report 1=three-test-reliability-scouts-and-roast-pr-1.md",
+       "reports": "--report 1=idea-lanternfall-a-five-minute-space-roast-pr-1.md",
        "round": 1,
        "roundKind": "ordinary round"
       }
@@ -11797,7 +11797,7 @@
       "state": "superauto/CodeRoundWork",
       "output": {
        "active": false,
-       "codeReviewedHead": "71835ecec53e1d930ecaa7c64fd810f52259f56f",
+       "codeReviewedHead": "bf4d190baf2fb96a3b7cd5de65b309dacd0a93ae",
        "compulsory": null,
        "excluded": null,
        "qualifying": null,
@@ -11825,7 +11825,7 @@
       "state": "superauto/StepKeys",
       "output": {
        "readable": true,
-       "text": "[Nit] main.go:87; internal/tty/tty.go:117-122\n[Nit] internal/player/player.go:63-70,185-193; main.go:94-96\n[Nit] internal/scene/scene_test.go:47-53\n[Nit] internal/tty/tty.go:129; internal/tty/lifecycle_test.go:73-75\n[Nit] internal/player/fake_test.go (Size, Restore); internal/player/player.go:78-80,103-105 and restore()\n"
+       "text": "[Blocking] internal/player/dumb.go:22; internal/player/dumb.go:23\n[Should-fix] internal/player/dumb.go:60; internal/player/dumb.go:58; internal/player/dumb.go:62\n[Should-fix] internal/player/player_test.go:68; internal/player/player_test.go:69\n[Should-fix] internal/player/dumb_test.go:79\n[Should-fix] internal/player/player_test.go:98\n"
       }
      }
     },
@@ -11992,7 +11992,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -12142,7 +12142,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -12181,7 +12181,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/ScopeApplyDesign",
-      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2185 (53819 bytes, sha256:5c26018bfbc15184)"
      }
     },
     {
@@ -12193,7 +12193,7 @@
       "state": "superauto/super-code/CodePaths",
       "path": "Code#1",
       "output": {
-       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
+       "codeProgressPath": "sdd/ev990a79-8x0-plan/progress.md"
       }
      }
     },
@@ -12206,7 +12206,7 @@
       "state": "superauto/super-code/Preflight",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
+      "stdout": "{}\n"
      }
     },
     {
@@ -12230,7 +12230,7 @@
       "state": "superauto/super-code/Launch",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "run-marker: registered 01a20c3f-0b42-7ba2-bc7e-f924dd60a75c\n"
+      "stdout": "run-marker: registered 01a21b98-861c-7493-b5c7-e04a29721203\n"
      }
     },
     {
@@ -12277,10 +12277,10 @@
       "path": "Code#1",
       "output": {
        "evidence": "",
-       "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
+       "progressRecords": "ev990a79-8x0.1\tcomplete\nev990a79-8x0.2\tcomplete\nev990a79-8x0.3\tcomplete\nev990a79-8x0.4\tcomplete\n",
        "round": "",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Crawl perspective math still uses the superseded constants, so the story text is garbled, skipped and repeated (B4) (internal/scene/crawlmath.go))\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "d2a10b5368ec95128c5a9961390151d1bd12282c9ff9c7981100085837fae655"
+       "snapshot": "  completed: ev990a79-8x0.1, ev990a79-8x0.2, ev990a79-8x0.3, ev990a79-8x0.4\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not ready (Blocking finding unresolved: Dumb-terminal playback scrolls frames off the screen (internal/player/dumb.go))\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "ae4b596da7bf4537eb6c1bba2b3e9461e95e862658bc8318feb2b0f813fa78c8"
       }
      }
     },
@@ -12301,7 +12301,7 @@
      "step": {
       "op": "child",
       "state": "superauto/Code",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5626 (6481 bytes, sha256:3530cf683f1d483b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2798 (2992 bytes, sha256:207b2350628844a4)"
      }
     },
     {
@@ -12358,7 +12358,7 @@
       "state": "superauto/super-roast/RoastReadinessFacts",
       "path": "RoastCode#1",
       "output": {
-       "readinessJson": "{\"coverage\":\"complete\",\"provenance\":\"available\",\"basis\":\"review-inputs.json: status complete, no gaps, captured c8d3aa9c3db1bb9409e1cb02abf12c92f1fb0ca2..8939eb46ddfc06324010eceb6244eaf114ea507b\"}"
+       "readinessJson": "{\"coverage\":\"complete\",\"provenance\":\"available\",\"basis\":\"review-inputs.json: status complete, no gaps, captured ba0acc4a939c87b0d8fc51aa7f1022da9f0fac33..bf4d190baf2fb96a3b7cd5de65b309dacd0a93ae\"}"
       }
      }
     },
@@ -12392,21 +12392,21 @@
       "output": {
        "mode": "pr",
        "pairs": [
-        "1=three-test-reliability-scouts-and-roast-pr-1.md"
+        "1=idea-lanternfall-a-five-minute-space-roast-pr-1.md"
        ],
        "reportJsonPath": {
         "$wf.path": {
          "base": "run",
-         "path": "records/three-test-reliability-scouts-and-roast-pr-1.report.json"
+         "path": "records/idea-lanternfall-a-five-minute-space-roast-pr-1.report.json"
         }
        },
        "reportPath": {
         "$wf.path": {
          "base": "run",
-         "path": "records/three-test-reliability-scouts-and-roast-pr-1.md"
+         "path": "records/idea-lanternfall-a-five-minute-space-roast-pr-1.md"
         }
        },
-       "reports": "--report 1=three-test-reliability-scouts-and-roast-pr-1.md",
+       "reports": "--report 1=idea-lanternfall-a-five-minute-space-roast-pr-1.md",
        "round": 1,
        "roundKind": "ordinary round"
       }
@@ -12421,7 +12421,7 @@
       "state": "superauto/CodeRoundWork",
       "output": {
        "active": false,
-       "codeReviewedHead": "71835ecec53e1d930ecaa7c64fd810f52259f56f",
+       "codeReviewedHead": "bf4d190baf2fb96a3b7cd5de65b309dacd0a93ae",
        "compulsory": null,
        "excluded": null,
        "qualifying": null,
@@ -12449,7 +12449,7 @@
       "state": "superauto/StepKeys",
       "output": {
        "readable": true,
-       "text": "[Nit] main.go:87; internal/tty/tty.go:117-122\n[Nit] internal/player/player.go:63-70,185-193; main.go:94-96\n[Nit] internal/scene/scene_test.go:47-53\n[Nit] internal/tty/tty.go:129; internal/tty/lifecycle_test.go:73-75\n[Nit] internal/player/fake_test.go (Size, Restore); internal/player/player.go:78-80,103-105 and restore()\n"
+       "text": "[Blocking] internal/player/dumb.go:22; internal/player/dumb.go:23\n[Should-fix] internal/player/dumb.go:60; internal/player/dumb.go:58; internal/player/dumb.go:62\n[Should-fix] internal/player/player_test.go:68; internal/player/player_test.go:69\n[Should-fix] internal/player/dumb_test.go:79\n[Should-fix] internal/player/player_test.go:98\n"
       }
      }
     },
@@ -12620,7 +12620,7 @@
       "op": "compute",
       "state": "superauto/super-design/PrepareBaselineSource",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@57 (2456 bytes, sha256:c4dbb8c752182853)"
      }
     },
     {
@@ -12770,7 +12770,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "go/superauto/testdata/replay/held-r21-terra-9b6a6ce4.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2019 (12543 bytes, sha256:ec8cef9adb5ce86b)"
      }
     },
     {
@@ -12809,7 +12809,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/ScopeApplyDesign",
-      "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2185 (53839 bytes, sha256:ff2e92fbcce80c8d)"
+      "outputRef": "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2185 (53819 bytes, sha256:5c26018bfbc15184)"
      }
     },
     {
@@ -12821,7 +12821,7 @@
       "state": "superauto/super-code/CodePaths",
       "path": "Code#1",
       "output": {
-       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
+       "codeProgressPath": "sdd/ev990a79-8x0-plan/progress.md"
       }
      }
     },
@@ -12834,7 +12834,7 @@
       "state": "superauto/super-code/Preflight",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
+      "stdout": "{}\n"
      }
     },
     {
@@ -12858,7 +12858,7 @@
       "state": "superauto/super-code/Launch",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "run-marker: registered 01a20c3f-0b42-7ba2-bc7e-f924dd60a75c\n"
+      "stdout": "run-marker: registered 01a21b98-861c-7493-b5c7-e04a29721203\n"
      }
     },
     {
@@ -12904,7 +12904,7 @@
       "state": "superauto/super-code/ReadyProbe",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"ids\":[\"bls-zg4.1\",\"bls-zg4.2\",\"bls-zg4.3\",\"bls-zg4.4\",\"bls-zg4.5\",\"bls-zg4.6\",\"bls-zg4.26\",\"bls-zg4.27\",\"bls-zg4.28\",\"bls-zg4.29\"],\"reviews\":[]}\n"
+      "stdout": "{\"ids\":[\"ev990a79-8x0.1\"],\"reviews\":[]}\n"
      }
     },
     {
@@ -12914,8 +12914,12 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/TaskBrief",
-      "path": "Code#1/Round[bls-zg4.1]",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3267 (2132 bytes, sha256:c116fa706b886d1e)"
+      "path": "Code#1/Round[ev990a79-8x0.1]",
+      "output": {
+       "description": "Implement deterministic pure film composition and timeline per the accepted spec. The 80x24 centered stage, larger margins, smaller resize message, ASCII shapes and caption band use a consistent original visual language. Own all original artwork and story cues.\nowns: film.Duration, film.SceneAt, film.Render, internal/film/timeline.go, internal/film/render.go, internal/film/timeline_test.go, internal/film/render_test.go\nAcceptance:\n- [ ] Timeline covers exactly 300 seconds with the eight specified half-open scene intervals and local-time lookup; boundary tests exercise each transition and end.\n- [ ] In-memory frames at fixed times and sizes are deterministic, safely laid out at 80x24 and larger, and show a resize message below minimum size.\n- [ ] Frames establish Pell, the lantern and vanished convoy; Ines, Kettle, Tock, cargo, payment and the relighting part.\n- [ ] Frames portray pursuit, convoy markings, gutted ships, survivors, their grievance and Ines recognizing the cost of fleeing again.\n- [ ] Frames portray the truce and route to Pell, installation, missing fuel, Kettle as the only source and the sacrifice with Tock helping.\n- [ ] Frames show the stronger beam revealing a route home, the fleet emerging and Ines and Tock staying; transitions preserve spatial continuity.\n- [ ] Compositions, original captions, motion and pacing use coherent focal points, holds and readable cues, without real-person or studio credits.\n- [ ] Monochrome frames preserve meaning by shape and density; fixed-time rendering tests cover representative beats and varied compositions.",
+       "id": "ev990a79-8x0.1",
+       "title": "Compose the original film and timeline"
+      }
      }
     },
     {
@@ -12925,12 +12929,12 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/TaskPrepare",
-      "path": "Code#1/Round[bls-zg4.1]",
+      "path": "Code#1/Round[ev990a79-8x0.1]",
       "output": {
        "integrationBranch": "super-auto/idea-lanternfall-a-five-minute-space",
-       "taskBase": "b733b7528e538a7a1aeaee853f8f8303f45a1ccb",
-       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1",
-       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1"
+       "taskBase": "563d9aff95dc2deb6d786bcf1680a91d7450f379",
+       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-ev990a79-8x0.1",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-ev990a79-8x0.1"
       }
      }
     },
@@ -12965,7 +12969,50 @@
       "op": "child",
       "state": "superauto/super-code/Round",
       "path": "Code#1",
-      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@5515 (4294 bytes, sha256:f3d4bde1d8135e78)"
+      "output": {
+       "Items": {
+        "ev990a79-8x0.1": {
+         "Result": {
+          "base": "563d9aff95dc2deb6d786bcf1680a91d7450f379",
+          "head": "35c0e263c2a83fd60f61ddb6d7d94fc57f0ae75f",
+          "status": "merged"
+         },
+         "Class": 1,
+         "Terminal": "TaskDone",
+         "BudgetStopped": false
+        },
+        "ev990a79-8x0.2": {
+         "Result": {
+          "base": "7e87c438dd31448912aace5cfbaba27b22812a66",
+          "head": "4341705e1ad03419f594d9154ace679377e7f8b8",
+          "status": "merged"
+         },
+         "Class": 1,
+         "Terminal": "TaskDone",
+         "BudgetStopped": false
+        },
+        "ev990a79-8x0.3": {
+         "Result": {
+          "base": "a26062941e93d5eb644bab52b898cfe71a43cae2",
+          "head": "ffce92cf04f9bbb06ce08fefdd2d8a6e79cee529",
+          "status": "merged"
+         },
+         "Class": 1,
+         "Terminal": "TaskDone",
+         "BudgetStopped": false
+        },
+        "ev990a79-8x0.4": {
+         "Result": {
+          "base": "bf4d190baf2fb96a3b7cd5de65b309dacd0a93ae",
+          "head": "bf4d190baf2fb96a3b7cd5de65b309dacd0a93ae",
+          "status": "merged"
+         },
+         "Class": 1,
+         "Terminal": "TaskDone",
+         "BudgetStopped": false
+        }
+       }
+      }
      }
     },
     {
@@ -12978,49 +13025,41 @@
       "path": "Code#1",
       "output": {
        "blocked": 0,
-       "closed": 29,
+       "closed": 4,
        "completed": [
-        "bls-zg4.1",
-        "bls-zg4.10",
-        "bls-zg4.11",
-        "bls-zg4.12",
-        "bls-zg4.13",
-        "bls-zg4.14",
-        "bls-zg4.15",
-        "bls-zg4.16",
-        "bls-zg4.17",
-        "bls-zg4.18",
-        "bls-zg4.19",
-        "bls-zg4.2",
-        "bls-zg4.20",
-        "bls-zg4.21",
-        "bls-zg4.22",
-        "bls-zg4.23",
-        "bls-zg4.24",
-        "bls-zg4.25",
-        "bls-zg4.26",
-        "bls-zg4.27",
-        "bls-zg4.28",
-        "bls-zg4.29",
-        "bls-zg4.3",
-        "bls-zg4.4",
-        "bls-zg4.5",
-        "bls-zg4.6",
-        "bls-zg4.7",
-        "bls-zg4.8",
-        "bls-zg4.9"
+        "ev990a79-8x0.1",
+        "ev990a79-8x0.2",
+        "ev990a79-8x0.3",
+        "ev990a79-8x0.4"
        ],
        "deferred": 0,
        "escalated": [],
        "evidence": "",
+       "landings": [
+        {
+         "base": "563d9aff95dc2deb6d786bcf1680a91d7450f379",
+         "head": "35c0e263c2a83fd60f61ddb6d7d94fc57f0ae75f",
+         "id": "ev990a79-8x0.1"
+        },
+        {
+         "base": "7e87c438dd31448912aace5cfbaba27b22812a66",
+         "head": "4341705e1ad03419f594d9154ace679377e7f8b8",
+         "id": "ev990a79-8x0.2"
+        },
+        {
+         "base": "a26062941e93d5eb644bab52b898cfe71a43cae2",
+         "head": "ffce92cf04f9bbb06ce08fefdd2d8a6e79cee529",
+         "id": "ev990a79-8x0.3"
+        }
+       ],
        "ledgerRound": 1,
        "ledgerWrite": "",
        "parked": [],
        "pendingRetry": [],
-       "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
+       "progressRecords": "ev990a79-8x0.1\tcomplete\nev990a79-8x0.2\tcomplete\nev990a79-8x0.3\tcomplete\nev990a79-8x0.4\tcomplete\n",
        "round": "progress",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "11a4e2063ff37ff13b30e8d04e4963cbaaee97f204e142351d3401221e9baa0e"
+       "snapshot": "  completed: ev990a79-8x0.1, ev990a79-8x0.2, ev990a79-8x0.3, ev990a79-8x0.4\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "5a31808fe2dbda5559fb057854e66f7e2524ca9bc886eb186223aafa297b055e"
       }
      }
     },
@@ -13043,7 +13082,9 @@
       "op": "compute",
       "state": "superauto/super-code/FinishBuildGate",
       "path": "Code#1",
-      "output": true
+      "output": {
+       "configured": true
+      }
      }
     },
     {
@@ -13102,10 +13143,10 @@
       "path": "Code#1",
       "output": {
        "evidence": "",
-       "progressRecords": "bls-zg4.1\tcomplete\nbls-zg4.10\tcomplete\nbls-zg4.11\tcomplete\nbls-zg4.12\tcomplete\nbls-zg4.13\tcomplete\nbls-zg4.14\tcomplete\nbls-zg4.15\tcomplete\nbls-zg4.16\tcomplete\nbls-zg4.17\tcomplete\nbls-zg4.18\tcomplete\nbls-zg4.19\tcomplete\nbls-zg4.2\tcomplete\nbls-zg4.20\tcomplete\nbls-zg4.21\tcomplete\nbls-zg4.22\tcomplete\nbls-zg4.23\tcomplete\nbls-zg4.24\tcomplete\nbls-zg4.25\tcomplete\nbls-zg4.26\tcomplete\nbls-zg4.27\tcomplete\nbls-zg4.28\tcomplete\nbls-zg4.29\tcomplete\nbls-zg4.3\tcomplete\nbls-zg4.4\tcomplete\nbls-zg4.5\tcomplete\nbls-zg4.6\tcomplete\nbls-zg4.7\tcomplete\nbls-zg4.8\tcomplete\nbls-zg4.9\tcomplete\n",
+       "progressRecords": "ev990a79-8x0.1\tcomplete\nev990a79-8x0.2\tcomplete\nev990a79-8x0.3\tcomplete\nev990a79-8x0.4\tcomplete\n",
        "round": "",
-       "snapshot": "  completed: bls-zg4.1, bls-zg4.10, bls-zg4.11, bls-zg4.12, bls-zg4.13, bls-zg4.14, bls-zg4.15, bls-zg4.16, bls-zg4.17, bls-zg4.18, bls-zg4.19, bls-zg4.2, bls-zg4.20, bls-zg4.21, bls-zg4.22, bls-zg4.23, bls-zg4.24, bls-zg4.25, bls-zg4.26, bls-zg4.27, bls-zg4.28, bls-zg4.29, bls-zg4.3, bls-zg4.4, bls-zg4.5, bls-zg4.6, bls-zg4.7, bls-zg4.8, bls-zg4.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "snapshotKey": "1509b304b9a42aa1b19cbb6940a5e22b3776d3efcf61bc61d6c43d0ddd09f95d"
+       "snapshot": "  completed: ev990a79-8x0.1, ev990a79-8x0.2, ev990a79-8x0.3, ev990a79-8x0.4\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "d56e7654cd7dd56cce3f488106ad1806891d78c9c15af339ce0fa2f78d38c921"
       }
      }
     },

@@ -256,6 +256,12 @@ func projectTopDesignTask(out *ScopeGradeInput, bead gateBead) {
 }
 
 func topDesignTaskRecord(line string, bead gateBead) bool {
+	// A fix bead's bookkeeping is provenance, not work: the ledger entry
+	// trailer, the not-landed line and the covered finding key (r3-sol
+	// rewind9: the entry trailer was graded alone and its unit stopped).
+	if reEntryLine.MatchString(line) || strings.HasPrefix(line, unlandedLinePrefix) || strings.HasPrefix(line, "Covers: ") {
+		return true
+	}
 	heading := strings.TrimSpace(strings.TrimLeft(line, "#"))
 	switch strings.ToLower(strings.TrimSuffix(heading, ":")) {
 	case "acceptance", "acceptance criteria", "deliverables":

@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:9345687112500306",
+ "hash": "sha256:7e790696724ad24f",
  "sources": {
   "journals": [
    "flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
@@ -8417,7 +8417,9 @@
     "op": "compute",
     "state": "supercode/super-code/FinishBuildGate",
     "path": "Code#1",
-    "output": true
+    "output": {
+     "configured": true
+    }
    },
    "defaultEdge": "supercode/super-code/FinishBuildGate/edge[0]",
    "defaultSource": "recorded via superauto/super-code/FinishBuildGate",
@@ -8605,7 +8607,7 @@
     "state": "supercode/super-code/FinishSmoke",
     "path": "Code#1",
     "exit": 0,
-    "stdout": "smoke: cargo run --locked --bin herdr-threads -- --help\nRead threads and explicitly ACK exact message IDs. Accept invitations separately. Optional cheap subagents can summarize recent or full history without ACK authority.\n\nUsage: herdr-threads [OPTIONS] \u003cCOMMAND\u003e\n\nCommands:\n  thread            Create, list and inspect threads and their participants\n  invite            Invite a seat to join a thread\n  participants      Same as `thread participants THREAD` (the caller's own seat is marked `\"self\": true`)\n  accept            Accept an invitation to a thread\n  accept-required   Accept a service-required invitation with its exact revision\n  leave             Leave a thread without changing other participants\n  send              Send a message to a thread, with optional explicit ACK recipients\n  ack               ACK exact message IDs after reading them\n  archive           Archive a thread\n  reopen            Reopen an archived thread\n  inbox             Display compact inbox bodies; default text ACKs fully displayed pending agent receipts after flush. --machine, --json and --seat remain read-only\n  warnings          List warning history for a seat, or active warning conditions for one thread\n  check-in          Check in so pending work can be delivered to this seat\n  cached-check-in   Read a cached check-in page by its reference\n  pending-receipts  List messages still waiting for ACKs\n  read              Read thread history or follow new messages; reading never ACKs\n  body              Read a message body, including pages beyond its preview\n  search            Search for literal text in thread topics and messages\n  seat              Inspect and repair durable seat mappings\n  delivery          Inspect who received a message and each delivery state\n  overdue           List overdue obligations across seats and threads\n  diagnostics       Read service diagnostics, optionally filtered by seat or thread\n  daemon            Check, start or stop the local herdr-threads daemon\n  service           Inspect or disconnect the liv…"
+    "stdout": "smoke: go run . --duration\n5:00\n"
    },
    "defaultEdge": "supercode/super-code/FinishSmoke/edge[2]",
    "defaultSource": "recorded via superauto/super-code/FinishSmoke",
@@ -13755,9 +13757,9 @@
    "default": {
     "op": "settle",
     "state": "supercode/super-code/task/RebaseReset",
-    "path": "Code#1/Round[r1h-76u.18]",
+    "path": "ReenterCode#1/Round[ev990a79-8x0.5]",
     "exit": 0,
-    "stdout": "rebase-reset: task-r1h-76u.18 is checked out at the accepted head, clean; task-r1h-76u.18 is at 7d3525b7c4b713711448b86767e61f374f4a1df7; the task worktree has task-r1h-76u.18 at 7d3525b7c4b713711448b86767e61f374f4a1df7\n"
+    "stdout": "rebase-reset: task-ev990a79-8x0.5 is checked out at the accepted head, clean; task-ev990a79-8x0.5 is at e1ce60b495227051ce56b25f2ea559dedc3a4e8d; the task worktree has task-ev990a79-8x0.5 at e1ce60b495227051ce56b25f2ea559dedc3a4e8d\n"
    },
    "defaultEdge": "supercode/super-code/task/RebaseReset/edge[0]",
    "defaultSource": "recorded via superauto/super-code/task/RebaseReset",
@@ -14239,9 +14241,10 @@
    "default": {
     "op": "submit",
     "state": "supercode/super-code/task/Triage",
-    "path": "Code#1/Round[bls-zg4.24]",
+    "path": "Code#1/Round[ev990a79-8x0.2]",
     "output": {
-     "verdict": "RESOLVE"
+     "verdict": "RESOLVE",
+     "detail": "Implement a separate capability-appropriate TERM=dumb backend instead of requiring tcell's screen API or in-place cursor positioning. Investigate a plain scrolling, full-frame monochrome stream using supported carriage return/newline behavior, with platform-constrained terminal input and size handling using the existing library or its necessary dependencies; demonstrate timed playback, current-size redraw after resize, q/Ctrl-C, cleanup, and absence of unsupported control sequences on the available host. The accepted design explicitly permits a separate backend and does not require in-place updates; test whether scrolling frames satisfy the visual and resize guarantees rather than assuming cursor positioning is necessary. Propagate errors returned by the dumb-path writer. For the normal tcell Windows path, follow its supported console API: the design explicitly says Show/Sync output failures are not detectable, so do not block on a nonexistent error return. Cross-compile platform-specific code for macOS and Windows and record live behavior as 'not verified: no host: macOS and Windows interactive terminal behavior requires those hosts'. Retain all other acceptance checks and dependency edges. If the proposed dumb path cannot satisfy the guarantees, report the concrete tested failure rather than assuming a conflict."
     }
    },
    "defaultEdge": "supercode/super-code/task/Triage/edge[2]",
@@ -27985,7 +27988,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:511"
+      "source": "go/superauto/scope_grade_gate.go:530"
      },
      "coverage": {
       "checker": false
@@ -28004,7 +28007,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:512"
+      "source": "go/superauto/scope_grade_gate.go:531"
      },
      "coverage": {
       "checker": false
@@ -28055,7 +28058,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:524"
+      "source": "go/superauto/scope_grade_gate.go:543"
      },
      "coverage": {
       "checker": false
@@ -28074,7 +28077,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:525"
+      "source": "go/superauto/scope_grade_gate.go:544"
      },
      "coverage": {
       "checker": false
@@ -28093,7 +28096,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:526"
+      "source": "go/superauto/scope_grade_gate.go:545"
      },
      "coverage": {
       "checker": false
@@ -28112,7 +28115,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:527"
+      "source": "go/superauto/scope_grade_gate.go:546"
      },
      "coverage": {
       "checker": false
@@ -28201,7 +28204,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:544"
+      "source": "go/superauto/scope_grade_gate.go:563"
      },
      "coverage": {
       "checker": false
@@ -28223,7 +28226,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:545"
+      "source": "go/superauto/scope_grade_gate.go:564"
      },
      "coverage": {
       "checker": false
@@ -28246,7 +28249,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:546"
+      "source": "go/superauto/scope_grade_gate.go:565"
      },
      "coverage": {
       "checker": false

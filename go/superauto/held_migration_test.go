@@ -55,7 +55,7 @@ func TestHeldRunsAdoptTheCurrentDefinition(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const to = "sha256:96c6517f31d10623"
+	const to = "sha256:d1c9f0c5ef8b8e0b"
 	for _, tc := range []struct {
 		name, fixture, from string
 		records             int
@@ -68,6 +68,9 @@ func TestHeldRunsAdoptTheCurrentDefinition(t *testing.T) {
 		// rewind8 on fork 86d8932e, kept through 2663 (AmendClaims ->
 		// BeadsFiled), its recovery point (sw-cl86).
 		{"r3-sol-reliability-retry1 rewind8 through 2663", "testdata/replay/held-r3-sol-a41c045d.jsonl.gz", "sha256:a41c045d022de4bb", 2663, false},
+		// rewind9 on fork 930840ff, kept through 2847 (Design ->
+		// ScopeGradeDesign), its recovery point (sw-cl86 B).
+		{"r3-sol-reliability-retry1 rewind9 through 2847", "testdata/replay/held-r3-sol-rewind9-a41c045d.jsonl.gz", "sha256:a41c045d022de4bb", 2847, false},
 		// r21-terra rewind5 on fork eea1b54e, kept through 5482 (FileFixBeads
 		// -> ScopeGradeFix), its recovery point (sw-cl86). Held in Code, its
 		// states all carry over: it adopts by shape.

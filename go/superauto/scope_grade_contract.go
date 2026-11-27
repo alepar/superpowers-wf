@@ -109,6 +109,11 @@ type ScopeGradeResult struct {
 	Route     string               `json:"route"`
 	Gaps      []string             `json:"gaps"`
 	Partition *ScopeGradePartition `json:"partition,omitempty"`
+	// OutOfScope marks a stop whose verdict is that nothing in the unit's
+	// work is within the person's request. A stop without it reports
+	// missing evidence, a form fault that is re-asked and then recorded as
+	// ungraded (sw-cl86).
+	OutOfScope bool `json:"outOfScope,omitempty"`
 }
 
 type ScopeGradeRow struct {
@@ -309,11 +314,28 @@ func packScopeGrade(input ScopeGradeInput) ([]ScopeGradePacket, error) {
 	if len(input.Mechanisms) == 0 {
 		input.Mechanisms = []ScopeGradeMechanism{}
 	}
+	// A unit closes at a task boundary when one fits, so the grader sees a
+	// task's items together (r3-sol rewind9: one bookkeeping line of a task
+	// was graded alone, without its task's other items).
+	task := map[string]string{}
+	for _, work := range slices.Concat(input.Current.Plan, input.Next) {
+		if work.TaskID != "" {
+			task[work.ID] = work.TaskID
+		}
+	}
+	groupOf := func(m ScopeGradeMechanism) string {
+		for _, id := range m.TaskIDs {
+			if owner := task[id]; owner != "" {
+				return owner
+			}
+		}
+		return m.ID
+	}
 	remaining := input.Mechanisms
 	var packets []ScopeGradePacket
 	for {
-		var fitted ScopeGradePacket
-		count := 0
+		var fitted, boundary ScopeGradePacket
+		count, boundaryCount := 0, 0
 		units := 0
 		for end := 0; end <= min(len(remaining), scopeGradeMechanisms); end++ {
 			if end > 0 {
@@ -334,6 +356,12 @@ func packScopeGrade(input ScopeGradeInput) ([]ScopeGradePacket, error) {
 				break
 			}
 			fitted, count = packet, end
+			if end > 0 && (end == len(remaining) || groupOf(remaining[end-1]) != groupOf(remaining[end])) {
+				boundary, boundaryCount = packet, end
+			}
+		}
+		if boundaryCount > 0 {
+			fitted, count = boundary, boundaryCount
 		}
 		if fitted.PacketID == "" || count == 0 && len(remaining) > 0 || len(packets) == scopeGradeMaxPackets {
 			unresolved := make([]string, 0, len(remaining))
@@ -837,25 +865,43 @@ func scopeGradeReceipt(input ScopeGradeInput, packets []ScopeGradePacket, result
 	}
 	receipt = ScopeGradeReceipt{CandidateID: expected[0].CandidateID, Checkpoint: input.Checkpoint, Head: input.Head, Route: "proceed"}
 	var parts []*ScopeGradePartition
-	for _, packet := range expected {
+	outOfScope := 0
+	for i, packet := range expected {
 		result := byPacket[packet.PacketID]
 		if err := checkScopeGrade(packet, result); err != nil {
 			return ScopeGradeReceipt{}, err
 		}
 		receipt.Results = append(receipt.Results, result)
-		parts = append(parts, result.Partition)
 		if result.Route == "stop" {
-			receipt.Route = "stop"
+			// Only an out-of-scope verdict reaches the receipt as a stop
+			// (unit settlement turns any other stop into ungraded work).
+			// The unit's work is recorded as open and kept as proposed.
+			outOfScope++
+			for _, m := range expected[i].Mechanisms {
+				receipt.Open = append(receipt.Open, ScopeGradeUngraded{ID: m.ID,
+					Reason: "the grader found this work outside the request: " + strings.Join(result.Gaps, " / ")})
+			}
+			parts = append(parts, nil)
+			continue
 		}
+		parts = append(parts, result.Partition)
 	}
 	measureScopeGrade(input, &receipt)
 	receipt.Ungraded = scopeGradeProjectionUngraded(input)
-	if receipt.Route == "stop" {
+	// The one stop scope grading causes: nothing in the work is in scope.
+	if outOfScope == len(expected) {
+		receipt.Route, receipt.Open = "stop", nil
 		return receipt, nil
 	}
 	partition, err := mergeScopeGradePartitions(expected, parts, input.Next)
 	if err != nil {
-		return ScopeGradeReceipt{}, err
+		// Units whose partitions cannot be merged leave the candidate as it
+		// stands: what each asked is recorded as open, and the grade
+		// proceeds (sw-cl86).
+		for _, part := range parts {
+			receipt.Open = append(receipt.Open, scopeGradeBudgetOpen(part, "the units' partitions could not be merged ("+err.Error()+")")...)
+		}
+		return receipt, nil
 	}
 	if partition != nil {
 		receipt.Route, receipt.Partition = "redirect", partition
@@ -1161,6 +1207,65 @@ func salvageScopeGrade(packet ScopeGradePacket, result ScopeGradeResult) (ScopeG
 			}
 		}
 		out.Partition = &partition
+	}
+	return out, ungraded
+}
+
+// normalizeScopeGrade reads a partition that changes nothing as what it
+// means: keep-only is a proceed, and defer-only (in a single unit) proceeds
+// with the deferrals recorded as open (sw-cl86).
+func normalizeScopeGrade(packet ScopeGradePacket, result ScopeGradeResult) (ScopeGradeResult, []ScopeGradeUngraded) {
+	p := result.Partition
+	if result.Route != "redirect" || p == nil || len(p.Replaced) != 0 {
+		return result, nil
+	}
+	if len(p.Deferred) != 0 && packet.UnitCount > 1 {
+		return result, nil // a unit's deferrals merge with the others' replacements
+	}
+	open := scopeGradeBudgetOpen(p, "the grade only deferred work")
+	result.Route, result.Partition = "proceed", nil
+	return result, open
+}
+
+// settleScopeGrade turns what the one re-ask still left unusable into a
+// usable unit result: unmapped IDs as salvage records them, a stop that
+// reports missing evidence as ungraded work, and any other form fault as a
+// keep of every mechanism, each with its reason. A run never stops on a
+// unit's form (sw-cl86).
+func settleScopeGrade(packet ScopeGradePacket, result ScopeGradeResult) (ScopeGradeResult, []ScopeGradeUngraded, []ScopeGradeUngraded) {
+	result, open := normalizeScopeGrade(packet, result)
+	if checkScopeGrade(packet, result) == nil && (result.Route != "stop" || result.OutOfScope) {
+		return result, nil, open
+	}
+	salvaged, ungraded := salvageScopeGrade(packet, result)
+	salvaged, more := normalizeScopeGrade(packet, salvaged)
+	open = append(open, more...)
+	if salvaged.Route == "stop" && !salvaged.OutOfScope {
+		for _, m := range packet.Mechanisms {
+			ungraded = append(ungraded, ScopeGradeUngraded{ID: m.ID, Reason: "the grader could not judge it after one re-ask: " + strings.Join(salvaged.Gaps, " / ")})
+		}
+		salvaged.Route, salvaged.Partition = "proceed", nil
+	}
+	if err := checkScopeGrade(packet, salvaged); err != nil {
+		fallback, why := unitScopeGradeFallback(packet, "the grader's answer stayed invalid after one re-ask: "+err.Error())
+		return fallback, append(ungraded, why...), open
+	}
+	return salvaged, ungraded, open
+}
+
+// unitScopeGradeFallback keeps every mechanism of a unit the grader did not
+// grade, recording each as ungraded with the reason.
+func unitScopeGradeFallback(packet ScopeGradePacket, reason string) (ScopeGradeResult, []ScopeGradeUngraded) {
+	out := ScopeGradeResult{PacketID: packet.PacketID, Route: "proceed", Gaps: []string{}, Rows: []ScopeGradeRow{}}
+	var ungraded []ScopeGradeUngraded
+	for _, m := range packet.Mechanisms {
+		attributions := map[string]string{}
+		for _, id := range slices.Concat(m.TaskIDs, m.HunkIDs) {
+			attributions[id] = "unknown"
+		}
+		out.Rows = append(out.Rows, ScopeGradeRow{MechanismID: m.ID, Action: "keep", Check: "ungraded: kept as proposed",
+			RequirementIDs: []string{}, UnresolvedFailureIDs: []string{}, Attributions: attributions})
+		ungraded = append(ungraded, ScopeGradeUngraded{ID: m.ID, Reason: reason})
 	}
 	return out, ungraded
 }
