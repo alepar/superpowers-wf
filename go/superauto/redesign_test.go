@@ -1902,8 +1902,13 @@ func TestRedesignScopeReceiptControlsPublicationAndClaim(t *testing.T) {
 		stale, wrongBaseline  bool
 		wantClaims            bool
 		wantRestores          int
+		priorFiled            bool
 	}{
 		{name: "exact recorded approval", route: "proceed", terminal: "RedesignApplied", wantClaims: true},
+		// A route-back attempt files no new work, and the tasks an earlier
+		// attempt of the cycle filed stay accounted for (r3-sol rewind8 seq
+		// 2671: they failed the filing check and the design stopped).
+		{name: "earlier attempt's filed tasks are kept", route: "proceed", terminal: "RedesignApplied", wantClaims: true, priorFiled: true},
 		{name: "publication changed after approval", route: "proceed", terminal: "RedesignUnfiled", stale: true},
 		{name: "cached approval cannot release a different launch baseline", route: "proceed", terminal: "RedesignUnfiled", wrongBaseline: true, wantRestores: 1},
 		{name: "stop restores the checked draft", route: "stop", terminal: "RedesignUnfiled", wantRestores: 1},
@@ -1936,6 +1941,9 @@ func TestRedesignScopeReceiptControlsPublicationAndClaim(t *testing.T) {
 			publicationReads := 0
 			restores, publishes := 0, 0
 			w := redesignWorld()
+			priorLabel := bd.ListByLabel("sp:redesign-design-1").Desc()
+			prior, _ := json.Marshal([]bd.Issue{{ID: "e1.7", Title: "Earlier attempt work", Parent: "e1",
+				Description: "Check direct result | files: parser.go | covers: F1", Status: bd.Open}})
 			if tc.wrongBaseline {
 				const anotherRequest = "Persist a parsing history."
 				mockScopeBaseline(t, w, amendLastGood, anotherRequest, checkerBaselineSpec(anotherRequest))
@@ -1976,6 +1984,9 @@ func TestRedesignScopeReceiptControlsPublicationAndClaim(t *testing.T) {
 				return func(d wf.ObservationDesc) (json.RawMessage, bool) {
 					if result, ok := fallback(d); ok {
 						return result, true
+					}
+					if tc.priorFiled && d.Adapter == priorLabel.Adapter && d.Op == priorLabel.Op && fmt.Sprint(d.Args["label"]) == "sp:redesign-design-1" {
+						return prior, true
 					}
 					return next(d)
 				}

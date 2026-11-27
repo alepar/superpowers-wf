@@ -536,9 +536,22 @@ func sameAmendPlan(a, b BeadPlan) bool {
 	}) && slices.Equal(a.Supersedes, b.Supersedes) && slices.Equal(a.Extends, b.Extends)
 }
 
+// checkFrozenAmendTasks checks the cycle's filed tasks against the checked
+// plan. A filed task the plan names must be the one the plan checked; a
+// filed task the plan does not name was filed by an earlier attempt of this
+// cycle (a route-back re-amends the same cycle), was checked then, and stays
+// accounted for as already filed. r3-sol rewind8 (seq 2671): a route-back
+// attempt that filed no new work refused the first attempt's three tasks and
+// the design stopped.
 func checkFrozenAmendTasks(plan BeadPlan, existing []bd.Issue, in RedesignInput, required bool) error {
 	seen := make(map[string]bool, len(existing))
 	for _, bead := range existing {
+		named := slices.ContainsFunc(plan.Items, func(item WorkItem) bool {
+			return item.Title == bead.Title && workParent(item, in) == bead.Parent
+		})
+		if !named {
+			continue
+		}
 		i := slices.IndexFunc(plan.Items, func(item WorkItem) bool {
 			return item.Title == bead.Title && workParent(item, in) == bead.Parent && item.Description == bead.Description
 		})

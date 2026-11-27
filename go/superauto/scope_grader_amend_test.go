@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
 )
 
 type amendGitFixture struct {
@@ -303,5 +305,29 @@ func TestFrozenAmendmentPublicationCarriesLargeCoverageTrailer(t *testing.T) {
 	recheck.Dir = f.repo
 	if out, err := recheck.CombinedOutput(); err != nil {
 		t.Fatalf("verify long coverage proposal: %v\n%s", err, out)
+	}
+}
+
+// A filed task the plan does not name is an earlier attempt's and stays
+// accounted for; one the plan names must match what the plan checked.
+func TestCheckFrozenAmendTasksKeepsEarlierAttemptsWork(t *testing.T) {
+	t.Parallel()
+	in := RedesignInput{EpicID: "e1"}
+	earlier := bd.Issue{ID: "e1.7", Title: "Earlier attempt work", Parent: "e1", Description: "old"}
+	plan := BeadPlan{Items: []WorkItem{{Title: "New work", Description: "new"}}}
+	if err := checkFrozenAmendTasks(BeadPlan{}, []bd.Issue{earlier}, in, false); err != nil {
+		t.Fatalf("an earlier attempt's task with an empty plan: %v", err)
+	}
+	filed := bd.Issue{ID: "e1.8", Title: "New work", Parent: "e1", Description: "new"}
+	if err := checkFrozenAmendTasks(plan, []bd.Issue{earlier, filed}, in, true); err != nil {
+		t.Fatalf("the plan's task beside an earlier attempt's: %v", err)
+	}
+	changed := filed
+	changed.Description = "edited"
+	if err := checkFrozenAmendTasks(plan, []bd.Issue{changed}, in, false); err == nil {
+		t.Fatal("a filed task the plan names but changed was accepted")
+	}
+	if err := checkFrozenAmendTasks(plan, []bd.Issue{earlier}, in, true); err == nil {
+		t.Fatal("a missing planned task passed the required check")
 	}
 }
