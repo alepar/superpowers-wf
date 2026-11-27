@@ -92,7 +92,7 @@ func TestInstallWritesSkillsBinaryAndIgnore(t *testing.T) {
 		}
 		want = append(want, dir+"/helper/SKILL.md", dir+"/helper/helper-prompt.md", dir+"/helper/scripts/run")
 	}
-	want = append(want, ".gitignore", ".superpowers/bin/super", ".superpowers/install-manifest.json", "AGENTS.md")
+	want = append(want, ".codex/rules/super-workflow.rules", ".gitignore", ".superpowers/bin/super", ".superpowers/install-manifest.json", "AGENTS.md")
 	slices.Sort(want)
 	for round := range 2 { // the second install changes nothing
 		written, err := installInto(repo, exe, root)
@@ -112,14 +112,14 @@ func TestInstallWritesSkillsBinaryAndIgnore(t *testing.T) {
 				}
 				wantWritten = append(wantWritten, dir+"/helper/")
 			}
-			wantWritten = append(wantWritten, ".superpowers/install-manifest.json", "AGENTS.md")
+			wantWritten = append(wantWritten, ".codex/rules/super-workflow.rules", ".superpowers/install-manifest.json", "AGENTS.md")
 		}
 		slices.Sort(wantWritten)
 		if slices.Sort(written); !slices.Equal(written, wantWritten) {
 			t.Errorf("round %d: install reported\n%v\nwant\n%v", round, written, wantWritten)
 		}
 		ignore, _ := os.ReadFile(filepath.Join(repo, ".gitignore"))
-		if string(ignore) != ".superpowers/bin/\n.superpowers/state/\n.worktrees/\n" {
+		if string(ignore) != ".superpowers/bin/\n.superpowers/state/\n.worktrees/\n.codex/rules/super-workflow.rules\n" {
 			t.Errorf("round %d: .gitignore = %q", round, ignore)
 		}
 	}
@@ -155,9 +155,9 @@ func TestInstallWritesSkillsBinaryAndIgnore(t *testing.T) {
 func TestInstallKeepsGitignore(t *testing.T) {
 	root := skillsRootWith(t)
 	for _, c := range []struct{ name, have, want string }{
-		{"missing lines appended", "node_modules/\n.superpowers/state/", "node_modules/\n.superpowers/state/\n.superpowers/bin/\n.worktrees/\n"},
-		{"only .worktrees/ missing", ".superpowers/bin/\n.superpowers/state/\n", ".superpowers/bin/\n.superpowers/state/\n.worktrees/\n"},
-		{"all present", ".worktrees/\n.superpowers/bin/\n.superpowers/state/\n", ".worktrees/\n.superpowers/bin/\n.superpowers/state/\n"},
+		{"missing lines appended", "node_modules/\n.superpowers/state/", "node_modules/\n.superpowers/state/\n.superpowers/bin/\n.worktrees/\n.codex/rules/super-workflow.rules\n"},
+		{"only .worktrees/ missing", ".superpowers/bin/\n.superpowers/state/\n.codex/rules/super-workflow.rules\n", ".superpowers/bin/\n.superpowers/state/\n.codex/rules/super-workflow.rules\n.worktrees/\n"},
+		{"all present", ".worktrees/\n.codex/rules/super-workflow.rules\n.superpowers/bin/\n.superpowers/state/\n", ".worktrees/\n.codex/rules/super-workflow.rules\n.superpowers/bin/\n.superpowers/state/\n"},
 	} {
 		repo := t.TempDir()
 		os.WriteFile(filepath.Join(repo, ".gitignore"), []byte(c.have), 0o644)
@@ -683,7 +683,7 @@ func TestInstallUpgradeRemovesRetiredSkillFiles(t *testing.T) {
 		}
 		want = append(want, dir+"/helper/SKILL.md", dir+"/helper/helper-prompt.md", dir+"/helper/scripts/run")
 	}
-	want = append(want, ".agents/skills/retired/retired-notes.md", ".gitignore", ".superpowers/bin/super", ".superpowers/install-manifest.json", "AGENTS.md")
+	want = append(want, ".agents/skills/retired/retired-notes.md", ".codex/rules/super-workflow.rules", ".gitignore", ".superpowers/bin/super", ".superpowers/install-manifest.json", "AGENTS.md")
 	slices.Sort(want)
 	if got := files(t, repo); !slices.Equal(got, want) {
 		t.Errorf("files after the upgrade\n%v\nwant\n%v", got, want)

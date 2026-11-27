@@ -24,8 +24,11 @@ var skillDirs = []string{".claude/skills", ".agents/skills"}
 const installBinPath = ".superpowers/bin/super"
 
 // ignored are the .gitignore lines install ensures: the binary is never
-// committed, nor the run state the skills put under .superpowers/state.
-var ignored = []string{".superpowers/bin/", ".superpowers/state/", ".worktrees/"}
+// committed, nor the run state the skills put under .superpowers/state, nor
+// the Codex rule for the binary.
+// The Codex rule names the binary's absolute path, so it is this checkout's
+// alone.
+var ignored = []string{".superpowers/bin/", ".superpowers/state/", ".worktrees/", codexRuleRel}
 
 // usageErr is bad input to install: no skills root, or a root lacking a driver
 // skill. install maps it to exit 2 and every other error to exit 6; that
@@ -35,8 +38,8 @@ type usageErr struct{ msg string }
 func (e *usageErr) Error() string { return e.msg }
 
 // install copies the driver skills and their companion skills from the skills
-// root into the repo for both harnesses, copies the running binary next to them
-// and ignores it in git. It touches nothing outside the repo and is idempotent.
+// root into the repo for both harnesses, copies the running binary next to them,
+// writes the Codex project rule for that binary and ignores both in git. It touches nothing outside the repo and is idempotent.
 func install(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet(installVerb, flag.ContinueOnError)
 	fs.SetOutput(stderr)
@@ -74,6 +77,7 @@ func install(args []string, stdout, stderr io.Writer) int {
 		}
 		return 6
 	}
+	fmt.Fprintln(stdout, codexRuleRel+" lets Codex run this repository's "+installBinPath+" spawn verb outside its sandbox; Codex loads it only for a session in this repository while it trusts the repository (`super uninstall --from <repo>` removes it with the binary).")
 	fmt.Fprintln(stdout, "install does not commit: commit the installed skills with "+installManifest+" (which records the files install owns, so a later install may update or remove them), and the git-authority section (AGENTS.md, and CLAUDE.md if listed above) before `.superpowers/bin/super run`; the preflight reads the committed base ref.")
 	return 0
 }
@@ -97,6 +101,10 @@ func installInto(repo, exe, root string) ([]string, error) {
 	if !st.IsDir() {
 		return nil, fmt.Errorf("%s is not a directory", repo)
 	}
+	codex, err := planCodexRule(repo)
+	if err != nil {
+		return nil, err
+	}
 	written, err := installSkills(repo, files)
 	if err != nil {
 		return written, err
@@ -105,6 +113,12 @@ func installInto(repo, exe, root string) ([]string, error) {
 		return written, err
 	}
 	written = append(written, installBinPath)
+	if codex.change {
+		if err := writeFile(codex.file, []byte(codex.rule), 0o644); err != nil {
+			return written, err
+		}
+		written = append(written, codexRuleRel)
+	}
 	if err := ensureIgnored(filepath.Join(repo, ".gitignore"), ignored); err != nil {
 		return written, err
 	}

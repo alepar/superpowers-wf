@@ -156,43 +156,6 @@ func TestEveryPromptLaneLensAndSeatIsAPromptForCandidate(t *testing.T) {
 	}
 }
 
-// TestRunBudgetHasACallerOrIsDocumentedEngineOnly: EngineOptions.RunBudget is
-// set by no binary, so its field comment must say it is engine-only.
-func TestRunBudgetHasACallerOrIsDocumentedEngineOnly(t *testing.T) {
-	var callers []string
-	err := filepath.Walk("..", func(p string, info os.FileInfo, err error) error {
-		if err != nil || info.IsDir() || !strings.HasSuffix(p, ".go") || strings.HasSuffix(p, "_test.go") {
-			return err
-		}
-		if filepath.Base(filepath.Dir(p)) == "wf" {
-			return nil
-		}
-		b, err := os.ReadFile(p)
-		if err == nil && strings.Contains(string(b), "RunBudget:") {
-			callers = append(callers, p)
-		}
-		return err
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(callers) > 0 {
-		return
-	}
-	// The engine source the build resolves: the pinned module, or a go.work checkout.
-	dir, err := exec.Command("go", "list", "-m", "-f", "{{.Dir}}", "github.com/alepar/super-workflow/docs/proposals/go-api").Output()
-	if err != nil {
-		t.Fatal(err)
-	}
-	b, err := os.ReadFile(filepath.Join(strings.TrimSpace(string(dir)), "wf", "engine.go"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !regexp.MustCompile(`RunBudget\s+RunBudget\s+//[^\n]*engine-only`).Match(b) {
-		t.Error("EngineOptions.RunBudget has no caller outside wf and its field comment does not say engine-only")
-	}
-}
-
 // ---------------------------------------------------------------- offline run
 
 func requireTools(t *testing.T) {

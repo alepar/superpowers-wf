@@ -42,6 +42,7 @@ func config() wf.MainConfig {
 		Extra: map[string]func(args []string, stdout, stderr io.Writer) int{
 			shell.DetachedVerb:           shell.RunDetached,
 			installVerb:                  install,
+			uninstallVerb:                uninstall,
 			evalVerb:                     evalCommand,
 			modelsVerb:                   models,
 			contain.Verb:                 contain.Main,
