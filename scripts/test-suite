@@ -55,6 +55,7 @@ SUITES=(
   'replay-harness.mjs|node tests/super-code/replay-harness.mjs'
   'progress-ledger.mjs|node tests/super-code/progress-ledger.mjs'
   'records-review-binding.mjs|node tests/super-code/records-review-binding.mjs'
+  'report-views.mjs|node tests/super-code/report-views.mjs'
   'test-run-profile.sh|bash tests/super-code/test-run-profile.sh'
   'test-dispatch-text.sh|bash tests/super-code/test-dispatch-text.sh'
   'super-design/test-scripts.sh|bash tests/super-design/test-scripts.sh'

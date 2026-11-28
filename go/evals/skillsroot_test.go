@@ -1287,6 +1287,8 @@ var runFiles = []runFile{
 	{path: sddDir + "assembled/roast-code-{runTag}-r{round}/review-inputs.json", producer: roast + "RoastAssembler", via: "agent", evidence: "-assemble.md"},
 	{path: runDir + superauto.RoastReportPath, producer: roast + "RoastWriteReport", via: "argv", artifact: "roast-report"},
 	{path: runDir + superauto.RoastReportJSONPath, producer: roast + "RoastWriteReport", via: "argv"},
+	// Each rendered report's reader view, written before the markdown (sw-y7pu 6d).
+	{path: runDir + superauto.RoastReportViewPath, producer: roast + "RoastWriteReport", via: "argv"},
 	{path: runDir + "{slug}-roast-design-{round}.report.json", producer: roast + "RoastWriteReport", via: "argv", evidence: "report.json"},
 	{path: runDir + "keys-{round}.txt", producer: top + "StepKeys", via: "effect"},
 	{path: runDir + "fix-unlanded-keys.json", producer: top + "StepKeys", via: "effect"},
@@ -1337,6 +1339,7 @@ var runFiles = []runFile{
 	{path: runDir + superauto.ReportPath, producer: top + "ReportRender", via: "effect", artifact: "report"},
 	{path: runDir + superauto.HandbackPath, producer: top + "ReportRender", via: "effect"},
 	{path: runDir + superauto.FinalReviewPath, producer: code + "FinalRev", via: "effect", artifact: "final-review"},
+	{path: runDir + superauto.FinalReviewViewPath, producer: code + "FinalRev", via: "effect"},
 	// The readiness receipts: the collection script writes its own outcome, the
 	// ReportInputs edge writes the computed review. final-review-deferrals.json has no
 	// writer yet: Readiness reads it and accepts it absent.

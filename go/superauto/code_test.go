@@ -1,6 +1,7 @@
 package superauto
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
@@ -412,13 +413,16 @@ func (files codeSnapshotFiles) apply(e wf.ExternalEffect) {
 	var argv []string
 	raw, _ := json.Marshal(e.Args["argv"])
 	_ = json.Unmarshal(raw, &argv)
-	if len(argv) == 5 && argv[2] == receiptWriteScript && argv[3] == "final-review" {
+	if len(argv) == 8 && argv[2] == reportViewWriteScript && argv[3] == "final-review" {
+		// The review's view line, then its markdown (writeFinalReviewMD).
 		data, err := base64.StdEncoding.DecodeString(e.Args["stdin"].(string))
 		if err != nil {
 			panic(err)
 		}
+		view, md, _ := bytes.Cut(data, []byte("\n"))
 		dir, _ := e.Args["dir"].(string)
-		files[snapshotFixturePath(dir, argv[4])] = data
+		files[snapshotFixturePath(dir, argv[5])] = append(view, '\n')
+		files[snapshotFixturePath(dir, argv[4])] = md
 		return
 	}
 	if len(argv) == 5 && argv[3] == "coverage-file" && strings.HasSuffix(argv[4], "/"+FindingsPath) {
@@ -782,7 +786,7 @@ func (tr *tracker) apply(e wf.ExternalEffect) {
 	var argv []string
 	raw, _ := json.Marshal(e.Args["argv"])
 	_ = json.Unmarshal(raw, &argv)
-	if e.Adapter == "shell" && e.Op == "run" && len(argv) == 5 && argv[2] == receiptWriteScript && argv[3] == "final-review" {
+	if e.Adapter == "shell" && e.Op == "run" && len(argv) == 8 && argv[2] == reportViewWriteScript && argv[3] == "final-review" {
 		dir, _ := e.Args["dir"].(string)
 		tr.reviewWrites[snapshotFixturePath(dir, argv[4])]++
 	}

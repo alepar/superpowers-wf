@@ -577,6 +577,13 @@ var roastCompatSections = [2]string{"Not verified (beyond panel cap)", "Not veri
 // typed result and the engine's header facts. Findings on ReviewExcludes paths
 // are dropped, and the verdict line counts what is kept.
 func renderRoastReport(r RoastReportResult, h RoastReportHeader) string {
+	md, _ := roastReportDoc(r, h)
+	return md
+}
+
+// roastReportDoc is the roast report's markdown and its reader view, built
+// from the same sections.
+func roastReportDoc(r RoastReportResult, h RoastReportHeader) (string, ReportView) {
 	fs := keptReportFindings(r.Confirmed)
 	var b strings.Builder
 	if h.Mode == string(ModeDesign) {
@@ -584,11 +591,11 @@ func renderRoastReport(r RoastReportResult, h RoastReportHeader) string {
 	} else {
 		b.WriteString(scopeLine() + "\n\n")
 	}
-	b.WriteString("super-roast verdict: " + roastHeadline(r, fs))
+	verdict := roastHeadline(r, fs)
 	for _, q := range r.Qualifiers {
-		b.WriteString(" [" + mdText(q) + "]")
+		verdict += " [" + mdText(q) + "]"
 	}
-	b.WriteString("\n")
+	b.WriteString("super-roast verdict: " + verdict + "\n")
 	fmt.Fprintf(&b, "mode: %s        iteration: %s\n", orNotSupplied(h.Mode), orNotSupplied(h.Iteration))
 	b.WriteString("profile (assumed): " + orNotSupplied(mdText(h.Profile)))
 	if oneLine(h.Profile) != "" && h.ProfileSource != "" {
@@ -620,47 +627,62 @@ func renderRoastReport(r RoastReportResult, h RoastReportHeader) string {
 		}
 		fs = admittedReportFindings(fs)
 	}
-	b.WriteString("\n## Confirmed findings\n")
-	if len(fs) == 0 {
-		b.WriteString("- none\n")
+	// A finding's first line: `[<severity>] <location> — <claim>`.
+	first := func(f ReportFinding) (string, string) {
+		return fmt.Sprintf("[%s] %s \u2014 %s", f.Severity, mdText(roastKeyLocation(f.Location)), mdText(f.Claim)),
+			fmt.Sprintf("[%s] %s \u2014 %s", f.Severity, literalText(roastKeyLocation(f.Location)), literalText(f.Claim))
 	}
+	var confirmed, advisoryItems []ViewItem
 	for _, f := range fs {
-		fmt.Fprintf(&b, "- [%s] %s \u2014 %s\n", f.Severity, mdText(roastKeyLocation(f.Location)), mdText(f.Claim))
+		md, lit := first(f)
+		var more []string
 		if v := mdText(f.Votes); v != "" {
-			b.WriteString("  verdict: " + v + "\n")
+			more = append(more, "  verdict: "+v)
 		}
-		b.WriteString("  evidence: " + mdText(f.Evidence) + "\n")
+		more = append(more, "  evidence: "+mdText(f.Evidence))
 		if h := mdText(f.FixShape); h != "" {
-			b.WriteString("  fix-shape hint: " + h + "\n")
+			more = append(more, "  fix-shape hint: "+h)
 		}
+		confirmed = append(confirmed, item(md, lit, more...))
 	}
+	for _, f := range advisory {
+		md, lit := first(f)
+		advisoryItems = append(advisoryItems, item(md, lit, "  evidence: "+mdText(f.Evidence)))
+	}
+	sections := []viewList{{"Confirmed findings", confirmed}}
 	if len(advisory) > 0 {
-		b.WriteString("\n## Confirmed advisory findings\n")
-		for _, f := range advisory {
-			fmt.Fprintf(&b, "- [%s] %s — %s\n  evidence: %s\n", f.Severity, mdText(roastKeyLocation(f.Location)), mdText(f.Claim), mdText(f.Evidence))
-		}
+		sections = append(sections, viewList{"Confirmed advisory findings", advisoryItems})
 	}
 	for _, name := range roastCompatSections {
-		b.WriteString("\n## " + name + "\n- none\n")
+		sections = append(sections, viewList{name, nil})
 	}
-	b.WriteString("\n## Beyond remainder cap (count only)\n- none\n")
-	roastList(&b, "Rejected (with reason)", r.Rejected)
-	roastList(&b, "Unverified nits (unjudged)", r.Nits)
-	roastList(&b, "Escalations (need human)", r.Escalations)
+	sections = append(sections, viewList{"Beyond remainder cap (count only)", nil},
+		roastList("Rejected (with reason)", r.Rejected), roastList("Unverified nits (unjudged)", r.Nits),
+		roastList("Escalations (need human)", r.Escalations))
 	if len(r.PriorHistory) > 0 {
-		roastList(&b, "Prior findings", r.PriorHistory)
+		sections = append(sections, roastList("Prior findings", r.PriorHistory))
 	}
-	return b.String()
+	for _, s := range sections {
+		s.write(&b)
+	}
+	header := &RoastViewHeader{Inputs: literalText(h.Inputs), Qualifiers: slices.Clone(r.Qualifiers)}
+	if header.Qualifiers == nil {
+		header.Qualifiers = []string{}
+	}
+	if r.Delta != "" {
+		d := literalText(r.Delta)
+		header.Delta = &d
+	}
+	return b.String(), ReportView{V: 1, Kind: "roast", Verdict: verdict, Header: header, Sections: viewSections(sections)}
 }
 
-func roastList(b *strings.Builder, name string, items []string) {
-	b.WriteString("\n## " + name + "\n")
-	if len(items) == 0 {
-		b.WriteString("- none\n")
+// roastList is a section of one literal text item per entry.
+func roastList(name string, entries []string) viewList {
+	var items []ViewItem
+	for _, it := range entries {
+		items = append(items, textItem(it))
 	}
-	for _, it := range items {
-		b.WriteString(mdItem(it) + "\n")
-	}
+	return viewList{name, items}
 }
 
 func orNotSupplied(s string) string {
@@ -702,6 +724,13 @@ func verdictText(r FinalReview) string {
 // result. It ends with the four headings the final-review prompt names, in
 // order. Findings on ReviewExcludes paths are dropped.
 func renderFinalReview(r FinalReview) string {
+	md, _ := finalReviewDoc(r)
+	return md
+}
+
+// finalReviewDoc is the final review's markdown and its reader view, built
+// from the same sections.
+func finalReviewDoc(r FinalReview) (string, ReportView) {
 	var b strings.Builder
 	b.WriteString(scopeLine() + "\n\n")
 	b.WriteString("Whole-epic review of the integration branch.\n\n")
@@ -713,35 +742,31 @@ func renderFinalReview(r FinalReview) string {
 		fmt.Fprintf(&b, "- %s: %s\n", mdText(c.Name), mdText(c.Result))
 	}
 	b.WriteString("\n## Verdict\n" + verdictText(r) + "\n")
-	var must, minor, advisory []string
+	var must, minor, advisory []ViewItem
 	for _, f := range keptFindings(r.Findings) {
-		line := fmt.Sprintf("- %s: %s (%s)\n  %s", f.Severity, mdText(f.Title), mdText(f.Path.String()), mdText(f.Detail))
+		it := item(fmt.Sprintf("%s: %s (%s)", f.Severity, mdText(f.Title), mdText(f.Path.String())),
+			fmt.Sprintf("%s: %s (%s)", f.Severity, literalText(f.Title), literalText(f.Path.String())), "  "+mdText(f.Detail))
 		if r.ObligationMode && !f.Obligation.complete() && !f.LedgerAdmitted {
-			advisory = append(advisory, line)
+			advisory = append(advisory, it)
 		} else if f.Severity == SeverityBlocking || f.Severity == SeverityShouldFix {
-			must = append(must, line)
+			must = append(must, it)
 		} else {
-			minor = append(minor, line)
+			minor = append(minor, it)
 		}
 	}
-	var untested []string
+	var untested []ViewItem
 	for _, c := range r.Checks {
 		if reason, ok := strings.CutPrefix(c.Result, notCheckedPrefix); ok {
-			untested = append(untested, "- "+mdText(c.Name)+": "+mdText(reason))
+			untested = append(untested, item(mdText(c.Name)+": "+mdText(reason), literalText(c.Name)+": "+literalText(reason)))
 		}
 	}
-	section := func(heading string, lines []string) {
-		b.WriteString("\n## " + heading + "\n")
-		if len(lines) == 0 {
-			lines = []string{"- none"}
-		}
-		b.WriteString(strings.Join(lines, "\n") + "\n")
-	}
-	section("Must fix before landing", must)
+	sections := []viewList{{"Must fix before landing", must}}
 	if len(advisory) > 0 {
-		section("Advisory findings", advisory)
+		sections = append(sections, viewList{"Advisory findings", advisory})
 	}
-	section("Untested scope", untested)
-	section("Deferred OK", minor)
-	return b.String()
+	sections = append(sections, viewList{"Untested scope", untested}, viewList{"Deferred OK", minor})
+	for _, s := range sections {
+		s.write(&b)
+	}
+	return b.String(), ReportView{V: 1, Kind: "final-review", Verdict: verdictText(r), Sections: viewSections(sections)}
 }

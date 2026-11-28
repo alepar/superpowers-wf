@@ -92,16 +92,20 @@ for f in "$d"/f*.json; do
   case "$keep" in *" ${f##*/} "*) ;; *) rm -f "$f" || exit 1 ;; esac
 done`
 
-// roastWriteReportScript writes the rendered report (stdin) to $1 through a
-// temp file and a rename, so a reader never sees half a report. The same input
-// writes the same file, so it is idempotent.
-//
-// The input is the typed result as one JSON line, then the markdown. $2 is the
-// path of the typed result beside the report: the fix loop reads the verdict,
-// the keys and the tagged findings from that file, never from the markdown.
+// roastWriteReportScript writes the round's report, each file through a temp
+// file and a rename, so a reader never sees half of one; the same input writes
+// the same files, so it is idempotent. Stdin is the typed result's JSON line
+// ($2, RoastReportJSONPath: the fix loop reads the verdict, the keys and the
+// tagged findings from it, never from the markdown), the view's JSON line ($3,
+// RoastReportViewPath), then the markdown ($1), written in that order; then
+// the run's report views are marked ($4 format-marker.mjs, $5 the run's
+// records). A marker that is not set leaves the run on Markdown reads, so it
+// fails nothing.
 const roastWriteReportScript = `p=$1; mkdir -p "$(dirname "$p")" || exit 1
 IFS= read -r js && printf '%s\n' "$js" > "$2.tmp" && mv "$2.tmp" "$2" || exit 1
-cat > "$p.tmp" && mv "$p.tmp" "$p"`
+IFS= read -r vw && printf '%s\n' "$vw" > "$3.tmp" && mv "$3.tmp" "$3" || exit 1
+cat > "$p.tmp" && mv "$p.tmp" "$p" || exit 1
+node "$4" reports --records "$5" >&2 || echo "report views not marked" >&2`
 
 const roastArgsPath = "{slug}-roast-{mode}-{round}-args.json"
 
@@ -825,7 +829,7 @@ type RoastEnforced struct {
 	Verdict        RoastVerdict `json:"verdict"`
 	Path           string       `json:"path"`
 	ReportMarkdown string       `json:"reportMarkdown"`
-	ReportPayload  string       `json:"reportPayload"` // the typed result as one JSON line, then the markdown
+	ReportPayload  string       `json:"reportPayload"` // the typed result as one JSON line, the view (ReportView) as one, then the markdown
 	// Confirmed is the round's kept confirmed findings as the report carries
 	// them; a degraded round (no reporter) carries the panel's confirmations.
 	Confirmed []ReportFinding `json:"confirmed,omitempty"`
@@ -2262,9 +2266,14 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			// The reporter left it empty: show the observed profile, as before.
 			rep.Profile = rf.Profile
 		}
-		md := renderRoastReport(rep, RoastReportHeader{Mode: string(plan.Mode), Iteration: rf.Iteration, Inputs: rf.Inputs,
+		md, view := roastReportDoc(rep, RoastReportHeader{Mode: string(plan.Mode), Iteration: rf.Iteration, Inputs: rf.Inputs,
 			Profile: rep.Profile, ProfileSource: rep.ProfileSource, Coverage: hdr.CoverageLine, Readiness: cov.ReadinessGap})
-		md += renderRoundProvenance(cov, wf.ComputedOf(c, provenanceItems).Items)
+		if s, ok := roundProvenanceSection(cov, wf.ComputedOf(c, provenanceItems).Items); ok {
+			var b strings.Builder
+			s.write(&b)
+			md += b.String()
+			view.Sections = append(view.Sections, viewSections([]viewList{s})...)
+		}
 		// The typed result the loop reads carries what the markdown shows: the
 		// kept findings only.
 		rep.Confirmed = keptReportFindings(rep.Confirmed)
@@ -2286,11 +2295,12 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			confirmed = keptReportFindings(judgedConfirmed(wf.ComputedOf(c, judgeItems).Findings, wf.Joined(c, judges)))
 		}
 		return RoastEnforced{Verdict: roastVerdict(in, degraded, cov), Path: wf.PathTemplate(path), ReportMarkdown: md,
-			ReportPayload: string(js) + "\n" + md, Confirmed: confirmed}, nil
+			ReportPayload: string(js) + "\n" + viewJSON(view) + "\n" + md, Confirmed: confirmed}, nil
 	})
 	enforce.Observes(exitLedger)
 	writeReport := shell.Command[RoastWriteReport](d,
-		shell.Run("bash", "-c", roastWriteReportScript, "roast-write-report", inRecords(RoastReportPath), inRecords(RoastReportJSONPath)).WithStdin("{reportPayload}")).
+		shell.Run("bash", "-c", roastWriteReportScript, "roast-write-report", inRecords(RoastReportPath), inRecords(RoastReportJSONPath), inRecords(RoastReportViewPath),
+			formatMarkerAsset, inRecords("")).WithStdin("{reportPayload}")).
 		Key("roast-write-report", "{slug}", "{mode}", "{round}").Idempotent()
 	// The round exit: the one place a roast round's confirmed findings merge
 	// into the ledger. The caller only names the Source.

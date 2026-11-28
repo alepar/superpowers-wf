@@ -185,7 +185,7 @@ cp "$SC/scripts/ledger-digest" "$S/ledger-digest"
 echo "run-digest: a ledger that keeps progress records"
 # The writer beside run-digest summarises a records ledger; a view-only ledger still reads through
 # ledger-digest (the sections above run with the writer absent; these with it present).
-cp "$SC/scripts/progress-ledger.mjs" "$SC/scripts/progress-kinds.mjs" "$SC/scripts/vocabulary.json" "$S/"
+cp "$SC/scripts/progress-ledger.mjs" "$SC/scripts/progress-kinds.mjs" "$SC/scripts/format-marker.mjs" "$SC/scripts/vocabulary.json" "$S/"
 REC="$T/rec/.superpowers/sdd/E-plan"
 mkdir -p "$REC"
 WRITER="$S/progress-ledger.mjs" LEDGER="$REC/progress.md" node --input-type=module -e '
@@ -215,7 +215,7 @@ assert_hasp "$out" "ledger tail (last " "and keeps its tail"
 rm -f "$REC/progress.jsonl"
 run_digest state 9000 < <(rmarker)
 assert_has "$out" "ledger: unknown — records-missing" "a marked ledger without its records is unknown, never its view"
-rm -f "$S/progress-ledger.mjs" "$S/progress-kinds.mjs" "$S/vocabulary.json"
+rm -f "$S/progress-ledger.mjs" "$S/progress-kinds.mjs" "$S/format-marker.mjs" "$S/vocabulary.json"
 
 echo "run-digest: bad arguments"
 set +e; bash "$S/run-digest" --part nope --budget 9000 </dev/null >/dev/null 2>&1; c1=$?

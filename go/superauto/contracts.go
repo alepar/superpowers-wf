@@ -130,6 +130,11 @@ const (
 	// RoastReportJSONPath is the typed RoastReportResult beside the rendered
 	// report: the fix loop reads it, never the markdown.
 	RoastReportJSONPath = "{slug}-roast-{mode}-{round}.report.json"
+	// RoastReportViewPath and FinalReviewViewPath are each rendered report's
+	// reader view (ReportView), written before the markdown: report-verdict
+	// and findings-ledger read it, never the markdown (sw-y7pu slice 6d).
+	RoastReportViewPath = "{slug}-roast-{mode}-{round}.view.json"
+	FinalReviewViewPath = PlanWorkspacePath + "/final-review-{invocationId}.view.json"
 	FindingsLedgerPath  = "findings-ledger-{loop}.md"
 	PunchListPath       = "{slug}-roast-{mode}-{round}-punch-list.json"
 	StepBackPath        = "{slug}-roast-{mode}-{round}-step-back.md"

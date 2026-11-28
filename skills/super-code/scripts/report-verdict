@@ -79,6 +79,111 @@ vocab_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 #         equals the original line at the same position, except that a line --classify calls `unmarked`
 #         may gain `- `, and a `sub-heading` line may gain `- ` or, when its label is the whole line,
 #         become `- <label>`; every kept line keeps its --classify section and fence state.
+# Report views (sw-y7pu slice 6d). A report the engine renders (a final review, a roast report)
+# has its reader view beside it, <report>.view.json, written before the Markdown from the same
+# sections. The default, --keys and --complete modes read the view when it exists and apply their
+# own rules to it (which sections count, the `none` marker, the roast key cut at " — ", the caps),
+# so their output is what they print for the Markdown; --classify and --repair-check stay
+# Markdown-only (they repair agent-written reports). A report in a run whose format.json marks its
+# report views ("reports": 1) and that has no view is the typed error, exit 5, never a Markdown read.
+# The marker is the run's {records}/format.json: a roast report's own directory, a final review's
+# ../../ (sdd/<epic>-plan/). A report outside those layouts, or in an unmarked run, is read from
+# its Markdown.
+# view_possible FILE: whether a view or a marker can apply to FILE (a view beside it, or a
+# format.json where its layout puts the run's marker). When neither file exists the report is read
+# from its Markdown without node, as before views.
+view_possible() {
+  local f=$1 base dir
+  [[ "$f" == *.md ]] || return 1
+  [ -e "${f%.md}.view.json" ] && return 0
+  base=${f##*/}; dir=$(cd "$(dirname -- "$f")" 2>/dev/null && pwd) || return 1
+  if [[ "$base" =~ ^.+-roast-[a-z]+-[0-9]+\.md$ ]]; then [ -e "$dir/format.json" ] && return 0; fi
+  if [[ "$base" =~ ^final-review-[A-Za-z0-9][A-Za-z0-9_-]*\.md$ ]] && [[ "$dir" == */sdd/*-plan ]]; then [ -e "$dir/../../format.json" ] && return 0; fi
+  return 1
+}
+view_node() {  # PART FILE [SOURCE]; PART: status|kind|verdict|items|untested|keys|complete
+  node --input-type=module - "$@" <<'NODE'
+import fs from 'node:fs';
+import path from 'node:path';
+const [part, artifact, source] = process.argv.slice(2);
+const fail = (code, message) => { console.error(`report-verdict: ${message}`); process.exit(code); };
+const view = artifact.endsWith('.md') ? artifact.slice(0, -3) + '.view.json' : null;
+let v = null;
+if (view !== null) {
+  let text = null;
+  try { text = fs.readFileSync(view, 'utf8'); } catch (e) { if (e.code !== 'ENOENT') fail(2, `cannot read ${view}: ${e.message}`); }
+  if (text !== null) {
+    try { v = JSON.parse(text); } catch (e) { fail(5, `${view}: ${e.message}`); }
+    if (v?.v !== 1 || !['final-review', 'roast'].includes(v.kind) || typeof v.verdict !== 'string' || !Array.isArray(v.sections)) fail(5, `${view}: not a version-1 report view`);
+  }
+}
+if (v === null) {
+  const base = path.basename(artifact), dir = path.dirname(path.resolve(artifact));
+  const marker = /^.+-roast-[a-z]+-[0-9]+\.md$/.test(base) ? path.join(dir, 'format.json')
+    : /^final-review-[A-Za-z0-9][A-Za-z0-9_-]*\.md$/.test(base) && /^sdd$/.test(path.basename(path.dirname(dir))) && dir.endsWith('-plan') ? path.join(dir, '..', '..', 'format.json')
+    : null;
+  if (marker !== null) {
+    let text = null;
+    try { text = fs.readFileSync(marker, 'utf8'); } catch (e) { if (e.code !== 'ENOENT') fail(5, `cannot read ${marker}: ${e.message}`); }
+    if (text !== null) {
+      let f;
+      try { f = JSON.parse(text); } catch (e) { fail(5, `${marker}: ${e.message}`); }
+      if (f === null || typeof f !== 'object' || Array.isArray(f)) fail(5, `${marker} is not an object`);
+      if (f.reports !== undefined && f.reports !== 1) fail(5, `${marker}: unknown reports format ${JSON.stringify(f.reports)}`);
+      if (f.reports === 1) fail(5, `missing-view: ${marker} marks report views, and ${view} is missing`);
+    }
+  }
+  if (part !== 'status') fail(2, `no report view for ${artifact}`);
+  console.log('markdown');
+  process.exit(0);
+}
+const first = it => it.text.split('\n')[0];
+const none = t => t.toLowerCase().replace(/[ \t.*_`]+/g, '') === 'none';
+const section = pat => v.sections.find(s => s.label.toLowerCase().includes(pat));
+const lines = s => (s ? s.items.filter(it => !none(first(it))).map(it => it.line) : []);
+const confirmed = v.sections.find(s => s.label.startsWith('Confirmed findings'));
+const out = xs => { for (const x of xs) console.log(x); };
+switch (part) {
+  case 'status': console.log('view'); break;
+  case 'kind': console.log(v.kind); break;
+  case 'verdict': console.log(v.verdict); break;
+  // The default mode's items: a final review's Must fix items; a roast's Blocking confirmed ones.
+  case 'items':
+    out(v.kind === 'roast' ? (confirmed?.items ?? []).filter(it => /^\[blocking\]/i.test(first(it))).map(it => it.line) : lines(section('must fix')));
+    break;
+  case 'untested': out(v.kind === 'final-review' ? lines(section('untested scope')) : []); break;
+  case 'keys':
+    if (v.kind === 'roast') out((confirmed?.items ?? []).filter(it => /^\[[^\]]+\] /.test(first(it))).map(it => it.line.split(' — ')[0].replace(/[ \t]+$/, '')));
+    else { out(lines(section('must fix')).map(l => '[Must-fix] ' + l)); out(lines(section('untested scope')).map(l => '[Must-fix] untested: ' + l)); }
+    break;
+  case 'complete': {
+    if (!source.trim() || /[\u0000-\u001f\u007f]/u.test(source)) fail(2, '--complete: invalid immutable source identity');
+    try { if (!fs.statSync(artifact).isFile()) fail(2, `--complete: cannot read ${artifact}: not a file`); } catch (e) { fail(2, `--complete: ${e.message}`); }
+    const relevant = label => /^(?:deferred\b|concerns?\b|blockers?\b|findings?\b|untested scope\b)/i.test(label)
+      || (v.kind === 'final-review' ? /^must[- ]fix\b/i.test(label) : /^(?:confirmed findings\b|not verified\b|beyond remainder cap\b|rejected\b|unverified nits\b|escalations\b)/i.test(label));
+    const occurrences = [], positions = new Map();
+    for (const s of v.sections) {
+      if (!relevant(s.label)) continue;
+      for (const it of s.items) {
+        // The Markdown reader's item rules: an empty item is a grammar error (exit 4); trailing
+        // blank continuation lines are separators, not text; a `none` item is no finding.
+        if (!first(it).trim()) fail(4, `--complete: empty finding item in ${s.label}`);
+        const text = it.text.split('\n');
+        while (text.length > 1 && !text.at(-1).trim()) text.pop();
+        if (none(first(it))) continue;
+        const position = (positions.get(s.label) || 0) + 1;
+        positions.set(s.label, position);
+        occurrences.push({ section: s.label, position, key: v.kind === 'roast' ? it.line.split(' — ')[0] : it.line, text: text.join('\n') });
+      }
+    }
+    console.log(JSON.stringify({ version: 1, source, artifact, kind: v.kind, verdict: v.verdict.trim(), occurrences }));
+    break;
+  }
+  default: fail(2, `unknown view part ${part}`);
+}
+NODE
+}
+
 complete_node() {
   VOCAB_JSON="$vocab_dir/vocabulary.json" node --input-type=module - "$@" <<'NODE'
 import fs from 'node:fs';
@@ -228,6 +333,9 @@ if [ "${1:-}" = "--complete" ]; then
     echo "report-verdict: --complete requires --source IMMUTABLE_SOURCE_ID FILE" >&2
     exit 2
   fi
+  vs=markdown
+  if view_possible "$4"; then set +e; vs=$(view_node status "$4"); vrc=$?; set -e; [ "$vrc" -eq 0 ] || exit "$vrc"; fi
+  if [ "$vs" = view ]; then view_node complete "$4" "$3"; exit $?; fi
   complete_node complete "$4" "$3"
   exit $?
 fi
@@ -411,7 +519,10 @@ section_items() {
 items_final_review() { section_items "must fix"; }
 # `untested: <text>` lines, pre-formatted: 160-character cut, at most 10, then `untested: +N more`.
 untested_lines() {
-  section_items "untested scope" | awk -v max="$MAX_LEN" '
+  section_items "untested scope" | untested_format
+}
+untested_format() {
+  awk -v max="$MAX_LEN" '
     { n++ }
     n <= 10 { print "untested: " (length($0) > max ? substr($0, 1, max) "…" : $0) }
     END { if (n > 10) print "untested: +" (n - 10) " more" }
@@ -485,6 +596,17 @@ out_roast() {
 out_final_review() {
   if [ "$keys" = 1 ]; then keys_final_review; else items_final_review | emit "$(final_review_verdict)" final-review "$(untested_lines)"; fi
 }
+
+# A report with a view is read from it (see "Report views" above).
+vs=markdown
+if view_possible "$f"; then set +e; vs=$(view_node status "$f"); vrc=$?; set -e; [ "$vrc" -eq 0 ] || exit "$vrc"; fi
+if [ "$vs" = view ]; then
+  vkind=$(view_node kind "$f")
+  if [ "$keys" = 1 ]; then view_node keys "$f"; exit $?; fi
+  if [ "$vkind" = roast ]; then view_node items "$f" | emit "$(view_node verdict "$f")" roast
+  else view_node items "$f" | emit "$(view_node verdict "$f")" final-review "$(view_node untested "$f" | untested_format)"; fi
+  exit 0
+fi
 
 # The Status tokens come from the generated vocabulary (vocabulary.sh), longest first where one
 # begins another; each is upper-case letters and underscores, so they join into an alternation.

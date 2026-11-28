@@ -27,7 +27,7 @@ func TestTrackerReviewStampFollowsWriter(t *testing.T) {
 	if got := stamp(); got != before {
 		t.Fatal("a read changed the stamp without a write")
 	}
-	effect := wf.ExternalEffect{Adapter: "shell", Op: "run", Args: map[string]any{"argv": []string{"bash", "-c", receiptWriteScript, "final-review", "/records/final-review.md"}, "dir": "/wt", "stdin": base64.StdEncoding.EncodeToString([]byte("review body"))}}
+	effect := wf.ExternalEffect{Adapter: "shell", Op: "run", Args: map[string]any{"argv": []string{"bash", "-c", reportViewWriteScript, "final-review", "/records/final-review.md", "/records/final-review.view.json", formatMarkerAsset, "/records/"}, "dir": "/wt", "stdin": base64.StdEncoding.EncodeToString([]byte("{}\nreview body"))}}
 	if _, err := w.Apply("", effect); err != nil {
 		t.Fatal(err)
 	}

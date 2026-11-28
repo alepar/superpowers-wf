@@ -55,6 +55,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
 import { KINDS, KindError, entryState } from './progress-kinds.mjs';
+import { mergeFormat, FormatError } from './format-marker.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const vocab = JSON.parse(fs.readFileSync(path.join(here, 'vocabulary.json'), 'utf8'));
@@ -190,17 +191,12 @@ function current(ledger, formatFile) {
   return r.marker ? r.records : convertLegacy(r.legacy);
 }
 
-// commit writes records in the ruled order and marks the run, keeping every other format field.
+// commit writes records in the ruled order and marks the run, keeping every other format field
+// (format-marker.mjs mergeFormat: the marker's other writers take the same lock).
 export function commit(ledger, formatFile, records) {
   writeAtomic(sidecarOf(ledger), serialize(records));
   writeAtomic(ledger, render(records));
-  const old = readIf(formatFile);
-  let f = {};
-  if (old !== null) {
-    try { f = JSON.parse(old); } catch (e) { throw new LedgerError(3, `${formatFile}: ${e.message}`); }
-    if (f === null || typeof f !== 'object' || Array.isArray(f)) throw new LedgerError(3, `${formatFile} is not an object`);
-  }
-  if (f.progress !== 1) writeAtomic(formatFile, JSON.stringify({ ...f, progress: 1 }) + '\n');
+  try { mergeFormat(formatFile, { progress: 1 }); } catch (e) { throw e instanceof FormatError ? new LedgerError(e.code, e.message) : e; }
 }
 
 // planOrdinals reads the plan's task ordinals ("## Task <n>:" then "Bead: <id>"), as the

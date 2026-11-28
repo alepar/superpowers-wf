@@ -86,11 +86,14 @@ func (f *checkerNestedFiles) apply(e wf.ExternalEffect) {
 		}
 		return
 	}
-	if len(argv) == 6 && argv[1] == "-c" && argv[2] == roastWriteReportScript && argv[3] == "roast-write-report" {
-		result, markdown, ok := strings.Cut(string(payload), "\n")
-		if ok {
+	if len(argv) == 9 && argv[1] == "-c" && argv[2] == roastWriteReportScript && argv[3] == "roast-write-report" {
+		// The typed result's line, the view's line, then the markdown.
+		result, rest, ok := strings.Cut(string(payload), "\n")
+		view, markdown, ok2 := strings.Cut(rest, "\n")
+		if ok && ok2 {
 			f.files[argv[4]] = []byte(markdown)
 			f.files[argv[5]] = []byte(result)
+			f.files[argv[6]] = []byte(view + "\n")
 		}
 		return
 	}

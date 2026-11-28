@@ -495,22 +495,39 @@ func canonicalRoundProvenance(items []RoastFinding, confirmed []RoastProvenanceI
 }
 
 func renderRoundProvenance(cov RoastCoverage, items []RoastProvenanceItem) string {
-	if len(cov.Provenance) == 0 && len(cov.ReviewGaps) == 0 {
+	s, ok := roundProvenanceSection(cov, items)
+	if !ok {
 		return ""
 	}
 	var b strings.Builder
-	b.WriteString("\n## Finding provenance\n")
+	s.write(&b)
+	return b.String()
+}
+
+// roundProvenanceSection is the report's Finding provenance section, absent
+// when the round has no provenance and no review gap. Its text is literal
+// (mdText), as every other report section's is, so a reader that unescapes the
+// section reads back the folded value.
+func roundProvenanceSection(cov RoastCoverage, items []RoastProvenanceItem) (viewList, bool) {
+	if len(cov.Provenance) == 0 && len(cov.ReviewGaps) == 0 {
+		return viewList{}, false
+	}
+	var out []ViewItem
 	for i, row := range cov.Provenance {
-		fmt.Fprintf(&b, "- %s [%s] %s — %s: %s\n", row.Group, items[i].Severity,
-			oneLine(items[i].Finding.Location), oneLine(items[i].Finding.Claim), orUnknownProvenance(row.Provenance))
+		md := fmt.Sprintf("%s [%s] %s — %s: %s", row.Group, items[i].Severity,
+			mdText(items[i].Finding.Location), mdText(items[i].Finding.Claim), orUnknownProvenance(row.Provenance))
+		lit := fmt.Sprintf("%s [%s] %s — %s: %s", row.Group, items[i].Severity,
+			literalText(items[i].Finding.Location), literalText(items[i].Finding.Claim), orUnknownProvenance(row.Provenance))
+		var more []string
 		if row.Evidence != "" {
-			fmt.Fprintf(&b, "  Evidence: %s\n", oneLine(row.Evidence))
+			more = append(more, "  Evidence: "+mdText(row.Evidence))
 		}
+		out = append(out, item(md, lit, more...))
 	}
 	for _, gap := range cov.ReviewGaps {
-		fmt.Fprintf(&b, "- Review gap: %s\n", oneLine(gap))
+		out = append(out, item("Review gap: "+mdText(gap), "Review gap: "+literalText(gap)))
 	}
-	return b.String()
+	return viewList{"Finding provenance", out}, true
 }
 
 func orUnknownProvenance(p FindingProvenance) string {

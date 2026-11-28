@@ -25,7 +25,8 @@
 # Inputs.
 #   --report ROUND=PATH     a super-roast report. Keys come only from `report-verdict --keys`; the
 #                           degraded flag from report-verdict's default `verdict:` line; headers only
-#                           from the report's `inputs:` and `delta vs prior:` lines. Finding bodies
+#                           from the report's `inputs:` and `delta vs prior:` lines (from its view's
+#                           header fields when the report has one, sw-y7pu 6d). Finding bodies
 #                           are never read. Reports may be given in any order (sorted by ROUND).
 #   --final-review ROUND=F  (code loop only) the round's final-review keys file: an optional first
 #                           line `review: ready|not ready|none`, then `[Must-fix] <item>` lines, a
@@ -186,16 +187,31 @@ while IFS=$'\t' read -r round path; do
   [ "$rc" -eq 0 ] || die "bad input: $path: not a roast report (report-verdict --keys exit $rc)"
   summary=$(bash "$RV" "$path" 2>/dev/null || true)
   printf '%s\n' "$summary" | grep -q '^kind: roast$' || die "bad input: $path: not a roast report"
-  vline=$(printf '%s\n' "$summary" | grep -m1 '^verdict:' || true)
-  deg=0
-  case "$vline" in *'[low coverage]'*|*'[panel-capped:'*) deg=1 ;; esac
-  sha=$(grep -m1 '^inputs:' "$path" | grep -oE '@[0-9a-f]{7,}' | head -1 || true)
-  sha=${sha#@}; [ -n "$sha" ] || sha='-'
-  delta=$(grep -m1 '^delta vs prior:' "$path" || true)
-  cb='-' rb='-'
-  c=$(printf '%s\n' "$delta" | sed -nE 's/.*[^0-9]([0-9]+) carried \(([0-9]+) Blocking\).*/\2/p' | head -1)
-  r=$(printf '%s\n' "$delta" | sed -nE 's/.*[^0-9]([0-9]+) regressed \(([0-9]+) Blocking\).*/\2/p' | head -1)
-  if [ -n "$c" ] && [ -n "$r" ]; then cb=$c rb=$r; fi
+  # A report with a view (report-verdict "Report views") gives its header facts as fields: the
+  # verdict line's qualifiers, the inputs text and the delta text; one without, its lines.
+  if [[ "$path" == *.md ]] && [ -f "${path%.md}.view.json" ]; then
+    hdr=$(node -e '
+      const v = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")), h = v.header ?? {};
+      const deg = (h.qualifiers ?? []).some(q => q === "low coverage" || q.startsWith("panel-capped:")) ? 1 : 0;
+      const sha = /@([0-9a-f]{7,})/.exec(h.inputs ?? "")?.[1] ?? "-";
+      const delta = typeof h.delta === "string" ? "delta vs prior: " + h.delta : "";
+      const count = re => re.exec(delta)?.[2];
+      const c = count(/.*[^0-9]([0-9]+) carried \(([0-9]+) Blocking\).*/), r = count(/.*[^0-9]([0-9]+) regressed \(([0-9]+) Blocking\).*/);
+      console.log([deg, sha, c !== undefined && r !== undefined ? c : "-", c !== undefined && r !== undefined ? r : "-"].join("\t"));
+    ' "${path%.md}.view.json") || die "bad input: ${path%.md}.view.json: unreadable report view"
+    IFS=$'\t' read -r deg sha cb rb <<<"$hdr"
+  else
+    vline=$(printf '%s\n' "$summary" | grep -m1 '^verdict:' || true)
+    deg=0
+    case "$vline" in *'[low coverage]'*|*'[panel-capped:'*) deg=1 ;; esac
+    sha=$(grep -m1 '^inputs:' "$path" | grep -oE '@[0-9a-f]{7,}' | head -1 || true)
+    sha=${sha#@}; [ -n "$sha" ] || sha='-'
+    delta=$(grep -m1 '^delta vs prior:' "$path" || true)
+    cb='-' rb='-'
+    c=$(printf '%s\n' "$delta" | sed -nE 's/.*[^0-9]([0-9]+) carried \(([0-9]+) Blocking\).*/\2/p' | head -1)
+    r=$(printf '%s\n' "$delta" | sed -nE 's/.*[^0-9]([0-9]+) regressed \(([0-9]+) Blocking\).*/\2/p' | head -1)
+    if [ -n "$c" ] && [ -n "$r" ]; then cb=$c rb=$r; fi
+  fi
   printf 'M\t%s\t%s\t%s\t%s\t%s\t%s\n' "$round" "$deg" "$sha" "$path" "$cb" "$rb" >> "$stream"
   printf '%s\n' "$keys" | while IFS= read -r k; do
     [ -z "$k" ] || printf 'R\t%s\t%s\t%s\n' "$round" "$path" "$k"

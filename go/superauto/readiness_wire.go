@@ -234,14 +234,39 @@ t=$(mktemp "$1.XXXXXX") || exit 1
 node -e 'process.stdout.write(Buffer.from(require("node:fs").readFileSync(0, "utf8"), "base64"))' > "$t" && mv "$t" "$1" || exit 1`
 
 // writeFinalReviewMD writes the review markdown the collection script
-// archives, at FinalReviewPath. The markdown is rendered from the typed
-// review; no agent writes it.
+// archives, at FinalReviewPath, with its reader view before it
+// (FinalReviewViewPath), then marks the run's report views. Both are
+// rendered from the typed review; no agent writes them.
 func writeFinalReviewMD(r FinalReview) wf.Effect {
-	text := renderFinalReview(archiveReview(r))
+	md, view := finalReviewDoc(archiveReview(r))
 	return shell.Effect(wf.KeyWith("final-review", wf.Template("{run}"), wf.Template("{epic}"), wf.Template("{invocationId}")),
-		shell.RunWith("bash", "-c", receiptWriteScript, "final-review", effectRecordPath(FinalReviewPath)).
-			WithStdin(base64.StdEncoding.EncodeToString([]byte(text))).InTemplate(wf.Template("{integrationWorktree}")))
+		shell.RunWith("bash", "-c", reportViewWriteScript, "final-review", effectRecordPath(FinalReviewPath), effectRecordPath(FinalReviewViewPath),
+			wf.PathText(formatMarkerAsset), effectRecordPath("")).
+			WithStdin(base64.StdEncoding.EncodeToString([]byte(viewJSON(view)+"\n"+md))).InTemplate(wf.Template("{integrationWorktree}")))
 }
+
+// formatMarkerAsset merges a field into a run's format.json under its lock;
+// its `reports` operation marks the run's report views.
+const formatMarkerAsset = "{assets}/super-code/scripts/format-marker.mjs"
+
+// reportViewWriteScript writes a rendered report and its view: stdin is base64
+// of the view's JSON line, then the markdown. $1 the markdown, $2 the view, $3
+// format-marker.mjs, $4 the run's records. The view is written first, then the
+// markdown, each to a temporary file renamed into place, then the run's report
+// views are marked. A marker that is not set leaves the run on Markdown reads,
+// so it fails nothing.
+const reportViewWriteScript = `mkdir -p "$(dirname -- "$1")" "$(dirname -- "$2")" || exit 1
+node -e '
+const fs = require("node:fs");
+const [md, view] = process.argv.slice(1);
+const text = Buffer.from(fs.readFileSync(0, "utf8"), "base64").toString("utf8");
+const i = text.indexOf("\n");
+if (i < 0) process.exit(1);
+const put = (f, s) => { const t = f + "." + process.pid + ".tmp"; fs.writeFileSync(t, s); fs.renameSync(t, f); };
+put(view, text.slice(0, i + 1));
+put(md, text.slice(i + 1));
+' "$1" "$2" || exit 1
+node "$3" reports --records "$4" >&2 || echo "report views not marked" >&2`
 
 // writeReadiness records the computed review at ReadinessPath.
 func writeReadiness(r FinalReview) wf.Effect {

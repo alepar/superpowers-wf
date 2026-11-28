@@ -51,6 +51,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { mergeFormat, FormatError } from '../../super-code/scripts/format-marker.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const vocab = JSON.parse(fs.readFileSync(path.join(here, '..', '..', 'super-code', 'scripts', 'vocabulary.json'), 'utf8'));
@@ -158,8 +159,9 @@ export function commit(run, formatFile, r) {
   fs.mkdirSync(path.dirname(run), { recursive: true });
   writeAtomic(recordOf(run), JSON.stringify(r) + '\n');
   writeAtomic(run, render(r));
-  const f = formatOf(formatFile);
-  if (f.run !== 1) writeAtomic(formatFile, JSON.stringify({ ...f, run: 1 }) + '\n');
+  // The marker's other writers (progress-ledger.mjs, the report views) take the same lock
+  // (format-marker.mjs mergeFormat), so none drops another's field.
+  try { mergeFormat(formatFile, { run: 1 }); } catch (e) { throw e instanceof FormatError ? new RecordError(e.code, e.message) : e; }
 }
 
 // editable is the record a write verb changes: exit 7 for a run on the text path.
