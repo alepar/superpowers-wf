@@ -141,18 +141,8 @@ TOLERATED=(
   'replay-harness.mjs|proc_inspectable|--tmp: the temp root goes with its worktree'
   'replay-harness.mjs|proc_inspectable|a clean merged worktree: its process is stopped, then worktree and branch are removed'
   'replay-harness.mjs|proc_inspectable|a merged worktree whose only extra state is in .tmp/ is removed (.tmp/ is git-excluded)'
-  "replay-harness.mjs|proc_inspectable|a root containing the caller's working directory is refused (a coordinating session stands there)"
-  'replay-harness.mjs|proc_inspectable|empty: truthful exit distinguishes verified, unknown and retained outcomes'
-  'replay-harness.mjs|proc_inspectable|empty: worktree and temp resources survive together until verified cleanup'
-  'replay-harness.mjs|proc_inspectable|interactive: deliberate preservation sends no signal'
-  'replay-harness.mjs|proc_inspectable|interactive: truthful exit distinguishes verified, unknown and retained outcomes'
-  'replay-harness.mjs|proc_inspectable|signal-failed: truthful exit distinguishes verified, unknown and retained outcomes'
   'replay-harness.mjs|proc_inspectable|stop mode stops every match (orphan with an argument under the root; HOME under .tmp; executable under the root; orphan tail -f on a run-dir file)'
-  'replay-harness.mjs|proc_inspectable|successful authoritative enumeration verifies disappearance after ps -p exits 1'
-  'replay-harness.mjs|proc_inspectable|survivor: truthful exit distinguishes verified, unknown and retained outcomes'
   'replay-harness.mjs|proc_inspectable|the sweep deletes the kept merged branch and keeps the unmerged and the dirty worktrees'
-  'replay-harness.mjs|proc_inspectable|vanished: truthful exit distinguishes verified, unknown and retained outcomes'
-  'replay-harness.mjs|proc_inspectable|vanished: worktree and temp resources survive together until verified cleanup'
 )
 
 # name|ERE with one group: the failure count. The pattern matches the suite's own final
