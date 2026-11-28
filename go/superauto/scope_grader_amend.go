@@ -392,8 +392,14 @@ func frozenAmendScopeRequest(original string, in RedesignInput, frozen frozenAme
 				}
 			}
 			for _, field := range fields[2:] {
-				if covers, ok := strings.CutPrefix(field, "covers: "); ok {
-					work.FindingIDs = append(work.FindingIDs, amendCoversKeys(covers)...)
+				if covers, ok := strings.CutPrefix(strings.TrimSpace(field), "covers:"); ok {
+					// covers: is a list of open item IDs (sw-nnj7); a
+					// malformed one leaves the item unresolved, never a key.
+					ids, err := parseItemIDList(covers)
+					if err != nil {
+						req.UnresolvedIDs = append(req.UnresolvedIDs, id)
+					}
+					work.FindingIDs = append(work.FindingIDs, ids...)
 				}
 			}
 		} else {
@@ -855,29 +861,6 @@ func (k amendFileCorrection) empty() bool { return len(k.Receipts) == 0 }
 func correctAmendFiling(prior amendFileCorrection, request ScopeGradeInput, receipt ScopeGradeReceipt) (amendFileCorrection, error) {
 	next, err := correctAmendPartition("amendment filing", amendWireCorrection(prior), request, receipt)
 	return amendFileCorrection(next), err
-}
-
-// amendCoversKeys splits a work item's covers: field into its finding keys
-// as amend-check reads them (sw-zz6w): keys are canonical "[SEV] <location>"
-// and may hold ", " themselves, so a field naming keys splits only before
-// each ", ["; a field with no key is a comma-separated list of item IDs.
-func amendCoversKeys(covers string) []string {
-	var parts []string
-	if strings.Contains(covers, "[") {
-		parts = strings.Split(covers, ", [")
-		for i := 1; i < len(parts); i++ {
-			parts[i] = "[" + parts[i]
-		}
-	} else {
-		parts = strings.Split(covers, ",")
-	}
-	var keys []string
-	for _, key := range parts {
-		if key = strings.TrimSpace(key); key != "" {
-			keys = append(keys, key)
-		}
-	}
-	return keys
 }
 
 func amendWorkID(title string) string { return "amend-work-" + scopeGradeDigest([]byte(title))[:16] }

@@ -316,7 +316,7 @@ func TestR7TerraCodeRegressionChainKeepsCumulativeFixEvidence(t *testing.T) {
 		}
 	}
 	requests := provenanceReplayChildInputs[FixVerificationInput](t, tr, "CodeVerifyBlockingFixes")
-	if len(requests) != 1 || len(requests[0].Items) != 1 || requests[0].Items[0].ID != earlier.id() {
+	if len(requests) != 1 || len(requests[0].Items) != 1 || !mustEntry(t, r.readLedger(), earlier.id()).is(requests[0].Items[0].ID) {
 		t.Fatalf("focused requests = %+v, want one for %s", requests, earlier.id())
 	}
 	req := requests[0]
@@ -342,7 +342,8 @@ func TestR7TerraCodeRegressionChainKeepsCumulativeFixEvidence(t *testing.T) {
 	if len(reviews) != 1 {
 		t.Fatalf("focused review instructions = %d, want one", len(reviews))
 	}
-	mustContain(t, "focused review request", strings.ToLower(reviews[0].Prompt), "regression", "failure-mode", baseline, reentry4, earlier.id())
+	mustContain(t, "focused review request", strings.ToLower(reviews[0].Prompt), "regression", "failure-mode", baseline, reentry4,
+		strings.ToLower(mustEntry(t, r.readLedger(), earlier.id()).ID))
 }
 
 func TestR10TerraEarlierInterruptMechanismStopsTheCodeLoop(t *testing.T) {

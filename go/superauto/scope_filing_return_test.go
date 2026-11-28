@@ -15,13 +15,14 @@ import (
 
 // r8-pi-dsv41 seq 8272 (sw-lwhe): the amendment-filing grader, asked to place
 // every operation ID and finding ID, named each item and each of its finding
-// IDs in the item's bucket. A review entry's own ';' and ", " make finding
-// IDs that look like joined names.
+// IDs in the item's bucket. In r8 the finding IDs were review prose
+// ("[Blocking] internal/film/film.go:54; internal/film/scenes.go:13"); since
+// sw-nnj7 a covers: field names findings by their minted IDs.
 var r8FilingItems = []struct{ title, covers string }{
-	{"film: draw the five placeholder scenes", "[Blocking] internal/film/film.go:54; internal/film/scenes.go:13"},
-	{"film: one glyph set from the Look", "[Should-fix] main.go:100; internal/film/film.go:31"},
-	{"terminal: one session owns the teardown", "[Nit] internal/terminal/session.go:434, [Should-fix] internal/terminal/session.go:184"},
-	{"terminal: validate the probed size", "[Should-fix] internal/player/player.go:118-121 (`make([]Cell, w*h)`); probe: internal/terminal/raw_linux.go:74-78"},
+	{"film: draw the five placeholder scenes", "F1"},
+	{"film: one glyph set from the Look", "F2"},
+	{"terminal: one session owns the teardown", "F3, F4"},
+	{"terminal: validate the probed size", "F5"},
 }
 
 func r8FilingPlan() BeadPlan {
@@ -53,12 +54,11 @@ func TestAmendFilingPartitionResolvesFindingIDs(t *testing.T) {
 	frozen := amendSpecFixture()
 	frozen.Plan = r8FilingPlan()
 	request := amendFilingRequest("Make the film.", RedesignInput{EpicID: "e1"}, frozen, AmendDraft{}, "head", frozen.Plan)
-	// A key keeps its own ", " (sw-zz6w); two keys split before ", [".
-	if got := request.Next[3].FindingIDs; !slices.Equal(got, []string{r8FilingItems[3].covers}) {
-		t.Fatalf("a key holding ', ' was split: %q", got)
+	if got := request.Next[3].FindingIDs; !slices.Equal(got, []string{"F5"}) {
+		t.Fatalf("one finding ID read as %q", got)
 	}
-	if got := request.Next[2].FindingIDs; len(got) != 2 || got[1] != "[Should-fix] internal/terminal/session.go:184" {
-		t.Fatalf("two keys were not split: %q", got)
+	if got := request.Next[2].FindingIDs; !slices.Equal(got, []string{"F3", "F4"}) {
+		t.Fatalf("two finding IDs read as %q", got)
 	}
 	receipt := ScopeGradeReceipt{CandidateID: "c1", Route: "redirect", Partition: r8FilingPartition(request)}
 	k, err := correctAmendFiling(amendFileCorrection{}, request, receipt)
@@ -309,22 +309,5 @@ func TestScopeOpenLinesSkipUnappliedRedirect(t *testing.T) {
 	all := strings.Join(lines, "\n")
 	if strings.Contains(all, "deferred by the scope grade") || !strings.Contains(all, "proceeds undeferred") {
 		t.Fatalf("open lines = %q", lines)
-	}
-}
-
-// covers: splits as amend-check reads it: keys before each ", [", else IDs
-// on commas (sw-zz6w).
-func TestAmendCoversKeys(t *testing.T) {
-	t.Parallel()
-	for covers, want := range map[string][]string{
-		"[Should-fix] a.go:1 (make([]Cell, w*h)); b.go:2": {"[Should-fix] a.go:1 (make([]Cell, w*h)); b.go:2"},
-		"[Nit] a.go:1, [Should-fix] b.go:2, c.go:3":       {"[Nit] a.go:1", "[Should-fix] b.go:2, c.go:3"},
-		"F1, F2,F3":    {"F1", "F2", "F3"},
-		"conflict-123": {"conflict-123"},
-		" ":            nil,
-	} {
-		if got := amendCoversKeys(covers); !slices.Equal(got, want) {
-			t.Errorf("amendCoversKeys(%q) = %q, want %q", covers, got, want)
-		}
 	}
 }

@@ -916,25 +916,25 @@ func producerAmendPlan(t *testing.T) BeadPlan {
 		return strings.NewReplacer("<title>", title,
 			"<short description naming the owned and consumed boundaries>", "Own cache; consume API",
 			"<files hint>", "cache.go", "<parent id>", parent,
-			"<prerequisite titles>", blockers, "<key>, <key>", key).Replace(template)
+			"<prerequisite titles>", blockers, "<id>, <id>", key).Replace(template)
 	}
 	dir := t.TempDir()
 	spec := filepath.Join(dir, "spec.md")
-	ledger := filepath.Join(dir, "ledger.md")
+	open := filepath.Join(dir, "open.tsv")
 	writeFile(t, spec, "# Spec\n\n## Goal\n\nPreserve user lookup.\n\n## Unchanged behavior\n\n- Lookup results stay the same.\n")
-	writeFile(t, ledger, "# Findings ledger\n- [HIGH] cache.go:10 · raised r1@abc · open · source roast · text r.md\n- [HIGH] api.go:20 · raised r1@abc · open · source roast · text r.md\n")
+	writeFile(t, open, amendOpenHeader+"F1\t[HIGH] cache.go:10\nF2\t[HIGH] api.go:20\n")
 	for _, argv := range [][]string{{"git", "init", "-q"}, {"git", "add", "."}, {"git", "commit", "-q", "-m", "baseline"}} {
 		if out, code := shellIn(t, dir, argv...); code != 0 {
 			t.Fatalf("%v: exit %d: %s", argv, code, out)
 		}
 	}
-	record := "owners:\n- [HIGH] cache.go:10 → local\n- [HIGH] api.go:20 → local\namended: none\nwork:\n" +
-		work("Replace", "e1.2", "Prepare API", "[HIGH] cache.go:10") + "\n" +
-		work("Prepare API", "e1.3", "", "[HIGH] api.go:20") +
+	record := "owners:\n- F1 → local\n- F2 → local\namended: none\nwork:\n" +
+		work("Replace", "e1.2", "Prepare API", "F1") + "\n" +
+		work("Prepare API", "e1.3", "", "F2") +
 		"\nsupersedes:\n- old → Replace\nunchanged:\n- Lookup results stay the same.\n"
 	amend := filepath.Join(dir, "amend-design-1.md")
 	writeFile(t, amend, record)
-	if out, code := shellIn(t, dir, "bash", filepath.Join(root, "super-design/scripts/amend-check"), "--loop", "design", "--amend", amend, "--ledger", ledger, "--specs", spec); code != 0 || strings.TrimSpace(out) != "ok" {
+	if out, code := shellIn(t, dir, "bash", filepath.Join(root, "super-design/scripts/amend-check"), "--loop", "design", "--amend", amend, "--open", open, "--specs", spec); code != 0 || strings.TrimSpace(out) != "ok" {
 		t.Fatalf("producer record rejected: exit %d: %s\n%s", code, out, record)
 	}
 	out, code := shellIn(t, dir, "bash", filepath.Join(root, "super-design/scripts/amend-file-beads"), "--amend", amend)
@@ -1368,7 +1368,7 @@ func TestDesignRoastAfterRedesignAttempt(t *testing.T) {
 	finding := roastFinding("Blocking", "spec.md:1")
 	redesignStep := wftest.SubmitAt("Step1", StepBackResult{
 		Decision: "redesign", Triggers: []string{"recurrence"}, Summary: "s", Pattern: "p", Clusters: []StepBackCluster{},
-		Redesign: &StepBackRedesign{Changes: "c", To: "t", Dissolves: []string{"d"}, Remains: []string{"r"}, Scope: "inside", Recommendation: "x"}})
+		Redesign: &StepBackRedesign{Changes: "c", To: "t", Dissolves: []RoundItemID{}, Remains: []RoundItemID{}, Scope: "inside", Recommendation: "x"}})
 	firstRound := wftest.SubmitAt("fakeRoastRound", RoastResult{Verdict: NotConverged, Blocking: 1, Report: wf.Ref[RoastReport]{Path: "/records/demo-roast-design-1.md"},
 		Disposition: FindingDisposition{Confirmed: []ReportFinding{finding}}})
 	for _, c := range []struct {

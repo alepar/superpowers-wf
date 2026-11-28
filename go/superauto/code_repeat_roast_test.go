@@ -91,8 +91,8 @@ func testRepeatRoastFixBatch(t *testing.T, blocked, relaunch bool, collectionExi
 				if seq := lastAttemptSeq(e, "code-roast"); seq > 0 {
 					bead := fmt.Sprintf("FX%d", seq)
 					issue := bd.Issue{ID: bead, Status: bd.Open, Parent: "E1", Title: "fix-code-" + bead,
-						Description: entryLine(e.ID, seq)}
-					if !blocked || e.ID != idOf(sibling) {
+						Description: entryLine(e.Ref(), seq)}
+					if !blocked || !e.is(idOf(sibling)) {
 						issue.Status = bd.Closed
 						fmt.Fprintf(&progress, "Task 1 (%s): complete [code-state]\nMerge: %s — complete [code-merge]\n", bead, bead)
 					}

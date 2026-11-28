@@ -1820,7 +1820,7 @@ func TestRedesignResetsCarriedRoastFindings(t *testing.T) {
 	finding := roastFinding("Blocking", "a.go:1")
 	redesignStep := wftest.SubmitAt("StepBackAgent", StepBackResult{
 		Decision: "redesign", Triggers: []string{"recurrence"}, Summary: "s", Pattern: "p", Clusters: []StepBackCluster{},
-		Redesign: &StepBackRedesign{Changes: "c", To: "t", Dissolves: []string{"d"}, Remains: []string{"r"}, Scope: "inside", Recommendation: "x"}})
+		Redesign: &StepBackRedesign{Changes: "c", To: "t", Dissolves: []RoundItemID{}, Remains: []RoundItemID{}, Scope: "inside", Recommendation: "x"}})
 	firstRound := wftest.SubmitAt("fakeRoastRound", RoastResult{Verdict: NotConverged, Blocking: 1, Report: wf.Ref[RoastReport]{Path: topReport1},
 		Disposition: FindingDisposition{Confirmed: []ReportFinding{finding}}})
 	for _, c := range []struct {

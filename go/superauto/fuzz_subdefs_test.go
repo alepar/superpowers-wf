@@ -500,6 +500,7 @@ func TestFuzzRedesign(t *testing.T) {
 	const baselineSeeds = 192
 	finding := roastIn("§ Goal", "the amended transition breaks the deadline", "Blocking")
 	withFinding := NewLedger().Merge(SourceAmendRoast, 3, []Finding{finding})
+	asRecorded(withFinding, &finding)
 	ids := []string{finding.ID}
 	scoped := RoastResult{Verdict: NotConverged, Blocking: 1, Report: wf.Ref[RoastReport]{Path: "r.md"},
 		RoundFindings: []RoundFinding{{ID: finding.ID, Severity: finding.Severity, Provenance: ProvenanceEarlier}}}
@@ -585,6 +586,7 @@ func TestFuzzRoast(t *testing.T) {
 		}
 		r := newRoastRunIn(t, dirOf(seed), in, []string{lane}, readyOK, false)
 		l := NewLedger().Merge(in.Source, 1, []Finding{prior})
+		asRecorded(l, &prior)
 		if err := os.WriteFile(filepath.Join("records", FindingsPath), []byte(l.Render()), 0o644); err != nil {
 			t.Fatal(err)
 		}

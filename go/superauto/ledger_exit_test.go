@@ -176,11 +176,11 @@ func TestLedgerExitNoOpRouteBackEscalatesAtBudget(t *testing.T) {
 	if e.Status != StatusEscalated || e.Reason != "cap reached" || !e.Parked || Attempts(e, "code-roast") != 2 || lastEvent(e) != EventKept {
 		t.Errorf("entry %+v", e)
 	}
-	if len(r.created) != 1 || r.created[0].Title != keptBeadTitle(e) || !strings.Contains(r.created[0].Description, "entry: "+f.ID) {
+	if len(r.created) != 1 || r.created[0].Title != keptBeadTitle(e) || !strings.Contains(r.created[0].Description, "entry: "+e.Ref()) {
 		t.Errorf("kept beads %+v", r.created)
 	}
 	work, _ := os.ReadFile(filepath.Join("records", LedgerWorkItemsPath))
-	if !strings.HasPrefix(string(work), f.ID+" [Should-fix] a.go:1\n  leaks the handle") {
+	if !strings.HasPrefix(string(work), e.ID+" [Should-fix] a.go:1\n  leaks the handle") {
 		t.Errorf("work items %q", work)
 	}
 }
@@ -201,7 +201,7 @@ func TestLedgerExitContestedReachesTheGate(t *testing.T) {
 		t.Errorf("entry %+v, beads %+v", e, r.created)
 	}
 	doc, _ := os.ReadFile(filepath.Join("records", FindingDecisionPath))
-	if !strings.Contains(string(doc), hi.ID) {
+	if !strings.Contains(string(doc), e.ID) {
 		t.Errorf("decision file lacks the entry: %s", doc)
 	}
 	// A re-run: the kept entry is escalated again and needs a decision; the
@@ -439,7 +439,7 @@ func TestLedgerExitDecisionRoundsCapKeepsAndParks(t *testing.T) {
 	if e := mustEntry(t, out, b.ID); e.Status != StatusEscalated || lastEvent(e) != EventKept || !e.Parked {
 		t.Fatalf("entry %+v, want kept and parked at the cap", e)
 	}
-	if lines := RenderNeedsDecision(out); len(lines) != 1 || !strings.HasPrefix(lines[0], b.ID) {
+	if lines := RenderNeedsDecision(out); len(lines) != 1 || !strings.HasPrefix(lines[0], mustEntry(t, out, b.ID).ID) {
 		t.Errorf("Needs your decision %v, want the capped entry", lines)
 	}
 }

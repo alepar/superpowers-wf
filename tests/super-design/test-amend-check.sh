@@ -32,7 +32,7 @@ assert_has() {
 
 # case NAME LOOP RECORD SPEC-EDIT [extra amend-check args...]: sets $out (stdout+stderr) and $code.
 # Optional env: BASE_SPEC (fixture committed as docs/spec.md, default spec-base.md), SPECS (the --specs
-# paths, default docs/spec.md), EXTRA_BASE / EXTRA_WT ("dest=fixture ..." pairs committed in the base
+# paths, default docs/spec.md), OPEN (the --open fixture, default open.tsv), EXTRA_BASE / EXTRA_WT ("dest=fixture ..." pairs committed in the base
 # commit / copied into the working tree afterwards, left untracked).
 case_run() {
   local name=$1 loop=$2 record=$3 spec=$4; shift 4
@@ -49,7 +49,7 @@ case_run() {
   cp "$F/$spec" "$d/docs/spec.md"
   for pair in ${EXTRA_WT:-}; do cp "$F/${pair#*=}" "$d/${pair%%=*}"; done
   set +e
-  out=$(cd "$d" && bash "$S/amend-check" --loop "$loop" --amend "$F/$record" --ledger "$F/${LEDGER:-ledger.md}" --specs ${SPECS:-docs/spec.md} "$@" 2>&1)
+  out=$(cd "$d" && bash "$S/amend-check" --loop "$loop" --amend "$F/$record" --open "$F/${OPEN:-open.tsv}" --specs ${SPECS:-docs/spec.md} "$@" 2>&1)
   code=$?
   set -e
 }
@@ -62,9 +62,8 @@ assert_eq "$code" 0 "exit 0"
 case_run okd design ok-code.md spec-edit-ok.md
 assert_eq "$out" "ok" "the same record under --loop design"
 
-case_run cp code comma-pipe-keys.md spec-edit-ok.md
-assert_eq "$out" "ok" "covers: key containing ', ' and key containing ' | ' parsed whole, rN prefix stripped"
-assert_eq "$code" 0 "comma/pipe record exit 0"
+case_run sp code covers-spaces.md spec-edit-ok.md
+assert_eq "$out" "ok" "covers: spaces around an id are trimmed"
 
 echo "amend-check: requirement baseline"
 BASE_SPEC=spec-baseline-base.md case_run bq code req-ok.md spec-baseline-ok.md
@@ -103,21 +102,27 @@ assert_eq "$code" 3 "missing open key: exit 3"
 assert_has "$out" "reject: owners: open item missing from owners: [Nit] a | b" "missing open key named"
 
 case_run mr code missing-returned.md spec-edit-ok.md
-assert_eq "$code" 3 "missing 'open (returned rN)' key: exit 3"
-assert_has "$out" "owners: open item missing from owners: [Should-fix] src/d.sh:3" "returned key named"
-LEDGER=ledger-unlanded.md case_run mu code missing-returned.md spec-edit-ok.md
-assert_eq "$code" 3 "missing 'open (fix not landed)' key: exit 3"
-assert_has "$out" "owners: open item missing from owners: [Should-fix] src/d.sh:3" "a key whose fix never landed is open (spw-dcs)"
+assert_eq "$code" 3 "missing open item F3: exit 3"
+assert_has "$out" "owners: open item missing from owners: [Should-fix] src/d.sh:3" "missing item named by its display key"
 
 case_run mf code missing-final-review.md spec-edit-ok.md
 assert_eq "$code" 3 "missing final-review row: exit 3"
 assert_has "$out" "owners: open item missing from owners: [Must-fix] reviewer item, with comma" "final-review key named"
 
-# An owners: key that is not open is harmless: the line is ignored with a warning, never a reject.
+# An owners: id that is not open is harmless: the line is ignored with a warning, never a reject.
 case_run no code owners-not-open.md spec-edit-ok.md
-assert_eq "$code" 0 "owners: key that is not open: exit 0"
-assert_has "$out" "warning: owners: not an open ledger key: [Blocking] src/e.sh:1 (line ignored)" "disputed-in-ledger key is not open: a warning"
+assert_eq "$code" 0 "owners: id that is not open: exit 0"
+assert_has "$out" "warning: owners: not an open ledger key: F6 (line ignored)" "an id outside the open set: a warning"
 assert_eq "$(printf '%s\n' "$out" | grep -v '^warning:')" "ok" "the record passes"
+
+# Items are named by id only: an owners: line naming an open item by its prose key owns nothing.
+case_run obk code owners-by-key.md spec-edit-ok.md
+assert_eq "$code" 3 "owners: an open item named by its key: exit 3"
+assert_has "$out" "warning: owners: not an open ledger key: [Blocking] src/a.sh:10 (line ignored)" "the key line is ignored with a warning"
+assert_has "$out" "reject: owners: open item missing from owners: [Blocking] src/a.sh:10" "... so the item it meant is missing from owners"
+case_run okd2 code open-duplicate.md spec-edit-ok.md
+assert_has "$out" "warning: owners: not an open ledger key: [Blocking] src/a.sh:10 (line ignored)" "a key line beside the item's id line is ignored"
+assert_eq "$(printf '%s\n' "$out" | grep -v '^warning:')" "ok" "... and is not a duplicate of the id line"
 
 echo "amend-check: work lines and the reverse rule"
 case_run wn code work-no-covers.md spec-edit-ok.md
@@ -165,7 +170,7 @@ assert_eq "$code" 0 "amended: section the diff does not touch: exit 0"
 assert_has "$out" "warning: amended: no changed line in section: docs/spec.md §Unchanged behavior" "untouched section named in a warning"
 assert_eq "$(printf '%s\n' "$out" | grep -v '^warning:')" "ok" "the record passes"
 set +e
-quiet=$(cd "$TMPROOT/au" && bash "$S/amend-check" --loop code --amend "$F/amended-untouched.md" --ledger "$F/ledger.md" --specs docs/spec.md 2>/dev/null)
+quiet=$(cd "$TMPROOT/au" && bash "$S/amend-check" --loop code --amend "$F/amended-untouched.md" --open "$F/open.tsv" --specs docs/spec.md 2>/dev/null)
 set -e
 assert_eq "$quiet" "ok" "warnings go to stderr: stdout is ok alone"
 case_run aw code amended-unknown.md spec-edit-ok.md
@@ -191,8 +196,8 @@ BASE_SPEC=spec-base-fenced-goal.md case_run fg code ok-code.md spec-edit-fenced-
 assert_eq "$out" "ok" "edit inside a fenced '## Goal' example is not a Goal change"
 
 case_run od2 code owners-duplicate.md spec-edit-ok.md
-assert_eq "$code" 3 "duplicate owners: key: exit 3"
-assert_has "$out" "reject: owners: duplicate key: [Should-fix] src/d.sh:3" "duplicate key named"
+assert_eq "$code" 3 "duplicate owners: id: exit 3"
+assert_has "$out" "reject: owners: duplicate key: F3" "duplicate id named"
 
 case_run ds code ok-dot-slash.md spec-edit-ok.md
 assert_eq "$out" "ok" "./docs/spec.md in amended: matches --specs docs/spec.md"
@@ -224,66 +229,72 @@ case_run gf code ok-code.md spec-edit-ok.md --base no-such-rev
 assert_eq "$code" 2 "unknown --base: exit 2, never a reject"
 case_run nf code ok-code.md spec-edit-ok.md
 set +e
-(cd "$TMPROOT/nf" && bash "$S/amend-check" --loop code --amend "$F/nope.md" --ledger "$F/${LEDGER:-ledger.md}" --specs docs/spec.md >/dev/null 2>&1)
+(cd "$TMPROOT/nf" && bash "$S/amend-check" --loop code --amend "$F/nope.md" --open "$F/open.tsv" --specs docs/spec.md >/dev/null 2>&1)
 code=$?
-(cd "$TMPROOT/nf" && bash "$S/amend-check" --loop sideways --amend "$F/ok-code.md" --ledger "$F/${LEDGER:-ledger.md}" --specs docs/spec.md >/dev/null 2>&1)
+(cd "$TMPROOT/nf" && bash "$S/amend-check" --loop sideways --amend "$F/ok-code.md" --open "$F/open.tsv" --specs docs/spec.md >/dev/null 2>&1)
 code2=$?
-(cd "$TMPROOT" && bash "$S/amend-check" --loop code --amend "$F/ok-code.md" --ledger "$F/${LEDGER:-ledger.md}" --specs "$TMPROOT/nf/docs/spec.md" >/dev/null 2>&1)
+(cd "$TMPROOT" && bash "$S/amend-check" --loop code --amend "$F/ok-code.md" --open "$F/open.tsv" --specs "$TMPROOT/nf/docs/spec.md" >/dev/null 2>&1)
 code3=$?
+(cd "$TMPROOT/nf" && bash "$S/amend-check" --loop code --amend "$F/ok-code.md" --ledger "$F/ledger.md" --specs docs/spec.md >/dev/null 2>&1)
+code4=$?
+out5=$(cd "$TMPROOT/nf" && bash "$S/amend-check" --loop code --amend "$F/ok-code.md" --open "$F/open.tsv" --ledger "$F/no-such-ledger.md" --specs docs/spec.md 2>&1)
+code5=$?
 set -e
 assert_eq "$code" 2 "missing amend file: exit 2"
 assert_eq "$code2" 2 "bad --loop: exit 2"
 assert_eq "$code3" 2 "not in a git repository: exit 2"
+assert_eq "$code4" 2 "--ledger without --open: exit 2 (the ledger fallback is gone)"
+assert_eq "$code5:$out5" "0:ok" "--ledger beside --open is accepted and not read"
 
 echo
 echo "amend-check: --open, the canonical open set (items named by id)"
-case_run open-ok code open-ok.md spec-edit-ok.md --open "$F/open-ok.tsv"
-assert_eq "$out" "ok" "--open: owners by exact whole key, covers: a list of ids"
-case_run open-by-id code open-by-id.md spec-edit-ok.md --open "$F/open-ok.tsv"
-assert_eq "$out" "ok" "--open: owners and covers by id"
-case_run open-stale code open-ok.md spec-edit-ok.md --open "$F/open-stale.tsv"
-assert_has "$out" "warning: owners: not an open ledger key: [Nit] a | b (line ignored)" "--open decides: a ledger row it does not list is not open"
+OPEN=open-stale.tsv case_run open-stale code ok-code.md spec-edit-ok.md
+assert_has "$out" "warning: owners: not an open ledger key: F5 (line ignored)" "--open decides: an item it does not list is not open"
 assert_eq "$code" 0 "... and naming it is a warning, not a reject"
-case_run open-quotes code open-quotes.md spec-edit-ok.md --open "$F/open-quotes.tsv"
-assert_has "$out" "warning: owners: not an open ledger key: [Blocking]" "--open: keys are not normalised; a quote variant names no item"
-assert_has "$out" "reject: owners: open item missing from owners: " "... so the item it meant is missing from owners"
-case_run open-covers-ids code open-covers-ids.md spec-edit-ok.md --open "$F/open-ok.tsv"
-assert_eq "$out" "ok" "--open: a covers: field that is one exact whole key keeps its comma"
-case_run open-comma-id code comma-id.md spec-edit-ok.md --open "$F/open-comma-id.tsv"
-assert_has "$out" "reject: reverse: open item not covered by a work: line: [Nit] second" "--open: a whole key ending in ', e2' covers its own item, not e2"
-assert_has "$out" "reject: reverse: open item not covered by a work: line: [Nit] first" "--open: ... nor the item whose key is its prefix"
-case_run open-covers-typo code covers-typo.md spec-edit-ok.md --open "$F/open-typo.tsv"
-assert_has "$out" "reject: work: covers: not an open item id: [Nit] typo" "--open: a covers: field neither a whole key nor all ids credits nothing (typo of a key)"
-assert_has "$out" "reject: reverse: open item not covered by a work: line: [Nit] second" "--open: ... so e2 stays uncovered"
-case_run open-covers-ghost code covers-ghost.md spec-edit-ok.md --open "$F/open-typo.tsv"
-assert_has "$out" "reject: work: covers: not an open item id: ghost" "--open: an unknown id names the token"
-case_run open-covers-empty code covers-empty.md spec-edit-ok.md --open "$F/open-typo.tsv"
-assert_has "$out" "reject: work: covers: an empty id in: e2," "--open: an empty id rejects"
-case_run open-quoted-pair code quoted-pair.md spec-edit-ok.md --open "$F/open-quoted-pair.tsv"
-assert_eq "$out" "ok" "--open: keys distinguished only by their quotes resolve exactly"
-case_run open-shared code open-ok.md spec-edit-ok.md --open "$F/open-shared.tsv"
-assert_has "$out" "reject: owners: ambiguous key, held by e1, e6 (name the item by its id): [Blocking] src/a.sh:10" "--open: a key two items share is ambiguous, with both ids"
 case_run open-absent code ok-code.md spec-edit-ok.md --open "$TMPROOT/no-such.tsv"
-assert_eq "$out" "ok" "--open: an absent file falls back to the ledger"
-printf '#\tamend open set\n' > "$TMPROOT/header-only.tsv"
+assert_eq "$code" 2 "--open: an absent file is bad input, exit 2 (no ledger fallback)"
+assert_has "$out" "open set not found: $TMPROOT/no-such.tsv" "... naming the missing file"
+printf '#\tamend open set: one open item per line, its id then its keys\n' > "$TMPROOT/header-only.tsv"
 case_run open-none code ok-code.md spec-edit-ok.md --open "$TMPROOT/header-only.tsv"
-assert_has "$out" "warning: owners: not an open ledger key: [Blocking] src/a.sh:10" "--open: a set with no items is authoritative, the ledger's rows stay closed"
+assert_has "$out" "warning: owners: not an open ledger key: F1 (line ignored)" "--open: a header-only set has no items; the header is a comment"
+assert_eq "$(printf '%s\n' "$out" | grep -c '^reject: owners: open item missing')" 0 "... and no comment line is an open item"
 : > "$TMPROOT/empty.tsv"
 case_run open-empty code ok-code.md spec-edit-ok.md --open "$TMPROOT/empty.tsv"
-assert_has "$out" "warning: owners: not an open ledger key: [Nit] a | b" "--open: an empty file is an empty set, not an absent one"
-case_run open-idonly code open-idonly.md spec-edit-ok.md --open "$F/open-idonly.tsv"
-assert_has "$out" "reject: reverse: open item not covered by a work: line: e9" "--open: an id-only item is open (owned by its id, here left uncovered)"
-case_run open-idonly-missing code open-ok.md spec-edit-ok.md --open "$F/open-idonly.tsv"
-assert_has "$out" "reject: owners: open item missing from owners: e9" "--open: omitting an id-only item rejects"
-case_run open-duplicate code open-duplicate.md spec-edit-ok.md --open "$F/open-ok.tsv"
-assert_has "$out" "reject: owners: duplicate key: e1" "--open: one item named twice (by key and by id) is a duplicate"
+assert_has "$out" "warning: owners: not an open ledger key: F5 (line ignored)" "--open: an empty file is an empty set"
+OPEN=open-idonly.tsv case_run open-idonly code open-idonly.md spec-edit-ok.md
+assert_has "$out" "reject: reverse: open item not covered by a work: line: F9" "--open: an id-only item is open (owned by its id, here left uncovered)"
+OPEN=open-idonly.tsv case_run open-idonly-missing code ok-code.md spec-edit-ok.md
+assert_has "$out" "reject: owners: open item missing from owners: F9" "--open: omitting an id-only item rejects, named by its id"
 
-echo "amend-check: the ledger fallback, normalised"
-case_run legacy-quotes code open-quotes.md spec-edit-ok.md --ledger "$F/ledger-quoted.md"
-assert_eq "$out" "ok" "fallback: quote variants and whitespace runs normalised"
-case_run legacy-nits code nits-ambiguous.md spec-edit-ok.md --ledger "$F/ledger-nits.md"
-assert_has "$out" "reject: owners: ambiguous key, held by [Nit] 'path', [Nit] \"path\"" "fallback: a backtick alias of two rows is ambiguous (each index keeps its own seen pairs)"
-case_run legacy-curly code nit-curly.md spec-edit-ok.md --ledger "$F/ledger-nit-one.md"
-assert_eq "$out" "ok" "fallback: curly quotes normalise to the one row"
+echo "amend-check: covers: is a list of open item ids"
+case_run cv-key code covers-key.md spec-edit-ok.md
+assert_eq "$code" 3 "covers: naming an item by its prose key: exit 3"
+assert_has "$out" "reject: work: covers: not an item id: [Blocking] src/a.sh:10 (in: [Blocking] src/a.sh:10, F2): name items by their id" "the prose key is named"
+assert_has "$out" "reject: reverse: open item not covered by a work: line: [Should-fix] src/b.sh:5; src/c.sh:7" "... and the line credits nothing, so F2 stays uncovered"
+OPEN=open-typo.tsv case_run cv-typo code covers-typo.md spec-edit-ok.md
+assert_has "$out" "reject: work: covers: not an item id: [Nit] typo (in: [Nit] typo, F2)" "a key that is no item's is not an id either"
+assert_has "$out" "reject: reverse: open item not covered by a work: line: [Nit] second" "... so F2 stays uncovered"
+case_run cv-malformed code covers-malformed.md spec-edit-ok.md
+assert_eq "$code" 3 "covers: a malformed id token: exit 3"
+assert_has "$out" "reject: work: covers: not an item id: F1 F2 (in: F1 F2)" "ids joined by a space are one malformed token"
+case_run cv-double code covers-double-comma.md spec-edit-ok.md
+assert_eq "$code" 3 "covers: F1,,F2: exit 3"
+assert_has "$out" "reject: work: covers: an empty id in: F1,,F2" "an empty token between commas rejects"
+case_run cv-trailing code covers-trailing-comma.md spec-edit-ok.md
+assert_eq "$code" 3 "covers: F1, (trailing comma): exit 3"
+assert_has "$out" "reject: work: covers: an empty id in: F1," "a trailing comma is an empty token"
+OPEN=open-typo.tsv case_run cv-empty code covers-empty.md spec-edit-ok.md
+assert_has "$out" "reject: work: covers: an empty id in: F2," "a trailing comma and space is an empty token"
+case_run cv-notopen code covers-not-open.md spec-edit-ok.md
+assert_eq "$code" 3 "covers: an id not in the open set: exit 3"
+assert_has "$out" "reject: work: covers: not an open item id: F6 (in: F1, F6)" "the unknown id is named"
+OPEN=open-typo.tsv case_run cv-ghost code covers-ghost.md spec-edit-ok.md
+assert_has "$out" "reject: work: covers: not an open item id: ghost" "a well-formed id no item holds is named"
+case_run cv-tab code covers-tab.md spec-edit-ok.md
+assert_eq "$code" 3 "covers: a tab inside the list: exit 3"
+assert_has "$out" "reject: work: covers: a tab in: F1," "the tab-bearing covers: field rejects, naming the tab"
+case_run cv-tab-comma code covers-tab-before-comma.md spec-edit-ok.md
+assert_eq "$code" 3 "covers: a tab before a comma: exit 3, never a silently dropped id"
+assert_has "$out" "reject: work: covers: a tab in: F1" "the tab before the comma is named"
 
 if [ "$FAILURES" -eq 0 ]; then echo "All amend-check tests passed"; else echo "$FAILURES amend-check test(s) failed"; exit 1; fi

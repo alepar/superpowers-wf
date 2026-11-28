@@ -3690,7 +3690,7 @@ func TestPartialFixRecordsUnfinishedFindingAsAnAttempt(t *testing.T) {
 		t.Fatalf("unfinished finding: %+v, want an open finding with one task fix attempt", e)
 	}
 	_, remaining := l.WorkSet(OwnerCode, "code-roast", 5)
-	if len(remaining.RouteBack) != 1 || remaining.RouteBack[0].ID != id || len(remaining.Decide) != 0 {
+	if len(remaining.RouteBack) != 1 || !remaining.RouteBack[0].is(id) || len(remaining.Decide) != 0 {
 		t.Fatalf("with rounds remaining: %+v, want the finding to route back to the fixer", remaining)
 	}
 	l = Limit(EscalateSpent(l, OwnerCode, 5), func(LedgerEntry) []string { return nil })

@@ -208,7 +208,7 @@ func TestCodeEarlyRedesignIsTheCyclesStepBack(t *testing.T) {
 	codeRoundsNeverConverge(r, 6, rf)
 	redesign := wftest.SubmitAt("StepBackAgent", StepBackResult{
 		Decision: "redesign", Triggers: []string{"recurrence"}, Summary: "s", Pattern: "p", Clusters: []StepBackCluster{},
-		Redesign: &StepBackRedesign{Changes: "c", To: "t", Dissolves: []string{"d"}, Remains: []string{"r"}, Scope: "inside", Recommendation: "x"}})
+		Redesign: &StepBackRedesign{Changes: "c", To: "t", Dissolves: []RoundItemID{}, Remains: []RoundItemID{}, Scope: "inside", Recommendation: "x"}})
 	land := codePlanLandings(t, r, &ledger, f.ID)
 	steps := []wftest.Step{designDone(), codeDrained(),
 		codePlanRoast(t, &ledger, 1, f), redesign, wftest.SubmitAt("fakeRedesignRun", RedesignResult{Outcome: Applied, Base: headH1, Head: headH2, AmendRounds: 1}), codeDrained(),
@@ -300,7 +300,7 @@ func TestCodeRedesignJournalsItsCycle(t *testing.T) {
 	steps := []wftest.Step{designDone(), codeDrained(),
 		codePlanRoast(t, &ledger, 1, f), wftest.SubmitAt("StepBackAgent", StepBackResult{
 			Decision: "redesign", Triggers: []string{"recurrence"}, Summary: "s", Pattern: "p", Clusters: []StepBackCluster{},
-			Redesign: &StepBackRedesign{Changes: "c", To: "t", Dissolves: []string{"d"}, Remains: []string{"r"}, Scope: "inside", Recommendation: "x"}}),
+			Redesign: &StepBackRedesign{Changes: "c", To: "t", Dissolves: []RoundItemID{}, Remains: []RoundItemID{}, Scope: "inside", Recommendation: "x"}}),
 		wftest.SubmitAt("fakeRedesignRun", RedesignResult{Outcome: Applied, Base: headH1, Head: headH2, AmendRounds: 1}), codeDrained()}
 	for k := 2; k <= 8; k++ {
 		steps = append(steps, codePlanRoast(t, &ledger, k, f), wftest.SubmitAt("StepBackAgent", stepBackLocal()), r.scopeStep())
@@ -335,6 +335,7 @@ func TestSpentFindingsParkBesideARealEscalation(t *testing.T) {
 	f := roastIn(rf.Location, rf.Claim, "Blocking")
 	x := roastIn("design.md:3", "the queue owner is undecided", "Should-fix")
 	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{f, x})
+	asRecorded(l, &f, &x)
 	esc, err := Escalate(mustEntry(t, l, x.ID), "needs a design decision: who owns the queue")
 	if err != nil {
 		t.Fatal(err)
@@ -391,6 +392,7 @@ func TestReportStatusReadsTheRenderedParkedLedger(t *testing.T) {
 	}
 	f := roastIn("calc.go:7", "Div by zero panics", "Should-fix")
 	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{f})
+	asRecorded(l, &f)
 	l = EscalateSpent(l, OwnerCode, 6)
 	k, err := KeepEntry(mustEntry(t, l, f.ID), true)
 	if err != nil {
@@ -433,7 +435,7 @@ func TestCodeCycleTwoRedesignIsJournaled(t *testing.T) {
 	codeRoundsNeverConverge(r, 9, rf)
 	redesign := wftest.SubmitAt("StepBackAgent", StepBackResult{
 		Decision: "redesign", Triggers: []string{"recurrence"}, Summary: "s", Pattern: "p", Clusters: []StepBackCluster{},
-		Redesign: &StepBackRedesign{Changes: "c", To: "t", Dissolves: []string{"d"}, Remains: []string{"r"}, Scope: "inside", Recommendation: "x"}})
+		Redesign: &StepBackRedesign{Changes: "c", To: "t", Dissolves: []RoundItemID{}, Remains: []RoundItemID{}, Scope: "inside", Recommendation: "x"}})
 	land := codePlanLandings(t, r, &ledger, f.ID)
 	steps := []wftest.Step{designDone(), codeDrained()}
 	for k := 1; k <= 8; k++ {

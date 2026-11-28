@@ -1,13 +1,13 @@
 owners:
-- [Blocking] src/a.sh:10 → owner: docs/spec.md §Retry policy
-- [Should-fix] src/b.sh:5; src/c.sh:7 → local
-- [Should-fix] src/d.sh:3 → local
-- [Must-fix] reviewer item, with comma → local
-- [Nit] a | b → disputed: not a real issue
+- F1 → owner: docs/spec.md §Retry policy
+- F2 → local
+- F3 → local
+- F4 → local
+- F5 → disputed: not a real issue
 amended:
 - docs/spec.md §Retry policy
 work:
-- Same title | one | scripts/a.sh | covers: [Blocking] src/a.sh:10, [Should-fix] src/b.sh:5; src/c.sh:7
-- Same title | two | scripts/b.sh | covers: [Should-fix] src/d.sh:3, [Must-fix] reviewer item, with comma
+- Same title | one | scripts/a.sh | covers: F1, F2
+- Same title | two | scripts/b.sh | covers: F3, F4
 unchanged:
 - Existing CLI stays the same

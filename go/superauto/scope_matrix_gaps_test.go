@@ -170,7 +170,9 @@ func TestScopeOutcomeMatrixFixRedirect(t *testing.T) {
 	f.Obligation = &Obligation{Requirement: "B1", Failure: "Parse dereferences a nil config.", DirectCheck: "Run TestParseNil."}
 	ledger := ""
 	replay := &scopeReplay{routes: map[string][]string{"before-code-fix-filing": {"redirect", "proceed"}},
-		partition: map[string]*ScopeGradePartition{"before-code-fix-filing": {Replaced: []string{f.ID},
+		// The grader is shown the fix by its entry's ID: F1, the run's first
+		// recorded finding.
+		partition: map[string]*ScopeGradePartition{"before-code-fix-filing": {Replaced: []string{"F1"},
 			Replacement: "Return the nil-config error from Parse only.", DirectCheck: "Run TestParseNil."}}}
 	r, def := scopedTopRun(t, replay, "pass")
 	codeLedgerWorld(t, r, &ledger)

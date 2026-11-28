@@ -52,7 +52,7 @@ func TestCapUnbriefedBlockingTitlesInReportAndHandback(t *testing.T) {
 		e, _ = KeepEntry(e, true)
 		l = l.Update(e)
 		e = mustEntry(t, l, f.ID)
-		b := bd.Issue{ID: fmt.Sprintf("spw-%d", i), Parent: "E1", Status: bd.Open, Title: keptBeadTitle(e), Description: entryLine(e.ID, keptSeq(e))}
+		b := bd.Issue{ID: fmt.Sprintf("spw-%d", i), Parent: "E1", Status: bd.Open, Title: keptBeadTitle(e), Description: entryLine(e.Ref(), keptSeq(e))}
 		if i != 4 {
 			b.Labels = []string{labelNeedsBrief}
 		}

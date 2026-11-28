@@ -72,7 +72,7 @@ type ReviewFinding struct {
 	// ledger already holds open: the entry's id, cited from the ledger the
 	// reviewer is given, so a reworded title keeps its identity. Empty for a
 	// new finding.
-	LedgerID string `json:"ledgerId,omitempty" pattern:"^([0-9a-f]{12})?$" maxlen:"1000"`
+	LedgerID string `json:"ledgerId,omitempty" pattern:"^(F[1-9][0-9]*|[0-9a-f]{12})?$" maxlen:"1000"`
 	// New marks a Blocking or Should-fix finding as not any open ledger entry
 	// on its path: required when its path has one and it cites none.
 	New bool `json:"new,omitempty"`

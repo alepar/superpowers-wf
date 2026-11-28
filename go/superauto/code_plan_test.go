@@ -22,6 +22,7 @@ func codePlanWorld(t *testing.T, depth string) (r *topRun, ledger *string, f, g,
 	f, g = roastIn(rf.Location, rf.Claim, "Blocking"), roastIn(rg.Location, rg.Claim, "Blocking")
 	h = roastIn("old.go:9", "an earlier finding", "Should-fix")
 	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{f, g, h})
+	asRecorded(l, &f, &g, &h)
 	ap, err := Apply(mustEntry(t, l, h.ID), "b", "s")
 	if err != nil {
 		t.Fatal(err)
@@ -116,7 +117,7 @@ func codePlanLandings(t *testing.T, r *topRun, ledger *string, id string) func(i
 			bead := fmt.Sprintf("landed-%d", seq)
 			if !recorded {
 				beads = append(beads, bd.Issue{ID: bead, Title: "fix-code-" + bead, Status: bd.Closed,
-					Parent: "E1", Description: entryLine(id, seq)})
+					Parent: "E1", Description: entryLine(e.Ref(), seq)})
 				fmt.Fprintf(&progress, "Task 1 (%s): complete [code-state]\nMerge: %s — complete [code-merge]\n", bead, bead)
 				recorded = true
 			}
@@ -181,7 +182,7 @@ func TestCodeCrossCheckConflictIsAnEarlyStepBack(t *testing.T) {
 	t.Parallel()
 	r, _, f, g, h := codePlanWorld(t, DepthStandard)
 	redesign := StepBackResult{Decision: "redesign", Triggers: []string{"shared-cause"}, Summary: "one decision", Pattern: "the guard and the rollback", Clusters: []StepBackCluster{},
-		Redesign: &StepBackRedesign{Changes: "the guard", To: "one owner", Dissolves: []string{}, Remains: []string{}, Scope: "inside", Recommendation: "one owner"}}
+		Redesign: &StepBackRedesign{Changes: "the guard", To: "one owner", Dissolves: []RoundItemID{}, Remains: []RoundItemID{}, Scope: "inside", Recommendation: "one owner"}}
 	steps := append(round1Steps(r), wftest.SubmitAt("CodeFixPropose", planOf(f.ID, g.ID)),
 		wftest.SubmitAt("CodeFixCrossCheck", crossCheckOut{Conflicts: []planConflict{{Fix: f.ID, Reopens: h.ID, Reason: "it removes the guard h's fix added"}}}),
 		wftest.SubmitAt("CodeConflictStepBack", redesign), wftest.SubmitAt("fakeRedesignRun", RedesignResult{Outcome: Applied}),
@@ -345,7 +346,7 @@ func TestFixBeadTitleCarriesTheLedgerEntrysSeverity(t *testing.T) {
 	r.params[DepthParam] = DepthQuick
 	codeLedgerWorld(t, r, &ledger)
 	codeRoundsNeverConverge(r, 1, rf)
-	r.filter = ScopeFilterResult{Findings: []ScopeFilterEntry{{Key: "[FYI] go.mod:1", Disposition: "in-scope", Reason: "the run has no runnable command"}}}
+	r.filter = ScopeFilterResult{Findings: []ScopeFilterEntry{{ID: rid("r1.1"), Disposition: "in-scope", Reason: "the run has no runnable command"}}} // [FYI] go.mod:1
 	r.verdictClean(topReport2)
 	steps := []wftest.Step{designDone(), codeDrained(), roastRound(NotConverged, 0, topReport1),
 		wftest.SubmitAt("StepBackAgent", stepBackLocal()), r.scopeStep()}
@@ -495,8 +496,8 @@ func TestTwoEntriesAtOneLocationGetDistinctFixBeads(t *testing.T) {
 	codeLedgerWorld(t, r, &ledger)
 	codeRoundsNeverConverge(r, 1, roastFinding("FYI", "go.mod:1"), roastFinding("Nit", "go.mod:1"))
 	r.filter = ScopeFilterResult{Findings: []ScopeFilterEntry{
-		{Key: "[FYI] go.mod:1", Disposition: "in-scope", Reason: "no runnable command"},
-		{Key: "[Nit] go.mod:1", Disposition: "in-scope", Reason: "the module path is wrong"}}}
+		{ID: rid("r1.1"), Disposition: "in-scope", Reason: "no runnable command"},       // [FYI] go.mod:1
+		{ID: rid("r1.2"), Disposition: "in-scope", Reason: "the module path is wrong"}}} // [Nit] go.mod:1
 	steps := []wftest.Step{designDone(), codeDrained(), roastRound(NotConverged, 0, topReport1),
 		wftest.SubmitAt("StepBackAgent", stepBackLocal()), r.scopeStep()}
 	steps = append(steps, codePlanned(ea.ID, eb.ID)...)
@@ -511,7 +512,7 @@ func TestTwoEntriesAtOneLocationGetDistinctFixBeads(t *testing.T) {
 		t.Errorf("fix bead titles %v, want two distinct ones", titles)
 	}
 	for title := range titles {
-		if !strings.Contains(title, "[Blocking] go.mod:1") || !(strings.Contains(title, ea.ID) || strings.Contains(title, eb.ID)) {
+		if !strings.Contains(title, "[Blocking] go.mod:1") || !(strings.Contains(title, ea.Ref()) || strings.Contains(title, eb.Ref())) {
 			t.Errorf("title %q, want the entry's severity, location and id", title)
 		}
 	}
@@ -638,11 +639,11 @@ func TestCodeForcedRoundWithoutAValidStepBackSpendsNothing(t *testing.T) {
 // planning the fix that could not be built again.
 func TestCodeWorkItemsCarryANotLandedCause(t *testing.T) {
 	t.Parallel()
-	r, _, f, g, _ := codePlanWorld(t, DepthQuick)
+	r, ledger, f, g, _ := codePlanWorld(t, DepthQuick)
 	cause := "task F0: stage Implement blocked: tcell's Show cannot be cancelled; needs an interruptible transport"
 	wftest.Set(r.world, bd.ListByLabel("sp:E1"), []bd.Issue{
 		{ID: "S1", Title: "Integration sweep: demo"}, {ID: "G1", Title: "Gate: fix loop exited"},
-		{ID: "F0", Title: "fix-code-0: earlier", Status: bd.Closed, Description: "Earlier plan.\n" + entryLine(f.ID, 1) + "\n\n" + unlandedLinePrefix + cause},
+		{ID: "F0", Title: "fix-code-0: earlier", Status: bd.Closed, Description: "Earlier plan.\n" + entryLine(refOf(t, *ledger, f.ID), 1) + "\n\n" + unlandedLinePrefix + cause},
 	})
 	steps := append(round1Steps(r), codePlanned(f.ID, g.ID)...)
 	steps = append(steps, codeDrained(), roastRound(Converged, 0, topReport2))

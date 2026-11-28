@@ -564,11 +564,17 @@ type fixScopeRevision struct {
 	Batch    topFixBeads `json:"scopeBatch"`
 }
 
+// topScopeFixID is the ID the scope grader is shown for a fix item: its
+// ledger entry's ID, else its round item ID. Never its prose key (sw-nnj7):
+// an item with neither (none is built so) gets an opaque digest.
 func topScopeFixID(item topPunchItem) string {
-	if item.Entry != "" {
+	switch {
+	case item.Entry != "":
 		return item.Entry
+	case item.Item != "":
+		return item.Item
 	}
-	return item.Key
+	return "fix-item:" + scopeGradeDigest([]byte(item.Key))[:12]
 }
 
 func reviseTopScopeFix(decision topScopeDecision, batch topFixBeads) (topFixBeads, error) {

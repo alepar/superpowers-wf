@@ -308,7 +308,7 @@ func TestTopScopeFixRetainsDeferredPrerequisiteAndReentry(t *testing.T) {
 	replaced := ScopeGradeWork{ID: "replace", Operation: "repair", Paths: []string{"retry.go"}, Expected: "check retry"}
 	deferred := ScopeGradeWork{ID: "defer", Operation: "repair", Paths: []string{"downstream.go"},
 		Expected: "check downstream", FindingIDs: []string{"downstream-finding"}, BlockedBy: []string{"replace"}}
-	batch := topFixBeads{Items: []topPunchItem{{Key: "keep", ScopeWork: &kept}, {Key: "replace", ScopeWork: &replaced}, {Key: "defer", ScopeWork: &deferred}}}
+	batch := topFixBeads{Items: []topPunchItem{{Key: "keep", Item: "keep", ScopeWork: &kept}, {Key: "replace", Item: "replace", ScopeWork: &replaced}, {Key: "defer", Item: "defer", ScopeWork: &deferred}}}
 	decision := topScopeDecision{Input: ScopeGradeInput{Next: []ScopeGradeWork{kept, replaced, deferred}}, Redirect: true,
 		Output: scopeGateOutput{Receipt: ScopeGradeReceipt{CandidateID: "approved-candidate", Partition: &ScopeGradePartition{
 			Kept: []string{"keep"}, Replaced: []string{"replace"}, Deferred: []string{"defer", "downstream-finding"},

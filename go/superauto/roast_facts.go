@@ -36,10 +36,18 @@ func parseRoastReportJSON(s string) (RoastReportResult, error) {
 	return r, nil
 }
 
-// roastFindingKey is a confirmed finding's `[SEV] <location>` key: the form the
-// ledger, the step-back and the scope filter carry.
+// roastFindingKey is a confirmed finding's `[SEV] <location>` key: display
+// text the ledger keeps and the report shows (agents name findings by ID,
+// sw-nnj7). Its location is roastKeyLocation's, the one form the report line
+// renders, so a script reading that line reads the same key.
 func roastFindingKey(f ReportFinding) string {
-	return "[" + f.Severity + "] " + strings.TrimSpace(f.Location)
+	return "[" + f.Severity + "] " + roastKeyLocation(f.Location)
+}
+
+// roastKeyLocation is a location as a key and a report line carry it: on one
+// line (whitespace folded), with no " — ", the report line's separator.
+func roastKeyLocation(location string) string {
+	return strings.ReplaceAll(oneLine(location), " \u2014 ", " - ")
 }
 
 // roastKeys is the round's confirmed finding keys, one per line, in report order.
@@ -256,6 +264,9 @@ func allocateRoastLedgerIDs(l Ledger, items RoastDeduped, panels wf.MapResult[st
 	occupied := make(map[string]bool, len(l.Entries))
 	for _, e := range l.Entries {
 		occupied[e.ID] = true
+		if e.Fingerprint != "" {
+			occupied[e.Fingerprint] = true
+		}
 	}
 	assigned := map[string]bool{}
 	for i := range items.Findings {
@@ -414,13 +425,13 @@ func checkScoutReview(result RoastScoutResult, request *RoastScoutReview) error 
 	return nil
 }
 
-func scopedReviewed(core wf.MapResult[string, RoastScoutResult], unjudged []string) []string {
+func scopedReviewed(core wf.MapResult[string, RoastScoutResult], unjudged []string, l Ledger) []string {
 	r := core.Items["regression"]
 	if r.BudgetStopped || r.Terminal != "RoastScoutDone" {
 		return nil
 	}
 	return slices.DeleteFunc(slices.Clone(r.Result.Reviewed), func(id string) bool {
-		return slices.Contains(unjudged, id)
+		return slices.ContainsFunc(unjudged, func(u string) bool { return l.canon(u) == l.canon(id) })
 	})
 }
 
@@ -582,7 +593,7 @@ func roastLedgerMerge(l Ledger, source Source, round int, judged, reported []Rep
 		}
 		for _, r := range reported {
 			if ledgerAnchor(r.Location) == f.Anchor {
-				f.Keys = dedupeKeys(f.Keys, []string{"[" + r.Severity + "] " + strings.TrimSpace(r.Location)})
+				f.Keys = dedupeKeys(f.Keys, []string{"[" + r.Severity + "] " + roastKeyLocation(r.Location)})
 			}
 		}
 		fs = append(fs, f)

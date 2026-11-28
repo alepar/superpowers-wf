@@ -631,7 +631,7 @@ func renderRoastReport(r RoastReportResult, h RoastReportHeader) string {
 		b.WriteString("- none\n")
 	}
 	for _, f := range fs {
-		fmt.Fprintf(&b, "- [%s] %s \u2014 %s\n", f.Severity, mdText(f.Location), mdText(f.Claim))
+		fmt.Fprintf(&b, "- [%s] %s \u2014 %s\n", f.Severity, mdText(roastKeyLocation(f.Location)), mdText(f.Claim))
 		if v := mdText(f.Votes); v != "" {
 			b.WriteString("  verdict: " + v + "\n")
 		}
@@ -643,7 +643,7 @@ func renderRoastReport(r RoastReportResult, h RoastReportHeader) string {
 	if len(advisory) > 0 {
 		b.WriteString("\n## Confirmed advisory findings\n")
 		for _, f := range advisory {
-			fmt.Fprintf(&b, "- [%s] %s — %s\n  evidence: %s\n", f.Severity, mdText(f.Location), mdText(f.Claim), mdText(f.Evidence))
+			fmt.Fprintf(&b, "- [%s] %s — %s\n  evidence: %s\n", f.Severity, mdText(roastKeyLocation(f.Location)), mdText(f.Claim), mdText(f.Evidence))
 		}
 	}
 	for _, name := range roastCompatSections {

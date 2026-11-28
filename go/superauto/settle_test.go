@@ -88,14 +88,14 @@ func TestLandedFinalReviewFixesAreSettledInTheLoop(t *testing.T) {
 			return ss
 		}
 		if sa := seqs(a.ID); len(sa) > 0 {
-			out = append(out, bd.Issue{ID: "FA1", Title: "fix-code-1: A", Status: bd.Closed, Parent: "E1", Description: "A" + line(a.ID, sa[0])})
+			out = append(out, bd.Issue{ID: "FA1", Title: "fix-code-1: A", Status: bd.Closed, Parent: "E1", Description: "A" + line(a.Ref(), sa[0])})
 		}
 		for i, sb := range seqs(b.ID) {
 			st := bd.Open
 			if i > 0 {
 				st = bd.Closed
 			}
-			out = append(out, bd.Issue{ID: fmt.Sprintf("FB%d", i+1), Title: fmt.Sprintf("fix-code-%d: B", i+1), Status: st, Parent: "E1", Description: "B" + line(b.ID, sb)})
+			out = append(out, bd.Issue{ID: fmt.Sprintf("FB%d", i+1), Title: fmt.Sprintf("fix-code-%d: B", i+1), Status: st, Parent: "E1", Description: "B" + line(b.Ref(), sb)})
 		}
 		return out
 	}

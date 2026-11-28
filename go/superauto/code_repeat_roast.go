@@ -150,7 +150,7 @@ func reviewCodeRoundFixes(l Ledger, work codeRoundSelection, beads []bd.Issue, m
 		if !ok || !live(e) || (e.Severity == SeverityBlocking && !verify) {
 			continue
 		}
-		fixes, filed := latestFix(e, byEntry[id])
+		fixes, filed := latestFix(e, byEntry[e.Ref()])
 		if !filed || !fixBeadsLanded(fixes, merged) {
 			continue
 		}
@@ -169,7 +169,7 @@ func reviewCodeRoundFixes(l Ledger, work codeRoundSelection, beads []bd.Issue, m
 				Evidence: "No approving task review matches this finding, attempt, and accepted head."}
 			if !slices.ContainsFunc(accepted, func(landing TaskLanding) bool {
 				r := landing.Review
-				return r.Entry != key.ID || r.AttemptSeq != key.AttemptSeq || r.Head != landing.Head || r.Verdict != verdictClean
+				return !e.is(r.Entry) || r.AttemptSeq != key.AttemptSeq || r.Head != landing.Head || r.Verdict != verdictClean
 			}) {
 				receipt.Disposition, receipt.Evidence = FixVerified, "ordinary task review and recorded merge: "+changes
 			}

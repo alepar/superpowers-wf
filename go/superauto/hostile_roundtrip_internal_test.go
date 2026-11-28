@@ -505,14 +505,15 @@ func hostileStepBackFields(line string) []string {
 
 func TestHostileStepBackRecord(t *testing.T) {
 	t.Parallel()
-	sb := func(member, rule, identity string) string {
+	// A member is a round item ID (sw-nnj7), so no text reaches the record
+	// through it; the cluster id, rule and receipt fields still carry text.
+	sb := func(rule, identity string) string {
 		return renderStepBack(StepBackResult{Decision: "local", Summary: "s", Pattern: "p",
-			Clusters: []StepBackCluster{{ID: "C1", Members: []string{"r1 [Blocking] a.go", member}, Rule: rule}},
+			Clusters: []StepBackCluster{{ID: "C1", Members: []RoundItemID{rid("r1.1")}, Rule: rule}},
 			Receipts: []StepBackReceipt{{Requirement: "R1", Identity: identity, Evidence: "e"}}})
 	}
 	hostileMarkdownCases(t, true, map[string]func(string) string{
-		"member":   func(v string) string { return sb(v, "rule", "id") },
-		"rule":     func(v string) string { return sb("m", v, "id") },
-		"identity": func(v string) string { return sb("m", "rule", v) },
+		"rule":     func(v string) string { return sb(v, "id") },
+		"identity": func(v string) string { return sb("rule", v) },
 	}, hostileFold, hostileStepBackFields)
 }

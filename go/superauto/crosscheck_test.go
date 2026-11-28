@@ -45,6 +45,7 @@ func TestFixImpasse(t *testing.T) {
 	t.Parallel()
 	f, g, h := roastIn("§ A", "a", "Blocking"), roastIn("§ B", "b", "Should-fix"), roastIn("§ C", "c", "Should-fix")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f, g, h})
+	asRecorded(l, &f, &g, &h)
 	ap, _ := Apply(mustEntry(t, l, h.ID), "b", "s")
 	l = l.Update(ap)
 	plan := fixPlan{Fixes: []plannedFix{{Entry: f.ID, Change: "x"}, {Entry: g.ID, Change: "y"}}}
@@ -75,6 +76,7 @@ func crossCheckWorld(t *testing.T) (*wftest.World, *Ledger, Finding, Finding) {
 	t.Helper()
 	f, h := roastIn("§ Rollback", "the rollback path is undefined", "Blocking"), roastIn("§ Guard", "the guard is missing", "Should-fix")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f, h, crossCheckOther})
+	asRecorded(l, &f, &h, &crossCheckOther)
 	ap, _ := Apply(mustEntry(t, l, h.ID), "b", "s")
 	l = l.Update(ap)
 	// The plan file reads back malformed: the fix pass is held to the
@@ -130,7 +132,7 @@ func TestCrossCheckConflictIsAnEarlyStepBack(t *testing.T) {
 	t.Parallel()
 	w, _, f, h := crossCheckWorld(t)
 	redesign := StepBackResult{Decision: "redesign", Triggers: []string{"shared-cause"}, Summary: "one decision", Pattern: "the guard and the rollback", Clusters: []StepBackCluster{},
-		Redesign: &StepBackRedesign{Changes: "§ Rollback", To: "rollback before the guard", Dissolves: []string{}, Remains: []string{}, Scope: "inside", Recommendation: "one owner"}}
+		Redesign: &StepBackRedesign{Changes: "§ Rollback", To: "rollback before the guard", Dissolves: []RoundItemID{}, Remains: []RoundItemID{}, Scope: "inside", Recommendation: "one owner"}}
 	steps := append(designThroughCoverage(), roastRound(NotConverged, 1, "/records/demo-roast-design-1.md"), wftest.SubmitAt("Step1", stepBackLocal()))
 	steps = append(append(steps, conflictSteps(f, h)...), wftest.SubmitAt("ConflictStepBack", redesign))
 	tr := runDesignAt(t, realStepBackRoot(t), Options{Autonomous: true}, w, map[string]string{DepthParam: DepthStandard}, steps...)
@@ -243,6 +245,7 @@ func TestCrossCheckValidationsAgainstTheLedger(t *testing.T) {
 	t.Parallel()
 	f, g, h, d := roastIn("§ A", "a", "Blocking"), roastIn("§ B", "b", "Should-fix"), roastIn("§ C", "c", "Should-fix"), roastIn("§ D", "d", "Should-fix")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f, g, h, d})
+	asRecorded(l, &f, &g, &h, &d)
 	ap, _ := Apply(mustEntry(t, l, h.ID), "b", "s")
 	l = l.Update(ap)
 	de, _ := Defer(mustEntry(t, l, d.ID), "out-of-scope: non-goal")
@@ -275,18 +278,13 @@ func TestCrossCheckValidationsAgainstTheLedger(t *testing.T) {
 
 	plan := planOf(g.ID) // f's fix was dropped by an impasse
 	key := func(e Finding) string { return mustEntry(t, l, e.ID).Keys[0] }
-	if err := fixAgainstPlan(fixOut{Fixed: true, Claimed: []string{g.ID}, Applied: []string{key(g), key(h)}, Deferred: []string{key(d)}}, plan, l); err != nil {
+	if err := fixAgainstPlan(fixOut{Fixed: true, Claimed: []string{g.ID}, Applied: []string{g.ID, h.ID}, Deferred: []string{d.ID}}, plan, l); err != nil {
 		t.Errorf("a pass within the plan refused: %v", err)
 	}
-	// A planned entry's key is matched as the roast reported it (the stored
-	// key), not by the normalised anchor (review round 2).
-	r := roastIn("§ Rollback; paragraph 2", "rollback order", "Blocking")
-	lr := NewLedger().Merge(SourceDesignRoast, 1, []Finding{r})
-	if stored := mustEntry(t, lr, r.ID).Keys[0]; stored != "[Blocking] § Rollback; paragraph 2" {
-		t.Fatalf("stored key %q", stored)
-	}
-	if err := fixAgainstPlan(fixOut{Fixed: true, Claimed: []string{r.ID}, Applied: []string{"[Blocking] § Rollback; paragraph 2"}}, planOf(r.ID), lr); err != nil {
-		t.Errorf("the planned entry's stored key refused: %v", err)
+	// A finding is reported by its ID alone (sw-nnj7): even the planned
+	// entry's own stored key is refused, never matched.
+	if err := fixAgainstPlan(fixOut{Fixed: true, Claimed: []string{g.ID}, Applied: []string{key(g)}}, plan, l); err == nil || !strings.Contains(err.Error(), "is not a finding id") {
+		t.Errorf("a report key accepted: %v", err)
 	}
 	// A settled key may repeat only its own disposition: a deferred key for
 	// an applied entry (or an applied key for a deferred one) would settle a
@@ -466,6 +464,7 @@ func TestDesignFixStableIDWithCompositeLedgerKey(t *testing.T) {
 	t.Parallel()
 	f := roastIn("§ Scheduler; B3", "the timer starts too early", "Should-fix")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
+	asRecorded(l, &f)
 	plan := planOf(f.ID)
 	raw := fixOut{Fixed: true, Claimed: []string{f.ID}, Applied: []string{f.ID}}
 	if err := fixAgainstPlan(raw, plan, l); err != nil {
@@ -500,6 +499,7 @@ func TestDesignFixKeepsAnotherFindingAtTheSameLocationOpen(t *testing.T) {
 	a := roastIn(location, "the clock starts too early", "Blocking")
 	b := roastIn(location, "the stop channel is ignored", "Blocking")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{a, b})
+	asRecorded(l, &a, &b)
 	current := ReportFinding{Severity: "Blocking", Location: location, Claim: b.Text}
 	shared := roastFindingKey(current)
 	plan := planOf(a.ID)
@@ -513,8 +513,8 @@ func TestDesignFixKeepsAnotherFindingAtTheSameLocationOpen(t *testing.T) {
 	}
 	for _, handback := range []fixOut{{Deferred: []string{shared}}, {Applied: []string{shared}}} {
 		err := fixAgainstPlan(handback, plan, l)
-		if err == nil || !strings.Contains(err.Error(), a.ID) || !strings.Contains(err.Error(), b.ID) {
-			t.Errorf("shared key %q must be refused with both candidate IDs: %v", shared, err)
+		if err == nil || !strings.Contains(err.Error(), "is not a finding id") {
+			t.Errorf("shared key %q must be refused as no finding id: %v", shared, err)
 		}
 	}
 }
@@ -525,9 +525,10 @@ func TestDesignDeferralDoesNotHideAFirstTimeFindingAtTheSameLocation(t *testing.
 	first := roastIn(location, "the clock starts too early", "Blocking")
 	other := roastIn(location, "the stop channel is ignored", "Blocking")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{first})
+	asRecorded(l, &first)
 	prior := ReportFinding{Severity: "Blocking", Location: location, Claim: first.Text}
 	newlyConfirmed := ReportFinding{Severity: "Blocking", Location: location, Claim: other.Text, ledgerID: other.ID}
-	for _, ref := range []string{first.ID, roastFindingKey(prior)} {
+	for _, ref := range []string{first.ID} {
 		out := fixOut{Deferred: []string{ref}}
 		if err := fixAgainstPlan(out, planOf(first.ID), l); err != nil {
 			t.Fatal(err)

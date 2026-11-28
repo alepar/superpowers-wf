@@ -163,10 +163,10 @@ func TestAmendFileBeadsTitleParity(t *testing.T) {
 
 	repo := t.TempDir()
 	spec := filepath.Join(repo, "spec.md")
-	ledger := filepath.Join(repo, "ledger.md")
+	open := filepath.Join(repo, "open.tsv")
 	for p, body := range map[string]string{
-		spec:   "# Spec\n\n## Goal\n\nx\n\n## Unchanged behavior\n\n- y\n",
-		ledger: "# findings ledger\n- [Nit] k \u00b7 raised r1@abc \u00b7 open \u00b7 source roast \u00b7 text r.md\n",
+		spec: "# Spec\n\n## Goal\n\nx\n\n## Unchanged behavior\n\n- y\n",
+		open: amendOpenHeader + "F1\t[Nit] k\n",
 	} {
 		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
 			t.Fatal(err)
@@ -187,7 +187,7 @@ func TestAmendFileBeadsTitleParity(t *testing.T) {
 	var fromRecord []string // the work: lines of the shared fixture, given a covers: field
 	for _, l := range strings.Split(string(rec), "\n") {
 		if strings.HasPrefix(l, "- ") && strings.Contains(l, " | ") && !strings.Contains(l, "->") {
-			fromRecord = append(fromRecord, l[2:]+" | covers: [Nit] k")
+			fromRecord = append(fromRecord, l[2:]+" | covers: F1")
 		}
 	}
 	if len(fromRecord) != 2 {
@@ -197,25 +197,25 @@ func TestAmendFileBeadsTitleParity(t *testing.T) {
 		line  string // the text after the "- " marker
 		title string // the title both scripts must record; "" means both reject
 	}{
-		{"Title |desc | files | covers: [Nit] k", ""},
-		{" Lead | d | covers: [Nit] k", "Lead"},
-		{"  Lead | d | files | covers: [Nit] k", "Lead"},
-		{"| desc | covers: [Nit] k", ""},
-		{"Plain | d | covers: [Nit] k", "Plain"},
+		{"Title |desc | files | covers: F1", ""},
+		{" Lead | d | covers: F1", "Lead"},
+		{"  Lead | d | files | covers: F1", "Lead"},
+		{"| desc | covers: F1", ""},
+		{"Plain | d | covers: F1", "Plain"},
 		{fromRecord[0], "Add the cache"},
 		{fromRecord[1], `Escape "quotes" <tags>`},
 	}
 	for _, c := range cases {
 		t.Run(c.line, func(t *testing.T) {
 			work := "- " + c.line + "\n"
-			plain := "owners:\n- [Nit] k -> local\nwork:\n" + work + "unchanged:\n- y\n"
+			plain := "owners:\n- F1 -> local\nwork:\n" + work + "unchanged:\n- y\n"
 			withSup := plain + "supersedes:\n- bd-1 -> " + c.title + "\n"
 			amend := filepath.Join(t.TempDir(), "amend.md")
 			runCheck := func(record string) int {
 				if err := os.WriteFile(amend, []byte(record), 0o644); err != nil {
 					t.Fatal(err)
 				}
-				cmd := exec.Command("bash", check, "--loop", "design", "--amend", amend, "--ledger", ledger, "--specs", spec)
+				cmd := exec.Command("bash", check, "--loop", "design", "--amend", amend, "--open", open, "--specs", spec)
 				cmd.Dir = repo
 				out, err := cmd.CombinedOutput()
 				var ee *exec.ExitError

@@ -26,6 +26,7 @@ func TestSpentScheduleMakesATriedShouldFixALimitation(t *testing.T) {
 	bl := roastIn("b.go:2", "the parser panics on empty input", "Blocking")
 	untried := roastIn("c.go:3", "the log line is misleading", "Should-fix")
 	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{sf, bl, untried})
+	asRecorded(l, &sf, &bl, &untried)
 	// Route-back attempts alone are not evidence: untried has two, and no
 	// fix of it ran.
 	l = l.Attempt("code-roast", []string{sf.ID, bl.ID, untried.ID})
@@ -156,6 +157,7 @@ func TestReportListsLimitationsApart(t *testing.T) {
 	sf := roastIn("a.go:1", "the retry loop never backs off", "Should-fix")
 	bl := roastIn("b.go:2", "the parser panics on empty input", "Blocking")
 	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{sf, bl})
+	asRecorded(l, &sf, &bl)
 	l = Limit(EscalateSpent(l, OwnerCode, 3), func(LedgerEntry) []string { return []string{"F1"} })
 	for _, id := range []string{sf.ID, bl.ID} {
 		k, err := KeepEntry(mustEntry(t, l, id), true)
@@ -216,6 +218,7 @@ func TestReadinessOfLimitationsBlockingAndParkedTasks(t *testing.T) {
 		}
 		f := roastIn("calc.go:7", "Div by zero panics", sev)
 		l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{f})
+		asRecorded(l, &f)
 		l = Limit(EscalateSpent(l, OwnerCode, 3), func(LedgerEntry) []string { return []string{"F1", "F2"} })
 		k, err := KeepEntry(mustEntry(t, l, f.ID), true)
 		if err != nil {
@@ -262,6 +265,7 @@ func TestDesignSpentShouldFixIsNotALimitation(t *testing.T) {
 	t.Parallel()
 	f := roastIn("§ goal", "the goal omits rollback", "Should-fix")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
+	asRecorded(l, &f)
 	l = Limit(EscalateSpent(l, OwnerDesign, 2), func(LedgerEntry) []string { return []string{"F1"} })
 	if e := mustEntry(t, l, f.ID); e.Reason != SpentCause(2) {
 		t.Errorf("design entry %+v, want %q", e, SpentCause(2))
@@ -275,6 +279,7 @@ func TestRaisedLimitationIsParkedBlocking(t *testing.T) {
 	t.Parallel()
 	f := roastIn("a.go:1", "the retry loop never backs off", "Should-fix")
 	l := Limit(EscalateSpent(NewLedger().Merge(SourceCodeRoast, 1, []Finding{f}), OwnerCode, 3), func(LedgerEntry) []string { return []string{"F1"} })
+	asRecorded(l, &f)
 	k, err := KeepEntry(mustEntry(t, l, f.ID), true)
 	if err != nil {
 		t.Fatal(err)
@@ -301,6 +306,7 @@ func TestHandbackCarriesTheLimitations(t *testing.T) {
 	t.Parallel()
 	f := roastIn("a.go:1", "the retry loop never backs off", "Should-fix")
 	l := Limit(EscalateSpent(NewLedger().Merge(SourceCodeRoast, 1, []Finding{f}), OwnerCode, 3), func(LedgerEntry) []string { return []string{"F1"} })
+	asRecorded(l, &f)
 	k, err := KeepEntry(mustEntry(t, l, f.ID), true)
 	if err != nil {
 		t.Fatal(err)

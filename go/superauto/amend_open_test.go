@@ -10,101 +10,86 @@ import (
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
 
-// B3 (2026-11-18, fanout2 b3-rewind, seq 2954 and 3840): amend-check read
-// findings-ledger-design.md while the designer was handed findings.json's
-// open items, and the two had drifted apart: the second attempt owned the
-// exact keys of the ten open findings.json items and was refused for all
-// ten, the check demanding seven stale Markdown rows instead; the first was
-// refused over quote variants of the same keys. Each attempt's recorded
-// record, findings.json and Markdown ledger are replayed through the real
-// amend-check.
-//
-// Attempt 2 owned findings.json's open items: against the canonical open
-// set (amendOpenFile of findings.json's open design items, the file the run
-// now writes and both sides read) the owners rule passes; against the
-// Markdown ledger alone it still refuses all 17 as recorded.
-//
-// Attempt 1 ran under the old contract (the Markdown ledger decided what
-// was open), so it tests the key comparison: the old script refused 11
-// owners keys over quote variants; normalised, only the one key the
-// designer really truncated ("...") is named.
-//
-// Since the guard audit an owners key that is not open is a warning and the
-// line is ignored, so the lines counted here are the owners rejects (an open
-// item the record leaves out) and the owners warnings together.
-func TestAmendCheckReadsTheCanonicalOpenSetFromB3(t *testing.T) {
+// B3 (2026-11-18, fanout2 b3-rewind, seq 2954 and 3840): the designer named
+// open items by their prose keys, and amend-check compared keys two ways (the
+// Markdown ledger's and findings.json's) that had drifted apart, so a record
+// that owned the exact keys was refused. Since sw-nnj7 an item is named by its
+// ID alone and the canonical open set is the only open set: B3's attempt 2,
+// replayed through the real amend-check, names no open item (each owners line
+// is ignored and each open item is reported missing), and the same record with
+// each key replaced by its item's ID passes the owners rule.
+func TestAmendCheckNamesItemsByIDFromB3(t *testing.T) {
 	t.Parallel()
 	needBash(t)
 	check, err := filepath.Abs("../../skills/super-design/scripts/amend-check")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, tc := range []struct {
-		attempt  string
-		markdown []string // the owners lines now, against the Markdown ledger (substrings)
-		openSet  bool     // the attempt owned findings.json's open items
-	}{
-		{"a1", []string{"not an open ledger key: [Should-fix] §Sub-cell rendering, Unicode detection (line 131): ..."}, false},
-		{"a2", nil, true},
-	} {
-		t.Run(tc.attempt, func(t *testing.T) {
-			dir := filepath.Join("testdata", "replay", "b3-amend-"+tc.attempt)
-			raw, err := os.ReadFile(filepath.Join(dir, "findings.json"))
-			if err != nil {
-				t.Fatal(err)
+	dir := filepath.Join("testdata", "replay", "b3-amend-a2")
+	raw, err := os.ReadFile(filepath.Join(dir, "findings.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	l, err := Parse(string(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	openItems := l.OpenSet(OwnerDesign)
+	tmp := t.TempDir()
+	open := filepath.Join(tmp, "open.tsv")
+	if err := os.WriteFile(open, []byte(amendOpenFile(openItems)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	repo := t.TempDir()
+	for _, c := range [][]string{{"git", "init", "-q"}, {"git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "base"}} {
+		cmd := exec.Command(c[0], c[1:]...)
+		cmd.Dir = repo
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%v: %v %s", c, err, out)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(repo, "spec.md"), []byte("# spec\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	owners := func(record string) []string {
+		cmd := exec.Command("bash", check, "--loop", "design", "--amend", record, "--open", open, "--specs", "spec.md")
+		cmd.Dir = repo
+		out, _ := cmd.CombinedOutput()
+		var lines []string
+		for _, line := range strings.Split(string(out), "\n") {
+			if strings.HasPrefix(line, "reject: owners:") || strings.HasPrefix(line, "warning: owners:") {
+				lines = append(lines, line)
 			}
-			l, err := Parse(string(raw))
-			if err != nil {
-				t.Fatal(err)
-			}
-			open := filepath.Join(t.TempDir(), "open.tsv")
-			if err := os.WriteFile(open, []byte(amendOpenFile(l.OpenSet(OwnerDesign))), 0o644); err != nil {
-				t.Fatal(err)
-			}
-			repo := t.TempDir()
-			for _, c := range [][]string{{"git", "init", "-q"}, {"git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "base"}} {
-				cmd := exec.Command(c[0], c[1:]...)
-				cmd.Dir = repo
-				if out, err := cmd.CombinedOutput(); err != nil {
-					t.Fatalf("%v: %v %s", c, err, out)
-				}
-			}
-			if err := os.WriteFile(filepath.Join(repo, "spec.md"), []byte("# spec\n"), 0o644); err != nil {
-				t.Fatal(err)
-			}
-			owners := func(extra ...string) []string {
-				args := append([]string{check, "--loop", "design", "--amend", mustAbs(t, filepath.Join(dir, "amend-design-1.md")),
-					"--ledger", mustAbs(t, filepath.Join(dir, "findings-ledger-design.md"))}, extra...)
-				cmd := exec.Command("bash", append(args, "--specs", "spec.md")...)
-				cmd.Dir = repo
-				out, _ := cmd.CombinedOutput()
-				var rejects []string
-				for _, line := range strings.Split(string(out), "\n") {
-					if strings.HasPrefix(line, "reject: owners:") || strings.HasPrefix(line, "warning: owners:") {
-						rejects = append(rejects, line)
-					}
-				}
-				return rejects
-			}
-			got := owners()
-			if tc.openSet {
-				if len(got) != 17 {
-					t.Errorf("against the Markdown ledger: %d owners lines, want the 17 recorded (7 rejects, 10 warnings):\n%s", len(got), strings.Join(got, "\n"))
-				}
-				if got := owners("--open", open); len(got) != 0 {
-					t.Errorf("against the canonical open set: owners rejects\n%s", strings.Join(got, "\n"))
-				}
-				return
-			}
-			if len(got) != len(tc.markdown) {
-				t.Fatalf("normalised against the Markdown ledger: %d owners rejects, want %d:\n%s", len(got), len(tc.markdown), strings.Join(got, "\n"))
-			}
-			for i, want := range tc.markdown {
-				if !strings.Contains(got[i], want) {
-					t.Errorf("reject %q, want one containing %q", got[i], want)
-				}
-			}
-		})
+		}
+		return lines
+	}
+	recorded, err := os.ReadFile(filepath.Join(dir, "amend-design-1.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	byKey := owners(mustAbs(t, filepath.Join(dir, "amend-design-1.md")))
+	missing := 0
+	for _, line := range byKey {
+		if strings.Contains(line, "open item missing from owners") {
+			missing++
+		}
+	}
+	if missing != len(openItems) {
+		t.Errorf("the record naming items by key: %d open items missing, want all %d:\n%s", missing, len(openItems), strings.Join(byKey, "\n"))
+	}
+	byID := string(recorded)
+	for _, e := range openItems {
+		for _, k := range e.Keys {
+			byID = strings.ReplaceAll(byID, "- "+k+" →", "- "+e.ID+" →")
+			byID = strings.ReplaceAll(byID, "- "+k+" ->", "- "+e.ID+" ->")
+		}
+	}
+	rewritten := filepath.Join(tmp, "amend-design-1.md")
+	if err := os.WriteFile(rewritten, []byte(byID), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := owners(rewritten); len(got) != 0 {
+		t.Errorf("the record naming items by ID: owners lines\n%s", strings.Join(got, "\n"))
 	}
 }
 

@@ -406,7 +406,7 @@ func amendSpecChanges(raw string, l Ledger, claimed []string) (amendDeltaOut, er
 				}
 			}
 		}
-		if landed || (!resolved && len(changes) > 0 && slices.Contains(claimed, e.ID) && !amendLocationNamesFile(e)) {
+		if landed || (!resolved && len(changes) > 0 && slices.ContainsFunc(claimed, e.is) && !amendLocationNamesFile(e)) {
 			out.Landed = append(out.Landed, e.ID)
 		}
 	}
@@ -803,13 +803,25 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bo
 		entries := l.OpenSet(OwnerDesign)
 		if c.Count(routeBacks) > 0 {
 			entries = slices.DeleteFunc(entries, func(e LedgerEntry) bool {
-				return !slices.ContainsFunc(wf.ComputedOf(c, rb), func(f RoundFinding) bool { return f.ID == e.ID })
+				return !slices.ContainsFunc(wf.ComputedOf(c, rb), func(f RoundFinding) bool { return e.is(f.ID) })
 			})
 		}
 		out := amendItemsOut{Items: WorkItems(entries), RecordStem: "amend-" + id, BeadLabel: "sp:redesign-" + id, EffectPart: part, ScopeTracker: scopeTracker}
 		loop := in.Loop
-		if loop == LoopDesign || c.Count(routeBacks) > 0 {
+		switch {
+		case loop == LoopDesign || c.Count(routeBacks) > 0:
 			out.Open = amendOpenFile(entries)
+		default:
+			// The code loop's open items are its open code findings, named by
+			// ID like the design loop's (sw-nnj7): amend-check reads no
+			// Markdown ledger, so no record names an item by its prose key.
+			var code []LedgerEntry
+			for _, e := range l.OpenSet(OwnerCode) {
+				if e.Status == StatusOpen {
+					code = append(code, e)
+				}
+			}
+			out.Open = amendOpenFile(code)
 		}
 		if loop == LoopDesign {
 			// An unreadable tree passes no sweep: the attempt goes on, and
@@ -1306,10 +1318,10 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bo
 		Parked:     func(c wf.Ctx) bool { return wf.InputOf[RedesignInput](c).Options.Autonomous },
 		Landed: func(c wf.Ctx, e LedgerEntry, _ []bd.Issue, _ string) (string, string, bool) {
 			out := wf.ComputedOf(c, delta)
-			if c.Count(routeBacks) > 0 && !slices.Contains(amendFixOut(c).Claimed, e.ID) {
+			if c.Count(routeBacks) > 0 && !slices.ContainsFunc(amendFixOut(c).Claimed, e.is) {
 				return e.Bead, out.Head, false
 			}
-			return e.Bead, out.Head, slices.Contains(out.Landed, e.ID)
+			return e.Bead, out.Head, slices.ContainsFunc(out.Landed, e.is)
 		},
 	})
 	d.SetPolicy(wf.Policy(exit.Policy))

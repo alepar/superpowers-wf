@@ -1,9 +1,9 @@
 owners:
-- [Blocking] src/auth.sh:42 → local
-- [Must-fix] reviewer item → local
+- F2 → local
+- F4 → local
 amended:
 - docs/spec.md §Retry policy
 work:
-- Fix review item | owns: auth; consumes: none | scripts/auth.sh | covers: [Must-fix] reviewer item
+- Fix review item | owns: auth; consumes: none | scripts/auth.sh | covers: F4
 unchanged:
 - Existing CLI stays the same

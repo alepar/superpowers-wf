@@ -164,15 +164,22 @@ type LedgerEntry struct {
 	CurrentRoastClaim string      `json:"currentRoastClaim,omitempty"`
 	Obligation        *Obligation `json:"obligation,omitempty"`
 	Advisory          bool        `json:"advisory,omitempty"`
-	ID                string      `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
-	Severity          string      `json:"severity"`
-	Anchor            string      `json:"anchor"`
-	Text              string      `json:"text"`
-	Keys              []string    `json:"keys"`
-	Source            Source      `json:"source"`
-	Owner             Owner       `json:"owner"`
-	Status            Status      `json:"status"`
-	Reason            string      `json:"reason,omitempty"`
+	// ID is the entry's name in the run: F<n>, minted by Merge (sw-nnj7), or
+	// the 12-hex content hash of an entry a ledger recorded before that.
+	ID string `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
+	// Fingerprint is the content hash (shapeID) Merge matches a re-reported
+	// finding by. Agents never see it; outside the run's records (bead lines,
+	// titles and keys) the entry is named by it (Ref). Empty on an entry whose
+	// ID is itself that hash.
+	Fingerprint string   `json:"fingerprint,omitempty"`
+	Severity    string   `json:"severity"`
+	Anchor      string   `json:"anchor"`
+	Text        string   `json:"text"`
+	Keys        []string `json:"keys"`
+	Source      Source   `json:"source"`
+	Owner       Owner    `json:"owner"`
+	Status      Status   `json:"status"`
+	Reason      string   `json:"reason,omitempty"`
 	// ReviewReason is the original task review input for a fixer dispute.
 	ReviewReason string `json:"reviewReason,omitempty"`
 	Bead         string `json:"bead,omitempty"`
@@ -326,7 +333,7 @@ func roastFindingInput(ledgerID, location, claim, panelSeverity string, reporter
 	if ledgerID != "" {
 		id = ledgerID
 	}
-	loc := strings.TrimSpace(location)
+	loc := roastKeyLocation(location)
 	keys := []string{"[" + panelSeverity + "] " + loc}
 	for _, s := range reporterSeverities {
 		keys = append(keys, "["+s+"] "+loc)
@@ -601,14 +608,64 @@ func NeedsDecision(e LedgerEntry) bool {
 
 // ------------------------------------------------------- ledger-level moves
 
+// index finds an entry by its ID or its fingerprint: Go code that hashed a
+// finding before Merge names the entry by the hash, agents by its ID.
 func (l Ledger) index(id string) int {
 	for i, e := range l.Entries {
-		if e.ID == id {
+		if e.is(id) {
 			return i
 		}
 	}
 	return -1
 }
+
+// is reports whether id names the entry: its ID or its fingerprint.
+func (e LedgerEntry) is(id string) bool {
+	return id != "" && (e.ID == id || e.Fingerprint == id)
+}
+
+// Ref is the entry's name outside the run's own records: the fingerprint,
+// which a later run's ledger cannot mint (F<n> is per run). Bead entry lines,
+// titles and keys carry it until the bead data block carries {run, id}.
+func (e LedgerEntry) Ref() string {
+	if e.Fingerprint != "" {
+		return e.Fingerprint
+	}
+	return e.ID
+}
+
+// canon is the ID of the entry id names (its ID or its fingerprint), or id
+// when no entry has that name.
+func (l Ledger) canon(id string) string {
+	if i := l.index(id); i >= 0 {
+		return l.Entries[i].ID
+	}
+	return id
+}
+
+// canonIDs is ids, each as the ID of the entry it names (canon). A round mark
+// records entries by their IDs, whichever name its caller held.
+func (l Ledger) canonIDs(ids []string) []string {
+	if ids == nil {
+		return nil
+	}
+	out := make([]string, len(ids))
+	for i, id := range ids {
+		out[i] = l.canon(id)
+	}
+	return out
+}
+
+// entryRef is the item's entry as its bead names it.
+func (it topPunchItem) entryRef() string {
+	if it.Ref != "" {
+		return it.Ref
+	}
+	return it.Entry
+}
+
+// mint is the next finding ID: F<n>, one above the highest the ledger holds.
+func (l Ledger) mint() string { return mintFindingID(l.Entries) }
 
 // Entry returns the entry with the id.
 func (l Ledger) Entry(id string) (LedgerEntry, bool) {
@@ -695,7 +752,7 @@ func (l Ledger) Merge(source Source, round int, confirmed []Finding) Ledger {
 				continue
 			}
 			out.Entries = append(out.Entries, LedgerEntry{
-				ID: f.ID, Severity: f.Severity, Anchor: f.Anchor, Text: f.Text, Keys: dedupeKeys(nil, f.Keys), Obligation: f.Obligation, Advisory: l.requireObligation && !f.Obligation.complete(),
+				ID: out.mint(), Fingerprint: f.ID, Severity: f.Severity, Anchor: f.Anchor, Text: f.Text, Keys: dedupeKeys(nil, f.Keys), Obligation: f.Obligation, Advisory: l.requireObligation && !f.Obligation.complete(),
 				CurrentRoastClaim: f.CurrentRoastClaim, Source: source, Owner: owner, Status: StatusOpen,
 				History: []LedgerEvent{{Seq: out.next(), Round: round, Source: source, Event: EventMerged, Severity: f.Severity}},
 			})
@@ -754,7 +811,7 @@ const downgradedReason = "superseded: downgraded to Nit"
 func (l Ledger) DowngradeToNit(ids []string, source Source, round int) Ledger {
 	out := l.copied()
 	for i, e := range out.Entries {
-		if !slices.Contains(ids, e.ID) || !live(e) || e.Severity != SeverityShouldFix {
+		if !slices.ContainsFunc(ids, e.is) || !live(e) || e.Severity != SeverityShouldFix {
 			continue
 		}
 		d := setDeferred(e, fmt.Sprintf("%s by the %s panel in round %d", downgradedReason, source, round))
@@ -825,7 +882,7 @@ func EscalateSpent(l Ledger, owner Owner, round int) Ledger {
 func escalateSpentExcept(l Ledger, owner Owner, round int, keep []string) Ledger {
 	out := l.copied()
 	for i, e := range out.Entries {
-		if l.admits(e) && e.Status == StatusOpen && (owner == OwnerAll || e.Owner == owner) && !slices.Contains(keep, e.ID) {
+		if l.admits(e) && e.Status == StatusOpen && (owner == OwnerAll || e.Owner == owner) && !slices.ContainsFunc(keep, e.is) {
 			cause := SpentCause(round)
 			esc, _ := Escalate(e, cause)
 			out.put(i, esc)
@@ -1225,8 +1282,8 @@ func (l Ledger) Settle(owner Owner, landed Landing) Ledger {
 // did not leave the entry unjudged, has a RoundMark after seq.
 func (l Ledger) judgedAfter(e LedgerEntry, seq int) bool {
 	for _, m := range l.Rounds {
-		if m.Seq > seq && judges(m.Source, e.Owner) && !slices.Contains(m.Unjudged, e.ID) &&
-			(!m.Scoped || slices.Contains(m.Reviewed, e.ID)) {
+		if m.Seq > seq && judges(m.Source, e.Owner) && !slices.ContainsFunc(m.Unjudged, e.is) &&
+			(!m.Scoped || slices.ContainsFunc(m.Reviewed, e.is)) {
 			return true
 		}
 	}
@@ -1255,7 +1312,10 @@ func (l Ledger) WithRoastRound(cycle *RoastCycle, head string, findings []RoundF
 		m := &out.Rounds[n-1]
 		m.Cycle, m.Head = cloneLedgerRoastCycle(cycle), head
 		m.Findings = slices.Clone(findings)
-		m.Scoped, m.Reviewed = scoped, slices.Clone(reviewed)
+		for i := range m.Findings {
+			m.Findings[i].ID = l.canon(m.Findings[i].ID)
+		}
+		m.Scoped, m.Reviewed = scoped, l.canonIDs(reviewed)
 	}
 	return out
 }
@@ -1265,7 +1325,7 @@ func (l Ledger) WithRoastRound(cycle *RoastCycle, head string, findings []RoundF
 func (l Ledger) WithScopedReview(ids []string) Ledger {
 	out := l.copied()
 	if n := len(out.Rounds); n > 0 {
-		out.Rounds[n-1].Scoped, out.Rounds[n-1].Reviewed = true, slices.Clone(ids)
+		out.Rounds[n-1].Scoped, out.Rounds[n-1].Reviewed = true, l.canonIDs(ids)
 	}
 	return out
 }
@@ -1275,7 +1335,7 @@ func (l Ledger) WithScopedReview(ids []string) Ledger {
 func (l Ledger) WithUnjudged(ids []string) Ledger {
 	out := l.copied()
 	if n := len(out.Rounds); n > 0 && len(ids) > 0 {
-		out.Rounds[n-1].Unjudged = append(slices.Clone(out.Rounds[n-1].Unjudged), ids...)
+		out.Rounds[n-1].Unjudged = append(slices.Clone(out.Rounds[n-1].Unjudged), l.canonIDs(ids)...)
 	}
 	return out
 }

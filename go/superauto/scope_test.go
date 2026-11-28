@@ -21,11 +21,11 @@ func rowOf(o ScopeOut, key string) ScopeRow {
 func TestComputeScopeRules(t *testing.T) {
 	t.Parallel()
 	keys := []string{"[Blocking] a.go:1", "[Should-fix] b.go:2", "[Nit] c.go:3", "[Nit] d.go:4"}
-	filter := ScopeFilterResult{Findings: []ScopeFilterEntry{
+	filter := []scopeDisposition{
 		{Key: "[Blocking] a.go:1", Disposition: "punch-list", Reason: "the filter disagrees"},
 		{Key: "[Should-fix] b.go:2", Disposition: "in-scope", Reason: "goal-named path"},
 		{Key: "[Nit] c.go:3", Disposition: "punch-list", Reason: "style"},
-	}}
+	}
 	out := ComputeScope(2, keys, filter, nil)
 	want := map[string][2]string{
 		"[Blocking] a.go:1":   {"in-scope", "Blocking, always in-scope"},
@@ -56,12 +56,12 @@ func TestComputeScopeRules(t *testing.T) {
 func TestComputeScopeClusters(t *testing.T) {
 	t.Parallel()
 	keys := []string{"[Blocking] a.go:1", "[Nit] b.go:2", "[Nit] c.go:3", "[Nit] d.go:4", "[Nit] e.go:5"}
-	filter := ScopeFilterResult{Findings: []ScopeFilterEntry{
+	filter := []scopeDisposition{
 		{Key: "[Nit] b.go:2", Disposition: "punch-list", Reason: "style"},
 		{Key: "[Nit] c.go:3", Disposition: "punch-list", Reason: "style", ClusterOverride: "different file"},
 		{Key: "[Nit] d.go:4", Disposition: "punch-list", Reason: "style"},
 		{Key: "[Nit] e.go:5", Disposition: "punch-list", Reason: "style"},
-	}}
+	}
 	clusters := []ScopeCluster{
 		{ID: "c1", Rule: "one rule", Members: []string{"[Blocking] a.go:1", "[Nit] b.go:2", "[Nit] c.go:3"}},
 		{ID: "c2", Rule: "other rule", Members: []string{"[Nit] d.go:4", "[Nit] e.go:5"}},
@@ -91,16 +91,17 @@ func TestComputeScopeClusters(t *testing.T) {
 	}
 }
 
-// Only this round's members count, with the `rN ` prefix dropped.
-func TestScopeClustersOfKeepsThisRoundsMembers(t *testing.T) {
+// A cluster's members are round item IDs, read as their keys through the
+// round's recorded list (sw-nnj7).
+func TestScopeClustersOfReadsMembersThroughTheRecordedList(t *testing.T) {
 	t.Parallel()
+	items := []roundListItem{{ID: rid("r2.1"), Key: "[Nit] a.go:1"}, {ID: rid("r2.2"), Key: "[Nit] b.go:2"}}
 	sb := StepBackResult{Clusters: []StepBackCluster{
-		{ID: "c1", Rule: "r", Members: []string{"r1 [Nit] a.go:1", "r2 [Nit] b.go:2"}},
-		{ID: "c2", Rule: "r", Members: []string{"r1 [Nit] c.go:3"}},
+		{ID: "c1", Rule: "r", Members: []RoundItemID{rid("r2.2"), rid("r2.1")}},
 	}}
-	got := ScopeClustersOf(sb, 2)
-	if len(got) != 1 || got[0].ID != "c1" || !slices.Equal(got[0].Members, []string{"[Nit] b.go:2"}) {
-		t.Errorf("ScopeClustersOf round 2 = %+v, want c1 with b.go:2 only", got)
+	got := ScopeClustersOf(sb, items)
+	if len(got) != 1 || got[0].ID != "c1" || !slices.Equal(got[0].Members, []string{"[Nit] b.go:2", "[Nit] a.go:1"}) {
+		t.Errorf("ScopeClustersOf = %+v, want c1 with both keys", got)
 	}
 }
 
@@ -113,7 +114,7 @@ func TestScopeRecordFeedsTheScopeGate(t *testing.T) {
 	report := roastResult("Blocking", nil,
 		ReportFinding{Severity: "Blocking", Location: "a.go:1", Claim: "Nil deref", Evidence: "e"},
 		ReportFinding{Severity: "Should-fix", Location: "b.go:2", Claim: "Leaks a handle", Evidence: "e"})
-	filter := ScopeFilterResult{Findings: []ScopeFilterEntry{{Key: "[Should-fix] b.go:2", Disposition: "punch-list", Reason: "out of goal"}}}
+	filter := []scopeDisposition{{Key: "[Should-fix] b.go:2", Disposition: "punch-list", Reason: "out of goal"}}
 	out := ComputeScope(1, roastKeys(report), filter, nil)
 
 	var rec struct {
@@ -153,13 +154,13 @@ func TestScopeRecordFeedsTheScopeGate(t *testing.T) {
 
 func TestRenderStepBackIsWhatStepBackCheckReads(t *testing.T) {
 	t.Parallel()
-	r := StepBackResult{Decision: "redesign", Triggers: []string{"recurrence", "shared-cause"}, Summary: "one decision", Pattern: "r1 [Blocking] a",
-		Clusters: []StepBackCluster{{ID: "c1", Members: []string{"r1 [Blocking] a", "r1 [Nit] b"}, Rule: "apply the rule"}},
-		Redesign: &StepBackRedesign{Changes: "the owner", To: "the replacement", Dissolves: []string{"[Blocking] a", "[Nit] b"}, Remains: []string{}, Scope: "inside", Recommendation: "do it"}}
+	r := StepBackResult{Decision: "redesign", Triggers: []string{"recurrence", "shared-cause"}, Summary: "one decision", Pattern: "r1.1",
+		Clusters: []StepBackCluster{{ID: "c1", Members: []RoundItemID{rid("r1.1"), rid("r1.2")}, Rule: "apply the rule"}},
+		Redesign: &StepBackRedesign{Changes: "the owner", To: "the replacement", Dissolves: []RoundItemID{rid("r1.1"), rid("r1.2")}, Remains: []RoundItemID{}, Scope: "inside", Recommendation: "do it"}}
 	md := renderStepBack(r)
 	for _, want := range []string{
-		"decision: redesign\n", "triggers: recurrence, shared-cause\n", "clusters:\n- c1: r1 [Blocking] a, r1 [Nit] b | rule: apply the rule\n",
-		"dissolves: [Blocking] a, [Nit] b\n", "remains: none\n", "scope: inside\n",
+		"decision: redesign\n", "triggers: recurrence, shared-cause\n", "clusters:\n- c1: r1.1, r1.2 | rule: apply the rule\n",
+		"dissolves: r1.1, r1.2\n", "remains: none\n", "scope: inside\n",
 	} {
 		if !strings.Contains(md, want) {
 			t.Errorf("rendered step-back lacks %q:\n%s", want, md)
@@ -177,15 +178,14 @@ func TestStepBackClusterFieldsStaySingleLine(t *testing.T) {
 	t.Parallel()
 	base := func() StepBackResult {
 		return StepBackResult{Decision: "local", Triggers: []string{}, Summary: "s", Pattern: "none",
-			Clusters: []StepBackCluster{{ID: "c1", Members: []string{"r1 [Nit] a"}, Rule: "rule"}}}
+			Clusters: []StepBackCluster{{ID: "c1", Members: []RoundItemID{rid("r1.1")}, Rule: "rule"}}}
 	}
 	if err := checkStepBack(base()); err != nil {
 		t.Fatalf("clean record refused: %v", err)
 	}
 	for name, mut := range map[string]func(*StepBackCluster){
-		"id":     func(c *StepBackCluster) { c.ID = "c1\nx" },
-		"member": func(c *StepBackCluster) { c.Members = []string{"r1 [Nit] a\n- c9: z"} },
-		"rule":   func(c *StepBackCluster) { c.Rule = "rule\nmore" },
+		"id":   func(c *StepBackCluster) { c.ID = "c1\nx" },
+		"rule": func(c *StepBackCluster) { c.Rule = "rule\nmore" },
 	} {
 		r := base()
 		mut(&r.Clusters[0])
@@ -197,7 +197,7 @@ func TestStepBackClusterFieldsStaySingleLine(t *testing.T) {
 		}
 	}
 	out := ComputeScope(1, []string{"[Nit] a", "[Blocking] b"},
-		ScopeFilterResult{Findings: []ScopeFilterEntry{{Key: "[Nit] a", Disposition: "punch-list", Reason: "r", ClusterOverride: "o"}}},
+		[]scopeDisposition{{Key: "[Nit] a", Disposition: "punch-list", Reason: "r", ClusterOverride: "o"}},
 		[]ScopeCluster{{ID: "c\n1", Rule: "r\nx", Members: []string{"[Nit] a"}}})
 	if len(out.Dropped) != 1 {
 		t.Fatalf("dropped = %v, want one cluster dropped", out.Dropped)

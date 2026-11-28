@@ -209,7 +209,7 @@ func codeFixSettlement(fb topFixBeads, latest CodeOutcome, ev landingEvidence, f
 			if e.Owner != OwnerCode {
 				continue
 			}
-			if bs, filed := latestFix(e, byID[e.ID]); filed {
+			if bs, filed := latestFix(e, byID[e.Ref()]); filed {
 				judged[e.ID] = true
 				settle(landed(bs) && (!needsFixVerification(e) || verifiedFixTip(e) != ""), e.Keys...)
 			}
@@ -222,7 +222,7 @@ func codeFixSettlement(fb topFixBeads, latest CodeOutcome, ev landingEvidence, f
 		var bs []bd.Issue
 		for _, b := range ev.Beads {
 			if it.Entry == "" && b.Title == fmt.Sprintf(topFixTitleFormat, fixRound, it.Title) ||
-				it.Entry != "" && slices.ContainsFunc(strings.Split(b.Description, "\n"), func(l string) bool { return strings.TrimSpace(l) == entryLine(it.Entry, it.Seq) }) {
+				it.Entry != "" && slices.ContainsFunc(strings.Split(b.Description, "\n"), func(l string) bool { return strings.TrimSpace(l) == entryLine(it.entryRef(), it.Seq) }) {
 				bs = append(bs, b)
 			}
 		}
@@ -258,7 +258,7 @@ func latestFixLanded(e LedgerEntry, beads []bd.Issue, merged map[string]bool) (s
 			return "", false
 		}
 	}
-	bs, filed := latestFix(e, entryBeads(beads)[e.ID])
+	bs, filed := latestFix(e, entryBeads(beads)[e.Ref()])
 	if !filed || !fixBeadsLanded(bs, merged) {
 		return "", false
 	}
@@ -366,6 +366,11 @@ type (
 	topKeysOut struct {
 		Text     string `json:"text"`
 		Readable bool   `json:"readable"`
+		// Items is the round's list as recorded when the keys file was
+		// written: each confirmed finding's round item ID and key. The
+		// step-back and the scope filter name findings by these IDs, and a
+		// reference resolves by membership here (sw-nnj7).
+		Items []roundListItem `json:"items,omitempty"`
 	}
 	// topScopeOut is ScopeFilter's output: the round's dispositions and the
 	// two files rendered from them.
@@ -422,7 +427,15 @@ type (
 		// Entry is the ledger entry the item fixes (the caller resolves it; FixLoop
 		// never hashes an item), Seq the ledger event its bead is filed under (an
 		// attempt): the bead's description carries `entry: <id> seq: <seq>`.
-		Entry       string                  `json:"entry,omitempty"`
+		Entry string `json:"entry,omitempty"`
+		// Ref is the entry's name on its bead (LedgerEntry.Ref), when it
+		// differs from Entry; an item recorded before sw-nnj7 has none, and its
+		// Entry is that name.
+		Ref string `json:"ref,omitempty"`
+		// Item is the finding's round item ID when the item came from the
+		// round's list (a scope row): the ID the scope grader is shown for an
+		// item with no ledger entry (sw-nnj7).
+		Item        string                  `json:"item,omitempty"`
 		Seq         int                     `json:"seq,omitempty"`
 		ScopeWork   *ScopeGradeWork         `json:"scopeWork,omitempty"`
 		ScopeRepair *scopeRepairReplacement `json:"scopeRepair,omitempty"`
@@ -853,33 +866,33 @@ var superautoMigrations = []wf.Migration{
 	// ScopeCorrectionGate after its read-back, which no longer refuses on
 	// graph-gate lines, and the corrector one input; no existing state's
 	// input or output changed.
-	{FromHash: "sha256:9b6a6ce4b300c27c", ToHash: "sha256:3f4545c83719c735"},
-	{FromHash: "sha256:a41c045d022de4bb", ToHash: "sha256:3f4545c83719c735"},
-	{FromHash: "sha256:96c6517f31d10623", ToHash: "sha256:3f4545c83719c735"},
-	{FromHash: "sha256:d1c9f0c5ef8b8e0b", ToHash: "sha256:3f4545c83719c735"},
+	{FromHash: "sha256:9b6a6ce4b300c27c", ToHash: "sha256:6c0fea4e969864e0"},
+	{FromHash: "sha256:a41c045d022de4bb", ToHash: "sha256:6c0fea4e969864e0"},
+	{FromHash: "sha256:96c6517f31d10623", ToHash: "sha256:6c0fea4e969864e0"},
+	{FromHash: "sha256:d1c9f0c5ef8b8e0b", ToHash: "sha256:6c0fea4e969864e0"},
 	// Retargeted for sw-cl86 (C), and declared from 5da45a96 (fork 04014607):
 	// writer holds gain ScopeGraphHeld and ScopeFixHold, the redesign result
 	// Filed and Reopened, a unit result nothing new; additive fields and new
 	// states only, and a cached stop receipt is no longer replayed.
-	{FromHash: "sha256:5da45a96f75e0a63", ToHash: "sha256:3f4545c83719c735"},
+	{FromHash: "sha256:5da45a96f75e0a63", ToHash: "sha256:6c0fea4e969864e0"},
 	// Retargeted for sw-65vl, and declared from 4148ad2e (sw-cl86 C): the
 	// scoped writers' agents gain submission checks; no state's input or
 	// output changed.
-	{FromHash: "sha256:4148ad2e17dcf821", ToHash: "sha256:3f4545c83719c735"},
+	{FromHash: "sha256:4148ad2e17dcf821", ToHash: "sha256:6c0fea4e969864e0"},
 	// Retargeted for the route-back revision (sw-cl86), and declared from
 	// e14734c4 (fork 89564ba7): the amendment filing gains Revisions, an
 	// additive field, and a revision-note effect.
-	{FromHash: "sha256:e14734c4c2143c6e", ToHash: "sha256:3f4545c83719c735"},
+	{FromHash: "sha256:e14734c4c2143c6e", ToHash: "sha256:6c0fea4e969864e0"},
 	// Retargeted for sw-65vl's remainder (engine v0.4.7), and declared from
 	// ef62d83b (fork 8069aa5a): out-of-scope verdicts gain send-back states
 	// (ScopeGraphVerdict, DesignFixScopeVerdict, AmendScopeVerdict) and edges;
 	// no existing state's input or output changed.
-	{FromHash: "sha256:ef62d83b295e75ae", ToHash: "sha256:3f4545c83719c735"},
+	{FromHash: "sha256:ef62d83b295e75ae", ToHash: "sha256:6c0fea4e969864e0"},
 	// Retargeted for sw-a564, and declared from 1c877667 (fork 282d8d17): the
 	// options gain RunBrief (additive, off by default), CreateRunMD a second
 	// edge into Design that writes the brief, and the implementer, reviewer,
 	// fixer and roast prompts a RUN_BRIEF input; no state's output changed.
-	{FromHash: "sha256:1c877667d5c70898", ToHash: "sha256:3f4545c83719c735"},
+	{FromHash: "sha256:1c877667d5c70898", ToHash: "sha256:6c0fea4e969864e0"},
 	// Retargeted for sw-lwhe, and declared from dde61e50 (fork d1cb901c to
 	// f57cf7c9): the amendment filing's redirect correction gains Return,
 	// ReturnOf, Unapplied and Why, and the scope grade input Returned, all
@@ -888,7 +901,7 @@ var superautoMigrations = []wf.Migration{
 	// gains a return edge to AmendScopeFiling and a proceed edge to BeadsFiled
 	// that records the grader's asks as open, its stop edge no longer counts
 	// as a scope hold, and the grader prompt gains the return paragraph.
-	{FromHash: "sha256:dde61e50712c5813", ToHash: "sha256:3f4545c83719c735"},
+	{FromHash: "sha256:dde61e50712c5813", ToHash: "sha256:6c0fea4e969864e0"},
 	// Retargeted for sw-esqo, and declared from d6568522 (fork 6c25ec86 to
 	// eb03b186): ReviewExcludes gains vendor/** and third_party/**, the scope
 	// patch read leaves the excluded trees out by pathspec and frames the
@@ -897,14 +910,33 @@ var superautoMigrations = []wf.Migration{
 	// a scope-grade input built before this from a patch that held a vendored
 	// tree keeps its per-file hunks. The patch read's argv and framing change
 	// together, so a run resumed at a state that reads it reads it anew.
-	{FromHash: "sha256:d6568522a4c628a1", ToHash: "sha256:3f4545c83719c735"},
+	{FromHash: "sha256:d6568522a4c628a1", ToHash: "sha256:6c0fea4e969864e0"},
 	// Retargeted for the text-formats scout lane, and declared from f5045485
 	// (fork 0fbf3818): the roast gains a seventh PR core lane (text-formats)
 	// and its scout prompt, the completeness lens and the judge seats gain a
 	// paragraph each. Only prompt assets and the lane table change; no state's
 	// input or output type changed. A round already assembled keeps its six
 	// core lanes; the next assembled round runs seven.
-	{FromHash: "sha256:f504548596cc769e", ToHash: "sha256:3f4545c83719c735"},
+	{FromHash: "sha256:f504548596cc769e", ToHash: "sha256:6c0fea4e969864e0"},
+	// Retargeted for sw-nnj7 (finding identity), and declared from 3f4545c8
+	// (fork e6d9786a) and 68b83877 (fork eea1b54e, which r21-terra rewind5
+	// runs on and which adopted by shape until now). The ledger mints F<n> for
+	// a new entry and keeps the content hash as its fingerprint (additive; an
+	// entry recorded before has none and its hex ID still resolves, by ID and
+	// by fingerprint alike). The step-back and the scope filter name findings
+	// by round item IDs: cluster members, dissolves and remains, and a filter
+	// entry's id (its key field is gone); the keys compute records the round's
+	// list (Items, additive). A step-back output recorded before decodes (its
+	// keys become references that name no finding), so a run resumed after
+	// one reads no clusters from it; a scope-filter output recorded before
+	// resolves no entry, so its rows default in-scope (unrouted), the rule for
+	// an unrouted key; a run resumed at the step-back or scope agent of a round
+	// whose list was recorded before is asked again and, with no list, its
+	// references are refused until the attempt bound's fallback. amend-check
+	// reads the open set only (the code loop now writes one too) and refuses a
+	// prose key; punch items gain Ref and Item (additive).
+	{FromHash: "sha256:3f4545c83719c735", ToHash: "sha256:6c0fea4e969864e0"},
+	{FromHash: "sha256:68b838773f3376b2", ToHash: "sha256:6c0fea4e969864e0"},
 }
 
 type regressionScopeRevision topRepairRevision[[]regressionItem]
@@ -1589,12 +1621,13 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			}
 			rep = admittedRoastReport(rep, l)
 		}
-		return topKeysOut{Text: roastKeysText(rep), Readable: true}, nil
+		items := roundList(codeRoundBase(c)+c.Count(roastCodeRound), rep)
+		return topKeysOut{Text: roundListText(items), Readable: true, Items: items}, nil
 	}).Observes(roastJSON, convLedger)
 	ledger := InvokeStdin[StepLedger](d, topLedgerScript, "{reports}")
 	stepAgent = wf.NewAgent[StepBackAgent, StepBackResult](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	stepBack := Invoke[StepBack](d, StepBackCheck,
-		"--step-back", inRecords(StepBackPath), "--keys", inRecords(topKeysPath), "--ledger", inRecords(topLedgerPath))
+		"--step-back", inRecords(StepBackPath), "--ledger", inRecords(topLedgerPath))
 	// StepTriggers reads the mechanical triggers off the ledger the round just
 	// rebuilt, before the step-back seat runs: the breach test is the ledger's.
 	triggersRead := ledgerTriggersRead(topLedgerPath)
@@ -1653,9 +1686,10 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			return topScopeOut{}, err
 		}
 		round := codeRoundBase(c) + c.Count(roastCodeRound)
+		items := wf.ComputedOf(c, keys).Items
 		var clusters []ScopeCluster
 		if c.Count(stepBackValid) > 0 {
-			clusters = ScopeClustersOf(wf.OutputOf(c, stepAgent), round)
+			clusters = ScopeClustersOf(wf.OutputOf(c, stepAgent), items)
 		}
 		l, err := observedLedger(c, scopeLedger)
 		if err != nil {
@@ -1669,7 +1703,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			l.requireObligation = true
 			rep = admittedRoastReport(rep, l)
 		}
-		out := ComputeScope(round, roastKeys(rep), wf.OutputOf(c, scopeAgent), clusters, requiredKeys...)
+		out := ComputeScope(round, roastKeys(rep), resolveScopeFilter(wf.OutputOf(c, scopeAgent), items), clusters, requiredKeys...)
 		// In a run's last fix rounds a Nit gets no fix bead, only a report
 		// line (vision's rule after r4-sonnet). A row whose key resolves to a
 		// Blocking or Should-fix code entry is that entry's, whatever the key
@@ -1727,6 +1761,11 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			}
 			_, loc, _ := strings.Cut(r.Key, "] ")
 			it := topPunchItem{Key: r.Key, Title: r.Key, Description: r.Reason, Location: loc}
+			for _, li := range wf.ComputedOf(c, keys).Items {
+				if li.Key == r.Key {
+					it.Item = li.ID.String()
+				}
+			}
 			// The row's entry, when exactly one code entry holds its key: FixLoop
 			// files its bead with the entry line and records the attempt.
 			_, e, res := l.Resolve(OwnerCode, r.Key)
@@ -1738,8 +1777,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 					for _, id := range work.Qualifying {
 						e, ok := l.Entry(id)
 						if ok && e.Status == StatusOpen && slices.Contains(e.Keys, r.Key) && !hasItem(id) {
-							items = append(items, topPunchItem{Key: r.Key, Title: id + " [" + e.Severity + "] " + loc,
-								Description: r.Reason, Location: loc, Entry: id})
+							items = append(items, topPunchItem{Key: r.Key, Title: e.Ref() + " [" + e.Severity + "] " + loc,
+								Description: r.Reason, Location: loc, Entry: e.ID, Ref: e.Ref()})
 						}
 					}
 					continue
@@ -1753,20 +1792,20 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 				}
 			case Resolved:
 				if work.Active && mustFixSeverity(e.Severity) &&
-					(e.Status != StatusOpen || (!requiredIDs[e.ID] && !slices.Contains(work.Qualifying, e.ID))) {
+					(e.Status != StatusOpen || (!requiredIDs[e.ID] && !slices.ContainsFunc(work.Qualifying, e.is))) {
 					continue
 				}
 				if (work.Active || requiredIDs[e.ID]) && hasItem(e.ID) {
 					continue
 				}
-				it.Entry = e.ID
+				it.Entry, it.Ref = e.ID, e.Ref()
 				// The bead is titled with the entry's identity and severity: a
 				// row may carry a key an earlier round reported at another
 				// severity (r2-terra: "[FYI] go.mod:1" on a Blocking entry), and
 				// two entries may share a location; the title keys the bead and
 				// FixWire finds it by title, so it must be the entry's alone
 				// (the shape of a route-back bead's "<id> [SEV] <anchor>").
-				it.Title = e.ID + " [" + e.Severity + "] " + loc
+				it.Title = e.Ref() + " [" + e.Severity + "] " + loc
 			}
 			items = append(items, it)
 		}
@@ -1778,8 +1817,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			if len(e.Keys) > 0 {
 				key = e.Keys[0]
 			}
-			items = append(items, topPunchItem{Key: key, Title: fmt.Sprintf("%s [%s] %s", e.ID, e.Severity, e.Anchor),
-				Description: WorkItems([]LedgerEntry{e}), Location: e.Anchor, Entry: e.ID})
+			items = append(items, topPunchItem{Key: key, Title: fmt.Sprintf("%s [%s] %s", e.Ref(), e.Severity, e.Anchor),
+				Description: WorkItems([]LedgerEntry{e}), Location: e.Anchor, Entry: e.ID, Ref: e.Ref()})
 		}
 		final := finalReviewPunchItems(l, items, deferred)
 		final = slices.DeleteFunc(final, func(it topPunchItem) bool { return slices.Contains(work.Excluded, it.Entry) })
@@ -2381,8 +2420,13 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	}
 	disputeItems := func(c wf.Ctx) []topPunchItem {
 		var items []topPunchItem
-		for _, id := range wf.ComputedOf(c, codeExit.Check).Disputes {
-			items = append(items, topPunchItem{Entry: id})
+		exit := wf.ComputedOf(c, codeExit.Check)
+		for _, id := range exit.Disputes {
+			it := topPunchItem{Entry: id}
+			if e, ok := exit.Ledger.Entry(id); ok {
+				it.Entry, it.Ref = e.ID, e.Ref()
+			}
+			items = append(items, it)
 		}
 		return items
 	}
@@ -2417,7 +2461,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		var es []LedgerEntry
 		for _, it := range fixLatest(c).Items {
 			if e, ok := l.Entry(it.Entry); ok && it.Entry != "" {
-				if nl, ok := causes[e.ID]; ok {
+				if nl, ok := causes[e.Ref()]; ok {
 					// The rendered copy only: the ledger is not written here.
 					e.Text = strings.TrimSpace(e.Text) + "\n\nAn earlier fix of this finding (" + nl.Bead + ") was not landed: " + nl.Cause +
 						"\nPlan a change that avoids that cause and that this run can build."
@@ -2580,7 +2624,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	}).Observes(codeImpasseLedger)
 	codeConflictSB := wf.NewAgent[CodeConflictStepBack, StepBackResult](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	codeConflictCheck := Invoke[CodeConflictStepCheck](d, StepBackCheck,
-		"--step-back", inRecords(StepBackPath), "--keys", inRecords(topKeysPath), "--ledger", inRecords(topLedgerPath))
+		"--step-back", inRecords(StepBackPath), "--ledger", inRecords(topLedgerPath))
 	codeConflictBranch := wf.NewCompute[CodeConflictBranch](d, func(c wf.Ctx) (stepBranchKind, error) {
 		r := wf.OutputOf(c, codeConflictSB)
 		if requireObligation && observedProductDone(c, r, readinessLedgerObs, productSpec, roastHead, OwnerCode) {
@@ -3515,7 +3559,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		wf.Bound("ABS_PATH", "{reportPath}"), // already absolute: a {records} path
 		wf.Bound("Each earlier round's step-back file", "none — first round; from round 2, the earlier rounds' *-step-back.md files in "+inRecords(""))),
 		wf.Attempts(2, stepAgent.To(capTest, "step-back failed twice: cap and thrash test (no record: local)")).
-			OnClass(wf.Blocked, stepAgent.To(capTest, "step-back blocked: cap and thrash test (no record: local)")), StepBackResultCheck)
+			OnClass(wf.Blocked, stepAgent.To(capTest, "step-back blocked: cap and thrash test (no record: local)")), StepBackResultCheck,
+		stepBackIDsCheck(keys))
 	// The code plan's early step-back (declared with the plan states above).
 	codeConflictSB.Spec(tieredPromptFile(stateOf(d, "CodeConflictStepBack"), SkillPrompt("super-design/step-back-prompt.md"), ledgerArt,
 		wf.Bound("MODE", "code"), wf.Bound("ROUND_KIND", roundKindForced), wf.Bound("CONFLICTS_PATH", inRecords(codeFixConflictsPath)),
@@ -3525,7 +3570,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		wf.Bound("ABS_PATH", "{reportPath}"),
 		wf.Bound("Each earlier round's step-back file", "this round's in "+inRecords(StepBackPath)+"; the earlier rounds' *-step-back.md files in "+inRecords(""))),
 		wf.Attempts(2, codeConflictSB.To(codeImpasse, "conflict step-back failed twice: an impasse")).
-			OnClass(wf.Blocked, codeConflictSB.To(codeImpasse, "conflict step-back blocked: an impasse")), StepBackResultCheck)
+			OnClass(wf.Blocked, codeConflictSB.To(codeImpasse, "conflict step-back blocked: an impasse")), StepBackResultCheck,
+		stepBackIDsCheck(keys))
 	// The record file is rendered from the typed result; step-back-check holds
 	// it to the round's keys and ledger.
 	stepWritten := stepAgent.To(stepBack.Cmd, "step-back written").With(stepBackRecords.Inc(), stepBackWritten.Inc())
@@ -3627,7 +3673,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	scopeAgent.Spec(tieredPromptFile(stateOf(d, "ScopeAgent"), SkillPrompt("super-auto/scope-filter-prompt.md"),
 		wf.As("GOAL_AND_SCOPE", specArt), wf.As("CONFIRMED_FINDINGS", keysArt), wf.As("ROAST_REPORT", reportArt), wf.As("CLUSTERS", ledgerArt)),
 		wf.Attempts(2, scopeAgent.To(codeExit.Check, "scope filter failed twice: no routes, a gap").Optional().With(degrade("scope"))).
-			OnClass(wf.Blocked, scopeAgent.To(codeExit.Check, "scope filter blocked: no routes, a gap").Optional().With(degrade("scope"))), ScopeFilterResultCheck)
+			OnClass(wf.Blocked, scopeAgent.To(codeExit.Check, "scope filter blocked: no routes, a gap").Optional().With(degrade("scope"))), ScopeFilterResultCheck,
+		scopeFilterIDsCheck(keys))
 	scopeAgent.RouteCases(topNext[ScopeAgent, ScopeFilterResult](scopeAgent.To(scope, "filter returned")))
 
 	// The dispositions are computed from the typed results; the round's lines

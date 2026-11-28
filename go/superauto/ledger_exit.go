@@ -257,7 +257,7 @@ func entryBeads(beads []bd.Issue) map[string][]entryBead {
 func attemptedFixBeads(e LedgerEntry, beads []bd.Issue, epic string) []bd.Issue {
 	var out []bd.Issue
 	judgment, _ := upheldDispute(e)
-	for _, b := range entryBeads(beads)[e.ID] {
+	for _, b := range entryBeads(beads)[e.Ref()] {
 		if b.Parent != epic || !strings.HasPrefix(b.Title, "fix-code-") || b.Seq <= judgment.Seq {
 			continue
 		}
@@ -351,7 +351,7 @@ func defaultLanding(_ wf.Ctx, e LedgerEntry, beads []bd.Issue, head string) (str
 	if e.Owner == OwnerDesign {
 		return e.Bead, head, true
 	}
-	bs := entryBeads(beads)[e.ID]
+	bs := entryBeads(beads)[e.Ref()]
 	for i := len(bs) - 1; i >= 0; i-- {
 		if bs[i].Status == bd.Closed && !unlandedBead(bs[i].Issue) && qualifies(e, bs[i]) {
 			return bs[i].ID, head, true
@@ -419,7 +419,7 @@ func lastKeptEvent(e LedgerEntry) LedgerEvent {
 // decision files once, and a later decision (after the first bead closed) files
 // a new bead.
 func keptBeadTitle(e LedgerEntry) string {
-	return boundKeptTitle(fmt.Sprintf("ledger-kept: [k%d] %s [%s] %s", keptSeq(e), e.ID, e.Severity, e.Anchor))
+	return boundKeptTitle(fmt.Sprintf("ledger-kept: [k%d] %s [%s] %s", keptSeq(e), e.Ref(), e.Severity, e.Anchor))
 }
 
 // maxKeptTitle is bd's title limit, in bytes ("title must be 500 characters
@@ -447,7 +447,7 @@ func boundKeptTitle(t string) string {
 func keptBeadEffect(epic string, e LedgerEntry) wf.Effect {
 	t := keptBeadTitle(e)
 	raw, _ := json.Marshal(keptBeadSize(e))
-	return keptCreate(bd.IssueKey("sp:"+epic, t), epic, t, strings.TrimSpace(e.Text)+"\n"+entryLine(e.ID, keptSeq(e)), string(raw))
+	return keptCreate(bd.IssueKey("sp:"+epic, t), epic, t, strings.TrimSpace(e.Text)+"\n"+entryLine(e.Ref(), keptSeq(e)), string(raw))
 }
 
 // keptCreate files a kept entry's bead with its sp_size in one keyed step
@@ -819,7 +819,7 @@ func adoptedKeptBeads(l Ledger, ids []string, beads []bd.Issue, epic string) []k
 		if !ok {
 			continue
 		}
-		if b, open := adoptedBead(e, byID[id]); open && strings.HasPrefix(b.Title, "ledger-kept:") && b.Parent == epic {
+		if b, open := adoptedBead(e, byID[e.Ref()]); open && strings.HasPrefix(b.Title, "ledger-kept:") && b.Parent == epic {
 			out = append(out, keptReconcile{ID: b.ID, Epic: epic, Size: keptBeadSize(e)})
 		}
 	}
@@ -928,7 +928,7 @@ func needsBead(l Ledger, ids []string, beads []bd.Issue) []LedgerEntry {
 		if !ok {
 			continue
 		}
-		if _, open := adoptedBead(e, byID[id]); open {
+		if _, open := adoptedBead(e, byID[e.Ref()]); open {
 			continue
 		}
 		out = append(out, e)

@@ -1,6 +1,6 @@
-e1	[Blocking] src/a.sh:10
-e2	[Should-fix] src/b.sh:5; src/c.sh:7	[Should-fix] src/b.sh:5
-e3	[Should-fix] src/d.sh:3
-e4	[Must-fix] reviewer item, with comma
-e5	[Nit] a | b
-e9
+F1	[Blocking] src/a.sh:10
+F2	[Should-fix] src/b.sh:5; src/c.sh:7	[Should-fix] src/b.sh:5
+F3	[Should-fix] src/d.sh:3
+F4	[Must-fix] reviewer item, with comma
+F5	[Nit] a | b
+F9

@@ -1790,7 +1790,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 				}
 				for _, id := range plan.Cycle.Reviewed {
 					if e, ok := l.Entry(id); ok {
-						regression.ReviewFixes.Items = append(regression.ReviewFixes.Items, RoastScoutFix{ID: id, Claim: e.Text})
+						regression.ReviewFixes.Items = append(regression.ReviewFixes.Items, RoastScoutFix{ID: e.ID, Claim: e.Text})
 					}
 				}
 			}
@@ -1999,7 +1999,10 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 				cov.ReviewGaps = append(cov.ReviewGaps, gap)
 			}
 			if plan.ScopedAmend {
-				if len(scopedReviewed(wf.Joined(c, core), unjudgedRoastIDs(items, panels))) < len(plan.Cycle.Reviewed) {
+				// Unjudged IDs and the scout's reviewed IDs are compared as the
+				// entries they name; an unreadable ledger verifies nothing.
+				l, err := observedLedger(c, exitLedger)
+				if err != nil || len(scopedReviewed(wf.Joined(c, core), unjudgedRoastIDs(items, panels), l)) < len(plan.Cycle.Reviewed) {
 					cov.ReviewGaps = append(cov.ReviewGaps, "scoped review did not verify every requested fix")
 				}
 				if wf.ComputedOf(c, facts).PriorReport == "" && plan.Cycle.Gap == "" {
@@ -2217,7 +2220,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		if plan := wf.ComputedOf(c, pre); plan.Cycle != nil {
 			merged = merged.WithRoastRound(plan.Cycle, plan.Head,
 				canonicalRoundProvenance(ji.Findings, wf.ComputedOf(c, provenanceItems).Items, wf.ComputedOf(c, coverage).Provenance),
-				plan.ScopedAmend, scopedReviewed(wf.Joined(c, core), unjudged))
+				plan.ScopedAmend, scopedReviewed(wf.Joined(c, core), unjudged, merged))
 		}
 		// A Should-fix re-reported at Nit or FYI counts as Nit (vision's
 		// drift rule): it took no judge seat, so it is recorded here.

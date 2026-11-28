@@ -93,7 +93,9 @@ func uncappedStrings(s any, path string) []string {
 	if m["type"] == nil && m["enum"] == nil {
 		out = append(out, path+" (untyped)")
 	}
-	if isStringType(m["type"]) && m["maxLength"] == nil && m["enum"] == nil {
+	// A string a form grammar checks (its schema states the pattern) is
+	// bounded by the grammar, not a maxlen tag.
+	if isStringType(m["type"]) && m["maxLength"] == nil && m["enum"] == nil && m["pattern"] == nil {
 		out = append(out, path)
 	}
 	if props, ok := m["properties"].(map[string]any); ok {

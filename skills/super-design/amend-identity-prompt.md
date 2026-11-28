@@ -8,7 +8,7 @@ If the record cannot be read, report `blocked` with the error.
 ## Inputs
 
 - The filing record, shown under **Filing record** below. `hold` says which identity is wrong and why: a work item's `parent:` that is not an epic of this run's tree, or a `supersedes:` line whose old bead is outside the tree, already closed, or the epic's last open Integration sweep. `plan` is the record as the run parsed it: each work item's `title` and `parent`, and the `supersedes` lines (`old` bead id, `replacement` title).
-- `[AMEND_RECORD_PATH]`: the amend record, to read. Its work items, their order, their `covers:` keys and its `owners:` and `amended:` lines were already checked and committed against; the run refuses your answer if the file's bytes changed.
+- `[AMEND_RECORD_PATH]`: the amend record, to read. Its work items, their order, their `covers:` ids and its `owners:` and `amended:` lines were already checked and committed against; the run refuses your answer if the file's bytes changed.
 - `[ROOT_EPIC_ID]`: the root epic; its descendants carry the label `sp:[ROOT_EPIC_ID]`.
 
 ## Procedure

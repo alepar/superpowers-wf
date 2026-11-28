@@ -48,15 +48,15 @@ func (o ScopeOut) count(d string) int {
 	return n
 }
 
-// ScopeClustersOf reads the clusters of a step-back result, keeping this
-// round's members (`r<round> [SEV] <location>`) and dropping that prefix.
-func ScopeClustersOf(sb StepBackResult, round int) []ScopeCluster {
-	prefix := fmt.Sprintf("r%d ", round)
+// ScopeClustersOf reads the clusters of a step-back result as the keys of
+// their members, each a round item ID the recorded round list holds (the
+// step-back's check refused any other, so none is dropped here).
+func ScopeClustersOf(sb StepBackResult, items []roundListItem) []ScopeCluster {
 	var out []ScopeCluster
 	for _, c := range sb.Clusters {
 		var members []string
 		for _, m := range c.Members {
-			if k, ok := strings.CutPrefix(strings.TrimSpace(m), prefix); ok {
+			if k, ok := roundListKey(items, m); ok {
 				members = append(members, k)
 			}
 		}
@@ -74,9 +74,9 @@ func ScopeClustersOf(sb StepBackResult, round int) []ScopeCluster {
 // clusterOverride.
 // Rows follow keys order. A cluster with a member among the keys and no
 // in-scope member is reported dropped.
-func ComputeScope(round int, keys []string, filter ScopeFilterResult, clusters []ScopeCluster, requiredShouldFix ...string) ScopeOut {
-	by := map[string]ScopeFilterEntry{}
-	for _, e := range filter.Findings {
+func ComputeScope(round int, keys []string, filter []scopeDisposition, clusters []ScopeCluster, requiredShouldFix ...string) ScopeOut {
+	by := map[string]scopeDisposition{}
+	for _, e := range filter {
 		by[e.Key] = e
 	}
 	type row struct {
@@ -243,7 +243,7 @@ func renderStepBack(r StepBackResult) string {
 		for _, c := range r.Clusters {
 			members := make([]string, len(c.Members))
 			for i, m := range c.Members {
-				members[i] = listField(m)
+				members[i] = m.String()
 			}
 			fmt.Fprintf(&b, "- %s: %s | rule: %s\n", listField(c.ID), strings.Join(members, ", "), lineField(c.Rule))
 		}
@@ -252,11 +252,15 @@ func renderStepBack(r StepBackResult) string {
 		fmt.Fprintf(&b, "receipt: %s · %s · %s\n", lineField(receipt.Requirement), lineField(receipt.Identity), lineField(receipt.Evidence))
 	}
 	if d := r.Redesign; r.Decision == "redesign" && d != nil {
-		list := func(ks []string) string {
-			if len(ks) == 0 {
+		list := func(ids []RoundItemID) string { // display: no script reads these lists
+			if len(ids) == 0 {
 				return "none"
 			}
-			return strings.Join(ks, ", ")
+			out := make([]string, len(ids))
+			for i, id := range ids {
+				out[i] = id.String()
+			}
+			return strings.Join(out, ", ")
 		}
 		fmt.Fprintf(&b, "changes: %s\nto: %s\ndissolves: %s\nremains: %s\nscope: %s\nrecommendation: %s\n",
 			oneLine(d.Changes), oneLine(d.To), list(d.Dissolves), list(d.Remains), d.Scope, oneLine(d.Recommendation))

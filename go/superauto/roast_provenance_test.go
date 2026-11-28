@@ -27,6 +27,7 @@ func TestScopedAmendUsesOnlyRegressionAndFailureMode(t *testing.T) {
 				Reviewed: []string{checked.ID, unchecked.ID}}
 			r := newRoastRun(t, in, []string{"completeness", "regression", "failure-mode"}, readyOK, false)
 			l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{checked, unchecked})
+			asRecorded(l, &checked, &unchecked)
 			if err := os.WriteFile(filepath.Join("records", FindingsPath), []byte(l.Render()), 0o644); err != nil {
 				t.Fatal(err)
 			}
@@ -96,6 +97,7 @@ func TestScopedAmendCannotSettleADroppedOrUnjudgedFix(t *testing.T) {
 				Sections: map[string][]string{"docs/design.md": {"Timeouts"}}, Reviewed: []string{issue.ID}}
 			r := newRoastRun(t, in, []string{"regression", "failure-mode"}, readyOK, false)
 			ledger := NewLedger().Merge(SourceDesignRoast, 1, []Finding{issue}).Claim([]string{issue.ID})
+			asRecorded(ledger, &issue)
 			if err := os.WriteFile(filepath.Join("records", FindingsPath), []byte(ledger.Render()), 0o644); err != nil {
 				t.Fatal(err)
 			}
@@ -283,7 +285,9 @@ func TestRoastProvenanceIsRoundOnlyAndFollowsCanonicalID(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(r.skills, "super-roast", "provenance-prompt.md"), prompt, 0o644); err != nil {
 				t.Fatal(err)
 			}
-			if err := os.WriteFile(filepath.Join("records", FindingsPath), []byte(NewLedger().Merge(SourceCodeRoast, 1, []Finding{prior, unrelated}).Render()), 0o644); err != nil {
+			pl := NewLedger().Merge(SourceCodeRoast, 1, []Finding{prior, unrelated})
+			asRecorded(pl, &prior, &unrelated)
+			if err := os.WriteFile(filepath.Join("records", FindingsPath), []byte(pl.Render()), 0o644); err != nil {
 				t.Fatal(err)
 			}
 			g := group("Should-fix", 1, 0)
@@ -320,7 +324,7 @@ func TestRoastProvenanceIsRoundOnlyAndFollowsCanonicalID(t *testing.T) {
 			if mark.Cycle == nil || mark.Cycle.Base != "cycle-start" || mark.Head != "headsha" || !slices.Equal(mark.Findings, got) {
 				t.Fatalf("round mark %+v and result %+v disagree on frozen evidence", mark, got)
 			}
-			if len(got) != 2 || got[1].ID != prior.ID || got[0].ID != RoastID("b.go:2", "a separate guard is missing") || got[0].Severity != "Blocking" || got[0].Provenance != "" {
+			if len(got) != 2 || got[1].ID != prior.ID || got[0].ID != l.canon(RoastID("b.go:2", "a separate guard is missing")) || got[0].Severity != "Blocking" || got[0].Provenance != "" {
 				t.Fatalf("round findings = %+v, want canonical prior ID and unknown Blocking", got)
 			}
 			if !tc.lost && (got[1].Provenance != ProvenanceRegression || got[1].Evidence != "cycle-fix restored the nil panic") {

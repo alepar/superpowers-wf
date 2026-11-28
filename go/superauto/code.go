@@ -3292,14 +3292,16 @@ func checkCitedIDs(l Ledger, fs []ReviewFinding) error {
 			continue
 		}
 		var ids []string
+		same := false
 		for _, e := range l.Entries {
 			if e.Anchor == path && (e.Status == StatusOpen || e.Status == StatusEscalated) {
 				ids = append(ids, e.ID)
+				same = same || e.is(ReviewInput(f).ID)
 			}
 		}
-		// The same path and title is the same key, so the same id: that entry,
-		// explicitly, not a fold.
-		if len(ids) > 0 && !slices.Contains(ids, ReviewInput(f).ID) {
+		// The same path and title is the same key, so the same fingerprint:
+		// that entry, explicitly, not a fold.
+		if len(ids) > 0 && !same {
 			return fmt.Errorf("finding %q on %s cites no ledgerId, and the findings ledger holds open entries on %s (%s): cite one if this is the same finding, or mark it new: true", f.Title, path, path, strings.Join(ids, ", "))
 		}
 	}

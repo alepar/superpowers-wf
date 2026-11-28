@@ -215,19 +215,19 @@ var RoastDedupeGroupsCheck = wf.Checkf("roast-dedupe-schema", func(g RoastDedupe
 
 // StepBackCluster is findings that share one cause and one fix.
 type StepBackCluster struct {
-	ID      string   `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$" maxlen:"1000"`
-	Members []string `json:"members" maxlen:"2800"` // `rN [SEV] <location>` keys
-	Rule    string   `json:"rule" maxlen:"4300"`    // the one fix that applies to every instance
+	ID      string        `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$" maxlen:"1000"`
+	Members []RoundItemID `json:"members"`            // this round's findings, by their round item IDs (sw-nnj7)
+	Rule    string        `json:"rule" maxlen:"4300"` // the one fix that applies to every instance
 }
 
 // StepBackRedesign is the part of a redesign decision.
 type StepBackRedesign struct {
-	Changes        string   `json:"changes" maxlen:"2400"` // the owning decision that changes, and where it is stated
-	To             string   `json:"to" maxlen:"5900"`      // what replaces it
-	Dissolves      []string `json:"dissolves" maxlen:"1500"`
-	Remains        []string `json:"remains" maxlen:"1500"`
-	Scope          string   `json:"scope" maxlen:"1000"` // inside | outside the root goal
-	Recommendation string   `json:"recommendation" maxlen:"1500"`
+	Changes        string        `json:"changes" maxlen:"2400"` // the owning decision that changes, and where it is stated
+	To             string        `json:"to" maxlen:"5900"`      // what replaces it
+	Dissolves      []RoundItemID `json:"dissolves"`             // by round item ID
+	Remains        []RoundItemID `json:"remains"`               // by round item ID
+	Scope          string        `json:"scope" maxlen:"1000"`   // inside | outside the root goal
+	Recommendation string        `json:"recommendation" maxlen:"1500"`
 }
 
 // StepBackResult is the step-back agent's decision: local fixes or a redesign.
@@ -309,6 +309,26 @@ func checkStepBack(r StepBackResult) error {
 	return nil
 }
 
+// checkStepBackRefs holds the step-back to the round's recorded list: every
+// cluster member and every dissolved or remaining finding is one of this
+// round's findings, by round item ID.
+func checkStepBackRefs(r StepBackResult, items []roundListItem) error {
+	for i, c := range r.Clusters {
+		if err := checkRoundRefs(fmt.Sprintf("cluster %d members", i), c.Members, items); err != nil {
+			return err
+		}
+	}
+	if d := r.Redesign; r.Decision == "redesign" && d != nil {
+		if err := checkRoundRefs("redesign dissolves", d.Dissolves, items); err != nil {
+			return err
+		}
+		if err := checkRoundRefs("redesign remains", d.Remains, items); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // StepBackResultCheck is StepBackResult's submission check.
 var StepBackResultCheck = wf.Checkf("step-back-schema", func(r StepBackResult, _ wf.Ctx) error { return checkStepBack(r) }).
 	Accepts(StepBackResult{Decision: "local", Triggers: []string{}, Summary: "fix locally", Pattern: "none", Clusters: []StepBackCluster{}}).
@@ -316,12 +336,13 @@ var StepBackResultCheck = wf.Checkf("step-back-schema", func(r StepBackResult, _
 
 // -------------------------------------------------------------- scope filter
 
-// ScopeFilterEntry is the scope filter's disposition of one finding key.
+// ScopeFilterEntry is the scope filter's disposition of one finding, named by
+// its round item ID (sw-nnj7).
 type ScopeFilterEntry struct {
-	Key             string `json:"key" maxlen:"5100"` // `[SEV] <location>`
-	Disposition     string `json:"disposition" maxlen:"1000"`
-	Reason          string `json:"reason" maxlen:"1000"`
-	ClusterOverride string `json:"clusterOverride,omitempty" maxlen:"2000"` // only on a punch-list cluster member
+	ID              RoundItemID `json:"id"`
+	Disposition     string      `json:"disposition" maxlen:"1000"`
+	Reason          string      `json:"reason" maxlen:"1000"`
+	ClusterOverride string      `json:"clusterOverride,omitempty" maxlen:"2000"` // only on a punch-list cluster member
 }
 
 // ScopeFilterResult is the scope filter's answer.
@@ -338,8 +359,8 @@ func checkScopeFilter(r ScopeFilterResult) error {
 	}
 	for i, f := range r.Findings {
 		switch {
-		case strings.TrimSpace(f.Key) == "":
-			return fmt.Errorf("finding %d has no key", i)
+		case f.ID.IsZero():
+			return fmt.Errorf("finding %d has no id", i)
 		case !slices.Contains(scopeDispositions, f.Disposition):
 			return fmt.Errorf("finding %d: disposition %q is not one of %v", i, f.Disposition, scopeDispositions)
 		case strings.TrimSpace(f.Reason) == "":
@@ -349,6 +370,41 @@ func checkScopeFilter(r ScopeFilterResult) error {
 		}
 	}
 	return nil
+}
+
+// checkScopeFilterRefs holds the filter to the round's recorded list: each
+// entry names one of its findings by round item ID, once.
+func checkScopeFilterRefs(r ScopeFilterResult, items []roundListItem) error {
+	seen := map[RoundItemID]bool{}
+	for i, f := range r.Findings {
+		if err := checkRoundRefs(fmt.Sprintf("finding %d", i), []RoundItemID{f.ID}, items); err != nil {
+			return err
+		}
+		if seen[f.ID] {
+			return fmt.Errorf("finding %d: %s is listed twice: one entry per finding", i, f.ID)
+		}
+		seen[f.ID] = true
+	}
+	return nil
+}
+
+// scopeDisposition is one filter entry resolved to the key of the finding
+// its ID names in the round's recorded list: what ComputeScope applies.
+type scopeDisposition struct {
+	Key, Disposition, Reason, ClusterOverride string
+}
+
+// resolveScopeFilter reads the filter's entries as keyed dispositions through
+// the recorded list; an entry the list does not hold (refused at submission)
+// is left out.
+func resolveScopeFilter(r ScopeFilterResult, items []roundListItem) []scopeDisposition {
+	var out []scopeDisposition
+	for _, f := range r.Findings {
+		if k, ok := roundListKey(items, f.ID); ok {
+			out = append(out, scopeDisposition{Key: k, Disposition: f.Disposition, Reason: f.Reason, ClusterOverride: f.ClusterOverride})
+		}
+	}
+	return out
 }
 
 // ScopeFilterResultCheck is ScopeFilterResult's submission check.

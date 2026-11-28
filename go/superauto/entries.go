@@ -360,11 +360,11 @@ func finalReviewPunchItems(l Ledger, have []topPunchItem, deferred []string) []t
 		if len(e.Keys) > 0 {
 			key = e.Keys[0]
 		}
-		if slices.ContainsFunc(have, func(it topPunchItem) bool { return it.Entry == e.ID }) || slices.Contains(deferred, key) {
+		if slices.ContainsFunc(have, func(it topPunchItem) bool { return e.is(it.Entry) }) || slices.Contains(deferred, key) {
 			continue
 		}
 		out = append(out, topPunchItem{Key: key, Title: fmt.Sprintf("%s (%s)", e.Text, e.Anchor),
-			Description: e.Text + " (a " + e.Severity + " finding of the final review, open in the findings ledger)", Location: e.Anchor, Entry: e.ID})
+			Description: e.Text + " (a " + e.Severity + " finding of the final review, open in the findings ledger)", Location: e.Anchor, Entry: e.ID, Ref: e.Ref()})
 	}
 	return out
 }
@@ -543,7 +543,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 			// Each item's entry, when exactly one code entry holds its key.
 			for i := range items {
 				if _, e, res := l.Resolve(OwnerCode, items[i].Key); res == Resolved {
-					items[i].Entry = e.ID
+					items[i].Entry, items[i].Ref = e.ID, e.Ref()
 				}
 			}
 			return items, deferred, nil

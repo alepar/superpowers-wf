@@ -174,7 +174,7 @@ func TestParkScriptDropsANitFixBeadOnARealBd(t *testing.T) {
 // report line: the scope sends them to the punch list.
 func TestNitsAreReportOnlyInTheLastFixRounds(t *testing.T) {
 	t.Parallel()
-	out := ComputeScope(5, []string{"[Blocking] a.go:1", "[Should-fix] b.go:2", "[Nit] c.go:3", "[FYI] d.go:4", "[FYI] e.go:5"}, ScopeFilterResult{}, nil).NitsReportOnly(func(k string) bool { return k == "[FYI] e.go:5" })
+	out := ComputeScope(5, []string{"[Blocking] a.go:1", "[Should-fix] b.go:2", "[Nit] c.go:3", "[FYI] d.go:4", "[FYI] e.go:5"}, nil, nil).NitsReportOnly(func(k string) bool { return k == "[FYI] e.go:5" })
 	for _, r := range out.Rows {
 		// e.go:5 is a severe entry's key: it stays in scope.
 		nit := (strings.HasPrefix(r.Key, "[Nit]") || strings.HasPrefix(r.Key, "[FYI]")) && r.Key != "[FYI] e.go:5"

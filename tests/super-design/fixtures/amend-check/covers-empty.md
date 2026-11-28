@@ -1,7 +1,7 @@
 owners:
-- e1 → disputed: not real
-- e2 → local
+- F1 → disputed: not real
+- F2 → local
 work:
-- Fix second | owns: s; consumes: none | scripts/s.sh | covers: e2, 
+- Fix second | owns: s; consumes: none | scripts/s.sh | covers: F2, 
 unchanged:
 - Existing CLI stays the same

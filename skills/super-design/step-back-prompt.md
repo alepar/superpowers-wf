@@ -14,7 +14,8 @@ Two loops dispatch it, with different artifacts; everything else is identical:
 
 Both modes also fill `[LEDGER_PATH]` (the absolute path of the loop's findings ledger as rebuilt in
 this round's Step 1: code `<run-dir>/findings-ledger.md`, design `<artifact-dir>/findings-ledger-design.md`)
-and `[KEYS_FILE]` (the absolute path of the round's step-back keys file).
+and `[KEYS_FILE]` (the absolute path of the round's finding list: one `<id> <key>` line per
+confirmed finding of this round, the id `r<round>.<n>`).
 
 When attributing a defect to a fix, name the landed commit and the behavior it
 changed. An untouched call or a move with the same behavior predates the fix.
@@ -95,8 +96,12 @@ Task tool (general-purpose):
     <report round="1" path="[ABS_PATH]"/>
     <report round="2" path="[ABS_PATH]"/>
     …
-    [A finding's key is its `[SEV] <location>` prefix, verbatim: `[Blocking] §4.3`; a round-tagged
-    form is `r2 [Blocking] §4.3`.]
+    [A finding's key is its `[SEV] <location>` prefix, the way the ledger and the reports show it.]
+
+    ## This round's findings
+    [KEYS_FILE] lists this round's confirmed findings, one per line: its id (`r<round>.<n>`), then
+    its key. Name a finding of this round by its id, exactly as listed, and only by its id: the run
+    refuses a key, a ledger id or an id the list does not hold.
 
     ## Prior step-back records
     [Each earlier round's step-back file, oldest first, as `<stepback round="N" path="…"/>`,
@@ -131,22 +136,22 @@ Task tool (general-purpose):
     - `decision`: `"local"` | `"redesign"` | `"product-done"` (required)
     - `triggers`: array of strings from `no-progress`, `recurrence`, `shared-cause`, `defect-type`: the triggers you judge to apply (the run takes the mechanical ones from the ledger, not from this list); `[]` for none (required)
     - `summary`: one line — becomes the caller's `stepBack<Design|Code>-round-<N>` record (required)
-    - `pattern`: the recurrence or cluster you found, citing finding keys; `"none"` if none (required)
+    - `pattern`: the recurrence or cluster you found, citing findings by their ids; `"none"` if none (required)
     - `clusters`: array, `[]` for none (required). One entry per cluster of findings that share one cause and one fix:
       - `id`: the cluster id
-      - `members`: array of member keys, each `rN [SEV] <location>` verbatim
+      - `members`: array of this round's findings in the cluster, by their ids from [KEYS_FILE]
       - `rule`: the one fix that applies to every instance, including instances the roast did not cite
     - `redesign`: object, present only when `decision` is `"redesign"`:
       - `changes`: the owning decision or approach that changes, and where it is stated (spec section, file, bead)
       - `to`: what replaces it, concretely enough to write into the spec
-      - `dissolves`: array of keys in canonical form `[SEV] <location>`, the findings this makes moot (`[]` for none)
-      - `remains`: array of keys in canonical form `[SEV] <location>`, the findings that still need local fixes (`[]` for none)
+      - `dissolves`: array of ids from [KEYS_FILE], the findings this makes moot (`[]` for none)
+      - `remains`: array of ids from [KEYS_FILE], the findings that still need local fixes (`[]` for none)
       - `scope`: `"inside"` | `"outside"` — `"inside"` means the root goal and non-goals stand unchanged
       - `recommendation`: one or two sentences: why this redesign over continued local fixes
     - `receipts`: required with `product-done`. Each row has `requirement`, `identity` and `evidence`.
     - `notes`: optional free prose; no parser reads it
 
-    Your `dissolves` and `remains` may name only keys listed in [KEYS_FILE]. The caller renders the
+    Your `members`, `dissolves` and `remains` may name only ids listed in [KEYS_FILE]. The caller renders the
     step-back record from this object; you write no file.
 
     FINAL ANSWER: your structured result is the whole answer. Return every field your schema or output template defines, in full, and add no prose summary beside it.

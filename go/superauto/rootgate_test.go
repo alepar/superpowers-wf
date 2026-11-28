@@ -275,7 +275,9 @@ func finishLedgerIs(t *testing.T, text string) {
 // RootAcceptance, and the root line names the entry.
 func TestFinishLedgerEntryKeepsTheRootOpen(t *testing.T) {
 	f := roastIn("a.go:1", "stdin from /dev/null still plays", "Should-fix")
-	finishLedgerIs(t, NewLedger().Merge(SourceCodeRoast, 1, []Finding{f}).Render())
+	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{f})
+	asRecorded(l, &f)
+	finishLedgerIs(t, l.Render())
 	tr, w := runRootFinish(t, readyReview, nil,
 		wftest.AnswerAt("finish/FindingDecision", string(findingKeepAndFile)), wftest.AnswerAt("finish/Menu", "merge"))
 	if tr.Terminal() != "finishHMerged" {
@@ -296,7 +298,7 @@ func TestFinishLedgerEntryKeepsTheRootOpen(t *testing.T) {
 	var kept bool
 	for _, e := range wftest.Applied(w) {
 		if is, ok := keptCreatedIssue(e); ok {
-			kept = kept || strings.Contains(is.Description, "entry: "+f.ID)
+			kept = kept || strings.Contains(is.Description, "entry: "+mustEntry(t, l, f.ID).Ref())
 		}
 	}
 	if !kept {
@@ -320,6 +322,7 @@ func TestOpenLedgerFindings(t *testing.T) {
 	t.Parallel()
 	a, b := roastIn("a.go:1", "a", "Should-fix"), roastIn("b.go:1", "b", "Nit")
 	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{a, b})
+	asRecorded(l, &a, &b)
 	if got := openLedgerFindings(l); !slices.Equal(got, []string{a.ID + " [Should-fix] a.go:1"}) {
 		t.Errorf("open findings %v", got)
 	}

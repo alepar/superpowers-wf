@@ -1,6 +1,7 @@
 package superauto
 
 import (
+	"encoding"
 	"encoding/json"
 	"os"
 	"os/exec"
@@ -275,6 +276,24 @@ func fill(v reflect.Value, n *int) {
 	if v.Type() == reflect.TypeFor[ScoutFamilies]() {
 		v.SetString(string(ScoutsBoth)) // a closed set: its decode refuses any other value
 		return
+	}
+	// A form value is made only by its parser: fill it from a sample the
+	// grammar accepts.
+	if u, ok := v.Addr().Interface().(encoding.TextUnmarshaler); ok && (strings.HasPrefix(v.Type().PkgPath(), "github.com/alepar/super-workflow/docs/proposals/go-api/form") || v.Type() == reflect.TypeFor[RoundItemID]()) {
+		for _, sample := range []string{"r1.1", "F1", "0123456789ab"} {
+			if u.UnmarshalText([]byte(sample)) == nil {
+				return
+			}
+		}
+	}
+	// A form value is made only by its parser: fill it from a sample the
+	// grammar accepts.
+	if u, ok := v.Addr().Interface().(encoding.TextUnmarshaler); ok && strings.HasPrefix(v.Type().PkgPath(), "github.com/alepar/super-workflow/docs/proposals/go-api/form") {
+		for _, sample := range []string{"r1.1", "F1", "0123456789ab"} {
+			if u.UnmarshalText([]byte(sample)) == nil {
+				return
+			}
+		}
 	}
 	switch v.Kind() {
 	case reflect.String:

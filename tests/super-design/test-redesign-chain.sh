@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Integration test for the roast findings redesign loop. It chains the three landed scripts on
 # fixture round reports: findings-ledger (code loop) -> step-back-check (against the ledger) ->
-# amend-check (against the ledger and a spec diff) -> the next round's ledger. Per-script cases live
+# amend-check (against the open set the ledger yields, and a spec diff) -> the next round's ledger. Per-script cases live
 # in test-findings-ledger.sh, test-step-back-check.sh and test-amend-check.sh; this file holds only
 # what crosses a script boundary, plus the trigger-token cross-check and the stale-path check.
 set -euo pipefail
@@ -38,6 +38,7 @@ trap 'rm -rf "$T"' EXIT
 A='[Blocking] src/retry.sh:10'
 B='[Blocking] src/auth.sh:42'
 C='[Should-fix] src/cache.sh:7; src/cache.sh:31'
+R='[Must-fix] reviewer item'
 
 ledger() { # out, then findings-ledger args
   local o=$1; shift
@@ -61,9 +62,9 @@ run ledger "$T/L2.md" --report 1="$F/main/r1.md" --report 2="$F/main/r2.md" --fi
 assert_eq "$code" 0 "round-2 ledger builds"
 note_triggers "$T/L2.md"
 assert_has "$(trig "$T/L2.md")" "no-progress" "round-2 ledger fires no-progress (A and B confirmed again)"
-run bash "$S/step-back-check" --step-back "$F/main/step-back-local.md" --keys "$F/main/keys-2.txt" --ledger "$T/L2.md"
+run bash "$S/step-back-check" --step-back "$F/main/step-back-local.md" --ledger "$T/L2.md"
 assert_eq "$code:$out" "0:ok" "step-back local stands under no-progress: the seat decides, the check is form only"
-run bash "$S/step-back-check" --step-back "$F/main/step-back-redesign.md" --keys "$F/main/keys-2.txt" --ledger "$T/L2.md"
+run bash "$S/step-back-check" --step-back "$F/main/step-back-redesign.md" --ledger "$T/L2.md"
 assert_eq "$code:$out" "0:ok" "step-back redesign citing no-progress is accepted"
 
 # The validated dissolves: key goes to the overrides file; the ledger is rebuilt.
@@ -81,14 +82,33 @@ cp "$F/main/spec-base.md" "$REPO/docs/spec.md"
 git -C "$REPO" add docs/spec.md
 git -C "$REPO" -c user.name=t -c user.email=t@t commit -q -m base
 cp "$F/main/spec-amended.md" "$REPO/docs/spec.md"
+# openset LEDGER OUT: the ledger's open rows as amend-check's open set, `<id>\t<key>` per row. The
+# run assigns ids; here each fixture key has a fixed one, so records name items by F1..F4.
+openset() {
+  printf '#\tamend open set: one open item per line, its id then its keys\n' > "$2"
+  awk -F' · ' '/^- / && $3 ~ /^open/ { k = substr($1, 3); print k }' "$1" | while IFS= read -r k; do
+    case "$k" in
+      "$A") id=F1 ;; "$B") id=F2 ;; "$C") id=F3 ;; "$R") id=F4 ;;
+      *) echo "openset: no fixture id for key: $k" >&2; return 1 ;;
+    esac
+    printf '%s\t%s\n' "$id" "$k"
+  done >> "$2"
+}
 amend() { # loop amend-file ledger
-  run bash -c 'cd "$1" && bash "$2" --loop "$3" --amend "$4" --ledger "$5" --specs docs/spec.md' _ "$REPO" "$S/amend-check" "$1" "$2" "$3"
+  openset "$3" "$T/open.tsv"
+  run bash -c 'cd "$1" && bash "$2" --loop "$3" --amend "$4" --open "$5" --ledger "$6" --specs docs/spec.md' _ "$REPO" "$S/amend-check" "$1" "$2" "$T/open.tsv" "$3"
 }
 amend code "$F/main/amend-post-dissolve.md" "$T/L2d.md"
 assert_eq "$code:$out" "0:ok" "amend record passes amend-check against the rebuilt (post-dissolve) ledger"
+assert_eq "$(cut -f1 "$T/open.tsv" | grep -v '^#' | tr '\n' ' ')" "F2 F4 " "the rebuilt ledger's open set is B and the final-review row: the dissolved A is not open"
 amend code "$F/main/amend-ok.md" "$T/L2d.md"
 assert_eq "$code" 0 "a stale record still owning the dissolved key passes: the extra owners line is ignored"
-assert_has "$out" "warning: owners: not an open ledger key: $A (line ignored)" "the warning names the dissolved key"
+assert_has "$out" "warning: owners: not an open ledger key: F1 (line ignored)" "the warning names the dissolved item's id"
+# covers: is stricter than owners: a work line still crediting the dissolved item rejects.
+sed 's/^work:$/work:\n- Fix retry | owns: retry loop; consumes: spec | scripts\/retry.sh | covers: F1/' "$F/main/amend-ok.md" > "$T/amend-stale-covers.md"
+amend code "$T/amend-stale-covers.md" "$T/L2d.md"
+assert_eq "$code" 3 "a stale record whose work: line covers the dissolved item: exit 3"
+assert_has "$out" "reject: work: covers: not an open item id: F1 (in: F1)" "the dissolved item's id is not open"
 
 run ledger "$T/L3.md" --report 1="$F/main/r1.md" --report 2="$F/main/r2.md" --report 3="$F/main/r3.md" --final-review 2="$F/main/fr-2.txt" --overrides "$T/ov.md"
 assert_eq "$code" 0 "round-3 ledger builds"
@@ -97,7 +117,7 @@ note_triggers "$T/L3.md"
 assert_eq "$(status "$T/L3.md" "$A")" "dissolved@r2" "A stays dissolved@r2 in round 3 (not re-confirmed)"
 assert_eq "$(status "$T/L3.md" "$C")" "open (returned r3)" "C returns in round 3"
 assert_has "$(trig "$T/L3.md")" "recurrence" "round-3 ledger fires recurrence"
-run bash "$S/step-back-check" --step-back "$F/main/step-back-local-r3.md" --keys "$F/main/keys-3.txt" --ledger "$T/L3.md"
+run bash "$S/step-back-check" --step-back "$F/main/step-back-local-r3.md" --ledger "$T/L3.md"
 assert_eq "$code:$out" "0:ok" "step-back local stands under recurrence"
 
 echo "cap round"
@@ -107,7 +127,7 @@ assert_eq "$(trig "$T/C2.md")" "none" "cap-round r2: same count, different key, 
 run ledger "$T/C3.md" --report 1="$F/cap-round/r1.md" --report 2="$F/cap-round/r2.md" --report 3="$F/cap-round/r3.md"
 note_triggers "$T/C3.md"
 assert_has "$(trig "$T/C3.md")" "no-progress" "cap-round r3: no-progress first fires"
-run bash "$S/step-back-check" --step-back "$F/cap-round/step-back-local.md" --keys "$F/cap-round/keys-3.txt" --ledger "$T/C3.md"
+run bash "$S/step-back-check" --step-back "$F/cap-round/step-back-local.md" --ledger "$T/C3.md"
 assert_eq "$code:$out" "0:ok" "cap-round step-back local stands"
 
 echo "disputed key"
@@ -115,7 +135,7 @@ run ledger "$T/D2.md" --report 1="$F/disputed/r1.md" --report 2="$F/disputed/r2.
 note_triggers "$T/D2.md"
 assert_lacks "$(trig "$T/D2.md")" "no-progress" "re-confirmed disputed key does not fire no-progress"
 assert_eq "$(status "$T/D2.md" "$A")" "disputed@r1 (premise wrong)" "A's row stays disputed"
-run bash "$S/step-back-check" --step-back "$F/disputed/step-back-local.md" --keys "$F/disputed/keys-2.txt" --ledger "$T/D2.md"
+run bash "$S/step-back-check" --step-back "$F/disputed/step-back-local.md" --ledger "$T/D2.md"
 assert_eq "$code:$out" "0:ok" "step-back local is accepted when the only repeat is disputed"
 
 echo "degraded round"
@@ -176,7 +196,7 @@ triggers: $name
 summary: s
 scope: inside — "Goal" stands
 X
-  run bash "$S/step-back-check" --step-back "$T/sem-$name.md" --keys "$F/main/keys-2.txt" --ledger "$T/none.md"
+  run bash "$S/step-back-check" --step-back "$T/sem-$name.md" --ledger "$T/none.md"
   assert_eq "$code:$out" "0:ok" "redesign citing semantic $name with a triggers: none ledger is accepted"
 done
 cat > "$T/mech.md" <<X
@@ -185,7 +205,7 @@ triggers: no-progress
 summary: s
 scope: inside — "Goal" stands
 X
-run bash "$S/step-back-check" --step-back "$T/mech.md" --keys "$F/main/keys-2.txt" --ledger "$T/L2.md"
+run bash "$S/step-back-check" --step-back "$T/mech.md" --ledger "$T/L2.md"
 assert_eq "$code:$out" "0:ok" "redesign citing no-progress against the round-2 ledger is accepted"
 
 echo "no stale path"

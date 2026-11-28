@@ -342,10 +342,13 @@ func TestRoastFixedFindingAcrossRounds(t *testing.T) {
 		{"design", "premortem", designInput, designRound,
 			designRoundWith(reject, okReport), ReportFinding{Severity: "Should-fix", Location: "a.go:1", Claim: "claim a", Evidence: "evidence a"},
 			func(applied bool, key string) FindingDisposition {
+				// The design fixer reports the finding by its ledger ID
+				// (sw-nnj7); the settlement carries the key only that entry holds.
+				l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{RoastFindingInput("a.go:1", "claim a", "Should-fix")})
 				if !applied {
-					return fixOut{Fixed: true}.settlement(Ledger{})
+					return fixOut{Fixed: true}.settlement(l)
 				}
-				return fixOut{Fixed: true, Applied: []string{key}}.settlement(Ledger{})
+				return fixOut{Fixed: true, Applied: []string{l.Entries[0].ID}}.settlement(l)
 			}},
 	}
 	for _, m := range modes {

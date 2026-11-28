@@ -370,34 +370,38 @@ func designFixLedger(l Ledger, o fixOut) Ledger {
 	return l
 }
 
-// settlement keeps design deferrals by ledger identity. An applied report
-// key stays compatible with the earlier-round accounting, but cannot settle
-// a different ledger entry that already owns the same key.
+// settlement keeps design deferrals by ledger identity: each applied or
+// deferred value is a finding ID (fixAgainstPlan refuses anything else). An
+// applied entry settles the report keys only it holds, so it cannot settle a
+// different entry that owns the same key.
 func (f fixOut) settlement(l Ledger) FindingDisposition {
 	owners := designFixKeyOwners(l)
 	keys := func(values []string) []string {
 		var out []string
 		for _, value := range values {
-			value = strings.TrimSpace(value)
-			if entry, ok := l.Entry(value); ok {
+			if entry, ok := l.Entry(strings.TrimSpace(value)); ok {
 				for _, key := range entry.Keys {
 					if len(owners[strings.TrimSpace(key)]) == 1 {
 						out = append(out, key)
 					}
 				}
-			} else if len(owners[value]) <= 1 {
-				out = append(out, value) // the legacy key is already a roast key
 			}
 		}
 		return out
 	}
 	var deferred []string
+	// Both of an entry's names: a later round's finding carries its ID when
+	// dedupe matched it, or its fingerprint when it was hashed fresh.
+	names := func(e LedgerEntry) []string {
+		if e.Fingerprint != "" {
+			return []string{e.ID, e.Fingerprint}
+		}
+		return []string{e.ID}
+	}
 	for _, ref := range f.Deferred {
 		id := strings.TrimSpace(ref)
-		if _, ok := l.Entry(id); ok {
-			deferred = append(deferred, id)
-		} else if ids := owners[id]; len(ids) == 1 {
-			deferred = append(deferred, ids[0])
+		if e, ok := l.Entry(id); ok {
+			deferred = append(deferred, names(e)...)
 		}
 	}
 	return FindingDisposition{Applied: keys(f.Applied), DeferredIDs: deferred}
@@ -1310,14 +1314,15 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 			}
 			rep = admittedRoastReport(rep, l)
 		}
-		return topKeysOut{Text: roastKeysText(rep), Readable: true}, nil
+		items := roundList(wf.InputOf[DesignInput](c).RoundBase+c.Count(roastDesignRound), rep)
+		return topKeysOut{Text: roundListText(items), Readable: true, Items: items}, nil
 	}).Observes(roastJSON, stepDoneLedger)
 	ledgerCall := InvokeStdin[StepLedger](d, designLedgerScript, "{reports}")
 	ledger := wf.NewArtifact[FindingsLedger](ledgerCall.Cmd, "ledger", inRecords(designLedgerPath))
 	step1 := wf.NewAgent[Step1, StepBackResult](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	stepBack := wf.NewArtifact[StepBackRecord](step1, "step-back", inRecords(designStepBackPath))
 	stepCheck := Invoke[StepCheck](d, StepBackCheck,
-		"--step-back", inRecords(designStepBackPath), "--keys", inRecords(topKeysPath), "--ledger", inRecords(designLedgerPath))
+		"--step-back", inRecords(designStepBackPath), "--ledger", inRecords(designLedgerPath))
 	// StepTriggers reads the mechanical triggers off the ledger the round just
 	// rebuilt, before the step-back seat runs: the breach test is the ledger's.
 	triggersRead := ledgerTriggersRead(designLedgerPath)
@@ -1392,7 +1397,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 	}).Observes(impasseLedger)
 	conflictSB := wf.NewAgent[ConflictStepBack, StepBackResult](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	conflictCheck := Invoke[ConflictStepCheck](d, StepBackCheck,
-		"--step-back", inRecords(designStepBackPath), "--keys", inRecords(topKeysPath), "--ledger", inRecords(designLedgerPath))
+		"--step-back", inRecords(designStepBackPath), "--ledger", inRecords(designLedgerPath))
 	conflictBranch := wf.NewCompute[ConflictBranch](d, func(c wf.Ctx) (stepBranchKind, error) {
 		r := wf.OutputOf(c, conflictSB)
 		if designDone(c, r) {
@@ -2753,7 +2758,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 		wf.Bound("ROOT_SPEC_PATH", inWorktree(SpecPath)), wf.Bound("ROOT_TOPIC", "{slug}"), wf.Bound("N", "{round}"),
 		wf.Bound("ABS_PATH", "{reportPath}"), // already absolute: a {records} path
 		wf.Bound("Each earlier round's step-back file", "none — first round; from round 2, the earlier rounds' *-step-back.md files in "+inRecords(""))),
-		spentRetry(step1.To, step1Spent.State(), "step-back failed twice", "step-back blocked: local without a record"), StepBackResultCheck)
+		spentRetry(step1.To, step1Spent.State(), "step-back failed twice", "step-back blocked: local without a record"), StepBackResultCheck, stepBackIDsCheck(keysCall))
 	// The record file is rendered from the typed result; step-back-check holds
 	// it to the round's keys and ledger.
 	wf.Consumes(stepCheck.Cmd, stepBack)
@@ -3154,7 +3159,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 		wf.Bound("ABS_PATH", "{reportPath}"),
 		wf.Bound("Each earlier round's step-back file", "this round's in "+inRecords(designStepBackPath)+"; the earlier rounds' *-step-back.md files in "+inRecords(""))),
 		wf.Attempts(2, conflictSB.To(impasse, "conflict step-back failed twice: an impasse")).
-			OnClass(wf.Blocked, conflictSB.To(conflictBlocked, "conflict step-back blocked, or its record not written")), StepBackResultCheck)
+			OnClass(wf.Blocked, conflictSB.To(conflictBlocked, "conflict step-back blocked, or its record not written")), StepBackResultCheck, stepBackIDsCheck(keysCall))
 	conflictWritten := conflictSB.To(conflictCheck.Cmd, "conflict step-back written")
 	conflictSB.Route(func(r StepBackResult, _ wf.Ctx) wf.Edge[ConflictStepBack] {
 		return conflictWritten.With(coverageFileEffect(wf.KeyWith("conflict-step-back-file", wf.Template("{slug}"), wf.Template("{round}")), inRecords(designStepBackPath), renderStepBack(r)))

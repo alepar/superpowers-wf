@@ -1,0 +1,72 @@
+{
+  "comment": "covers: lines of an amend record (the text after `covers:`), read by Go's parseItemIDList and by amend-check's tokenizer (sw-nnj7). Both accept exactly the `ids` lists and refuse every `refused` line; neither drops a token. `open` is the open set a refused line is checked against.",
+  "open": [
+    "F1",
+    "F2",
+    "0123456789ab",
+    "c.1:x-y"
+  ],
+  "accepted": [
+    {
+      "line": "F1",
+      "ids": [
+        "F1"
+      ]
+    },
+    {
+      "line": " F1",
+      "ids": [
+        "F1"
+      ]
+    },
+    {
+      "line": "F1, F2",
+      "ids": [
+        "F1",
+        "F2"
+      ]
+    },
+    {
+      "line": "F1,F2",
+      "ids": [
+        "F1",
+        "F2"
+      ]
+    },
+    {
+      "line": "  F1 ,  F2 ",
+      "ids": [
+        "F1",
+        "F2"
+      ]
+    },
+    {
+      "line": "0123456789ab",
+      "ids": [
+        "0123456789ab"
+      ]
+    },
+    {
+      "line": "F2, c.1:x-y",
+      "ids": [
+        "F2",
+        "c.1:x-y"
+      ]
+    }
+  ],
+  "refused": [
+    "[Blocking] a.go:3",
+    "F1, [Should-fix] b.go:2",
+    "[Blocking] parse(a, [b]) in x.go:3",
+    "F1,",
+    ",F1",
+    "F1,,F2",
+    "F1 F2",
+    "F1;F2",
+    "-F1",
+    "F1|F2",
+    "r1 [Nit] a.go:2",
+    "F1,\tF2",
+    "F1\t, F2"
+  ]
+}

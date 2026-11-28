@@ -43,7 +43,7 @@ case_run() {
   git -C "$d" commit -q -m base
   cp "$F/spec-edit-ok.md" "$d/docs/spec.md"
   set +e
-  out=$(cd "$d" && bash "$S/amend-check" --loop "$loop" --amend "$F/$record" --ledger "$F/ledger.md" "$@" --specs docs/spec.md 2>&1)
+  out=$(cd "$d" && bash "$S/amend-check" --loop "$loop" --amend "$F/$record" --open "$F/open.tsv" "$@" --specs docs/spec.md 2>&1)
   code=$?
   set -e
 }

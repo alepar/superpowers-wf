@@ -55,6 +55,7 @@ func TestObligationFinishRootClose(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			finding := roastIn("input.go:1", "valid input fails", SeverityBlocking)
 			l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{finding})
+			asRecorded(l, &finding)
 			raw := l.Render()
 			if tc.admitted {
 				raw = strings.Replace(raw, `"severity": "Blocking"`, `"obligation": `+exampleObligation+`, "severity": "Blocking"`, 1)
@@ -326,6 +327,7 @@ func TestObligationProductDoneDesignRoute(t *testing.T) {
 				f.Obligation = &Obligation{Requirement: "B1", Failure: "valid input fails", DirectCheck: "walked the valid input scenario"}
 			}
 			ledger := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
+			asRecorded(ledger, &f)
 			world, _ := designLedgerWorld(t, &ledger, func(*Ledger) {}, bd.Issue{ID: "l1"})
 			wftest.Set(world, git.Head("/wt"), "design-head")
 			wftest.WrapRead(world, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
@@ -367,7 +369,7 @@ func TestObligationWorkEligibilityPrecedesProvenance(t *testing.T) {
 		{ID: required.ID, Severity: SeverityBlocking, Provenance: ProvenanceEarlier},
 	}
 	compulsory, qualifying, _ := selectCodeRoundWork(l, findings)
-	if len(compulsory) != 1 || compulsory[0] != required.ID || len(qualifying) != 0 {
+	if len(compulsory) != 1 || compulsory[0] != l.canon(required.ID) || len(qualifying) != 0 {
 		t.Fatalf("compulsory %v, qualifying %v", compulsory, qualifying)
 	}
 	report := roastResult(SeverityBlocking, []string{"converged"},
@@ -379,7 +381,7 @@ func TestObligationWorkEligibilityPrecedesProvenance(t *testing.T) {
 		t.Fatalf("admitted regression selection = %+v", items)
 	}
 	_, work := l.WorkSet(OwnerCode, "finish", 0)
-	if len(work.Decide) != 1 || work.Decide[0].ID != required.ID {
+	if len(work.Decide) != 1 || !work.Decide[0].is(required.ID) {
 		t.Fatalf("advisory finding reached a decision: %+v", work)
 	}
 }
@@ -465,6 +467,7 @@ func TestObligationDesignStepKeysExcludeAdvisory(t *testing.T) {
 	required.Obligation = &Obligation{Requirement: "B1", Failure: required.Text, DirectCheck: "walked the scenario"}
 	advisory := roastIn("spec.md:3", "a fallback cache was omitted", SeverityBlocking)
 	ledger := NewLedger().Merge(SourceDesignRoast, 1, []Finding{required, advisory})
+	asRecorded(ledger, &required, &advisory)
 	world, _ := designLedgerWorld(t, &ledger, func(*Ledger) {}, bd.Issue{ID: "l1"})
 	rep := roastResult(SeverityBlocking, nil,
 		ReportFinding{FindingID: required.ID, Severity: required.Severity, Location: "spec.md:2", Claim: required.Text, Evidence: "walked scenario", Obligation: required.Obligation},

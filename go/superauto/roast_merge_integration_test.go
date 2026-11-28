@@ -99,6 +99,7 @@ func TestRoastDedupeReusesParkedLedgerIDAcrossRounds(t *testing.T) {
 	shared := RoastFindingInput("console/input.rs:11; tests/windows_console_integration.rs:22", "The input timeout uses the system clock.", "Should-fix")
 	resolved := RoastFindingInput(anchor, "A console mode lookup ignores errors.", "Should-fix")
 	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{initial, unrelated, neighbor, shared, resolved})
+	asRecorded(l, &initial, &unrelated, &neighbor, &shared, &resolved)
 	parked, err := Escalate(mustEntry(t, l, initial.ID), SpentCause(1))
 	if err != nil {
 		t.Fatal(err)
@@ -192,6 +193,7 @@ func TestRoastDedupeRefusesInvalidLedgerReferences(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
 			l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{candidate, otherFile})
+			asRecorded(l, &candidate, &otherFile)
 			if err := os.WriteFile(filepath.Join("records", FindingsPath), []byte(l.Render()), 0o644); err != nil {
 				t.Fatal(err)
 			}
@@ -218,6 +220,7 @@ func TestRoastDedupeKeepsPriorEntryWhenUnjudgedNitCitesIt(t *testing.T) {
 	const reworded = "The console diagnostic capitalizes its first word inconsistently."
 	candidate := RoastFindingInput(anchor, "The console input buffer is shared.", "Should-fix")
 	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{candidate})
+	asRecorded(l, &candidate)
 	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
 	if err := os.WriteFile(filepath.Join("records", FindingsPath), []byte(l.Render()), 0o644); err != nil {
 		t.Fatal(err)
@@ -248,6 +251,7 @@ func TestRoastDedupeKeepsDistinctFindingWhenItCitesParkedEntry(t *testing.T) {
 	const claim = "The helper closes the caller-owned console handle."
 	candidate := RoastFindingInput(anchor, "The Windows console input queue is shared with the caller.", "Should-fix")
 	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{candidate})
+	asRecorded(l, &candidate)
 	parked, err := Escalate(mustEntry(t, l, candidate.ID), SpentCause(1))
 	if err != nil {
 		t.Fatal(err)
@@ -307,6 +311,7 @@ func TestRoastDedupeProposalCannotHideFindingOutsideDesignDelta(t *testing.T) {
 	location := "Beta, para 2; docs/spec.md:8"
 	prior := RoastFindingInput(location, "the old known issue", "Should-fix")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{prior})
+	asRecorded(l, &prior)
 	raw := []RoastRawFinding{{RoastScoutFinding: sFind(location, "new issue")}}
 	if candidates := roastDedupeCandidates(raw, l); len(candidates) != 1 || candidates[0].ID != prior.ID {
 		t.Fatalf("shortlist %+v, want the cited entry", candidates)
@@ -323,6 +328,7 @@ func TestRoastDedupeProposalWithUnverifiedOrNitPanelKeepsPriorEntry(t *testing.T
 	const claim = "The caller-owned handle is closed by the helper."
 	prior := RoastFindingInput(anchor, "The console input queue is shared.", "Should-fix")
 	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{prior})
+	asRecorded(l, &prior)
 	unverified := seatStep(RoastSeatVote{Verdict: "UNVERIFIED", Severity: "FYI", Evidence: "need access to console"})
 	for _, tc := range []struct {
 		name     string
@@ -366,6 +372,7 @@ func TestRoastDedupeProposalOnOverflowUsesOwnID(t *testing.T) {
 	const claim = "The retry path abandons pending input records."
 	prior := RoastFindingInput(anchor, "The console input queue is shared.", "Should-fix")
 	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{prior})
+	asRecorded(l, &prior)
 	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
 	r.params = map[string]string{JudgeCapParam: "1"}
 	if err := os.WriteFile(filepath.Join("records", FindingsPath), []byte(l.Render()), 0o644); err != nil {
@@ -411,6 +418,7 @@ func TestRoastPostVoteIDsKeepCaseSensitiveDefectsSeparate(t *testing.T) {
 	prior := RoastFindingInput(anchor, upper, "Should-fix")
 	unrelated := RoastFindingInput(anchor, "The logger prints the wrong timestamp.", "Should-fix")
 	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{prior, unrelated})
+	asRecorded(l, &prior, &unrelated)
 	for _, tc := range []struct {
 		name         string
 		proposals    []string
@@ -484,6 +492,7 @@ func TestRoastJudgeFilterDoesNotApplyKnownStatusThroughProposalCollision(t *test
 	prior := RoastFindingInput(anchor, "API_KEY is logged", "Should-fix")
 	candidate := RoastFindingInput(anchor, "The logger prints the wrong timestamp.", "Should-fix")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{prior, candidate})
+	asRecorded(l, &prior, &candidate)
 	known, err := deferEntry(mustEntry(t, l, prior.ID))
 	if err != nil {
 		t.Fatal(err)

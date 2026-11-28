@@ -29,7 +29,7 @@ import (
 // designer reports the spec is past lastGood.
 func thrashSteps() []wftest.Step {
 	redesign := StepBackResult{Decision: "redesign", Triggers: []string{"recurrence"}, Summary: "one decision", Pattern: "r1 [Blocking] § Rollback", Clusters: []StepBackCluster{},
-		Redesign: &StepBackRedesign{Changes: "§ Rollback", To: "a journaled rollback", Dissolves: []string{}, Remains: []string{}, Scope: "inside", Recommendation: "change the owner"}}
+		Redesign: &StepBackRedesign{Changes: "§ Rollback", To: "a journaled rollback", Dissolves: []RoundItemID{}, Remains: []RoundItemID{}, Scope: "inside", Recommendation: "change the owner"}}
 	return append(designThroughCoverage(), roastRound(NotConverged, 1, "/records/demo-roast-design-1.md"),
 		wftest.SubmitAt("Step1", redesign), amendDraft(LastGoodBreach, amendLastGood))
 }

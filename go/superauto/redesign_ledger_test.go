@@ -87,6 +87,7 @@ func TestSiteTwoNoOpAmendDoesNotSpendAScopedSlot(t *testing.T) {
 	t.Parallel()
 	f := roastIn("§ Goal", "the goal omits rollback", "Should-fix")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
+	asRecorded(l, &f)
 	w := site2World(t, &l, "")
 	tr := runRedesign(t, w, planOut(t, BeadPlan{}), claimedDraft(amendLastGood))
 	if tr.Terminal() != "RedesignApplied" || routeVisits(tr, "redesign-cycle/Started") != 1 {
@@ -112,6 +113,7 @@ func TestSiteTwoClaimedUntouchedSectionIsJudged(t *testing.T) {
 	t.Parallel()
 	f := roastIn("§ Goal", "the goal omits rollback", "Should-fix")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
+	asRecorded(l, &f)
 	diff := diffOf(strings.Replace(site2Spec, "data text", "old data", 1), site2Spec) // only Data changed
 	w := site2World(t, &l, diff)
 	tr := runRedesign(t, w, planOut(t, BeadPlan{}), claimedDraft(amendLastGood, f.ID), roastRound(Converged, 0, "r.md"))
@@ -149,6 +151,7 @@ func TestSiteTwoRestoredAmendLeavesEntriesOpen(t *testing.T) {
 	t.Parallel()
 	f := roastIn("§ Goal", "the goal omits rollback", "Should-fix")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
+	asRecorded(l, &f)
 	w := site2World(t, &l, "")
 	wftest.Exit(w, int(AmendRejected), "bash", "-c", amendCheckSpecsScript)
 	tr := runRedesign(t, w, planOut(t, BeadPlan{}), claimedDraft(amendLastGood, f.ID), claimedDraft(amendLastGood, f.ID))
@@ -164,6 +167,7 @@ func TestAmendRouteBackNoAmendReturnsToTheExit(t *testing.T) {
 	t.Parallel()
 	f := roastIn("§ Goal", "the goal omits rollback", "Should-fix")
 	l := NewLedger().Merge(SourceAmendRoast, 3, []Finding{f})
+	asRecorded(l, &f)
 	diff := diffOf(strings.Replace(site2Spec, "goal text", "old goal", 1), site2Spec)
 	w := site2World(t, &l, diff)
 	// The fixer was offered the bounded batch, but did not submit a valid
@@ -192,7 +196,7 @@ func TestAmendLanded(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(scoped.Landed) != 2 || !slices.Contains(scoped.Landed, data.ID) || !slices.Contains(scoped.Landed, loose.ID) {
+	if len(scoped.Landed) != 2 || !slices.Contains(scoped.Landed, l.canon(data.ID)) || !slices.Contains(scoped.Landed, l.canon(loose.ID)) {
 		t.Errorf("landed %v, want Data's and the unresolvable claim", scoped.Landed)
 	}
 	if want := []string{"Goal", "Data"}; !slices.Equal(scoped.Sections[amendFixturePath], want) {
@@ -230,10 +234,11 @@ func TestSiteTwoVerifiesOneFrozenBatchWithoutAnotherRoast(t *testing.T) {
 	foreign := roastIn("docs/superpowers/specs/other/demo-design.md:5", "similar spec needs cleanup", "Should-fix")
 	other := roastIn("§ Data", "legacy claim outside verification", "Should-fix")
 	site := "amend-design-1"
-	ids := []string{blocker.ID, should.ID, unlanded.ID, foreign.ID}
-	claimed := append(slices.Clone(ids), other.ID)
 	before, first, tip, wGit := verificationAmendCommits(t)
 	l := NewLedger().Merge(SourceAmendRoast, 3, []Finding{blocker, should, unlanded, foreign, other})
+	asRecorded(l, &blocker, &should, &unlanded, &foreign, &other)
+	ids := []string{blocker.ID, should.ID, unlanded.ID, foreign.ID}
+	claimed := append(slices.Clone(ids), other.ID)
 	initial := l.RequireFixVerification(ids).RouteBack(site, ids).Claim(ids)
 	var receipts []FixVerificationReceipt
 	for _, id := range ids[:2] {
@@ -401,6 +406,7 @@ func TestAmendRouteBackNoOpRecordsCompletedAttempt(t *testing.T) {
 	t.Parallel()
 	f := roastIn("§ Goal", "the goal omits rollback", "Should-fix")
 	l := NewLedger().Merge(SourceAmendRoast, 3, []Finding{f})
+	asRecorded(l, &f)
 	reads := 0
 	w := site2WorldDiff(t, &l, func() string {
 		reads++

@@ -19,6 +19,7 @@ func TestAutonomousFixerDisputeUsesExistingCrossCheck(t *testing.T) {
 	const judgeReason = "the guarded caller rejects the eleventh entry"
 	f := DisputeInput("E1.3", "the cache is unbounded", "Should-fix")
 	l := NewLedger().Merge(SourceTaskFix, 1, []Finding{f})
+	asRecorded(l, &f)
 	e, err := Escalate(mustEntry(t, l, f.ID), "disputed by fixer: "+fixerReason)
 	if err != nil {
 		t.Fatal(err)
@@ -79,6 +80,7 @@ func TestUpheldFixerDisputeGetsOneFixAttempt(t *testing.T) {
 				wftest.SubmitAt("Fix", codeFixOut{Status: fixDisputed, Head: headH1,
 					Disputes: []codeDispute{{Finding: f.Text, Reason: "the caller caps it", Severity: tc.fixerSeverity, ReviewReason: "Important: " + f.Text}},
 				}))
+			shown := l.canon(f.ID) // the ID the cross-check agent is shown
 			if e := mustEntry(t, l, f.ID); e.Severity != severity {
 				t.Errorf("task-fix severity %q, want %q from review %q", e.Severity, severity, reviewReason)
 			}
@@ -149,10 +151,10 @@ func TestUpheldFixerDisputeGetsOneFixAttempt(t *testing.T) {
 				wftest.SubmitAt("CodeFixPropose", planOf(f.ID)),
 			}
 			if severity == "Blocking" {
-				steps = append(steps, wftest.ValidateAt("CodeFixCrossCheck", crossCheckOut{Disputes: []fixDisputeVerdict{{Entry: f.ID, Verdict: disputeUpheld, Reason: reason, Severity: "Should-fix"}}}))
+				steps = append(steps, wftest.ValidateAt("CodeFixCrossCheck", crossCheckOut{Disputes: []fixDisputeVerdict{{Entry: shown, Verdict: disputeUpheld, Reason: reason, Severity: "Should-fix"}}}))
 			}
 			steps = append(steps,
-				wftest.SubmitAt("CodeFixCrossCheck", crossCheckOut{Disputes: []fixDisputeVerdict{{Entry: f.ID, Verdict: disputeUpheld, Reason: reason, Severity: tc.judgeSeverity}}}),
+				wftest.SubmitAt("CodeFixCrossCheck", crossCheckOut{Disputes: []fixDisputeVerdict{{Entry: shown, Verdict: disputeUpheld, Reason: reason, Severity: tc.judgeSeverity}}}),
 				codeDrained(), roastRound(Converged, 0, topReport2),
 			)
 			tr := r.run(t, Options{Autonomous: true}, append(steps, reportSteps()...)...)
@@ -219,6 +221,7 @@ func TestAttendedFixerDisputeKeepsThePersonDecision(t *testing.T) {
 	t.Parallel()
 	f := DisputeInput("E1.3", "the cache is unbounded", "Should-fix")
 	l := NewLedger().Merge(SourceTaskFix, 1, []Finding{f})
+	asRecorded(l, &f)
 	e, err := Escalate(mustEntry(t, l, f.ID), "disputed by fixer: the caller caps it")
 	if err != nil {
 		t.Fatal(err)
@@ -271,6 +274,7 @@ func TestUnansweredAutonomousDisputeRemainsVisible(t *testing.T) {
 	t.Parallel()
 	f := DisputeInput("E1.3", "the cache is unbounded", "Should-fix")
 	l := NewLedger().Merge(SourceTaskFix, 1, []Finding{f})
+	asRecorded(l, &f)
 	e, err := Escalate(mustEntry(t, l, f.ID), "disputed by fixer: the caller caps it")
 	if err != nil {
 		t.Fatal(err)
@@ -347,6 +351,7 @@ func TestLegacyDisputeSeverityCannotKeepAnUnlandedLimitation(t *testing.T) {
 	t.Parallel()
 	f := DisputeInput("T1", "unbounded cache", "Should-fix")
 	l := NewLedger().Merge(SourceTaskFix, 1, []Finding{f})
+	asRecorded(l, &f)
 	e, err := Escalate(mustEntry(t, l, f.ID), fixerDisputeCause+": the caller caps it")
 	if err != nil {
 		t.Fatal(err)

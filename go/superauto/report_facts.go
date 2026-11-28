@@ -461,7 +461,7 @@ func capUnbriefedBlockers(l *Ledger, beads []bd.Issue, epic string) []string {
 			(!kept.KeptAtCap && !(e.Parked && capKeepReason(e.Reason))) {
 			continue
 		}
-		for _, b := range byEntry[e.ID] {
+		for _, b := range byEntry[e.Ref()] {
 			if b.Seq == kept.Seq && b.Parent == epic && b.Status != bd.Closed &&
 				strings.HasPrefix(b.Title, "ledger-kept:") && slices.Contains(b.Labels, labelNeedsBrief) {
 				title := oneLineText(firstLine(strings.TrimSpace(e.Text)))

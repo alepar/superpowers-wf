@@ -1,6 +1,7 @@
 package superauto
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -214,8 +215,9 @@ func planCoverage(p fixPlan, l Ledger) error {
 	planned := map[string]bool{}
 	var unknown, missing []string
 	for _, f := range p.Fixes {
-		planned[f.Entry] = true
-		if !work[f.Entry] {
+		id := l.canon(f.Entry)
+		planned[id] = true
+		if !work[id] {
 			unknown = append(unknown, f.Entry)
 		}
 	}
@@ -250,17 +252,21 @@ const (
 // planCoversItems holds a code plan to the frozen round items: every item
 // with a ledger ID gets a fix, and the plan names no other entry.
 func planCoversItems(p fixPlan, items []topPunchItem) error {
-	work := map[string]bool{}
+	work, alias := map[string]bool{}, map[string]string{}
 	for _, it := range items {
 		if it.Entry != "" {
 			work[it.Entry] = true
+			if it.Ref != "" {
+				alias[it.Ref] = it.Entry
+			}
 		}
 	}
 	planned := map[string]bool{}
 	var unknown, missing []string
 	for _, f := range p.Fixes {
-		planned[f.Entry] = true
-		if !work[f.Entry] {
+		id := cmp.Or(alias[f.Entry], f.Entry)
+		planned[id] = true
+		if !work[id] {
 			unknown = append(unknown, f.Entry)
 		}
 	}
@@ -305,7 +311,7 @@ func designFixKeyOwners(l Ledger) map[string][]string {
 	for _, entry := range l.Entries {
 		for _, raw := range entry.Keys {
 			key := strings.TrimSpace(raw)
-			if !slices.Contains(owners[key], entry.ID) {
+			if !slices.ContainsFunc(owners[key], entry.is) {
 				owners[key] = append(owners[key], entry.ID)
 			}
 		}
@@ -323,12 +329,11 @@ func designFixKeyOwners(l Ledger) map[string][]string {
 func fixAgainstPlan(o fixOut, p fixPlan, l Ledger) error {
 	planned := map[string]bool{}
 	for _, f := range p.Fixes {
-		planned[f.Entry] = true
+		planned[l.canon(f.Entry)] = true
 	}
-	owners := designFixKeyOwners(l)
 	var off []string
 	note := func(kind, id string) {
-		if !planned[id] {
+		if !planned[l.canon(id)] {
 			off = append(off, kind+" "+id)
 		}
 	}
@@ -347,22 +352,14 @@ func fixAgainstPlan(o fixOut, p fixPlan, l Ledger) error {
 		as   Status
 	}{{"applied", o.Applied, StatusApplied}, {"deferred", o.Deferred, StatusDeferred}} {
 		for _, k := range kd.keys {
+			// A finding is reported by its ID alone (sw-nnj7): a report key
+			// names no entry, so it is refused rather than matched.
 			id := strings.TrimSpace(k)
-			if _, found := l.Entry(id); !found {
-				candidates := owners[id]
-				switch len(candidates) {
-				case 1:
-					id = candidates[0]
-				case 0:
-					// A planned ID may have no ledger row in an older run.
-				default:
-					ids := slices.Clone(candidates)
-					slices.Sort(ids)
-					off = append(off, fmt.Sprintf("%s %q is ambiguous; use a stable work-item ID from %s", kd.kind, k, strings.Join(ids, ", ")))
-					continue
-				}
+			if _, found := l.Entry(id); !found && !planned[id] {
+				off = append(off, fmt.Sprintf("%s %q is not a finding id: report findings by their work-item ids", kd.kind, k))
+				continue
 			}
-			if entry, ok := l.Entry(id); !planned[id] && (!ok || entry.Status != kd.as) {
+			if entry, ok := l.Entry(id); !planned[l.canon(id)] && (!ok || entry.Status != kd.as) {
 				off = append(off, fmt.Sprintf("%s %q", kd.kind, k))
 			}
 		}

@@ -187,6 +187,9 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 			for i := range out.Items {
 				out.Items[i].Seq = 0
 				if e, ok := l.Entry(out.Items[i].Entry); ok {
+					// Every item names its entry by both names: its ID for the
+					// agents, its Ref for the bead.
+					out.Items[i].Entry, out.Items[i].Ref = e.ID, e.Ref()
 					if s := lastAttemptSeq(e, in.LedgerSite); s > before {
 						out.Items[i].Seq = s
 					}
@@ -224,12 +227,12 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 				}
 				seq := lastAttemptSeq(e, in.LedgerSite)
 				out.RouteSeq = max(out.RouteSeq, seq)
-				if _, open := adoptedBead(e, byID[id]); open {
+				if _, open := adoptedBead(e, byID[e.Ref()]); open {
 					out.OpenWork++
 					continue
 				}
-				out.Items = append(out.Items, topPunchItem{Key: e.ID, Title: fmt.Sprintf("[a%d] %s [%s] %s", seq, e.ID, e.Severity, e.Anchor),
-					Description: WorkItems([]LedgerEntry{e}), Location: e.Anchor, Entry: e.ID, Seq: seq,
+				out.Items = append(out.Items, topPunchItem{Key: e.Ref(), Title: fmt.Sprintf("[a%d] %s [%s] %s", seq, e.Ref(), e.Severity, e.Anchor),
+					Description: WorkItems([]LedgerEntry{e}), Location: e.Anchor, Entry: e.ID, Ref: e.Ref(), Seq: seq,
 					ScopeWork: topScopeObservedFix(e.Obligation, e.Anchor)})
 			}
 			return out, nil
@@ -262,7 +265,11 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 		}
 		change := map[string]plannedFix{}
 		for _, f := range p.Fixes {
-			change[f.Entry] = f
+			id := f.Entry
+			if l != nil {
+				id = l.canon(id)
+			}
+			change[id] = f
 		}
 		items := []topPunchItem{}
 		for _, it := range out.Items {
@@ -271,6 +278,9 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 				continue
 			}
 			f, ok := change[it.Entry]
+			if !ok && it.Ref != "" {
+				f, ok = change[it.Ref]
+			}
 			if !ok {
 				continue
 			}
@@ -313,7 +323,7 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 	description := func(it topPunchItem) string {
 		body := it.Description + "\nCovers: " + it.Key
 		if it.Entry != "" {
-			body += "\n" + entryLine(it.Entry, it.Seq)
+			body += "\n" + entryLine(it.entryRef(), it.Seq)
 		}
 		return body
 	}

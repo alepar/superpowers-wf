@@ -575,7 +575,7 @@ func TestEdgeInventoryRegenerate(t *testing.T) {
 	sort.Strings(replays)
 	for _, path := range replays {
 		if st, err := os.Stat(path); err == nil && st.IsDir() {
-			continue // a fixture directory (b3-amend-a1/), not a journal
+			continue // a fixture directory (b3-amend-a2/), not a journal
 		}
 		recs, err := replayFixtureRecords(path)
 		if err != nil {

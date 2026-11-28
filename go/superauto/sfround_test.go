@@ -198,8 +198,12 @@ func TestLastRoundShouldFixGetsOneExtraRound(t *testing.T) {
 				p := reviewRoundPlan(func() fixPlan {
 					work := workItems[len(workItems)-1]
 					actual := []string{ids[k-1]}
-					if strings.Contains(work, windowsID+" [Should-fix] ") {
-						actual = append(actual, windowsID)
+					lw, err := Parse(ledger)
+					if err != nil {
+						t.Fatal(err)
+					}
+					if shown := lw.canon(windowsID); strings.Contains(work, shown+" [Should-fix] ") {
+						actual = append(actual, shown)
 					}
 					return planOf(actual...)
 				})
@@ -227,9 +231,9 @@ func TestLastRoundShouldFixGetsOneExtraRound(t *testing.T) {
 						for _, ev := range e.History {
 							if ev.Event == EventAttempt && ev.Site == "code-roast" {
 								id := fmt.Sprintf("B%d", ev.Seq)
-								beads = append(beads, bd.Issue{ID: id, Title: "fix-code-" + id, Status: bd.Closed, Parent: "E1", Description: fmt.Sprintf("fix\nentry: %s seq: %d", e.ID, ev.Seq)})
+								beads = append(beads, bd.Issue{ID: id, Title: "fix-code-" + id, Status: bd.Closed, Parent: "E1", Description: fmt.Sprintf("fix\nentry: %s seq: %d", e.Ref(), ev.Seq)})
 								fmt.Fprintf(&progress, "Task 1 (%s): complete [code-state]\n", id)
-								if landed(e.ID) {
+								if landed(e.Ref()) {
 									fmt.Fprintf(&progress, "Merge: %s — complete [code-merge]\n", id)
 								}
 							}
@@ -314,7 +318,8 @@ func TestLastRoundShouldFixGetsOneExtraRound(t *testing.T) {
 			for k := 1; k < tc.exit; k++ {
 				r.filter = ScopeFilterResult{}
 				if k == tc.punchRound {
-					r.filter.Findings = []ScopeFilterEntry{{Key: windowsKey, Disposition: "punch-list", Reason: "separate Windows test change"}}
+					// The Windows finding is the round's second listed finding.
+					r.filter.Findings = []ScopeFilterEntry{{ID: rid(fmt.Sprintf("r%d.2", k)), Disposition: "punch-list", Reason: "separate Windows test change"}}
 				}
 				steps = append(steps, roast(k), wftest.SubmitAt("StepBackAgent", stepBackLocal()), r.scopeStep())
 				steps = append(steps, plan(k)...)
@@ -399,12 +404,12 @@ func TestLastRoundShouldFixGetsOneExtraRound(t *testing.T) {
 				if len(got) != wantRefusals {
 					t.Errorf("refusals of a plan omitting the Windows finding = %v, want %d refusals", got, wantRefusals)
 				}
+				e := mustEntry(t, l, windowsID)
 				for _, refusal := range got {
-					if !strings.Contains(refusal, windowsID) {
-						t.Errorf("refusal %q, want it to name %s", refusal, windowsID)
+					if !strings.Contains(refusal, e.ID) {
+						t.Errorf("refusal %q, want it to name %s", refusal, e.ID)
 					}
 				}
-				e := mustEntry(t, l, windowsID)
 				if n := Attempts(e, "code-roast"); n != 1 || !isLimitation(e) {
 					t.Errorf("Windows finding ended %s (%s), with %d attempts; want one attempted fix and a limitation", e.Status, e.Reason, n)
 				}
@@ -416,7 +421,7 @@ func TestLastRoundShouldFixGetsOneExtraRound(t *testing.T) {
 					t.Errorf("Windows finding scoped as %q, want %q", windowsDisposition, wantDisposition)
 				}
 				for i, work := range workItems {
-					if got := strings.Contains(work, windowsID+" [Should-fix] "); got != (i+1 == tc.wantAttemptRound) {
+					if got := strings.Contains(work, e.ID+" [Should-fix] "); got != (i+1 == tc.wantAttemptRound) {
 						t.Errorf("Windows finding in round %d's work items = %t, want it only in round %d", i+1, got, tc.wantAttemptRound)
 					}
 				}
@@ -433,6 +438,7 @@ func TestShouldFixRoundUsedCountsRoundsAndLiveBlockings(t *testing.T) {
 	t.Parallel()
 	b1, s2 := roastIn("a.go:1", "a Blocking at a.go:1", "Blocking"), roastIn("b.go:2", "a Should-fix at b.go:2", "Should-fix")
 	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{b1})
+	asRecorded(l, &b1)
 	e := mustEntry(t, l, b1.ID)
 	e.Status = StatusApplied
 	l = l.Update(e).Merge(SourceCodeRoast, 1, nil).Merge(SourceCodeRoast, 2, []Finding{s2}) // marks [1, 1, 2]
@@ -585,6 +591,7 @@ func TestLastRoundShouldFixCountsRounds(t *testing.T) {
 	b1, s3 := roastIn("a.go:1", "a Blocking at a.go:1", "Blocking"), roastIn("c.go:3", "a Should-fix at c.go:3", "Should-fix")
 	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{b1}).Merge(SourceCodeRoast, 2, nil).
 		Merge(SourceCodeRoast, 3, []Finding{s3}).Merge(SourceCodeRoast, 3, nil) // marks [1, 2, 3, 3]
+	asRecorded(l, &s3)
 	if got := lastRoundShouldFix(l); !slices.Equal(got, []string{s3.ID}) {
 		t.Errorf("last round's new Should-fix %v, want [%s]", got, s3.ID)
 	}
@@ -600,6 +607,7 @@ func TestLastRoundGraceIsRecordedInTheLedger(t *testing.T) {
 	t.Parallel()
 	s3 := roastIn("c.go:3", "a Should-fix at c.go:3", "Should-fix")
 	l := NewLedger().Merge(SourceCodeRoast, 1, nil).Merge(SourceCodeRoast, 2, []Finding{s3})
+	asRecorded(l, &s3)
 	if got := lastRoundGrace(l, "code-roast"); !slices.Equal(got, []string{s3.ID}) {
 		t.Fatalf("grace %v, want [%s]", got, s3.ID)
 	}
