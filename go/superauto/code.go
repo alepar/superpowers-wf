@@ -433,6 +433,7 @@ func buildCode(requireObligation bool) wf.Child[CodeInput, CodeResult] {
 func buildCodeWithRedesign(requireObligation bool, redesign wf.Child[RedesignInput, RedesignResult], scopeMode ...bool) wf.Child[CodeInput, CodeResult] {
 	scopeReviewEnabled := len(scopeMode) > 0 && scopeMode[0]
 	d := wf.New("super-code")
+	wf.NewEnum(d, "final-review-severity", reviewSeverities...)
 	suite := d.Param(SuiteParam)
 	build := d.Param(BuildParam)
 	// The finish smoke runs under the super binary's containment verb.
@@ -1730,7 +1731,7 @@ type (
 	// starts. It is always serialized ("" when the agent gave none), so the
 	// edge's {detail} binds; an empty one records nothing.
 	codeTriageOut struct {
-		Verdict             codeTriage           `json:"verdict" enum:"RESOLVE,ESCALATE" maxlen:"1000"`
+		Verdict             codeTriage           `json:"verdict" maxlen:"1000"`
 		Detail              string               `json:"detail" maxlen:"17000"`
 		CoverageDisposition *coverageDisposition `json:"coverageDisposition,omitempty"`
 		RequirementConflict *requirementConflict `json:"requirementConflict,omitempty"`
@@ -2071,6 +2072,8 @@ func buildTask(requireObligation bool) wf.Child[TaskItem, TaskResult] {
 	verdicts := wf.NewEnum(d, "review-verdict", verdictClean, verdictNeedsFix, verdictInvalid)
 	fixes := wf.NewEnum(d, "fix-status", fixDone, fixDisputed)
 	rebasesE := wf.NewEnum(d, "rebase-status", rebaseDone, rebaseSuperseded)
+	wf.NewEnum(d, "triage-verdict", triageResolve, triageEscalate)
+	wf.NewEnum(d, "conflict-finish-check", conflictFinishBuild, conflictFinishSmoke)
 	closes := wf.NewEnum(d, "close-kind", closeMerged, closeAlready, closeSuperseded)
 	mergeLock := d.Lock("merge", wf.LockRunKey)
 	// resolves rises on the Triage RESOLVE edge, the entry edge of each later
@@ -2861,9 +2864,6 @@ func buildTask(requireObligation bool) wf.Child[TaskItem, TaskResult] {
 		// spent on the brief that already blocked. A typed ESCALATE must carry
 		// the evidence its conflict route needs.
 		wf.Checkf("triage-resolve-has-detail", func(o codeTriageOut, _ wf.Ctx) error {
-			if o.Verdict != triageResolve && o.Verdict != triageEscalate {
-				return fmt.Errorf("triage verdict must be RESOLVE or ESCALATE")
-			}
 			if o.Verdict == triageResolve && strings.TrimSpace(o.Detail) == "" {
 				return fmt.Errorf("RESOLVE needs a detail: the clarification the implementer is re-dispatched with (what to do differently, and which reading of the task it rests on); when there is none to give, the verdict is ESCALATE")
 			}

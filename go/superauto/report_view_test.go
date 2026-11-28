@@ -44,7 +44,7 @@ func roastCase(name string, r RoastReportResult, h RoastReportHeader, cov *Roast
 func viewCorpus() []viewCase {
 	vals := hostileInputs(true)
 	finding := func(sev, title, path, detail string) ReviewFinding {
-		return ReviewFinding{Severity: sev, Path: repoPath(path), Title: title, Detail: detail}
+		return ReviewFinding{Severity: ReviewSeverity(sev), Path: repoPath(path), Title: title, Detail: detail}
 	}
 	cases := []viewCase{
 		finalReviewCase("final/clean", archiveReview(cleanReview())),
@@ -66,7 +66,7 @@ func viewCorpus() []viewCase {
 		}()),
 	}
 	roastFinding := func(sev, loc, claim, ev string) ReportFinding {
-		return ReportFinding{Severity: sev, Location: loc, Claim: claim, Evidence: ev}
+		return ReportFinding{Severity: RoastSeverity(sev), Location: loc, Claim: claim, Evidence: ev}
 	}
 	pr := RoastReportHeader{Mode: "code", Iteration: "2", Inputs: "abc1234 vs def5678", Profile: "tool", Coverage: "coverage: 3 lanes"}
 	delta := "1 new confirmed (1 Blocking) · 2 carried (1 Blocking) · 0 resolved · 1 regressed (1 Blocking) · 0 punch-listed (open)"

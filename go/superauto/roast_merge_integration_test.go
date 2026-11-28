@@ -459,7 +459,7 @@ func TestRoastPostVoteIDsKeepCaseSensitiveDefectsSeparate(t *testing.T) {
 				}
 			}
 			for _, vote := range tc.votes {
-				steps = append(steps, wftest.SubmitAt("RoastIdentityJudge", RoastIdentityVote{SameDefect: vote}))
+				steps = append(steps, wftest.SubmitAt("RoastIdentityJudge", RoastIdentityVote{SameDefect: RoastIdentityAnswer(vote)}))
 			}
 			r.run(append(steps, wftest.SubmitAt("RoastReporter", okReport))...)
 			out := readRoundLedger(t)

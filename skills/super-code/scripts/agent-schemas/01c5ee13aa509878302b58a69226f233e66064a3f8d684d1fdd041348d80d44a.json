@@ -1,0 +1,21 @@
+{
+  "properties": {
+    "cause": {
+      "maxLength": 1300,
+      "type": "string"
+    },
+    "exit": {
+      "type": "integer"
+    },
+    "fits": {
+      "maxLength": 1000,
+      "type": "string"
+    }
+  },
+  "required": [
+    "exit",
+    "fits",
+    "cause"
+  ],
+  "type": "object"
+}

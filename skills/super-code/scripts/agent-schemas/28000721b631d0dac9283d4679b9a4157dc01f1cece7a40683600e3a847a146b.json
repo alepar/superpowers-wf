@@ -1,0 +1,66 @@
+{
+  "properties": {
+    "amend": {
+      "properties": {
+        "cycle": {
+          "type": "integer"
+        },
+        "loop": {
+          "maxLength": 1000,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "loop",
+        "cycle"
+      ],
+      "type": "object"
+    },
+    "claimed": {
+      "items": {
+        "maxLength": 1000,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "deferrals": {
+      "items": {
+        "properties": {
+          "entry": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 1000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "entry",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "lastGood": {
+      "maxLength": 1000,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]*$",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "amend-written",
+        "lastgood-breach"
+      ],
+      "type": "string"
+    }
+  },
+  "required": [
+    "status",
+    "lastGood",
+    "amend"
+  ],
+  "type": "object"
+}

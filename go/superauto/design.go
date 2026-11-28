@@ -427,7 +427,7 @@ func (f fixOut) settlement(l Ledger) FindingDisposition {
 // read from the ledger's own `triggers:` line (t), never from the seat's
 // `triggers` list: the seat decides local or redesign, not the breach test.
 func stepBackOutOf(r StepBackResult, t ledgerTriggers) stepBackOut {
-	return stepBackOut{Decision: r.Decision, Thrash: t.thrash()}
+	return stepBackOut{Decision: string(r.Decision), Thrash: t.thrash()}
 }
 
 // ledgerTriggers are the mechanical triggers findings-ledger wrote on the
@@ -691,6 +691,9 @@ func Design() wf.Child[DesignInput, DesignResult] { return buildDesign(Roast()) 
 // design roast and its redesign cycles run; Design passes the real one.
 func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool) wf.Child[DesignInput, DesignResult] {
 	d := wf.New("super-design")
+	registerStepBackEnums(d)
+	registerCoverageEnums(d)
+	wf.NewEnum(d, "coverage-scope-request-kind", coverageRequestOrphan, coverageRequestGap)
 	scopeEnabled, scopeRequest := scopeRequestFor(d, scopeMode)
 	limitsOf := declareLeafSizeParams(d)
 	type LeafSizeLimits struct{}

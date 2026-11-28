@@ -30,7 +30,7 @@ type codeProvenanceReplayFinding struct {
 }
 
 func (f codeProvenanceReplayFinding) id() string {
-	return roastIn(f.Location, f.Claim, f.Severity).ID
+	return roastIn(f.Location, f.Claim, string(f.Severity)).ID
 }
 
 type codeProvenanceReplay struct {
@@ -137,7 +137,7 @@ func (r *codeProvenanceReplay) roast(round int, findings ...codeProvenanceReplay
 			blocking++
 		}
 		if round > 1 {
-			provenance = append(provenance, RoundFinding{ID: f.id(), Severity: f.Severity,
+			provenance = append(provenance, RoundFinding{ID: f.id(), Severity: string(f.Severity),
 				Provenance: f.provenance, Evidence: f.attestation})
 		}
 	}

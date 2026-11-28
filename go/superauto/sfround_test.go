@@ -118,7 +118,7 @@ func TestLastRoundShouldFixGetsOneExtraRound(t *testing.T) {
 			var ids []string
 			windows := roastFinding("Should-fix", "console_windows_test.go:7")
 			windows.Claim = "Windows console tests share the event queue"
-			windowsID := roastIn(windows.Location, windows.Claim, windows.Severity).ID
+			windowsID := roastIn(windows.Location, windows.Claim, string(windows.Severity)).ID
 			windowsKey := "[Should-fix] " + windows.Location
 			for k, sev := range tc.sevs {
 				rf := roastFinding(sev, fmt.Sprintf("g%d.go:%d", k+1, k+1))
@@ -270,12 +270,12 @@ func TestLastRoundShouldFixGetsOneExtraRound(t *testing.T) {
 						if k == 1 {
 							continue
 						}
-						id := roastIn(f.Location, f.Claim, f.Severity).ID
+						id := roastIn(f.Location, f.Claim, string(f.Severity)).ID
 						provenance := ProvenanceIntroduced
 						if !grace && k == tc.exit || id == windowsID && k == tc.wantAttemptRound {
 							provenance = ProvenanceEarlier
 						}
-						out.RoundFindings = append(out.RoundFindings, RoundFinding{ID: id, Severity: f.Severity, Provenance: provenance})
+						out.RoundFindings = append(out.RoundFindings, RoundFinding{ID: id, Severity: string(f.Severity), Provenance: provenance})
 					}
 					if !written {
 						l, err := Parse(ledger)

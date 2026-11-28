@@ -1376,7 +1376,7 @@ func TestDesignRoastAfterRedesignAttempt(t *testing.T) {
 	t.Parallel()
 	finding := roastFinding("Blocking", "spec.md:1")
 	redesignStep := wftest.SubmitAt("Step1", StepBackResult{
-		Decision: "redesign", Triggers: []string{"recurrence"}, Summary: "s", Pattern: "p", Clusters: []StepBackCluster{},
+		Decision: "redesign", Triggers: []StepBackTrigger{"recurrence"}, Summary: "s", Pattern: "p", Clusters: []StepBackCluster{},
 		Redesign: &StepBackRedesign{Changes: "c", To: "t", Dissolves: []RoundItemID{}, Remains: []RoundItemID{}, Scope: "inside", Recommendation: "x"}})
 	firstRound := wftest.SubmitAt("fakeRoastRound", RoastResult{Verdict: NotConverged, Blocking: 1, Report: wf.Ref[RoastReport]{Path: "/records/demo-roast-design-1.md"},
 		Disposition: FindingDisposition{Confirmed: []ReportFinding{finding}}})

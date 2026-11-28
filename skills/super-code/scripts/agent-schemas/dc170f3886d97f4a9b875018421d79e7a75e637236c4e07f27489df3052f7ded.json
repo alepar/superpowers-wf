@@ -1,0 +1,49 @@
+{
+  "properties": {
+    "completionKind": {
+      "maxLength": 1000,
+      "type": "string"
+    },
+    "head": {
+      "maxLength": 1000,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]*$",
+      "type": "string"
+    },
+    "patched": {
+      "items": {
+        "examples": [
+          "vendor"
+        ],
+        "pattern": "^[A-Za-z0-9_@+~\\[\\]-][A-Za-z0-9_.@+~/\\[\\]-]*$",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "status": {
+      "enum": [
+        "implemented",
+        "already-merged"
+      ],
+      "type": "string"
+    },
+    "testPathspecs": {
+      "maxLength": 1000,
+      "pattern": "^[^\\x60\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f-]*$",
+      "type": "string"
+    },
+    "unverified": {
+      "items": {
+        "maxLength": 1000,
+        "type": "string"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "status",
+    "head",
+    "completionKind",
+    "testPathspecs"
+  ],
+  "type": "object"
+}

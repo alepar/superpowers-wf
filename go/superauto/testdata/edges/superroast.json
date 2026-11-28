@@ -1,6 +1,6 @@
 {
  "definition": "superroast",
- "hash": "sha256:0566c90882310565",
+ "hash": "sha256:af545b124c7010c1",
  "sources": {
   "journals": [
    "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
@@ -4415,7 +4415,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1129"
+      "source": "go/superauto/roast.go:1142"
      },
      "coverage": {
       "checker": true
@@ -4434,7 +4434,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1129"
+      "source": "go/superauto/roast.go:1142"
      },
      "coverage": {
       "checker": true
@@ -4453,7 +4453,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1130"
+      "source": "go/superauto/roast.go:1143"
      },
      "coverage": {
       "checker": false
@@ -4472,7 +4472,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1130"
+      "source": "go/superauto/roast.go:1143"
      },
      "coverage": {
       "checker": false
@@ -5171,7 +5171,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1129"
+      "source": "go/superauto/roast.go:1142"
      },
      "coverage": {
       "checker": false
@@ -5190,7 +5190,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1129"
+      "source": "go/superauto/roast.go:1142"
      },
      "coverage": {
       "checker": false
@@ -5209,7 +5209,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1130"
+      "source": "go/superauto/roast.go:1143"
      },
      "coverage": {
       "checker": false
@@ -5228,7 +5228,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1130"
+      "source": "go/superauto/roast.go:1143"
      },
      "coverage": {
       "checker": false
@@ -6830,6 +6830,10 @@
    "default": {
     "op": "submit",
     "state": "superroast/super-roast/super-roast-identity/RoastIdentityJudge",
+    "output": {
+     "sameDefect": "yes"
+    },
+    "value": "yes",
     "partial": true
    },
    "defaultEdge": "superroast/super-roast/super-roast-identity/RoastIdentityJudge/edge[2]",
@@ -6839,13 +6843,9 @@
      "outcome": "refused",
      "step": {
       "op": "refuse",
-      "state": "superroast/super-roast/super-roast-identity/RoastIdentityJudge",
-      "output": {
-       "sameDefect": ""
-      },
-      "refusal": "sameDefect must be yes, no or uncertain"
+      "state": "superroast/super-roast/super-roast-identity/RoastIdentityJudge"
      },
-     "note": "check same-defect refuses it; the unit is re-offered and the attempt is spent"
+     "note": "no check declares a refused example; any output its checks or schema refuse"
     },
     {
      "outcome": "failed",
@@ -6931,12 +6931,16 @@
      "index": 2,
      "driver": "unit-result",
      "tier": "model",
-     "guard": "route closure's only candidate: any accepted result",
+     "guard": "case same-defect = yes",
      "trigger": {
       "status": "derived",
       "step": {
        "op": "submit",
        "state": "superroast/super-roast/super-roast-identity/RoastIdentityJudge",
+       "output": {
+        "sameDefect": "yes"
+       },
+       "value": "yes",
        "partial": true
       }
      },

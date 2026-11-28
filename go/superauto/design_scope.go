@@ -211,8 +211,15 @@ func frozenMarkerRemovals(epic, rawTree string) []string {
 	return ids
 }
 
+type coverageScopeKind string
+
+const (
+	coverageRequestOrphan coverageScopeKind = "ORPHAN"
+	coverageRequestGap    coverageScopeKind = "GAP"
+)
+
 type coverageScopeRequest struct {
-	Kind string `json:"kind" maxlen:"1000"`
+	Kind coverageScopeKind `json:"kind" maxlen:"1000"`
 	// Subject is the orphaned task ID or the baseline GAP row ID (Bn).
 	Subject  string `json:"subject" maxlen:"1000"`
 	Evidence string `json:"evidence" maxlen:"2500"`
@@ -389,11 +396,11 @@ func coverageScopeRequestsCheck(coverageRound wf.Counter) wf.Check[coverageAppli
 		for i, r := range o.Requests {
 			validIdentity := coverageScopeIdentityRE.MatchString(coverageScopeIdentity(c.Count(coverageRound)+1, r))
 			switch r.Kind {
-			case "ORPHAN":
+			case coverageRequestOrphan:
 				if !validIdentity || !coverageScopeIdentityRE.MatchString(r.Subject) || strings.Contains(r.Subject, "/") {
 					return fmt.Errorf("requests[%d].subject %q: use the orphaned task ID alone, without the finding slot or prose", i, r.Subject)
 				}
-			case "GAP":
+			case coverageRequestGap:
 				if !validIdentity || !baselineRowIDRE.MatchString(r.Subject) {
 					return fmt.Errorf("requests[%d].subject %q: use the baseline row ID alone (for example B1)", i, r.Subject)
 				}
@@ -420,10 +427,10 @@ func selectCoverageScope(requests []coverageScopeRequest, round, index int) (cov
 	seen := map[string]bool{}
 	unique := []coverageScopeRequest{}
 	for _, r := range requests {
-		if (r.Kind != "ORPHAN" && r.Kind != "GAP") || r.Subject == "" || (r.Kind == "GAP" && strings.Contains(r.Subject, " / ")) || r.Evidence == "" || r.Proposal == "" {
+		if (r.Kind != coverageRequestOrphan && r.Kind != coverageRequestGap) || r.Subject == "" || (r.Kind == coverageRequestGap && strings.Contains(r.Subject, " / ")) || r.Evidence == "" || r.Proposal == "" {
 			return coverageScopeSelection{}, fmt.Errorf("invalid verified coverage scope request: %+v", r)
 		}
-		id := r.Kind + "/" + r.Subject
+		id := string(r.Kind) + "/" + r.Subject
 		if !seen[id] {
 			unique = append(unique, r)
 			seen[id] = true

@@ -47,7 +47,7 @@ func renderCoverageCanon(r CoverageCanonResult) string {
 	return b.String()
 }
 
-func coverageRowText(source, ref, text string) string {
+func coverageRowText(source CoverageSource, ref, text string) string {
 	if source == "" {
 		return oneLine(text)
 	}
@@ -78,7 +78,7 @@ func renderCoverageFindings(fs []CoverageFinding, canon map[string]CoverageRequi
 	return b.String()
 }
 
-func writeCoverageAttestation(b *strings.Builder, source, ref, claim, quote string) {
+func writeCoverageAttestation(b *strings.Builder, source CoverageSource, ref string, claim CoverageClaim, quote string) {
 	if quote == "" {
 		return
 	}

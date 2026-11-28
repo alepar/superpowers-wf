@@ -230,14 +230,14 @@ func writeHandback(text string) wf.Effect { return writeResolvedText("handback",
 func assembleOpenIssues(in ReportInput, openConfirmed []ReportFinding) []openIssue {
 	var all []openIssue
 	for _, f := range keptFindings(in.Review.Findings) {
-		all = append(all, openIssue{f.Severity, f.Title + " (" + f.Path.String() + ")", in.FinalReviewPath})
+		all = append(all, openIssue{string(f.Severity), f.Title + " (" + f.Path.String() + ")", in.FinalReviewPath})
 	}
 	listed := map[string]bool{}
 	for _, f := range keptFindings(in.Review.Findings) {
 		listed[FindingKey(f.Path, f.Title)] = true
 	}
 	for _, f := range openConfirmed {
-		all = append(all, openIssue{f.Severity, f.Claim + " (" + f.Location + ")", in.RoastReportPath})
+		all = append(all, openIssue{string(f.Severity), f.Claim + " (" + f.Location + ")", in.RoastReportPath})
 		listed[roastFindingKey(f)] = true
 	}
 	all = append(all, ledgerOpenIssues(in.Ledger, listed, in.Records)...)

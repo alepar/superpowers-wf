@@ -1,0 +1,77 @@
+{
+  "properties": {
+    "dropped": {
+      "items": {
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "ledgerId": {
+            "maxLength": 1000,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 1000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "groups": {
+      "items": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "ledgerId": {
+            "maxLength": 1000,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+            "type": "string"
+          },
+          "mergedClaim": {
+            "maxLength": 1300,
+            "type": "string"
+          },
+          "rank": {
+            "type": "integer"
+          },
+          "suggestedSeverity": {
+            "enum": [
+              "Blocking",
+              "Should-fix",
+              "Nit",
+              "FYI"
+            ],
+            "maxLength": 1000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "ids",
+          "suggestedSeverity",
+          "rank"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "notes": {
+      "maxLength": 4100,
+      "type": "string"
+    }
+  },
+  "required": [
+    "groups"
+  ],
+  "type": "object"
+}

@@ -792,7 +792,7 @@ func groupOf(gs ...RoastDedupeGroup) RoastDedupeGroups { return RoastDedupeGroup
 
 // group is one dedupe group over raw ids.
 func group(sev string, rank int, ids ...int) RoastDedupeGroup {
-	return RoastDedupeGroup{IDs: ids, SuggestedSeverity: sev, Rank: rank}
+	return RoastDedupeGroup{IDs: ids, SuggestedSeverity: RoastSeverity(sev), Rank: rank}
 }
 
 // panelSteps scripts ground, reproduce, and a conditional refute tiebreak.
@@ -1996,7 +1996,7 @@ func TestRoastAssembleBriefBindsRecordsWorkspace(t *testing.T) {
 	}
 	wt := t.TempDir() // the integration worktree: nothing of the assembly lives here
 	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
-	r.run(wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{}, Domains: []string{}}))
+	trace := r.run(wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{}, Domains: []string{}}))
 	argv := shellArgv(r.world, "dispatch-text")
 	if argv == nil {
 		t.Fatal("no dispatch-text call was issued")
@@ -2025,10 +2025,31 @@ func TestRoastAssembleBriefBindsRecordsWorkspace(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, legacy := range []string{"legacy coordinator fields", "PERMISSION REFUSALS:", "NARROW COMMANDS ONLY", "FINAL ANSWER:", "Return dir,"} {
+	for _, legacy := range []string{"legacy coordinator fields", "PERMISSION REFUSALS:", "NARROW COMMANDS ONLY", "FINAL ANSWER:", "Return dir,", "RESULT SHAPE (JSON Schema"} {
 		if strings.Contains(string(brief), legacy) {
 			t.Errorf("engine assembly brief contains legacy text %q", legacy)
 		}
+	}
+	schemas := filepath.Join(skills, AgentSchemaDirectory)
+	indexData, err := os.ReadFile(filepath.Join(schemas, agentSchemaIndex))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var index map[string]string
+	if err := json.Unmarshal(indexData, &index); err != nil {
+		t.Fatal(err)
+	}
+	assemblerSchema := index["superauto/super-roast/RoastAssembler"]
+	if assemblerSchema == "" || assemblerSchema != index["superroast/super-roast/RoastAssembler"] {
+		t.Fatal("PR-roast assembler schemas are missing or differ across entries")
+	}
+	schema, err := os.ReadFile(filepath.Join(schemas, assemblerSchema))
+	if err != nil {
+		t.Fatal(err)
+	}
+	assembler := issued(t, trace, "RoastAssembler")
+	if len(assembler) != 1 || !strings.Contains(assembler[0].Prompt, "\n\n"+strings.TrimSpace(string(schema))+"\n\n") {
+		t.Fatalf("RoastAssembler handout must use the exported Go schema: %+v", assembler)
 	}
 	outDir := ws + "/assembled/roast-code-tag1-r2"
 	if outDir != r.assemblyDir {

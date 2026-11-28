@@ -174,7 +174,7 @@ func TestDesignCoverageScopeInteractiveAndAutonomous(t *testing.T) {
 			if kind == "GAP" {
 				subject = "B7"
 			}
-			req := coverageScopeRequest{Kind: kind, Subject: subject, Evidence: "verified quote", Proposal: "reviewer proposal"}
+			req := coverageScopeRequest{Kind: coverageScopeKind(kind), Subject: subject, Evidence: "verified quote", Proposal: "reviewer proposal"}
 			steps := designThroughCoverage()
 			steps[7] = wftest.SubmitAt("CoverageApply", coverageApplied{Requests: []coverageScopeRequest{req}})
 			interactive := append([]wftest.Step{}, steps[:3]...)
@@ -433,7 +433,7 @@ func TestDesignScopeLargePayloadPersistence(t *testing.T) {
 		steps = append([]wftest.Step{}, designThroughCoverage()[:3]...)
 		steps = append(steps, wftest.AnswerAt("TopSplit", "apply"))
 		rest := designThroughCoverage()[3:]
-		rest[4] = wftest.SubmitAt("CoverageApply", coverageApplied{Requests: []coverageScopeRequest{{Kind: kind, Subject: subject, Evidence: requestEvidence, Proposal: "reviewer proposal"}}})
+		rest[4] = wftest.SubmitAt("CoverageApply", coverageApplied{Requests: []coverageScopeRequest{{Kind: coverageScopeKind(kind), Subject: subject, Evidence: requestEvidence, Proposal: "reviewer proposal"}}})
 		steps = append(steps, rest...)
 		steps = append(steps, wftest.AnswerAt(gate, answer))
 		runDesign(t, Options{}, w, steps...)

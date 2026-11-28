@@ -89,11 +89,14 @@ import (
 // location (the pointer a reader follows) and claim, and the evidence for it or
 // `not checked: <reason>`. Votes is the seat tally as one line, e.g. `confirmed
 // (reproduce ✓ / refute ✗-survived / ground ✓)`; FixShape is one advisory line.
+type RoastSeverity string
+type RoastHeadlineVerdict string
+
 type ReportFinding struct {
-	Obligation *Obligation `json:"obligation,omitempty"`
-	FindingID  string      `json:"findingId,omitempty" maxlen:"2000"`
-	Severity   string      `json:"severity" maxlen:"1000"`
-	Location   string      `json:"location" maxlen:"5000"`
+	Obligation *Obligation   `json:"obligation,omitempty"`
+	FindingID  string        `json:"findingId,omitempty" maxlen:"2000"`
+	Severity   RoastSeverity `json:"severity" maxlen:"1000"`
+	Location   string        `json:"location" maxlen:"5000"`
 	// Paths are the files the finding is about, from its panel's finding:
 	// the workflow fills them; a reporter's value is replaced (sw-tagk).
 	Paths    []form.Of[form.RepoPath] `json:"paths,omitempty"`
@@ -114,9 +117,9 @@ type RoastReportResult struct {
 	BelowBar       int  `json:"belowBar,omitempty"` // engine-owned count of late-round drops
 	// Verdict is the headline severity of the report: a severity label, or
 	// "clean" when nothing was confirmed above Nit.
-	Verdict    string          `json:"verdict" maxlen:"1000"`
-	Qualifiers []string        `json:"qualifiers" maxlen:"1000"` // e.g. "low coverage", "converged"; the engine sets them
-	Confirmed  []ReportFinding `json:"confirmed"`
+	Verdict    RoastHeadlineVerdict `json:"verdict" maxlen:"1000"`
+	Qualifiers []string             `json:"qualifiers" maxlen:"1000"` // e.g. "low coverage", "converged"; the engine sets them
+	Confirmed  []ReportFinding      `json:"confirmed"`
 	// Rejected is one `<location> — <claim>: <reason>` line per rejected
 	// finding, so a later round does not re-litigate it. Nits is one
 	// `[suggested Nit|FYI] <location> — <claim> (unjudged)` line per unjudged
@@ -142,7 +145,7 @@ var roastReportVerdicts = append(slices.Clone(roastSeverities), "clean")
 
 func checkRoastReport(r RoastReportResult) error {
 	switch {
-	case !slices.Contains(roastReportVerdicts, r.Verdict):
+	case !slices.Contains(roastReportVerdicts, string(r.Verdict)):
 		return fmt.Errorf("verdict %q is not one of %v", r.Verdict, roastReportVerdicts)
 	case r.Qualifiers == nil:
 		return fmt.Errorf("qualifiers is required (an empty list when none)")
@@ -160,7 +163,7 @@ func checkRoastReport(r RoastReportResult) error {
 	seen := map[string]int{}
 	for i, f := range r.Confirmed {
 		switch {
-		case !slices.Contains(roastSeverities, f.Severity):
+		case !slices.Contains(roastSeverities, string(f.Severity)):
 			return fmt.Errorf("confirmed %d: severity %q is not one of %v", i, f.Severity, roastSeverities)
 		case strings.TrimSpace(f.Location) == "":
 			return fmt.Errorf("confirmed %d has no location", i)
@@ -231,7 +234,7 @@ type StepBackRedesign struct {
 	To             string        `json:"to" maxlen:"5900"`      // what replaces it
 	Dissolves      []RoundItemID `json:"dissolves"`             // by round item ID
 	Remains        []RoundItemID `json:"remains"`               // by round item ID
-	Scope          string        `json:"scope" maxlen:"1000"`   // inside | outside the root goal
+	Scope          StepBackScope `json:"scope" maxlen:"1000"`   // inside | outside the root goal
 	Recommendation string        `json:"recommendation" maxlen:"1500"`
 }
 
@@ -242,10 +245,14 @@ type StepBackReceipt struct {
 	Identity    string `json:"identity" maxlen:"2000"`
 }
 
+type StepBackDecision string
+type StepBackTrigger string
+type StepBackScope string
+
 type StepBackResult struct {
 	Receipts []StepBackReceipt `json:"receipts,omitempty"`
-	Decision string            `json:"decision" maxlen:"1000"`
-	Triggers []string          `json:"triggers" maxlen:"1000"` // empty for none
+	Decision StepBackDecision  `json:"decision" maxlen:"1000"`
+	Triggers []StepBackTrigger `json:"triggers" maxlen:"1000"` // empty for none
 	Summary  string            `json:"summary" maxlen:"1300"`
 	Pattern  string            `json:"pattern" maxlen:"5200"`
 	Clusters []StepBackCluster `json:"clusters"`
@@ -254,10 +261,16 @@ type StepBackResult struct {
 }
 
 var (
-	stepBackDecisions = []string{"local", "redesign", "product-done"}
-	stepBackTriggers  = []string{"no-progress", "recurrence", "shared-cause", "defect-type"}
-	stepBackScopes    = []string{"inside", "outside"}
+	stepBackDecisions = []StepBackDecision{"local", "redesign", "product-done"}
+	stepBackTriggers  = []StepBackTrigger{"no-progress", "recurrence", "shared-cause", "defect-type"}
+	stepBackScopes    = []StepBackScope{"inside", "outside"}
 )
+
+func registerStepBackEnums(d *wf.Def) {
+	wf.NewEnum(d, "step-back-decision", stepBackDecisions...)
+	wf.NewEnum(d, "step-back-trigger", stepBackTriggers...)
+	wf.NewEnum(d, "step-back-redesign-scope", stepBackScopes...)
+}
 
 func checkStepBack(r StepBackResult) error {
 	switch {
@@ -336,18 +349,20 @@ func checkStepBackRefs(r StepBackResult, items []roundListItem) error {
 
 // StepBackResultCheck is StepBackResult's submission check.
 var StepBackResultCheck = wf.Checkf("step-back-schema", func(r StepBackResult, _ wf.Ctx) error { return checkStepBack(r) }).
-	Accepts(StepBackResult{Decision: "local", Triggers: []string{}, Summary: "fix locally", Pattern: "none", Clusters: []StepBackCluster{}}).
+	Accepts(StepBackResult{Decision: "local", Triggers: []StepBackTrigger{}, Summary: "fix locally", Pattern: "none", Clusters: []StepBackCluster{}}).
 	Refuses(StepBackResult{Decision: "local"}, "triggers is required (an empty list for none)")
 
 // -------------------------------------------------------------- scope filter
 
 // ScopeFilterEntry is the scope filter's disposition of one finding, named by
 // its round item ID (sw-nnj7).
+type ScopeFilterDisposition string
+
 type ScopeFilterEntry struct {
-	ID              RoundItemID `json:"id"`
-	Disposition     string      `json:"disposition" maxlen:"1000"`
-	Reason          string      `json:"reason" maxlen:"1000"`
-	ClusterOverride string      `json:"clusterOverride,omitempty" maxlen:"2000"` // only on a punch-list cluster member
+	ID              RoundItemID            `json:"id"`
+	Disposition     ScopeFilterDisposition `json:"disposition" maxlen:"1000"`
+	Reason          string                 `json:"reason" maxlen:"1000"`
+	ClusterOverride string                 `json:"clusterOverride,omitempty" maxlen:"2000"` // only on a punch-list cluster member
 }
 
 // ScopeFilterResult is the scope filter's answer.
@@ -356,7 +371,7 @@ type ScopeFilterResult struct {
 	Notes    string             `json:"notes,omitempty" maxlen:"2000"`
 }
 
-var scopeDispositions = []string{"in-scope", "punch-list"}
+var scopeDispositions = []ScopeFilterDisposition{"in-scope", "punch-list"}
 
 func checkScopeFilter(r ScopeFilterResult) error {
 	if r.Findings == nil {
@@ -406,7 +421,7 @@ func resolveScopeFilter(r ScopeFilterResult, items []roundListItem) []scopeDispo
 	var out []scopeDisposition
 	for _, f := range r.Findings {
 		if k, ok := roundListKey(items, f.ID); ok {
-			out = append(out, scopeDisposition{Key: k, Disposition: f.Disposition, Reason: f.Reason, ClusterOverride: f.ClusterOverride})
+			out = append(out, scopeDisposition{Key: k, Disposition: string(f.Disposition), Reason: f.Reason, ClusterOverride: f.ClusterOverride})
 		}
 	}
 	return out
@@ -425,18 +440,31 @@ const (
 	coverageConvertsLimit = "converts-limit"
 )
 
+type CoverageSource string
+type CoverageClaim string
+
+var (
+	coverageSources = []CoverageSource{"human", "repository", coverageSourceDesign, ""}
+	coverageClaims  = []CoverageClaim{coverageScopeGap, coverageConvertsLimit, ""}
+)
+
+func registerCoverageEnums(d *wf.Def) {
+	wf.NewEnum(d, "coverage-source", coverageSources...)
+	wf.NewEnum(d, "coverage-claim", coverageClaims...)
+}
+
 // CoverageRequirement is one line of the round's canonical requirement list.
 type CoverageRequirement struct {
-	ID        string `json:"id" pattern:"^R[0-9]+$" maxlen:"1000"`
-	Text      string `json:"text" maxlen:"1300"`
-	Source    string `json:"source,omitempty" enum:"human,repository,design" maxlen:"1000"`
-	SourceRef string `json:"sourceRef,omitempty" maxlen:"1000"`
-	Archived  bool   `json:"archived,omitempty"`
+	ID        string         `json:"id" pattern:"^R[0-9]+$" maxlen:"1000"`
+	Text      string         `json:"text" maxlen:"1300"`
+	Source    CoverageSource `json:"source,omitempty" maxlen:"1000"`
+	SourceRef string         `json:"sourceRef,omitempty" maxlen:"1000"`
+	Archived  bool           `json:"archived,omitempty"`
 }
 
 // retiredAbstractionSource recognizes references to the retired generated
 // section. An independent human or repository source keeps its authority.
-func retiredAbstractionSource(source, reference string) bool {
+func retiredAbstractionSource(source CoverageSource, reference string) bool {
 	if source != "" && source != coverageSourceDesign {
 		return false
 	}
@@ -459,27 +487,27 @@ type CoverageCanonResult struct {
 // deliver it; no tasks means unmapped. A proposed requirement has the id R-new
 // and its text.
 type CoverageMapping struct {
-	ID         string   `json:"id" pattern:"^(R[0-9]+|R-new)$" maxlen:"1000"`
-	Text       string   `json:"text,omitempty" maxlen:"1100"`                                  // only for R-new
-	Source     string   `json:"source,omitempty" enum:"human,repository,design" maxlen:"2000"` // only for R-new
-	SourceRef  string   `json:"sourceRef,omitempty" maxlen:"2000"`                             // only for R-new
-	Tasks      []string `json:"tasks" maxlen:"1000"`
-	Claim      string   `json:"claim,omitempty" enum:"scope-gap,converts-limit" maxlen:"2000"` // only for R-new
-	HumanQuote string   `json:"humanQuote,omitempty" maxlen:"2000"`                            // only for R-new
+	ID         string         `json:"id" pattern:"^(R[0-9]+|R-new)$" maxlen:"1000"`
+	Text       string         `json:"text,omitempty" maxlen:"1100"`      // only for R-new
+	Source     CoverageSource `json:"source,omitempty" maxlen:"2000"`    // only for R-new
+	SourceRef  string         `json:"sourceRef,omitempty" maxlen:"2000"` // only for R-new
+	Tasks      []string       `json:"tasks" maxlen:"1000"`
+	Claim      CoverageClaim  `json:"claim,omitempty" maxlen:"2000"`      // only for R-new
+	HumanQuote string         `json:"humanQuote,omitempty" maxlen:"2000"` // only for R-new
 }
 
 // CoverageFinding is one coverage finding. Requirement and BaselineRow are the
 // typed ids a finding about a requirement or a baseline row carries (both
 // optional); Label is free words. At least one of the three is set.
 type CoverageFinding struct {
-	Type        string `json:"type" maxlen:"1000"`
-	Requirement string `json:"requirement,omitempty" pattern:"^R[0-9]+$" maxlen:"1000"`
-	BaselineRow string `json:"baselineRow,omitempty" pattern:"^B[0-9]+$" maxlen:"1000"`
-	Label       string `json:"label,omitempty" maxlen:"1000"`
-	Evidence    string `json:"evidence" maxlen:"4300"` // or `not checked: <reason>`
-	ProposedFix string `json:"proposedFix" maxlen:"2000"`
-	Claim       string `json:"claim,omitempty" enum:"scope-gap,converts-limit" maxlen:"1000"`
-	HumanQuote  string `json:"humanQuote,omitempty" maxlen:"2000"`
+	Type        string        `json:"type" maxlen:"1000"`
+	Requirement string        `json:"requirement,omitempty" pattern:"^R[0-9]+$" maxlen:"1000"`
+	BaselineRow string        `json:"baselineRow,omitempty" pattern:"^B[0-9]+$" maxlen:"1000"`
+	Label       string        `json:"label,omitempty" maxlen:"1000"`
+	Evidence    string        `json:"evidence" maxlen:"4300"` // or `not checked: <reason>`
+	ProposedFix string        `json:"proposedFix" maxlen:"2000"`
+	Claim       CoverageClaim `json:"claim,omitempty" maxlen:"1000"`
+	HumanQuote  string        `json:"humanQuote,omitempty" maxlen:"2000"`
 }
 
 // subject owns the finding's identity slot: the set parts of Requirement,
@@ -549,7 +577,7 @@ func checkCoverageFindings(fs []CoverageFinding, types []string) error {
 }
 
 // A quote attests to the claim. This check validates only its form.
-func checkCoverageClaim(claim, quote string) error {
+func checkCoverageClaim(claim CoverageClaim, quote string) error {
 	switch claim {
 	case "", coverageScopeGap, coverageConvertsLimit:
 	default:
@@ -562,7 +590,7 @@ func checkCoverageClaim(claim, quote string) error {
 }
 
 // Both source fields may be absent on historical results.
-func checkCoverageSource(source, ref string) error {
+func checkCoverageSource(source CoverageSource, ref string) error {
 	if source == "" && ref == "" {
 		return nil
 	}

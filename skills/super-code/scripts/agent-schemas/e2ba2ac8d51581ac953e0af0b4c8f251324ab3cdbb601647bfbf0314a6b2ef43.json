@@ -1,0 +1,156 @@
+{
+  "properties": {
+    "clusters": {
+      "items": {
+        "properties": {
+          "id": {
+            "maxLength": 1000,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+            "type": "string"
+          },
+          "members": {
+            "items": {
+              "examples": [
+                "r1.1"
+              ],
+              "pattern": "^r[1-9][0-9]*\\.[1-9][0-9]*$",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "rule": {
+            "maxLength": 4300,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "members",
+          "rule"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "decision": {
+      "enum": [
+        "local",
+        "redesign",
+        "product-done"
+      ],
+      "maxLength": 1000,
+      "type": "string"
+    },
+    "notes": {
+      "maxLength": 3900,
+      "type": "string"
+    },
+    "pattern": {
+      "maxLength": 5200,
+      "type": "string"
+    },
+    "receipts": {
+      "items": {
+        "properties": {
+          "evidence": {
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "identity": {
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "requirement": {
+            "maxLength": 2000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "requirement",
+          "evidence",
+          "identity"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "redesign": {
+      "properties": {
+        "changes": {
+          "maxLength": 2400,
+          "type": "string"
+        },
+        "dissolves": {
+          "items": {
+            "examples": [
+              "r1.1"
+            ],
+            "pattern": "^r[1-9][0-9]*\\.[1-9][0-9]*$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "recommendation": {
+          "maxLength": 1500,
+          "type": "string"
+        },
+        "remains": {
+          "items": {
+            "examples": [
+              "r1.1"
+            ],
+            "pattern": "^r[1-9][0-9]*\\.[1-9][0-9]*$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "scope": {
+          "enum": [
+            "inside",
+            "outside"
+          ],
+          "maxLength": 1000,
+          "type": "string"
+        },
+        "to": {
+          "maxLength": 5900,
+          "type": "string"
+        }
+      },
+      "required": [
+        "changes",
+        "to",
+        "dissolves",
+        "remains",
+        "scope",
+        "recommendation"
+      ],
+      "type": "object"
+    },
+    "summary": {
+      "maxLength": 1300,
+      "type": "string"
+    },
+    "triggers": {
+      "items": {
+        "enum": [
+          "no-progress",
+          "recurrence",
+          "shared-cause",
+          "defect-type"
+        ],
+        "maxLength": 1000,
+        "type": "string"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "decision",
+    "triggers",
+    "summary",
+    "pattern",
+    "clusters"
+  ],
+  "type": "object"
+}

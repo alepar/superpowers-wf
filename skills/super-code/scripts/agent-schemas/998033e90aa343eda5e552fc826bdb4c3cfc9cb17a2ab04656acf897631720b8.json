@@ -1,0 +1,192 @@
+{
+  "properties": {
+    "belowBar": {
+      "type": "integer"
+    },
+    "confirmed": {
+      "items": {
+        "properties": {
+          "claim": {
+            "maxLength": 2600,
+            "type": "string"
+          },
+          "evidence": {
+            "maxLength": 6700,
+            "type": "string"
+          },
+          "findingId": {
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "fixShape": {
+            "maxLength": 1300,
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "properties": {
+                "end": {
+                  "type": "integer"
+                },
+                "path": {
+                  "examples": [
+                    "vendor"
+                  ],
+                  "pattern": "^[A-Za-z0-9_@+~\\[\\]-][A-Za-z0-9_.@+~/\\[\\]-]*$",
+                  "type": "string"
+                },
+                "start": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "path",
+                "start",
+                "end"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "location": {
+            "maxLength": 5000,
+            "type": "string"
+          },
+          "obligation": {
+            "properties": {
+              "directCheck": {
+                "maxLength": 1300,
+                "type": "string"
+              },
+              "failure": {
+                "maxLength": 1100,
+                "type": "string"
+              },
+              "requirement": {
+                "maxLength": 1000,
+                "type": "string"
+              }
+            },
+            "required": [
+              "requirement",
+              "failure",
+              "directCheck"
+            ],
+            "type": "object"
+          },
+          "paths": {
+            "items": {
+              "examples": [
+                "vendor"
+              ],
+              "pattern": "^[A-Za-z0-9_@+~\\[\\]-][A-Za-z0-9_.@+~/\\[\\]-]*$",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "severity": {
+            "enum": [
+              "Blocking",
+              "Should-fix",
+              "Nit",
+              "FYI"
+            ],
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "votes": {
+            "maxLength": 1000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "severity",
+          "location",
+          "claim",
+          "evidence"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "delta": {
+      "maxLength": 1000,
+      "type": "string"
+    },
+    "escalations": {
+      "items": {
+        "maxLength": 4400,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "nits": {
+      "items": {
+        "maxLength": 6500,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "notes": {
+      "maxLength": 7800,
+      "type": "string"
+    },
+    "obligationMode": {
+      "type": "boolean"
+    },
+    "priorHistory": {
+      "items": {
+        "maxLength": 1000,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "profile": {
+      "maxLength": 1900,
+      "type": "string"
+    },
+    "profileSource": {
+      "maxLength": 1000,
+      "type": "string"
+    },
+    "qualifiers": {
+      "items": {
+        "maxLength": 1000,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "rejected": {
+      "items": {
+        "maxLength": 7000,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "seatAgreement": {
+      "maxLength": 20000,
+      "type": "string"
+    },
+    "verdict": {
+      "enum": [
+        "Blocking",
+        "Should-fix",
+        "Nit",
+        "FYI",
+        "clean"
+      ],
+      "maxLength": 1000,
+      "type": "string"
+    }
+  },
+  "required": [
+    "verdict",
+    "qualifiers",
+    "confirmed",
+    "rejected",
+    "nits",
+    "escalations",
+    "seatAgreement"
+  ],
+  "type": "object"
+}

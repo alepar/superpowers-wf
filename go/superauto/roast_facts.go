@@ -41,7 +41,7 @@ func parseRoastReportJSON(s string) (RoastReportResult, error) {
 // sw-nnj7). Its location is roastKeyLocation's, the one form the report line
 // renders, so a script reading that line reads the same key.
 func roastFindingKey(f ReportFinding) string {
-	return "[" + f.Severity + "] " + roastKeyLocation(f.Location)
+	return "[" + string(f.Severity) + "] " + roastKeyLocation(f.Location)
 }
 
 // roastKeyLocation is a location as a key and a report line carry it: on one
@@ -274,7 +274,7 @@ func allocateRoastLedgerIDs(l Ledger, items RoastDeduped, panels wf.MapResult[st
 		key := findingKey(i)
 		vote := votes.Items[key]
 		if f.LedgerID != "" && identityEligible(panels.Items[key]) &&
-			!vote.BudgetStopped && vote.Class != wf.Unavailable && vote.Result.SameDefect == "yes" {
+			!vote.BudgetStopped && vote.Class != wf.Unavailable && vote.Result.SameDefect == sameDefectYes {
 			f.allocatedLedgerID = f.LedgerID
 			assigned[f.LedgerID], occupied[f.LedgerID] = true, true
 		}
@@ -355,7 +355,7 @@ func judgedConfirmed(items []RoastFinding, j wf.MapResult[string, RoastPanelVerd
 		if f.RequireObligation && slices.Contains(f.Lanes, "regression") && !strings.Contains(claim, regressionTag) {
 			claim = regressionTag + " " + claim
 		}
-		out = append(out, ReportFinding{Severity: in.Result.Severity, Location: f.Location, Paths: f.Paths, Lines: f.Lines, Claim: claim,
+		out = append(out, ReportFinding{Severity: RoastSeverity(in.Result.Severity), Location: f.Location, Paths: f.Paths, Lines: f.Lines, Claim: claim,
 			Evidence: f.Evidence, ledgerID: f.allocatedLedgerID, Obligation: obligation})
 	}
 	return out
@@ -603,14 +603,14 @@ func judgeFilter(groups []RoastFinding, l Ledger, spec string, delta []string) (
 func roastLedgerMerge(l Ledger, source Source, round int, judged, reported []ReportFinding, unjudged ...string) Ledger {
 	fs := make([]Finding, 0, len(judged))
 	for _, j := range judged {
-		f := roastFindingInput(j.ledgerID, j.Location, j.Claim, j.Severity)
+		f := roastFindingInput(j.ledgerID, j.Location, j.Claim, string(j.Severity))
 		f.Obligation, f.Paths, f.Lines = j.Obligation, j.Paths, j.Lines
 		if j.Obligation.complete() {
 			f.CurrentRoastClaim = currentRoastClaim(j.Location, j.Claim)
 		}
 		for _, r := range reported {
 			if ledgerAnchor(r.Location) == f.Anchor {
-				f.Keys = dedupeKeys(f.Keys, []string{"[" + r.Severity + "] " + roastKeyLocation(r.Location)})
+				f.Keys = dedupeKeys(f.Keys, []string{"[" + string(r.Severity) + "] " + roastKeyLocation(r.Location)})
 			}
 		}
 		fs = append(fs, f)
@@ -722,8 +722,8 @@ func retainSettledReportFindings(r RoastReportResult, items []RoastFinding, j wf
 	}
 	r.Confirmed, r.Verdict = confirmed, "clean"
 	for _, severity := range roastSeverities {
-		if slices.ContainsFunc(confirmed, func(f ReportFinding) bool { return f.Severity == severity }) {
-			r.Verdict = severity
+		if slices.ContainsFunc(confirmed, func(f ReportFinding) bool { return string(f.Severity) == severity }) {
+			r.Verdict = RoastHeadlineVerdict(severity)
 			break
 		}
 	}

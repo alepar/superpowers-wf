@@ -1,0 +1,12 @@
+{
+  "properties": {
+    "keyAbstractions": {
+      "maxLength": 33000,
+      "type": "string"
+    }
+  },
+  "required": [
+    "keyAbstractions"
+  ],
+  "type": "object"
+}

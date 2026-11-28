@@ -167,7 +167,7 @@ func TestScopeOutcomeMatrixRegressionRedirect(t *testing.T) {
 func TestScopeOutcomeMatrixFixRedirect(t *testing.T) {
 	t.Parallel()
 	rf := roastFinding("Blocking", "a.go:1")
-	f := roastIn(rf.Location, rf.Claim, rf.Severity)
+	f := roastIn(rf.Location, rf.Claim, string(rf.Severity))
 	f.Obligation = &Obligation{Requirement: "B1", Failure: "Parse dereferences a nil config.", DirectCheck: "Run TestParseNil."}
 	ledger := ""
 	replay := &scopeReplay{routes: map[string][]string{"before-code-fix-filing": {"redirect", "proceed"}},

@@ -1,0 +1,103 @@
+{
+  "properties": {
+    "adds": {
+      "items": {
+        "properties": {
+          "artifact": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "blocker": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "dependent": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "obligation": {
+            "properties": {
+              "directCheck": {
+                "maxLength": 1300,
+                "type": "string"
+              },
+              "failure": {
+                "maxLength": 1100,
+                "type": "string"
+              },
+              "requirement": {
+                "maxLength": 1000,
+                "type": "string"
+              }
+            },
+            "required": [
+              "requirement",
+              "failure",
+              "directCheck"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "dependent",
+          "blocker",
+          "artifact"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "applied": {
+      "type": "integer"
+    },
+    "baseline": {
+      "properties": {
+        "descriptions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "facts": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "prints": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "proposal": {
+          "type": "boolean"
+        },
+        "protected": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "tasks": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "proposed": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "applied",
+    "proposed"
+  ],
+  "type": "object"
+}

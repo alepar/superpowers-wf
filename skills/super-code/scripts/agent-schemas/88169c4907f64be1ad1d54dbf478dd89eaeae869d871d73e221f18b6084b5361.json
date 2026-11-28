@@ -1,0 +1,27 @@
+{
+  "properties": {
+    "domains": {
+      "items": {
+        "maxLength": 1000,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "lanes": {
+      "items": {
+        "maxLength": 1000,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "notes": {
+      "maxLength": 3500,
+      "type": "string"
+    }
+  },
+  "required": [
+    "lanes",
+    "domains"
+  ],
+  "type": "object"
+}

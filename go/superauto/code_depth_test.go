@@ -207,7 +207,7 @@ func TestCodeEarlyRedesignIsTheCyclesStepBack(t *testing.T) {
 	codeLedgerWorld(t, r, &ledger)
 	codeRoundsNeverConverge(r, 6, rf)
 	redesign := wftest.SubmitAt("StepBackAgent", StepBackResult{
-		Decision: "redesign", Triggers: []string{"recurrence"}, Summary: "s", Pattern: "p", Clusters: []StepBackCluster{},
+		Decision: "redesign", Triggers: []StepBackTrigger{"recurrence"}, Summary: "s", Pattern: "p", Clusters: []StepBackCluster{},
 		Redesign: &StepBackRedesign{Changes: "c", To: "t", Dissolves: []RoundItemID{}, Remains: []RoundItemID{}, Scope: "inside", Recommendation: "x"}})
 	land := codePlanLandings(t, r, &ledger, f.ID)
 	steps := []wftest.Step{designDone(), codeDrained(),
@@ -299,7 +299,7 @@ func TestCodeRedesignJournalsItsCycle(t *testing.T) {
 	land := codePlanLandings(t, r, &ledger, f.ID)
 	steps := []wftest.Step{designDone(), codeDrained(),
 		codePlanRoast(t, &ledger, 1, f), wftest.SubmitAt("StepBackAgent", StepBackResult{
-			Decision: "redesign", Triggers: []string{"recurrence"}, Summary: "s", Pattern: "p", Clusters: []StepBackCluster{},
+			Decision: "redesign", Triggers: []StepBackTrigger{"recurrence"}, Summary: "s", Pattern: "p", Clusters: []StepBackCluster{},
 			Redesign: &StepBackRedesign{Changes: "c", To: "t", Dissolves: []RoundItemID{}, Remains: []RoundItemID{}, Scope: "inside", Recommendation: "x"}}),
 		wftest.SubmitAt("fakeRedesignRun", RedesignResult{Outcome: Applied, Base: headH1, Head: headH2, AmendRounds: 1}), codeDrained()}
 	for k := 2; k <= 8; k++ {
@@ -434,7 +434,7 @@ func TestCodeCycleTwoRedesignIsJournaled(t *testing.T) {
 	codeLedgerWorld(t, r, &ledger)
 	codeRoundsNeverConverge(r, 9, rf)
 	redesign := wftest.SubmitAt("StepBackAgent", StepBackResult{
-		Decision: "redesign", Triggers: []string{"recurrence"}, Summary: "s", Pattern: "p", Clusters: []StepBackCluster{},
+		Decision: "redesign", Triggers: []StepBackTrigger{"recurrence"}, Summary: "s", Pattern: "p", Clusters: []StepBackCluster{},
 		Redesign: &StepBackRedesign{Changes: "c", To: "t", Dissolves: []RoundItemID{}, Remains: []RoundItemID{}, Scope: "inside", Recommendation: "x"}})
 	land := codePlanLandings(t, r, &ledger, f.ID)
 	steps := []wftest.Step{designDone(), codeDrained()}

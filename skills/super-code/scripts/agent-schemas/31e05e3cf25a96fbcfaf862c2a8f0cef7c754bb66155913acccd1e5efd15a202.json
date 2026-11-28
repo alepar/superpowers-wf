@@ -1,0 +1,17 @@
+{
+  "properties": {
+    "sameDefect": {
+      "enum": [
+        "yes",
+        "no",
+        "uncertain"
+      ],
+      "maxLength": 1000,
+      "type": "string"
+    }
+  },
+  "required": [
+    "sameDefect"
+  ],
+  "type": "object"
+}

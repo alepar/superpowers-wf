@@ -1,0 +1,422 @@
+{
+  "properties": {
+    "edges": {
+      "items": {
+        "properties": {
+          "artifact": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "blocker": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "dependent": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "obligation": {
+            "properties": {
+              "directCheck": {
+                "maxLength": 1300,
+                "type": "string"
+              },
+              "failure": {
+                "maxLength": 1100,
+                "type": "string"
+              },
+              "requirement": {
+                "maxLength": 1000,
+                "type": "string"
+              }
+            },
+            "required": [
+              "requirement",
+              "failure",
+              "directCheck"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "dependent",
+          "blocker",
+          "artifact"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "items": {
+      "items": {
+        "properties": {
+          "blockedBy": {
+            "items": {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "consumes": {
+            "items": {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "description": {
+            "maxLength": 22000,
+            "type": "string"
+          },
+          "edgeObligations": {
+            "items": {
+              "properties": {
+                "blocker": {
+                  "maxLength": 2000,
+                  "type": "string"
+                },
+                "obligation": {
+                  "properties": {
+                    "directCheck": {
+                      "maxLength": 1300,
+                      "type": "string"
+                    },
+                    "failure": {
+                      "maxLength": 1100,
+                      "type": "string"
+                    },
+                    "requirement": {
+                      "maxLength": 1000,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "requirement",
+                    "failure",
+                    "directCheck"
+                  ],
+                  "type": "object"
+                }
+              },
+              "required": [
+                "blocker"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "id": {
+            "maxLength": 1000,
+            "pattern": "^([A-Za-z0-9][A-Za-z0-9._:-]*)?$",
+            "type": "string"
+          },
+          "obligation": {
+            "properties": {
+              "directCheck": {
+                "maxLength": 1300,
+                "type": "string"
+              },
+              "failure": {
+                "maxLength": 1100,
+                "type": "string"
+              },
+              "requirement": {
+                "maxLength": 1000,
+                "type": "string"
+              }
+            },
+            "required": [
+              "requirement",
+              "failure",
+              "directCheck"
+            ],
+            "type": "object"
+          },
+          "owns": {
+            "items": {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "parent": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "replaces": {
+            "items": {
+              "properties": {
+                "stub": {
+                  "maxLength": 1000,
+                  "type": "string"
+                },
+                "tests": {
+                  "items": {
+                    "maxLength": 2000,
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "stub",
+                "tests"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "seamClass": {
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "size": {
+            "properties": {
+              "criteria": {
+                "type": "integer"
+              },
+              "files": {
+                "items": {
+                  "maxLength": 1000,
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "imports": {
+                "items": {
+                  "examples": [
+                    "vendor"
+                  ],
+                  "pattern": "^[A-Za-z0-9_@+~\\[\\]-][A-Za-z0-9_.@+~/\\[\\]-]*$",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "interfaces": {
+                "items": {
+                  "maxLength": 1000,
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "open_questions": {
+                "items": {
+                  "maxLength": 1000,
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "files",
+              "criteria",
+              "interfaces",
+              "open_questions"
+            ],
+            "type": "object"
+          },
+          "title": {
+            "maxLength": 1000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "description",
+          "blockedBy"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "operations": {
+      "items": {
+        "properties": {
+          "acceptance": {
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "artifact": {
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "behavior": {
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "endpoint": {
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "findingIds": {
+            "items": {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "item": {
+            "properties": {
+              "consumes": {
+                "items": {
+                  "maxLength": 2000,
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "description": {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "obligation": {
+                "properties": {
+                  "directCheck": {
+                    "maxLength": 1300,
+                    "type": "string"
+                  },
+                  "failure": {
+                    "maxLength": 1100,
+                    "type": "string"
+                  },
+                  "requirement": {
+                    "maxLength": 1000,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "requirement",
+                  "failure",
+                  "directCheck"
+                ],
+                "type": "object"
+              },
+              "owns": {
+                "items": {
+                  "maxLength": 2000,
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "replaces": {},
+              "seamClass": {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "size": {
+                "properties": {
+                  "criteria": {
+                    "type": "integer"
+                  },
+                  "files": {
+                    "items": {
+                      "maxLength": 1000,
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "imports": {
+                    "items": {
+                      "examples": [
+                        "vendor"
+                      ],
+                      "pattern": "^[A-Za-z0-9_@+~\\[\\]-][A-Za-z0-9_.@+~/\\[\\]-]*$",
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "interfaces": {
+                    "items": {
+                      "maxLength": 1000,
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "open_questions": {
+                    "items": {
+                      "maxLength": 1000,
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "files",
+                  "criteria",
+                  "interfaces",
+                  "open_questions"
+                ],
+                "type": "object"
+              },
+              "title": {
+                "maxLength": 2000,
+                "type": "string"
+              }
+            },
+            "required": [
+              "title",
+              "description",
+              "size"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "needs": {
+            "items": {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "obligation": {
+            "properties": {
+              "directCheck": {
+                "maxLength": 1300,
+                "type": "string"
+              },
+              "failure": {
+                "maxLength": 1100,
+                "type": "string"
+              },
+              "requirement": {
+                "maxLength": 1000,
+                "type": "string"
+              }
+            },
+            "required": [
+              "requirement",
+              "failure",
+              "directCheck"
+            ],
+            "type": "object"
+          },
+          "parent": {
+            "maxLength": 2000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "behavior"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "summary": {
+      "maxLength": 1100,
+      "type": "string"
+    }
+  },
+  "required": [
+    "summary"
+  ],
+  "type": "object"
+}

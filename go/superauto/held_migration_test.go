@@ -13,6 +13,57 @@ import (
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
 
+func TestStandaloneAgentSchemaMigrations(t *testing.T) {
+	skills := absoluteTestPath(t, "../../skills")
+	for _, test := range []struct {
+		entry func() *wf.Def
+		from  string
+	}{
+		{SuperCode, "sha256:1032b0080440a74c"},
+		{SuperDesign, "sha256:d70684b486f2f9d4"},
+		{SuperRoast, "sha256:0566c90882310565"},
+	} {
+		def := test.entry().Assets(skills)
+		t.Run(def.Name(), func(t *testing.T) {
+			workspace := t.TempDir()
+			started, err := json.Marshal(wf.RunStartedData{Def: def.Name(), Version: 1, Workspace: workspace})
+			if err != nil {
+				t.Fatal(err)
+			}
+			run := wf.RunID("schema-migration")
+			journal := journalReplay(t, []wf.JournalRecord{{
+				Run: run, Seq: 1, Kind: wf.JournalRunStarted, DefHash: test.from, Data: started,
+			}})
+			engine := wf.NewEngine(journal, wf.NewAdapters(), wf.EngineOptions{
+				Defs: []*wf.Def{def}, Workspace: workspace,
+				RunDir: func(wf.RunID) string { return workspace },
+			}).(*wf.Engine)
+			if err := engine.Stop(run, "pause for upgrade"); err != nil {
+				t.Fatalf("ordinary run operation on %s: %v", test.from, err)
+			}
+			unlock, err := journal.Lock(run)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer unlock()
+			records, err := journal.Records(run)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(records) < 2 || records[1].Kind != wf.JournalMigrated {
+				t.Fatalf("expected migration after run_started: %+v", records)
+			}
+			var migration wf.MigratedData
+			if err := json.Unmarshal(records[1].Data, &migration); err != nil {
+				t.Fatal(err)
+			}
+			if migration.FromHash != test.from || migration.ToHash != def.Hash() || migration.Adopted {
+				t.Fatalf("unexpected migration: %+v", migration)
+			}
+		})
+	}
+}
+
 // readJournalFixture reads a gzipped journal.jsonl fixture.
 func readJournalFixture(t *testing.T, path string) []wf.JournalRecord {
 	t.Helper()
@@ -56,7 +107,7 @@ func TestHeldRunsAdoptTheCurrentDefinition(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const to = "sha256:64e387a2e5159135"
+	const to = "sha256:346d28664872fba3"
 	for _, tc := range []struct {
 		name, fixture, from string
 		records             int

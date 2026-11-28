@@ -1,0 +1,233 @@
+{
+  "properties": {
+    "gaps": {
+      "items": {
+        "maxLength": 8192,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "outOfScope": {
+      "type": "boolean"
+    },
+    "packetId": {
+      "maxLength": 8192,
+      "type": "string"
+    },
+    "partition": {
+      "properties": {
+        "deferrals": {
+          "items": {
+            "properties": {
+              "id": {
+                "maxLength": 8192,
+                "type": "string"
+              },
+              "prerequisite": {
+                "maxLength": 8192,
+                "type": "string"
+              },
+              "reason": {
+                "maxLength": 8192,
+                "type": "string"
+              },
+              "reentry": {
+                "maxLength": 8192,
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "prerequisite",
+              "reason",
+              "reentry"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "deferred": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "dependencies": {
+          "items": {
+            "properties": {
+              "from": {
+                "maxLength": 8192,
+                "type": "string"
+              },
+              "to": {
+                "maxLength": 8192,
+                "type": "string"
+              }
+            },
+            "required": [
+              "from",
+              "to"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "directCheck": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "kept": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "replaced": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "replacement": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "replacementGroups": {
+          "items": {
+            "properties": {
+              "directCheck": {
+                "maxLength": 8192,
+                "type": "string"
+              },
+              "replaced": {
+                "items": {
+                  "maxLength": 8192,
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "replacement": {
+                "maxLength": 8192,
+                "type": "string"
+              }
+            },
+            "required": [
+              "replaced",
+              "replacement",
+              "directCheck"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "kept",
+        "replaced",
+        "deferred",
+        "replacement",
+        "directCheck",
+        "dependencies"
+      ],
+      "type": "object"
+    },
+    "route": {
+      "maxLength": 8192,
+      "type": "string"
+    },
+    "rows": {
+      "items": {
+        "properties": {
+          "action": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "attributions": {
+            "additionalProperties": {
+              "enum": [
+                "direct",
+                "indirect",
+                "unsupported",
+                "mixed",
+                "unknown"
+              ],
+              "examples": [
+                "direct"
+              ],
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "check": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "mechanismId": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "replacement": {
+            "properties": {
+              "directCheck": {
+                "maxLength": 8192,
+                "type": "string"
+              },
+              "operation": {
+                "maxLength": 8192,
+                "type": "string"
+              },
+              "retainedBehavior": {
+                "maxLength": 8192,
+                "type": "string"
+              }
+            },
+            "required": [
+              "operation",
+              "retainedBehavior",
+              "directCheck"
+            ],
+            "type": "object"
+          },
+          "requestQuote": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "requirementIds": {
+            "items": {
+              "maxLength": 8192,
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "unresolvedFailureIds": {
+            "items": {
+              "maxLength": 8192,
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "mechanismId",
+          "action",
+          "requirementIds",
+          "check",
+          "unresolvedFailureIds",
+          "attributions"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "packetId",
+    "rows",
+    "route",
+    "gaps"
+  ],
+  "type": "object"
+}

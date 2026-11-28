@@ -17,7 +17,9 @@ const (
 	SeverityFYI       = "FYI"
 )
 
-var reviewSeverities = []string{SeverityBlocking, SeverityShouldFix, SeverityNit, SeverityFYI}
+type ReviewSeverity string
+
+var reviewSeverities = []ReviewSeverity{SeverityBlocking, SeverityShouldFix, SeverityNit, SeverityFYI}
 
 // Acceptance states of a FinalReview, set by Readiness and never by the agent.
 const (
@@ -63,9 +65,9 @@ type ReviewCheck struct {
 // ReviewFinding is one finding: the agent sets all four fields. The key is
 // derived by FindingKey. Nothing writes deferrals yet (see FindingDeferral).
 type ReviewFinding struct {
-	LedgerAdmitted bool        `json:"ledgerAdmitted,omitempty"`
-	Obligation     *Obligation `json:"obligation,omitempty"`
-	Severity       string      `json:"severity" maxlen:"1000"`
+	LedgerAdmitted bool           `json:"ledgerAdmitted,omitempty"`
+	Obligation     *Obligation    `json:"obligation,omitempty"`
+	Severity       ReviewSeverity `json:"severity" maxlen:"1000"`
 	// Path is the repo-relative file the finding is about, refused at the
 	// submission when it is not one ("./a.go", "/abs", ".."): the finding's
 	// key (FindingKey) holds it as recorded.

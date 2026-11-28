@@ -233,7 +233,11 @@ func renderStepBack(r StepBackResult) string {
 	var b strings.Builder
 	triggers := "none"
 	if len(r.Triggers) > 0 {
-		triggers = strings.Join(r.Triggers, ", ")
+		values := make([]string, len(r.Triggers))
+		for i, trigger := range r.Triggers {
+			values[i] = string(trigger)
+		}
+		triggers = strings.Join(values, ", ")
 	}
 	fmt.Fprintf(&b, "decision: %s\ntriggers: %s\nsummary: %s\npattern: %s\n", r.Decision, triggers, oneLine(r.Summary), oneLine(r.Pattern))
 	if len(r.Clusters) == 0 {

@@ -443,7 +443,7 @@ type openIssue struct{ severity, summary, pointer string }
 
 func severityRank(s string) int {
 	for i, v := range reviewSeverities {
-		if v == s {
+		if v == ReviewSeverity(s) {
 			return i
 		}
 	}
@@ -699,12 +699,12 @@ func roastHeadline(r RoastReportResult, kept []ReportFinding) string {
 	if len(kept) == 0 {
 		return fmt.Sprintf("clean (%d nits)", len(r.Nits))
 	}
-	sev := r.Verdict
+	sev := string(r.Verdict)
 	if !slices.Contains(roastSeverities, sev) {
-		sev = kept[0].Severity
+		sev = string(kept[0].Severity)
 		for _, f := range kept {
-			if slices.Index(roastSeverities, f.Severity) < slices.Index(roastSeverities, sev) {
-				sev = f.Severity
+			if slices.Index(roastSeverities, string(f.Severity)) < slices.Index(roastSeverities, sev) {
+				sev = string(f.Severity)
 			}
 		}
 	}

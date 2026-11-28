@@ -181,7 +181,7 @@ func TestCodeFixBeadCarriesThePlannedChange(t *testing.T) {
 func TestCodeCrossCheckConflictIsAnEarlyStepBack(t *testing.T) {
 	t.Parallel()
 	r, _, f, g, h := codePlanWorld(t, DepthStandard)
-	redesign := StepBackResult{Decision: "redesign", Triggers: []string{"shared-cause"}, Summary: "one decision", Pattern: "the guard and the rollback", Clusters: []StepBackCluster{},
+	redesign := StepBackResult{Decision: "redesign", Triggers: []StepBackTrigger{"shared-cause"}, Summary: "one decision", Pattern: "the guard and the rollback", Clusters: []StepBackCluster{},
 		Redesign: &StepBackRedesign{Changes: "the guard", To: "one owner", Dissolves: []RoundItemID{}, Remains: []RoundItemID{}, Scope: "inside", Recommendation: "one owner"}}
 	steps := append(round1Steps(r), wftest.SubmitAt("CodeFixPropose", planOf(f.ID, g.ID)),
 		wftest.SubmitAt("CodeFixCrossCheck", crossCheckOut{Conflicts: []planConflict{{Fix: f.ID, Reopens: h.ID, Reason: "it removes the guard h's fix added"}}}),

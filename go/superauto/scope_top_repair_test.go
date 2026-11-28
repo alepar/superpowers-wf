@@ -133,7 +133,7 @@ func TestScopeReplacementKeepsOriginalsThroughFilingAndDirectCheck(t *testing.T)
 			} else if !tc.noLanding {
 				steps = append(steps, wftest.SubmitAt("ReviewFixes", FixVerificationResult{Receipts: []FixVerificationReceipt{{
 					FixVerificationKey: FixVerificationKey{ID: replacement.Key, ClaimSeq: 1, AttemptSeq: 1, Tip: accepted},
-					Disposition:        tc.disposition, Evidence: "counted retries",
+					Disposition:        FixVerificationDisposition(tc.disposition), Evidence: "counted retries",
 				}}}))
 			}
 			trace := wftest.New(d, wftest.WithWorld(w), wftest.WithTB(t),

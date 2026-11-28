@@ -189,7 +189,12 @@ func declareEntryParams(d *wf.Def) entryParams {
 // SuperDesign is the superdesign entry: super-design on a goal, its design
 // roast included, in the integration worktree; it stops where super-design
 // stops and runs no code phase.
-func SuperDesign() *wf.Def { return buildSuperDesign(Design()) }
+func SuperDesign() *wf.Def {
+	// sw-kxdv: the declared enums keep the journal's JSON strings.
+	return buildSuperDesign(Design()).Migrations(wf.Migration{
+		FromHash: "sha256:d70684b486f2f9d4", ToHash: "sha256:5151ed4cbe6d00db",
+	})
+}
 
 func buildSuperDesign(designChild wf.Child[DesignInput, DesignResult]) *wf.Def {
 	d := wf.New(EntrySuperDesign).Version(1).Assets(buildAssets()).Describe(describeDesign)
@@ -338,7 +343,12 @@ func designEpicRecord(outcome string) []wf.Effect {
 // run goes through a report step to the phase-7 finish, whose menu is reserved;
 // a drained run that is not ready with fileable Blocking or Should-fix findings
 // first passes the fix-or-menu gate (spec D4, D5), at most FixRoundCap times.
-func SuperCode() *wf.Def { return buildSuperCode(Code(), Finish()) }
+func SuperCode() *wf.Def {
+	// sw-kxdv: the declared enums keep the journal's JSON strings.
+	return buildSuperCode(Code(), Finish()).Migrations(wf.Migration{
+		FromHash: "sha256:1032b0080440a74c", ToHash: "sha256:eb6784fa559c5e0b",
+	})
+}
 
 // The gate check's routes and the gate's answers.
 const (
@@ -806,7 +816,12 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 // SuperRoast is the superroast entry: one super-roast round in the workspace,
 // of a design doc (mode=design, target=<doc>) or a change (mode=pr,
 // target=<base>..<head>, or a branch diffed against the base param).
-func SuperRoast() *wf.Def { return buildSuperRoast(Roast()) }
+func SuperRoast() *wf.Def {
+	// sw-kxdv: the declared enums keep the journal's JSON strings.
+	return buildSuperRoast(Roast()).Migrations(wf.Migration{
+		FromHash: "sha256:0566c90882310565", ToHash: "sha256:af545b124c7010c1",
+	})
+}
 
 func buildSuperRoast(roastChild wf.Child[RoastInput, RoastResult]) *wf.Def {
 	d := wf.New(EntrySuperRoast).Version(1).Assets(buildAssets()).Describe(describeRoast)

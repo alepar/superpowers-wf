@@ -154,7 +154,7 @@ func TestScopeRecordFeedsTheScopeGate(t *testing.T) {
 
 func TestRenderStepBackIsWhatStepBackCheckReads(t *testing.T) {
 	t.Parallel()
-	r := StepBackResult{Decision: "redesign", Triggers: []string{"recurrence", "shared-cause"}, Summary: "one decision", Pattern: "r1.1",
+	r := StepBackResult{Decision: "redesign", Triggers: []StepBackTrigger{"recurrence", "shared-cause"}, Summary: "one decision", Pattern: "r1.1",
 		Clusters: []StepBackCluster{{ID: "c1", Members: []RoundItemID{rid("r1.1"), rid("r1.2")}, Rule: "apply the rule"}},
 		Redesign: &StepBackRedesign{Changes: "the owner", To: "the replacement", Dissolves: []RoundItemID{rid("r1.1"), rid("r1.2")}, Remains: []RoundItemID{}, Scope: "inside", Recommendation: "do it"}}
 	md := renderStepBack(r)
@@ -177,7 +177,7 @@ func TestRenderStepBackIsWhatStepBackCheckReads(t *testing.T) {
 func TestStepBackClusterFieldsStaySingleLine(t *testing.T) {
 	t.Parallel()
 	base := func() StepBackResult {
-		return StepBackResult{Decision: "local", Triggers: []string{}, Summary: "s", Pattern: "none",
+		return StepBackResult{Decision: "local", Triggers: []StepBackTrigger{}, Summary: "s", Pattern: "none",
 			Clusters: []StepBackCluster{{ID: "c1", Members: []RoundItemID{rid("r1.1")}, Rule: "rule"}}}
 	}
 	if err := checkStepBack(base()); err != nil {
@@ -216,15 +216,15 @@ func TestStepBackThrashAndTriggerAreDerivedFromTheLedgerTriggers(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
 		ledger string
-		seat   []string
+		seat   []StepBackTrigger
 		want   topStepOut
 	}{
-		{"triggers: none", []string{}, topStepOut{Decision: "local"}},
-		{"triggers: none", []string{"shared-cause"}, topStepOut{Decision: "local", Trigger: true}},
-		{"triggers: none", []string{"recurrence", "no-progress"}, topStepOut{Decision: "local", Trigger: true}},
-		{"triggers: no-progress(r1 Blocking keys all re-confirmed in r2: 1)", []string{}, topStepOut{Decision: "local", Trigger: true}},
-		{"triggers: recurrence([Should-fix] auth/session.ts:12, 14 in r1, r2)", []string{}, topStepOut{Decision: "local", Trigger: true}},
-		{"triggers: recurrence(regressedB=1, returned=2), no-progress(r1 keys (all), again: 1)\n", []string{}, topStepOut{Decision: "local", Trigger: true, Thrash: true}},
+		{"triggers: none", []StepBackTrigger{}, topStepOut{Decision: "local"}},
+		{"triggers: none", []StepBackTrigger{"shared-cause"}, topStepOut{Decision: "local", Trigger: true}},
+		{"triggers: none", []StepBackTrigger{"recurrence", "no-progress"}, topStepOut{Decision: "local", Trigger: true}},
+		{"triggers: no-progress(r1 Blocking keys all re-confirmed in r2: 1)", []StepBackTrigger{}, topStepOut{Decision: "local", Trigger: true}},
+		{"triggers: recurrence([Should-fix] auth/session.ts:12, 14 in r1, r2)", []StepBackTrigger{}, topStepOut{Decision: "local", Trigger: true}},
+		{"triggers: recurrence(regressedB=1, returned=2), no-progress(r1 keys (all), again: 1)\n", []StepBackTrigger{}, topStepOut{Decision: "local", Trigger: true, Thrash: true}},
 	}
 	for _, c := range cases {
 		r := stepBackLocal()

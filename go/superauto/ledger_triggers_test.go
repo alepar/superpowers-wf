@@ -29,12 +29,12 @@ func ledgerTriggersAnswer(d wf.ObservationDesc, res shell.Result) (json.RawMessa
 // thrash.
 var ledgerTriggerCases = []struct {
 	name   string
-	seat   []string
+	seat   []StepBackTrigger
 	ledger string
 	thrash bool
 }{
-	{"seat claims both, ledger shows none", []string{"no-progress", "recurrence"}, "triggers: none", false},
-	{"seat claims none, ledger shows both", []string{}, "triggers: recurrence(regressedB=1, returned=2), no-progress(r1 Blocking keys all re-confirmed in r2: 1)", true},
+	{"seat claims both, ledger shows none", []StepBackTrigger{"no-progress", "recurrence"}, "triggers: none", false},
+	{"seat claims none, ledger shows both", []StepBackTrigger{}, "triggers: recurrence(regressedB=1, returned=2), no-progress(r1 Blocking keys all re-confirmed in r2: 1)", true},
 }
 
 func thrashEdgeTaken(tr *wftest.Trace, state string) bool {
@@ -212,7 +212,7 @@ func TestRunJournaledBeforeStepTriggersAdopts(t *testing.T) {
 			case strings.HasSuffix(in.State, "Step1"):
 				// A seat of the older prompt copied the mechanical names.
 				local := stepBackLocal()
-				local.Triggers = []string{"no-progress", "recurrence"}
+				local.Triggers = []StepBackTrigger{"no-progress", "recurrence"}
 				b, _ := json.Marshal(local)
 				if _, err := e.Submit(run, wf.Submission{Token: in.Token, Child: in.Child, Output: b}); err != nil {
 					t.Fatalf("submit Step1: %v", err)

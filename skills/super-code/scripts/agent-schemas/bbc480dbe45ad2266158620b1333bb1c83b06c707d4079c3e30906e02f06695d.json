@@ -1,0 +1,15 @@
+{
+  "properties": {
+    "reason": {
+      "maxLength": 2000,
+      "type": "string"
+    },
+    "resolved": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "resolved"
+  ],
+  "type": "object"
+}

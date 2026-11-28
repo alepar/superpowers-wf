@@ -159,7 +159,7 @@ func TestFindingIdentityStepBackRecordKeysRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	record := renderStepBack(StepBackResult{Decision: "redesign", Triggers: []string{"shared-cause"},
+	record := renderStepBack(StepBackResult{Decision: "redesign", Triggers: []StepBackTrigger{"shared-cause"},
 		Redesign: &StepBackRedesign{Dissolves: []RoundItemID{rid("r1.1")}, Remains: []RoundItemID{rid("r1.2")}, Scope: "inside the root goal"}})
 	path := filepath.Join(t.TempDir(), "step-back.md")
 	if err := os.WriteFile(path, []byte(record), 0o644); err != nil {

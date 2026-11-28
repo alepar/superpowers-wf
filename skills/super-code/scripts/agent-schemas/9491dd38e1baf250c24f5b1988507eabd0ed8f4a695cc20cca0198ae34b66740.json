@@ -1,0 +1,68 @@
+{
+  "properties": {
+    "findings": {
+      "items": {
+        "properties": {
+          "baselineRow": {
+            "maxLength": 1000,
+            "pattern": "^B[0-9]+$",
+            "type": "string"
+          },
+          "claim": {
+            "enum": [
+              "scope-gap",
+              "converts-limit",
+              ""
+            ],
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "evidence": {
+            "maxLength": 4300,
+            "type": "string"
+          },
+          "humanQuote": {
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "proposedFix": {
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "requirement": {
+            "maxLength": 1000,
+            "pattern": "^R[0-9]+$",
+            "type": "string"
+          },
+          "type": {
+            "maxLength": 1000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "evidence",
+          "proposedFix"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "notes": {
+      "maxLength": 5900,
+      "type": "string"
+    },
+    "valid": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "valid",
+    "findings"
+  ],
+  "type": "object"
+}

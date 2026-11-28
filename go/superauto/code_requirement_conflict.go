@@ -72,7 +72,7 @@ func (r requirementConflict) check() error {
 	}
 	seen := map[conflictFinishProducer]bool{}
 	for _, producer := range r.FinishProducers {
-		if (producer.Check != "build" && producer.Check != "smoke") || !conflictTrackerID.MatchString(producer.Task) || seen[producer] {
+		if (producer.Check != conflictFinishBuild && producer.Check != conflictFinishSmoke) || !conflictTrackerID.MatchString(producer.Task) || seen[producer] {
 			return fmt.Errorf("requirementConflict finishProducers needs unique build or smoke check and producer task pairs")
 		}
 		seen[producer] = true
@@ -463,9 +463,16 @@ func conflictHistoryObservation() wf.Observation[shell.Result] {
 	return shell.Observe(shell.Run("bash", "-c", conflictHistoryReadScript, "requirement-conflicts", inRecords(conflictHistoryPath)).In("{integrationWorktree}"))
 }
 
+type conflictFinishCheck string
+
+const (
+	conflictFinishBuild conflictFinishCheck = "build"
+	conflictFinishSmoke conflictFinishCheck = "smoke"
+)
+
 type conflictFinishProducer struct {
-	Check string `json:"check" maxlen:"2000"`
-	Task  string `json:"task" maxlen:"2000"`
+	Check conflictFinishCheck `json:"check" maxlen:"2000"`
+	Task  string              `json:"task" maxlen:"2000"`
 }
 
 type conflictLanding struct {
@@ -834,7 +841,7 @@ func conflictRepairDependencies(tree gateTree, d conflictDecision) []wf.Effect {
 	producers := map[string]map[string]bool{"build": {}, "smoke": {}}
 	for _, report := range d.Reports {
 		for _, producer := range report.FinishProducers {
-			if byTask := producers[producer.Check]; byTask != nil {
+			if byTask := producers[string(producer.Check)]; byTask != nil {
 				byTask[producer.Task] = true
 			}
 		}

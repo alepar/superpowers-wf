@@ -2,6 +2,7 @@ package superauto
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
@@ -12,6 +13,10 @@ const (
 	FixUnverified = "unverified"
 	FixRegressed  = "regressed"
 )
+
+type FixVerificationDisposition string
+
+var fixVerificationDispositions = []FixVerificationDisposition{FixVerified, FixUnverified, FixRegressed}
 
 // FixVerificationKey joins a finding and precisely one claimed, landed attempt.
 type FixVerificationKey struct {
@@ -48,16 +53,12 @@ type FixVerificationInput struct {
 // Evidence can describe a problem directly caused by the named fix.
 type FixVerificationReceipt struct {
 	FixVerificationKey
-	Disposition string `json:"disposition" enum:"verified,unverified,regressed" maxlen:"1000"`
-	Evidence    string `json:"evidence" maxlen:"2700"`
+	Disposition FixVerificationDisposition `json:"disposition" maxlen:"1000"`
+	Evidence    string                     `json:"evidence" maxlen:"2700"`
 }
 
 func (r FixVerificationReceipt) valid() bool {
-	switch r.Disposition {
-	case FixVerified, FixUnverified, FixRegressed:
-		return r.FixVerificationKey.valid() && strings.TrimSpace(r.Evidence) != ""
-	}
-	return false
+	return slices.Contains(fixVerificationDispositions, r.Disposition) && r.FixVerificationKey.valid() && strings.TrimSpace(r.Evidence) != ""
 }
 
 type FixVerificationResult struct {
@@ -104,6 +105,7 @@ func FixVerification() wf.Child[FixVerificationInput, FixVerificationResult] {
 
 func buildFixVerification(name string, prompt func(string) wf.Prompt) wf.Child[FixVerificationInput, FixVerificationResult] {
 	d := wf.New(name)
+	wf.NewEnum(d, "fix-verification-disposition", fixVerificationDispositions...)
 	review := wf.NewAgent[ReviewFixes, FixVerificationResult](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	reviewed := wf.NewTerminal[FixesReviewed](d, wf.Success)
 	unverified := wf.NewTerminal[FixesUnverified](d, wf.Stopped)
@@ -113,7 +115,7 @@ func buildFixVerification(name string, prompt func(string) wf.Prompt) wf.Child[F
 		wf.Checkf("fix-receipts", func(out FixVerificationResult, c wf.Ctx) error {
 			return checkFixVerification(out, wf.InputOf[FixVerificationInput](c))
 		}).Accepts(FixVerificationResult{}).
-			Refuses(FixVerificationResult{Receipts: []FixVerificationReceipt{{FixVerificationKey: FixVerificationKey{ID: "unrequested"}}}},
+			Refuses(FixVerificationResult{Receipts: []FixVerificationReceipt{{FixVerificationKey: FixVerificationKey{ID: "unrequested"}, Disposition: FixVerified}}},
 				`unexpected or repeated receipt for finding "unrequested"`))
 	review.Then(review.To(reviewed, "received a disposition for every named fix"))
 	wf.Yield(reviewed, func(c wf.Ctx) FixVerificationResult { return wf.OutputOf(c, review) })

@@ -58,7 +58,7 @@ func testRepeatRoastFixBatch(t *testing.T, blocked, relaunch bool, collectionExi
 	earlier := roastFinding("Blocking", "earlier.go:20")
 	sibling := roastFinding("Should-fix", "modified.go:30")
 	unknown := roastFinding("Should-fix", "unknown.go:40")
-	idOf := func(f ReportFinding) string { return roastIn(f.Location, f.Claim, f.Severity).ID }
+	idOf := func(f ReportFinding) string { return roastIn(f.Location, f.Claim, string(f.Severity)).ID }
 	ledger := NewLedger().Render()
 	codeLedgerWorld(t, r, &ledger)
 	r.fixRound([]ReportFinding{baseline}, ScopeFilterResult{}, "")
@@ -115,9 +115,9 @@ func testRepeatRoastFixBatch(t *testing.T, blocked, relaunch bool, collectionExi
 		wftest.SubmitAt("StepBackAgent", stepBackLocal()), r.scopeStep()}
 	steps = append(steps, codePlanned(idOf(baseline))...)
 	second := RoastResult{Verdict: NotConverged, Blocking: 1, Report: wf.Ref[RoastReport]{Path: topReport2},
-		RoundFindings: []RoundFinding{{ID: idOf(earlier), Severity: earlier.Severity, Provenance: ProvenanceEarlier},
-			{ID: idOf(sibling), Severity: sibling.Severity, Provenance: ProvenanceIntroduced},
-			{ID: idOf(unknown), Severity: unknown.Severity}}}
+		RoundFindings: []RoundFinding{{ID: idOf(earlier), Severity: string(earlier.Severity), Provenance: ProvenanceEarlier},
+			{ID: idOf(sibling), Severity: string(sibling.Severity), Provenance: ProvenanceIntroduced},
+			{ID: idOf(unknown), Severity: string(unknown.Severity)}}}
 	steps = append(steps, codeDrained(), completeRoast(2, second, earlier, sibling, unknown),
 		wftest.SubmitAt("StepBackAgent", stepBackLocal()), r.scopeStep())
 	steps = append(steps, codePlanned(idOf(earlier), idOf(sibling), idOf(unknown))...)
@@ -162,7 +162,7 @@ func testRepeatRoastFixBatch(t *testing.T, blocked, relaunch bool, collectionExi
 		if entry.Verification == nil {
 			t.Fatal("focused verification has no persisted obligation")
 		}
-		disposition, evidence := FixVerified, "accepted earlier fix has the required behavior"
+		disposition, evidence := FixVerificationDisposition(FixVerified), "accepted earlier fix has the required behavior"
 		if !blocked && collectionExit == 0 {
 			disposition, evidence = FixUnverified, "earlier fix did not prove the required behavior"
 		}
@@ -214,13 +214,13 @@ func TestCodeRoundTwoRequiresAcceptedFixAndCollection(t *testing.T) {
 		t.Run(scenario, func(t *testing.T) {
 			r := newTopRun(t)
 			f := roastFinding("Blocking", "baseline.go:10")
-			ledger := NewLedger().Merge(SourceCodeRoast, 1, []Finding{roastIn(f.Location, f.Claim, f.Severity)}).Render()
+			ledger := NewLedger().Merge(SourceCodeRoast, 1, []Finding{roastIn(f.Location, f.Claim, string(f.Severity))}).Render()
 			codeLedgerWorld(t, r, &ledger)
 			r.fixRound([]ReportFinding{f}, ScopeFilterResult{}, "")
 			r.verdictClean(topReport2)
 			steps := []wftest.Step{designDone(), codeDrained(), roastRound(NotConverged, 1, topReport1),
 				wftest.SubmitAt("StepBackAgent", stepBackLocal()), r.scopeStep()}
-			steps = append(steps, codePlanned(roastIn(f.Location, f.Claim, f.Severity).ID)...)
+			steps = append(steps, codePlanned(roastIn(f.Location, f.Claim, string(f.Severity)).ID)...)
 			steps = append(steps, wftest.SubmitAt("fakeCodeRun", repeatCodeResult(func() CodeResult {
 				out := drainedCodeResult()
 				out.Landings = nil
@@ -244,8 +244,8 @@ func TestCodeNextCycleUsesHeadTheFirstRoastReviewed(t *testing.T) {
 	firstHead, advancedHead := strings.Repeat("a", 40), strings.Repeat("b", 40)
 	wftest.Set(r.world, git.Head(topWT), firstHead)
 	f := roastFinding("Blocking", "baseline.go:10")
-	id := roastIn(f.Location, f.Claim, f.Severity).ID
-	ledger := NewLedger().Merge(SourceCodeRoast, 1, []Finding{roastIn(f.Location, f.Claim, f.Severity)}).Render()
+	id := roastIn(f.Location, f.Claim, string(f.Severity)).ID
+	ledger := NewLedger().Merge(SourceCodeRoast, 1, []Finding{roastIn(f.Location, f.Claim, string(f.Severity))}).Render()
 	codeLedgerWorld(t, r, &ledger)
 	r.fixRound([]ReportFinding{f}, ScopeFilterResult{}, "")
 	r.verdictClean(topReport2)
@@ -268,7 +268,7 @@ func TestRepeatRoundWithoutRosterCannotUseGenericFixRoute(t *testing.T) {
 	t.Parallel()
 	r := newTopRun(t)
 	baseline := roastFinding("Blocking", "baseline.go:10")
-	f := roastIn(baseline.Location, baseline.Claim, baseline.Severity)
+	f := roastIn(baseline.Location, baseline.Claim, string(baseline.Severity))
 	ledger := NewLedger().Merge(SourceCodeRoast, 1, []Finding{f}).Render()
 	codeLedgerWorld(t, r, &ledger)
 	r.fixRound([]ReportFinding{baseline}, ScopeFilterResult{}, "")
@@ -299,8 +299,8 @@ func TestMixedRepeatRoundExcludesAlreadyAttemptedBlocking(t *testing.T) {
 	baseline := roastFinding("Blocking", "baseline.go:10")
 	earlier := roastFinding("Blocking", "earlier.go:20")
 	fresh := roastFinding("Blocking", "regression.go:30")
-	id := func(f ReportFinding) string { return roastIn(f.Location, f.Claim, f.Severity).ID }
-	ledger := NewLedger().Merge(SourceCodeRoast, 1, []Finding{roastIn(baseline.Location, baseline.Claim, baseline.Severity)}).Render()
+	id := func(f ReportFinding) string { return roastIn(f.Location, f.Claim, string(f.Severity)).ID }
+	ledger := NewLedger().Merge(SourceCodeRoast, 1, []Finding{roastIn(baseline.Location, baseline.Claim, string(baseline.Severity))}).Render()
 	codeLedgerWorld(t, r, &ledger)
 	r.fixRound([]ReportFinding{baseline}, ScopeFilterResult{}, "")
 	r.setRoast(topReport2, roastResult("Blocking", nil, earlier, fresh))
@@ -323,8 +323,8 @@ func TestMixedRepeatRoundExcludesAlreadyAttemptedBlocking(t *testing.T) {
 				written = true
 			}
 			return RoastResult{Verdict: NotConverged, Blocking: 2, Report: wf.Ref[RoastReport]{Path: topReport2},
-				RoundFindings: []RoundFinding{{ID: id(earlier), Severity: earlier.Severity, Provenance: ProvenanceEarlier},
-					{ID: id(fresh), Severity: fresh.Severity, Provenance: ProvenanceRegression}}}
+				RoundFindings: []RoundFinding{{ID: id(earlier), Severity: string(earlier.Severity), Provenance: ProvenanceEarlier},
+					{ID: id(fresh), Severity: string(fresh.Severity), Provenance: ProvenanceRegression}}}
 		})), wftest.SubmitAt("StepBackAgent", stepBackLocal()), r.scopeStep())
 	steps = append(steps, codePlanned(id(fresh))...)
 	steps = append(steps, wftest.SubmitAt("fakeCodeRun", CodeResult{Outcome: CodeBlockedOutcome, ReviewVerdict: "not-run", EpicID: "E1"}))

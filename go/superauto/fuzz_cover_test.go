@@ -91,5 +91,5 @@ var fuzzCovers = map[string][]int64{
 	"TestFuzzFinish":      {0, 3, 20},
 	"TestFuzzLocalDesign": {1, 4, 6, 30},
 	"TestFuzzRedesign":    {1, 4, 6, 30, 231},
-	"TestFuzzRoast":       {0, 1, 5, 38},
+	"TestFuzzRoast":       {14, 24, 27},
 }
