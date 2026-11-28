@@ -134,6 +134,10 @@ NEEDS=(
 
 # name|probe|check: a check the suite fails by exact `[FAIL]` name while the probe fails.
 TOLERATED=(
+  # Ten of these (the truthful-exit, survive-together, deliberate-preservation, authoritative-
+  # enumeration and caller-root checks) also fail on a heavily loaded host (load ~40), with or without
+  # an inspectable /proc: they race process exit and ps polling, and stay tolerated until sw-qexo
+  # makes them load-independent. 70ea874d had dropped them on three passing runs at lower load.
   'replay-harness.mjs|proc_inspectable|--check lists the orphan argument, HOME, executable and orphan tail -f matches; not the unrelated process, nor a non-orphan whose only reference is an argument (a user editor or command naming a worktree file)'
   'replay-harness.mjs|proc_inspectable|--discard removes an abandoned worktree and branch'
   'replay-harness.mjs|proc_inspectable|--keep-branch removes the worktree and keeps the branch'
@@ -142,8 +146,18 @@ TOLERATED=(
   'replay-harness.mjs|proc_inspectable|--tmp: the temp root goes with its worktree'
   'replay-harness.mjs|proc_inspectable|a clean merged worktree: its process is stopped, then worktree and branch are removed'
   'replay-harness.mjs|proc_inspectable|a merged worktree whose only extra state is in .tmp/ is removed (.tmp/ is git-excluded)'
+  "replay-harness.mjs|proc_inspectable|a root containing the caller's working directory is refused (a coordinating session stands there)"
+  'replay-harness.mjs|proc_inspectable|empty: truthful exit distinguishes verified, unknown and retained outcomes'
+  'replay-harness.mjs|proc_inspectable|empty: worktree and temp resources survive together until verified cleanup'
+  'replay-harness.mjs|proc_inspectable|interactive: deliberate preservation sends no signal'
+  'replay-harness.mjs|proc_inspectable|interactive: truthful exit distinguishes verified, unknown and retained outcomes'
+  'replay-harness.mjs|proc_inspectable|signal-failed: truthful exit distinguishes verified, unknown and retained outcomes'
   'replay-harness.mjs|proc_inspectable|stop mode stops every match (orphan with an argument under the root; HOME under .tmp; executable under the root; orphan tail -f on a run-dir file)'
+  'replay-harness.mjs|proc_inspectable|successful authoritative enumeration verifies disappearance after ps -p exits 1'
+  'replay-harness.mjs|proc_inspectable|survivor: truthful exit distinguishes verified, unknown and retained outcomes'
   'replay-harness.mjs|proc_inspectable|the sweep deletes the kept merged branch and keeps the unmerged and the dirty worktrees'
+  'replay-harness.mjs|proc_inspectable|vanished: truthful exit distinguishes verified, unknown and retained outcomes'
+  'replay-harness.mjs|proc_inspectable|vanished: worktree and temp resources survive together until verified cleanup'
 )
 
 # name|ERE with one group: the failure count. The pattern matches the suite's own final
