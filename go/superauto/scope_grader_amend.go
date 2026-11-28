@@ -222,8 +222,8 @@ expected=$1; shift
 mkdir -p -- "$records"
 scratch=$(mktemp -d "$records/.candidate.XXXXXXXX")
 trap 'rm -rf -- "$scratch"' EXIT
-cp -- "$amend" "$scratch/amend.md"
-record=$(sha256sum < "$scratch/amend.md" | cut -d ' ' -f 1)
+cp -- "$amend" "$scratch/amend.json"
+record=$(sha256sum < "$scratch/amend.json" | cut -d ' ' -f 1)
 digest=$(bash -c "$adapter" frozen-amend freeze "$parent" "$pattern" "$records" "" "" "" "$expected")
 gitdir=$(git rev-parse --absolute-git-dir)
 mkdir -- "$scratch/tree"
@@ -249,22 +249,18 @@ fi
   cd -- "$scratch/tree"
   git read-tree "$parent"
   shopt -s nullglob
-  set -- "$@" --base "$parent" --amend "$scratch/amend.md" --specs "$root"
+  set -- "$@" --base "$parent" --amend "$scratch/amend.json" --specs "$root"
   for spec in $pattern; do [ "$spec" = "$root" ] || set -- "$@" "$spec"; done
   bash "$validator" "$@" >&2
 )
 # The frozen record always has the same path during parsing and replay.
-checked="$records/$digest/$record.md"
+checked="$records/$digest/$record.json"
 if [ ! -f "$checked" ]; then
-  ln -- "$scratch/amend.md" "$checked" || [ -f "$checked" ]
+  ln -- "$scratch/amend.json" "$checked" || [ -f "$checked" ]
 fi
 [ "$(sha256sum < "$checked" | cut -d ' ' -f 1)" = "$record" ]
 bash "$parser" --amend "$checked" > "$scratch/plan"
-awk '
-  /^requirements:/ { print; active = 1; next }
-  /^[A-Za-z][A-Za-z_-]*:/ { active = 0 }
-  active && /^[ \t]*- / { print }
-' "$checked" > "$scratch/coverage"
+jq -c '.requirements // []' "$checked" > "$scratch/coverage"
 jq -cn --arg digest "$digest" --arg record "$record" --arg parent "$parent" \
   --rawfile coverage "$scratch/coverage" --rawfile diff "$scratch/diff" --rawfile base "$scratch/base" --slurpfile plan "$scratch/plan" \
   --slurpfile blobs "$scratch/blobs" --slurpfile manifest "$records/$digest/manifest.json" \
@@ -277,7 +273,7 @@ adapter=$1; parent=$2; pattern=$3; records=$4; action=$5
 digest=$6; messagefile=$7; record=$8; source=$9
 shift 9
 expected=$1
-checked="$records/$digest/$record.md"
+checked="$records/$digest/$record.json"
 [ "$(sha256sum < "$checked" | cut -d ' ' -f 1)" = "$record" ] || { echo "frozen amend record changed" >&2; exit 1; }
 [ "$(sha256sum < "$source" | cut -d ' ' -f 1)" = "$record" ] || { echo "live amend record changed after validation" >&2; exit 1; }
 bash -c "$adapter" frozen-amend "$action" "$parent" "$pattern" "$records" "$digest" "$messagefile" "" "$expected"`
@@ -379,7 +375,33 @@ func frozenAmendScopeRequest(original string, in RedesignInput, frozen frozenAme
 	for _, item := range frozen.Plan.Items {
 		ids[item.Title] = amendWorkID(item.Title)
 	}
+	// A JSON record names its work items W<n> and gives each its files and
+	// covers as fields (sw-xjwn); a plan from a line record reads as before.
+	work := map[string]amendPlanWork{}
+	for _, w := range frozen.Plan.Work {
+		ids[w.Title] = "amend-work-" + w.ID
+		work[w.Title] = w
+	}
 	for _, item := range frozen.Plan.Items {
+		if w, ok := work[item.Title]; ok {
+			id := ids[item.Title]
+			grade := ScopeGradeWork{ID: id, TaskID: id, Operation: item.Title, Behavior: w.Description, Paths: w.Files,
+				FindingIDs: w.Covers, Owner: workParent(item, in), CheckStatus: "unverified"}
+			if frozenAmendRationale(item.Title) || frozenAmendRationale(w.Description) {
+				grade.Operation, grade.Behavior = "Amendment work item", ""
+				req.UnresolvedIDs = append(req.UnresolvedIDs, id)
+			}
+			for _, title := range item.BlockedBy {
+				if blocker := ids[title]; blocker == "" {
+					req.UnresolvedIDs = append(req.UnresolvedIDs, id)
+				} else {
+					grade.BlockedBy = append(grade.BlockedBy, blocker)
+				}
+			}
+			req.Next = append(req.Next, grade)
+			req.Mechanisms = append(req.Mechanisms, ScopeGradeMechanism{ID: id, TaskIDs: []string{id}})
+			continue
+		}
 		id := ids[item.Title]
 		fields := strings.Split(item.Description, " | ")
 		work := ScopeGradeWork{ID: id, TaskID: id, Operation: "Amendment work item", Owner: workParent(item, in), CheckStatus: "unverified"}

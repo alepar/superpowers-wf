@@ -1,0 +1,62 @@
+{
+ "v": 1,
+ "owners": [
+  {
+   "id": "F1",
+   "kind": "owner",
+   "spec": "docs/spec.md",
+   "section": "Retry policy"
+  },
+  {
+   "id": "F2",
+   "kind": "owner",
+   "spec": "docs/spec.md",
+   "section": "Retry policy"
+  }
+ ],
+ "amended": [
+  {
+   "spec": "docs/spec.md",
+   "section": "Retry policy"
+  }
+ ],
+ "work": [
+  {
+   "id": "W1",
+   "title": "New retry wrapper",
+   "description": "owns: retry loop; consumes: spec",
+   "files": [
+    "scripts/retry.sh"
+   ],
+   "blockedBy": [],
+   "covers": [
+    "F1"
+   ]
+  },
+  {
+   "id": "W2",
+   "title": "Drop per-call retries",
+   "description": "owns: callers; consumes: wrapper",
+   "files": [
+    "scripts/b.sh"
+   ],
+   "blockedBy": [],
+   "covers": [
+    "F2"
+   ]
+  }
+ ],
+ "supersedes": [
+  {
+   "old": "bd-7",
+   "by": "W1"
+  },
+  {
+   "old": "bd-9",
+   "by": "No such title"
+  }
+ ],
+ "unchanged": [
+  "Existing CLI stays the same"
+ ]
+}

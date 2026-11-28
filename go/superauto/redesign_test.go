@@ -370,7 +370,7 @@ func redesignSim(t *testing.T, w *wftest.World, filed shell.Result, options Opti
 
 func redesignSimAt(t *testing.T, w *wftest.World, filed shell.Result, options Options, root string, original ...string) *wftest.Sim {
 	t.Helper()
-	wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.md").In("/wt")), filed)
+	wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.json").In("/wt")), filed)
 	params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}
 	scoped := len(original) != 0
 	if scoped {
@@ -738,8 +738,8 @@ func TestAmendCheckSpecsScript(t *testing.T) {
 		writeFile(t, filepath.Join(dir, run, f), "x\n")
 	}
 	check := filepath.Join(dir, "fake-check")
-	writeFile(t, check, "#!/usr/bin/env bash\nprintf '%s\\n' \"$@\" > args.txt\nif [ -f mutate ]; then printf 'new coverage\\n' > amend.md; fi\ncat verdict.txt\nexit \"$(cat code.txt)\"\n")
-	writeFile(t, filepath.Join(dir, "amend.md"), "summary:\n"+strings.Repeat("a", wf.OutputTail)+"\nrequirements:\n- B1: unmet — validated coverage\n")
+	writeFile(t, check, "#!/usr/bin/env bash\nprintf '%s\\n' \"$@\" > args.txt\nif [ -f mutate ]; then printf '{\"requirements\":[]}\\n' > amend.md; fi\ncat verdict.txt\nexit \"$(cat code.txt)\"\n")
+	writeFile(t, filepath.Join(dir, "amend.md"), `{"v":1,"unchanged":["`+strings.Repeat("a", wf.OutputTail)+`"],"requirements":[{"id":"B1","status":"unmet","reason":"validated coverage"}]}`)
 	call := func() (string, int) {
 		return shellIn(t, dir, "bash", "-c", amendCheckSpecsScript, "w", check, run+"*-design.md", run+"demo-design.md", run+"rejects.txt", "amend.md", "--loop", "design")
 	}
@@ -763,7 +763,7 @@ func TestAmendCheckSpecsScript(t *testing.T) {
 	writeFile(t, filepath.Join(dir, "verdict.txt"), "ok\n")
 	writeFile(t, filepath.Join(dir, "code.txt"), "0")
 	writeFile(t, filepath.Join(dir, "mutate"), "")
-	if out, code := call(); code != 0 || out != "ok\nvalidated-amend:\nrequirements:\n- B1: unmet — validated coverage\n" {
+	if out, code := call(); code != 0 || out != "ok\nvalidated-amend:\n"+`[{"id":"B1","status":"unmet","reason":"validated coverage"}]`+"\n" {
 		t.Errorf("ok run exit %d output %q, want the exact validated snapshot", code, out)
 	}
 	if rej, _ := os.ReadFile(filepath.Join(dir, run, "rejects.txt")); len(rej) != 0 {
@@ -827,7 +827,7 @@ func TestRedesignAmendEffects(t *testing.T) {
 			wftest.Set(w, bd.ListByLabel("sp:e1"), []bd.Issue{{ID: "sweep", Title: "Integration sweep: goal", Parent: "e1"}, {ID: "e1.2", Type: "epic", Parent: "e1"}, {ID: "old", Parent: "e1.2"}})
 			root := skillsRootFor(t)
 			raw := `{"items":[{"title":"Replace","description":"owns cache","parent":"e1.2"}],"supersedes":[{"old":"old","replacement":"Replace"}]}`
-			wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-"+string(loop)+"-1.md").In("/wt")), shell.Result{Stdout: raw})
+			wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-"+string(loop)+"-1.json").In("/wt")), shell.Result{Stdout: raw})
 			tr := wftest.New(redesignHarness(loop), wftest.WithAssets(root), wftest.WithParams(map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}), wftest.WithWorld(w), wftest.WithTB(t)).Run(amendDraft(AmendWritten, amendLastGood), roastRound(Converged, 0, "r.md"))
 			if tr.Terminal() != "RedesignApplied" {
 				t.Fatalf("terminal %s: %v", tr.Terminal(), tr.Route())
@@ -903,20 +903,27 @@ func producerAmendPlan(t *testing.T) BeadPlan {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var template string
-	for _, line := range strings.Split(string(prompt), "\n") {
-		if strings.HasPrefix(strings.TrimSpace(line), "- <title> |") {
-			template = strings.TrimSpace(line)
+	// The prompt's output example is the record's shape (sw-xjwn): it must
+	// parse as JSON, and its work item names every field the run reads.
+	_, after, ok := strings.Cut(string(prompt), "## Output (write exactly this JSON to [AMEND_RECORD_PATH])")
+	start, end := strings.Index(after, "\n    {\n"), strings.Index(after, "\n    }\n")
+	if !ok || start < 0 || end < start {
+		t.Fatal("producer has no JSON record example")
+	}
+	var example struct {
+		Work []map[string]any `json:"work"`
+	}
+	if err := json.Unmarshal([]byte(after[start:end+6]), &example); err != nil || len(example.Work) == 0 {
+		t.Fatalf("the prompt's record example is not JSON with a work item: %v", err)
+	}
+	for _, field := range []string{"id", "title", "description", "files", "parent", "blockedBy", "covers"} {
+		if _, ok := example.Work[0][field]; !ok {
+			t.Fatalf("the prompt's work example has no %q", field)
 		}
 	}
-	if template == "" {
-		t.Fatal("producer has no work template")
-	}
-	work := func(title, parent, blockers, key string) string {
-		return strings.NewReplacer("<title>", title,
-			"<short description naming the owned and consumed boundaries>", "Own cache; consume API",
-			"<files hint>", "cache.go", "<parent id>", parent,
-			"<prerequisite titles>", blockers, "<id>, <id>", key).Replace(template)
+	work := func(id, title, parent string, blockers []string, key string) map[string]any {
+		return map[string]any{"id": id, "title": title, "description": "Own cache; consume API", "files": []string{"cache.go"},
+			"parent": parent, "blockedBy": blockers, "covers": []string{key}}
 	}
 	dir := t.TempDir()
 	spec := filepath.Join(dir, "spec.md")
@@ -928,11 +935,13 @@ func producerAmendPlan(t *testing.T) BeadPlan {
 			t.Fatalf("%v: exit %d: %s", argv, code, out)
 		}
 	}
-	record := "owners:\n- F1 → local\n- F2 → local\namended: none\nwork:\n" +
-		work("Replace", "e1.2", "Prepare API", "F1") + "\n" +
-		work("Prepare API", "e1.3", "", "F2") +
-		"\nsupersedes:\n- old → Replace\nunchanged:\n- Lookup results stay the same.\n"
-	amend := filepath.Join(dir, "amend-design-1.md")
+	raw, _ := json.Marshal(map[string]any{"v": 1,
+		"owners":     []map[string]string{{"id": "F1", "kind": "local"}, {"id": "F2", "kind": "local"}},
+		"amended":    []any{},
+		"work":       []map[string]any{work("W1", "Replace", "e1.2", []string{"W2"}, "F1"), work("W2", "Prepare API", "e1.3", []string{}, "F2")},
+		"supersedes": []map[string]string{{"old": "old", "by": "W1"}}, "unchanged": []string{"Lookup results stay the same."}})
+	record := string(raw)
+	amend := filepath.Join(dir, "amend-design-1.json")
 	writeFile(t, amend, record)
 	if out, code := shellIn(t, dir, "bash", filepath.Join(root, "super-design/scripts/amend-check"), "--loop", "design", "--amend", amend, "--open", open, "--specs", spec); code != 0 || strings.TrimSpace(out) != "ok" {
 		t.Fatalf("producer record rejected: exit %d: %s\n%s", code, out, record)
@@ -1387,7 +1396,7 @@ func TestDesignRoastAfterRedesignAttempt(t *testing.T) {
 			wftest.Set(w, git.Head("/wt"), "head-after")
 			wftest.Set(w, git.RevParse("/wt", amendLastGood), "head-before")
 			wftest.Set(w, git.RevParse("/wt", amendSecondLastGood), "head-before-2")
-			wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.md").In("/wt")), planOut(t, BeadPlan{}))
+			wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.json").In("/wt")), planOut(t, BeadPlan{}))
 			wftest.Set(w, bd.ListByLabel("sp:redesign-design-1"), []bd.Issue{})
 			steps := append(designThroughCoverage(), firstRound, redesignStep)
 			steps = append(steps, c.steps...)

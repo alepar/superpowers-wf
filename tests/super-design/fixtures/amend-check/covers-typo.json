@@ -1,0 +1,32 @@
+{
+ "v": 1,
+ "owners": [
+  {
+   "id": "F1",
+   "kind": "disputed",
+   "reason": "not real"
+  },
+  {
+   "id": "F2",
+   "kind": "local"
+  }
+ ],
+ "work": [
+  {
+   "id": "W1",
+   "title": "Fix second",
+   "description": "owns: s; consumes: none",
+   "files": [
+    "scripts/s.sh"
+   ],
+   "blockedBy": [],
+   "covers": [
+    "[Nit] typo",
+    "F2"
+   ]
+  }
+ ],
+ "unchanged": [
+  "Existing CLI stays the same"
+ ]
+}

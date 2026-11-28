@@ -44,7 +44,7 @@ func TestRunsWaitingAtALegacyHoldAreStillAnswerable(t *testing.T) {
 			func(root string) *wftest.World {
 				w := redesignWorld()
 				wftest.Set(w, bd.ListByLabel("sp:e1"), []bd.Issue{})
-				wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.md").In("/wt")),
+				wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.json").In("/wt")),
 					planOut(t, BeadPlan{Items: []WorkItem{{Title: "t1", Parent: "missing"}}}))
 				return w
 			}},
@@ -52,7 +52,7 @@ func TestRunsWaitingAtALegacyHoldAreStillAnswerable(t *testing.T) {
 			func(root string) *wftest.World {
 				w := redesignWorld()
 				withDesignReportsResult(w, func() shell.Result { return shell.Result{Exit: 1} })
-				wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.md").In("/wt")), planOut(t, BeadPlan{}))
+				wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.json").In("/wt")), planOut(t, BeadPlan{}))
 				return w
 			}},
 	} {

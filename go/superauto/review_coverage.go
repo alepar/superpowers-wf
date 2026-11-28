@@ -1,6 +1,7 @@
 package superauto
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
@@ -143,6 +144,28 @@ var amendedCoverageRow = regexp.MustCompile(`^[ \t]*- ([BS][0-9]+): (changed|unm
 var amendField = regexp.MustCompile(`^[A-Za-z][A-Za-z_-]*:`)
 
 func amendedCoverage(record, source string) []coverageDisposition {
+	// A JSON record's requirements (sw-xjwn): typed rows, nothing split. A
+	// proposal committed before carries the record's requirements: lines and
+	// is read as it was.
+	if trimmed := strings.TrimSpace(record); strings.HasPrefix(trimmed, "[") {
+		var rows []amendRequirement
+		if json.Unmarshal([]byte(trimmed), &rows) != nil {
+			return nil
+		}
+		var result []coverageDisposition
+		for _, r := range rows {
+			if r.Status != "changed" && r.Status != "unmet" {
+				continue
+			}
+			d := coverageDisposition{ID: r.ID, Status: r.Status, Source: source,
+				Authority: r.Authority, Condition: r.Condition, Behavior: r.Behavior, Guarantees: r.Guarantees}
+			if !d.bounded() {
+				d = coverageDisposition{ID: r.ID, Status: r.Status, Source: source, Behavior: strings.TrimSpace(cmp.Or(r.Reason, r.Behavior))}
+			}
+			result = append(result, d)
+		}
+		return result
+	}
 	var result []coverageDisposition
 	inRequirements := false
 	for _, line := range strings.Split(record, "\n") {
@@ -170,6 +193,18 @@ func amendedCoverage(record, source string) []coverageDisposition {
 		result = append(result, d)
 	}
 	return result
+}
+
+// amendRequirement is one requirements row of a JSON amend record: a
+// changed or unmet row names its boundary in typed fields.
+type amendRequirement struct {
+	ID         string `json:"id"`
+	Status     string `json:"status"`
+	Reason     string `json:"reason,omitempty"`
+	Authority  string `json:"authority,omitempty"`
+	Condition  string `json:"condition,omitempty"`
+	Behavior   string `json:"behavior,omitempty"`
+	Guarantees string `json:"guarantees,omitempty"`
 }
 
 // The parser's statuses are proposals. An accepted reserved answer is the

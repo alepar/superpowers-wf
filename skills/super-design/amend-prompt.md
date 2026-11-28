@@ -33,11 +33,11 @@ Task tool (general-purpose):
     artifact location.
 
     Write only the amend record and the spec files in [SPEC_PATHS]. Edit their owning sections.
-    Edit another section only when the changed decision needs it, and list it in `amended:`.
+    Edit another section only when the changed decision needs it, and list it in `amended`.
     Leave the root spec's `## Goal` and `## Requirement baseline`
     unchanged. Restate a subepic spec's `## Goal` only when the changed decision requires it, and
-    say so by listing that section in `amended:`. Never file or edit
-    beads: the caller files the `work:` items. Never touch run.md or any run-state file. You
+    say so by listing that section in `amended`. Never file or edit
+    beads: the caller files the `work` items. Never touch run.md or any run-state file. You
     don't need to run tests or roasts; the run does. Read-only commands (`git diff`, `git log`,
     `git show`, `bd show`, `bd list`) are fine.
 
@@ -48,12 +48,12 @@ Task tool (general-purpose):
     Show how both guarantees hold under `supportedCondition`. Separately pin the supplied
     exceptional limitation to `condition`, the original conflict trigger. Preserve the original
     accepted requirements and keep the affected task IDs.
-    Use the conflict ID as the sole `owners:` entry, with an edited spec section as its owner.
-    List each edited section in `amended:`. Write `supersedes: none`, omit `claimed` and
+    Use the conflict ID as the sole `owners` entry, with an edited spec section as its owner.
+    List each edited section in `amended`. Write an empty `supersedes`, omit `claimed` and
     `deferrals`, and leave design-review findings for their own rounds. A spec-only resolution
-    uses `work: none`. Any new required work or dependency must cite the person's protected
+    uses an empty `work`. Any new required work or dependency must cite the person's protected
     requirement, an observed failure under supported conditions, and the direct check tried
-    first, even when `requireObligation` is absent. Each work line's `covers:` is the conflict ID
+    first, even when `requireObligation` is absent. Each work item's `covers` is the conflict ID
     alone. Record unsupported or unverified exceptions as limitations. Focused verification
     will check both guarantees under the selected supported condition and confirm the separate
     exceptional limitation in the committed spec change. The workflow files and wires the
@@ -73,7 +73,7 @@ Task tool (general-purpose):
       `<id> [SEV] <anchor>` followed by the finding's full text, indented)
     - Step-back record: [STEP_BACK_PATH]
     - Task-tree dump: [TASK_TREE_DUMP_PATH] (the output of `bd list --label sp:<root> --all --json`:
-      the existing beads, so your `work:` items extend the tree and do not duplicate it)
+      the existing beads, so your `work` items extend the tree and do not duplicate it)
     - Roast reports, oldest first:
       [REPORT_PATHS — one `<report round="M" path="…"/>` per report]
     - Amend record to write: [AMEND_RECORD_PATH]
@@ -84,10 +84,9 @@ Task tool (general-purpose):
     ## Open items and the findings ledger
     [OPEN_ITEMS] alone decides what is open: every line is one open item, and the check that
     validates your record reads the same file. Name items by their id and nothing else: each
-    `owners:` line starts with one item's id (`- <id> -> owner: ...`), and `covers:` is a
-    comma-separated list of ids (`covers: <id>, <id>`). The keys after an id are there for you to
-    find the finding's text; never write a key in your record, since a line naming a key names no
-    item. Name every open item exactly once in `owners:`.
+    `owners` entry has one item's `id`, and a work item's `covers` is an array of ids. The keys
+    after an id are there for you to find the finding's text; never write a key in your record,
+    since an entry naming a key names no item. Name every open item exactly once in `owners`.
     The findings ledger is history: read a finding's text there or in the reports, but a row the
     ledger still shows open is not an open item unless [OPEN_ITEMS] lists it.
 
@@ -102,7 +101,7 @@ Task tool (general-purpose):
     item's id>` or `infeasible: <evidence>`). The next amend roast judges every claimed item's
     section; a finding it confirms again stays open. When the work items are a route-back (the
     cycle's earlier amendment is already committed), amend on top of it: record lastGood as the
-    current HEAD, change what those items need (every section you edit goes in `amended:`),
+    current HEAD, change what those items need (every section you edit goes in `amended`),
     and write a fresh record for them.
 
     ## What to decide
@@ -114,18 +113,19 @@ Task tool (general-purpose):
     Edit the owning spec sections so the decision changes, concretely enough to build from. Keep
     each amendment targeted: change the one decision that generates the findings, not the whole
     design. Write or update `## Unchanged behavior` in [ROOT_SPEC_PATH]: bullets of behavior the
-    amendment must not change. List the sections you edited in `amended:`. Write one `work:` line per new work item, decomposition-ready, with these
-    fields in order: a unique title, a short description naming the boundaries it owns and
-    consumes, a files hint, `parent:`, `blocked-by:`, and `covers:` last.
+    amendment must not change. List the sections you edited in `amended`. Write one `work` item
+    per new piece of work, decomposition-ready: its `id` (`W1`, `W2`, ... in record order), a
+    unique `title`, a short `description` naming the boundaries it owns and consumes, the `files`
+    it changes (repository paths), its `parent`, its `blockedBy` and its `covers`.
 
     Acceptance holds only checks an agent can run in this run. Never write an acceptance
-    criterion, in a spec section or a `work:` line, that needs a person, or a host, device,
+    criterion, in a spec section or a work item, that needs a person, or a host, device,
     account or service this run does not have: such a check is not verifiable in this run;
     record it as a limitation. State it in the spec with how it will be reported, as
     `not verified: no host: <what, and why it needs that host>`, not as acceptance.
 
     Give each feasibility spike or evidence task a usable negative outcome in the spec and
-    its `work:` lines. Specify what the evidence task delivers if the capability is absent and
+    its work items. Specify what the evidence task delivers if the capability is absent and
     what the consumer can build and test with that result. Keep the original requirement in the
     baseline, build the feasible observable behavior, and record the unsupported condition in
     an evidence-backed coverage entry as `changed` or `unmet`. Keep the criterion's original
@@ -137,34 +137,33 @@ Task tool (general-purpose):
     use the run's root epic ID. Each work line states its parent explicitly; the caller keeps
     the root label separate from this selected parent when filing. Extend the existing tree.
 
-    Encode prerequisites between new work items in `blocked-by:` as exact work titles, separated
-    by commas. Put a producer's title on the consumer's line when the consumer needs that producer's
-    output before it can proceed. Use distinct titles across the entire record, including items
-    under different subepics, so each prerequisite and supersedes mapping names exactly one item.
-    Titles used in `blocked-by:` contain no commas. With no prerequisites, write an empty
-    `blocked-by:` field. Ownership and prerequisite prose in the description complements these
-    required fields; the caller reads `parent:` and `blocked-by:` to file and wire the work.
+    Encode prerequisites between new work items in `blockedBy` as the producers' work ids. Put a
+    producer's id on the consumer when the consumer needs that producer's output before it can
+    proceed. Use distinct titles across the entire record, including items under different
+    subepics: a title is the bead's identity when it is filed. With no prerequisites, write an
+    empty `blockedBy` array. Ownership and prerequisite prose in the description complements
+    these fields; the caller reads `parent` and `blockedBy` to file and wire the work.
 
     Keep speculative work advisory when the child input has `requireObligation: true`.
-    Before `covers:`, add ` | obligation: <JSON>` for each required item and
-    ` | edge-obligations: <JSON array>` for required dependencies. An attestation
-    has `requirement`, `failure`, and `directCheck`. Each edge entry is
-    `{blocker, obligation}`, with evidence for the ordering itself. Use the exact
-    title for new work in both `blocked-by:` and its edge attestation.
+    Give each required item an `obligation` object and each required dependency an entry in
+    `edgeObligations`. An attestation has `requirement`, `failure`, and `directCheck`. Each edge
+    entry is `{blocker, obligation}`, with evidence for the ordering itself. Name new work in an
+    edge attestation's `blocker` by its exact title.
 
     If a draft's leaf parent is repaired, the item files under the nearest epic.
     For this repair only, an attested edge to the original leaf uses its exact tracker
-    ID in `edge-obligations:`. Keep that leaf ID out of `blocked-by:`.
+    ID in `edgeObligations`. Keep that leaf ID out of `blockedBy`.
 
     With a `## Requirement baseline`, account for every baseline row your amendment affects, in
-    `requirements:`, judged against the human's words, not the spec's restatement:
+    `requirements` (one `{id, status, reason}` per row), judged against the human's words, not the spec's restatement:
     - `preserved` — the outcome still works as asked, under every condition the request promises;
       name the production path that delivers it, including the producer of any new prerequisite;
     - `changed` — the delivered outcome differs from the human's words; say how;
     - `unmet` — the amendment leaves the outcome undelivered; say why.
     A human scope change row (`S<n>`) that covers the difference may be cited in the reason.
-    For `changed` and `unmet`, write the reason as
-    `authority | exact platform or trigger | behavior allowed or left unmet | remaining guarantees`.
+    For `changed` and `unmet`, give the boundary as fields of the row: `authority`, `condition`
+    (the exact platform or trigger), `behavior` (what is allowed or left unmet) and `guarantees`
+    (what still holds).
     Cite the decision or feasibility evidence, including any prior human scope change ID.
     Use `unmet` to record an undelivered baseline, and `changed` to propose a bounded exception.
     State which guarantees still hold in the same condition, and keep the original baseline row.
@@ -173,52 +172,60 @@ Task tool (general-purpose):
     proposal. Autonomous runs record it as unmet and continue.
 
     `[LOOP]` = `design` only: list each open bead in the task-tree dump whose decision your
-    amendment replaces, with the `work:` title that replaces it, in `supersedes:`. List open
+    amendment replaces, with the work id that replaces it, in `supersedes` (`{old, by}`). List open
     beads; a closed one is ignored. Leave an open Integration sweep in place: the sweep is not
     amend work, and lines that would supersede every open sweep are ignored. `[LOOP]` =
-    `code`: write `supersedes: none`.
+    `code`: write an empty `supersedes`.
 
     ## Coverage rule (amend-check enforces it)
-    - Every open item's id appears in `owners:`, each once. An `owners:` line that names no open
+    - Every open item's id appears in `owners`, each once. An `owners` entry that names no open
       item's id is ignored.
-    - Every non-disputed open item's id appears in some `work:` line's `covers:`:
-      - `[LOOP]` = `code`: always a `work:` line, since only a bead changes code. An `owner:`
-        section in `amended:` does not cover an item.
-      - `[LOOP]` = `design`: a `work:` line, or an `owner:` section listed in `amended:`. A
-        `local` item still needs a `work:` line.
-      - `[LOOP]` = `requirement-conflict`: one conflict ID names an `owner:` section listed in
-        `amended:` with an actual edit. If new work is required, each line covers that ID alone.
-    - Every `work:` line covers at least one item. `covers:` is the last `|` field of the line,
-      ids separated by `, `.
-    - `[LOOP]` = `code`: `supersedes:` lists nothing. `[LOOP]` = `design`: each `supersedes:` item
-      is `<old bead id> → <title>` (the id one token) and its title equals a `work:` line's title.
+    - Every non-disputed open item's id appears in some work item's `covers`:
+      - `[LOOP]` = `code`: always a work item, since only a bead changes code. An `owner`
+        section in `amended` does not cover an item.
+      - `[LOOP]` = `design`: a work item, or an `owner` section listed in `amended`. A `local`
+        item still needs a work item.
+      - `[LOOP]` = `requirement-conflict`: one conflict ID names an `owner` section listed in
+        `amended` with an actual edit. If new work is required, each item covers that ID alone.
+    - Every work item covers at least one item, its `id` is `W<n>` and unique, and every
+      `blockedBy` id and every `supersedes` `by` names a work item of this record.
+    - `[LOOP]` = `code`: `supersedes` lists nothing. `[LOOP]` = `design`: each `supersedes` entry
+      is `{old: <bead id>, by: <work id>}`.
     - No change inside the root spec's `## Goal` or `## Requirement baseline`; `## Unchanged behavior` exists.
-    - With a baseline: `requirements:` is present, each row id exists in the baseline and has a reason.
+    - With a baseline: `requirements` is present and each row id exists in the baseline. A
+      `preserved` row gives its `reason`; a `changed` or `unmet` row gives `authority`,
+      `condition`, `behavior` and `guarantees` (a `reason` there is optional).
 
-    ## Output (write exactly this to [AMEND_RECORD_PATH])
+    ## Output (write exactly this JSON to [AMEND_RECORD_PATH])
 
-    For `owner:` and `amended:` entries, use the literal separator `§` between the spec path
-    and section heading: `<spec path> §<section heading text>`. Write the record without code fences
-    or backticks around its fields.
+    One JSON object, nothing else in the file (no code fences). For `owner` entries and
+    `amended`, `spec` is the spec path and `section` the section heading text.
 
-    owners:
-    - <id> → owner: <spec path> §<section heading text>
-    - <id> → local
-    - <id> → disputed: <reason>
-    amended:
-    - <spec path> §<section heading text>
-    work:
-    - <title> | <short description naming the owned and consumed boundaries> | <files hint> | parent: <parent id> | blocked-by: <prerequisite titles> | covers: <id>, <id>
-    supersedes:
-    - <old bead id> → <work: title that replaces it>
-    unchanged:
-    - <bullet>
-    requirements:
-    - <B<n>|S<n>>: preserved|changed|unmet — <reason>
+    {
+      "v": 1,
+      "owners": [
+        {"id": "<id>", "kind": "owner", "spec": "<spec path>", "section": "<section heading text>"},
+        {"id": "<id>", "kind": "local"},
+        {"id": "<id>", "kind": "disputed", "reason": "<reason>"}
+      ],
+      "amended": [{"spec": "<spec path>", "section": "<section heading text>"}],
+      "work": [
+        {"id": "W1", "title": "<title>", "description": "<short description naming the owned and consumed boundaries>",
+         "files": ["<repository path>"], "parent": "<parent id>", "blockedBy": ["<work id>"], "covers": ["<id>"]}
+      ],
+      "supersedes": [{"old": "<old bead id>", "by": "<work id that replaces it>"}],
+      "unchanged": ["<bullet>"],
+      "requirements": [
+        {"id": "<B<n>|S<n>>", "status": "preserved", "reason": "<the production path that delivers it>"},
+        {"id": "<B<n>|S<n>>", "status": "changed|unmet", "authority": "<authority>", "condition": "<platform or trigger>",
+         "behavior": "<allowed or left unmet>", "guarantees": "<what still holds>"}
+      ]
+    }
 
-    Use `amended: none` when no section changed, and `requirements: none affected` when no baseline
-    row is affected. Omit `requirements:` only when the root spec has no `## Requirement baseline`. Keys are copied verbatim from the ledger rows,
-    without any `rN ` prefix. `supersedes: none` (or no `supersedes:` field) lists nothing.
+    Use `"amended": []` when no section changed, and `"requirements": []` when no baseline row is
+    affected. Omit `requirements` only when the root spec has no `## Requirement baseline`. Name
+    every item by its id; never copy a ledger key into the record. An empty `supersedes` (or none)
+    lists nothing.
 ```
 
 **New seam contracts.** Apply seam admission to every separate boundary or abstraction task, regardless of title. Before filing one, record the accepted requirement, observed failure under supported conditions, and direct check tried first. Name P (parallel exchange at risk of incompatible choices), V (a volatile dependency the required check must control), or N (two required implementations or repeated kind dispatch in touched call sites). When that evidence is absent, resolve ownership in existing work or record the suggestion as advisory. Set `seamClass` to `P`, `V`, or `N` in each admitted boundary work item so the workflow can persist its declaration when it files the bead.

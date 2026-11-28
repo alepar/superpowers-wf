@@ -1,32 +1,28 @@
 #!/usr/bin/env bash
-# Parses an amend record's `work:` items into the bead list the redesign cycle files.
+# Reads an amend record's work items into the bead list the redesign cycle files.
 #
 #   amend-file-beads --amend FILE
 #
-# FILE: the amend designer's record, `amend-<loop>-<K>.md` (the grammar amend-check validates).
+# FILE: the amend designer's record, `amend-<loop>-<K>.json` (the JSON record amend-check
+# validates): {v: 1, work: [{id: "W<n>", title, description, files, parent, blockedBy: [W ids],
+# obligation?, edgeObligations?, covers: [item ids]}], supersedes: [{old, by: W id}], ...}.
 #
-# Owns: the `work:` line grammar. A field header is a line at column 0 (`work:`); its items are the
-# `- ` lines that follow. An item is `<title> | <description> | ...`. After the `- ` marker is
-# stripped, prefix one space (so an item that starts with `| ` has an empty title); the title is the
-# text before the first ` | `, trimmed of spaces and tabs; the description is the text after that
-# first ` | `, verbatim. A title is rejected (exit 2) when empty, when it contains `|` (a stray
-# pipe: a separator written without both spaces), or when an earlier item has the same title: the
-# title is the bd.Create idempotency key, so two items with one title would file one bead.
-# amend-check's `work()` cuts and trims identically and rejects the same titles. JSON escaping is jq's.
+# Owns: the mapping from the record to the filing plan. A title is the bd.Create idempotency key,
+# so an empty or repeated title is refused (exit 2), as amend-check refuses it; so is a blockedBy or
+# supersedes reference that names no work item. Nothing is split: every field is the record's own.
 #
-# Prints one JSON object `{"items":[{"title":...,"description":...,"blockedBy":[]}, ...]}` on
-# stdout, in record order; `{"items":[]}` when the record has no `work:` items. `blockedBy` is
-# populated from optional `blocked-by: title, title` pipe fields (a title holding a comma is
-# matched whole against this record's work titles). Optional
-# `parent: <subepic id>` selects the parent; absent means the run epic.
-# `supersedes:` mappings (old id -> work title, or Unicode arrow) are preserved
-# as {old,replacement} records. This script remains a read-only parser.
+# Prints one JSON object on stdout:
+#   {"items":[{"title","description","parent","blockedBy":[titles],"obligation"?,"edgeObligations"?}],
+#    "work":[{"id","title","description","files","covers"}],
+#    "supersedes":[{"old","replacement": title}]?}
+# in record order; `items` is what the cycle files (blockedBy as the titles the filing wires by),
+# `work` what scope grading reads (the W ids, files and covers).
 #
 # Does not: call bd, file or wire beads, or write anything. Filing stays with the engine's keyed
-# bd.Create and BeadsWire effects. A new `work:` line grammar is added here and nowhere else.
+# bd.Create and BeadsWire effects.
 # Role: the parse step of the redesign cycle's beads-filed state; the engine reads this output.
 #
-# Exit 0 ok, 2 bad input (missing or unreadable file, a `work:` item with an empty, pipe-bearing or duplicate title), 4 jq unavailable.
+# Exit 0 ok, 2 bad input (missing, unreadable or malformed record), 4 jq unavailable.
 set -euo pipefail
 
 usage() { echo "usage: amend-file-beads --amend FILE" >&2; exit 2; }
@@ -42,70 +38,21 @@ done
 command -v jq >/dev/null 2>&1 || { echo "amend-file-beads: jq is not installed" >&2; exit 4; }
 [ -f "$amend" ] && [ -r "$amend" ] || { echo "amend-file-beads: cannot read $amend" >&2; exit 2; }
 
-field() { awk -v want="$1" '/^[A-Za-z][A-Za-z_-]*:/ { f = $0; sub(/:.*/, "", f); next }
-  f == want && /^[ \t]*- / { sub(/^[ \t]*- /, ""); sub(/[ \t\r]+$/, ""); print }' "$amend"; }
-
-n=0
-declare -A seen=()
-items=$(
-  while IFS= read -r item; do
-    n=$((n + 1))
-    s=" $item"
-    head=${s%%" | "*}
-    title=$(printf '%s' "$head" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
-    case $title in
-      '') echo "amend-file-beads: work item $n has an empty title" >&2; exit 2 ;;
-      *'|'*) echo "amend-file-beads: work item $n has a stray \"|\" in its title: $title" >&2; exit 2 ;;
-    esac
-    if [ -n "${seen[$title]+x}" ]; then
-      echo "amend-file-beads: work item $n repeats the title of item ${seen[$title]}: $title" >&2
-      exit 2
-    fi
-    seen[$title]=$n
-    description=''
-    [ "$head" = "$s" ] || description=${s#"$head | "}
-    # The description reaches jq on stdin, never argv (the kernel's 128 KiB per-argument limit).
-    printf '%s' "$description" | jq -Rs --arg title "$title" '
-      def trim: gsub("^[ \t]+|[ \t]+$"; "");
-      . as $description |
-      ($description | split(" | ") | map(trim)) as $fields |
-      {title: $title, description: $description,
-       parent: ([$fields[] | select(startswith("parent:")) | ltrimstr("parent:") | trim] | first // ""),
-       blockedBy: [$fields[] | select(startswith("blocked-by:")) | ltrimstr("blocked-by:")]}
-       + ([$fields[] | select(startswith("obligation:")) | ltrimstr("obligation:") | trim | fromjson?] | first |
-          if . then {obligation: .} else {} end)
-       + ([$fields[] | select(startswith("edge-obligations:")) | ltrimstr("edge-obligations:") | trim | fromjson?] | first |
-          if . then {edgeObligations: .} else {} end)'
-  done < <(field work)
-) || exit 2
-supersedes=$(field supersedes | jq -Rsc '
-  def trim: gsub("^[ \t]+|[ \t]+$"; "");
-  split("\n") | map(select(length > 0) | trim |
-    if test("^[A-Za-z0-9._-]+ (->|→) .+$") then
-      capture("^(?<old>[A-Za-z0-9._-]+) (?:->|→) (?<replacement>.+)$") |
-      .replacement |= trim
-    else error("invalid supersedes mapping") end)') || exit 2
-supersedes_file=$(mktemp)
-trap 'rm -f "$supersedes_file"' EXIT
-printf '%s' "$supersedes" > "$supersedes_file"
-# blocked-by values are comma-separated work titles. A title may itself hold a comma: at each
-# position the longest run of comma-separated parts that is a work title of this record is one
-# entry; a part that starts no title is an entry of its own.
-printf '%s' "$items" | jq -s --slurpfile supersedes_doc "$supersedes_file" '
-  def trim: gsub("^[ \t]+|[ \t]+$"; "");
-  def titles($known):
-    split(",") as $p |
-    def from($i):
-      if $i >= ($p | length) then [] else
-        ([range($p | length; $i; -1) as $j | ($p[$i:$j] | join(",") | trim) as $c
-          | select(any($known[]; . == $c)) | [$c, $j]] | first) as $m
-        | if $m then [$m[0]] + from($m[1]) else [$p[$i] | trim] + from($i + 1) end
-      end;
-    from(0) | map(select(length > 0));
-  $supersedes_doc[0] as $supersedes |
-  (map(.title)) as $known |
-  map(.blockedBy |= [.[] | titles($known)[]]) |
-  . as $items |
-  if any($supersedes[]; .replacement as $title | all($items[]; .title != $title)) then
-    error("supersedes replacement is not a work title") else
-  {items: $items} + (if ($supersedes | length) > 0 then {supersedes: $supersedes} else {} end) end' || exit 2
+jq -c '
+  def fail(m): error("amend-file-beads: " + m);
+  if type != "object" or .v != 1 then fail("not a v1 JSON amend record") else . end
+  | (.work // []) as $work
+  | ($work | map({key: (.id | tostring), value: .title}) | from_entries) as $title
+  | ($work | to_entries[] | .value as $w
+      | if ($w.title | type) != "string" or ($w.title | test("\\S") | not) then fail("work item \(.key + 1) has an empty title") else empty end),
+    ($work | map(.title) | group_by(.) | map(select(length > 1) | .[0]) | .[] | fail("two work items have the title: \(.)")),
+    ({items: [$work[] | . as $w
+        | {title, description: (.description // ""), parent: (.parent // ""),
+           blockedBy: [(.blockedBy // [])[] | . as $b | $title[$b] // fail("\($w.id): blockedBy names no work item: \($b)")]}
+          + (if .obligation then {obligation} else {} end)
+          + (if .edgeObligations then {edgeObligations} else {} end)],
+      work: [$work[] | {id, title, description: (.description // ""), files: (.files // []), covers: (.covers // [])}]}
+     + (if (.supersedes // []) | length > 0 then
+          {supersedes: [.supersedes[] | . as $s | {old, replacement: ($title[$s.by] // fail("supersedes names no work item: \($s.by)"))}]}
+        else {} end))
+' "$amend" 2> >(sed 's/^jq: error (at [^)]*): //' >&2) || exit 2

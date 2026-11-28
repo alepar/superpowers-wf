@@ -1,0 +1,26 @@
+{
+ "v": 1,
+ "owners": [
+  {
+   "id": "F1",
+   "kind": "owner",
+   "spec": "docs/spec.md",
+   "section": "Retry policy"
+  },
+  {
+   "id": "F2",
+   "kind": "owner",
+   "spec": "docs/spec.md",
+   "section": "Retry policy"
+  }
+ ],
+ "amended": [
+  {
+   "spec": "docs/spec.md",
+   "section": "Retry policy"
+  }
+ ],
+ "unchanged": [
+  "Existing CLI stays the same"
+ ]
+}

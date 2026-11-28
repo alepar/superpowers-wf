@@ -1,0 +1,8 @@
+{"v": 1,
+ "owners": [{"id": "a", "kind": "local"}],
+ "amended": [],
+ "work": [
+  {"id": "W1", "title": "Add the cache", "description": "wire read-through cache in front of user lookup", "files": ["cache.go"], "blockedBy": [], "covers": ["a"]},
+  {"id": "W2", "title": "Escape \"quotes\" <tags>", "description": "description with a | pipe and \"quotes\"", "files": ["a, b.go"], "blockedBy": [], "covers": ["a"]}
+ ],
+ "unchanged": ["Existing CLI stays the same"]}

@@ -545,7 +545,7 @@ func TestFuzzRedesign(t *testing.T) {
 				w = trackerVariant(gateVariant(w, seed), seed)
 				// A lastGood the agent made up is a ref git cannot resolve.
 				wftest.UnknownFails(w, "git", "rev_parse", "fatal: ambiguous argument: unknown revision")
-				wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.md").In("/wt")), shell.Result{Stdout: string(filed) + "\n"})
+				wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.json").In("/wt")), shell.Result{Stdout: string(filed) + "\n"})
 				return wftest.New(redesignHarness(), wftest.WithAssets(root), wftest.WithParams(params), wftest.WithWorld(w))
 			}
 		},

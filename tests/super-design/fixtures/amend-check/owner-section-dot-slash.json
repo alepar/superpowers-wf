@@ -1,0 +1,53 @@
+{
+ "v": 1,
+ "owners": [
+  {
+   "id": "F1",
+   "kind": "owner",
+   "spec": "./docs/spec.md",
+   "section": "Retry policy"
+  },
+  {
+   "id": "F2",
+   "kind": "local"
+  },
+  {
+   "id": "F3",
+   "kind": "local"
+  },
+  {
+   "id": "F4",
+   "kind": "local"
+  },
+  {
+   "id": "F5",
+   "kind": "disputed",
+   "reason": "not a real issue"
+  }
+ ],
+ "amended": [
+  {
+   "spec": "docs/spec.md",
+   "section": "Retry policy"
+  }
+ ],
+ "work": [
+  {
+   "id": "W1",
+   "title": "Fix d and review",
+   "description": "o",
+   "files": [
+    "f"
+   ],
+   "blockedBy": [],
+   "covers": [
+    "F3",
+    "F2",
+    "F4"
+   ]
+  }
+ ],
+ "unchanged": [
+  "Existing CLI stays the same"
+ ]
+}

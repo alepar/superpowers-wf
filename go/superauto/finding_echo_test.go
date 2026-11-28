@@ -179,7 +179,7 @@ func TestPromptsAskForIDsNotKeys(t *testing.T) {
 	for path, wants := range map[string][]string{
 		"super-design/step-back-prompt.md":  {"by their ids from [KEYS_FILE]", "may name only ids listed in [KEYS_FILE]"},
 		"super-auto/scope-filter-prompt.md": {"`id` (string, required)", "Name the finding by its id alone"},
-		"super-design/amend-prompt.md":      {"Name items by their id and nothing else", "covers: <id>, <id>", "- <id> → local"},
+		"super-design/amend-prompt.md":      {"Name items by their id and nothing else", `"covers": ["<id>"]`, `{"id": "<id>", "kind": "local"}`, "never copy a ledger key into the record"},
 	} {
 		raw, err := os.ReadFile(filepath.Join(root, path))
 		if err != nil {

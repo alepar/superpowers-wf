@@ -83,16 +83,25 @@ func TestItemIDListVectorsAmendCheck(t *testing.T) {
 	// exactly when the line covers all of them.
 	run := func(line string, open []string) (int, string) {
 		dir := t.TempDir()
-		var set, record strings.Builder
+		var set strings.Builder
 		set.WriteString(amendOpenHeader)
-		record.WriteString("owners:\n")
+		owners := []map[string]string{}
 		for _, id := range open {
 			set.WriteString(id + "\t[Should-fix] a.go:1\n")
-			record.WriteString("- " + id + " -> local\n")
+			owners = append(owners, map[string]string{"id": id, "kind": "local"})
 		}
-		record.WriteString("amended: none\nwork:\n- Fix it | does the fix | files: a.go | covers:" + line + "\nsupersedes: none\nunchanged:\n- U.\n")
-		openPath, amendPath := filepath.Join(dir, "open.tsv"), filepath.Join(dir, "amend-design-1.md")
-		for p, body := range map[string]string{openPath: set.String(), amendPath: record.String()} {
+		// The JSON record (sw-xjwn) carries covers as an array: a line the
+		// shared tokenizer reads becomes its ids; one it refuses is written
+		// as one entry, which amend-check must refuse too.
+		covers, err := parseItemIDList(line)
+		if err != nil {
+			covers = []string{line}
+		}
+		raw, _ := json.Marshal(map[string]any{"v": 1, "owners": owners, "amended": []any{}, "unchanged": []string{"U."},
+			"work": []map[string]any{{"id": "W1", "title": "Fix it", "description": "does the fix", "files": []string{"a.go"}, "blockedBy": []string{}, "covers": covers}}})
+		record := string(raw)
+		openPath, amendPath := filepath.Join(dir, "open.tsv"), filepath.Join(dir, "amend-design-1.json")
+		for p, body := range map[string]string{openPath: set.String(), amendPath: record} {
 			if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
 				t.Fatal(err)
 			}
@@ -115,7 +124,7 @@ func TestItemIDListVectorsAmendCheck(t *testing.T) {
 		}
 	}
 	for _, line := range v.Refused {
-		if code, out := run(line, v.Open[:1]); code != 3 || !strings.Contains(out, "reject: work: covers:") {
+		if code, out := run(line, v.Open[:1]); code != 3 || !strings.Contains(out, "covers: not an item id") {
 			t.Errorf("amend-check accepted covers:%q (exit %d):\n%s", line, code, out)
 		}
 	}

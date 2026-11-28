@@ -132,12 +132,12 @@ requirements:
 work:
 - B6: unmet — not a coverage row
 `
-	got := amendedCoverage(record, "amend-code-2.md")
+	got := amendedCoverage(record, "amend-code-2.json")
 	if len(got) != 4 {
 		t.Fatalf("coverage = %+v, want B2, B3, B4 and B5", got)
 	}
 	b2 := got[0]
-	if b2.ID != "B2" || b2.Status != "unmet" || b2.Source != "amend-code-2.md" || b2.Authority != "spike T5" ||
+	if b2.ID != "B2" || b2.Status != "unmet" || b2.Source != "amend-code-2.json" || b2.Authority != "spike T5" ||
 		b2.Condition != "Windows native terminal without an interruptible read" || b2.Behavior != "cancellation can wait for input" ||
 		b2.Guarantees != "surface read errors" {
 		t.Errorf("B2 = %+v", b2)
@@ -157,8 +157,8 @@ func TestCoverageDispositionReadiness(t *testing.T) {
 	t.Parallel()
 	src := ReadinessSources{Review: cleanReview(), Suite: greenSuite(), NoCollection: true}
 	entries := []coverageDisposition{
-		{ID: "B2", Status: "unmet", Source: "amend-code-2.md", Condition: "Windows native terminal", Behavior: "cancellation can wait for input"},
-		{ID: "B3", Status: "changed", Source: "amend-code-2.md", Condition: "Windows redirected stdin", Behavior: "use the library fallback", PersonDecision: "AmendCoverageApproval accept"},
+		{ID: "B2", Status: "unmet", Source: "amend-code-2.json", Condition: "Windows native terminal", Behavior: "cancellation can wait for input"},
+		{ID: "B3", Status: "changed", Source: "amend-code-2.json", Condition: "Windows redirected stdin", Behavior: "use the library fallback", PersonDecision: "AmendCoverageApproval accept"},
 	}
 	raw, err := json.Marshal(entries)
 	if err != nil {
@@ -168,7 +168,7 @@ func TestCoverageDispositionReadiness(t *testing.T) {
 	got := ComputeReadiness(src)
 	if got.Ready || len(got.ReadyReasons) != 1 || !strings.Contains(got.ReadyReasons[0], "B2") ||
 		!strings.Contains(got.ReadyReasons[0], "Windows native terminal") ||
-		!strings.Contains(got.ReadyReasons[0], "amend-code-2.md") {
+		!strings.Contains(got.ReadyReasons[0], "amend-code-2.json") {
 		t.Fatalf("readiness = %+v", got)
 	}
 	src.Coverage = "{malformed\n"
@@ -206,7 +206,7 @@ func TestAmendPublishesOnlyValidatedCoverage(t *testing.T) {
 			wftest.WrapRead(w, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
 				return func(d wf.ObservationDesc) (json.RawMessage, bool) {
 					argv, _ := json.Marshal(d.Args["argv"])
-					if d.Adapter == "shell" && string(argv) == `["cat","--","/records/amend-design-1.md"]` {
+					if d.Adapter == "shell" && string(argv) == `["cat","--","/records/amend-design-1.json"]` {
 						r, _ := json.Marshal(shell.Result{Stdout: "requirements: none affected\n"})
 						return r, true
 					}
@@ -226,7 +226,7 @@ func TestAmendPublishesOnlyValidatedCoverage(t *testing.T) {
 			if exit != AmendOK && (len(got) != 0 || len(appliedKeys(w, "redesign/design/1/specs/")) != 0) {
 				t.Fatalf("amendment failed validation with %s but committed or published %+v", exit, got)
 			}
-			if exit == AmendOK && (len(got) != 1 || got[0].ID != "B1" || got[0].Source != "amend-design-1.md" || got[0].Status != "unmet") {
+			if exit == AmendOK && (len(got) != 1 || got[0].ID != "B1" || got[0].Source != "amend-design-1.json" || got[0].Status != "unmet") {
 				t.Fatalf("committed amendment published %+v", got)
 			}
 		})

@@ -316,11 +316,11 @@ func TestScriptedRunKeepsUnmetCoverageInReadiness(t *testing.T) {
 	t.Parallel()
 	r := newTopRun(t)
 	wftest.Set(r.world, shell.Observe(shell.Run("bash", "-c", reviewCoverageReadScript, "review-coverage", "/records/"+reviewCoverageDir)),
-		shell.Result{Stdout: `[{"id":"B2","status":"unmet","source":"amend-code-2.md","condition":"Windows TTY","behavior":"synchronous cancellation"}]` + "\n"})
+		shell.Result{Stdout: `[{"id":"B2","status":"unmet","source":"amend-code-2.json","condition":"Windows TTY","behavior":"synchronous cancellation"}]` + "\n"})
 	tr := r.run(t, Options{Autonomous: true, SkipCodeRoast: true},
 		append([]wftest.Step{designDone(), codeDrained()}, reportSteps()...)...)
 	got := finalReadiness(t, r, tr)
-	if got.Ready || !strings.Contains(reasons(got), "coverage B2 unmet (amend-code-2.md, Windows TTY)") || len(got.Findings) != 0 {
+	if got.Ready || !strings.Contains(reasons(got), "coverage B2 unmet (amend-code-2.json, Windows TTY)") || len(got.Findings) != 0 {
 		t.Fatalf("readiness = %+v, want an unmet baseline with no duplicate finding", got)
 	}
 }

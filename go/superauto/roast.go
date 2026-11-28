@@ -242,13 +242,16 @@ type RoastScoutFinding struct {
 	// location is for the reader, the paths for every decision about where
 	// the finding is (review excludes, scope work). None for a finding on no
 	// file.
-	Paths              []form.Of[form.RepoPath] `json:"paths,omitempty"`
-	Category           string                   `json:"category" maxlen:"1000"`
-	External           bool                     `json:"external"`
-	Evidence           string                   `json:"evidence" maxlen:"8100"`
-	Kind               string                   `json:"kind,omitempty" maxlen:"1000"`
-	Spike              string                   `json:"spike,omitempty" maxlen:"2000"`
-	PreviouslyRejected bool                     `json:"previouslyRejected,omitempty"`
+	Paths []form.Of[form.RepoPath] `json:"paths,omitempty"`
+	// Lines are the line ranges the finding cites in its files (a design
+	// scout's spec lines): what the amend matcher reads (sw-xjwn).
+	Lines              []FindingLines `json:"lines,omitempty"`
+	Category           string         `json:"category" maxlen:"1000"`
+	External           bool           `json:"external"`
+	Evidence           string         `json:"evidence" maxlen:"8100"`
+	Kind               string         `json:"kind,omitempty" maxlen:"1000"`
+	Spike              string         `json:"spike,omitempty" maxlen:"2000"`
+	PreviouslyRejected bool           `json:"previouslyRejected,omitempty"`
 	// ChangedSincePrior describes the cited text, not the claim's novelty or importance.
 	ChangedSincePrior *bool           `json:"changedSincePrior,omitempty"`
 	FailedFix         *RoastFailedFix `json:"failedFix,omitempty"`
@@ -325,6 +328,7 @@ type RoastFinding struct {
 	Claim              string                   `json:"claim"`
 	Location           string                   `json:"location"`
 	Paths              []form.Of[form.RepoPath] `json:"paths,omitempty"` // its members' paths, unioned
+	Lines              []FindingLines           `json:"lines,omitempty"` // its members' line ranges
 	Category           string                   `json:"category"`
 	Lanes              []string                 `json:"lanes"`
 	External           bool                     `json:"external"`
@@ -1661,6 +1665,7 @@ func mergeGroup(raw []RoastRawFinding, g RoastDedupeGroup) RoastFinding {
 		Claim:             cmp.Or(g.MergedClaim, ms[0].Claim),
 		Location:          strings.Join(uniq(func(m RoastRawFinding) string { return m.Location }), "; "),
 		Paths:             unionPaths(ms),
+		Lines:             unionLines(ms),
 		Category:          ms[0].Category,
 		Lanes:             uniq(func(m RoastRawFinding) string { return m.Category }),
 		Families:          uniq(func(m RoastRawFinding) string { return m.Family }),
@@ -2317,7 +2322,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		// Outside obligation mode the legacy cap policy holds overflow open.
 		for _, f := range ji.Overflowed {
 			if !in.Options.RequireObligation {
-				judged = append(judged, ReportFinding{Location: f.Location, Paths: f.Paths, Claim: f.Claim, Severity: f.SuggestedSeverity, ledgerID: f.resolvedLedgerID()})
+				judged = append(judged, ReportFinding{Location: f.Location, Paths: f.Paths, Lines: f.Lines, Claim: f.Claim, Severity: f.SuggestedSeverity, ledgerID: f.resolvedLedgerID()})
 			}
 		}
 		l.requireObligation = in.Options.RequireObligation

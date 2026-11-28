@@ -218,14 +218,15 @@ func TestAmendmentFreezeValidatesAndBindsWorkAndCoverage(t *testing.T) {
 	f.git("commit", "-qam", "root spec")
 	f.parent = f.git("rev-parse", "HEAD")
 	f.write("root-design.md", "## Goal\n\nHonor request.\n\n## Unchanged behavior\n\nKeep existing behavior.\n\n## Behavior\n\nNew contract.\n\n## Rationale\n\nA private story for the new author.\n", 0o644)
-	amend := filepath.Join(f.records, "amend.md")
+	amend := filepath.Join(f.records, "amend.json")
 	write := func(path, text string) {
 		t.Helper()
 		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
-	write(amend, "owners:\n- F1 -> owner: root-design.md §Behavior\namended:\n- root-design.md §Behavior\nwork:\n- Repair parser | Check direct result | files: parser.go | covers: F1\nsupersedes: none\nunchanged:\n- Keep existing behavior.\nrequirements: none affected\n")
+	write(amend, `{"v":1,"owners":[{"id":"F1","kind":"owner","spec":"root-design.md","section":"Behavior"}],"amended":[{"spec":"root-design.md","section":"Behavior"}],`+
+		`"work":[{"id":"W1","title":"Repair parser","description":"Check direct result","files":["parser.go"],"blockedBy":[],"covers":["F1"]}],"supersedes":[],"unchanged":["Keep existing behavior."],"requirements":[]}`)
 	open := filepath.Join(f.records, "open.tsv")
 	write(open, "F1\t[major] root-design.md\n")
 	candidate := filepath.Join(f.records, "selected.json")
@@ -250,7 +251,7 @@ func TestAmendmentFreezeValidatesAndBindsWorkAndCoverage(t *testing.T) {
 		t.Fatal(err)
 	}
 	if packet.Parent != f.parent || !strings.Contains(packet.Diff, "+New contract.") ||
-		packet.Coverage != "requirements: none affected" || len(packet.Plan.Items) != 1 || packet.Plan.Items[0].Title != "Repair parser" {
+		packet.Coverage != "[]" || len(packet.Plan.Items) != 1 || packet.Plan.Items[0].Title != "Repair parser" {
 		t.Fatalf("unexpected frozen candidate: %+v", packet)
 	}
 	request := frozenAmendScopeRequest("Update the contract.", RedesignInput{EpicID: "e1"}, packet, AmendDraft{})
@@ -280,8 +281,8 @@ func TestFrozenAmendmentPublicationCarriesLargeCoverageTrailer(t *testing.T) {
 	digest := f.freeze()
 	const checked = "requirements: checked\n"
 	record := scopeGradeDigest([]byte(checked))
-	live := filepath.Join(f.records, "amend.md")
-	frozen := filepath.Join(f.records, digest, record+".md")
+	live := filepath.Join(f.records, "amend.json")
+	frozen := filepath.Join(f.records, digest, record+".json")
 	for _, path := range []string{live, frozen} {
 		if err := os.WriteFile(path, []byte(checked), 0600); err != nil {
 			t.Fatal(err)

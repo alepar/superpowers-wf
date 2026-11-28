@@ -124,3 +124,40 @@ func TestScoutFindingSchemaHasTypedPaths(t *testing.T) {
 		t.Error("an absolute path was accepted as a finding path")
 	}
 }
+
+// An entry with typed paths and lines is matched against an amend change by
+// those fields (sw-xjwn): a cited line the patch changed lands it, a spec
+// that only shares its basename never matches, and its location text is
+// not read for a path or a line.
+func TestAmendMatchesTypedPathsAndLines(t *testing.T) {
+	t.Parallel()
+	spec := "docs/superpowers/specs/demo/demo-design.md"
+	e := LedgerEntry{Anchor: "other.md:3 retry policy", Paths: repoPaths(spec),
+		Lines: []FindingLines{{Path: form.MustParse[form.RepoPath](spec), Start: 40, End: 52}}}
+	if !amendChangedLine(e, amendSpecChange{Path: spec, BaseLines: []int{45}}) {
+		t.Error("a changed line inside the cited range did not land the entry")
+	}
+	if amendChangedLine(e, amendSpecChange{Path: spec, BaseLines: []int{3, 60}}) {
+		t.Error("lines outside the range landed the entry (the location's other.md:3 was read)")
+	}
+	if got := amendLocations(e, "docs/superpowers/specs/other/demo-design.md"); got != nil {
+		t.Errorf("a spec sharing only the basename matched: %q", got)
+	}
+	if got := amendLocations(e, spec); len(got) == 0 {
+		t.Error("the entry's own spec did not match")
+	}
+	if !amendLocationNamesFile(e) {
+		t.Error("an entry with paths names a file")
+	}
+	legacy := LedgerEntry{Anchor: "demo-design.md:45 retry policy"}
+	if !amendChangedLine(legacy, amendSpecChange{Path: spec, BaseLines: []int{45}}) {
+		t.Error("an entry recorded before paths no longer matches by its location")
+	}
+	raw := []RoastRawFinding{
+		{ID: 0, RoastScoutFinding: RoastScoutFinding{Claim: "c", Location: "x", Lines: []FindingLines{{Path: form.MustParse[form.RepoPath](spec), Start: 1, End: 2}}}},
+		{ID: 1, RoastScoutFinding: RoastScoutFinding{Claim: "c", Location: "y", Lines: []FindingLines{{Path: form.MustParse[form.RepoPath](spec), Start: 1, End: 2}, {Path: form.MustParse[form.RepoPath](spec), Start: 9, End: 9}}}},
+	}
+	if f := mergeGroup(raw, RoastDedupeGroup{IDs: []int{0, 1}}); len(f.Lines) != 2 {
+		t.Errorf("merged lines %+v, want the two distinct ranges", f.Lines)
+	}
+}

@@ -1,0 +1,70 @@
+{
+ "v": 1,
+ "owners": [
+  {
+   "id": "F1",
+   "kind": "owner",
+   "spec": "docs/spec.md",
+   "section": "Retry policy"
+  },
+  {
+   "id": "F2",
+   "kind": "owner",
+   "spec": "docs/spec.md",
+   "section": "Retry policy"
+  }
+ ],
+ "amended": [
+  {
+   "spec": "docs/spec.md",
+   "section": "Retry policy"
+  }
+ ],
+ "work": [
+  {
+   "id": "W1",
+   "title": "Round two retry wrapper",
+   "description": "owns: retry loop; consumes: spec",
+   "files": [
+    "scripts/retry.sh"
+   ],
+   "blockedBy": [],
+   "covers": [
+    "F1"
+   ]
+  },
+  {
+   "id": "W2",
+   "title": "Round two callers",
+   "description": "owns: callers; consumes: wrapper",
+   "files": [
+    "scripts/b.sh"
+   ],
+   "blockedBy": [],
+   "covers": [
+    "F2"
+   ]
+  }
+ ],
+ "supersedes": [
+  {
+   "old": "r1x-8gp.1",
+   "by": "W1"
+  },
+  {
+   "old": "r1x-8gp.2",
+   "by": "W1"
+  },
+  {
+   "old": "r1x-8gp.3",
+   "by": "W2"
+  },
+  {
+   "old": "r1x-8gp.5",
+   "by": "W2"
+  }
+ ],
+ "unchanged": [
+  "Existing CLI stays the same"
+ ]
+}

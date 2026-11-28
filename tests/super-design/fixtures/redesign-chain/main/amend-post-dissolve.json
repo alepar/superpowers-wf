@@ -1,0 +1,39 @@
+{
+ "v": 1,
+ "owners": [
+  {
+   "id": "F2",
+   "kind": "owner",
+   "spec": "docs/spec.md",
+   "section": "Retry policy"
+  },
+  {
+   "id": "F4",
+   "kind": "local"
+  }
+ ],
+ "amended": [
+  {
+   "spec": "docs/spec.md",
+   "section": "Retry policy"
+  }
+ ],
+ "work": [
+  {
+   "id": "W1",
+   "title": "Fix auth and review item",
+   "description": "owns: auth; consumes: spec",
+   "files": [
+    "scripts/auth.sh"
+   ],
+   "blockedBy": [],
+   "covers": [
+    "F2",
+    "F4"
+   ]
+  }
+ ],
+ "unchanged": [
+  "Existing CLI stays the same"
+ ]
+}

@@ -93,7 +93,7 @@ func attachReportObligations(report, panels []ReportFinding) {
 func attachReportPaths(report, panels []ReportFinding) {
 	for i := range report {
 		f := &report[i]
-		f.Paths = nil
+		f.Paths, f.Lines = nil, nil
 		var match *ReportFinding
 		for j := range panels {
 			if RoastID(f.Location, f.Claim) != RoastID(panels[j].Location, panels[j].Claim) {
@@ -106,7 +106,7 @@ func attachReportPaths(report, panels []ReportFinding) {
 			match = &panels[j]
 		}
 		if match != nil {
-			f.Paths = slices.Clone(match.Paths)
+			f.Paths, f.Lines = slices.Clone(match.Paths), slices.Clone(match.Lines)
 		}
 	}
 }

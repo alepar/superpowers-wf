@@ -135,7 +135,7 @@ const (
 	StepBackPath        = "{slug}-roast-{mode}-{round}-step-back.md"
 	ScopeFilterPath     = "scopeFilter-round-{round}.json"
 	ScopeOutPath        = "scopeFilter-round-{round}.txt"
-	AmendPath           = "amend-{loop}-{cycle}.md"
+	AmendPath           = "amend-{loop}-{cycle}.json"
 	FinalReviewPath     = PlanWorkspacePath + "/final-review-{invocationId}.md"
 	ReportPath          = "report.md"
 	EpicRecordPath      = RunMDPath + "#epic"

@@ -1305,7 +1305,7 @@ var runFiles = []runFile{
 	{path: runDir + superauto.ScopeFilterPath, producer: top + "ScopeFilter", via: "effect"},
 	{path: runDir + "scopeFilter-round-{round}.txt", producer: top + "ScopeFilter", via: "effect"},
 	{path: runDir + "{slug}-roast-{mode}-{round}-punch-list.txt", producer: top + "PunchProject", via: "argv"},
-	{path: runDir + "{amendRecordStem}.md", producer: design + "redesign-cycle/Started", via: "agent"},
+	{path: runDir + "{amendRecordStem}.json", producer: design + "redesign-cycle/Started", via: "agent"},
 	{path: runDir + "{amendRecordStem}-scope", producer: design + "redesign-cycle/AmendScopeFreeze", via: "argv"},
 	{path: runDir + "{amendRecordStem}-scope/current.json", producer: design + "redesign-cycle/AmendScopeFreeze", via: "argv", evidence: "{amendRecordStem}-scope"},
 	{path: runDir + "{amendRecordStem}-scope/publication.json", producer: design + "redesign-cycle/AmendScopeSettle", via: "effect"},

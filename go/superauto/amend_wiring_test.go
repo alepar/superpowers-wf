@@ -2,8 +2,6 @@ package superauto
 
 import (
 	"encoding/json"
-	"os"
-	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -229,14 +227,14 @@ func TestAmendIdentityRepairRefusesAChangedRecord(t *testing.T) {
 	root := skillsRootFor(t)
 	w := redesignWorld()
 	wftest.Set(w, bd.ListByLabel("sp:e1"), []bd.Issue{})
-	wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.md").In("/wt")),
+	wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.json").In("/wt")),
 		planOut(t, BeadPlan{Items: []WorkItem{{Title: "t1", Parent: "missing"}}}))
 	sum, unreadable := "abc", false
 	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		if argv, _ := json.Marshal(d.Args["argv"]); strings.Contains(string(argv), `"amend-record-sum"`) {
 			b, _ := json.Marshal(shell.Result{Stdout: sum + "\n"})
 			if unreadable {
-				b, _ = json.Marshal(shell.Result{Exit: 1, Stderr: "sha256sum: /records/amend-design-1.md: Permission denied\n"})
+				b, _ = json.Marshal(shell.Result{Exit: 1, Stderr: "sha256sum: /records/amend-design-1.json: Permission denied\n"})
 			}
 			return b, true
 		}
@@ -286,21 +284,5 @@ func TestAmendIdentityEditUsesAmendCheckCovers(t *testing.T) {
 				t.Errorf("refused %v, want %v", got, tc.refused)
 			}
 		})
-	}
-}
-
-// The Go delimiter is amend-check's, character for character.
-func TestAmendCoversDelimiterMatchesAmendCheck(t *testing.T) {
-	t.Parallel()
-	b, err := os.ReadFile("../../skills/super-design/scripts/amend-check")
-	if err != nil {
-		t.Fatal(err)
-	}
-	m := regexp.MustCompile(`function work\([^)]*\) \{\n[^\n]*\n\s*while \(match\(rest, /([^/]+)/\)\)`).FindSubmatch(b)
-	if m == nil {
-		t.Fatal("amend-check work() covers: match not found; update this guard with the script")
-	}
-	if string(m[1]) != amendCoversDelimiter.String() {
-		t.Errorf("amend-check covers: delimiter %q, Go %q", m[1], amendCoversDelimiter.String())
 	}
 }

@@ -1,9 +1,11 @@
 package superauto
 
 import (
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -63,11 +65,11 @@ func TestAmendCheckNamesItemsByIDFromB3(t *testing.T) {
 		}
 		return lines
 	}
-	recorded, err := os.ReadFile(filepath.Join(dir, "amend-design-1.md"))
+	recorded, err := os.ReadFile(filepath.Join(dir, "amend-design-1.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	byKey := owners(mustAbs(t, filepath.Join(dir, "amend-design-1.md")))
+	byKey := owners(mustAbs(t, filepath.Join(dir, "amend-design-1.json")))
 	missing := 0
 	for _, line := range byKey {
 		if strings.Contains(line, "open item missing from owners") {
@@ -77,15 +79,21 @@ func TestAmendCheckNamesItemsByIDFromB3(t *testing.T) {
 	if missing != len(openItems) {
 		t.Errorf("the record naming items by key: %d open items missing, want all %d:\n%s", missing, len(openItems), strings.Join(byKey, "\n"))
 	}
-	byID := string(recorded)
-	for _, e := range openItems {
-		for _, k := range e.Keys {
-			byID = strings.ReplaceAll(byID, "- "+k+" →", "- "+e.ID+" →")
-			byID = strings.ReplaceAll(byID, "- "+k+" ->", "- "+e.ID+" ->")
+	var record map[string]any
+	if err := json.Unmarshal(recorded, &record); err != nil {
+		t.Fatal(err)
+	}
+	for _, o := range record["owners"].([]any) {
+		owner := o.(map[string]any)
+		for _, e := range openItems {
+			if slices.Contains(e.Keys, owner["id"].(string)) {
+				owner["id"] = e.ID
+			}
 		}
 	}
-	rewritten := filepath.Join(tmp, "amend-design-1.md")
-	if err := os.WriteFile(rewritten, []byte(byID), 0o644); err != nil {
+	byID, _ := json.Marshal(record)
+	rewritten := filepath.Join(tmp, "amend-design-1.json")
+	if err := os.WriteFile(rewritten, byID, 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if got := owners(rewritten); len(got) != 0 {

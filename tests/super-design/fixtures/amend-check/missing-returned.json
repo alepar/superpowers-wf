@@ -1,0 +1,60 @@
+{
+ "v": 1,
+ "owners": [
+  {
+   "id": "F1",
+   "kind": "owner",
+   "spec": "docs/spec.md",
+   "section": "Retry policy"
+  },
+  {
+   "id": "F2",
+   "kind": "local"
+  },
+  {
+   "id": "F4",
+   "kind": "local"
+  },
+  {
+   "id": "F5",
+   "kind": "disputed",
+   "reason": "not a real issue"
+  }
+ ],
+ "amended": [
+  {
+   "spec": "docs/spec.md",
+   "section": "Retry policy"
+  }
+ ],
+ "work": [
+  {
+   "id": "W1",
+   "title": "Fix retry",
+   "description": "owns: retry loop; consumes: spec",
+   "files": [
+    "scripts/retry.sh"
+   ],
+   "blockedBy": [],
+   "covers": [
+    "F1",
+    "F2"
+   ]
+  },
+  {
+   "id": "W2",
+   "title": "Fix review",
+   "description": "o",
+   "files": [
+    "f"
+   ],
+   "blockedBy": [],
+   "covers": [
+    "F4"
+   ]
+  }
+ ],
+ "unchanged": [
+  "Existing CLI stays the same"
+ ]
+}

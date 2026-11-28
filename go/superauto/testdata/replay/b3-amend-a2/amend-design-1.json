@@ -1,0 +1,332 @@
+{
+ "v": 1,
+ "owners": [
+  {
+   "id": "[Should-fix] §Terminal lifecycle (line 148); §Requirements B5 (line 55); §Scenes Scene 2 (line 187); §Testing golden frames (line 247); §Terminal lifecycle (line 148: 'Letterbox a fixed logical canvas; show \"terminal too small\" below 80x24 while the clock keeps running'), vs §Rendering pipeline (line 106: 'scene_at(t) → render(t, w, h) → cell buffer → diff against previous → byte buffer → one write() → terminal'), §Key abstractions walk-through (line 351: 'calls Scene.Render(t, w, h, palette)'), §Testing golden frames (line 247: 'at 80x24 and 120x24'), §Requirements B3 (line 54); §Terminal lifecycle (line 148: 'Letterbox a fixed logical canvas; show \"terminal too small\" below 80x24 ... This policy applies to every scene') vs §Rendering pipeline (line 106: `render(t, w, h)`) vs §Scenes (Scene 1, line 181: 'Minimum size: 80x24. Below this size the global terminal-too-small policy applies') vs §Testing (line 247: golden frames 'at 80x24 and 120x40'); §Terminal lifecycle ('Letterbox a fixed logical canvas; show \"terminal too small\" below 80x24 while the clock keeps running. This policy applies to every scene — the film does not render below 80x24.') vs Requirements B5 ('Resizing the terminal mid-film re-lays out the current scene; it doesn't crash or garble') and §Testing #2 ('Sample ~10–20 fixed t values at 80x24 and 120x40')",
+   "kind": "owner",
+   "spec": "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md",
+   "section": "Terminal lifecycle"
+  },
+  {
+   "id": "[Blocking] §Timing model (lines 88-98: loop body is wall/t computation, frame-counter update, render, `sleep_until(start + n * PERIOD)` — no event polling) vs §Terminal lifecycle (line 144: 'In raw mode, Ctrl-C arrives as a key: handle it alongside `q` and `Esc`') vs Requirements B6 (line 58: 'Ctrl-C or q exits cleanly at any time'); §Timing model pseudocode (loop contains only render + sleep_until), §Key abstractions Walk-through ('Each tick: player reads monotonic clock, calls Timeline.SceneAt(t), ... writes the byte output'), §Terminal lifecycle ('In raw mode, Ctrl-C arrives as a key: handle it alongside q and Esc' — with no loop or component named that consumes events), requirement B6",
+   "kind": "owner",
+   "spec": "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md",
+   "section": "Timing model: absolute deadlines, monotonic clock"
+  },
+  {
+   "id": "[Should-fix] §Scenes — Scene 2: Starfield and flyby (0:50–1:50), lines 186–190: 'Respawn when z crosses the near plane'; 'Project: sx = cx + f * x / z, sy = cy + f * y / z * aspect'; 'Stars are a pure function of film time: closed-form z(t) = z0 - v*t mod depth'",
+   "kind": "owner",
+   "spec": "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md",
+   "section": "Scenes — Scene 2: Starfield and flyby (0:50–1:50)"
+  },
+  {
+   "id": "[Should-fix] §Rendering pipeline (line 106: 'render(t, w, h) → cell buffer → diff against previous → byte buffer → one write()'), §Key abstractions walk-through (line 351: 'diffs against the previous frame's CellBuffer') and CellBuffer lifecycle (line 319: 'the player may reuse a pair via reset-and-swap') vs §Requirements B5 (line 56: 'Resizing the terminal mid-film re-lays out the current scene; it doesn't crash or garble'); §Rendering pipeline ('diff against previous → byte buffer', 'Overwrite cells with CUP positioning; never clear the screen between frames'), §Terminal lifecycle (signal list is only SIGINT/SIGTERM/SIGHUP; no repaint policy, no mention of tcell Suspend/Resume or Sync), requirement B5",
+   "kind": "owner",
+   "spec": "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md",
+   "section": "Rendering pipeline"
+  },
+  {
+   "id": "[Should-fix] Requirements B7 ('Works without color (NO_COLOR or a dumb terminal) by degrading to monochrome') vs §Terminal lifecycle ('If tcell.InitScreen fails (unsupported `$TERM`, ...): print the error to stderr and exit non-zero (exit code 1)') and §Rendering pipeline ('Overwrite cells with CUP positioning; never clear the screen between frames')",
+   "kind": "owner",
+   "spec": "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md",
+   "section": "Terminal lifecycle"
+  },
+  {
+   "id": "[Should-fix] §Key abstractions — Scene (lines 306-312: \"Must not: know about the timeline, player loop, terminal output, or colour mode\"; walk-through line 351: \"Scene.Render(t, w, h, palette)\"; Palette lines 330-336: \"Owns: the colour mode decision ... and the --ascii flag state\", \"used by every Scene.Render implementation ... the player passes it down through the render call chain\") vs §Scenes — Scene 1 (line 179: \"Render at half-block resolution when colour is available; otherwise use density glyphs (.+*#)\"), Scene 2 (line 189) and Scene 4 (line 223: \"shade blocks at varying brightness\"); §Key abstractions — Palette and Variation (lines 330–336, 348: 'Colour depth → Palette abstracts detection and quantisation; callers never branch on colour mode') vs §Scenes — Scene 1 (line 179: 'Render at half-block resolution when colour is available; otherwise use density glyphs (.+*#)') and §Sub-cell rendering (lines 129–130)",
+   "kind": "owner",
+   "spec": "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md",
+   "section": "Key abstractions"
+  },
+  {
+   "id": "[Should-fix] §CLI surface (line 157: '`--fps` | `24` | Target frames per second') vs §Timing model (pseudocode lines 87–99, PERIOD used in `floor(wall / PERIOD)` and `sleep_until(start + n * PERIOD)` but never defined; line 113: 'Target 24 fps (period ≈ 41.7 ms)'); §CLI surface (line 157: '--fps | 24 | Target frames per second'), §Timing model (lines 96–98: 'n = max(n + 1, floor(wall / PERIOD) + 1)', 'sleep_until(start + n * PERIOD)'), §Rendering pipeline (line 113: 'Target 24 fps (period ≈ 41.7 ms)'), §Requirements B1–B12 (lines 52–63), §Testing/§Test flags (lines 243–260); §CLI surface (line 157: `--fps | 24 | Target frames per second`) vs §Timing model (lines 88-98: pseudocode uses bare `PERIOD` in `floor(wall / PERIOD)` and `sleep_until(start + n * PERIOD)`; line 85: 'leaving the frame-rate clock (PERIOD, frame deadlines) unchanged'); also §Testing test flags (line 257: `--duration-override`) vs the `DURATION` constant used at line 95",
+   "kind": "owner",
+   "spec": "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md",
+   "section": "Timing model: absolute deadlines, monotonic clock"
+  },
+  {
+   "id": "[Should-fix] §Sub-cell rendering, Unicode detection (line 132: 'consulting tcell's built-in charset capability, which reads the terminal's actual encoding (Unix locale via terminfo, Windows UTF-16 via WriteConsoleW) with no environment-variable parsing')",
+   "kind": "owner",
+   "spec": "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md",
+   "section": "Sub-cell rendering"
+  },
+  {
+   "id": "[Should-fix] §Scene 2 Starfield (line 189: 'Depth glyph ramp: `·` → `.` → `+` → `*` (farthest to nearest)') vs §Sub-cell rendering (line 129: 'ASCII fallback (`.+*#`): when `--ascii` is set, colour is unavailable, or Unicode support is unavailable'); §Scenes — Scene 2: Starfield and flyby (line 189: 'Depth glyph ramp: `·` → `.` → `+` → `*` (farthest to nearest)') vs §Sub-cell rendering — ASCII fallback (line 129: 'ASCII fallback (.+*#): when --ascii is set, colour is unavailable, or Unicode support is unavailable')",
+   "kind": "owner",
+   "spec": "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md",
+   "section": "Scenes — Scene 2: Starfield and flyby (0:50–1:50)"
+  },
+  {
+   "id": "[Should-fix] §Sub-cell rendering, line 128 ('Braille (U+2800): 2x4 dots for starfield') and line 129 ('ASCII fallback (.+*#): when --ascii is set, colour is unavailable, or Unicode support is unavailable') vs §Scenes — Scene 2, line 189 ('Depth glyph ramp: `·` → `.` → `+` → `*` (farthest to nearest)')",
+   "kind": "owner",
+   "spec": "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md",
+   "section": "Sub-cell rendering"
+  }
+ ],
+ "amended": [
+  {
+   "spec": "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md",
+   "section": "Timing model: absolute deadlines, monotonic clock"
+  },
+  {
+   "spec": "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md",
+   "section": "Rendering pipeline"
+  },
+  {
+   "spec": "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md",
+   "section": "Sub-cell rendering"
+  },
+  {
+   "spec": "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md",
+   "section": "Terminal lifecycle"
+  },
+  {
+   "spec": "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md",
+   "section": "Scenes — Scene 2: Starfield and flyby (0:50–1:50)"
+  },
+  {
+   "spec": "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md",
+   "section": "Key abstractions"
+  },
+  {
+   "spec": "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md",
+   "section": "Unchanged behavior"
+  }
+ ],
+ "work": [
+  {
+   "id": "W1",
+   "title": "Define logical canvas dimensions and letterboxing policy",
+   "description": "Add explicit canvas dimensions (120x40), specify that every scene renders onto this fixed canvas then letterboxed to live terminal size. Resolve coordinate-origin ambiguity and align golden-frame sizes with the canvas.",
+   "files": [
+    "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md"
+   ],
+   "parent": "fo2b3-yb8",
+   "blockedBy": [],
+   "covers": [
+    "[Should-fix] §Terminal lifecycle (line 148); §Requirements B5 (line 55); §Scenes Scene 2 (line 187); §Testing golden frames (line 247); §Terminal lifecycle (line 148: 'Letterbox a fixed logical canvas; show \"terminal too small\" below 80x24 while the clock keeps running')",
+    "vs §Rendering pipeline (line 106: 'scene_at(t) → render(t",
+    "w",
+    "h) → cell buffer → diff against previous → byte buffer → one write() → terminal')",
+    "§Key abstractions walk-through (line 351: 'calls Scene.Render(t",
+    "w",
+    "h",
+    "palette)')",
+    "§Testing golden frames (line 247: 'at 80x24 and 120x24')",
+    "§Requirements B3 (line 54); §Terminal lifecycle (line 148: 'Letterbox a fixed logical canvas; show \"terminal too small\" below 80x24 ... This policy applies to every scene') vs §Rendering pipeline (line 106: `render(t",
+    "w",
+    "h)`) vs §Scenes (Scene 1",
+    "line 181: 'Minimum size: 80x24. Below this size the global terminal-too-small policy applies') vs §Testing (line 247: golden frames 'at 80x24 and 120x40'); §Terminal lifecycle ('Letterbox a fixed logical canvas; show \"terminal too small\" below 80x24 while the clock keeps running. This policy applies to every scene — the film does not render below 80x24.') vs Requirements B5 ('Resizing the terminal mid-film re-lays out the current scene; it doesn't crash or garble') and §Testing #2 ('Sample ~10–20 fixed t values at 80x24 and 120x40')"
+   ]
+  },
+  {
+   "id": "W2",
+   "title": "Add input quit mechanism to player loop",
+   "description": "Add a separate input goroutine that polls tcell events and closes a quit channel on q/Esc/Ctrl-C; the timing model loop selects between deadline sleep and the quit channel.",
+   "files": [
+    "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md"
+   ],
+   "parent": "fo2b3-yb8.12",
+   "blockedBy": [],
+   "covers": [
+    "[Blocking] §Timing model (lines 88-98: loop body is wall/t computation",
+    "frame-counter update",
+    "render",
+    "`sleep_until(start + n * PERIOD)` — no event polling) vs §Terminal lifecycle (line 144: 'In raw mode",
+    "Ctrl-C arrives as a key: handle it alongside `q` and `Esc`') vs Requirements B6 (line 58: 'Ctrl-C or q exits cleanly at any time'); §Timing model pseudocode (loop contains only render + sleep_until)",
+    "§Key abstractions Walk-through ('Each tick: player reads monotonic clock",
+    "calls Timeline.SceneAt(t)",
+    "... writes the byte output')",
+    "§Terminal lifecycle ('In raw mode",
+    "Ctrl-C arrives as a key: handle it alongside q and Esc' — with no loop or component named that consumes events)",
+    "requirement B6"
+   ]
+  },
+  {
+   "id": "W3",
+   "title": "Fix starfield z(t) projection and respawn logic",
+   "description": "Add near-plane clamp, reconcile closed-form formula with respawn policy, replace U+00B7 MIDDLE DOT in depth ramp with ASCII-safe glyph, and add conditional for braille vs depth ramp.",
+   "files": [
+    "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md"
+   ],
+   "parent": "fo2b3-yb8.7",
+   "blockedBy": [],
+   "covers": [
+    "[Should-fix] §Scenes — Scene 2: Starfield and flyby (0:50–1:50)",
+    "lines 186–190: 'Respawn when z crosses the near plane'; 'Project: sx = cx + f * x / z",
+    "sy = cy + f * y / z * aspect'; 'Stars are a pure function of film time: closed-form z(t) = z0 - v*t mod depth'",
+    "[Should-fix] §Scene 2 Starfield (line 189: 'Depth glyph ramp: `·` → `.` → `+` → `*` (farthest to nearest)') vs §Sub-cell rendering (line 129: 'ASCII fallback (`.+*#`): when `--ascii` is set",
+    "colour is unavailable",
+    "or Unicode support is unavailable'); §Scenes — Scene 2: Starfield and flyby (line 189: 'Depth glyph ramp: `·` → `.` → `+` → `*` (farthest to nearest)') vs §Sub-cell rendering — ASCII fallback (line 129: 'ASCII fallback (.+*#): when --ascii is set",
+    "colour is unavailable",
+    "or Unicode support is unavailable')",
+    "[Should-fix] §Sub-cell rendering",
+    "line 128 ('Braille (U+2800): 2x4 dots for starfield') and line 129 ('ASCII fallback (.+*#): when --ascii is set",
+    "colour is unavailable",
+    "or Unicode support is unavailable') vs §Scenes — Scene 2",
+    "line 189 ('Depth glyph ramp: `·` → `.` → `+` → `*` (farthest to nearest)')"
+   ]
+  },
+  {
+   "id": "W4",
+   "title": "Add forced full-repaint on resize and fix diff baseline",
+   "description": "On EventResize, discard the previous CellBuffer and force a full repaint on the next tick to prevent out-of-range access and stale output.",
+   "files": [
+    "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md"
+   ],
+   "parent": "fo2b3-yb8.11",
+   "blockedBy": [],
+   "covers": [
+    "[Should-fix] §Rendering pipeline (line 106: 'render(t",
+    "w",
+    "h) → cell buffer → diff against previous → byte buffer → one write()')",
+    "§Key abstractions walk-through (line 351: 'diffs against the previous frame's CellBuffer') and CellBuffer lifecycle (line 319: 'the player may reuse a pair via reset-and-swap') vs §Requirements B5 (line 56: 'Resizing the terminal mid-film re-lays out the current scene; it doesn't crash or garble'); §Rendering pipeline ('diff against previous → byte buffer'",
+    "'Overwrite cells with CUP positioning; never clear the screen between frames')",
+    "§Terminal lifecycle (signal list is only SIGINT/SIGTERM/SIGHUP; no repaint policy",
+    "no mention of tcell Suspend/Resume or Sync)",
+    "requirement B5"
+   ]
+  },
+  {
+   "id": "W5",
+   "title": "Add dumb-terminal fallback output mode",
+   "description": "When tcell.InitScreen fails with ErrTermNotFound, enter a degraded line-scroll mode (monochrome density glyphs, no CUP, no alternate screen) instead of exiting.",
+   "files": [
+    "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md"
+   ],
+   "parent": "fo2b3-yb8.11",
+   "blockedBy": [],
+   "covers": [
+    "[Should-fix] Requirements B7 ('Works without color (NO_COLOR or a dumb terminal) by degrading to monochrome') vs §Terminal lifecycle ('If tcell.InitScreen fails (unsupported `$TERM`",
+    "...): print the error to stderr and exit non-zero (exit code 1)') and §Rendering pipeline ('Overwrite cells with CUP positioning; never clear the screen between frames')"
+   ]
+  },
+  {
+   "id": "W6",
+   "title": "Add Palette GlyphTier query and allow Scene to query it",
+   "description": "Add GlyphTier()/ColourDepth() methods to Palette, update Scene's Must not to allow palette queries for glyph-tier branching, update Variation and Digest.",
+   "files": [
+    "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md"
+   ],
+   "parent": "fo2b3-yb8.3",
+   "blockedBy": [],
+   "covers": [
+    "[Should-fix] §Key abstractions — Scene (lines 306-312: \"Must not: know about the timeline",
+    "player loop",
+    "terminal output",
+    "or colour mode\"; walk-through line 351: \"Scene.Render(t",
+    "w",
+    "h",
+    "palette)\"; Palette lines 330-336: \"Owns: the colour mode decision ... and the --ascii flag state\"",
+    "\"used by every Scene.Render implementation ... the player passes it down through the render call chain\") vs §Scenes — Scene 1 (line 179: \"Render at half-block resolution when colour is available; otherwise use density glyphs (.+*#)\")",
+    "Scene 2 (line 189) and Scene 4 (line 223: \"shade blocks at varying brightness\"); §Key abstractions — Palette and Variation (lines 330–336",
+    "348: 'Colour depth → Palette abstracts detection and quantisation; callers never branch on colour mode') vs §Scenes — Scene 1 (line 179: 'Render at half-block resolution when colour is available; otherwise use density glyphs (.+*#)') and §Sub-cell rendering (lines 129–130)"
+   ]
+  },
+  {
+   "id": "W7",
+   "title": "Wire --fps to PERIOD and --duration-override to DURATION",
+   "description": "Add fps→PERIOD and --duration-override→DURATION derivation to timing model pseudocode, making the --fps flag actually control frame rate.",
+   "files": [
+    "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md"
+   ],
+   "parent": "fo2b3-yb8.12",
+   "blockedBy": [],
+   "covers": [
+    "[Should-fix] §CLI surface (line 157: '`--fps` | `24` | Target frames per second') vs §Timing model (pseudocode lines 87–99",
+    "PERIOD used in `floor(wall / PERIOD)` and `sleep_until(start + n * PERIOD)` but never defined; line 113: 'Target 24 fps (period ≈ 41.7 ms)'); §CLI surface (line 157: '--fps | 24 | Target frames per second')",
+    "§Timing model (lines 96–98: 'n = max(n + 1",
+    "floor(wall / PERIOD) + 1)'",
+    "'sleep_until(start + n * PERIOD)')",
+    "§Rendering pipeline (line 113: 'Target 24 fps (period ≈ 41.7 ms)')",
+    "§Requirements B1–B12 (lines 52–63)",
+    "§Testing/§Test flags (lines 243–260); §CLI surface (line 157: `--fps | 24 | Target frames per second`) vs §Timing model (lines 88-98: pseudocode uses bare `PERIOD` in `floor(wall / PERIOD)` and `sleep_until(start + n * PERIOD)`; line 85: 'leaving the frame-rate clock (PERIOD",
+    "frame deadlines) unchanged'); also §Testing test flags (line 257: `--duration-override`) vs the `DURATION` constant used at line 95"
+   ]
+  },
+  {
+   "id": "W8",
+   "title": "Correct Unicode detection mechanism description",
+   "description": "Replace the false mechanism claim (terminfo charset) with the accurate description (POSIX locale environment), remove the ineffective test-glyph probe and --debug logging, document the encoding vs font-coverage boundary.",
+   "files": [
+    "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md"
+   ],
+   "parent": "fo2b3-yb8.3",
+   "blockedBy": [],
+   "covers": [
+    "[Should-fix] §Sub-cell rendering",
+    "Unicode detection (line 132: 'consulting tcell's built-in charset capability",
+    "which reads the terminal's actual encoding (Unix locale via terminfo",
+    "Windows UTF-16 via WriteConsoleW) with no environment-variable parsing')"
+   ]
+  }
+ ],
+ "supersedes": [
+  {
+   "old": "58819279c2a3",
+   "by": "W1"
+  },
+  {
+   "old": "07afad036422",
+   "by": "W2"
+  },
+  {
+   "old": "e0a125bb9c76",
+   "by": "W2"
+  },
+  {
+   "old": "7f4128c6cf0a",
+   "by": "W8"
+  },
+  {
+   "old": "c36edb4bc737",
+   "by": "W8"
+  },
+  {
+   "old": "648039c01a92",
+   "by": "W8"
+  }
+ ],
+ "unchanged": [
+  "The timing model still uses absolute deadline scheduling (drift-free); the pseudocode variables remain corrected as committed.",
+  "The five-scene structure and their time ranges remain unchanged.",
+  "The terminal lifecycle (alternate screen, raw mode, restore, letterboxing, size policy) is unchanged except for the addition of a dumb-terminal fallback path and explicit canvas dimensions.",
+  "The CLI surface (flag names, defaults, descriptions) is unchanged.",
+  "The colour detection chain and quantisation remain unchanged; Palette's ownership now includes the glyph-tier decision.",
+  "The cross-platform requirement (Go + tcell, stdlib only) is unchanged.",
+  "The film runtime (300 s ± 5 s) is unchanged.",
+  "The rendering pipeline (diff-and-emit, DEC 2026, single write per frame) is unchanged except for the addition of a forced-full-repaint trigger on resize.",
+  "Scene, CellBuffer, Sprite, and Timeline interface responsibilities remain unchanged; Scene may now query Palette for glyph tier."
+ ],
+ "requirements": [
+  {
+   "id": "B3",
+   "status": "preserved",
+   "reason": "the canvas is now explicitly defined as 120x40; the runtime and terminal-size range are unchanged."
+  },
+  {
+   "id": "B4",
+   "status": "preserved",
+   "reason": "the corrected pseudocode (PERIOD from fps, DURATION from --duration-override) maintains timed monotonic playback."
+  },
+  {
+   "id": "B5",
+   "status": "preserved",
+   "reason": "forced full-repaint on resize and explicit canvas dimensions prevent out-of-range access and stale output."
+  },
+  {
+   "id": "B6",
+   "status": "preserved",
+   "reason": "the input goroutine with quit channel delivers q/Esc/Ctrl-C exit at any time."
+  },
+  {
+   "id": "B7",
+   "status": "preserved",
+   "reason": "the dumb-terminal fallback path (line-scroll monochrome, no CUP) satisfies the monochrome degradation requirement."
+  },
+  {
+   "id": "B8",
+   "status": "preserved",
+   "reason": "the --seek wiring was already corrected in the committed amendment; --duration flag semantics are unchanged."
+  }
+ ]
+}

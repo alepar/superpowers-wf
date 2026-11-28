@@ -312,7 +312,7 @@ func TestCodeAmendWithSkippedDesignRoastUsesScopedFirstRound(t *testing.T) {
 	defer func() { redesignHarnessRounds = 2 }()
 	w := redesignWorld()
 	root := skillsRootFor(t)
-	wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-code-1.md").In("/wt")), planOut(t, BeadPlan{}))
+	wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-code-1.json").In("/wt")), planOut(t, BeadPlan{}))
 	params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}
 	tr := wftest.New(redesignHarness(LoopCode), wftest.WithAssets(root), wftest.WithParams(params), wftest.WithOptions(Options{SkipPlanRoast: true}), wftest.WithWorld(w), wftest.WithTB(t)).
 		Run(amendDraft(AmendWritten, amendLastGood), roastRound(Degraded, 0, ""))

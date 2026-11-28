@@ -56,3 +56,36 @@ func pathStrings(paths []form.Of[form.RepoPath]) []string {
 	}
 	return out
 }
+
+// FindingLines is a line range a finding cites in one file: start through
+// end, 1-based and inclusive (end is start for one line).
+type FindingLines struct {
+	Path  form.Of[form.RepoPath] `json:"path"`
+	Start int                    `json:"start"`
+	End   int                    `json:"end"`
+}
+
+// covers reports whether the range holds line n of path p.
+func (l FindingLines) covers(p string, n int) bool {
+	end := max(l.End, l.Start)
+	return l.Path.String() == p && n >= l.Start && n <= end
+}
+
+// addLines is lines with each of more appended once, in order.
+func addLines(lines, more []FindingLines) []FindingLines {
+	for _, l := range more {
+		if !slices.Contains(lines, l) {
+			lines = append(lines, l)
+		}
+	}
+	return lines
+}
+
+// unionLines is the line ranges of a dedupe group's members, each once.
+func unionLines(members []RoastRawFinding) []FindingLines {
+	var out []FindingLines
+	for _, m := range members {
+		out = addLines(out, m.Lines)
+	}
+	return out
+}

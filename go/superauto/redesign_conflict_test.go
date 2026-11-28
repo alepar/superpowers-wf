@@ -98,19 +98,23 @@ func TestConflictAmendCheckRequiresOneOwnedEditedSection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	owner := `{"id":"conflict-123","kind":"owner","spec":"demo-design.md","section":"Output"}`
+	task := func(covers string) string {
+		return `{"id":"W1","title":"task","description":"details","files":["file"],"blockedBy":[],"covers":[` + covers + `]}`
+	}
 	for _, tc := range []struct {
 		name, owners, work string
 		want               int
 	}{
-		{"spec-only", "- conflict-123 -> owner: demo-design.md §Output", "none", 0},
-		{"unrelated-owner", "- conflict-123 -> owner: demo-design.md §Output\n- F01 -> local", "none", 3},
-		{"no edited owner", "- conflict-123 -> owner: demo-design.md §Unchanged behavior", "none", 3},
-		{"disputed", "- conflict-123 -> disputed: avoid the question", "none", 3},
-		{"unrelated-covers", "- conflict-123 -> owner: demo-design.md §Output", "\n- task | details | file | covers: F01", 3},
-		{"duplicate-covers", "- conflict-123 -> owner: demo-design.md §Output", "\n- task | details | file | covers: conflict-123, conflict-123", 3},
+		{"spec-only", owner, "", 0},
+		{"unrelated-owner", owner + `,{"id":"F01","kind":"local"}`, "", 3},
+		{"no edited owner", `{"id":"conflict-123","kind":"owner","spec":"demo-design.md","section":"Unchanged behavior"}`, "", 3},
+		{"disputed", `{"id":"conflict-123","kind":"disputed","reason":"avoid the question"}`, "", 3},
+		{"unrelated-covers", owner, task(`"F01"`), 3},
+		{"duplicate-covers", owner, task(`"conflict-123","conflict-123"`), 3},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			writeFile(t, filepath.Join(dir, "amend.md"), "owners:\n"+tc.owners+"\namended:\n- demo-design.md §Output\n- demo-design.md §Unchanged behavior\nwork: "+tc.work+"\nsupersedes: none\n")
+			writeFile(t, filepath.Join(dir, "amend.md"), `{"v":1,"owners":[`+tc.owners+`],"amended":[{"spec":"demo-design.md","section":"Output"},{"spec":"demo-design.md","section":"Unchanged behavior"}],"work":[`+tc.work+`],"supersedes":[]}`)
 			out, status := shellIn(t, dir, "bash", script, "--loop", "requirement-conflict", "--amend", "amend.md", "--ledger", "missing.md", "--open", "open.tsv", "--conflict", "conflict-123", "--specs", spec)
 			if status != tc.want {
 				t.Fatalf("exit %d, want %d: %s", status, tc.want, out)
@@ -171,7 +175,7 @@ func TestConflictAmendmentUsesFocusedVerificationAndNeverRoutesBack(t *testing.T
 			type conflictUnresolvedMarker struct{}
 			read := wf.NewCompute[conflictReadResult](d, func(c wf.Ctx) (bool, error) {
 				result := wf.ChildResult(c, sub)
-				if result.ConflictVerified && (result.Outcome != Applied || result.Base != amendLastGood || result.Head != amendSecondLastGood || result.Amend.Path != "/records/amend-requirement-conflict-conflict-123.md") {
+				if result.ConflictVerified && (result.Outcome != Applied || result.Base != amendLastGood || result.Head != amendSecondLastGood || result.Amend.Path != "/records/amend-requirement-conflict-conflict-123.json") {
 					t.Errorf("verified result = %+v", result)
 				}
 				if (result.Outcome == ScopeUnfiled) != (tc.name == "stopped-scoped" || stalePostcommit) {

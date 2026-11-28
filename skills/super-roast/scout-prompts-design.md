@@ -96,6 +96,10 @@ names the spec text that leans on it and says what would have to be true.
 - **paths:** the repository-relative path of each file the finding is about (usually the spec
   file), e.g. `["docs/superpowers/specs/demo/demo-design.md"]`; omit it for a gap that is in no
   file.
+- **lines:** the line ranges the finding cites in those files, each
+  `{"path": "<a path from paths>", "start": <first line>, "end": <last line>}` (1-based, inclusive;
+  `end` equals `start` for one line), e.g. `[{"path": "docs/superpowers/specs/demo/demo-design.md",
+  "start": 40, "end": 52}]`; omit it when the finding cites no particular lines.
 - **category:** the lens name for this dispatch — same value used to fill `[LENS]` above
   (required)
 - **external:** true if the claim depends on an external fact (so a judge must research

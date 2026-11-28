@@ -177,13 +177,15 @@ type LedgerEntry struct {
 	Anchor      string `json:"anchor"`
 	// Paths are the files the finding is about, as its scouts named them
 	// (sw-tagk); none on an entry recorded before, or on no file.
-	Paths  []form.Of[form.RepoPath] `json:"paths,omitempty"`
-	Text   string                   `json:"text"`
-	Keys   []string                 `json:"keys"`
-	Source Source                   `json:"source"`
-	Owner  Owner                    `json:"owner"`
-	Status Status                   `json:"status"`
-	Reason string                   `json:"reason,omitempty"`
+	Paths []form.Of[form.RepoPath] `json:"paths,omitempty"`
+	// Lines are the line ranges it cites in those files (sw-xjwn).
+	Lines  []FindingLines `json:"lines,omitempty"`
+	Text   string         `json:"text"`
+	Keys   []string       `json:"keys"`
+	Source Source         `json:"source"`
+	Owner  Owner          `json:"owner"`
+	Status Status         `json:"status"`
+	Reason string         `json:"reason,omitempty"`
 	// ReviewReason is the original task review input for a fixer dispute.
 	ReviewReason string `json:"reviewReason,omitempty"`
 	Bead         string `json:"bead,omitempty"`
@@ -318,6 +320,7 @@ type Finding struct {
 	CurrentRoastClaim string
 	Obligation        *Obligation
 	Paths             []form.Of[form.RepoPath]
+	Lines             []FindingLines
 	ID                string
 	Severity          string
 	Anchor            string
@@ -761,7 +764,7 @@ func (l Ledger) Merge(source Source, round int, confirmed []Finding) Ledger {
 			}
 			out.Entries = append(out.Entries, LedgerEntry{
 				ID: out.mint(), Fingerprint: f.ID, Severity: f.Severity, Anchor: f.Anchor, Text: f.Text, Keys: dedupeKeys(nil, f.Keys), Obligation: f.Obligation, Advisory: l.requireObligation && !f.Obligation.complete(),
-				CurrentRoastClaim: f.CurrentRoastClaim, Paths: slices.Clone(f.Paths), Source: source, Owner: owner, Status: StatusOpen,
+				CurrentRoastClaim: f.CurrentRoastClaim, Paths: slices.Clone(f.Paths), Lines: slices.Clone(f.Lines), Source: source, Owner: owner, Status: StatusOpen,
 				History: []LedgerEvent{{Seq: out.next(), Round: round, Source: source, Event: EventMerged, Severity: f.Severity}},
 			})
 			continue
@@ -777,7 +780,7 @@ func (l Ledger) Merge(source Source, round int, confirmed []Finding) Ledger {
 			continue
 		}
 		e.Keys = dedupeKeys(e.Keys, f.Keys)
-		e.Paths = addPaths(e.Paths, f.Paths)
+		e.Paths, e.Lines = addPaths(e.Paths, f.Paths), addLines(e.Lines, f.Lines)
 		e.History = append(e.History, LedgerEvent{Seq: out.next(), Round: round, Source: source, Event: EventMerged, Severity: f.Severity})
 		if e.Status == StatusApplied {
 			e.Status, e.Reason = StatusOpen, ""

@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
@@ -425,6 +426,18 @@ var (
 // A file:line claim refers to the version that the scout reviewed. The
 // patch's old-file changed lines rule out context lines and shifted offsets.
 func amendChangedLine(e LedgerEntry, change amendSpecChange) bool {
+	// An entry with typed paths (sw-tagk, sw-xjwn) names its files and lines
+	// as fields: its location text is not read.
+	if len(e.Paths) != 0 || len(e.Lines) != 0 {
+		for _, l := range e.Lines {
+			for _, n := range change.BaseLines {
+				if l.covers(change.Path, n) {
+					return true
+				}
+			}
+		}
+		return false
+	}
 	for _, loc := range entryLocations(e) {
 		for _, match := range amendSpecLine.FindAllStringSubmatch(loc, -1) {
 			if amendPathMatches(match[1], change.Path) && slices.Contains(change.BaseLines, specAtoi(match[2], 0)) {
@@ -440,6 +453,18 @@ func amendPathMatches(ref, file string) bool {
 }
 
 func amendLocations(e LedgerEntry, file string) []string {
+	// With typed paths the entry concerns file only when one of them is file
+	// itself (never a basename match); its locations then name the sections.
+	if len(e.Paths) != 0 {
+		if !slices.ContainsFunc(e.Paths, func(p form.Of[form.RepoPath]) bool { return p.String() == file }) {
+			return nil
+		}
+		var out []string
+		for _, loc := range entryLocations(e) {
+			out = append(out, amendSpecLocation.ReplaceAllString(loc, ""))
+		}
+		return out
+	}
 	var out []string
 	for _, loc := range entryLocations(e) {
 		files := amendSpecLocation.FindAllString(loc, -1)
@@ -453,6 +478,9 @@ func amendLocations(e LedgerEntry, file string) []string {
 }
 
 func amendLocationNamesFile(e LedgerEntry) bool {
+	if len(e.Paths) != 0 {
+		return true
+	}
 	return slices.ContainsFunc(entryLocations(e), amendSpecLocation.MatchString)
 }
 
@@ -557,12 +585,26 @@ type WorkItem struct {
 
 // BeadPlan is the bead list amend-file-beads parses from the amend record.
 type BeadPlan struct {
-	Items      []WorkItem        `json:"items"`
+	Items []WorkItem `json:"items"`
+	// Work is the JSON record's typed work items (sw-xjwn): its W ids, files
+	// and covers, which scope grading reads. A plan parsed from a line
+	// record before has none.
+	Work       []amendPlanWork   `json:"work,omitempty"`
 	Supersedes []beadReplacement `json:"supersedes,omitempty"`
 	// Extends is set by the BeadsFiled repair, never by amend-file-beads: each
 	// item here is filed under the nearest epic and has an eligible edge
 	// to its original leaf parent (graph-gate plan section E).
 	Extends []beadExtension `json:"extends,omitempty"`
+}
+
+// amendPlanWork is one work item of a JSON amend record as scope grading
+// reads it.
+type amendPlanWork struct {
+	ID          string   `json:"id"`
+	Title       string   `json:"title"`
+	Description string   `json:"description"`
+	Files       []string `json:"files"`
+	Covers      []string `json:"covers"`
 }
 
 // beadExtension is one work item (by title) that follows a leaf task.
@@ -2450,7 +2492,9 @@ const (
 	amendSpecGlob      = "*-design.md" // relative to SpecDirPath
 	amendSpecPathspec  = SpecDirPath + "/" + amendSpecGlob
 	amendSpecCommitKey = "redesign/{loop}/{cycle}/specs/{lastGood}"
-	amendScopedPath    = "{amendRecordStem}.md"
+	// The amend record is JSON (sw-xjwn): amend-check and amend-file-beads
+	// read its fields, nothing splits a line.
+	amendScopedPath = "{amendRecordStem}.json"
 	// The open set is absent for the initial ordinary code-loop attempt.
 	amendScopedOpenPath = "{amendRecordStem}-open.tsv"
 	// The latest amend-check truncates the rejects file before writing its lines.
@@ -2482,11 +2526,8 @@ out=$(bash "$check" "$@"); rc=$?
 printf '%s\n' "$out"
 printf '%s\n' "$out" | grep '^reject:' > "$rej"
 if [ "$rc" = 0 ]; then
-  rows=$(awk '
-    /^requirements:/ { print; active = 1; next }
-    /^[A-Za-z][A-Za-z_-]*:/ { active = 0 }
-    active && /^[ \t]*- / { print }
-  ' "$checked") || exit 2
+  # The record's requirements, as JSON (sw-xjwn): the coverage proposal.
+  rows=$(jq -c '.requirements // []' "$checked") || exit 2
   printf 'validated-amend:\n%s\n' "$rows"
 fi
 exit $rc`
@@ -2702,6 +2743,26 @@ func identityOnlyEdit(held, now BeadPlan) string {
 	const why = "the retried amend record changed its work beyond parent: and supersedes: (amend-check does not run again); restore it and repair only identities"
 	if len(held.Items) != len(now.Items) {
 		return why
+	}
+	// A JSON record (sw-xjwn) carries each item's fields apart: the parent
+	// may change, nothing else, and the typed work (ids, files, covers) not
+	// at all. A plan held before has no work list and is read as it was.
+	if len(held.Work) != 0 || len(now.Work) != 0 {
+		hw, _ := json.Marshal(held.Work)
+		nw, _ := json.Marshal(now.Work)
+		if string(hw) != string(nw) {
+			return why
+		}
+		for i := range held.Items {
+			h, n := held.Items[i], now.Items[i]
+			h.Parent, n.Parent = "", ""
+			hb, _ := json.Marshal(h)
+			nb, _ := json.Marshal(n)
+			if string(hb) != string(nb) {
+				return why
+			}
+		}
+		return ""
 	}
 	// The coverage keys are what amend-check reads: everything after the last
 	// covers: delimiter of the item line. That tail must stay literal; a

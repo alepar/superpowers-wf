@@ -97,6 +97,7 @@ type ReportFinding struct {
 	// Paths are the files the finding is about, from its panel's finding:
 	// the workflow fills them; a reporter's value is replaced (sw-tagk).
 	Paths    []form.Of[form.RepoPath] `json:"paths,omitempty"`
+	Lines    []FindingLines           `json:"lines,omitempty"`
 	Claim    string                   `json:"claim" maxlen:"2600"`
 	Evidence string                   `json:"evidence" maxlen:"6700"`
 	Votes    string                   `json:"votes,omitempty" maxlen:"1000"`

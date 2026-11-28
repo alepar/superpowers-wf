@@ -71,8 +71,14 @@ func TestAmendRecordedLeafParentContinues(t *testing.T) {
 	}
 	root := skillsRootFor(t)
 	records := t.TempDir()
-	amendPath := filepath.Join(records, "amend-design-1.md")
-	if err := os.WriteFile(amendPath, []byte(rec.Amend), 0o644); err != nil {
+	amendPath := filepath.Join(records, "amend-design-1.json")
+	// The run recorded a line record; the same record as JSON (sw-xjwn,
+	// converted once into testdata) must file the same beads.
+	converted, err := os.ReadFile("testdata/replay/fanout2-b3-amend-record.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(amendPath, converted, 0o644); err != nil {
 		t.Fatal(err)
 	}
 	script, err := filepath.Abs("../../skills/super-design/scripts/amend-file-beads")
@@ -87,7 +93,15 @@ func TestAmendRecordedLeafParentContinues(t *testing.T) {
 	if json.Unmarshal(out, &got) != nil || json.Unmarshal([]byte(rec.AmendFileBeads.Stdout), &want) != nil {
 		t.Fatalf("unparseable plan:\n%s", out)
 	}
-	if b1, _ := json.Marshal(got); string(b1) != func() string { b2, _ := json.Marshal(want); return string(b2) }() {
+	// Titles, parents and prerequisites are the filing identity; the
+	// description is now the item's own text, not the line's pipe tail.
+	sameFiling := len(got.Items) == len(want.Items)
+	for i := 0; sameFiling && i < len(got.Items); i++ {
+		g, w := got.Items[i], want.Items[i]
+		sameFiling = g.Title == w.Title && g.Parent == w.Parent && slices.Equal(g.BlockedBy, w.BlockedBy) &&
+			strings.HasPrefix(w.Description, g.Description)
+	}
+	if !sameFiling {
 		t.Fatalf("amend-file-beads no longer reproduces the recorded plan:\n%s", out)
 	}
 
@@ -122,7 +136,7 @@ func TestAmendRecordedLeafParentContinues(t *testing.T) {
 	})
 	wftest.Set(w, bd.Show(epic), rec.Root)
 	wftest.Set(w, bd.ListByLabel("sp:"+epic), rec.Tree)
-	wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.md").In("/wt")), shell.Result{Stdout: string(out)})
+	wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.json").In("/wt")), shell.Result{Stdout: string(out)})
 	params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}
 	tr := wftest.New(redesignHarnessFor(epic, LoopDesign), wftest.WithAssets(root), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).
 		Run(amendDraft(AmendWritten, amendLastGood), roastRound(Converged, 0, "r.md"))
@@ -174,7 +188,7 @@ func TestCheckerAmendLeafParent(t *testing.T) {
 		wftest.Set(w, bd.ListByLabel("sp:e1"), []bd.Issue{{ID: "leaf", Type: "task", Title: "Seam contract: Palette", Parent: "e1"}})
 		wftest.Set(w, bd.ListByLabel("sp:redesign-design-1"), []bd.Issue{{ID: "b1", Title: "t1", Parent: "e1"}})
 		filed, _ := json.Marshal(BeadPlan{Items: []WorkItem{{Title: "t1", Parent: "leaf"}}})
-		wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.md").In("/wt")), shell.Result{Stdout: string(filed)})
+		wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.json").In("/wt")), shell.Result{Stdout: string(filed)})
 		params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}
 		return wftest.New(redesignCheckerHarness(root), wftest.WithAssets(root), wftest.WithParams(params), wftest.WithWorld(w))
 	}
@@ -204,7 +218,7 @@ func TestCheckerAmendRoastGetsPrior(t *testing.T) {
 	factory := func() *wftest.Sim {
 		w := redesignWorld()
 		filed, _ := json.Marshal(BeadPlan{})
-		wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.md").In("/wt")), shell.Result{Stdout: string(filed)})
+		wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.json").In("/wt")), shell.Result{Stdout: string(filed)})
 		params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}
 		return wftest.New(redesignCheckerHarness(root), wftest.WithAssets(root), wftest.WithParams(params), wftest.WithWorld(w))
 	}

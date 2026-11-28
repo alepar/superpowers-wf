@@ -137,80 +137,56 @@ done
 # --- the open items: open.txt holds `<item>\t<display key>\t<alias>...` per item ---
 awk -F'\t' '{ sub(/\r$/, ""); if ($1 == "" || substr($1, 1, 1) == "#") next; line = $1 "\t" (NF >= 2 ? $2 : $1); for (i = 2; i <= NF; i++) line = line "\t" $i; print line }' "$openset" > "$tmp/open.txt"
 
-# --- parse the record into owners.txt, amended.txt, work.txt (tab-separated); malformed lines reject ---
-awk -v dir="$tmp" -v conflict="$conflict" '
-  function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t\r]+$/, "", s); return s }
-  function stripr(k) { return trim(k) }
-  function reject(r) { print "reject: " r >> (dir "/rejects.parse") }
-  function secsplit(s, what,   p) {
-    p = index(s, "§")
-    if (p == 0) { reject(what ": expected <spec> §<section>: " s); return 0 }
-    spec = trim(substr(s, 1, p - 1)); sec = trim(substr(s, p + length("§")))
-    if (spec == "" || sec == "") { reject(what ": expected <spec> §<section>: " s); return 0 }
-    return 1
-  }
-  function owner(item,   s, off, n, p1, p2, p, l, j, tail, key) {
-    s = item; off = 0; n = 0
-    while (1) {
-      p1 = index(s, " → "); p2 = index(s, " -> ")
-      if (p1 == 0 && p2 == 0) break
-      if (p2 == 0 || (p1 > 0 && p1 < p2)) { p = p1; l = length(" → ") } else { p = p2; l = 4 }
-      apos[++n] = off + p; alen[n] = l
-      off += p + l - 1; s = substr(s, p + l)
-    }
-    for (j = n; j >= 1; j--) {
-      tail = substr(item, apos[j] + alen[j]); key = stripr(substr(item, 1, apos[j] - 1))
-      if (tail ~ /^local[ \t\r]*$/) { print key "\tlocal\t\t" >> (dir "/owners.txt"); return }
-      if (tail ~ /^disputed:/) { sub(/^disputed:[ \t]*/, "", tail); print key "\tdisputed\t\t" trim(tail) >> (dir "/owners.txt"); return }
-      if (tail ~ /^owner:/) {
-        sub(/^owner:[ \t]*/, "", tail)
-        if (secsplit(tail, "owners")) print key "\towner\t" spec "\t" sec >> (dir "/owners.txt")
-        return
-      }
-    }
-    reject("owners: line is not <key> -> owner: <spec> §<section> | local | disputed: <reason>: " item)
-  }
-  function work(item,   p, last, rest, title, c, k, s, q) {
-    last = 0; rest = item; p = 0
-    while (match(rest, /[ \t]\|[ \t]*covers:/)) { last = p + RSTART; p += RSTART + RLENGTH - 1; rest = substr(rest, RSTART + RLENGTH) }
-    s = " " item; q = index(s, " | "); title = trim(q ? substr(s, 1, q - 1) : s)
-    if (title == "") { reject("work: empty title: " item); return }
-    if (index(title, "|")) { reject("work: malformed title (stray \"|\"): " title); return }
-    if (title in seen) { if (seen[title]++ == 1) reject("work: duplicate title: " title); return }
-    seen[title] = 1
-    if (!last) { print title "\t" >> (dir "/work.txt"); return }
-    c = substr(item, p + 1)
-    nk = 0
-    # A tab would split the field of work.txt before cover() reads it: refuse it here.
-    if (index(c, "\t")) { reject("work: covers: a tab in: " trim(c) ": separate ids with commas and spaces"); return }
-    addkey(title, c) # the whole field: cover() reads it as a list of ids
-    if (nk == 0) print title "\t" >> (dir "/work.txt")
-  }
-  function supersede(item,   p1, p2, p, l, id, title) {
-    p1 = index(item, " → "); p2 = index(item, " -> ")
-    if (p1 == 0 && p2 == 0) { reject("supersedes: malformed line: " item); return }
-    if (p2 == 0 || (p1 > 0 && p1 < p2)) { p = p1; l = length(" → ") } else { p = p2; l = 4 }
-    id = trim(substr(item, 1, p - 1)); title = trim(substr(item, p + l))
-    if (id !~ /^[A-Za-z0-9._-]+$/ || title == "") { reject("supersedes: malformed line: " item); return }
-    print id "\t" title >> (dir "/supersedes.txt")
-  }
-  function addkey(title, k) { k = stripr(k); if (k == "" || tolower(k) == "none") return; nk++; print title "\t" k >> (dir "/work.txt") }
-  { sub(/\r$/, "") }
-  /^(owners|amended|work|unchanged|supersedes):/ {
-    field = $0; sub(/:.*/, "", field)
-    rest = $0; sub(/^[a-z]+:[ \t]*/, "", rest); rest = trim(rest)
-    if (field == "amended" && rest != "" && tolower(rest) != "none" && secsplit(rest, "amended")) print spec "\t" sec >> (dir "/amended.txt")
-    next
-  }
-  /^[A-Za-z][A-Za-z_-]*:/ { field = ""; next }
-  /^[ \t]*- / && field != "" {
-    item = $0; sub(/^[ \t]*- /, "", item); item = trim(item)
-    if (field == "owners") owner(item)
-    else if (field == "work") work(item)
-    else if (field == "supersedes") supersede(item)
-    else if (field == "amended") { if (secsplit(item, "amended")) print spec "\t" sec >> (dir "/amended.txt") }
-  }
-' "$amend"
+# --- read the JSON record into owners.txt, amended.txt, work.txt, supersedes.txt (tab-separated,
+# values as jq @tsv escapes them); a malformed record or item rejects ---
+command -v jq >/dev/null 2>&1 || { echo "amend-check needs jq" >&2; exit 2; }
+jq -e . "$amend" >/dev/null 2>&1 || { echo "reject: record: not a JSON object: $amend" > "$tmp/rejects.parse"; }
+if [ ! -s "$tmp/rejects.parse" ]; then
+  jq -r '
+    def str: type == "string" and test("\\S");
+    def arr(f): (f // []) | if type == "array" then . else error("not an array") end;
+    def wid: type == "string" and test("^W[1-9][0-9]*$");
+    def rej(m): ["reject", m];
+    if type != "object" then rej("record: not a JSON object")
+    elif .v != 1 then rej("record: v must be 1 (got \(.v | tojson))")
+    else
+      [arr(.work)[] | .id] as $ids
+      | (arr(.owners)[] |
+          if (.id | str | not) then rej("owners: an item without an id: \(tojson)")
+          elif .kind == "local" then ["owners", .id, "local", "", ""]
+          elif .kind == "disputed" then ["owners", .id, "disputed", "", (.reason // "" | tostring)]
+          elif .kind == "owner" and (.spec | str) and (.section | str) then ["owners", .id, "owner", .spec, .section]
+          else rej("owners: expected kind owner (with spec and section), local or disputed: \(tojson)") end),
+        (arr(.amended)[] |
+          if (.spec | str) and (.section | str) then ["amended", .spec, .section]
+          else rej("amended: expected {spec, section}: \(tojson)") end),
+        ($ids | group_by(.) | map(select(length > 1) | .[0]) | .[] | rej("work: duplicate id: \(.)")),
+        (arr(.work) | map(.title) | group_by(.) | map(select(length > 1) | .[0]) | .[] | rej("work: duplicate title: \(.)")),
+        (arr(.work)[] |
+          if (.id | wid | not) then rej("work: id must be W<n>: \(.id | tojson) (\(.title // ""))")
+          elif (.title | str | not) then rej("work: empty title: \(.id)")
+          elif ([.blockedBy, .covers, .files] | map((. // []) | type) | any(. != "array")) then rej("work: \(.id): blockedBy, covers and files are arrays")
+          elif ([(.blockedBy // [])[] | select(. as $b | $ids | index($b) | not)] | length) > 0 then rej("work: \(.id): blockedBy names no work item: \([(.blockedBy // [])[] | select(. as $b | $ids | index($b) | not)] | map(tostring) | join(", "))")
+          elif ([(.covers // [])[] | select(type != "string" or (test("^[A-Za-z0-9][A-Za-z0-9._:-]*$") | not))] | length) > 0 then rej("work: \(.id): covers: not an item id: \([(.covers // [])[] | select(type != "string" or (test("^[A-Za-z0-9][A-Za-z0-9._:-]*$") | not)) | tostring] | join(", ")): each entry is one id")
+          else ["work", .title, ((.covers // []) | join(", "))] end),
+        (arr(.supersedes)[] |
+          if (.old | type) != "string" or (.old | test("^[A-Za-z0-9._-]+$") | not) then rej("supersedes: old must be one bead id: \(tojson)")
+          elif (.by as $b | $ids | index($b)) == null then rej("supersedes: by names no work item: \(tojson)")
+          else ["supersedes", .old, .by] end)
+    end | @tsv' "$amend" > "$tmp/rows" 2> "$tmp/jqerr" || echo "reject: record: unreadable: $(head -c 300 "$tmp/jqerr")" >> "$tmp/rejects.parse"
+  awk -F'\t' -v dir="$tmp" '
+    $1 == "reject" { print "reject: " $2 >> (dir "/rejects.parse"); next }
+    $1 == "owners" { print $2 "\t" $3 "\t" $4 "\t" $5 >> (dir "/owners.txt"); next }
+    $1 == "amended" { print $2 "\t" $3 >> (dir "/amended.txt"); next }
+    $1 == "work" { print $2 "\t" $3 >> (dir "/work.txt"); next }
+    $1 == "supersedes" { print $2 "\t" $3 >> (dir "/supersedes.ids"); next }
+  ' "$tmp/rows"
+  # supersedes names its replacement by work id: the rules below compare titles.
+  if [ -s "$tmp/supersedes.ids" ]; then
+    jq -r '[.work[]? | {(.id): .title}] | add // {} | to_entries[] | "\(.key)\t\(.value)"' "$amend" > "$tmp/titles"
+    awk -F'\t' 'FILENAME == ARGV[1] { t[$1] = $2; next } { print $1 "\t" t[$2] }' "$tmp/titles" "$tmp/supersedes.ids" > "$tmp/supersedes.txt"
+  fi
+fi
 for f in owners.txt amended.txt work.txt supersedes.txt rejects.parse; do [ -f "$tmp/$f" ] || : > "$tmp/$f"; done
 
 spec_index() { # a spec as written in the record -> index into specs[], or empty
@@ -456,25 +432,17 @@ if [ -n "$nr" ]; then
     /^### / { family = ""; next }
     /^- [BS][0-9]+ · / && family != "" && substr($2, 1, 1) == family { print $2 }
   ' > "$tmp/ids"
-  awk -v ids="$tmp/ids" '
-    BEGIN { while ((getline l < ids) > 0) known[l] = 1 }
-    { sub(/\r$/, "") }
-    /^requirements:/ { seen = 1; on = 1; rest = $0; sub(/^requirements:[ \t]*/, "", rest); sub(/[ \t]+$/, "", rest)
-      if (rest == "none affected") none = 1; else if (rest != "") print "reject: requirements: unrecognised inline value: " rest
-      next }
-    /^[A-Za-z][A-Za-z_-]*:/ { on = 0; next }
-    on && /^[ \t]*- / {
-      item = $0; sub(/^[ \t]*- /, "", item); n++
-      if (match(item, /^[BS][0-9]+: (preserved|changed|unmet) (—|-|--) /) == 0) { print "reject: requirements: not <id>: preserved|changed|unmet — <reason>: " item; next }
-      id = item; sub(/:.*/, "", id)
-      if (!(id in known)) print "reject: requirements: no baseline row " id
-      if (substr(item, RLENGTH + 1) ~ /^[ \t]*$/) print "reject: requirements: empty reason: " id
-    }
-    END {
-      if (!seen) print "reject: requirements: the root spec has a requirement baseline and the record has no requirements: field"
-      else if (none && n) print "reject: requirements: none affected beside listed rows"
-      else if (!none && !n) print "reject: requirements: empty; write the affected rows or requirements: none affected"
-    }' "$amend" >> "$rejects"
+  # requirements absent: not written; []: none affected; else one {id, status, reason} per row.
+  jq -r --rawfile ids "$tmp/ids" '
+    ($ids | split("\n") | map(select(. != ""))) as $known
+    | if has("requirements") | not then "reject: requirements: the root spec has a requirement baseline and the record has no requirements"
+      elif (.requirements | type) != "array" then "reject: requirements: not an array (write [] when no row is affected)"
+      else .requirements[] |
+        if (.id | type) != "string" or (.id | test("^[BS][0-9]+$") | not) or (.status | IN("preserved", "changed", "unmet") | not) then "reject: requirements: not {id: B<n>|S<n>, status: preserved|changed|unmet, reason}: \(tojson)"
+        elif (.id as $i | $known | index($i)) == null then "reject: requirements: no baseline row \(.id)"
+        elif (.reason // "" | tostring | test("\\S") | not) and ([.authority, .condition, .behavior, .guarantees] | all(. != null and (tostring | test("\\S"))) | not) then "reject: requirements: empty reason: \(.id)"
+        else empty end
+      end' "$amend" >> "$rejects" 2>/dev/null || echo "reject: requirements: unreadable" >> "$rejects"
 fi
 
 # --- check 6: the root spec has ## Unchanged behavior ---
