@@ -75,7 +75,7 @@ func TestScopePatchSummarizesVendoredTrees(t *testing.T) {
 	receipt := shell.Observe(shell.Run("test-vendor-review-receipt"))
 	wftest.Set(world, first, shell.Result{Stdout: patch})
 	wftest.Set(world, repair, shell.Result{Stdout: patch})
-	vendored := ReviewFinding{Path: "vendor/example.com/lib/new.go", Title: "vendored rollback differs from the pinned module"}
+	vendored := ReviewFinding{Path: repoPath("vendor/example.com/lib/new.go"), Title: "vendored rollback differs from the pinned module"}
 	code := CodeResult{InvocationID: "code", Review: wf.Ref[FinalReview]{Path: "final-review.md"},
 		ReviewResult: &FinalReview{Findings: []ReviewFinding{vendored}}}
 	source, err := json.Marshal(scopedReviewSource{

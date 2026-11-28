@@ -125,6 +125,8 @@ for ((i=1; i<${#reports[@]}; i+=2)); do
 done
 unlanded=()
 if [ -n "${5:-}" ]; then
+ # A run that wrote the one-key-per-line file before the JSON one: read it.
+ if [ ! -f "$5" ] && [ -f "${5%.json}.txt" ]; then set -- "$1" "$2" "$3" "$4" "${5%.json}.txt" "${@:6}"; fi
  if [ ! -f "$5" ] && [ -f "${6:-}" ]; then
   node -e '` + unlandedFromParked + `' "$6" "${7:-}" > "$5" || { rm -f "$5"; exit 1; }
  fi
@@ -133,8 +135,8 @@ fi
 : >> "$3"; bash "$1" --loop ` + loop + ` --out "$2" "${reports[@]}" "${unlanded[@]}" --overrides "$3"`
 }
 
-// unlandedFromParked (node, argv: parked.json, findings.json) prints one key
-// per line for each record still parked (parked: true) whose bead is a fix
+// unlandedFromParked (node, argv: parked.json, findings.json) prints a JSON
+// array of the keys (the fix-unlanded-keys file) of each record still parked (parked: true) whose bead is a fix
 // or kept bead, from the bead's record (data) kept with it: one filed for a
 // ledger entry gives its entry's keys from the typed ledger, any other its
 // covers. A record parked before the bead had one is read from its title,
@@ -168,7 +170,7 @@ for (const r of recs) {
   if (!ref) { keys.add(m[1]); continue; }
   entryKeys(ref[1]);
 }
-for (const k of keys) console.log(k);`
+console.log(JSON.stringify([...keys]));`
 
 // The step script below runs through bash -c because its argv cannot say what
 // the plain script does not: findings-ledger takes one --report flag per round

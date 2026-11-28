@@ -99,7 +99,7 @@ func TestLandedFinalReviewFixesAreSettledInTheLoop(t *testing.T) {
 		}
 		return out
 	}
-	wftest.Set(r.world, shell.Observe(shell.Run("cat", "/records/demo-roast-pr-2-punch-list.txt")), shell.Result{})
+	wftest.Set(r.world, punchFileRead("/records/demo-roast-pr-2-punch-list.json"), shell.Result{})
 	r.verdictClean(topReport1)
 	r.verdictClean(topReport2)
 	filed := map[string]int{}

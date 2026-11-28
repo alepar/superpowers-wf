@@ -63,7 +63,7 @@ func testRepeatRoastFixBatch(t *testing.T, blocked, relaunch bool, collectionExi
 	codeLedgerWorld(t, r, &ledger)
 	r.fixRound([]ReportFinding{baseline}, ScopeFilterResult{}, "")
 	r.setRoast(topReport2, roastResult("Blocking", nil, earlier, sibling, unknown))
-	wftest.Set(r.world, shell.Observe(shell.Run("cat", "/records/demo-roast-pr-2-punch-list.txt")), shell.Result{})
+	wftest.Set(r.world, punchFileRead("/records/demo-roast-pr-2-punch-list.json"), shell.Result{})
 	completeRoast := func(round int, out RoastResult, findings ...ReportFinding) wftest.Step {
 		written := false
 		return wftest.SubmitAt("fakeRoastRound", repeatRoastResult(func() RoastResult {
@@ -304,7 +304,7 @@ func TestMixedRepeatRoundExcludesAlreadyAttemptedBlocking(t *testing.T) {
 	codeLedgerWorld(t, r, &ledger)
 	r.fixRound([]ReportFinding{baseline}, ScopeFilterResult{}, "")
 	r.setRoast(topReport2, roastResult("Blocking", nil, earlier, fresh))
-	wftest.Set(r.world, shell.Observe(shell.Run("cat", "/records/demo-roast-pr-2-punch-list.txt")), shell.Result{})
+	wftest.Set(r.world, punchFileRead("/records/demo-roast-pr-2-punch-list.json"), shell.Result{})
 	steps := []wftest.Step{designDone(), codeDrained(), roastRound(NotConverged, 1, topReport1),
 		wftest.SubmitAt("StepBackAgent", stepBackLocal()), r.scopeStep()}
 	steps = append(steps, codePlanned(id(baseline))...)

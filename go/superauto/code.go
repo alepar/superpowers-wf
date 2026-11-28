@@ -3305,19 +3305,19 @@ var citedLedgerIDs = wf.Checkf("final-review-ledger-ids", func(o FinalReviewSubm
 	}
 	return checkCitedIDs(l, fs)
 }).Observes(citedLedger).
-	Accepts(citedExampleSubmission(ReviewFinding{Path: "a.go", LedgerID: citedExampleOpen.ID}), citedExampleRead).
-	Accepts(citedExampleSubmission(ReviewFinding{Path: "a.go", New: true}), citedExampleRead).
-	Accepts(citedExampleSubmission(ReviewFinding{Path: "b.go"}), citedExampleRead).
-	Refuses(citedExampleSubmission(ReviewFinding{Path: "a.go", LedgerID: "0123456789ab"}),
+	Accepts(citedExampleSubmission(ReviewFinding{Path: repoPath("a.go"), LedgerID: citedExampleOpen.ID}), citedExampleRead).
+	Accepts(citedExampleSubmission(ReviewFinding{Path: repoPath("a.go"), New: true}), citedExampleRead).
+	Accepts(citedExampleSubmission(ReviewFinding{Path: repoPath("b.go")}), citedExampleRead).
+	Refuses(citedExampleSubmission(ReviewFinding{Path: repoPath("a.go"), LedgerID: "0123456789ab"}),
 		`finding "reworded" cites ledgerId 0123456789ab, which the findings ledger does not hold: cite an open entry's id, or mark the finding new: true`, citedExampleRead).
-	Refuses(citedExampleSubmission(ReviewFinding{Path: "b.go", LedgerID: citedExampleOpen.ID}),
+	Refuses(citedExampleSubmission(ReviewFinding{Path: repoPath("b.go"), LedgerID: citedExampleOpen.ID}),
 		`finding "reworded" on b.go cites ledgerId `+citedExampleOpen.ID+`, an entry on a.go: cite an entry on b.go, or mark the finding new: true`, citedExampleRead).
-	Refuses(citedExampleSubmission(ReviewFinding{Path: "a.go"}),
+	Refuses(citedExampleSubmission(ReviewFinding{Path: repoPath("a.go")}),
 		`finding "reworded" on a.go cites no ledgerId, and the findings ledger holds open entries on a.go (`+citedExampleOpen.ID+`): cite one if this is the same finding, or mark it new: true`, citedExampleRead)
 
 // The check examples' ledger: one open final-review entry, on a.go.
 var (
-	citedExampleLedger = NewLedger().Merge(SourceFinalReview, 1, []Finding{ReviewInput(ReviewFinding{Severity: SeverityBlocking, Path: "a.go", Title: "first wording"})})
+	citedExampleLedger = NewLedger().Merge(SourceFinalReview, 1, []Finding{ReviewInput(ReviewFinding{Severity: SeverityBlocking, Path: repoPath("a.go"), Title: "first wording"})})
 	citedExampleOpen   = citedExampleLedger.Entries[0]
 	citedExampleRead   = wf.ExampleObserved(citedLedger, shell.Result{Stdout: citedExampleLedger.Render()})
 )
@@ -3338,7 +3338,7 @@ func citedExampleSubmission(f ReviewFinding) FinalReviewSubmission {
 // duplicated.
 func checkCitedIDs(l Ledger, fs []ReviewFinding) error {
 	for _, f := range fs {
-		path := ledgerAnchor(f.Path) // the anchor Merge records for it
+		path := ledgerAnchor(f.Path.String()) // the anchor Merge records for it
 		if f.LedgerID != "" {
 			e, ok := l.Entry(f.LedgerID)
 			switch {

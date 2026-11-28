@@ -108,7 +108,7 @@ func TestFindingReferenceValidatorsRefuseProseKeys(t *testing.T) {
 		"fix pass deferred":  fixAgainstPlan(fixOut{Deferred: []string{key}}, planOf(f.ID), l),
 		"fix pass claimed":   fixAgainstPlan(fixOut{Claimed: []string{key}}, planOf(f.ID), l),
 		"conflict":           conflictsAgainst(crossCheckOut{Conflicts: []planConflict{{Fix: key, Reopens: f.ID, Reason: "r"}}}, l),
-		"final review cited": checkCitedIDs(l, []ReviewFinding{{Severity: SeverityBlocking, Path: "a.go", Title: "t", LedgerID: key}}),
+		"final review cited": checkCitedIDs(l, []ReviewFinding{{Severity: SeverityBlocking, Path: repoPath("a.go"), Title: "t", LedgerID: key}}),
 	} {
 		if err == nil {
 			t.Errorf("%s: the prose key %q was accepted", name, key)

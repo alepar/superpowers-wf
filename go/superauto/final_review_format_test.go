@@ -23,7 +23,7 @@ func TestRenderedFinalReviewIsCollectable(t *testing.T) {
 	}
 	blocking := FinalReview{
 		Checks:   []ReviewCheck{{Name: "suite", Result: "pass"}, {Name: "live smoke", Result: "not checked: no network"}},
-		Findings: []ReviewFinding{{Severity: SeverityBlocking, Path: "a.go", Title: "broken seam", Detail: "x"}, {Severity: SeverityNit, Path: "b.go", Title: "naming", Detail: "y"}},
+		Findings: []ReviewFinding{{Severity: SeverityBlocking, Path: repoPath("a.go"), Title: "broken seam", Detail: "x"}, {Severity: SeverityNit, Path: repoPath("b.go"), Title: "naming", Detail: "y"}},
 	}
 	for name, want := range map[string]struct {
 		review  FinalReview

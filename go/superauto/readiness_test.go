@@ -2,6 +2,7 @@ package superauto
 
 import (
 	"encoding/json"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
 	"slices"
 	"strings"
 	"testing"
@@ -15,7 +16,7 @@ func greenFacts() ReadinessFacts {
 }
 
 func blocking(title string) ReviewFinding {
-	return ReviewFinding{Severity: SeverityBlocking, Path: "a.go", Title: title, Detail: "d"}
+	return ReviewFinding{Severity: SeverityBlocking, Path: repoPath("a.go"), Title: title, Detail: "d"}
 }
 
 func wantReasons(t *testing.T, got FinalReview, n int, sub string) {
@@ -30,7 +31,7 @@ func wantReasons(t *testing.T, got FinalReview, n int, sub string) {
 
 func TestReadinessAllGatesHold(t *testing.T) {
 	t.Parallel()
-	got := Readiness(FinalReview{Findings: []ReviewFinding{{Severity: SeverityNit, Path: "a", Title: "t", Detail: "d"}}}, greenFacts())
+	got := Readiness(FinalReview{Findings: []ReviewFinding{{Severity: SeverityNit, Path: repoPath("a"), Title: "t", Detail: "d"}}}, greenFacts())
 	wantReasons(t, got, 0, "")
 }
 
@@ -87,7 +88,7 @@ func TestReadinessFindingsGate(t *testing.T) {
 	// absent from the post-fix review: resolved
 	wantReasons(t, Readiness(FinalReview{}, f), 0, "")
 	// present, no deferral entry: a reason (Should-fix too)
-	sf := ReviewFinding{Severity: SeverityShouldFix, Path: "b.go", Title: "other", Detail: "d"}
+	sf := ReviewFinding{Severity: SeverityShouldFix, Path: repoPath("b.go"), Title: "other", Detail: "d"}
 	wantReasons(t, Readiness(FinalReview{Findings: []ReviewFinding{still, sf}}, f), 2, "unresolved")
 	// present with a deferral entry holding an issue: deferred
 	f.Deferrals = []FindingDeferral{{Key: key, Issue: "spw-9"}}
@@ -185,7 +186,7 @@ func TestCheckFinalReview(t *testing.T) {
 		"empty not checked": func(r *FinalReviewSubmission) { r.Checks[0].Result = "not checked: " },
 		"bare not checked":  func(r *FinalReviewSubmission) { r.Checks[0].Result = "not checked" },
 		"bad severity":      func(r *FinalReviewSubmission) { r.Findings[0].Severity = "Major" },
-		"missing path":      func(r *FinalReviewSubmission) { r.Findings[0].Path = "" },
+		"missing path":      func(r *FinalReviewSubmission) { r.Findings[0].Path = form.Of[form.RepoPath]{} },
 		"missing title":     func(r *FinalReviewSubmission) { r.Findings[0].Title = "" },
 		"missing detail":    func(r *FinalReviewSubmission) { r.Findings[0].Detail = "" },
 	}

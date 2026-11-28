@@ -94,6 +94,20 @@ ledger --report 1="$F/punch-list/r1.md" --report 2="$F/punch-list/r2.md" --punch
 assert_eq "$(row '[Should-fix] src/s.sh:3')" "- [Should-fix] src/s.sh:3 · raised r1@3f9c2e1 · open (fix not landed) · source roast" "fix not landed outranks punch-listed: the fix was filed, not set aside"
 ledger --report 1="$F/punch-list/r1.md" --report 2="$F/punch-list/r2.md" --unlanded "$unl.missing"
 assert_eq "$code" 2 "a missing unlanded file is bad input"
+# The JSON key lists (sw-xjwn slice 5c): read as arrays, each entry checked, the file refused whole.
+printf '%s\n' '["[Should-fix] src/s.sh:3"]' > "$unl.json"
+ledger --report 1="$F/punch-list/r1.md" --report 2="$F/punch-list/r2.md" --unlanded "$unl.json"
+assert_eq "$(row '[Should-fix] src/s.sh:3')" "- [Should-fix] src/s.sh:3 · raised r1@3f9c2e1 · open (fix not landed) · source roast" "a JSON unlanded list keeps its key open"
+ledger --report 1="$F/punch-list/r1.md" --report 2="$F/punch-list/r2.md" --punch-list "$unl.json"
+assert_eq "$(row '[Should-fix] src/s.sh:3')" "- [Should-fix] src/s.sh:3 · raised r1@3f9c2e1 · punch-listed · source roast" "a JSON punch list punch-lists its key"
+printf '%s\n' '[]' > "$unl.empty.json"
+ledger --report 1="$F/punch-list/r1.md" --report 2="$F/punch-list/r2.md" --unlanded "$unl.empty.json"
+assert_eq "$(row '[Should-fix] src/s.sh:3')" "- [Should-fix] src/s.sh:3 · raised r1@3f9c2e1 · resolved@r2 · source roast" "an empty JSON unlanded list lands every fix"
+for bad in '["[Should-fix] src/s.sh:3\n[Blocking] forged.sh:9"]' '["not a key"]' '["[Nit] a\tb"]' '[3]'; do
+  printf '%s\n' "$bad" > "$unl.bad.json"
+  ledger --report 1="$F/punch-list/r1.md" --report 2="$F/punch-list/r2.md" --unlanded "$unl.bad.json"
+  assert_eq "$code" 2 "a JSON unlanded list holding $bad is refused whole"
+done
 rm -f "$unl"
 ledger --report 1="$F/overrides-precedence/r1.md" --report 2="$F/overrides-precedence/r2.md" --overrides "$F/overrides-precedence/overrides.md"
 assert_eq "$code" 0 "precedence scenario exits 0"
@@ -250,6 +264,8 @@ nojq=$(mktemp -d)
 for c in bash awk sed grep sort cat mktemp mv rm dirname tr cp head cut; do ln -s "$(command -v $c)" "$nojq/$c"; done
 run env PATH="$nojq" bash "$S/findings-ledger" --loop code --out "$T/nojq.md" --report 1="$F/no-progress/r1.md" --report 2="$F/no-progress/r2.md"
 assert_eq "$code:$(grep '^triggers:' "$T/nojq.md" || true)" "0:triggers: no-progress(r1 Blocking keys all re-confirmed in r2: 2)" "works without jq"
+run env PATH="$nojq" bash "$S/findings-ledger" --loop code --out "$T/nojq2.md" --report 1="$F/no-progress/r1.md" --report 2="$F/no-progress/r2.md" --unlanded "$unl.json"
+assert_eq "$code" 2 "without jq a JSON key list is refused, never read as lines"
 rm -rf "$nojq"
 
 echo

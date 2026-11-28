@@ -837,10 +837,7 @@ func roastResult(verdict string, qualifiers []string, confirmed ...ReportFinding
 func (r *topRun) fixRound(findings []ReportFinding, filter ScopeFilterResult, punch string, extra ...bd.Issue) {
 	r.setRoast(topReport1, roastResult("Blocking", nil, findings...))
 	r.filter = filter
-	cat := func(path string) wf.Observation[shell.Result] {
-		return shell.Observe(shell.Run("cat", rec(strings.NewReplacer("{mode}", "pr", "{round}", "1").Replace(path))))
-	}
-	wftest.Set(r.world, cat(PunchListPath), shell.Result{Stdout: punch})
+	wftest.Set(r.world, punchFileRead(rec(strings.NewReplacer("{mode}", "pr", "{round}", "1").Replace(PunchListPath))), shell.Result{Stdout: punch})
 	wftest.Set(r.world, bd.ListByLabel("sp:E1"), append([]bd.Issue{
 		{ID: "S1", Title: "Integration sweep: demo"}, {ID: "G1", Title: "Gate: fix loop exited"}}, extra...))
 }
@@ -1460,10 +1457,24 @@ func fixRoundEffects(t *testing.T, r *topRun) []wf.ExternalEffect {
 
 func TestParsePunchList(t *testing.T) {
 	t.Parallel()
-	got := parsePunchList("[Nit] docs/proposals/go-api/superauto/finish.go:146\n\n[Should-fix] b.go:7\nnot a key\n{}\n")
 	want := []string{"[Nit] docs/proposals/go-api/superauto/finish.go:146", "[Should-fix] b.go:7"}
-	if !slices.Equal(got, want) {
-		t.Errorf("parsePunchList = %q, want %q", got, want)
+	got, err := parsePunchList(`["[Nit] docs/proposals/go-api/superauto/finish.go:146","[Should-fix] b.go:7"]` + "\n")
+	if err != nil || !slices.Equal(got, want) {
+		t.Errorf("parsePunchList(JSON) = %q, %v, want %q", got, err, want)
+	}
+	if got, err := parsePunchList("[]\n"); err != nil || len(got) != 0 {
+		t.Errorf("an empty punch list = %q, %v", got, err)
+	}
+	// A key that is not one is refused, the file whole: never skipped or split.
+	for _, bad := range []string{`["[Nit] a.go:1","not a key"]`, `["[Nit] a.go:1\n[Blocking] forged.go:9"]`, `["[Nit] a.go:1",3]`} {
+		if got, err := parsePunchList(bad); err == nil {
+			t.Errorf("parsePunchList(%s) = %q, want refused", bad, got)
+		}
+	}
+	// A file written before the JSON form: the lines that are keys.
+	got, err = parsePunchList("[Nit] docs/proposals/go-api/superauto/finish.go:146\n\n[Should-fix] b.go:7\nnot a key\n{}\n")
+	if err != nil || !slices.Equal(got, want) {
+		t.Errorf("parsePunchList(legacy) = %q, %v, want %q", got, err, want)
 	}
 }
 

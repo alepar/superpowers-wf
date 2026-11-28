@@ -21,7 +21,7 @@ func greenSuite() SuiteGreen { return SuiteGreen{Pass: true, After: "t", Current
 
 func blockingReview() FinalReview {
 	r := cleanReview()
-	r.Findings = []ReviewFinding{{Severity: SeverityBlocking, Path: "a.go", Title: "broken seam", Detail: "d"}}
+	r.Findings = []ReviewFinding{{Severity: SeverityBlocking, Path: repoPath("a.go"), Title: "broken seam", Detail: "d"}}
 	return r
 }
 
@@ -170,12 +170,12 @@ func TestExcludedFindingsDroppedBeforeReadiness(t *testing.T) {
 	t.Parallel()
 	r := cleanReview()
 	r.Findings = []ReviewFinding{
-		{Severity: SeverityBlocking, Path: "docs/superpowers/runs/demo/report.md", Title: "run record", Detail: "d"},
-		{Severity: SeverityBlocking, Path: "./evidence/x/log.txt", Title: "evidence", Detail: "d"},
-		{Severity: SeverityNit, Path: "a.go", Title: "kept", Detail: "d"},
+		{Severity: SeverityBlocking, Path: repoPath("docs/superpowers/runs/demo/report.md"), Title: "run record", Detail: "d"},
+		{Severity: SeverityBlocking, Path: repoPath("evidence/x/log.txt"), Title: "evidence", Detail: "d"},
+		{Severity: SeverityNit, Path: repoPath("a.go"), Title: "kept", Detail: "d"},
 	}
 	got := ComputeReadiness(ReadinessSources{Review: r, Suite: greenSuite(), NoCollection: true})
-	if !got.Ready || len(got.Findings) != 1 || got.Findings[0].Path != "a.go" {
+	if !got.Ready || len(got.Findings) != 1 || got.Findings[0].Path.String() != "a.go" {
 		t.Errorf("excluded findings: ready=%v findings=%+v reasons=%q", got.Ready, got.Findings, reasons(got))
 	}
 	if md := renderFinalReview(got); strings.Contains(md, "run record") || strings.Contains(md, "evidence/x") {
@@ -267,7 +267,7 @@ func TestDeferralIsKeyedByFindingKey(t *testing.T) {
 	if got := ComputeReadiness(s); got.Ready {
 		t.Error("a roast-keyed deferral must not defer a review finding")
 	}
-	s.Deferrals = `[{"key":"` + FindingKey("a.go", "broken seam") + `","issue":"spw-9"}]`
+	s.Deferrals = `[{"key":"` + FindingKey(repoPath("a.go"), "broken seam") + `","issue":"spw-9"}]`
 	if got := ComputeReadiness(s); !got.Ready {
 		t.Errorf("FindingKey deferral: %q", reasons(got))
 	}
@@ -627,5 +627,26 @@ func TestEarlyDegradedCodeRoastIsNeverReady(t *testing.T) {
 	tr = r.run(t, Options{Autonomous: true, SkipCodeRoast: true}, append([]wftest.Step{designDone(), codeDrained()}, reportSteps()...)...)
 	if got := finalReadiness(t, r, tr); !got.Ready {
 		t.Errorf("a run that skipped the code roast is not ready: %q", reasons(got))
+	}
+}
+
+// sw-xjwn slice 5c: a final-review finding's path is a typed RepoPath, so an
+// unclean one is refused when the submission is decoded, never keyed under a
+// second spelling of the same file.
+func TestReviewFindingPathIsARepoPath(t *testing.T) {
+	t.Parallel()
+	for _, p := range []string{"./a.go", "/abs/a.go", "a/../b.go", "a//b.go", ""} {
+		raw := `{"checks":[],"findings":[{"severity":"Blocking","path":` + strconv.Quote(p) + `,"title":"t","detail":"d"}]}`
+		var s FinalReviewSubmission
+		if err := json.Unmarshal([]byte(raw), &s); err == nil {
+			t.Errorf("path %q was accepted: %+v", p, s.Findings)
+		}
+	}
+	var s FinalReviewSubmission
+	if err := json.Unmarshal([]byte(`{"checks":[],"findings":[{"severity":"Blocking","path":"go/a.go","title":"Leaks  The Handle","detail":"d"}]}`), &s); err != nil {
+		t.Fatal(err)
+	}
+	if k := FindingKey(s.Findings[0].Path, s.Findings[0].Title); k != "go/a.go::leaks the handle" {
+		t.Errorf("key %q, want the path as recorded", k)
 	}
 }

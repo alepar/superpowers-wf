@@ -131,7 +131,7 @@ const (
 	// report: the fix loop reads it, never the markdown.
 	RoastReportJSONPath = "{slug}-roast-{mode}-{round}.report.json"
 	FindingsLedgerPath  = "findings-ledger-{loop}.md"
-	PunchListPath       = "{slug}-roast-{mode}-{round}-punch-list.txt"
+	PunchListPath       = "{slug}-roast-{mode}-{round}-punch-list.json"
 	StepBackPath        = "{slug}-roast-{mode}-{round}-step-back.md"
 	ScopeFilterPath     = "scopeFilter-round-{round}.json"
 	ScopeOutPath        = "scopeFilter-round-{round}.txt"

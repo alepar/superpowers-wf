@@ -56,7 +56,7 @@ func TestHeldRunsAdoptTheCurrentDefinition(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const to = "sha256:56cc719bb725e495"
+	const to = "sha256:b85be9d712615b2b"
 	for _, tc := range []struct {
 		name, fixture, from string
 		records             int

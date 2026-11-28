@@ -423,7 +423,7 @@ func standaloneScenario(t *testing.T, defect string, entry bool, snapshots ...*s
 	if defect == "review-not-ready" || defect == "review-must-fix" {
 		// An unresolved Blocking finding: Readiness says not ready, whatever the agent notes say.
 		review.Notes = "ready"
-		review.Findings = []ReviewFinding{{Severity: SeverityBlocking, Path: "a.go", Title: "broken", Detail: "d"}}
+		review.Findings = []ReviewFinding{{Severity: SeverityBlocking, Path: repoPath("a.go"), Title: "broken", Detail: "d"}}
 	}
 	noReview := strings.HasPrefix(defect, "suite-") && defect != "suite-stale"
 	noReview = noReview || defect == "unsupported-owner" || defect == "historical-root"
@@ -598,7 +598,7 @@ func TestStandaloneCodeAcceptanceUsesRealPairEvidence(t *testing.T) {
 			}
 			review := cleanReview()
 			if mutation == "not-ready" {
-				review.Findings = []ReviewFinding{{Severity: SeverityBlocking, Path: "a.go", Title: "missing requirement", Detail: "d"}}
+				review.Findings = []ReviewFinding{{Severity: SeverityBlocking, Path: repoPath("a.go"), Title: "missing requirement", Detail: "d"}}
 			}
 			computed := ComputeReadiness(ReadinessSources{Review: review, Suite: SuiteGreenFrom(latest), NoCollection: true})
 			got := acceptStandaloneCode(source, computed, latest, wf.RunResult{Stdout: string(stamp)})

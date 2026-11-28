@@ -143,7 +143,7 @@ func TestLastRoundShouldFixGetsOneExtraRound(t *testing.T) {
 				if k+1 == tc.punchRound {
 					punched = windowsKey + "\n"
 				}
-				wftest.Set(r.world, shell.Observe(shell.Run("cat", rec(strings.NewReplacer("{mode}", "pr", "{round}", fmt.Sprint(k+1)).Replace(PunchListPath)))), shell.Result{Stdout: punched})
+				wftest.Set(r.world, punchFileRead(rec(strings.NewReplacer("{mode}", "pr", "{round}", fmt.Sprint(k+1)).Replace(PunchListPath))), shell.Result{Stdout: punched})
 			}
 			var workItems []string
 			var windowsDisposition string
@@ -479,7 +479,7 @@ func TestCapThrashTestLedgerReadFailureTakesTheFailureRoute(t *testing.T) {
 	r := newTopRun(t)
 	codeLedgerWorld(t, r, &ledger)
 	r.setRoast("/records/demo-roast-pr-1.md", roastResult("Blocking", nil, rf))
-	wftest.Set(r.world, shell.Observe(shell.Run("cat", rec(strings.NewReplacer("{mode}", "pr", "{round}", "1").Replace(PunchListPath)))), shell.Result{})
+	wftest.Set(r.world, punchFileRead(rec(strings.NewReplacer("{mode}", "pr", "{round}", "1").Replace(PunchListPath))), shell.Result{})
 	broken := false
 	// The step-back record is written on the way into CapThrashTest: from
 	// then on the ledger reads malformed.
@@ -522,7 +522,7 @@ func TestCapThrashTestUnreadableFindingsPathTakesTheFailureRoute(t *testing.T) {
 	r := newTopRun(t)
 	codeLedgerWorld(t, r, &ledger)
 	r.setRoast("/records/demo-roast-pr-1.md", roastResult("Blocking", nil, rf))
-	wftest.Set(r.world, shell.Observe(shell.Run("cat", rec(strings.NewReplacer("{mode}", "pr", "{round}", "1").Replace(PunchListPath)))), shell.Result{})
+	wftest.Set(r.world, punchFileRead(rec(strings.NewReplacer("{mode}", "pr", "{round}", "1").Replace(PunchListPath))), shell.Result{})
 	broken := false
 	r.onApply = func(e wf.ExternalEffect) {
 		if raw, _ := json.Marshal(e); strings.Contains(string(raw), "step-back-file") {

@@ -235,7 +235,7 @@ func TestFinalReviewCitedIDKeepsIdentity(t *testing.T) {
 	l := finalReviewLedger(t, "bl-sonnet-seq5600.json")
 	entry := openFinalReviewEntries(l)[0]
 	l = l.Attempt("code-fix", []string{entry.ID})
-	reworded := ReviewFinding{Severity: SeverityBlocking, Path: entry.Anchor, Title: "Crawl still draws with K=0.5*dmax and zfar=8", Detail: "constants not updated", LedgerID: entry.ID}
+	reworded := ReviewFinding{Severity: SeverityBlocking, Path: repoPath(entry.Anchor), Title: "Crawl still draws with K=0.5*dmax and zfar=8", Detail: "constants not updated", LedgerID: entry.ID}
 	if err := checkCitedIDs(l, []ReviewFinding{reworded}); err != nil {
 		t.Fatalf("an open entry's id refused: %v", err)
 	}
@@ -264,7 +264,7 @@ func TestFinalReviewCitedIDKeepsIdentity(t *testing.T) {
 		t.Errorf("a finding marked new is its own entry: %d open", len(open))
 	}
 
-	elsewhere := ReviewFinding{Severity: SeverityBlocking, Path: "internal/io/unrelated.go", Title: "Flush loses queued data", Detail: "d", LedgerID: entry.ID}
+	elsewhere := ReviewFinding{Severity: SeverityBlocking, Path: repoPath("internal/io/unrelated.go"), Title: "Flush loses queued data", Detail: "d", LedgerID: entry.ID}
 	if err := checkCitedIDs(l, []ReviewFinding{elsewhere}); err == nil || !strings.Contains(err.Error(), "an entry on "+entry.Anchor) || !strings.Contains(err.Error(), "internal/io/unrelated.go") {
 		t.Errorf("a citation of an entry on another path: %v", err)
 	}

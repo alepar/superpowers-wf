@@ -89,3 +89,6 @@ func unionLines(members []RoastRawFinding) []FindingLines {
 	}
 	return out
 }
+
+// repoPath is s as a RepoPath; s is a literal the program knows to be one.
+func repoPath(s string) form.Of[form.RepoPath] { return form.MustParse[form.RepoPath](s) }

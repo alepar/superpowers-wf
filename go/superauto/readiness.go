@@ -2,6 +2,7 @@ package superauto
 
 import (
 	"fmt"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
 	"slices"
 	"strings"
 
@@ -65,9 +66,12 @@ type ReviewFinding struct {
 	LedgerAdmitted bool        `json:"ledgerAdmitted,omitempty"`
 	Obligation     *Obligation `json:"obligation,omitempty"`
 	Severity       string      `json:"severity" maxlen:"1000"`
-	Path           string      `json:"path" maxlen:"1000"`
-	Title          string      `json:"title" maxlen:"1000"`
-	Detail         string      `json:"detail" maxlen:"4500"`
+	// Path is the repo-relative file the finding is about, refused at the
+	// submission when it is not one ("./a.go", "/abs", ".."): the finding's
+	// key (FindingKey) holds it as recorded.
+	Path   form.Of[form.RepoPath] `json:"path"`
+	Title  string                 `json:"title" maxlen:"1000"`
+	Detail string                 `json:"detail" maxlen:"4500"`
 	// LedgerID is set when the final review re-reports a finding the findings
 	// ledger already holds open: the entry's id, cited from the ledger the
 	// reviewer is given, so a reworded title keeps its identity. Empty for a
@@ -80,8 +84,8 @@ type ReviewFinding struct {
 
 // FindingKey is a finding's identity across review rounds, derived from path
 // and title.
-func FindingKey(path, title string) string {
-	return strings.TrimSpace(path) + "::" + strings.ToLower(strings.Join(strings.Fields(title), " "))
+func FindingKey(path form.Of[form.RepoPath], title string) string {
+	return path.String() + "::" + strings.ToLower(strings.Join(strings.Fields(title), " "))
 }
 
 // FinalReviewSubmission is what the final-review agent returns: the declared
@@ -129,7 +133,7 @@ func CheckFinalReview(r FinalReviewSubmission) error {
 		switch {
 		case !slices.Contains(reviewSeverities, f.Severity):
 			return fmt.Errorf("finding %d: severity %q is not one of %v", i, f.Severity, reviewSeverities)
-		case strings.TrimSpace(f.Path) == "":
+		case f.Path.IsZero():
 			return fmt.Errorf("finding %d has no path", i)
 		case strings.TrimSpace(f.Title) == "":
 			return fmt.Errorf("finding %d has no title", i)

@@ -16,7 +16,7 @@
 # `dissolved` lines, Amend Mode writes `disputed` lines) or keep state between calls. Every call
 # rebuilds the whole file from its inputs, so it is idempotent and resume-safe. Loops call it at the
 # start of each round's Step 1 and after every overrides write, always with the same input set (the
-# Step 1 inputs minus any input a previous exit 2 named). Pure bash and awk: no jq.
+# Step 1 inputs minus any input a previous exit 2 named). Bash and awk; jq reads the JSON key lists (--punch-list, --unlanded).
 #
 # Per-loop paths (the callers choose them; the run dir is the artifact dir under super-auto):
 #   code loop:   <run-dir>/findings-ledger.md          and <run-dir>/findings-overrides.md
@@ -34,8 +34,10 @@
 #                           `resolved@r<that round>` otherwise; with no reviewed file every such row
 #                           stays open. The header is never a key row. They never feed the mechanical triggers. A round given twice
 #                           is bad input (exit 2), as for --report.
-#   --punch-list FILE       keys the reporter punch-listed, one per line (leading `rN ` allowed).
-#   --unlanded FILE         (code loop) keys whose fix was filed but never proven merged, one per line
+#   --punch-list FILE       keys the reporter punch-listed: a JSON array (the punch-list file), or one
+#                           per line (leading `rN ` allowed).
+#   --unlanded FILE         (code loop) keys whose fix was filed but never proven merged: a JSON array
+#                           (fix-unlanded-keys.json), or one per line
 #                           (leading `rN ` allowed): their fix never landed, so absence from a later
 #                           round does not resolve them, and a round that confirms them again does
 #                           not hide it: they stay `open (fix not landed)` either way (never
@@ -241,11 +243,28 @@ $fsorted
 EOF
 fi
 
+# keylist FILE TAG prints TAG<tab>key for each key of a key list: a JSON array of keys (the
+# punch-list and fix-unlanded-keys files), each checked against the key grammar (`[SEV] <location>`,
+# one line, no tab) with the file refused on a bad one; or, for a file written before the JSON form,
+# one key per line as before. A JSON list starts `["` or `[]` (a key line starts `[SEV] `); reading
+# one needs jq, and without it the call fails: a JSON list is never read as lines.
+keylist() {
+  local head2
+  head2=$(tr -d ' \t\r\n' < "$1" | head -c 2)
+  case $head2 in
+    '['[A-Za-z]) ;;
+    '['*)
+    command -v jq >/dev/null 2>&1 || return 1
+    jq -r --arg t "$2" 'if type == "array" and all(.[]; type == "string" and test("^\\[[^]]+\\] \\S") and (explode | any(. < 32 or . == 127 or . == 8232 or . == 8233) | not)) then .[] | "\($t)\t\(.)" else error("not a key") end' "$1" 2>/dev/null
+    return ;;
+  esac
+  while IFS= read -r k || [ -n "$k" ]; do [ -z "$k" ] || printf '%s\t%s\n' "$2" "$k"; done < "$1"
+}
 if [ -n "$punch" ]; then
-  while IFS= read -r k || [ -n "$k" ]; do [ -z "$k" ] || printf 'P\t%s\n' "$k"; done < "$punch" >> "$stream"
+  keylist "$punch" P >> "$stream" || die "--punch-list: $punch holds an entry that is not a [SEV] <location> key"
 fi
 if [ -n "$unlanded" ]; then
-  while IFS= read -r k || [ -n "$k" ]; do [ -z "$k" ] || printf 'U\t%s\n' "$k"; done < "$unlanded" >> "$stream"
+  keylist "$unlanded" U >> "$stream" || die "--unlanded: $unlanded holds an entry that is not a [SEV] <location> key"
 fi
 if [ -n "$overrides" ]; then
   while IFS= read -r k || [ -n "$k" ]; do [ -z "$k" ] || printf 'O\t%s\n' "$k"; done < "$overrides" >> "$stream"

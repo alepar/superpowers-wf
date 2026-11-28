@@ -91,8 +91,8 @@ func TestAdaptersKeys(t *testing.T) {
 	if strings.Join(f.Keys, "|") != strings.Join(want, "|") {
 		t.Errorf("roast keys %q, want %q", f.Keys, want)
 	}
-	r := ReviewInput(ReviewFinding{Severity: "Should-fix", Path: "x/y.go", Title: "Bad  Thing", Detail: "d"})
-	if len(r.Keys) != 1 || r.Keys[0] != FindingKey("x/y.go", "Bad  Thing") || r.ID != ReviewID("x/y.go", "Bad  Thing") {
+	r := ReviewInput(ReviewFinding{Severity: "Should-fix", Path: repoPath("x/y.go"), Title: "Bad  Thing", Detail: "d"})
+	if len(r.Keys) != 1 || r.Keys[0] != FindingKey(repoPath("x/y.go"), "Bad  Thing") || r.ID != ReviewID("x/y.go", "Bad  Thing") {
 		t.Errorf("review input %+v", r)
 	}
 	d := DisputeInput("z.go:3", "disputed", "Should-fix")

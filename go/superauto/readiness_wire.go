@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
 	"regexp"
 	"slices"
 	"strings"
@@ -342,7 +343,10 @@ func droppedNits(text string) []ReviewFinding {
 	var out []ReviewFinding
 	for _, e := range es {
 		if e.Kind == ParkNitDropped {
-			out = append(out, ReviewFinding{Severity: "Nit", Path: e.ID, Title: "dropped: nit: " + e.Title + " (" + e.ID + ")", Detail: e.Reason})
+			// The dropped Nit is named by its bead id; one that is not a
+			// clean path leaves the path empty.
+			p, _ := form.Parse[form.RepoPath](e.ID)
+			out = append(out, ReviewFinding{Severity: "Nit", Path: p, Title: "dropped: nit: " + e.Title + " (" + e.ID + ")", Detail: e.Reason})
 		}
 	}
 	return out

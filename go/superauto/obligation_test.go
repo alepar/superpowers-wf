@@ -452,7 +452,7 @@ func TestObligationReporterCannotBorrowPanelClaim(t *testing.T) {
 
 func TestObligationFinalReviewRendersAdvisoryLedgerReference(t *testing.T) {
 	t.Parallel()
-	f := ReviewFinding{Severity: SeverityBlocking, Path: "input.go", Title: "advisory claim", Detail: "observed", LedgerID: ReviewID("input.go", "advisory claim")}
+	f := ReviewFinding{Severity: SeverityBlocking, Path: repoPath("input.go"), Title: "advisory claim", Detail: "observed", LedgerID: ReviewID("input.go", "advisory claim")}
 	r := Readiness(FinalReview{Findings: []ReviewFinding{f}}, ReadinessFacts{
 		SuiteGreen: greenSuite(), Collection: Collection{Complete: true}, RequireObligation: true,
 	})

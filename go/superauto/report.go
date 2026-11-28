@@ -539,7 +539,7 @@ func scopeLine() string {
 func keptFindings(fs []ReviewFinding) []ReviewFinding {
 	var out []ReviewFinding
 	for _, f := range fs {
-		if !findingExcluded(f.Path) {
+		if !findingExcluded(f.Path.String()) {
 			out = append(out, f)
 		}
 	}
@@ -715,7 +715,7 @@ func renderFinalReview(r FinalReview) string {
 	b.WriteString("\n## Verdict\n" + verdictText(r) + "\n")
 	var must, minor, advisory []string
 	for _, f := range keptFindings(r.Findings) {
-		line := fmt.Sprintf("- %s: %s (%s)\n  %s", f.Severity, mdText(f.Title), mdText(f.Path), mdText(f.Detail))
+		line := fmt.Sprintf("- %s: %s (%s)\n  %s", f.Severity, mdText(f.Title), mdText(f.Path.String()), mdText(f.Detail))
 		if r.ObligationMode && !f.Obligation.complete() && !f.LedgerAdmitted {
 			advisory = append(advisory, line)
 		} else if f.Severity == SeverityBlocking || f.Severity == SeverityShouldFix {

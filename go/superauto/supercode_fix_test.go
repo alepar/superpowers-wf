@@ -24,7 +24,7 @@ const (
 
 func scShouldFix() FinalReview {
 	r := cleanReview()
-	r.Findings = []ReviewFinding{{Severity: SeverityShouldFix, Path: "go/a.go", Title: "off by one", Detail: "the loop skips the last row"}}
+	r.Findings = []ReviewFinding{{Severity: SeverityShouldFix, Path: repoPath("go/a.go"), Title: "off by one", Detail: "the loop skips the last row"}}
 	return r
 }
 
@@ -212,18 +212,18 @@ func TestSuperCodeFixGateGraph(t *testing.T) {
 func TestFinalReviewItemsSelectBlockingAndShouldFixOnly(t *testing.T) {
 	t.Parallel()
 	r := CodeResult{ReviewResult: &FinalReview{Findings: []ReviewFinding{
-		{Severity: SeverityBlocking, Path: "go/b.go", Title: "drops errors", Detail: "d1"},
-		{Severity: SeverityShouldFix, Path: "go/a.go", Title: "off by one", Detail: "d2"},
-		{Severity: SeverityNit, Path: "go/c.go", Title: "naming", Detail: "d3"},
-		{Severity: SeverityFYI, Path: "go/d.go", Title: "note", Detail: "d4"},
-		{Severity: SeverityBlocking, Path: "evidence/x.md", Title: "excluded path", Detail: "d5"},
+		{Severity: SeverityBlocking, Path: repoPath("go/b.go"), Title: "drops errors", Detail: "d1"},
+		{Severity: SeverityShouldFix, Path: repoPath("go/a.go"), Title: "off by one", Detail: "d2"},
+		{Severity: SeverityNit, Path: repoPath("go/c.go"), Title: "naming", Detail: "d3"},
+		{Severity: SeverityFYI, Path: repoPath("go/d.go"), Title: "note", Detail: "d4"},
+		{Severity: SeverityBlocking, Path: repoPath("evidence/x.md"), Title: "excluded path", Detail: "d5"},
 	}}}
 	items, deferred := finalReviewItems(r)
-	if len(items) != 2 || items[0].Key != FindingKey("go/b.go", "drops errors") || items[0].Title != "drops errors (go/b.go)" ||
+	if len(items) != 2 || items[0].Key != FindingKey(repoPath("go/b.go"), "drops errors") || items[0].Title != "drops errors (go/b.go)" ||
 		items[0].Description != "d1" || items[0].Location != "go/b.go" || items[1].Location != "go/a.go" {
 		t.Errorf("items = %+v", items)
 	}
-	if want := []string{FindingKey("go/c.go", "naming"), FindingKey("go/d.go", "note")}; !slices.Equal(deferred, want) {
+	if want := []string{FindingKey(repoPath("go/c.go"), "naming"), FindingKey(repoPath("go/d.go"), "note")}; !slices.Equal(deferred, want) {
 		t.Errorf("deferred = %v, want the Nit and the FYI %v", deferred, want)
 	}
 	if items, deferred := finalReviewItems(CodeResult{}); items != nil || deferred != nil {
@@ -375,7 +375,7 @@ func TestSuperCodeCappedRunAsksNoThirdQuestion(t *testing.T) {
 func TestSuperCodeNothingToFileSkipsTheGate(t *testing.T) {
 	t.Parallel()
 	review := cleanReview()
-	review.Findings = []ReviewFinding{{Severity: SeverityNit, Path: "go/c.go", Title: "naming", Detail: "d"}}
+	review.Findings = []ReviewFinding{{Severity: SeverityNit, Path: repoPath("go/c.go"), Title: "naming", Detail: "d"}}
 	result := scResult(review, "3f9c2e0")
 	if result.ReviewResult.Ready {
 		t.Fatalf("fixture is ready: %+v", result.ReviewResult)
@@ -438,8 +438,8 @@ func TestSuperCodeFixLoopFailuresReachBlocked(t *testing.T) {
 // the review confirms again reopens.
 func TestFinalRevMergesIntoTheLedger(t *testing.T) {
 	t.Parallel()
-	blocking := ReviewFinding{Severity: "Blocking", Path: "a.go", Title: "stdin from /dev/null still plays", Detail: "d"}
-	fixed := ReviewFinding{Severity: "Should-fix", Path: "b.go", Title: "leaks the handle", Detail: "d"}
+	blocking := ReviewFinding{Severity: "Blocking", Path: repoPath("a.go"), Title: "stdin from /dev/null still plays", Detail: "d"}
+	fixed := ReviewFinding{Severity: "Should-fix", Path: repoPath("b.go"), Title: "leaks the handle", Detail: "d"}
 	l := NewLedger().Merge(SourceFinalReview, 1, []Finding{ReviewInput(blocking), ReviewInput(fixed)})
 	ap, _ := Apply(mustEntry(t, l, ReviewInput(fixed).ID), "spw-1", "tip")
 	l = l.Update(ap)

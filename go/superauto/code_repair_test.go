@@ -380,3 +380,58 @@ func TestPersonCancelIsNeverMerged(t *testing.T) {
 		}
 	}
 }
+
+// sw-xjwn slice 5c: the record is external-change.json, a JSON array; the
+// run.md line is rendered from it and never split. A holder whose name holds
+// "; " stays one entry, and a reopen replaces it. A run.md line a run wrote
+// before the record is read once into it, verbatim.
+func TestExternalChangeIsARecord(t *testing.T) {
+	t.Parallel()
+	s := newScratchBD(t)
+	claimed := s.create("claimed")
+	odd := "ops; team"
+	s.run([]string{"BEADS_ACTOR=" + odd}, "bd", "update", claimed, "--claim")
+	pair := claimed + "=in_progress=" + hex.EncodeToString([]byte(odd))
+	if _, code := s.repair("record", pair); code != 0 {
+		t.Fatalf("record exited %d", code)
+	}
+	read := func() []map[string]string {
+		t.Helper()
+		raw, err := os.ReadFile(filepath.Join(s.dir, externalChangePath))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var v []map[string]string
+		if err := json.Unmarshal(raw, &v); err != nil {
+			t.Fatalf("%s: %v", raw, err)
+		}
+		return v
+	}
+	if v := read(); len(v) != 1 || v[0]["task"] != claimed || v[0]["holder"] != odd || v[0]["outcome"] != "recorded" {
+		t.Errorf("record %v, want one entry with the holder %q verbatim", v, odd)
+	}
+	if note := s.externalChange(); note != claimed+" (claimed by "+odd+" outside the run)" {
+		t.Errorf("rendered line %q", note)
+	}
+	if out, code := s.repair("person", pair); code != 0 {
+		t.Fatalf("person exited %d: %s", code, out)
+	}
+	if v := read(); len(v) != 1 || v[0]["outcome"] != "reopened" {
+		t.Errorf("after the reopen %v, want the one entry replaced", v)
+	}
+
+	// A run.md from before the record: its line's notes are kept, and a new
+	// observation of one of its tasks replaces that task's note.
+	legacy := newScratchBD(t)
+	a, b := legacy.create("a"), legacy.create("b")
+	legacy.run(nil, "bd", "close", a)
+	if err := os.WriteFile(filepath.Join(legacy.dir, "run.md"), []byte("phase: code\ncodeBuckets:\n  completed: x\n  externalChange: "+a+" (closed outside the run); "+b+" (closed outside the run, reopened by a person)\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, code := legacy.repair("person", a+"=closed"); code != 0 {
+		t.Fatal("person on the legacy run.md failed")
+	}
+	if note := legacy.externalChange(); note != a+" (closed outside the run, reopened by a person); "+b+" (closed outside the run, reopened by a person)" {
+		t.Errorf("legacy line rendered %q", note)
+	}
+}

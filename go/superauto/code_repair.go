@@ -119,10 +119,13 @@ func parseTree(r shell.Result) ([]treeRow, error) {
 	return rows, nil
 }
 
-// externalRepairScript acts on each pair of $3 and keeps run.md's ($2)
-// codeBuckets externalChange line naming every task changed outside the run
-// and what became of it, the latest note per task: record notes the
-// observation only, and a reopen replaces that note with its outcome.
+// externalRepairScript acts on each pair of $3 and keeps the record of every
+// task changed outside the run and what became of it: external-change.json
+// beside run.md ($2), a JSON array of {task, seen, holder, outcome}, the
+// latest per task in order of first appearance (sw-xjwn slice 5c). run.md's
+// codeBuckets externalChange line is rendered from it for people and never
+// read back: nothing splits it. record notes the observation only, and a
+// reopen replaces that note with its outcome.
 //
 //	record  leave each task as it is and note what was seen, with its claim
 //	        holder
@@ -136,39 +139,57 @@ func parseTree(r shell.Result) ([]treeRow, error) {
 // (a new holder, a deferral) is noted as left as it is. Any
 // other bd or record-write failure exits non-zero, which the state routes to
 // a stop: a failed repair is never swallowed.
+//
+// A run.md a run wrote before the record (an externalChange line, no
+// external-change.json) has its line split once, on "; ", into notes kept
+// verbatim ({task, note}): the record starts from them.
 const externalRepairScript = `set -o pipefail
 mode=$1 runmd=$2 pairs=$3
-notes=
-note() { notes="$notes${notes:+; }$1"; }
+rec="$(dirname "$runmd")/` + externalChangePath + `"
+notes=$(mktemp) || exit 1
+trap 'rm -f "$notes"' EXIT
+# note TASK SEEN HOLDER OUTCOME: one record entry, built by jq.
+note() { jq -cn --arg t "$1" --arg s "$2" --arg h "$3" --arg o "$4" '{task: $t, seen: $s, holder: $h, outcome: $o}' >> "$notes" || exit 1; }
 unhex() { printf '%b' "$(printf '%s' "$1" | sed 's/../\\x&/g')"; }
 for pair in $pairs; do
   id=${pair%%=*} rest=${pair#*=}
-  st=${rest%%=*} who= what=closed
-  if [ "$st" = in_progress ]; then who=$(unhex "${rest#*=}"); what="claimed by ${who:-nobody}"; fi
+  st=${rest%%=*} who= what=closed seen=closed
+  if [ "$st" = in_progress ]; then who=$(unhex "${rest#*=}"); what="claimed by ${who:-nobody}"; seen=claimed; fi
   case $mode in
-    record) note "$id ($what outside the run)"; continue ;;
+    record) note "$id" "$seen" "$who" recorded; continue ;;
     person) if [ "$st" = in_progress ]; then set -- --assignee "" --if-assignee "$who"; else set --; fi ;;
     *) echo "external-repair: unknown mode $mode" >&2; exit 2 ;;
   esac
   bd update "$id" --status open --if-status "$st" "$@" >/dev/null
   rc=$?
   case $rc in
-    0) echo "reopened $id (was $what)"; note "$id ($what outside the run, reopened by a person)" ;;
+    0) echo "reopened $id (was $what)"; note "$id" "$seen" "$who" reopened ;;
     13) # Already open and unclaimed: an earlier attempt of this reopen
       # applied it (a replay). Anything else changed after it was shown.
       now=$(bd show "$id" --json 2>/dev/null | jq -er '(if type == "array" then .[0] else . end) | "\(.status)/\(.assignee // "")"' 2>/dev/null)
-      if [ "$now" = open/ ]; then note "$id ($what outside the run, reopened by a person)"
-      else note "$id (changed again after it was shown, left as it is)"; fi ;;
+      if [ "$now" = open/ ]; then note "$id" "$seen" "$who" reopened
+      else note "$id" "$seen" "$who" left; fi ;;
     *) echo "external-repair: bd update $id exited $rc" >&2; exit 1 ;;
   esac
 done
-[ -n "$notes" ] || exit 0
+[ -s "$notes" ] || exit 0
 [ -f "$runmd" ] || : > "$runmd" || exit 1
-old=$(awk '/^codeBuckets:/ { i=1; next } i && /^[^ \t]/ { i=0 } i && /^  externalChange:/ { sub(/^  externalChange: ?/, ""); print; exit }' "$runmd") || exit 1
-# The latest note per task wins; order is first appearance.
-line=$(printf '%s' "${old:+$old; }$notes" | awk -v RS='; ' '
-  { id=$1; if (!(id in note)) order[++n]=id; note[id]=$0 }
-  END { for (i=1; i<=n; i++) printf "%s%s", (i>1 ? "; " : ""), note[order[i]] }') || exit 1
+old=$(mktemp) || exit 1
+trap 'rm -f "$notes" "$old"' EXIT
+if [ -f "$rec" ]; then
+  jq -e 'type == "array"' "$rec" >/dev/null || { echo "external-repair: $rec is not a JSON array" >&2; exit 1; }
+  cp "$rec" "$old" || exit 1
+else
+  legacy=$(awk '/^codeBuckets:/ { i=1; next } i && /^[^ \t]/ { i=0 } i && /^  externalChange:/ { sub(/^  externalChange: ?/, ""); print; exit }' "$runmd") || exit 1
+  printf '%s' "$legacy" | jq -Rsc 'if . == "" then [] else [split("; ")[] | select(. != "") | {task: (split(" ")[0]), note: .}] end' > "$old" || exit 1
+fi
+t=$(mktemp "$rec.XXXXXX") || exit 1
+jq -c --slurpfile new "$notes" 'reduce (. + $new)[] as $e ([]; (map(.task) | index($e.task)) as $i | if $i == null then . + [$e] else .[$i] = $e end)' "$old" > "$t" && chmod 644 "$t" && mv "$t" "$rec" || { rm -f "$t"; exit 1; }
+line=$(jq -r '[.[] | if .note then .note
+  else (if .seen == "claimed" then "claimed by \(if .holder == "" then "nobody" else .holder end)" else "closed" end) as $w
+    | if .outcome == "reopened" then "\(.task) (\($w) outside the run, reopened by a person)"
+      elif .outcome == "left" then "\(.task) (changed again after it was shown, left as it is)"
+      else "\(.task) (\($w) outside the run)" end end] | join("; ")' "$rec") || exit 1
 t=$(mktemp "$runmd.XXXXXX") || exit 1
 if grep -q '^codeBuckets:' "$runmd"; then
   awk -v line="  externalChange: $line" '
@@ -179,6 +200,10 @@ if grep -q '^codeBuckets:' "$runmd"; then
 else
   { cat "$runmd"; printf 'codeBuckets:\n  externalChange: %s\n' "$line"; } > "$t"
 fi && chmod 644 "$t" && mv "$t" "$runmd" || { rm -f "$t"; exit 1; }`
+
+// externalChangePath is the record of tasks changed outside the run, beside
+// run.md in the records directory.
+const externalChangePath = "external-change.json"
 
 // externalRepairArgv is the argv of a state that runs externalRepairScript in
 // mode over ExternalRepair's surfaced pairs.

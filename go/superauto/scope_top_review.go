@@ -141,13 +141,13 @@ func topScopeReview(c wf.Ctx, read, recorded wf.Observation[shell.Result], code 
 		}
 		// A finding inside an imported tree fails that tree's summary, unless
 		// it is on a patched file, which has its own hunks.
-		failed := scopeSummaryPath(trees, finding.Path)
+		failed := scopeSummaryPath(trees, finding.Path.String())
 		failures[failed] = append(failures[failed], id)
 		// A review finding names its file in a typed field (Path), checked
 		// as a clean repository path above.
 		var paths []form.Of[form.RepoPath]
-		if p, err := form.Parse[form.RepoPath](finding.Path); err == nil {
-			paths = append(paths, p)
+		if !finding.Path.IsZero() {
+			paths = append(paths, finding.Path)
 		}
 		work := topScopeObservedFix(finding.Obligation, paths)
 		if observed[id] || work == nil || len(work.Paths) != 1 ||

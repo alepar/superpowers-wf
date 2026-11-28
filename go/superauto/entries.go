@@ -383,7 +383,7 @@ func finalReviewItems(r CodeResult) (items []topPunchItem, deferred []string) {
 			continue
 		}
 		items = append(items, topPunchItem{Key: FindingKey(f.Path, f.Title), Title: fmt.Sprintf("%s (%s)", f.Title, f.Path),
-			Description: f.Detail, Location: f.Path})
+			Description: f.Detail, Location: f.Path.String()})
 	}
 	return items, deferred
 }

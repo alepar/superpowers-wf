@@ -257,7 +257,7 @@ func TestScopeGradesPatchedImportFiles(t *testing.T) {
 	first := shell.Observe(shell.Run("test-import-first"))
 	receipt := shell.Observe(shell.Run("test-import-receipt"))
 	wftest.Set(world, first, shell.Result{Stdout: patch})
-	f4 := ReviewFinding{Path: "vendor/example.com/tcell/tscreen.go", Title: "module builds lose the terminal initialization rollback"}
+	f4 := ReviewFinding{Path: repoPath("vendor/example.com/tcell/tscreen.go"), Title: "module builds lose the terminal initialization rollback"}
 	code := CodeResult{InvocationID: "code", Review: wf.Ref[FinalReview]{Path: "final-review.md"}, ReviewResult: &FinalReview{Findings: []ReviewFinding{f4}}}
 	source, _ := json.Marshal(scopedReviewSource{Base: base, Head: head, ReviewSHA256: topScopeDigest(*code.ReviewResult)})
 	wftest.Set(world, receipt, shell.Result{Stdout: string(source)})
@@ -281,7 +281,7 @@ func TestScopeGradesPatchedImportFiles(t *testing.T) {
 	}
 	var tscreen *ScopeGradeHunk
 	for i, h := range out.Current.Diff {
-		if h.Path == f4.Path {
+		if h.Path == f4.Path.String() {
 			tscreen = &out.Current.Diff[i]
 		}
 		if strings.HasPrefix(h.Path, "vendor/example.com/tcell/cell.go") || strings.HasPrefix(h.Path, "third_party/tcell/cell.go") {
@@ -297,7 +297,7 @@ func TestScopeGradesPatchedImportFiles(t *testing.T) {
 			t.Errorf("f4 fails %s, want its own hunk %s", m.ID, tscreen.ID)
 		}
 	}
-	if !importPatched([]ImportTree{{Root: form.MustParse[form.RepoPath]("vendor"), Patched: roots(f4.Path)}}, form.MustParse[form.RepoPath](f4.Path)) {
+	if !importPatched([]ImportTree{{Root: form.MustParse[form.RepoPath]("vendor"), Patched: roots(f4.Path.String())}}, f4.Path) {
 		t.Error("importPatched")
 	}
 }

@@ -12,7 +12,7 @@ const USAGE = `usage: assemble-args --mode pr|design --inputs <header inputs> [o
   --iteration <N|post-cap audit>  round number (default 1); rounds >= 2 require --prior-report
   --prior-report <path>           previous round's report; switches scouts to the late-round
                                   stance and adds the regression lane/lens
-  --punch-listed <file>           prior round's punch-listed keys, one \`[SEV] <location>\` per
+  --punch-listed <file>           prior round's punch-listed keys: the punch-list file's JSON array, or one \`[SEV] <location>\` per
                                   line: findings the caller left unfixed on purpose (needs
                                   --prior-report; sub-Blocking only)
   --profile <text>                environment profile for the reporter (default: infer)
@@ -110,8 +110,13 @@ let punchListed = ''
 if (opt.punchListed) {
   if (!late) die(2, '--punch-listed needs --prior-report (it names the prior round\'s findings)')
   if (!existsSync(opt.punchListed)) die(2, `punch-listed file not found: ${opt.punchListed}`)
-  const keys = readFileSync(opt.punchListed, 'utf8').split('\n').map(l => l.trim()).filter(Boolean)
-  const bad = keys.find(k => !/^\[(Should-fix|Nit|FYI)\] \S/.test(k))
+  // The punch-list file is a JSON array of keys (scope-dispositions --roast-keys); a hand-written
+  // list may still give one key per line. Either way every key is checked, never split.
+  const text = readFileSync(opt.punchListed, 'utf8')
+  let keys = null
+  if (text.trim().startsWith('[')) { try { const v = JSON.parse(text); if (Array.isArray(v)) keys = v } catch {} }
+  if (keys === null) keys = text.split('\n').map(l => l.trim()).filter(Boolean)
+  const bad = keys.find(k => typeof k !== 'string' || !/^\[(Should-fix|Nit|FYI)\] \S/.test(k) || /[\x00-\x1f\x7f\u2028\u2029]/.test(k))
   if (bad) die(2, `--punch-listed: not a sub-Blocking \`[SEV] <location>\` key: ${bad}`)
   punchListed = keys.join('\n')
 }

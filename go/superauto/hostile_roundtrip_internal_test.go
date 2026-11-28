@@ -458,10 +458,10 @@ func TestHostileFinalReviewMarkdown(t *testing.T) {
 			return renderFinalReview(FinalReview{Ready: true, Checks: []ReviewCheck{{Name: v, Result: "pass"}}})
 		},
 		"title": func(v string) string {
-			return renderFinalReview(FinalReview{Ready: true, Findings: []ReviewFinding{{Severity: "Nit", Path: "a.go", Title: v, Detail: "d"}}})
+			return renderFinalReview(FinalReview{Ready: true, Findings: []ReviewFinding{{Severity: "Nit", Path: repoPath("a.go"), Title: v, Detail: "d"}}})
 		},
 		"detail": func(v string) string {
-			return renderFinalReview(FinalReview{Ready: true, Findings: []ReviewFinding{{Severity: "Nit", Path: "a.go", Title: "t", Detail: v}}})
+			return renderFinalReview(FinalReview{Ready: true, Findings: []ReviewFinding{{Severity: "Nit", Path: repoPath("a.go"), Title: "t", Detail: v}}})
 		},
 	}, hostileMarkdownWant, nil)
 }

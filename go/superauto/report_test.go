@@ -445,7 +445,7 @@ func TestReportOverflowKeepsUntestedLines(t *testing.T) {
 	t.Run("section cap", func(t *testing.T) {
 		in := loadReportFixture(t)
 		for i := 0; i < 2*openIssuesMax; i++ {
-			in.Review.Findings = append(in.Review.Findings, ReviewFinding{Severity: "Nit", Path: fmt.Sprintf("go/n%d.go", i), Title: fmt.Sprintf("nit %d", i)})
+			in.Review.Findings = append(in.Review.Findings, ReviewFinding{Severity: "Nit", Path: repoPath(fmt.Sprintf("go/n%d.go", i)), Title: fmt.Sprintf("nit %d", i)})
 		}
 		in.Untested = untested
 		assertKept(t, renderReport(in))
@@ -458,9 +458,9 @@ func TestReportOverflowKeepsUntestedLines(t *testing.T) {
 			in.Gates[i].File = ""
 		}
 		in.Roasts = nil
-		in.Review.Findings = []ReviewFinding{{Severity: "Blocking", Path: "go/b.go", Title: "blocker"}}
+		in.Review.Findings = []ReviewFinding{{Severity: "Blocking", Path: repoPath("go/b.go"), Title: "blocker"}}
 		for i := 0; i < openIssuesMax-4; i++ {
-			in.Review.Findings = append(in.Review.Findings, ReviewFinding{Severity: "Nit", Path: fmt.Sprintf("go/n%d.go", i), Title: fmt.Sprintf("nit %d", i)})
+			in.Review.Findings = append(in.Review.Findings, ReviewFinding{Severity: "Nit", Path: repoPath(fmt.Sprintf("go/n%d.go", i)), Title: fmt.Sprintf("nit %d", i)})
 		}
 		in.Untested = untested
 		if s := issueSection(assembleOpenIssues(in, openConfirmedFindings(in.Roasts, in.Disposition)), in); s.kept >= 0 {

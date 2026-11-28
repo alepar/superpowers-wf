@@ -146,8 +146,8 @@ func (r *codeProvenanceReplay) roast(round int, findings ...codeProvenanceReplay
 		verdict = SeverityBlocking
 	}
 	r.setRoast(path, roastResult(verdict, nil, reports...))
-	punchFile := fmt.Sprintf("/records/demo-roast-pr-%d-punch-list.txt", round)
-	wftest.Set(r.world, shell.Observe(shell.Run("cat", punchFile)), shell.Result{})
+	punchFile := fmt.Sprintf("/records/demo-roast-pr-%d-punch-list.json", round)
+	wftest.Set(r.world, punchFileRead(punchFile), shell.Result{})
 	written := false
 	return wftest.SubmitAt("fakeRoastRound", repeatRoastResult(func() RoastResult {
 		if !written {

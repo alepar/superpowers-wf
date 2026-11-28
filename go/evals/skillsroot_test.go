@@ -1289,7 +1289,7 @@ var runFiles = []runFile{
 	{path: runDir + superauto.RoastReportJSONPath, producer: roast + "RoastWriteReport", via: "argv"},
 	{path: runDir + "{slug}-roast-design-{round}.report.json", producer: roast + "RoastWriteReport", via: "argv", evidence: "report.json"},
 	{path: runDir + "keys-{round}.txt", producer: top + "StepKeys", via: "effect"},
-	{path: runDir + "fix-unlanded-keys.txt", producer: top + "StepKeys", via: "effect"},
+	{path: runDir + "fix-unlanded-keys.json", producer: top + "StepKeys", via: "effect"},
 	{path: runDir + superauto.ParkedPath, producer: code + "ParkTasks", via: "effect"},        // parkBeadEffect; the reports read it absent as nothing parked
 	{path: runDir + superauto.FinishBuildPath, producer: code + "FinishBuild", via: "effect"}, // finishBuildFact (spw-x5r); readiness reads it absent as no finish build ran
 	{path: runDir + "findings-ledger-code.md", producer: top + "StepLedger", via: "argv"},
@@ -1304,7 +1304,10 @@ var runFiles = []runFile{
 	{path: runDir + superauto.GraphGateStopPath, producer: top + "FixGated", via: "effect"},
 	{path: runDir + superauto.ScopeFilterPath, producer: top + "ScopeFilter", via: "effect"},
 	{path: runDir + "scopeFilter-round-{round}.txt", producer: top + "ScopeFilter", via: "effect"},
-	{path: runDir + "{slug}-roast-{mode}-{round}-punch-list.txt", producer: top + "PunchProject", via: "argv"},
+	{path: runDir + "{slug}-roast-{mode}-{round}-punch-list.json", producer: top + "PunchProject", via: "argv"},
+	// The punch list a run wrote before it was JSON: PunchItems reads it once, when the JSON one
+	// is absent (a held run's journaled write); nothing writes it now.
+	{path: runDir + "{slug}-roast-{mode}-{round}-punch-list.txt", optional: true},
 	{path: runDir + "{amendRecordStem}.json", producer: design + "redesign-cycle/Started", via: "agent"},
 	{path: runDir + "{amendRecordStem}-scope", producer: design + "redesign-cycle/AmendScopeFreeze", via: "argv"},
 	{path: runDir + "{amendRecordStem}-scope/current.json", producer: design + "redesign-cycle/AmendScopeFreeze", via: "argv", evidence: "{amendRecordStem}-scope"},

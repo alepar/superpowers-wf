@@ -234,10 +234,13 @@ func TestTopScopeIntegratedReviewProjectsEvidenceWithoutProposingRepairs(t *test
 	source := shell.Observe(shell.Run("test-integrated-review-source"))
 	code := CodeResult{InvocationID: "code",
 		Review: wf.Ref[FinalReview]{Path: "final-review.md"}, ReviewResult: &FinalReview{Findings: []ReviewFinding{
-			{Path: "retry.go", Title: "Retry fires twice", LedgerID: "012345abcdef",
+			{Path: repoPath("retry.go"), Title: "Retry fires twice", LedgerID: "012345abcdef",
 				Obligation: &Obligation{Requirement: "author requirement canary", Failure: "The second retry repeats the request.", DirectCheck: "Submit one request and count attempts."}},
-			{Path: "worker.go", Title: "Another reported failure", LedgerID: "abcdef012345", Detail: "unstructured author canary"},
-			{Path: "/tmp/private.go", Title: "Unsafe path", LedgerID: "012345123456",
+			{Path: repoPath("worker.go"), Title: "Another reported failure", LedgerID: "abcdef012345", Detail: "unstructured author canary"},
+			// An out-of-tree path ("/tmp/private.go") is refused at the
+			// submission now (a typed RepoPath); a finding without one is
+			// what still reaches here.
+			{Title: "Unsafe path", LedgerID: "012345123456",
 				Obligation: &Obligation{Failure: "unsafe path evidence canary", DirectCheck: "Look at the path."}},
 		}}}
 	raw, _ := json.Marshal(scopedReviewSource{Base: "reviewed-base", Head: "reviewed-head", ReviewSHA256: topScopeDigest(*code.ReviewResult)})

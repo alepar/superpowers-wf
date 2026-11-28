@@ -1010,9 +1010,9 @@ func TestSuperCodeNotReadyReport(t *testing.T) {
 	t.Parallel()
 	review := cleanReview()
 	review.Findings = []ReviewFinding{
-		{Severity: SeverityShouldFix, Path: "go/a.go", Title: "off by one", Detail: "d"},
-		{Severity: SeverityBlocking, Path: "go/b.go", Title: "drops errors", Detail: "d"},
-		{Severity: SeverityNit, Path: "go/c.go", Title: "naming", Detail: "d"},
+		{Severity: SeverityShouldFix, Path: repoPath("go/a.go"), Title: "off by one", Detail: "d"},
+		{Severity: SeverityBlocking, Path: repoPath("go/b.go"), Title: "drops errors", Detail: "d"},
+		{Severity: SeverityNit, Path: repoPath("go/c.go"), Title: "naming", Detail: "d"},
 	}
 	result := scResult(review, scReportTip)
 	if result.ReviewResult.Ready || len(result.ReviewResult.ReadyReasons) != 2 {

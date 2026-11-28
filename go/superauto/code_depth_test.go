@@ -78,7 +78,7 @@ func codeRoundsNeverConverge(r *topRun, n int, fs ...ReportFinding) {
 	beads := []bd.Issue{{ID: "S1", Title: "Integration sweep: demo"}, {ID: "G1", Title: "Gate: fix loop exited"}}
 	for k := 1; k <= n; k++ {
 		r.setRoast(fmt.Sprintf("/records/demo-roast-pr-%d.md", k), roastResult("Blocking", nil, fs...))
-		wftest.Set(r.world, shell.Observe(shell.Run("cat", rec(strings.NewReplacer("{mode}", "pr", "{round}", fmt.Sprint(k)).Replace(PunchListPath)))), shell.Result{})
+		wftest.Set(r.world, punchFileRead(rec(strings.NewReplacer("{mode}", "pr", "{round}", fmt.Sprint(k)).Replace(PunchListPath))), shell.Result{})
 		for i, f := range fs {
 			beads = append(beads, bd.Issue{ID: fmt.Sprintf("F%d-%d", k, i), Title: fmt.Sprintf("fix-code-%d: [%s] %s", k, f.Severity, f.Location)})
 		}

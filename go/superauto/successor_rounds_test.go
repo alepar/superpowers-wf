@@ -21,7 +21,7 @@ func TestCarriedRoundsScript(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
 	for _, f := range []string{"demo-roast-pr-1.md", "demo-roast-pr-2.md", "demo-roast-pr-10.md", "demo-roast-pr-11.report.json",
-		"demo-roast-pr-12-punch-list.txt", "demo-roast-design-30.md", "other-roast-pr-40.md", "run.md"} {
+		"demo-roast-pr-12-punch-list.json", "demo-roast-design-30.md", "other-roast-pr-40.md", "run.md"} {
 		if err := os.WriteFile(filepath.Join(dir, f), nil, 0o644); err != nil {
 			t.Fatal(err)
 		}

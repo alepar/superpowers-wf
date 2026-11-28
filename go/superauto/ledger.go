@@ -354,7 +354,7 @@ func roastFindingInput(ledgerID, location, claim, panelSeverity string, reporter
 
 // ReviewInput adapts a review finding; its Keys holds the FindingKey.
 func ReviewInput(f ReviewFinding) Finding {
-	anchor, id := shapeID(f.Path, f.Title)
+	anchor, id := shapeID(f.Path.String(), f.Title)
 	entry := newFinding(id, anchor, f.Severity, f.Title, FindingKey(f.Path, f.Title))
 	entry.Obligation = f.Obligation
 	return entry

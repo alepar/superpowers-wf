@@ -90,7 +90,7 @@ func TestDroppedNitIsListedNotANotReadyReason(t *testing.T) {
 	var listed []string
 	for _, f := range r.Findings {
 		if f.Severity == "Nit" && strings.Contains(f.Title, "dropped: nit") {
-			listed = append(listed, f.Path)
+			listed = append(listed, f.Path.String())
 		}
 	}
 	if !slices.Equal(listed, []string{"r1s-5j5.31"}) {
@@ -210,7 +210,7 @@ func TestScopeStepSendsNitsToThePunchListInTheLastFixRounds(t *testing.T) {
 	r.params[DepthParam] = DepthQuick
 	codeLedgerWorld(t, r, &ledger)
 	r.setRoast("/records/demo-roast-pr-1.md", roastResult("Blocking", nil, sf, nit))
-	wftest.Set(r.world, shell.Observe(shell.Run("cat", rec(strings.NewReplacer("{mode}", "pr", "{round}", "1").Replace(PunchListPath)))), shell.Result{})
+	wftest.Set(r.world, punchFileRead(rec(strings.NewReplacer("{mode}", "pr", "{round}", "1").Replace(PunchListPath))), shell.Result{})
 	tr := r.run(t, Options{Autonomous: true}, designDone(), codeDrained(), roastRound(NotConverged, 1, "/records/demo-roast-pr-1.md"),
 		wftest.SubmitAt("StepBackAgent", stepBackLocal()), r.scopeStep())
 	var out topScopeOut

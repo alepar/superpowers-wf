@@ -248,7 +248,7 @@ func TestCodeLedgerCallKeepsUnlandedOpen(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			dir := t.TempDir()
-			unl, pk := filepath.Join(dir, "fix-unlanded-keys.txt"), filepath.Join(dir, "parked.json")
+			unl, pk := filepath.Join(dir, "fix-unlanded-keys.json"), filepath.Join(dir, "parked.json")
 			for p, text := range map[string]string{unl: c.unlanded, pk: c.parked} {
 				if text != "" {
 					if err := os.WriteFile(p, []byte(text), 0o644); err != nil {

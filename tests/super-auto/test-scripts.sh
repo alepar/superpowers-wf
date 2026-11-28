@@ -603,10 +603,11 @@ assert_has "$out" 'Unreviewed path: docs/x.md' "--keys keeps every outstanding d
 printf '%s\n' "$out" > "$T/punch-all.txt"
 run bash "$S" --project "$T/mixed-kinds.md" --roast-keys
 assert_eq "$code" 0 "--roast-keys exits 0 on a gap-free projection"
-assert_eq "$out" "$(printf '%s\n' '[Nit] café,format.ts:1 — A' '[Should-fix] r.ts:4 — R')" "--roast-keys keeps only sub-Blocking [SEV] <location> keys, in --keys order"
+assert_eq "$out" '["[Nit] café,format.ts:1 — A","[Should-fix] r.ts:4 — R"]' "--roast-keys prints only sub-Blocking [SEV] <location> keys as a JSON array, in --keys order"
 assert_has "$(cat "$T/err")" "ROAST_KEYS_OMITTED: 2 outstanding deferred key(s) not in [SEV] <location> form" "--roast-keys counts what it left out on stderr"
 assert_has "$(cat "$T/err")" "[Must-fix] m.ts:5 — M" "--roast-keys names each omitted key"
-printf '%s\n' "$out" > "$T/punch-roast.txt"
+printf '%s\n' "$out" > "$T/punch-roast.json"
+printf '%s\n' '[Nit] café,format.ts:1 — A' > "$T/punch-roast-legacy.txt"
 for mode in --keys --roast-keys; do
   run bash "$S" --project "$T/multiline-key.md" "$mode"
   assert_eq "$(printf '%s\n' "$out" | grep -c 'forged' || true)" 0 "$mode prints no line of a multi-line key"
@@ -614,8 +615,13 @@ for mode in --keys --roast-keys; do
 done
 printf '## Verdict\nShould-fix (1 confirmed)\n' > "$T/prior-roast.md"
 A="$REPO_ROOT/skills/super-roast/scripts/assemble-args.mjs"
-run node "$A" --mode pr --inputs "b@2 vs m@0" --iteration 2 --prior-report "$T/prior-roast.md" --punch-listed "$T/punch-roast.txt" --diff-stat "M a.js" --seats-safe --out "$T/pr2.json"
+run node "$A" --mode pr --inputs "b@2 vs m@0" --iteration 2 --prior-report "$T/prior-roast.md" --punch-listed "$T/punch-roast.json" --diff-stat "M a.js" --seats-safe --out "$T/pr2.json"
 assert_eq "$code" 0 "assemble-args accepts the --roast-keys punch list"
+run node "$A" --mode pr --inputs "b@2 vs m@0" --iteration 2 --prior-report "$T/prior-roast.md" --punch-listed "$T/punch-roast-legacy.txt" --diff-stat "M a.js" --seats-safe --out "$T/pr2l.json"
+assert_eq "$code" 0 "assemble-args still accepts a one-key-per-line list"
+printf '%s\n' '["[Nit] a.ts:1 — A","[Blocking] b.ts:2 — B"]' > "$T/punch-bad.json"
+run node "$A" --mode pr --inputs "b@2 vs m@0" --iteration 2 --prior-report "$T/prior-roast.md" --punch-listed "$T/punch-bad.json" --diff-stat "M a.js" --seats-safe --out "$T/pr2c.json"
+assert_eq "$code" 2 "assemble-args refuses a JSON punch list holding a key that is not sub-Blocking"
 run node "$A" --mode pr --inputs "b@2 vs m@0" --iteration 2 --prior-report "$T/prior-roast.md" --punch-listed "$T/punch-all.txt" --diff-stat "M a.js" --seats-safe --out "$T/pr2b.json"
 assert_eq "$code" 2 "assemble-args rejects the unfiltered --keys list (the reason --roast-keys exists)"
 run bash "$S" --project "$T/linked.md"
