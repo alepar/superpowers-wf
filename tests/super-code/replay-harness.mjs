@@ -2314,6 +2314,44 @@ async function main() {
     } finally { rmSync(dir, { recursive: true, force: true }) }
   }
 
+  scenario('documented step 2: a fresh run bootstraps its ledger on the records path; a held one stays text (sw-vje9)')
+  {
+    // The step-2 command as coordinator-workflow.md prints it (the doc wraps it across lines).
+    const doc = readFileSync(docPath, 'utf8').replace(/\n\s+/g, ' ')
+    const step = /`(node <skills>\/super-code\/scripts\/progress-ledger\.mjs note --ledger \S+ --plan \S+ --text "\$\(bash <skills>\/super-code\/scripts\/context-preflight\)")`/.exec(doc)?.[1]
+    check(!!step && !/create it with the first line `# SDD ledger/.test(doc), 'step 2 writes the Context line through the writer, never by creating the file', step ?? '')
+    const runStep = (iw, line) => {
+      const cmd = step.replaceAll('<skills>', path.join(skillDir, '..')).replaceAll('<epicId>', EPIC)
+        .replace(/"\$\(bash [^)]*\)"/, `'${line}'`)
+      return spawnSync('bash', ['-c', cmd], { cwd: iw, encoding: 'utf8' })
+    }
+    for (const held of [false, true]) {
+      const iw = mkdtempSync(path.join(os.tmpdir(), held ? 'step2-held-' : 'step2-fresh-'))
+      const plan = path.join(iw, '.superpowers', 'sdd', `${EPIC}-plan`), ledger = path.join(plan, 'progress.md')
+      try {
+        const heldText = `# SDD ledger — plan: ${EPIC}-plan.md\nTask 1 (bd-101): complete (commits aaaaaaa..bbbbbbb, review clean)\n`
+        if (held) { mkdirSync(plan, { recursive: true }); writeFileSync(ledger, heldText) }
+        const res = runStep(iw, 'Context: claude · planner=1M/967K')
+        check(res.status === 0, `${held ? 'held' : 'fresh'}: the documented step-2 command runs`, res.stderr)
+        const marked = existsSync(path.join(plan, 'format.json')) && existsSync(path.join(plan, 'progress.jsonl'))
+        const view = readFileSync(ledger, 'utf8')
+        if (!held) {
+          check(marked && view === `# SDD ledger — plan: ${EPIC}-plan.md\nContext: claude · planner=1M/967K\n`, 'fresh: the ledger starts on the records path with its header and the Context line', view)
+          const out = await run({ args: liveArgs(), canned: oneTaskCanned({}) })
+          assertNoThrow(out)
+          applyAppends(out.trace, ledger)
+          const text = execFileSync('bash', [path.join(skillDir, 'scripts/ledger-digest'), ledger], { encoding: 'utf8' })
+          check(text.startsWith('# ledger-records: ') && readFileSync(ledger, 'utf8').split('\n').filter(l => l.startsWith('# SDD ledger')).length === 1, 'fresh: the run appends records after it, with one header', text.slice(0, 80))
+          const again = await run({ args: liveArgs(), canned: oneTaskCanned({ 'read-ledger': { text }, 'bd-ready': { ids: [] } }) })
+          assertNoThrow(again)
+          check(again.result?.completed.includes('bd-101') && !again.counts['impl:bd-101'], 'fresh: its relaunch resumes from the records')
+        } else {
+          check(!marked && view === heldText + 'Context: claude · planner=1M/967K\n', 'held: the Context line is appended to its text; no records, no marker', view)
+        }
+      } finally { rmSync(iw, { recursive: true, force: true }) }
+    }
+  }
+
   scenario('closure recovery: auth refusal keeps durable landing and review/blocker pointers')
   {
     const dir = mkdtempSync(path.join(os.tmpdir(), 'closure-auth-'))

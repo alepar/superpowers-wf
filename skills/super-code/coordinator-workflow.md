@@ -385,9 +385,12 @@ Done by the main session, not the Workflow:
    `integrationWorktree` — never re-derive it. The user's original worktree stays untouched.
    Record: epic id, integration branch name, and (when not derivable) the worktree path.
    Then the run's identity, before launch (`<skills>` is `skillsRoot`):
-   - `bash <skills>/super-code/scripts/context-preflight` prints one `Context:` line: append it to the
-     ledger (`<integration worktree>/.superpowers/sdd/<epicId>-plan/progress.md`; create it with the
-     first line `# SDD ledger — plan: <epicId>-plan.md` when absent). `bash
+   - The `Context:` line goes to the ledger through its writer, never by editing the file: from the
+     integration worktree run `node <skills>/super-code/scripts/progress-ledger.mjs note --ledger
+     .superpowers/sdd/<epicId>-plan/progress.md --plan <epicId>-plan.md --text "$(bash
+     <skills>/super-code/scripts/context-preflight)"`. On a fresh ledger this creates it with its
+     header, its records (`progress.jsonl`) and their marker (`format.json`) beside it; on a held
+     run's text ledger it appends the line to the text. `bash
      <skills>/super-code/scripts/context-preflight --json` gives `config.contextWindows` (omit the key
      when it prints `{}`).
    - runTag: the caller's `args.runTag` when given, else mint `<epicId>-$(date -u +%Y%m%dT%H%M%S)`;
@@ -853,9 +856,11 @@ fields and append-only fix history through reconciliation and later retries.
   reads. Every ledger read/append dispatch is scoped `In <integration worktree>` for exactly this
   reason.
 - **Ledger:** `<workspace>/progress.md`, first line `# SDD ledger — plan: <plan file path>`,
-  exactly `subagent-driven-development/SKILL.md`'s Setup contract (the coordinator's `ledgerAppendPrompt` creates this header
-  on the first append to a fresh epic's ledger, since there is no separate "create the ledger"
-  dispatch). Every ledger line names **both** the plan ordinal and the bead id (an unmapped id —
+  exactly `subagent-driven-development/SKILL.md`'s Setup contract. The view is rendered from typed
+  records (`progress.jsonl`, marked by `format.json` beside it) by `scripts/progress-ledger.mjs`,
+  the one writer: step 2's `note` creates a fresh ledger with its header, and every later append
+  goes through `ledgerAppendPrompt`'s writer commands. A held run's ledger (a view with no marker)
+  stays text. Every ledger line names **both** the plan ordinal and the bead id (an unmapped id —
   see "Plan materialization" — has no ordinal and is logged as `Task ? (<bead id>): ...` instead):
   - `Task <N> (<bead id>): complete (commits <base7>..<head7>, review clean)` — merged; the task
     review found no Critical/Important issue. `<base7>` is `m.mergeBase`, the POST-rebase

@@ -34,6 +34,9 @@
 //       A run on the text path (a non-empty view and no marker: a held run, or one from before
 //       the records) stays on it: the records' lines are appended to the view alone, and no
 //       records or marker are written. A fresh ledger starts with its header record (--plan).
+//   progress-ledger.mjs note     --ledger <progress.md> --plan <plan file> --text <one line>
+//       appends one prose line (kind text) the same way: the run's first write, before launch
+//       (coordinator-workflow.md step 2's Context line), creates a fresh ledger on the records path.
 //   progress-ledger.mjs digest   --ledger <progress.md> [--format <format.json>]
 //       for a run that keeps records: the records the coordinator acts on, free text cut, one JSON
 //       record per line after the header `# ledger-records: <kept> of <total> records` (a reader
@@ -281,11 +284,26 @@ export function digest(records) {
   return out;
 }
 
+// appendRecords adds records after every existing one. A fresh ledger (no view, or an empty one)
+// starts on the records path with its header; a non-empty view with no marker (a held run) stays
+// on the text path, and gets the records' lines appended to the view alone.
+export function appendRecords(ledger, formatFile, plan, add) {
+  const r = read(ledger, formatFile);
+  if (!r.marker && r.legacy.trim() !== '') {
+    writeAtomic(ledger, r.legacy + (r.legacy.endsWith('\n') ? '' : '\n') + render(add));
+    return;
+  }
+  const have = r.marker ? r.records : [];
+  if (!have.length && add[0]?.kind !== 'header' && typeof plan !== 'string') throw new LedgerError(2, 'a fresh ledger needs --plan for its header');
+  const head = have.length || add[0]?.kind === 'header' ? [] : [check({ v: 1, kind: 'header', plan })];
+  commit(ledger, formatFile, [...have, ...head, ...add]);
+}
+
 function args(argv) {
   const o = { fields: {} };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--ledger' || a === '--format' || a === '--plan' || a === '--records' || a === '--sha256') { o[a.slice(2)] = argv[++i]; continue; }
+    if (a === '--ledger' || a === '--format' || a === '--plan' || a === '--records' || a === '--sha256' || a === '--text') { o[a.slice(2)] = argv[++i]; continue; }
     if (a === '--set' && i + 2 < argv.length) {
       const f = argv[++i];
       if (!LAUNCH_FIELDS.includes(f) || f in o.fields) throw new LedgerError(2, `--set ${f}: not a launch field, or given twice`);
@@ -317,18 +335,12 @@ function main(argv) {
       process.stdout.write(`# ledger-records: ${d.length} of ${r.records.length} records\n` + d.map(x => JSON.stringify(x) + '\n').join(''));
       return;
     }
-    case 'append': {
-      const add = decodeRecords(o.records, o.sha256);
-      const r = read(o.ledger, o.format);
-      if (!r.marker && r.legacy.trim() !== '') {
-        writeAtomic(o.ledger, r.legacy + (r.legacy.endsWith('\n') ? '' : '\n') + render(add));
-        return;
-      }
-      const have = r.marker ? r.records : [];
-      const head = have.length || add[0]?.kind === 'header' ? [] : [check({ v: 1, kind: 'header', plan: o.plan })];
-      commit(o.ledger, o.format, [...have, ...head, ...add]);
+    case 'append':
+      appendRecords(o.ledger, o.format, o.plan, decodeRecords(o.records, o.sha256));
       return;
-    }
+    case 'note':
+      appendRecords(o.ledger, o.format, o.plan, [check({ v: 1, kind: 'text', text: o.text })]);
+      return;
     case 'launch': {
       const r = { v: 1, kind: 'launch' };
       for (const f of LAUNCH_FIELDS) r[f] = o.fields[f];
