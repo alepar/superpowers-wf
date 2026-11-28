@@ -81,7 +81,7 @@ func ScriptVocabulary() Vocabulary {
 		TaskReportStatuses:  []string{"DONE_WITH_CONCERNS", "DONE", "NEEDS_CONTEXT", "BLOCKED_AUTH", "BLOCKED", "IMPLEMENTED", "FIXED", "CLEAN", "NEEDS_FIX", "INVALID"},
 		PassStatuses:        []string{"DONE", "IMPLEMENTED", "FIXED", "CLEAN"},
 		EngineTaskStates:    []string{EngineTaskParked, EngineTaskComplete, EngineTaskBlocked, EngineTaskPendingRetry},
-		OrdinaryRecordKinds: []string{"header", "entry", "merge-line", "merge-cleanup", "cleanup", "recovery", "edge-add", "human-action", "launch-args", "sweep-baseline", "split-unconfirmed", "split-refused", "split-partial", "split", "process-sweep", "text"},
+		OrdinaryRecordKinds: []string{"header", "entry", "merge-line", "merge-cleanup", "cleanup", "recovery", "edge-add", "human-action", "launch-args", "sweep-baseline", "split-unconfirmed", "split-refused", "split-partial", "split", "process-sweep", "sweep-result", "metrics", "final-review", "text"},
 		OrdinaryTaskStates:  []string{"complete", "parked finding", "landed", "released", "minor (deferred)", "cancelled", "stacked on", "fix pass", "BLOCKED-AUTH", "BLOCKED", "waiting on", "pending retry"},
 	}
 }

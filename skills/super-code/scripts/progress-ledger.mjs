@@ -43,13 +43,18 @@
 //       tells an empty ledger from a lost or truncated echo). A recovery record over 4096
 //       characters becomes {"kind":"recovery-gap","index":N}. Exit 7 when the run keeps no records
 //       (read its view), 3 when it is marked and its records are missing.
+//   progress-ledger.mjs summary  --ledger <progress.md> [--format <format.json>]
+//       run-digest's ledger section for a run that keeps records: `# ledger-summary: <n> tail lines`,
+//       then the counts line, then the view lines of the last n records the coordinator acts on
+//       (n at most 15). Exit 7 when the run keeps no records (run-digest reads ledger-digest), 3 when
+//       it is marked and its records are missing.
 //   progress-ledger.mjs launch   --ledger <progress.md> --format <format.json> --set <field> <value>...
 //       appends one launch record (every launch field, each given once).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
-import { KINDS, KindError } from './progress-kinds.mjs';
+import { KINDS, KindError, entryState } from './progress-kinds.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const vocab = JSON.parse(fs.readFileSync(path.join(here, 'vocabulary.json'), 'utf8'));
@@ -284,6 +289,32 @@ export function digest(records) {
   return out;
 }
 
+// summary is run-digest's ledger counts and tail from records, counted as run-digest counts a
+// view: each task's latest state of landed (complete or landed; a verification-only completion
+// counts when the task also merged), BLOCKED, pending retry or cancelled.
+export const SUMMARY_TAIL = 15;
+export function summary(records) {
+  const state = new Map(), merged = new Set();
+  for (const r of records) {
+    if (r.kind === 'merge-line' && (r.outcome === undefined || r.outcome === null)) merged.add(r.task);
+    let s = null;
+    if (r.kind === 'entry') {
+      const st = entryState(r);
+      s = st === 'complete' ? (r.form === 'verification' ? 'V' : 'L') : st === 'landed' ? 'L' : st === 'BLOCKED' || st === 'BLOCKED-AUTH' ? 'B' : st === 'pending retry' ? 'P' : st === 'cancelled' ? 'C' : null;
+    } else if (r.kind === 'task') {
+      s = r.state === 'complete' || r.state === 'complete, parked' ? 'L' : r.state === 'BLOCKED' ? 'B' : r.state === 'pending retry' ? 'P' : null;
+    }
+    if (!s) continue;
+    if (s === 'L') merged.add(r.task);
+    state.set(r.task, s);
+  }
+  const c = { L: 0, B: 0, P: 0, C: 0, V: 0 };
+  for (const [id, s] of state) { c[s]++; if (s === 'V' && merged.has(id)) c.L++; }
+  const counts = `ledger: landed ${c.L} · failed/BLOCKED ${c.B} · pending retry ${c.P} · cancelled ${c.C}` + (c.V ? ` · verification-only ${c.V}` : '');
+  const tail = digest(records).slice(-SUMMARY_TAIL).map(d => renderLine(records[d.index]));
+  return { counts, tail };
+}
+
 // appendRecords adds records after every existing one. A fresh ledger (no view, or an empty one)
 // starts on the records path with its header; a non-empty view with no marker (a held run) stays
 // on the text path, and gets the records' lines appended to the view alone.
@@ -333,6 +364,13 @@ function main(argv) {
       if (!r.marker) throw new LedgerError(7, 'the run keeps no progress records: read the view (ledger-digest)');
       const d = digest(r.records);
       process.stdout.write(`# ledger-records: ${d.length} of ${r.records.length} records\n` + d.map(x => JSON.stringify(x) + '\n').join(''));
+      return;
+    }
+    case 'summary': {
+      const r = read(o.ledger, o.format);
+      if (!r.marker) throw new LedgerError(7, 'the run keeps no progress records: read the view (ledger-digest)');
+      const { counts, tail } = summary(r.records);
+      process.stdout.write(`# ledger-summary: ${tail.length} tail lines\n${counts}\n` + tail.map(l => l + '\n').join(''));
       return;
     }
     case 'append':

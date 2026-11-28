@@ -182,6 +182,41 @@ run_digest state 9000 < <(marker progress.md)
 assert_has "$out" "ledger: unknown — invalid transport" "truncated transport never supplies partial authoritative totals"
 cp "$SC/scripts/ledger-digest" "$S/ledger-digest"
 
+echo "run-digest: a ledger that keeps progress records"
+# The writer beside run-digest summarises a records ledger; a view-only ledger still reads through
+# ledger-digest (the sections above run with the writer absent; these with it present).
+cp "$SC/scripts/progress-ledger.mjs" "$SC/scripts/progress-kinds.mjs" "$SC/scripts/vocabulary.json" "$S/"
+REC="$T/rec/.superpowers/sdd/E-plan"
+mkdir -p "$REC"
+WRITER="$S/progress-ledger.mjs" LEDGER="$REC/progress.md" node --input-type=module -e '
+  const L = await import(process.env.WRITER);
+  const range = { base: "a".repeat(40), head: "b".repeat(40) };
+  const e = (n, task, form, f = {}) => ({ v: 1, kind: "entry", task, ordinal: n, form, ...f });
+  const m = task => ({ v: 1, kind: "merge-line", task, rebaseConflictFiles: [], seam: "none", check: "pass" });
+  L.appendRecords(process.env.LEDGER, L.markerOf(process.env.LEDGER), "E-plan.md", [
+    { v: 1, kind: "text", text: "Context: preflight" },
+    m("E.1"), e(1, "E.1", "merged", { range }), e(2, "E.2", "landed", { range }), e(3, "E.3", "pending-retry", { cause: "flaky", detail: "d" }),
+    e(4, "E.4", "blocked", { detail: "on thing" }), e(5, "E.5", "cancelled", { parent: "E.4", reason: "superseded" }),
+    e(6, "E.6", "pending-retry", { detail: "d" }), m("E.6"), e(6, "E.6", "merged", { range, fixPass: true }),
+    { v: 1, kind: "metrics", aspect: "merges", merges: 2, mergeFailed: 0, rebaseConflicts: 0, seamReviews: 0, seamFixed: 0, checkFails: 0, checkFixed: 0 },
+  ]);
+'
+rmarker() { printf 'key: S1\nskill: super-auto\nharness: claude\nrun_md: %s/run.md\nledger: %s\nepic: E\nsession: S1\nworktree: %s\nrunTag: E-20261015T120000\n' "$FX" "$REC/progress.md" "$T/wt"; }
+run_digest state 9000 < <(rmarker)
+assert_eq "$code" 0 "exits 0"
+assert_has "$out" "ledger: landed 3 · failed/BLOCKED 1 · pending retry 1 · cancelled 1" "the counts come from the records, last state per task"
+assert_has "$out" "ledger tail (last 9 of the progress records):" "the tail is the records the coordinator acts on"
+assert_has "$out" "Task 6 (E.6): complete (commits aaaaaaa..bbbbbbb, fix pass)" "tail lines are the view's lines"
+assert_lacks "$out" "Metrics:" "a line no reader acts on is not in the tail"
+assert_lacks "$out" "# ledger-summary:" "the summary header is dropped"
+run_digest state 9000 < <(marker progress.md)
+assert_has "$out" "ledger: landed 3 · failed/BLOCKED 1 · pending retry 1 · cancelled 1" "a view-only ledger still reads through ledger-digest with the writer present"
+assert_hasp "$out" "ledger tail (last " "and keeps its tail"
+rm -f "$REC/progress.jsonl"
+run_digest state 9000 < <(rmarker)
+assert_has "$out" "ledger: unknown — records-missing" "a marked ledger without its records is unknown, never its view"
+rm -f "$S/progress-ledger.mjs" "$S/progress-kinds.mjs" "$S/vocabulary.json"
+
 echo "run-digest: bad arguments"
 set +e; bash "$S/run-digest" --part nope --budget 9000 </dev/null >/dev/null 2>&1; c1=$?
 bash "$S/run-digest" --part state </dev/null >/dev/null 2>&1; c2=$?

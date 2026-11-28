@@ -69,7 +69,21 @@ build_state() {
   fi
 
   # Sources, started together; each writes its own file under $T and exit status to $T/<n>.rc.
-  src_ledger() { bash "$D/ledger-digest" "$ledger"; }
+  # A run that keeps progress records is summarised by their writer (counts and tail); exit 7 means
+  # the run keeps none, and its view is read through ledger-digest as before.
+  src_ledger() {
+    if [ -f "$D/progress-ledger.mjs" ] && [ -e "$ledger" ]; then
+      local rc=0
+      node "$D/progress-ledger.mjs" summary --ledger "$ledger" 2>/dev/null || rc=$?
+      case "$rc" in
+        0) return 0 ;;
+        3) echo '# ledger-status: records-missing'; return 0 ;;
+        7) ;;
+        *) echo '# ledger-status: unreadable'; return 0 ;;
+      esac
+    fi
+    bash "$D/ledger-digest" "$ledger"
+  }
   src_beads() {
     cd "${worktree:-.}" || exit 1
     bd list --all --json --limit 0 >"$T/dump" || exit 1
@@ -92,10 +106,14 @@ build_state() {
   [ "$want_beads" = 1 ] && src_ok beads && ok_beads=1
   [ "$want_flight" = 1 ] && src_ok inflight && ok_flight=1
 
-  local ledger_unavailable=
+  local ledger_unavailable= ledger_form=view tail_source=ledger-digest
   if [ "$ok_ledger" = 1 ]; then
-    ledger_unavailable=$(awk '/^# ledger-status: (missing|unreadable)$/ { sub(/^# ledger-status: /, ""); print; exit }' "$T/ledger")
-    if [ -z "$ledger_unavailable" ] && ! awk '
+    ledger_unavailable=$(awk '/^# ledger-status: (missing|unreadable|records-missing)$/ { sub(/^# ledger-status: /, ""); print; exit }' "$T/ledger")
+    # The writer's summary: its header counts the tail lines after the counts line.
+    if [ -z "$ledger_unavailable" ] && awk 'NR == 1 { exit !($0 ~ /^# ledger-summary: [0-9]+ tail lines$/) }' "$T/ledger"; then
+      ledger_form=records tail_source="the progress records"
+      awk 'NR == 1 { kept = $3; next } END { exit !(NR >= 2 && NR - 2 == kept) }' "$T/ledger" || ledger_unavailable="invalid transport"
+    elif [ -z "$ledger_unavailable" ] && ! awk '
       NR == 1 { if ($0 !~ /^# ledger-digest: [0-9]+ of [0-9]+ lines$/ || $3 > $5) exit 1; kept = $3; next }
       END { if (NR == 0 || NR - 1 != kept) exit 1 }
     ' "$T/ledger"; then ledger_unavailable="invalid transport"; fi
@@ -106,6 +124,10 @@ build_state() {
   local ledger_counts tail_lines=() ntail=0 line
   if [ -z "$ledger" ]; then
     ledger_counts="ledger: none yet"
+  elif [ "$ok_ledger" = 1 ] && [ "$ledger_form" = records ]; then
+    ledger_counts=$(sed -n 2p "$T/ledger")
+    while IFS= read -r line; do tail_lines[${#tail_lines[@]}]=$line; done < <(tail -n +3 "$T/ledger")
+    ntail=${#tail_lines[@]}
   elif [ "$ok_ledger" = 1 ]; then
     ledger_counts=$({ grep -v '^# ledger-digest:' "$T/ledger" || true; } | awk '
       /^Merge: [^ ]+ — / && $0 !~ / → / { merged[$2] = 1 }
@@ -163,7 +185,7 @@ build_state() {
     printf '%s\n' "scripts: $D"
     printf '%s\n' "$ledger_counts"
     if [ "$ledger_counts" != "ledger: none yet" ] && [ "$ledger_counts" != "ledger: unknown" ] && [ "$ntail" -gt 0 ]; then
-      printf '%s\n' "ledger tail (last $ntail of ledger-digest):"
+      printf '%s\n' "ledger tail (last $ntail of ${tail_source}):"
       local i
       for ((i = ${#tail_lines[@]} - ntail; i < ${#tail_lines[@]}; i++)); do printf '%s\n' "${tail_lines[$i]}"; done
     fi

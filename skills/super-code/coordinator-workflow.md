@@ -1661,7 +1661,11 @@ These findings and durable fix attempts are separate units; neither is inferred 
 invocation verdict. Workflow/ordinary execution selection metadata contributes zero friction
 events. Profile production and its invocation/residual labels retain their existing owner.
 
-The `Final review:` line rides in the same single `ledger-append:metrics` dispatch.
+The `Final review:` line rides in the same single `ledger-append:metrics` dispatch. The `Sweep:`,
+four `Metrics:` and `Final review:` lines are typed records (`sweep-result`, `metrics` with its
+aspect and counts, `final-review` with its mode), so `dispatch-text` reads them by field. The final reviewer reads the same four `Metrics:` lines the ledger renders. `dispatch-text
+bind-review-source` writes its source binding as a `recovery` record through the writer, so a later
+append, which renders the view from the records, keeps it.
 
 **Friction capture is the invoking session's job, not the Workflow script's.** The Workflow script
 itself cannot write files — it has no I/O (see "Key constraint: the script does no I/O") — so it

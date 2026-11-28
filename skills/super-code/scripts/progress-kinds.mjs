@@ -106,7 +106,59 @@ export const KINDS = {
       return `Process sweep: ${n('stopped')} stopped · ${n('survived')} survived · ${n('unknown')} unknown · ${n('kept')} kept${facts.length ? ' — ' + facts.join('; ') : ''}`;
     },
   },
+  // Finish's sweep summary: the sweep's own report text with the coordinator's comparison, prose
+  // in one field; absent when it was elided.
+  'sweep-result': { render: r => `Sweep: ${sweepText(r)}` },
+  metrics: { render: r => `Metrics: ${metrics(r)}` },
+  'final-review': { render: r => `Final review: ${finalReview(r)}` },
   // Prose a person reads and no reader parses (Recurring, detector, Edge audit and cut lines,
-  // surface notes, Metrics and Final review lines until 6b2b gives them fields).
+  // surface notes).
   text: { render: r => line('text', r.text) },
 };
+
+// sweepText is a sweep-result record's summary as the final reviewer reads it.
+export const sweepText = r => opt('summary', r.summary) ?? "summary elided — see the sweep dispatch's own report";
+
+// Finish's four Metrics records, one per aspect, in the order the coordinator writes them. An
+// aspect whose Finish ledger re-read was unavailable records what this invocation alone knew.
+const count = (r, f) => (Number.isInteger(r[f]) && r[f] >= 0 ? r[f] : bad(`${f} must be a count`));
+const ids = (f, v) => '[' + list(f, v, true).join(', ') + ']';
+export const METRICS_ASPECTS = ['merges', 'completions', 'fix-pass', 'ledger-check'];
+function metrics(r) {
+  const aspect = oneOf('aspect', r.aspect, METRICS_ASPECTS);
+  if (r.unavailable !== undefined) {
+    const u = r.unavailable && typeof r.unavailable === 'object' ? r.unavailable : bad('unavailable must be an object');
+    return `UNAVAILABLE (${aspect}) — the Finish ledger re-read returned null or unavailable transport (${line('status', u.status)}); no ledger counts derived; ` +
+      `this invocation only: completed ${count(u, 'completed')} (parked ${count(u, 'parked')}) · escalated ${count(u, 'escalated')} · pending retry ${count(u, 'pendingRetry')} · append-failed ${count(u, 'appendFailed')}; known historical FIXED ${count(u, 'historicalFixed')} (supported records only)`;
+  }
+  switch (aspect) {
+    case 'merges':
+      return `merges ${count(r, 'merges')} · merge-failed ${count(r, 'mergeFailed')} · rebase-conflicts ${count(r, 'rebaseConflicts')} · seam-reviews ${count(r, 'seamReviews')} (fixed ${count(r, 'seamFixed')}) · check-fails ${count(r, 'checkFails')} (fixed ${count(r, 'checkFixed')})`;
+    case 'completions':
+      return `completions — review clean ${count(r, 'reviewClean')} · after fix pass ${count(r, 'fixPass')} · parked ${count(r, 'parked')} · re-entry closes ${count(r, 'reentry')} · dispatched early ${count(r, 'stacked')} · cancelled ${count(r, 'cancelled')}` +
+        (count(r, 'verification') ? ' · verification-only ' + r.verification : '');
+    case 'fix-pass':
+      return `fix-pass — entered ${count(r, 'entered')} · FIXED ${count(r, 'fixed')} · BLOCKED ${count(r, 'blocked')} (legacy event lines); durable attempts ${count(r, 'attempts')} · historical FIXED ${count(r, 'historicalFixed')}; repaired findings unavailable (use scope-dispositions --project)`;
+    default: {
+      const landed = count(r, 'landed'), completed = count(r, 'completed');
+      const ledgerOnly = list('ledgerOnly', r.ledgerOnly, true), completedOnly = list('completedOnly', r.completedOnly, true);
+      const check = ledgerOnly.length || completedOnly.length
+        ? `${landed === 0 ? 'METRICS INVALID — ' : ''}landed≠completed: ${landed} vs ${completed} — ledger-only ${ids('ledgerOnly', ledgerOnly)} · completed-only ${ids('completedOnly', completedOnly)}`
+        : 'ok';
+      const git = r.gitOnly === undefined && r.ledgerOnlyGit === undefined ? '' : ` · git-only ${ids('gitOnly', r.gitOnly)} · ledger-only-git ${ids('ledgerOnlyGit', r.ledgerOnlyGit)}`;
+      return `ledger-check ${check} · append-failed ${count(r, 'appendFailed')} · append-retried ${count(r, 'appendRetried')} · scope: observed ledger; completed after available tracker reconciliation${git} · gaps: ${list('gaps', r.gaps, true).join('; ') || 'none in observed sources'}`;
+    }
+  }
+}
+
+// Finish's final-review mode: how the whole-epic review ran, or why it could not.
+const FINAL_REVIEW_UNAVAILABLE = { identity: 'invocation identity persistence unavailable', source: 'captured source commits unavailable', guard: 'source guard refused; partial bundle preserved' };
+const FINAL_REVIEW_SINGLE = { 'clusters-rejected': 'inputs fit; clusters.json rejected — direct inputs', 'assembler-unavailable': 'assembler unavailable', capped: 'no usable clusters — capped' };
+function finalReview(r) {
+  switch (oneOf('mode', r.mode, ['unavailable', 'bounded', 'single', 'split'])) {
+    case 'unavailable': return `unavailable (${FINAL_REVIEW_UNAVAILABLE[oneOf('cause', r.cause, Object.keys(FINAL_REVIEW_UNAVAILABLE))]})`;
+    case 'bounded': return 'bounded (captured source available; omission provenance unavailable)';
+  }
+  if (r.mode === 'single' && r.basis !== undefined) return `single (${FINAL_REVIEW_SINGLE[oneOf('basis', r.basis, Object.keys(FINAL_REVIEW_SINGLE))]})`;
+  return `${r.mode} (inputs ${count(r, 'inputsK')}K ${r.mode === 'single' ? '<=' : '>'} 40% of ${count(r, 'windowK')}K) · clusters ${count(r, 'clusters')}`;
+}

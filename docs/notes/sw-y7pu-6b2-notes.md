@@ -140,3 +140,63 @@ exit 5 and a retry, never as a wrong ledger.
 - **Engine reads.** Go's progress.jsonl decoder knows the ordinary kinds by name, from the
   generated vocabulary, and acts on none of them. This is the same as before, when the text lines
   matched no engine regex. Giving the engine meaning for them is 6b2b's job.
+
+## 6b2b as built (branch `slice6b2b-ordinary`, off fork main 70ea874d)
+
+The fix for sw-plfo is folded in first (main's order after the condition-e report).
+
+- **sw-plfo.** `dispatch-text bind-review-source` wrote its binding as a raw `Recovery:` line in
+  progress.md. On a records ledger the next append rendered the view from the records and dropped
+  it, so the guard refused the existing assembly (exit 2) and the final review was unavailable. The
+  binding is now a `recovery` record written through `progress-ledger.mjs` (`appendRecords`). On a
+  ledger written before the records it is still a `Recovery:` line in the view. Regression:
+  `tests/super-code/records-review-binding.mjs` (bind, assemble, append, then the guard and `--read`
+  still find the binding; mismatched source refused; final-review reads Sweep and Metrics from
+  records; the text path keeps its line). Three of its four checks fail on 70ea874d's dispatch-text.
+- **dispatch-text reads records.** The marker is the per-ledger `format.json` (`markerOf`), falling
+  back to the engine run's `records/format.json`; 6b2a's reader looked only at the engine path, so
+  an ordinary records ledger was read from its view. The launch comes from the last `launch` or
+  `launch-args` record, and the source binding from `launch-args` and `recovery` records. The final
+  reviewer's Sweep is the last `sweep-result` (or the engine's `sweep`) and its Metrics the last four
+  `metrics` records, each rendered by the writer.
+- **Typed Finish kinds** in progress-kinds.mjs, which replace the prose `text` records:
+  - `sweep-result {summary?}`;
+  - `metrics {aspect, counts…}` for each of the four aspects, plus `{aspect, unavailable:{…}}`;
+  - `final-review {mode, cause | basis | inputsK, windowK, clusters}`.
+  The renderers reproduce coordinator.js's spellings, and a spelling test covers every variant.
+  coordinator.js still builds the four Metrics strings the final reviewer reads; the replay harness
+  checks that the writer's rendering of the records equals them. `Final review:` was never in a
+  prompt, so it is a record only. The vocabulary's `ordinaryRecordKinds` gains the three kinds, so
+  the engine decoder knows them by name and acts on none.
+- **run-digest.** A records ledger's counts and tail come from a new writer op,
+  `progress-ledger.mjs summary`: `# ledger-summary: <n> tail lines`, then the counts line, then up to
+  15 view lines of the records the digest keeps. Exit 7 falls back to ledger-digest's view reduction.
+  Before this, a records ledger's `# ledger-records:` header failed run-digest's transport check and
+  printed `ledger: unknown — invalid transport`. `records-missing` now prints as itself.
+- **run-profile.** `readLedger` reads a records ledger by field: `merge-line` without an outcome
+  lands; an `entry`'s state, through `entryState`, gives complete, verification-only or BLOCKED; and
+  `launch-args` gives the epic, concurrency and earlyUnblock.
+- **Hash.** superauto moves b85be9d712615b2b → ec89ac48427ee808 (rebased onto 150fd94e). Every ToHash is retargeted, with a
+  from-previous entry and the edge inventories regenerated. Shape note for supervisor-5: no recorded
+  engine state changes. Ordinary-path ledgers gain three record kinds in progress.jsonl, and the
+  rendered lines are unchanged. A 6b2a records ledger held across this change keeps its Finish lines
+  as `text` records. dispatch-text then finds no Sweep or Metrics record in it, so its prompt carries
+  none until Finish rewrites them.
+
+## 6b2b pressure test: Sonnet A/B (2026-11-28)
+
+Arm A is skills at 70ea874d; arm B is this branch. Each arm has its own scratch git repo, laid out
+as the prompts name it: a records ledger built by the arm's writer (step 2 note, launch-args,
+merge, completion), the binding written by the arm's `bind-review-source` (standing in for the
+assembler), and an assembled bundle. Each probe is one Sonnet subagent on claude-2, pointed at the
+arm's rendered prompt in a file and told to follow it verbatim; the long base64 sits in the file,
+so no hand copy came between the prompt and the probe. Outcomes were checked on disk.
+
+| Probe | A (70ea874d) | B (this branch) |
+|---|---|---|
+| `ledger-append:metrics` (the real prompt from each arm's coordinator.js: four Metrics records and the Final review record; A's are prose `text` records) | Command copied exactly, exit 0, lines match. The append re-rendered the view, and the binding's `Recovery:` line is gone (0 in view, 0 in records). | Command copied exactly, exit 0, lines byte-identical to A's. The binding is a `recovery` record and still in the view. |
+| `final-review --mode single` (A rendered with the captured --base/--head, as the coordinator passes them; A's dispatch-text cannot render it otherwise, since its binding is lost) | The guard exited 2 ("missing invocation source binding for existing partial bundle"). The reviewer stopped correctly: verdict unavailable, no artifact written, bundle untouched. This is sw-plfo, live. | The guard exited 0 and the reviewer wrote final-review-inv-1.md and its .diff; verdict ready. The Metrics lines came from the records. |
+
+Observed: B fixes the defect in the agent-in-the-loop flow, and the append prompt is followed as
+well as before, since its text is unchanged apart from the base64. One sample per cell, so this is a
+smoke test, not a rate.

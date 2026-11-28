@@ -17,6 +17,8 @@
 //   itself, from its own git commands.
 // - Context (context-pass.mjs): peak context and compactions per agent, from the same transcripts.
 import { readFileSync, readdirSync, writeFileSync, statSync, openSync, readSync, closeSync, existsSync, realpathSync } from 'node:fs'
+import { read as readProgress, markerOf } from './progress-ledger.mjs'
+import { entryState } from './progress-kinds.mjs'
 import { basename, dirname, join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { homedir } from 'node:os'
@@ -708,8 +710,12 @@ function discoverOrdinary(projects, epic) {
   return { subagents, codex }
 }
 // The ledger's outcomes: a bead landed on a success `Merge:` line (no ` → blocker|auth-refused|held`)
-// or a `Task … complete` line, and is blocked on `Task … BLOCKED`.
+// or a `Task … complete` line, and is blocked on `Task … BLOCKED`. A run that keeps progress records
+// is read from them (the same outcomes, by field); one written before them, from its lines.
 function readLedger(file) {
+  let progress
+  try { progress = readProgress(file, markerOf(file)) } catch { return null }
+  if (progress.marker) return ledgerOfRecords(file, progress.records)
   let text
   try { text = readFileSync(file, 'utf8') } catch { return null }
   const landed = new Set(), verified = new Set(), blocked = new Set(), ids = new Set(), latestStatus = new Map()
@@ -730,6 +736,27 @@ function readLedger(file) {
       latestStatus.set(m[1], status)
     }
     else if ((m = /^Task \d+ \(([^)]+)\):/.exec(line))) ids.add(m[1])
+  }
+  return { file, epic, concurrency, earlyUnblock, landed, verified, blocked, ids, latestStatus }
+}
+function ledgerOfRecords(file, records) {
+  const landed = new Set(), verified = new Set(), blocked = new Set(), ids = new Set(), latestStatus = new Map()
+  let epic = null, concurrency = null, earlyUnblock = false
+  for (const r of records) {
+    if (r.kind === 'launch-args') {
+      epic = r.args.epicId ?? epic
+      concurrency = Number(r.args.config?.concurrency) || concurrency
+      earlyUnblock = !!r.args.config?.earlyUnblock
+    } else if (r.kind === 'launch') epic = r.epic
+    else if (r.kind === 'merge-line') { ids.add(r.task); if (r.outcome === undefined || r.outcome === null) landed.add(r.task) }
+    else if (r.kind === 'entry' || r.kind === 'task') {
+      ids.add(r.task)
+      const state = r.kind === 'entry' ? entryState(r) : r.state === 'complete' || r.state === 'complete, parked' ? 'complete' : r.state
+      if (state !== 'complete' && state !== 'BLOCKED' && state !== 'BLOCKED-AUTH') continue
+      const status = state !== 'complete' ? 'BLOCKED' : r.form === 'verification' ? 'VERIFIED' : 'IMPLEMENTED'
+      ;(status === 'BLOCKED' ? blocked : status === 'VERIFIED' ? verified : landed).add(r.task)
+      latestStatus.set(r.task, status)
+    }
   }
   return { file, epic, concurrency, earlyUnblock, landed, verified, blocked, ids, latestStatus }
 }

@@ -297,7 +297,7 @@ function entry(n, id, form, fields = {}) {
   return { v:1, kind:'entry', task:id, ordinal: n === '?' || n === null || n === undefined ? null : Number(n), form, ...fields }
 }
 const record = (kind, fields) => ({ v:1, kind, ...fields })
-// prose is a line a person reads and no reader parses (6b2b gives the Metrics lines fields).
+// prose is a line a person reads and no reader parses (the Detector line).
 const prose = text => record('text', { text:flat(text) })
 const recoveryRecord = rec => record('recovery', { record:rec })
 // A recovery record's landed range: the two commits it recorded (rangeBase/rangeHead). A record
@@ -2360,8 +2360,7 @@ else if (completed.size || confirmedLandings.size) {
   // those ids on the same summary so "100 passed" is read as "of what landed", never as the epic.
   const unswept = [...new Set([...escalated, ...pendingRetry])].filter(id => !completed.has(id) && !confirmedLandings.has(id))
   if (unswept.length) sweepSummary += ` — not in this measurement (escalated or pending retry, never merged): ${unswept.join(', ')}`
-  queueLedger(record('text', { text:flat(`Sweep: ${sweepSummary}`) }), 'ledger-append:sweep', 'Finish',
-    record('text', { text:'Sweep: summary elided — see the sweep dispatch\'s own report' }))
+  queueLedger(record('sweep-result', { summary:flat(sweepSummary) }), 'ledger-append:sweep', 'Finish', record('sweep-result', {}))
   await drainLedger()   // the Metrics re-read below must see the Sweep: line
 }
 // Reconcile with the tracker before returning: a closed bead is completed whatever the ledger says —
@@ -2439,12 +2438,17 @@ if (Array.isArray(metricsLedger?.landed) && !metricsLedger.landedError) {
 const knownHistory = [...new Map(fixHistory.map(r => [JSON.stringify(r), r])).values()]
 metricsEvidence.fixHistory = {scope:'supported known durable records (partial until Finish ledger read)',
   attempts:knownHistory.length, fixed:knownHistory.filter(r => r.data.outcome === 'FIXED').length}
-let metrics
+// metrics are the four lines the final reviewer reads; metricsRecords the same four as the ledger
+// keeps them (progress-kinds.mjs renders each to its line, and the replay harness holds the two equal).
+let metrics, metricsRecords
 if (!metricsLedger || !['valid', 'valid-empty'].includes(metricsEvidence.ledger.status)) {
   // No ledger counts, but this invocation's own buckets are known: say so, labelled, never as run totals.
   const mem = `this invocation only: completed ${completed.size} (parked ${parked.size}) · escalated ${escalated.size} · pending retry ${pendingRetry.size} · append-failed ${ledgerAppendFailed.length}; known historical FIXED ${metricsEvidence.fixHistory.fixed} (supported records only)`
   metricsEvidence.gaps.push('run-wide ledger totals unavailable: ' + metricsEvidence.ledger.status)
   metrics = ['merges', 'completions', 'fix-pass', 'ledger-check'].map(k => `Metrics: UNAVAILABLE (${k}) — the Finish ledger re-read returned null or unavailable transport (${metricsEvidence.ledger.status}); no ledger counts derived; ${mem}`)
+  const unavailable = { status:flat(metricsEvidence.ledger.status), completed:completed.size, parked:parked.size, escalated:escalated.size, pendingRetry:pendingRetry.size,
+    appendFailed:ledgerAppendFailed.length, historicalFixed:metricsEvidence.fixHistory.fixed }
+  metricsRecords = ['merges', 'completions', 'fix-pass', 'ledger-check'].map(aspect => record('metrics', { aspect, unavailable }))
 } else {
   const metricsLines = (metricsLedger.text || '').split('\n').map(l => l.trim()).filter(Boolean)
   // `Merge:` lines, raw, on BOTH paths. `M` counts success-path lines only: `completed` never holds
@@ -2561,12 +2565,20 @@ if (!metricsLedger || !['valid', 'valid-empty'].includes(metricsEvidence.ledger.
   if (discrepancies.gitOnly?.length || discrepancies.ledgerOnlyGit?.length) metricsEvidence.gaps.push('ledger/Git identities differ')
   const gitDifferences = metricsEvidence.git.status === 'observed' ? ' · git-only ' + ids(discrepancies.gitOnly) + ' · ledger-only-git ' + ids(discrepancies.ledgerOnlyGit) : ''
   const qualification = ' · scope: observed ledger; completed after available tracker reconciliation' + gitDifferences
-    + ' · gaps: ' + (metricsEvidence.gaps.join('; ') || 'none in observed sources')
+    + ' · gaps: ' + (metricsEvidence.gaps.map(flat).filter(Boolean).join('; ') || 'none in observed sources')
   metrics = [
     `Metrics: merges ${mMerges} · merge-failed ${mMergeFailed} · rebase-conflicts ${mConflicts} · seam-reviews ${mSeamReviews} (fixed ${mSeamFixed}) · check-fails ${mCheckFails} (fixed ${mCheckFixed})`,
     `Metrics: completions — review clean ${cClean} · after fix pass ${cFixPass} · parked ${cParked} · re-entry closes ${cReentry} · dispatched early ${cStacked} · cancelled ${cCancelled}` + (cVerification ? ' · verification-only ' + cVerification : ''),
     `Metrics: fix-pass — entered ${fEntered} · FIXED ${fFixed} · BLOCKED ${fBlocked} (legacy event lines); durable attempts ${historical.size} · historical FIXED ${metricsEvidence.fixHistory.fixed}; repaired findings unavailable (use scope-dispositions --project)`,
     `Metrics: ledger-check ${mLedgerCheck} · append-failed ${ledgerAppendFailed.length} · append-retried ${ledgerAppendRetried}${qualification}`,
+  ]
+  metricsRecords = [
+    record('metrics', { aspect:'merges', merges:mMerges, mergeFailed:mMergeFailed, rebaseConflicts:mConflicts, seamReviews:mSeamReviews, seamFixed:mSeamFixed, checkFails:mCheckFails, checkFixed:mCheckFixed }),
+    record('metrics', { aspect:'completions', reviewClean:cClean, fixPass:cFixPass, parked:cParked, reentry:cReentry, stacked:cStacked, cancelled:cCancelled, verification:cVerification }),
+    record('metrics', { aspect:'fix-pass', entered:fEntered, fixed:fFixed, blocked:fBlocked, attempts:historical.size, historicalFixed:metricsEvidence.fixHistory.fixed }),
+    record('metrics', { aspect:'ledger-check', landed:L, completed:C, ledgerOnly:discrepancies.ledgerOnly, completedOnly:discrepancies.completedOnly,
+      ...(metricsEvidence.git.status === 'observed' ? { gitOnly:discrepancies.gitOnly, ledgerOnlyGit:discrepancies.ledgerOnlyGit } : {}),
+      appendFailed:ledgerAppendFailed.length, appendRetried:ledgerAppendRetried, gaps:metricsEvidence.gaps.map(flat).filter(Boolean) }),
   ]
 }
 // Final review (spec §B3): the assembler measures the review inputs against 40% of the reviewer's
@@ -2601,7 +2613,9 @@ const reviewPath = `${workspaceAbs}/final-review-${invocationId}.md`
 const clusterReviewPath = n => `${workspaceAbs}/final-review-${invocationId}.cluster-${n}.md`
 const CAPPED_CAUSE = 'inputs exceed the window and no usable clusters'
 let frSourceRefusal = null, frProvenanceGap = null
-let frMode = 'unavailable', frDir = null, frClusters = [], frLine = landedWork && !invocationPersisted ? 'Final review: unavailable (invocation identity persistence unavailable)' : landedWork && !finalSource ? 'Final review: unavailable (captured source commits unavailable)' : null, frAsmClusters = null
+let frMode = 'unavailable', frDir = null, frClusters = [], frAsmClusters = null
+let frRecord = landedWork && !invocationPersisted ? record('final-review', { mode:'unavailable', cause:'identity' })
+  : landedWork && !finalSource ? record('final-review', { mode:'unavailable', cause:'source' }) : null
 if (landedWork && invocationPersisted && finalSource) {
   const reviewWindow = Number(config.contextWindows?.finalReview) || FINAL_REVIEW_FALLBACK_WINDOW.workflow
   const reviewThreshold = Math.floor(reviewWindow * 0.4)
@@ -2620,15 +2634,15 @@ if (landedWork && invocationPersisted && finalSource) {
   if (asm && asm.exit === 3 && !exit3Fits) frMode = 'capped'
   else if (asm && asm.exit === 0 && fm && frDir) frMode = fm[1] === 'yes' ? 'single' : (frClusters.length ? 'split' : 'capped')
   const totalK = fm ? Math.round(Number(fm[2]) / 1000) : 0, windowK = Math.round(reviewWindow / 1000)
-  const k = asm?.clusters ?? frClusters.length
-  frLine = exit3Fits ? 'Final review: single (inputs fit; clusters.json rejected — direct inputs)'
-    : frSourceRefusal ? 'Final review: unavailable (source guard refused; partial bundle preserved)'
-    : frProvenanceGap ? 'Final review: bounded (captured source available; omission provenance unavailable)'
-    : frMode === 'unavailable' ? 'Final review: single (assembler unavailable)'
-    : frMode === 'capped' ? 'Final review: single (no usable clusters — capped)'
-    : `Final review: ${frMode} (inputs ${totalK}K ${frMode === 'single' ? '<=' : '>'} 40% of ${windowK}K) · clusters ${k}`
+  const k = Number.isInteger(asm?.clusters) && asm.clusters >= 0 ? asm.clusters : frClusters.length
+  frRecord = record('final-review', exit3Fits ? { mode:'single', basis:'clusters-rejected' }
+    : frSourceRefusal ? { mode:'unavailable', cause:'guard' }
+    : frProvenanceGap ? { mode:'bounded' }
+    : frMode === 'unavailable' ? { mode:'single', basis:'assembler-unavailable' }
+    : frMode === 'capped' ? { mode:'single', basis:'capped' }
+    : { mode:frMode, inputsK:totalK, windowK, clusters:k })
 }
-await appendLedger((frLine ? [...metrics, frLine] : metrics).map(prose),
+await appendLedger(frRecord ? [...metricsRecords, frRecord] : metricsRecords,
   'ledger-append:metrics', { label: 'ledger-append:metrics', phase: 'Finish', ...tier('mechanical') })
 // Null final-review ("Null dispatch policy"): an explicit UNAVAILABLE string — never silence, and
 // never anything a reader could mistake for "reviewed, no findings".

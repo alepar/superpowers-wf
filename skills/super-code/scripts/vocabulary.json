@@ -76,6 +76,9 @@
     "split-partial",
     "split",
     "process-sweep",
+    "sweep-result",
+    "metrics",
+    "final-review",
     "text"
   ]
 }

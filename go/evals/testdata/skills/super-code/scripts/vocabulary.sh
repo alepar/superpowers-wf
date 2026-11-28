@@ -7,4 +7,4 @@ VOCAB_TASK_REPORT_STATUSES=(DONE_WITH_CONCERNS DONE NEEDS_CONTEXT BLOCKED_AUTH B
 VOCAB_PASS_STATUSES=(DONE IMPLEMENTED FIXED CLEAN)
 VOCAB_ENGINE_TASK_STATES=('complete, parked' complete BLOCKED 'pending retry')
 VOCAB_ORDINARY_TASK_STATES=(complete 'parked finding' landed released 'minor (deferred)' cancelled 'stacked on' 'fix pass' BLOCKED-AUTH BLOCKED 'waiting on' 'pending retry')
-VOCAB_ORDINARY_RECORD_KINDS=(header entry merge-line merge-cleanup cleanup recovery edge-add human-action launch-args sweep-baseline split-unconfirmed split-refused split-partial split process-sweep text)
+VOCAB_ORDINARY_RECORD_KINDS=(header entry merge-line merge-cleanup cleanup recovery edge-add human-action launch-args sweep-baseline split-unconfirmed split-refused split-partial split process-sweep sweep-result metrics final-review text)

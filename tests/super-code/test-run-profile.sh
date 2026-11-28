@@ -267,6 +267,26 @@ assert_eq "$(q "$T/ox.json" "(b => b.waitCause + ' ' + b.waitMs)(d.beads.find(b 
 assert_eq "$(q "$T/ox.json" "d.beads.find(b => b.id === 'cx.2').waitCause")" "none" "cx.2 started 3s after cx.1 merged: no early unblock in this mode"
 assert_eq "$(q "$T/ox.json" "[d.cap, d.earlyUnblock, d.simulation.asRunMs, d.simulation.lowerBoundMs, d.simulation.unlimitedSlotsMs, d.simulation.fit].join(' ')")" "1 false 1600000 1322000 1322000 0.92" "model: cap 1, merges before dependents; 1600s vs a 1322s bound"
 assert_has "$out" "→ slot-bound: 5m of the 5m above the graph's bound is the slot cap" "verdict: slot-bound (one chain at a time)"
+# The same ledger as progress records (sw-y7pu 6b2b): the outcomes come from their fields, and the
+# Workflow's launch-args record names the epic and the slot cap.
+mkdir -p "$T/ord-rec"
+WRITER="$REPO_ROOT/skills/super-code/scripts/progress-ledger.mjs" LEDGER="$T/ord-rec/progress.md" node --input-type=module -e '
+  const L = await import(process.env.WRITER);
+  const range = (b, h) => ({ base: b.repeat(40), head: h.repeat(40) });
+  const e = (n, task, form, f = {}) => ({ v: 1, kind: "entry", task, ordinal: n, form, ...f });
+  const m = (task, check) => ({ v: 1, kind: "merge-line", task, rebaseConflictFiles: [], seam: "none", check });
+  L.appendRecords(process.env.LEDGER, L.markerOf(process.env.LEDGER), "/w/.superpowers/sdd/cx-plan/cx-plan.md", [
+    { v: 1, kind: "launch-args", args: { epicId: "cx", integrationBranch: "epic-cx", integrationWorktree: "/w", deferSweep: true, config: { concurrency: 3 } } },
+    m("cx.1", "pass"), e(1, "cx.1", "merged", { range: range("a", "b") }),
+    e(2, "cx.2", "fix-pass", { outcome: "FIXED", finding: "missing test", range: range("c", "d") }), m("cx.2", "fail→fixed"), e(2, "cx.2", "merged", { range: range("c", "d"), fixPass: true }),
+    m("cx.3", "pass"), e(3, "cx.3", "merged", { range: range("e", "f") }),
+    e(4, "cx.4", "pending-retry", { detail: "clarified the schema" }), e(4, "cx.4", "blocked", { detail: "needs a schema decision" }),
+  ]);
+'
+run bash "$P" --codex "$COORD" --codex-home "$T/ord/codex" --ledger "$T/ord-rec/progress.md" --beads "$T/ord/beads.json" --out "$T/oxr"
+assert_eq "$code" 0 "a records ledger: exits 0"
+assert_has "$out" "beads dispatched 4, landed 3, planned 4" "a records ledger: the same outcomes as its view (cx.4 BLOCKED did not land)"
+assert_eq "$(q "$T/oxr.json" "d.cap + ' ' + d.beads.filter(b => b.landed).map(b => b.id).join(',')")" "3 cx.1,cx.2,cx.3" "a records ledger: launch-args sets the slot cap; landings by merge record"
 sed 's/ · sweep deferred/ · concurrency 3 · sweep deferred/' "$T/ord/progress.md" > "$T/ord/progress-c3.md"
 run bash "$P" --codex "$COORD" --codex-home "$T/ord/codex" --ledger "$T/ord/progress-c3.md" --beads "$T/ord/beads.json" --out "$T/ox3"
 assert_eq "$(q "$T/ox3.json" "d.cap")" "3" "a Launch: line's concurrency sets the slot cap"

@@ -10,7 +10,7 @@
 // declared before the round loop. So a `return` of the builders goes just before the first top-level
 // `while (true) {`; the rest of the body stays in place, unreachable. Everything before the return runs
 // against an `agent` stub that returns null (the Resume ledger read degrades as on a null dispatch).
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, lstatSync, rmSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, lstatSync, rmSync, existsSync } from 'node:fs'
 import { dirname, join, resolve, posix } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -18,7 +18,8 @@ import { fileURLToPath } from 'node:url'
 import assemblyArchive from './assembly-archive.cjs'
 const { validateFailedAssembly, boundedReport } = assemblyArchive
 import collectionRecords from '../../super-auto/scripts/collection-records.cjs'
-import { read as readProgress } from './progress-ledger.mjs'
+import { read as readProgress, appendRecords, markerOf, renderLine } from './progress-ledger.mjs'
+import { sweepText } from './progress-kinds.mjs'
 const { clusterStateGaps, runScope, ownRecord, archiveOf } = collectionRecords
 
 const OUT_OF_RANGE_SAMPLE = 20
@@ -99,10 +100,7 @@ function launchFrom(ledgerText) {
   if (!lines.length) return {}
   const line = lines[lines.length - 1].trim().replace(/^Launch:\s*/, '')
   if (line.startsWith('args ')) {
-    try {
-      const a = JSON.parse(line.slice(5))
-      return { epic: a.epicId, branch: a.integrationBranch, worktree: a.integrationWorktree, runTag: a.runTag, invocationId: a.invocationId, sweep: a.deferSweep ? 'deferred' : undefined, mergeCheck: a.config?.mergeCheck, testPaths: a.config?.testPaths, reviewBase: a.reviewBase, reviewHead: a.reviewHead, reviewRunFile: a.reviewRunFile }
-    } catch { return {} }
+    try { return launchOfArgs(JSON.parse(line.slice(5))) } catch { return {} }
   }
   const f = {}
   for (const part of line.split(' · ')) {
@@ -112,10 +110,15 @@ function launchFrom(ledgerText) {
   return { epic: f.epic, branch: f.branch, worktree: f.integrationWorktree, runTag: f.runTag, invocationId: f.invocationId, mergeCheck: f.mergeCheck, sweep: f.sweep, reviewBase: f.reviewBase, reviewHead: f.reviewHead, reviewRunFile: f.reviewRunFile }
 }
 
+// The Workflow coordinator's launch arguments (a launch-args record, or a `Launch: args` line).
+const launchOfArgs = a => ({ epic: a.epicId, branch: a.integrationBranch, worktree: a.integrationWorktree, runTag: a.runTag, invocationId: a.invocationId, sweep: a.deferSweep ? 'deferred' : undefined, mergeCheck: a.config?.mergeCheck, testPaths: a.config?.testPaths, reviewBase: a.reviewBase, reviewHead: a.reviewHead, reviewRunFile: a.reviewRunFile })
+
 // The ledger's last `Sweep: ` line (text after the prefix) and the last four `Metrics: ` lines (the
 // Workflow appends exactly four, in one batch), as Finish passes them to the final-review builder.
 const lastSweep = t => { const m = t.split('\n').filter(l => l.startsWith('Sweep: ')); return m.length ? m[m.length - 1].slice(7).trim() : null }
 const lastMetrics = t => t.split('\n').filter(l => l.startsWith('Metrics: ')).slice(-4)
+// The same from records: the last sweep-result (or the engine's sweep record), the last four metrics.
+const recordSweep = rs => { const r = rs.filter(x => x.kind === 'sweep-result' || x.kind === 'sweep').pop(); return !r ? null : r.kind === 'sweep' ? r.value : sweepText(r) }
 
 function loadBuilders(cfg) {
   let src
@@ -479,16 +482,21 @@ const kind = o._[0]
 if (!o.ledger) fail('--ledger is required')
 let ledgerText = ''
 try { ledgerText = readFileSync(o.ledger, 'utf8') } catch (e) { fail(`cannot read ledger ${o.ledger}: ${e.message}`) }
-// A run that keeps progress records (records/format.json beside the records root) names its
-// launch in a launch record; one written before them, in its Launch: line.
+// A run that keeps progress records is read from them, never from its view. Its marker is
+// format.json beside the ledger on the ordinary path (progress-ledger.mjs markerOf), or the engine
+// run's one records/format.json. A run written before the records is read from its lines.
+const markerFile = existsSync(markerOf(resolve(o.ledger))) ? markerOf(resolve(o.ledger)) : resolve(dirname(resolve(o.ledger)), '..', '..', 'format.json')
 const progress = (() => {
-  try { return readProgress(o.ledger, resolve(dirname(resolve(o.ledger)), '..', '..', 'format.json')) }
+  try { return readProgress(o.ledger, markerFile) }
   catch (e) { fail(`progress ledger ${o.ledger}: ${e.message}`) }
 })()
-const launchRecord = progress.marker ? progress.records.filter(r => r.kind === 'launch').pop() : null
-const L = progress.marker
-  ? (launchRecord ? { epic: launchRecord.epic, branch: launchRecord.branch, worktree: launchRecord.integrationWorktree, runTag: launchRecord.runTag, invocationId: launchRecord.invocationId, mergeCheck: launchRecord.mergeCheck } : {})
-  : launchFrom(ledgerText)
+const records = progress.marker ? progress.records : null
+// A launch record (the engine's) or launch-args record (the Workflow coordinator's), the last one.
+const launchOf = r => r.kind === 'launch'
+  ? { epic: r.epic, branch: r.branch, worktree: r.integrationWorktree, runTag: r.runTag, invocationId: r.invocationId, mergeCheck: r.mergeCheck }
+  : launchOfArgs(r.args)
+const launchRecord = records ? records.filter(r => r.kind === 'launch' || r.kind === 'launch-args').pop() : null
+const L = records ? (launchRecord ? launchOf(launchRecord) : {}) : launchFrom(ledgerText)
 const epic = o.epic || L.epic, branch = o.branch || L.branch, worktree = o.worktree || L.worktree
 if (!epic || !branch || !worktree) fail('epic, branch and integration worktree are needed: no Launch: line names them, and no --epic/--branch/--worktree was given')
 const mergeCheck = o['merge-check'] ?? L.mergeCheck
@@ -501,19 +509,27 @@ if (reviewOutput && (typeof invocationId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-
 if (o['invocation-id'] !== undefined && o['invocation-id'] !== invocationId) fail('--invocation-id must match the persisted Launch invocationId')
 // Source facts use the existing compact Recovery transport (Launch lines are elided by digest).
 const fullCommit = v => typeof v === 'string' && /^[0-9a-f]{40,64}$/.test(v)
+// The launches and recovery records in ledger order: from the records, or from the lines of a run
+// written before them.
+const sourceFacts = () => records
+  ? records.flatMap(r => r.kind === 'launch' || r.kind === 'launch-args' ? [{ launch: launchOf(r) }] : r.kind === 'recovery' ? [{ recovery: r.record }] : [])
+  : ledgerText.split('\n').flatMap(line => {
+    if (line.startsWith('Launch:')) return [{ launch: launchFrom(line) }]
+    if (!line.startsWith('Recovery:')) return []
+    try { return [{ recovery: JSON.parse(line.slice(9)) }] } catch { return [] }
+  })
 let boundSource = null
-if (reviewOutput) for (const line of ledgerText.split('\n')) {
-  if (line.startsWith('Launch:')) {
-    const launch = launchFrom(line)
+if (reviewOutput) for (const fact of sourceFacts()) {
+  if (fact.launch) {
+    const launch = fact.launch
     if (launch.invocationId !== invocationId || (!launch.reviewBase && !launch.reviewHead)) continue
     if (!fullCommit(launch.reviewBase) || !fullCommit(launch.reviewHead)) fail('invalid captured source in persisted Launch')
     if (boundSource && (boundSource.base !== launch.reviewBase || boundSource.head !== launch.reviewHead)) fail('conflicting persisted invocation source bindings; preserve bundle')
     boundSource = { invocationId, base: launch.reviewBase, head: launch.reviewHead }
     continue
   }
-  if (!line.startsWith('Recovery:')) continue
-  let r
-  try { r = JSON.parse(line.slice(9)) } catch { continue }
+  const r = fact.recovery
+  if (!r || typeof r !== 'object') continue
   const source = r.data?.reviewSource
   if (source?.invocationId !== invocationId && r.id !== 'review-source:' + invocationId) continue
   if (r.version !== 1 || r.kind !== 'deferred' || r.operation !== 'record' || !source || source.invocationId !== invocationId || !fullCommit(source.base) || !fullCommit(source.head)) fail('invalid persisted invocation source binding; preserve bundle as an evidence gap')
@@ -537,7 +553,9 @@ if (reviewOutput) {
       if (artifacts || assembled) fail('missing invocation source binding for existing partial bundle; preserve evidence gap')
       boundSource = { invocationId, base: o.base, head: o.head }
       const record = { version: 1, id: 'review-source:' + invocationId, kind: 'deferred', operation: 'record', reason: 'immutable invocation review source', evidence: [resolve(o.ledger)], data: { reviewSource: boundSource } }
-      try { writeFileSync(o.ledger, '\nRecovery: ' + JSON.stringify(record) + '\n', { flag: 'a' }) } catch (e) { fail('source binding persistence unavailable: ' + e.message) }
+      // Through the ledger's one writer: a recovery record on a run that keeps records, so the next
+      // append, which renders the view from them, keeps it; a Recovery: line on a run written before.
+      try { appendRecords(o.ledger, markerFile, undefined, [{ v: 1, kind: 'recovery', record }]) } catch (e) { fail('source binding persistence unavailable: ' + e.message) }
     }
     if (o.artifact) {
       for (const path of [o.artifact, o.artifact + '.diff']) {
@@ -749,8 +767,8 @@ switch (kind) {
     if (o.mode === 'single') {
       if (!source.base || !source.head) fail('final-review needs captured --base and --head (or Launch reviewBase/reviewHead)')
       const sweep = o.sweep === 'deferred' ? B.SWEEP_DEFERRED : o.sweep ? readArg('sweep')
-        : lastSweep(ledgerText) ?? (L.sweep === 'deferred' ? B.SWEEP_DEFERRED : null)
-      const metrics = o.metrics ? readLines('metrics') : lastMetrics(ledgerText)
+        : (records ? recordSweep(records) : lastSweep(ledgerText)) ?? (L.sweep === 'deferred' ? B.SWEEP_DEFERRED : null)
+      const metrics = o.metrics ? readLines('metrics') : records ? records.filter(r => r.kind === 'metrics').slice(-4).map(renderLine) : lastMetrics(ledgerText)
       text = B.finalReviewPrompt(epic, branch, worktree, resolve(o.ledger), planPath, sweep, metrics, { dir: o.dir || null, capped: !!o.capped, provenanceGap: null, selectionPath: o.dir ? o.dir + '/review-inputs.json' : null, reviewPath, base: source.base, head: source.head })
       label = `final-review-${invocationId}-single`
     } else if (o.mode === 'cluster') {

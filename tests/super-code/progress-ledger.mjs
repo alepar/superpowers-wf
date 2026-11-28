@@ -127,12 +127,40 @@ check('every ordinary kind renders the spelling the coordinator has always writt
     [{ v: 1, kind: 'human-action', task: 'E1.3', text: 'rotate the key' }, 'Human action: E1.3 — rotate the key'],
     [{ v: 1, kind: 'header', plan: 'E1-plan.md' }, '# SDD ledger — plan: E1-plan.md'],
     [{ v: 1, kind: 'split-partial', task: 'E1.3', kids: [] }, 'Split partial: E1.3 — filed none'],
+    // Finish (6b2b): the Sweep:, four Metrics: and Final review: lines, as coordinator.js spelled them.
+    [{ v: 1, kind: 'sweep-result', summary: 'abc1234 — 100 passed' }, 'Sweep: abc1234 — 100 passed'],
+    [{ v: 1, kind: 'sweep-result' }, "Sweep: summary elided — see the sweep dispatch's own report"],
+    [{ v: 1, kind: 'metrics', aspect: 'merges', merges: 3, mergeFailed: 1, rebaseConflicts: 1, seamReviews: 2, seamFixed: 1, checkFails: 1, checkFixed: 0 },
+      'Metrics: merges 3 · merge-failed 1 · rebase-conflicts 1 · seam-reviews 2 (fixed 1) · check-fails 1 (fixed 0)'],
+    [{ v: 1, kind: 'metrics', aspect: 'completions', reviewClean: 2, fixPass: 1, parked: 0, reentry: 0, stacked: 1, cancelled: 0, verification: 0 },
+      'Metrics: completions — review clean 2 · after fix pass 1 · parked 0 · re-entry closes 0 · dispatched early 1 · cancelled 0'],
+    [{ v: 1, kind: 'metrics', aspect: 'completions', reviewClean: 0, fixPass: 0, parked: 0, reentry: 0, stacked: 0, cancelled: 0, verification: 1 },
+      'Metrics: completions — review clean 0 · after fix pass 0 · parked 0 · re-entry closes 0 · dispatched early 0 · cancelled 0 · verification-only 1'],
+    [{ v: 1, kind: 'metrics', aspect: 'fix-pass', entered: 1, fixed: 1, blocked: 0, attempts: 1, historicalFixed: 1 },
+      'Metrics: fix-pass — entered 1 · FIXED 1 · BLOCKED 0 (legacy event lines); durable attempts 1 · historical FIXED 1; repaired findings unavailable (use scope-dispositions --project)'],
+    [{ v: 1, kind: 'metrics', aspect: 'ledger-check', landed: 2, completed: 2, ledgerOnly: [], completedOnly: [], appendFailed: 0, appendRetried: 0, gaps: [] },
+      'Metrics: ledger-check ok · append-failed 0 · append-retried 0 · scope: observed ledger; completed after available tracker reconciliation · gaps: none in observed sources'],
+    [{ v: 1, kind: 'metrics', aspect: 'ledger-check', landed: 0, completed: 1, ledgerOnly: [], completedOnly: ['E1.3'], gitOnly: ['E1.4'], ledgerOnlyGit: [], appendFailed: 1, appendRetried: 2, gaps: ['ledger/completed identities differ', 'ledger appends unavailable: ledger:E1.3'] },
+      'Metrics: ledger-check METRICS INVALID — landed≠completed: 0 vs 1 — ledger-only [] · completed-only [E1.3] · append-failed 1 · append-retried 2 · scope: observed ledger; completed after available tracker reconciliation · git-only [E1.4] · ledger-only-git [] · gaps: ledger/completed identities differ; ledger appends unavailable: ledger:E1.3'],
+    [{ v: 1, kind: 'metrics', aspect: 'fix-pass', unavailable: { status: 'unavailable', completed: 1, parked: 0, escalated: 2, pendingRetry: 0, appendFailed: 0, historicalFixed: 0 } },
+      'Metrics: UNAVAILABLE (fix-pass) — the Finish ledger re-read returned null or unavailable transport (unavailable); no ledger counts derived; this invocation only: completed 1 (parked 0) · escalated 2 · pending retry 0 · append-failed 0; known historical FIXED 0 (supported records only)'],
+    [{ v: 1, kind: 'final-review', mode: 'single', inputsK: 12, windowK: 200, clusters: 0 }, 'Final review: single (inputs 12K <= 40% of 200K) · clusters 0'],
+    [{ v: 1, kind: 'final-review', mode: 'split', inputsK: 300, windowK: 200, clusters: 2 }, 'Final review: split (inputs 300K > 40% of 200K) · clusters 2'],
+    [{ v: 1, kind: 'final-review', mode: 'single', basis: 'clusters-rejected' }, 'Final review: single (inputs fit; clusters.json rejected — direct inputs)'],
+    [{ v: 1, kind: 'final-review', mode: 'single', basis: 'assembler-unavailable' }, 'Final review: single (assembler unavailable)'],
+    [{ v: 1, kind: 'final-review', mode: 'single', basis: 'capped' }, 'Final review: single (no usable clusters — capped)'],
+    [{ v: 1, kind: 'final-review', mode: 'bounded' }, 'Final review: bounded (captured source available; omission provenance unavailable)'],
+    [{ v: 1, kind: 'final-review', mode: 'unavailable', cause: 'identity' }, 'Final review: unavailable (invocation identity persistence unavailable)'],
+    [{ v: 1, kind: 'final-review', mode: 'unavailable', cause: 'source' }, 'Final review: unavailable (captured source commits unavailable)'],
+    [{ v: 1, kind: 'final-review', mode: 'unavailable', cause: 'guard' }, 'Final review: unavailable (source guard refused; partial bundle preserved)'],
   ];
   for (const [r, want] of cases) assert.equal(L.renderLine(r), want, JSON.stringify(r));
 });
 
 check('a record a renderer cannot write back is refused: a symbolic range, an unknown form, a stray state', () => {
-  for (const bad of [E('merged', { range: { base: 'main', head: B } }), E('nope', {}), E('blocked', { cause: 'has [brackets]', detail: 'd' }), { v: 1, kind: 'merge-line', task: 't', rebaseConflictFiles: 2, seam: 'none', check: 'none' }]) {
+  for (const bad of [E('merged', { range: { base: 'main', head: B } }), E('nope', {}), E('blocked', { cause: 'has [brackets]', detail: 'd' }), { v: 1, kind: 'merge-line', task: 't', rebaseConflictFiles: 2, seam: 'none', check: 'none' },
+    { v: 1, kind: 'metrics', aspect: 'merges', merges: -1, mergeFailed: 0, rebaseConflicts: 0, seamReviews: 0, seamFixed: 0, checkFails: 0, checkFixed: 0 }, { v: 1, kind: 'metrics', aspect: 'totals' },
+    { v: 1, kind: 'final-review', mode: 'split', inputsK: 1.5, windowK: 200, clusters: 2 }, { v: 1, kind: 'final-review', mode: 'unavailable', cause: 'other' }, { v: 1, kind: 'sweep-result', summary: 'two\nlines' }]) {
     assert.throws(() => L.check(bad), L.LedgerError, JSON.stringify(bad));
   }
 });
